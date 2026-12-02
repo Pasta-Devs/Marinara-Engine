@@ -16,6 +16,7 @@ import { createCharacterGalleryStorage } from "../../packages/server/src/service
 import { createGalleryStorage } from "../../packages/server/src/services/storage/gallery.storage.js";
 import { createPersonaGalleryStorage } from "../../packages/server/src/services/storage/persona-gallery.storage.js";
 import { parseImageGenerationUserSettings } from "../../packages/server/src/services/image/image-generation-settings.js";
+import { insertPersonaRows } from "./fixtures/persona-card-rows.js";
 
 const storageRoot = mkdtempSync(join(tmpdir(), "marinara-gallery-cascade-storage-"));
 const galleryRoot = mkdtempSync(join(tmpdir(), "marinara-gallery-cascade-files-"));
@@ -40,6 +41,20 @@ const sourceMetadata = {
 
 const db = await createFileNativeDB();
 try {
+  // Persona galleries share `character_images` since storage format 12 (#10015); the persona cards tell them apart.
+  const plantedAt = "2026-01-01T00:00:00.000Z";
+  await insertPersonaRows(
+    db,
+    ["persona-1", "persona-2", "legacy-persona"].map((id) => ({
+      id,
+      data: JSON.stringify({ name: id }),
+      comment: "",
+      avatarPath: null,
+      embedding: null,
+      createdAt: plantedAt,
+      updatedAt: plantedAt,
+    })),
+  );
   const chatGallery = createGalleryStorage(db);
   const characterGallery = createCharacterGalleryStorage(db);
   const personaGallery = createPersonaGalleryStorage(db);

@@ -1,6 +1,12 @@
 import { useMobileChatSettingsNav } from "../../features/chat-settings/mobile-nav";
 import { requestCloseChatSettings } from "../../lib/chat-settings-close";
 import { notifyRoleplayTTSParagraph, withRoleplayTTSParagraphs } from "../../lib/roleplay-vn-tts";
+import {
+  holdRoleplaySounds,
+  placeRoleplaySoundCues,
+  roleplaySoundCuePlaces,
+  roleplayTTSSoundCues,
+} from "../../lib/roleplay-tts-sounds";
 // ──────────────────────────────────────────────
 // Chat: Main chat area — mode-aware rendering
 // ──────────────────────────────────────────────
@@ -124,12 +130,15 @@ import { useScene } from "../../hooks/use-scene";
 import { useEncounterStore } from "../../stores/encounter.store";
 import { useTranslationStore } from "../../stores/translation.store";
 import {
+  chatWardrobeSpriteLink,
   getChatTranslationConfig,
   parseCombatIconChoice,
   type ChatMode,
+  type WardrobeSpriteLink,
   type ReplyCheckupLink,
 } from "@marinara-engine/shared";
 import { ttsService } from "../../lib/tts-service";
+import { audioManager } from "../../lib/game-audio";
 import { useTTSConfig } from "../../hooks/use-tts";
 import {
   findTTSCharacterIdBySpeakerName,
@@ -1346,7 +1355,7 @@ const LocalChatArea = memo(function LocalChatArea({
     [chatCharIds, hasNextPage, messages],
   );
   const chatPersonaId = chat?.personaId ?? null;
-  const { data: chatPersona } = usePersona(chatPersonaId);
+  const { data: chatPersona, isLoading: chatPersonaLoading } = usePersona(chatPersonaId);
 
   const activeCharacterQueries = useQueries({
     queries: chatCharIds.map((id) => ({
@@ -1582,6 +1591,41 @@ const LocalChatArea = memo(function LocalChatArea({
       boxColor: persona.boxColor || undefined,
     };
   }, [chat, chatPersona, identityCharacterRow]);
+
+  // What each sprite owner wears in this chat (#10076), so the overlay shows that folder's sprites even before
+  // the Expression Engine runs (and while a reply loads). Same rule as the server's Expression Engine list.
+  const spriteWardrobeLinks = useMemo(() => {
+    const links: Record<string, WardrobeSpriteLink> = {};
+    const wardrobeOf = (data: unknown) => {
+      try {
+        const parsed = typeof data === "string" ? JSON.parse(data) : data;
+        return (parsed as { extensions?: { wardrobe?: unknown } } | null)?.extensions?.wardrobe;
+      } catch {
+        return undefined;
+      }
+    };
+    const metadata = chat?.metadata;
+    for (const row of [...chatCharacterRows, ...(identityCharacterRow ? [identityCharacterRow] : [])]) {
+      const link = chatWardrobeSpriteLink(metadata, "character", row.id, wardrobeOf(row.data));
+      if (link) links[row.id] = link;
+    }
+    if (chatPersona) {
+      const link = chatWardrobeSpriteLink(metadata, "persona", chatPersona.id, chatPersona.wardrobe);
+      if (link) links[chatPersona.id] = link;
+    }
+    return links;
+  }, [chat?.metadata, chatCharacterRows, chatPersona, identityCharacterRow]);
+  // Sprite owners whose card is still loading: their wardrobe isn't known yet, so the overlay holds their sprite
+  // back instead of showing the plain one first. A failed load ends it like a finished one.
+  const spriteWardrobeLoadingKey = [
+    ...chatCharIds.filter((_, index) => activeCharacterQueries[index]?.isLoading),
+    ...(chat?.personaCharacterId && identityCharacterQueries[0]?.isLoading ? [chat.personaCharacterId] : []),
+    ...(chatPersonaId && chatPersonaLoading ? [chatPersonaId] : []),
+  ].join("\n");
+  const spriteWardrobeLoadingIds = useMemo(
+    () => (spriteWardrobeLoadingKey ? spriteWardrobeLoadingKey.split("\n") : []),
+    [spriteWardrobeLoadingKey],
+  );
 
   const { startEncounter } = useEncounter();
   const { concludeScene, abandonScene, forkScene, isForking } = useScene();
@@ -4070,12 +4114,18 @@ const LocalChatArea = memo(function LocalChatArea({
                   }
                 : null,
           });
-          return visualNovel ? withRoleplayTTSParagraphs(requests, text, cfg) : requests;
+          // A line a sound cue falls inside is cut there, so the sound plays at its place (#10011).
+          const lines = placeRoleplaySoundCues(
+            visualNovel ? withRoleplayTTSParagraphs(requests, text, cfg) : requests,
+            text,
+            roleplaySoundCuePlaces(text, message.extra),
+          ).lines;
+          return { requests: lines, text };
         };
         // A reply split at scene breaks (#7481) is read part by part, in order, as one sequence. Its parts are
         // prepared at once so playback doesn't wait one round trip per part.
         const parts = await Promise.all(
-          [...earlierMessages, lastMsg].map(async (message) => ({ message, requests: await requestsFor(message) })),
+          [...earlierMessages, lastMsg].map(async (message) => ({ message, ...(await requestsFor(message)) })),
         );
 
         const currentGeneration = ttsGenerationRef.current;
@@ -4104,6 +4154,20 @@ const LocalChatArea = memo(function LocalChatArea({
             onChunkStart: (_request, index) => {
               const chunk = chunks[index];
               if (chunk) notifyRoleplayTTSParagraph(targetChatId, chunk.messageId, chunk.requests, chunk.index);
+            },
+            soundCues: () => {
+              let firstIndex = 0;
+              return parts.flatMap(({ message, requests, text }) => {
+                const cues = roleplayTTSSoundCues({
+                  message,
+                  text,
+                  requests,
+                  firstIndex,
+                  play: (path) => audioManager.playSfx(path),
+                });
+                firstIndex += requests.length;
+                return cues;
+              });
             },
           },
         );
@@ -4143,6 +4207,11 @@ const LocalChatArea = memo(function LocalChatArea({
       )
         return Promise.resolve();
       const controller = userMessage ? new AbortController() : null;
+      // Auto-play reads this reply, so it holds the reply's sound cues to play each at its place (#10011).
+      const releaseSounds =
+        !userMessage && mode === "roleplay" && cfg?.enabled && cfg.autoplayRP
+          ? holdRoleplaySounds([...earlierMessages, message].map(({ id }) => id))
+          : null;
       const readingId = controller ? nextTTSAutoplayReadingId() : "";
       let finished = false;
       const finish = () => {
@@ -4170,6 +4239,7 @@ const LocalChatArea = memo(function LocalChatArea({
           await runTTSAutoplayMessage(message, chatId, generation, earlierMessages, controller?.signal);
         } finally {
           finish();
+          releaseSounds?.();
         }
       });
       ttsAutoplayTailRef.current = queued.catch((error) => console.warn("[TTS] Autoplay failed.", error));
@@ -4744,6 +4814,8 @@ const LocalChatArea = memo(function LocalChatArea({
             encounterActive={encounterActive}
             spritePosition={spritePosition}
             spriteCharacterIds={spriteCharacterIds}
+            spriteWardrobeLinks={spriteWardrobeLinks}
+            spriteWardrobeLoadingIds={spriteWardrobeLoadingIds}
             spriteDisplayModes={visibleSpriteDisplayModes}
             spriteExpressions={spriteExpressions}
             visibleExpressionSpriteIds={

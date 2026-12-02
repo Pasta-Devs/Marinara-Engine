@@ -125,6 +125,7 @@ export async function resolvePackageAgentLorebookEntries(
           scenario: cardPromptText(persona.scenario),
           backstory: cardPromptText(persona.backstory),
           appearance: cardPromptText(persona.appearance),
+          outfit: persona.outfit,
         }
       : {},
     variables: {},

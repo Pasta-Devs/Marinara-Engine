@@ -32,6 +32,8 @@ import {
   type RulesetClocks,
   marinaraGameWorldKit,
   selfieFollowsImagesDefault,
+  AUDIO_MIME_MAP,
+  getRoleplaySoundSource,
 } from "@marinara-engine/shared";
 import {
   GAME_STARTING_GEAR_TAKEN_KEY,
@@ -210,7 +212,6 @@ import {
   isAgentAvailableInChatMode,
   isAgentConfigDeleted,
   isExternallyImportedAgent,
-  normalizeAgentPhaseValue,
   normalizeAgentPromptTemplateSelectionMap,
   normalizeManualTrackerAgentTypes,
   normalizeThinkingTagPairs,
@@ -301,10 +302,7 @@ import {
   materializeAssistantSpatialState,
 } from "../services/spatial-context/state-resolution.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
-import {
-  buildManualIllustratorCharacterPromptInstruction,
-  writeManualIllustratorPromptPlan,
-} from "../services/generation/illustrator-manual-prompt-generation.js";
+import { runManualIllustratorRequest } from "../services/generation/illustrator-manual-prompt-generation.js";
 import {
   isRoleplayCommandEnabled,
   isRoleplayCommandAllowed,
@@ -511,11 +509,14 @@ import {
   newestPictureAlreadyShows,
   normalizePictureCheckMode,
   parsePictureCheckLines,
-  pictureDataUrl,
   resolvePictureDecisionBackend,
   type PictureCheckLine,
 } from "../services/decision/picture-decisions.js";
 import { resolveGalleryImagePath } from "../services/image/gallery-image-path.js";
+import {
+  createPendingGalleryImages,
+  generatedGalleryPictureDataUrl,
+} from "../services/image/gallery-image-generation.js";
 import { reuseLibraryBackgroundByLooking } from "../services/generation/background-reuse-by-looking.js";
 import { isSentSelfieAttachment } from "../services/generation/prompt-attachments.js";
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
@@ -574,7 +575,7 @@ import { resolveImageConnectionFallback } from "../services/generation/media-con
 import {
   buildIllustratorImageAppearanceOverrides,
   buildIllustratorImageNegativeTags,
-  buildUncaptionedCharacterAppearanceBlock,
+  buildIllustratorAppearanceAppendix,
   IMAGE_APPEARANCE_OVERRIDES_MEMORY_KEY,
   IMAGE_NEGATIVE_TAGS_MEMORY_KEY,
   personaEntityId,
@@ -638,6 +639,8 @@ import {
   illustratorTimeVersionsEnabled,
   generateIllustratorBackgroundWeatherVersion,
   resolveIllustratorImageConnectionId,
+  illustratorAttachesCardAppearance,
+  illustratorCaptionMemory,
   resolveIllustratorCharacterPromptInstruction,
   resolveIllustratorPromptStyle,
 } from "../services/generation/illustrator-background-generation.js";
@@ -1116,7 +1119,11 @@ import {
   promptPreviewForAgents,
   resolveCustomWritableLorebookIds,
 } from "../services/generation/agent-prompt-runtime.js";
-import { resolveAgentPipelineAgents, resolveEffectiveAgentSettings } from "../services/generation/agent-resolution.js";
+import {
+  isCharacterActivityAgent,
+  resolveAgentPipelineAgents,
+  resolveEffectiveAgentSettings,
+} from "../services/generation/agent-resolution.js";
 import { createReplyFallbackNotifier } from "./generate/fallback-notification.js";
 import {
   applyChatModelOverride,
@@ -2746,12 +2753,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           chatCharacterIds: parseJsonField<string[]>(chat.characterIds, []),
         });
         effectiveAgentSettingsById.set(agent.id, settings);
-        const isCharacterActivityAgent =
-          !BUILT_IN_AGENTS.some((builtIn) => builtIn.id === agent.type) &&
-          normalizeAgentPhaseValue(agent.phase) === "pre_generation" &&
-          settings.resultType === "character_activity_update" &&
-          customAgentHasCapability(settings, "manage_chat_characters");
-        (isCharacterActivityAgent ? characterActivityAgentConfigs : pipelineConfiguredPromptAgents).push(agent);
+        (isCharacterActivityAgent(agent.type, agent.phase, settings)
+          ? characterActivityAgentConfigs
+          : pipelineConfiguredPromptAgents
+        ).push(agent);
       }
       const activeAgentOrder = new Map(chatActiveAgentIds.map((agentId, index) => [agentId, index]));
       characterActivityAgentConfigs.sort(
@@ -2922,6 +2927,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         backstory?: string;
         appearance?: string;
         publicFace?: string;
+        outfit?: string;
       } = {};
       let persona: Awaited<ReturnType<typeof resolveChatUserIdentity>> = null;
       // ── Game mode: apply segment edit overlays to message content ──
@@ -2978,6 +2984,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           backstory: cardPromptText(identity.backstory),
           appearance: cardPromptText(identity.appearance),
           publicFace: cardPromptText(identity.publicFace),
+          outfit: identity.outfit,
         };
       }
       const userIdentityId = identity?.id ?? null;
@@ -3188,6 +3195,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     personality: personaFields.personality,
                     backstory: personaFields.backstory,
                     appearance: personaFields.appearance,
+                    outfit: personaFields.outfit,
+                    wardrobeOutfitTags: persona?.wardrobeOutfitTags ?? null,
                     scenario: personaFields.scenario,
                     publicFace: personaFields.publicFace,
                   }
@@ -5241,6 +5250,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           activeMusicPlayerSource,
           chatMetadata: chatMeta,
           chatCharacterIds: allCharacterIds,
+          chatConnectionName: conn.name,
           onFallback,
           resolveBaseUrl,
         });
@@ -5337,6 +5347,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   characterSheetImageId:
                     typeof persona.characterSheetImageId === "string" ? persona.characterSheetImageId : null,
                   useCharacterSheetAsReference: persona.useCharacterSheetAsReference,
+                  nameAliases: persona.nameAliases ?? [],
                 }
               : null,
         });
@@ -5408,6 +5419,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           character.systemPrompt = resolveCharacterPromptText(character.systemPrompt);
           character.backstory = resolveCharacterPromptText(character.backstory);
           character.appearance = resolveCharacterPromptText(character.appearance);
+          // Resolved like Appearance, which ends with it, so the writer can still split the outfit off.
+          if (character.outfit) character.outfit = resolveCharacterPromptText(character.outfit);
           character.mesExample = resolveCharacterPromptText(character.mesExample);
           character.firstMes = resolveCharacterPromptText(character.firstMes);
         }
@@ -6878,10 +6891,13 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             personaName !== "User"
               ? {
                   name: personaName,
+                  ...(persona?.nameAliases?.length ? { nameAliases: persona.nameAliases } : {}),
                   description: resolvePersonaPromptText(personaDescription) ?? "",
                   personality: resolvePersonaPromptText(personaFields.personality) || undefined,
                   backstory: resolvePersonaPromptText(personaFields.backstory) || undefined,
                   appearance: resolvePersonaPromptText(personaFields.appearance) || undefined,
+                  outfit: resolvePersonaPromptText(personaFields.outfit) || undefined,
+                  wardrobeOutfitTags: persona?.wardrobeOutfitTags ?? null,
                   scenario: resolvePersonaPromptText(personaFields.scenario) || undefined,
                   publicFace: resolvePersonaPromptText(personaFields.publicFace) || undefined,
                   ...(persona?.personaStats
@@ -7221,19 +7237,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               chatMode: requestChatMode,
               chatMetadata: chatMeta,
             });
-            const attachCardAppearance =
-              typeof chatMeta.illustratorIncludeCharacterAppearance === "boolean"
-                ? chatMeta.illustratorIncludeCharacterAppearance
-                : illustratorPromptAgent.settings.includeCharacterAppearance === true;
-            if (!characterPromptInstruction && attachCardAppearance && imageNegativeTags) {
-              // #10009: without captions the server appends the appearance, but only the writer can place the
-              // negatives, so it gets them alone.
-              agentContext.memory._illustratorNegativeTagsReference = true;
-            }
-            if (characterPromptInstruction) {
-              agentContext.memory._illustratorCharacterPromptInstruction = characterPromptInstruction;
-              if (attachCardAppearance) agentContext.memory._illustratorCaptionAppearanceReference = true;
-            }
+            Object.assign(
+              agentContext.memory,
+              illustratorCaptionMemory({
+                characterPromptInstruction,
+                attachCardAppearance: illustratorAttachesCardAppearance(chatMeta, illustratorPromptAgent.settings),
+                hasNegativeTags: !!imageNegativeTags,
+              }),
+            );
           } catch (error) {
             logger.warn(error, "[illustrator] Failed to resolve character prompt instruction for the prompt writer");
           }
@@ -7325,7 +7336,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             }> = [];
             for (const char of agentContext.characters) {
               if (restrictToSelectedSprites && !selectedSpriteIds.has(char.id)) continue;
-              const sprites = listCharacterSprites(char.id);
+              // #10076: the worn Form's or Outfit's sprite folder comes first.
+              const sprites = listCharacterSprites(char.id, {
+                link: char.wardrobeSpriteLink,
+                linkedFolderIds: char.wardrobeSpriteFolderIds,
+              });
               if (!sprites) continue;
               const spriteCharacter = buildAvailableSpriteCharacter(char.id, char.name, sprites, spriteDisplayModes);
               if (spriteCharacter) perChar.push(spriteCharacter);
@@ -7341,7 +7356,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               includePersonaSprite &&
               !perChar.some((entry) => entry.characterId === userIdentityId)
             ) {
-              const sprites = listCharacterSprites(userIdentityId);
+              const sprites = listCharacterSprites(userIdentityId, {
+                link: persona?.wardrobeSpriteLink,
+                linkedFolderIds: persona?.wardrobeSpriteFolderIds,
+              });
               if (sprites) {
                 const spritePersona = buildAvailableSpriteCharacter(
                   userIdentityId,
@@ -10611,6 +10629,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 activity.error = HTML_ARTIFACT_LIMIT_ERROR;
               if (
                 command.type === "html" ||
+                // A sound's place lets text to speech play it at that point of the reading (#10011).
+                command.type === "sound" ||
                 (command.type === "illustrate" && chatMeta.roleplayIllustrateInline === true)
               ) {
                 // Saved like a whisper's place, so edits keep the result next to the same text.
@@ -12777,9 +12797,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             }
 
             clientGoneAtDelivery = clientDisconnected;
+            // The turn goes on with the row as now saved, so the ready reply carries these extras, such as where its
+            // sound cues are, without reading the row again (#10011).
+            savedMsg = refreshedMsg ?? savedMsg;
             sendSseEvent(reply, {
               type: "message_saved",
-              data: heldForRewrite(refreshedMsg ?? savedMsg),
+              data: heldForRewrite(savedMsg),
             });
 
             if (chatMode === "game" && !input.impersonate) {
@@ -14642,18 +14665,24 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               pendingRoleplayMedia.push(
                 (async () => {
                   try {
-                    const { generateRoleplaySoundEffect } = await import("./tts.routes.js");
-                    const audio = await generateRoleplaySoundEffect(
-                      app.db,
-                      command.description,
-                      typeof chatMeta.roleplaySoundConnectionId === "string"
-                        ? chatMeta.roleplaySoundConnectionId
-                        : null,
-                      requestDebug || isDebugAgentsEnabled(),
-                      agentSignal,
-                    );
+                    const { resolveRoleplaySoundCue } = await import("./tts.routes.js");
+                    const audio = await resolveRoleplaySoundCue(app.db, command.description, {
+                      source: getRoleplaySoundSource(chatMeta),
+                      connectionId:
+                        typeof chatMeta.roleplaySoundConnectionId === "string"
+                          ? chatMeta.roleplaySoundConnectionId
+                          : null,
+                      debugMode: requestDebug || isDebugAgentsEnabled(),
+                      signal: agentSignal,
+                    });
+                    if (!audio) {
+                      logger.info(
+                        "[roleplay/commands] No Game Assets sound effect fits a sound cue; generation is off",
+                      );
+                      return;
+                    }
                     const attachment = {
-                      type: "audio/mpeg",
+                      type: AUDIO_MIME_MAP[extname(audio.path).toLowerCase()] ?? "audio/mpeg",
                       roleplaySound: true,
                       name: command.description,
                       url: `/api/game-assets/file/${audio.path.split("/").map(encodeURIComponent).join("/")}`,
@@ -14673,9 +14702,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   } catch (error) {
                     if (agentSignal.aborted) return;
                     logger.error(error, "[roleplay/commands] Sound cue failed");
+                    // The message and name let a reading waiting for this sound go on without it (#10011).
                     sendSseEvent(reply, {
                       type: "roleplay_command_error",
-                      data: { error: error instanceof Error ? error.message : "Sound generation failed" },
+                      data: {
+                        error: error instanceof Error ? error.message : "Sound generation failed",
+                        messageId: request.messageId,
+                        name: command.description,
+                      },
                     });
                   }
                 })(),
@@ -14802,7 +14836,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               memory: pictureCommand
                 ? { ...postAgentContext.memory, [WRITER_REFERENCE_NAMES_MEMORY_KEY]: command.characters ?? [] }
                 : postAgentContext.memory,
-              mainResponse: `${sourceName ? `${sourceName}: ` : ""}${sourceMessage ? roleplayAgentText(sourceMessage.content, sourceMessage, agentWhisperNames) : agentCompletedResponse}\n\nExplicit scene request: ${pictureCommand ? `${command.subject}${command.characters?.length ? `\nInvolved characters: ${command.characters.join(", ")}. Depict these participants.` : ""}` : command.type === "combat" ? "Combat starts now. Establish and track the encounter from the current scene." : command.mood}`,
+              mainResponse: `${sourceName ? `${sourceName}: ` : ""}${sourceMessage ? roleplayAgentText(sourceMessage.content, sourceMessage, agentWhisperNames) : agentCompletedResponse}\n\nExplicit scene request: ${pictureCommand ? `${command.subject}${command.characters?.length ? `\nInvolved characters: ${command.characters.join(", ")}. Depict only these participants.` : ""}` : command.type === "combat" ? "Combat starts now. Establish and track the encounter from the current scene." : command.mood}`,
             });
             try {
               let result: AgentResult;
@@ -14810,14 +14844,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 // Generated Videos offered this turn: Illustrator may turn a requested picture into a clip.
                 const offeredVideo = context.memory._generatedVideos as
                   { instructions?: unknown; clipsOnly?: unknown } | undefined;
-                const plan = await writeManualIllustratorPromptPlan({
+                result = await runManualIllustratorRequest({
                   illustratorAgent: agent,
                   context,
                   videoOffer:
                     command.type === "illustrate" && offeredVideo && offeredVideo.clipsOnly !== true
                       ? offeredVideo
                       : null,
-                  request: `${command.subject}${command.characters?.length ? `\nInvolved characters: ${command.characters.join(", ")}` : ""}`,
+                  request: `${command.subject}${command.characters?.length ? `\nInvolved characters: ${command.characters.join(", ")}. Depict only these participants.` : ""}`,
                   imagePromptInstructions:
                     typeof context.memory._imagePromptInstructions === "string"
                       ? context.memory._imagePromptInstructions
@@ -14828,35 +14862,16 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     typeof agentContext.memory._illustratorImageStyleInstruction === "string"
                       ? agentContext.memory._illustratorImageStyleInstruction
                       : undefined,
-                  // Same NovelAI caption rules and appearance reference as the Illustration button.
-                  characterPromptInstruction: buildManualIllustratorCharacterPromptInstruction(
-                    context,
-                    typeof agentContext.memory._illustratorCharacterPromptInstruction === "string"
-                      ? agentContext.memory._illustratorCharacterPromptInstruction
-                      : undefined,
-                    agentContext.memory._illustratorCaptionAppearanceReference === true ||
-                      agentContext.memory._illustratorNegativeTagsReference === true,
-                  ),
-                });
-                result = {
-                  agentId: agent.id,
-                  agentType: agent.type,
-                  type: "image_prompt",
+                  // The command's cast is the picture's cast.
                   data: {
-                    ...plan.plan,
                     ...(command.characters?.length ? { characters: command.characters } : {}),
-                    shouldGenerate: true,
                     generateBackground: false,
                     // [video]: the picture is the clip's first frame, animated with the storyteller's motion.
                     ...(command.type === "video"
                       ? { generateVideo: true, videoRequested: true, videoPrompt: command.motion || command.subject }
                       : {}),
                   },
-                  success: true,
-                  error: null,
-                  tokensUsed: plan.tokensUsed,
-                  durationMs: 0,
-                };
+                });
               } else {
                 const selected = await executeAgent(agent, context, agent.provider, agent.model, agent.toolContext);
                 [result] = (
@@ -15827,9 +15842,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   pendingIllustration = (async () => {
                     // Clips only holds back saved pictures for the clip; a later failure still shows them.
                     const pictureShows: Array<() => Promise<void>> = [];
+                    const galleryImages = createPendingGalleryImages(input.chatId);
                     try {
                       const imgConnFull = resolvedImageConnection;
-                      const { generateImage, saveImageToDisk } = await import("../services/image/image-generation.js");
                       const galleryStore = createGalleryStorage(app.db);
 
                       const imgModel = imgConnFull.model || "";
@@ -15957,39 +15972,47 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                         maxReferences: spatialLocationReferenceImage ? 5 : 6,
                       });
                       if (includeCharacterAppearance) {
-                        const appearanceBlock =
-                          illustratorCharacterPrompts.length > 0
-                            ? buildUncaptionedCharacterAppearanceBlock(
-                                [
-                                  ...agentContext.characters.map((character) => ({
-                                    name: character.name,
-                                    // #7053: image-only override; the shared
-                                    // `appearance` stays untouched for lore.
+                        const appearanceBlock = buildIllustratorAppearanceAppendix({
+                          sources: [
+                            ...agentContext.characters.map((character) => ({
+                              name: character.name,
+                              // #7053: image-only override; the shared
+                              // `appearance` stays untouched for lore.
+                              appearance:
+                                readIllustratorImageAppearanceOverride(agentContext.memory, character.id) ??
+                                character.appearance ??
+                                "",
+                            })),
+                            ...(agentContext.persona
+                              ? [
+                                  {
+                                    name: agentContext.persona.name,
                                     appearance:
-                                      readIllustratorImageAppearanceOverride(agentContext.memory, character.id) ??
-                                      character.appearance ??
+                                      readIllustratorImageAppearanceOverride(
+                                        agentContext.memory,
+                                        personaEntityId(agentContext.memory),
+                                      ) ??
+                                      agentContext.persona.appearance ??
                                       "",
-                                  })),
-                                  ...(agentContext.persona
-                                    ? [
-                                        {
-                                          name: agentContext.persona.name,
-                                          appearance:
-                                            readIllustratorImageAppearanceOverride(
-                                              agentContext.memory,
-                                              personaEntityId(agentContext.memory),
-                                            ) ??
-                                            agentContext.persona.appearance ??
-                                            "",
-                                        },
-                                      ]
-                                    : []),
-                                  ...referenceResolution.appearanceSources,
-                                ],
-                                illCharacters.filter((name): name is string => typeof name === "string"),
-                                illustratorCharacterPrompts,
-                              )
-                            : referenceResolution.appearanceBlock;
+                                  },
+                                ]
+                              : []),
+                            ...referenceResolution.appearanceSources,
+                          ],
+                          // No `characters` list at all: the writer didn't say who is visible, so the resolver's cast stands.
+                          pictured: Array.isArray(illData.characters)
+                            ? illCharacters.filter((name): name is string => typeof name === "string")
+                            : null,
+                          characterPrompts: illustratorCharacterPrompts,
+                          wroteCaptions: Array.isArray(illData.characterPrompts) && illData.characterPrompts.length > 0,
+                          resolution: referenceResolution,
+                          prompt: fullPrompt,
+                          // Same rule as `agentAttachesCardAppearance`: who was handed the card appearance reference.
+                          writerHadAppearance:
+                            imagePromptAgent?.type === "illustrator"
+                              ? agentContext.memory._illustratorCaptionAppearanceReference === true
+                              : imagePromptAgent?.settings?.includeCharacterAppearance === true,
+                        });
                         if (appearanceBlock) {
                           fullPrompt += `\n\n${appearanceBlock}`;
                           logger.debug("[illustrator] Added appearance for characters without native captions");
@@ -16115,9 +16138,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                               backend: pictureCheckBackend,
                               lines: pictureCheckLines,
                               label: "Illustrator",
-                              toDataUrl: (result) => pictureDataUrl(result.base64, result.ext),
+                              toDataUrl: generatedGalleryPictureDataUrl,
+                              discard: galleryImages.discard,
                               generate: () =>
-                                generateImage(imgModel, imgBaseUrl, imgApiKey, imgServiceHint, {
+                                galleryImages.generate(imgModel, imgBaseUrl, imgApiKey, imgServiceHint, {
                                   prompt: compiledPrompt.prompt,
                                   negativePrompt: finalNegativePrompt || undefined,
                                   model: imgModel,
@@ -16148,10 +16172,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                       let firstGalleryImageId: string | null = null;
                       for (const [variantIndex, imageResult] of imageResults.entries()) {
                         const renderedPrompt = imageResult.effectivePrompt ?? fullPrompt;
-                        // Save to disk
-                        const filePath = saveImageToDisk(input.chatId, imageResult.base64, imageResult.ext, {
-                          shared: true,
-                        });
+                        const { filePath } = imageResult;
 
                         // A fallback connection may have rendered this variant;
                         // record the connection that actually produced it.
@@ -16170,8 +16191,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                           prompt: renderedPrompt,
                           provider: effectiveImageProvider,
                           model: effectiveImageModel,
-                          width: imgWidth,
-                          height: imgHeight,
+                          width: imageResult.width,
+                          height: imageResult.height,
                           generation: buildChatImageGenerationRecord({
                             prompt: renderedByFallback ? providerAwareImageFallback.prompt : compiledPrompt.prompt,
                             connectionId: imageResult.effectiveConnection?.connectionId ?? imgConnFull.id,
@@ -16186,9 +16207,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                               : null,
                             lorebookImagePaths: lorebookReferences?.paths,
                             seed: imageResult.seed,
+                            requestSize: { width: imgWidth, height: imgHeight },
                           }),
                         });
-                        firstGalleryImageId ??= (galleryEntry as { id?: string } | null)?.id ?? null;
+                        if (!galleryEntry) throw new Error("Illustration gallery entry could not be saved");
+                        galleryImages.keep(imageResult);
+                        firstGalleryImageId ??= galleryEntry.id;
                         await persistGeneratedImageToEntityGalleries({
                           enabled: imageSettings.autoSaveToGalleries,
                           sourceFilePath: filePath,
@@ -16201,8 +16225,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                           prompt: renderedPrompt,
                           provider: effectiveImageProvider,
                           model: effectiveImageModel,
-                          width: imgWidth,
-                          height: imgHeight,
+                          width: imageResult.width,
+                          height: imageResult.height,
                         });
 
                         // Attach to the assistant message + its specific swipe row
@@ -16378,6 +16402,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                           error: `Image generation failed: ${illErr instanceof Error ? illErr.message : String(illErr)}`,
                         },
                       });
+                    } finally {
+                      galleryImages.cleanup();
                     }
                   })();
                   if (agentContext.sequentialExecution) await pendingIllustration;

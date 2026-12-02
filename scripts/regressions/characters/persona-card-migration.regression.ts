@@ -12,7 +12,8 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { eq } from "../../../packages/server/src/db/file-query.js";
-import { appSettings, personas } from "../../../packages/server/src/db/schema/index.js";
+import { appSettings } from "../../../packages/server/src/db/schema/index.js";
+import { insertPersonaRows, selectPersonaRow } from "../fixtures/persona-card-rows.js";
 import {
   migrateLegacyPersonaRow,
   personaRowNeedsCardMigration,
@@ -20,10 +21,14 @@ import {
 import { MariDbService } from "../../../packages/server/src/services/mari-db/mari-db.service.js";
 import { sanitizeProfileTableRows } from "../../../packages/server/src/routes/backup.routes.js";
 import { projectPersona } from "../../../packages/server/src/services/personas/persona-projector.js";
-import { createCharactersStorage } from "../../../packages/server/src/services/storage/characters.storage.js";
+import {
+  createCharactersStorage,
+  flatPersonaRow,
+} from "../../../packages/server/src/services/storage/characters.storage.js";
 import {
   completePersonaRow,
   personaRowFromStored,
+  personaWriteFromEncoded,
   storedPersonaFromRow,
   type PersonaStorageRow,
   type StoredPersonaRow,
@@ -37,13 +42,20 @@ const previousStorageDir = process.env.FILE_STORAGE_DIR;
 const roots: string[] = [];
 
 function tempRoot() {
-  const root = mkdtempSync(join(tmpdir(), "marinara-persona-v11-"));
+  const root = mkdtempSync(join(tmpdir(), "marinara-persona-v12-"));
   roots.push(root);
   process.env.FILE_STORAGE_DIR = root;
   return root;
 }
 
 const shardDir = (root: string) => join(root, "tables", "personas");
+/** Where format 12 keeps the merged persona table's files. */
+const retiredDir = (root: string) => join(root, "tables", "personas.pre-v12");
+const retiredDirs = (root: string) =>
+  readdirSync(join(root, "tables"))
+    .filter((name) => name.startsWith("personas.pre-v12"))
+    .sort();
+const markerPath = (root: string) => join(root, "persona-library-merge.done");
 const shardPath = (root: string, id: string) => join(shardDir(root), `${encodeShardKey(id)}.json`);
 const readManifest = (root: string) => JSON.parse(readFileSync(join(root, "manifest.json"), "utf8"));
 
@@ -108,17 +120,11 @@ async function writeFormat10Profile(rows: Array<Record<string, unknown>>) {
   return root;
 }
 
-const preV11Files = (root: string) =>
-  existsSync(shardDir(root))
-    ? readdirSync(shardDir(root))
-        .filter((name) => name.includes(".pre-v11"))
-        .sort()
-    : [];
-
 try {
-  assert.equal(STORAGE_VERSION, 11, "format 11 is the persona card format");
+  assert.equal(STORAGE_VERSION, 12, "format 12 files personas in the character tables");
 
-  // 1. A format-10 profile converts on boot: same flat view, originals preserved byte-for-byte.
+  // 1. A format-10 profile (flat persona rows) converts on boot and lands in `characters`: same flat
+  //    view, the original table kept byte-for-byte as tables/personas.pre-v12.
   {
     const ada = legacyRow("persona-ada", "Ada");
     const bo = legacyRow("persona-bo", "Bo");
@@ -127,26 +133,24 @@ try {
 
     const db = await createFileNativeDB();
     for (const row of [ada, bo]) {
-      const [stored] = await db.select().from(personas).where(eq(personas.id, row.id));
-      assert.ok(stored, `${row.id} survives the migration`);
+      const stored = await selectPersonaRow(db, row.id);
+      assert.ok(stored, `${row.id} survives the migration as a persona card`);
       assert.equal(typeof stored.data, "string", "the row now carries a card");
       assert.deepEqual(
-        projectPersona(personaRowFromStored(stored as StoredPersonaRow)),
-        projectPersona(row),
-        `${row.id} reads back with every authored field`,
+        projectPersona(personaRowFromStored(stored)),
+        projectPersona({ ...row, isActive: "false" }),
+        `${row.id} reads back with every authored field (the active flag lives in settings now)`,
       );
     }
     await db._fileStore.close();
 
+    assert.equal(existsSync(shardDir(root)), false, "the persona table directory is set aside");
     for (const [id, bytes] of originals) {
-      const copy = `${shardPath(root, id)}.pre-v11`;
-      assert.ok(existsSync(copy), `${id} keeps a .pre-v11 copy`);
-      assert.ok(readFileSync(copy).equals(bytes), `${id}'s .pre-v11 copy is byte-identical to the original`);
-      const [onDisk] = JSON.parse(readFileSync(shardPath(root, id), "utf8")) as Array<Record<string, unknown>>;
-      assert.equal(typeof onDisk?.data, "string", `${id}'s shard is rewritten with a card`);
-      assert.equal(onDisk?.description, undefined, `${id}'s shard no longer holds flat authored columns`);
+      const kept = join(retiredDir(root), `${encodeShardKey(id)}.json`);
+      assert.ok(readFileSync(kept).equals(bytes), `${id}'s original shard is kept byte-identical`);
     }
-    assert.equal(readManifest(root).version, 11, "the manifest moves to format 11 after the flush");
+    assert.equal(readManifest(root).version, 12, "the manifest moves to format 12");
+    assert.ok(existsSync(markerPath(root)), "the merge marker records the merged rows");
     const check = await createFileNativeDB();
     const [noticeRow] = await check.select().from(appSettings).where(eq(appSettings.key, "storage-migration-notice"));
     await check._fileStore.close();
@@ -156,46 +160,138 @@ try {
       convertedTables?: string[];
     };
     assert.equal(notice.fromFormat, 10, "the migration notice names the old format");
-    assert.deepEqual(notice.convertedTables, ["personas"], "the migration notice lists personas as converted");
-    // The popup shows the chat-split text only for sharded tables; personas were already sharded.
+    assert.deepEqual(
+      notice.convertedTables,
+      ["persona_library"],
+      "the notice names the library merge, not the format-11 conversion (its .pre-v11 text would be wrong)",
+    );
     assert.deepEqual(notice.migratedTables, [], "the migration notice lists no newly sharded table");
 
-    // 2. A second boot changes nothing and makes no new copies.
-    const copiesBefore = preV11Files(root);
-    const shardBefore = readFileSync(shardPath(root, ada.id), "utf8");
+    // 2. A second boot changes nothing and sets nothing else aside.
+    const markerBefore = readFileSync(markerPath(root), "utf8");
     const again = await createFileNativeDB();
     await again._fileStore.close();
-    assert.deepEqual(preV11Files(root), copiesBefore, "a second boot makes no new .pre-v11 copies");
-    assert.equal(readFileSync(shardPath(root, ada.id), "utf8"), shardBefore, "a second boot leaves the shard alone");
+    assert.deepEqual(retiredDirs(root), ["personas.pre-v12"], "a second boot sets nothing else aside");
+    assert.equal(readFileSync(markerPath(root), "utf8"), markerBefore, "a second boot leaves the marker alone");
   }
 
-  // 3. A crash before the first flush re-runs the conversion without duplicating the copy.
-  {
-    const row = legacyRow("persona-crash", "Crash");
-    const root = await writeFormat10Profile([row]);
-    const original = readFileSync(shardPath(root, row.id));
-    // Simulate the crashed boot: the copy was made, the shard was never rewritten.
-    writeFileSync(`${shardPath(root, row.id)}.pre-v11`, original);
-    const db = await createFileNativeDB();
-    await db._fileStore.close();
-    assert.deepEqual(
-      preV11Files(root),
-      [`${encodeShardKey(row.id)}.json.pre-v11`],
-      "an identical existing copy is not duplicated",
-    );
-    assert.ok(readFileSync(`${shardPath(root, row.id)}.pre-v11`).equals(original));
-  }
-
-  // 4. A different existing copy is never clobbered; the new one gets a timestamped name.
+  // 3. An earlier .pre-v12 directory is never clobbered; the new one gets a timestamped name.
   {
     const row = legacyRow("persona-clobber", "Clobber");
     const root = await writeFormat10Profile([row]);
-    writeFileSync(`${shardPath(root, row.id)}.pre-v11`, "older copy");
+    mkdirSync(retiredDir(root), { recursive: true });
+    writeFileSync(join(retiredDir(root), "older.json"), "older copy");
     const db = await createFileNativeDB();
     await db._fileStore.close();
-    const copies = preV11Files(root);
-    assert.equal(copies.length, 2, "the older copy stays and a second one is added");
-    assert.equal(readFileSync(`${shardPath(root, row.id)}.pre-v11`, "utf8"), "older copy");
+    const kept = retiredDirs(root);
+    assert.equal(kept.length, 2, "the older directory stays and a second one is added");
+    assert.equal(readFileSync(join(retiredDir(root), "older.json"), "utf8"), "older copy");
+  }
+
+  // 4. A legacy directory left behind after a finished merge (a rename that failed) is not merged
+  //    again: the marker names its rows, so a newer edit is never overwritten by the old row.
+  {
+    const row = legacyRow("persona-left-behind", "LeftBehind");
+    const root = await writeFormat10Profile([row]);
+    const original = readFileSync(shardPath(root, row.id));
+    let db = await createFileNativeDB();
+    await createCharactersStorage(db).updatePersona(row.id, { persona: { description: "edited after the merge" } });
+    await db._fileStore.close();
+    mkdirSync(shardDir(root), { recursive: true });
+    writeFileSync(shardPath(root, row.id), original);
+    db = await createFileNativeDB();
+    const after = await createCharactersStorage(db).getPersona(row.id);
+    await db._fileStore.close();
+    assert.equal(after?.data.description, "edited after the merge", "the newer edit survives the leftover row");
+
+    // 4b. The same with an unreadable marker: a row already in the character tables is never overwritten.
+    writeFileSync(markerPath(root), "{not json");
+    mkdirSync(shardDir(root), { recursive: true });
+    writeFileSync(shardPath(root, row.id), original);
+    db = await createFileNativeDB();
+    const afterBadMarker = await createCharactersStorage(db).getPersona(row.id);
+    await db._fileStore.close();
+    assert.equal(
+      afterBadMarker?.data.description,
+      "edited after the merge",
+      "an unreadable marker never lets the old row overwrite the edit",
+    );
+
+    // 4c. A marker that parses but isn't one the merge wrote counts as unreadable too.
+    for (const marker of ["{}", "[]", '{"keys":"x"}', '{"keys":[1]}']) {
+      writeFileSync(markerPath(root), marker);
+      mkdirSync(shardDir(root), { recursive: true });
+      writeFileSync(shardPath(root, row.id), original);
+      db = await createFileNativeDB();
+      const kept = await createCharactersStorage(db).getPersona(row.id);
+      await db._fileStore.close();
+      assert.equal(kept?.data.description, "edited after the merge", `marker ${marker} keeps the edit`);
+    }
+
+    // 4c2. A missing marker with the legacy table still there keeps the edit too.
+    rmSync(markerPath(root), { force: true });
+    mkdirSync(shardDir(root), { recursive: true });
+    writeFileSync(shardPath(root, row.id), original);
+    db = await createFileNativeDB();
+    const afterNoMarker = await createCharactersStorage(db).getPersona(row.id);
+    await db._fileStore.close();
+    assert.equal(afterNoMarker?.data.description, "edited after the merge", "a missing marker keeps the edit");
+
+    // 4c3. Recovery that skips the edited persona and moves another one records both in its new marker,
+    //      so a later start that finds the legacy table again (a failed rename) still keeps the edit.
+    const late = legacyRow("persona-late", "Late");
+    const lateShard = JSON.stringify([late], null, 2);
+    rmSync(markerPath(root), { force: true });
+    mkdirSync(shardDir(root), { recursive: true });
+    writeFileSync(shardPath(root, row.id), original);
+    writeFileSync(shardPath(root, late.id), lateShard);
+    db = await createFileNativeDB();
+    await db._fileStore.close();
+    const markerKeys = (JSON.parse(readFileSync(markerPath(root), "utf8")) as { keys: string[] }).keys;
+    assert.ok(markerKeys.includes(`personas:${row.id}`), "the skipped persona is in the new marker");
+    assert.ok(markerKeys.includes(`personas:${late.id}`), "and so is the one it moved");
+    mkdirSync(shardDir(root), { recursive: true });
+    writeFileSync(shardPath(root, row.id), original);
+    db = await createFileNativeDB();
+    const afterReplay = await createCharactersStorage(db).getPersona(row.id);
+    const lateMoved = await createCharactersStorage(db).getPersona(late.id);
+    await db._fileStore.close();
+    assert.equal(afterReplay?.data.description, "edited after the merge", "a later start keeps the edit");
+    assert.equal(lateMoved?.data.name, "Late", "the other persona was moved");
+  }
+
+  // 4d. With an unreadable marker, a persona whose id is a character's still blocks the start.
+  {
+    const row = legacyRow("persona-bad-marker-clash", "Clash");
+    const root = await writeFormat10Profile([row]);
+    writeFileSync(markerPath(root), "{not json");
+    const characterDir = join(root, "tables", "characters");
+    mkdirSync(characterDir, { recursive: true });
+    writeFileSync(
+      join(characterDir, `${encodeShardKey(row.id)}.json`),
+      JSON.stringify([
+        {
+          id: row.id,
+          data: JSON.stringify({ name: "A character" }),
+          comment: "",
+          avatarPath: null,
+          spriteFolderPath: null,
+          library: "character",
+          embedding: null,
+          createdAt: row.createdAt,
+          updatedAt: row.updatedAt,
+        },
+      ]),
+    );
+    let blocked = false;
+    try {
+      const db = await createFileNativeDB();
+      await db._fileStore.close();
+    } catch (error) {
+      blocked = (error as Error).name === "StorageMigrationCollisionError" || /share|same id/i.test(String(error));
+    }
+    assert.equal(blocked, true, "the collision blocks the start");
+    assert.ok(existsSync(shardPath(root, row.id)), "the persona stays in its table");
   }
 
   // 5. Rows keyed by db column names (hand-edited or very old) convert too.
@@ -262,8 +358,8 @@ try {
     await assert.rejects(createFileNativeDB(), StorageFormatTooNewError, "a newer format is refused, not rewritten");
   }
 
-  // 8. A save failing after the persona rewrite cannot leave format-11 shards under a format-10
-  //    manifest: the version is raised before any persona shard is written.
+  // 8. A save failing while the merged rows are written leaves the manifest at 12, so no older build
+  //    reads the half-moved state, and the next boot finishes the merge.
   {
     const row = legacyRow("persona-failed-flush", "Failed");
     const root = await writeFormat10Profile([row]);
@@ -271,7 +367,7 @@ try {
     try {
       const db = await createFileNativeDB({
         beforeTableWrite: (table) => {
-          if (table.startsWith("personas")) throw new Error("injected persona write failure");
+          if (table.startsWith("characters")) throw new Error("injected card write failure");
         },
       });
       await db._fileStore.close();
@@ -279,16 +375,18 @@ try {
       failed = true;
     }
     assert.equal(failed, true, "the injected write failure stops the first boot");
-    assert.equal(readManifest(root).version, 11, "the manifest already says 11, so older builds refuse the profile");
+    assert.equal(readManifest(root).version, 12, "the manifest already says 12, so older builds refuse the profile");
+    assert.ok(existsSync(shardDir(root)), "the persona table is still in place");
+    assert.equal(existsSync(markerPath(root)), false, "no marker before the rows are on disk");
     const db = await createFileNativeDB();
-    const [stored] = await db.select().from(personas).where(eq(personas.id, row.id));
+    const stored = await selectPersonaRow(db, row.id);
     await db._fileStore.close();
     assert.deepEqual(
-      projectPersona(personaRowFromStored(stored as StoredPersonaRow)),
-      projectPersona(row),
-      "the next boot finishes the conversion",
+      projectPersona(personaRowFromStored(stored!)),
+      projectPersona({ ...row, isActive: "false" }),
+      "the next boot finishes the merge",
     );
-    assert.deepEqual(preV11Files(root), [`${encodeShardKey(row.id)}.json.pre-v11`], "still one copy");
+    assert.deepEqual(retiredDirs(root), ["personas.pre-v12"], "and sets the table aside once");
   }
 
   // 8b. The same holds when a crash left only manifest.json.bak: the format guards read the version
@@ -301,7 +399,7 @@ try {
     try {
       const db = await createFileNativeDB({
         beforeTableWrite: (table) => {
-          if (table.startsWith("personas")) throw new Error("injected persona write failure");
+          if (table.startsWith("characters")) throw new Error("injected card write failure");
         },
       });
       await db._fileStore.close();
@@ -311,12 +409,67 @@ try {
     assert.equal(failed, true, "the injected write failure stops the first boot");
     assert.equal(
       existsSync(join(root, "manifest.json")) ? readManifest(root).version : null,
-      11,
-      "a primary manifest saying 11 exists before any persona shard is rewritten",
+      12,
+      "a primary manifest saying 12 exists before any merged row is written",
     );
   }
 
-  // 9. A shard's .bak gets its own byte-identical copy.
+  // 8c. With no manifest at all (the loader rebuilds it from the table files), a format-12 manifest is
+  //     still written before any merged row.
+  {
+    const row = legacyRow("persona-no-manifest", "NoManifest");
+    const root = await writeFormat10Profile([row]);
+    rmSync(join(root, "manifest.json"));
+    let failed = false;
+    try {
+      const db = await createFileNativeDB({
+        beforeTableWrite: (table) => {
+          if (table.startsWith("characters")) throw new Error("injected card write failure");
+        },
+      });
+      await db._fileStore.close();
+    } catch {
+      failed = true;
+    }
+    assert.equal(failed, true, "the injected write failure stops the first boot");
+    assert.equal(readManifest(root).version, 12, "a manifest saying 12 exists before any merged row is written");
+    const db = await createFileNativeDB();
+    const stored = await selectPersonaRow(db, row.id);
+    await db._fileStore.close();
+    assert.ok(stored, "the next boot finishes the merge");
+  }
+
+  // 8d. A merge save slower than the save debounce, then failing: the debounced save that queued
+  //     behind it must not retry once the start has failed and the writer lease is released.
+  {
+    const row = legacyRow("persona-slow-failed-flush", "SlowFailed");
+    const root = await writeFormat10Profile([row]);
+    let startFailed = false;
+    let failedOnce = false;
+    let writesAfterFailure = 0;
+    let rejected = false;
+    try {
+      await createFileNativeDB({
+        beforeTableWrite: async (table) => {
+          if (startFailed) writesAfterFailure++;
+          if (!failedOnce && table.startsWith("characters")) {
+            failedOnce = true;
+            await new Promise((resolve) => setTimeout(resolve, 1_200));
+            throw new Error("injected slow card write failure");
+          }
+        },
+      });
+    } catch {
+      rejected = true;
+    }
+    startFailed = true;
+    assert.equal(rejected, true, "the injected failure stops the start");
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    assert.equal(writesAfterFailure, 0, "no save runs after the failed start returned");
+    assert.equal(existsSync(join(root, ".writer-lease")), false, "the writer lease is released");
+  }
+
+  // 9. A shard's .bak is kept with the set-aside table too.
   {
     const row = legacyRow("persona-bak", "Bak");
     const root = await writeFormat10Profile([row]);
@@ -324,17 +477,23 @@ try {
     writeFileSync(`${shardPath(root, row.id)}.bak`, older);
     const db = await createFileNativeDB();
     await db._fileStore.close();
-    assert.equal(readFileSync(`${shardPath(root, row.id)}.bak.pre-v11`, "utf8"), older, "the .bak is preserved too");
+    assert.equal(
+      readFileSync(join(retiredDir(root), `${encodeShardKey(row.id)}.json.bak`), "utf8"),
+      older,
+      "the .bak is preserved too",
+    );
   }
 
-  // 10. A persona row without an id cannot be converted, so it never counts as a pending migration.
+  // 10. A persona row without an id cannot be converted or moved; it stays only in the set-aside copy.
   {
     assert.equal(personaRowNeedsCardMigration({ name: "Ghost", description: "no id" }), false);
     const root = await writeFormat10Profile([]);
     writeFileSync(join(shardDir(root), "ghost.json"), JSON.stringify([{ name: "Ghost" }]));
     const db = await createFileNativeDB();
+    const personas = await createCharactersStorage(db).listPersonas();
     await db._fileStore.close();
-    assert.deepEqual(preV11Files(root), [], "an unconvertible row triggers no copy");
+    assert.deepEqual(personas, [], "an id-less row becomes no persona");
+    assert.ok(existsSync(join(retiredDir(root), "ghost.json")), "its file is kept for manual recovery");
   }
 
   // 11. A Mari review saved before the upgrade holds flat persona snapshots; Restore must still
@@ -343,7 +502,7 @@ try {
     const row = legacyRow("persona-review", "Review");
     const root = tempRoot();
     const db = await createFileNativeDB();
-    await db.insert(personas).values(storedPersonaFromRow(row));
+    await insertPersonaRows(db, storedPersonaFromRow(row));
     const mari = new MariDbService(db);
     const edited = await mari.executeAction({
       action: "persona.update",
@@ -356,19 +515,20 @@ try {
     assert.ok(reviewId, "the edit leaves a pending review");
     const sidecar = join(root, "journal", "pending", `${reviewId}.json`);
     const record = JSON.parse(readFileSync(sidecar, "utf8"));
-    // Rewrite the sidecar as a format-10 build would have saved it.
+    // Rewrite the sidecar as a format-10 build would have saved it: the persona table, flat rows.
     for (const change of record.plan.changes) {
-      if (change.table !== "personas") continue;
-      if (change.beforeRaw) change.beforeRaw = personaRowFromStored(change.beforeRaw);
-      if (change.afterRaw) change.afterRaw = personaRowFromStored(change.afterRaw);
+      if (change.table !== "characters") continue;
+      change.table = "personas";
+      if (change.beforeRaw) change.beforeRaw = personaRowFromStored({ ...change.beforeRaw, isActive: "false" });
+      if (change.afterRaw) change.afterRaw = personaRowFromStored({ ...change.afterRaw, isActive: "false" });
     }
     writeFileSync(sidecar, JSON.stringify(record));
     const restarted = new MariDbService(db);
     await restarted.restoreAppliedReview(reviewId);
-    const [restored] = await db.select().from(personas).where(eq(personas.id, row.id));
+    const restored = await selectPersonaRow(db, row.id);
     await db._fileStore.close();
     assert.equal(
-      restored && personaRowFromStored(restored as StoredPersonaRow).description,
+      restored && personaRowFromStored(restored).description,
       row.description,
       "Restore of a pre-upgrade review brings back the authored description",
     );
@@ -379,18 +539,18 @@ try {
     const row = legacyRow("persona-concurrent", "Concurrent");
     tempRoot();
     const db = await createFileNativeDB();
-    await db.insert(personas).values(storedPersonaFromRow(row));
+    await insertPersonaRows(db, storedPersonaFromRow(row));
     const storage = createCharactersStorage(db);
     await Promise.all([
-      storage.updatePersona(row.id, { description: "from the editor" }),
-      storage.updatePersona(row.id, { backstory: "from Mari" }),
-      storage.updatePersona(row.id, { appearance: "from the gallery" }),
+      storage.updatePersona(row.id, { persona: { description: "from the editor" } }),
+      storage.updatePersona(row.id, { persona: { backstory: "from Mari" } }),
+      storage.updatePersona(row.id, { persona: { appearance: "from the gallery" } }),
     ]);
     const after = await storage.getPersona(row.id);
     await db._fileStore.close();
-    assert.equal(after?.description, "from the editor", "the first concurrent update survives");
-    assert.equal(after?.backstory, "from Mari", "the second concurrent update survives");
-    assert.equal(after?.appearance, "from the gallery", "the third concurrent update survives");
+    assert.equal(after?.data.description, "from the editor", "the first concurrent update survives");
+    assert.equal(after?.data.extensions.backstory, "from Mari", "the second concurrent update survives");
+    assert.equal(after?.data.extensions.appearance, "from the gallery", "the third concurrent update survives");
   }
 
   // 13. Mari's persona.create and persona.update carry other names (they used to drop the key).
@@ -405,8 +565,12 @@ try {
     });
     assert.equal(created.ok, true, JSON.stringify(created));
     const storage = createCharactersStorage(db);
-    const [made] = (await storage.listPersonas()).filter((persona) => persona.name === "Clark");
-    assert.deepEqual(projectPersona(made!).nameAliases, ["Kal-El", "Mr. Kent"], "persona.create keeps other names");
+    const [made] = (await storage.listPersonas()).filter((persona) => persona.data.name === "Clark");
+    assert.deepEqual(
+      projectPersona(flatPersonaRow(made!)).nameAliases,
+      ["Kal-El", "Mr. Kent"],
+      "persona.create keeps other names",
+    );
     const updated = await mari.executeAction({
       action: "persona.update",
       personaId: made!.id,
@@ -416,7 +580,11 @@ try {
     assert.equal(updated.ok, true, JSON.stringify(updated));
     const after = await storage.getPersona(made!.id);
     await db._fileStore.close();
-    assert.deepEqual(projectPersona(after!).nameAliases, ["Superman"], "persona.update replaces other names");
+    assert.deepEqual(
+      projectPersona(flatPersonaRow(after!)).nameAliases,
+      ["Superman"],
+      "persona.update replaces other names",
+    );
   }
 
   // 14. Other names are versioned: changing them snapshots the card, and a restore brings them back.
@@ -424,16 +592,26 @@ try {
     const row = legacyRow("persona-versioned-aliases", "Versioned");
     tempRoot();
     const db = await createFileNativeDB();
-    await db.insert(personas).values(storedPersonaFromRow({ ...row, nameAliases: '["Old name"]' }));
+    await insertPersonaRows(db, storedPersonaFromRow({ ...row, nameAliases: '["Old name"]' }));
     const storage = createCharactersStorage(db);
-    await storage.updatePersona(row.id, { nameAliases: '["New name"]' });
+    await storage.updatePersona(row.id, personaWriteFromEncoded({ nameAliases: '["New name"]' }));
+    const edited = await storage.getPersona(row.id);
+    assert.deepEqual(
+      projectPersona(flatPersonaRow(edited!)).nameAliases,
+      ["New name"],
+      "the edit replaces the other names before the restore",
+    );
     const versions = await storage.listPersonaVersions(row.id);
     const before = versions.find((version) => version.data.nameAliases === '["Old name"]');
     assert.ok(before, "changing other names snapshots the earlier ones");
     await storage.restorePersonaVersion(row.id, before!.id);
     const after = await storage.getPersona(row.id);
     await db._fileStore.close();
-    assert.deepEqual(projectPersona(after!).nameAliases, ["Old name"], "a restore brings back the other names");
+    assert.deepEqual(
+      projectPersona(flatPersonaRow(after!)).nameAliases,
+      ["Old name"],
+      "a restore brings back the other names",
+    );
   }
 
   console.info("Persona card migration regression passed.");

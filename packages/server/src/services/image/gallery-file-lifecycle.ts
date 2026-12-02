@@ -3,10 +3,11 @@ import { basename, dirname, join, resolve } from "node:path";
 import type { DB } from "../../db/connection.js";
 import { eq } from "../../db/file-query.js";
 import { decodeShardKey, encodeShardKey, isLazyUnitTable, isShardDataFileName } from "../../db/file-backed-store.js";
-import { characterImages, chatImages, chats, globalImages, personaImages } from "../../db/schema/index.js";
+import { characterImages, chatImages, chats, globalImages } from "../../db/schema/index.js";
 import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { readImageDimensionsFromFile } from "../../utils/image-metadata.js";
 import { resolveInside } from "../../utils/security.js";
 
 export type StoredGalleryFile = {
@@ -61,6 +62,18 @@ export function resolveStoredGalleryFile(
       directory: dirname(absolutePath),
       filename: basename(absolutePath),
     };
+  } catch {
+    return null;
+  }
+}
+
+/** Read image dimensions through a path held inside the real gallery folder. */
+export async function readStoredGalleryImageDimensions(
+  file: StoredGalleryFile,
+  galleryRoot = join(DATA_DIR, "gallery"),
+) {
+  try {
+    return await readImageDimensionsFromFile(realPathInAppFolder(galleryRoot, file.absolutePath));
   } catch {
     return null;
   }
@@ -341,13 +354,8 @@ export async function galleryFileHasReferences(db: DB, filePath: string): Promis
     .select({ id: characterImages.id })
     .from(characterImages)
     .where(eq(characterImages.filePath, filePath));
+  // Persona gallery rows are in character_images too since storage format 12 (#10015).
   if (characterReference.length > 0) return true;
-
-  const personaReference = await db
-    .select({ id: personaImages.id })
-    .from(personaImages)
-    .where(eq(personaImages.filePath, filePath));
-  if (personaReference.length > 0) return true;
 
   const globalReference = await db
     .select({ id: globalImages.id })

@@ -276,6 +276,14 @@ export function getRoleplayCommandNoticeDisplay(
   return value === "collapse" || value === "hide" ? value : "show";
 }
 
+/** Where a [sound] cue's clip comes from. The library is searched first in both. */
+export const ROLEPLAY_SOUND_SOURCES = ["library_then_generate", "library"] as const;
+export type RoleplaySoundSource = (typeof ROLEPLAY_SOUND_SOURCES)[number];
+
+export function getRoleplaySoundSource(metadata: Record<string, unknown> | null | undefined): RoleplaySoundSource {
+  return metadata?.roleplaySoundSource === "library" ? "library" : "library_then_generate";
+}
+
 export interface RoleplayCommandNoticeVisibility {
   /** Indices into `activity` that should render as command notice boxes. */
   noticeIndices: number[];

@@ -1,4 +1,9 @@
-import { readImageAppearanceOverride, stripMacroComments, type ImagePromptMode } from "@marinara-engine/shared";
+import {
+  readCardFields,
+  readImageAppearanceOverride,
+  stripMacroComments,
+  type ImagePromptMode,
+} from "@marinara-engine/shared";
 import { readPreferredFullBodySpriteBase64 } from "../game/sprite.service.js";
 import { readAvatarBase64 } from "../game/game-asset-generation.js";
 import { readFile } from "node:fs/promises";
@@ -22,6 +27,8 @@ type CharacterReferenceSource = {
   appearanceOverride?: string | null;
   aliases: string[];
   promptAliases: string[];
+  /** The card's Other names (`nameAliases`), normalized; a requested name matches them exactly. */
+  otherNames: string[];
   sourceOrder: number;
   characterSheetImageId: string | null;
   useCharacterSheetAsReference: boolean;
@@ -47,6 +54,8 @@ export type IllustratorPersonaReference = {
   appearanceOverride?: string | null;
   characterSheetImageId?: string | null;
   useCharacterSheetAsReference?: boolean;
+  /** Other names (`nameAliases`), so a requested nickname names the persona. */
+  nameAliases?: readonly string[];
 };
 
 export type IllustratorChatCharacterReference = {
@@ -74,6 +83,11 @@ export type IllustratorReferenceResolution = {
   referenceLine: string | null;
   appearanceNames: string[];
   appearanceSources: Array<{ name: string; appearance: string }>;
+  /**
+   * The `appearanceNames` picked from `requestedNames` (the cast the writer says is visible), not from a name
+   * match in `promptText`. A reply that only mentions someone selects them, but doesn't put them in the picture.
+   */
+  requestedAppearanceNames: string[];
   appearanceBlock: string | null;
 };
 
@@ -355,9 +369,76 @@ export function readIllustratorAppearance(data: Record<string, unknown>): string
   return normalizeIllustratorAppearance(readImageAppearanceOverride(extensions, stored));
 }
 
+function normalizedOtherNames(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const names = value.filter((name): name is string => typeof name === "string").map(normalizeReferenceName);
+  return [...new Set(names.filter(Boolean))];
+}
+
 function textContainsAlias(normalizedText: string, alias: string): boolean {
   if (!normalizedText || !alias) return false;
   return new RegExp(`(?:^| )${alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?: |$)`).test(normalizedText);
+}
+
+/**
+ * Whether a name from a named cast (`[illustrate: characters="…"]`) points at this card or persona, with the
+ * alias rules `resolveIllustratorCharacterReferences` uses for requested names: "Raven" names "Raven Blackwood".
+ */
+export function illustratorCastNameMatches(
+  requestedName: string,
+  name: string,
+  kind: "character" | "persona",
+): boolean {
+  const requested = normalizeReferenceName(requestedName);
+  if (!requested) return false;
+  return buildNameAliases(name).some(
+    (alias) =>
+      alias === requested ||
+      textContainsAlias(requested, alias) ||
+      (kind === "character" && textContainsAlias(alias, requested)),
+  );
+}
+
+/**
+ * The cards and persona a named cast picks, in tiers: the exact card name; then a card's Other names
+ * (`nameAliases`, e.g. a nickname the writer copied from the character tracker), when one card alone has it;
+ * then the name aliases `resolveIllustratorCharacterReferences` uses, when they name one card alone.
+ * "Raven" picks the card "Raven" when there is one, and "Raven Blackwood" only when there isn't.
+ */
+export function selectIllustratorNamedCast<T extends { name: string; nameAliases?: readonly string[] }>(
+  requestedNames: readonly string[],
+  characters: readonly T[],
+  persona: { name: string; nameAliases?: readonly string[] } | null | undefined,
+): { characters: T[]; persona: boolean } {
+  const personaName = persona?.name ?? "";
+  const personaOtherNames = normalizedOtherNames(persona?.nameAliases);
+  const picked = new Set<T>();
+  const unique = (matches: T[]) => (matches.length === 1 ? matches : []);
+  for (const requestedName of requestedNames) {
+    const requested = normalizeReferenceName(requestedName);
+    if (!requested) continue;
+    const exact = characters.filter((character) => normalizeReferenceName(character.name) === requested);
+    const otherName = exact.length
+      ? []
+      : characters.filter((character) => normalizedOtherNames(character.nameAliases).includes(requested));
+    // An Other name or alias naming two cards names neither, as in the resolver, and an ambiguous Other name
+    // stops there instead of falling through to the aliases: "Raven" with "Raven Blackwood" and "Raven Night".
+    const nameAlias =
+      exact.length || otherName.length
+        ? []
+        : characters.filter((character) => illustratorCastNameMatches(requestedName, character.name, "character"));
+    for (const match of exact.length ? exact : unique(otherName.length ? otherName : nameAlias)) picked.add(match);
+  }
+  return {
+    characters: characters.filter((character) => picked.has(character)),
+    persona:
+      !!personaName.trim() &&
+      requestedNames.some(
+        (requestedName) =>
+          personaOtherNames.includes(normalizeReferenceName(requestedName)) ||
+          illustratorCastNameMatches(requestedName, personaName, "persona"),
+      ),
+  };
 }
 
 function characterRowToSource(row: CharacterRowLike, sourceOrder: number): CharacterReferenceSource | null {
@@ -373,6 +454,7 @@ function characterRowToSource(row: CharacterRowLike, sourceOrder: number): Chara
     appearanceOverride: readImageAppearanceOverride(extensions, null),
     aliases: buildNameAliases(rawName),
     promptAliases: buildNameAliases(rawName, { includeStandaloneTokens: false }),
+    otherNames: normalizedOtherNames(extensions.nameAliases),
     sourceOrder,
     characterSheetImageId:
       typeof extensions.characterSheetImageId === "string" ? extensions.characterSheetImageId : null,
@@ -514,12 +596,8 @@ export async function readRecordedReferenceImages(args: {
   lorebookImagePaths?: readonly string[];
   charactersStore: {
     getById: (id: string) => Promise<CharacterRowLike | null>;
-    getPersona: (id: string) => Promise<{
-      id: string;
-      avatarPath?: string | null;
-      characterSheetImageId?: string | null;
-      useCharacterSheetAsReference?: unknown;
-    } | null>;
+    /** A persona card row: `data` is the card, object or JSON text. */
+    getPersona: (id: string) => Promise<{ id: string; avatarPath?: string | null; data: unknown } | null>;
   };
   characterGallery?: CharacterGalleryReferenceStore;
   personaGallery?: PersonaGalleryReferenceStore;
@@ -555,9 +633,8 @@ export async function readRecordedReferenceImages(args: {
         ? await readPreferredPersonaReferenceImage({
             personaId: persona.id,
             avatarPath: persona.avatarPath,
-            characterSheetImageId: persona.characterSheetImageId ?? null,
-            useCharacterSheetAsReference:
-              persona.useCharacterSheetAsReference === true || persona.useCharacterSheetAsReference === "true",
+            characterSheetImageId: readCardFields(persona.data).characterSheetImageId,
+            useCharacterSheetAsReference: readCardFields(persona.data).useCharacterSheetAsReference,
             personaGallery: args.personaGallery,
             ...(args.personaSource === "sprite" ? { loaders: { avatar: () => undefined } } : {}),
           })
@@ -644,6 +721,7 @@ export async function resolveIllustratorCharacterReferences(args: {
       appearance: override ?? normalizeIllustratorAppearance(character.appearance) ?? fromDb?.appearance ?? null,
       aliases: buildNameAliases(character.name),
       promptAliases: buildNameAliases(character.name, { includeStandaloneTokens: false }),
+      otherNames: fromDb?.otherNames ?? [],
       sourceOrder: index,
       characterSheetImageId: fromDb?.characterSheetImageId ?? null,
       useCharacterSheetAsReference: fromDb?.useCharacterSheetAsReference ?? false,
@@ -669,14 +747,19 @@ export async function resolveIllustratorCharacterReferences(args: {
 
   for (const requestedName of requestedNames) {
     const exactChatMatches = chatSources.filter((source) => normalizeReferenceName(source.name) === requestedName);
+    // Then a card's Other names (a nickname the writer copied from the character tracker), then name aliases.
+    const otherNameChatMatches =
+      exactChatMatches.length > 0 ? [] : chatSources.filter((source) => source.otherNames.includes(requestedName));
     const chatMatches =
       exactChatMatches.length > 0
         ? exactChatMatches
-        : chatSources.filter(
-            (source) =>
-              source.aliases.some((alias) => alias === requestedName || textContainsAlias(requestedName, alias)) ||
-              source.aliases.some((alias) => textContainsAlias(alias, requestedName)),
-          );
+        : otherNameChatMatches.length > 0
+          ? otherNameChatMatches
+          : chatSources.filter(
+              (source) =>
+                source.aliases.some((alias) => alias === requestedName || textContainsAlias(requestedName, alias)) ||
+                source.aliases.some((alias) => textContainsAlias(alias, requestedName)),
+            );
     // Chat aliases are useful for nicknames; outside the chat, require a unique full name.
     const match =
       chatMatches.length > 0
@@ -686,6 +769,7 @@ export async function resolveIllustratorCharacterReferences(args: {
           );
     if (match) selected.set(match.id, match);
   }
+  const requestedIds = new Set(selected.keys());
 
   for (const source of chatSources) {
     if (selected.has(source.id)) continue;
@@ -704,8 +788,11 @@ export async function resolveIllustratorCharacterReferences(args: {
   const personaName = args.persona?.name?.trim() ?? "";
   const personaAliases = personaName ? buildNameAliases(personaName) : [];
   const personaPromptAliases = personaName ? buildNameAliases(personaName, { includeStandaloneTokens: false }) : [];
-  const personaExplicitlyRequested = requestedNames.some((requestedName) =>
-    personaAliases.some((alias) => alias === requestedName || textContainsAlias(requestedName, alias)),
+  const personaOtherNames = normalizedOtherNames(args.persona?.nameAliases);
+  const personaExplicitlyRequested = requestedNames.some(
+    (requestedName) =>
+      personaOtherNames.includes(requestedName) ||
+      personaAliases.some((alias) => alias === requestedName || textContainsAlias(requestedName, alias)),
   );
   const personaRequested =
     personaAliases.length > 0 &&
@@ -727,16 +814,18 @@ export async function resolveIllustratorCharacterReferences(args: {
   const referenceSources: IllustratorReferencePictureSource[] = [];
   const appearanceSources: IllustratorReferenceResolution["appearanceSources"] = [];
   const appearanceNames: string[] = [];
+  const requestedAppearanceNames: string[] = [];
 
-  const pushAppearanceLine = (name: string, appearance: string | null | undefined) => {
+  const pushAppearanceLine = (name: string, appearance: string | null | undefined, requested: boolean) => {
     const trimmed = normalizeIllustratorAppearance(appearance);
     if (!trimmed || appearanceNames.includes(name)) return;
     appearanceNames.push(name);
     appearanceSources.push({ name, appearance: trimmed });
+    if (requested) requestedAppearanceNames.push(name);
   };
 
   for (const source of orderedSources) {
-    pushAppearanceLine(source.name, source.appearance);
+    pushAppearanceLine(source.name, source.appearance, requestedIds.has(source.id));
   }
 
   for (const source of orderedSources) {
@@ -778,6 +867,7 @@ export async function resolveIllustratorCharacterReferences(args: {
     pushAppearanceLine(
       args.persona.name,
       normalizeIllustratorAppearance(args.persona.appearanceOverride) ?? args.persona.appearance,
+      personaExplicitlyRequested,
     );
   }
 
@@ -796,6 +886,7 @@ export async function resolveIllustratorCharacterReferences(args: {
         : null,
     appearanceNames,
     appearanceSources,
+    requestedAppearanceNames,
     // No "Character appearance notes:" header: every consumer appends this straight to an image
     // prompt, so the label is only ever read by a diffusion model as something to draw.
     appearanceBlock:

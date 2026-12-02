@@ -172,3 +172,50 @@ test("a hidden verb-only anchor does not blank the GM narration panel", { tag: "
     await request.delete(`/api/chats/${chatId}`);
   }
 });
+
+// A reload mounts the game while its messages still load. The narration's settled copy of the transcript must not
+// keep that empty list: for one render the game showed "Send an action to begin the scene." and an enabled composer,
+// which a player (or a test) could type into before the last GM turn replaced it.
+test("a reloaded game opens on its last GM turn, not on an empty scene", async ({ page, request }) => {
+  const { chatId } = await seedVerbOnlyTurn(request);
+  try {
+    await openGameChat(page, chatId);
+    const narrationPanel = page.locator('[data-component="GameNarration.ActivePanel"]');
+    await expect(narrationPanel).toContainText(GM_NARRATION, { timeout: 30_000 });
+
+    // Hold the messages so the game mounts well before they arrive, and record what shows first.
+    await page.route(
+      (url) => url.pathname === `/api/chats/${chatId}/messages`,
+      async (route) => {
+        if (route.request().method() === "GET") await new Promise((resolve) => setTimeout(resolve, 1_500));
+        await route.fallback();
+      },
+    );
+    await page.addInitScript((narration) => {
+      const seen = { emptyScene: false, narration: false };
+      (window as unknown as { __reloadNarration: typeof seen }).__reloadNarration = seen;
+      const observer = new MutationObserver(() => {
+        const panel = document.querySelector('[data-component="GameNarration.ActivePanel"]');
+        if (panel?.textContent?.includes(narration)) {
+          seen.narration = true;
+          observer.disconnect();
+        } else if (
+          panel?.textContent?.includes("Send an action to begin the scene.") ||
+          document.querySelector("textarea[data-chat-composer]")
+        ) {
+          seen.emptyScene = true;
+        }
+      });
+      observer.observe(document, { childList: true, subtree: true, characterData: true });
+    }, GM_NARRATION);
+    await page.reload();
+
+    await expect(narrationPanel).toContainText(GM_NARRATION, { timeout: 30_000 });
+    expect(await page.evaluate(() => (window as unknown as { __reloadNarration: unknown }).__reloadNarration)).toEqual({
+      emptyScene: false,
+      narration: true,
+    });
+  } finally {
+    await request.delete(`/api/chats/${chatId}`);
+  }
+});

@@ -16,7 +16,8 @@ const { createFileNativeDB, encodeShardKey } = await import("../../../packages/s
 const { eq } = await import("../../../packages/server/src/db/file-query.js");
 const { completePersonaRow, storedPersonaFromRow } =
   await import("../../../packages/server/src/services/personas/persona-card-storage.js");
-const { appSettings, chats, messages, messageSwipes, messageTrash, personas } =
+const { insertPersonaRows } = await import("../fixtures/persona-card-rows.js");
+const { appSettings, chats, messages, messageSwipes, messageTrash, characters } =
   await import("../../../packages/server/src/db/schema/index.js");
 const {
   deleteAbandonedAvatarFiles,
@@ -225,7 +226,8 @@ try {
     historyReads++;
     throw new Error("injected cleanup read failure");
   };
-  await db.insert(personas).values(
+  await insertPersonaRows(
+    db,
     storedPersonaFromRow(
       completePersonaRow({
         id: "card-owned",
@@ -238,7 +240,7 @@ try {
   );
   assert.equal(await unlinkAvatarFilesIfUnreferenced({ db, avatarRoot, avatarPaths: [urlFor("unknown.png")] }), 0);
   assert.equal(historyReads, 0, "card-owned files require no expensive history scan");
-  await db.delete(personas).where(eq(personas.id, "card-owned"));
+  await db.delete(characters).where(eq(characters.id, "card-owned"));
   assert.equal(await unlinkAvatarFilesIfUnreferenced({ db, avatarRoot, avatarPaths: [urlFor("unknown.png")] }), 0);
   db._fileStore.getResidentLazyRows = residentRows;
   assert.equal(existsSync(pathFor("unknown.png")), true);
@@ -380,7 +382,8 @@ try {
     await duringColdRead(
       () => unlinkAvatarFilesIfUnreferenced({ db, avatarRoot, avatarPaths: [urlFor("phase-card.png")] }),
       async () => {
-        await db.insert(personas).values(
+        await insertPersonaRows(
+          db,
           storedPersonaFromRow(
             completePersonaRow({
               id: "phase-owner",
@@ -396,7 +399,7 @@ try {
     0,
     "final validation must re-read current cards after cold I/O",
   );
-  await db.delete(personas).where(eq(personas.id, "phase-owner"));
+  await db.delete(characters).where(eq(characters.id, "phase-owner"));
 
   // Real flush-tail eviction is now allowed during cold I/O: captured resident refs remain safe.
   const previousCap = process.env.MARINARA_MAX_RESIDENT_CHATS;

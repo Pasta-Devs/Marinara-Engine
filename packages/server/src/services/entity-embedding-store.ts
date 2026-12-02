@@ -15,15 +15,11 @@
 //    routes through the entity's update() path (no version snapshot, no JSON
 //    merge) and never touches updatedAt (so recency-ordered lists and the chat
 //    sidebar are not churned by background vectorization).
-import { PROFESSOR_MARI_ID, type CharacterData } from "@marinara-engine/shared";
+import { PROFESSOR_MARI_ID, readCardFields, type CharacterData } from "@marinara-engine/shared";
 import { eq } from "../db/file-query.js";
 import type { DB } from "../db/connection.js";
-import { characters, chats, lorebooks, personas, promptPresets } from "../db/schema/index.js";
-import {
-  personaRowFromStored,
-  type PersonaStorageRow,
-  type StoredPersonaRow,
-} from "./personas/persona-card-storage.js";
+import { characters, chats, lorebooks, promptPresets } from "../db/schema/index.js";
+import { personaRowFromStored, storedPersonaFromRow, type StoredPersonaRow } from "./personas/persona-card-storage.js";
 import { logger } from "../lib/logger.js";
 import type { EntityCandidate, EntitySearchType } from "./entity-semantic-search.js";
 
@@ -145,10 +141,14 @@ function projectCharacter(row: Row): Projection | null {
 }
 
 function projectPersona(stored: Row): Projection | null {
-  // Authored persona fields live in `data`; read them through the flat view.
-  let row: PersonaStorageRow;
+  // Authored persona fields live in the `data` card; a pre-format-11 flat row is folded first.
+  let row: ReturnType<typeof readCardFields>;
   try {
-    row = personaRowFromStored(stored as StoredPersonaRow);
+    const data =
+      typeof stored.data === "string"
+        ? stored.data
+        : storedPersonaFromRow(personaRowFromStored(stored as StoredPersonaRow)).data;
+    row = readCardFields(data);
   } catch {
     return null;
   }
@@ -163,7 +163,7 @@ function projectPersona(stored: Row): Projection | null {
       ["Scenario", row.scenario],
       ["Backstory", row.backstory],
       ["Appearance", row.appearance],
-      ["Tags", parseJsonStringArray(row.tags)],
+      ["Tags", row.tags],
     ]),
     blurb: blurb(name, row.description),
   };
@@ -220,9 +220,13 @@ function projectPreset(row: Row): Projection | null {
 // loosely here and the concrete columns are reached by name.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyTable = any;
-const TYPE_CONFIG: Record<EntitySearchType, { table: AnyTable; project: (row: Row) => Projection | null }> = {
-  character: { table: characters, project: projectCharacter },
-  persona: { table: personas, project: projectPersona },
+const TYPE_CONFIG: Record<
+  EntitySearchType,
+  { table: AnyTable; project: (row: Row) => Projection | null; includes?: (row: Row) => boolean }
+> = {
+  // Both card libraries live in `characters` since storage format 12 (#10015).
+  character: { table: characters, project: projectCharacter, includes: (row) => row.library !== "persona" },
+  persona: { table: characters, project: projectPersona, includes: (row) => row.library === "persona" },
   lorebook: { table: lorebooks, project: projectLorebook },
   chat: { table: chats, project: projectChat },
   preset: { table: promptPresets, project: projectPreset },
@@ -242,6 +246,7 @@ export function createEntityEmbeddingStore(db: DB, sourceId = "local"): EntityEm
       const rows = (await db.select().from(config.table)) as Row[];
       const candidates: EntityCandidate[] = [];
       for (const row of rows) {
+        if (config.includes && !config.includes(row)) continue;
         const projected = config.project(row);
         if (!projected) continue;
         candidates.push({

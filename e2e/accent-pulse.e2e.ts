@@ -625,6 +625,23 @@ for (const panel of ["chats", "resources", "tracker"] as const) {
       // The next 500 ms accent tick lands 100 ms into the slide. A root-token write here restyles the app.
       await page.clock.runFor(100);
       expect(await liveAccent()).toBe(before);
+      // The clock is fake, but the slide is a real 220 ms CSS transition and a tick skips while it runs. Advance the
+      // clock only once the slide has ended, or every tick can still land inside it (run 46557669960).
+      await expect
+        .poll(() =>
+          page.evaluate(() =>
+            document
+              .getAnimations()
+              .some(
+                (animation) =>
+                  animation instanceof CSSTransition &&
+                  animation.transitionProperty === "width" &&
+                  (animation.effect as KeyframeEffect | null)?.target instanceof Element &&
+                  ((animation.effect as KeyframeEffect).target as Element).classList.contains("mari-shell-panel-slot"),
+              ),
+          ),
+        )
+        .toBe(false);
       await page.clock.runFor(1100);
       expect(await liveAccent()).not.toBe(before);
       await page.clock.resume();

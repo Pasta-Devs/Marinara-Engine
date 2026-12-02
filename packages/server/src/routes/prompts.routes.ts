@@ -562,6 +562,7 @@ export async function promptsRoutes(app: FastifyInstance) {
       scenario?: string;
       backstory?: string;
       appearance?: string;
+      outfit?: string;
     } = {};
     // Get active persona
     const activePersona = await resolveChatUserIdentity(charStorage, chat);
@@ -583,6 +584,7 @@ export async function promptsRoutes(app: FastifyInstance) {
         scenario: cardPromptText(activePersona.scenario),
         backstory: cardPromptText(activePersona.backstory),
         appearance: cardPromptText(activePersona.appearance),
+        outfit: activePersona.outfit,
       };
     }
 

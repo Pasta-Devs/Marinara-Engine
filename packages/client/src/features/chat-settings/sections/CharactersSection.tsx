@@ -23,7 +23,6 @@ interface CharactersSectionProps {
   order?: number;
   chat: Chat;
   chatMode: ChatMode;
-  isConversation: boolean;
   characters: CastCharacter[];
   chatCharIds: string[];
   chatCharacterCount: number;
@@ -59,7 +58,6 @@ export function CharactersSection({
   order,
   chat,
   chatMode,
-  isConversation,
   characters,
   chatCharIds,
   chatCharacterCount,
@@ -313,7 +311,7 @@ export function CharactersSection({
         exclude={PICKER_EXCLUDED_IDS}
         busy={updateChat.isPending || roomRosterPending}
         badge={(id) =>
-          !isConversation && onboardingByCharacterId.has(id) ? (
+          onboardingByCharacterId.has(id) ? (
             <span
               role="img"
               aria-label={localizeUi("ui.characters.onboarding.hasOnboarding")}

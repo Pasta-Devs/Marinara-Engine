@@ -2,6 +2,7 @@
 // Character Card V2 Types (compatible with ST / Chub)
 // ──────────────────────────────────────────────
 import type { CardFieldAlternative } from "../schemas/card-field-alternative.schema.js";
+import type { WardrobeItem } from "../schemas/wardrobe.schema.js";
 import type { ChoiceDisplayMode, ChoiceOption, ChoiceOptionSort } from "./prompt.js";
 
 /** Full Character Card V2 envelope. */
@@ -35,6 +36,7 @@ export interface CharacterData {
 
 /** ST-compatible extension fields. */
 export interface CharacterExtensions {
+  wardrobe?: { items: WardrobeItem[] };
   /** Chat-specific replacements; the authored base fields remain unchanged. */
   cardFieldAlternatives?: CardFieldAlternative[];
   talkativeness: number;
@@ -259,9 +261,17 @@ export interface Character {
   avatarPath: string | null;
   /** Path to sprite folder */
   spriteFolderPath: string | null;
+  /** The library the card is filed in. Optional while personas still have their own API (#10015). */
+  library?: CardLibrary;
   createdAt: string;
   updatedAt: string;
 }
+
+/**
+ * Which library a card is filed in. Both are the same card: the library decides which list it shows in,
+ * not what it can do (a character card can still be played as the user, and the other way round).
+ */
+export type CardLibrary = "character" | "persona";
 
 /** Saved snapshot of a previous character card state. */
 export interface CharacterCardVersion {
@@ -283,6 +293,7 @@ export interface CharacterCardVersion {
 /** Snapshot data saved for a previous persona card state. */
 export interface PersonaCardSnapshot {
   cardFieldAlternatives?: string;
+  wardrobe?: string;
   name: string;
   creator: string;
   personaVersion: string;
@@ -347,6 +358,8 @@ export interface CharacterGroup {
   avatarPath: string | null;
   /** IDs of characters belonging to this group */
   characterIds: string[];
+  /** The library this group belongs to, like `Character.library`. */
+  library?: CardLibrary;
   createdAt: string;
   updatedAt: string;
 }

@@ -538,6 +538,7 @@ export async function seedProfessorMari(db: DB) {
     data: serialized,
     avatarPath: MARI_AVATAR,
     spriteFolderPath: null,
+    library: "character",
     createdAt: now(),
     updatedAt: now(),
   });

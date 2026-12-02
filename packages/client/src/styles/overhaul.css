@@ -20339,3 +20339,24 @@ button.ov-conn-card__name:hover b {
   gap: 0.5rem;
   color: var(--ov-muted);
 }
+
+/* A lorebook entry's context filter picker sits under its name and mode, with the mode's one-line meaning
+   above it (#10085). Off keeps it usable but dimmed: its picks are ignored then. */
+.ov-lentry__filters > .ov-lentry__filterpick {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 0.375rem;
+  margin-bottom: 0.25rem;
+  transition: opacity 0.15s ease;
+}
+.ov-lentry__filterpick.is-off {
+  opacity: 0.55;
+}
+.ov-lentry__filterpick.is-off:is(:hover, :focus-within) {
+  opacity: 1;
+}
+.ov-lentry__filterhint {
+  margin: 0;
+  font-size: 0.6875rem;
+  color: var(--ov-muted);
+}

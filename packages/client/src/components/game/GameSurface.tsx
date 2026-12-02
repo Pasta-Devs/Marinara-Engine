@@ -230,7 +230,7 @@ import {
   type InventoryTag,
   type PartyChangeTag,
 } from "../../lib/game-tag-parser";
-import { resolveAssetTag } from "../../lib/asset-fuzzy-match";
+import { assetMatchRequests, prefetchAssetMatches, resolveAssetTag } from "../../lib/asset-fuzzy-match";
 import { filterGameAssetMap, parseGameAssetExcludedFolders } from "../../lib/game-asset-selection";
 import { resolveCombatFullBodyPose, resolveDialogueFullBodyPose } from "../../lib/game-full-body-pose";
 import { characterNamesMatch, findNamedEntry, hasExactNamedEntry } from "../../lib/game-character-name-match";
@@ -5433,6 +5433,12 @@ function GameSurfaceComponent({
     }
 
     const assets = getScopedAssetMap();
+    // With Match assets by meaning on, the server matches this turn's asset requests before they apply (#10013).
+    const assetMatches = prefetchAssetMatches(assetMatchRequests([parseGmTags(msg.content)]), assets);
+    if (assetMatches) {
+      void assetMatches.finally(() => processSceneRef.current?.());
+      return;
+    }
 
     console.warn("[scene-process] FIRING for message:", msg.id, "| assets:", !!assets);
     lastProcessedMsgRef.current = turnKey;
@@ -6172,6 +6178,13 @@ function GameSurfaceComponent({
 
   async function applySceneResult(incomingResult: SceneAnalysis, msg: { id: string; content?: string | null }) {
     const result = await materializeGeneratedGameAudio(incomingResult);
+    const assetMatches = prefetchAssetMatches(
+      assetMatchRequests([result, ...(result.segmentEffects ?? [])]),
+      getScopedAssetMap(),
+    );
+    if (assetMatches) await assetMatches;
+    // A chat switch or unmount during the waits above makes this result another chat's: never apply it there.
+    if (!gameSurfaceMountedRef.current || activeChatIdRef.current !== activeChatId) return;
     setSceneAnalysisFailed(false);
     // NOTE: Game state transitions are owned exclusively by the GM model via [state: ...] tags.
     // The scene model no longer emits stateChange to avoid conflicting state flips.
@@ -11681,12 +11694,16 @@ function GameSurfaceComponent({
     scenePreparing ||
     sceneAnalysis.isPending ||
     assetGenerationBlocksScene;
-  const [settledNarrationSource, setSettledNarrationSource] = useState({ chatId: activeChatId, messages });
+  // A transcript that is still loading has not settled. Kept as one, its empty list showed a reloaded game as an
+  // empty scene, composer included, until the next tick replaced it with the loaded narration.
+  const [settledNarrationSource, setSettledNarrationSource] = useState<{ chatId: string | null; messages: Message[] }>(
+    () => ({ chatId: isMessagesLoading ? null : activeChatId, messages }),
+  );
   useEffect(() => {
-    if (narrationUpdatesBlocked) return;
+    if (narrationUpdatesBlocked || isMessagesLoading) return;
     const timer = window.setTimeout(() => setSettledNarrationSource({ chatId: activeChatId, messages }), 0);
     return () => window.clearTimeout(timer);
-  }, [activeChatId, messages, narrationUpdatesBlocked]);
+  }, [activeChatId, messages, narrationUpdatesBlocked, isMessagesLoading]);
   const visibleNarrationMessages =
     settledNarrationSource.chatId === activeChatId ? settledNarrationSource.messages : messages;
 

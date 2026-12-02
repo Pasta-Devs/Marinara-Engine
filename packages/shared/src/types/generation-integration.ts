@@ -259,6 +259,15 @@ export type GenerationFallbackNotice = {
     /** The HTTP status the failure came with, when it had one. */
     status?: number;
   };
+  /** The agents whose request failed over, every one of them for a batched request (#10017). */
+  agents?: GenerationFallbackAgent[];
+};
+
+export type GenerationFallbackAgent = {
+  id: string;
+  type: string;
+  name: string;
+  custom: boolean;
 };
 
 export type GenerationFallbackNotifier = (notice: GenerationFallbackNotice) => void | Promise<void>;
@@ -389,10 +398,12 @@ export interface ImageGenResult {
   ext: string;
   /** Provider seed used for this generation when known (e.g. native NovelAI). */
   seed?: number;
-  /** Actual pixel width sent/produced by the provider when adjusted (e.g. NovelAI edit canvas). */
+  /** Pixel width measured from the returned image, when readable. */
   width?: number;
-  /** Actual pixel height sent/produced by the provider when adjusted (e.g. NovelAI edit canvas). */
+  /** Pixel height measured from the returned image, when readable. */
   height?: number;
+  /** Resolved canvas sent by adapters that record their chosen request size. */
+  requestSize?: { width: number; height: number };
   /** The provider-specific prompt used when a fallback connection rendered the image. */
   effectivePrompt?: string;
   effectiveNegativePrompt?: string;

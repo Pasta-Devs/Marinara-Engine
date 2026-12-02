@@ -1651,7 +1651,11 @@ const capabilityPackageManifestBaseSchema = z
 // 1.837: how a ruleset sheet shows a skill's or save's rank (`sheet.rankDisplay`: its check value, its tier's
 //        name, dots, Roman numerals or its number). Not a soft seam: an Engine that cannot read it refuses the
 //        whole ruleset file. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 837 } as const);
+// 1.838: `runtime.resources.listPersonas` and `createPersona` give a persona's card as `data` (the CharacterData
+//        object, like a character's card) with `comment`, `avatarPath`, `isActive`, `createdAt` and `updatedAt`
+//        on the record. Before, `data` was the flat persona row. Not a soft seam: a package reads both shapes
+//        (Marinara-Agents #2555). No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 838 } as const);
 
 const capabilityApiVersionSchema = z
   .object({

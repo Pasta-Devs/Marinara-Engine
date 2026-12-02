@@ -145,6 +145,13 @@ test("the close button leaves every open surface for the chat without covering a
       mode: "conversation",
       characterIds: [character.id],
     });
+    // Hold the chat list until both editors are open: when it landed then, a first chat's help opened over them (#9997).
+    let releaseChatList = () => {};
+    const chatListHeld = new Promise<void>((resolve) => (releaseChatList = resolve));
+    await page.route("**/api/chats", async (route) => {
+      await chatListHeld;
+      await route.continue();
+    });
     await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
     await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
     await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), version);
@@ -193,6 +200,13 @@ test("the close button leaves every open surface for the chat without covering a
       expect(overlaps, `the close button overlaps "${await button.getAttribute("aria-label")}"`).toBe(false);
     }
     await page.screenshot({ path: info.outputPath("surface-close.png"), animations: "disabled" });
+
+    // The chat under the editors waits to show its help (600 ms after the list) until it is in view.
+    const chatList = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/chats");
+    releaseChatList();
+    await chatList;
+    await page.waitForTimeout(1_000);
+    await expect(page.locator("[data-chat-help-overlay]")).toHaveCount(0);
 
     // Clicking it closes both surfaces at once and lands on the chat.
     await close.click();

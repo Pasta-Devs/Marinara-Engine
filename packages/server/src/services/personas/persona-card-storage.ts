@@ -1,9 +1,20 @@
 import { cardFromPersona, personaFromCard, type CharacterData } from "@marinara-engine/shared";
-import type { personas } from "../../db/schema/index.js";
+import type { PersonaCardWrite } from "../storage/characters.storage.js";
 import { encodePersonaUpdate, projectPersona } from "./persona-projector.js";
 
 /** On-disk persona row: record metadata plus the authored card as CharacterData JSON in `data`. */
-export type StoredPersonaRow = typeof personas.$inferSelect;
+export type StoredPersonaRow = {
+  id: string;
+  /** CharacterData JSON. */
+  data: string;
+  comment: string;
+  avatarPath: string | null;
+  /** Always "false" since format 12: the active persona lives in settings, never on the card. */
+  isActive: string;
+  embedding: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
 
 /**
  * Flat serialized persona view every storage reader gets. JSON-backed fields and
@@ -19,6 +30,7 @@ export type PersonaStorageRow = {
   creatorNotes: string;
   phoneticName: string;
   cardFieldAlternatives: string;
+  wardrobe: string;
   summary: string;
   mes_example: string;
   description: string;
@@ -85,6 +97,7 @@ const PERSONA_COLUMN_DEFAULTS = {
   aboutMe: "",
   convoBehavior: "",
   cardFieldAlternatives: "[]",
+  wardrobe: '{"items":[]}',
 } satisfies Omit<
   PersonaStorageRow,
   "id" | "comment" | "avatarPath" | "isActive" | "embedding" | "createdAt" | "updatedAt"
@@ -199,6 +212,7 @@ export function personaRowFromStored(stored: StoredPersonaRow): PersonaStorageRo
     creatorNotes: encoded.creatorNotes ?? PERSONA_COLUMN_DEFAULTS.creatorNotes,
     phoneticName: encoded.phoneticName ?? PERSONA_COLUMN_DEFAULTS.phoneticName,
     cardFieldAlternatives: encoded.cardFieldAlternatives ?? PERSONA_COLUMN_DEFAULTS.cardFieldAlternatives,
+    wardrobe: encoded.wardrobe ?? PERSONA_COLUMN_DEFAULTS.wardrobe,
     summary: encoded.summary ?? PERSONA_COLUMN_DEFAULTS.summary,
     mes_example: encoded.mes_example ?? PERSONA_COLUMN_DEFAULTS.mes_example,
     description: encoded.description ?? PERSONA_COLUMN_DEFAULTS.description,
@@ -226,6 +240,28 @@ export function personaRowFromStored(stored: StoredPersonaRow): PersonaStorageRo
     aboutMe: encoded.aboutMe ?? PERSONA_COLUMN_DEFAULTS.aboutMe,
     convoBehavior: encoded.convoBehavior ?? PERSONA_COLUMN_DEFAULTS.convoBehavior,
   });
+}
+
+/** Flat serialized persona fields a writer sends: the REST encoders' output, backup rows, importer fields. */
+export type EncodedPersonaFields = Partial<
+  Omit<PersonaStorageRow, "id" | "isActive" | "embedding" | "createdAt" | "updatedAt">
+>;
+
+/**
+ * Turn flat serialized persona fields into a card write. Each sent field is decoded the way
+ * `projectPersona` reads it and replaces that field whole, exactly as a flat row save did.
+ * Record fields (`comment`, `avatarPath`) stay on the record.
+ */
+export function personaWriteFromEncoded(encoded: EncodedPersonaFields): PersonaCardWrite {
+  const { comment, avatarPath, ...fields } = encoded;
+  const sent = Object.keys(fields).filter((key) => fields[key as keyof typeof fields] !== undefined);
+  const decoded = projectPersona(completePersonaRow({ id: "", createdAt: "", updatedAt: "", ...fields }));
+  const persona = Object.fromEntries(sent.map((key) => [key, decoded[key as keyof typeof decoded]]));
+  return {
+    ...(sent.length > 0 && { persona: persona as PersonaCardWrite["persona"] }),
+    ...(comment !== undefined && { comment }),
+    ...(avatarPath !== undefined && { avatarPath }),
+  };
 }
 
 /** List the flat columns that change after a row is folded into a stored row and rebuilt. */

@@ -188,8 +188,8 @@ assert.match(
   /replyParts\.slice\(0, -1\)\.entries\(\)[\s\S]*?updateMessageExtraForSwipe\(part\.message\.id, 0, \{\s*\.\.\.everyPart,/u,
 );
 
-// The saved reply's note says both, in plain words.
-const failedOver = "Pool A (pool-model) failed (key rejected); answered with Backup (backup-model).";
+// The saved reply's note says both, in plain words, with the error code when the failure had one (#10017).
+const failedOver = "Pool A (pool-model) failed (key rejected, error 401); answered with Backup (backup-model).";
 assert.equal(describeGenerationFallback(authNotice), failedOver);
 assert.equal(
   describeGenerationFallback({ ...authNotice, failed: { connectionId: "pool-pick", reason: "error", status: 400 } }),
@@ -202,12 +202,65 @@ showGenerationFallbackToast(authNotice);
 const shown = toast.getToasts().at(-1) as { title?: unknown; description?: unknown } | undefined;
 assert.equal(shown?.title, "Main switched to Backup (backup-model).");
 // The toast comes before the fallback's request, which can fail too, so it never says the fallback answered.
-assert.equal(shown?.description, "Pool A (pool-model) failed (key rejected).");
+assert.equal(shown?.description, "Pool A (pool-model) failed (key rejected, error 401).");
+assert.deepEqual(
+  describeGenerationFallback({ ...authNotice, failed: { connectionId: "pool-pick", reason: "empty" } }),
+  "pool-pick failed (empty reply); answered with Backup (backup-model).",
+  "a failure without a status keeps the short reason alone",
+);
 
 // A notice that does not name the failed connection keeps the old wording.
 showGenerationFallbackToast({ category: "illustrator", connectionName: "Images", model: "img-1" });
 const older = toast.getToasts().at(-1) as { title?: unknown; description?: unknown } | undefined;
 assert.equal(older?.title, "Illustrator switched to Images (img-1).");
 assert.equal(older?.description, "The request failed, so Marinara tried again with your fallback.");
+
+// #10017: an agent's notice names its agents, every one of them for a batched request, and opens their settings.
+// The UI store saves where it navigates; keep that in memory here.
+const savedUi = new Map<string, string>();
+Object.defineProperty(globalThis, "localStorage", {
+  configurable: true,
+  value: {
+    getItem: (key: string) => savedUi.get(key) ?? null,
+    setItem: (key: string, value: string) => savedUi.set(key, value),
+    removeItem: (key: string) => savedUi.delete(key),
+  },
+});
+const { useUIStore } = await import("../../packages/client/src/stores/ui.store.js");
+type ShownToast = { title?: unknown; description?: unknown; cancel?: { label?: unknown; onClick?: () => void } };
+const agentNotice = {
+  ...authNotice,
+  category: "agents",
+  failed: { connectionId: "glm", connectionName: "GLM-4.7 Original", reason: "error", status: 402 },
+};
+showGenerationFallbackToast({
+  ...agentNotice,
+  agents: [
+    { id: "custom-scribe", type: "custom-import-scribe", name: "Scribe", custom: true },
+    { id: "config-expression", type: "expression", name: "Expressions", custom: false },
+  ],
+});
+const batchToast = toast.getToasts().at(-1) as ShownToast | undefined;
+assert.equal(batchToast?.title, "Agents switched to Backup (backup-model).");
+assert.equal(batchToast?.description, "GLM-4.7 Original failed (error 402). Agents: Scribe and Expressions.");
+assert.equal(batchToast?.cancel?.label, "Agents panel");
+batchToast?.cancel?.onClick?.();
+assert.equal(useUIStore.getState().rightPanel, "agents", "several agents open the Agents panel");
+showGenerationFallbackToast({
+  ...agentNotice,
+  agents: [{ id: "custom-scribe", type: "custom-import-scribe", name: "Scribe", custom: true }],
+});
+const agentToast = toast.getToasts().at(-1) as ShownToast | undefined;
+assert.equal(agentToast?.description, "GLM-4.7 Original failed (error 402). Agent: Scribe.");
+assert.equal(agentToast?.cancel?.label, "Agent settings");
+agentToast?.cancel?.onClick?.();
+assert.equal(useUIStore.getState().agentDetailId, "custom-scribe", "a custom agent opens by its saved id");
+showGenerationFallbackToast({
+  ...agentNotice,
+  agents: [{ id: "config-expression", type: "expression", name: "Expressions", custom: false }],
+});
+(toast.getToasts().at(-1) as ShownToast | undefined)?.cancel?.onClick?.();
+assert.equal(useUIStore.getState().agentDetailId, "expression", "a built-in agent opens by its type");
+assert.equal((older as ShownToast | undefined)?.cancel, undefined, "a notice without agents offers only Fix");
 
 console.log("pool fallback identity regression passed");

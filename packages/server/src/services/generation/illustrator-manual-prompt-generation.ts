@@ -3,15 +3,14 @@ import {
   getAgentCardContextMode,
   getAgentContextSources,
   type AgentContext,
+  type AgentResult,
   type CustomAgentContextSources,
 } from "@marinara-engine/shared";
 import {
   buildCharacterAppearanceReferenceBlock,
   buildCharacterNegativeTagsReferenceBlock,
+  buildIllustratorAppearanceSources,
   NOVELAI_V5_MAX_CHARACTER_PROMPTS,
-  personaEntityId,
-  readIllustratorImageAppearanceOverride,
-  readIllustratorImageNegativeTags,
 } from "../image/character-prompts.js";
 import { debugJson, logger } from "../../lib/logger.js";
 import { messageTextWithImagesForLog } from "../../lib/log-redaction.js";
@@ -35,13 +34,12 @@ import { measureContextBudget, type ChatCompletionResult, type ChatMessage } fro
 import { normalizeAgentMaxTokens, normalizeMaxContext } from "./generation-parameters.js";
 import { appendImagePromptInstructions, formatOptionalVideoOffer } from "./image-prompt-instructions.js";
 import {
-  attachWriterReferencePictures,
-  logWriterReferenceAttach,
-  readWriterReferencePayload,
-  withWriterReferenceFallback,
+  readWriterReferenceNames,
+  withWriterReferencePictures,
   writerVisionKey,
 } from "../image/writer-reference-pictures.js";
 import { isRecord } from "../../utils/large-json.js";
+import { selectIllustratorNamedCast } from "../image/illustrator-references.js";
 
 const DEFAULT_MANUAL_ILLUSTRATION_MAX_TOKENS = 1_800;
 const MANUAL_ILLUSTRATION_SYSTEM_PROMPT = [
@@ -61,7 +59,8 @@ export type ManualIllustratorPromptPlan = {
   prompt: string;
   negativePrompt: string;
   style: string;
-  characters: string[];
+  /** Absent when the writer didn't say; `[]` means nobody is visible (#10018). */
+  characters?: string[];
   aspectRatio: "portrait" | "landscape" | "square" | "";
   reason: string;
   /** Raw NovelAI character captions; validated against characters at dispatch time. */
@@ -123,11 +122,12 @@ export function parseManualIllustratorPromptPlan(value: unknown): ManualIllustra
   const record = parseRecord(value);
   const prompt = readTrimmedString(record.prompt ?? record.imagePrompt ?? record.description);
   if (!prompt) return null;
+  const characters = record.characters ?? record.visibleCharacters;
   return {
     prompt,
     negativePrompt: readTrimmedString(record.negativePrompt ?? record.negative_prompt),
     style: readTrimmedString(record.style ?? record.artStyle),
-    characters: normalizeCharacterNames(record.characters ?? record.visibleCharacters),
+    ...(Array.isArray(characters) ? { characters: normalizeCharacterNames(characters) } : {}),
     aspectRatio: normalizeAspectRatio(record.aspectRatio ?? record.aspect_ratio),
     reason: readTrimmedString(record.reason).slice(0, 500),
     characterPrompts: Array.isArray(record.characterPrompts) ? record.characterPrompts.slice(0, 32) : [],
@@ -225,6 +225,8 @@ function appendConversationMessage(messages: ChatMessage[], role: "user" | "assi
  * into per-character captions instead of the server appending them to the prompt.
  * Without captions the server appends the appearance, so the writer gets only the
  * negative tags, which nobody else places (#10009).
+ * An `[illustrate: characters="…"]` cast narrows both to the named cards; the persona
+ * comes in only when named, like its reference picture and appended appearance.
  */
 export function buildManualIllustratorCharacterPromptInstruction(
   context: AgentContext,
@@ -232,28 +234,14 @@ export function buildManualIllustratorCharacterPromptInstruction(
   attachCardAppearance: boolean,
 ): string | undefined {
   if (!attachCardAppearance) return characterPromptInstruction || undefined;
-  const sources = [
-    ...context.characters.map((char) => ({
-      name: char.name,
-      // #7053: the image override replaces the card appearance for the
-      // manual illustrator prompt only.
-      appearance: readIllustratorImageAppearanceOverride(context.memory, char.id) ?? char.appearance ?? "",
-      negativeTags: readIllustratorImageNegativeTags(context.memory, char.id),
-    })),
-    ...(context.persona
-      ? [
-          {
-            name: context.persona.name,
-            // Personas are keyed by their own id, like characters (#7053).
-            appearance:
-              readIllustratorImageAppearanceOverride(context.memory, personaEntityId(context.memory)) ??
-              context.persona.appearance ??
-              "",
-            negativeTags: readIllustratorImageNegativeTags(context.memory, personaEntityId(context.memory)),
-          },
-        ]
-      : []),
-  ];
+  // Picked like the reference pictures for the same cast, so "Raven" still names "Raven Blackwood".
+  const namedCast = readWriterReferenceNames(context.memory).filter((name) => name.trim().length > 0);
+  const cast =
+    namedCast.length > 0
+      ? selectIllustratorNamedCast(namedCast, context.characters, context.persona)
+      : { characters: context.characters, persona: true };
+  // #7053 override else card appearance; #10061 the worn outfit on its own line.
+  const sources = buildIllustratorAppearanceSources(context, cast);
   if (!characterPromptInstruction) return buildCharacterNegativeTagsReferenceBlock(sources) || undefined;
   return [characterPromptInstruction, buildCharacterAppearanceReferenceBlock(sources)].filter(Boolean).join("\n");
 }
@@ -365,16 +353,13 @@ export async function writeManualIllustratorPromptPlan(args: {
     trackerSections: resolveAgentTrackerSections(args.illustratorAgent),
   });
   // Writer reference pictures (V-102 Fallback A): the image connection drops them, so the writer sees them.
-  const writerReferences = readWriterReferencePayload(args.context.memory);
-  const messages = writerReferences ? attachWriterReferencePictures(builtMessages, writerReferences) : builtMessages;
-  const writerProvider = writerReferences
-    ? withWriterReferenceFallback(
-        args.illustratorAgent.provider,
-        writerReferences,
-        writerVisionKey(args.illustratorAgent.connectionId, args.illustratorAgent.model),
-      )
-    : args.illustratorAgent.provider;
-  if (writerReferences) logWriterReferenceAttach("[illustrate]", writerReferences);
+  const { messages, provider: writerProvider } = withWriterReferencePictures(
+    builtMessages,
+    args.illustratorAgent.provider,
+    args.context.memory,
+    writerVisionKey(args.illustratorAgent.connectionId, args.illustratorAgent.model),
+    "[illustrate]",
+  );
   args.debugLog?.(
     "[debug/illustrator/manual-illustration-prompt] messages:\n%s",
     messages
@@ -435,4 +420,40 @@ export async function writeManualIllustratorPromptPlan(args: {
   if (!plan) throw new Error("Illustrator returned an invalid manual illustration prompt.");
   args.debugLog?.("[debug/illustrator/manual-illustration-prompt] plan:\n%s", debugJson(plan));
   return { plan, tokensUsed };
+}
+
+/**
+ * One manual Illustrator request, for every caller (the `[illustrate]` / `[video]` commands and
+ * the Illustration button): the caption rules and appearance reference the route's setup put on
+ * memory (`illustratorCaptionMemory`), the manual writer, and its `image_prompt` result. The user
+ * already asked, so `shouldGenerate` is the host's; `data` adds the caller's own fields.
+ */
+export async function runManualIllustratorRequest(
+  args: Omit<Parameters<typeof writeManualIllustratorPromptPlan>[0], "characterPromptInstruction"> & {
+    data?: Record<string, unknown>;
+  },
+): Promise<AgentResult> {
+  const startedAt = Date.now();
+  const { data, ...writerArgs } = args;
+  const memory = args.context.memory;
+  const generated = await writeManualIllustratorPromptPlan({
+    ...writerArgs,
+    characterPromptInstruction: buildManualIllustratorCharacterPromptInstruction(
+      args.context,
+      typeof memory._illustratorCharacterPromptInstruction === "string"
+        ? memory._illustratorCharacterPromptInstruction
+        : undefined,
+      memory._illustratorCaptionAppearanceReference === true || memory._illustratorNegativeTagsReference === true,
+    ),
+  });
+  return {
+    agentId: args.illustratorAgent.id,
+    agentType: "illustrator",
+    type: "image_prompt",
+    data: { ...generated.plan, shouldGenerate: true, ...data },
+    tokensUsed: generated.tokensUsed,
+    durationMs: Date.now() - startedAt,
+    success: true,
+    error: null,
+  };
 }

@@ -251,7 +251,7 @@ import {
 import { useConnections } from "../../hooks/use-connections";
 import { useChatStore } from "../../stores/chat.store";
 import { parseChatMetadata } from "../../lib/chat-display";
-import { useOpenGameAssetsFolder, useRescanGameAssets } from "../../hooks/use-game-assets";
+import { useAssetMeaningMatch, useOpenGameAssetsFolder, useRescanGameAssets } from "../../hooks/use-game-assets";
 import { chatKeys } from "../../hooks/use-chats";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { useDocsLanguage, useFixDocsLanguage, useSetDocsLanguage } from "../../hooks/use-docs-language";
@@ -3231,6 +3231,7 @@ function GameAssetsSettings() {
   const rescanGameAssets = useRescanGameAssets();
   const openGameAssetsFolder = useOpenGameAssetsFolder();
   const openGameAssetsBrowser = useUIStore((s) => s.openGameAssetsBrowser);
+  const meaningMatch = useAssetMeaningMatch();
   const assetFileRef = useRef<HTMLInputElement>(null);
   const [assetCategory, setAssetCategory] = useState<GameAssetCategoryId>("backgrounds");
   const [assetSubcategory, setAssetSubcategory] = useState<string>(
@@ -3373,6 +3374,22 @@ function GameAssetsSettings() {
             {localizeUi("ui.panels.gameassetssettings.rescan")}
           </button>
         </div>
+
+        <SettingsSwitch
+          anchorId={getSettingsControlAnchorId("game-assets-meaning-match")}
+          label={localizeUi("settings.gameAssets.meaningMatch.label")}
+          description={localizeUi("settings.gameAssets.meaningMatch.description")}
+          checked={meaningMatch.enabled}
+          disabled={!meaningMatch.loaded || meaningMatch.save.isPending}
+          onChange={(enabled) =>
+            meaningMatch.save.mutate(enabled, {
+              onError: () => toast.error(localizeUi("settings.gameAssets.meaningMatch.saveFailed")),
+            })
+          }
+          labelPosition="start"
+          className="justify-between gap-3 p-1.5"
+          labelClassName="text-xs"
+        />
 
         <div className="flex flex-wrap items-center gap-2">
           {GAME_ASSET_CATEGORIES.map((folder) => (

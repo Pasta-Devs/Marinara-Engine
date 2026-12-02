@@ -1,22 +1,27 @@
 // ──────────────────────────────────────────────
 // Storage: Characters, Personas & Groups
+//
+// Both card libraries live in `characters` (`library: "character" | "persona"`), with their saved
+// versions in `character_card_versions` and their groups in `character_groups` (#10015). The persona
+// methods below are the persona library's view of those tables: library-scoped, and shaped as the
+// persona API always answered (flat version snapshots, `personaIds` groups, `isActive: "false"`).
 // ──────────────────────────────────────────────
 import { and, asc, desc, eq, inArray, jsonStringArrayContainsAll, like, ne, or } from "../../db/file-query.js";
 import {
+  completePersonaRow,
   personaRowFromStored,
   storedCardBase,
   storedPersonaFromRow,
   type PersonaStorageRow,
+  type StoredPersonaRow,
 } from "../personas/persona-card-storage.js";
+import { cardFromPersonaSnapshot } from "../../db/persona-library-migration.js";
 import type { DB } from "../../db/connection.js";
 import {
   characters,
   chats,
   characterCardVersions,
-  personas,
-  personaCardVersions,
   characterGroups,
-  personaGroups,
   lorebooks,
   lorebookCharacterLinks,
   regexScripts,
@@ -31,12 +36,18 @@ import {
   isTokenSort,
   normalizeNameAliases,
   applyCharacterCardFieldAlternatives,
-  applyPersonaCardFieldAlternatives,
+  applyCardWardrobe,
+  readChatWardrobePick,
   cardEntityBelongsToChat,
   unassignCardFieldAlternatives,
   referencedBakedGreetingImages,
   characterBookSchema,
   characterExtensionsSchema,
+  cardFromPersona,
+  parseCardData,
+  personaFromCard,
+  type AuthoredPersona,
+  type CardLibrary,
   type CharacterData,
   type PersonaCardSnapshot,
   type UpdateCharacterInput,
@@ -44,6 +55,7 @@ import {
 import { normalizeTimestampOverrides, type TimestampOverrides } from "../import/import-timestamps.js";
 import { toPaginatedList } from "../../utils/list-pagination.js";
 import { withAvatarFileLifecycleLock } from "../image/avatar-file-lifecycle.js";
+import { moveAvatarOwner } from "../avatars/storage.js";
 import { logger } from "../../lib/logger.js";
 import { takeRateLimitedSlot } from "../../lib/log-rate-limit.js";
 import { isRecord } from "../../utils/large-json.js";
@@ -59,10 +71,6 @@ function resolveTimestamps(overrides?: TimestampOverrides | null) {
 
 function parseCharacterData(data: string): CharacterData {
   return JSON.parse(data) as CharacterData;
-}
-
-function parsePersonaSnapshot(data: string): PersonaCardSnapshot {
-  return JSON.parse(data) as PersonaCardSnapshot;
 }
 
 function characterDataChanged(current: CharacterData, next: CharacterData) {
@@ -200,6 +208,7 @@ export type PersonaStorageWriteFields = Pick<
   | "imageAppearanceEnabled"
   | "imageAppearance"
   | "imageNegativeTags"
+  | "wardrobe"
   | "characterSheetImageId"
   | "useCharacterSheetAsReference"
   | "avatarCrop"
@@ -215,7 +224,11 @@ export type PersonaStorageWriteFields = Pick<
   | "aboutMe"
   | "convoBehavior"
 >;
+/** Lists and name lookups default to the character library; by-id reads never filter. */
+const DEFAULT_LIBRARY: CardLibrary = "character";
 type CharacterListPageOptions = {
+  /** Which library to list; defaults to "character". */
+  library?: CardLibrary;
   includeBuiltIn?: boolean;
   limit: number;
   offset: number;
@@ -329,25 +342,229 @@ function comparePersonaRows(sort: string | undefined, tokenEstimates?: ReadonlyM
   }
 }
 
-/** Read every persona as its flat view. */
-async function selectPersonaRows(database: DB) {
-  const rows = await database.select().from(personas).orderBy(desc(personas.updatedAt));
-  return rows.map(personaRowFromStored);
+/** A stored persona: record metadata plus its authored card, parsed. */
+export type PersonaCardRow = Omit<StoredPersonaRow, "data"> & { data: CharacterData };
+
+/**
+ * What a persona create or update writes. `data` merges a card patch into the card the way a
+ * character update does (records merge per key, `undefined` removes one). `persona` replaces
+ * decoded persona fields one by one, the persona editor's PATCH semantics, so a status bar or
+ * sheet left out of `personaStats` is gone afterwards.
+ */
+export type PersonaCardWrite = {
+  data?: Record<string, unknown>;
+  persona?: Partial<AuthoredPersona>;
+  comment?: string;
+  avatarPath?: string | null;
+};
+
+const PERSONA_LIBRARY: CardLibrary = "persona";
+
+/** A persona-library `characters` row as the persona card row. Personas have no active flag on the card. */
+function personaCardRowFromStored(stored: typeof characters.$inferSelect): PersonaCardRow {
+  return {
+    id: stored.id,
+    data: parseCardData(stored.data),
+    comment: stored.comment ?? "",
+    avatarPath: stored.avatarPath ?? null,
+    isActive: "false",
+    embedding: stored.embedding ?? null,
+    createdAt: stored.createdAt,
+    updatedAt: stored.updatedAt,
+  };
 }
 
-/** Read one persona as its flat view. */
+/** The flat serialized persona view of a card row: the REST, backup and version-history projection. */
+export function flatPersonaRow(row: PersonaCardRow): PersonaStorageRow {
+  return personaRowFromStored({ ...row, data: JSON.stringify(row.data) });
+}
+
+function personaSnapshot(row: PersonaCardRow): PersonaCardSnapshot {
+  return buildPersonaSnapshot(flatPersonaRow(row));
+}
+
+/**
+ * A saved persona version as the persona API shows it. Versions are stored as cards, like a
+ * character's; the persona version list has always shown the flat snapshot.
+ */
+export function personaVersionFromStored(row: typeof characterCardVersions.$inferSelect) {
+  let data: PersonaCardSnapshot;
+  try {
+    data = personaSnapshot({
+      id: row.characterId,
+      data: parseCardData(row.data),
+      comment: row.comment ?? "",
+      avatarPath: row.avatarPath ?? null,
+      isActive: "false",
+      embedding: null,
+      createdAt: row.createdAt,
+      updatedAt: row.createdAt,
+    });
+  } catch {
+    data = normalizePersonaSnapshot({} as PersonaCardSnapshot);
+  }
+  return {
+    id: row.id,
+    personaId: row.characterId,
+    data,
+    comment: row.comment ?? "",
+    avatarPath: row.avatarPath ?? null,
+    version: row.version ?? "",
+    source: row.source ?? "manual",
+    reason: row.reason ?? "",
+    createdAt: row.createdAt,
+  };
+}
+
+/** A persona-library group as the persona API shows it (`personaIds`, no avatar). */
+function personaGroupFromStored(row: typeof characterGroups.$inferSelect) {
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description ?? "",
+    personaIds: row.characterIds ?? "[]",
+    color: row.color ?? null,
+    cover: row.cover ?? null,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+const isPersonaCard = (id: string) => and(eq(characters.id, id), eq(characters.library, PERSONA_LIBRARY));
+const isPersonaGroup = (id: string) => and(eq(characterGroups.id, id), eq(characterGroups.library, PERSONA_LIBRARY));
+
+/** The card a new persona starts from: every persona default, as the flat create path wrote it. */
+export function emptyPersonaCard(): CharacterData {
+  return parseCardData(storedPersonaFromRow(completePersonaRow({ id: "", createdAt: "", updatedAt: "" })).data);
+}
+
+/**
+ * Apply a write to a persona card. The result runs through the persona codec with the merged card
+ * as base, so stats, aliases and colors stay valid and greetings, lore and foreign extensions survive.
+ */
+export function nextPersonaCard(
+  current: CharacterData,
+  write: Pick<PersonaCardWrite, "data" | "persona">,
+): CharacterData {
+  const merged = write.data
+    ? parseCardData(mergeNestedRecord(current as unknown as Record<string, unknown>, write.data))
+    : parseCardData(current);
+  const authored = { ...personaFromCard(merged), ...write.persona };
+  // The JSON round trip drops keys the codec set to undefined, as the stored text would.
+  return JSON.parse(JSON.stringify(cardFromPersona(authored, merged))) as CharacterData;
+}
+
+/** A persona card without a version label reads as 1.0, as the flat create path stored it. */
+function withPersonaVersion(card: CharacterData): CharacterData {
+  return typeof card.character_version === "string" && card.character_version.trim()
+    ? card
+    : { ...card, character_version: "1.0" };
+}
+
+function writeSetsPersonaVersion(write: PersonaCardWrite) {
+  return (
+    (!!write.persona && Object.hasOwn(write.persona, "personaVersion")) ||
+    (!!write.data && Object.hasOwn(write.data, "character_version"))
+  );
+}
+
+/** Read every persona as its card row, newest first. */
+async function selectPersonaCardRows(database: DB) {
+  const rows = await database
+    .select()
+    .from(characters)
+    .where(eq(characters.library, PERSONA_LIBRARY))
+    .orderBy(desc(characters.updatedAt));
+  return rows.map(personaCardRowFromStored);
+}
+
+/** Read one persona as its card row, with no chat alternatives applied. A character card is not a persona. */
+async function selectPersonaCardRow(database: DB, id: string) {
+  const rows = await database.select().from(characters).where(isPersonaCard(id));
+  return rows[0] ? personaCardRowFromStored(rows[0]) : null;
+}
+
+/** Read one persona as its flat view. Version restore and reset work on the flat snapshot format. */
 async function selectPersonaRow(database: DB, id: string) {
-  const rows = await database.select().from(personas).where(eq(personas.id, id));
-  return rows[0] ? personaRowFromStored(rows[0]) : null;
+  const row = await selectPersonaCardRow(database, id);
+  return row ? flatPersonaRow(row) : null;
 }
 
-/** Write a full flat persona view back as its stored row. */
+/** Write a card row back as the stored row. */
+async function writePersonaCardRow(database: DB, row: PersonaCardRow) {
+  await database
+    .update(characters)
+    .set({
+      data: JSON.stringify(row.data),
+      comment: row.comment ?? "",
+      avatarPath: row.avatarPath ?? null,
+      embedding: row.embedding ?? null,
+      updatedAt: row.updatedAt,
+    })
+    .where(isPersonaCard(row.id));
+}
+
+/** Write a full flat persona view back, overlaying the stored card so extensions it does not carry survive. */
 async function writePersonaRow(database: DB, row: PersonaStorageRow) {
-  // Overlay the stored card so extensions the flat view does not carry survive the save.
-  const [current] = await database.select().from(personas).where(eq(personas.id, row.id));
-  const base = storedCardBase(current?.data);
-  const { id: _id, createdAt: _createdAt, ...stored } = storedPersonaFromRow(row, base);
-  await database.update(personas).set(stored).where(eq(personas.id, row.id));
+  const [current] = await database.select().from(characters).where(isPersonaCard(row.id));
+  const stored = storedPersonaFromRow(row, storedCardBase(current?.data));
+  await database
+    .update(characters)
+    .set({
+      data: stored.data,
+      comment: stored.comment ?? "",
+      avatarPath: stored.avatarPath ?? null,
+      embedding: stored.embedding ?? null,
+      updatedAt: stored.updatedAt,
+    })
+    .where(isPersonaCard(row.id));
+}
+
+/** Insert a new persona card. */
+async function insertPersonaCard(
+  database: DB,
+  values: {
+    id: string;
+    data: CharacterData;
+    comment: string;
+    avatarPath: string | null;
+    createdAt: string;
+    updatedAt: string;
+  },
+) {
+  await database.insert(characters).values({
+    id: values.id,
+    data: JSON.stringify(values.data),
+    comment: values.comment,
+    avatarPath: values.avatarPath,
+    spriteFolderPath: null,
+    library: PERSONA_LIBRARY,
+    embedding: null,
+    createdAt: values.createdAt,
+    updatedAt: values.updatedAt,
+  });
+}
+
+/** The chat a card is projected for: its id picks Card Field Alternatives, its metadata the wardrobe (#10061). */
+type ProjectionChat = { id: string; metadata: unknown };
+
+/** Card Field Alternatives first, then what the chat wears, so an Appearance alternative is the wardrobe's base. */
+function projectCardForChat<T extends Record<string, unknown>>(
+  data: T,
+  chat: ProjectionChat,
+  kind: "character" | "persona",
+  entityId: string,
+): T {
+  return applyCardWardrobe(
+    applyCharacterCardFieldAlternatives(data, chat.id),
+    readChatWardrobePick(chat.metadata, kind, entityId),
+  );
+}
+
+function personaWithChatAlternatives(row: PersonaCardRow, chat: ProjectionChat | undefined): PersonaCardRow {
+  if (!chat) return row;
+  const data = projectCardForChat(row.data as unknown as Record<string, unknown>, chat, "persona", row.id);
+  return data === (row.data as unknown) ? row : { ...row, data: data as unknown as CharacterData };
 }
 
 function getCharacterSummaryFromRow(row: typeof characters.$inferSelect) {
@@ -393,6 +610,7 @@ function buildPersonaSnapshot(persona: PersonaStorageRow): PersonaCardSnapshot {
     imageAppearanceEnabled: persona.imageAppearanceEnabled ?? "false",
     imageAppearance: persona.imageAppearance ?? "",
     imageNegativeTags: persona.imageNegativeTags ?? "",
+    wardrobe: persona.wardrobe ?? '{"items":[]}',
     characterSheetImageId: persona.characterSheetImageId ?? "",
     useCharacterSheetAsReference: persona.useCharacterSheetAsReference ?? "false",
     avatarCrop: persona.avatarCrop ?? "",
@@ -407,18 +625,6 @@ function buildPersonaSnapshot(persona: PersonaStorageRow): PersonaCardSnapshot {
     convoDisplayName: persona.convoDisplayName ?? "",
     aboutMe: persona.aboutMe ?? "",
     convoBehavior: persona.convoBehavior ?? "",
-  };
-}
-
-function mergePersonaSnapshot(
-  current: PersonaCardSnapshot,
-  updates: Partial<PersonaCardSnapshot>,
-): PersonaCardSnapshot {
-  return {
-    ...current,
-    ...updates,
-    personaVersion: updates.personaVersion !== undefined ? updates.personaVersion : current.personaVersion,
-    versioningEnabled: updates.versioningEnabled !== undefined ? updates.versioningEnabled : current.versioningEnabled,
   };
 }
 
@@ -442,6 +648,7 @@ function normalizePersonaSnapshot(data: PersonaCardSnapshot): PersonaCardSnapsho
     imageAppearanceEnabled: data.imageAppearanceEnabled ?? "false",
     imageAppearance: data.imageAppearance ?? "",
     imageNegativeTags: data.imageNegativeTags ?? "",
+    wardrobe: data.wardrobe ?? '{"items":[]}',
     characterSheetImageId: data.characterSheetImageId ?? "",
     useCharacterSheetAsReference: data.useCharacterSheetAsReference ?? "false",
     avatarCrop: data.avatarCrop ?? "",
@@ -478,20 +685,15 @@ async function insertCharacterVersionSnapshot(database: DB, existing: CharacterR
   return id;
 }
 
-async function insertPersonaVersionSnapshot(
-  database: DB,
-  existing: PersonaStorageRow,
-  options?: VersionSnapshotOptions,
-) {
-  const currentData = buildPersonaSnapshot(existing);
+async function insertPersonaVersionSnapshot(database: DB, existing: PersonaCardRow, options?: VersionSnapshotOptions) {
   const id = newId();
-  await database.insert(personaCardVersions).values({
+  await database.insert(characterCardVersions).values({
     id,
-    personaId: existing.id,
-    data: JSON.stringify(currentData),
+    characterId: existing.id,
+    data: JSON.stringify(existing.data),
     comment: existing.comment ?? "",
     avatarPath: existing.avatarPath ?? null,
-    version: currentData.personaVersion ?? "",
+    version: personaSnapshot(existing).personaVersion ?? "",
     source: options?.source ?? "manual",
     reason: options?.reason ?? "",
     createdAt: options?.createdAt ?? existing.updatedAt ?? now(),
@@ -521,7 +723,7 @@ export function createCharactersStorage(db: DB) {
   async function eligibleChat(chatId: string | undefined, kind: "character" | "persona", entityId: string) {
     if (!chatId) return undefined;
     const rows = await db.select().from(chats).where(eq(chats.id, chatId));
-    return rows[0] && cardEntityBelongsToChat(rows[0], kind, entityId) ? chatId : undefined;
+    return rows[0] && cardEntityBelongsToChat(rows[0], kind, entityId) ? rows[0] : undefined;
   }
   return {
     async listCardFieldChats(kind: "character" | "persona", entityId: string) {
@@ -533,12 +735,17 @@ export function createCharactersStorage(db: DB) {
     },
     // ── Characters ──
 
-    async list() {
-      return db.select().from(characters).orderBy(desc(characters.updatedAt));
+    /** Every card in one library (default "character"). Look a card up by id with `getById`, which never filters. */
+    async list(options: { library?: CardLibrary } = {}) {
+      return db
+        .select()
+        .from(characters)
+        .where(eq(characters.library, options.library ?? DEFAULT_LIBRARY))
+        .orderBy(desc(characters.updatedAt));
     },
 
     async listPage(options: CharacterListPageOptions) {
-      const clauses = [];
+      const clauses = [eq(characters.library, options.library ?? DEFAULT_LIBRARY)];
       if (!options.includeBuiltIn) clauses.push(ne(characters.id, PROFESSOR_MARI_ID));
       const pattern = likePattern(options.search);
       if (pattern) {
@@ -623,7 +830,7 @@ export function createCharactersStorage(db: DB) {
       if (!scope) return row;
       try {
         const data = parseCharacterData(row.data);
-        const projected = applyCharacterCardFieldAlternatives(data, scope);
+        const projected = projectCardForChat(data, scope, "character", id);
         return projected === data ? row : { ...row, data: JSON.stringify(projected) };
       } catch (error) {
         if (takeRateLimitedSlot(`storage.card-field-alternatives:character:${id}`) !== null) {
@@ -722,6 +929,7 @@ export function createCharactersStorage(db: DB) {
           comment: comment ?? "",
           avatarPath: avatarPath ?? null,
           spriteFolderPath: null,
+          library: DEFAULT_LIBRARY,
           createdAt: timestamp.createdAt,
           updatedAt: timestamp.updatedAt,
         });
@@ -1093,6 +1301,8 @@ export function createCharactersStorage(db: DB) {
           comment: source.comment ?? "",
           avatarPath: source.avatarPath,
           spriteFolderPath: source.spriteFolderPath,
+          // A copy stays in its source's library.
+          library: source.library,
           createdAt: timestamp,
           updatedAt: timestamp,
         });
@@ -1101,25 +1311,30 @@ export function createCharactersStorage(db: DB) {
     },
 
     // ── Personas ──
+    // Persona methods take and return card rows (`{ id, data: CharacterData, comment, avatarPath, ... }`),
+    // like characters. The flat `Persona` is a projection made at the REST boundary (`flatPersonaRow`).
 
-    async listPersonas(chatId?: string) {
-      const rows = await selectPersonaRows(db);
+    async listPersonas(chatId?: string): Promise<PersonaCardRow[]> {
+      const rows = await selectPersonaCardRows(db);
       if (!chatId) return rows;
       const [chat] = await db.select().from(chats).where(eq(chats.id, chatId));
       if (!chat) return rows;
       return rows.map((row) =>
-        cardEntityBelongsToChat(chat, "persona", row.id) ? applyPersonaCardFieldAlternatives(row, chatId) : row,
+        cardEntityBelongsToChat(chat, "persona", row.id) ? personaWithChatAlternatives(row, chat) : row,
       );
     },
 
     async listPersonasPage(options: PersonaListPageOptions) {
       // `name` and the other searched fields live inside `data`, so search and sort run on the flat view.
-      const matching = (await selectPersonaRows(db)).filter((row) => personaMatchesSearch(row, options.search));
+      const matching = (await selectPersonaCardRows(db))
+        .map((row) => ({ row, flat: flatPersonaRow(row) }))
+        .filter(({ flat }) => personaMatchesSearch(flat, options.search));
       // Estimate each row once, not on every comparison.
       const tokenEstimates = isTokenSort(options.sort)
-        ? new Map(matching.map((row) => [row.id, estimatePersonaTokens(row)]))
+        ? new Map(matching.map(({ flat }) => [flat.id, estimatePersonaTokens(flat)]))
         : undefined;
-      const rows = matching.sort(comparePersonaRows(options.sort, tokenEstimates));
+      const compare = comparePersonaRows(options.sort, tokenEstimates);
+      const rows = matching.sort((a, b) => compare(a.flat, b.flat)).map(({ row }) => row);
       return toPaginatedList(
         rows.slice(options.offset, options.offset + options.limit + 1),
         options.limit,
@@ -1127,28 +1342,26 @@ export function createCharactersStorage(db: DB) {
       );
     },
 
-    async getPersona(id: string, chatId?: string) {
-      const row = await selectPersonaRow(db, id);
-      return row ? applyPersonaCardFieldAlternatives(row, await eligibleChat(chatId, "persona", id)) : null;
+    async getPersona(id: string, chatId?: string): Promise<PersonaCardRow | null> {
+      const row = await selectPersonaCardRow(db, id);
+      return row ? personaWithChatAlternatives(row, await eligibleChat(chatId, "persona", id)) : null;
     },
 
     async listPersonaVersions(personaId: string) {
-      const [rows, current] = await Promise.all([
-        db
-          .select()
-          .from(personaCardVersions)
-          .where(eq(personaCardVersions.personaId, personaId))
-          .orderBy(desc(personaCardVersions.createdAt)),
-        this.getPersona(personaId),
-      ]);
+      const current = await this.getPersona(personaId);
+      // Saved versions of a character card are not a persona's.
+      if (!current) return [];
+      const rows = await db
+        .select()
+        .from(characterCardVersions)
+        .where(eq(characterCardVersions.characterId, personaId))
+        .orderBy(desc(characterCardVersions.createdAt));
       const saved = rows.map((row, index) => ({
-        ...row,
-        data: parsePersonaSnapshot(row.data),
+        ...personaVersionFromStored(row),
         revision: rows.length - index,
         isCurrent: false,
       }));
-      if (!current) return saved;
-      const currentData = buildPersonaSnapshot(current);
+      const currentData = personaSnapshot(current);
       return [
         {
           id: `current:${personaId}`,
@@ -1168,163 +1381,110 @@ export function createCharactersStorage(db: DB) {
     },
 
     async getPersonaVersionById(personaId: string, versionId: string) {
+      if (!(await selectPersonaCardRow(db, personaId))) return null;
       const rows = await db
         .select()
-        .from(personaCardVersions)
-        .where(and(eq(personaCardVersions.personaId, personaId), eq(personaCardVersions.id, versionId)));
-      const row = rows[0];
-      if (!row) return null;
-      return {
-        ...row,
-        data: parsePersonaSnapshot(row.data),
-      };
+        .from(characterCardVersions)
+        .where(and(eq(characterCardVersions.characterId, personaId), eq(characterCardVersions.id, versionId)));
+      return rows[0] ? personaVersionFromStored(rows[0]) : null;
     },
 
     async createPersonaVersionSnapshot(
       personaId: string,
       options?: { source?: string; reason?: string; createdAt?: string | null },
     ) {
-      const existing = await this.getPersona(personaId);
+      const existing = await selectPersonaCardRow(db, personaId);
       if (!existing) return null;
       const id = await insertPersonaVersionSnapshot(db, existing, options);
       return this.getPersonaVersionById(personaId, id);
     },
 
+    /**
+     * Create a persona from a write onto the empty persona card. Pass card fields as `data`
+     * (`{ name, description, extensions: { appearance } }`) or decoded persona fields as `persona`.
+     */
     async createPersona(
-      name: PersonaStorageWriteFields["name"],
-      description: PersonaStorageWriteFields["description"],
-      avatarPath?: string,
-      extra?: Partial<Omit<PersonaStorageWriteFields, "name" | "description">>,
-      timestampOverrides?: TimestampOverrides | null,
-      _avatarLifecycleLocked = false,
-    ): Promise<PersonaStorageRow | null> {
-      if (avatarPath && !_avatarLifecycleLocked) {
+      write: PersonaCardWrite,
+      options?: { timestampOverrides?: TimestampOverrides | null; _avatarLifecycleLocked?: boolean },
+    ): Promise<PersonaCardRow | null> {
+      if (write.avatarPath && !options?._avatarLifecycleLocked) {
         return withAvatarFileLifecycleLock(() =>
-          this.createPersona(name, description, avatarPath, extra, timestampOverrides, true),
+          this.createPersona(write, { ...options, _avatarLifecycleLocked: true }),
         );
       }
       const id = newId();
-      const timestamp = resolveTimestamps(timestampOverrides);
-      const row: PersonaStorageRow = {
+      const timestamp = resolveTimestamps(options?.timestampOverrides);
+      const data = withPersonaVersion(nextPersonaCard(emptyPersonaCard(), write));
+      await insertPersonaCard(db, {
         id,
-        name,
-        comment: extra?.comment ?? "",
-        creator: extra?.creator ?? "",
-        personaVersion: extra?.personaVersion?.trim() ? extra.personaVersion : "1.0",
-        versioningEnabled: extra?.versioningEnabled === "false" ? "false" : "true",
-        creatorNotes: extra?.creatorNotes ?? "",
-        phoneticName: extra?.phoneticName ?? "",
-        description,
-        cardFieldAlternatives: extra?.cardFieldAlternatives ?? "[]",
-        summary: extra?.summary ?? "",
-        mes_example: extra?.mes_example ?? "",
-        personality: extra?.personality ?? "",
-        scenario: extra?.scenario ?? "",
-        backstory: extra?.backstory ?? "",
-        appearance: extra?.appearance ?? "",
-        publicFace: extra?.publicFace ?? "",
-        imageAppearanceEnabled: extra?.imageAppearanceEnabled ?? "false",
-        imageAppearance: extra?.imageAppearance ?? "",
-        imageNegativeTags: extra?.imageNegativeTags ?? "",
-        avatarPath: avatarPath ?? null,
-        characterSheetImageId: extra?.characterSheetImageId ?? null,
-        useCharacterSheetAsReference: extra?.useCharacterSheetAsReference ?? "false",
-        avatarCrop: extra?.avatarCrop ?? "",
-        isActive: "false",
-        nameColor: extra?.nameColor ?? "",
-        dialogueColor: extra?.dialogueColor ?? "",
-        boxColor: extra?.boxColor ?? "",
-        trackerCardColors: extra?.trackerCardColors ?? '{"mode":"chat"}',
-        personaStats: extra?.personaStats ?? "",
-        tags: extra?.tags ?? "[]",
-        savedStatusOptions: extra?.savedStatusOptions ?? "[]",
-        nameAliases: extra?.nameAliases ?? "[]",
-        convoDisplayName: extra?.convoDisplayName ?? "",
-        aboutMe: extra?.aboutMe ?? "",
-        convoBehavior: extra?.convoBehavior ?? "",
-        embedding: null,
+        data,
+        comment: write.comment ?? "",
+        avatarPath: write.avatarPath ?? null,
         createdAt: timestamp.createdAt,
         updatedAt: timestamp.updatedAt,
-      };
-      await db.insert(personas).values(storedPersonaFromRow(row));
+      });
       return this.getPersona(id);
     },
 
+    /**
+     * Delete a persona card (its saved versions and gallery rows cascade). Unlike a character delete,
+     * the chats that played it stay: a chat keeps its `personaId` and falls back to no persona.
+     */
     async removePersona(id: string) {
       await db.transaction(async (tx) => {
-        await tx.delete(personas).where(eq(personas.id, id));
-        const groups = await tx.select().from(personaGroups);
+        if (!(await selectPersonaCardRow(tx, id))) return;
+        await tx.delete(characters).where(isPersonaCard(id));
+        const groups = await tx.select().from(characterGroups).where(eq(characterGroups.library, PERSONA_LIBRARY));
         for (const group of groups) {
           let memberIds: string[];
           try {
-            memberIds = JSON.parse(group.personaIds) as string[];
+            memberIds = JSON.parse(group.characterIds) as string[];
           } catch {
             continue;
           }
           if (!Array.isArray(memberIds) || !memberIds.includes(id)) continue;
           await tx
-            .update(personaGroups)
-            .set({ personaIds: JSON.stringify(memberIds.filter((personaId) => personaId !== id)), updatedAt: now() })
-            .where(eq(personaGroups.id, group.id));
+            .update(characterGroups)
+            .set({ characterIds: JSON.stringify(memberIds.filter((personaId) => personaId !== id)), updatedAt: now() })
+            .where(eq(characterGroups.id, group.id));
         }
       });
     },
 
     async duplicatePersona(id: string) {
       return withAvatarFileLifecycleLock(async () => {
-        const source = await this.getPersona(id);
+        const source = await selectPersonaCardRow(db, id);
         if (!source) return null;
         const newPId = newId();
         const timestamp = now();
-        const row: PersonaStorageRow = {
+        // The copy keeps the whole card, foreign extensions included, but owns no gallery sheet
+        // and none of the source chats' field alternatives.
+        const name = typeof source.data.name === "string" ? source.data.name : "";
+        const data = withPersonaVersion(
+          nextPersonaCard(source.data, {
+            persona: {
+              name: `${name || "Persona"} (Copy)`,
+              cardFieldAlternatives: unassignCardFieldAlternatives(source.data.extensions?.cardFieldAlternatives),
+              characterSheetImageId: null,
+              useCharacterSheetAsReference: false,
+            },
+          }),
+        );
+        await insertPersonaCard(db, {
           id: newPId,
-          name: `${source.name || "Persona"} (Copy)`,
+          data,
           comment: source.comment ?? "",
-          creator: source.creator ?? "",
-          personaVersion: source.personaVersion?.trim() ? source.personaVersion : "1.0",
-          versioningEnabled: source.versioningEnabled === "false" ? "false" : "true",
-          creatorNotes: source.creatorNotes ?? "",
-          phoneticName: source.phoneticName ?? "",
-          cardFieldAlternatives: JSON.stringify(unassignCardFieldAlternatives(source.cardFieldAlternatives)),
-          summary: source.summary ?? "",
-          mes_example: source.mes_example ?? "",
-          description: source.description ?? "",
-          personality: source.personality ?? "",
-          scenario: source.scenario ?? "",
-          backstory: source.backstory ?? "",
-          appearance: source.appearance ?? "",
-          publicFace: source.publicFace ?? "",
-          imageAppearanceEnabled: source.imageAppearanceEnabled ?? "false",
-          imageAppearance: source.imageAppearance ?? "",
-          imageNegativeTags: source.imageNegativeTags ?? "",
           avatarPath: source.avatarPath,
-          characterSheetImageId: null,
-          useCharacterSheetAsReference: "false",
-          avatarCrop: source.avatarCrop ?? "",
-          isActive: "false",
-          nameColor: source.nameColor ?? "",
-          dialogueColor: source.dialogueColor ?? "",
-          boxColor: source.boxColor ?? "",
-          trackerCardColors: source.trackerCardColors ?? '{"mode":"chat"}',
-          personaStats: source.personaStats ?? "",
-          tags: source.tags ?? "[]",
-          savedStatusOptions: source.savedStatusOptions ?? "[]",
-          nameAliases: source.nameAliases ?? "[]",
-          convoDisplayName: source.convoDisplayName ?? "",
-          aboutMe: source.aboutMe ?? "",
-          convoBehavior: source.convoBehavior ?? "",
-          embedding: null,
           createdAt: timestamp,
           updatedAt: timestamp,
-        };
-        await db.insert(personas).values(storedPersonaFromRow(row));
+        });
         return this.getPersona(newPId);
       });
     },
 
     async updatePersona(
       id: string,
-      updates: Partial<PersonaStorageWriteFields> & { avatarPath?: PersonaStorageRow["avatarPath"] },
+      write: PersonaCardWrite,
       options?: {
         versionSource?: string | null;
         versionReason?: string | null;
@@ -1334,101 +1494,30 @@ export function createCharactersStorage(db: DB) {
         /** Internal recursion guard for avatar-reference lifecycle serialization. */
         _avatarLifecycleLocked?: boolean;
       },
-    ): Promise<PersonaStorageRow | null> {
-      if (updates.avatarPath !== undefined && !options?._avatarLifecycleLocked) {
+    ): Promise<PersonaCardRow | null> {
+      if (write.avatarPath !== undefined && !options?._avatarLifecycleLocked) {
         return withAvatarFileLifecycleLock(() =>
-          this.updatePersona(id, updates, { ...options, _avatarLifecycleLocked: true }),
+          this.updatePersona(id, write, { ...options, _avatarLifecycleLocked: true }),
         );
       }
-      const sets: Record<string, unknown> = { updatedAt: now() };
-      if (updates.name !== undefined) sets.name = updates.name;
-      if (updates.comment !== undefined) sets.comment = updates.comment;
-      if (updates.creator !== undefined) sets.creator = updates.creator;
-      if (updates.personaVersion !== undefined) sets.personaVersion = updates.personaVersion;
-      if (updates.versioningEnabled !== undefined) sets.versioningEnabled = updates.versioningEnabled;
-      if (updates.creatorNotes !== undefined) sets.creatorNotes = updates.creatorNotes;
-      if (updates.phoneticName !== undefined) sets.phoneticName = updates.phoneticName;
-      if (updates.cardFieldAlternatives !== undefined) sets.cardFieldAlternatives = updates.cardFieldAlternatives;
-      if (updates.summary !== undefined) sets.summary = updates.summary;
-      if (updates.mes_example !== undefined) sets.mes_example = updates.mes_example;
-      if (updates.description !== undefined) sets.description = updates.description;
-      if (updates.personality !== undefined) sets.personality = updates.personality;
-      if (updates.scenario !== undefined) sets.scenario = updates.scenario;
-      if (updates.backstory !== undefined) sets.backstory = updates.backstory;
-      if (updates.appearance !== undefined) sets.appearance = updates.appearance;
-      if (updates.publicFace !== undefined) sets.publicFace = updates.publicFace;
-      if (updates.imageAppearanceEnabled !== undefined) sets.imageAppearanceEnabled = updates.imageAppearanceEnabled;
-      if (updates.imageAppearance !== undefined) sets.imageAppearance = updates.imageAppearance;
-      if (updates.imageNegativeTags !== undefined) sets.imageNegativeTags = updates.imageNegativeTags;
-      if (updates.avatarPath !== undefined) sets.avatarPath = updates.avatarPath;
-      if (updates.characterSheetImageId !== undefined) sets.characterSheetImageId = updates.characterSheetImageId;
-      if (updates.useCharacterSheetAsReference !== undefined) {
-        sets.useCharacterSheetAsReference = updates.useCharacterSheetAsReference;
-      }
-      if (updates.avatarCrop !== undefined) sets.avatarCrop = updates.avatarCrop;
-      if (updates.nameColor !== undefined) sets.nameColor = updates.nameColor;
-      if (updates.dialogueColor !== undefined) sets.dialogueColor = updates.dialogueColor;
-      if (updates.boxColor !== undefined) sets.boxColor = updates.boxColor;
-      if (updates.trackerCardColors !== undefined) sets.trackerCardColors = updates.trackerCardColors;
-      if (updates.personaStats !== undefined) sets.personaStats = updates.personaStats;
-      if (updates.tags !== undefined) sets.tags = updates.tags;
-      if (updates.savedStatusOptions !== undefined) sets.savedStatusOptions = updates.savedStatusOptions;
-      if (updates.nameAliases !== undefined) sets.nameAliases = updates.nameAliases;
-      if (updates.convoDisplayName !== undefined) sets.convoDisplayName = updates.convoDisplayName;
-      if (updates.aboutMe !== undefined) sets.aboutMe = updates.aboutMe;
-      if (updates.convoBehavior !== undefined) sets.convoBehavior = updates.convoBehavior;
       const persistUpdate = async (database: DB) => {
-        const current = await selectPersonaRow(database, id);
+        const current = await selectPersonaCardRow(database, id);
         if (!current) return null;
-        const currentData = buildPersonaSnapshot(current);
-        const nextData = mergePersonaSnapshot(currentData, {
-          ...(updates.name !== undefined && { name: updates.name }),
-          ...(updates.creator !== undefined && { creator: updates.creator }),
-          ...(updates.personaVersion !== undefined && { personaVersion: updates.personaVersion }),
-          ...(updates.versioningEnabled !== undefined && { versioningEnabled: updates.versioningEnabled }),
-          ...(updates.creatorNotes !== undefined && { creatorNotes: updates.creatorNotes }),
-          ...(updates.phoneticName !== undefined && { phoneticName: updates.phoneticName }),
-          ...(updates.cardFieldAlternatives !== undefined && { cardFieldAlternatives: updates.cardFieldAlternatives }),
-          ...(updates.summary !== undefined && { summary: updates.summary }),
-          ...(updates.mes_example !== undefined && { mes_example: updates.mes_example }),
-          ...(updates.description !== undefined && { description: updates.description }),
-          ...(updates.personality !== undefined && { personality: updates.personality }),
-          ...(updates.scenario !== undefined && { scenario: updates.scenario }),
-          ...(updates.backstory !== undefined && { backstory: updates.backstory }),
-          ...(updates.appearance !== undefined && { appearance: updates.appearance }),
-          ...(updates.publicFace !== undefined && { publicFace: updates.publicFace }),
-          ...(updates.imageAppearanceEnabled !== undefined && {
-            imageAppearanceEnabled: updates.imageAppearanceEnabled,
-          }),
-          ...(updates.imageAppearance !== undefined && { imageAppearance: updates.imageAppearance }),
-          ...(updates.imageNegativeTags !== undefined && { imageNegativeTags: updates.imageNegativeTags }),
-          ...(updates.characterSheetImageId !== undefined && {
-            characterSheetImageId: updates.characterSheetImageId ?? "",
-          }),
-          ...(updates.useCharacterSheetAsReference !== undefined && {
-            useCharacterSheetAsReference: updates.useCharacterSheetAsReference,
-          }),
-          ...(updates.avatarCrop !== undefined && { avatarCrop: updates.avatarCrop }),
-          ...(updates.nameColor !== undefined && { nameColor: updates.nameColor }),
-          ...(updates.dialogueColor !== undefined && { dialogueColor: updates.dialogueColor }),
-          ...(updates.boxColor !== undefined && { boxColor: updates.boxColor }),
-          ...(updates.trackerCardColors !== undefined && { trackerCardColors: updates.trackerCardColors }),
-          ...(updates.personaStats !== undefined && { personaStats: updates.personaStats }),
-          ...(updates.tags !== undefined && { tags: updates.tags }),
-          ...(updates.savedStatusOptions !== undefined && { savedStatusOptions: updates.savedStatusOptions }),
-          ...(updates.nameAliases !== undefined && { nameAliases: updates.nameAliases }),
-          ...(updates.convoDisplayName !== undefined && { convoDisplayName: updates.convoDisplayName }),
-          ...(updates.aboutMe !== undefined && { aboutMe: updates.aboutMe }),
-          ...(updates.convoBehavior !== undefined && { convoBehavior: updates.convoBehavior }),
-        });
-        const nextComment = updates.comment !== undefined ? updates.comment : (current.comment ?? "");
-        const nextAvatarPath = updates.avatarPath !== undefined ? updates.avatarPath : current.avatarPath;
+        const next: PersonaCardRow = {
+          ...current,
+          data: nextPersonaCard(current.data, write),
+          comment: write.comment !== undefined ? write.comment : (current.comment ?? ""),
+          avatarPath: write.avatarPath !== undefined ? write.avatarPath : current.avatarPath,
+          updatedAt: now(),
+        };
+        const currentData = personaSnapshot(current);
+        const nextData = personaSnapshot(next);
         const versionedContentChanged =
           personaVersionedContentChanged(currentData, nextData) ||
-          nextComment !== (current.comment ?? "") ||
-          nextAvatarPath !== current.avatarPath;
+          next.comment !== (current.comment ?? "") ||
+          next.avatarPath !== current.avatarPath;
         const requestedVersionChanged =
-          updates.personaVersion !== undefined && nextData.personaVersion !== currentData.personaVersion;
+          writeSetsPersonaVersion(write) && nextData.personaVersion !== currentData.personaVersion;
         const shouldSnapshot =
           !options?.skipVersionSnapshot &&
           nextData.versioningEnabled !== "false" &&
@@ -1441,11 +1530,11 @@ export function createCharactersStorage(db: DB) {
             createdAt: current.updatedAt ?? null,
           });
           if (options?.bumpVersion && versionedContentChanged && !requestedVersionChanged) {
-            sets.personaVersion = bumpCardVersion(currentData.personaVersion);
+            next.data = { ...next.data, character_version: bumpCardVersion(currentData.personaVersion) };
           }
         }
-        await writePersonaRow(database, { ...current, ...sets } as PersonaStorageRow);
-        return selectPersonaRow(database, id);
+        await writePersonaCardRow(database, next);
+        return selectPersonaCardRow(database, id);
       };
       // The whole card is rewritten from the row read above, so every update runs in a transaction:
       // two concurrent saves of different fields must not drop each other's change.
@@ -1460,21 +1549,16 @@ export function createCharactersStorage(db: DB) {
       // an older version never discards the newer one and can't leave a
       // half-applied state (#4040). Skip the snapshot when they already match.
       const ok = await db.transaction(async (tx) => {
-        const existing = await selectPersonaRow(tx, personaId);
-        if (!existing) return false;
+        const existingCard = await selectPersonaCardRow(tx, personaId);
+        if (!existingCard) return false;
+        const existing = flatPersonaRow(existingCard);
         const currentSnapshot = buildPersonaSnapshot(existing);
         const alreadyMatches =
           !personaSnapshotChanged(currentSnapshot, data) &&
           (existing.comment ?? "") === (version.comment ?? "") &&
           (existing.avatarPath ?? null) === (version.avatarPath ?? null);
         if (!alreadyMatches) {
-          await tx.insert(personaCardVersions).values({
-            id: newId(),
-            personaId,
-            data: JSON.stringify(currentSnapshot),
-            comment: existing.comment ?? "",
-            avatarPath: existing.avatarPath ?? null,
-            version: currentSnapshot.personaVersion ?? "",
+          await insertPersonaVersionSnapshot(tx, existingCard, {
             source: "restore",
             reason: "Saved before restoring an earlier version",
             createdAt: existing.updatedAt ?? now(),
@@ -1501,6 +1585,7 @@ export function createCharactersStorage(db: DB) {
           imageAppearanceEnabled: data.imageAppearanceEnabled ?? "false",
           imageAppearance: data.imageAppearance ?? "",
           imageNegativeTags: data.imageNegativeTags ?? "",
+          wardrobe: data.wardrobe ?? '{"items":[]}',
           avatarPath: version.avatarPath ?? null,
           characterSheetImageId: data.characterSheetImageId || null,
           useCharacterSheetAsReference: data.useCharacterSheetAsReference,
@@ -1528,19 +1613,29 @@ export function createCharactersStorage(db: DB) {
       const version = await this.getPersonaVersionById(personaId, versionId);
       if (!version) return false;
       await db
-        .delete(personaCardVersions)
-        .where(and(eq(personaCardVersions.personaId, personaId), eq(personaCardVersions.id, versionId)));
+        .delete(characterCardVersions)
+        .where(and(eq(characterCardVersions.characterId, personaId), eq(characterCardVersions.id, versionId)));
       return true;
     },
 
     async renamePersonaVersion(personaId: string, versionId: string, versionLabel: string) {
       const version = await this.getPersonaVersionById(personaId, versionId);
       if (!version) return null;
-      const data = { ...version.data, personaVersion: versionLabel };
-      await db
-        .update(personaCardVersions)
-        .set({ version: versionLabel, data: JSON.stringify(data) })
-        .where(and(eq(personaCardVersions.personaId, personaId), eq(personaCardVersions.id, versionId)));
+      // The stored version is a card; its label is the card's character_version. Only the label changes,
+      // so card fields the flat persona snapshot doesn't carry are kept as stored.
+      const where = and(eq(characterCardVersions.characterId, personaId), eq(characterCardVersions.id, versionId));
+      const [stored] = await db.select().from(characterCardVersions).where(where);
+      let card: Record<string, unknown> | null = null;
+      try {
+        const parsed = JSON.parse(stored?.data ?? "") as unknown;
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) card = parsed as Record<string, unknown>;
+      } catch {
+        card = null;
+      }
+      const data = card
+        ? JSON.stringify({ ...card, character_version: versionLabel })
+        : cardFromPersonaSnapshot({ ...version.data, personaVersion: versionLabel }, personaId, version.createdAt);
+      await db.update(characterCardVersions).set({ version: versionLabel, data }).where(where);
       return this.getPersonaVersionById(personaId, versionId);
     },
 
@@ -1548,7 +1643,7 @@ export function createCharactersStorage(db: DB) {
       const reset = await db.transaction(async (tx) => {
         const existing = await selectPersonaRow(tx, personaId);
         if (!existing) return false;
-        await tx.delete(personaCardVersions).where(eq(personaCardVersions.personaId, personaId));
+        await tx.delete(characterCardVersions).where(eq(characterCardVersions.characterId, personaId));
         await writePersonaRow(tx, { ...existing, personaVersion: "1.0", updatedAt: now() });
         return true;
       });
@@ -1556,10 +1651,56 @@ export function createCharactersStorage(db: DB) {
       return this.getPersona(personaId);
     },
 
+    // ── Library moves ──
+
+    /**
+     * File a card in the other library (#10015, D3b: storage only, the UI comes in D4). The card keeps its
+     * id, versions and gallery; it leaves the old library's groups, and its avatar model folder
+     * (`avatar-models/<character|persona>/<id>`) moves with it. Returns the moved row, or null when no card
+     * has that id.
+     */
+    async moveCardToLibrary(id: string, library: CardLibrary) {
+      if (id === PROFESSOR_MARI_ID) throw new Error("Professor Mari stays in the character library.");
+      const [current] = await db.select().from(characters).where(eq(characters.id, id));
+      if (!current) return null;
+      const from = (current.library === PERSONA_LIBRARY ? PERSONA_LIBRARY : DEFAULT_LIBRARY) as CardLibrary;
+      if (from === library) return current;
+      const movedAvatar = await moveAvatarOwner({ ownerType: from, ownerId: id }, library);
+      try {
+        await db.transaction(async (tx) => {
+          await tx.update(characters).set({ library, updatedAt: now() }).where(eq(characters.id, id));
+          const groups = await tx.select().from(characterGroups).where(eq(characterGroups.library, from));
+          for (const group of groups) {
+            let memberIds: string[];
+            try {
+              memberIds = JSON.parse(group.characterIds) as string[];
+            } catch {
+              continue;
+            }
+            if (!Array.isArray(memberIds) || !memberIds.includes(id)) continue;
+            await tx
+              .update(characterGroups)
+              .set({ characterIds: JSON.stringify(memberIds.filter((memberId) => memberId !== id)), updatedAt: now() })
+              .where(eq(characterGroups.id, group.id));
+          }
+        });
+      } catch (error) {
+        // Put the avatar folder back, so it still matches the library the card is filed in.
+        if (movedAvatar) await moveAvatarOwner({ ownerType: library, ownerId: id }, from).catch(() => undefined);
+        throw error;
+      }
+      const [moved] = await db.select().from(characters).where(eq(characters.id, id));
+      return moved ?? null;
+    },
+
     // ── Character Groups ──
 
-    async listGroups() {
-      return db.select().from(characterGroups).orderBy(desc(characterGroups.updatedAt));
+    async listGroups(options: { library?: CardLibrary } = {}) {
+      return db
+        .select()
+        .from(characterGroups)
+        .where(eq(characterGroups.library, options.library ?? DEFAULT_LIBRARY))
+        .orderBy(desc(characterGroups.updatedAt));
     },
 
     async getGroupById(id: string) {
@@ -1575,6 +1716,7 @@ export function createCharactersStorage(db: DB) {
         name,
         description,
         characterIds: JSON.stringify(characterIds),
+        library: DEFAULT_LIBRARY,
         createdAt: timestamp,
         updatedAt: timestamp,
       });
@@ -1619,22 +1761,29 @@ export function createCharactersStorage(db: DB) {
     // ── Persona Groups ──
 
     async listPersonaGroups() {
-      return db.select().from(personaGroups).orderBy(desc(personaGroups.updatedAt));
+      const rows = await db
+        .select()
+        .from(characterGroups)
+        .where(eq(characterGroups.library, PERSONA_LIBRARY))
+        .orderBy(desc(characterGroups.updatedAt));
+      return rows.map(personaGroupFromStored);
     },
 
     async getPersonaGroupById(id: string) {
-      const rows = await db.select().from(personaGroups).where(eq(personaGroups.id, id));
-      return rows[0] ?? null;
+      const rows = await db.select().from(characterGroups).where(isPersonaGroup(id));
+      return rows[0] ? personaGroupFromStored(rows[0]) : null;
     },
 
     async createPersonaGroup(name: string, description: string, personaIds: string[] = []) {
       const id = newId();
       const timestamp = now();
-      await db.insert(personaGroups).values({
+      await db.insert(characterGroups).values({
         id,
         name,
         description,
-        personaIds: JSON.stringify(personaIds),
+        avatarPath: null,
+        characterIds: JSON.stringify(personaIds),
+        library: PERSONA_LIBRARY,
         createdAt: timestamp,
         updatedAt: timestamp,
       });
@@ -1654,21 +1803,21 @@ export function createCharactersStorage(db: DB) {
       const existing = await this.getPersonaGroupById(id);
       if (!existing) return null;
       await db
-        .update(personaGroups)
+        .update(characterGroups)
         .set({
           ...(updates.name !== undefined && { name: updates.name }),
           ...(updates.description !== undefined && { description: updates.description }),
-          ...(updates.personaIds !== undefined && { personaIds: JSON.stringify(updates.personaIds) }),
+          ...(updates.personaIds !== undefined && { characterIds: JSON.stringify(updates.personaIds) }),
           ...(updates.color !== undefined && { color: updates.color }),
           ...(updates.cover !== undefined && { cover: updates.cover }),
           updatedAt: now(),
         })
-        .where(eq(personaGroups.id, id));
+        .where(isPersonaGroup(id));
       return this.getPersonaGroupById(id);
     },
 
     async removePersonaGroup(id: string) {
-      await db.delete(personaGroups).where(eq(personaGroups.id, id));
+      await db.delete(characterGroups).where(isPersonaGroup(id));
     },
   };
 }

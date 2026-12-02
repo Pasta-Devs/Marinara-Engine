@@ -34,6 +34,11 @@ import {
   type WrapFormat,
   type ManagedGenerationParameterDefinition,
   CUSTOM_GENERATION_PARAMETERS_SETTINGS_KEY,
+  activeWardrobeOutfitTags,
+  activeWardrobeSpriteLink,
+  wardrobeLinkedSpriteFolderIds,
+  type WardrobeSpriteLink,
+  activeWardrobeOutfitText,
   buildChatImageGenerationRecord,
   parseManagedGenerationParameterDefinitions,
   removeCopiedPromptGuidance,
@@ -170,6 +175,10 @@ import { createReplyFallbackNotifier } from "./fallback-notification.js";
 import { mediaProviderLanesEnabled } from "../../services/image/image-generation-queue.js";
 import { generateIllustratorImageVariants } from "../../services/image/illustrator-image-variants.js";
 import {
+  createPendingGalleryImages,
+  generatedGalleryPictureDataUrl,
+} from "../../services/image/gallery-image-generation.js";
+import {
   WRITER_REFERENCE_MEMORY_KEY,
   collectWriterReferencePictures,
   imageConnectionTakesEntryPictures,
@@ -182,12 +191,11 @@ import {
   generateCheckedPicture,
   normalizePictureCheckMode,
   parsePictureCheckLines,
-  pictureDataUrl,
   resolvePictureDecisionBackend,
   type PictureCheckLine,
 } from "../../services/decision/picture-decisions.js";
 import {
-  buildUncaptionedCharacterAppearanceBlock,
+  buildIllustratorAppearanceAppendix,
   IMAGE_APPEARANCE_OVERRIDES_MEMORY_KEY,
   IMAGE_NEGATIVE_TAGS_MEMORY_KEY,
   personaEntityId,
@@ -317,11 +325,13 @@ import {
   parseIllustratorBackgroundPlan,
   previewIllustratorSceneBackground,
   resolveIllustratorImageConnectionId,
+  illustratorAttachesCardAppearance,
+  illustratorCaptionMemory,
   resolveIllustratorCharacterPromptInstruction,
   resolveIllustratorPromptStyle,
 } from "../../services/generation/illustrator-background-generation.js";
 import {
-  buildManualIllustratorCharacterPromptInstruction,
+  runManualIllustratorRequest,
   writeManualIllustratorPromptPlan,
 } from "../../services/generation/illustrator-manual-prompt-generation.js";
 import {
@@ -359,6 +369,11 @@ import {
   readSpotifyTrackUris,
   type SpotifyRuntimeAgent,
 } from "../../services/generation/spotify-agent-runtime.js";
+import { readPersonaFields } from "@marinara-engine/shared";
+
+/** A persona card row read as its fields (null when missing). */
+const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
+  row ? readPersonaFields(row) : null;
 
 type PersonaContext = {
   // Persona-store ID only. A character-backed user identity keeps this null so
@@ -376,11 +391,20 @@ type PersonaContext = {
     backstory?: string;
     appearance?: string;
     publicFace?: string;
+    outfit?: string;
   };
   /** Image-prompt appearance override (#7053); empty when the user has none. */
   imageAppearanceOverride: string;
   /** Negative image tags (#10009); empty when the user has none. */
   imageNegativeTags: string;
+  /** The worn outfit's segment inside the image tags, labelled for the prompt writer only (#10061). */
+  wardrobeOutfitTags?: { name: string; tags: string } | null;
+  /** The sprite folder the worn Form or Outfit links (#10076); the Expression Engine picks from it first, only from it for a Form. */
+  wardrobeSpriteLink?: WardrobeSpriteLink | null;
+  /** Every sprite folder the wardrobe links, worn or not (#10095): unworn ones stay out of a plain roll. */
+  wardrobeSpriteFolderIds?: string[];
+  /** Other names (`nameAliases`) of the user identity. */
+  nameAliases?: string[];
   personaAvatarPath?: string | null;
   personaStats: any;
   rpgStats: any;
@@ -691,23 +715,9 @@ async function executeManualIllustratorPromptRequest(args: {
     );
     let imageConnection = imageConnectionId ? await args.conns.getById(imageConnectionId).catch(() => null) : null;
     imageConnection ??= await args.conns.getDefaultForImageGeneration().catch(() => null);
-    const { instruction: characterPromptInstruction } = await resolveIllustratorCharacterPromptInstruction({
-      connections: args.conns,
-      illustratorAgent: args.illustratorEntry.resolved,
-      chatMode: args.chat.mode,
-      chatMetadata: args.chatMeta,
-    });
-    const manualAttachCardAppearance =
-      typeof args.chatMeta.illustratorIncludeCharacterAppearance === "boolean"
-        ? args.chatMeta.illustratorIncludeCharacterAppearance
-        : args.illustratorEntry.resolved.settings.includeCharacterAppearance === true;
-    const manualCharacterPromptInstruction = buildManualIllustratorCharacterPromptInstruction(
-      args.agentContext,
-      characterPromptInstruction,
-      manualAttachCardAppearance,
-    );
     const writerReferences = await args.writerReferences(args.illustratorEntry, imageConnection);
-    const generated = await writeManualIllustratorPromptPlan({
+    // Caption rules and appearance reference come from the retry setup's memory, as in the generate route.
+    return await runManualIllustratorRequest({
       illustratorAgent: args.illustratorEntry.resolved,
       context: writerReferences
         ? {
@@ -716,7 +726,6 @@ async function executeManualIllustratorPromptRequest(args: {
           }
         : args.agentContext,
       styleInstruction,
-      characterPromptInstruction: manualCharacterPromptInstruction,
       imagePromptInstructions: resolveImagePromptWriterInstructions(imageConnection) ?? undefined,
       request: args.request,
       // Pictures and clips / Clips only: the planner may ask for a clip, as the Illustrator agent can.
@@ -728,22 +737,9 @@ async function executeManualIllustratorPromptRequest(args: {
           : null,
       signal: args.agentContext.signal,
       debugLog: (message, ...values) => logDebugOverride(args.debugMode || isDebugAgentsEnabled(), message, ...values),
+      // The writer already followed the style profile, so the image step doesn't append its text again.
+      data: { _styleProfileInstructionApplied: true },
     });
-    return {
-      agentId: args.illustratorEntry.resolved.id,
-      agentType: "illustrator",
-      type: "image_prompt",
-      data: {
-        ...generated.plan,
-        // The host owns this decision because the user already pressed Illustration.
-        shouldGenerate: true,
-        _styleProfileInstructionApplied: true,
-      },
-      tokensUsed: generated.tokensUsed,
-      durationMs: Date.now() - startedAt,
-      success: true,
-      error: null,
-    };
   } catch (error) {
     return {
       agentId: args.illustratorEntry.resolved.id,
@@ -843,7 +839,10 @@ async function retryIllustratorClipCast(
       appearanceOverride: readIllustratorImageAppearanceOverride(agentContext.memory, identityId),
     });
   }
-  const personaRow = identitySource === "persona" && identityId ? await chars.getPersona(identityId, chatId) : null;
+  const personaRow =
+    identitySource === "persona" && identityId
+      ? await chars.getPersona(identityId, chatId).then(personaFieldsOrNull)
+      : null;
   const persona: IllustratorPersonaReference | null =
     identitySource === "persona" && identityId && agentContext.persona
       ? {
@@ -858,7 +857,8 @@ async function retryIllustratorClipCast(
               : null,
           characterSheetImageId:
             typeof personaRow?.characterSheetImageId === "string" ? personaRow.characterSheetImageId : null,
-          useCharacterSheetAsReference: personaRow?.useCharacterSheetAsReference === "true",
+          useCharacterSheetAsReference: personaRow?.useCharacterSheetAsReference === true,
+          nameAliases: agentContext.persona.nameAliases ?? [],
         }
       : null;
   return { chatCharacters, persona };
@@ -917,6 +917,7 @@ async function resolvePersonaContext(
     backstory: cardPromptText(persona.backstory),
     appearance: cardPromptText(persona.appearance),
     publicFace: cardPromptText(persona.publicFace),
+    outfit: persona.outfit,
   };
 
   if (persona.personaStats) {
@@ -941,6 +942,10 @@ async function resolvePersonaContext(
     rpgStats,
     imageAppearanceOverride,
     imageNegativeTags,
+    wardrobeOutfitTags: persona.wardrobeOutfitTags,
+    wardrobeSpriteLink: persona.wardrobeSpriteLink,
+    wardrobeSpriteFolderIds: persona.wardrobeSpriteFolderIds,
+    nameAliases: persona.nameAliases ?? [],
   };
 }
 
@@ -1070,7 +1075,6 @@ async function buildRetryAgentContext(args: {
   streaming: boolean;
   wrapFormat: WrapFormat;
   forceIllustratorBackgroundGeneration: boolean;
-  forceIllustratorImageGeneration: boolean;
   /** Snapshot button (#4682): tell retried custom image agents the user explicitly requested an image. */
   forceCustomImageGeneration: boolean;
   /** Draw a picture only: no clip is offered or made (the caller animates the picture itself). */
@@ -1100,7 +1104,6 @@ async function buildRetryAgentContext(args: {
     streaming,
     wrapFormat,
     forceIllustratorBackgroundGeneration,
-    forceIllustratorImageGeneration,
     forceCustomImageGeneration,
     historicalGameStateAnchor,
     useLatestGameStateFallback = true,
@@ -1141,6 +1144,10 @@ async function buildRetryAgentContext(args: {
       systemPrompt: cardPromptText(charData.system_prompt) || undefined,
       backstory: cardPromptText(extensions.backstory ?? charData.backstory) || undefined,
       appearance: cardPromptText(extensions.appearance ?? charData.appearance) || undefined,
+      outfit: activeWardrobeOutfitText(charData) || undefined,
+      wardrobeOutfitTags: activeWardrobeOutfitTags(charData),
+      wardrobeSpriteLink: activeWardrobeSpriteLink(charData),
+      wardrobeSpriteFolderIds: wardrobeLinkedSpriteFolderIds(charData),
       publicFace: cardPromptText(extensions.publicFace) || undefined,
       mesExample: cardPromptText(charData.mes_example) || undefined,
       firstMes: cardPromptText(charData.first_mes) || undefined,
@@ -1215,6 +1222,8 @@ async function buildRetryAgentContext(args: {
     character.systemPrompt = resolveCharacterPromptText(character.systemPrompt);
     character.backstory = resolveCharacterPromptText(character.backstory);
     character.appearance = resolveCharacterPromptText(character.appearance);
+    // Resolved like Appearance, which ends with it, so the writer can still split the outfit off.
+    character.outfit = resolveCharacterPromptText(character.outfit);
     character.mesExample = resolveCharacterPromptText(character.mesExample);
     character.firstMes = resolveCharacterPromptText(character.firstMes);
     character.postHistoryInstructions = resolveCharacterPromptText(character.postHistoryInstructions);
@@ -1444,6 +1453,8 @@ async function buildRetryAgentContext(args: {
         ...personaContext.personaFields,
         personaStats: personaContext.personaStats,
         rpgStats: personaContext.rpgStats,
+        wardrobeOutfitTags: personaContext.wardrobeOutfitTags ?? null,
+        nameAliases: personaContext.nameAliases ?? [],
       },
       resolvePersonaPromptText,
     ),
@@ -1654,7 +1665,10 @@ async function buildRetryAgentContext(args: {
       }> = [];
       for (const char of agentContext.characters) {
         if (restrictToSelectedSprites && !selectedSpriteIds.has(char.id)) continue;
-        const sprites = listCharacterSprites(char.id);
+        const sprites = listCharacterSprites(char.id, {
+          link: char.wardrobeSpriteLink,
+          linkedFolderIds: char.wardrobeSpriteFolderIds,
+        });
         if (!sprites) continue;
         const spriteCharacter = buildAvailableSpriteCharacter(char.id, char.name, sprites, spriteDisplayModes);
         if (spriteCharacter) perChar.push(spriteCharacter);
@@ -1671,7 +1685,10 @@ async function buildRetryAgentContext(args: {
         includePersonaSprite &&
         !perChar.some((entry) => entry.characterId === personaContext.identityId)
       ) {
-        const sprites = listCharacterSprites(personaContext.identityId);
+        const sprites = listCharacterSprites(personaContext.identityId, {
+          link: personaContext.wardrobeSpriteLink,
+          linkedFolderIds: personaContext.wardrobeSpriteFolderIds,
+        });
         if (sprites) {
           const spritePersona = buildAvailableSpriteCharacter(
             personaContext.identityId,
@@ -1801,10 +1818,6 @@ async function buildRetryAgentContext(args: {
     agentContext.memory._illustratorBackgroundGenerationEnabled = true;
     // Raw value for the Illustrator; _currentBackground stays the Background agent's handle.
     agentContext.memory._illustratorCurrentBackground = currentBackground;
-  }
-
-  if (resolvedAgentTypes.has("illustrator") && forceIllustratorImageGeneration) {
-    agentContext.memory._forceIllustratorImageGeneration = true;
   }
 
   // Scoped to single-agent retries: memory is shared across the batch, and the
@@ -3740,6 +3753,7 @@ async function applyRetryResultEffects(args: {
       const usesChatIllustratorSettings =
         resultAgent?.resolved.type === "illustrator" || (!resultAgent && result.agentType === "illustrator");
       const illustratorFailureName = imagePromptAgent?.cfg.name ?? "Illustrator";
+      const galleryImages = createPendingGalleryImages(chatId);
       try {
         const illData = result.data as Record<string, unknown>;
         // Snapshot button (#4682): force generation for custom image agents only —
@@ -3871,7 +3885,6 @@ async function applyRetryResultEffects(args: {
               });
             }
           } else if (imgConnFull) {
-            const { generateImage, saveImageToDisk } = await import("../../services/image/image-generation.js");
             assertRetryActive();
             const { createGalleryStorage } = await import("../../services/storage/gallery.storage.js");
             assertRetryActive();
@@ -4015,37 +4028,45 @@ async function applyRetryResultEffects(args: {
             });
             assertRetryActive();
             if (includeCharacterAppearance) {
-              const appearanceBlock =
-                illustratorCharacterPrompts.length > 0
-                  ? buildUncaptionedCharacterAppearanceBlock(
-                      [
-                        ...agentContext.characters.map((character) => ({
-                          name: character.name,
+              const appearanceBlock = buildIllustratorAppearanceAppendix({
+                sources: [
+                  ...agentContext.characters.map((character) => ({
+                    name: character.name,
+                    appearance:
+                      readIllustratorImageAppearanceOverride(agentContext.memory, character.id) ??
+                      character.appearance ??
+                      "",
+                  })),
+                  ...(agentContext.persona
+                    ? [
+                        {
+                          name: agentContext.persona.name,
                           appearance:
-                            readIllustratorImageAppearanceOverride(agentContext.memory, character.id) ??
-                            character.appearance ??
+                            readIllustratorImageAppearanceOverride(
+                              agentContext.memory,
+                              personaEntityId(agentContext.memory),
+                            ) ??
+                            agentContext.persona.appearance ??
                             "",
-                        })),
-                        ...(agentContext.persona
-                          ? [
-                              {
-                                name: agentContext.persona.name,
-                                appearance:
-                                  readIllustratorImageAppearanceOverride(
-                                    agentContext.memory,
-                                    personaEntityId(agentContext.memory),
-                                  ) ??
-                                  agentContext.persona.appearance ??
-                                  "",
-                              },
-                            ]
-                          : []),
-                        ...referenceResolution.appearanceSources,
-                      ],
-                      illCharacters.filter((name): name is string => typeof name === "string"),
-                      illustratorCharacterPrompts,
-                    )
-                  : referenceResolution.appearanceBlock;
+                        },
+                      ]
+                    : []),
+                  ...referenceResolution.appearanceSources,
+                ],
+                // No `characters` list at all: the writer didn't say who is visible, so the resolver's cast stands.
+                pictured: Array.isArray(illData.characters)
+                  ? illCharacters.filter((name): name is string => typeof name === "string")
+                  : null,
+                characterPrompts: illustratorCharacterPrompts,
+                wroteCaptions: Array.isArray(illData.characterPrompts) && illData.characterPrompts.length > 0,
+                resolution: referenceResolution,
+                prompt: fullPrompt,
+                // Same rule as `agentAttachesCardAppearance`: who was handed the card appearance reference.
+                writerHadAppearance:
+                  imagePromptAgent?.resolved.type === "illustrator"
+                    ? agentContext.memory._illustratorCaptionAppearanceReference === true
+                    : imagePromptAgent?.resolved.settings?.includeCharacterAppearance === true,
+              });
               if (appearanceBlock) {
                 fullPrompt += `\n\n${appearanceBlock}`;
                 logger.debug("[retry-agents] Illustrator Added appearance for characters without native captions");
@@ -4277,9 +4298,10 @@ async function applyRetryResultEffects(args: {
                     backend: pictureCheckBackend,
                     lines: pictureCheckLines,
                     label: "Illustrator",
-                    toDataUrl: (result) => pictureDataUrl(result.base64, result.ext),
+                    toDataUrl: generatedGalleryPictureDataUrl,
+                    discard: galleryImages.discard,
                     generate: () =>
-                      generateImage(imgModel, imgBaseUrl, imgApiKey, imgServiceHint, {
+                      galleryImages.generate(imgModel, imgBaseUrl, imgApiKey, imgServiceHint, {
                         prompt: promptSubmission.prompt,
                         negativePrompt: promptSubmission.negativePrompt || undefined,
                         model: imgModel,
@@ -4314,7 +4336,7 @@ async function applyRetryResultEffects(args: {
               assertRetryActive();
               const renderedPrompt = imageResult.effectivePrompt ?? promptSubmission.prompt;
               assertRetryActive();
-              const filePath = saveImageToDisk(chatId, imageResult.base64, imageResult.ext, { shared: true });
+              const { filePath } = imageResult;
               // A fallback connection may have rendered this variant; record
               // the connection that actually produced it.
               const effectiveImageProvider =
@@ -4326,8 +4348,8 @@ async function applyRetryResultEffects(args: {
                 prompt: renderedPrompt,
                 provider: effectiveImageProvider,
                 model: effectiveImageModel,
-                width: imgWidth,
-                height: imgHeight,
+                width: imageResult.width,
+                height: imageResult.height,
                 generation: buildChatImageGenerationRecord({
                   prompt: promptSubmission.prompt,
                   connectionId: imageResult.effectiveConnection?.connectionId ?? imgConnFull.id,
@@ -4338,8 +4360,11 @@ async function applyRetryResultEffects(args: {
                   locationImageId: spatialLocationReferenceImage ? retryOwnerSpatialProjection?.referenceImageId : null,
                   lorebookImagePaths: lorebookReferences?.paths,
                   seed: imageResult.seed,
+                  requestSize: { width: imgWidth, height: imgHeight },
                 }),
               });
+              if (!galleryEntry) throw new Error("Illustration gallery entry could not be saved");
+              galleryImages.keep(imageResult);
               assertRetryActive();
               await persistGeneratedImageToEntityGalleries({
                 enabled: imageSettings.autoSaveToGalleries,
@@ -4353,13 +4378,13 @@ async function applyRetryResultEffects(args: {
                 prompt: renderedPrompt,
                 provider: effectiveImageProvider,
                 model: effectiveImageModel,
-                width: imgWidth,
-                height: imgHeight,
+                width: imageResult.width,
+                height: imageResult.height,
                 signal,
               });
               assertRetryActive();
 
-              firstGalleryImageId ??= (galleryEntry as { id?: string } | null)?.id ?? null;
+              firstGalleryImageId ??= galleryEntry.id;
               const filename = filePath.split("/").pop()!;
               const imageUrl = `/api/gallery/file/${chatId}/${encodeURIComponent(filename)}`;
               const showPicture = async () => {
@@ -4530,6 +4555,8 @@ async function applyRetryResultEffects(args: {
             error: illErr instanceof Error ? illErr.message : "Image generation failed",
           },
         });
+      } finally {
+        galleryImages.cleanup();
       }
     } else if (needsForcedSnapshotFallback(forceImageGeneration === true, result)) {
       // Snapshot button (#4682): the forced agent SUCCEEDED without a usable
@@ -5207,7 +5234,6 @@ export async function registerRetryAgentsRoute(
         streaming,
         wrapFormat: retryWrapFormat,
         forceIllustratorBackgroundGeneration: isManualIllustratorBackgroundRequest,
-        forceIllustratorImageGeneration: isManualIllustratorImageRequest,
         forceCustomImageGeneration: forceImageGeneration === true,
         illustratorStillOnly,
         historicalGameStateAnchor,
@@ -5284,7 +5310,6 @@ export async function registerRetryAgentsRoute(
                 streaming,
                 wrapFormat: retryWrapFormat,
                 forceIllustratorBackgroundGeneration: isManualIllustratorBackgroundRequest,
-                forceIllustratorImageGeneration: isManualIllustratorImageRequest,
                 forceCustomImageGeneration: forceImageGeneration === true,
                 illustratorStillOnly,
                 historicalGameStateAnchor: preGenerationGameStateAnchor,
@@ -5631,23 +5656,17 @@ export async function registerRetryAgentsRoute(
               chatMetadata: chatMeta,
             }),
           );
-          const attachCardAppearance =
-            typeof chatMeta.illustratorIncludeCharacterAppearance === "boolean"
-              ? chatMeta.illustratorIncludeCharacterAppearance
-              : retryIllustratorPromptAgent.resolved.settings.includeCharacterAppearance === true;
-          if (!characterPromptInstruction && attachCardAppearance && imageNegativeTags) {
-            // #10009: as in the generate route, the writer gets the negatives alone without captions.
-            agentContext.memory._illustratorNegativeTagsReference = true;
-            if (preGenerationAgentContext) preGenerationAgentContext.memory._illustratorNegativeTagsReference = true;
-          }
-          if (characterPromptInstruction) {
-            agentContext.memory._illustratorCharacterPromptInstruction = characterPromptInstruction;
-            if (attachCardAppearance) agentContext.memory._illustratorCaptionAppearanceReference = true;
-            if (preGenerationAgentContext) {
-              preGenerationAgentContext.memory._illustratorCharacterPromptInstruction = characterPromptInstruction;
-              if (attachCardAppearance) preGenerationAgentContext.memory._illustratorCaptionAppearanceReference = true;
-            }
-          }
+          // The same entries as the generate route; the Illustration button's manual writer reads them too.
+          const captionMemory = illustratorCaptionMemory({
+            characterPromptInstruction,
+            attachCardAppearance: illustratorAttachesCardAppearance(
+              chatMeta,
+              retryIllustratorPromptAgent.resolved.settings,
+            ),
+            hasNegativeTags: !!imageNegativeTags,
+          });
+          Object.assign(agentContext.memory, captionMemory);
+          if (preGenerationAgentContext) Object.assign(preGenerationAgentContext.memory, captionMemory);
         } catch (error) {
           if (abortController.signal.aborted) throw error;
           logger.warn(error, "[retry-agents] Failed to resolve character prompt instruction for the prompt writer");

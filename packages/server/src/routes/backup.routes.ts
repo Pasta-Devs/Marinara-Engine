@@ -6,6 +6,8 @@ import {
 // ──────────────────────────────────────────────
 // Routes: Backup
 // ──────────────────────────────────────────────
+import { personaWriteFromEncoded } from "../services/personas/persona-card-storage.js";
+import { flatPersonaRow } from "../services/storage/characters.storage.js";
 import {
   maskConnectionHeaderSecrets,
   resolveConnectionHeaderPlaceholders,
@@ -41,6 +43,14 @@ import AdmZip from "adm-zip";
 import { FILE_BACKED_TABLES, STORAGE_WRITER_LEASE_FILENAME, isLazyUnitTable } from "../db/file-backed-store.js";
 import { migrateLegacyNoodleAccountRow } from "../db/noodle-platform-migration.js";
 import { migrateLegacyPersonaRow } from "../db/persona-card-migration.js";
+import {
+  legacyPersonaTables,
+  LEGACY_PERSONA_TABLE_NAMES,
+  type LegacyPersonaTableName,
+} from "../db/legacy-persona-tables.js";
+import { eq } from "../db/file-query.js";
+import { isSameMovedRow, mapLegacyPersonaRow } from "../db/persona-library-migration.js";
+import { isProfileCardTable, toProfileCardTables } from "../services/backup/profile-card-tables.js";
 import { personaRowFromStored, type StoredPersonaRow } from "../services/personas/persona-card-storage.js";
 import { migrateLegacyNoodlePostAccessRow } from "../db/noodle-access-migration.js";
 import { getFileTableConfig, isFileTable, type AnyFileTable } from "../db/file-schema.js";
@@ -395,7 +405,8 @@ type ProfileImportWarning =
         | "custom_tools_quarantined"
         | "mari_instructions_quarantined"
         | "personal_extensions_quarantined"
-        | "custom_themes_quarantined";
+        | "custom_themes_quarantined"
+        | "persona_rows_skipped";
       message: string;
     };
 type ProfileZipEntry = {
@@ -725,7 +736,9 @@ function schemaPrimaryKeyColumn(table: AnyFileTable) {
  * is captured by a full data-directory backup, which is scoped to one install.
  */
 const profileTableObjects = new Map<string, AnyFileTable>();
-for (const candidate of Object.values(schema)) {
+// The legacy persona tables stay profile tables: profiles carry personas in their format-11 shape
+// (services/backup/profile-card-tables.ts), and import maps them into the character tables.
+for (const candidate of [...Object.values(schema), ...Object.values(legacyPersonaTables)]) {
   if (!isFileTable(candidate)) continue;
   const tableName = schemaTableName(candidate);
   if (tableName && FILE_BACKED_TABLES.includes(tableName)) {
@@ -1197,14 +1210,33 @@ export function buildProfileUpdateSet(tableName: string, cleanRow: Record<string
 async function buildProfileTableSnapshot(app: FastifyInstance): Promise<ProfileTableSnapshots> {
   const tables: ProfileTableSnapshots = {};
 
+  const cardTables = await selectProfileCardTables(app);
   for (const tableName of FILE_BACKED_TABLES) {
     const table = profileTableObjects.get(tableName);
     if (!table) continue;
-    const rows = (await app.db.select().from(table as any)) as Array<Record<string, unknown>>;
+    const rows = isProfileCardTable(tableName)
+      ? (cardTables[tableName] ?? [])
+      : ((await app.db.select().from(table as any)) as Array<Record<string, unknown>>);
     tables[tableName] = sanitizeProfileTableRows(tableName, rows);
   }
 
   return tables;
+}
+
+/** The card tables in the profile's shape: personas in the format-11 persona tables. */
+async function selectProfileCardTables(app: FastifyInstance) {
+  const [characters, characterCardVersions, characterImages, characterGroups] = await Promise.all([
+    app.db.select().from(schema.characters),
+    app.db.select().from(schema.characterCardVersions),
+    app.db.select().from(schema.characterImages),
+    app.db.select().from(schema.characterGroups),
+  ]);
+  return toProfileCardTables({
+    characters: characters as Array<Record<string, unknown>>,
+    character_card_versions: characterCardVersions as Array<Record<string, unknown>>,
+    character_images: characterImages as Array<Record<string, unknown>>,
+    character_groups: characterGroups as Array<Record<string, unknown>>,
+  });
 }
 
 function normalizeProfileAssetPath(pathValue: unknown) {
@@ -1370,6 +1402,50 @@ function profileUnavailableAssetWarningPathSet(warnings: ProfileImportWarning[])
       (warning.type === "missing_asset" || warning.type === "skipped_asset") && warning.path ? [warning.path] : [],
     ),
   );
+}
+
+/**
+ * Characters and personas share the card tables since storage format 12 (#10015). A profile row filed in
+ * one library must never land on, or hang off, a card this install files in the other: a character row
+ * over a persona card with the same id, or a persona's gallery image or version under a character.
+ * Returns true when the row would cross libraries.
+ */
+async function crossesCardLibrary(
+  tx: any,
+  tableName: string,
+  row: Record<string, unknown>,
+  library: "character" | "persona",
+): Promise<boolean> {
+  const libraryOf = (value: unknown) => (value === "persona" ? "persona" : "character");
+  if (tableName === "characters" || tableName === "character_groups") {
+    const table = tableName === "characters" ? schema.characters : schema.characterGroups;
+    const [existing] = await tx
+      .select()
+      .from(table)
+      .where(eq(table.id, String(row.id)));
+    return !!existing && libraryOf(existing.library) !== library;
+  }
+  if (tableName === "character_images" || tableName === "character_card_versions") {
+    const ownerLibrary = async (characterId: unknown) => {
+      const [owner] = await tx
+        .select()
+        .from(schema.characters)
+        .where(eq(schema.characters.id, String(characterId)));
+      return owner ? libraryOf(owner.library) : null;
+    };
+    const incomingOwner = await ownerLibrary(row.characterId);
+    if (incomingOwner && incomingOwner !== library) return true;
+    // An image or version with this id may already belong to a card in the other library; never update it.
+    const table = tableName === "character_images" ? schema.characterImages : schema.characterCardVersions;
+    const [existing] = await tx
+      .select()
+      .from(table)
+      .where(eq(table.id, String(row.id)));
+    if (!existing) return false;
+    const existingOwner = await ownerLibrary(existing.characterId);
+    return !!existingOwner && existingOwner !== library;
+  }
+  return false;
 }
 
 function addProfileImportWarning(warnings: ProfileImportWarning[], warning: ProfileImportWarning) {
@@ -1719,6 +1795,46 @@ async function importProfileStorageSnapshot(
             // account and its posts on the Noodle timeline.
             if (tableName === "noodle_accounts") cleanRow = migrateLegacyNoodleAccountRow(cleanRow);
             if (tableName === "personas") cleanRow = migrateLegacyPersonaRow(cleanRow);
+            if (LEGACY_PERSONA_TABLE_NAMES.includes(tableName as LegacyPersonaTableName)) {
+              // Format 12 (#10015): a profile's persona rows land in the character tables, ids unchanged.
+              // A row whose id a character-library row already holds is skipped, never turned into it.
+              const mapped = mapLegacyPersonaRow(tableName as LegacyPersonaTableName, cleanRow);
+              const destination = profileTableObjects.get(mapped.table)!;
+              const destinationKey = schemaPrimaryKeyColumn(destination)!;
+              const [existing] = (await tx
+                .select()
+                .from(destination as any)
+                .where(eq((destination as any)[destinationKey.key], mapped.row[destinationKey.key]))) as Array<
+                Record<string, unknown>
+              >;
+              if (
+                (existing && !isSameMovedRow(mapped.table, existing, mapped.row)) ||
+                (await crossesCardLibrary(tx, mapped.table, mapped.row, "persona"))
+              ) {
+                addProfileImportWarning(warnings, {
+                  type: "persona_rows_skipped",
+                  message: `Skipped a persona row whose id, or owner, is a character on this install (${String(
+                    mapped.row[destinationKey.key],
+                  )}).`,
+                });
+                completedItems++;
+                emit("tables", `Importing ${tableName.replace(/_/g, " ")}`);
+                continue;
+              }
+              const insert = tx.insert(destination as any).values(mapped.row as any) as any;
+              let added = true;
+              if (keepExisting) {
+                added = (await insert.onConflictDoNothing({ target: destinationKey })) > 0;
+              } else {
+                await insert.onConflictDoUpdate({ target: destinationKey, set: mapped.row });
+                // Recorded under the profile table: Undo restores from a profile-shaped snapshot.
+                if (writes) (writes.rows[tableName] ??= []).push(String(mapped.row[destinationKey.key]));
+              }
+              completedItems++;
+              if (added) tableCounts[tableName] = (tableCounts[tableName] ?? 0) + 1;
+              emit("tables", `Importing ${tableName.replace(/_/g, " ")}`);
+              continue;
+            }
             if (tableName === "noodle_posts") cleanRow = migrateLegacyNoodlePostAccessRow(cleanRow);
             if (tableName === "api_connections") {
               const connectionPlan = connectionPlans[rowIndex];
@@ -1740,6 +1856,15 @@ async function importProfileStorageSnapshot(
             if (tableName === "custom_themes") cleanRow = quarantineProfileThemeRow(cleanRow);
             if (tableName === "prompt_presets") {
               cleanRow = normalizeProfilePromptPresetRow(cleanRow, localStockPresetId);
+            }
+            if (await crossesCardLibrary(tx, tableName, cleanRow, "character")) {
+              addProfileImportWarning(warnings, {
+                type: "persona_rows_skipped",
+                message: `Skipped a character row that belongs to a persona on this install (${String(cleanRow.id)}).`,
+              });
+              completedItems++;
+              emit("tables", `Importing ${tableName.replace(/_/g, " ")}`);
+              continue;
             }
             cleanRow = tagProfileImportRow(tableName, cleanRow, importTags);
             const insert = tx.insert(table as any).values(cleanRow as any) as any;
@@ -1844,7 +1969,8 @@ async function buildProfileExportEnvelope(
     }),
   );
 
-  const allPersonaRows = await chars.listPersonas();
+  // Profile exports keep the flat persona row (legacy readers import it).
+  const allPersonaRows = (await chars.listPersonas()).map(flatPersonaRow);
   const allPersonas = await Promise.all(
     (allPersonaRows as any[]).map(async (p: any) => {
       let avatarBase64: string | null = null;
@@ -2058,6 +2184,7 @@ async function buildProfileArchiveSources(
     }
   }
 
+  const cardTables = await selectProfileCardTables(app);
   for (const tableName of exportable) {
     const table = profileTableObjects.get(tableName)!;
     const relativePath = `profile-tables/${tableName}.jsonl`;
@@ -2068,7 +2195,9 @@ async function buildProfileArchiveSources(
       (await writeProfileTableJsonLines(
         outputPath,
         tableName,
-        (await app.db.select().from(table as any)) as Array<Record<string, unknown>>,
+        isProfileCardTable(tableName)
+          ? (cardTables[tableName] ?? [])
+          : ((await app.db.select().from(table as any)) as Array<Record<string, unknown>>),
       ));
     tables[tableName] = { path: relativePath, count, size };
     tableSources.push({
@@ -4860,10 +4989,9 @@ export async function backupRoutes(app: FastifyInstance) {
             try {
               emitLegacyProgress("personas", "Importing personas");
               const created = await chars.createPersona(
-                p.name,
-                p.description ?? "",
-                undefined,
-                {
+                personaWriteFromEncoded({
+                  name: p.name,
+                  description: p.description ?? "",
                   comment: p.comment,
                   creator: p.creator,
                   personaVersion: p.personaVersion,
@@ -4900,8 +5028,8 @@ export async function backupRoutes(app: FastifyInstance) {
                   aboutMe: typeof p.aboutMe === "string" ? p.aboutMe : "",
                   convoBehavior: typeof p.convoBehavior === "string" ? p.convoBehavior : "",
                   avatarCrop: typeof p.avatarCrop === "string" ? p.avatarCrop : JSON.stringify(p.avatarCrop ?? null),
-                },
-                normalizeTimestampOverrides({ createdAt: p.createdAt, updatedAt: p.updatedAt }),
+                }),
+                { timestampOverrides: normalizeTimestampOverrides({ createdAt: p.createdAt, updatedAt: p.updatedAt }) },
               );
               stats.personas++;
 

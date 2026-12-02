@@ -36,6 +36,7 @@ const minimalRow: PersonaStorageRow = {
   imageAppearanceEnabled: "false",
   imageAppearance: "",
   imageNegativeTags: "",
+  wardrobe: '{"items":[]}',
   avatarPath: null,
   characterSheetImageId: null,
   useCharacterSheetAsReference: "false",

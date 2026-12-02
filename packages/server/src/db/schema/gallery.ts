@@ -3,7 +3,7 @@
 // ──────────────────────────────────────────────
 import { fileTable, text, integer } from "../file-schema.js";
 import { chats } from "./chats.js";
-import { characters, personas } from "./characters.js";
+import { characters } from "./characters.js";
 
 export const chatImages = fileTable("chat_images", {
   id: text("id").primaryKey(),
@@ -42,41 +42,6 @@ export const characterImages = fileTable("character_images", {
   characterId: text("character_id")
     .notNull()
     .references(() => characters.id, { onDelete: "cascade" }),
-  /** Originating chat-gallery row for generated references. Informational: deleting a chat keeps entity galleries. */
-  sourceChatImageId: text("source_chat_image_id"),
-  /** File path relative to data/gallery/ */
-  filePath: text("file_path").notNull(),
-  /** Owner-local stack and selection, independent of the source chat. */
-  variantGroupId: text("variant_group_id"),
-  variantSelected: integer("variant_selected").notNull().default(0),
-  /** Chat history reconciliation is independent of owner-local selection and editing. */
-  variantHistoryRecovered: integer("variant_history_recovered"),
-  /** Independent regeneration request; retained when the source chat is deleted. */
-  generation: text("generation"),
-  /** Optional prompt or note associated with this image */
-  prompt: text("prompt").notNull().default(""),
-  /** Which provider/service generated this image */
-  provider: text("provider").notNull().default(""),
-  /** Which model/service was used */
-  model: text("model").notNull().default(""),
-  /** Image width in pixels */
-  width: integer("width"),
-  /** Image height in pixels */
-  height: integer("height"),
-  /** Gallery label: "emoji" | "sticker" | "background" (characters and personas), or null when untagged */
-  customKind: text("custom_kind"),
-  /** Slugified custom emoji/sticker name, a background's place names, or null when untagged */
-  customName: text("custom_name"),
-  /** What the picture shows, written by hand or by the Image reading model. Null when none. */
-  description: text("description"),
-  createdAt: text("created_at").notNull(),
-});
-
-export const personaImages = fileTable("persona_images", {
-  id: text("id").primaryKey(),
-  personaId: text("persona_id")
-    .notNull()
-    .references(() => personas.id, { onDelete: "cascade" }),
   /** Originating chat-gallery row for generated references. Informational: deleting a chat keeps entity galleries. */
   sourceChatImageId: text("source_chat_image_id"),
   /** File path relative to data/gallery/ */

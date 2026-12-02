@@ -25,9 +25,6 @@ import {
   lorebookEntries,
   lorebooks,
   noodlePosts,
-  personaGroups,
-  personaImages,
-  personas,
 } from "../../db/schema/index.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 
@@ -88,13 +85,10 @@ export function createDiscoveryProgressService(db: DB) {
   async function progress(): Promise<DiscoveryProgressResponse> {
     const [
       chatRows,
-      characterRows,
-      personaRows,
+      cardRows,
       versionRows,
       characterGroupRows,
-      personaGroupRows,
       characterImageRows,
-      personaImageRows,
       connectionRows,
       presetRows,
       agentRows,
@@ -108,12 +102,9 @@ export function createDiscoveryProgressService(db: DB) {
     ] = await Promise.all([
       db.select().from(chats),
       db.select().from(characters),
-      db.select().from(personas),
       db.select().from(characterCardVersions),
       db.select().from(characterGroups),
-      db.select().from(personaGroups),
       db.select().from(characterImages),
-      db.select().from(personaImages),
       db.select().from(apiConnections),
       db.select().from(chatPresets),
       db.select().from(agentConfigs),
@@ -125,6 +116,11 @@ export function createDiscoveryProgressService(db: DB) {
       db.select().from(noodlePosts),
       db.select().from(achievementUnlocks),
     ]);
+
+    // Since storage format 12 personas are cards in the persona library, with their groups and gallery
+    // pictures in the character tables.
+    const characterRows = cardRows.filter((row) => row.library !== "persona");
+    const personaRows = cardRows.filter((row) => row.library === "persona");
 
     const done = new Set<string>();
     const mark = (id: string, when: unknown) => {
@@ -296,7 +292,7 @@ export function createDiscoveryProgressService(db: DB) {
           (ext.rpgStats as { enabled?: unknown } | undefined)?.enabled === true,
       ),
     );
-    mark("P6", characterGroupRows.length + personaGroupRows.length);
+    mark("P6", characterGroupRows.length);
     mark(
       "P8",
       versionRows.some((version) => version.source === "restore"),
@@ -323,7 +319,7 @@ export function createDiscoveryProgressService(db: DB) {
     );
 
     // Gallery pictures (characters and personas)
-    const images = [...characterImageRows, ...personaImageRows];
+    const images = characterImageRows;
     mark("G1", images.length);
     mark(
       "G6",
@@ -417,7 +413,7 @@ export function createDiscoveryProgressService(db: DB) {
     mark("KT1", activeTheme && activeTheme.id.startsWith("starter-"));
     mark(
       "KL1",
-      [...folderRows, ...characterGroupRows, ...personaGroupRows].some((row) => filled(row.color) || filled(row.cover)),
+      [...folderRows, ...characterGroupRows].some((row) => filled(row.color) || filled(row.cover)),
     );
 
     // Noodle and achievements

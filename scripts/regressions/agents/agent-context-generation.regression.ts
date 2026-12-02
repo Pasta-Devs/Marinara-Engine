@@ -425,8 +425,8 @@ try {
       extensions: { publicFace: "MAREN_PUBLIC_FACE" },
     }),
   );
-  const facePersona = await characterStore.createPersona("Ilse", "ILSE_PRIVATE_CARD", undefined, {
-    publicFace: "ILSE_PUBLIC_FACE",
+  const facePersona = await characterStore.createPersona({
+    persona: { name: "Ilse", description: "ILSE_PRIVATE_CARD", publicFace: "ILSE_PUBLIC_FACE" },
   });
   assert.ok(faceCharacter && facePersona);
   const faceAgent = await agents.create({

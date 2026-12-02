@@ -23,7 +23,12 @@ import { createPersonaGalleryStorage } from "../services/storage/persona-gallery
 import { createGalleryStorage } from "../services/storage/gallery.storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { resolveStoredGalleryFile, withGalleryFileLifecycleLock } from "../services/image/gallery-file-lifecycle.js";
-import { generateImage, NovelAiEditInputError, readNovelAiPngSeed } from "../services/image/image-generation.js";
+import {
+  generateImage,
+  ImageFileOutputRequiredError,
+  NovelAiEditInputError,
+  readNovelAiPngSeed,
+} from "../services/image/image-generation.js";
 import {
   resolveConnectionImageDefaults,
   resolveConnectionImageQuality,
@@ -256,8 +261,8 @@ export async function entityImageEditRoutes(app: FastifyInstance) {
         const captionError = galleryCaptionLimitError(resolveGalleryCaptionLimit(target), characterPrompts.length);
         if (captionError) return reply.status(400).send({ error: captionError });
         const settings = await loadImageGenerationUserSettings(app.db);
-        const width = original!.width ?? settings.illustration.width;
-        const height = original!.height ?? settings.illustration.height;
+        const width = record?.requestSize?.width ?? original!.width ?? settings.illustration.width;
+        const height = record?.requestSize?.height ?? original!.height ?? settings.illustration.height;
         const negativePrompt = input.negativePrompt ?? record?.negativePrompt ?? "";
         const recordedLocation = record?.references.locationImageId;
         const locationRow =
@@ -339,8 +344,8 @@ export async function entityImageEditRoutes(app: FastifyInstance) {
             prompt: generated.effectivePrompt ?? input.prompt,
             provider: generated.effectiveConnection?.provider ?? connection.provider,
             model: generated.effectiveConnection?.model || imageModel || "unknown",
-            width: generated.width ?? width,
-            height: generated.height ?? height,
+            width: generated.width,
+            height: generated.height,
             // Named stickers and emoji must keep the original mapping until explicitly relabeled.
             ...("error" in tag || tag.patch.customKind === "sticker" || tag.patch.customKind === "emoji"
               ? {}
@@ -349,6 +354,7 @@ export async function entityImageEditRoutes(app: FastifyInstance) {
               prompt: input.prompt,
               negativePrompt,
               characterPrompts,
+              requestSize: generated.requestSize ?? { width, height },
               connectionId: generated.effectiveConnection?.connectionId ?? connection.id,
               seed: generated.seed,
               ...(input.editMode
@@ -372,6 +378,12 @@ export async function entityImageEditRoutes(app: FastifyInstance) {
         } catch (error) {
           if (savedPath) await unlink(savedPath).catch(() => undefined);
           if (error instanceof NovelAiEditInputError) return reply.status(400).send({ error: error.message });
+          if (error instanceof ImageFileOutputRequiredError) {
+            return reply.status(400).send({
+              code: error.code,
+              error: "Regenerate native Gemini 4K images from the original chat gallery, or generate a new 2K image.",
+            });
+          }
           logger.warn(error, "Entity image regeneration failed for %s %s", kind, entity.id);
           return reply
             .status(502)

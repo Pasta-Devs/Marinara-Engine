@@ -26,6 +26,7 @@ import { seedDefaultGameAssets } from "./db/seed-game-assets.js";
 import { seedDefaultRegexScripts } from "./db/seed-regex.js";
 import { buildAssetManifest, ensureAssetDirs } from "./services/game/asset-manifest.service.js";
 import { recoverGalleryImages } from "./services/storage/gallery-recovery.js";
+import { sweepAbandonedGeneratedImages } from "./services/image/generated-image-files.js";
 import { createLibraryFoldersStorage } from "./services/storage/library-folders.storage.js";
 import { migrateCharacterExtendedDescriptionsToLorebooks } from "./services/lorebook/extended-descriptions-migration.js";
 import { migrateTtsSettingsToAudioConnection } from "./services/connections/tts-audio-connection-migration.js";
@@ -310,7 +311,10 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
   }
 
   // ── Recover orphaned gallery images (files on disk without DB records) ──
-  await startup.phase("gallery.recover", () => recoverGalleryImages(db));
+  await startup.phase("gallery.recover", async () => {
+    await sweepAbandonedGeneratedImages();
+    await recoverGalleryImages(db);
+  });
 
   // Legacy extension payloads and any out-of-band code changes are retained as
   // disabled drafts. Execution always requires approval of the exact hash.

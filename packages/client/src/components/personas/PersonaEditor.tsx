@@ -6,6 +6,7 @@ import { useCardEditorDraft } from "../../hooks/use-card-editor-draft";
 import { useCardEditorSave } from "../../hooks/use-card-editor-save";
 import { CardEditor } from "../cards/CardEditor";
 import { CardFieldsTab, type CardFieldsTabField } from "../cards/CardFieldsTab";
+import { useWardrobeSpriteJumps, type CardWardrobeJumps } from "../cards/use-wardrobe-sprite-jumps";
 import { CardRpgFields, DEFAULT_RPG_STATS } from "../cards/CardRpgFields";
 import { CardColors } from "../cards/CardColors";
 import { useCardGallerySelection } from "../cards/use-card-gallery-selection";
@@ -16,6 +17,7 @@ import {
   SpriteLibraryShell,
   SpriteSelection,
   SpriteFolderGrid,
+  type SpriteLibraryWardrobe,
   SpriteFolderSelect,
 } from "../characters/SpriteLibrary";
 // ──────────────────────────────────────────────
@@ -192,6 +194,8 @@ import {
   normalizeRpgStatPools,
   syncRpgHpFromPools,
   normalizeCardFieldAlternatives,
+  normalizeWardrobeItems,
+  type WardrobeItem,
   type CardFieldAlternative,
   type CharacterData,
   type ConvoBehaviorConfig,
@@ -241,6 +245,7 @@ const PERSONA_CARD_SECTIONS = [
   { id: "persona-card-personality", field: "personality" },
   { id: "persona-card-backstory", field: "backstory" },
   { id: "persona-card-appearance", field: "appearance" },
+  { id: "persona-card-wardrobe", labelKey: "ui.cards.wardrobe.title" },
   { id: "persona-card-scenario", field: "scenario" },
   { id: "persona-card-public-face", field: "publicFace" },
   { id: "persona-card-dialogue", field: "mes_example" },
@@ -298,6 +303,7 @@ const OVERHAUL_OPTIONAL_CARD_FIELDS = [
   { id: "personality", label: "Personality" },
   { id: "backstory", label: "Backstory" },
   { id: "appearance", label: "Appearance" },
+  { id: "wardrobe", label: "Wardrobe" },
   { id: "scenario", label: "Scenario" },
   { id: "publicFace", label: "Public Face" },
   { id: "mes_example", label: "Example dialogue" },
@@ -315,6 +321,7 @@ interface PersonaFormData {
   versioningEnabled: boolean;
   creatorNotes: string;
   cardFieldAlternatives: CardFieldAlternative[];
+  wardrobe: { items: WardrobeItem[] };
   summary: string;
   mes_example: string;
   description: string;
@@ -445,6 +452,7 @@ function personaFormFromPersona(persona: Persona): PersonaFormData {
     versioningEnabled: persona.versioningEnabled !== false,
     creatorNotes: persona.creatorNotes ?? "",
     cardFieldAlternatives: normalizeCardFieldAlternatives(persona.cardFieldAlternatives),
+    wardrobe: { items: normalizeWardrobeItems(persona.wardrobe) },
     summary: persona.summary ?? "",
     mes_example: persona.mes_example ?? "",
     description: persona.description,
@@ -1387,6 +1395,7 @@ export function PersonaEditor() {
     personaInitialTab ?? defaultTab,
     setActiveTab,
   );
+  const wardrobeJumps = useWardrobeSpriteJumps(scrollToSection, scrollToElement);
   const [baselineForm, setBaselineFormState] = useState<PersonaFormData | null>(null);
   const baselineFormRef = useRef<PersonaFormData | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -2221,6 +2230,7 @@ export function PersonaEditor() {
     backstory: overhaulHasText(formData.backstory),
     // Image tags live on the Appearance field's second tab, so they keep it shown too.
     appearance: overhaulHasText(formData.appearance) || overhaulHasText(formData.imageAppearance),
+    wardrobe: formData.wardrobe.items.length > 0,
     scenario: overhaulHasText(formData.scenario),
     publicFace: overhaulHasText(formData.publicFace),
   };
@@ -2233,7 +2243,7 @@ export function PersonaEditor() {
     setOverhaulAddedFields((prev) => (prev.includes(id) ? prev : [...prev, id]));
     window.setTimeout(() => {
       const anchor = document.getElementById(
-        PERSONA_CARD_SECTIONS.find((section) => section.field === id)?.id ?? `persona-card-${id}`,
+        PERSONA_CARD_SECTIONS.find((section) => "field" in section && section.field === id)?.id ?? `persona-card-${id}`,
       );
       anchor?.scrollIntoView({ behavior: "smooth", block: "center" });
       anchor?.querySelector<HTMLTextAreaElement>("textarea")?.focus({ preventScroll: true });
@@ -2340,7 +2350,7 @@ export function PersonaEditor() {
                 ...OVERHAUL_OPTIONAL_CARD_FIELDS.filter((field) => overhaulVisibleFields.has(field.id)).map(
                   (field) => ({
                     id:
-                      PERSONA_CARD_SECTIONS.find((section) => section.field === field.id)?.id ??
+                      PERSONA_CARD_SECTIONS.find((section) => "field" in section && section.field === field.id)?.id ??
                       `persona-card-${field.id}`,
                     label: field.label,
                   }),
@@ -2511,6 +2521,7 @@ export function PersonaEditor() {
         </section>
         <section data-editor-section="card">
           <PersonaCardTab
+            wardrobeJumps={wardrobeJumps.wardrobe}
             formData={formData}
             updateField={updateField}
             overhaul={overhaulActive ? { visible: overhaulVisibleFields, onAdd: addOverhaulField } : undefined}
@@ -2561,6 +2572,7 @@ export function PersonaEditor() {
                     defaultAppearance={formData.appearance || formData.description}
                     defaultAvatarUrl={avatarPreview}
                     characterSheetImageId={formData.characterSheetImageId}
+                    wardrobe={wardrobeJumps.sprites(formData.wardrobe.items)}
                   />
                 }
                 gallery={
@@ -2644,12 +2656,15 @@ function PersonaSpritesTab({
   defaultAppearance,
   defaultAvatarUrl,
   characterSheetImageId,
+  wardrobe,
 }: {
   personaId: string;
   personaName?: string;
   defaultAppearance?: string;
   defaultAvatarUrl?: string | null;
   characterSheetImageId?: string | null;
+  /** Wardrobe badges on folders and the wardrobe's "Show folder" request (#10095). */
+  wardrobe?: SpriteLibraryWardrobe;
 }) {
   const { t: localizeUi } = useUiTranslation();
   type SpriteCategory = "expressions" | "full-body" | "clips";
@@ -2702,6 +2717,16 @@ function PersonaSpritesTab({
         : !s.expression.startsWith("full_"),
   );
   const library = useSpriteLibrary(personaId, categorySprites, category === "full-body" ? "full-body" : "expressions");
+  // A wardrobe item's "Show folder" (#10095) lands in the folder's own family (faces or bodies).
+  const focusCategory = wardrobe?.focus
+    ? library.query.data?.folders.find((folder) => folder.id === wardrobe.focus?.folderId)?.category
+    : undefined;
+  // Once per request: picking another tab while the folder is still loading is the user's call.
+  const focusNonce = wardrobe?.focus?.nonce;
+  useEffect(() => {
+    if (focusCategory && focusCategory !== category) setCategory(focusCategory);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per request and once its folder is known
+  }, [focusNonce, focusCategory]);
   const visibleSprites = library.visible;
   const movingSprite = categorySprites.find((sprite) => sprite.expression === movingExpression);
   const portraitExpressionSprites = allSprites.filter((sprite) => !sprite.expression.toLowerCase().startsWith("full_"));
@@ -2728,7 +2753,11 @@ function PersonaSpritesTab({
         <button
           key={tab.id}
           type="button"
-          onClick={() => setCategory(tab.id)}
+          onClick={() => {
+            setCategory(tab.id);
+            // A tab the user picks wins over a folder jump still waiting for its sprites.
+            wardrobe?.onCancelFocus?.();
+          }}
           aria-pressed={category === tab.id}
           className={cn(
             "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
@@ -3359,6 +3388,7 @@ function PersonaSpritesTab({
           <SpriteFolderGrid
             key={category}
             library={library}
+            wardrobe={wardrobe}
             renderSprite={(sprite) => (
               <div
                 key={sprite.expression}
@@ -4363,6 +4393,7 @@ const PERSONA_VERSION_COMPARE_FIELDS: Array<{ key: keyof PersonaCardSnapshot; la
   { key: "imageAppearance", label: "Image appearance override" },
   { key: "imageAppearanceEnabled", label: "Use Image Appearance Override" },
   { key: "imageNegativeTags", label: "Negative image tags", labelKey: "ui.cards.appearanceImageTags.negativeTags" },
+  { key: "wardrobe", label: "Wardrobe", labelKey: "ui.cards.wardrobe.title" },
   { key: "characterSheetImageId", label: "Character sheet" },
   { key: "useCharacterSheetAsReference", label: "Use Character Sheet as Reference" },
   { key: "avatarCrop", label: "Avatar Crop" },
@@ -4385,6 +4416,7 @@ function buildCurrentPersonaSnapshot(formData: PersonaFormData): PersonaCardSnap
     versioningEnabled: String(formData.versioningEnabled),
     creatorNotes: formData.creatorNotes,
     cardFieldAlternatives: JSON.stringify(formData.cardFieldAlternatives),
+    wardrobe: JSON.stringify(formData.wardrobe),
     summary: formData.summary,
     mes_example: formData.mes_example,
     description: formData.description,
@@ -4816,11 +4848,13 @@ function PersonaCardTab({
   formData,
   updateField,
   overhaul,
+  wardrobeJumps,
 }: {
   formData: PersonaFormData;
   updateField: <K extends keyof PersonaFormData>(key: K, value: PersonaFormData[K]) => void;
   /** UI overhaul: optional fields show only when used or added. */
   overhaul?: { visible: ReadonlySet<string>; onAdd: (id: string) => void };
+  wardrobeJumps: CardWardrobeJumps;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const personaId = useUIStore((state) => state.personaDetailId);
@@ -4937,10 +4971,19 @@ function PersonaCardTab({
           mariField: "imageAppearance",
         }}
         alternatives={formData.cardFieldAlternatives}
+        wardrobe={formData.wardrobe.items}
+        onWardrobeChange={(items) => updateField("wardrobe", { items })}
+        wardrobeJumps={wardrobeJumps}
+        showWardrobe={overhaul ? overhaul.visible.has("wardrobe") : true}
         onAlternativesChange={(next) => updateField("cardFieldAlternatives", next)}
         renderJumps={(labels) =>
           overhaul ? null : (
-            <EditorSectionJumps items={PERSONA_CARD_SECTIONS.map(({ id, field }) => ({ id, label: labels[field] }))} />
+            <EditorSectionJumps
+              items={PERSONA_CARD_SECTIONS.map((section) => ({
+                id: section.id,
+                label: "field" in section ? labels[section.field] : localizeUi(section.labelKey),
+              }))}
+            />
           )
         }
       />

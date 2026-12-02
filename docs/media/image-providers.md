@@ -113,7 +113,7 @@ It runs hosted Stable Diffusion models. A model is required, so type the name of
 
 ### NovelAI
 
-NovelAI focuses on anime-style art. On V4, V4.5 and V5 models, Marinara sends native per-character prompts with positions for multi-character storyboards, Illustrator scenes and Professor Mari's images. Precise reference images work on V4.5 and V5 models.
+NovelAI focuses on anime-style art. On V4, V4.5 and V5 models, Marinara sends native per-character prompts for storyboards, Illustrator scenes and Professor Mari's images, one for each visible character, even a lone one. A prompt carries a position only when the scene has a clear layout; otherwise NovelAI places the characters itself. Precise reference images work on V4.5 and V5 models.
 
 ### Venice.ai
 

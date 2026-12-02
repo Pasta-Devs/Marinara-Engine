@@ -472,13 +472,18 @@ export interface OnboardingCardFields {
   backstory?: string;
   appearance?: string;
   scenario?: string;
+  /** Convo tab: the card's About me, read by the Conversation prompt. */
+  aboutMe?: string;
+  /** Convo tab: the card's Conversation behavior instruction. */
+  convoBehavior?: string;
 }
 
 /**
  * The fields the prompt actually macro-resolves for a character. Kept in step
- * with the Character Info marker's default field list; a name used only outside
- * these (a greeting, say) is not offered as a question, because the prompt would
- * never resolve it.
+ * with the Character Info marker's default field list, plus the Convo tab's
+ * About me and behavior, which the Conversation prompt resolves the same way
+ * (#10001). A name used only outside these (a greeting, say) is not offered as a
+ * question, because the prompt would never resolve it.
  */
 export const ONBOARDING_CARD_FIELDS = [
   "description",
@@ -486,7 +491,16 @@ export const ONBOARDING_CARD_FIELDS = [
   "backstory",
   "appearance",
   "scenario",
+  "aboutMe",
+  "convoBehavior",
 ] as const satisfies readonly (keyof OnboardingCardFields)[];
+
+/** The text of a card's Conversation behavior, from its `extensions.convoBehavior` object. */
+export function readConvoBehaviorInstruction(value: unknown): string | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const instruction = (value as { instruction?: unknown }).instruction;
+  return typeof instruction === "string" ? instruction : undefined;
+}
 
 /** What a card's data tells onboarding: who it is, what it asks, and what its fields read. */
 export interface CardOnboarding {
@@ -542,6 +556,9 @@ export function readCardOnboarding(data: unknown): CardOnboarding | null {
       backstory: extensionText("backstory"),
       appearance: extensionText("appearance"),
       scenario: topLevel("scenario"),
+      // The Convo tab's fields also live on `extensions`.
+      aboutMe: extensionText("aboutMe"),
+      convoBehavior: readConvoBehaviorInstruction(extensions.convoBehavior),
     },
   };
 }

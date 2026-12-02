@@ -6,7 +6,7 @@
  * role-only bodies (the character summary and greeting/onboarding dialogue)
  * through a field's `render`; variable chips stay at the callsite.
  */
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { CARD_FIELD_KEYS } from "@marinara-engine/shared";
 import type {
@@ -14,6 +14,7 @@ import type {
   CardFieldDraft,
   CardFieldGenerationDraft,
   CardFieldKey,
+  WardrobeItem,
 } from "@marinara-engine/shared";
 
 import { CardFieldAlternatives } from "../characters/CardFieldAlternatives";
@@ -30,6 +31,8 @@ import {
   type AppearanceTab,
 } from "./AppearanceImageTags";
 import { CardProseDescription, CardProseTextarea, type CardProseVariant } from "./CardProse";
+import { CardWardrobe } from "./CardWardrobe";
+import type { CardWardrobeJumps } from "./use-wardrobe-sprite-jumps";
 
 export type CardFieldsTabLabels = ReturnType<typeof useCardFieldGeneration>["labels"];
 
@@ -83,6 +86,13 @@ export type CardFieldsTabProps = {
   imageAppearance: CardFieldsTabImageAppearance;
   alternatives: CardFieldAlternative[];
   onAlternativesChange: (alternatives: CardFieldAlternative[]) => void;
+  /** The card's wardrobe (#10061), shown right after Appearance. */
+  wardrobe: WardrobeItem[];
+  onWardrobeChange: (items: WardrobeItem[]) => void;
+  /** Jumps between a wardrobe item and its sprite folder (#10095), from `useWardrobeSpriteJumps`. */
+  wardrobeJumps?: CardWardrobeJumps;
+  /** UI overhaul: false hides the wardrobe until it has outfits or is added. Defaults to shown. */
+  showWardrobe?: boolean;
   /** Persona derives jump labels from the generation labels; character's are static. */
   renderJumps: (labels: CardFieldsTabLabels) => ReactNode;
   /** Content shown above the alternatives selector, e.g. variable chips. */
@@ -90,6 +100,9 @@ export type CardFieldsTabProps = {
   onTextareaRef?: (key: CardFieldKey, element: HTMLTextAreaElement | null) => void;
   onFieldFocus?: (key: CardFieldKey) => void;
 };
+
+/** Fields that come before Appearance, in card order. */
+const WARDROBE_FALLBACK_HOSTS: readonly string[] = ["summary", "description", "personality", "backstory"];
 
 export function CardFieldsTab({
   variant,
@@ -101,6 +114,10 @@ export function CardFieldsTab({
   imageAppearance,
   alternatives,
   onAlternativesChange,
+  wardrobe,
+  onWardrobeChange,
+  wardrobeJumps,
+  showWardrobe = true,
   renderJumps,
   renderFooter,
   onTextareaRef,
@@ -244,6 +261,14 @@ export function CardFieldsTab({
     );
   };
 
+  // The wardrobe sits after Appearance; when the overhaul hides an empty Appearance,
+  // it sits after the last shown field that comes before Appearance instead.
+  const wardrobeHost = !showWardrobe
+    ? null
+    : fields.some((field) => field.key === "appearance")
+      ? "appearance"
+      : ([...fields].reverse().find((field) => WARDROBE_FALLBACK_HOSTS.includes(field.key))?.key ?? null);
+
   const appearanceTabs = <AppearanceTabs tab={appearanceTab} onTabChange={setAppearanceTab} state={imageAppearance} />;
 
   return (
@@ -251,9 +276,20 @@ export function CardFieldsTab({
       {renderJumps(generation.labels)}
       <div className="space-y-10">
         {fields.map((field) => (
-          <EditorSectionAnchor key={field.key} id={field.sectionId}>
-            {renderField(field)}
-          </EditorSectionAnchor>
+          <Fragment key={field.key}>
+            <EditorSectionAnchor id={field.sectionId}>{renderField(field)}</EditorSectionAnchor>
+            {field.key === wardrobeHost && (
+              <EditorSectionAnchor id={`${variant}-card-wardrobe`}>
+                <CardWardrobe
+                  variant={variant}
+                  entityId={entityId}
+                  items={wardrobe}
+                  onChange={onWardrobeChange}
+                  {...wardrobeJumps}
+                />
+              </EditorSectionAnchor>
+            )}
+          </Fragment>
         ))}
       </div>
     </>

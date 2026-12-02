@@ -33,6 +33,9 @@ assert.equal(
   22,
   "V5 retains exactly its full caption capacity",
 );
+// #10018: without a writer position NovelAI places the characters itself, however many there are.
+assert.equal(buildNovelAiV4CharacterPromptPayload(crowdPrompts.slice(0, 3), "nai-diffusion-4-5-full").useCoords, false);
+assert.equal(buildNovelAiV4CharacterPromptPayload(sevenCaptions, "nai-diffusion-4-5-full").useCoords, true);
 const solo = crowdPrompts.slice(0, 1);
 assert.equal(buildNovelAiV4CharacterPromptPayload(solo, "nai-diffusion-5-full").useCoords, false);
 const center = { x: 0.2, y: 0.65 };

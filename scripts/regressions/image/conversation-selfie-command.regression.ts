@@ -46,11 +46,19 @@ const imagePrompts: string[] = [];
 const initImages: string[] = [];
 // The negative prompt of every SD Web UI request.
 const negativePrompts: string[] = [];
+let nativeCanvas: unknown;
+let nativeImageWire = "";
 const provider = createServer(async (request, response) => {
   const chunks: Buffer[] = [];
   for await (const chunk of request) chunks.push(Buffer.from(chunk));
   const body = JSON.parse(Buffer.concat(chunks).toString());
   response.setHeader("content-type", "application/json");
+  if (request.url?.endsWith(":generateContent")) {
+    nativeCanvas = body.generationConfig?.imageConfig;
+    imagePrompts.push(String(body.contents[0].parts.at(-1).text));
+    response.end(nativeImageWire);
+    return;
+  }
   if (request.url?.endsWith("/images/generations") || request.url?.endsWith("/images/edits")) {
     imagePrompts.push(String(body.prompt));
     if (body.image?.url) initImages.push(String(body.image.url).split(",")[1]!);
@@ -283,6 +291,45 @@ try {
   assert.match(galleryWith, /CHAT_NEG/u);
   assert.match(galleryWith, /NEG_ASTER/u, "the Gallery selfie adds its character's negative tags");
   assert.doesNotMatch(await galleryNegatives(false), /NEG_ASTER/u);
+
+  const model = "gemini-3.1-flash-image";
+  const nativeConnection = await connections.create({
+    name: "Gemini 4K selfies",
+    provider: "image_generation",
+    baseUrl: `http://127.0.0.1:${address.port}/v1beta/models/${model}:generateContent`,
+    model,
+    imageService: "gemini_image",
+    apiKey: "fixture",
+  });
+  const sharp = requireServer("sharp");
+  const nativePng = await sharp({ create: { width: 3072, height: 5504, channels: 3, background: "#176879" } })
+    .png()
+    .toBuffer();
+  nativeImageWire = JSON.stringify({
+    candidates: [
+      {
+        content: {
+          parts: [
+            {
+              inlineData: { mimeType: "image/png", data: nativePng.toString("base64") },
+              thoughtSignature: "s".repeat(31 * 1024 * 1024),
+            },
+          ],
+        },
+      },
+    ],
+  });
+  const { createAppSettingsStorage } =
+    await import("../../../packages/server/src/services/storage/app-settings.storage.js");
+  const { createGalleryStorage } = await import("../../../packages/server/src/services/storage/gallery.storage.js");
+  await createAppSettingsStorage(db).set("ui", JSON.stringify({ imageSelfieWidth: 2160, imageSelfieHeight: 3840 }));
+  await selfie({ chatMeta: { ...chatMeta, imageGenConnectionId: nativeConnection.id } });
+  assert.deepEqual(nativeCanvas, { aspectRatio: "9:16", imageSize: "4K" });
+  const nativeRow = (await createGalleryStorage(db).listByChatId(conversation.id)).find((row) => row.model === model);
+  assert.ok(nativeRow, "the command must store a selfie when its response exceeds the buffered limit");
+  assert.deepEqual([nativeRow.width, nativeRow.height], [3072, 5504]);
+  const stored = await sharp(join(fixtureDir, "gallery", nativeRow.filePath)).metadata();
+  assert.deepEqual([stored.width, stored.height], [nativeRow.width, nativeRow.height]);
 
   // Debug mode logs the system prompt the prompt writer is given.
   const logged: string[] = [];

@@ -6,7 +6,11 @@ import { RateLimitAwareProvider, withRateLimitAwareProvider } from "./rate-limit
 import { mergeCustomParameters, parseStoredGenerationParameters } from "../../routes/generate/generate-route-utils.js";
 import { logger } from "../../lib/logger.js";
 import { keepsCodexDefaultEffort, minContextLimit } from "../generation/generation-parameters.js";
-import { notifyGenerationFallback, type GenerationFallbackNotifier } from "../generation/fallback-notification.js";
+import {
+  currentFallbackAgents,
+  notifyGenerationFallback,
+  type GenerationFallbackNotifier,
+} from "../generation/fallback-notification.js";
 import {
   isConnectionAdmissionFailure,
   splitConnectionAttemptAcrossFallback,
@@ -232,6 +236,8 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
       if (primaryName) notice.failed.connectionName = primaryName;
       if (primaryModel?.trim()) notice.failed.model = primaryModel.trim();
     }
+    const agents = currentFallbackAgents();
+    if (agents?.length) notice.agents = agents.map((agent) => ({ ...agent }));
     try {
       await (this.onFallback ?? notifyGenerationFallback)(notice);
     } catch (noticeError) {

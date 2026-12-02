@@ -1,0 +1,374 @@
+/**
+ * The card's Wardrobe (#10061): outfits that add to Appearance and transformations that replace it.
+ * Each item reuses the Appearance field's Prose | Image tags pair. Precedent: `AlternativeField`
+ * in CardFieldAlternatives.tsx (section shell, name input, delete confirm) and the Sprites tab's
+ * pill Tabs for the two-way mode switch. Which item a chat wears is picked in chat settings.
+ */
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ChevronRight, Plus, Trash2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import {
+  WARDROBE_ITEM_NAME_MAX,
+  WARDROBE_ITEMS_MAX,
+  type WardrobeItem,
+  type SpriteFolder,
+  type WardrobeMode,
+} from "@marinara-engine/shared";
+
+import { useSpriteCatalog } from "../../hooks/use-characters";
+import { showConfirmDialog } from "../../lib/app-dialogs";
+import { cn, generateClientId } from "../../lib/utils";
+import { useUIStore } from "../../stores/ui.store";
+import { MacroTextarea } from "../ui/MacroTextarea";
+import { Select } from "../ui/Select";
+import { Tabs } from "../ui/Tabs";
+import {
+  AppearanceTabHint,
+  AppearanceTabs,
+  NegativeImageTagsField,
+  shouldAutoTick,
+  type AppearanceImageTagsState,
+  type AppearanceTab,
+} from "./AppearanceImageTags";
+import { CardProseSectionHeader, type CardProseVariant } from "./CardProse";
+
+type Props = {
+  variant: CardProseVariant;
+  entityId: string | null;
+  items: WardrobeItem[];
+  onChange: (items: WardrobeItem[]) => void;
+  /** A sprite folder badge asked for this item (#10095): it unfolds and reports its element once. */
+  focusItem?: { itemId: string; nonce: number } | null;
+  onItemFocused?: (element: HTMLElement) => void;
+  /** Opens the linked folder in Images › Sprites. Without it, the Sprites row has no "Show folder" link. */
+  onOpenSpriteFolder?: (folderId: string) => void;
+};
+
+const TEXTAREA_CLASS =
+  "w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm leading-relaxed outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20";
+
+/** Wardrobe items remain part of the editor draft until the author saves the card, like alternatives. */
+export function CardWardrobe({
+  variant,
+  entityId,
+  items,
+  onChange,
+  focusItem,
+  onItemFocused,
+  onOpenSpriteFolder,
+}: Props) {
+  const { t } = useTranslation();
+  // New items open; saved ones start folded so a long wardrobe stays scannable.
+  const [openIds, setOpenIds] = useState<Set<string>>(() => new Set());
+  const listRef = useRef<HTMLDivElement>(null);
+  const latestOnItemFocused = useRef(onItemFocused);
+  latestOnItemFocused.current = onItemFocused;
+  useEffect(() => {
+    if (!focusItem) return;
+    setOpenIds((current) => new Set(current).add(focusItem.itemId));
+    const element = listRef.current?.querySelector<HTMLElement>(
+      `[data-wardrobe-item="${CSS.escape(focusItem.itemId)}"]`,
+    );
+    if (element) latestOnItemFocused.current?.(element);
+  }, [focusItem]);
+  // The schema keeps the first WARDROBE_ITEMS_MAX items, so one more would vanish on save.
+  const full = items.length >= WARDROBE_ITEMS_MAX;
+  // The owner's expression folders (#10076); a worn item can point the Expression Engine at one of them.
+  const catalog = useSpriteCatalog(entityId);
+  const allSpriteFolders = catalog.data?.folders ?? [];
+  const spriteFolders = allSpriteFolders.filter((folder) => (folder.category ?? "expressions") === "expressions");
+  const add = (mode: WardrobeMode) => {
+    if (full) return;
+    const id = generateClientId();
+    setOpenIds((current) => new Set(current).add(id));
+    onChange([...items, { id, name: "", mode, prose: "" }]);
+  };
+  // The same frame as the card's prose fields (CardProseTextarea), so it reads as Appearance's sibling.
+  return (
+    <div className="mari-editor-panel space-y-3 p-3">
+      {/* Wrapped like the prose fields' header row, so the overhaul gives it their heading, not an eyebrow. */}
+      <div className="flex items-start justify-between gap-3">
+        <CardProseSectionHeader
+          variant={variant}
+          title={t("ui.cards.wardrobe.title")}
+          subtitle={t("ui.cards.wardrobe.subtitle")}
+          helpText={t("ui.cards.wardrobe.help")}
+        />
+      </div>
+      <div ref={listRef} className="space-y-3">
+        {items.map((item) => (
+          <WardrobeItemField
+            key={item.id}
+            variant={variant}
+            entityId={entityId}
+            items={items}
+            onChange={onChange}
+            item={item}
+            spriteFolders={spriteFolders}
+            allSpriteFolders={allSpriteFolders}
+            onOpenSpriteFolder={onOpenSpriteFolder}
+            index={items.filter((entry) => entry.mode === item.mode).indexOf(item) + 1}
+            open={openIds.has(item.id)}
+            onOpenChange={(open) =>
+              setOpenIds((current) => {
+                const next = new Set(current);
+                if (open) next.add(item.id);
+                else next.delete(item.id);
+                return next;
+              })
+            }
+          />
+        ))}
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className="mari-editor-action inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-2 text-xs"
+            disabled={full}
+            onClick={() => add("outfit")}
+          >
+            <Plus size="0.875rem" aria-hidden />
+            {t("ui.cards.wardrobe.addOutfit")}
+          </button>
+          <button
+            type="button"
+            className="mari-editor-action inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-2 text-xs"
+            disabled={full}
+            onClick={() => add("transformation")}
+          >
+            <Plus size="0.875rem" aria-hidden />
+            {t("ui.cards.wardrobe.addTransformation")}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WardrobeItemField({
+  item,
+  spriteFolders,
+  allSpriteFolders,
+  index,
+  open,
+  onOpenChange,
+  ...props
+}: Props & {
+  item: WardrobeItem;
+  spriteFolders: SpriteFolder[];
+  allSpriteFolders: SpriteFolder[];
+  index: number;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  const latest = useRef(props);
+  useLayoutEffect(() => {
+    latest.current = props;
+  });
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const outfit = item.mode === "outfit";
+  const defaultName = t(
+    outfit ? "ui.cards.wardrobe.defaultOutfitName" : "ui.cards.wardrobe.defaultTransformationName",
+    {
+      index,
+    },
+  );
+  const title = item.name || defaultName;
+  // The saved name is trimmed, so the input keeps its own text while typing a space between words.
+  const [nameDraft, setNameDraft] = useState(item.name);
+  if (nameDraft.trim().slice(0, WARDROBE_ITEM_NAME_MAX).trim() !== item.name) setNameDraft(item.name);
+  const update = (patch: Partial<WardrobeItem>) =>
+    props.onChange(props.items.map((entry) => (entry.id === item.id ? { ...entry, ...patch } : entry)));
+  const changeName = (name: string) => {
+    setNameDraft(name);
+    update({ name: name.trim() });
+  };
+  const remove = async () => {
+    if (
+      await showConfirmDialog({
+        title: t("ui.cards.wardrobe.deleteTitle"),
+        message: t("ui.cards.wardrobe.deleteMessage", { name: title }),
+        confirmLabel: t("ui.cards.wardrobe.delete"),
+        tone: "destructive",
+      })
+    ) {
+      const current = latest.current;
+      const ui = useUIStore.getState();
+      if (
+        !mounted.current ||
+        current.entityId !== props.entityId ||
+        (props.variant === "character" ? ui.characterDetailId : ui.personaDetailId) !== props.entityId
+      )
+        return;
+      current.onChange(current.items.filter((entry) => entry.id !== item.id));
+    }
+  };
+  const [tab, setTab] = useState<AppearanceTab>("prose");
+  const imageTags: AppearanceImageTagsState = {
+    enabled: item.imageTagsEnabled === true,
+    value: item.imageTags ?? "",
+    negative: item.imageNegativeTags ?? "",
+    onToggle: (enabled) => update({ imageTagsEnabled: enabled }),
+    onChange: (value) => update({ imageTags: value }),
+    onNegativeChange: (value) => update({ imageNegativeTags: value }),
+  };
+  // One write per keystroke: two `update`s in a row map the same list, so the second would drop the first.
+  // Emptying both fields unticks again (V-S2432-4), so cleared tags don't leave the checkmark on.
+  const tagsPatch = (next: Pick<WardrobeItem, "imageTags" | "imageNegativeTags">) => {
+    const value = next.imageTags ?? imageTags.value;
+    const negative = next.imageNegativeTags ?? imageTags.negative;
+    const typed = "imageTags" in next ? value : negative;
+    if (shouldAutoTick(imageTags, typed)) return { ...next, imageTagsEnabled: true };
+    if (imageTags.enabled && !value.trim() && !negative.trim()) return { ...next, imageTagsEnabled: false };
+    return next;
+  };
+  const showImageTags = tab === "imageTags";
+  // A stored link outside the list (a full-body folder from an import, a deleted folder) stays visible, so
+  // "Any sprite" can still clear it; the server uses a full-body link and ignores a missing one.
+  const linkedFolderId = item.spriteFolderId;
+  const linkedFolder = linkedFolderId ? allSpriteFolders.find((folder) => folder.id === linkedFolderId) : undefined;
+  const spriteOptions = [
+    { value: "", label: t("ui.cards.wardrobe.spritesNone") },
+    ...spriteFolders.map((folder) => ({ value: folder.id, label: folder.name })),
+    ...(linkedFolderId && !spriteFolders.some((folder) => folder.id === linkedFolderId)
+      ? [
+          {
+            value: linkedFolderId,
+            label:
+              allSpriteFolders.find((folder) => folder.id === linkedFolderId)?.name ??
+              t("ui.cards.wardrobe.spritesMissing"),
+          },
+        ]
+      : []),
+  ];
+  return (
+    <section
+      aria-label={title}
+      data-wardrobe-item={item.id}
+      className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/40 p-3"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-semibold">
+          <button
+            type="button"
+            onClick={() => onOpenChange(!open)}
+            aria-expanded={open}
+            aria-label={t(open ? "ui.cards.wardrobe.collapse" : "ui.cards.wardrobe.expand", { name: title })}
+            className="mari-editor-action inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
+          >
+            <ChevronRight size="0.875rem" className={cn("transition-transform", open && "rotate-90")} aria-hidden />
+          </button>
+          <input
+            value={nameDraft}
+            onChange={(event) => changeName(event.target.value)}
+            placeholder={defaultName}
+            maxLength={WARDROBE_ITEM_NAME_MAX}
+            aria-label={t("ui.cards.wardrobe.nameLabel", { name: defaultName })}
+            className="min-h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 py-1 font-semibold outline-none placeholder:text-[var(--foreground)] hover:border-[var(--border)] focus:border-[var(--primary)]/40 focus:bg-[var(--secondary)]"
+          />
+          <span className="shrink-0 rounded-full border border-[var(--border)] px-2 py-0.5 text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
+            {t(outfit ? "ui.cards.wardrobe.modeOutfit" : "ui.cards.wardrobe.modeTransformation")}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => void remove()}
+          aria-label={t("ui.cards.wardrobe.deleteLabel", { name: title })}
+          title={t("ui.cards.wardrobe.deleteTitle")}
+          className="mari-editor-action inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[var(--destructive)]"
+        >
+          <Trash2 size="0.875rem" aria-hidden />
+        </button>
+      </div>
+      {open && (
+        <>
+          <div className="space-y-1.5 [--primary:var(--marinara-editor-accent)]">
+            <Tabs
+              variant="pill"
+              label={t("ui.cards.wardrobe.modeLabel", { name: title })}
+              value={item.mode}
+              onChange={(mode) => update({ mode })}
+              items={[
+                { id: "outfit", label: t("ui.cards.wardrobe.modeOutfit") },
+                { id: "transformation", label: t("ui.cards.wardrobe.modeTransformation") },
+              ]}
+            />
+            <p className="text-xs text-[var(--muted-foreground)]">
+              {t(outfit ? "ui.cards.wardrobe.modeOutfitHint" : "ui.cards.wardrobe.modeTransformationHint")}
+            </p>
+          </div>
+          {spriteOptions.length > 1 && (
+            // Precedent: the Select rows of Chat Settings › Wardrobe (WardrobeSection).
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 text-xs">
+                <span className="w-20 shrink-0 truncate text-[var(--muted-foreground)]">
+                  {t("ui.cards.wardrobe.sprites")}
+                </span>
+                <Select
+                  value={linkedFolderId ?? ""}
+                  options={spriteOptions}
+                  onChange={(value) => update({ spriteFolderId: value || undefined })}
+                  label={t("ui.cards.wardrobe.spritesLabel", { name: title })}
+                  className="mari-preset-native-select min-w-0 flex-1 truncate rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow focus:ring-[var(--primary)]/40"
+                />
+              </div>
+              <p className="text-xs text-[var(--muted-foreground)]">
+                {t("ui.cards.wardrobe.spritesHint")}
+                {linkedFolder && props.onOpenSpriteFolder && (
+                  <>
+                    {" "}
+                    {/* Precedent: the Images tab's link to Appearance (CardImagesTab onOpenAppearance). */}
+                    <button
+                      type="button"
+                      onClick={() => props.onOpenSpriteFolder?.(linkedFolder.id)}
+                      className="rounded font-medium text-[var(--foreground)] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                    >
+                      {t("ui.cards.wardrobe.spritesShowFolder", { name: linkedFolder.name })}
+                    </button>
+                  </>
+                )}
+              </p>
+            </div>
+          )}
+          <AppearanceTabs tab={tab} onTabChange={setTab} state={imageTags} />
+          <MacroTextarea
+            key={showImageTags ? "image-tags" : "prose"}
+            value={showImageTags ? imageTags.value : item.prose}
+            onChange={
+              showImageTags ? (value) => update(tagsPatch({ imageTags: value })) : (value) => update({ prose: value })
+            }
+            rows={4}
+            title={title}
+            ariaLabel={
+              showImageTags ? t("ui.cards.appearanceImageTags.alternativeTextareaLabel", { name: title }) : title
+            }
+            placeholder={
+              showImageTags
+                ? t("ui.characters.charactercardtab.imageAppearancePlaceholder")
+                : t(outfit ? "ui.cards.wardrobe.outfitPlaceholder" : "ui.cards.wardrobe.transformationPlaceholder")
+            }
+            showMarkdownPreview
+            showTokenCount
+            selfCharacterId={props.variant === "character" ? props.entityId : undefined}
+            className={cn(TEXTAREA_CLASS, showImageTags && !imageTags.enabled && "opacity-60")}
+          />
+          <AppearanceTabHint tab={tab} state={imageTags} />
+          {showImageTags && (
+            <NegativeImageTagsField
+              enabled={imageTags.enabled}
+              value={imageTags.negative}
+              onChange={(value) => update(tagsPatch({ imageNegativeTags: value }))}
+              label={t("ui.cards.appearanceImageTags.alternativeNegativeTextareaLabel", { name: title })}
+            />
+          )}
+        </>
+      )}
+    </section>
+  );
+}

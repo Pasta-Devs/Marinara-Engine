@@ -125,6 +125,68 @@ for (const pinned of [true, false]) {
   });
 }
 
+test("desktop Echo closed in a chat stays closed when that chat opens again (#10039)", async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.includes("desktop"), "Desktop Echo reopens from the chat's saved layout.");
+  const createChat = async (name: string) => {
+    const response = await page.request.post("/api/chats", { data: { name, mode: "roleplay", characterIds: [] } });
+    expect(response.ok()).toBeTruthy();
+    return ((await response.json()) as { id: string }).id;
+  };
+  const echoChatId = await createChat("Echo closed by its chat");
+  const otherChatId = await createChat("Chat without Echo");
+  try {
+    expect(
+      (
+        await page.request.patch(`/api/chats/${echoChatId}/metadata`, {
+          data: { enableAgents: true, activeAgentIds: ["echo-chamber"] },
+        })
+      ).ok(),
+    ).toBeTruthy();
+    await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+    await seedUIState(page, {
+      hasCompletedOnboarding: true,
+      sidebarOpen: true,
+      rightPanelOpen: false,
+      echoChamberOpen: true,
+      chatHelpSeenModes: ["roleplay"],
+    });
+    await page.addInitScript(
+      ({ id, version }) => {
+        localStorage.setItem("marinara-active-chat-id", id);
+        localStorage.setItem("marinara:whats-new:seen-version", version);
+      },
+      { id: echoChatId, version: APP_VERSION },
+    );
+    const readLayout = async () => {
+      const response = await page.request.get(`/api/chats/${echoChatId}`);
+      const saved = (await response.json()) as { metadata: string | Record<string, unknown> };
+      const metadata = typeof saved.metadata === "string" ? JSON.parse(saved.metadata) : saved.metadata;
+      return metadata.windowLayout?.windows?.["echo-chamber"] as Layout | undefined;
+    };
+    await page.goto("/");
+    const panel = page.locator('.mari-window[data-window="echo-chamber"]');
+    const bubble = page.getByRole("button", { name: "Open Echo Chamber", exact: true });
+    await expect(panel).toBeVisible();
+    await panel.getByRole("button", { name: "Close window", exact: true }).click();
+    await expect(bubble).toBeVisible();
+    await expect.poll(readLayout).toMatchObject({ pinned: true, minimized: true });
+
+    // Coming back, Echo's window mounts in the same commit that loads the chat's layout, so it first
+    // renders from its open default. The saved closed state must win.
+    const sidebar = page.locator('[data-component="ChatSidebar"]');
+    await sidebar.locator(`[data-chat-id="${otherChatId}"]`).click();
+    await expect(bubble).toHaveCount(0);
+    await sidebar.locator(`[data-chat-id="${echoChatId}"]`).click();
+    await expect(bubble).toBeVisible();
+    await expect(panel).toHaveCount(0);
+    await bubble.click();
+    await expect(panel).toBeVisible();
+  } finally {
+    await page.request.delete(`/api/chats/${echoChatId}?force=true`);
+    await page.request.delete(`/api/chats/${otherChatId}?force=true`);
+  }
+});
+
 test("mobile Echo can move, resize, lock and restore its saved window", async ({ page, browserName }, testInfo) => {
   test.skip(!testInfo.project.name.includes("mobile"), "Mobile Echo window regression.");
   const response = await page.request.post("/api/chats", {

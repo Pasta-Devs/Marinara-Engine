@@ -40,6 +40,11 @@ import {
   processActivatedEntries,
 } from "./prompt-injector.js";
 import { parseJsonOrNull } from "../../utils/large-json.js";
+import { readPersonaFields } from "@marinara-engine/shared";
+
+/** A persona card row read as its fields (null when missing). */
+const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
+  row ? readPersonaFields(row) : null;
 
 export interface LorebookScanResult {
   worldInfoBefore: string;
@@ -358,7 +363,7 @@ async function buildLorebookMatchingContext(
   }
 
   if (personaId) {
-    const persona = await characters.getPersona(personaId, chatId);
+    const persona = await characters.getPersona(personaId, chatId).then(personaFieldsOrNull);
     if (persona) {
       pushSourceText(sourceParts, "persona_description", (persona as { description?: unknown }).description);
       const tags = readStringArray((persona as { tags?: unknown }).tags);

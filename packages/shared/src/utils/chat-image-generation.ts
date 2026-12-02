@@ -3,8 +3,8 @@ import type { SceneIllustrationCharacterPrompt } from "../types/sidecar.js";
 
 /**
  * The outgoing image request a chat gallery image was rendered from, saved so the
- * image can be regenerated faithfully (#7767). Provider, model and size live on the
- * gallery row itself.
+ * image can be regenerated faithfully (#7767). Provider, model and the output
+ * dimensions live on the gallery row itself.
  *
  * The record identifies the connection and request saved by the generation flow.
  * When that flow records a fallback result, regeneration starts from that fallback request.
@@ -39,6 +39,8 @@ export interface ChatImageGenerationRecord {
    * Nothing writes it yet: the first feature that saves a GIF to a chat also makes Regenerate forward it (#8870).
    */
   animation?: ImageAnimation;
+  /** Canvas to use for regeneration. Older rows used their width and height for this. */
+  requestSize?: { width: number; height: number };
   /** Provider seed sent to generate the image when known (e.g. native NovelAI). */
   seed?: number;
 }
@@ -56,6 +58,7 @@ export type ChatImageGenerationRecordInput = {
   locationImageId?: string | null;
   lorebookImagePaths?: readonly string[] | null;
   animation?: ImageAnimation | null;
+  requestSize?: ChatImageGenerationRecord["requestSize"];
   seed?: number | null;
 };
 
@@ -110,10 +113,19 @@ function readSeed(value: unknown): number | undefined {
   return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 0xffffffff ? value : undefined;
 }
 
+function readRequestSize(value: unknown): ChatImageGenerationRecord["requestSize"] {
+  if (!value || typeof value !== "object") return undefined;
+  const { width, height } = value as Record<string, unknown>;
+  if (typeof width !== "number" || !Number.isSafeInteger(width) || width <= 0) return undefined;
+  if (typeof height !== "number" || !Number.isSafeInteger(height) || height <= 0) return undefined;
+  return { width, height };
+}
+
 /** Build the record a gallery row stores for a freshly generated image. */
 export function buildChatImageGenerationRecord(input: ChatImageGenerationRecordInput): ChatImageGenerationRecord {
   const animation = readAnimation(input.animation);
   const seed = readSeed(input.seed);
+  const requestSize = readRequestSize(input.requestSize);
   const lorebookImagePaths = readIds(input.lorebookImagePaths);
   return {
     version: 1,
@@ -133,6 +145,7 @@ export function buildChatImageGenerationRecord(input: ChatImageGenerationRecordI
           ...(lorebookImagePaths.length ? { lorebookImagePaths } : {}),
         },
     ...(animation ? { animation } : {}),
+    ...(requestSize ? { requestSize } : {}),
     ...(seed !== undefined ? { seed } : {}),
   };
 }
@@ -168,6 +181,7 @@ export function parseChatImageGenerationRecord(value: unknown): ChatImageGenerat
     locationImageId: typeof references.locationImageId === "string" ? references.locationImageId : null,
     lorebookImagePaths: Array.isArray(references.lorebookImagePaths) ? (references.lorebookImagePaths as string[]) : [],
     animation: readAnimation(record.animation),
+    requestSize: readRequestSize(record.requestSize),
     seed: readSeed(record.seed),
   });
 }

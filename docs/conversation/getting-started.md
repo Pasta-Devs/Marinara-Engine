@@ -8,7 +8,7 @@ Before you start: add an account in **Connections** (see [Connecting to an AI Pr
 
 1. Click **Conversation** on the Home screen. Or open your chats (**Library** at the top right, then **Chats** at the top of the sidebar), pick the **Conversation** tab and click **New**.
 2. The **New Conversation** page opens in its own tab. Click the title at the top to name the chat (optional).
-3. Under **Who**, pick one or more characters in **Messaging**, and your persona in **Your persona**. **Random** adds a character picked by dice.
+3. Under **Who**, pick one or more characters in **Messaging**, and your persona in **Your persona**. **Random** adds a character picked by dice. A card with questions for you can offer **Create your persona** under **Your persona**, and asks its questions when you click **Start chatting**. See [Player Setup](../characters/interactive-onboarding.md).
 4. Under **How they talk**, check the **Model** and the **Prompt** (the prompt preset). The defaults work for most chats.
 5. Optional: click **More options** for **Messages and commands**, **Custom prompt** and **Parameters** (see the table below).
 6. Click **Start chatting** at the bottom.

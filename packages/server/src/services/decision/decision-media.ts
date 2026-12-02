@@ -225,13 +225,22 @@ export function decisionMediaForMessage(
 async function scaleImage(dataUrl: string): Promise<string | null> {
   const comma = dataUrl.indexOf(",");
   if (comma < 0 || !dataUrl.slice(0, comma).endsWith(";base64")) return null;
-  const sharp = await getSharp();
-  if (!sharp) return null;
   try {
     const input = Buffer.from(dataUrl.slice(comma + 1), "base64");
     if (input.byteLength > DECISION_MEDIA_LIMITS.imageBytes) return null;
+    return resizeDecisionPicture(input);
+  } catch {
+    return null;
+  }
+}
+
+/** For an already validated image file, load just a decision-sized preview into JS. */
+export async function resizeDecisionPicture(input: Buffer | string, limitInputPixels?: number): Promise<string | null> {
+  try {
+    const sharp = await getSharp();
+    if (!sharp) return null;
     const edge = DECISION_MEDIA_LIMITS.imageEdge;
-    const output = await sharp(input, { animated: false })
+    const output = await sharp(input, { animated: false, limitInputPixels })
       .rotate()
       .resize(edge, edge, { fit: "inside", withoutEnlargement: true })
       .flatten({ background: "#ffffff" })

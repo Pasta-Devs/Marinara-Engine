@@ -313,10 +313,12 @@ try {
       "only a background-only request skips the active-agent gate",
     );
   }
-  const persona = await characters.createPersona("Aster", "", undefined, { appearance: "SELECTED_ASTER_APPEARANCE" });
+  const persona = await characters.createPersona({
+    persona: { name: "Aster", description: "", appearance: "SELECTED_ASTER_APPEARANCE" },
+  });
   assert.ok(persona);
   for (const appearance of ["FIRST_UNUSED_ASTER_APPEARANCE", "SECOND_UNUSED_ASTER_APPEARANCE"]) {
-    await characters.createPersona("Aster", "", undefined, { appearance });
+    await characters.createPersona({ persona: { name: "Aster", description: "", appearance } });
   }
   const personaChat = await chats.create({
     name: "Same-name personas",

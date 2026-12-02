@@ -1,6 +1,14 @@
 import {
+  activeWardrobeOutfitTags,
+  activeWardrobeSpriteLink,
+  wardrobeLinkedSpriteFolderIds,
+  type WardrobeSpriteLink,
+  activeWardrobeOutfitText,
   characterDataSchema,
   normalizeAvatarCrop,
+  normalizeNameAliases,
+  personaStatsFromCard,
+  readCardFields,
   readImageAppearanceOverride,
   readImageNegativeTags,
   resolveChatPersonaCandidate,
@@ -22,6 +30,7 @@ export type ChatUserIdentity = {
   scenario: string;
   backstory: string;
   appearance: string;
+  outfit: string;
   /** Public Face text for macros only; never part of the user's own card. */
   publicFace: string;
   /**
@@ -30,6 +39,14 @@ export type ChatUserIdentity = {
    * Callers must not use this for narrator/roleplay prompt text.
    */
   imageAppearanceOverride: string;
+  /** The worn outfit's segment inside the image tags, labelled for the prompt writer only (#10061). */
+  wardrobeOutfitTags: { name: string; tags: string } | null;
+  /** The sprite folder the worn Form or Outfit links (#10076); the Expression Engine picks from it first, only from it for a Form. */
+  wardrobeSpriteLink: WardrobeSpriteLink | null;
+  /** Every sprite folder the wardrobe links, worn or not (#10095): unworn ones stay out of a plain roll. */
+  wardrobeSpriteFolderIds: string[];
+  /** Other names (`nameAliases`); a named illustrate cast picks the user by them too. */
+  nameAliases?: string[];
   /** Negative image tags (#10009) under the same checkmark; empty when off or unset. IMAGE path only. */
   imageNegativeTags: string;
   avatarPath: string | null;
@@ -87,8 +104,13 @@ export async function resolveChatUserIdentity(
       scenario: data.scenario,
       backstory: stringValue(extensions.backstory),
       appearance: stringValue(extensions.appearance),
+      outfit: activeWardrobeOutfitText(data),
       publicFace: stringValue(extensions.publicFace),
       imageAppearanceOverride: readImageAppearanceOverride(extensions, null) ?? "",
+      wardrobeOutfitTags: activeWardrobeOutfitTags(data),
+      wardrobeSpriteLink: activeWardrobeSpriteLink(data),
+      wardrobeSpriteFolderIds: wardrobeLinkedSpriteFolderIds(data),
+      nameAliases: normalizeNameAliases(extensions.nameAliases),
       imageNegativeTags: readImageNegativeTags(extensions) ?? "",
       avatarPath: row.avatarPath ?? null,
       avatarCrop: normalizeAvatarCrop(extensions.avatarCrop),
@@ -110,48 +132,36 @@ export async function resolveChatUserIdentity(
     ? await storage.getPersona(chat.personaId, chat.id)
     : resolveChatPersonaCandidate(preloadedPersonas ?? (await storage.listPersonas()), chat.personaId);
   if (!persona) return null;
+  const fields = readCardFields(persona.data);
   return {
     source: "persona",
     id: persona.id,
-    name: persona.name,
-    phoneticName: persona.phoneticName ?? "",
-    description: persona.description ?? "",
-    mesExample: persona.mes_example ?? "",
-    personality: persona.personality ?? "",
-    scenario: persona.scenario ?? "",
-    backstory: persona.backstory ?? "",
-    appearance: persona.appearance ?? "",
-    publicFace: persona.publicFace ?? "",
-    // Personas store the override as TOP-LEVEL fields (no extensions bag), so
-    // the helper is fed an object literal (#7053, task-7).
-    //
-    // `listPersonas()` returns RAW storage rows, not projected Personas, so the
-    // flag is the table's text convention here — coerce it exactly as
-    // `projectPersona` does. The helper's strict `=== true` would otherwise
-    // treat a stored "true" as disabled and silently drop the override.
-    imageAppearanceOverride:
-      readImageAppearanceOverride(
-        {
-          imageAppearanceEnabled: persona.imageAppearanceEnabled === "true",
-          imageAppearance: persona.imageAppearance,
-        },
-        null,
-      ) ?? "",
-    imageNegativeTags:
-      readImageNegativeTags({
-        imageAppearanceEnabled: persona.imageAppearanceEnabled === "true",
-        imageNegativeTags: persona.imageNegativeTags,
-      }) ?? "",
+    name: fields.name,
+    phoneticName: fields.phoneticName,
+    description: fields.description,
+    mesExample: fields.mesExample,
+    personality: fields.personality,
+    scenario: fields.scenario,
+    backstory: fields.backstory,
+    appearance: fields.appearance,
+    outfit: activeWardrobeOutfitText(persona.data),
+    publicFace: fields.publicFace,
+    imageAppearanceOverride: fields.imageAppearanceOverride,
+    wardrobeOutfitTags: activeWardrobeOutfitTags(persona.data),
+    wardrobeSpriteLink: activeWardrobeSpriteLink(persona.data),
+    wardrobeSpriteFolderIds: wardrobeLinkedSpriteFolderIds(persona.data),
+    nameAliases: fields.nameAliases,
+    imageNegativeTags: fields.activeImageNegativeTags,
     avatarPath: persona.avatarPath ?? null,
-    avatarCrop: normalizeAvatarCrop(persona.avatarCrop),
-    nameColor: persona.nameColor ?? null,
-    dialogueColor: persona.dialogueColor ?? null,
-    boxColor: persona.boxColor ?? null,
-    personaStats: persona.personaStats,
-    tags: Array.isArray(persona.tags) ? persona.tags : [],
-    aboutMe: persona.aboutMe ?? "",
-    convoDisplayName: persona.convoDisplayName ?? "",
-    characterSheetImageId: persona.characterSheetImageId ?? null,
-    useCharacterSheetAsReference: persona.useCharacterSheetAsReference === "true",
+    avatarCrop: fields.avatarCrop,
+    nameColor: fields.nameColor,
+    dialogueColor: fields.dialogueColor,
+    boxColor: fields.boxColor,
+    personaStats: personaStatsFromCard(persona.data),
+    tags: fields.tags,
+    aboutMe: fields.aboutMe,
+    convoDisplayName: fields.convoDisplayName,
+    characterSheetImageId: fields.characterSheetImageId,
+    useCharacterSheetAsReference: fields.useCharacterSheetAsReference,
   };
 }

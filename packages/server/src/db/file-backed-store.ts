@@ -54,6 +54,18 @@ import { migrateLegacyNoodlePostAccessRow } from "./noodle-access-migration.js";
 import { migrateRetiredChatModeRow, RETIRED_CHAT_MODE_TABLES } from "./retired-chat-mode-migration.js";
 import { migrateLegacyPersonaRow, personaRowNeedsCardMigration } from "./persona-card-migration.js";
 import {
+  LEGACY_PERSONA_TABLE_NAMES,
+  legacyPersonaTables,
+  type LegacyPersonaTableName,
+} from "./legacy-persona-tables.js";
+import {
+  findPersonaLibraryCollision,
+  isSameMovedRow,
+  mapLegacyPersonaRow,
+  PERSONA_LIBRARY_MERGE_MARKER,
+} from "./persona-library-migration.js";
+import { assertFreeSpaceForMigration } from "./migration-free-space.js";
+import {
   getFileTableConfig,
   FileUniqueConstraintError,
   isFileColumn,
@@ -402,13 +414,19 @@ type InsertValuesBuilder = Executable<number> & {
 // overwrite that owner's avatar.json. Existing rows and avatar files need no conversion.
 // Format 11 moves persona authored fields into a CharacterData card in `data` (like characters);
 // older builds would read personas as empty. Rows are converted on load; shards copied to .pre-v11.
-export const STORAGE_VERSION = 11;
+// Format 12 files personas in `characters` (`library: "persona"`) with their versions, gallery and groups
+// in the character tables (#10015). The legacy persona tables are merged once at load and their
+// directories kept as `tables/<name>.pre-v12`; format-11 builds would not see the personas at all.
+export const STORAGE_VERSION = 12;
 export const STORAGE_WRITER_LEASE_FILENAME = ".writer-lease";
 export const STORAGE_WRITER_OWNER_FILENAME = "owner.json";
 export const STORAGE_WRITER_LIVENESS_FILENAME = "live.sock";
 const SAVE_DEBOUNCE_MS = 750;
 const SAFETY_SAVE_MS = 10_000;
 
+// The persona tables are retired in format 12 (RETIRED_FILE_BACKED_TABLES): still loaded so their rows
+// can be merged into the character tables. No comment goes inside the list: the launcher regression
+// parses it by commas.
 const BUILT_IN_FILE_BACKED_TABLES = [
   "chats",
   "messages",
@@ -522,6 +540,14 @@ type FileBackedTable = (typeof BUILT_IN_FILE_BACKED_TABLES)[number];
  */
 const fileBackedTables: string[] = [...BUILT_IN_FILE_BACKED_TABLES];
 export const FILE_BACKED_TABLES: readonly string[] = fileBackedTables;
+
+/**
+ * Tables an older storage format wrote and this one only reads, once, to merge them elsewhere
+ * (format 12: the persona family into the character tables). They stay registered so the normal
+ * per-file recovery loads them, and are empty in memory after initialize(). Nothing at runtime
+ * reads or writes them; tooling that lists tables (Mari's db CLI, exports) skips them.
+ */
+export const RETIRED_FILE_BACKED_TABLES: ReadonlySet<string> = new Set<string>(LEGACY_PERSONA_TABLE_NAMES);
 
 // #5302: every file-backed table uses the existing crash-safe shard pipeline.
 // Order remains significant for messages/swipes because swipe ownership is
@@ -945,8 +971,6 @@ export const CASCADES: Array<{ parent: FileBackedTable; child: FileBackedTable; 
     { parent: "conversation_call_sessions", child: "conversation_call_messages", parentKey: "id", childKey: "callId" },
     { parent: "characters", child: "character_card_versions", parentKey: "id", childKey: "characterId" },
     { parent: "characters", child: "character_images", parentKey: "id", childKey: "characterId" },
-    { parent: "personas", child: "persona_images", parentKey: "id", childKey: "personaId" },
-    { parent: "personas", child: "persona_card_versions", parentKey: "id", childKey: "personaId" },
     { parent: "lorebooks", child: "lorebook_character_links", parentKey: "id", childKey: "lorebookId" },
     { parent: "lorebooks", child: "lorebook_persona_links", parentKey: "id", childKey: "lorebookId" },
     { parent: "lorebooks", child: "lorebook_folders", parentKey: "id", childKey: "lorebookId" },
@@ -1044,7 +1068,7 @@ function buildFileTableMetadata(table: AnyFileTable, name: string): TableMeta {
 }
 
 function buildTableMetadata() {
-  for (const candidate of Object.values(schema)) {
+  for (const candidate of [...Object.values(schema), ...Object.values(legacyPersonaTables)]) {
     if (!isFileTable(candidate)) continue;
     const table = candidate;
     const name = tableNameOf(table);
@@ -1285,22 +1309,20 @@ async function unlinkIgnoringMissing(path: string) {
  * Never clobbers: an identical copy (a crash before the first flush) is skipped, a different
  * one gets a timestamped name. Returns the copies made.
  */
-async function preservePreV11Copies(path: string): Promise<string[]> {
-  const preserved: string[] = [];
-  for (const source of [path, `${path}.bak`]) {
-    if (!existsSync(source)) continue;
-    const preferred = `${source}.pre-v11`;
-    let target = preferred;
-    if (existsSync(preferred)) {
-      if (readFileSync(preferred).equals(readFileSync(source))) continue;
-      target = `${preferred}-${corruptionTimestamp()}`;
+/** What one shard file costs on disk at least: one allocation block. */
+const MIGRATION_SHARD_FILE_MIN_BYTES = 4096;
+
+/** The size of the larger of the given files that exist (0 when none does). */
+function existingFileBytes(...paths: string[]): number {
+  let bytes = 0;
+  for (const path of paths) {
+    try {
+      bytes = Math.max(bytes, statSync(path).size);
+    } catch {
+      // Missing or unreadable: the loader reports it; it adds nothing to write.
     }
-    await copyFile(source, target);
-    await chmod(target, PRIVATE_FILE_MODE).catch(() => undefined);
-    await flushFile(target);
-    preserved.push(target);
   }
-  return preserved;
+  return bytes;
 }
 
 async function preserveMalformedRowSource(path: string, table: string): Promise<QuarantinedFile[]> {
@@ -1475,6 +1497,9 @@ function tableFilePath(rootDir: string, table: string) {
 
 /** Thrown when on-disk data was written by a newer storage format (#4708). */
 export class StorageFormatTooNewError extends Error {
+  readonly onDiskVersion: number;
+  readonly supportedVersion: number;
+
   constructor(onDiskVersion: number, supportedVersion: number) {
     super(
       `This data directory was written by storage format ${onDiskVersion}, but this build supports up to ` +
@@ -1482,6 +1507,8 @@ export class StorageFormatTooNewError extends Error {
         `running an older build against newer data.`,
     );
     this.name = "StorageFormatTooNewError";
+    this.onDiskVersion = onDiskVersion;
+    this.supportedVersion = supportedVersion;
   }
 }
 
@@ -3262,6 +3289,9 @@ class FileTableStore {
         await this.loadFileSnapshots();
       }
 
+      // Format 12 (#10015): fold the loaded legacy persona tables into the character tables.
+      await this.mergeLegacyPersonaTables();
+
       // AFTER the load (the row must land in the loaded table) and BEFORE the
       // startup flush persists it alongside the migrated shards.
       this.recordMigrationNotice();
@@ -3273,8 +3303,25 @@ class FileTableStore {
       this.installAutosave();
       logger.info(`[file-storage] Using file-native storage at ${this.rootDir}`);
     } catch (err) {
-      try {
+      // A failed start (a merge flush, say) must not write after the lease is gone: close writes, drop the
+      // pending timers, and publish closePromise first, so a debounced flush waiting on the failed one joins
+      // this cleanup instead of retrying. Then drain any flush still running and release the lease.
+      this.writesClosed = true;
+      if (this.debounceTimer) {
+        clearTimeout(this.debounceTimer);
+        this.debounceTimer = null;
+      }
+      if (this.residencyTrimTimer) {
+        clearTimeout(this.residencyTrimTimer);
+        this.residencyTrimTimer = null;
+      }
+      const cleanup = (async () => {
+        while (this.activeFlush) await this.activeFlush;
         await this.releaseWriterLease();
+      })();
+      this.closePromise = cleanup.catch(() => undefined);
+      try {
+        await cleanup;
       } catch (releaseError) {
         throw new AggregateError([err, releaseError], "Storage initialization and writer-lease cleanup failed");
       }
@@ -3309,6 +3356,16 @@ class FileTableStore {
     } catch {
       // The full loader reports manifest corruption later. Recovery here is
       // intentionally limited to a trustworthy positive row count.
+    }
+    // One check for every monolith still on disk, before the first table moves: refusing a later
+    // table after an earlier one migrated would leave a half-sharded directory under the old
+    // manifest version, which an older build's downgrade guard still accepts.
+    const pendingMonolithBytes = SHARDED_TABLES.reduce((sum, table) => {
+      const path = tableFilePath(this.rootDir, table);
+      return sum + existingFileBytes(path, `${path}.bak`);
+    }, 0);
+    if (pendingMonolithBytes > 0) {
+      assertFreeSpaceForMigration(this.rootDir, pendingMonolithBytes, "the table layout");
     }
     for (const table of SHARDED_TABLES) {
       const monolithPath = tableFilePath(this.rootDir, table);
@@ -3479,6 +3536,12 @@ class FileTableStore {
     migrationIndex: Map<string, string>,
   ) {
     const meta = getMeta(table);
+    // The shards hold the monolith's rows again; they are new files, so atomicWriteFile writes no
+    // .bak beside them, and the monolith itself is only renamed. Checked before the sentinel: a
+    // refusal leaves the directory exactly as it was. The exact check, per shard file, follows
+    // once the rows are grouped.
+    const monolithBytes = existingFileBytes(monolithPath, monolithBak);
+    assertFreeSpaceForMigration(this.rootDir, monolithBytes, `the ${table} table`);
     mkdirSync(dir, { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
     await writeFile(sentinelPath, new Date().toISOString(), { encoding: "utf8", mode: PRIVATE_FILE_MODE });
 
@@ -3540,10 +3603,31 @@ class FileTableStore {
       if (bucket) bucket.push(row);
       else rowsByShard.set(key, [row]);
     }
+    // Every shard file takes at least one disk block, so many small rows can need far more than
+    // the monolith's own size. Refuse before any shard write, and take back the
+    // sentinel and the empty directory this call made, so the next start begins from scratch.
+    try {
+      assertFreeSpaceForMigration(
+        this.rootDir,
+        monolithBytes + rowsByShard.size * MIGRATION_SHARD_FILE_MIN_BYTES,
+        `the ${table} table`,
+      );
+    } catch (error) {
+      rmSync(sentinelPath, { force: true });
+      try {
+        // Only the empty directory this call made; never anything that landed in it.
+        if (readdirSync(dir).length === 0) rmSync(dir, { recursive: true });
+      } catch {
+        // Not empty or already gone: the sentinel-less directory is harmless to the next start.
+      }
+      throw error;
+    }
     // Persona rows were converted to the format-11 card above. As on the sharded path, raise the
     // manifest first so a crash before the flush can't leave them under a manifest an older build
     // accepts. The untouched monolith becomes `.pre-shard` below, so no `.pre-v11` copy is needed.
-    if (table === "personas" && normalized.length > 0) await this.raiseManifestVersionBeforeRewrite();
+    // Raised to 11, the shape of the rows written here, not to 12: the format-12 merge raises again
+    // only after its collision check, so a blocked merge still leaves a directory format 11 opens.
+    if (table === "personas" && normalized.length > 0) await this.raiseManifestVersionBeforeRewrite(11);
     if (
       table === "personas" &&
       source.some((row) => fileBackedRowNeedsMigration(table, row)) &&
@@ -5551,15 +5635,24 @@ class FileTableStore {
    * rows under a format-10 manifest that the downgrade guards approve. Raise the version first;
    * every other manifest field is left for the flush to rewrite.
    */
-  private async raiseManifestVersionBeforeRewrite() {
+  private async raiseManifestVersionBeforeRewrite(version = STORAGE_VERSION) {
     const path = manifestPath(this.rootDir);
     // A crash can leave only manifest.json.bak, and the format guards read the version from it.
     // parseJsonFile recovers it the same way, and the raised version lands in a fresh primary.
-    if (!existsSync(path) && !existsSync(`${path}.bak`)) return;
-    const { value } = parseJsonFile<TableSnapshotManifest | null>(path, null);
-    if (!value || typeof value !== "object") return;
-    if (typeof value.version === "number" && value.version >= STORAGE_VERSION) return;
-    await atomicWriteFile(path, JSON.stringify({ ...value, version: STORAGE_VERSION }, null, 2));
+    let value: TableSnapshotManifest | null = null;
+    if (existsSync(path) || existsSync(`${path}.bak`)) {
+      try {
+        value = parseJsonFile<TableSnapshotManifest | null>(path, null).value;
+      } catch {
+        value = null;
+      }
+    }
+    if (value && typeof value === "object" && typeof value.version === "number" && value.version >= version) return;
+    // No usable manifest (the loader recovers that from the table files): write one anyway, so no
+    // rewritten file sits under a missing version guard an older build would accept. The loader
+    // repairs its table counts.
+    const base = value && typeof value === "object" ? value : { savedAt: new Date().toISOString(), tables: {} };
+    await atomicWriteFile(path, JSON.stringify({ backend: "file-native", ...base, version }, null, 2));
   }
 
   private assertStorageFormatSupported() {
@@ -5580,6 +5673,154 @@ class FileTableStore {
     if (typeof version === "number") this.preMigrationManifestVersion = version;
     if (typeof version === "number" && version > STORAGE_VERSION) {
       throw new StorageFormatTooNewError(version, STORAGE_VERSION);
+    }
+  }
+
+  /**
+   * Format 12 (#10015): personas move into `characters` (`library: "persona"`), their versions,
+   * gallery and groups into the character tables, ids unchanged. Order, so every crash point is safe:
+   *  1. a true id collision blocks before anything is written (the directory still opens in format 11);
+   *  2. free space for the new shards is checked;
+   *  3. the manifest is raised to 12, so no older build reads the half-moved state;
+   *  4. the rows are written into the character tables and flushed durably;
+   *  5. the merged keys are recorded in a marker; a later boot that still finds a legacy directory
+   *     (a rename that failed) skips those rows instead of overwriting newer edits;
+   *  6. the legacy directories are renamed to `tables/<name>.pre-v12`.
+   * A crash between 4 and 5 re-runs the merge: the rows found in the character tables are this
+   * merge's own (`isSameMovedRow`) and are overwritten with the same values.
+   */
+  private async mergeLegacyPersonaTables() {
+    const markerPath = join(this.rootDir, PERSONA_LIBRARY_MERGE_MARKER);
+    const merged = new Set<string>();
+    // Without a marker this merge wrote (missing or unreadable), which rows were merged is unknown, so a
+    // legacy row whose persona is already in the character tables is taken as merged: an edit made after
+    // the merge must never be overwritten by the old row. A resumed merge loses nothing by it, since the
+    // rows it wrote before stopping are the legacy rows themselves.
+    let markerUnknown = !existsSync(markerPath);
+    if (!markerUnknown) {
+      try {
+        const marker = JSON.parse(readFileSync(markerPath, "utf8")) as unknown;
+        const keys = marker && typeof marker === "object" ? (marker as { keys?: unknown }).keys : undefined;
+        // Only a marker this merge wrote counts: an object whose keys are all strings.
+        if (!Array.isArray(keys) || !keys.every((key) => typeof key === "string")) {
+          throw new Error("The persona merge marker has no valid key list");
+        }
+        for (const key of keys) merged.add(key);
+      } catch (err) {
+        markerUnknown = true;
+        logger.warn(err, "[file-storage] Unreadable persona merge marker; only legacy rows not yet moved are merged");
+      }
+    }
+    const pending: Partial<Record<LegacyPersonaTableName, Row[]>> = {};
+    let pendingCount = 0;
+    for (const table of LEGACY_PERSONA_TABLE_NAMES) {
+      // A row without an id can be neither moved nor referenced; it stays in the .pre-v12 copy.
+      const rows = (this.tables.get(table) ?? []).filter((row) => {
+        if (typeof row.id !== "string" || row.id === "") return false;
+        const key = `${table}:${row.id}`;
+        if (merged.has(key)) return false;
+        if (markerUnknown && this.alreadyMovedPersonaRow(table, row)) {
+          // Recorded as merged, so the marker this run writes keeps it from being replayed later.
+          merged.add(key);
+          return false;
+        }
+        return true;
+      });
+      pending[table] = rows;
+      pendingCount += rows.length;
+    }
+
+    if (pendingCount > 0) {
+      const collision = findPersonaLibraryCollision(pending, (table) => this.tables.get(table) ?? []);
+      if (collision) throw collision;
+
+      const moves = LEGACY_PERSONA_TABLE_NAMES.flatMap((table) =>
+        (pending[table] ?? []).map((row) => ({
+          key: `${table}:${String(row.id)}`,
+          ...mapLegacyPersonaRow(table, row),
+        })),
+      );
+      // Each new shard is written beside its .bak.
+      const bytes = moves.reduce((sum, move) => sum + 2 * Buffer.byteLength(JSON.stringify(move.row)), 0);
+      assertFreeSpaceForMigration(
+        this.rootDir,
+        bytes + moves.length * 2 * MIGRATION_SHARD_FILE_MIN_BYTES,
+        "your personas",
+      );
+      await this.raiseManifestVersionBeforeRewrite();
+
+      this.clearRetiredTables();
+      for (const move of moves) {
+        const row = normalizeRow(getMeta(move.table), move.row);
+        const rows = this.tables.get(move.table) ?? [];
+        const index = rows.findIndex((existing) => existing.id === row.id);
+        if (index >= 0) rows[index] = row;
+        else rows.push(row);
+        this.tables.set(move.table, rows);
+        this.markDirty(move.table, this.shardKeysForRows(move.table, [row]));
+      }
+      await this.flush(true, true);
+      for (const move of moves) merged.add(move.key);
+      await atomicWriteFile(
+        markerPath,
+        JSON.stringify({ mergedAt: new Date().toISOString(), keys: [...merged].sort() }, null, 2),
+      );
+      // Its own notice key: the format-11 "personas" text describes .pre-v11 copies this merge doesn't make.
+      this.convertedTables = this.convertedTables.filter((table) => table !== "personas");
+      if (!this.convertedTables.includes("persona_library")) this.convertedTables.push("persona_library");
+      logger.info(
+        { personas: pending.personas?.length ?? 0, rows: moves.length },
+        "[file-storage] Moved personas into the character library (storage format 12)",
+      );
+    }
+
+    this.clearRetiredTables();
+    for (const table of LEGACY_PERSONA_TABLE_NAMES) await this.retireLegacyTableDirectory(table);
+  }
+
+  /**
+   * Without a trusted marker: whether this legacy row is already in the character tables as the row the
+   * merge writes. A character with the same id is not, so it still blocks the start as a collision.
+   */
+  private alreadyMovedPersonaRow(table: LegacyPersonaTableName, row: Row) {
+    const mapped = mapLegacyPersonaRow(table, row);
+    const existing = (this.tables.get(mapped.table) ?? []).find((candidate) => candidate.id === row.id);
+    return !!existing && isSameMovedRow(mapped.table, existing, mapped.row);
+  }
+
+  /** Empty the retired tables in memory and drop every pending write for them. */
+  private clearRetiredTables() {
+    for (const table of RETIRED_FILE_BACKED_TABLES) {
+      this.tables.set(table, []);
+      this.dirtyTables.delete(table);
+      this.dirtyShards.delete(table);
+      this.staleShardFiles.delete(table);
+      this.knownShardFiles.set(table, new Set());
+    }
+  }
+
+  /** Keep a merged legacy table's files as `tables/<name>.pre-v12` (or drop an empty directory). */
+  private async retireLegacyTableDirectory(table: LegacyPersonaTableName) {
+    const dir = shardDirPath(this.rootDir, table);
+    let entries: string[];
+    try {
+      entries = readdirSync(dir);
+    } catch {
+      return;
+    }
+    this.shardDirsCreated.delete(table);
+    try {
+      if (entries.length === 0) {
+        rmSync(dir, { recursive: true });
+        return;
+      }
+      let target = `${dir}.pre-v12`;
+      if (existsSync(target)) target = `${target}-${corruptionTimestamp()}`;
+      await rename(dir, target);
+      logger.info({ table, to: target }, "[file-storage] Kept the format-11 %s files for manual recovery", table);
+    } catch (err) {
+      // The marker already records these rows as merged, so a directory left behind is only clutter.
+      logger.warn(err, "[file-storage] Could not set aside the merged %s directory; it is ignored from now on", table);
     }
   }
 
@@ -5838,18 +6079,9 @@ class FileTableStore {
           );
           this.backupRecoveredPaths.add(path);
         }
+        // Pre-format-11 persona rows convert in memory only: the format-12 merge moves them into the
+        // character tables and keeps this whole directory as `.pre-v12`, original bytes included.
         const needsRowMigration = source.some((row) => fileBackedRowNeedsMigration(table, row));
-        if (needsRowMigration && table === "personas") {
-          // The rewrite is semantic, so keep the pre-format-11 bytes for manual recovery.
-          const copies = await preservePreV11Copies(path);
-          if (!this.convertedTables.includes(table)) {
-            this.convertedTables.push(table);
-            await this.raiseManifestVersionBeforeRewrite();
-          }
-          if (copies.length > 0) {
-            logger.info({ table, shard: encoded, copies }, "[file-storage] Preserved pre-format-11 persona shard");
-          }
-        }
         const normalized = source.map((row) => normalizeRow(meta, migrateFileBackedRow(table, row)));
         combined.push(...normalized);
         for (const row of normalized) rowSource.set(row, encoded);

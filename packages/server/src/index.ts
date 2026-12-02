@@ -7,6 +7,7 @@ import { fileURLToPath } from "url";
 import { buildApp } from "./app.js";
 import { StorageWriterLeaseError } from "./db/file-backed-store.js";
 import { logger } from "./lib/logger.js";
+import { serveStorageBlocked, storageBlockedReason } from "./lib/storage-blocked-server.js";
 import { startup } from "./lib/startup-timeline.js";
 import { startFreezeDetector, stopFreezeDetector } from "./lib/freeze-detector.js";
 import { finalizeSessionExit, noteSessionExitKind, startSessionPostmortem } from "./lib/session-postmortem.js";
@@ -76,7 +77,15 @@ function stopDevelopmentWatcherAfterLeaseConflict(error: unknown): void {
 async function main() {
   const tls = await startup.phase("config.tls", () => loadTlsOptions());
   await startup.phase("storage.diagnostics", () => logStorageDiagnostics());
-  const app = await startup.phase("app.build", () => buildApp(tls ?? undefined));
+  let app: Awaited<ReturnType<typeof buildApp>>;
+  try {
+    app = await startup.phase("app.build", () => buildApp(tls ?? undefined));
+  } catch (err) {
+    const blocked = storageBlockedReason(err);
+    if (!blocked) throw err;
+    await serveStorageBlocked(blocked, tls);
+    return;
+  }
   const envWatcher = startEnvWatcher();
   const protocol = tls ? "https" : getServerProtocol();
   const port = getPort();

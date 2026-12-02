@@ -1,0 +1,44 @@
+import { z } from "zod";
+
+export const WARDROBE_ITEM_NAME_MAX = 60;
+export const WARDROBE_ITEMS_MAX = 100;
+export const WARDROBE_MODES = ["outfit", "transformation"] as const;
+export type WardrobeMode = (typeof WARDROBE_MODES)[number];
+
+/**
+ * One wardrobe entry on a character or persona card (`extensions.wardrobe.items`, #10061).
+ * An outfit adds to Appearance while a chat wears it; a transformation replaces Appearance.
+ * The image fields mirror the card's Appearance image tags and their checkmark.
+ */
+export const wardrobeItemSchema = z.object({
+  id: z.string().trim().min(1),
+  /** Lenient like alternative labels: an over-long imported name is cut, not rejected. */
+  name: z.string().transform((name) => name.trim().slice(0, WARDROBE_ITEM_NAME_MAX).trim()),
+  mode: z.enum(WARDROBE_MODES),
+  prose: z.string().default(""),
+  imageTags: z.string().optional(),
+  imageNegativeTags: z.string().optional(),
+  imageTagsEnabled: z.boolean().optional(),
+  /**
+   * A folder from the owner's sprite catalog (#10076). While this item is worn, sprite pickers use that folder first.
+   * Lenient: a malformed value drops the link, not the item. A folder that no longer exists means no folder.
+   */
+  spriteFolderId: z.string().trim().min(1).optional().catch(undefined),
+});
+
+export type WardrobeItem = z.infer<typeof wardrobeItemSchema>;
+
+/** The card's wardrobe. No default item: a chat that picks nothing gets the card as written. */
+export const wardrobeSchema = z.object({
+  items: z.array(wardrobeItemSchema).max(WARDROBE_ITEMS_MAX),
+});
+
+export type Wardrobe = z.infer<typeof wardrobeSchema>;
+
+/** What one chat has picked for one character or persona. Stored on the chat, never on the card. */
+export const wardrobePickSchema = z.object({
+  formId: z.string().trim().min(1).optional(),
+  outfitId: z.string().trim().min(1).optional(),
+});
+
+export type WardrobePick = z.infer<typeof wardrobePickSchema>;

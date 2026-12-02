@@ -163,7 +163,8 @@ function collectLegacyDescriptions(data: CharacterData): LegacyDescription[] {
 }
 
 function collectPersonaLegacyDescriptions(persona: PersonaRow): LegacyDescription[] {
-  const row = persona as Record<string, unknown>;
+  // Legacy keys survive on the card itself (top level or extensions) since personas became cards.
+  const row = persona.data as unknown as Record<string, unknown>;
   const containers = [row];
   if (isRecord(row.extensions)) containers.push(row.extensions);
   if (isRecord(row.importMetadata)) containers.push(row.importMetadata);
@@ -350,7 +351,7 @@ async function migratePersona(db: DB, persona: PersonaRow, stats: MigrationStats
   let createdLorebook = false;
   if (!lorebook) {
     lorebook = (await lorebooksStore.create({
-      name: `${persona.name || "Persona"} — Extended Descriptions`,
+      name: `${persona.data.name || "Persona"} — Extended Descriptions`,
       description: "Automatically migrated from legacy Extended Descriptions on the persona card.",
       category: "character",
       scanDepth: 2,

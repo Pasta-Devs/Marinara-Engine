@@ -21,17 +21,21 @@ const { getDB, closeDB } = await import("../../../packages/server/src/db/connect
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { createGenerationEventSink } = await import("../../../packages/server/src/routes/generate/sse.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
-const { createCustomToolsStorage } = await import("../../../packages/server/src/services/storage/custom-tools.storage.js");
-const { createAppSettingsStorage } = await import("../../../packages/server/src/services/storage/app-settings.storage.js");
+const { createCustomToolsStorage } =
+  await import("../../../packages/server/src/services/storage/custom-tools.storage.js");
+const { createAppSettingsStorage } =
+  await import("../../../packages/server/src/services/storage/app-settings.storage.js");
 const { roleplayAgentContinuation, roleplayAgentsSeeWhispers, roleplayAgentText } =
   await import("../../../packages/server/src/services/generation/roleplay-commands.js");
 const { createCapabilityPersistenceHost } =
   await import("../../../packages/server/src/services/capability-packages/capability-persistence.service.js");
-const { personas: personasTable } = await import("../../../packages/server/src/db/schema/index.js");
+// Persona names are `characters` rows (persona library) since storage format 12 (#10015).
+const { characters: personasTable } = await import("../../../packages/server/src/db/schema/index.js");
 const { characterDataSchema, DECISION_SMART_ORDER_SETTINGS_KEY, replaceBuiltInAgentDefinitions } =
   await import("../../../packages/shared/dist/index.js");
 
@@ -132,7 +136,7 @@ try {
     ["Alice", "Bob"].map((name) => characters.create(characterDataSchema.parse({ name }))),
   );
   assert(alice && bob);
-  const persona = await characters.createPersona("Mari", "The player.");
+  const persona = await characters.createPersona({ persona: { name: "Mari", description: "The player." } });
   assert(persona);
   const presets = createPromptsStorage(db);
   const preset = await presets.create({
@@ -364,7 +368,7 @@ try {
     ),
     packageReply,
   );
-  // A failed persona read costs only the agent view: the messages and their public text still list.
+  // A failed persona (card) read costs only the agent view: the messages and their public text still list.
   const personaFailingDb = new Proxy(db, {
     get(target, property) {
       if (property === "select")

@@ -80,6 +80,14 @@ test("an inventory stack changes by any amount, splits into a chosen size and me
     const [first, second] = await savedInventory();
     expect(first!.id && second!.id && first!.id !== second!.id, "two stacks, told apart by id").toBeTruthy();
 
+    // The split's success toast covers the first row of slots on a phone. A click retried under it keeps the pointer
+    // on the toast, which pauses its timer: in nightly run 46562023409 it stayed up for the rest of the test. Let it
+    // dismiss first.
+    const splitToast = page.locator("[data-sonner-toast]").filter({ hasText: "Split 100 Apple into a new stack." });
+    await expect(splitToast).toBeVisible();
+    await page.mouse.move(0, 0);
+    await expect(splitToast).toHaveCount(0);
+
     // A typed amount: "+50" adds fifty to the stack that is selected, and only to it.
     await slot("Apple x100").click();
     const amount = page.getByLabel("Apple amount", { exact: true });

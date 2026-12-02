@@ -2143,7 +2143,8 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     result ? (currentResultById.get(result.id) ?? null) : null;
   // Always show the detail panel for whatever result is currently selected.
   const previewResult = resolveCurrentResult(activeResult ?? null);
-  const previewDetail = usePreviewDetail(previewResult);
+  // #10090: no preview shows on Mari's surface, and its dwell timer re-rendered this whole dialog mid-reveal.
+  const previewDetail = usePreviewDetail(mariSurface ? null : previewResult);
 
   // The row already runs its Enter action, so the expansion offers only the others
   // (D3): an "Edit character" chip under a row whose Enter edits is the same door twice.
