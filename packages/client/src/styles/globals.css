@@ -5904,6 +5904,17 @@ strong {
   }
 }
 
+/* #10122: a library list flying from its window into the sidebar, or zapped from there into its top-bar button,
+   leaves the slot's clip for the flight and passes over the page and the top bar (use-panel-aside). */
+.mari-shell-panel-slot:has(> [data-aside-flight]) {
+  z-index: 20;
+  overflow: visible;
+  contain: none;
+}
+.mari-shell-panel-motion[data-aside-flight] {
+  contain: none;
+}
+
 /* A top-bar icon stretched by a pull reaches below the bar: the bar rises over the page under it (the home tab's
    browser chrome sits at z 40) until the icon has sprung back or torn off. */
 .mari-topbar:has([data-snap-float-pulling]) {
