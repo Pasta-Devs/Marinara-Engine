@@ -10,7 +10,7 @@ import { cn } from "../../../lib/utils";
 import { SettingsSwitch } from "../../../components/panels/settings/SettingControls";
 import { DraftNumberInput } from "../../../components/ui/DraftNumberInput";
 import { ConnectionSelect } from "../../../components/connections/ConnectionSelect";
-import { ChatSettingsSection } from "../ChatSettingsSection";
+import { ChatSettingsSection, useChatSettingsBodyShown } from "../ChatSettingsSection";
 import { PickerListWindow, type PickerListItem } from "../../../components/ui/PickerField";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import {
@@ -91,8 +91,10 @@ export function FunctionCallingSection({
   onCreateCustomTool,
 }: FunctionCallingSectionProps) {
   const { t: localizeUi } = useUiTranslation();
-  const { data: customTools } = useCustomTools();
-  const { data: customToolCapabilities } = useCustomToolCapabilities();
+  // Only the body lists tools, so the requests wait for it.
+  const bodyShown = useChatSettingsBodyShown("function-calling");
+  const { data: customTools } = useCustomTools(bodyShown);
+  const { data: customToolCapabilities } = useCustomToolCapabilities(bodyShown);
   // The picker lists every function the chat may use; the ones already enabled are ticked, and a tick applies at once.
   const [showToolPicker, setShowToolPicker] = useState(false);
   const addButtonRef = useRef<HTMLButtonElement>(null);

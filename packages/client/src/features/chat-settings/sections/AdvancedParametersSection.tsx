@@ -198,20 +198,21 @@ export function AdvancedParametersSection({
       : typeof generationConn?.baseUrl === "string"
         ? generationConn.baseUrl
         : null;
+  const [expanded, setExpanded] = useState(false);
+  const contentVisible = useDrawerContentVisible("advanced-parameters", expanded);
+  // The model's settings (its list and the settings it refused) load once the section shows its body.
   const connectionModelCapabilities = useModelParameterCapabilities(
-    isShuffle || !generationConnectionId
+    isShuffle || !generationConnectionId || !contentVisible
       ? null
       : { id: generationConnectionId, provider: filterProvider, model: filterModel },
   );
   const canSaveConnectionDefaults = !!connectionId && connectionId !== "random" && conn?.isLocalSidecar !== true;
   const imageCaptioningDefaults = parseConnectionImageCaptioningDefaults(conn?.defaultParameters);
   const saveDefaults = useSaveConnectionDefaults();
-  const [expanded, setExpanded] = useState(false);
   // Explicit navigation opens once; a later user collapse still wins.
   useEffect(() => {
     if (forceOpen) setExpanded(true);
   }, [forceOpen]);
-  const contentVisible = useDrawerContentVisible("advanced-parameters", expanded);
   // A model the chat tries on its Connection (composer model button) runs with plain settings, not the saved Model's.
   const triedModel = connectionId ? readChatModelOverride({ connectionId, metadata }) : null;
   // For the model this chat runs: one it only tries on this Connection is sent with plain settings.
@@ -245,11 +246,11 @@ export function AdvancedParametersSection({
       ? metadata.imageCaptioningPrompt
       : "";
   // Without the chat's own prompt, the engine-wide Image reading prompt (Library › Connections) is used.
-  const imageReadingQuery = useImageReadingSettings();
+  const imageReadingQuery = useImageReadingSettings(contentVisible);
   const imageReadingSettings = imageReadingQuery.data;
   const engineCaptioningPrompt = imageReadingSettings?.prompt?.trim() || DEFAULT_IMAGE_CAPTIONING_PROMPT;
   // Automatic captioning (an Image reading model, switch never touched here) reads with this prompt too.
-  const imageReadingDefaultSet = !!useFeatureModels().data?.visionConnectionId;
+  const imageReadingDefaultSet = !!useFeatureModels(contentVisible).data?.visionConnectionId;
   const showCaptioningPrompt =
     captioningEnabled || (typeof imageCaptioningEnabled !== "boolean" && imageReadingDefaultSet);
   const mayReadImages = useMayReadImages();

@@ -54,12 +54,15 @@ const useChatSettingsSectionRegistry = create<{
   known: Record<string, ChatSettingsFindSection[]>;
   /** Set by the first search: deferred section bodies load, so results can show current values. */
   loadAllBodies: boolean;
+  /** Set by a jump and by Tab: every waiting section renders now (their bodies still load as they near the view). */
+  revealSections: boolean;
   register: (section: ChatSettingsFindSection) => void;
   unregister: (id: string) => void;
 }>()((set) => ({
   sections: [],
   mode: null,
   loadAllBodies: false,
+  revealSections: false,
   known: readStoredKnownChatSettingsSections(),
   register: (section) =>
     set((state) => {
@@ -79,6 +82,17 @@ export function useLoadAllChatSettingsBodies() {
   return useChatSettingsSectionRegistry((state) => state.loadAllBodies);
 }
 
+/** True once every section should render now: a search (it reads them all), a jump, or Tab. */
+export function useRevealAllChatSettingsSections() {
+  return useChatSettingsSectionRegistry((state) => state.loadAllBodies || state.revealSections);
+}
+
+/** Renders every section still waiting (a jump to one, Tab through the list). */
+export function revealAllChatSettingsSections() {
+  if (!useChatSettingsSectionRegistry.getState().revealSections)
+    useChatSettingsSectionRegistry.setState({ revealSections: true });
+}
+
 /** A Chat settings section calls this so search can offer it while it is on screen. */
 export function useRegisterChatSettingsSection(id: string | undefined, title: string, help?: string) {
   useEffect(() => {
@@ -94,7 +108,12 @@ export function useRememberChatSettingsSections(mode: ChatSettingsMode) {
   const sections = useChatSettingsSectionRegistry((state) => state.sections);
   useEffect(() => {
     useChatSettingsSectionRegistry.setState({ mode });
-    return () => useChatSettingsSectionRegistry.setState({ mode: null, loadAllBodies: false });
+    return () =>
+      useChatSettingsSectionRegistry.setState({
+        mode: null,
+        loadAllBodies: false,
+        revealSections: false,
+      });
   }, [mode]);
   useEffect(() => {
     // A section mounts a moment after the panel; keep the fuller list, not the first frame's.
@@ -211,8 +230,9 @@ const FOUND_ATTRIBUTE = "data-chat-settings-found";
 const FOUND_MS = 2000;
 const NOTE_MS = 10000;
 
+/** A section, never the light stand-in of one still waiting to render (ChatSettingsSlots). */
 function sectionSelector(id: string) {
-  return `[data-chat-settings-section="${CSS.escape(id)}"]`;
+  return `[data-chat-settings-section="${CSS.escape(id)}"]:not([data-ov-cs-slot])`;
 }
 
 /**
@@ -399,6 +419,8 @@ export async function jumpToChatSettings(
     return !active || active === document.body || active === startFocus || !!active.closest(".ov-cs-find");
   };
   const { sectionId, setting } = result;
+  // A section still waiting to render (below the first screen on a computer) renders now.
+  revealAllChatSettingsSections();
   const overhaul = useOverhaulStore.getState();
   const layoutMode = mode ?? useChatSettingsSectionRegistry.getState().mode;
   const layout = layoutMode ? overhaul.chatSettingsLayouts[layoutMode] : undefined;

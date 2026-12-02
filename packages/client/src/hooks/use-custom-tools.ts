@@ -40,17 +40,20 @@ export const toolKeys = {
   capabilities: ["custom-tools", "capabilities"] as const,
 };
 
-export function useCustomTools() {
+/** `enabled`: false while nothing on screen lists them (Chat settings' Function Calling body not shown yet). */
+export function useCustomTools(enabled = true) {
   return useQuery({
     queryKey: toolKeys.all,
     queryFn: () => api.get<CustomToolRow[]>("/custom-tools"),
+    enabled,
   });
 }
 
-export function useCustomToolCapabilities() {
+export function useCustomToolCapabilities(enabled = true) {
   return useQuery({
     queryKey: toolKeys.capabilities,
     queryFn: () => api.get<CustomToolCapabilities>("/custom-tools/capabilities"),
+    enabled,
   });
 }
 

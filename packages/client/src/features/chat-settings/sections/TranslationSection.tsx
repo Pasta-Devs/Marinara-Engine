@@ -5,7 +5,7 @@ import { formatEstimatedTokens } from "../../../lib/character-token-count";
 import { HelpTooltip } from "../../../components/ui/HelpTooltip";
 import { DraftTextarea } from "../../../components/ui/DraftTextarea";
 import { SettingsSwitch } from "../../../components/panels/settings/SettingControls";
-import { ChatSettingsSection } from "../ChatSettingsSection";
+import { ChatSettingsSection, useChatSettingsBodyShown } from "../ChatSettingsSection";
 import { ConnectionSelect } from "../../../components/connections/ConnectionSelect";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
@@ -29,7 +29,7 @@ interface TranslationSectionProps {
 export function TranslationSection({ chatId, metadata, onMetadataChange }: TranslationSectionProps) {
   const { t: localizeUi } = useUiTranslation();
   const deeplKeySaved = isStoredSecretMask(metadata.translationDeeplApiKey);
-  const { data: hasSavedDefaults } = useTranslatorDefaults();
+  const { data: hasSavedDefaults } = useTranslatorDefaults(useChatSettingsBodyShown("translation"));
   const saveDefaults = useSaveTranslatorDefaults();
   // Queue the whole prompt mutation below; nesting its API queue would deadlock.
   const updatePromptMeta = useUpdateChatMetadata();
