@@ -2854,12 +2854,16 @@ export function ConnectionEditor({
               </button>
               <button
                 onClick={async () => {
+                  const savingFor = connectionDetailId;
                   try {
                     await handleSave();
-                    leaveAfterWarning();
                   } catch {
                     // Keep the editor open so the user can fix the failed save.
+                    return;
                   }
+                  // Another connection picked while it saved stays open, with its own warning state.
+                  if (useUIStore.getState().connectionDetailId !== savingFor) return;
+                  leaveAfterWarning();
                 }}
                 disabled={editorBusy}
                 className="mari-editor-action mari-editor-action--primary mari-editor-action--compact inline-flex rounded-lg px-3 py-1 disabled:opacity-50"

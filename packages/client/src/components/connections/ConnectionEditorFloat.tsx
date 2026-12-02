@@ -37,6 +37,8 @@ function startRect(view: FloatView, remPx: number): FloatRect {
 }
 
 const readPlace = (): SnapFloatPlace => useUIStore.getState().connectionEditorFloat;
+/** No dialog or menu is open above it. */
+const notUnderModal = () => !isModalOverlayOpen();
 
 /**
  * Over the panels' windows: it opens from Connections, and a panel raised by a press stays behind it. FloatingWindow's
@@ -133,8 +135,9 @@ export function ConnectionEditorFloat({
   });
 
   // Focus moves into the window when it opens (the window itself: its Close is disabled while it loads or saves) and
-  // back to what opened it when it closes. With no backdrop it traps nothing.
-  useDialogFocusScope(true, sectionRef, sectionRef, undefined, undefined, undefined, false);
+  // back to what opened it when it closes, unless a dialog opened above it has focus then (the Escape guard's check).
+  // With no backdrop it traps nothing.
+  useDialogFocusScope(true, sectionRef, sectionRef, undefined, undefined, notUnderModal, false);
 
   // Escape and the back gesture close it as they closed the dialog it was: only while focus is in it, and never
   // past a dialog or menu open above it (a confirm, a picker), which takes the key first.

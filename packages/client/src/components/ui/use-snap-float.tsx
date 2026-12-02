@@ -1185,11 +1185,18 @@ export function useSnapFloat({
       );
       return;
     }
+    // Drawn clear of the sidebar (clearOfSidebar), it saves where its own place would be: a resize of its height does
+    // not keep the clearance's shift once the sidebar is gone. A drag does save where it was dropped.
+    const at = readPlace();
+    const shift =
+      clearOfSidebar && !at.zone
+        ? clampFloatRect(at.rect ?? startRect(view, floatRemPx()), view, limits).left - start.left
+        : 0;
     // Resizing a snapped window unsnaps it at the zone's rectangle. Free, it can reach over the docks (#10047).
     track(
       event,
       (move) => resizeFloatRect(start, edge, move.clientX - startX, move.clientY - startY, view, limits),
-      (last) => setPlace(last, null),
+      (last) => setPlace(shift ? { ...last, left: last.left + shift } : last, null),
     );
   };
 
