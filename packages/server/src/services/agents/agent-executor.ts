@@ -88,7 +88,7 @@ import {
   resolveBeholderStateResponse,
   type BeholderPassLane,
 } from "./beholder-state.js";
-import { formatOptionalVideoOffer } from "../generation/image-prompt-instructions.js";
+import { formatImagePromptInstructions, formatOptionalVideoOffer } from "../generation/image-prompt-instructions.js";
 import { isRecord } from "../../utils/large-json.js";
 import {
   buildAgentTrackerKeysLine,
@@ -2764,6 +2764,26 @@ export function buildIllustratorCharacterPromptInstructionBlock(
   return [block, reference].filter(Boolean).join("\n");
 }
 
+/** A Game chat's required art style for image prompt writers, or "" outside Game Mode. */
+export function gameImageStylePromptFor(context: Pick<AgentContext, "chatMode" | "memory">): string {
+  return context.chatMode === "game" && typeof context.memory._gameImageStylePrompt === "string"
+    ? context.memory._gameImageStylePrompt.trim()
+    : "";
+}
+
+/** Game Mode's image rules for a prompt writer; there it takes the place of the Illustrator style block. */
+export function buildGameImageInstructionsBlock(gameImageStylePrompt: string): string {
+  return [
+    `<game_image_instructions>`,
+    `This chat is in Game Mode. Follow the selected Illustrator prompt mode exactly: Background stays an environment-only plate, Illustration produces a scene CG, and Selfie, Comic Page, or manga modes keep their requested framing and text behavior.`,
+    `Required visual style prompt: ${escapeXml(gameImageStylePrompt)}`,
+    `Carry this visual style into both the JSON "style" field and the generated "prompt". Do not replace it with a generic art style.`,
+    `When the selected prompt mode does not specify another aspect ratio, prefer a landscape/16:9 full-frame scene composition.`,
+    `Avoid UI, subtitles, captions, speech bubbles, dialogue lettering, manga SFX, watermarks, logos, and split panels unless the selected prompt mode or the user's game image instructions explicitly request them.`,
+    `</game_image_instructions>`,
+  ].join("\n");
+}
+
 export function buildIllustratorImageStyleInstructionBlock(styleInstruction: unknown): string {
   const instruction = typeof styleInstruction === "string" ? styleInstruction.trim() : "";
   if (!instruction) return "";
@@ -2777,6 +2797,76 @@ export function buildIllustratorImageStyleInstructionBlock(styleInstruction: unk
     `Carry the resulting visual treatment into both the JSON "style" field and the generated "prompt", written as words for the image model. Never copy the style instruction's sentences into either field.`,
     `</illustrator_image_style>`,
   ].join("\n");
+}
+
+/**
+ * The recent chat as multi-turn messages after the system message, for every agent and for the
+ * manual Illustrator writer: HTML stripped, group speakers named before same-role turns merge,
+ * and the committed tracker state of the last three assistant messages as read-only context.
+ */
+export function appendAgentHistoryMessages(
+  messages: ChatMessage[],
+  context: AgentContext,
+  options: {
+    contextSize: number;
+    includeMessageIds?: boolean;
+    includeTrackerData?: boolean;
+    trackerSections: TrackerContextSections;
+    /** Per-message cap; the manual Illustrator writer keeps a longer one because history is its only scene text. */
+    maxChars?: number;
+  },
+): void {
+  // Slice to this agent's own contextSize (the shared pool may be larger)
+  const recent = options.contextSize > 0 ? context.recentMessages.slice(-options.contextSize) : [];
+  if (recent.length > 0) {
+    // Only include committed tracker state for the last 3 assistant messages to save tokens.
+    const assistantIndices: number[] = [];
+    for (let i = 0; i < recent.length; i++) {
+      if (options.includeTrackerData !== false && recent[i]!.role === "assistant" && recent[i]!.gameState) {
+        assistantIndices.push(i);
+      }
+    }
+    const trackerEligible = new Set(assistantIndices.slice(-3));
+
+    for (let msgIdx = 0; msgIdx < recent.length; msgIdx++) {
+      const msg = recent[msgIdx]!;
+      const role: "user" | "assistant" = msg.role === "assistant" ? "assistant" : "user";
+      let content = stripHtmlTags(msg.content, true).slice(0, options.maxChars ?? HISTORY_MESSAGE_MAX_CHARS);
+      // Consecutive same-role turns merge below, so group speakers must be named here.
+      if (msg.speakerName && !new RegExp(`^${escapeRegex(msg.speakerName)}\\s*:`, "i").test(content)) {
+        content = `${msg.speakerName}: ${content}`;
+      }
+      if (options.includeMessageIds && msg.id) {
+        content = `<message_id>${msg.id}</message_id>\n${content}`;
+      }
+
+      // Merge consecutive messages with the same role (API requirement)
+      const last = messages[messages.length - 1]!;
+      if (last.role === role) {
+        messages[messages.length - 1] = { ...last, content: last.content + "\n\n" + content };
+      } else {
+        messages.push({ role, content });
+      }
+
+      // Tracker state is reference material, not assistant prose. Keep it in a
+      // user-role context block so text rewrite agents can use it without
+      // accidentally treating tracker JSON as response text to preserve or edit.
+      if (options.includeTrackerData !== false && msg.gameState && trackerEligible.has(msgIdx)) {
+        const trackerContext = buildCommittedTrackerStateContext(msg, options.trackerSections, options);
+        if (trackerContext) {
+          const lastAfterHistory = messages[messages.length - 1]!;
+          if (lastAfterHistory.role === "user") {
+            messages[messages.length - 1] = {
+              ...lastAfterHistory,
+              content: `${lastAfterHistory.content}\n\n${trackerContext}`,
+            };
+          } else {
+            messages.push({ role: "user", content: trackerContext });
+          }
+        }
+      }
+    }
+  }
 }
 
 /**
@@ -2818,61 +2908,12 @@ function buildAgentMessages(
   const messages: ChatMessage[] = [{ role: "system", content: systemPrompt }];
 
   // ── 2. Chat history as proper multi-turn messages ──
-  // Slice to this agent's own contextSize (the shared pool may be larger)
-  const recent = contextSize > 0 ? context.recentMessages.slice(-contextSize) : [];
-  if (recent.length > 0) {
-    // Only include committed tracker state for the last 3 assistant messages to save tokens.
-    const assistantIndices: number[] = [];
-    for (let i = 0; i < recent.length; i++) {
-      if (options.includeTrackerData !== false && recent[i]!.role === "assistant" && recent[i]!.gameState) {
-        assistantIndices.push(i);
-      }
-    }
-    const trackerEligible = new Set(assistantIndices.slice(-3));
-
-    for (let msgIdx = 0; msgIdx < recent.length; msgIdx++) {
-      const msg = recent[msgIdx]!;
-      const role: "user" | "assistant" = msg.role === "assistant" ? "assistant" : "user";
-      let content = stripHtmlTags(msg.content, true).slice(0, HISTORY_MESSAGE_MAX_CHARS);
-      // Consecutive same-role turns merge below, so group speakers must be named here.
-      if (msg.speakerName && !new RegExp(`^${escapeRegex(msg.speakerName)}\\s*:`, "i").test(content)) {
-        content = `${msg.speakerName}: ${content}`;
-      }
-      if (options.includeMessageIds && msg.id) {
-        content = `<message_id>${msg.id}</message_id>\n${content}`;
-      }
-
-      // Merge consecutive messages with the same role (API requirement)
-      const last = messages[messages.length - 1]!;
-      if (last.role === role) {
-        messages[messages.length - 1] = { ...last, content: last.content + "\n\n" + content };
-      } else {
-        messages.push({ role, content });
-      }
-
-      // Tracker state is reference material, not assistant prose. Keep it in a
-      // user-role context block so text rewrite agents can use it without
-      // accidentally treating tracker JSON as response text to preserve or edit.
-      if (options.includeTrackerData !== false && msg.gameState && trackerEligible.has(msgIdx)) {
-        const trackerContext = buildCommittedTrackerStateContext(
-          msg,
-          options.trackerSections ?? trackerSectionsForAgentTypes(contextAgentTypes),
-          options,
-        );
-        if (trackerContext) {
-          const lastAfterHistory = messages[messages.length - 1]!;
-          if (lastAfterHistory.role === "user") {
-            messages[messages.length - 1] = {
-              ...lastAfterHistory,
-              content: `${lastAfterHistory.content}\n\n${trackerContext}`,
-            };
-          } else {
-            messages.push({ role: "user", content: trackerContext });
-          }
-        }
-      }
-    }
-  }
+  appendAgentHistoryMessages(messages, context, {
+    contextSize,
+    includeMessageIds: options.includeMessageIds,
+    includeTrackerData: options.includeTrackerData,
+    trackerSections: options.trackerSections ?? trackerSectionsForAgentTypes(contextAgentTypes),
+  });
 
   // ── 3. Final instruction (user message) ──
   const finalParts: string[] = [];
@@ -2938,12 +2979,8 @@ function buildAgentMessages(
   const lateImagePromptInstructions =
     typeof context.memory._imagePromptInstructions === "string" ? context.memory._imagePromptInstructions.trim() : "";
   if (options.includeImagePromptInstructions === true && lateImagePromptInstructions) {
-    finalParts.push("\n<image_prompting_instructions>");
-    finalParts.push(
-      "Apply these image-backend instructions when writing the provider-ready image prompt. Do not copy the instructions as prompt content.",
-    );
-    finalParts.push(lateImagePromptInstructions);
-    finalParts.push("</image_prompting_instructions>");
+    // The same block the manual Illustrator writer gets.
+    finalParts.push(`\n${formatImagePromptInstructions(lateImagePromptInstructions)}`);
   }
   if (generatedVideos) {
     // Generated Videos: the picture can become a short clip when the agent decides motion adds to the moment.
@@ -3298,10 +3335,7 @@ function buildAgentExtras(
     parts.push("Tracker capability: tracker_incremental_updates: supported. Existing array output remains supported.");
   }
 
-  const gameImageStylePrompt =
-    context.chatMode === "game" && typeof context.memory._gameImageStylePrompt === "string"
-      ? context.memory._gameImageStylePrompt.trim()
-      : "";
+  const gameImageStylePrompt = gameImageStylePromptFor(context);
 
   if (imageCapable && !gameImageStylePrompt) {
     const illustratorStyleBlock = buildIllustratorImageStyleInstructionBlock(
@@ -3348,21 +3382,7 @@ function buildAgentExtras(
   }
 
   if (imageCapable && gameImageStylePrompt) {
-    parts.push(`<game_image_instructions>`);
-    parts.push(
-      `This chat is in Game Mode. Follow the selected Illustrator prompt mode exactly: Background stays an environment-only plate, Illustration produces a scene CG, and Selfie, Comic Page, or manga modes keep their requested framing and text behavior.`,
-    );
-    parts.push(`Required visual style prompt: ${escapeXml(gameImageStylePrompt)}`);
-    parts.push(
-      `Carry this visual style into both the JSON "style" field and the generated "prompt". Do not replace it with a generic art style.`,
-    );
-    parts.push(
-      `When the selected prompt mode does not specify another aspect ratio, prefer a landscape/16:9 full-frame scene composition.`,
-    );
-    parts.push(
-      `Avoid UI, subtitles, captions, speech bubbles, dialogue lettering, manga SFX, watermarks, logos, and split panels unless the selected prompt mode or the user's game image instructions explicitly request them.`,
-    );
-    parts.push(`</game_image_instructions>`);
+    parts.push(buildGameImageInstructionsBlock(gameImageStylePrompt));
   }
 
   // Snapshot button (#4682): the user explicitly asked a custom image agent to

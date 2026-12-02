@@ -16,8 +16,12 @@ import { debugJson, logger } from "../../lib/logger.js";
 import { messageTextWithImagesForLog } from "../../lib/log-redaction.js";
 import {
   agentRequestOptions,
+  appendAgentHistoryMessages,
   buildAgentCurrentLocationBlock,
   buildAgentReferenceContextBlock,
+  buildGameImageInstructionsBlock,
+  buildIllustratorImageStyleInstructionBlock,
+  gameImageStylePromptFor,
   gateAgentTemperature,
   normalizeAgentContextSize,
   renderAgentPromptTemplate,
@@ -208,16 +212,11 @@ function buildCharacterPersonaContext(
   return parts.join("\n");
 }
 
-function appendConversationMessage(messages: ChatMessage[], role: "user" | "assistant", content: string): void {
-  const clean = content.trim().slice(0, 4_000);
-  if (!clean) return;
-  const previous = messages.at(-1);
-  if (previous?.role === role) {
-    previous.content = `${previous.content}\n\n${clean}`;
-    return;
-  }
-  messages.push({ role, content: clean, contextKind: "history" });
-}
+/**
+ * Longer than an agent's history cap: the manual writer gets no separate copy of the latest
+ * reply, so its history is the whole scene it draws from.
+ */
+const MANUAL_HISTORY_MESSAGE_MAX_CHARS = 4_000;
 
 /**
  * NovelAI caption rules for a manual prompt writer, followed by the card and persona
@@ -269,6 +268,12 @@ export function buildManualIllustratorPromptMessages(args: {
   const contextSources = args.contextSources ?? getAgentContextSources({ settings: {} });
   const currentLocation = buildAgentCurrentLocationBlock(args.context, contextSources);
   const referenceContext = buildAgentReferenceContextBlock(args.context, contextSources);
+  const trackerSections = args.trackerSections ?? trackerSectionsForAgentTypes(["illustrator"]);
+  // The automatic Illustrator's style rules: Game Mode's image rules in a Game chat, else the style profile's block.
+  const gameImageStylePrompt = gameImageStylePromptFor(args.context);
+  const styleBlock = gameImageStylePrompt
+    ? buildGameImageInstructionsBlock(gameImageStylePrompt)
+    : buildIllustratorImageStyleInstructionBlock(args.styleInstruction);
   const systemPrompt = [
     promptModeInstruction
       ? [
@@ -279,15 +284,9 @@ export function buildManualIllustratorPromptMessages(args: {
         ].join("\n")
       : "No selected Illustrator prompt mode supplied; use one coherent scene illustration.",
     MANUAL_ILLUSTRATION_SYSTEM_PROMPT,
-    args.styleInstruction
-      ? `Additional Image Style instruction for the image prompt you write: ${args.styleInstruction}\nCombine it with the selected Illustrator prompt mode. It may refine rendering and visual treatment, but it must not replace or weaken the selected format, layout, framing, or text requirements. Express it as words for the image model; never copy its sentences into the JSON fields.`
-      : "No visual style profile is selected. Infer only the visual treatment supported by the scene context.",
+    ...(styleBlock ? [styleBlock] : []),
     args.characterPromptInstruction?.trim() ?? "",
-    buildCharacterPersonaContext(
-      args.context,
-      contextSources,
-      args.trackerSections ?? trackerSectionsForAgentTypes(["illustrator"]),
-    ),
+    buildCharacterPersonaContext(args.context, contextSources, trackerSections),
     ...(currentLocation ? [currentLocation] : []),
     ...(referenceContext ? [referenceContext] : []),
   ].join("\n\n");
@@ -298,10 +297,13 @@ export function buildManualIllustratorPromptMessages(args: {
       contextKind: "prompt",
     },
   ];
-  const recentMessages = args.context.recentMessages.slice(-normalizeAgentContextSize(args.contextSize));
-  for (const message of recentMessages) {
-    appendConversationMessage(messages, message.role === "assistant" ? "assistant" : "user", message.content);
-  }
+  // The automatic Illustrator's history: HTML stripped, group speakers named, committed tracker state.
+  appendAgentHistoryMessages(messages, args.context, {
+    contextSize: normalizeAgentContextSize(args.contextSize),
+    includeTrackerData: contextSources.trackerData,
+    trackerSections,
+    maxChars: MANUAL_HISTORY_MESSAGE_MAX_CHARS,
+  });
   // The image connection's instructions sit next to the request, as in the automatic
   // Illustrator call, so the writer follows them instead of losing them above the chat (#7357).
   const instruction = appendImagePromptInstructions(

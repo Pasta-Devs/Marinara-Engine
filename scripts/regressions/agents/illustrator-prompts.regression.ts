@@ -21,6 +21,7 @@ import {
 import {
   buildAgentCurrentLocationBlock,
   buildAgentReferenceContextBlock,
+  buildGameImageInstructionsBlock,
   buildIllustratorImageStyleInstructionBlock,
   executeAgent,
 } from "../../../packages/server/src/services/agents/agent-executor.js";
@@ -739,7 +740,8 @@ const cases: RegressionCase[] = [
       assert.match(manualIllustrationPrompt, /Infer a consistent visual style from the character/u);
       assert.match(manualIllustrationPrompt, /Style target: colored comic page, 2-6 panels/u);
       assert.match(manualIllustrationPrompt, /Build the prompt as a complete comic page/u);
-      assert.match(manualIllustrationPrompt, /Combine it with the selected Illustrator prompt mode/u);
+      // The manual writer gets the automatic Illustrator's style block, not a sentence of its own.
+      assert.ok(manualIllustrationPrompt.includes(buildIllustratorImageStyleInstructionBlock(autoStyleInstruction)));
       assert.match(manualIllustrationPrompt, /Generate only for a visually important moment/u);
       assert.match(manualIllustrationPrompt, /Decide whether the current turn deserves an illustration/u);
       assert.match(manualIllustrationPrompt, /Only illustrate when the moment deserves a picture/u);
@@ -749,6 +751,38 @@ const cases: RegressionCase[] = [
       assert.match(manualContract, /ignore automatic-generation conditions, cadence, and response schemas/u);
       assert.doesNotMatch(manualContract, /"shouldGenerate"\s*:/u);
       assert.doesNotMatch(manualContract, /"generateBackground"\s*:/u);
+
+      // The manual writer reads history and style the way the automatic Illustrator does.
+      const sharedWriterContext = {
+        ...makeRegressionAgentContext(),
+        recentMessages: [
+          { role: "user" as const, content: "<b>Raven</b> waves at Jess.", speakerName: "Fel" },
+          { role: "assistant" as const, content: "Jess laughs.", speakerName: "Jess" },
+          { role: "assistant" as const, content: `LONG_TURN ${"x".repeat(5_000)}` },
+        ],
+      };
+      const sharedWriterMessages = buildManualIllustratorPromptMessages({
+        context: sharedWriterContext,
+        contextSize: 3,
+      });
+      const historyText = sharedWriterMessages
+        .slice(1)
+        .map((message) => message.content)
+        .join("\n");
+      assert.match(historyText, /Fel: Raven waves at Jess\./u, "HTML stripped, user speaker named");
+      assert.match(historyText, /Jess: Jess laughs\./u, "group speaker named");
+      const longTurn = sharedWriterMessages.find((message) => message.content.includes("LONG_TURN"))!;
+      assert.ok(longTurn.content.length < 4_100, "history keeps the manual writer's 4,000-char cap");
+      assert.ok(longTurn.content.length > 2_100, "history is not cut to the agents' 2,000-char cap");
+      assert.doesNotMatch(sharedWriterMessages[0]!.content, /No visual style profile is selected/u);
+      assert.doesNotMatch(sharedWriterMessages[0]!.content, /<illustrator_image_style>/u);
+      const gameWriterSystem = buildManualIllustratorPromptMessages({
+        context: { ...sharedWriterContext, chatMode: "game", memory: { _gameImageStylePrompt: "ink wash" } },
+        contextSize: 3,
+        styleInstruction: autoStyleInstruction,
+      })[0]!.content;
+      assert.ok(gameWriterSystem.includes(buildGameImageInstructionsBlock("ink wash")), "Game chats get Game Mode's image rules");
+      assert.ok(!gameWriterSystem.includes(buildIllustratorImageStyleInstructionBlock(autoStyleInstruction)));
 
       // #8246: [illustrate:] commands and the Gallery button follow the Illustrator's Context Sources
       // for lorebook entries, summary and author notes, like an automatic Illustrator run.

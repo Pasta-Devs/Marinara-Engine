@@ -1,10 +1,20 @@
 import { normalizeImagePromptInstructions } from "@marinara-engine/shared";
 
-function appendPromptingInstructions(prompt: string, instructions: unknown, kind: "image" | "video"): string {
+function formatPromptingInstructions(instructions: unknown, kind: "image" | "video"): string {
   const normalizedInstructions = normalizeImagePromptInstructions(instructions);
   return normalizedInstructions
-    ? `${prompt}\n\n<${kind}_prompting_instructions>\nApply these ${kind}-backend instructions when writing the provider-ready prompt. They are instructions, not text to copy into the prompt:\n${normalizedInstructions}\n</${kind}_prompting_instructions>`
-    : prompt;
+    ? `<${kind}_prompting_instructions>\nApply these ${kind}-backend instructions when writing the provider-ready prompt. They are instructions, not text to copy into the prompt:\n${normalizedInstructions}\n</${kind}_prompting_instructions>`
+    : "";
+}
+
+function appendPromptingInstructions(prompt: string, instructions: unknown, kind: "image" | "video"): string {
+  const block = formatPromptingInstructions(instructions, kind);
+  return block ? `${prompt}\n\n${block}` : prompt;
+}
+
+/** The image connection's instructions as the block every image prompt writer gets, or "" when there are none. */
+export function formatImagePromptInstructions(instructions: unknown): string {
+  return formatPromptingInstructions(instructions, "image");
 }
 
 export function appendImagePromptInstructions(prompt: string, instructions: unknown): string {
