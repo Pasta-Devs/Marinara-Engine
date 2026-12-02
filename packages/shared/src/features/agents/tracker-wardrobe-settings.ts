@@ -54,6 +54,16 @@ export interface TrackerWardrobeChange {
   outfit: string;
 }
 
+/** <wardrobe_options> sends names XML-escaped; a model may echo "Raven&apos;s Coat" back. */
+function unescapeXml(value: string): string {
+  return value
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&(?:apos|#39);/g, "'")
+    .replace(/&amp;/g, "&");
+}
+
 /** The `wardrobe` entries of a tracker result; anything malformed is dropped. */
 export function readTrackerWardrobeChanges(data: unknown): TrackerWardrobeChange[] {
   if (!data || typeof data !== "object" || Array.isArray(data)) return [];
@@ -65,7 +75,7 @@ export function readTrackerWardrobeChanges(data: unknown): TrackerWardrobeChange
     const { character, outfit } = entry as Record<string, unknown>;
     if (typeof character !== "string" || typeof outfit !== "string") continue;
     if (!character.trim() || !outfit.trim()) continue;
-    changes.push({ character: character.trim(), outfit: outfit.trim() });
+    changes.push({ character: unescapeXml(character.trim()), outfit: unescapeXml(outfit.trim()) });
   }
   return changes;
 }

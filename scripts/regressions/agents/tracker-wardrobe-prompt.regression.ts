@@ -93,6 +93,58 @@ await runNamedCases([
     },
   },
   {
+    name: "a model's wardrobe answer survives the shared-request split and a root-level update envelope",
+    run: async () => {
+      const wardrobe = [{ character: "Raven", outfit: "Swimsuit" }];
+      const batch = makeCapturingProvider(
+        JSON.stringify({
+          "character-tracker": { presentCharacters: [{ name: "Raven", outfit: "swimsuit" }], wardrobe },
+          background: { chosen: null },
+        }),
+      );
+      const results = await executeAgentBatch(
+        [tracker({ changeOutfitsFromStory: true }), makeRegressionAgentConfig({ type: "background" })] as any,
+        makeRegressionAgentContext({ characters: [raven] } as any),
+        batch.provider as any,
+        "m",
+      );
+      const trackerResult = results.find((entry) => entry.agentType === "character-tracker");
+      assert.deepEqual((trackerResult?.data as { wardrobe?: unknown })?.wardrobe, wardrobe, "shared request");
+
+      const single = makeCapturingProvider(
+        JSON.stringify({ updates: [{ name: "Raven", outfit: "swimsuit" }], wardrobe }),
+      );
+      const result = await executeAgent(
+        tracker({ changeOutfitsFromStory: true }) as any,
+        makeRegressionAgentContext({ characters: [raven] } as any),
+        single.provider as any,
+        "m",
+      );
+      const data = result.data as { wardrobe?: unknown; presentCharacters?: unknown };
+      assert.deepEqual(data.wardrobe, wardrobe, "root-level envelope keeps the wardrobe key");
+      assert.ok(data.presentCharacters, "and its rows move under presentCharacters");
+    },
+  },
+  {
+    name: "a custom agent returning Character Tracker results gets the block and the instruction",
+    run: async () => {
+      const custom = makeRegressionAgentConfig({
+        type: "my-dresser",
+        name: "Dresser",
+        isCustomAgent: true,
+        promptTemplate: 'Return JSON: {"presentCharacters": []}',
+        settings: {
+          resultType: "character_tracker_update",
+          customCapabilities: { edit_trackers: true },
+          changeOutfitsFromStory: true,
+        },
+      });
+      const text = await promptOf(custom as any);
+      assert.match(text, /<wardrobe_options>/);
+      assert.match(text, /Wardrobe: <wardrobe_options> lists the outfits/);
+    },
+  },
+  {
     name: "shared helpers: outfit choices, result parsing and saved settings",
     run: () => {
       const card = {
@@ -130,6 +182,11 @@ await runNamedCases([
         [{ character: "Raven", outfit: "Swimsuit" }],
       );
       assert.deepEqual(readTrackerWardrobeChanges({ wardrobe: "Swimsuit" }), []);
+      assert.deepEqual(
+        readTrackerWardrobeChanges({ wardrobe: [{ character: "Rae &amp; Co", outfit: "Raven&apos;s Coat" }] }),
+        [{ character: "Rae & Co", outfit: "Raven's Coat" }],
+        "names echoed XML-escaped from <wardrobe_options> are read back plain",
+      );
 
       assert.deepEqual(
         serializeTrackerWardrobeSettings({ enabled: false, instruction: DEFAULT_TRACKER_WARDROBE_INSTRUCTION }),
