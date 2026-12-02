@@ -51,6 +51,7 @@ export function useWardrobeSpriteJumps(
     },
     [scrollToElement],
   );
+  const onCancelFocus = useCallback(() => setFocusFolder(null), []);
   const onOpenItem = useCallback((itemId: string) => setFocusItem({ itemId, nonce: ++nonce.current }), []);
 
   const wardrobe = useMemo<CardWardrobeJumps>(
@@ -63,8 +64,9 @@ export function useWardrobeSpriteJumps(
       onOpenItem,
       focus: focusFolder,
       onFocused: onFolderFocused,
+      onCancelFocus,
     }),
-    [focusFolder, onFolderFocused, onOpenItem],
+    [focusFolder, onCancelFocus, onFolderFocused, onOpenItem],
   );
   return { wardrobe, sprites };
 }

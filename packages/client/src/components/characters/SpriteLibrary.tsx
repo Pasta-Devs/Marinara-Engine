@@ -95,6 +95,8 @@ export type SpriteLibraryWardrobe = {
   onOpenItem: (itemId: string) => void;
   focus?: { folderId: string; nonce: number } | null;
   onFocused?: (element: HTMLElement) => void;
+  /** Drops a pending folder request, e.g. when the user picks another sprite tab while it loads. */
+  onCancelFocus?: () => void;
 };
 
 /** The items that link a folder, or the folder of the same name in the other family (the narrowing pairs them). */

@@ -5772,6 +5772,8 @@ function SpritesTab({
           disabled={spriteBusy}
           onClick={() => {
             setCategory(tab.id);
+            // A tab the user picks wins over a folder jump still waiting for its sprites.
+            wardrobe?.onCancelFocus?.();
             library.setSelected([]);
             setCleanupOpen(false);
           }}

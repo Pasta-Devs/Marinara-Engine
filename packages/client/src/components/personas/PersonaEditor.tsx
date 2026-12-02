@@ -2452,7 +2452,11 @@ function PersonaSpritesTab({
         <button
           key={tab.id}
           type="button"
-          onClick={() => setCategory(tab.id)}
+          onClick={() => {
+            setCategory(tab.id);
+            // A tab the user picks wins over a folder jump still waiting for its sprites.
+            wardrobe?.onCancelFocus?.();
+          }}
           aria-pressed={category === tab.id}
           className={cn(
             "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
