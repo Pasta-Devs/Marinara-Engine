@@ -2815,7 +2815,10 @@ export function ConnectionEditor({
       <div ref={contentRef} className="mari-connection-scope flex flex-col gap-6">
         {/* Unsaved warning */}
         {showUnsavedWarning && (
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-amber-500/10 px-4 py-2 text-xs text-amber-400">
+          <div
+            data-editor-banner=""
+            className="flex flex-wrap items-center justify-between gap-2 bg-amber-500/10 px-4 py-2 text-xs text-amber-400"
+          >
             <span>{localizeUi("ui.connections.connectioneditor.youHaveUnsavedChanges")}</span>
             <div className="flex gap-2">
               <button
@@ -2854,7 +2857,10 @@ export function ConnectionEditor({
         )}
         {/* Save error banner */}
         {saveError && (
-          <div className="flex items-center gap-2 bg-[var(--destructive)]/10 px-4 py-2 text-xs text-[var(--destructive)]">
+          <div
+            data-editor-banner=""
+            className="flex items-center gap-2 bg-[var(--destructive)]/10 px-4 py-2 text-xs text-[var(--destructive)]"
+          >
             <AlertCircle size="0.8125rem" />
             <span className="flex-1">{saveError}</span>
             <button

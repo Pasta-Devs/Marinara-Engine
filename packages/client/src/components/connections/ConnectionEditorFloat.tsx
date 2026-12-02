@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
@@ -14,6 +14,7 @@ import {
 } from "../../lib/snap-dock-layout";
 import { FLOATING_WINDOW_Z_BASE } from "../../stores/floating-window.store";
 import { useUIStore } from "../../stores/ui.store";
+import { useCardPacking } from "../ui/card-packing";
 import { FloatZonePreview } from "../ui/FloatZonePreview";
 import { Modal } from "../ui/Modal";
 import { NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
@@ -72,6 +73,19 @@ function connectionsWindowRect(): FloatRect | null {
  */
 const Z_INDEX = FLOATING_WINDOW_Z_BASE + 1;
 
+/** Two columns of sections from this much room in its body: two of about the sidebar's width each. */
+const COLUMNS_MIN_REM = 44;
+/**
+ * Its sections in reading order (card-packing, flow): down the first column, then the second. The unsaved and
+ * save-error warnings span both.
+ */
+const PACKING = {
+  gridSelector: "[data-connection-editor-body] > .mari-connection-scope",
+  isCard: (child: HTMLElement) => !child.hasAttribute("data-editor-banner"),
+  order: "flow",
+  packedAttribute: "data-cards-packed",
+} as const;
+
 interface ConnectionEditorFloatProps {
   /** Names the window; the header shows `titleSlot`. */
   title: string;
@@ -114,6 +128,22 @@ export function ConnectionEditorFloat({
   const place = useUIStore((s) => s.connectionEditorFloat);
   const hostRef = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+
+  // Wide enough, its sections sit in two columns (Q2 of #10124), so a wide window scrolls less. Measured on its body,
+  // so it follows a resize or a dock as it happens; another connection packs its own sections afresh.
+  const [columns, setColumns] = useState(false);
+  useLayoutEffect(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    const measure = () => setColumns(body.clientWidth >= COLUMNS_MIN_REM * floatRemPx());
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(body);
+    return () => observer.disconnect();
+  }, []);
+  const connectionId = useUIStore((s) => s.connectionDetailId);
+  useCardPacking(bodyRef, columns, { ...PACKING, resetKey: connectionId });
 
   // Opened over a Connections window (the usual way in: its list), it goes beside it, on the side with room, so the
   // list stays in view to pick another connection. Once, when it opens: switching connections leaves it where it is.
@@ -202,7 +232,9 @@ export function ConnectionEditorFloat({
           </button>
         </header>
         <div
+          ref={bodyRef}
           data-connection-editor-body=""
+          data-connection-editor-columns={columns ? "" : undefined}
           className="mari-snap-float__body min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 [scrollbar-gutter:stable]"
         >
           {children}
