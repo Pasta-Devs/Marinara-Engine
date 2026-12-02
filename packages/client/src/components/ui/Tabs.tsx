@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "../../lib/utils";
 
@@ -141,7 +142,10 @@ export function Tabs<T extends string>({
     measure();
     const list = listRef.current;
     if (!list) return;
-    const observer = new ResizeObserver(measure);
+    // The observer runs after layout and before paint, but a plain state update from it renders after the paint (later
+    // still while the app is busy, as when a window animates its width). Committing it here draws the highlight in the
+    // same frame as its tab.
+    const observer = new ResizeObserver(() => flushSync(measure));
     observer.observe(list);
     return () => observer.disconnect();
   }, [measure, value, items]);
