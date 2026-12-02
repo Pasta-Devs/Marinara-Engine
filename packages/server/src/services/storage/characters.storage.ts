@@ -54,7 +54,7 @@ import {
 import { normalizeTimestampOverrides, type TimestampOverrides } from "../import/import-timestamps.js";
 import { toPaginatedList } from "../../utils/list-pagination.js";
 import { withAvatarFileLifecycleLock } from "../image/avatar-file-lifecycle.js";
-import { moveAvatarOwner } from "../avatars/storage.js";
+import { moveCardFolders } from "./card-library-folders.js";
 import { logger } from "../../lib/logger.js";
 import { takeRateLimitedSlot } from "../../lib/log-rate-limit.js";
 import { isRecord } from "../../utils/large-json.js";
@@ -1632,10 +1632,11 @@ export function createCharactersStorage(db: DB) {
     // ── Library moves ──
 
     /**
-     * File a card in the other library (#10015, D3b: storage only, the UI comes in D4). The card keeps its
-     * id, versions and gallery; it leaves the old library's groups, and its avatar model folder
-     * (`avatar-models/<character|persona>/<id>`) moves with it. Returns the moved row, or null when no card
-     * has that id.
+     * File a card in the other library (#10015; `POST /api/characters/:id/move` since D4a). The card keeps its
+     * id, versions, gallery and chats; it leaves the old library's groups, and the folders kept per library
+     * (avatar models, uploaded gallery videos) move with it. A stop between the folder rename and the library
+     * write is repaired at the next start (`reconcileCardLibraryFolders`). Returns the moved row, or null when
+     * no card has that id.
      */
     async moveCardToLibrary(id: string, library: CardLibrary) {
       if (id === PROFESSOR_MARI_ID) throw new Error("Professor Mari stays in the character library.");
@@ -1643,7 +1644,7 @@ export function createCharactersStorage(db: DB) {
       if (!current) return null;
       const from = (current.library === PERSONA_LIBRARY ? PERSONA_LIBRARY : DEFAULT_LIBRARY) as CardLibrary;
       if (from === library) return current;
-      const movedAvatar = await moveAvatarOwner({ ownerType: from, ownerId: id }, library);
+      const undoFolders = await moveCardFolders(id, from, library);
       try {
         await db.transaction(async (tx) => {
           await tx.update(characters).set({ library, updatedAt: now() }).where(eq(characters.id, id));
@@ -1663,8 +1664,8 @@ export function createCharactersStorage(db: DB) {
           }
         });
       } catch (error) {
-        // Put the avatar folder back, so it still matches the library the card is filed in.
-        if (movedAvatar) await moveAvatarOwner({ ownerType: library, ownerId: id }, from).catch(() => undefined);
+        // Put the folders back, so they still match the library the card is filed in.
+        await undoFolders();
         throw error;
       }
       const [moved] = await db.select().from(characters).where(eq(characters.id, id));

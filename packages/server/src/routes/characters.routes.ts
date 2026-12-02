@@ -173,7 +173,7 @@ import { extname } from "path";
 import { pipeline } from "stream/promises";
 import { newId } from "../utils/id-generator.js";
 import { createReplyFallbackNotifier } from "./generate/fallback-notification.js";
-import { removeAvatarOwner } from "../services/avatars/storage.js";
+import { AvatarStorageError, removeAvatarOwner } from "../services/avatars/storage.js";
 import {
   findGalleryRowByFilename,
   galleryFileHasReferences,
@@ -193,12 +193,13 @@ import {
   loadEntityImageGenerationSources,
 } from "./entity-image-edit.routes.js";
 import { notFound } from "../utils/not-found.js";
+import { CardFolderConflictError, GALLERY_VIDEO_ROOTS } from "../services/storage/card-library-folders.js";
 
 const CHARACTER_GALLERY_ROOT = join(DATA_DIR, "gallery", "characters");
 const PERSONA_GALLERY_ROOT = join(DATA_DIR, "gallery", "personas");
 const AVATAR_ROOT = join(DATA_DIR, "avatars");
-const CHARACTER_GALLERY_VIDEO_ROOT = join(DATA_DIR, "gallery", "character-videos");
-const PERSONA_GALLERY_VIDEO_ROOT = join(DATA_DIR, "gallery", "persona-videos");
+const CHARACTER_GALLERY_VIDEO_ROOT = GALLERY_VIDEO_ROOTS.character;
+const PERSONA_GALLERY_VIDEO_ROOT = GALLERY_VIDEO_ROOTS.persona;
 const ALLOWED_GALLERY_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 const ALLOWED_GALLERY_VIDEO_EXTS = new Set([".mp4", ".webm", ".mov"]);
 const CHARACTER_CARD_PNG_KEYWORDS = new Set(["chara", "ccv3"]);
@@ -2095,6 +2096,32 @@ export async function charactersRoutes(app: FastifyInstance) {
     const char = await storage.getById(req.params.id);
     if (!char) return notFound(reply, "Character not found");
     return char;
+  });
+
+  /**
+   * Move a card to the other library (#10015, D4a). It keeps its id, history, gallery and chats; the
+   * library lists it in the new place. Professor Mari stays a character.
+   */
+  app.post<{ Params: { id: string }; Body: { library?: unknown } }>("/:id/move", async (req, reply) => {
+    const library = req.body?.library;
+    if (library !== "character" && library !== "persona") {
+      return reply.code(400).send({ error: 'library must be "character" or "persona"' });
+    }
+    if (req.params.id === PROFESSOR_MARI_ID) {
+      return reply.code(400).send({ error: "Professor Mari stays in the character library." });
+    }
+    try {
+      const moved = await enqueueUpdate(personaUpdateQueues, req.params.id, () =>
+        storage.moveCardToLibrary(req.params.id, library),
+      );
+      if (!moved) return notFound(reply, "Card not found");
+      return moved;
+    } catch (error) {
+      if (error instanceof CardFolderConflictError || error instanceof AvatarStorageError) {
+        return reply.code(error.statusCode).send({ error: error.message });
+      }
+      throw error;
+    }
   });
 
   app.get<{ Params: { id: string } }>("/:id/versions", async (req, reply) => {
