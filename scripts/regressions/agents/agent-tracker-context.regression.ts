@@ -288,8 +288,22 @@ const cases: RegressionCase[] = [
       const text = buildManualIllustratorPromptMessages({ context: canaryContext(), contextSize: 5 })
         .map((message) => (typeof message.content === "string" ? message.content : JSON.stringify(message.content)))
         .join("\n");
-      assert.match(text, /<current_tracker_state>[\s\S]*CHARACTER_VALUE[\s\S]*<\/current_tracker_state>/u);
+      // The automatic Illustrator's block name and place (system prompt).
+      assert.match(text, /<current_game_state>[\s\S]*CHARACTER_VALUE[\s\S]*<\/current_game_state>/u);
       assertNoCanary(text, "manual Illustrator");
+
+      // The newest reply moves to <assistant_response>; its committed state follows it once, compacted.
+      const replyLast = canaryContext();
+      replyLast.recentMessages = [
+        ...replyLast.recentMessages,
+        { role: "assistant", content: "Mira draws her blade.", gameState: canaryRow("then") as any },
+      ];
+      const replyMessages = buildManualIllustratorPromptMessages({ context: replyLast, contextSize: 5 });
+      const finalTurn = String(replyMessages.at(-1)!.content);
+      assert.match(finalTurn, /<\/assistant_response>\n<committed_tracker_state>/u);
+      const replyText = replyMessages.map((message) => String(message.content)).join("\n");
+      assert.equal(replyText.split("Mira draws her blade.").length - 1, 1, "the reply appears once");
+      assertNoCanary(replyText, "manual Illustrator reply state");
 
       const off = buildManualIllustratorPromptMessages({
         context: canaryContext(),
@@ -310,7 +324,7 @@ const cases: RegressionCase[] = [
       })
         .map((message) => String(message.content))
         .join("\n");
-      assert.doesNotMatch(off, /<current_tracker_state>/u);
+      assert.doesNotMatch(off, /<current_game_state>|<committed_tracker_state>/u);
     },
   },
   {
