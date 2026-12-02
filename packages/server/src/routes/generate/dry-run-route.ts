@@ -1482,6 +1482,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         : [...mappedMessages].reverse().find((message) => message.role === "user")?.content;
 
     const usePromptParts = !!promptParts;
+    /** The preset assembler already injected the cards' depth prompts, post-history and wardrobe note. */
+    let assemblerInjectedAdvancedPrompts = false;
     if (!usePromptParts && chatMode === "conversation" && effectivePreset) {
       wrapFormat = normalizePromptWrapFormat(effectivePreset.wrapFormat);
     }
@@ -1878,6 +1880,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         }
       }
     } else if (effectivePresetId && effectivePreset && chatMode !== "conversation" && chatMode !== "game") {
+      assemblerInjectedAdvancedPrompts = true;
       const preset = effectivePreset;
       wrapFormat = normalizePromptWrapFormat(preset.wrapFormat);
       const { sections, groups, choiceBlocks } = await loadPresetParts(effectivePresetId);
@@ -2193,7 +2196,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       }
     }
 
-    if (usePromptParts || !effectivePresetId) {
+    // Like the live route: whenever the preset assembler didn't run (Conversation and Game skip it), inject here.
+    if (!assemblerInjectedAdvancedPrompts) {
       const characterAdvancedPromptIds = resolveCharacterAdvancedPromptIds(promptCharacterIds, chatMode, chatMeta);
       const characterAdvancedPromptEntries = await collectCharacterAdvancedPromptEntries(
         app.db,
