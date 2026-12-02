@@ -223,9 +223,6 @@ import {
   normalizeVideoPromptInstructions,
   normalizeIllustratorVideoMode,
   normalizeTextForMatch,
-  decodeEncodedSpeakerTags,
-  parseNamePrefixFormat,
-  parseSpeakerTags,
   stripLeadingMessageTimestamps,
   parseManagedGenerationParameterDefinitions,
   normalizeGameStoryboardKeyframeCount,
@@ -646,7 +643,11 @@ import {
   resolveBackgroundAgentChoice,
   type BackgroundAgentCandidate,
 } from "../services/generation/background-agent-candidates.js";
-import { parseDirectMessageCommands, type CharacterCommand } from "../services/conversation/character-commands.js";
+import {
+  parseDirectMessageCommands,
+  parseMergedSpeakerSegments,
+  type CharacterCommand,
+} from "../services/conversation/character-commands.js";
 import {
   buildIllustratorPromptSources,
   suppressesReferencePromptLine,
@@ -10584,26 +10585,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               charInfo.filter((character) => !isAvailableGroupResponder(character.id)).flatMap(speakerNames),
             );
             const knownSpeakerNames = new Set(charInfo.flatMap(speakerNames));
-            const mergedSource = stripLeadingMessageTimestamps(fullResponse);
-            const taggedSegments = parseSpeakerTags(mergedSource, knownSpeakerNames);
-            // Tagged spans index the decoded text, `Name:` spans the text itself.
-            const spanSource = taggedSegments ? decodeEncodedSpeakerTags(mergedSource) : mergedSource;
-            // `Name:` lines count outside the tags too, so every untagged stretch goes through the line parser.
-            // A tag with an unknown name is narration as well, but its span holds the tag and never equals its text.
-            const segments = (
-              taggedSegments ?? [{ speaker: null, text: spanSource.trim(), start: 0, end: spanSource.length }]
-            ).flatMap((segment) => {
-              const span = spanSource.slice(segment.start, segment.end);
-              const untagged = !segment.speaker && span.trim() === segment.text;
-              const lines = untagged ? parseNamePrefixFormat(span, knownSpeakerNames) : null;
-              return (
-                lines?.map((line) => ({
-                  ...line,
-                  start: line.start + segment.start,
-                  end: line.end + segment.start,
-                })) ?? [segment]
-              );
-            });
+            // Tags and the `Name:` lines outside them, split as command attribution splits them.
+            const { source: spanSource, segments } = parseMergedSpeakerSegments(
+              stripLeadingMessageTimestamps(fullResponse),
+              knownSpeakerNames,
+            );
             const isBlocked = ({ speaker }: { speaker: string | null }) =>
               !!speaker && unavailableNames.has(normalizeTextForMatch(speaker));
             const blockedSegments = segments.filter(isBlocked);

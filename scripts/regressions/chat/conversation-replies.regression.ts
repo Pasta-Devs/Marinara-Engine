@@ -114,3 +114,21 @@ assert.deepEqual(
   ["char-2"],
   "A leading command must skip an empty named segment and follow the first visible speaker section",
 );
+// A merged reply can mix speaker tags with `Name:` lines outside them. Commands follow the speaker of the part they
+// sit in, as the merged-responder filter reads the parts (#10131).
+const mixedSpeakers = [
+  { id: "al", name: "Al" },
+  { id: "eve", name: "Eve" },
+];
+for (const [reply, fallback, expected, why] of [
+  ['<speaker="Al">Keep.</speaker>Eve: [selfie]', "al", ["eve"], "a `Name:` line straight after a closing tag"],
+  ['<speaker="Al">Keep.</speaker>\nEve: [selfie]', "al", ["eve"], "a `Name:` line on its own line after a tag"],
+  ['<speaker="Al">Hi.</speaker>\n<speaker="Eve">Look. [selfie]</speaker>', "al", ["eve"], "a command inside a tag"],
+  ['&lt;speaker="Eve"&gt;Look. [selfie]&lt;/speaker&gt;', "al", ["eve"], "a command inside an encoded tag"],
+  ['[selfie]\n<speaker="Eve">Hi.</speaker>', "al", ["eve"], "a command above the first tag"],
+  ['<speaker="Eve">Look.</speaker>\n[selfie]\n<speaker="Al">Nice.</speaker>', "al", ["eve"], "a command after a tag"],
+  ['<speaker="Al">Eve: [selfie]</speaker>', "eve", ["al"], "a `Name:` line inside a tag stays the tag's"],
+  ['<speaker="Al">[selfie]</speaker>\nEve: [selfie]', "al", ["al", "eve"], "the same command from two speakers"],
+] as const) {
+  assert.deepEqual(parseCharacterCommandsBySpeaker(reply, mixedSpeakers, fallback).commandCharacterIds, expected, why);
+}

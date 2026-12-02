@@ -41,12 +41,16 @@
 // - [fetch: type="character|persona|lorebook|chat|preset", name="..."]
 
 import {
+  decodeEncodedSpeakerTags,
   normalizeHapticAction,
   normalizeHapticPattern,
   normalizeTextForMatch,
+  parseNamePrefixFormat,
+  parseSpeakerTags,
   stripLeadingMessageTimestamps,
   type HapticDeviceAction,
   type HapticFeedbackPattern,
+  type SpeakerSegment,
 } from "@marinara-engine/shared";
 
 import { stripConversationPromptTimestamps } from "./transcript-sanitize.js";
@@ -1534,8 +1538,38 @@ export function parseCharacterCommands(content: string): {
 }
 
 /**
+ * A merged reply split by speaker in both formats at once: complete speaker tags, and `Name:` lines in every stretch
+ * outside them. Spans index `source`: the text with its encoded tags decoded when it has tags, else `content` itself.
+ * The merged-responder filter and command attribution both read this, so a part the filter keeps is credited to the
+ * speaker the filter saw. `knownNames` holds normalizeTextForMatch()-normalized names.
+ */
+export function parseMergedSpeakerSegments(
+  content: string,
+  knownNames: Set<string>,
+): { source: string; segments: SpeakerSegment[] } {
+  const tagged = parseSpeakerTags(content, knownNames);
+  // Tagged spans index the decoded text, `Name:` spans the text itself.
+  const source = tagged ? decodeEncodedSpeakerTags(content) : content;
+  // `Name:` lines count outside the tags too, so every untagged stretch goes through the line parser.
+  // A tag with an unknown name is narration as well, but its span holds the tag and never equals its text.
+  const segments = (tagged ?? [{ speaker: null, text: source.trim(), start: 0, end: source.length }]).flatMap(
+    (segment) => {
+      const span = source.slice(segment.start, segment.end);
+      const untagged = !segment.speaker && span.trim() === segment.text;
+      const lines = untagged ? parseNamePrefixFormat(span, knownNames) : null;
+      return (
+        lines?.map((line) => ({ ...line, start: line.start + segment.start, end: line.end + segment.start })) ?? [
+          segment,
+        ]
+      );
+    },
+  );
+  return { source, segments };
+}
+
+/**
  * Parse character commands from a merged group response, attributing each command
- * to the character whose `Name:` line-prefixed segment it appears in.
+ * to the character whose speaker tag or `Name:` line-prefixed segment it appears in.
  *
  * Conversation-mode group chats use "merged" generation: a single response carries
  * multiple characters' turns, each introduced by a `CharacterName: ` line prefix
@@ -1567,63 +1601,30 @@ export function parseCharacterCommandsBySpeaker(
     if (key && !nameToId.has(key)) nameToId.set(key, character.id);
   }
 
-  // Segment the response by leading "Name:" line prefixes, mirroring the client's
-  // parseNamePrefixFormat so server-side attribution matches the rendered split.
-  // Segment the timestamp-stripped shape — the client strips leaked [HH:MM]
+  // Segment the response as the merged-responder filter does (parseMergedSpeakerSegments), so a part it keeps is
+  // credited here to the same speaker. Segment the timestamp-stripped shape — the client strips leaked [HH:MM]
   // tokens before rendering, so a line like "[12:01] Alice: hey" is Alice's
   // section on screen and must be Alice's for attribution too. (Attribution
   // only: commands and cleanContent still come from the raw whole-response
   // parse above, and the strip never touches [command:] tokens.)
-  const attributionContent = stripLeadingMessageTimestamps(content);
-  const segments: Array<{ characterId: string | null; text: string; leading?: boolean }> = [];
-  let currentId: string | null = fallbackCharacterId;
-  let inLeadingRegion = true;
-  let currentLines: string[] = [];
-  const flush = () => {
-    if (currentLines.length > 0) {
-      segments.push({
-        characterId: currentId,
-        text: currentLines.join("\n"),
-        ...(inLeadingRegion ? { leading: true } : {}),
-      });
-    }
-    currentLines = [];
-  };
-  for (const line of attributionContent.split("\n")) {
-    const colonIdx = line.indexOf(":");
-    if (colonIdx > 0) {
-      const rawText = line.slice(colonIdx + 1);
-      const sameLineText = rawText.endsWith("\r") ? rawText.slice(0, -1) : rawText;
-      const mappedId = nameToId.get(normalizeTextForMatch(line.slice(0, colonIdx)));
-      if (mappedId && (sameLineText.length === 0 || /^[\t ]/u.test(sameLineText))) {
-        flush();
-        inLeadingRegion = false;
-        currentId = mappedId;
-        currentLines = [sameLineText.replace(/^[\t ]+/u, "")];
-        continue;
-      }
-    }
-    currentLines.push(line);
-  }
-  flush();
-
-  // Credit the leading region (above the first name prefix) to the speaker whose
-  // section it opens, not the generation-primary character.
-  const firstNamed = segments.find((segment) => !segment.leading && segment.text.trim().length > 0);
-  if (firstNamed) {
-    for (const segment of segments) {
-      if (segment.leading) segment.characterId = firstNamed.characterId;
-    }
-  }
+  const { segments } = parseMergedSpeakerSegments(stripLeadingMessageTimestamps(content), new Set(nameToId.keys()));
+  const speakerId = (segment: SpeakerSegment) =>
+    segment.speaker ? (nameToId.get(normalizeTextForMatch(segment.speaker)) ?? null) : null;
+  // Text above the first named part with visible text is credited to that part's speaker, not the
+  // generation-primary character; text outside a tag further down stays with the speaker before it.
+  let currentId =
+    segments.map((segment) => (segment.text.trim() ? speakerId(segment) : null)).find((id) => id) ??
+    fallbackCharacterId;
 
   // Build a per-command attribution queue keyed by command shape, consumed in
   // segment order so duplicate commands attribute left-to-right.
   const attributionQueue = new Map<string, (string | null)[]>();
   for (const segment of segments) {
+    currentId = speakerId(segment) ?? currentId;
     for (const command of parseCharacterCommands(segment.text).commands) {
       const key = JSON.stringify(command);
       const queue = attributionQueue.get(key) ?? [];
-      queue.push(segment.characterId);
+      queue.push(currentId);
       attributionQueue.set(key, queue);
     }
   }
