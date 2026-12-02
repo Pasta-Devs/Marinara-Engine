@@ -1655,7 +1655,9 @@ const capabilityPackageManifestBaseSchema = z
 //        object, like a character's card) with `comment`, `avatarPath`, `isActive`, `createdAt` and `updatedAt`
 //        on the record. Before, `data` was the flat persona row. Not a soft seam: a package reads both shapes
 //        (Marinara-Agents #2555). No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 838 } as const);
+// 1.839: runtime.wardrobe reads card wardrobes and chat picks, and changes picks with chat-write; sprites.resolve
+//        accepts wardrobeItem to use its linked sprite folder, with a Form's folder locked (#10119).
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 839 } as const);
 
 const capabilityApiVersionSchema = z
   .object({

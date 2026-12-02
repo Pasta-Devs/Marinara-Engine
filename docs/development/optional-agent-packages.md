@@ -1877,6 +1877,35 @@ connection's cache time applies.
 
 Older Engines ignore the option, so a package can always pass it. Declare 1.815 when the package relies on it.
 
+### Capability API 1.839: wardrobe
+
+`api.runtime.wardrobe` reads a character's or persona's authored wardrobe. A missing `wardrobe` means an older Engine. An app agent can keep clothing choices in its own save without changing a chat's picks.
+
+- `list(ownerId)` returns `{ id, name, kind, description, spriteFolder, pictures }` items. `kind` is `"outfit"` or `"form"`, `description` is the item's prose, and `spriteFolder` is the linked folder's name or null when unlinked or deleted. Pictures carry an `index` and an optional `label` from the saved caption, never a storage path. Unknown owners return an empty list.
+- `readPicture(ownerId, itemId, index)` returns `{ base64, mimeType }`, or null when the picture is gone. These reads need no permission.
+- `active(ownerId, { chatId })` reads the chat's `{ outfit, form }` with `chat-read`. Missing chats and stale item ids return null slots.
+- `setActive(ownerId, { chatId, outfitId?, formId? })` changes the chat's picks with `chat-write`. Omitted slots stay as they are; null clears a slot. Each id must name an existing item of the matching kind. The narrator, Illustrator and sprites follow the new pick from the next reply on. An open chat shows it once it reloads the chat, which it does after every reply, so a change made during a turn (a tracker agent) appears with that reply; a change made while the chat sits idle appears on the next one.
+
+`sprites.resolve` also takes `wardrobeItem`, the item's id. Its live folder takes precedence over `outfit`; an unknown item or deleted folder leaves the usual outfit matching in place. It uses the same folder rule as chat: Outfits allow stand-ins for missing expressions, while a Form stays within its folder for a sprite family that the folder contains. The client `/api/sprites/:ownerId/match` route accepts the same parameter.
+
+For example, an app agent dresses a villager in "Rain gear" in its own save and shows that outfit's happy sprite. If no saved sprite matches, it reads the wardrobe pictures as references for image generation:
+
+```ts
+const { wardrobe, sprites } = context.api.runtime;
+const item = (await wardrobe?.list(villagerId))?.find((entry) => entry.name === "Rain gear");
+if (item) {
+  save.villagers[villagerId].outfitId = item.id;
+  const picture = await sprites?.resolve(villagerId, {
+    kind: "expression", expression: "happy", wardrobeItem: item.id,
+  });
+  if (picture?.source === "selected" || picture?.source === "library") return picture.sprite.url;
+  const references = (await Promise.all(item.pictures.map(({ index }) =>
+    wardrobe!.readPicture(villagerId, item.id, index),
+  ))).filter((image) => image !== null).map((image) => image.base64);
+  // Pass `referenceImages: references` when generating the missing happy picture.
+}
+```
+
 ### Capability API 1.838: persona records carry the card
 
 `runtime.resources.listPersonas()` and `createPersona()` return a persona the way `listCharacters()` returns a character:
