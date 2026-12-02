@@ -5715,13 +5715,17 @@ class FileTableStore {
     let pendingCount = 0;
     for (const table of LEGACY_PERSONA_TABLE_NAMES) {
       // A row without an id can be neither moved nor referenced; it stays in the .pre-v12 copy.
-      const rows = (this.tables.get(table) ?? []).filter(
-        (row) =>
-          typeof row.id === "string" &&
-          row.id !== "" &&
-          !merged.has(`${table}:${row.id}`) &&
-          !(markerUnknown && this.alreadyMovedPersonaRow(table, row)),
-      );
+      const rows = (this.tables.get(table) ?? []).filter((row) => {
+        if (typeof row.id !== "string" || row.id === "") return false;
+        const key = `${table}:${row.id}`;
+        if (merged.has(key)) return false;
+        if (markerUnknown && this.alreadyMovedPersonaRow(table, row)) {
+          // Recorded as merged, so the marker this run writes keeps it from being replayed later.
+          merged.add(key);
+          return false;
+        }
+        return true;
+      });
       pending[table] = rows;
       pendingCount += rows.length;
     }

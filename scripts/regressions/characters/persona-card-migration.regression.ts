@@ -236,6 +236,28 @@ try {
     const afterNoMarker = await createCharactersStorage(db).getPersona(row.id);
     await db._fileStore.close();
     assert.equal(afterNoMarker?.data.description, "edited after the merge", "a missing marker keeps the edit");
+
+    // 4c3. Recovery that skips the edited persona and moves another one records both in its new marker,
+    //      so a later start that finds the legacy table again (a failed rename) still keeps the edit.
+    const late = legacyRow("persona-late", "Late");
+    const lateShard = JSON.stringify([late], null, 2);
+    rmSync(markerPath(root), { force: true });
+    mkdirSync(shardDir(root), { recursive: true });
+    writeFileSync(shardPath(root, row.id), original);
+    writeFileSync(shardPath(root, late.id), lateShard);
+    db = await createFileNativeDB();
+    await db._fileStore.close();
+    const markerKeys = (JSON.parse(readFileSync(markerPath(root), "utf8")) as { keys: string[] }).keys;
+    assert.ok(markerKeys.includes(`personas:${row.id}`), "the skipped persona is in the new marker");
+    assert.ok(markerKeys.includes(`personas:${late.id}`), "and so is the one it moved");
+    mkdirSync(shardDir(root), { recursive: true });
+    writeFileSync(shardPath(root, row.id), original);
+    db = await createFileNativeDB();
+    const afterReplay = await createCharactersStorage(db).getPersona(row.id);
+    const lateMoved = await createCharactersStorage(db).getPersona(late.id);
+    await db._fileStore.close();
+    assert.equal(afterReplay?.data.description, "edited after the merge", "a later start keeps the edit");
+    assert.equal(lateMoved?.data.name, "Late", "the other persona was moved");
   }
 
   // 4d. With an unreadable marker, a persona whose id is a character's still blocks the start.
