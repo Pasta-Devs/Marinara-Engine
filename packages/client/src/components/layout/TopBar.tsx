@@ -23,6 +23,7 @@ import {
   useState,
   useSyncExternalStore,
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type RefObject,
@@ -225,10 +226,18 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     closeAllDetails();
   }, [closeAllDetails, mobileTopbarNavigation]);
 
-  const handleSidebarClick = useCallback(() => {
-    prepareMobileTopbarNavigation();
-    toggleSidebar();
-  }, [prepareMobileTopbarNavigation, toggleSidebar]);
+  // A click focuses its panel button before it toggles the panel: the pull out of the button (#10048) cancels the press,
+  // so pressing it no longer does, and the panel the click opens takes focus from its focused toggle and gives it back
+  // on close (usePanelKeyboardFocus). A pull swallows its click, so a window moved by its button keeps focus. The More
+  // menu's rows call these without an event.
+  const handleSidebarClick = useCallback(
+    (event?: ReactMouseEvent<HTMLElement>) => {
+      event?.currentTarget.focus({ preventScroll: true });
+      prepareMobileTopbarNavigation();
+      toggleSidebar();
+    },
+    [prepareMobileTopbarNavigation, toggleSidebar],
+  );
 
   const handleOmnibarClick = useCallback(() => {
     prepareMobileTopbarNavigation();
@@ -265,7 +274,8 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
   const pull = usePullToOpenOmnibar({ onPullStart: clearHomeLongPress, onOpen: handlePullOpen });
 
   const handleRightPanelClick = useCallback(
-    (panel: Parameters<typeof toggleRightPanel>[0]) => {
+    (panel: Parameters<typeof toggleRightPanel>[0], event?: ReactMouseEvent<HTMLElement>) => {
+      event?.currentTarget.focus({ preventScroll: true });
       prepareMobileTopbarNavigation();
       toggleRightPanel(panel);
     },
@@ -562,7 +572,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
       >
         {chatsButton}
         <button
-          onClick={() => handleRightPanelClick("characters")}
+          onClick={(event) => handleRightPanelClick("characters", event)}
           onPointerDown={(event) => iconPullFor("characters")?.(event)}
           aria-pressed={isCharactersPanelActive}
           data-tour="panel-characters"
@@ -595,7 +605,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
           return (
             <button
               key={panel}
-              onClick={() => handleRightPanelClick(panel)}
+              onClick={(event) => handleRightPanelClick(panel, event)}
               onPointerDown={(event) => iconPullFor(panel)?.(event)}
               aria-pressed={isActive}
               data-tour={`panel-${panel}`}
@@ -625,7 +635,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
 
         {/* Settings */}
         <button
-          onClick={() => handleRightPanelClick("settings")}
+          onClick={(event) => handleRightPanelClick("settings", event)}
           // Dragged, a floating panel's button hands you its window (#10047); a click still toggles it.
           onPointerDown={(event) => iconPullFor("settings")?.(event)}
           data-tour="panel-settings"

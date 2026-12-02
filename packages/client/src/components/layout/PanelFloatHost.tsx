@@ -355,10 +355,6 @@ export function PanelFloatHost<L extends string>({
         sidebarRef.current = previous;
         return;
       }
-      // The pull cancels the press (no text selection), which also kept the button from taking focus (#10048). The
-      // panel a click opens looks for focus on its top-bar toggle to take focus and give it back on close
-      // (usePanelKeyboardFocus), so the button takes it here.
-      from.element.focus({ preventScroll: true });
       pullCandidateRef.current = before;
       // The press is on its button, not in its window, so nothing else raised it: grabbed, it comes to the front.
       ui.setFloatInUse(id, true);

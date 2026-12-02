@@ -123,6 +123,45 @@ test("shell panel focus returns to its opener and profile import is keyboard rea
   await expect(sidebarToggle).toBeFocused();
 });
 
+test("a floating panel moved by its top-bar button keeps focus in its search", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.includes("mobile"), "Panels float, and are pulled out of their buttons, on desktop.");
+  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: null } }));
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: false,
+    panelFloats: { characters: { presentation: "float", rect: null, zone: "right", dockWidth: null } },
+  });
+  await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
+  await page.goto("/");
+
+  // The click that opens the window still moves focus into it.
+  const button = page.locator('[data-tour="panel-characters"]');
+  await button.click();
+  const float = page.locator('[data-component="CharactersFloat"]');
+  await expect(float).toHaveAttribute("data-snap-float", "right");
+  const section = float.getByRole("region", { name: "Characters", exact: true });
+  await expect.poll(() => section.evaluate((element) => document.activeElement === element)).toBe(true);
+  const search = float.getByPlaceholder("Search characters/tags", { exact: true });
+  await search.click();
+  await expect(search).toBeFocused();
+
+  // Pulled past the button's tear distance and let go on the left edge: the open window moves to the left dock.
+  const box = await button.boundingBox();
+  if (!box) throw new Error("The Characters button has no box");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 - 60, box.y + 240, { steps: 8 });
+  await page.mouse.move(20, 450, { steps: 12 });
+  await page.mouse.up();
+  await expect(float).toHaveAttribute("data-snap-float", "left");
+
+  await expect(search).toBeFocused();
+  await page.keyboard.type("Ari");
+  await expect(search).toHaveValue("Ari");
+  await page.screenshot({ path: testInfo.outputPath("characters-float-moved-by-button-keeps-focus.png") });
+});
+
 test("chat sidebar keeps loading while initial requests retry", async ({ page }) => {
   let attempts = 0;
   let finishRetry: () => void = () => undefined;
