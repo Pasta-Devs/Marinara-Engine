@@ -1,0 +1,214 @@
+/* ─── Ultrawide: Settings and Home (owner, Dec 2: approach B, list + detail) ───
+   The breakpoints are on the main area (container mari-main), so each side of a split view follows its own width.
+     base  : main < 120rem -> nothing here applies; 1440, 1920 and 2048 windows look exactly as before.
+     wide  : 120rem <= main < 170rem (about 2560 windows) -> Settings in 2 columns of whole sections (each at most
+             about 36rem) + Live preview; Home's widgets in 3 columns + the Continue panel (30rem).
+     ultra : main >= 170rem (about 3440 windows) -> Settings in 3 columns + Live preview; Home the same with a
+             wider panel.
+   The panels themselves render nothing below wide (UwPanel); these rules only place them and the page beside them.
+   Phones and tablets never reach these widths, and :root[data-overhaul="mobile"] is left out anyway. */
+#mari-main {
+  container: mari-main / inline-size;
+}
+
+/* ── Settings ── */
+@container mari-main (min-width: 120rem) {
+  :root:not([data-overhaul="mobile"]) .ov-settings {
+    --uw-settings-max: 75rem;
+    --uw-side: 30rem;
+    position: relative;
+  }
+  /* Whole sections in two columns (each section stays in one column: break-inside avoid in overhaul.css). */
+  :root:not([data-overhaul="mobile"]) .ov-settings__sections {
+    max-width: var(--uw-settings-max);
+    columns: 2 30rem;
+    column-gap: 3rem;
+  }
+  :root:not([data-overhaul="mobile"]) .ov-settings :is(.ov-settings__head, .ov-settings__tabs, .ov-settings__chips) {
+    max-width: var(--uw-settings-max);
+  }
+  /* The Live preview sits beside the columns, from the title down to the foot of the page. */
+  :root:not([data-overhaul="mobile"]) .ov-settings[data-uw-preview] {
+    padding-right: calc(var(--uw-side) + 5rem);
+  }
+  :root:not([data-overhaul="mobile"]) [dir="rtl"] .ov-settings[data-uw-preview] {
+    padding-right: 2rem;
+    padding-left: calc(var(--uw-side) + 5rem);
+  }
+  .ov-settings > .uw-settings-preview {
+    position: absolute;
+    top: 1.5rem;
+    right: 2rem;
+    bottom: 1.5rem;
+    width: var(--uw-side);
+  }
+  [dir="rtl"] .ov-settings > .uw-settings-preview {
+    right: auto;
+    left: 2rem;
+  }
+}
+@container mari-main (min-width: 170rem) {
+  :root:not([data-overhaul="mobile"]) .ov-settings {
+    --uw-settings-max: 114rem;
+    --uw-side: 46rem;
+  }
+  :root:not([data-overhaul="mobile"]) .ov-settings__sections {
+    columns: 3 28rem;
+  }
+}
+
+.ov-settings__head .uw-show-panel {
+  flex: none;
+  align-self: center;
+}
+.uw-settings-preview .uw-panel__head .ov-seg button {
+  height: 1.375rem;
+  font-size: 0.75rem;
+}
+.uw-note {
+  margin: 0;
+  color: var(--ov-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+/* The preview is a picture of a chat: nothing in it takes a click or the keyboard (it is inert too). */
+.uw-settings-preview__stage {
+  pointer-events: none;
+  user-select: none;
+}
+.uw-turns {
+  display: grid;
+  gap: 0.25rem;
+}
+
+/* ── Home ── */
+@container mari-main (min-width: 120rem) {
+  :root:not([data-overhaul="mobile"]) .mari-home-page[data-uw-continue] {
+    --uw-side: 30rem;
+    position: relative;
+  }
+  /* The widgets take the room left of the panel (their own scrollbar stays beside them) instead of centring at
+     Home's usual width; the panel is docked on the right, from under the tab strip to the foot of the page. */
+  .mari-home-page[data-uw-continue] > [data-component="HomeBrowserHub.Content"] {
+    margin-right: calc(var(--uw-side) + 3rem);
+  }
+  :root[data-overhaul]:not([data-overhaul="mobile"])
+    .mari-home-page[data-uw-continue]
+    [data-component="HomeBrowserHub.HomePage"]
+    > .relative {
+    max-width: none;
+    margin: 0;
+    padding-left: 2rem;
+    padding-right: 0.5rem;
+  }
+  .mari-home-page[data-uw-continue] > .uw-home-continue {
+    position: absolute;
+    top: 1.25rem;
+    right: 2rem;
+    bottom: 1.25rem;
+    width: var(--uw-side);
+  }
+  [dir="rtl"] .mari-home-page[data-uw-continue] > [data-component="HomeBrowserHub.Content"] {
+    margin-right: 0;
+    margin-left: calc(var(--uw-side) + 3rem);
+  }
+  [dir="rtl"] .mari-home-page[data-uw-continue] > .uw-home-continue {
+    right: auto;
+    left: 2rem;
+  }
+}
+@container mari-main (min-width: 170rem) {
+  :root:not([data-overhaul="mobile"]) .mari-home-page[data-uw-continue] {
+    --uw-side: 46rem;
+  }
+}
+
+.uw-home-continue__chat {
+  display: grid;
+  gap: 0.75rem;
+}
+.uw-home-continue__turns {
+  pointer-events: none;
+}
+.uw-home-continue__reply {
+  display: grid;
+  gap: 0.5rem;
+}
+.uw-home-continue__reply textarea {
+  width: 100%;
+  min-height: 4.5rem;
+  max-height: 14rem;
+  resize: vertical;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--ov-line);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--background) 70%, transparent);
+  color: var(--ov-text);
+  font: inherit;
+  line-height: 1.5;
+}
+.uw-home-continue__reply textarea:focus-visible {
+  outline: 2px solid var(--ov-accent);
+  outline-offset: 1px;
+}
+.uw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.uw-actions .uw-status {
+  color: var(--ov-muted);
+  font-size: 0.75rem;
+}
+.uw-eyebrow {
+  margin: 0 0 0.375rem;
+  color: var(--ov-accent-text);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.uw-waiting {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.uw-waiting button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.5rem 0.25rem;
+  border-bottom: 1px solid var(--ov-line);
+  color: var(--ov-text);
+  text-align: left;
+}
+[dir="rtl"] .uw-waiting button {
+  text-align: right;
+}
+.uw-waiting li:last-child button {
+  border-bottom: 0;
+}
+@media (hover: hover) {
+  .uw-waiting button:hover {
+    background: var(--ov-hover);
+  }
+}
+.uw-waiting__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.uw-waiting__meta {
+  flex: none;
+  margin-left: auto;
+  color: var(--ov-muted);
+  font-size: 0.75rem;
+}
+[dir="rtl"] .uw-waiting__meta {
+  margin-left: 0;
+  margin-right: auto;
+}
