@@ -236,6 +236,28 @@ export function activeWardrobeOutfitText(data: unknown): string {
   return wardrobeOutfitLine({ name: text(outfit.name), prose: text(outfit.prose) });
 }
 
+/**
+ * The `<current_wardrobe>` lines for a card projected by `applyCardWardrobe` (#10097), placed after the chat history
+ * so the narrator doesn't lose what this chat has someone wear under older text. A Form by name only (its look is in
+ * Appearance), an Outfit with its prose, which replaces the clothing Appearance describes. Empty when nothing is worn.
+ */
+export function currentWardrobeLines(name: string, data: unknown): string[] {
+  const active = record(record(record(data).extensions).wardrobeActive);
+  const who = text(name) || "The character";
+  const lines: string[] = [];
+  const formName = text(record(active.form).name);
+  if (formName) lines.push(`${who}'s current form: ${formName}`);
+  const outfit = record(active.outfit);
+  const outfitName = text(outfit.name);
+  const prose = text(outfit.prose);
+  if (outfitName || prose) {
+    const sentence = (value: string) => (/[.!?…]$/u.test(value) ? value : `${value}.`);
+    const worn = prose ? `${outfitName ? `${outfitName}: ` : ""}${prose}` : outfitName;
+    lines.push(`${who} now wears ${sentence(worn)} This replaces the clothing in ${who}'s appearance.`);
+  }
+  return lines;
+}
+
 /** The sprite folder the worn Form or Outfit links, or null: the Form's wins and is locked (#10076). */
 export function wardrobeSpriteLink(active: ActiveWardrobe): WardrobeSpriteLink | null {
   if (active.form?.spriteFolderId) return { folderId: active.form.spriteFolderId, locked: true };

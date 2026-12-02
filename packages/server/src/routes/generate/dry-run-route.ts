@@ -1124,6 +1124,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           appearance: cardPromptText(identity.appearance),
           publicFace: cardPromptText(identity.publicFace),
           outfit: identity.outfit,
+          currentWardrobe: identity.currentWardrobe.join("\n"),
         };
       }
     } catch {

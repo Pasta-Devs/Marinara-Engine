@@ -1,0 +1,143 @@
+import assert from "node:assert/strict";
+import { currentWardrobeLines } from "../../../packages/shared/src/index.js";
+
+// #10097: the narrator gets a <current_wardrobe> note after the chat history, so a worn outfit or Form isn't lost under
+// an older Appearance line that still describes the default clothing.
+const projected = (active: unknown) => ({ name: "Raven", extensions: { wardrobeActive: active } });
+assert.deepEqual(currentWardrobeLines("Raven", {}), [], "nothing worn, no lines");
+assert.deepEqual(
+  currentWardrobeLines(
+    "Raven",
+    projected({
+      form: { id: "f", name: "Possessed" },
+      outfit: { id: "o", name: "White Raven", prose: "A white hooded cloak" },
+    }),
+  ),
+  [
+    "Raven's current form: Possessed",
+    "Raven now wears White Raven: A white hooded cloak. This replaces the clothing in Raven's appearance.",
+  ],
+  "a Form by name, an Outfit with its prose",
+);
+assert.deepEqual(
+  currentWardrobeLines("Raven", projected({ form: null, outfit: { id: "o", name: "White Raven", prose: "" } })),
+  ["Raven now wears White Raven. This replaces the clothing in Raven's appearance."],
+  "an Outfit without prose still names itself",
+);
+
+const { buildApp } = await import("../../../packages/server/src/app.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
+const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { resolveChatUserIdentity } = await import("../../../packages/server/src/services/chat-user-identity.js");
+const { assemblePrompt } = await import("../../../packages/server/src/services/prompt/assembler.js");
+const { characterDataSchema, setChatWardrobePick, CHAT_WARDROBE_METADATA_KEY } =
+  await import("../../../packages/shared/src/index.js");
+const app = await buildApp();
+await app.ready();
+try {
+  async function request(method: "POST" | "PATCH" | "GET", url: string, payload?: unknown) {
+    const response = await app.inject({ method, url, ...(payload === undefined ? {} : { payload }) });
+    assert.equal(response.statusCode, 200, `${method} ${url}: ${response.body}`);
+    return response.json();
+  }
+  const character = await request("POST", "/api/characters", {
+    data: characterDataSchema.parse({
+      name: "Raven",
+      extensions: {
+        appearance: "She wears a hooded navy-blue cloak.",
+        wardrobe: {
+          items: [
+            { id: "white", name: "White Raven", mode: "outfit", prose: "A white hooded cloak and leotard." },
+            { id: "possessed", name: "Possessed", mode: "transformation", prose: "" },
+          ],
+        },
+      },
+    }),
+  });
+  const persona = await request("POST", "/api/characters/personas", { name: "Fel", appearance: "Tall." });
+  await request("PATCH", `/api/characters/personas/${persona.id}`, {
+    wardrobe: { items: [{ id: "suit", name: "Suit", mode: "outfit", prose: "A grey suit." }] },
+  });
+  const makeChat = (name: string) =>
+    request("POST", "/api/chats", { name, mode: "roleplay", characterIds: [character.id], personaId: persona.id });
+  const dressed = await makeChat("Dressed");
+  const plain = await makeChat("Plain");
+  let metadata = setChatWardrobePick({}, "character", character.id, "outfit", "white");
+  metadata = setChatWardrobePick(metadata, "character", character.id, "form", "possessed");
+  metadata = setChatWardrobePick(metadata, "persona", persona.id, "outfit", "suit");
+  await request("PATCH", `/api/chats/${dressed.id}/metadata`, {
+    [CHAT_WARDROBE_METADATA_KEY]: metadata[CHAT_WARDROBE_METADATA_KEY],
+  });
+
+  const storage = createCharactersStorage(await getDB());
+  async function assembleFor(chat: { id: string; characterIds: string[] }) {
+    const fresh = await request("GET", `/api/chats/${chat.id}`);
+    const identity = await resolveChatUserIdentity(storage, fresh);
+    const assembled = await assemblePrompt({
+      db: await getDB(),
+      preset: {
+        id: "wardrobe-proof",
+        name: "Wardrobe proof",
+        sectionOrder: JSON.stringify(["history"]),
+        groupOrder: "[]",
+        wrapFormat: "xml",
+        parameters: "{}",
+        variableGroups: "[]",
+        variableValues: "{}",
+      },
+      sections: [
+        {
+          id: "history",
+          presetId: "wardrobe-proof",
+          identifier: "history",
+          name: "history",
+          content: "",
+          role: "system",
+          enabled: "true",
+          isMarker: "true",
+          groupId: null,
+          markerConfig: JSON.stringify({ type: "chat_history" }),
+          injectionPosition: "relative",
+          injectionDepth: 0,
+          injectionOrder: 0,
+          forbidOverrides: "false",
+        },
+      ],
+      groups: [],
+      choiceBlocks: [],
+      chatChoices: {},
+      chatId: chat.id,
+      characterIds: chat.characterIds,
+      personaId: identity?.id ?? null,
+      personaName: identity?.name ?? "User",
+      personaDescription: identity?.description ?? "",
+      personaFields: { appearance: identity?.appearance, currentWardrobe: identity?.currentWardrobe.join("\n") },
+      chatMessages: [{ role: "user", content: "Hello." }],
+      disableLorebooks: true,
+    });
+    return assembled.messages;
+  }
+
+  const messages = await assembleFor(dressed);
+  const last = messages.at(-1)!;
+  assert.match(
+    last.content,
+    /<current_wardrobe>/,
+    `the note comes after the chat history: ${JSON.stringify(messages)}`,
+  );
+  assert.match(last.content, /Raven's current form: Possessed/);
+  assert.match(
+    last.content,
+    /Raven now wears White Raven: A white hooded cloak and leotard\. This replaces the clothing in Raven's appearance\./,
+  );
+  assert.match(last.content, /Fel now wears Suit: A grey suit\./, "the persona's outfit too");
+  const before = messages.findIndex((message) => message.content.includes("Hello."));
+  const note = messages.findIndex((message) => message.content.includes("<current_wardrobe>"));
+  assert.ok(note > before, "after the user's message");
+
+  const plainText = (await assembleFor(plain)).map((message) => message.content).join("\n");
+  assert.doesNotMatch(plainText, /current_wardrobe/, "a chat with nothing worn gets no note");
+} finally {
+  await app.close();
+}
+console.log("current wardrobe prompt regression passed");

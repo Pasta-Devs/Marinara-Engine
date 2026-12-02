@@ -53,6 +53,7 @@ import {
 import { logger } from "../../lib/logger.js";
 import {
   activeWardrobeOutfitText,
+  currentWardrobeLines,
   readPersonaFields,
   type PersonaFields as StoredPersonaFields,
 } from "@marinara-engine/shared";
@@ -1372,7 +1373,7 @@ export async function collectCharacterAdvancedPromptEntries(
   impersonatePublicFaces?: boolean,
   cardTexts?: PromptCardTexts,
 ): Promise<PromptDepthEntry[]> {
-  const [depthEntries, postHistoryEntries] = await Promise.all([
+  const [depthEntries, postHistoryEntries, wardrobeEntries] = await Promise.all([
     collectCharacterDepthPromptEntries(db, characterIds, macroCtx, impersonatePublicFaces, cardTexts),
     collectCharacterPostHistoryEntries(
       db,
@@ -1383,8 +1384,37 @@ export async function collectCharacterAdvancedPromptEntries(
       impersonatePublicFaces,
       cardTexts,
     ),
+    collectCurrentWardrobeEntries(db, characterIds, macroCtx, wrapFormat),
   ]);
-  return [...depthEntries, ...postHistoryEntries];
+  return [...depthEntries, ...postHistoryEntries, ...wardrobeEntries];
+}
+
+/**
+ * `<current_wardrobe>` after the chat history (#10097): what this chat has each character and the user wear, so the
+ * narrator doesn't keep describing the clothing an older Appearance line or reply mentions. Nothing when nothing is
+ * worn. Cards come wardrobe-projected (`getById` with the chat), the user's lines from `personaFields`.
+ */
+export async function collectCurrentWardrobeEntries(
+  db: DB,
+  characterIds: string[],
+  macroCtx: MacroContext,
+  wrapFormat: WrapFormat,
+): Promise<PromptDepthEntry[]> {
+  if (!macroCtx.chatId) return [];
+  const chars = createCharactersStorage(db);
+  const lines = new Set<string>();
+  for (const id of characterIds) {
+    const row = await chars.getById(id, macroCtx.chatId);
+    const data = parseCharacterData(row?.data);
+    if (!data) continue;
+    for (const line of currentWardrobeLines(data.name ?? "", data)) lines.add(line);
+  }
+  // A character played as the persona can also be in the cast: the Set keeps its lines once.
+  for (const line of (macroCtx.personaFields?.currentWardrobe ?? "").split("\n")) {
+    if (line.trim()) lines.add(line.trim());
+  }
+  const content = wrapContent(sanitizePromptLeaf([...lines].join("\n"), wrapFormat), "current wardrobe", wrapFormat);
+  return content ? [{ content, role: "system", depth: 0 }] : [];
 }
 
 export function resolveCharacterAdvancedPromptIds(
