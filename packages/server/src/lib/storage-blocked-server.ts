@@ -13,13 +13,22 @@ import { getHost, getPort } from "../config/runtime-config.js";
 import { StorageFormatTooNewError } from "../db/file-backed-store.js";
 import { logger } from "./logger.js";
 import { StorageMigrationSpaceError } from "../db/migration-free-space.js";
+import { StorageMigrationCollisionError } from "../db/persona-library-migration.js";
 
 /** On Termux, how long the blocked server waits without a request before it exits. */
 const STORAGE_BLOCKED_TERMUX_IDLE_MS = 15 * 60 * 1000;
 
 export type StorageBlockedReason =
   | { error: "storage-format-too-new"; message: string; dataFormat: number; buildFormat: number }
-  | { error: "storage-migration-no-space"; message: string; freeBytes: number; requiredBytes: number };
+  | { error: "storage-migration-no-space"; message: string; freeBytes: number; requiredBytes: number }
+  | {
+      error: "storage-migration-id-collision";
+      message: string;
+      table: string;
+      id: string;
+      personaName: string;
+      characterName: string;
+    };
 
 function findError<T>(error: unknown, type: new (...args: never[]) => T): T | null {
   if (error instanceof type) return error;
@@ -53,12 +62,24 @@ export function storageBlockedReason(error: unknown): StorageBlockedReason | nul
       requiredBytes: noSpace.requiredBytes,
     };
   }
+  const collision = findError(error, StorageMigrationCollisionError);
+  if (collision) {
+    return {
+      error: "storage-migration-id-collision",
+      message: collision.message,
+      table: collision.table,
+      id: collision.id,
+      personaName: collision.incomingName,
+      characterName: collision.existingName,
+    };
+  }
   return null;
 }
 
 const TITLES: Record<StorageBlockedReason["error"], string> = {
   "storage-format-too-new": "Your data is newer than this version of Marinara Engine",
   "storage-migration-no-space": "Not enough free space to update your data",
+  "storage-migration-id-collision": "A persona and a character share an id",
 };
 
 const NEXT_STEPS: Record<StorageBlockedReason["error"], string[]> = {
@@ -72,6 +93,12 @@ const NEXT_STEPS: Record<StorageBlockedReason["error"], string[]> = {
     "Free up space on this device.",
     "Then stop this server (close its window, or Ctrl+C in its terminal; on Android, exit the Marinara session in Termux) and start Marinara Engine again.",
     "Your data is safe. The update picks up where it stopped.",
+  ],
+  "storage-migration-id-collision": [
+    "This version files personas in the character library, and one persona has the same id as a character, so it can't move.",
+    "Install the version of Marinara Engine you updated from again. Your data still opens there: nothing was changed.",
+    "There, duplicate the persona or the character named below and delete the original (or delete one you no longer need).",
+    "Then update again.",
   ],
 };
 

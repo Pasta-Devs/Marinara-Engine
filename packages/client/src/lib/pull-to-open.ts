@@ -343,6 +343,18 @@ export function isPullHandoffPending() {
   return pullHandoff !== null;
 }
 
+let pullLanding = false;
+
+/** Set from the release until the circle has opened into the dialog. */
+export function setPullLanding(landing: boolean) {
+  pullLanding = landing;
+}
+
+/** True while a pulled-open dialog is being revealed: work that restyles the page waits until it has landed. */
+export function isPullLanding() {
+  return pullLanding;
+}
+
 export function takePullHandoff() {
   const reveal = pullHandoff;
   pullHandoff = null;

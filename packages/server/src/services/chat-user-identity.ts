@@ -3,6 +3,7 @@ import {
   activeWardrobeReferenceImages,
   type WardrobeReferenceImages,
   activeWardrobeSpriteLink,
+  wardrobeLinkedSpriteFolderIds,
   type WardrobeSpriteLink,
   activeWardrobeOutfitText,
   characterDataSchema,
@@ -46,6 +47,8 @@ export type ChatUserIdentity = {
   wardrobeSpriteLink: WardrobeSpriteLink | null;
   /** Pictures of the worn Form and Outfit (#10096), for image references. */
   wardrobeReferenceImages: WardrobeReferenceImages[];
+  /** Every sprite folder the wardrobe links, worn or not (#10095): unworn ones stay out of a plain roll. */
+  wardrobeSpriteFolderIds: string[];
   /** Other names (`nameAliases`); a named illustrate cast picks the user by them too. */
   nameAliases?: string[];
   /** Negative image tags (#10009) under the same checkmark; empty when off or unset. IMAGE path only. */
@@ -111,6 +114,7 @@ export async function resolveChatUserIdentity(
       wardrobeOutfitTags: activeWardrobeOutfitTags(data),
       wardrobeSpriteLink: activeWardrobeSpriteLink(data),
       wardrobeReferenceImages: activeWardrobeReferenceImages(data),
+      wardrobeSpriteFolderIds: wardrobeLinkedSpriteFolderIds(data),
       nameAliases: normalizeNameAliases(extensions.nameAliases),
       imageNegativeTags: readImageNegativeTags(extensions) ?? "",
       avatarPath: row.avatarPath ?? null,
@@ -151,6 +155,7 @@ export async function resolveChatUserIdentity(
     wardrobeOutfitTags: activeWardrobeOutfitTags(persona.data),
     wardrobeSpriteLink: activeWardrobeSpriteLink(persona.data),
     wardrobeReferenceImages: activeWardrobeReferenceImages(persona.data),
+    wardrobeSpriteFolderIds: wardrobeLinkedSpriteFolderIds(persona.data),
     nameAliases: fields.nameAliases,
     imageNegativeTags: fields.activeImageNegativeTags,
     avatarPath: persona.avatarPath ?? null,

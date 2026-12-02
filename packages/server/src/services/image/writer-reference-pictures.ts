@@ -149,6 +149,27 @@ export function withWriterReferenceFallback(
   });
 }
 
+/**
+ * Writer reference pictures (V-102 Fallback A) on one prompt writer call: when the memory carries
+ * pictures (the image connection drops them, so the writer sees them), attaches them, wraps the
+ * provider in the refusal fallback and logs the attach. Unchanged when there are none.
+ */
+export function withWriterReferencePictures(
+  messages: ChatMessage[],
+  provider: BaseLLMProvider,
+  memory: Record<string, unknown>,
+  visionKey: string,
+  logLabel: string,
+): { messages: ChatMessage[]; provider: BaseLLMProvider } {
+  const payload = readWriterReferencePayload(memory);
+  if (!payload) return { messages, provider };
+  logWriterReferenceAttach(logLabel, payload);
+  return {
+    messages: attachWriterReferencePictures(messages, payload),
+    provider: withWriterReferenceFallback(provider, payload, visionKey),
+  };
+}
+
 /** One line per request that carries pictures; a writer that refuses them logs its own line (withWriterReferenceFallback). */
 export function logWriterReferenceAttach(where: string, payload: WriterReferencePayload): void {
   const bytes = payload.pictures.reduce(

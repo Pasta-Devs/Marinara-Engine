@@ -4,13 +4,7 @@ import { basename, dirname, extname, join } from "node:path";
 import type { DB } from "../../db/connection.js";
 import { inArray } from "../../db/file-query.js";
 import { encodeShardKey, isLazyUnitTable, isShardDataFileName } from "../../db/file-backed-store.js";
-import {
-  characterCardVersions,
-  characterGroups,
-  characters,
-  personaCardVersions,
-  personas,
-} from "../../db/schema/index.js";
+import { characterCardVersions, characterGroups, characters } from "../../db/schema/index.js";
 import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
@@ -133,32 +127,26 @@ export async function collectPersonaAvatarPaths(db: DB, personaIds: readonly str
   const ids = Array.from(new Set(personaIds.filter(Boolean)));
   if (ids.length === 0) return [];
   const [current, versions] = await Promise.all([
-    db.select({ avatarPath: personas.avatarPath }).from(personas).where(inArray(personas.id, ids)),
+    // Persona cards and their saved versions live in the character tables since storage format 12 (#10015).
+    db.select({ avatarPath: characters.avatarPath }).from(characters).where(inArray(characters.id, ids)),
     db
-      .select({ avatarPath: personaCardVersions.avatarPath })
-      .from(personaCardVersions)
-      .where(inArray(personaCardVersions.personaId, ids)),
+      .select({ avatarPath: characterCardVersions.avatarPath })
+      .from(characterCardVersions)
+      .where(inArray(characterCardVersions.characterId, ids)),
   ]);
   return Array.from(new Set([...avatarPaths(current), ...avatarPaths(versions)]));
 }
 
 async function referencedAvatarFiles(db: DB, avatarRoot: string): Promise<Set<string>> {
-  const [characterRows, characterVersionRows, personaRows, personaVersionRows, groupRows] = await Promise.all([
+  // Both card libraries (and their saved versions) live in the character tables since storage format 12.
+  const [characterRows, characterVersionRows, groupRows] = await Promise.all([
     db.select({ avatarPath: characters.avatarPath }).from(characters),
     db.select({ avatarPath: characterCardVersions.avatarPath }).from(characterCardVersions),
-    db.select({ avatarPath: personas.avatarPath }).from(personas),
-    db.select({ avatarPath: personaCardVersions.avatarPath }).from(personaCardVersions),
     db.select({ avatarPath: characterGroups.avatarPath }).from(characterGroups),
   ]);
 
   const referenced = new Set<string>();
-  for (const avatarPath of avatarPaths([
-    ...characterRows,
-    ...characterVersionRows,
-    ...personaRows,
-    ...personaVersionRows,
-    ...groupRows,
-  ])) {
+  for (const avatarPath of avatarPaths([...characterRows, ...characterVersionRows, ...groupRows])) {
     const filePath = resolveStoredAvatarFile(avatarPath, avatarRoot);
     if (filePath) referenced.add(filePath);
   }

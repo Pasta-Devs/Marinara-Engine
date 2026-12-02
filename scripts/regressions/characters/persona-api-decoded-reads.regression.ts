@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { eq } from "../../../packages/server/src/db/file-query.js";
 import { cleanTrackerCardColorConfig } from "../../../packages/client/src/lib/tracker-card-colors.js";
 
 const legacyTrackerColors = {
@@ -89,7 +88,7 @@ try {
   const [
     { buildApp },
     { getDB },
-    { personas },
+    { insertPersonaRows, selectPersonaRow, selectPersonaRows },
     { createCharactersStorage, flatPersonaRow },
     { resolveChatUserIdentity },
     { MariDbService },
@@ -98,7 +97,7 @@ try {
   ] = await Promise.all([
     import("../../../packages/server/src/app.js"),
     import("../../../packages/server/src/db/connection.js"),
-    import("../../../packages/server/src/db/schema/index.js"),
+    import("../fixtures/persona-card-rows.js"),
     import("../../../packages/server/src/services/storage/characters.storage.js"),
     import("../../../packages/server/src/services/chat-user-identity.js"),
     import("../../../packages/server/src/services/mari-db/mari-db.service.js"),
@@ -151,7 +150,8 @@ try {
 
   /** Exact valid decoded fixture values for the seeded "decoded-read-active" persona. */
   function assertExactActivePersona(value: Record<string, unknown>) {
-    assert.equal(value.isActive, true);
+    // Storage format 12 (#10015) keeps no active flag on the card; the active persona lives in settings.
+    assert.equal(value.isActive, false);
     assert.deepEqual(value.avatarCrop, { srcX: 0.1, srcY: 0.2, srcWidth: 0.5, srcHeight: 0.5 });
     assert.deepEqual(value.trackerCardColors, { mode: "custom", nameColorOpacity: 42 });
     assert.deepEqual(value.personaStats, {
@@ -172,7 +172,8 @@ try {
     createdAt: "2099-01-01T00:00:00.000Z",
     updatedAt: "2099-01-02T00:00:00.000Z",
   };
-  await db.insert(personas).values(
+  await insertPersonaRows(
+    db,
     [
       {
         id: activeId,
@@ -257,7 +258,7 @@ try {
     null,
     "The compatibility endpoint must not expose a global selection",
   );
-  const beforeActivation = await db.select().from(personas);
+  const beforeActivation = await selectPersonaRows(db);
   const activation = await app.inject({
     method: "PUT",
     url: `/api/characters/personas/${malformedId}/activate`,
@@ -265,7 +266,7 @@ try {
   });
   assert.equal(activation.statusCode, 410);
   assert.deepEqual(
-    await db.select().from(personas),
+    await selectPersonaRows(db),
     beforeActivation,
     "Retired activation must not change saved flags, timestamps, or Persona content",
   );
@@ -338,7 +339,7 @@ try {
   assert.equal(rereadOverride.imageAppearance, overrideText);
 
   // The stored column is the text convention this table already uses.
-  const [storedOverrideStored] = await db.select().from(personas).where(eq(personas.id, createdId));
+  const storedOverrideStored = await selectPersonaRow(db, createdId);
   const storedOverrideRow = storedOverrideStored ? personaRowFromStored(storedOverrideStored) : undefined;
   assert.equal(storedOverrideRow?.imageAppearanceEnabled, "true");
   assert.equal(storedOverrideRow?.imageAppearance, overrideText);

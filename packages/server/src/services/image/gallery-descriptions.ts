@@ -9,7 +9,8 @@ import { normalizeGalleryDescription, type GalleryDescriptionScope } from "@mari
 
 import type { DB } from "../../db/connection.js";
 import { eq } from "../../db/file-query.js";
-import { characterImages, chatImages, globalImages, personaImages } from "../../db/schema/gallery.js";
+import { characters } from "../../db/schema/characters.js";
+import { characterImages, chatImages, globalImages } from "../../db/schema/gallery.js";
 import { customEmojis } from "../../db/schema/custom-emojis.js";
 import { customStickers } from "../../db/schema/custom-stickers.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
@@ -46,7 +47,8 @@ type PictureRow = {
 const SCOPE_TABLES = {
   chat: chatImages,
   character: characterImages,
-  persona: personaImages,
+  // Persona gallery rows live in character_images since storage format 12 (#10015).
+  persona: characterImages,
   global: globalImages,
   emoji: customEmojis,
   sticker: customStickers,
@@ -55,7 +57,7 @@ const SCOPE_TABLES = {
 function ownerOf(scope: GalleryDescriptionScope, row: PictureRow): string | null {
   if (scope === "chat") return row.chatId ?? null;
   if (scope === "character") return row.characterId ?? null;
-  if (scope === "persona") return row.personaId ?? null;
+  if (scope === "persona") return row.characterId ?? null;
   return null;
 }
 
@@ -91,6 +93,11 @@ export async function loadDescribablePictures(
     if (!row) continue;
     const owner = ownerOf(scope, row);
     if (owner !== null && owner !== ownerId) continue;
+    // Both card galleries share character_images: the owner card must be filed in this scope's library.
+    if ((scope === "character" || scope === "persona") && owner !== null) {
+      const [card] = await db.select({ library: characters.library }).from(characters).where(eq(characters.id, owner));
+      if ((card?.library === "persona" ? "persona" : "character") !== scope) continue;
+    }
     found.set(id, {
       id,
       absolutePath: picturePath(scope, row.filePath),

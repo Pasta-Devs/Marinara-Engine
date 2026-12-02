@@ -19,6 +19,7 @@ import {
   pullSheetPath,
   pullTarget,
   setPullHandoff,
+  setPullLanding,
   type PullGazeFrame,
   type PullRecognizer,
   type PullTarget,
@@ -444,6 +445,8 @@ export function usePullToOpenOmnibar({
     if (shown) schedulePaint();
   }, [shown, schedulePaint]);
 
+  useEffect(() => () => setPullLanding(false), []);
+
   useEffect(() => {
     const offs = Object.values(mv).map((value) => value.on("change", schedulePaint));
     return () => {
@@ -468,6 +471,8 @@ export function usePullToOpenOmnibar({
 
   const hide = useCallback(() => {
     g.mode = "idle";
+    // Whatever ended the gesture, no landing outlives it (a stuck flag would hold the covered-surface checks).
+    setPullLanding(false);
     setShown(false);
     setLabelOnly(false);
     setArmed(false);
@@ -514,15 +519,20 @@ export function usePullToOpenOmnibar({
         from: { x: g.geom.cx, y: g.originY + g.geom.cy, r: g.geom.radius },
         target: side,
       };
-      document.documentElement.dataset.mariPullLanding = side;
+      // The panel carries `data-mari-pull-landing` (set in the hand-off below) for the CSS that holds what the circle
+      // lands on. It used to sit on <html>, where each toggle restyled the whole app behind her mid-reveal (#10090).
+      setPullLanding(true);
 
       let mounted = false;
       let delayed = false;
       const finish = () => {
         if (g.gesture !== gesture || g.mode !== "land") return;
         const panel = g.landing?.panel;
-        if (panel) panel.style.clipPath = "";
-        delete document.documentElement.dataset.mariPullLanding;
+        if (panel) {
+          panel.style.clipPath = "";
+          delete panel.dataset.mariPullLanding;
+        }
+        setPullLanding(false);
         g.landing = null;
         g.morph = null;
         hide();
@@ -562,7 +572,7 @@ export function usePullToOpenOmnibar({
         if (!landed()) return true;
         copySpriteFrame(g.morph?.target ?? target, els.morphSprite);
         // She is there now: her sprite shows under the identical morph (and the arrival plays), then it fades.
-        delete document.documentElement.dataset.mariPullLanding;
+        if (panel) delete panel.dataset.mariPullLanding;
         box.classList.add("mari-pull-fadeout");
         await wait(220);
         return true;
@@ -618,6 +628,7 @@ export function usePullToOpenOmnibar({
         if (g.landing) g.landing.panel = panel;
         // Clipped to the circle from its first frame, so the dialog cannot flash open.
         const from = g.landing?.from;
+        if (panel) panel.dataset.mariPullLanding = side;
         if (panel && from) {
           const rect = panel.getBoundingClientRect();
           panel.style.clipPath = `circle(${px(from.r)}px at ${px(from.x - rect.left)}px ${px(from.y - rect.top)}px)`;
@@ -641,6 +652,13 @@ export function usePullToOpenOmnibar({
     (x: number) => {
       g.gesture += 1;
       g.mode = "pull";
+      // A landing this gesture replaces can no longer finish, so clear what it held for it.
+      const replaced = g.landing?.panel;
+      if (replaced) {
+        replaced.style.clipPath = "";
+        delete replaced.dataset.mariPullLanding;
+      }
+      setPullLanding(false);
       g.detached = false;
       g.side = null;
       g.landing = null;

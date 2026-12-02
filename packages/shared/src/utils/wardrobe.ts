@@ -264,6 +264,12 @@ export function wardrobeSpriteLink(active: ActiveWardrobe): WardrobeSpriteLink |
   return null;
 }
 
+/** Every sprite folder some item of the card's wardrobe links, worn or not (#10095); see `heldBackSpriteFolderIds`. */
+export function wardrobeLinkedSpriteFolderIds(data: unknown): string[] {
+  const items = normalizeWardrobeItems(record(record(data).extensions).wardrobe);
+  return [...new Set(items.flatMap((item) => (item.spriteFolderId ? [item.spriteFolderId] : [])))];
+}
+
 /** The sprite link of a card projected by `applyCardWardrobe`, or null. Resolve it against the sprite catalog. */
 export function activeWardrobeSpriteLink(data: unknown): WardrobeSpriteLink | null {
   const active = record(record(record(data).extensions).wardrobeActive);

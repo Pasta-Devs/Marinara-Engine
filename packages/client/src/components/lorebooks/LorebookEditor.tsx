@@ -2201,7 +2201,6 @@ export function LorebookEditor() {
                       lorebookId={lorebookId}
                       isExpanded={expandedEntryId === entry.id}
                       onToggleExpand={() => toggleEntryExpanded(entry.id)}
-                      characters={characters}
                       characterTags={characterTags}
                       folders={folders}
                       draggable={canReorderEntries}
@@ -3495,7 +3494,6 @@ export function LorebookEditor() {
                                     lorebookId={lorebookId}
                                     isExpanded={expandedEntryId === entry.id}
                                     onToggleExpand={() => toggleEntryExpanded(entry.id)}
-                                    characters={characters}
                                     characterTags={characterTags}
                                     folders={folders}
                                     draggable={canReorderEntries}
@@ -3563,7 +3561,6 @@ export function LorebookEditor() {
                                 lorebookId={lorebookId}
                                 isExpanded={expandedEntryId === entry.id}
                                 onToggleExpand={() => toggleEntryExpanded(entry.id)}
-                                characters={characters}
                                 characterTags={characterTags}
                                 folders={folders}
                                 draggable={false}

@@ -7,8 +7,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createFileNativeDB } from "../../../packages/server/src/db/file-backed-store.js";
-import { eq } from "../../../packages/server/src/db/file-query.js";
-import { personas } from "../../../packages/server/src/db/schema/characters.js";
+import { selectPersonaRow, updatePersonaRow } from "../fixtures/persona-card-rows.js";
 import { MariDbService } from "../../../packages/server/src/services/mari-db/mari-db.service.js";
 
 type Result = { ok?: boolean; error?: string; output?: unknown; readBack?: { status?: string } };
@@ -30,7 +29,7 @@ try {
       }
     };
     const storedRow = async (id: string) => {
-      const [row] = await db.select().from(personas).where(eq(personas.id, id));
+      const row = await selectPersonaRow(db, id);
       assert.ok(row, `persona ${id} exists`);
       return row;
     };
@@ -147,10 +146,11 @@ try {
     const foreignCard = JSON.parse(before.data) as Card;
     foreignCard.first_mes = "A greeting kept from a character copy.";
     foreignCard.extensions.someAgent = { mood: "curious", turns: 3 };
-    await db
-      .update(personas)
-      .set({ data: JSON.stringify(foreignCard), avatarPath: "/api/avatars/file/ada.png", embedding: "[0.5,0.25]" })
-      .where(eq(personas.id, id));
+    await updatePersonaRow(db, id, {
+      data: JSON.stringify(foreignCard),
+      avatarPath: "/api/avatars/file/ada.png",
+      embedding: "[0.5,0.25]",
+    });
     const kept = await update(id, { scenario: "A salon in London." });
     assert.equal(kept.ok, true, `update failed: ${kept.error ?? ""}`);
     card = await storedCard(id);

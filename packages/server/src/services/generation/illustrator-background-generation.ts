@@ -369,6 +369,36 @@ export async function resolveIllustratorCharacterPromptInstruction(args: {
   return { instruction: buildIllustratorCharacterPromptInstruction(limit), limit };
 }
 
+/** Attach card appearance for the Illustrator's prompt writer: the chat's own switch, else the agent's default. */
+export function illustratorAttachesCardAppearance(
+  chatMetadata: Record<string, unknown>,
+  agentSettings: Record<string, unknown>,
+): boolean {
+  return typeof chatMetadata.illustratorIncludeCharacterAppearance === "boolean"
+    ? chatMetadata.illustratorIncludeCharacterAppearance
+    : agentSettings.includeCharacterAppearance === true;
+}
+
+/**
+ * The agent-context memory entries that hand both Illustrator prompt writers their NovelAI caption
+ * rules and appearance reference. With captions, the instruction plus (when Attach card appearance
+ * is on) the appearance reference. Without captions the server appends the appearance itself, so
+ * the writer gets only the negative tags, which nobody else places (#10009).
+ */
+export function illustratorCaptionMemory(args: {
+  characterPromptInstruction: string;
+  attachCardAppearance: boolean;
+  hasNegativeTags: boolean;
+}): Record<string, unknown> {
+  if (!args.characterPromptInstruction) {
+    return args.attachCardAppearance && args.hasNegativeTags ? { _illustratorNegativeTagsReference: true } : {};
+  }
+  return {
+    _illustratorCharacterPromptInstruction: args.characterPromptInstruction,
+    ...(args.attachCardAppearance ? { _illustratorCaptionAppearanceReference: true } : {}),
+  };
+}
+
 async function resolveIllustratorImageConnection(
   connections: ConnectionsStorage,
   illustratorAgent: ResolvedAgent,

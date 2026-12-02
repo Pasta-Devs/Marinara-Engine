@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "fs";
 import { join, extname } from "path";
 import {
   isSpriteTalkOrBlinkFrame,
+  heldBackSpriteFolderIds,
   narrowSpritesToFolder,
   spriteExpressionFacetKey,
   type WardrobeSpriteLink,
@@ -108,18 +109,26 @@ export function buildSpriteExpressionChoices(expressions: string[]): string[] {
  * List available sprite expressions for a character by reading their sprites directory.
  * Returns expression names (without extension) split into portrait and full-body.
  * `link`: the sprite folder of what the chat has them wear (#10076), see `narrowSpritesToFolder`.
+ * `linkedFolderIds`: every folder their wardrobe links (#10095). `heldBack` lists the sprites in those the chat
+ * doesn't wear, so a plain roll passes over them (see `heldBackSpriteFolderIds`).
  */
 export function listCharacterSprites(
   characterId: string,
-  options: { link?: WardrobeSpriteLink | null } = {},
+  options: { link?: WardrobeSpriteLink | null; linkedFolderIds?: readonly string[] | null } = {},
 ): {
   expressions: string[];
   fullBody: string[];
   automaticFullBody: string[];
   expressionAliases: Record<string, string>;
   fullBodyAliases: Record<string, string>;
+  heldBack: string[];
 } | null {
-  const files = narrowSpritesToFolder(listSpriteCatalog(characterId), options.link);
+  const catalog = listSpriteCatalog(characterId);
+  const files = narrowSpritesToFolder(catalog, options.link);
+  const heldFolders = heldBackSpriteFolderIds(catalog.folders, options.linkedFolderIds, options.link);
+  const heldBack = files
+    .filter((file) => file.folderId && heldFolders.has(file.folderId))
+    .map((file) => file.expression);
   const expressions: string[] = [];
   const fullBody: string[] = [];
   const automaticFullBody: string[] = [];
@@ -151,6 +160,7 @@ export function listCharacterSprites(
     automaticFullBody,
     expressionAliases,
     fullBodyAliases,
+    heldBack,
   };
 }
 

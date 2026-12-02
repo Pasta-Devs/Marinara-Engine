@@ -458,3 +458,37 @@ export async function removeAvatarOwnersOfType(
   }
   return removed;
 }
+
+/**
+ * Move an owner's whole avatar folder to the other owner type, when its card moves between the character
+ * and persona libraries (#10015). Returns false when the owner has no avatar folder. Refuses to merge into a
+ * folder the target already has.
+ */
+export async function moveAvatarOwner(from: AvatarOwnerRef, toType: AvatarOwnerRef["ownerType"]): Promise<boolean> {
+  const source = checkedOwner(from);
+  const target = checkedOwner({ ownerType: toType, ownerId: source.ownerId });
+  if (source.ownerType === target.ownerType) return false;
+  // Both locks in one fixed order, so a move each way for the same card can't wait on each other.
+  const [first, second] = [source, target].sort((a, b) => ownerKey(a).localeCompare(ownerKey(b)));
+  return withOwnerLock(first!, () =>
+    withOwnerLock(second!, async () => {
+      const sourceDir = avatarOwnerDir(source);
+      const targetDir = avatarOwnerDir(target);
+      try {
+        await stat(sourceDir);
+      } catch (error) {
+        if (isMissing(error)) return false;
+        throw error;
+      }
+      try {
+        await stat(targetDir);
+        throw new AvatarStorageError(400, "This card already has an avatar in the other library.");
+      } catch (error) {
+        if (!isMissing(error)) throw error;
+      }
+      await mkdir(join(AVATAR_MODELS_DIR, target.ownerType), { recursive: true });
+      await rename(sourceDir, targetDir);
+      return true;
+    }),
+  );
+}

@@ -286,10 +286,7 @@ import {
   materializeAssistantSpatialState,
 } from "../services/spatial-context/state-resolution.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
-import {
-  buildManualIllustratorCharacterPromptInstruction,
-  writeManualIllustratorPromptPlan,
-} from "../services/generation/illustrator-manual-prompt-generation.js";
+import { runManualIllustratorRequest } from "../services/generation/illustrator-manual-prompt-generation.js";
 import {
   isRoleplayCommandEnabled,
   isRoleplayCommandAllowed,
@@ -608,6 +605,8 @@ import {
   illustratorRequestedBackground,
   illustratorTrackerLocationChanged,
   resolveIllustratorImageConnectionId,
+  illustratorAttachesCardAppearance,
+  illustratorCaptionMemory,
   resolveIllustratorCharacterPromptInstruction,
   resolveIllustratorPromptStyle,
 } from "../services/generation/illustrator-background-generation.js";
@@ -7104,19 +7103,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               chatMode: requestChatMode,
               chatMetadata: chatMeta,
             });
-            const attachCardAppearance =
-              typeof chatMeta.illustratorIncludeCharacterAppearance === "boolean"
-                ? chatMeta.illustratorIncludeCharacterAppearance
-                : illustratorPromptAgent.settings.includeCharacterAppearance === true;
-            if (!characterPromptInstruction && attachCardAppearance && imageNegativeTags) {
-              // #10009: without captions the server appends the appearance, but only the writer can place the
-              // negatives, so it gets them alone.
-              agentContext.memory._illustratorNegativeTagsReference = true;
-            }
-            if (characterPromptInstruction) {
-              agentContext.memory._illustratorCharacterPromptInstruction = characterPromptInstruction;
-              if (attachCardAppearance) agentContext.memory._illustratorCaptionAppearanceReference = true;
-            }
+            Object.assign(
+              agentContext.memory,
+              illustratorCaptionMemory({
+                characterPromptInstruction,
+                attachCardAppearance: illustratorAttachesCardAppearance(chatMeta, illustratorPromptAgent.settings),
+                hasNegativeTags: !!imageNegativeTags,
+              }),
+            );
           } catch (error) {
             logger.warn(error, "[illustrator] Failed to resolve character prompt instruction for the prompt writer");
           }
@@ -7205,7 +7199,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             for (const char of agentContext.characters) {
               if (restrictToSelectedSprites && !selectedSpriteIds.has(char.id)) continue;
               // #10076: the worn Form's or Outfit's sprite folder comes first.
-              const sprites = listCharacterSprites(char.id, { link: char.wardrobeSpriteLink });
+              const sprites = listCharacterSprites(char.id, {
+                link: char.wardrobeSpriteLink,
+                linkedFolderIds: char.wardrobeSpriteFolderIds,
+              });
               if (!sprites) continue;
               const spriteCharacter = buildAvailableSpriteCharacter(char.id, char.name, sprites, spriteDisplayModes);
               if (spriteCharacter) perChar.push(spriteCharacter);
@@ -7221,7 +7218,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               includePersonaSprite &&
               !perChar.some((entry) => entry.characterId === userIdentityId)
             ) {
-              const sprites = listCharacterSprites(userIdentityId, { link: persona?.wardrobeSpriteLink });
+              const sprites = listCharacterSprites(userIdentityId, {
+                link: persona?.wardrobeSpriteLink,
+                linkedFolderIds: persona?.wardrobeSpriteFolderIds,
+              });
               if (sprites) {
                 const spritePersona = buildAvailableSpriteCharacter(
                   userIdentityId,
@@ -14543,7 +14543,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 // Generated Videos offered this turn: Illustrator may turn a requested picture into a clip.
                 const offeredVideo = context.memory._generatedVideos as
                   { instructions?: unknown; clipsOnly?: unknown } | undefined;
-                const plan = await writeManualIllustratorPromptPlan({
+                result = await runManualIllustratorRequest({
                   illustratorAgent: agent,
                   context,
                   videoOffer:
@@ -14561,35 +14561,16 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     typeof agentContext.memory._illustratorImageStyleInstruction === "string"
                       ? agentContext.memory._illustratorImageStyleInstruction
                       : undefined,
-                  // Same NovelAI caption rules and appearance reference as the Illustration button.
-                  characterPromptInstruction: buildManualIllustratorCharacterPromptInstruction(
-                    context,
-                    typeof agentContext.memory._illustratorCharacterPromptInstruction === "string"
-                      ? agentContext.memory._illustratorCharacterPromptInstruction
-                      : undefined,
-                    agentContext.memory._illustratorCaptionAppearanceReference === true ||
-                      agentContext.memory._illustratorNegativeTagsReference === true,
-                  ),
-                });
-                result = {
-                  agentId: agent.id,
-                  agentType: agent.type,
-                  type: "image_prompt",
+                  // The command's cast is the picture's cast.
                   data: {
-                    ...plan.plan,
                     ...(command.characters?.length ? { characters: command.characters } : {}),
-                    shouldGenerate: true,
                     generateBackground: false,
                     // [video]: the picture is the clip's first frame, animated with the storyteller's motion.
                     ...(command.type === "video"
                       ? { generateVideo: true, videoRequested: true, videoPrompt: command.motion || command.subject }
                       : {}),
                   },
-                  success: true,
-                  error: null,
-                  tokensUsed: plan.tokensUsed,
-                  durationMs: 0,
-                };
+                });
               } else {
                 const selected = await executeAgent(agent, context, agent.provider, agent.model, agent.toolContext);
                 [result] = (

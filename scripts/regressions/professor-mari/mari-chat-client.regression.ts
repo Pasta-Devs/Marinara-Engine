@@ -68,6 +68,18 @@ assert.match(
   /const refreshWorkspaceStatus = useCallback\(\s*async \(shouldApply\?: \(\) => boolean\)[\s\S]{0,800}if \(shouldApply\?\.\(\) === false \|\| activeChatIdRef\.current !== chatIdAtStart\) return status;[\s\S]{0,900}setWorkspaceStatus\(/u,
   "Professor Mari workspace status loads must recheck an operation guard before applying a response",
 );
+// #10090: opening her asked for status 3-5 times, and each answer re-rendered her whole window mid-reveal. Identical
+// reads in one task share a request (never across a task, so the refetch after a mode write asks afresh).
+assert.match(
+  professorMariHomeSource,
+  /function readWorkspaceStatusShared\([\s\S]{0,300}if \(sharedWorkspaceStatusRead\?\.key === key\) return[\s\S]{0,400}queueMicrotask\(/u,
+  "Identical workspace status reads in one task must share one request, and only within that task",
+);
+assert.match(
+  professorMariHomeSource,
+  /const status = await readWorkspaceStatusShared\(query, `\$\{writeSeqAtStart\}\|\$\{pendingSeqAtStart\}`\);\s*if \(shouldApply/u,
+  "Workspace status refreshes must read through the shared request and recheck their guard right after it",
+);
 assert.match(
   mariWorkspaceRunSource,
   /refreshWorkspaceStatus\([\s\S]{0,140}workspaceRunIdRef\.current === runId[\s\S]{0,100}activeChatIdRef\.current === completedChatId/u,

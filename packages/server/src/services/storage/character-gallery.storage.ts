@@ -6,6 +6,13 @@ import type { ChatImageGenerationRecord, GalleryTagKind } from "@marinara-engine
 import type { DB } from "../../db/connection.js";
 import { characterImages } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
+import { personaCardIds } from "./card-library-ids.js";
+
+/** Gallery rows of persona cards share the table (#10015); the character gallery never lists them. */
+async function withoutPersonaImages<T extends { characterId: string }>(db: DB, rows: PromiseLike<T[]>): Promise<T[]> {
+  const [list, personaIds] = await Promise.all([rows, personaCardIds(db)]);
+  return personaIds.size === 0 ? list : list.filter((row) => !personaIds.has(row.characterId));
+}
 
 export interface CreateCharacterImageInput {
   characterId: string;
@@ -47,38 +54,47 @@ export function createCharacterGalleryStorage(db: DB) {
     },
 
     async listByCustomKind(customKind: GalleryTagKind) {
-      return db
-        .select()
-        .from(characterImages)
-        .where(eq(characterImages.customKind, customKind))
-        .orderBy(desc(characterImages.createdAt));
+      return withoutPersonaImages(
+        db,
+        db
+          .select()
+          .from(characterImages)
+          .where(eq(characterImages.customKind, customKind))
+          .orderBy(desc(characterImages.createdAt)),
+      );
     },
 
     async listLegacyCandidates(input: LegacyCharacterImageCandidateInput) {
-      return db
-        .select()
-        .from(characterImages)
-        .where(
-          and(
-            isNull(characterImages.sourceChatImageId),
-            gte(characterImages.createdAt, input.createdAfter),
-            lte(characterImages.createdAt, input.createdBefore),
-            eq(characterImages.prompt, input.prompt),
-            eq(characterImages.provider, input.provider),
-            eq(characterImages.model, input.model),
-            input.width === null ? isNull(characterImages.width) : eq(characterImages.width, input.width),
-            input.height === null ? isNull(characterImages.height) : eq(characterImages.height, input.height),
-          ),
-        )
-        .orderBy(desc(characterImages.createdAt));
+      return withoutPersonaImages(
+        db,
+        db
+          .select()
+          .from(characterImages)
+          .where(
+            and(
+              isNull(characterImages.sourceChatImageId),
+              gte(characterImages.createdAt, input.createdAfter),
+              lte(characterImages.createdAt, input.createdBefore),
+              eq(characterImages.prompt, input.prompt),
+              eq(characterImages.provider, input.provider),
+              eq(characterImages.model, input.model),
+              input.width === null ? isNull(characterImages.width) : eq(characterImages.width, input.width),
+              input.height === null ? isNull(characterImages.height) : eq(characterImages.height, input.height),
+            ),
+          )
+          .orderBy(desc(characterImages.createdAt)),
+      );
     },
 
     async listBySourceChatImageId(sourceChatImageId: string) {
-      return db
-        .select()
-        .from(characterImages)
-        .where(eq(characterImages.sourceChatImageId, sourceChatImageId))
-        .orderBy(desc(characterImages.createdAt));
+      return withoutPersonaImages(
+        db,
+        db
+          .select()
+          .from(characterImages)
+          .where(eq(characterImages.sourceChatImageId, sourceChatImageId))
+          .orderBy(desc(characterImages.createdAt)),
+      );
     },
 
     async getById(id: string) {

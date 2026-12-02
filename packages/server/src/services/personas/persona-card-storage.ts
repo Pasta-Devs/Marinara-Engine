@@ -1,10 +1,20 @@
 import { cardFromPersona, personaFromCard, type CharacterData } from "@marinara-engine/shared";
-import type { personas } from "../../db/schema/index.js";
 import type { PersonaCardWrite } from "../storage/characters.storage.js";
 import { encodePersonaUpdate, projectPersona } from "./persona-projector.js";
 
 /** On-disk persona row: record metadata plus the authored card as CharacterData JSON in `data`. */
-export type StoredPersonaRow = typeof personas.$inferSelect;
+export type StoredPersonaRow = {
+  id: string;
+  /** CharacterData JSON. */
+  data: string;
+  comment: string;
+  avatarPath: string | null;
+  /** Always "false" since format 12: the active persona lives in settings, never on the card. */
+  isActive: string;
+  embedding: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
 
 /**
  * Flat serialized persona view every storage reader gets. JSON-backed fields and

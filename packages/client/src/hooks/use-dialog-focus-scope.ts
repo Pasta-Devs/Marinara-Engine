@@ -1,6 +1,6 @@
 import { useEffect, useRef, type RefObject } from "react";
 
-const FOCUSABLE_SELECTOR = [
+export const FOCUSABLE_SELECTOR = [
   "button:not([disabled])",
   "[href]",
   "input:not([disabled])",
@@ -10,7 +10,7 @@ const FOCUSABLE_SELECTOR = [
 ].join(",");
 
 /** Whether a control can take focus now: one hidden by CSS (a phone sheet's Close, say) cannot. */
-const isShown = (element: HTMLElement) =>
+export const isShown = (element: HTMLElement) =>
   !element.hidden && element.getAttribute("aria-hidden") !== "true" && element.getClientRects().length > 0;
 
 function restoreDialogFocus(restoreFocusRef: RefObject<HTMLElement | null> | undefined, fallback: HTMLElement | null) {

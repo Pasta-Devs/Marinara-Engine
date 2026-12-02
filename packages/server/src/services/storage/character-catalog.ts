@@ -181,7 +181,8 @@ export function createCharacterCatalog(db: DB) {
     if (cached?.generation === generation) return { entries: cached.entries, generation };
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const before = db._fileStore.getTableWriteGeneration("characters");
-      const rows = await db.select().from(characters);
+      // The character library only: persona cards share the table since storage format 12 (#10015).
+      const rows = (await db.select().from(characters)).filter((row) => row.library !== "persona");
       const after = db._fileStore.getTableWriteGeneration("characters");
       if (before === after) {
         const entries = rows.map(entry);
@@ -230,6 +231,7 @@ export function createCharacterCatalog(db: DB) {
 
       const folderOf = new Map<string, string[]>();
       for (const group of await db.select().from(characterGroups)) {
+        if (group.library === "persona") continue;
         for (const id of parseIdList(group.characterIds)) folderOf.set(id, [...(folderOf.get(id) ?? []), group.id]);
       }
       // Favourite sort lifts folders that hold a favourite, also when their members are not loaded.

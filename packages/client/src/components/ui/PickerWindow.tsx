@@ -2,13 +2,22 @@
 // PickerWindow: the floating picker window shared by the character, persona,
 // preset and lorebook pickers. On desktop a popover anchored to its trigger;
 // on a phone a bottom sheet (Modal), except inside a Modal, where it stays a popover so two sheets never
-// stack (S.O.U.P.). Escape and an outside click close it;
+// stack (S.O.U.P.). Escape and an outside click close it, and Tab stays inside it while it is the topmost layer;
 // clicks on the anchor are left to the trigger, so the trigger can toggle it.
 // ──────────────────────────────────────────────
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { createPortal } from "react-dom";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
-import { registerLayer } from "../../lib/layer-stack";
+import { FOCUSABLE_SELECTOR, isShown, useDialogFocusScope } from "../../hooks/use-dialog-focus-scope";
+import { registerLayer, type LayerRegistration } from "../../lib/layer-stack";
 import { cn } from "../../lib/utils";
 import { Modal } from "./Modal";
 import { useInsideModal } from "./modal-context";
@@ -100,6 +109,7 @@ export function PickerWindow({
   // Back closes the popover first (on a phone inside a Modal it sits over that sheet); the sheet path is a Modal and registers itself.
   useBackDismiss(!phone, onClose);
   const panelRef = useRef<HTMLDivElement>(null);
+  const layerRef = useRef<LayerRegistration | null>(null);
   // Opened from the omnibar (its settings), the popover takes the omnibar's layer, as a Modal does, or it opens beneath it.
   const [overOmnibar] = useState(() => useUIStore.getState().omnibarOpen);
   // Inside a Modal on the omnibar layer or above it, the popover and the phone sheet join that layer.
@@ -168,6 +178,7 @@ export function PickerWindow({
   useEffect(() => {
     if (phone) return;
     const layer = registerLayer({ kind: "popover", getElement: () => panelRef.current });
+    layerRef.current = layer;
     // The host now leaves Escape to the topmost layer, so Escape with focus outside the panel (on its field) closes
     // the picker here; the panel's own handler takes it inside.
     const onKeyDown = (event: KeyboardEvent) => {
@@ -181,6 +192,34 @@ export function PickerWindow({
       layer.release();
     };
   }, [phone]);
+
+  // Tab and Shift+Tab stay inside the popover while it is the topmost layer, since a dialog it opened from turns its
+  // own trap off then (#10089): stepFocus below moves focus inside it, and this scope brings a Tab pressed outside it
+  // back in. The phone sheet is a Modal and keeps focus itself. This comes after the layer's effect, so closing
+  // releases the layer first and the scope gives no focus back: the field's close returns it to the trigger, and an
+  // outside click leaves it where the click put it.
+  useDialogFocusScope(!phone, panelRef, undefined, undefined, undefined, () => layerRef.current?.isTopmost() ?? false);
+
+  // Steps through the popover's own controls (search box, list, rows, buttons) and wraps round, instead of leaving Tab
+  // to the browser: Safari set to skip buttons would go from the list past the rows and out of the picker. A control
+  // that used Tab itself keeps it, and so does a layer above the picker. So does an input method that picks a
+  // candidate with Tab while the search box is composing; WebKit sends that Tab with keyCode 229.
+  const stepFocus = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const panel = panelRef.current;
+    const target = event.target as HTMLElement;
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    if (!panel?.contains(target) || event.defaultPrevented || !layerRef.current?.isTopmost()) return;
+    const controls = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+      (control) => control.tabIndex >= 0 && isShown(control),
+    );
+    event.preventDefault();
+    const count = controls.length;
+    if (!count) return;
+    const at = controls.indexOf(target);
+    // From the window itself (no control focused), Tab goes to the first control and Shift+Tab to the last.
+    const next = event.shiftKey ? (at <= 0 ? count - 1 : at - 1) : (at + 1) % count;
+    controls[next]!.focus();
+  };
 
   // Close on a click outside the popover or its trigger, and on Escape.
   useEffect(() => {
@@ -241,6 +280,10 @@ export function PickerWindow({
       data-chat-floating-panel
       onPointerDown={(event) => event.stopPropagation()}
       onKeyDown={(event) => {
+        if (event.key === "Tab") {
+          stepFocus(event);
+          return;
+        }
         if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
         event.stopPropagation();
         onClose();
