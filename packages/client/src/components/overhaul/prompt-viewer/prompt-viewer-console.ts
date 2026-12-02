@@ -29,6 +29,7 @@ export function configurePromptViewer(next) {
 }
 
 const KAIO_ICONS = {
+  chat: '<path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/>',
   search: '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
   summaries:
     '<path d="M4.226 20.925A2 2 0 0 0 6 22h12a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v3.127"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="m5 11-3 3"/><path d="m5 17-3-3h10"/>',
@@ -173,6 +174,11 @@ const state = {
   lorebooks: [],
   characters: [],
   personas: [],
+  chats: [], // [{id, name, mode, lastMessageAt, ...}] for the Chat picker
+
+  // The chat the console follows: null = whichever chat is open in the app, NO_CHAT = none (a design-time preview,
+  // where the group picker works), or a chat's id, picked in Sources > Chat.
+  chosenChatId: null,
 
   selectedPresetId: null,
   // Multi-lorebook: ordered list of selected lorebook IDs, plus the
@@ -597,12 +603,18 @@ async function listAllCharacters() {
 
 async function loadAllSources() {
   try {
-    const [presets, lorebooks, characters, personas] = await Promise.all([
+    const [presets, lorebooks, characters, personas, chats] = await Promise.all([
       api("GET", "/prompts/").catch(() => []),
       api("GET", "/lorebooks").catch(() => []),
       listAllCharacters().catch(() => []),
       api("GET", "/characters/personas/list").catch(() => []),
+      api("GET", "/chats").catch(() => []),
     ]);
+    state.chats = Array.isArray(chats) ? chats : [];
+    // A picked chat that was deleted since: follow the open chat again.
+    if (state.chosenChatId && state.chosenChatId !== NO_CHAT && !state.chats.some((c) => c.id === state.chosenChatId)) {
+      state.chosenChatId = null;
+    }
     state.presets = Array.isArray(presets) ? presets : [];
     state.lorebooks = Array.isArray(lorebooks) ? lorebooks : [];
     state.characters = Array.isArray(characters) ? characters.map(normalizeCharacter) : [];
@@ -1006,10 +1018,77 @@ function renderChatSubtitle() {
   (el as HTMLElement).title = el.textContent ?? "";
 }
 
+// Sources > Chat: which chat the console follows. The AIO is a tab of its own, so the chat open beside it is not
+// always the one you want to look at: pick any chat (its preset, cards, persona and lorebooks fill in, and Inspect
+// shows what it sends), "No chat" for a free preview, or "Open chat" to follow the app.
+export const NO_CHAT = "__no_chat__";
+export const OPEN_CHAT = "__open_chat__";
+const CHAT_MODE_LABELS = { roleplay: "Roleplay", conversation: "Conversation", game: "Game" };
+
+/** The chat the console reads: the one picked in Sources > Chat, none, or the app's open chat. */
+export function followedChatId(chosenChatId, openChatId) {
+  if (chosenChatId === NO_CHAT) return null;
+  return chosenChatId || openChatId || null;
+}
+
+/** Sources > Chat rows: follow the open chat, no chat, then every chat, most recently active first. */
+export function chatPickerOptions(chats, openChatId) {
+  const open = openChatId ? chats.find((c) => c.id === openChatId) : null;
+  const time = (c) => Date.parse(c.lastMessageAt || c.updatedAt || c.createdAt || "") || 0;
+  return [
+    { id: OPEN_CHAT, name: open ? "Open chat (" + (open.name || "Untitled chat") + ")" : "Open chat (none open)" },
+    { id: NO_CHAT, name: "No chat" },
+    ...[...chats]
+      .sort((a, b) => time(b) - time(a))
+      .map((c) => ({
+        id: c.id,
+        name: (c.name || "Untitled chat") + (CHAT_MODE_LABELS[c.mode] ? " · " + CHAT_MODE_LABELS[c.mode] : ""),
+      })),
+  ];
+}
+
+function appOpenChatId() {
+  try {
+    return host.activeChatId() || null;
+  } catch {
+    return null;
+  }
+}
+
+function renderChatPicker() {
+  return renderSourcePicker({
+    label: "Chat",
+    icon: ico("chat"),
+    items: chatPickerOptions(state.chats, appOpenChatId()),
+    valueId: state.chosenChatId || OPEN_CHAT,
+    placeholder: "— Open chat —",
+    onChange: async (id) => {
+      const next = !id || id === OPEN_CHAT ? null : id;
+      if (next === state.chosenChatId) return;
+      if ((await guardDirty()) === false) {
+        renderLeft();
+        return;
+      }
+      state.chosenChatId = next;
+      state.inspecting = null;
+      state.draft = null;
+      state.isDirty = false;
+      // Fill the sources in from the chosen chat, even one filled in before.
+      state.prefilledChatId = null;
+      state.prefilledChatSignature = "";
+      if (getActiveChatId()) await prefillFromActiveChat();
+      await loadActiveConnectionContext();
+      renderAll();
+    },
+  });
+}
+
 // LEFT — source pickers
 function renderLeft() {
   if (!leftBodyEl) return;
   leftBodyEl.innerHTML = "";
+
+  leftBodyEl.appendChild(renderChatPicker());
 
   const presetPicker = renderSourcePicker({
     label: "Preset",
@@ -1296,7 +1375,7 @@ function renderCharacterSources() {
     const note = document.createElement("div");
     note.className = "kaio-group-note";
     note.innerHTML =
-      "A chat is open — these sources started from it, and its group settings come from the live chat. " +
+      "These sources started from the chat picked above, and its group settings come from that chat. " +
       "Use <strong>Inspect</strong> for the exact prompt it sends, history included.";
     wrap.appendChild(note);
     return wrap;
@@ -7093,11 +7172,7 @@ function escapeHTML(s) {
 // The Marinara client persists the open chat's id to localStorage as a bare
 // string; the key is removed when no chat is open.
 function getActiveChatId() {
-  try {
-    return host.activeChatId() || null;
-  } catch {
-    return null;
-  }
+  return followedChatId(state.chosenChatId, appOpenChatId());
 }
 
 // ── Chat summary exporter ───────────────────────────────────────
