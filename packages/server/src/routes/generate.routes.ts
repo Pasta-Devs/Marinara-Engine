@@ -224,7 +224,7 @@ import {
   normalizeIllustratorVideoMode,
   normalizeTextForMatch,
   decodeEncodedSpeakerTags,
-  parseGroupedSpeakerSegments,
+  parseNamePrefixFormat,
   parseSpeakerTags,
   stripLeadingMessageTimestamps,
   parseManagedGenerationParameterDefinitions,
@@ -10579,16 +10579,30 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             );
             const knownSpeakerNames = new Set(charInfo.flatMap(speakerNames));
             const mergedSource = stripLeadingMessageTimestamps(fullResponse);
-            const segments = parseGroupedSpeakerSegments(mergedSource, knownSpeakerNames) ?? [];
+            const taggedSegments = parseSpeakerTags(mergedSource, knownSpeakerNames);
+            // Tagged spans index the decoded text, `Name:` spans the text itself.
+            const spanSource = taggedSegments ? decodeEncodedSpeakerTags(mergedSource) : mergedSource;
+            // `Name:` lines count outside the tags too, so every untagged stretch goes through the line parser.
+            // A tag with an unknown name is narration as well, but its span holds the tag and never equals its text.
+            const segments = (
+              taggedSegments ?? [{ speaker: null, text: spanSource.trim(), start: 0, end: spanSource.length }]
+            ).flatMap((segment) => {
+              const span = spanSource.slice(segment.start, segment.end);
+              const untagged = !segment.speaker && span.trim() === segment.text;
+              const lines = untagged ? parseNamePrefixFormat(span, knownSpeakerNames) : null;
+              return (
+                lines?.map((line) => ({
+                  ...line,
+                  start: line.start + segment.start,
+                  end: line.end + segment.start,
+                })) ?? [segment]
+              );
+            });
             const isBlocked = ({ speaker }: { speaker: string | null }) =>
               !!speaker && unavailableNames.has(normalizeTextForMatch(speaker));
             const blockedSegments = segments.filter(isBlocked);
             if (blockedSegments.length) {
               // Only the unavailable speakers' parts are cut; the rest of the reply stays (#10125).
-              // Tagged spans index the decoded text, `Name:` spans the text itself.
-              const spanSource = parseSpeakerTags(mergedSource, knownSpeakerNames)
-                ? decodeEncodedSpeakerTags(mergedSource)
-                : mergedSource;
               let kept = "";
               let cursor = 0;
               for (const { start, end } of blockedSegments) {
@@ -10596,7 +10610,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 cursor = end;
               }
               kept = (kept + spanSource.slice(cursor)).replace(/\n\s*\n/g, "\n\n").trim();
-              const keepsText = segments.some((segment) => !isBlocked(segment) && segment.lines.join("").trim());
+              const keepsText = segments.some((segment) => !isBlocked(segment) && segment.text.trim());
               fullResponse = keepsText ? kept : "";
               if (!holdForTextRewrite) sendSseEvent(reply, { type: "content_replace", data: fullResponse });
               const sceneBusyIds = new Set(

@@ -709,6 +709,48 @@ try {
   const partlyBusySaved = (await store.listMessages(origin.id)).findLast((message) => message.role === "assistant");
   assert.equal(partlyBusySaved?.content, '<speaker="Al">I am still here.</speaker>', "only the busy part is dropped");
   assert.equal(partlyBusySaved?.characterId, ids[0]);
+  // A tagged reply can also hold `Name:` lines outside its tags. A busy speaker's lines are cut there too, after a
+  // tag or between two; an available speaker's line stays, and so does a tag's own text (#10131).
+  const busyBob = [{ type: "offline", reason: "scene_busy", characters: ["Bob"] }];
+  const mixedReplies = [
+    {
+      reply: 'Al: Keep this.\n<speaker="Bob">Remove this.</speaker>\nBob: Remove this too.',
+      saved: "Al: Keep this.",
+      notices: busyBob,
+    },
+    {
+      reply: '<speaker="Bob">Remove this.</speaker>\nAl: Keep this line.',
+      saved: "Al: Keep this line.",
+      notices: busyBob,
+    },
+    {
+      reply: '<speaker="Al">First.</speaker>\nBob: Remove this.\n<speaker="Al">Second.</speaker>',
+      saved: '<speaker="Al">First.</speaker>\n\n<speaker="Al">Second.</speaker>',
+      notices: busyBob,
+    },
+    {
+      reply: '<speaker="Narrator">A note on the door.\nBob: back in five.</speaker>\n<speaker="Al">He left.</speaker>',
+      saved: '<speaker="Narrator">A note on the door.\nBob: back in five.</speaker>\n<speaker="Al">He left.</speaker>',
+      notices: [],
+    },
+  ];
+  const mixedResults: Array<{ saved?: string; notices: unknown[] }> = [];
+  for (const { reply } of mixedReplies) {
+    providerContent = reply;
+    const mixedReply = await app.inject({
+      method: "POST",
+      url: "/api/generate/",
+      payload: { chatId: origin.id, connectionId: conn.id, streaming: false, skipPresenceDelay: true },
+    });
+    mixedResults.push({
+      saved: (await store.listMessages(origin.id)).findLast((message) => message.role === "assistant")?.content,
+      notices: offlineEvents(mixedReply.body),
+    });
+  }
+  assert.deepEqual(
+    mixedResults,
+    mixedReplies.map(({ saved, notices }) => ({ saved, notices })),
+  );
   await store.update(scene.id, { characterIds: selected.participantCharacterIds });
   await chars.update(ids[2], { extensions: { conversationStatusOverride: null } } as never, undefined, {
     skipVersionSnapshot: true,
