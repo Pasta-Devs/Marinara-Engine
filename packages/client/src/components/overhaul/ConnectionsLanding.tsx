@@ -200,7 +200,11 @@ function MainLine({ connectionsList, onJobs }: { connectionsList: ConnectionRowD
         <button type="button" className="ov-conn__link" onClick={onJobs} data-conn-jobs-link>
           {t("connections.home.jobs")} ›
         </button>
-        <HelpTooltip text={t("connections.home.jobsIntro")} topic={t("connections.home.jobs")} />
+        <HelpTooltip
+          text={t("connections.home.jobsIntro")}
+          topic={t("connections.home.jobs")}
+          className="ov-conn-main__jobs-help"
+        />
         {problems > 0 ? (
           <span className="ov-conn-main__warn"> · {t("connections.home.needsAttention", { count: problems })}</span>
         ) : null}

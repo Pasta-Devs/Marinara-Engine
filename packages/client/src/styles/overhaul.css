@@ -19232,6 +19232,15 @@ input.ov-edhead__title:not(#ov-x) {
   color: var(--ov-muted);
   font-size: 0.8125rem;
 }
+/* The help beside "Jobs ›" keeps a gap from it: on a touch device both grow a 44px hit area, and with the help right
+   against the link its hit area reached past the middle of a short "Jobs ›" (narrow theme fonts) and took its taps. */
+.ov-conn-main__jobs-help {
+  margin-left: 0.375rem;
+}
+[dir="rtl"] .ov-conn-main__jobs-help {
+  margin-right: 0.375rem;
+  margin-left: 0;
+}
 .ov-conn-main__warn {
   color: var(--ov-mode-game);
 }
