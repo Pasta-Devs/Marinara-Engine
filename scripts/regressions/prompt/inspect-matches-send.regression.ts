@@ -15,7 +15,8 @@ const { generateRoutes } = await import("../../../packages/server/src/routes/gen
 const { createConnectionAccountsStorage } =
   await import("../../../packages/server/src/services/storage/connection-accounts.storage.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
 
@@ -59,7 +60,9 @@ try {
   await createConnectionAccountsStorage(db).update(accountId, { name: "KoboldCpp" });
   const accountName = "KoboldCpp";
   const characters = createCharactersStorage(db);
-  const persona = await characters.createPersona("Sam", "SAM_QUIET_DOCKHAND_PERSONA");
+  const persona = await characters.createPersona({
+    persona: { name: "Sam", description: "SAM_QUIET_DOCKHAND_PERSONA" },
+  });
   assert(persona);
   const wren = await characters.create(
     characterDataSchema.parse({

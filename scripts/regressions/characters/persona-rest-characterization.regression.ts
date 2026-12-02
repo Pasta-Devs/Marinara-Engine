@@ -353,8 +353,9 @@ try {
   assertPersona(await patchPersona(richId, { personaStats: null }), rich, "3c: personaStats null clears");
   assertPersona(await getPersona(richId), rich, "3c: the cleared personaStats persists");
 
+  // A new crop alone is kept in history but does not raise the version number (QC panel 3, p3-04/p3-05).
   // (d) avatarCrop: null clears.
-  rich = { ...rich, avatarCrop: null, personaVersion: "2.9" };
+  rich = { ...rich, avatarCrop: null, personaVersion: "2.8" };
   assertPersona(await patchPersona(richId, { avatarCrop: null }), rich, "3d: avatarCrop null clears");
 
   // (e) trackerCardColors.
@@ -372,7 +373,7 @@ try {
       statIcons: [{ name: "Health", occurrence: 0, icon: "heart-pulse" }],
       boxColor: "#333",
     },
-    personaVersion: "2.10",
+    personaVersion: "2.9",
   };
   assertPersona(
     await patchPersona(richId, {
@@ -383,7 +384,7 @@ try {
   );
 
   // `{ mode: "chat" }` alone is the paint clear: everything goes except the portrait keys.
-  rich = { ...rich, trackerCardColors: { mode: "chat", portraitFocusX: 30 }, personaVersion: "2.11" };
+  rich = { ...rich, trackerCardColors: { mode: "chat", portraitFocusX: 30 }, personaVersion: "2.10" };
   assertPersona(
     await patchPersona(richId, { trackerCardColors: { mode: "chat" } }),
     rich,
@@ -391,7 +392,7 @@ try {
   );
 
   // The empty string is the complete reset, portrait included.
-  rich = { ...rich, trackerCardColors: { mode: "chat" }, personaVersion: "2.12" };
+  rich = { ...rich, trackerCardColors: { mode: "chat" }, personaVersion: "2.11" };
   assertPersona(
     await patchPersona(richId, { trackerCardColors: "" }),
     rich,
@@ -399,11 +400,11 @@ try {
   );
 
   // (f) comment: "" clears the comment.
-  rich = { ...rich, comment: "", personaVersion: "2.13" };
+  rich = { ...rich, comment: "", personaVersion: "2.12" };
   assertPersona(await patchPersona(richId, { comment: "" }), rich, '3f: comment "" clears the comment');
 
   // (g) imageAppearanceEnabled: false keeps the authored tags.
-  rich = { ...rich, imageAppearanceEnabled: false, personaVersion: "2.14" };
+  rich = { ...rich, imageAppearanceEnabled: false, personaVersion: "2.13" };
   assertPersona(
     await patchPersona(richId, { imageAppearanceEnabled: false }),
     rich,
@@ -411,7 +412,7 @@ try {
   );
 
   // Clearing an optional string removes the key from the response.
-  rich = { ...rich, personaVersion: "2.15" };
+  rich = { ...rich, personaVersion: "2.14" };
   delete rich.phoneticName;
   delete rich.publicFace;
   delete rich.convoDisplayName;
@@ -431,7 +432,7 @@ try {
     savedStatusOptions: [],
     nameAliases: ["Solo"],
     cardFieldAlternatives: [richAlternatives[1]],
-    personaVersion: "2.16",
+    personaVersion: "2.15",
   };
   delete rich.convoBehavior;
   assertPersona(
@@ -462,7 +463,7 @@ try {
     savedVersions(historyBeforeNoop),
     "the no-op PATCH saves no version",
   );
-  assert.equal(beforeNoop.personaVersion, "2.16");
+  assert.equal(beforeNoop.personaVersion, "2.15");
   await request("PATCH", "/api/characters/personas/no-such-persona", 404, { description: "x" });
 
   // ════════════════════════════════════════════════════════════════════

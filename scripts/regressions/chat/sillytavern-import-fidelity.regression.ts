@@ -698,7 +698,7 @@ try {
   const books4 = (await createLorebooksStorage(db).list()) as unknown as Array<Record<string, unknown>>;
   const book4Named = (name: string) => books4.find((candidate) => candidate.name === name)!;
   const wren = (await characters.list()).find((row) => JSON.parse(row.data).name === "Wren")!;
-  const kit = (await characters.listPersonas()).find((persona) => persona.name === "Kit")!;
+  const kit = (await characters.listPersonas()).find((persona) => persona.data.name === "Kit")!;
   assert.deepEqual(book4Named("Moor Lore").characterIds, [wren.id], "the card's World Info book is linked");
   assert.deepEqual(book4Named("Extra").characterIds, [wren.id], "settings.json's extra book is linked");
   assert.deepEqual(book4Named("Kit Book").personaIds, [kit.id], "the persona's lorebook is linked");

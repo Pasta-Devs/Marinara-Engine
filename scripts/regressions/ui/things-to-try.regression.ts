@@ -102,7 +102,10 @@ assert.deepEqual(
 {
   const chatting = new Set(["C1", "P1", "C2", "C3"]);
   const picks = pickNextTasks(chatting, new Set(), rankTrails(null, null)).map((task) => task.id);
-  assert.ok(!picks.includes("P2") && !picks.includes("C12"), `covered core tasks are not suggested: ${picks.join(",")}`);
+  assert.ok(
+    !picks.includes("P2") && !picks.includes("C12"),
+    `covered core tasks are not suggested: ${picks.join(",")}`,
+  );
   assert.equal(coreTaskNeeded(THINGS_TO_TRY_BY_ID.get("P2")!, new Set()), true, "a new person still sees them");
 }
 
@@ -190,7 +193,7 @@ console.log("things to try: OK");
       ],
       [schema.lorebookEntries, [{ content: "", keys: '["sword"]' }]],
       [schema.apiConnections, [{ provider: "openai", embeddingModel: "text-embedding-3-small", pinnedModels: "[]" }]],
-      [schema.personas, [{ id: "p", data: "{}" }]],
+      [schema.characters, [{ id: "p", library: "persona", data: "{}" }]],
     ]),
   );
   for (const id of ["C2", "C3", "C4", "C12", "R1", "L1", "M10", "P3"]) {
