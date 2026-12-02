@@ -45,6 +45,7 @@ import {
 } from "lucide-react";
 import { cn, copyToClipboard } from "../../lib/utils";
 import { showConfirmDialog } from "../../lib/app-dialogs";
+import { formatCharacterNameWithTitle } from "../../lib/character-display";
 import {
   lorebookKeys,
   useUpdateLorebookEntry,
@@ -91,7 +92,7 @@ interface Props {
   onToggleExpand: () => void;
   /** Drawer-friendly layout: hides wide inline controls and stacks expanded fields. */
   compact?: boolean;
-  characters: Array<{ id: string; name: string; tags: string[] }>;
+  characters: Array<{ id: string; name: string; comment?: string | null; tags: string[] }>;
   characterTags: string[];
   /**
    * All folders in the parent lorebook. Used to populate the folder selector
@@ -1451,7 +1452,7 @@ function ExpandedDrawer({
   entry: LorebookEntry;
   position: number;
   lorebookId: string;
-  characters: Array<{ id: string; name: string; tags: string[] }>;
+  characters: Array<{ id: string; name: string; comment?: string | null; tags: string[] }>;
   characterTags: string[];
   compact: boolean;
   onUpdateEntry?: LorebookEntryUpdateHandler;
@@ -1830,7 +1831,10 @@ function ExpandedDrawer({
                 />
               </div>
               <FilterPills
-                values={characters.map((character) => ({ value: character.id, label: character.name }))}
+                values={characters.map((character) => ({
+                  value: character.id,
+                  label: formatCharacterNameWithTitle(character),
+                }))}
                 selected={form.characterFilterIds ?? []}
                 onChange={(next) => update({ characterFilterIds: next })}
                 emptyLabel="No characters available."
