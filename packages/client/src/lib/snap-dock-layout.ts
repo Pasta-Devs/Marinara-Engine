@@ -94,6 +94,33 @@ export function clampFloatRect(rect: FloatRect, view: FloatView, limits: FloatLi
 }
 
 /**
+ * Where a window that would open over `other` goes instead (#10124: the connection editor over the Connections
+ * window): beside it, on a side where it fits at its own width (the right first), else the side with more room,
+ * narrowed to that room. Null when it does not cover `other` (it stays where it is) or neither side has room for its
+ * minimum width (it opens on top).
+ */
+export function placeBeside(
+  rect: FloatRect,
+  other: FloatRect,
+  view: FloatView,
+  limits: FloatLimits,
+  gap = SNAP_GAP_PX,
+): FloatRect | null {
+  const overlapX = Math.min(rect.left + rect.width, other.left + other.width) - Math.max(rect.left, other.left);
+  const overlapY = Math.min(rect.top + rect.height, other.top + other.height) - Math.max(rect.top, other.top);
+  if (overlapX <= 0 || overlapY <= 0) return null;
+  // Room on each side: a gap from `other` and a gap from the screen edge.
+  const right = view.width - (other.left + other.width) - 2 * gap;
+  const left = other.left - 2 * gap;
+  const toRight = right >= rect.width || (left < rect.width && right >= left);
+  const room = toRight ? right : left;
+  if (room < limits.minWidth) return null;
+  const width = Math.min(rect.width, room);
+  const x = toRight ? other.left + other.width + gap : other.left - gap - width;
+  return clampFloatRect({ ...rect, left: x, width }, view, limits);
+}
+
+/**
  * A dock's widest: half of what the docks ranked before it leave (#10004), on either side (earlierDocksWidth).
  * Prof. Mari, first, always keeps half the screen; a second dock gets half of the rest, so the app keeps room. By
  * rank, not by "every other dock", so two docks never shrink each other back and forth.

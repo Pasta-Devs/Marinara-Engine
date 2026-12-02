@@ -1,17 +1,29 @@
-import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
 import { useDialogFocusScope } from "../../hooks/use-dialog-focus-scope";
 import { isBrowserExtensionUi } from "../../lib/chat-floating-ui-events";
 import { isModalOverlayOpen } from "../../lib/layer-stack";
-import type { FloatLimits, FloatRect, FloatView } from "../../lib/snap-dock-layout";
+import {
+  clampFloatRect,
+  placeBeside,
+  type FloatLimits,
+  type FloatRect,
+  type FloatView,
+} from "../../lib/snap-dock-layout";
 import { FLOATING_WINDOW_Z_BASE } from "../../stores/floating-window.store";
 import { useUIStore } from "../../stores/ui.store";
 import { FloatZonePreview } from "../ui/FloatZonePreview";
 import { Modal } from "../ui/Modal";
 import { NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
-import { SnapFloatResizeHandles, useSnapFloat, type SnapFloatPlace } from "../ui/use-snap-float";
+import {
+  floatRemPx,
+  readFloatView,
+  SnapFloatResizeHandles,
+  useSnapFloat,
+  type SnapFloatPlace,
+} from "../ui/use-snap-float";
 
 // ──────────────────────────────────────────────
 // The connection editor's floating window (#10124)
@@ -36,6 +48,23 @@ function startRect(view: FloatView, remPx: number): FloatRect {
 }
 
 const readPlace = (): SnapFloatPlace => useUIStore.getState().connectionEditorFloat;
+
+/**
+ * Where the Connections window is, free or docked, while it shows (not full screen, not closing): its place as its
+ * snap float wrote it on its host, so the scale of its entrance or of a press does not shift it.
+ */
+function connectionsWindowRect(): FloatRect | null {
+  const host = document.querySelector<HTMLElement>(
+    '[data-panel-float="connections"]:not([data-snap-float="max"], [data-snap-float-exiting])',
+  );
+  if (!host) return null;
+  const [left, top, width, height] = ["left", "top", "width", "height"].map((side) =>
+    parseFloat(host.style.getPropertyValue(`--mari-float-${side}`)),
+  );
+  return [left, top, width, height].every(Number.isFinite) && width > 0 && height > 0
+    ? { left, top, width, height }
+    : null;
+}
 
 /**
  * Over the panels' windows: it opens from Connections, and a panel raised by a press stays behind it. FloatingWindow's
@@ -85,6 +114,21 @@ export function ConnectionEditorFloat({
   const place = useUIStore((s) => s.connectionEditorFloat);
   const hostRef = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
+
+  // Opened over a Connections window (the usual way in: its list), it goes beside it, on the side with room, so the
+  // list stays in view to pick another connection. Once, when it opens: switching connections leaves it where it is.
+  // Docked or full screen, it keeps that place.
+  useLayoutEffect(() => {
+    const ui = useUIStore.getState();
+    const { rect, zone } = ui.connectionEditorFloat;
+    if (zone) return;
+    const other = connectionsWindowRect();
+    if (!other) return;
+    const view = readFloatView();
+    const from = clampFloatRect(rect ?? startRect(view, floatRemPx()), view, LIMITS);
+    const beside = placeBeside(from, other, view, LIMITS);
+    if (beside) ui.setConnectionEditorFloatPlace(beside, null);
+  }, []);
 
   const float = useSnapFloat({
     dockId: CONNECTION_EDITOR_DOCK_ID,

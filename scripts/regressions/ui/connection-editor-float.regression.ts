@@ -46,6 +46,31 @@ const RECT = { left: 240, top: 80, width: 960, height: 720 };
   );
 }
 
+// Opened over the Connections window, it goes beside it: where it fits at its own width (the right first), else the
+// side with more room, narrowed; not over it, or no room for its minimum: it stays.
+{
+  const { placeBeside } = await import("../../../packages/client/src/lib/snap-dock-layout.js");
+  const view = { width: 1600, height: 1000, top: 51 };
+  const limits = { minWidth: 360, minHeight: 320 };
+  const editor = { left: 290, top: 63, width: 600, height: 816 };
+  const leftList = { left: 40, top: 80, width: 500, height: 700 };
+  assert.deepEqual(placeBeside(editor, leftList, view, limits), { left: 552, top: 63, width: 600, height: 816 });
+  const rightList = { left: 800, top: 80, width: 560, height: 700 };
+  assert.deepEqual(placeBeside(editor, rightList, view, limits), { left: 188, top: 63, width: 600, height: 816 });
+  const centred = { left: 511, top: 233, width: 918, height: 748 };
+  assert.deepEqual(
+    placeBeside({ ...editor, width: 1020 }, centred, view, limits),
+    { left: 12, top: 63, width: 487, height: 816 },
+    "neither side fits it: the wider room, narrowed",
+  );
+  assert.equal(placeBeside(editor, { ...leftList, left: 1200, width: 300 }, view, limits), null, "not over it");
+  assert.equal(
+    placeBeside(editor, { left: 300, top: 80, width: 1000, height: 700 }, view, limits),
+    null,
+    "no room on either side: it opens on top",
+  );
+}
+
 // The leave gate, registered the way the editor does: with unsaved changes, picking another connection in the list
 // is held until Discard (leaveWithoutSaving) makes it; without changes it switches at once.
 {
