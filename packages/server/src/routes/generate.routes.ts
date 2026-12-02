@@ -4141,6 +4141,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             rememberCharacterPostHistory,
             impersonatePublicFaces,
             promptCardTexts,
+            resolveCharacterAdvancedPromptIds(characterIds, chatMode, chatMeta),
           );
           if (entries.length > 0) {
             finalMessages = injectAtDepth(finalMessages, entries);

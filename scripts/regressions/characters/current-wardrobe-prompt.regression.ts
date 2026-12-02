@@ -54,17 +54,32 @@ try {
       },
     }),
   });
+  // A second cast member whose outfit prose uses {{char}}: resolved as Crow, and in the note even on Raven's turn.
+  const crow = await request("POST", "/api/characters", {
+    data: characterDataSchema.parse({
+      name: "Crow",
+      extensions: {
+        wardrobe: { items: [{ id: "coat", name: "Coat", mode: "outfit", prose: "{{char}}'s long black coat." }] },
+      },
+    }),
+  });
   const persona = await request("POST", "/api/characters/personas", { name: "Fel", appearance: "Tall." });
   await request("PATCH", `/api/characters/personas/${persona.id}`, {
     wardrobe: { items: [{ id: "suit", name: "Suit", mode: "outfit", prose: "A grey suit." }] },
   });
   const makeChat = (name: string) =>
-    request("POST", "/api/chats", { name, mode: "roleplay", characterIds: [character.id], personaId: persona.id });
+    request("POST", "/api/chats", {
+      name,
+      mode: "roleplay",
+      characterIds: [character.id, crow.id],
+      personaId: persona.id,
+    });
   const dressed = await makeChat("Dressed");
   const plain = await makeChat("Plain");
   let metadata = setChatWardrobePick({}, "character", character.id, "outfit", "white");
   metadata = setChatWardrobePick(metadata, "character", character.id, "form", "possessed");
   metadata = setChatWardrobePick(metadata, "persona", persona.id, "outfit", "suit");
+  metadata = setChatWardrobePick(metadata, "character", crow.id, "outfit", "coat");
   await request("PATCH", `/api/chats/${dressed.id}/metadata`, {
     [CHAT_WARDROBE_METADATA_KEY]: metadata[CHAT_WARDROBE_METADATA_KEY],
   });
@@ -107,7 +122,9 @@ try {
       choiceBlocks: [],
       chatChoices: {},
       chatId: chat.id,
-      characterIds: chat.characterIds,
+      // An Individual turn: only Raven's card, the whole cast for the wardrobe note.
+      characterIds: [character.id],
+      groupCharacterIds: chat.characterIds,
       personaId: identity?.id ?? null,
       personaName: identity?.name ?? "User",
       personaDescription: identity?.description ?? "",
@@ -131,6 +148,11 @@ try {
     /Raven now wears White Raven: A white hooded cloak and leotard\. This replaces the clothing in Raven's appearance\./,
   );
   assert.match(last.content, /Fel now wears Suit: A grey suit\./, "the persona's outfit too");
+  assert.match(
+    last.content,
+    /Crow now wears Coat: Crow's long black coat\./,
+    "the rest of the cast too, with {{char}} resolved as that card",
+  );
   const before = messages.findIndex((message) => message.content.includes("Hello."));
   const note = messages.findIndex((message) => message.content.includes("<current_wardrobe>"));
   assert.ok(before >= 0, "the chat history is in the prompt");

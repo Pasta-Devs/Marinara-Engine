@@ -108,7 +108,8 @@ export function createAvatarRenderer(): AvatarRenderer {
     const key = pickPngtuberLayerKey(data, frame);
     const set = key ? data.layers[key] : undefined;
     if (!set) return;
-    const url = urlFor(pickPngtuberPicture(set, mouthOpen, eyesShut(frame)));
+    // A frame the worn outfit's folder lacks (a saved `happy_talk`) falls back to the face itself (#10097).
+    const url = urlFor(pickPngtuberPicture(set, mouthOpen, eyesShut(frame))) ?? urlFor(set.base);
     if (!url) return;
     const next = picture(url);
     // Keep the current face until the new one has loaded; swaps of an already shown set never fade.

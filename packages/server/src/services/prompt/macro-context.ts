@@ -1372,6 +1372,8 @@ export async function collectCharacterAdvancedPromptEntries(
   /** #9427: leave out the depth prompt and post-history instructions of a card that sends its Public Face. */
   impersonatePublicFaces?: boolean,
   cardTexts?: PromptCardTexts,
+  /** The whole active cast for `<current_wardrobe>` (an Individual turn scopes `characterIds` to the speaker). */
+  wardrobeCharacterIds: string[] = characterIds,
 ): Promise<PromptDepthEntry[]> {
   const [depthEntries, postHistoryEntries, wardrobeEntries] = await Promise.all([
     collectCharacterDepthPromptEntries(db, characterIds, macroCtx, impersonatePublicFaces, cardTexts),
@@ -1384,7 +1386,7 @@ export async function collectCharacterAdvancedPromptEntries(
       impersonatePublicFaces,
       cardTexts,
     ),
-    collectCurrentWardrobeEntries(db, characterIds, macroCtx, wrapFormat),
+    collectCurrentWardrobeEntries(db, wardrobeCharacterIds, macroCtx, wrapFormat),
   ]);
   return [...depthEntries, ...postHistoryEntries, ...wardrobeEntries];
 }
@@ -1393,8 +1395,8 @@ export async function collectCharacterAdvancedPromptEntries(
  * `<current_wardrobe>` after the chat history (#10097): what this chat has each character and the user wear, so the
  * narrator doesn't keep describing the clothing an older Appearance line or reply mentions. Nothing when nothing is
  * worn. Cards come wardrobe-projected (`getById` with the chat), the user's lines from `personaFields`.
- * Not recorded as card text on purpose: what someone wears is visible to everyone in the scene, so a character's
- * Individual turn keeps the whole note rather than having it scoped away like another card's instructions.
+ * Built from the whole active cast and not recorded as card text, on purpose: what someone wears is visible to
+ * everyone in the scene, so a character's Individual turn sees what the others wear too.
  */
 export async function collectCurrentWardrobeEntries(
   db: DB,
@@ -1409,11 +1411,17 @@ export async function collectCurrentWardrobeEntries(
     const row = await chars.getById(id, macroCtx.chatId);
     const data = parseCharacterData(row?.data);
     if (!data) continue;
-    for (const line of currentWardrobeLines(data.name ?? "", data)) lines.add(line);
+    // Wardrobe prose may use {{char}} / {{user}}: resolve it as this card, like its own fields.
+    const cardCtx = {
+      ...macroCtx,
+      char: data.name ?? macroCtx.char,
+      charPhonetic: data.extensions?.phoneticName ?? macroCtx.charPhonetic,
+    };
+    for (const line of currentWardrobeLines(data.name ?? "", data)) lines.add(resolveMacros(line, cardCtx).trim());
   }
   // A character played as the persona can also be in the cast: the Set keeps its lines once.
   for (const line of (macroCtx.personaFields?.currentWardrobe ?? "").split("\n")) {
-    if (line.trim()) lines.add(line.trim());
+    if (line.trim()) lines.add(resolveMacros(line, macroCtx).trim());
   }
   const content = wrapContent(sanitizePromptLeaf([...lines].join("\n"), wrapFormat), "current wardrobe", wrapFormat);
   return content ? [{ content, role: "system", depth: 0 }] : [];

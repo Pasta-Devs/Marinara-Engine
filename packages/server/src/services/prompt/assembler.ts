@@ -1000,6 +1000,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     input.onCharacterPostHistoryResolved,
     markerCtx.impersonatePublicFaces,
     cardTexts,
+    input.groupCharacterIds ?? input.characterIds,
   );
   if (characterAdvancedPromptEntries.length > 0) {
     allDepthEntries.push(characterAdvancedPromptEntries);

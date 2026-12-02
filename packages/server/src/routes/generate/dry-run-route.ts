@@ -2203,6 +2203,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         undefined,
         impersonatePublicFaces,
         promptCardTexts,
+        resolveCharacterAdvancedPromptIds(characterIds, chatMode, chatMeta),
       );
       if (characterAdvancedPromptEntries.length > 0) {
         finalMessages = injectAtDepth(finalMessages as any, characterAdvancedPromptEntries) as any;
