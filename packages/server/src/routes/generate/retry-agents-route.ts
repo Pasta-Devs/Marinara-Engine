@@ -351,6 +351,7 @@ import {
 import type { GameNpc } from "@marinara-engine/shared";
 import {
   applyAgentResultEffect,
+  type SpriteEffectTarget,
   type TrackerEffectTarget,
 } from "../../services/generation/agent-result-effects/index.js";
 import {
@@ -3545,6 +3546,15 @@ async function applyRetryResultEffects(args: {
       emitGameMapUpdate: (map) => sendSseEvent(reply, { type: "game_map_update", data: map }),
     },
   };
+  // Retry runs for one message, so there are no earlier Individual replies to give their own expression (#7712).
+  const retrySpriteEffects: SpriteEffectTarget = {
+    userIdentityId:
+      typeof agentContext.memory._userIdentityId === "string" ? agentContext.memory._userIdentityId : null,
+    characterIds: agentContext.characters.map((character) => character.id),
+    findPersonaMessageId: async () =>
+      retryMessageId ? await findLastUserMessageIdBefore(chats, chatId, retryMessageId) : null,
+    individualReplyTargets: new Map(),
+  };
   // A game reply's scenes shown as written (worldgen W10), which no rewrite may change.
   const engineScenes =
     chat?.mode === "game"
@@ -3747,7 +3757,8 @@ async function applyRetryResultEffects(args: {
       }
     }
 
-    // Effects shared with normal generation (CYOA choices and the trackers so far, #9508)
+    // Effects shared with normal generation (CYOA choices, World State, the trackers and the sprite expressions so
+    // far, #9508). Sprite expressions were validated before the SSE send; this saves them.
     await applyAgentResultEffect(result, {
       origin: "retry",
       chatId,
@@ -3755,6 +3766,7 @@ async function applyRetryResultEffects(args: {
       swipeIndex: retrySwipeIndex,
       chats,
       trackers: retryTrackerEffects,
+      sprites: retrySpriteEffects,
       signal,
     });
 
@@ -4572,59 +4584,6 @@ async function applyRetryResultEffects(args: {
               "The agent completed without producing an image prompt. Check that its result type is set to Image Prompt and that its template returns a prompt when an image is requested.",
           },
         });
-      }
-    }
-
-    // ── EXPRESSION ENGINE: persist validated sprite expressions ──
-    // Validation already happened before SSE send; here we just persist to DB.
-    if (
-      retryMessageId &&
-      result.success &&
-      result.type === "sprite_change" &&
-      result.data &&
-      typeof result.data === "object"
-    ) {
-      const spriteData = result.data as { expressions?: Array<{ characterId: string; expression: string }> };
-      const exprMap: Record<string, string> = {};
-      const personaExprMap: Record<string, string> = {};
-      const userIdentityId =
-        typeof agentContext.memory._userIdentityId === "string" ? agentContext.memory._userIdentityId : null;
-      if (Array.isArray(spriteData.expressions)) {
-        for (const e of spriteData.expressions) {
-          if (
-            userIdentityId &&
-            e.characterId === userIdentityId &&
-            !agentContext.characters.some((character) => character.id === e.characterId)
-          ) {
-            personaExprMap[e.characterId] = e.expression;
-          } else {
-            exprMap[e.characterId] = e.expression;
-          }
-        }
-      }
-      try {
-        const chatsDb = createChatsStorage(app.db);
-        if (Array.isArray(spriteData.expressions)) {
-          assertRetryActive();
-          // An empty result hides sprites via the owner list without resetting their retained appearances.
-          await chatsDb.updateMessageExtraForSwipe(retryMessageId, retrySwipeIndex, {
-            ...(Object.keys(exprMap).length > 0 ? { spriteExpressions: exprMap } : {}),
-            expressionSpriteIds: spriteData.expressions.map((entry) => entry.characterId),
-          });
-          assertRetryActive();
-        }
-        if (Object.keys(personaExprMap).length > 0) {
-          const personaMessageId = await findLastUserMessageIdBefore(chatsDb, chatId, retryMessageId);
-          assertRetryActive();
-          if (personaMessageId) {
-            assertRetryActive();
-            await chatsDb.updateMessageExtra(personaMessageId, { spriteExpressions: personaExprMap });
-            assertRetryActive();
-          }
-        }
-      } catch (err) {
-        assertRetryActive();
-        logger.warn(err, "[retry-agents] Failed to persist validated sprite expressions");
       }
     }
   }

@@ -15051,57 +15051,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 }
                 spriteData.expressions = validatedExpressions;
               }
-              // Persist validated expressions onto the message/swipe extra so they survive page refresh
-              // and swipe switching. Keep sparse appearances on empty results; the completed owner list controls visibility.
-              const persistedExpressions =
-                spriteData.expressions?.filter(
-                  (entry): entry is { characterId: string; expression: string } =>
-                    typeof entry.characterId === "string" && typeof entry.expression === "string",
-                ) ?? [];
-              if (Array.isArray(spriteData.expressions)) {
-                const exprMap: Record<string, string> = {};
-                const personaExprMap: Record<string, string> = {};
-                for (const e of persistedExpressions) {
-                  if (userIdentityId && e.characterId === userIdentityId && !characterIds.includes(e.characterId)) {
-                    personaExprMap[e.characterId] = e.expression;
-                  } else {
-                    exprMap[e.characterId] = e.expression;
-                  }
-                }
-                try {
-                  await chats.updateMessageExtraForSwipe(messageId, targetSwipeIndex, {
-                    ...(Object.keys(exprMap).length > 0 ? { spriteExpressions: exprMap } : {}),
-                    expressionSpriteIds: persistedExpressions.map((entry) => entry.characterId),
-                  });
-                  // The last reply keeps the whole turn's map, which marks the turn's sprites active (#6024).
-                  // Earlier Individual replies also get their own character's expression (#7712), marked as part
-                  // of a turn so the client never reads one as a whole finished turn.
-                  for (const [characterId, target] of individualReplyTargets) {
-                    const expression = exprMap[characterId];
-                    if (!expression || target.messageId === messageId) continue;
-                    try {
-                      await chats.updateMessageExtraForSwipe(target.messageId, target.swipeIndex, {
-                        spriteExpressions: { [characterId]: expression },
-                        expressionTurnPart: true,
-                      });
-                    } catch (err) {
-                      logger.warn(err, "[generate] Could not save the expression on reply %s", target.messageId);
-                    }
-                  }
-                  if (Object.keys(personaExprMap).length > 0) {
-                    const personaMessageId =
-                      currentTurnUserMessageId ?? (await findLastUserMessageIdBefore(chats, input.chatId, messageId));
-                    if (personaMessageId) {
-                      await chats.updateMessageExtra(personaMessageId, { spriteExpressions: personaExprMap });
-                    }
-                  }
-                } catch {
-                  /* non-critical */
-                }
-              }
+              // The shared effect below saves the validated list (#9508).
             }
 
-            // Effects shared with the retry-agents route (CYOA choices, World State and the trackers so far, #9508)
+            // Effects shared with the retry-agents route (CYOA choices, World State, the trackers and the sprite
+            // expressions so far, #9508)
             await applyAgentResultEffect(result, {
               origin: "generate",
               chatId: input.chatId,
@@ -15109,6 +15063,13 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               swipeIndex: targetSwipeIndex,
               chats,
               trackers: generateTrackerEffects(messageId, targetSwipeIndex),
+              sprites: {
+                userIdentityId,
+                characterIds,
+                findPersonaMessageId: async () =>
+                  currentTurnUserMessageId ?? (await findLastUserMessageIdBefore(chats, input.chatId, messageId)),
+                individualReplyTargets,
+              },
             });
 
             // Lorebook Keeper agent → persist new/updated entries to the database
