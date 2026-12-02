@@ -189,7 +189,6 @@ export function InlineLorebookEntriesEditor({
               lorebookId={lorebookId}
               isExpanded={expandedEntryId === entry.id}
               onToggleExpand={() => setExpandedEntryId((current) => (current === entry.id ? null : entry.id))}
-              characters={characters}
               characterTags={characterTags}
               folders={folders}
               compact

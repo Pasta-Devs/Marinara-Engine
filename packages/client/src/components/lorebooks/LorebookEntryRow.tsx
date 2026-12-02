@@ -45,7 +45,9 @@ import {
 } from "lucide-react";
 import { cn, copyToClipboard } from "../../lib/utils";
 import { showConfirmDialog } from "../../lib/app-dialogs";
-import { formatCharacterNameWithTitle } from "../../lib/character-display";
+import { CharacterSelect } from "../characters/CharacterSelect";
+import { HelpTooltip } from "../ui/HelpTooltip";
+import { PickerListField } from "../ui/PickerField";
 import {
   lorebookKeys,
   useUpdateLorebookEntry,
@@ -92,7 +94,6 @@ interface Props {
   onToggleExpand: () => void;
   /** Drawer-friendly layout: hides wide inline controls and stacks expanded fields. */
   compact?: boolean;
-  characters: Array<{ id: string; name: string; comment?: string | null; tags: string[] }>;
   characterTags: string[];
   /**
    * All folders in the parent lorebook. Used to populate the folder selector
@@ -196,10 +197,11 @@ const ENTRY_STATUS_MENU_ESTIMATED_HEIGHT = 126;
 const ENTRY_STATUS_MENU_MARGIN = 10;
 const ENTRY_STATUS_MENU_GAP = 6;
 
-const FILTER_MODE_LABEL: Record<LorebookFilterMode, string> = {
-  any: "Any",
-  include: "Only",
-  exclude: "Exclude",
+// Stored values stay any / include / exclude; "any" means the filter is off (the scanner ignores the list).
+const FILTER_MODE_LABEL_KEY: Record<LorebookFilterMode, string> = {
+  any: "ui.lorebooks.contextfilters.modeOff",
+  include: "ui.lorebooks.contextfilters.modeOnly",
+  exclude: "ui.lorebooks.contextfilters.modeExcept",
 };
 
 const MATCHING_SOURCE_OPTIONS: Array<{ value: LorebookMatchingSource; label: string }> = [
@@ -212,28 +214,38 @@ const MATCHING_SOURCE_OPTIONS: Array<{ value: LorebookMatchingSource; label: str
   { value: "persona_tags", label: "Persona tags" },
 ];
 
-const GENERATION_TRIGGER_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: "conversation", label: "Conversation" },
-  { value: "roleplay", label: "Roleplay" },
-  { value: "game", label: "Game" },
-  { value: "chat", label: "Chat reply" },
-  { value: "continue", label: "Continue" },
-  { value: "autonomous", label: "Autonomous" },
-  { value: "swipe", label: "Swipe" },
-  { value: "impersonate", label: "Impersonate" },
-  { value: "prompt_preview", label: "Prompt preview" },
-  { value: "test_scan", label: "Test scan" },
-  { value: "game_setup", label: "Game setup" },
-  { value: "lorebook_assistant", label: "Lorebook Assistant" },
+// The triggers the server sends (lorebook-generation-runtime.ts, dry-run-route.ts, lorebooks.routes.ts test
+// scan, game.routes.ts setup). `key` names `ui.lorebooks.contextfilters.trigger<Key>` and its `…Help` line.
+// "lorebook_assistant" was listed here but is never sent; a saved one still shows so it can be removed.
+const GENERATION_TRIGGER_OPTIONS: Array<{ value: string; key: string }> = [
+  { value: "conversation", key: "Conversation" },
+  { value: "roleplay", key: "Roleplay" },
+  { value: "game", key: "Game" },
+  { value: "chat", key: "Chat" },
+  { value: "continue", key: "Continue" },
+  { value: "autonomous", key: "Autonomous" },
+  { value: "swipe", key: "Swipe" },
+  { value: "impersonate", key: "Impersonate" },
+  { value: "prompt_preview", key: "PromptPreview" },
+  { value: "test_scan", key: "TestScan" },
+  { value: "game_setup", key: "GameSetup" },
 ];
 
 // Triggers sent by downloadable packages. They only show while a package that sends them is
 // installed and usable; a saved value stays on the entry when its package is removed.
 // Slurp Legacy (`slurp`) sends the "noodle" trigger, like the Noodle it was forked from.
-const PACKAGE_GENERATION_TRIGGER_OPTIONS: Array<{ value: string; label: string; packageIds: string[] }> = [
-  { value: "noodle", label: "Noodle", packageIds: ["noodle", "slurp"] },
-  { value: "slurp", label: "Slurp", packageIds: ["slurp2"] },
+const PACKAGE_GENERATION_TRIGGER_OPTIONS: Array<{ value: string; key: string; packageIds: string[] }> = [
+  { value: "noodle", key: "Noodle", packageIds: ["noodle", "slurp"] },
+  { value: "slurp", key: "Slurp", packageIds: ["slurp2"] },
 ];
+
+// Triggers that were offered but are no longer sent. Only a saved one shows, greyed out, so it can be removed.
+const RETIRED_GENERATION_TRIGGER_OPTIONS: Array<{ value: string; key: string }> = [
+  { value: "lorebook_assistant", key: "LorebookAssistant" },
+];
+
+/** Field look of the filter pickers' triggers, matching the drawer's other fields. */
+const FILTER_PICKER_TRIGGER = "mari-editor-field min-h-9 w-full px-2.5 py-1.5 text-xs max-md:min-h-11";
 
 /** A compact lorebook-entry list row with inline-editable status / position / depth / order /
  *  probability / enable, plus an expandable drawer with the rest of the entry editor.
@@ -244,7 +256,6 @@ export function LorebookEntryRow({
   isExpanded,
   onToggleExpand,
   compact = false,
-  characters,
   characterTags,
   folders,
   draggable,
@@ -1130,7 +1141,6 @@ export function LorebookEntryRow({
           entry={entry}
           position={localPosition}
           lorebookId={lorebookId}
-          characters={characters}
           characterTags={characterTags}
           compact={compact}
           onUpdateEntry={onUpdateEntry}
@@ -1379,6 +1389,7 @@ function FilterModeSelect({
   onChange: (value: LorebookFilterMode) => void;
   label: string;
 }) {
+  const { t: localizeUi } = useUiTranslation();
   return (
     <Select
       value={value}
@@ -1387,9 +1398,37 @@ function FilterModeSelect({
       className="mari-editor-field h-7 px-2 text-[0.6875rem]"
       options={(["any", "include", "exclude"] as LorebookFilterMode[]).map((mode) => ({
         value: mode,
-        label: FILTER_MODE_LABEL[mode],
+        label: localizeUi(FILTER_MODE_LABEL_KEY[mode]),
       }))}
     />
+  );
+}
+
+/** One context filter: its name, the Off / Only / Except select, a line saying what the mode does, and
+ *  the picker, shown only while the filter is on (saved picks are kept while it's Off). */
+function ContextFilter({
+  title,
+  mode,
+  onModeChange,
+  hints,
+  children,
+}: {
+  title: string;
+  mode: LorebookFilterMode;
+  onModeChange: (mode: LorebookFilterMode) => void;
+  /** What each mode means for this filter, one line each. */
+  hints: Record<LorebookFilterMode, string>;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="mari-editor-panel mari-editor-panel--soft min-w-0 space-y-2 p-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[0.6875rem] font-medium">{title}</span>
+        <FilterModeSelect label={title} value={mode} onChange={onModeChange} />
+      </div>
+      <p className="text-[0.625rem] text-[var(--muted-foreground)]">{hints[mode]}</p>
+      {mode !== "any" && children}
+    </div>
   );
 }
 
@@ -1442,7 +1481,6 @@ function ExpandedDrawer({
   entry,
   position,
   lorebookId,
-  characters,
   characterTags,
   compact,
   onUpdateEntry,
@@ -1452,7 +1490,6 @@ function ExpandedDrawer({
   entry: LorebookEntry;
   position: number;
   lorebookId: string;
-  characters: Array<{ id: string; name: string; comment?: string | null; tags: string[] }>;
   characterTags: string[];
   compact: boolean;
   onUpdateEntry?: LorebookEntryUpdateHandler;
@@ -1462,16 +1499,57 @@ function ExpandedDrawer({
   const { t: localizeUi } = useUiTranslation();
   const { mutate: mutateEntry, mutateAsync: mutateEntryAsync } = useUpdateLorebookEntry();
   const { data: installedCapabilities = [] } = useInstalledCapabilityPackages();
-  const generationTriggerOptions = useMemo(
-    () => [
-      ...GENERATION_TRIGGER_OPTIONS,
-      ...PACKAGE_GENERATION_TRIGGER_OPTIONS.filter((option) =>
-        option.packageIds.some((packageId) => isCapabilityPackageAvailable(installedCapabilities, packageId)),
-      ),
-    ],
-    [installedCapabilities],
+  const availableTriggerItems = useMemo(
+    () =>
+      [
+        ...GENERATION_TRIGGER_OPTIONS,
+        ...PACKAGE_GENERATION_TRIGGER_OPTIONS.filter((option) =>
+          option.packageIds.some((packageId) => isCapabilityPackageAvailable(installedCapabilities, packageId)),
+        ),
+      ].map((option) => {
+        const help = localizeUi(`ui.lorebooks.contextfilters.trigger${option.key}Help`);
+        return {
+          id: option.value,
+          label: localizeUi(`ui.lorebooks.contextfilters.trigger${option.key}`),
+          subtitle: help,
+          searchText: help,
+        };
+      }),
+    [installedCapabilities, localizeUi],
   );
+  const characterTagItems = useMemo(() => characterTags.map((tag) => ({ id: tag, label: tag })), [characterTags]);
+  const filterHints = (filter: "characters" | "tags" | "generation"): Record<LorebookFilterMode, string> => ({
+    any: localizeUi(`ui.lorebooks.contextfilters.${filter}Off`),
+    include: localizeUi(`ui.lorebooks.contextfilters.${filter}Only`),
+    exclude: localizeUi(`ui.lorebooks.contextfilters.${filter}Except`),
+  });
   const [form, setForm] = useState<Partial<LorebookEntry>>(() => ({ ...entry }));
+  // Saved triggers that can't be picked now (package removed, retired, unknown) keep their name and say why,
+  // greyed out, so they can still be removed.
+  const savedTriggerKey = (form.generationTriggerFilters ?? []).join("\u0000");
+  const generationTriggerItems = useMemo(() => {
+    const unavailable = (form.generationTriggerFilters ?? [])
+      .filter((value) => !availableTriggerItems.some((item) => item.id === value))
+      .map((value) => {
+        const packaged = PACKAGE_GENERATION_TRIGGER_OPTIONS.find((option) => option.value === value);
+        const retired = RETIRED_GENERATION_TRIGGER_OPTIONS.find((option) => option.value === value);
+        const known = packaged ?? retired;
+        return {
+          id: value,
+          label: known ? localizeUi(`ui.lorebooks.contextfilters.trigger${known.key}`) : value,
+          disabledReason: localizeUi(
+            packaged
+              ? "ui.lorebooks.contextfilters.triggerPackageMissing"
+              : retired
+                ? "ui.lorebooks.contextfilters.triggerRetired"
+                : "ui.lorebooks.contextfilters.triggerUnknown",
+          ),
+        };
+      });
+    return [...availableTriggerItems, ...unavailable];
+    // The saved list's joined text is the real dependency; the array is rebuilt on every edit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [availableTriggerItems, localizeUi, savedTriggerKey]);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
@@ -1820,64 +1898,81 @@ function ExpandedDrawer({
           {localizeUi("ui.lorebooks.expandeddrawer.contextFiltersMatchingSources")}
         </summary>
         <div className="mt-3 space-y-3">
+          <p className="flex items-start gap-1 text-[0.625rem] text-[var(--muted-foreground)]">
+            <span>{localizeUi("ui.lorebooks.contextfilters.intro")}</span>
+            <HelpTooltip text={localizeUi("ui.lorebooks.contextfilters.modesHelp")} />
+          </p>
           <div className={cn("grid gap-3", !compact && "lg:grid-cols-3")}>
-            <div className="mari-editor-panel mari-editor-panel--soft space-y-2 p-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[0.6875rem] font-medium">{localizeUi("navigation.topbar.characters")}</span>
-                <FilterModeSelect
-                  label={localizeUi("navigation.topbar.characters")}
-                  value={form.characterFilterMode ?? "any"}
-                  onChange={(value) => update({ characterFilterMode: value })}
-                />
-              </div>
-              <FilterPills
-                values={characters.map((character) => ({
-                  value: character.id,
-                  label: formatCharacterNameWithTitle(character),
-                }))}
-                selected={form.characterFilterIds ?? []}
-                onChange={(next) => update({ characterFilterIds: next })}
-                emptyLabel="No characters available."
+            <ContextFilter
+              title={localizeUi("navigation.topbar.characters")}
+              mode={form.characterFilterMode ?? "any"}
+              onModeChange={(value) => update({ characterFilterMode: value })}
+              hints={filterHints("characters")}
+            >
+              <CharacterSelect
+                kind="character"
+                multiple
+                variant="picker"
+                className="mari-editor-field"
+                placeholder={localizeUi("ui.lorebooks.contextfilters.chooseCharacters")}
+                aria-label={localizeUi("ui.lorebooks.contextfilters.chooseCharacters")}
+                value={form.characterFilterIds ?? []}
+                onChange={(ids) => update({ characterFilterIds: ids })}
               />
-            </div>
+            </ContextFilter>
 
-            <div className="mari-editor-panel mari-editor-panel--soft space-y-2 p-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[0.6875rem] font-medium">
-                  {localizeUi("ui.lorebooks.expandeddrawer.characterTags")}
-                </span>
-                <FilterModeSelect
-                  label={localizeUi("ui.lorebooks.expandeddrawer.characterTags")}
-                  value={form.characterTagFilterMode ?? "any"}
-                  onChange={(value) => update({ characterTagFilterMode: value })}
-                />
-              </div>
-              <FilterPills
-                values={characterTags.map((tag) => ({ value: tag, label: tag }))}
-                selected={form.characterTagFilters ?? []}
-                onChange={(next) => update({ characterTagFilters: next })}
-                emptyLabel="No character tags available."
+            <ContextFilter
+              title={localizeUi("ui.lorebooks.expandeddrawer.characterTags")}
+              mode={form.characterTagFilterMode ?? "any"}
+              onModeChange={(value) => update({ characterTagFilterMode: value })}
+              hints={filterHints("tags")}
+            >
+              <PickerListField
+                items={characterTagItems}
+                selectedIds={form.characterTagFilters ?? []}
+                onToggle={(id) =>
+                  update({ characterTagFilters: toggleStringValue(formRef.current.characterTagFilters, id) })
+                }
+                onAdd={(ids) =>
+                  update({ characterTagFilters: [...(formRef.current.characterTagFilters ?? []), ...ids] })
+                }
+                title={localizeUi("ui.lorebooks.expandeddrawer.characterTags")}
+                triggerLabel={localizeUi("ui.lorebooks.contextfilters.chooseTags")}
+                triggerClassName={FILTER_PICKER_TRIGGER}
+                ariaLabel={localizeUi("ui.lorebooks.contextfilters.chooseTags")}
+                removeLabel={(name) => localizeUi("ui.lorebooks.contextfilters.remove", { name })}
+                keepMissing
+                searchLabel={localizeUi("ui.lorebooks.contextfilters.searchTags")}
+                emptyLabel={localizeUi("ui.lorebooks.contextfilters.noTags")}
+                noMatchesLabel={localizeUi("ui.lorebooks.linkedresourcepicker.noMatches")}
               />
-            </div>
+            </ContextFilter>
 
-            <div className="mari-editor-panel mari-editor-panel--soft space-y-2 p-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[0.6875rem] font-medium">
-                  {localizeUi("ui.lorebooks.expandeddrawer.generation")}
-                </span>
-                <FilterModeSelect
-                  label={localizeUi("ui.lorebooks.expandeddrawer.generation")}
-                  value={form.generationTriggerFilterMode ?? "any"}
-                  onChange={(value) => update({ generationTriggerFilterMode: value })}
-                />
-              </div>
-              <FilterPills
-                values={generationTriggerOptions}
-                selected={form.generationTriggerFilters ?? []}
-                onChange={(next) => update({ generationTriggerFilters: next })}
-                emptyLabel="No trigger filters available."
+            <ContextFilter
+              title={localizeUi("ui.lorebooks.expandeddrawer.generation")}
+              mode={form.generationTriggerFilterMode ?? "any"}
+              onModeChange={(value) => update({ generationTriggerFilterMode: value })}
+              hints={filterHints("generation")}
+            >
+              <PickerListField
+                items={generationTriggerItems}
+                selectedIds={form.generationTriggerFilters ?? []}
+                onToggle={(id) =>
+                  update({ generationTriggerFilters: toggleStringValue(formRef.current.generationTriggerFilters, id) })
+                }
+                onAdd={(ids) =>
+                  update({ generationTriggerFilters: [...(formRef.current.generationTriggerFilters ?? []), ...ids] })
+                }
+                title={localizeUi("ui.lorebooks.expandeddrawer.generation")}
+                triggerLabel={localizeUi("ui.lorebooks.contextfilters.chooseGenerations")}
+                triggerClassName={FILTER_PICKER_TRIGGER}
+                ariaLabel={localizeUi("ui.lorebooks.contextfilters.chooseGenerations")}
+                removeLabel={(name) => localizeUi("ui.lorebooks.contextfilters.remove", { name })}
+                searchLabel={localizeUi("ui.lorebooks.contextfilters.searchGenerations")}
+                emptyLabel={localizeUi("ui.lorebooks.contextfilters.noGenerations")}
+                noMatchesLabel={localizeUi("ui.lorebooks.linkedresourcepicker.noMatches")}
               />
-            </div>
+            </ContextFilter>
           </div>
 
           <div className="mari-editor-panel mari-editor-panel--soft space-y-2 p-2">
