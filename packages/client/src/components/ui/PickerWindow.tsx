@@ -5,10 +5,18 @@
 // stack (S.O.U.P.). Escape and an outside click close it, and Tab stays inside it while it is the topmost layer;
 // clicks on the anchor are left to the trigger, so the trigger can toggle it.
 // ──────────────────────────────────────────────
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { createPortal } from "react-dom";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
-import { useDialogFocusScope } from "../../hooks/use-dialog-focus-scope";
+import { FOCUSABLE_SELECTOR, isShown, useDialogFocusScope } from "../../hooks/use-dialog-focus-scope";
 import { registerLayer, type LayerRegistration } from "../../lib/layer-stack";
 import { cn } from "../../lib/utils";
 import { Modal } from "./Modal";
@@ -186,10 +194,30 @@ export function PickerWindow({
   }, [phone]);
 
   // Tab and Shift+Tab stay inside the popover while it is the topmost layer, since a dialog it opened from turns its
-  // own trap off then (#10089). The phone sheet is a Modal and keeps focus itself. This comes after the layer's
-  // effect, so closing releases the layer first and the scope gives no focus back: the field's close returns it to
-  // the trigger, and an outside click leaves it where the click put it.
+  // own trap off then (#10089): stepFocus below moves focus inside it, and this scope brings a Tab pressed outside it
+  // back in. The phone sheet is a Modal and keeps focus itself. This comes after the layer's effect, so closing
+  // releases the layer first and the scope gives no focus back: the field's close returns it to the trigger, and an
+  // outside click leaves it where the click put it.
   useDialogFocusScope(!phone, panelRef, undefined, undefined, undefined, () => layerRef.current?.isTopmost() ?? false);
+
+  // Steps through the popover's own controls (search box, list, rows, buttons) and wraps round, instead of leaving Tab
+  // to the browser: Safari set to skip buttons would go from the list past the rows and out of the picker. A control
+  // that used Tab itself keeps it, and so does a layer above the picker.
+  const stepFocus = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const panel = panelRef.current;
+    const target = event.target as HTMLElement;
+    if (!panel?.contains(target) || event.defaultPrevented || !layerRef.current?.isTopmost()) return;
+    const controls = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+      (control) => control.tabIndex >= 0 && isShown(control),
+    );
+    event.preventDefault();
+    const count = controls.length;
+    if (!count) return;
+    const at = controls.indexOf(target);
+    // From the window itself (no control focused), Tab goes to the first control and Shift+Tab to the last.
+    const next = event.shiftKey ? (at <= 0 ? count - 1 : at - 1) : (at + 1) % count;
+    controls[next]!.focus();
+  };
 
   // Close on a click outside the popover or its trigger, and on Escape.
   useEffect(() => {
@@ -250,6 +278,10 @@ export function PickerWindow({
       data-chat-floating-panel
       onPointerDown={(event) => event.stopPropagation()}
       onKeyDown={(event) => {
+        if (event.key === "Tab") {
+          stepFocus(event);
+          return;
+        }
         if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
         event.stopPropagation();
         onClose();

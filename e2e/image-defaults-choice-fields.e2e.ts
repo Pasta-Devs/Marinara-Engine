@@ -88,15 +88,19 @@ test("filled-in ComfyUI Sampler, Scheduler and LoRA fields list every option", a
     await page.keyboard.press("Enter");
     const schedulers = page.getByRole("dialog", { name: "Scheduler", exact: true });
     await expect(schedulers).toBeVisible();
-    // #10089: Tab past the last row comes back to the list instead of leaving for the page behind the picker, and
-    // Shift+Tab from the list goes round to the last row.
+    // #10089: Tab and Shift+Tab go round the picker's own controls instead of leaving for the page behind it. The
+    // picker moves focus itself, so plain Tab from the list reaches the rows on WebKit too, whose own Tab skips buttons.
     const schedulerList = schedulers.getByRole("listbox", { name: "Scheduler", exact: true });
-    const lastScheduler = schedulers.locator("[data-pick-row]").last();
-    await lastScheduler.focus();
-    await page.keyboard.press(tab);
+    const schedulerRows = schedulers.locator("[data-pick-row]");
     await expect(schedulerList).toBeFocused();
-    await page.keyboard.press(`Shift+${tab}`);
-    await expect(lastScheduler).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(schedulerRows.first()).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(schedulerList).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(schedulerRows.last()).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(schedulerList).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(schedulers).toHaveCount(0);
     await expect(showAllSchedulers).toBeFocused();
