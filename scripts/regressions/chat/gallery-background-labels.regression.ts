@@ -86,6 +86,13 @@ try {
   const chatGallery = createGalleryStorage(db);
   const characterGallery = createCharacterGalleryStorage(db);
   const personaGallery = createPersonaGalleryStorage(db);
+  const { characters } = await import("../../../packages/server/src/db/schema/index.js");
+  for (const [id, library] of [
+    ["john", "character"],
+    ["alyssa", "persona"],
+  ] as const) {
+    await db.insert(characters).values({ id, data: JSON.stringify({ name: id }), library });
+  }
   const filePath = "chat-1/bedroom.png";
   const file = writeGalleryFile(filePath);
   const picture = await chatGallery.create({

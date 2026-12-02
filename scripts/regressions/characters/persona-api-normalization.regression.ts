@@ -4,7 +4,6 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { personaCreateInputSchema } from "../../../packages/shared/src/schemas/persona.schema.js";
-import { eq } from "../../../packages/server/src/db/file-query.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-persona-api-"));
 const previousFileStorageDir = process.env.FILE_STORAGE_DIR;
@@ -56,13 +55,17 @@ try {
   process.env.NODE_ENV = "test";
   process.env.MARINARA_LITE = "true";
 
-  const [{ buildApp }, { getDB }, { personas }, { completePersonaRow, personaRowFromStored, storedPersonaFromRow }] =
-    await Promise.all([
-      import("../../../packages/server/src/app.js"),
-      import("../../../packages/server/src/db/connection.js"),
-      import("../../../packages/server/src/db/schema/index.js"),
-      import("../../../packages/server/src/services/personas/persona-card-storage.js"),
-    ]);
+  const [
+    { buildApp },
+    { getDB },
+    { insertPersonaRows, selectPersonaRow, selectPersonaRows, updatePersonaRow },
+    { completePersonaRow, personaRowFromStored, storedPersonaFromRow },
+  ] = await Promise.all([
+    import("../../../packages/server/src/app.js"),
+    import("../../../packages/server/src/db/connection.js"),
+    import("../fixtures/persona-card-rows.js"),
+    import("../../../packages/server/src/services/personas/persona-card-storage.js"),
+  ]);
 
   app = await buildApp();
   await app.ready();
@@ -90,14 +93,15 @@ try {
 
   async function rawPersonaRow(id: string) {
     // The table stores card JSON; compare and inspect the decoded flat view.
-    return personaRowFromStored((await db.select().from(personas)).find((row) => row.id === id)!);
+    return personaRowFromStored((await selectPersonaRows(db)).find((row) => row.id === id)!);
   }
 
   const baseRawPersona = {
     isActive: "false",
     createdAt: "2099-01-01T00:00:00.000Z",
   };
-  await db.insert(personas).values(
+  await insertPersonaRows(
+    db,
     [
       {
         ...baseRawPersona,
@@ -144,13 +148,13 @@ try {
 
   // Plain JSON imports use this same strict create boundary instead of
   // repairing malformed known fields in the client.
-  const personaCountBeforeInvalidCreate = (await db.select().from(personas)).length;
+  const personaCountBeforeInvalidCreate = (await selectPersonaRows(db)).length;
   await requestStatus("POST", "/api/characters/personas", 400, {
     name: "Invalid tracker colors",
     trackerCardColors: { mode: "invalid" },
   });
   assert.equal(
-    (await db.select().from(personas)).length,
+    (await selectPersonaRows(db)).length,
     personaCountBeforeInvalidCreate,
     "an invalid Persona create must not insert a row",
   );
@@ -302,16 +306,13 @@ try {
 
   // A card extension the persona mapping does not know survives a normal save (foreign data kept).
   {
-    const [storedRow] = await db.select().from(personas).where(eq(personas.id, aliasPersona.id));
+    const storedRow = await selectPersonaRow(db, aliasPersona.id);
     const card = JSON.parse(storedRow!.data);
     card.extensions.someoneElsesKey = { x: 1 };
     card.first_mes = "Kept greeting";
-    await db
-      .update(personas)
-      .set({ data: JSON.stringify(card) })
-      .where(eq(personas.id, aliasPersona.id));
+    await updatePersonaRow(db, aliasPersona.id, { data: JSON.stringify(card) });
     await requestJson("PATCH", `/api/characters/personas/${aliasPersona.id}`, 200, { description: "x" });
-    const [after] = await db.select().from(personas).where(eq(personas.id, aliasPersona.id));
+    const after = await selectPersonaRow(db, aliasPersona.id);
     const afterCard = JSON.parse(after!.data);
     assert.deepEqual(afterCard.extensions.someoneElsesKey, { x: 1 }, "a save keeps foreign card extensions");
     assert.equal(afterCard.first_mes, "Kept greeting", "a save keeps the card's greeting");
@@ -593,7 +594,8 @@ try {
   // Insert a raw row with over-max pools (tolerated by projection but rejected
   // by the strict create schema) so the export path must canonicalize it.
   const legacyExportId = "persona-legacy-export";
-  await db.insert(personas).values(
+  await insertPersonaRows(
+    db,
     [
       {
         ...baseRawPersona,
@@ -666,7 +668,8 @@ try {
 
   // Unknown extension metadata in trackerCardColors is preserved through export canonicalization.
   const extensionExportId = "persona-extension-export";
-  await db.insert(personas).values(
+  await insertPersonaRows(
+    db,
     [
       {
         ...baseRawPersona,
@@ -698,7 +701,8 @@ try {
   // ── R2b: Recoverable Persona self-export normalization ───────────────────
 
   const blankNameExportId = "persona-blank-name-export";
-  await db.insert(personas).values(
+  await insertPersonaRows(
+    db,
     [
       {
         ...baseRawPersona,

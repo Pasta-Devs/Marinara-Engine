@@ -19,7 +19,7 @@ import {
   type CapabilityAchievementCount,
 } from "../capability-packages/capability-achievement-registry.service.js";
 import { isFileUniqueConstraintError } from "../../db/file-schema.js";
-import { achievementUnlocks, characters, chats, lorebooks, personas } from "../../db/schema/index.js";
+import { achievementUnlocks, characters, chats, lorebooks } from "../../db/schema/index.js";
 import { now } from "../../utils/id-generator.js";
 
 type AchievementUnlockRow = typeof achievementUnlocks.$inferSelect;
@@ -89,12 +89,14 @@ export function createAchievementsService(db: DB) {
   }
 
   async function readCounts(): Promise<AchievementCounts> {
-    const [chatRows, characterRows, lorebookRows, personaRows] = await Promise.all([
+    const [chatRows, cardRows, lorebookRows] = await Promise.all([
       db.select().from(chats),
       db.select().from(characters),
       db.select().from(lorebooks),
-      db.select().from(personas),
     ]);
+    // Both card libraries live in `characters` since storage format 12 (#10015).
+    const personaRows = cardRows.filter((card) => card.library === "persona");
+    const characterRows = cardRows.filter((card) => card.library !== "persona");
 
     return {
       ...ZERO_COUNTS,

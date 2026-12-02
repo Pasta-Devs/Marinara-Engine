@@ -184,7 +184,7 @@ try {
     assert.equal(existsSync(join(root, "tables", "app_settings.json")), false, "the monolith migrates with room");
   }
 
-  // 4. No room for the persona card conversion: no .pre-v11 copy, shard and manifest untouched.
+  // 4. No room for the persona library merge (format 12): nothing set aside, shard and manifest untouched.
   {
     const root = await writeProfile();
     const row = completePersonaRow({ id: "persona-full-disk", name: "Full", description: "Disk" });
@@ -199,12 +199,14 @@ try {
     setMigrationFreeSpaceProbeForTests(() => 0);
     const error = await caught(() => createFileNativeDB());
     setMigrationFreeSpaceProbeForTests(null);
-    assert.ok(error instanceof StorageMigrationSpaceError, "a full disk refuses the persona conversion");
+    assert.ok(error instanceof StorageMigrationSpaceError, "a full disk refuses the persona merge");
+    assert.equal(existsSync(join(root, "tables", "personas.pre-v12")), false, "the persona tables are not set aside");
     assert.deepEqual(
-      readdirSync(join(root, "tables", "personas")).filter((name) => name.includes(".pre-v11")),
+      readdirSync(join(root, "tables", "personas")).filter((name) => name.includes(".pre-v1")),
       [],
-      "no partial .pre-v11 copy",
+      "no partial copy beside the persona shards",
     );
+    assert.equal(existsSync(join(root, "persona-library-merge.done")), false, "no merge marker");
     assert.deepEqual(readFileSync(shard), shardBefore, "the persona shard is untouched");
     assert.deepEqual(readFileSync(join(root, "manifest.json")), manifestBefore, "the manifest still says 10");
 

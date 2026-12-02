@@ -6,7 +6,7 @@
 import { sealChatMetadataSecrets } from "../../utils/stored-secrets.js";
 import { eq, and, ne, asc, inArray } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
-import { chats, chatPresets, lorebooks, personas } from "../../db/schema/index.js";
+import { characters, chats, chatPresets, lorebooks } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
 import { logger } from "../../lib/logger.js";
 import { createChatsStorage, withChatMetadataPatchQueue } from "./chats.storage.js";
@@ -223,7 +223,13 @@ function sanitizePresetSettings(input: ChatPresetSettings | undefined | null): C
 }
 
 export function createChatPresetsStorage(db: DB) {
-  const personaExists = async (id: string) => (await db.select().from(personas).where(eq(personas.id, id))).length > 0;
+  const personaExists = async (id: string) =>
+    (
+      await db
+        .select()
+        .from(characters)
+        .where(and(eq(characters.id, id), eq(characters.library, "persona")))
+    ).length > 0;
   const storage = {
     async list() {
       const rows = (await db

@@ -42,7 +42,10 @@ import {
   CASCADES,
   FILE_BACKED_TABLES,
   getRegisteredFileTable,
+  RETIRED_FILE_BACKED_TABLES,
 } from "../../db/file-backed-store.js";
+import { LEGACY_PERSONA_TABLE_NAMES, type LegacyPersonaTableName } from "../../db/legacy-persona-tables.js";
+import { mapLegacyPersonaRow } from "../../db/persona-library-migration.js";
 import { getFileTableConfig, isFileTable, type AnyFileColumn, type AnyFileTable } from "../../db/file-schema.js";
 import * as schema from "../../db/schema/index.js";
 import { getFileStorageDir, getMonorepoRoot, isCustomToolScriptEnabled } from "../../config/runtime-config.js";
@@ -874,7 +877,9 @@ export function resolveTransformTables(table: string): string[] {
     guardRawMessageTableWrite(table);
     return [table];
   }
-  return FILE_BACKED_TABLES.filter((name) => name !== "messages" && name !== "message_swipes");
+  return FILE_BACKED_TABLES.filter(
+    (name) => name !== "messages" && name !== "message_swipes" && !RETIRED_FILE_BACKED_TABLES.has(name),
+  );
 }
 
 /**
@@ -884,15 +889,32 @@ export function resolveTransformTables(table: string): string[] {
  */
 function migrateLegacyPersonaSnapshots(changes: PlanChange[]): void {
   for (const change of changes) {
-    if (change.table !== "personas") continue;
-    if (change.beforeRaw && personaRowNeedsCardMigration(change.beforeRaw)) {
-      change.beforeRaw = migrateLegacyPersonaRow(change.beforeRaw);
-      change.before = parseRow(change.table, change.beforeRaw);
+    if (change.table === "personas") {
+      if (change.beforeRaw && personaRowNeedsCardMigration(change.beforeRaw)) {
+        change.beforeRaw = migrateLegacyPersonaRow(change.beforeRaw);
+      }
+      if (change.afterRaw && personaRowNeedsCardMigration(change.afterRaw)) {
+        change.afterRaw = migrateLegacyPersonaRow(change.afterRaw);
+      }
     }
-    if (change.afterRaw && personaRowNeedsCardMigration(change.afterRaw)) {
-      change.afterRaw = migrateLegacyPersonaRow(change.afterRaw);
-      change.after = parseRow(change.table, change.afterRaw);
+    // Storage format 12 (#10015): a review saved before it names the persona tables. Its rows now
+    // live in the character tables, ids unchanged, so Restore writes them there.
+    if (!LEGACY_PERSONA_TABLE_NAMES.includes(change.table as LegacyPersonaTableName)) continue;
+    const legacyTable = change.table as LegacyPersonaTableName;
+    let destination = change.table;
+    if (change.beforeRaw) {
+      const mapped = mapLegacyPersonaRow(legacyTable, change.beforeRaw);
+      destination = mapped.table;
+      change.beforeRaw = mapped.row;
     }
+    if (change.afterRaw) {
+      const mapped = mapLegacyPersonaRow(legacyTable, change.afterRaw);
+      destination = mapped.table;
+      change.afterRaw = mapped.row;
+    }
+    change.table = destination;
+    if (change.beforeRaw) change.before = parseRow(change.table, change.beforeRaw);
+    if (change.afterRaw) change.after = parseRow(change.table, change.afterRaw);
   }
 }
 
@@ -1084,23 +1106,38 @@ function validationFromIssues(issues: MariDbValidationIssue[]): MariDbValidation
  * receipt and in-field review name persona fields (`backstory`, `creatorNotes`), not card keys
  * (`extensions`, `creator_notes`). Restore works from `beforeRaw` / `afterRaw`, not from this.
  */
+/**
+ * A change to a persona card. Personas are `characters` rows with `library: "persona"` since storage
+ * format 12 (#10015); reviews and previews still call them personas, so the persona editor opens.
+ */
+function isPersonaCardChange(table: string, beforeRaw: Row | null | undefined, afterRaw: Row | null | undefined) {
+  return table === "characters" && (afterRaw ?? beforeRaw)?.library === "persona";
+}
+
 function personaPreviewRow(raw: Row | null | undefined, parsed: Row | null | undefined): Row | null {
   const source = raw ?? parsed;
   if (!source) return null;
   const stored = isRecord(source.data) ? { ...source, data: JSON.stringify(source.data) } : source;
-  return parsePersonaView(personaRowFromStored(stored as StoredPersonaRow));
+  return parsePersonaView(personaRowFromStored({ ...stored, isActive: "false" } as unknown as StoredPersonaRow));
 }
 
 function summaryForChanges(changes: PlanChange[]): MariDbDiffSummary {
-  const preview = changes
-    .slice(0, PREVIEW_LIMIT)
-    .map(({ table, id, action, before, after, beforeRaw, afterRaw }) =>
-      table === "personas"
-        ? { table, id, action, before: personaPreviewRow(beforeRaw, before), after: personaPreviewRow(afterRaw, after) }
-        : { table, id, action, before: before ?? null, after: after ?? null },
-    );
+  const preview = changes.slice(0, PREVIEW_LIMIT).map(({ table, id, action, before, after, beforeRaw, afterRaw }) =>
+    isPersonaCardChange(table, beforeRaw, afterRaw)
+      ? {
+          table: "personas",
+          id,
+          action,
+          before: personaPreviewRow(beforeRaw, before),
+          after: personaPreviewRow(afterRaw, after),
+        }
+      : { table, id, action, before: before ?? null, after: after ?? null },
+  );
   const affectedTables: Record<string, number> = {};
-  for (const change of changes) affectedTables[change.table] = (affectedTables[change.table] ?? 0) + 1;
+  for (const change of changes) {
+    const label = isPersonaCardChange(change.table, change.beforeRaw, change.afterRaw) ? "personas" : change.table;
+    affectedTables[label] = (affectedTables[label] ?? 0) + 1;
+  }
   return {
     matchedRows: changes.length,
     affectedRows: changes.length,
@@ -3813,6 +3850,7 @@ export class MariDbService {
     switch (sub) {
       case "folder.list": {
         const rows = (await this.rawRows("character_groups"))
+          .filter((group) => group.library !== "persona")
           .map((row) => parseRow("character_groups", row))
           .sort((a, b) => String(a.name ?? "").localeCompare(String(b.name ?? "")));
         return {
@@ -3829,7 +3867,7 @@ export class MariDbService {
       }
       case "list": {
         const search = firstString(args, ["search", "query"])?.toLowerCase();
-        const rows = (await this.rawRows("characters")).sort((a, b) =>
+        const rows = (await this.characterCardRows()).sort((a, b) =>
           String(b.updatedAt ?? "").localeCompare(String(a.updatedAt ?? "")),
         );
         const summaries = rows
@@ -3861,7 +3899,7 @@ export class MariDbService {
       case "search": {
         const query = requiredString(args, ["query", "search"], "character search query").toLowerCase();
         const limit = normalizeLimit(firstNumber(args, ["limit"]), 50, 1000);
-        const rows = (await this.rawRows("characters"))
+        const rows = (await this.characterCardRows())
           .filter((row) => matchesSearchQuery(row, query))
           .slice(0, limit)
           .map(summarizeCharacterRow);
@@ -4033,7 +4071,10 @@ export class MariDbService {
         return this.withCharacterFolderMutationLock(async () => {
           const characterId = requiredString(args, ["characterId", "id"], "character id");
           const character = await this.getRawById(getMeta("characters"), characterId);
-          if (!character) throw missingRecord("character", characterId, "character.search (or character.list)");
+          // A persona card shares the table, but never joins a character folder.
+          if (!character || character.library === "persona") {
+            throw missingRecord("character", characterId, "character.search (or character.list)");
+          }
 
           const requestedFolderId = firstString(args, ["folderId"]);
           const requestedFolderName = firstString(args, ["folderName", "folder"]);
@@ -4043,7 +4084,8 @@ export class MariDbService {
             );
           }
 
-          const groups = await this.rawRows("character_groups");
+          // Character folders only: persona groups share the table since storage format 12 (#10015).
+          const groups = (await this.rawRows("character_groups")).filter((group) => group.library !== "persona");
           const matches = requestedFolderId
             ? groups.filter((group) => group.id === requestedFolderId)
             : groups.filter(
@@ -4124,7 +4166,7 @@ export class MariDbService {
       }
       case "get": {
         const id = requiredString(args, ["id", "personaId"], "persona id");
-        const row = await this.getRawById(getMeta("personas"), id);
+        const row = await this.personaRawById(id);
         if (!row) throw missingRecord("persona", id, "persona.search (or persona.list)");
         return { ok: true, mode: "read", command: context.command, output: personaCardRow(row) };
       }
@@ -4151,7 +4193,8 @@ export class MariDbService {
           data: normalizePersonaCard(mergeCardPatch(emptyPersonaCard(timestamp), { ...data, name })),
           comment,
           avatarPath: null,
-          isActive: "false",
+          spriteFolderPath: null,
+          library: "persona",
           embedding: null,
           createdAt: timestamp,
           updatedAt: timestamp,
@@ -4159,7 +4202,7 @@ export class MariDbService {
         return this.executeMutation(
           {
             kind: "insert",
-            table: "personas",
+            table: "characters",
             id,
             row,
             apply: appDataCreateApply(args),
@@ -4173,7 +4216,7 @@ export class MariDbService {
       }
       case "update": {
         const id = requiredString(args, ["id", "personaId"], "persona id");
-        const existing = await this.getRawById(getMeta("personas"), id);
+        const existing = await this.personaRawById(id);
         if (!existing) throw missingRecord("persona", id, "persona.search (or persona.list)");
         const stored = storedPersonaRow(existing);
         const patchData = normalizePersonaActionData(
@@ -4199,7 +4242,8 @@ export class MariDbService {
           data: normalizePersonaCard(mergeCardPatch(existingCard, { ...patchData, name })),
           comment,
           avatarPath: stored.avatarPath ?? null,
-          isActive: stored.isActive ?? "false",
+          spriteFolderPath: null,
+          library: "persona",
           embedding: stored.embedding ?? null,
           createdAt: stored.createdAt,
           updatedAt: now(),
@@ -4207,7 +4251,7 @@ export class MariDbService {
         return this.executeMutation(
           {
             kind: "replace",
-            table: "personas",
+            table: "characters",
             id,
             row,
             apply: firstBoolean(args, ["apply"]) === true,
@@ -4246,7 +4290,7 @@ export class MariDbService {
     args: Row,
     context: { command: string; sessionId: string; cwd?: string },
   ): Promise<MariDbCommandResult> {
-    const table = owner === "character" ? "characters" : "personas";
+    const table = "characters";
     const id =
       owner === "character"
         ? requiredString(args, ["characterId", "id"], "character id")
@@ -4359,7 +4403,7 @@ export class MariDbService {
     args: Row,
     context: { command: string; sessionId: string; cwd?: string },
   ): Promise<MariDbCommandResult> {
-    const table = owner === "character" ? "characters" : "personas";
+    const table = "characters";
     const id =
       owner === "character"
         ? requiredString(args, ["characterId", "id"], "character id")
@@ -7814,7 +7858,7 @@ export class MariDbService {
     switch (sub) {
       case "list": {
         const search = flagString(flags, "search")?.toLowerCase();
-        const rows = (await this.rawRows("characters")).sort((a, b) =>
+        const rows = (await this.characterCardRows()).sort((a, b) =>
           String(b.updatedAt ?? "").localeCompare(String(a.updatedAt ?? "")),
         );
         const summaries = rows
@@ -7843,7 +7887,7 @@ export class MariDbService {
         if (!query) throw new Error("Usage: mari characters search <query>");
         const needle = query.toLowerCase();
         const limit = normalizeLimit(flagString(flags, "limit"), 50, 1000);
-        const rows = (await this.rawRows("characters"))
+        const rows = (await this.characterCardRows())
           .filter((row) => matchesSearchQuery(row, needle))
           .slice(0, limit)
           .map(summarizeCharacterRow);
@@ -7975,7 +8019,7 @@ export class MariDbService {
       case "get": {
         const id = parsed.positionals[0];
         if (!id) throw new Error("Usage: mari personas get <id>");
-        const row = await this.getRawById(getMeta("personas"), id);
+        const row = await this.personaRawById(id);
         if (!row) throw missingRecord("persona", id, "mari personas search <query>");
         return { ok: true, mode: "read", command: context.command, output: personaCardRow(row) };
       }
@@ -8021,7 +8065,7 @@ export class MariDbService {
         );
         const request: ParsedMutationRequest = {
           kind: "insert",
-          table: "personas",
+          table: "characters",
           id,
           row,
           apply: hasFlag(flags, "apply"),
@@ -8075,7 +8119,7 @@ export class MariDbService {
         }
         const request: ParsedMutationRequest = {
           kind: "patch",
-          table: "personas",
+          table: "characters",
           id,
           patch,
           apply: hasFlag(flags, "apply"),
@@ -8088,9 +8132,11 @@ export class MariDbService {
       case "delete": {
         const id = parsed.positionals[0];
         if (!id) throw new Error("Usage: mari personas delete <id> [--apply]");
+        // A persona is a `characters` row; never let this command delete a character card.
+        if (!(await this.personaRawById(id))) throw missingRecord("persona", id, "mari personas search <query>");
         const request: ParsedMutationRequest = {
           kind: "delete",
-          table: "personas",
+          table: "characters",
           id,
           apply: hasFlag(flags, "apply"),
           cascade: true,
@@ -9951,7 +9997,7 @@ export class MariDbService {
         `A ${meta.name} row with id "${insertPk}" already exists; a create cannot overwrite it. Use an update instead.`,
       );
     }
-    this.fillTimestamps(meta, parsed, true, timestamp);
+    this.fillRowDefaults(meta, parsed, true, timestamp);
     const afterRaw = serializeRow(meta.name, parsed);
     const changes: PlanChange[] = [
       {
@@ -9983,7 +10029,7 @@ export class MariDbService {
     const parsed = parseRow(meta.name, existing);
     const next = deepMerge(parsed, request.patch ?? {}) as Row;
     next[getPrimary(meta)] = existing[getPrimary(meta)];
-    this.fillTimestamps(meta, next, false, timestamp);
+    this.fillRowDefaults(meta, next, false, timestamp);
     const afterRaw = serializeRow(meta.name, next);
     const changes: PlanChange[] = [
       {
@@ -10034,7 +10080,7 @@ export class MariDbService {
         );
       }
       seenIds.add(seenKey);
-      this.fillTimestamps(meta, parsed, true, timestamp);
+      this.fillRowDefaults(meta, parsed, true, timestamp);
       const afterRaw = serializeRow(meta.name, parsed);
       changes.push({
         table: meta.name,
@@ -10056,7 +10102,9 @@ export class MariDbService {
     const next = normalizeWriteRow(meta.name, { ...(request.row ?? {}) });
     next[getPrimary(meta)] = existing[getPrimary(meta)];
     if (meta.byKey.has("createdAt") && !next.createdAt) next.createdAt = existing.createdAt;
-    this.fillTimestamps(meta, next, false, timestamp);
+    // A replacement that doesn't name a library keeps the card (or group) where it is filed.
+    if (meta.byKey.has("library") && next.library == null) next.library = existing.library;
+    this.fillRowDefaults(meta, next, false, timestamp);
     const afterRaw = serializeRow(meta.name, next);
     return [
       {
@@ -10076,7 +10124,7 @@ export class MariDbService {
     const characterId = String(request.characterId ?? "");
     const targetFolderId = String(request.folderId ?? "");
     const meta = getMeta("character_groups");
-    const groups = await this.rawRows(meta.name);
+    const groups = (await this.rawRows(meta.name)).filter((group) => group.library !== "persona");
     if (!groups.some((group) => group.id === targetFolderId)) {
       throw missingRecord("character folder", targetFolderId, "character.folder.list");
     }
@@ -10397,7 +10445,7 @@ export class MariDbService {
             const insertRow = { ...insert };
             const pk = getPrimary(meta);
             if (insertRow[pk] == null || insertRow[pk] === "") insertRow[pk] = allocateId();
-            this.fillTimestamps(meta, insertRow, true, timestamp);
+            this.fillRowDefaults(meta, insertRow, true, timestamp);
             const afterRaw = serializeRow(table, insertRow);
             changes.push({
               table,
@@ -10419,7 +10467,7 @@ export class MariDbService {
         if (!isRecord(resultRow)) continue;
         const next = normalizeWriteRow(table, resultRow);
         next[getPrimary(meta)] = raw[getPrimary(meta)];
-        this.fillTimestamps(meta, next, false, timestamp);
+        this.fillRowDefaults(meta, next, false, timestamp);
         const afterRaw = serializeRow(table, next);
         if (stableJson(afterRaw) !== stableJson(raw)) {
           changes.push({
@@ -10503,7 +10551,7 @@ export class MariDbService {
       next.name = name;
     }
     if (request.css !== undefined) next.css = request.css;
-    this.fillTimestamps(meta, next, false, timestamp);
+    this.fillRowDefaults(meta, next, false, timestamp);
     const afterRaw = serializeRow(THEME_TABLE, next);
     if (stableJson(afterRaw) === stableJson(existing)) return [];
     return [
@@ -10565,8 +10613,10 @@ export class MariDbService {
       issues.push({ level: "error", table: THEME_TABLE, id, message: "Theme name must be 200 characters or fewer" });
   }
 
-  private fillTimestamps(meta: TableMeta, row: Row, isCreate: boolean, stamp: string) {
+  /** Timestamps, plus the library a new card or group is filed in when the write doesn't name one. */
+  private fillRowDefaults(meta: TableMeta, row: Row, isCreate: boolean, stamp: string) {
     if (isCreate && meta.byKey.has("createdAt") && !row.createdAt) row.createdAt = stamp;
+    if (isCreate && meta.byKey.has("library") && row.library == null) row.library = "character";
     if (meta.byKey.has("updatedAt") && !row.updatedAt) row.updatedAt = stamp;
   }
 
@@ -11392,12 +11442,23 @@ export class MariDbService {
 
   /** Every persona in the character shape `persona.get` returns. */
   private async personaCardRows(): Promise<Row[]> {
-    return (await this.rawRows("personas")).map(personaCardRow);
+    return (await this.rawRows("characters")).filter((row) => row.library === "persona").map(personaCardRow);
+  }
+
+  /** Character-library cards only: persona cards share the table since storage format 12 (#10015). */
+  private async characterCardRows(): Promise<Row[]> {
+    return (await this.rawRows("characters")).filter((row) => row.library !== "persona");
+  }
+
+  /** A persona card's raw `characters` row, or null (also for a character card's id). */
+  private async personaRawById(id: string): Promise<Row | null> {
+    const row = await this.getRawById(getMeta("characters"), id);
+    return row && row.library === "persona" ? row : null;
   }
 
   private async personaViewById(id: string): Promise<PersonaStorageRow | null> {
-    const row = await this.getRawById(getMeta("personas"), id);
-    return row ? personaRowFromStored(row as StoredPersonaRow) : null;
+    const row = await this.personaRawById(id);
+    return row ? personaRowFromStored({ ...row, isActive: "false" } as unknown as StoredPersonaRow) : null;
   }
 
   /**
@@ -11413,20 +11474,22 @@ export class MariDbService {
     const id = request.id;
     if (!id) throw new Error("persona mutation needs an id");
     // One read gives both the flat view and the card base, so they come from the same stored row.
-    const storedRow = request.kind === "insert" ? null : await this.getRawById(getMeta("personas"), id);
-    const base: PersonaStorageRow | null = storedRow ? personaRowFromStored(storedRow as StoredPersonaRow) : null;
-    if (request.kind !== "insert" && !base) {
-      await this.requireRawById(getMeta("personas"), id);
-    }
+    const storedRow = request.kind === "insert" ? null : await this.personaRawById(id);
+    const base: PersonaStorageRow | null = storedRow
+      ? personaRowFromStored({ ...storedRow, isActive: "false" } as unknown as StoredPersonaRow)
+      : null;
+    if (request.kind !== "insert" && !base) throw missingRecord("persona", id, "persona.search (or persona.list)");
     const changes = serializePersonaView((request.kind === "patch" ? request.patch : request.row) ?? {});
     const view = completePersonaRow({ ...(base ?? {}), ...changes, id } as PersonaStorageRow);
     const { patch: _patch, ...rest } = request;
     // Overlay the stored card so extensions the flat view does not carry survive the replace.
     const cardBase = storedRow ? storedCardBase(storedRow.data) : undefined;
+    const { isActive: _isActive, ...card } = storedPersonaFromRow(view, cardBase);
     const stored: ParsedMutationRequest = {
       ...rest,
+      table: "characters",
       kind: request.kind === "insert" ? "insert" : "replace",
-      row: storedPersonaFromRow(view, cardBase) as unknown as Row,
+      row: { ...card, spriteFolderPath: storedRow?.spriteFolderPath ?? null, library: "persona" } as unknown as Row,
     };
     return this.executeMutation(stored, command, sessionId);
   }

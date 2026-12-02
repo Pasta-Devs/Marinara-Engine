@@ -13,9 +13,9 @@ import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createFileNativeDB } from "../../../packages/server/src/db/file-backed-store.js";
-import { eq } from "../../../packages/server/src/db/file-query.js";
-import { personas } from "../../../packages/server/src/db/schema/characters.js";
 import { lorebookEntries } from "../../../packages/server/src/db/schema/lorebooks.js";
+import { eq } from "../../../packages/server/src/db/file-query.js";
+import { selectPersonaRow } from "../fixtures/persona-card-rows.js";
 import { MariDbService } from "../../../packages/server/src/services/mari-db/mari-db.service.js";
 import {
   personaRowFromStored,
@@ -119,7 +119,7 @@ try {
       const fetched = await mari.executeAction({ action: "persona.get", personaId: "created-persona" });
       assert.equal(fetched.ok, true, "the created persona is persisted");
       assert.deepEqual(JSON.parse(decodePreviewPersona(created.summary?.preview[0]?.after).cardFieldAlternatives), []);
-      const [stored] = await db.select().from(personas).where(eq(personas.id, "created-persona"));
+      const stored = await selectPersonaRow(db, "created-persona");
       // persona.get returns the card (#10015 D1); the storage defaults are checked on the flat view.
       const fetchedView = stored ? (personaRowFromStored(stored) as unknown as Record<string, unknown>) : {};
       assert.deepEqual(
@@ -322,7 +322,7 @@ try {
       assert.equal(restored.ok, true);
       assert.equal(cardView(restored.output).name, "Created Persona");
       assert.deepEqual(cardView(restored.output).cardFieldAlternatives, []);
-      const [restoredRow] = await db.select().from(personas).where(eq(personas.id, "created-persona"));
+      const restoredRow = await selectPersonaRow(db, "created-persona");
       assert.equal(
         restoredRow && personaRowFromStored(restoredRow).cardFieldAlternatives,
         "[]",

@@ -261,9 +261,17 @@ export interface Character {
   avatarPath: string | null;
   /** Path to sprite folder */
   spriteFolderPath: string | null;
+  /** The library the card is filed in. Optional while personas still have their own API (#10015). */
+  library?: CardLibrary;
   createdAt: string;
   updatedAt: string;
 }
+
+/**
+ * Which library a card is filed in. Both are the same card: the library decides which list it shows in,
+ * not what it can do (a character card can still be played as the user, and the other way round).
+ */
+export type CardLibrary = "character" | "persona";
 
 /** Saved snapshot of a previous character card state. */
 export interface CharacterCardVersion {
@@ -350,6 +358,8 @@ export interface CharacterGroup {
   avatarPath: string | null;
   /** IDs of characters belonging to this group */
   characterIds: string[];
+  /** The library this group belongs to, like `Character.library`. */
+  library?: CardLibrary;
   createdAt: string;
   updatedAt: string;
 }

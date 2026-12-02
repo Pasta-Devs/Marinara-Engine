@@ -2,7 +2,8 @@ import { existsSync } from "node:fs";
 import { isGalleryTagKind, parseChatImageGenerationRecord } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { eq, inArray } from "../../db/file-query.js";
-import { characterImages, personaImages, chatImages } from "../../db/schema/index.js";
+import { characterImages, chatImages } from "../../db/schema/index.js";
+import { personaCardIds } from "../storage/card-library-ids.js";
 import { newId } from "../../utils/id-generator.js";
 import { createGalleryStorage } from "../storage/gallery.storage.js";
 import { createCharacterGalleryStorage } from "../storage/character-gallery.storage.js";
@@ -29,8 +30,9 @@ export async function withEntityImageVariantLock<T>(
   }
 }
 
-function ownerTable(kind: EntityImageKind) {
-  return kind === "character" ? characterImages : personaImages;
+/** Both libraries' gallery rows live in character_images since storage format 12 (#10015). */
+function ownerTable(_kind: EntityImageKind) {
+  return characterImages;
 }
 
 async function ownerImages(db: DB, kind: EntityImageKind, ownerId: string) {
@@ -39,7 +41,7 @@ async function ownerImages(db: DB, kind: EntityImageKind, ownerId: string) {
     : createPersonaGalleryStorage(db).listByPersonaId(ownerId);
 }
 
-type EntityImage = typeof characterImages.$inferSelect | typeof personaImages.$inferSelect;
+type EntityImage = Awaited<ReturnType<typeof ownerImages>>[number];
 
 function hasRecoveredHistory(image: EntityImage) {
   // Pre-marker grouped rows may already have deletions. Keep those groups complete;
@@ -192,11 +194,13 @@ export async function persistChatImageVersionToEntityGalleries(
     (row) => row.id === target.id || (!!target.variantGroupId && row.variantGroupId === target.variantGroupId),
   );
   const ids = stack.map((row) => row.id);
-  const characters = await db.select().from(characterImages).where(inArray(characterImages.sourceChatImageId, ids));
-  const personas = await db.select().from(personaImages).where(inArray(personaImages.sourceChatImageId, ids));
-  for (const id of new Set([...input.characterIds, ...characters.map((row) => row.characterId)]))
+  const saved = await db.select().from(characterImages).where(inArray(characterImages.sourceChatImageId, ids));
+  const personaIds = await personaCardIds(db);
+  const characterOwners = saved.filter((row) => !personaIds.has(row.characterId)).map((row) => row.characterId);
+  const personaOwners = saved.filter((row) => personaIds.has(row.characterId)).map((row) => row.characterId);
+  for (const id of new Set([...input.characterIds, ...characterOwners]))
     await addChatVersion(db, "character", id, stack, target);
-  for (const id of new Set([...input.personaIds, ...personas.map((row) => row.personaId)]))
+  for (const id of new Set([...input.personaIds, ...personaOwners]))
     await addChatVersion(db, "persona", id, stack, target);
 }
 
