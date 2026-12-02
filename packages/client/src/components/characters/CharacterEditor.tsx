@@ -275,6 +275,7 @@ import { isOverhaulLook, useOverhaulLook, useOverhaulStore } from "../../stores/
 import { GameModeSheet } from "../overhaul/GameModeSheet";
 import { ClassicCardSection } from "../overhaul/ClassicCardSection";
 import { AddFieldChips, EditorRail } from "../overhaul/EditorRail";
+import { CardInspector } from "../overhaul/ultrawide/CardInspector";
 import { OvEditorHead } from "../overhaul/EditorChrome";
 import { CopyIdLine } from "../overhaul/CopyIdLine";
 import { openLibrarySection } from "../overhaul/library-navigation";
@@ -1980,6 +1981,24 @@ export function CharacterEditor() {
                 <div className="ov-ed">
                   {overhaulRail}
                   {body}
+                  <CardInspector
+                    kind="character"
+                    ownerId={characterId}
+                    name={formData.name}
+                    avatarUrl={avatarPreview}
+                    avatarStyle={getAvatarCropStyle(normalizeAvatarCrop(formData.extensions.avatarCrop))}
+                    data={formData}
+                    versions={
+                      <CharacterVersionHistoryPanel
+                        characterId={characterId}
+                        currentData={formData}
+                        currentComment={characterComment}
+                        currentAvatarPath={avatarPreview}
+                        hasUnsavedChanges={dirty}
+                      />
+                    }
+                    onJump={addOverhaulSection}
+                  />
                 </div>
               </div>
             ) : (

@@ -17,7 +17,13 @@ const pending: Partial<Record<Sheet, Promise<void>>> = {};
 const inserted = new Set<Sheet>();
 
 const importers: Record<Sheet, () => Promise<{ default: string }>> = {
-  base: () => import("../styles/overhaul.css?inline"),
+  // The ultrawide side panels (ultrawide.css) and the pages' own rules for them follow overhaul.css.
+  base: () =>
+    Promise.all([
+      import("../styles/overhaul.css?inline"),
+      import("../styles/ultrawide.css?inline"),
+      import("../styles/ultrawide-editor.css?inline"),
+    ]).then((sheets) => ({ default: sheets.map((sheet) => sheet.default).join("\n") })),
   mobile: () => import("../styles/overhaul-mobile.css?inline"),
 };
 
