@@ -14,6 +14,7 @@ export function useCoveredSurfaceFlag(ref: RefObject<HTMLElement | null>, datase
     const root = document.documentElement;
     let settleTimer: number | null = null;
     let trailingTimer: number | null = null;
+    let landingWaitStart: number | null = null;
 
     const isCovered = () => {
       const element = ref.current;
@@ -39,11 +40,15 @@ export function useCoveredSurfaceFlag(ref: RefObject<HTMLElement | null>, datase
       if (settleTimer !== null) window.clearTimeout(settleTimer);
       settleTimer = null;
       // #10090: flipping the flag restyles the covered surface's whole subtree; mid-reveal that cost a frame. The
-      // pull's circle lands within about a second, so look again shortly.
+      // pull's circle lands within about a second, so look again shortly, but never wait on it for more than 2 s.
       if (isPullLanding()) {
-        settleTimer = window.setTimeout(check, 150);
-        return;
+        landingWaitStart ??= performance.now();
+        if (performance.now() - landingWaitStart < 2_000) {
+          settleTimer = window.setTimeout(check, 150);
+          return;
+        }
       }
+      landingWaitStart = null;
       if (isCovered()) root.dataset[datasetKey] = "true";
       else delete root.dataset[datasetKey];
     };

@@ -445,6 +445,8 @@ export function usePullToOpenOmnibar({
     if (shown) schedulePaint();
   }, [shown, schedulePaint]);
 
+  useEffect(() => () => setPullLanding(false), []);
+
   useEffect(() => {
     const offs = Object.values(mv).map((value) => value.on("change", schedulePaint));
     return () => {
@@ -469,6 +471,8 @@ export function usePullToOpenOmnibar({
 
   const hide = useCallback(() => {
     g.mode = "idle";
+    // Whatever ended the gesture, no landing outlives it (a stuck flag would hold the covered-surface checks).
+    setPullLanding(false);
     setShown(false);
     setLabelOnly(false);
     setArmed(false);
