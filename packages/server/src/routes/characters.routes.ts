@@ -46,6 +46,7 @@ import {
   mergeNegativePrompt,
 } from "@marinara-engine/shared";
 import type {
+  CardLibrary,
   CharacterData,
   ConversationCallCharacterVideoClipKind,
   ExportEnvelope,
@@ -1421,8 +1422,21 @@ export async function charactersRoutes(app: FastifyInstance) {
 
   // ── Characters ──
 
+  /**
+   * The card library a list route reads (#10015, D4a): `?library=persona` lists persona cards through the same
+   * routes as characters. Missing means "character", so callers from before D4 see no change. Anything else is
+   * refused, never silently read as the character library.
+   */
+  function readLibraryQuery(value: unknown, reply: FastifyReply): CardLibrary | null {
+    if (value === undefined || value === "character") return "character";
+    if (value === "persona") return "persona";
+    void reply.code(400).send({ error: 'library must be "character" or "persona"' });
+    return null;
+  }
+
   app.get<{
     Querystring: {
+      library?: string;
       includeBuiltIn?: string;
       limit?: string;
       offset?: string;
@@ -1430,11 +1444,14 @@ export async function charactersRoutes(app: FastifyInstance) {
       sort?: string;
       favoriteFilter?: string;
     };
-  }>("/", async (req) => {
+  }>("/", async (req, reply) => {
+    const library = readLibraryQuery(req.query.library, reply);
+    if (!library) return reply;
     // #9114: every response is one bounded page. The unpaged branch returned the whole library as a single
     // JSON string, and a 21k-card library passed V8's string ceiling, so the request failed with an
     // invalid-length error before any bytes were written. Callers that want the library drain the pages.
     return storage.listPage({
+      library,
       includeBuiltIn: req.query.includeBuiltIn === "true",
       ...parseLibraryPageQuery(req.query),
     });
@@ -1442,6 +1459,7 @@ export async function charactersRoutes(app: FastifyInstance) {
 
   app.get<{
     Querystring: {
+      library?: string;
       includeBuiltIn?: string;
       limit?: string;
       offset?: string;
@@ -1453,10 +1471,13 @@ export async function charactersRoutes(app: FastifyInstance) {
       folder?: string;
       view?: string;
     };
-  }>("/catalog", async (req) => {
+  }>("/catalog", async (req, reply) => {
+    const library = readLibraryQuery(req.query.library, reply);
+    if (!library) return reply;
     const page = parseLibraryPageQuery(req.query);
     const list = (value: string | string[] | undefined) => (value === undefined ? [] : [value].flat());
     return catalog.list({
+      library,
       view: req.query.view === "summary" ? "summary" : undefined,
       includeBuiltIn: req.query.includeBuiltIn === "true",
       limit: page.limit,
@@ -1470,9 +1491,11 @@ export async function charactersRoutes(app: FastifyInstance) {
     });
   });
 
-  app.get<{ Querystring: { includeBuiltIn?: string } }>("/catalog/tags", async (req) =>
-    catalog.tags(req.query.includeBuiltIn === "true"),
-  );
+  app.get<{ Querystring: { includeBuiltIn?: string; library?: string } }>("/catalog/tags", async (req, reply) => {
+    const library = readLibraryQuery(req.query.library, reply);
+    if (!library) return reply;
+    return catalog.tags(req.query.includeBuiltIn === "true", library);
+  });
 
   app.post<{ Body: { ids?: unknown } }>("/summaries", async (req) => {
     const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter((id): id is string => typeof id === "string") : [];
@@ -4151,8 +4174,10 @@ export async function charactersRoutes(app: FastifyInstance) {
 
   // ── Character Groups ──
 
-  app.get("/groups/list", async () => {
-    return storage.listGroups();
+  app.get<{ Querystring: { library?: string } }>("/groups/list", async (req, reply) => {
+    const library = readLibraryQuery(req.query.library, reply);
+    if (!library) return reply;
+    return storage.listGroups({ library });
   });
 
   app.get<{ Params: { id: string } }>("/groups/:id", async (req, reply) => {
