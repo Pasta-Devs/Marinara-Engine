@@ -6,7 +6,7 @@
 //   - a migration that the disk cannot hold is refused before it writes anything: no shard
 //     directory, no sentinel, no .pre-v11 copy, the manifest untouched.
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -201,6 +201,11 @@ try {
     setMigrationFreeSpaceProbeForTests(null);
     assert.ok(error instanceof StorageMigrationSpaceError, "a full disk refuses the persona merge");
     assert.equal(existsSync(join(root, "tables", "personas.pre-v12")), false, "the persona tables are not set aside");
+    assert.deepEqual(
+      readdirSync(join(root, "tables", "personas")).filter((name) => name.includes(".pre-v1")),
+      [],
+      "no partial copy beside the persona shards",
+    );
     assert.equal(existsSync(join(root, "persona-library-merge.done")), false, "no merge marker");
     assert.deepEqual(readFileSync(shard), shardBefore, "the persona shard is untouched");
     assert.deepEqual(readFileSync(join(root, "manifest.json")), manifestBefore, "the manifest still says 10");

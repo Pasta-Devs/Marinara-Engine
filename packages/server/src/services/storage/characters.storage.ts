@@ -1599,16 +1599,21 @@ export function createCharactersStorage(db: DB) {
     async renamePersonaVersion(personaId: string, versionId: string, versionLabel: string) {
       const version = await this.getPersonaVersionById(personaId, versionId);
       if (!version) return null;
-      // The stored version is a card; its label is the card's character_version.
-      const data = cardFromPersonaSnapshot(
-        { ...version.data, personaVersion: versionLabel },
-        personaId,
-        version.createdAt,
-      );
-      await db
-        .update(characterCardVersions)
-        .set({ version: versionLabel, data })
-        .where(and(eq(characterCardVersions.characterId, personaId), eq(characterCardVersions.id, versionId)));
+      // The stored version is a card; its label is the card's character_version. Only the label changes,
+      // so card fields the flat persona snapshot doesn't carry are kept as stored.
+      const where = and(eq(characterCardVersions.characterId, personaId), eq(characterCardVersions.id, versionId));
+      const [stored] = await db.select().from(characterCardVersions).where(where);
+      let card: Record<string, unknown> | null = null;
+      try {
+        const parsed = JSON.parse(stored?.data ?? "") as unknown;
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) card = parsed as Record<string, unknown>;
+      } catch {
+        card = null;
+      }
+      const data = card
+        ? JSON.stringify({ ...card, character_version: versionLabel })
+        : cardFromPersonaSnapshot({ ...version.data, personaVersion: versionLabel }, personaId, version.createdAt);
+      await db.update(characterCardVersions).set({ version: versionLabel, data }).where(where);
       return this.getPersonaVersionById(personaId, versionId);
     },
 

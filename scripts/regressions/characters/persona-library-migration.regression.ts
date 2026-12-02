@@ -215,6 +215,90 @@ try {
   );
   assert.ok(!characterIds.includes(FORMAT_11_IDS.minimal), "the imported persona is not listed as a character");
 
+  // 6b. A profile persona whose id is a character here is skipped, and so are its gallery and versions:
+  //     they must not hang off the character.
+  {
+    const clashTables = JSON.parse(JSON.stringify(tables)) as Record<string, Json[]>;
+    const clashPersona = { ...clashTables.personas.find((row) => row.id === FORMAT_11_IDS.rich)! };
+    clashPersona.id = FORMAT_11_IDS.character;
+    const clashImage = { ...clashTables.persona_images[0]!, id: "clash-image", personaId: FORMAT_11_IDS.character };
+    const clashVersion = {
+      ...clashTables.persona_card_versions[0]!,
+      id: "clash-version",
+      personaId: FORMAT_11_IDS.character,
+    };
+    const clash = JSON.parse(JSON.stringify(exported));
+    clash.data.fileStorage.tables = {
+      personas: [clashPersona],
+      persona_images: [clashImage],
+      persona_card_versions: [clashVersion],
+    };
+    clash.data.fileStorage.files = [];
+    const before = await requestJson("GET", `/api/characters/${FORMAT_11_IDS.character}`);
+    const response = await app!.inject({ method: "POST", url: "/api/backup/import-profile", payload: clash });
+    assert.equal(response.statusCode, 200, response.body);
+    assert.deepEqual(
+      await requestJson("GET", `/api/characters/${FORMAT_11_IDS.character}`),
+      before,
+      "the character is unchanged",
+    );
+    const gallery = (await requestJson("GET", `/api/characters/${FORMAT_11_IDS.character}/gallery`)) as Json[];
+    assert.ok(!gallery.some((image) => image.id === "clash-image"), "the persona's image does not join its gallery");
+    const versions = await requestJson("GET", `/api/characters/${FORMAT_11_IDS.character}/versions`);
+    assert.ok(!JSON.stringify(versions).includes("clash-version"), "the persona's version does not join its history");
+  }
+
+  // 6c. Persona gallery routes never reach a character's image.
+  {
+    const { createPersonaGalleryStorage } =
+      await import("../../../packages/server/src/services/storage/persona-gallery.storage.js");
+    const { createCharacterGalleryStorage } =
+      await import("../../../packages/server/src/services/storage/character-gallery.storage.js");
+    const characterImage = await createCharacterGalleryStorage(app!.db).create({
+      characterId: FORMAT_11_IDS.character,
+      filePath: "characters/fixture/one.png",
+    });
+    assert.ok(characterImage);
+    assert.equal(
+      await createPersonaGalleryStorage(app!.db).getById(characterImage.id),
+      null,
+      "the persona gallery does not see a character's image by id",
+    );
+    const deleted = await app!.inject({
+      method: "DELETE",
+      url: `/api/characters/personas/${FORMAT_11_IDS.character}/gallery/${characterImage.id}`,
+    });
+    assert.notEqual(deleted.statusCode, 200, deleted.body);
+    assert.ok(await createCharacterGalleryStorage(app!.db).getById(characterImage.id), "the image is still there");
+  }
+
+  // 6d. Renaming a persona version changes only its label; the stored card keeps every other field.
+  {
+    const { characterCardVersions } = await import("../../../packages/server/src/db/schema/index.js");
+    const { eq } = await import("../../../packages/server/src/db/file-query.js");
+    const versions = (await requestJson("GET", `/api/characters/personas/${FORMAT_11_IDS.rich}/versions`)) as Json[];
+    const target = versions.find((version) => !String(version.id).startsWith("current:"))!;
+    const [storedBefore] = await app!.db
+      .select()
+      .from(characterCardVersions)
+      .where(eq(characterCardVersions.id, target.id));
+    const cardBefore = JSON.parse(storedBefore.data);
+    cardBefore.extensions = { ...(cardBefore.extensions ?? {}), regressionOnlyField: "kept" };
+    await app!.db
+      .update(characterCardVersions)
+      .set({ data: JSON.stringify(cardBefore) })
+      .where(eq(characterCardVersions.id, target.id));
+    await createCharactersStorage(app!.db).renamePersonaVersion(FORMAT_11_IDS.rich, target.id, "renamed-label");
+    const [storedAfter] = await app!.db
+      .select()
+      .from(characterCardVersions)
+      .where(eq(characterCardVersions.id, target.id));
+    const cardAfter = JSON.parse(storedAfter.data);
+    assert.equal(cardAfter.character_version, "renamed-label");
+    assert.equal(storedAfter.version, "renamed-label");
+    assert.deepEqual(cardAfter, { ...cardBefore, character_version: "renamed-label" }, "nothing else changes");
+  }
+
   // 7. A card moves between libraries with its avatar model folder; it leaves the old library's groups.
   const storage = createCharactersStorage(app!.db);
   const personaAvatar = join(dataDir, "avatar-models", "persona", FORMAT_11_IDS.rich);

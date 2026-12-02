@@ -8,7 +8,7 @@
 import { and, desc, eq, gte, isNull, lte } from "../../db/file-query.js";
 import type { ChatImageGenerationRecord, GalleryTagKind } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
-import { characterImages } from "../../db/schema/index.js";
+import { characterImages, characters } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
 import { personaCardIds } from "./card-library-ids.js";
 
@@ -98,9 +98,15 @@ export function createPersonaGalleryStorage(db: DB) {
       );
     },
 
+    /** A persona gallery image; null for a character's image, so persona routes can't reach it. */
     async getById(id: string): Promise<PersonaImageRow | null> {
-      const rows = await db.select().from(characterImages).where(eq(characterImages.id, id));
-      return rows[0] ? personaImageFromStored(rows[0]) : null;
+      const [row] = await db.select().from(characterImages).where(eq(characterImages.id, id));
+      if (!row) return null;
+      const [owner] = await db
+        .select({ library: characters.library })
+        .from(characters)
+        .where(eq(characters.id, row.characterId));
+      return owner?.library === "persona" ? personaImageFromStored(row) : null;
     },
 
     async create(input: CreatePersonaImageInput) {

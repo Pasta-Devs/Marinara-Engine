@@ -199,6 +199,19 @@ try {
     const after = await createCharactersStorage(db).getPersona(row.id);
     await db._fileStore.close();
     assert.equal(after?.data.description, "edited after the merge", "the newer edit survives the leftover row");
+
+    // 4b. The same with an unreadable marker: a row already in the character tables is never overwritten.
+    writeFileSync(markerPath(root), "{not json");
+    mkdirSync(shardDir(root), { recursive: true });
+    writeFileSync(shardPath(root, row.id), original);
+    db = await createFileNativeDB();
+    const afterBadMarker = await createCharactersStorage(db).getPersona(row.id);
+    await db._fileStore.close();
+    assert.equal(
+      afterBadMarker?.data.description,
+      "edited after the merge",
+      "an unreadable marker never lets the old row overwrite the edit",
+    );
   }
 
   // 5. Rows keyed by db column names (hand-edited or very old) convert too.
@@ -319,6 +332,31 @@ try {
       12,
       "a primary manifest saying 12 exists before any merged row is written",
     );
+  }
+
+  // 8c. With no manifest at all (the loader rebuilds it from the table files), a format-12 manifest is
+  //     still written before any merged row.
+  {
+    const row = legacyRow("persona-no-manifest", "NoManifest");
+    const root = await writeFormat10Profile([row]);
+    rmSync(join(root, "manifest.json"));
+    let failed = false;
+    try {
+      const db = await createFileNativeDB({
+        beforeTableWrite: (table) => {
+          if (table.startsWith("characters")) throw new Error("injected card write failure");
+        },
+      });
+      await db._fileStore.close();
+    } catch {
+      failed = true;
+    }
+    assert.equal(failed, true, "the injected write failure stops the first boot");
+    assert.equal(readManifest(root).version, 12, "a manifest saying 12 exists before any merged row is written");
+    const db = await createFileNativeDB();
+    const stored = await selectPersonaRow(db, row.id);
+    await db._fileStore.close();
+    assert.ok(stored, "the next boot finishes the merge");
   }
 
   // 9. A shard's .bak is kept with the set-aside table too.

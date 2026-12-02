@@ -1341,6 +1341,37 @@ function profileUnavailableAssetWarningPathSet(warnings: ProfileImportWarning[])
   );
 }
 
+/**
+ * Characters and personas share the card tables since storage format 12 (#10015). A profile row filed in
+ * one library must never land on, or hang off, a card this install files in the other: a character row
+ * over a persona card with the same id, or a persona's gallery image or version under a character.
+ * Returns true when the row would cross libraries.
+ */
+async function crossesCardLibrary(
+  tx: any,
+  tableName: string,
+  row: Record<string, unknown>,
+  library: "character" | "persona",
+): Promise<boolean> {
+  const libraryOf = (value: unknown) => (value === "persona" ? "persona" : "character");
+  if (tableName === "characters" || tableName === "character_groups") {
+    const table = tableName === "characters" ? schema.characters : schema.characterGroups;
+    const [existing] = await tx
+      .select()
+      .from(table)
+      .where(eq(table.id, String(row.id)));
+    return !!existing && libraryOf(existing.library) !== library;
+  }
+  if (tableName === "character_images" || tableName === "character_card_versions") {
+    const [owner] = await tx
+      .select()
+      .from(schema.characters)
+      .where(eq(schema.characters.id, String(row.characterId)));
+    return !!owner && libraryOf(owner.library) !== library;
+  }
+  return false;
+}
+
 function addProfileImportWarning(warnings: ProfileImportWarning[], warning: ProfileImportWarning) {
   const warningPath = "path" in warning ? warning.path : undefined;
   if (
@@ -1698,10 +1729,13 @@ async function importProfileStorageSnapshot(
                 .where(eq((destination as any)[destinationKey.key], mapped.row[destinationKey.key]))) as Array<
                 Record<string, unknown>
               >;
-              if (existing && !isSameMovedRow(mapped.table, existing, mapped.row)) {
+              if (
+                (existing && !isSameMovedRow(mapped.table, existing, mapped.row)) ||
+                (await crossesCardLibrary(tx, mapped.table, mapped.row, "persona"))
+              ) {
                 addProfileImportWarning(warnings, {
                   type: "persona_rows_skipped",
-                  message: `Skipped a persona row whose id a character on this install already uses (${String(
+                  message: `Skipped a persona row whose id, or owner, is a character on this install (${String(
                     mapped.row[destinationKey.key],
                   )}).`,
                 });
@@ -1744,6 +1778,15 @@ async function importProfileStorageSnapshot(
             if (tableName === "custom_themes") cleanRow = quarantineProfileThemeRow(cleanRow);
             if (tableName === "prompt_presets") {
               cleanRow = normalizeProfilePromptPresetRow(cleanRow, localStockPresetId);
+            }
+            if (await crossesCardLibrary(tx, tableName, cleanRow, "character")) {
+              addProfileImportWarning(warnings, {
+                type: "persona_rows_skipped",
+                message: `Skipped a character row that belongs to a persona on this install (${String(cleanRow.id)}).`,
+              });
+              completedItems++;
+              emit("tables", `Importing ${tableName.replace(/_/g, " ")}`);
+              continue;
             }
             const insert = tx.insert(table as any).values(cleanRow as any) as any;
             const conflictTarget = schemaPrimaryKeyColumn(table);

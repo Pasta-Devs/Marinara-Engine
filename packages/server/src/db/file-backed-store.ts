@@ -60,6 +60,7 @@ import {
 } from "./legacy-persona-tables.js";
 import {
   findPersonaLibraryCollision,
+  LEGACY_PERSONA_DESTINATION,
   mapLegacyPersonaRow,
   PERSONA_LIBRARY_MERGE_MARKER,
 } from "./persona-library-migration.js";
@@ -423,6 +424,9 @@ export const STORAGE_WRITER_LIVENESS_FILENAME = "live.sock";
 const SAVE_DEBOUNCE_MS = 750;
 const SAFETY_SAVE_MS = 10_000;
 
+// The persona tables are retired in format 12 (RETIRED_FILE_BACKED_TABLES): still loaded so their rows
+// can be merged into the character tables. No comment goes inside the list: the launcher regression
+// parses it by commas.
 const BUILT_IN_FILE_BACKED_TABLES = [
   "chats",
   "messages",
@@ -432,7 +436,6 @@ const BUILT_IN_FILE_BACKED_TABLES = [
   "conversation_call_sounds",
   "characters",
   "character_card_versions",
-  // Retired in format 12 (RETIRED_FILE_BACKED_TABLES): load-only, merged into the character tables.
   "personas",
   "persona_card_versions",
   "character_groups",
@@ -5619,11 +5622,20 @@ class FileTableStore {
     const path = manifestPath(this.rootDir);
     // A crash can leave only manifest.json.bak, and the format guards read the version from it.
     // parseJsonFile recovers it the same way, and the raised version lands in a fresh primary.
-    if (!existsSync(path) && !existsSync(`${path}.bak`)) return;
-    const { value } = parseJsonFile<TableSnapshotManifest | null>(path, null);
-    if (!value || typeof value !== "object") return;
-    if (typeof value.version === "number" && value.version >= version) return;
-    await atomicWriteFile(path, JSON.stringify({ ...value, version }, null, 2));
+    let value: TableSnapshotManifest | null = null;
+    if (existsSync(path) || existsSync(`${path}.bak`)) {
+      try {
+        value = parseJsonFile<TableSnapshotManifest | null>(path, null).value;
+      } catch {
+        value = null;
+      }
+    }
+    if (value && typeof value === "object" && typeof value.version === "number" && value.version >= version) return;
+    // No usable manifest (the loader recovers that from the table files): write one anyway, so no
+    // rewritten file sits under a missing version guard an older build would accept. The loader
+    // repairs its table counts.
+    const base = value && typeof value === "object" ? value : { savedAt: new Date().toISOString(), tables: {} };
+    await atomicWriteFile(path, JSON.stringify({ backend: "file-native", ...base, version }, null, 2));
   }
 
   private assertStorageFormatSupported() {
@@ -5663,6 +5675,7 @@ class FileTableStore {
   private async mergeLegacyPersonaTables() {
     const markerPath = join(this.rootDir, PERSONA_LIBRARY_MERGE_MARKER);
     const merged = new Set<string>();
+    let markerUnreadable = false;
     if (existsSync(markerPath)) {
       try {
         const marker = JSON.parse(readFileSync(markerPath, "utf8")) as { keys?: unknown };
@@ -5670,7 +5683,10 @@ class FileTableStore {
           for (const key of marker.keys) if (typeof key === "string") merged.add(key);
         }
       } catch (err) {
-        logger.warn(err, "[file-storage] Unreadable persona merge marker; treating every legacy persona row as new");
+        // Which rows were merged is unknown, so a legacy row whose id is already in the character tables
+        // is taken as merged: an edit made after the merge must never be overwritten by the old row.
+        markerUnreadable = true;
+        logger.warn(err, "[file-storage] Unreadable persona merge marker; only legacy rows not yet moved are merged");
       }
     }
     const pending: Partial<Record<LegacyPersonaTableName, Row[]>> = {};
@@ -5678,7 +5694,14 @@ class FileTableStore {
     for (const table of LEGACY_PERSONA_TABLE_NAMES) {
       // A row without an id can be neither moved nor referenced; it stays in the .pre-v12 copy.
       const rows = (this.tables.get(table) ?? []).filter(
-        (row) => typeof row.id === "string" && row.id !== "" && !merged.has(`${table}:${row.id}`),
+        (row) =>
+          typeof row.id === "string" &&
+          row.id !== "" &&
+          !merged.has(`${table}:${row.id}`) &&
+          !(
+            markerUnreadable &&
+            (this.tables.get(LEGACY_PERSONA_DESTINATION[table]) ?? []).some((existing) => existing.id === row.id)
+          ),
       );
       pending[table] = rows;
       pendingCount += rows.length;

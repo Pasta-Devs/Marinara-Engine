@@ -300,8 +300,16 @@ const parseStringMap = (source, constantName) => {
 };
 const schemaPrimaryKeys = {};
 const schemaDir = join(repositoryRoot, "packages/server/src/db/schema");
-for (const filename of readdirSync(schemaDir).filter((name) => name.endsWith(".ts"))) {
-  const source = readFileSync(join(schemaDir, filename), "utf8");
+// The format-11 persona tables (#10015, retired in format 12) are defined beside the schema, not in it.
+const schemaFiles = [
+  ...readdirSync(schemaDir)
+    .filter((name) => name.endsWith(".ts"))
+    .map((name) => join(schemaDir, name)),
+  join(repositoryRoot, "packages/server/src/db/legacy-persona-tables.ts"),
+];
+for (const schemaFile of schemaFiles) {
+  const filename = schemaFile;
+  const source = readFileSync(schemaFile, "utf8");
   const tables = [...source.matchAll(/fileTable\(\s*["']([^"']+)["']\s*,/gu)];
   for (const [index, tableMatch] of tables.entries()) {
     const block = source.slice(tableMatch.index, tables[index + 1]?.index ?? source.length);

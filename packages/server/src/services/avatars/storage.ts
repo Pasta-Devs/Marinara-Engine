@@ -468,8 +468,10 @@ export async function moveAvatarOwner(from: AvatarOwnerRef, toType: AvatarOwnerR
   const source = checkedOwner(from);
   const target = checkedOwner({ ownerType: toType, ownerId: source.ownerId });
   if (source.ownerType === target.ownerType) return false;
-  return withOwnerLock(source, () =>
-    withOwnerLock(target, async () => {
+  // Both locks in one fixed order, so a move each way for the same card can't wait on each other.
+  const [first, second] = [source, target].sort((a, b) => ownerKey(a).localeCompare(ownerKey(b)));
+  return withOwnerLock(first!, () =>
+    withOwnerLock(second!, async () => {
       const sourceDir = avatarOwnerDir(source);
       const targetDir = avatarOwnerDir(target);
       try {

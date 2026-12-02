@@ -34,7 +34,8 @@ const { roleplayAgentContinuation, roleplayAgentsSeeWhispers, roleplayAgentText 
   await import("../../../packages/server/src/services/generation/roleplay-commands.js");
 const { createCapabilityPersistenceHost } =
   await import("../../../packages/server/src/services/capability-packages/capability-persistence.service.js");
-const { personas: personasTable } = await import("../../../packages/server/src/db/schema/index.js");
+// Persona names are `characters` rows (persona library) since storage format 12 (#10015).
+const { characters: personasTable } = await import("../../../packages/server/src/db/schema/index.js");
 const { characterDataSchema, DECISION_SMART_ORDER_SETTINGS_KEY, replaceBuiltInAgentDefinitions } =
   await import("../../../packages/shared/dist/index.js");
 
@@ -367,7 +368,7 @@ try {
     ),
     packageReply,
   );
-  // A failed persona read costs only the agent view: the messages and their public text still list.
+  // A failed persona (card) read costs only the agent view: the messages and their public text still list.
   const personaFailingDb = new Proxy(db, {
     get(target, property) {
       if (property === "select")
