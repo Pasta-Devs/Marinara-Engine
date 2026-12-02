@@ -2224,6 +2224,10 @@
   min-height: 0;
   flex: 1;
   overflow-y: auto;
+  /* Settings rows wrap to the column and never scroll sideways. A help icon at the end of a row in the right-hand
+     column grows a 44px hit area on a touch device that reached 6px past the column's edge, which made the whole
+     page scroll sideways on an iPad (731px of rows in a 725px column). */
+  overflow-x: hidden;
   padding-bottom: 3rem;
 }
 
