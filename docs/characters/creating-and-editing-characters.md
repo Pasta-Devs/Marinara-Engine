@@ -229,7 +229,8 @@ Nothing changes until a chat picks one, so normal play stays the same.
 3. Write what it looks like on the **Prose** tab. Switch between **Outfit** and **Transformation** at any time.
 4. Optional: open **Image tags** and add tags and **Negative tags** for image prompts, as on Appearance.
 5. Optional: if the card has sprite folders, pick one under **Sprites**, such as a `Pyjamas` folder.
-6. Click **Save**.
+6. Optional: open **Reference images** and click **Add image** to add up to four pictures of the look, with a caption each.
+7. Click **Save**.
 
 To choose what a character wears in a chat, open **Chat Settings** and expand **Wardrobe**. Each character and the persona with wardrobe items gets an **Outfit** menu, and a **Form** menu when the card has a transformation. Pick **None** to take the outfit off, or **Original** to drop the transformation. Each menu clears only its own pick, so the card is back as written once both are cleared. The choice is saved to the chat, not the card, and applies from the next reply.
 
@@ -240,6 +241,8 @@ How image prompts use it:
 - What the scene describes, including the Character Tracker's outfit line, still wins over the wardrobe.
 
 How sprites use it: while a chat wears an item with a sprite folder, the chat shows that folder's sprites, and the full-body folder with the same name, as soon as the item is worn. The **Expression Engine** picks from them too. For an outfit, an expression the folder lacks comes from your unfiled sprites, or else from another folder. A transformation shows only its own folder's sprites; only when it has no faces, or no full-body sprites, do those come from the rest. With a transformation and an outfit both worn, the transformation's folder wins. A folder that was deleted counts as none.
+
+How reference pictures use it: with **Send Avatar References** on, the Illustrator, selfies and clips send a worn outfit's pictures after the avatar or Character Sheet, and a worn transformation's first picture instead of them. They follow **Reference pictures go to**, so the prompt writer can see them too (see [Illustrator](../media/illustrator-agent.md)). Every character's own picture comes first; outfit pictures fill the places left. An image service that starts the picture from its first reference, such as Stability AI, gets only a transformation's first picture. Regenerating an image sends the same pictures again. Exported cards carry the pictures.
 
 Presets can place the outfit on its own with `{{outfit}}` and `{{personaOutfit}}`. They are empty when nothing is worn. Appearance already includes the outfit, so most presets need neither.
 

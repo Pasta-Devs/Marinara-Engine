@@ -9747,6 +9747,8 @@
   "ui.cards.wardrobe.nameLabel": "Name of {{name}}",
   "ui.cards.wardrobe.outfitPlaceholder": "What they wear: cut, colours, materials, shoes, accessories.",
   "ui.cards.wardrobe.sprites": "Sprites",
+  "ui.cards.wardrobe.imagesHelpOutfit": "While a chat wears this outfit, these pictures go along with the character's avatar or Character Sheet when Send avatar references is on, to the image model or the prompt writer as Reference pictures go to says. Up to 4 images, 5 MB each. PNG, JPEG, or WebP.",
+  "ui.cards.wardrobe.imagesHelpTransformation": "While a chat has this transformation on, the first picture is sent instead of the avatar or Character Sheet, and the others after it, when Send avatar references is on, to the image model or the prompt writer as Reference pictures go to says. Up to 4 images, 5 MB each. PNG, JPEG, or WebP.",
   "ui.cards.wardrobe.spritesHint": "While a chat wears this, the chat shows this folder's sprites, and the full-body folder of the same name. For an outfit, expressions the folder lacks come from the other sprites; a transformation keeps to its own. A transformation's folder wins over an outfit's.",
   "ui.cards.wardrobe.spritesLabel": "Sprite folder for {{name}}",
   "ui.cards.wardrobe.spritesMissing": "Missing folder",
