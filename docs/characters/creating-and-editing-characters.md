@@ -50,20 +50,30 @@ While you type a tag in **+ tag**, tags your library already uses and that match
 
 On a phone, a tablet, or a narrow window, the picture is small and sits beside the comment, creator line and tags, with **Crop** and **Replace** under it. The parts of the card are one row of buttons you can scroll sideways, and the **+** parts another, so the first field is near the top of the screen.
 
+### The Inspector on a very wide window
+
+On a very wide window (about 2560 pixels and up, with the right sidebar open), the card fields keep a comfortable reading width and an **Inspector** sits beside them. It has four tabs:
+
+- **Preview** shows how the card reads: the first message as a chat message, with `{{char}}` and `{{user}}` filled in for your active persona (the arrows step through the alternate greetings), then **Description**, **Personality**, **Scenario** and **Appearance**. **Chats with this character** lists your latest chats with them; **Open beside** opens one in [split view](../home/tabs-and-drafts.md#split-view-two-pages-at-once) next to the editor.
+- **Tokens** lists each prompt field with its estimated tokens, the same estimate as under each field, and a total. A chat starts with one greeting, so the total counts only the longest one.
+- **Versions** is the card's version history, the same list as in **Details**.
+- **Lorebooks** lists the lorebooks linked to the card, with **Open** and **Open beside**, and how many entries the embedded lorebook has. **Manage lorebooks** jumps to the card's **Lorebook** part.
+
+The Inspector shows what you have typed, saved or not. **Hide panel** closes it and the fields take the whole width again; **Show panel** brings it back. Marinara remembers the choice for both the character and the persona editor. On smaller windows, and on each side of a split view, there is no Inspector and the editor looks as it always did.
+
 Nothing saves on its own. If you leave the editor with unsaved changes, Marinara asks first: **Save**, **Don't save** or **Keep editing**. If the page reloads before you save, the editor offers your unsaved changes back with **Restore** or **Discard**.
 
 Parts that have their own guide:
 
-| Part | Guide |
-| --- | --- |
-| **Onboarding** | [Interactive Onboarding](interactive-onboarding.md) |
-| **Conversation profile** | [Conversation Mode Profiles](../conversation/profiles.md) |
-| **Lorebook** | [Linking Lorebooks to Characters](../lorebooks/linking-to-characters.md) |
-| **Images** | [Character Sprites](sprites.md) and [Character and Persona Galleries](galleries.md). See [Images](#images) below. |
-| **Colors** and **Roleplay stats** | [Character Colors and Roleplay Stats](colors-and-stats.md) |
+| Part                              | Guide                                                                                                             |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Onboarding**                    | [Interactive Onboarding](interactive-onboarding.md)                                                               |
+| **Conversation profile**          | [Conversation Mode Profiles](../conversation/profiles.md)                                                         |
+| **Lorebook**                      | [Linking Lorebooks to Characters](../lorebooks/linking-to-characters.md)                                          |
+| **Images**                        | [Character Sprites](sprites.md) and [Character and Persona Galleries](galleries.md). See [Images](#images) below. |
+| **Colors** and **Roleplay stats** | [Character Colors and Roleplay Stats](colors-and-stats.md)                                                        |
 
 The sections below cover **Details**, **Card**, **Images**, **Voice** and **Advanced**, plus avatars and version history.
-
 
 ## Images
 
@@ -97,15 +107,15 @@ The **Version history** panel is also here. See [Version history](#version-histo
 
 **Card** is the main writing workspace. **Description** and **Dialogue & greetings** are always shown. The other fields start as **+** buttons under them (**Summary**, **Personality**, **Backstory**, **Appearance**, **Scenario**, **Public summary** and **Example dialogue**); click one to add the field. Each field shows an estimated token count.
 
-| Field | What to write | Sent to the AI |
-| --- | --- | --- |
-| **Summary** | A short overview for your library and card preview. | No |
-| **Description** | The character's general identity and role. | Every prompt |
-| **Personality** | Temperament, speech habits, behavior patterns. | Yes |
-| **Backstory** | History, origin, important relationships. | Yes |
-| **Appearance** | Looks, clothing, visual details. Also seeds an AI avatar prompt. | Yes |
-| **Scenario** | The default setting for new chats with this character. | Yes |
-| **Public summary** | The card minus its private parts. | Only where a macro or setting asks for it |
+| Field              | What to write                                                    | Sent to the AI                            |
+| ------------------ | ---------------------------------------------------------------- | ----------------------------------------- |
+| **Summary**        | A short overview for your library and card preview.              | No                                        |
+| **Description**    | The character's general identity and role.                       | Every prompt                              |
+| **Personality**    | Temperament, speech habits, behavior patterns.                   | Yes                                       |
+| **Backstory**      | History, origin, important relationships.                        | Yes                                       |
+| **Appearance**     | Looks, clothing, visual details. Also seeds an AI avatar prompt. | Yes                                       |
+| **Scenario**       | The default setting for new chats with this character.           | Yes                                       |
+| **Public summary** | The card minus its private parts.                                | Only where a macro or setting asks for it |
 
 **Public summary** is what the rest of the cast could see or know about the character: looks, manner, role, reputation, and relationships that are no secret. Leave out secrets, inner thoughts, private history and instructions on how to play the character. It is never sent as part of this character's card. A prompt reads it only where you place the `{{publicFace}}` macro, or `{{personaPublicFace}}` for your persona. See [Prompt Macros](../prompts/macros.md#identity-character-and-persona-macros). In an Individual Roleplay group chat, **Others' Public summaries** sends it to the other characters' turns. See [More Individual settings](../chats/group-chats.md#more-individual-settings). An agent whose **Characters** or **Persona** source is set to **Public summary** reads it instead of the card. See [Other settings](../agents/custom-agents.md#other-settings). With **Send Public summaries** on, Impersonate in Roleplay reads it instead of the card. See [The Impersonate settings](../chats/guided-and-impersonate.md#the-impersonate-settings).
 

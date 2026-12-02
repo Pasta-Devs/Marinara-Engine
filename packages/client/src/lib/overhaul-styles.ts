@@ -21,6 +21,7 @@ const inserted = new Set<Sheet>();
 const BASE_PARTS: (() => Promise<{ default: string }>)[] = [
   () => import("../styles/overhaul.css?inline"),
   () => import("../styles/ultrawide.css?inline"),
+  () => import("../styles/ultrawide-editor.css?inline"),
 ];
 
 const importers: Record<Sheet, () => Promise<{ default: string }>> = {

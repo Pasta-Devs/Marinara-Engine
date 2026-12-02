@@ -1,0 +1,249 @@
+/* ═══════════════════════════════════════════════
+   ULTRAWIDE: character and persona editors
+   From wide up (main area 120rem, about a 2560px window) the card fields keep a reading width and the
+   Inspector (CardInspector.tsx) docks beside them: 30rem at wide, 46rem at ultra (170rem, about 3440px) with the
+   fields centred in the room left over. Below wide the Inspector isn't rendered, so these rules match nothing and
+   the editor stays full width (Nov 27). A split view's sides are below wide on their own.
+   ═══════════════════════════════════════════════ */
+
+@container mari-main (min-width: 120rem) {
+  [data-overhaul] .ov-ed:has(> .uw-ins) .mari-editor-content-inner {
+    max-width: 60rem;
+  }
+  .ov-ed > .uw-ins {
+    width: 30rem;
+    flex: none;
+    margin: 1.25rem 2rem 1.5rem 0;
+  }
+  [dir="rtl"] .ov-ed > .uw-ins {
+    margin: 1.25rem 0 1.5rem 2rem;
+  }
+  /* "Show panel" after the Inspector was hidden: a small chip at the top right, beside the fields. */
+  .ov-ed > .uw-show-panel {
+    align-self: flex-start;
+    margin: 1.5rem 2rem 0 0;
+  }
+  [dir="rtl"] .ov-ed > .uw-show-panel {
+    margin: 1.5rem 0 0 2rem;
+  }
+}
+@container mari-main (min-width: 170rem) {
+  [data-overhaul] .ov-ed:has(> .uw-ins) .mari-editor-content-inner {
+    max-width: 64rem;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .ov-ed > .uw-ins {
+    width: 46rem;
+  }
+}
+
+/* ─── Inspector content ─── */
+.uw-ins .uw-panel__head {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.uw-ins__tabs {
+  display: flex;
+  gap: 0.25rem;
+}
+.uw-ins__tab {
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  color: var(--ov-muted);
+  font-size: 0.75rem;
+}
+.uw-ins__tab:hover {
+  color: var(--ov-text);
+}
+.uw-ins__tab[aria-selected="true"] {
+  background: var(--ov-active-bg);
+  color: var(--ov-text);
+}
+.uw-ins__body {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+}
+.uw-ins__section {
+  display: grid;
+  gap: 0.5rem;
+}
+.uw-ins__h {
+  margin: 0;
+  color: var(--ov-accent-text);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.uw-ins__muted {
+  margin: 0;
+  color: var(--ov-muted);
+  font-size: 0.75rem;
+}
+.uw-ins__prose {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.uw-ins__prose > * + * {
+  margin-top: 0.5rem;
+}
+.uw-ins__prose--clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  color: var(--ov-muted);
+}
+.uw-ins__avatar {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  border-radius: 999px;
+  object-fit: cover;
+}
+.uw-ins__avatar--empty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ov-active-bg);
+  color: var(--ov-muted);
+}
+.uw-ins__hero {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1rem;
+}
+.uw-ins__hero .uw-ins__avatar {
+  width: 3.5rem;
+  height: 3.5rem;
+}
+/* The greeting reads like a chat message: picture, name, then the text in a bubble. */
+.uw-ins__msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+.uw-ins__bubble {
+  min-width: 0;
+  flex: 1;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--ov-line);
+  border-radius: 0.875rem;
+  background: color-mix(in srgb, var(--foreground) 4%, transparent);
+}
+.uw-ins__speaker {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.75rem;
+}
+.uw-ins__pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  color: var(--ov-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.uw-ins__icon {
+  display: inline-flex;
+  padding: 0.25rem;
+  border-radius: 0.375rem;
+  color: var(--ov-muted);
+}
+.uw-ins__icon:not(:disabled):hover {
+  color: var(--ov-text);
+}
+.uw-ins__icon:disabled {
+  opacity: 0.4;
+}
+/* Dense rows: name, figure, actions. */
+.uw-ins__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.uw-ins__row {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.4375rem 0;
+  border-bottom: 1px solid var(--ov-line);
+}
+.uw-ins__row:last-child {
+  border-bottom: 0;
+}
+.uw-ins__name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.uw-ins__num {
+  flex: none;
+  color: var(--ov-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.uw-ins__glyph {
+  flex: none;
+  color: var(--ov-muted);
+}
+.uw-ins__link {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--ov-accent-text);
+  font-size: 0.75rem;
+}
+.uw-ins__link:hover {
+  text-decoration: underline;
+}
+.uw-ins__link--block {
+  justify-self: start;
+}
+.uw-ins__bar {
+  display: flex;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ov-line);
+}
+.uw-ins__bar > i {
+  display: block;
+  height: 100%;
+}
+.uw-ins__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  border-radius: 999px;
+}
+/* Six shades of the theme accent, so the bar and its legend follow any theme. */
+.uw-ins [data-uw-shade="0"] {
+  background: var(--ov-accent);
+}
+.uw-ins [data-uw-shade="1"] {
+  background: color-mix(in srgb, var(--ov-accent) 75%, var(--foreground));
+}
+.uw-ins [data-uw-shade="2"] {
+  background: color-mix(in srgb, var(--ov-accent) 55%, var(--background));
+}
+.uw-ins [data-uw-shade="3"] {
+  background: color-mix(in srgb, var(--ov-accent) 45%, var(--foreground));
+}
+.uw-ins [data-uw-shade="4"] {
+  background: color-mix(in srgb, var(--ov-accent) 30%, var(--background));
+}
+.uw-ins [data-uw-shade="5"] {
+  background: color-mix(in srgb, var(--ov-muted) 70%, var(--background));
+}
+/* The version list is the one Details shows; in the Inspector it has the whole height, not a 9rem box. */
+.uw-ins__versions .max-h-36 {
+  max-height: none;
+}

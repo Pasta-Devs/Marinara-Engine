@@ -181,6 +181,7 @@ import { LazyEditorSection } from "../ui/LazyEditorSection";
 import { leaveWithoutSaving } from "../../lib/editor-leave";
 import { isOverhaulLook, useOverhaulLook } from "../../stores/overhaul.store";
 import { AddFieldChips, EditorRail } from "../overhaul/EditorRail";
+import { CardInspector } from "../overhaul/ultrawide/CardInspector";
 import { OvEditorHead } from "../overhaul/EditorChrome";
 import { MariContextChip } from "../chat/MariContextChip";
 import { CopyIdLine } from "../overhaul/CopyIdLine";
@@ -2501,6 +2502,23 @@ export function PersonaEditor() {
               <div className="ov-ed">
                 {overhaulRail}
                 {body}
+                <CardInspector
+                  kind="persona"
+                  ownerId={personaId}
+                  name={formData.name}
+                  avatarUrl={avatarPreview}
+                  avatarStyle={getAvatarCropStyle(formData.avatarCrop)}
+                  data={formData as unknown as Record<string, unknown>}
+                  versions={
+                    <PersonaVersionHistoryPanel
+                      personaId={personaId}
+                      currentData={formData}
+                      currentAvatarPath={avatarPreview}
+                      hasUnsavedChanges={dirty}
+                    />
+                  }
+                  onJump={addOverhaulSection}
+                />
               </div>
             </div>
           ) : (

@@ -33,17 +33,17 @@ The same tools as on the Characters page work here: **⋯** on a card (**Duplica
 
 The classic **Personas** panel shows the same folders and order as a list. Click a row to open that persona in the Persona Editor.
 
-| Control | What it does |
-| --- | --- |
-| **Download** | Opens the [Card Browser](bot-browser.md), where you can also find personas on PlotLight. |
-| **Open Library** | Opens the full-page Persona Library, with the same grid and preview as the Character Library. |
-| **New** | Creates a persona. |
-| **Import** | Opens the **Import Persona** window. |
-| **Select** | Turns on selection mode for bulk delete and export. |
-| Search box | Placeholder **Search personas/tags**. It matches name, description, comment and tags. For tag searches, see [Search](library-organization.md#search). |
-| Sort dropdown | **Manual order**, **A-Z**, **Z-A**, **Newest**, **Oldest**, **Most tokens** or **Fewest tokens** (estimated size, also shown on each row). |
-| **New Folder** | Creates a folder. |
-| **Tags** | Expands the tag list for filtering. |
+| Control          | What it does                                                                                                                                          |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Download**     | Opens the [Card Browser](bot-browser.md), where you can also find personas on PlotLight.                                                              |
+| **Open Library** | Opens the full-page Persona Library, with the same grid and preview as the Character Library.                                                         |
+| **New**          | Creates a persona.                                                                                                                                    |
+| **Import**       | Opens the **Import Persona** window.                                                                                                                  |
+| **Select**       | Turns on selection mode for bulk delete and export.                                                                                                   |
+| Search box       | Placeholder **Search personas/tags**. It matches name, description, comment and tags. For tag searches, see [Search](library-organization.md#search). |
+| Sort dropdown    | **Manual order**, **A-Z**, **Z-A**, **Newest**, **Oldest**, **Most tokens** or **Fewest tokens** (estimated size, also shown on each row).            |
+| **New Folder**   | Creates a folder.                                                                                                                                     |
+| **Tags**         | Expands the tag list for filtering.                                                                                                                   |
 
 In **Manual order**, drag a row, or press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd> on a focused row. On a touch screen, press and hold a row to pick it up. Hover a row to see **Duplicate** and **Delete**. A **Load more** button appears when there are more personas than one page shows. With none, the panel says **No personas yet**.
 
@@ -60,17 +60,19 @@ Nothing saves on its own. If you leave the editor with unsaved changes, Marinara
 
 **On this persona** lists the parts of the persona: **Card** (with **Description**), **Lorebook** and **Details**. Click one to jump to it. The other parts have a **+**: **Images**, **Colors**, **Conversation profile**, **Roleplay stats** and **Game Mode**. Click one to add it to the page.
 
+On a very wide window the persona editor has the same **Inspector** beside the fields as the Character Editor (see [The Inspector on a very wide window](creating-and-editing-characters.md#the-inspector-on-a-very-wide-window)). Its **Preview** shows the persona's **Description**, **Personality**, **Appearance** and **Backstory**, with `{{user}}` as the persona's name, and **Chats with this persona**.
+
 The persona editor works like the [Character Editor](creating-and-editing-characters.md). The notes below cover what is different.
 
-| Part | Persona-specific notes |
-| --- | --- |
-| **Details** | Identity and library details. See the list below this table. |
-| **Card** | See [Card](#card) below. |
-| **Conversation profile** | Fields used in Conversation mode only. See [Conversation Mode Profiles](../conversation/profiles.md). |
-| **Lorebook** | Attach lorebook entries that activate when this persona is in the chat. See [Lorebooks Overview](../lorebooks/overview.md). |
-| **Images** | **Character Sheet**, **Sprites** (standing art for Game and Roleplay, with **Facial Expressions**, **Full-body**, **Clips** and **Upload Folder**) and **Gallery** (reference images and videos, with **Upload Persona Images** and **Upload Persona Videos**). See [Character Sprites](sprites.md) and [Character and Persona Galleries](galleries.md). |
-| **Colors** | Name, dialogue and message box colors. See [Character Colors and Roleplay Stats](colors-and-stats.md). |
-| **Roleplay stats** and **Game Mode** | Status bars, RPG attributes and Game Mode blocks. See [Roleplay stats and Game Mode](#roleplay-stats-and-game-mode) below. |
+| Part                                 | Persona-specific notes                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Details**                          | Identity and library details. See the list below this table.                                                                                                                                                                                                                                                                                             |
+| **Card**                             | See [Card](#card) below.                                                                                                                                                                                                                                                                                                                                 |
+| **Conversation profile**             | Fields used in Conversation mode only. See [Conversation Mode Profiles](../conversation/profiles.md).                                                                                                                                                                                                                                                    |
+| **Lorebook**                         | Attach lorebook entries that activate when this persona is in the chat. See [Lorebooks Overview](../lorebooks/overview.md).                                                                                                                                                                                                                              |
+| **Images**                           | **Character Sheet**, **Sprites** (standing art for Game and Roleplay, with **Facial Expressions**, **Full-body**, **Clips** and **Upload Folder**) and **Gallery** (reference images and videos, with **Upload Persona Images** and **Upload Persona Videos**). See [Character Sprites](sprites.md) and [Character and Persona Galleries](galleries.md). |
+| **Colors**                           | Name, dialogue and message box colors. See [Character Colors and Roleplay Stats](colors-and-stats.md).                                                                                                                                                                                                                                                   |
+| **Roleplay stats** and **Game Mode** | Status bars, RPG attributes and Game Mode blocks. See [Roleplay stats and Game Mode](#roleplay-stats-and-game-mode) below.                                                                                                                                                                                                                               |
 
 **Details** (its section is titled **Metadata**) shows:
 
@@ -88,16 +90,16 @@ The persona editor works like the [Character Editor](creating-and-editing-charac
 
 **Card** holds the fields that describe you to the AI. **Description** is always shown; the other fields start as **+** buttons under it. Each field shows an estimated token count.
 
-| Field | What to write | Sent to the AI |
-| --- | --- | --- |
-| **Summary** | An overview for the library and previews. | No |
-| **Description** | Your general identity and role. | Every prompt |
-| **Personality** | Temperament, behavior, speech habits. | Yes |
-| **Backstory** | History, origin, relationships. | Yes |
-| **Appearance** | Looks, clothing, visual details. | Yes |
-| **Scenario** | Your default situation in roleplays. | Yes |
-| **Public summary** | The card minus its private parts. | Only through `{{personaPublicFace}}`, or an agent's **Persona** source set to **Public summary** |
-| **Example dialogue** | Sample exchanges. Separate them with `<START>`. Use `{{user}}` for your persona and `{{char}}` for the other character. | Yes |
+| Field                | What to write                                                                                                           | Sent to the AI                                                                                   |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| **Summary**          | An overview for the library and previews.                                                                               | No                                                                                               |
+| **Description**      | Your general identity and role.                                                                                         | Every prompt                                                                                     |
+| **Personality**      | Temperament, behavior, speech habits.                                                                                   | Yes                                                                                              |
+| **Backstory**        | History, origin, relationships.                                                                                         | Yes                                                                                              |
+| **Appearance**       | Looks, clothing, visual details.                                                                                        | Yes                                                                                              |
+| **Scenario**         | Your default situation in roleplays.                                                                                    | Yes                                                                                              |
+| **Public summary**   | The card minus its private parts.                                                                                       | Only through `{{personaPublicFace}}`, or an agent's **Persona** source set to **Public summary** |
+| **Example dialogue** | Sample exchanges. Separate them with `<START>`. Use `{{user}}` for your persona and `{{char}}` for the other character. | Yes                                                                                              |
 
 The **Image tags** tab of **Appearance**, with its **Negative tags**, and **Public summary** work as they do for characters. See [Card](creating-and-editing-characters.md#card). The text boxes support macros.
 
@@ -122,10 +124,10 @@ To import, click **Import** on the **Personas** page. The **Import Persona** win
 
 To export, click **⋯** then **Export persona** in the editor, or use **Export** in selection mode. The **Export Persona** window offers two formats:
 
-| Format | What you get |
-| --- | --- |
+| Format              | What you get                                                                                                      |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | **Marinara Native** | All Marinara persona details, sprites and attached lorebooks. Use it to move a persona between Marinara installs. |
-| **Compatible JSON** | Plain persona fields only, for other tools. |
+| **Compatible JSON** | Plain persona fields only, for other tools.                                                                       |
 
 A bulk export downloads one zip with one file per persona.
 
