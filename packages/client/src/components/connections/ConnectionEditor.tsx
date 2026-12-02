@@ -1312,6 +1312,9 @@ export function ConnectionEditor({
         });
       }
       await updateConnection.mutateAsync(payload as { id: string } & Record<string, unknown>);
+      // Another connection picked while it saved (the floating window has no backdrop): the server save stands, but
+      // the editor now shows that one, so nothing here may touch its fields or mark it saved.
+      if (useUIStore.getState().connectionDetailId !== connectionDetailId) return;
       if (isLocalAuthProvider && localBaseUrl) {
         setLocalBaseUrl("");
       } else if (baseUrlValidation.value !== localBaseUrl.trim()) {
@@ -1337,7 +1340,8 @@ export function ConnectionEditor({
       setTimeout(() => setSavedFlash(false), 1500);
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to save connection";
-      setSaveError(message);
+      // Its error belongs to its own connection, not one picked while it saved.
+      if (useUIStore.getState().connectionDetailId === connectionDetailId) setSaveError(message);
       throw err instanceof Error ? err : new Error(message);
     }
   }, [
@@ -2716,7 +2720,9 @@ export function ConnectionEditor({
     }
   };
   const done = async () => {
-    if (!dirty || (await save())) closeEditor();
+    // Closes the connection it saved, not one picked while it saved.
+    const savingFor = connectionDetailId;
+    if (!dirty || (await save())) closeEditorFor(savingFor);
   };
   return (
     <ConnectionEditorShell
