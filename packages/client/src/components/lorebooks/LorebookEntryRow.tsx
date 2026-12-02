@@ -1547,11 +1547,18 @@ function ExpandedDrawer({
   );
   const characterTagItems = useMemo(() => characterTags.map((tag) => ({ id: tag, label: tag })), [characterTags]);
   const { data: libraryCharacters } = useCharacters();
-  const filterHints = (filter: "characters" | "tags" | "generation"): Record<LorebookFilterMode, string> => ({
-    any: localizeUi(`ui.lorebooks.contextfilters.${filter}Off`),
-    include: localizeUi(`ui.lorebooks.contextfilters.${filter}Only`),
-    exclude: localizeUi(`ui.lorebooks.contextfilters.${filter}Except`),
-  });
+  // An Only / Except list with nothing picked limits nothing (the scanner skips an empty list), so say so.
+  const filterHints = (
+    filter: "characters" | "tags" | "generation",
+    picked: readonly string[] | undefined,
+  ): Record<LorebookFilterMode, string> => {
+    const nothingPicked = (picked?.length ?? 0) === 0 ? localizeUi("ui.lorebooks.contextfilters.nothingPicked") : null;
+    return {
+      any: localizeUi(`ui.lorebooks.contextfilters.${filter}Off`),
+      include: nothingPicked ?? localizeUi(`ui.lorebooks.contextfilters.${filter}Only`),
+      exclude: nothingPicked ?? localizeUi(`ui.lorebooks.contextfilters.${filter}Except`),
+    };
+  };
   const [form, setForm] = useState<Partial<LorebookEntry>>(() => ({ ...entry }));
   // The picked characters' rows: avatar and "Name - Title". A deleted card still lists, so it can be removed.
   const pickedCharacterKey = (form.characterFilterIds ?? []).join("\u0000");
@@ -1958,7 +1965,7 @@ function ExpandedDrawer({
               title={localizeUi("navigation.topbar.characters")}
               mode={form.characterFilterMode ?? "any"}
               onModeChange={(value) => update({ characterFilterMode: value })}
-              hints={filterHints("characters")}
+              hints={filterHints("characters", form.characterFilterIds)}
             >
               {/* The tags/generation field, opening the character picker (folders, avatars, titles); the picked
                   rows say "Name - Title", so two cards with the same name stay apart (#10085). */}
@@ -2007,7 +2014,7 @@ function ExpandedDrawer({
               title={localizeUi("ui.lorebooks.expandeddrawer.characterTags")}
               mode={form.characterTagFilterMode ?? "any"}
               onModeChange={(value) => update({ characterTagFilterMode: value })}
-              hints={filterHints("tags")}
+              hints={filterHints("tags", form.characterTagFilters)}
             >
               <PickerListField
                 items={characterTagItems}
@@ -2034,7 +2041,7 @@ function ExpandedDrawer({
               title={localizeUi("ui.lorebooks.expandeddrawer.generation")}
               mode={form.generationTriggerFilterMode ?? "any"}
               onModeChange={(value) => update({ generationTriggerFilterMode: value })}
-              hints={filterHints("generation")}
+              hints={filterHints("generation", form.generationTriggerFilters)}
             >
               <PickerListField
                 items={generationTriggerItems}
