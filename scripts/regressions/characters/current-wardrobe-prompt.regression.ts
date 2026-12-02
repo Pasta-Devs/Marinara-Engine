@@ -133,6 +133,7 @@ try {
   assert.match(last.content, /Fel now wears Suit: A grey suit\./, "the persona's outfit too");
   const before = messages.findIndex((message) => message.content.includes("Hello."));
   const note = messages.findIndex((message) => message.content.includes("<current_wardrobe>"));
+  assert.ok(before >= 0, "the chat history is in the prompt");
   assert.ok(note > before, "after the user's message");
 
   const plainText = (await assembleFor(plain)).map((message) => message.content).join("\n");
