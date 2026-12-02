@@ -238,6 +238,31 @@ try {
   const lateMeta = (typeof lateRow?.metadata === "string" ? JSON.parse(lateRow.metadata) : lateRow?.metadata) as
     Record<string, unknown> | undefined;
   assert.equal(lateMeta?.late, 2, "a late child and the patch running then both land");
+  // A patch for one chat awaiting a patch for another chat that awaits one for the first chat finishes: the inner
+  // patch still finds the first chat's running patch through the chain instead of queueing behind it.
+  const otherChat = (await createChatsStorage(db).create({
+    name: "Wardrobe proof B",
+    mode: "roleplay",
+    characterIds: [character.id],
+    personaId: persona.id,
+    promptPresetId: null,
+  }))!;
+  const crossChat = persistence.withChatLock(chat.id, () =>
+    persistence.withChatLock(otherChat.id, () =>
+      persistence.patchChatMetadata!(chat.id, async () => {
+        await persistence.patchChatMetadata!(otherChat.id, async () => {
+          await persistence.patchChatMetadata!(chat.id, () => ({ crossInner: true }));
+          return { crossB: true };
+        });
+        return { crossOuter: true };
+      }),
+    ),
+  );
+  let crossTimer: NodeJS.Timeout | undefined;
+  const crossTimeout = new Promise((_, reject) => {
+    crossTimer = setTimeout(() => reject(new Error("cross-chat nested patch deadlocked")), 5000);
+  });
+  await Promise.race([crossChat, crossTimeout]).finally(() => clearTimeout(crossTimer));
   // A patch the lock's operation starts without awaiting still finishes before the next queued patch reads.
   await persistence.withChatLock(chat.id, () => {
     void host.setActive(character.id, { chatId: chat.id, formId: null });

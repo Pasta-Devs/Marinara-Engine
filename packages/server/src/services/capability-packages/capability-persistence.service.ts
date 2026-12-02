@@ -829,8 +829,12 @@ const heldChatLocks = new AsyncLocalStorage<ReadonlyArray<HeldChatLock>>();
 type LockedPatchQueue = { tail: Promise<unknown>; closed: boolean; parent?: LockedPatchQueue };
 /** `accepted` holds every patch made under the lock; the lock is released only once all of them have settled. */
 type HeldChatLock = { chatId: string; held: boolean; root: LockedPatchQueue; accepted: Promise<unknown>[] };
-/** The locked patch running right now, if any, with the queue its own patches join. */
-const runningLockedPatch = new AsyncLocalStorage<{ lock: HeldChatLock; children: LockedPatchQueue }>();
+/**
+ * The locked patches running in this async context, outermost first, each with the queue its own patches join. A
+ * stack, not just the innermost: a patch for chat A that awaits one for chat B, which awaits another for A, must still
+ * find A's running patch, or it would queue behind it and deadlock both chats.
+ */
+const runningLockedPatches = new AsyncLocalStorage<ReadonlyArray<{ lock: HeldChatLock; children: LockedPatchQueue }>>();
 
 /** Omitted permissions are reserved for trusted Engine callers; package activation always passes its manifest. */
 export function createCapabilityPersistenceHost(db: DB, permissions?: readonly string[]): CapabilityPersistenceHost {
@@ -883,11 +887,12 @@ export function createCapabilityPersistenceHost(db: DB, permissions?: readonly s
       if (!held) return withChatMetadataPatchQueue(chatId, apply);
       // Inside the lock the metadata queue is skipped. A patch joins the queue of the patch that started it (or the
       // lock's own), so siblings take turns while a child never waits for its running parent.
-      const running = runningLockedPatch.getStore();
-      let queue = running?.lock === held ? running.children : held.root;
+      const stack = runningLockedPatches.getStore() ?? [];
+      const running = [...stack].reverse().find((entry) => entry.lock === held);
+      let queue = running ? running.children : held.root;
       while (queue.closed && queue.parent) queue = queue.parent;
       const children: LockedPatchQueue = { tail: Promise.resolve(), closed: false, parent: queue };
-      const run = queue.tail.then(() => runningLockedPatch.run({ lock: held, children }, apply));
+      const run = queue.tail.then(() => runningLockedPatches.run([...stack, { lock: held, children }], apply));
       // The next patch in this queue waits for this one and for every patch it started, awaited or not, so an
       // unawaited child can't read the same value as a later sibling and overwrite it.
       queue.tail = run
