@@ -1,4 +1,5 @@
 import { useCallback, useEffect } from "react";
+import { afterHeldEditorLeave, heldEditorLeaves } from "../lib/editor-leave";
 import { selectPanelAsideDone, selectPanelInSidebar, useUIStore, type AsidePanelId } from "../stores/ui.store";
 
 /** Stepping aside, the list flies from its window into the sidebar this long. */
@@ -119,19 +120,28 @@ function flyOutOfSidebar(id: AsidePanelId, go: () => void) {
 /**
  * #10122: an editor opener for a library panel (or Connections, #10124). An item opened from the panel while its
  * window floats free or full screen opens its editor, and the window steps into the sidebar so the editor is not
- * hidden under it; the store decides whether it steps aside (not from a dock or the sidebar).
+ * hidden under it; the store decides whether it steps aside (not from a dock or the sidebar). An editor with unsaved
+ * changes may hold the move (its leave warning): the window then steps aside only once the move goes ahead, and stays
+ * as it is if you keep editing (#10147, CodeRabbit).
  */
 export function useAsideOpener<A extends unknown[]>(id: AsidePanelId, open: (...args: A) => void) {
   return useCallback(
     (...args: A) => {
       const from = windowRect(id);
+      const held = heldEditorLeaves();
       open(...args);
-      useUIStore.getState().stepPanelAside(id);
-      const now = useUIStore.getState();
-      if (from && now.panelAside?.id === id && selectPanelInSidebar(now, id)) flyIntoSidebar(from);
+      if (heldEditorLeaves() !== held) afterHeldEditorLeave(() => stepAside(id, windowRect(id)));
+      else stepAside(id, from);
     },
     [id, open],
   );
+}
+
+/** The editor opened: the window steps aside, flying from `from`, where it showed, into the sidebar. */
+function stepAside(id: AsidePanelId, from: DOMRect | null) {
+  useUIStore.getState().stepPanelAside(id);
+  const now = useUIStore.getState();
+  if (from && now.panelAside?.id === id && selectPanelInSidebar(now, id)) flyIntoSidebar(from);
 }
 
 /**

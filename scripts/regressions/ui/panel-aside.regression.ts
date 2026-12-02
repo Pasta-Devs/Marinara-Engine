@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 
 // #10122: a library window floating free or full screen steps into the sidebar while an editor opened from it is
-// open, and goes back onto its button (a closed window, its place kept) when that editor closes. The sidebar then
-// shows what it showed before, unless it was changed meanwhile.
+// open, and goes back to its window when that editor closes: open at its place while it was still in the sidebar,
+// closed if the sidebar was changed meanwhile (#10141). The sidebar then shows what it showed before, unless it was
+// changed meanwhile.
 const stored = new Map<string, string>();
 Object.defineProperty(globalThis, "localStorage", {
   configurable: true,
@@ -29,6 +30,9 @@ Object.defineProperty(globalThis, "window", {
     }),
   },
 });
+
+const { registerEditorLeaveHandler, heldEditorLeaves, afterHeldEditorLeave } =
+  await import("../../../packages/client/src/lib/editor-leave.js");
 
 const ui = () => useUIStore.getState();
 const RECT = { left: 300, top: 120, width: 900, height: 640 };
@@ -269,6 +273,50 @@ for (const open of [() => ui().openAgentDetail("illustrator"), () => ui().openAg
   assert.equal(ui().panelFloatOpen.agents, true, "its window is back open");
   assert.deepEqual(selectPanelFloat(ui(), "agents").rect, RECT, "where it was");
   assert.equal(ui().rightPanelOpen, false, "the sidebar closes again");
+}
+
+// An editor with unsaved changes holds the move to the next item (#10147, CodeRabbit): the window steps aside only
+// once the move goes ahead (what useAsideOpener does), and stays as it is if you keep editing.
+{
+  setUp(null, "agents");
+  ui().openCharacterDetail("c0");
+  let held: (() => void) | null = null;
+  const unregister = registerEditorLeaveHandler({
+    key: "characterDetailId:c0",
+    request: (proceed) => {
+      held = proceed;
+      return true;
+    },
+  });
+  /** useAsideOpener's order: open, then step aside now or once the held move goes ahead. */
+  const openFromWindowGated = (id: string) => {
+    const before = heldEditorLeaves();
+    ui().openCharacterDetail(id);
+    if (heldEditorLeaves() !== before) afterHeldEditorLeave(() => ui().stepPanelAside("characters"));
+    else ui().stepPanelAside("characters");
+    settle();
+  };
+
+  openFromWindowGated("c1");
+  assert.equal(ui().characterDetailId, "c0", "the dirty editor holds the move");
+  assert.equal(ui().panelAside, null, "so the window does not step aside yet");
+  assert.equal(ui().panelFloatOpen.characters, true);
+
+  // Keep editing drops the held move; a second pick holds a new one, and only that one steps it aside.
+  held = null;
+  openFromWindowGated("c2");
+  assert.equal(ui().panelAside, null);
+  assert.ok(held);
+  (held as () => void)();
+  settle();
+  assert.equal(ui().characterDetailId, "c2", "Discard or Save & close makes the move");
+  assert.equal(ui().panelAside?.id, "characters", "and the window steps aside with it");
+  assert.equal(ui().rightPanel, "characters");
+  unregister();
+  ui().closeCharacterDetail();
+  settle();
+  ui().closeCharacterDetail();
+  settle();
 }
 
 // Resetting the appearance settings while a library is aside ends the aside: nothing puts the window back afterwards.
