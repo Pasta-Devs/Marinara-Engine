@@ -322,6 +322,9 @@ const raven = await createCharactersStorage(db).create(
           { id: "tie-literal", name: "Tie &amp; Tails", mode: "outfit", prose: "A name with a literal entity." },
           { id: "tie", name: "Tie & Tails", mode: "outfit", prose: "A tailcoat." },
           { id: "cape", name: "Rae's Cape", mode: "outfit", prose: "A red cape." },
+          { id: "hat-literal", name: "Hat &amp; Gloves", mode: "outfit", prose: "A literal entity again." },
+          { id: "hat-1", name: "Hat & Gloves", mode: "outfit", prose: "A wide hat." },
+          { id: "hat-2", name: "hat & gloves", mode: "outfit", prose: "A small hat." },
         ],
       },
     },
@@ -1259,6 +1262,12 @@ try {
         const { deps } = fakeDeps({}, { chatId: tracker.chatId, cards: ravenCards, agentSettings: outfitsOn });
         await applyAgentResultEffect(wardrobeResult([{ character: "Raven", outfit: "Tie &amp; Tails" }]), deps);
         assert.equal(await ravenPick(tracker.chatId), null, "raw and unescaped names find different outfits");
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", outfit: "Hat &amp; Gloves" }]), deps);
+        assert.equal(
+          await ravenPick(tracker.chatId),
+          null,
+          "an ambiguous unescaped name does not fall back to the raw one",
+        );
         await applyAgentResultEffect(wardrobeResult([{ character: "Raven", outfit: "Rae&apos;s Cape" }]), deps);
         assert.deepEqual(await ravenPick(tracker.chatId), { outfitId: "cape" }, "an echoed entity still matches");
       },

@@ -24,28 +24,37 @@ type Card = { id: string; name: string; nameAliases?: readonly string[] | null }
 
 export type TrackerWardrobeChangeEvent = { characterId: string; characterName: string; outfitName: string };
 
+/** A name that fits several entries: unlike no match, it must not fall back to another form of the name. */
+const AMBIGUOUS = Symbol("ambiguous");
+type Found<T> = T | null | typeof AMBIGUOUS;
+
+/** The one entry of `matches`, null for none, AMBIGUOUS for several. */
+function single<T>(matches: readonly T[]): Found<T> {
+  if (matches.length === 0) return null;
+  return matches.length === 1 ? matches[0]! : AMBIGUOUS;
+}
+
 /** The card a tracker's `character` names: its id, else a name or Other name no other card shares. */
-function findCard(cards: readonly Card[], name: string): Card | null {
+function findCard(cards: readonly Card[], name: string): Found<Card> {
   const byId = cards.find((card) => card.id === name);
   if (byId) return byId;
   const key = normalizeTextForMatch(name);
   if (!key) return null;
-  const byName = cards.filter((card) => normalizeTextForMatch(card.name) === key);
-  if (byName.length > 0) return byName.length === 1 ? byName[0]! : null;
-  const byAlias = cards.filter((card) =>
-    (card.nameAliases ?? []).some((alias) => normalizeTextForMatch(alias) === key),
-  );
-  return byAlias.length === 1 ? byAlias[0]! : null;
+  const byName = single(cards.filter((card) => normalizeTextForMatch(card.name) === key));
+  if (byName !== null) return byName;
+  return single(cards.filter((card) => (card.nameAliases ?? []).some((alias) => normalizeTextForMatch(alias) === key)));
 }
 
 /**
  * The entry a name finds, trying the unescaped name and, when it differs, the name as written. Both finding different
- * entries (a card holds "A &amp; B" and "A & B") is ambiguous and finds nothing.
+ * entries (a card holds "A &amp; B" and "A & B"), or either fitting several, is ambiguous and finds nothing.
  */
-function findEither<T>(decoded: string, raw: string | undefined, find: (name: string) => T | null): T | null {
+function findEither<T>(decoded: string, raw: string | undefined, find: (name: string) => Found<T>): T | null {
   const found = find(decoded);
+  if (found === AMBIGUOUS) return null;
   if (raw === undefined) return found;
   const foundRaw = find(raw);
+  if (foundRaw === AMBIGUOUS) return null;
   if (found && foundRaw && found !== foundRaw) return null;
   return found ?? foundRaw;
 }
@@ -94,8 +103,7 @@ export async function applyTrackerWardrobeChanges(
       );
       const outfit = findEither(change.outfit, change.rawOutfit, (name) => {
         const key = normalizeTextForMatch(name);
-        const matches = outfits.filter((item) => normalizeTextForMatch(item.name) === key);
-        return matches.length === 1 ? matches[0]! : null;
+        return single(outfits.filter((item) => normalizeTextForMatch(item.name) === key));
       });
       if (!outfit) {
         logger.debug(
