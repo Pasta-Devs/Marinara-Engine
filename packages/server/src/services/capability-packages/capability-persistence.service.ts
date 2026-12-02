@@ -818,7 +818,9 @@ function createPersistenceSession(db: DB, assertPermission: PersistencePermissio
  * reentrant, so a patch made while holding the same chat's lock runs inside it instead of waiting for it forever.
  * `held` turns false when the lock's operation ends, so work the operation left running queues normally.
  */
-const heldChatLocks = new AsyncLocalStorage<ReadonlyArray<{ chatId: string; held: boolean }>>();
+const heldChatLocks = new AsyncLocalStorage<ReadonlyArray<HeldChatLock>>();
+/** `tail` chains the patches made inside one lock, so two at once can't both read before either writes. */
+type HeldChatLock = { chatId: string; held: boolean; tail: Promise<unknown> };
 
 /** Omitted permissions are reserved for trusted Engine callers; package activation always passes its manifest. */
 export function createCapabilityPersistenceHost(db: DB, permissions?: readonly string[]): CapabilityPersistenceHost {
@@ -837,7 +839,7 @@ export function createCapabilityPersistenceHost(db: DB, permissions?: readonly s
         return Promise.reject(new Error("Package chat locks require chat-read or chat-write permission."));
       }
       return withChatMetadataPatchQueue(chatId, async () => {
-        const lock = { chatId, held: true };
+        const lock: HeldChatLock = { chatId, held: true, tail: Promise.resolve() };
         try {
           return await heldChatLocks.run([...(heldChatLocks.getStore() ?? []), lock], operation);
         } finally {
@@ -860,8 +862,12 @@ export function createCapabilityPersistenceHost(db: DB, permissions?: readonly s
           }),
         );
       };
-      const lockHeld = heldChatLocks.getStore()?.some((lock) => lock.held && lock.chatId === chatId) ?? false;
-      await (lockHeld ? apply() : withChatMetadataPatchQueue(chatId, apply));
+      const held = [...(heldChatLocks.getStore() ?? [])].reverse().find((lock) => lock.held && lock.chatId === chatId);
+      if (!held) return withChatMetadataPatchQueue(chatId, apply);
+      // Inside the lock the queue is skipped; patches made at the same time still take turns.
+      const run = held.tail.then(apply);
+      held.tail = run.catch(() => undefined);
+      await run;
     },
     async appendMessages(chatId, inputs) {
       assertPermission("chat-write");

@@ -170,6 +170,37 @@ try {
   await persistence.withChatLock(chat.id, () => host.setActive(character.id, { chatId: chat.id, formId: null }));
   assert.equal((await host.active(character.id, { chatId: chat.id })).form, null, "setActive inside withChatLock");
   await host.setActive(character.id, { chatId: chat.id, formId: "wolf" });
+  // Two picks set at once inside one lock both stay: lock-held patches take turns instead of racing.
+  await persistence.withChatLock(chat.id, () =>
+    Promise.all([
+      host.setActive(character.id, { chatId: chat.id, outfitId: null }),
+      host.setActive(character.id, { chatId: chat.id, formId: null }),
+    ]),
+  );
+  assert.deepEqual(
+    await host.active(character.id, { chatId: chat.id }),
+    { outfit: null, form: null },
+    "concurrent setActive calls inside one lock keep each other's change",
+  );
+  await host.setActive(character.id, { chatId: chat.id, outfitId: "rain", formId: "wolf" });
+  const chosen = await sprites.resolve(character.id, {
+    kind: "expression",
+    expression: "happy",
+    wardrobeItem: "rain",
+    selected: "happy",
+  });
+  assert.equal(
+    chosen.source === "selected" && chosen.sprite.handle,
+    "happy",
+    "an explicit choice outside an Outfit's folder still wins",
+  );
+  const lockedChoice = await sprites.resolve(character.id, {
+    kind: "expression",
+    expression: "happy",
+    wardrobeItem: "wolf",
+    selected: "happy",
+  });
+  assert.notEqual(lockedChoice.source, "selected", "a Form's folder lock keeps a choice from outside it out");
   const rain = await sprites.resolve(character.id, {
     kind: "expression",
     expression: "happy",

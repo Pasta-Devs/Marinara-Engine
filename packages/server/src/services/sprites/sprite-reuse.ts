@@ -199,7 +199,10 @@ export async function resolveCharacterSprite(
   request: CapabilitySpriteRequest & { selected?: string | null; maxReferences?: number },
   db?: DB,
 ): Promise<CapabilitySpriteResolution> {
-  let records = listCharacterSpriteRecords(ownerId);
+  const allRecords = listCharacterSpriteRecords(ownerId);
+  let records = allRecords;
+  // An explicit choice wins over an Outfit's folder; a Form's folder is locked, so only its own sprites can win.
+  let selectable = allRecords;
   if (request.wardrobeItem) {
     const row = await createCharactersStorage(db ?? (await getDB())).getById(ownerId);
     const item = normalizeWardrobeItems(parseCardData(row?.data).extensions?.wardrobe).find(
@@ -215,10 +218,11 @@ export async function resolveCharacterSprite(
     if (link && catalog.folders.some((folder) => folder.id === link.folderId)) {
       const handles = new Set(narrowSpritesToFolder(catalog, link).map((sprite) => sprite.expression));
       records = records.filter((record) => handles.has(record.handle));
+      if (link.locked) selectable = records;
       request = { ...request, outfit: null };
     }
   }
-  const selected = request.selected ? records.find((record) => record.handle === request.selected) : undefined;
+  const selected = request.selected ? selectable.find((record) => record.handle === request.selected) : undefined;
   if (selected) return { source: "selected", sprite: selected };
   const found = findCharacterSprite(records, request);
   if (found) return { source: "library", sprite: found.sprite, match: found.match };
