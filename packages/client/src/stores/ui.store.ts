@@ -1319,6 +1319,11 @@ export interface UIState {
   customQuickReplies: CustomQuickReply[];
   /** Remembered expand/collapse state of Chat Settings sections, keyed by section id. */
   chatSettingsExpandedSections: Record<string, boolean>;
+  /**
+   * Ultrawide side panels the person hid with "Hide panel", keyed by page type ("library-characters", ...). Synced, so
+   * a hidden panel stays hidden on every device and browser (components/overhaul/ultrawide/UwPanel.tsx).
+   */
+  ultrawideHiddenPanels: Record<string, boolean>;
   confirmBeforeDelete: boolean;
   /** When true, chat exports include saved thinking/reasoning metadata. */
   includeReasoningInExports: boolean;
@@ -1859,6 +1864,7 @@ export interface UIState {
   updateCustomQuickReply: (id: string, patch: Partial<Omit<CustomQuickReply, "id">>) => void;
   removeCustomQuickReply: (id: string) => void;
   setChatSettingsSectionExpanded: (id: string, open: boolean) => void;
+  setUltrawidePanelHidden: (pageKey: string, hidden: boolean) => void;
   setConfirmBeforeDelete: (v: boolean) => void;
   setIncludeReasoningInExports: (v: boolean) => void;
   setIncludePrivateNotesInExports: (v: boolean) => void;
@@ -2201,6 +2207,11 @@ export function shownMariAppearancePack(state: UIState, playHours: number | null
   );
 }
 
+/** A synced value from an older or broken copy can be anything; only a plain object of flags is a map. */
+export function isUltrawideHiddenMap(value: unknown): value is Record<string, boolean> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
 function clampA11y(value: unknown, min: number, max: number, fallback: number) {
   return typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
 }
@@ -2316,6 +2327,7 @@ export function pickSyncedSettings(state: UIState) {
     showQuickReplyImpersonate: state.showQuickReplyImpersonate,
     customQuickReplies: state.customQuickReplies,
     chatSettingsExpandedSections: state.chatSettingsExpandedSections,
+    ultrawideHiddenPanels: state.ultrawideHiddenPanels,
     confirmBeforeDelete: state.confirmBeforeDelete,
     includeReasoningInExports: state.includeReasoningInExports,
     includePrivateNotesInExports: state.includePrivateNotesInExports,
@@ -2638,6 +2650,7 @@ export function pickPersistedUIState(state: UIState) {
     showQuickReplyImpersonate: state.showQuickReplyImpersonate,
     customQuickReplies: state.customQuickReplies,
     chatSettingsExpandedSections: state.chatSettingsExpandedSections,
+    ultrawideHiddenPanels: state.ultrawideHiddenPanels,
     confirmBeforeDelete: state.confirmBeforeDelete,
     includeReasoningInExports: state.includeReasoningInExports,
     includePrivateNotesInExports: state.includePrivateNotesInExports,
@@ -3020,6 +3033,7 @@ export const useUIStore = create<UIState>()(
         showQuickReplyImpersonate: true,
         customQuickReplies: [],
         chatSettingsExpandedSections: {},
+        ultrawideHiddenPanels: {},
         confirmBeforeDelete: true,
         includeReasoningInExports: false,
         includePrivateNotesInExports: false,
@@ -3882,6 +3896,15 @@ export const useUIStore = create<UIState>()(
           set((state) => ({
             chatSettingsExpandedSections: { ...state.chatSettingsExpandedSections, [id]: open },
           })),
+        setUltrawidePanelHidden: (pageKey, hidden) =>
+          set((state) => {
+            const current = isUltrawideHiddenMap(state.ultrawideHiddenPanels) ? state.ultrawideHiddenPanels : {};
+            if (!!current[pageKey] === hidden) return {};
+            const next = { ...current };
+            if (hidden) next[pageKey] = true;
+            else delete next[pageKey];
+            return { ultrawideHiddenPanels: next };
+          }),
         setConfirmBeforeDelete: (v) => set({ confirmBeforeDelete: v }),
         setIncludeReasoningInExports: (v) => set({ includeReasoningInExports: v }),
         setIncludePrivateNotesInExports: (v) => set({ includePrivateNotesInExports: v }),

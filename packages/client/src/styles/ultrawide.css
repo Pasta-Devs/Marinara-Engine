@@ -1,0 +1,469 @@
+/* ──────────────────────────────────────────────────────────────────────────────
+   Ultrawide layout: list + detail, docked side panels (owner, Dec 2: approach B)
+
+   The breakpoints are on the main area (the `mari-main` container), not the window, so each side of a split view
+   follows its own width:
+     base : main < 120rem         nothing here changes anything (1440, 1920 and 2048 windows look as before)
+     wide : 120rem to 170rem      one side panel, 30rem (about 2560px windows)
+     ultra: main >= 170rem        the panel grows: 40rem beside a card grid, 52rem beside a table (3440 and up)
+   The panel (components/overhaul/ultrawide/UwPanel.tsx) only renders on a wide main area, and the page wrapper
+   (.uw-layout) takes no part in the layout below wide, so the rules outside the container queries never show on a
+   narrower window. Editor and Settings / Home pages keep their own rules in ultrawide-editor.css and
+   ultrawide-settings-home.css (loaded right after this sheet).
+   No logical properties (the build guard rejects them): physical left/right with a [dir="rtl"] override.
+   ────────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* The token budget bar's parts (Description, Personality, Scenario, Greetings, Examples, the rest). */
+  --uw-seg-1: #e64b8b;
+  --uw-seg-2: #a970ff;
+  --uw-seg-3: #4bb3e6;
+  --uw-seg-4: #4be6a4;
+  --uw-seg-5: #e6b84b;
+  --uw-seg-6: #8a8f98;
+}
+
+/* A list page and its panel. Below wide (or with the panel hidden) the wrapper is not a box at all. */
+.uw-layout {
+  display: contents;
+}
+
+/* ─── The panel (only rendered on a wide main area) ─── */
+.uw-panel {
+  display: flex;
+  width: 30rem;
+  min-width: 0;
+  min-height: 0;
+  flex: none;
+  flex-direction: column;
+  overflow: hidden;
+  /* The same surface and line as the right sidebar: part of the page, not a floating window. */
+  border: 1px solid var(--ov-line);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--background) 88%, var(--foreground) 3%);
+  color: var(--ov-text);
+  font-size: 0.875rem;
+}
+.uw-panel__head {
+  display: flex;
+  min-height: 2.75rem;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem 0.5rem 1rem;
+  border-bottom: 1px solid var(--ov-line);
+  white-space: nowrap;
+}
+[dir="rtl"] .uw-panel__head {
+  padding: 0.5rem 1rem 0.5rem 0.75rem;
+}
+.uw-panel__title {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: baseline;
+  gap: 0.4rem;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.uw-panel__title small {
+  overflow: hidden;
+  color: var(--ov-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+.uw-panel__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.uw-panel__hide {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.5rem;
+  color: var(--ov-muted);
+  font-size: 0.75rem;
+}
+.uw-panel__hide:hover,
+.uw-panel__hide:focus-visible {
+  background: var(--ov-hover);
+  color: var(--ov-text);
+}
+.uw-panel__body {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  align-content: start;
+  gap: 1.25rem;
+  overflow-y: auto;
+  padding: 1rem 1.25rem 1.5rem;
+  overscroll-behavior: contain;
+}
+.uw-panel__hint {
+  margin: 2rem 0;
+  color: var(--ov-muted);
+  text-align: center;
+}
+
+/* ─── Panel content ─── */
+.uw-section {
+  display: grid;
+  min-width: 0;
+  gap: 0.4rem;
+}
+.uw-section__title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--ov-accent-text, var(--primary));
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.uw-section__title small {
+  color: var(--ov-muted);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.uw-section p {
+  margin: 0;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.uw-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 8;
+  white-space: pre-line;
+}
+.uw-quote {
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--ov-accent, var(--primary));
+  font-style: italic;
+}
+[dir="rtl"] .uw-quote {
+  padding-right: 0.75rem;
+  padding-left: 0;
+  border-right: 2px solid var(--ov-accent, var(--primary));
+  border-left: 0;
+}
+.uw-muted {
+  color: var(--ov-muted);
+  font-size: 0.8125rem;
+}
+.uw-empty {
+  color: var(--ov-muted);
+  font-size: 0.8125rem;
+}
+
+/* The picked item's head: picture, name, facts, tags, actions. */
+.uw-hero {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  align-items: end;
+  gap: 1rem;
+}
+.uw-hero--icon {
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  align-items: center;
+}
+.uw-hero__art {
+  display: grid;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  place-items: center;
+  border: 1px solid var(--ov-line);
+  border-radius: 0.9rem;
+  color: #fff;
+  font: 600 2rem/1 var(--ov-serif);
+}
+.uw-hero--icon .uw-hero__art {
+  aspect-ratio: 1;
+  border-radius: 0.8rem;
+  font-size: 1.25rem;
+}
+.uw-hero__art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.uw-hero h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--ov-text);
+  font: 600 1.5rem/1.15 var(--ov-serif);
+}
+.uw-hero__meta {
+  margin: 0.25rem 0 0;
+  color: var(--ov-muted);
+  font-size: 0.8125rem;
+}
+.uw-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+.uw-tag {
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--ov-line);
+  border-radius: 999px;
+  color: var(--ov-muted);
+  font-size: 0.75rem;
+}
+.uw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+/* Rows in a panel (chats, lorebooks, facts). */
+.uw-rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.uw-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--ov-line);
+}
+.uw-row:last-child {
+  border-bottom: 0;
+}
+button.uw-row {
+  width: 100%;
+  color: inherit;
+  text-align: left;
+}
+[dir="rtl"] button.uw-row {
+  text-align: right;
+}
+button.uw-row:hover,
+button.uw-row:focus-visible {
+  background: var(--ov-hover);
+}
+.uw-row__name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.uw-row__end {
+  flex: none;
+  color: var(--ov-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.uw-thumb {
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  overflow: hidden;
+  place-items: center;
+  border-radius: 0.4rem;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.uw-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.uw-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  margin: 0;
+  gap: 0.35rem 1rem;
+}
+.uw-facts dt {
+  color: var(--ov-muted);
+}
+.uw-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The token budget: one bar, a part per field, the numbers under it. */
+.uw-bar {
+  display: flex;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ov-line);
+}
+.uw-bar i {
+  display: block;
+  height: 100%;
+}
+.uw-budget {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  gap: 0.25rem 0.9rem;
+  list-style: none;
+  color: var(--ov-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.uw-budget li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.uw-budget li::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--uw-dot, var(--ov-line));
+  content: "";
+}
+
+/* A dense table inside a panel (a lorebook's entries). */
+.uw-panel .ov-table-wrap {
+  overflow-x: auto;
+}
+.uw-panel .ov-table {
+  width: 100%;
+  table-layout: auto;
+}
+.uw-panel .ov-table th,
+.uw-panel .ov-table td {
+  padding-top: 0.4rem;
+  padding-bottom: 0.4rem;
+}
+.uw-panel .ov-table tbody tr.uw-picked td {
+  background: var(--ov-active-bg, color-mix(in srgb, var(--ov-accent) 12%, transparent));
+}
+.uw-entry-state {
+  color: var(--ov-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.uw-entry-state.is-on {
+  color: var(--ov-text);
+}
+.uw-clip {
+  display: block;
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The picked card or row in the list. */
+.ov-card.uw-picked .ov-card__art {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.ov-table tbody tr.uw-picked td {
+  background: var(--ov-active-bg, color-mix(in srgb, var(--ov-accent) 12%, transparent));
+}
+.ov-table tbody tr.uw-picked td:first-child {
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+[dir="rtl"] .ov-table tbody tr.uw-picked td:first-child {
+  box-shadow: none;
+}
+[dir="rtl"] .ov-table tbody tr.uw-picked td:last-child {
+  box-shadow: inset -3px 0 0 var(--primary);
+}
+
+/* "Show panel" in a page's header, while the panel is hidden. */
+.uw-show-panel {
+  white-space: nowrap;
+}
+
+/* ─── wide: the list and the panel fill the main area together ─── */
+@container mari-main (min-width: 120rem) {
+  .uw-layout[data-uw-on] {
+    display: flex;
+    min-width: 0;
+    height: 100%;
+    min-height: 0;
+    flex: 1;
+  }
+  /* The list takes what the panel leaves (the centred 82rem column is for windows without a panel). */
+  :root:not([data-overhaul="mobile"]) .uw-layout[data-uw-on] > :is(.ov-gallery, .ov-list) {
+    min-width: 0;
+    flex: 1;
+    padding-right: 2rem;
+    padding-left: 3rem;
+  }
+  :root[dir="rtl"]:not([data-overhaul="mobile"]) .uw-layout[data-uw-on] > :is(.ov-gallery, .ov-list) {
+    padding-right: 3rem;
+    padding-left: 2rem;
+  }
+  .uw-layout[data-uw-on] > .uw-panel {
+    margin: 1.5rem 2rem 1.5rem 0;
+  }
+  [dir="rtl"] .uw-layout[data-uw-on] > .uw-panel {
+    margin: 1.5rem 0 1.5rem 2rem;
+  }
+  /* Cards grow a little to fill their row instead of leaving a ragged gap at its end. */
+  .uw-layout[data-uw-on] .ov-gallery__grid:not([data-size="small"]):not([data-size="large"]) {
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: 1.5rem 1rem;
+  }
+  .uw-layout[data-uw-on] .ov-gallery__grid > .ov-card {
+    max-width: 12rem;
+  }
+  /* A table keeps a readable width; the panel sits beside it instead of the table stretching. */
+  .uw-layout[data-uw-on] > .ov-list > :is(.ov-gallery__head, .ov-gallery__tools, .ov-table-wrap, .ov-list__empty) {
+    max-width: 96rem;
+  }
+  /* The 30rem panel: its own table drops the narrowest column, and the title is smaller. */
+  .uw-panel .uw-col-wide {
+    display: none;
+  }
+}
+
+/* ─── ultra: a wider panel; tables get the widest one ─── */
+@container mari-main (min-width: 170rem) {
+  .uw-panel {
+    width: 40rem;
+  }
+  .uw-layout[data-uw-on] > .ov-list ~ .uw-panel {
+    width: 52rem;
+  }
+  .uw-layout[data-uw-on] .ov-gallery__grid:not([data-size="small"]):not([data-size="large"]) {
+    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  }
+  .uw-layout[data-uw-on] > .ov-list > :is(.ov-gallery__head, .ov-gallery__tools, .ov-table-wrap, .ov-list__empty) {
+    max-width: none;
+  }
+  .uw-panel .uw-col-wide {
+    display: table-cell;
+  }
+  .uw-hero {
+    grid-template-columns: 9rem minmax(0, 1fr);
+  }
+  .uw-hero--icon {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+  }
+  .uw-hero h2 {
+    font-size: 1.875rem;
+  }
+  .uw-clip {
+    max-width: 20rem;
+  }
+}

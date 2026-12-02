@@ -16,8 +16,18 @@ type Sheet = "base" | "mobile";
 const pending: Partial<Record<Sheet, Promise<void>>> = {};
 const inserted = new Set<Sheet>();
 
+// The base sheet is overhaul.css followed by the ultrawide layout's sheets (main areas of 120rem and more; every rule
+// in them only changes a page on a wide main area, so narrower windows look as before). One sheet per line.
+const BASE_PARTS: (() => Promise<{ default: string }>)[] = [
+  () => import("../styles/overhaul.css?inline"),
+  () => import("../styles/ultrawide.css?inline"),
+];
+
 const importers: Record<Sheet, () => Promise<{ default: string }>> = {
-  base: () => import("../styles/overhaul.css?inline"),
+  base: () =>
+    Promise.all(BASE_PARTS.map((load) => load())).then((parts) => ({
+      default: parts.map((part) => part.default).join("\n"),
+    })),
   mobile: () => import("../styles/overhaul-mobile.css?inline"),
 };
 
