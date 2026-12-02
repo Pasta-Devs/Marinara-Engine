@@ -8,6 +8,7 @@ import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api-client";
 import { useUIStore } from "../../stores/ui.store";
+import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { FileText } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
@@ -27,12 +28,16 @@ interface Props {
   open: boolean;
   onClose: () => void;
   defaultName?: string;
+  /** Opened from its library's floating window: that window steps aside for the new editor too (#10122). */
+  stepAside?: boolean;
 }
 
-export function CreatePresetModal({ open, onClose, defaultName = "" }: Props) {
+export function CreatePresetModal({ open, onClose, defaultName = "", stepAside = false }: Props) {
   const { t: localizeUi } = useUiTranslation();
   const qc = useQueryClient();
-  const openPresetDetail = useUIStore((s) => s.openPresetDetail);
+  const openPresetDetailInStore = useUIStore((s) => s.openPresetDetail);
+  const openPresetDetailAside = useAsideOpener("presets", openPresetDetailInStore);
+  const openPresetDetail = stepAside ? openPresetDetailAside : openPresetDetailInStore;
   const [name, setName] = useState(defaultName);
   const [description, setDescription] = useState("");
   const [wasOpen, setWasOpen] = useState(open);

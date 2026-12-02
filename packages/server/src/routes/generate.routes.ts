@@ -288,7 +288,10 @@ import {
   materializeAssistantSpatialState,
 } from "../services/spatial-context/state-resolution.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
-import { runManualIllustratorRequest } from "../services/generation/illustrator-manual-prompt-generation.js";
+import {
+  runManualIllustratorRequest,
+  withCommandSourceReply,
+} from "../services/generation/illustrator-manual-prompt-generation.js";
 import {
   isRoleplayCommandEnabled,
   isRoleplayCommandAllowed,
@@ -632,7 +635,6 @@ import {
 import {
   loadGalleryBackgroundPins,
   locationBackgroundPinsApply,
-  pinnedBackgroundMetadataPatch,
   pinnedSceneBackground,
 } from "../services/generation/location-background-pins.js";
 import {
@@ -901,7 +903,11 @@ import {
   shouldRunDirectorSecretPlotMaintenance,
 } from "../services/generation/director-secret-plot-runtime.js";
 import { applyPromptPatchOperations } from "../services/generation/prompt-patch-runtime.js";
-import { applyAgentResultEffect, type TrackerEffectTarget } from "../services/generation/agent-result-effects/index.js";
+import {
+  applyAgentResultEffect,
+  type BackgroundEffectTarget,
+  type TrackerEffectTarget,
+} from "../services/generation/agent-result-effects/index.js";
 import {
   resolveGenerationProviderRuntime,
   resolveReasoningMacroValue,
@@ -14563,17 +14569,42 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 continue;
               }
             }
-            const sourceMessage = await chats.getMessage(request.messageId);
+            // The swipe that issued the command, not whichever swipe is active by now.
+            const sourceRow = await chats.getMessage(request.messageId);
+            const sourceSwipe = sourceRow
+              ? (await chats.getSwipes(request.messageId)).find((swipe) => swipe.index === request.swipeIndex)
+              : undefined;
+            const sourceMessage =
+              sourceRow && sourceSwipe
+                ? { ...sourceRow, content: sourceSwipe.content, extra: sourceSwipe.extra }
+                : sourceRow;
             const sourceName = sourceMessage?.characterId
               ? (await getGroupHistoryCharacterNamesById()).get(sourceMessage.characterId)
               : undefined;
+            const sourceText = sourceMessage
+              ? roleplayAgentText(sourceMessage.content, sourceMessage, agentWhisperNames)
+              : agentCompletedResponse;
+            const sourceSpeaker =
+              agentHistoryCharacterNamesById && sourceMessage?.characterId
+                ? agentHistoryCharacterNamesById.get(sourceMessage.characterId)
+                : undefined;
+            const commandContext = pictureCommand
+              ? // The writer sees the reply the command was written in, as the newest history message.
+                withCommandSourceReply(postAgentContext, {
+                  id: request.messageId,
+                  role: "assistant",
+                  content: sourceText,
+                  ...(sourceMessage?.characterId ? { characterId: sourceMessage.characterId } : {}),
+                  ...(sourceSpeaker ? { speakerName: sourceSpeaker } : {}),
+                })
+              : postAgentContext;
             const context = await resolveAgentContext(agent, {
-              ...postAgentContext,
+              ...commandContext,
               // [illustrate: characters="…"]: the writer gets exactly these cards' reference pictures.
               memory: pictureCommand
                 ? { ...postAgentContext.memory, [WRITER_REFERENCE_NAMES_MEMORY_KEY]: command.characters ?? [] }
                 : postAgentContext.memory,
-              mainResponse: `${sourceName ? `${sourceName}: ` : ""}${sourceMessage ? roleplayAgentText(sourceMessage.content, sourceMessage, agentWhisperNames) : agentCompletedResponse}\n\nExplicit scene request: ${pictureCommand ? `${command.subject}${command.characters?.length ? `\nInvolved characters: ${command.characters.join(", ")}. Depict only these participants.` : ""}` : command.type === "combat" ? "Combat starts now. Establish and track the encounter from the current scene." : command.mood}`,
+              mainResponse: `${sourceName ? `${sourceName}: ` : ""}${sourceText}\n\nExplicit scene request: ${pictureCommand ? `${command.subject}${command.characters?.length ? `\nInvolved characters: ${command.characters.join(", ")}. Depict only these participants.` : ""}` : command.type === "combat" ? "Combat starts now. Establish and track the encounter from the current scene." : command.mood}`,
             });
             try {
               let result: AgentResult;
@@ -14707,6 +14738,55 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // How the shared tracker effects (#9508) reach this generation's snapshot for one message and swipe.
           const characterTrackerSettings =
             resolvedAgents.find((agent) => agent.type === "character-tracker")?.settings ?? null;
+          const generateBackgroundEffects = (messageId: string, targetSwipeIndex: number): BackgroundEffectTarget => ({
+            canChangeBackground: (backgroundResult) =>
+              customAgentCanEmitResult(backgroundResult, resolvedAgents, builtInAgentTypes),
+            // Read from the tracker state saved for this reply (World State runs first), else the turn's start.
+            // Without a World State weather or time, the Decision model's last pick (when its check is on).
+            versionState: async () => {
+              const weatherOn = illustratorWeatherVersionsEnabled(chatMode, chatMeta);
+              const timeOn = illustratorTimeVersionsEnabled(chatMode, chatMeta);
+              if (!weatherOn && !timeOn) return { weather: "", time: "" };
+              const pickState = await trackedStateForTurn(messageId, targetSwipeIndex).catch(() => gameState);
+              const weather = weatherOn
+                ? pickState?.weather?.trim() ||
+                  (chatMeta.illustratorDecisionWeatherCheck === true &&
+                  typeof chatMeta.illustratorDecisionWeather === "string"
+                    ? chatMeta.illustratorDecisionWeather
+                    : "")
+                : "";
+              const time = timeOn
+                ? (backgroundTimeOfDay(pickState?.time) ? (pickState?.time ?? "") : "") ||
+                  (chatMeta.illustratorDecisionTimeCheck === true &&
+                  typeof chatMeta.illustratorDecisionTime === "string"
+                    ? chatMeta.illustratorDecisionTime
+                    : "")
+                : "";
+              return { weather, time };
+            },
+            pinsApply: () => pinsApplyToChat(chatMeta),
+            pinnedBackground: () => pinnedSceneBackgroundForTurn(messageId, targetSwipeIndex),
+            shownBeforePick: () =>
+              typeof chatMeta.background === "string" && chatMeta.background.trim() ? chatMeta.background.trim() : null,
+            readMetadata: async () =>
+              parseExtra((await chats.getById(input.chatId))?.metadata) as Record<string, unknown>,
+            writeMetadata: (patch) => updateChatMetadataForTools(patch),
+            markShown: (background) => {
+              backgroundsShownThisTurn.add(background);
+            },
+            emitFinalPick: (backgroundResult, chosen) =>
+              sendSseEvent(reply, {
+                type: "agent_result",
+                data: {
+                  agentType: backgroundResult.agentType,
+                  agentName: agentNameByType.get(backgroundResult.agentType) ?? backgroundResult.agentType,
+                  resultType: "background_change",
+                  data: { chosen },
+                  success: true,
+                  error: null,
+                },
+              }),
+          });
           const generateTrackerEffects = (messageId: string, targetSwipeIndex: number): TrackerEffectTarget => {
             const readTargetRow = () => gameStateStore.getByChatAndMessage(input.chatId, messageId, targetSwipeIndex);
             const saveCharacters = (
@@ -14891,117 +14971,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 }
               }
 
-              // Show the pick in the story's weather and time of day when that version already exists (never made here).
-              // Read from the tracker state saved for this reply (World State runs first), else the turn's start.
-              // Without a World State weather or time, the Decision model's last pick (when its check is on).
-              const agentPick = bgData.chosen;
-              const versionsOn =
-                !!agentPick &&
-                (illustratorWeatherVersionsEnabled(chatMode, chatMeta) ||
-                  illustratorTimeVersionsEnabled(chatMode, chatMeta));
-              const pickState = versionsOn
-                ? await trackedStateForTurn(messageId, targetSwipeIndex).catch(() => gameState)
-                : gameState;
-              const pickWeather = illustratorWeatherVersionsEnabled(chatMode, chatMeta)
-                ? pickState?.weather?.trim() ||
-                  (chatMeta.illustratorDecisionWeatherCheck === true &&
-                  typeof chatMeta.illustratorDecisionWeather === "string"
-                    ? chatMeta.illustratorDecisionWeather
-                    : "")
-                : "";
-              const pickTime = illustratorTimeVersionsEnabled(chatMode, chatMeta)
-                ? (backgroundTimeOfDay(pickState?.time) ? (pickState?.time ?? "") : "") ||
-                  (chatMeta.illustratorDecisionTimeCheck === true &&
-                  typeof chatMeta.illustratorDecisionTime === "string"
-                    ? chatMeta.illustratorDecisionTime
-                    : "")
-                : "";
-              if (bgData.chosen && (pickWeather || pickTime)) {
-                const versionPlan = planChatBackgroundVersion(bgData.chosen, {
-                  weather: pickWeather || null,
-                  time: pickTime || null,
-                });
-                if (versionPlan.kind === "switch") bgData.chosen = versionPlan.filename;
-              }
-
-              // A pinned place owns its picture: the agent can't swap it for another one there.
-              let pinnedPatch: Record<string, unknown> | null = null;
-              if (bgData.chosen && (await pinsApplyToChat(chatMeta))) {
-                try {
-                  const pinned = await pinnedSceneBackgroundForTurn(messageId, targetSwipeIndex);
-                  if (pinned) {
-                    const freshMeta = parseExtra((await chats.getById(input.chatId))?.metadata) as Record<
-                      string,
-                      unknown
-                    >;
-                    const current =
-                      typeof freshMeta.background === "string" && freshMeta.background.trim()
-                        ? freshMeta.background.trim()
-                        : null;
-                    logger.info(
-                      '[location-backgrounds] "%s" is pinned to "%s"; Background agent pick "%s" not used',
-                      pinned.match.matched,
-                      pinned.filename,
-                      bgData.chosen,
-                    );
-                    (bgData as Record<string, unknown>).pinnedPlace = pinned.match.matched;
-                    if (freshMeta[LOCATION_BACKGROUND_PIN_SHOWN_KEY] === pinned.match.pin.id) {
-                      // Already shown on arrival: whatever shows now (maybe the user's own pick) stays.
-                      bgData.chosen = null;
-                    } else {
-                      bgData.chosen = pinned.filename === current ? null : pinned.filename;
-                      pinnedPatch = pinnedBackgroundMetadataPatch(pinned);
-                    }
-                  }
-                } catch (pinError) {
-                  logger.warn(pinError, "[location-backgrounds] Could not check pinned places");
-                }
-              }
-              if (pinnedPatch) {
-                if (typeof pinnedPatch.background === "string") backgroundsShownThisTurn.add(pinnedPatch.background);
-                try {
-                  await updateChatMetadataForTools(pinnedPatch);
-                } catch {
-                  /* non-critical */
-                }
-              }
-
-              // Persist the validated background to chat metadata so it restores on reload
-              if (bgData.chosen && !pinnedPatch) {
-                backgroundsShownThisTurn.add(bgData.chosen);
-                const reason =
-                  typeof (bgData as { reason?: unknown }).reason === "string"
-                    ? ((bgData as { reason: string }).reason.replace(/\s+/gu, " ").trim().slice(0, 200) ?? "")
-                    : "";
-                logger.info('[background-agent] Showing "%s"%s', bgData.chosen, reason ? ` (${reason})` : "");
-                try {
-                  await updateChatMetadataForTools({
-                    background: bgData.chosen,
-                    [BACKGROUND_CHOICE_NOTE_KEY]: {
-                      background: bgData.chosen,
-                      by: "background-agent",
-                      reason,
-                      at: new Date().toISOString(),
-                    },
-                  });
-                } catch {
-                  /* non-critical */
-                }
-                // The client already got the agent's plain pick; tell it the weather or time version shows.
-                if (bgData.chosen !== agentPick) {
-                  sendSseEvent(reply, {
-                    type: "agent_result",
-                    data: {
-                      agentType: result.agentType,
-                      agentName: agentNameByType.get(result.agentType) ?? result.agentType,
-                      resultType: "background_change",
-                      data: { chosen: bgData.chosen },
-                      success: true,
-                      error: null,
-                    },
-                  });
-                }
-              }
+              // The shared effect below shows the checked pick: its weather version, a pinned place, the save (#9508).
             }
 
             const runCheckpoint = {
@@ -15075,8 +15045,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               // The shared effect below saves the validated list (#9508).
             }
 
-            // Effects shared with the retry-agents route (CYOA choices, World State, the trackers and the sprite
-            // expressions so far, #9508)
+            // Effects shared with the retry-agents route (CYOA choices, World State, the trackers, the sprite
+            // expressions and the Background agent so far, #9508)
             await applyAgentResultEffect(result, {
               origin: "generate",
               chatId: input.chatId,
@@ -15084,6 +15054,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               swipeIndex: targetSwipeIndex,
               chats,
               trackers: generateTrackerEffects(messageId, targetSwipeIndex),
+              background: generateBackgroundEffects(messageId, targetSwipeIndex),
               sprites: {
                 userIdentityId,
                 characterIds,
