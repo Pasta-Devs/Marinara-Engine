@@ -19767,6 +19767,7 @@ test("Lorebook context filters pick from searchable lists, keep package triggers
     await openEditorSection(page.locator(".mari-editor-shell"), "Entries");
     await page.getByRole("button", { name: "Expand entry" }).click();
     await page.getByText("Context filters & matching sources", { exact: true }).click();
+    await expect(chips.first()).toBeVisible();
     await expect(generationButton).toBeVisible();
   };
   const openGenerationWindow = async () => {
