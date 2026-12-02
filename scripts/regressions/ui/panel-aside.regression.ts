@@ -1,0 +1,169 @@
+import assert from "node:assert/strict";
+
+// #10122: a library window floating free or full screen steps into the sidebar while an editor opened from it is
+// open, and goes back onto its button (a closed window, its place kept) when that editor closes. The sidebar then
+// shows what it showed before, unless it was changed meanwhile.
+const stored = new Map<string, string>();
+Object.defineProperty(globalThis, "localStorage", {
+  configurable: true,
+  value: {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => stored.set(key, value),
+    removeItem: (key: string) => stored.delete(key),
+  },
+});
+
+const { useUIStore, selectPanelFloat, selectPanelAsideDone, PANEL_FLOAT_MEDIA } =
+  await import("../../../packages/client/src/stores/ui.store.js");
+
+let wide = true;
+Object.defineProperty(globalThis, "window", {
+  configurable: true,
+  value: {
+    innerWidth: 1440,
+    innerHeight: 900,
+    matchMedia: (query: string) => ({
+      matches: query === PANEL_FLOAT_MEDIA ? wide : false,
+      addEventListener() {},
+      removeEventListener() {},
+    }),
+  },
+});
+
+const ui = () => useUIStore.getState();
+const RECT = { left: 300, top: 120, width: 900, height: 640 };
+
+type Zone = "left" | "right" | "max" | null;
+/** Characters floats as an open window in `zone`; the sidebar shows `sidebar`; no editor is open. */
+function setUp(zone: Zone, sidebar: "agents" | "chats" | "closed") {
+  ui().closeCharacterDetail();
+  ui().closeLorebookDetail();
+  useUIStore.setState({
+    panelAside: null,
+    mainSurfaceHistory: [],
+    panelFloats: {
+      characters: { ...selectPanelFloat(ui(), "characters"), presentation: "float", rect: RECT, zone },
+    },
+    panelFloatOpen: { characters: true },
+    rightPanelOpen: sidebar === "agents",
+    rightPanel: sidebar === "agents" ? "agents" : "characters",
+    sidebarOpen: sidebar === "chats",
+  });
+}
+/** What usePanelAsideReturn does on every store change. */
+function settle() {
+  if (selectPanelAsideDone(ui())) ui().returnPanelAside();
+}
+/** Opened from the window: the panel's opener opens the editor, then asks the window to step aside. */
+function openFromWindow(id: string) {
+  ui().openCharacterDetail(id);
+  ui().stepPanelAside("characters");
+  settle();
+}
+
+// Free window, sidebar on Agents: it steps in, and comes back as a closed window with Agents back.
+{
+  setUp(null, "agents");
+  openFromWindow("c1");
+  assert.equal(ui().characterDetailId, "c1");
+  assert.equal(selectPanelFloat(ui(), "characters").presentation, "sidebar", "steps into the sidebar");
+  assert.equal(ui().panelFloatOpen.characters, false, "its window closes");
+  assert.equal(ui().rightPanelOpen, true);
+  assert.equal(ui().rightPanel, "characters", "the sidebar shows its list");
+  ui().openCharacterDetail("c2");
+  settle();
+  assert.equal(ui().rightPanel, "characters", "switching items keeps it there");
+  ui().closeCharacterDetail();
+  settle();
+  assert.equal(ui().panelAside, null);
+  assert.equal(selectPanelFloat(ui(), "characters").presentation, "float", "back to being a window");
+  assert.equal(ui().panelFloatOpen.characters, false, "put away on its button, closed");
+  assert.deepEqual(selectPanelFloat(ui(), "characters").rect, RECT, "where it was");
+  assert.equal(ui().rightPanelOpen, true);
+  assert.equal(ui().rightPanel, "agents", "Agents is back in the sidebar");
+  ui().toggleRightPanel("characters");
+  assert.equal(ui().panelFloatOpen.characters, true, "its button opens the window again");
+}
+
+// Sidebar closed before: it closes again. Chats before: the chat list comes back.
+{
+  setUp(null, "closed");
+  openFromWindow("c1");
+  ui().closeCharacterDetail();
+  settle();
+  assert.equal(ui().rightPanelOpen, false);
+  assert.equal(ui().sidebarOpen, false, "the sidebar closes again");
+
+  setUp(null, "chats");
+  openFromWindow("c1");
+  assert.equal(ui().sidebarOpen, false, "the list takes the sidebar from Chats");
+  ui().closeCharacterDetail();
+  settle();
+  assert.equal(ui().rightPanelOpen, false);
+  assert.equal(ui().sidebarOpen, true, "the chat list is back");
+}
+
+// Full screen steps aside too; a docked window, a narrow screen or an editor that did not open do not.
+{
+  setUp("max", "closed");
+  openFromWindow("c1");
+  assert.equal(selectPanelFloat(ui(), "characters").presentation, "sidebar", "full screen steps aside");
+
+  for (const zone of ["left", "right"] as const) {
+    setUp(zone, "agents");
+    openFromWindow("c1");
+    assert.equal(ui().panelAside, null, `docked ${zone}: opens as before`);
+    assert.equal(ui().panelFloatOpen.characters, true);
+    assert.equal(ui().rightPanel, "agents");
+  }
+
+  setUp(null, "agents");
+  ui().stepPanelAside("characters");
+  assert.equal(ui().panelAside, null, "no editor open: nothing moves");
+
+  wide = false;
+  setUp(null, "agents");
+  openFromWindow("c1");
+  assert.equal(ui().panelAside, null, "narrow screen: no floating windows to move");
+  wide = true;
+}
+
+// Deeper editors keep it aside; Back past the one it opened for returns it.
+{
+  setUp(null, "agents");
+  openFromWindow("c1");
+  ui().openLorebookDetail("lb1");
+  settle();
+  assert.equal(ui().rightPanel, "characters", "a lorebook opened from the character keeps it aside");
+  ui().closeLorebookDetail();
+  settle();
+  assert.equal(ui().characterDetailId, "c1", "Back returns to the character");
+  assert.equal(ui().rightPanel, "characters", "still aside");
+  ui().closeCharacterDetail();
+  settle();
+  assert.equal(ui().rightPanel, "agents", "Back past it returns it");
+}
+
+// Changed meanwhile: the sidebar keeps the change; a window floated again stays as it is.
+{
+  setUp(null, "closed");
+  openFromWindow("c1");
+  ui().openRightPanel("agents");
+  ui().closeCharacterDetail();
+  settle();
+  assert.equal(ui().rightPanel, "agents", "another panel opened meanwhile stays");
+  assert.equal(ui().rightPanelOpen, true);
+  assert.equal(selectPanelFloat(ui(), "characters").presentation, "float");
+  assert.equal(ui().panelFloatOpen.characters, false);
+
+  setUp(null, "agents");
+  openFromWindow("c1");
+  ui().setPanelPresentation("characters", "float");
+  assert.equal(ui().panelFloatOpen.characters, true, "floated again by hand");
+  ui().closeCharacterDetail();
+  settle();
+  assert.equal(ui().panelAside, null);
+  assert.equal(ui().panelFloatOpen.characters, true, "and left open");
+}
+
+console.log("panel-aside regression passed");

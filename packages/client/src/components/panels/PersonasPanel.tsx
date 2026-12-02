@@ -1,4 +1,5 @@
 import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
+import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { useLibraryOrder } from "../../hooks/use-library-order";
 // ──────────────────────────────────────────────
 // Panel: User Personas
@@ -135,7 +136,10 @@ export function PersonasPanel() {
   const createPGroup = useCreatePersonaGroup();
   const updatePGroup = useUpdatePersonaGroup();
   const deletePGroup = useDeletePersonaGroup();
-  const openPersonaDetail = useUIStore((s) => s.openPersonaDetail);
+  const openPersonaDetail = useAsideOpener(
+    "personas",
+    useUIStore((s) => s.openPersonaDetail),
+  );
   const openPersonaLibrary = useUIStore((s) => s.openPersonaLibrary);
   const openBotBrowser = useUIStore((s) => s.openBotBrowser);
   const openModal = useUIStore((s) => s.openModal);

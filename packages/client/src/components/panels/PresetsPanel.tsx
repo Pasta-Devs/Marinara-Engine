@@ -1,4 +1,5 @@
 import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
+import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { PanelVirtualList } from "./PanelVirtualList";
 import { usePanelListColumns } from "../layout/panel-layout";
 import { useLibraryOrder } from "../../hooks/use-library-order";
@@ -382,9 +383,18 @@ export function PresetsPanel() {
   const deletePresetFolder = useDeleteLibraryFolder("presets");
   const movePresetItem = useMoveLibraryItem("presets");
   const openModal = useUIStore((s) => s.openModal);
-  const openPresetDetail = useUIStore((s) => s.openPresetDetail);
-  const openRegexDetail = useUIStore((s) => s.openRegexDetail);
-  const openToolDetail = useUIStore((s) => s.openToolDetail);
+  const openPresetDetail = useAsideOpener(
+    "presets",
+    useUIStore((s) => s.openPresetDetail),
+  );
+  const openRegexDetail = useAsideOpener(
+    "presets",
+    useUIStore((s) => s.openRegexDetail),
+  );
+  const openToolDetail = useAsideOpener(
+    "presets",
+    useUIStore((s) => s.openToolDetail),
+  );
   const sort = useUIStore((s) => s.presetPanelSort);
   const setSort = useUIStore((s) => s.setPresetPanelSort);
   const activeChat = useChatStore((s) => s.activeChat);
