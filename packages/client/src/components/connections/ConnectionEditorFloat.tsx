@@ -1,4 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
@@ -65,6 +74,19 @@ function connectionsWindowRect(): FloatRect | null {
   return [left, top, width, height].every(Number.isFinite) && width > 0 && height > 0
     ? { left, top, width, height }
     : null;
+}
+
+/**
+ * Opened over a Connections window (the usual way in: its list), it goes beside it, on the side with room, so the list
+ * stays in view to pick another connection. Null when it is docked or full screen (it keeps that place), when no
+ * Connections window shows, or when it does not cover it.
+ */
+function besideConnections({ rect, zone }: SnapFloatPlace): FloatRect | null {
+  if (zone) return null;
+  const other = connectionsWindowRect();
+  if (!other) return null;
+  const view = readFloatView();
+  return placeBeside(clampFloatRect(rect ?? startRect(view, floatRemPx()), view, LIMITS), other, view, LIMITS);
 }
 
 /**
@@ -145,19 +167,20 @@ export function ConnectionEditorFloat({
   const connectionId = useUIStore((s) => s.connectionDetailId);
   useCardPacking(bodyRef, columns, { ...PACKING, resetKey: connectionId });
 
-  // Opened over a Connections window (the usual way in: its list), it goes beside it, on the side with room, so the
-  // list stays in view to pick another connection. Once, when it opens: switching connections leaves it where it is.
-  // Docked or full screen, it keeps that place.
-  useLayoutEffect(() => {
-    const ui = useUIStore.getState();
-    const { rect, zone } = ui.connectionEditorFloat;
-    if (zone) return;
-    const other = connectionsWindowRect();
-    if (!other) return;
-    const view = readFloatView();
-    const from = clampFloatRect(rect ?? startRect(view, floatRemPx()), view, LIMITS);
-    const beside = placeBeside(from, other, view, LIMITS);
-    if (beside) ui.setConnectionEditorFloatPlace(beside, null);
+  // Beside a Connections window (besideConnections), once, when it opens: switching connections leaves it where it
+  // is. For this opening only: the place it remembers stays the one you gave it (a place narrowed to fit beside would
+  // shrink every later opening), until you move or resize it here.
+  const [beside, setBeside] = useState(() => besideConnections(readPlace()));
+  const besideRef = useRef(beside);
+  const shownPlace = useMemo(() => (beside ? { ...place, rect: beside, zone: null } : place), [beside, place]);
+  const readShownPlace = useCallback((): SnapFloatPlace => {
+    const at = readPlace();
+    return besideRef.current ? { ...at, rect: besideRef.current, zone: null } : at;
+  }, []);
+  const savePlace = useCallback((rect: FloatRect, zone: SnapFloatPlace["zone"]) => {
+    besideRef.current = null;
+    setBeside(null);
+    useUIStore.getState().setConnectionEditorFloatPlace(rect, zone);
   }, []);
 
   const float = useSnapFloat({
@@ -165,9 +188,9 @@ export function ConnectionEditorFloat({
     limits: LIMITS,
     active: true,
     hostRef,
-    place,
-    readPlace,
-    setPlace: (rect, zone) => useUIStore.getState().setConnectionEditorFloatPlace(rect, zone),
+    place: shownPlace,
+    readPlace: readShownPlace,
+    setPlace: savePlace,
     setDockWidth: (width) => useUIStore.getState().setConnectionEditorFloatDockWidth(width),
     startRect,
   });

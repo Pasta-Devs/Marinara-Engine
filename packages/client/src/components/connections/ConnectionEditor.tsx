@@ -393,6 +393,11 @@ function markEditor(editors: Set<string>, key: string, on: boolean, publish: (an
   publish(editors.size > 0);
 }
 
+/** Prof. Mari's window is open and what was just pressed is inside it (her model menu). */
+function focusInsideMari() {
+  return useUIStore.getState().omnibarOpen && !!document.activeElement?.closest('[data-component="GlobalOmnibar"]');
+}
+
 export function ConnectionEditor({
   connectionId,
   onSaved,
@@ -415,12 +420,13 @@ export function ConnectionEditor({
     },
     [closeEditor],
   );
-  // #10124: on a computer it is a floating window, not a dialog. Opened from Prof. Mari's model menu it stays the
-  // dialog: her window is on a layer above every app window, so a window would open beneath her.
+  // #10124: on a computer it is a floating window, not a dialog. A connection opened from Prof. Mari's model menu
+  // shows as the dialog: her window is on a layer above every app window, so a window would open beneath her. Asked
+  // again for every connection opened, so one picked from her menu while the window is open shows above her too.
   const floatAvailable = usePanelFloatAvailable();
-  const [openedOverMari] = useState(
-    () => useUIStore.getState().omnibarOpen && !!document.activeElement?.closest('[data-component="GlobalOmnibar"]'),
-  );
+  const [overMari, setOverMari] = useState(() => ({ id: connectionDetailId, over: focusInsideMari() }));
+  if (overMari.id !== connectionDetailId) setOverMari({ id: connectionDetailId, over: focusInsideMari() });
+  const openedOverMari = overMari.over;
   const floats = floatAvailable && !openedOverMari && !part && !connectionId;
 
   const { data: conn, isLoading } = useConnection(connectionDetailId);
