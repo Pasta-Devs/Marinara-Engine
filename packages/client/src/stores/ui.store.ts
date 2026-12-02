@@ -2462,7 +2462,35 @@ function normalizePanelFloats(persisted: Record<string, unknown>): Partial<Recor
   return result;
 }
 
-export function pickPersistedUIState(state: UIState) {
+/**
+ * #10122: the store as returnPanelAside leaves it. The panel that stepped aside goes back to a closed floating window
+ * (its place kept), and the sidebar shows what it showed before, unless it was changed meanwhile.
+ */
+function asideReturned(s: UIState): Partial<UIState> {
+  const aside = s.panelAside;
+  if (!aside) return {};
+  // Floated again meanwhile (its Float button or a pull): it is already a window.
+  if (selectPanelFloat(s, aside.id).presentation !== "sidebar") return { panelAside: null };
+  const back = {
+    ...patchPanelFloat(s, aside.id, { presentation: "float" }),
+    panelFloatOpen: { ...s.panelFloatOpen, [aside.id]: false },
+    panelAside: null,
+  };
+  // The sidebar was changed meanwhile (another panel, Chats, closed): it stays as it is now.
+  if (!selectPanelInSidebar(s, aside.id)) return back;
+  const { before } = aside;
+  // What it showed may float by now; then the sidebar closes instead of showing it twice.
+  const panelBack =
+    before.rightPanelOpen &&
+    !(isFloatPanel(before.rightPanel) && selectPanelFloat(s, before.rightPanel).presentation === "float");
+  const chatsBack = before.sidebarOpen && selectPanelFloat(s, "chats").presentation !== "float";
+  return { ...back, rightPanelOpen: panelBack, rightPanel: before.rightPanel, sidebarOpen: chatsBack };
+}
+
+export function pickPersistedUIState(current: UIState) {
+  // A library stepped aside for an editor is saved as it will be once that editor closes, so a reload meanwhile does
+  // not turn its window into a sidebar panel.
+  const state: UIState = current.panelAside ? { ...current, ...asideReturned(current) } : current;
   return {
     connectionTestFailures: state.connectionTestFailures,
     showHomeBrowserAddressBar: state.showHomeBrowserAddressBar,
@@ -3379,10 +3407,11 @@ export const useUIStore = create<UIState>()(
             const docked = zone === "left" || zone === "right";
             if (!panelFloats(s, id) || !selectPanelFloatOpen(s, id) || docked || !mainSurfaceKind(s)) return s;
             const previous = s.panelAside;
+            // A library already aside for an earlier editor goes back to being a closed window, in the same map.
+            const floats =
+              previous && previous.id !== id ? patchPanelFloat(s, previous.id, { presentation: "float" }) : s;
             return {
-              // A library already aside for an earlier editor goes back to being a closed window.
-              ...(previous && previous.id !== id ? patchPanelFloat(s, previous.id, { presentation: "float" }) : {}),
-              ...patchPanelFloat(s, id, { presentation: "sidebar" }),
+              ...patchPanelFloat(floats, id, { presentation: "sidebar" }),
               panelFloatOpen: { ...s.panelFloatOpen, [id]: false },
               rightPanelOpen: true,
               rightPanel: id as Panel,
@@ -3399,27 +3428,7 @@ export const useUIStore = create<UIState>()(
               },
             };
           }),
-        returnPanelAside: () =>
-          set((s) => {
-            const aside = s.panelAside;
-            if (!aside) return s;
-            // Floated again meanwhile (its Float button or a pull): it is already a window.
-            if (selectPanelFloat(s, aside.id).presentation !== "sidebar") return { panelAside: null };
-            const back = {
-              ...patchPanelFloat(s, aside.id, { presentation: "float" }),
-              panelFloatOpen: { ...s.panelFloatOpen, [aside.id]: false },
-              panelAside: null,
-            };
-            // The sidebar was changed meanwhile (another panel, Chats, closed): it stays as it is now.
-            if (!selectPanelInSidebar(s, aside.id)) return back;
-            const { before } = aside;
-            // What it showed may float by now; then the sidebar closes instead of showing it twice.
-            const panelBack =
-              before.rightPanelOpen &&
-              !(isFloatPanel(before.rightPanel) && selectPanelFloat(s, before.rightPanel).presentation === "float");
-            const chatsBack = before.sidebarOpen && selectPanelFloat(s, "chats").presentation !== "float";
-            return { ...back, rightPanelOpen: panelBack, rightPanel: before.rightPanel, sidebarOpen: chatsBack };
-          }),
+        returnPanelAside: () => set((s) => (s.panelAside ? asideReturned(s) : s)),
         setSettingsPresentation: (presentation, rect) => get().setPanelPresentation("settings", presentation, rect),
         setSettingsFloatOpen: (open) => get().setPanelFloatOpen("settings", open),
         setFloatInUse: (id, inUse) =>

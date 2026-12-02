@@ -13,7 +13,7 @@ Object.defineProperty(globalThis, "localStorage", {
   },
 });
 
-const { useUIStore, selectPanelFloat, selectPanelAsideDone, PANEL_FLOAT_MEDIA } =
+const { useUIStore, selectPanelFloat, selectPanelAsideDone, pickPersistedUIState, PANEL_FLOAT_MEDIA } =
   await import("../../../packages/client/src/stores/ui.store.js");
 
 let wide = true;
@@ -164,6 +164,34 @@ function openFromWindow(id: string) {
   settle();
   assert.equal(ui().panelAside, null);
   assert.equal(ui().panelFloatOpen.characters, true, "and left open");
+}
+
+// A second library stepping aside sends the first back to its window; a reload meanwhile saves the windows, not the
+// sidebar it borrowed (CodeRabbit, #10123).
+{
+  setUp(null, "agents");
+  useUIStore.setState({
+    panelFloats: {
+      ...ui().panelFloats,
+      personas: { ...selectPanelFloat(ui(), "personas"), presentation: "float", rect: RECT, zone: null },
+    },
+    panelFloatOpen: { characters: true, personas: true },
+  });
+  openFromWindow("c1");
+  const saved = pickPersistedUIState(ui());
+  assert.equal(saved.panelFloats.characters?.presentation, "float", "saved as a window while aside");
+  assert.equal(saved.rightPanel, "agents", "saved with the sidebar it had");
+  assert.equal(saved.rightPanelOpen, true);
+  ui().openPersonaDetail("p1");
+  ui().stepPanelAside("personas");
+  settle();
+  assert.equal(ui().panelAside?.id, "personas");
+  assert.equal(selectPanelFloat(ui(), "characters").presentation, "float", "the first library is a window again");
+  assert.equal(selectPanelFloat(ui(), "personas").presentation, "sidebar");
+  ui().closePersonaDetail();
+  settle();
+  assert.equal(ui().rightPanel, "agents", "the sidebar from before the first step aside");
+  ui().closeCharacterDetail();
 }
 
 console.log("panel-aside regression passed");
