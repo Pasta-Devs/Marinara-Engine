@@ -14531,7 +14531,15 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 continue;
               }
             }
-            const sourceMessage = await chats.getMessage(request.messageId);
+            // The swipe that issued the command, not whichever swipe is active by now.
+            const sourceRow = await chats.getMessage(request.messageId);
+            const sourceSwipe = sourceRow
+              ? (await chats.getSwipes(request.messageId)).find((swipe) => swipe.index === request.swipeIndex)
+              : undefined;
+            const sourceMessage =
+              sourceRow && sourceSwipe
+                ? { ...sourceRow, content: sourceSwipe.content, extra: sourceSwipe.extra }
+                : sourceRow;
             const sourceName = sourceMessage?.characterId
               ? (await getGroupHistoryCharacterNamesById()).get(sourceMessage.characterId)
               : undefined;
