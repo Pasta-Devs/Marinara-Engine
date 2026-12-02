@@ -30,6 +30,11 @@ export function parseConversationReplyCommands(
     targetCharId: string | null;
     /** Merged group conversations attribute each command to its speaker. */
     speakerAttribution: boolean;
+    /**
+     * Every name a speaker may be written under, for attribution only; the first entry for a name wins. Without it
+     * speakers are known by `charInfo`'s card names alone (#10131).
+     */
+    speakerNames?: ReadonlyArray<ReplyCharacter>;
     latestUserMessage?: string | null;
   },
 ) {
@@ -41,7 +46,9 @@ export function parseConversationReplyCommands(
   // Merged group conversations carry multiple characters' turns in one
   // response; attribute each command to its speaker so e.g. a [selfie]
   // renders the character that took it, not always the first one.
-  const speakerParse = o.speakerAttribution ? parseCharacterCommandsBySpeaker(text, o.charInfo, o.targetCharId) : null;
+  const speakerParse = o.speakerAttribution
+    ? parseCharacterCommandsBySpeaker(text, o.speakerNames ?? o.charInfo, o.targetCharId)
+    : null;
   const parsed = speakerParse ?? parseCharacterCommands(text);
   const speakerIdByCommand = speakerParse
     ? new Map(

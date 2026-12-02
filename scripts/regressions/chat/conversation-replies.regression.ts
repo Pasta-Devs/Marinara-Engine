@@ -1,6 +1,7 @@
 // Cleaning up Conversation replies: timestamps, reply envelopes and doubled speaker names are stripped, a repeated
 // reply is spotted, and character commands are read from a reply, per speaker too.
 import assert from "node:assert/strict";
+import { parseConversationReplyCommands } from "../../../packages/server/src/routes/generate/reply-commands.js";
 import {
   parseCharacterCommands,
   parseCharacterCommandsBySpeaker,
@@ -131,4 +132,23 @@ for (const [reply, fallback, expected, why] of [
   ['<speaker="Al">[selfie]</speaker>\nEve: [selfie]', "al", ["al", "eve"], "the same command from two speakers"],
 ] as const) {
   assert.deepEqual(parseCharacterCommandsBySpeaker(reply, mixedSpeakers, fallback).commandCharacterIds, expected, why);
+}
+// The filter also knows each character by their Conversation display name, so a reply's commands are credited by the
+// same names: every card name, then every display name. Here Eve shows as "Evie" and Al as "Eve"; a card name wins
+// over another character's identical display name (#10131).
+const displayNames = [...mixedSpeakers, { id: "al", name: "Eve" }, { id: "eve", name: "Evie" }];
+for (const [reply, expected, why] of [
+  ['<speaker="Al">Hi.</speaker>\n<speaker="Evie">Look. [react: 😀]</speaker>', ["eve"], "a display-name tag"],
+  ["Al: Hi.\nEvie: Look. [react: 😀]", ["eve"], "a display-name `Name:` line"],
+  ['<speaker="Al">Hi.</speaker>\n<speaker="Eve">Look. [react: 😀]</speaker>', ["eve"], "a card name comes first"],
+] as const) {
+  const parsed = parseConversationReplyCommands(reply, {
+    chatId: "chat-1",
+    chatMeta: {},
+    charInfo: mixedSpeakers,
+    speakerNames: displayNames,
+    targetCharId: "al",
+    speakerAttribution: true,
+  });
+  assert.deepEqual(parsed.commandCharacterIds, expected, why);
 }

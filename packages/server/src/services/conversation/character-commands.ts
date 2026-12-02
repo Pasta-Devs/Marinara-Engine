@@ -1538,15 +1538,23 @@ export function parseCharacterCommands(content: string): {
 }
 
 /**
+ * One part of a merged reply with the speaker its commands are credited to: a named part's own speaker; for text
+ * outside a named part, the speaker before it, or above the first named part, the first one with visible text;
+ * null when that leaves nobody, as in a reply that names nobody (#10131).
+ */
+export type MergedSpeakerSegment = SpeakerSegment & { owner: string | null };
+
+/**
  * A merged reply split by speaker in both formats at once: complete speaker tags, and `Name:` lines in every stretch
  * outside them. Spans index `source`: the text with its encoded tags decoded when it has tags, else `content` itself.
  * The merged-responder filter and command attribution both read this, so a part the filter keeps is credited to the
- * speaker the filter saw. `knownNames` holds normalizeTextForMatch()-normalized names.
+ * speaker the filter saw, and a command outside a named part has one owner for both.
+ * `knownNames` holds normalizeTextForMatch()-normalized names.
  */
 export function parseMergedSpeakerSegments(
   content: string,
   knownNames: Set<string>,
-): { source: string; segments: SpeakerSegment[] } {
+): { source: string; segments: MergedSpeakerSegment[] } {
   const tagged = parseSpeakerTags(content, knownNames);
   // Tagged spans index the decoded text, `Name:` spans the text itself.
   const source = tagged ? decodeEncodedSpeakerTags(content) : content;
@@ -1564,7 +1572,16 @@ export function parseMergedSpeakerSegments(
       );
     },
   );
-  return { source, segments };
+  // Text above the first named part with visible text is that part's speaker's; further down, text outside a named
+  // part stays with the speaker before it.
+  let owner = segments.find((segment) => segment.speaker && segment.text.trim())?.speaker ?? null;
+  return {
+    source,
+    segments: segments.map((segment) => {
+      owner = segment.speaker ?? owner;
+      return { ...segment, owner };
+    }),
+  };
 }
 
 /**
@@ -1608,23 +1625,18 @@ export function parseCharacterCommandsBySpeaker(
   // only: commands and cleanContent still come from the raw whole-response
   // parse above, and the strip never touches [command:] tokens.)
   const { segments } = parseMergedSpeakerSegments(stripLeadingMessageTimestamps(content), new Set(nameToId.keys()));
-  const speakerId = (segment: SpeakerSegment) =>
-    segment.speaker ? (nameToId.get(normalizeTextForMatch(segment.speaker)) ?? null) : null;
-  // Text above the first named part with visible text is credited to that part's speaker, not the
-  // generation-primary character; text outside a tag further down stays with the speaker before it.
-  let currentId =
-    segments.map((segment) => (segment.text.trim() ? speakerId(segment) : null)).find((id) => id) ??
-    fallbackCharacterId;
 
   // Build a per-command attribution queue keyed by command shape, consumed in
   // segment order so duplicate commands attribute left-to-right.
   const attributionQueue = new Map<string, (string | null)[]>();
   for (const segment of segments) {
-    currentId = speakerId(segment) ?? currentId;
+    // Each part's commands go to its owner (see MergedSpeakerSegment), not the generation-primary character; only a
+    // reply that names nobody falls back to that character.
+    const ownerId = nameToId.get(normalizeTextForMatch(segment.owner ?? "")) ?? fallbackCharacterId;
     for (const command of parseCharacterCommands(segment.text).commands) {
       const key = JSON.stringify(command);
       const queue = attributionQueue.get(key) ?? [];
-      queue.push(currentId);
+      queue.push(ownerId);
       attributionQueue.set(key, queue);
     }
   }
