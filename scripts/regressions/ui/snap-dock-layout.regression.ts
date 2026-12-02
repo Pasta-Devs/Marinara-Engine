@@ -4,7 +4,6 @@ import {
   areaZoneAt,
   clampFloatRect,
   clampFloatRectIn,
-  clearOfSidebarRect,
   dockDropFits,
   docksAfterDrop,
   docksSqueezedBy,
@@ -213,22 +212,6 @@ const limits = { minWidth: 400, minHeight: 300 };
   assert.equal(nearBeacon(1016, 40 + 85, button, 85), true, "below it");
   assert.equal(nearBeacon(1032 + 61, 40 + 61, button, 85), false, "the corner reach is round");
   assert.equal(nearBeacon(10, 10, { left: 0, top: 0, width: 0, height: 0 }, 85), false, "a hidden button");
-}
-
-// 11. #10124: a free window drawn clear of the open sidebar moves beside it at its own size; one that does not reach
-// into it, would not fit beside it, or has no sidebar stays where it is.
-{
-  const view = { width: 1440, height: 900, top: 51 };
-  const right = { side: "right" as const, width: 320 };
-  const editor = { left: 210, top: 63, width: 1020, height: 816 };
-  assert.deepEqual(clearOfSidebarRect(editor, view, right), { ...editor, left: 88 }, "shifted left of it, same size");
-  const small = { left: 40, top: 63, width: 600, height: 500 };
-  assert.deepEqual(clearOfSidebarRect(small, view, right), small, "not reaching into it");
-  const wide = { ...editor, left: 100, width: 1200 };
-  assert.deepEqual(clearOfSidebarRect(wide, view, right), wide, "too wide to fit beside it: as it is");
-  const left = { side: "left" as const, width: 320 };
-  assert.deepEqual(clearOfSidebarRect(editor, view, left), { ...editor, left: 332 }, "a sidebar on the left");
-  assert.deepEqual(clearOfSidebarRect(editor, view, { side: "right", width: 0 }), editor, "no sidebar");
 }
 
 console.log("snap-dock-layout regression passed");

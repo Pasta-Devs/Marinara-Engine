@@ -7,7 +7,7 @@ import { isBrowserExtensionUi } from "../../lib/chat-floating-ui-events";
 import { isModalOverlayOpen } from "../../lib/layer-stack";
 import { type FloatLimits, type FloatRect, type FloatView } from "../../lib/snap-dock-layout";
 import { FLOATING_WINDOW_Z_BASE } from "../../stores/floating-window.store";
-import { selectPanelInSidebar, useUIStore } from "../../stores/ui.store";
+import { useUIStore } from "../../stores/ui.store";
 import { useCardPacking } from "../ui/card-packing";
 import { FloatZonePreview } from "../ui/FloatZonePreview";
 import { Modal } from "../ui/Modal";
@@ -118,9 +118,6 @@ export function ConnectionEditorFloat({
   const connectionId = useUIStore((s) => s.connectionDetailId);
   useCardPacking(bodyRef, columns, { ...PACKING, resetKey: connectionId });
 
-  // The Connections list stepped aside into the sidebar for it (#10124): drawn clear of it, so the list stays in view.
-  const besideList = useUIStore((s) => s.panelAside?.id === "connections" && selectPanelInSidebar(s, "connections"));
-
   const float = useSnapFloat({
     dockId: CONNECTION_EDITOR_DOCK_ID,
     limits: LIMITS,
@@ -131,7 +128,6 @@ export function ConnectionEditorFloat({
     setPlace: (rect, zone) => useUIStore.getState().setConnectionEditorFloatPlace(rect, zone),
     setDockWidth: (width) => useUIStore.getState().setConnectionEditorFloatDockWidth(width),
     startRect,
-    clearOfSidebar: besideList,
   });
 
   // Focus moves into the window when it opens (the window itself: its Close is disabled while it loads or saves) and

@@ -94,25 +94,6 @@ export function clampFloatRect(rect: FloatRect, view: FloatView, limits: FloatLi
 }
 
 /**
- * A free window drawn clear of the open sidebar (#10124: the connection editor beside the Connections list stepped
- * aside there). Moved, never narrowed, so it keeps its size and columns; left as it is when it does not reach into the
- * sidebar, or when it would not fit beside it.
- */
-export function clearOfSidebarRect(
-  rect: FloatRect,
-  view: FloatView,
-  sidebar: { side: DockSide; width: number },
-  gap = SNAP_GAP_PX,
-): FloatRect {
-  if (sidebar.width <= 0) return rect;
-  const left =
-    sidebar.side === "right"
-      ? Math.min(rect.left, view.width - sidebar.width - gap - rect.width)
-      : Math.max(rect.left, sidebar.width + gap);
-  return left >= 0 && left + rect.width <= view.width ? { ...rect, left: Math.round(left) } : rect;
-}
-
-/**
  * A dock's widest: half of what the docks ranked before it leave (#10004), on either side (earlierDocksWidth).
  * Prof. Mari, first, always keeps half the screen; a second dock gets half of the rest, so the app keeps room. By
  * rank, not by "every other dock", so two docks never shrink each other back and forth.
