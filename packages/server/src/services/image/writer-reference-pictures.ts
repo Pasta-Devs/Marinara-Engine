@@ -230,7 +230,7 @@ type CollectWriterReferenceArgs = {
   cast: { chatCharacters: IllustratorChatCharacterReference[]; persona: IllustratorPersonaReference | null };
   references: Pick<
     Parameters<typeof resolveIllustratorCharacterReferences>[0],
-    "charactersStore" | "chatScope" | "characterGallery" | "personaGallery"
+    "charactersStore" | "chatScope" | "chatProjection" | "characterGallery" | "personaGallery"
   >;
   /**
    * The activated lorebook entries with pictures (#10096). Their pictures fill what the cast leaves, so a target that

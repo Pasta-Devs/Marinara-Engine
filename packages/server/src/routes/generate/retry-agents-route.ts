@@ -813,6 +813,8 @@ function retryWriterReferences(args: {
                 getById: args.chars.getById,
               }
             : undefined,
+        // Conversation chats have no chatScope: the chat's own rows, so the writer sees the wardrobe this chat wears.
+        chatProjection: { chatId: args.chatId, getById: args.chars.getById },
         characterGallery: createCharacterGalleryStorage(args.app.db),
         personaGallery: createPersonaGalleryStorage(args.app.db),
       },
