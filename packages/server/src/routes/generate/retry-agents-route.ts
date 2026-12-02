@@ -1094,7 +1094,6 @@ async function buildRetryAgentContext(args: {
   streaming: boolean;
   wrapFormat: WrapFormat;
   forceIllustratorBackgroundGeneration: boolean;
-  forceIllustratorImageGeneration: boolean;
   /** Snapshot button (#4682): tell retried custom image agents the user explicitly requested an image. */
   forceCustomImageGeneration: boolean;
   /** Draw a picture only: no clip is offered or made (the caller animates the picture itself). */
@@ -1124,7 +1123,6 @@ async function buildRetryAgentContext(args: {
     streaming,
     wrapFormat,
     forceIllustratorBackgroundGeneration,
-    forceIllustratorImageGeneration,
     forceCustomImageGeneration,
     historicalGameStateAnchor,
     useLatestGameStateFallback = true,
@@ -1834,10 +1832,6 @@ async function buildRetryAgentContext(args: {
     agentContext.memory._illustratorBackgroundGenerationEnabled = true;
     // Raw value for the Illustrator; _currentBackground stays the Background agent's handle.
     agentContext.memory._illustratorCurrentBackground = currentBackground;
-  }
-
-  if (resolvedAgentTypes.has("illustrator") && forceIllustratorImageGeneration) {
-    agentContext.memory._forceIllustratorImageGeneration = true;
   }
 
   // Scoped to single-agent retries: memory is shared across the batch, and the
@@ -5230,7 +5224,6 @@ export async function registerRetryAgentsRoute(
         streaming,
         wrapFormat: retryWrapFormat,
         forceIllustratorBackgroundGeneration: isManualIllustratorBackgroundRequest,
-        forceIllustratorImageGeneration: isManualIllustratorImageRequest,
         forceCustomImageGeneration: forceImageGeneration === true,
         illustratorStillOnly,
         historicalGameStateAnchor,
@@ -5307,7 +5300,6 @@ export async function registerRetryAgentsRoute(
                 streaming,
                 wrapFormat: retryWrapFormat,
                 forceIllustratorBackgroundGeneration: isManualIllustratorBackgroundRequest,
-                forceIllustratorImageGeneration: isManualIllustratorImageRequest,
                 forceCustomImageGeneration: forceImageGeneration === true,
                 illustratorStillOnly,
                 historicalGameStateAnchor: preGenerationGameStateAnchor,

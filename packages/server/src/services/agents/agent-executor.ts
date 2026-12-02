@@ -6,8 +6,7 @@ import { existsSync, readdirSync, statSync, type Dirent } from "node:fs";
 import {
   buildCharacterAppearanceReferenceBlock,
   buildCharacterNegativeTagsReferenceBlock,
-  personaEntityId,
-  buildWriterAppearanceSource,
+  buildIllustratorAppearanceSources,
 } from "../image/character-prompts.js";
 import { basename, extname, join, relative, resolve } from "node:path";
 import {
@@ -19,13 +18,7 @@ import {
   type LLMToolCall,
   type LLMUsage,
 } from "../llm/base-provider.js";
-import {
-  attachWriterReferencePictures,
-  logWriterReferenceAttach,
-  readWriterReferencePayload,
-  withWriterReferenceFallback,
-  writerVisionKey,
-} from "../image/writer-reference-pictures.js";
+import { withWriterReferencePictures, writerVisionKey } from "../image/writer-reference-pictures.js";
 import { withThinkingHeadroom, type AgentGenerationParameters } from "../generation/agent-generation-parameters.js";
 import { runWithFallbackAgents } from "../generation/fallback-notification.js";
 import type {
@@ -818,11 +811,14 @@ async function runAgent(
               : buildStandardAgentMessages(config, template, context),
     );
     // Writer reference pictures (V-102 Fallback A): the image connection drops them, so the writer sees them.
-    const writerReferences = config.type === "illustrator" ? readWriterReferencePayload(context.memory) : null;
-    if (writerReferences) {
-      messages = attachWriterReferencePictures(messages, writerReferences);
-      provider = withWriterReferenceFallback(provider, writerReferences, writerVisionKey(config.connectionId, model));
-      logWriterReferenceAttach("Illustrator", writerReferences);
+    if (config.type === "illustrator") {
+      ({ messages, provider } = withWriterReferencePictures(
+        messages,
+        provider,
+        context.memory,
+        writerVisionKey(config.connectionId, model),
+        "Illustrator",
+      ));
     }
 
     const temperature = resolveAgentTemperature(config);
@@ -3319,32 +3315,8 @@ function buildAgentExtras(
     // for IMAGE prompts only. Confined to this illustrator block on purpose —
     // `context.characters[].appearance` is shared with buildLoreBlock and the
     // `{{appearance}}` macros, which must keep the normal appearance.
-    const appearanceSources = [
-      ...context.characters.map((char) =>
-        // #7053 override else card appearance; #10061 the worn outfit on its own line.
-        buildWriterAppearanceSource({
-          name: char.name,
-          memory: context.memory,
-          entityId: char.id,
-          appearance: char.appearance,
-          outfitTags: char.wardrobeOutfitTags,
-          outfitLine: char.outfit,
-        }),
-      ),
-      ...(context.persona
-        ? [
-            // Personas are keyed by their own id, like characters (#7053); it lives on memory.
-            buildWriterAppearanceSource({
-              name: context.persona.name,
-              memory: context.memory,
-              entityId: personaEntityId(context.memory),
-              appearance: context.persona.appearance,
-              outfitTags: context.persona.wardrobeOutfitTags,
-              outfitLine: context.persona.outfit,
-            }),
-          ]
-        : []),
-    ];
+    // #7053 override else card appearance; #10061 the worn outfit on its own line.
+    const appearanceSources = buildIllustratorAppearanceSources(context);
     const appearanceReference = attachCardAppearance
       ? buildCharacterAppearanceReferenceBlock(
           appearanceSources,
@@ -3391,14 +3363,6 @@ function buildAgentExtras(
       `Avoid UI, subtitles, captions, speech bubbles, dialogue lettering, manga SFX, watermarks, logos, and split panels unless the selected prompt mode or the user's game image instructions explicitly request them.`,
     );
     parts.push(`</game_image_instructions>`);
-  }
-
-  if (imageCapable && context.memory._forceIllustratorImageGeneration === true) {
-    parts.push(`<illustrator_manual_image_request>`);
-    parts.push(
-      `The user explicitly requested an illustration. Set the Illustrator JSON field "shouldGenerate" to true and provide the best fitting image prompt for the current scene.`,
-    );
-    parts.push(`</illustrator_manual_image_request>`);
   }
 
   // Snapshot button (#4682): the user explicitly asked a custom image agent to

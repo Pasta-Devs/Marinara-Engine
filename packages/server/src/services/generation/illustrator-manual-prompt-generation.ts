@@ -8,9 +8,8 @@ import {
 import {
   buildCharacterAppearanceReferenceBlock,
   buildCharacterNegativeTagsReferenceBlock,
+  buildIllustratorAppearanceSources,
   NOVELAI_V5_MAX_CHARACTER_PROMPTS,
-  personaEntityId,
-  buildWriterAppearanceSource,
 } from "../image/character-prompts.js";
 import { debugJson, logger } from "../../lib/logger.js";
 import { messageTextWithImagesForLog } from "../../lib/log-redaction.js";
@@ -34,11 +33,8 @@ import { measureContextBudget, type ChatCompletionResult, type ChatMessage } fro
 import { normalizeAgentMaxTokens, normalizeMaxContext } from "./generation-parameters.js";
 import { appendImagePromptInstructions, formatOptionalVideoOffer } from "./image-prompt-instructions.js";
 import {
-  attachWriterReferencePictures,
-  logWriterReferenceAttach,
   readWriterReferenceNames,
-  readWriterReferencePayload,
-  withWriterReferenceFallback,
+  withWriterReferencePictures,
   writerVisionKey,
 } from "../image/writer-reference-pictures.js";
 import { isRecord } from "../../utils/large-json.js";
@@ -243,32 +239,8 @@ export function buildManualIllustratorCharacterPromptInstruction(
     namedCast.length > 0
       ? selectIllustratorNamedCast(namedCast, context.characters, context.persona)
       : { characters: context.characters, persona: true };
-  const sources = [
-    ...cast.characters.map((char) =>
-      // #7053 override else card appearance; #10061 the worn outfit on its own line.
-      buildWriterAppearanceSource({
-        name: char.name,
-        memory: context.memory,
-        entityId: char.id,
-        appearance: char.appearance,
-        outfitTags: char.wardrobeOutfitTags,
-        outfitLine: char.outfit,
-      }),
-    ),
-    ...(context.persona && cast.persona
-      ? [
-          // Personas are keyed by their own id, like characters (#7053); it lives on memory.
-          buildWriterAppearanceSource({
-            name: context.persona.name,
-            memory: context.memory,
-            entityId: personaEntityId(context.memory),
-            appearance: context.persona.appearance,
-            outfitTags: context.persona.wardrobeOutfitTags,
-            outfitLine: context.persona.outfit,
-          }),
-        ]
-      : []),
-  ];
+  // #7053 override else card appearance; #10061 the worn outfit on its own line.
+  const sources = buildIllustratorAppearanceSources(context, cast);
   if (!characterPromptInstruction) return buildCharacterNegativeTagsReferenceBlock(sources) || undefined;
   return [characterPromptInstruction, buildCharacterAppearanceReferenceBlock(sources)].filter(Boolean).join("\n");
 }
@@ -380,16 +352,13 @@ export async function writeManualIllustratorPromptPlan(args: {
     trackerSections: resolveAgentTrackerSections(args.illustratorAgent),
   });
   // Writer reference pictures (V-102 Fallback A): the image connection drops them, so the writer sees them.
-  const writerReferences = readWriterReferencePayload(args.context.memory);
-  const messages = writerReferences ? attachWriterReferencePictures(builtMessages, writerReferences) : builtMessages;
-  const writerProvider = writerReferences
-    ? withWriterReferenceFallback(
-        args.illustratorAgent.provider,
-        writerReferences,
-        writerVisionKey(args.illustratorAgent.connectionId, args.illustratorAgent.model),
-      )
-    : args.illustratorAgent.provider;
-  if (writerReferences) logWriterReferenceAttach("[illustrate]", writerReferences);
+  const { messages, provider: writerProvider } = withWriterReferencePictures(
+    builtMessages,
+    args.illustratorAgent.provider,
+    args.context.memory,
+    writerVisionKey(args.illustratorAgent.connectionId, args.illustratorAgent.model),
+    "[illustrate]",
+  );
   args.debugLog?.(
     "[debug/illustrator/manual-illustration-prompt] messages:\n%s",
     messages
