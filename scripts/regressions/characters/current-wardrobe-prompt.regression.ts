@@ -187,7 +187,11 @@ try {
     isMarker: true,
     markerConfig: { type: "chat_history" },
   });
-  async function preview(mode: "roleplay" | "conversation" | "game", promptParts?: Record<string, unknown>) {
+  async function preview(
+    mode: "roleplay" | "conversation" | "game",
+    promptParts?: Record<string, unknown>,
+    individual = false,
+  ) {
     const chat = await request("POST", "/api/chats", {
       name: `Preview ${mode}`,
       mode,
@@ -198,11 +202,17 @@ try {
     });
     await request("PATCH", `/api/chats/${chat.id}/metadata`, {
       [CHAT_WARDROBE_METADATA_KEY]: metadata[CHAT_WARDROBE_METADATA_KEY],
+      ...(individual ? { groupChatMode: "individual" } : {}),
     });
     const response = await app.inject({
       method: "POST",
       url: "/api/generate/dryRun",
-      payload: { chatId: chat.id, returnPrompt: true, ...(promptParts ? { promptParts } : {}) },
+      payload: {
+        chatId: chat.id,
+        returnPrompt: true,
+        ...(promptParts ? { promptParts } : {}),
+        ...(individual ? { forCharacterId: character.id } : {}),
+      },
     });
     assert.equal(response.statusCode, 200, response.body);
     const text = JSON.stringify(response.json().prompt);
@@ -214,6 +224,12 @@ try {
     for (const who of ["Raven now wears", "Crow now wears", "Fel now wears"]) {
       assert.ok(text.includes(who), `${mode} preview names ${who}`);
     }
+  }
+  // An Individual reply previewed for Raven still shows what Crow and the persona wear.
+  const individualTurn = await preview("roleplay", undefined, true);
+  assert.equal(individualTurn.notes, 1, "the Individual preview has the note once");
+  for (const who of ["Raven now wears", "Crow now wears", "Fel now wears"]) {
+    assert.ok(individualTurn.text.includes(who), `the Individual preview names ${who}`);
   }
   const noCharacters = await preview("roleplay", { includeCharacters: false });
   assert.ok(!noCharacters.text.includes("Raven now wears") && !noCharacters.text.includes("Crow now wears"));
