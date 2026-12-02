@@ -5,6 +5,7 @@ import { useState, useRef, useMemo } from "react";
 import { UserRound } from "lucide-react";
 import { useUIStore } from "../../stores/ui.store";
 import { avatarInitial } from "../../lib/avatar-initial";
+import { personaPaint } from "../../lib/persona-paint";
 import { useCharacterListRows, usePersonas } from "../../hooks/use-characters";
 import { useUpdateChat, useChat } from "../../hooks/use-chats";
 import { useChatStore } from "../../stores/chat.store";
@@ -95,10 +96,15 @@ export function QuickPersonaSwitcher({ className }: { className?: string }) {
           />
         ) : (
           <div
-            className="flex h-full w-full items-center justify-center rounded-[inherit] bg-foreground/10 text-[0.75rem] font-semibold text-foreground/45"
+            className={cn(
+              "flex h-full w-full items-center justify-center rounded-[inherit] text-[0.75rem] font-semibold",
+              activePersona ? "text-white" : "bg-foreground/10 text-foreground/45",
+            )}
             data-mari-part="avatar-placeholder"
             aria-hidden="true"
             data-role={activePersona ? "user" : "assistant"}
+            // The persona's own colour, as in its messages and Chat settings (lib/persona-paint.ts).
+            style={activePersona ? { background: personaPaint(activePersona) } : undefined}
           >
             {/* No persona: a person, not "?", which read as Help (QC panel Dec 1, p1-01). */}
             {activePersona || activeCharacter ? (

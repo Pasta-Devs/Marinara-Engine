@@ -1,6 +1,7 @@
 // Pieces the Characters, Persona and Game party sections all use.
 import { PROFESSOR_MARI_ID, type AvatarCrop } from "@marinara-engine/shared";
 import { avatarInitial } from "../../../lib/avatar-initial";
+import { personaPaint } from "../../../lib/persona-paint";
 import { cn, getAvatarCropStyle } from "../../../lib/utils";
 
 export const PICKER_EXCLUDED_IDS = [PROFESSOR_MARI_ID];
@@ -25,6 +26,8 @@ type DrawerPersona = {
   comment: string;
   avatarPath: string | null;
   avatarCrop?: AvatarCrop | null;
+  /** Its name colour, which also paints it when it has no picture (one colour per persona, lib/persona-paint.ts). */
+  nameColor?: string | null;
 };
 
 export function DrawerPersonaAvatar({ persona, size = "sm" }: { persona: DrawerPersona; size?: "sm" | "md" }) {
@@ -38,6 +41,8 @@ export function DrawerPersonaAvatar({ persona, size = "sm" }: { persona: DrawerP
           size === "md" ? "text-[0.625rem]" : "text-[0.5625rem]",
           sizeClass,
         )}
+        // The persona's own colour, the same as its chat messages and its Library card, not a teal shared by all.
+        style={{ background: personaPaint(persona) }}
       >
         {/* The name's initial, as messages, the Chats list and Home draw a persona with no picture; a person glyph
             here was a third look for the same persona (QC panel 3, p1-15 / p9-10). */}

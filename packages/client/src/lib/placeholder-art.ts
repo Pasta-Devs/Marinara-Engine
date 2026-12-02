@@ -21,3 +21,8 @@ export function placeholderArt(id: string, spread: number, angle: number, [s1, l
     `hsl(${hue2} var(--mari-art-saturation-2, ${s2}%) var(--mari-art-lightness-2, ${l2}%)))`
   );
 }
+
+/** The Library card gallery's gradient for an id. Persona avatars without a picture use it too (lib/persona-paint.ts). */
+export function cardArt(id: string) {
+  return placeholderArt(id, 40, 170, [55, 58, 45, 24]);
+}

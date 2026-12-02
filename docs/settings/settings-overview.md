@@ -8,7 +8,7 @@ Open **Library → Settings**: click **Library** at the top right, then **Settin
 
 **Search all settings** at the top of the page finds a setting by name. Type a word such as `delete`, `streaming` or `quotes`, and Marinara jumps to the matching section. Every word you type has to match, in any order. It matches names in your interface language and in English. When nothing matches it says so. For words like `temperature`, `max tokens` or `stop` it says under the results where those live: they are set per chat in **Chat settings → Advanced Parameters**, and per connection.
 
-Settings has ten tabs. On a tablet with no keyboard it has nine: there is no **Shortcuts** tab, and **Touch Gestures** sits at the end of **General**. Under the tabs, a row of buttons jumps to each section of the open tab. In these guides a path such as **Settings → Chatting → Message Box** means: the **Chatting** tab, the **Message Box** section.
+Settings has ten tabs. On a tablet with no keyboard it has nine: there is no **Shortcuts** tab, and **Touch Gestures** sits at the end of **General**. Under the tabs, a row of buttons jumps to each section of the open tab. On a computer the sections sit in two columns, read top to bottom on the left and then on the right. A section is never split between the columns. In these guides a path such as **Settings → Chatting → Message Box** means: the **Chatting** tab, the **Message Box** section.
 
 ### I want to…
 

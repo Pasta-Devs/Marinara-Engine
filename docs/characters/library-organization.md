@@ -16,6 +16,8 @@ Open **Library → Characters**. The page shows your characters as portrait card
 - The three size buttons make the cards small, medium or large.
 - **New folder** (the folder icon) and **Select** (the check icon) sit next to the page title.
 
+On a wide window the Characters page, like Home and the other Library lists (Personas, Lorebooks, Presets, Connections, Agents, Assets and the rest), sits in a centred column about as wide as Home's. A character, lorebook or preset you open for editing still uses the full width.
+
 Click a card to open the character. Its **Chat** button starts a chat with that character. With many characters, click **Load more** at the bottom. With the keyboard, the arrow keys move between the cards' names (<kbd>Home</kbd> and <kbd>End</kbd> go to the first and last), and <kbd>Enter</kbd> opens the card.
 
 ### A card's actions

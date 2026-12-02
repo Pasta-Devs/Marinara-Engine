@@ -2,6 +2,8 @@ import { useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { Palette, User } from "lucide-react";
 import { extractColorsFromImage } from "../../lib/avatar-color-extraction";
+import { avatarInitial } from "../../lib/avatar-initial";
+import { personaPaint } from "../../lib/persona-paint";
 import { withCssPaintAlpha } from "../../lib/css-colors";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useUIStore } from "../../stores/ui.store";
@@ -13,6 +15,8 @@ export type CardColorKey = "nameColor" | "dialogueColor" | "boxColor";
 export interface CardColorsProps {
   variant: "character" | "persona";
   header: ReactNode;
+  /** Personas: the id its colour comes from when it has no name colour (lib/persona-paint.ts). */
+  id?: string | null;
   name: string;
   avatarUrl: string | null;
   avatarStyle?: CSSProperties;
@@ -93,6 +97,7 @@ function nameStyle(color: string, fallback: string): CSSProperties {
 export function CardColors({
   variant,
   header,
+  id,
   name,
   avatarUrl,
   avatarStyle,
@@ -140,7 +145,14 @@ export function CardColors({
           {localizeUi("settings.notifications.customSound.actions.preview")}
         </p>
         <div className={v.layout}>
-          <div className={v.avatar}>
+          <div
+            className={v.avatar}
+            // A persona with no picture: the colour its messages, Chat settings row and Library card show, so a
+            // new name colour previews here too.
+            style={
+              variant === "persona" && !avatarUrl ? { background: personaPaint({ id, name, nameColor }) } : undefined
+            }
+          >
             {avatarUrl ? (
               <img
                 src={avatarUrl}
@@ -150,6 +162,8 @@ export function CardColors({
                 className="h-full w-full object-cover"
                 style={avatarStyle}
               />
+            ) : variant === "persona" ? (
+              <span className="text-sm font-bold text-white">{avatarInitial(name)}</span>
             ) : (
               <User size="1rem" className="text-white" />
             )}

@@ -22,6 +22,7 @@ import { CapabilityElement } from "../capabilities/CapabilityElement";
 import type { PendingSpatialTransitionDraft } from "../../stores/chat.store";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
+import { GAME_OPEN_DICE_EVENT } from "./game-actions";
 
 interface Attachment {
   type: string;
@@ -165,6 +166,27 @@ export function GameInput({
   const storageKey = draftKey ? `game-input-draft:${draftKey}` : null;
   const [text, setText] = useState(() => readGameInputDraft(storageKey));
   const [showDice, setShowDice] = useState(false);
+  const dicePickerRef = useRef<HTMLDivElement | null>(null);
+  const focusDicePickerRef = useRef(false);
+  // A phone's Actions sheet has a Roll dice row: it opens this picker, as the dice button beside the box does.
+  useEffect(() => {
+    const open = () => {
+      focusDicePickerRef.current = true;
+      setShowDice(true);
+    };
+    window.addEventListener(GAME_OPEN_DICE_EVENT, open);
+    return () => window.removeEventListener(GAME_OPEN_DICE_EVENT, open);
+  }, []);
+  useEffect(() => {
+    if (!showDice || !focusDicePickerRef.current) return;
+    focusDicePickerRef.current = false;
+    // After the sheet has handed focus back to its button: the first die gets it, so the picker is where you are.
+    const frame = requestAnimationFrame(() => {
+      dicePickerRef.current?.scrollIntoView({ block: "nearest" });
+      dicePickerRef.current?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [showDice]);
   const [customDice, setCustomDice] = useState("");
   const [queuedDice, setQueuedDice] = useState<string | null>(null);
   const [rollingQueuedDice, setRollingQueuedDice] = useState(false);
@@ -489,6 +511,7 @@ export function GameInput({
       {/* Dice picker */}
       {showDice && (
         <div
+          ref={dicePickerRef}
           data-chat-input-popup="dice"
           className={cn(
             "mari-chat-style-surface flex flex-wrap items-center gap-1.5 border-b border-foreground/10 py-2 [--mari-chat-existing-bg:transparent]",

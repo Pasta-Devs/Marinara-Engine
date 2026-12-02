@@ -13,6 +13,7 @@ import { Modal } from "../ui/Modal";
 import { useCharacterListRows, usePersonas } from "../../hooks/use-characters";
 import { useUIStore } from "../../stores/ui.store";
 import { avatarInitial } from "../../lib/avatar-initial";
+import { personaPaint } from "../../lib/persona-paint";
 import { useUpdateChat, useChat } from "../../hooks/use-chats";
 import { useChatStore } from "../../stores/chat.store";
 import { cn } from "../../lib/utils";
@@ -45,12 +46,13 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
   const characters = useMemo(() => (rawCharacters ?? []) as CharacterIdentityChoice[], [rawCharacters]);
   const { data: personas } = usePersonas();
   const activeCharacter = activeCharacterId ? characters.find((character) => character.id === activeCharacterId) : null;
-  const activeName = activeCharacter
-    ? parseCharacterDisplayData(activeCharacter).name
-    : activePersonaId
-      ? ((personas ?? []) as Array<{ id: string; name: string }>).find((persona) => persona.id === activePersonaId)
-          ?.name
+  const activePersona =
+    !activeCharacter && activePersonaId
+      ? ((personas ?? []) as Array<{ id: string; name: string; nameColor?: string }>).find(
+          (persona) => persona.id === activePersonaId,
+        )
       : undefined;
+  const activeName = activeCharacter ? parseCharacterDisplayData(activeCharacter).name : activePersona?.name;
   const chatMode = (chat as unknown as { mode?: string } | null | undefined)?.mode;
   const offersLocalModel = useChatOffersLocalModel(chatMode === "game");
   const isRandom = activeConnectionId === "random";
@@ -116,7 +118,14 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
         <span className="relative flex h-[1.875rem] w-[1.875rem] items-center justify-center">
           {contextBudget && <ContextBudgetGauge percentage={contextBudget.percentage} />}
           {activeName ? (
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-foreground/10 text-[0.6875rem] font-semibold text-foreground/60">
+            <span
+              className={cn(
+                "flex h-6 w-6 items-center justify-center rounded-full text-[0.6875rem] font-semibold",
+                activePersona ? "text-white" : "bg-foreground/10 text-foreground/60",
+              )}
+              // A persona: its own colour, as in its messages and Chat settings (lib/persona-paint.ts).
+              style={activePersona ? { background: personaPaint(activePersona) } : undefined}
+            >
               {avatarInitial(activeName)}
             </span>
           ) : (

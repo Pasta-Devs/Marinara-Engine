@@ -102,6 +102,8 @@ export interface MessageRenderContext {
   avatarCropStyle: CSSProperties;
   avatarCornerClass: string;
   nameColor?: string;
+  /** Your messages: the persona's colour behind its initial when it has no picture (lib/persona-paint.ts). */
+  avatarPaint?: string;
   mentionNames: string[];
   charByName: Map<string, CharInfo> | null;
   /** Same keys as charByName, mapping normalized speaker name -> character id

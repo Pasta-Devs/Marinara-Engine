@@ -34,6 +34,7 @@ export function ConversationMessageLine({ ctx }: { ctx: MessageRenderContext }) 
     avatarUrl,
     avatarCropStyle,
     avatarCornerClass,
+    avatarPaint,
     nameColor,
     mentionNames,
     selfCharacterId,
@@ -150,9 +151,13 @@ export function ConversationMessageLine({ ctx }: { ctx: MessageRenderContext }) 
                   />
                 ) : (
                   <div
-                    className="flex h-full w-full items-center justify-center text-sm font-bold text-[var(--muted-foreground)]"
+                    className={cn(
+                      "flex h-full w-full items-center justify-center text-sm font-bold",
+                      avatarPaint ? "text-white" : "text-[var(--muted-foreground)]",
+                    )}
                     data-mari-part="avatar-placeholder"
                     data-role={isUser ? "user" : "assistant"}
+                    style={avatarPaint ? { background: avatarPaint } : undefined}
                   >
                     {avatarInitial(displayName)}
                   </div>
@@ -170,9 +175,13 @@ export function ConversationMessageLine({ ctx }: { ctx: MessageRenderContext }) 
                   />
                 ) : (
                   <div
-                    className="flex h-full w-full items-center justify-center text-sm font-bold text-[var(--muted-foreground)]"
+                    className={cn(
+                      "flex h-full w-full items-center justify-center text-sm font-bold",
+                      avatarPaint ? "text-white" : "text-[var(--muted-foreground)]",
+                    )}
                     data-mari-part="avatar-placeholder"
                     data-role={isUser ? "user" : "assistant"}
+                    style={avatarPaint ? { background: avatarPaint } : undefined}
                   >
                     {avatarInitial(displayName)}
                   </div>

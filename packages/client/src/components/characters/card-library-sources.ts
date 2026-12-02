@@ -53,6 +53,8 @@ export type LibraryCard = {
   descriptionText?: string;
   /** Characters: the card carries an embedded lorebook. */
   hasEmbeddedLorebook?: boolean;
+  /** Personas: the name colour, which also paints a persona without a picture (lib/persona-paint.ts). */
+  color?: string;
   hasExplicitSummary: boolean;
   sections: LibrarySection[];
 };
@@ -263,6 +265,7 @@ function toPersonaLibraryCard(persona: Persona): LibraryCard {
     tokenEstimate: estimatePersonaTokens(persona),
     favorite: false,
     creatorNotes: getText(persona.creatorNotes),
+    color: getText(persona.nameColor) || undefined,
     hasExplicitSummary: Boolean(getText(persona.summary)),
     sections: [
       { title: "chat.settings.inlineEditor.fields.description", content: getText(persona.description) },

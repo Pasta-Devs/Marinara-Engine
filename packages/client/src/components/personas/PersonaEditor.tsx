@@ -1639,67 +1639,70 @@ export function PersonaEditor() {
 
   /** Resolves true when the save landed and no later draft change is still unsaved. */
   // `bumpVersion`: only the Save button (and the save offered on leaving) raises the version number.
-  const savePersonaDraft = useCallback(async (bumpVersion: boolean) => {
-    const draft = formDataRef.current;
-    const baseline = baselineFormRef.current;
-    if (!personaId || !draft || !baseline) return false;
-    // Rejected locally: an empty name never reaches the network and the draft is kept.
-    if (!draft.name.trim()) {
-      toast.error(localizeUi("ui.personas.personaeditor.nameIsRequired"));
-      return false;
-    }
+  const savePersonaDraft = useCallback(
+    async (bumpVersion: boolean) => {
+      const draft = formDataRef.current;
+      const baseline = baselineFormRef.current;
+      if (!personaId || !draft || !baseline) return false;
+      // Rejected locally: an empty name never reaches the network and the draft is kept.
+      if (!draft.name.trim()) {
+        toast.error(localizeUi("ui.personas.personaeditor.nameIsRequired"));
+        return false;
+      }
 
-    const submittedFields = personaFieldsDifferingFromBaseline(draft, baseline);
-    if (submittedFields.length === 0) return true;
+      const submittedFields = personaFieldsDifferingFromBaseline(draft, baseline);
+      if (submittedFields.length === 0) return true;
 
-    const saveToken = beginMutation("save");
-    if (!saveToken) return false;
-    const session = editorSessionRef.current;
-    const savedPersonaId = personaId;
-    // Ordering snapshot: which fields went out, and at which edit version. Text
-    // inputs stay editable during the save, so this is what tells a later edit
-    // apart from a field the server may legitimately canonicalize.
-    const submittedVersions = new Map(submittedFields.map((key) => [key, fieldVersionsRef.current.get(key) ?? 0]));
+      const saveToken = beginMutation("save");
+      if (!saveToken) return false;
+      const session = editorSessionRef.current;
+      const savedPersonaId = personaId;
+      // Ordering snapshot: which fields went out, and at which edit version. Text
+      // inputs stay editable during the save, so this is what tells a later edit
+      // apart from a field the server may legitimately canonicalize.
+      const submittedVersions = new Map(submittedFields.map((key) => [key, fieldVersionsRef.current.get(key) ?? 0]));
 
-    try {
-      return await runSave(
-        () =>
-          updatePersona.mutateAsync({
-            id: savedPersonaId,
-            ...(bumpVersion && { bumpVersion: true }),
-            ...pickPersonaUpdateFields(draft, submittedFields),
-          }),
-        (authoritativePersona) => {
-          if (!isCurrentEditorSession(session)) return false;
-          adoptAuthoritativePersona(authoritativePersona, { submittedVersions });
-          return (
-            !!formDataRef.current &&
-            !!baselineFormRef.current &&
-            personaFieldsDifferingFromBaseline(formDataRef.current, baselineFormRef.current).length === 0
-          );
-        },
-        (error) => {
-          if (!isCurrentEditorSession(session)) return;
-          console.error("[PersonaEditor] Save failed:", error);
-          toast.error(
-            formatFirstApiValidationIssue(error, localizeUi("ui.personas.personaeditor.failedToSavePersona")),
-          );
-        },
-      );
-    } finally {
-      finishMutation(saveToken);
-    }
-  }, [
-    formDataRef,
-    adoptAuthoritativePersona,
-    beginMutation,
-    finishMutation,
-    isCurrentEditorSession,
-    localizeUi,
-    personaId,
-    runSave,
-    updatePersona,
-  ]);
+      try {
+        return await runSave(
+          () =>
+            updatePersona.mutateAsync({
+              id: savedPersonaId,
+              ...(bumpVersion && { bumpVersion: true }),
+              ...pickPersonaUpdateFields(draft, submittedFields),
+            }),
+          (authoritativePersona) => {
+            if (!isCurrentEditorSession(session)) return false;
+            adoptAuthoritativePersona(authoritativePersona, { submittedVersions });
+            return (
+              !!formDataRef.current &&
+              !!baselineFormRef.current &&
+              personaFieldsDifferingFromBaseline(formDataRef.current, baselineFormRef.current).length === 0
+            );
+          },
+          (error) => {
+            if (!isCurrentEditorSession(session)) return;
+            console.error("[PersonaEditor] Save failed:", error);
+            toast.error(
+              formatFirstApiValidationIssue(error, localizeUi("ui.personas.personaeditor.failedToSavePersona")),
+            );
+          },
+        );
+      } finally {
+        finishMutation(saveToken);
+      }
+    },
+    [
+      formDataRef,
+      adoptAuthoritativePersona,
+      beginMutation,
+      finishMutation,
+      isCurrentEditorSession,
+      localizeUi,
+      personaId,
+      runSave,
+      updatePersona,
+    ],
+  );
   const handleSave = useCallback(() => savePersonaDraft(true), [savePersonaDraft]);
 
   /**
@@ -2277,7 +2280,9 @@ export function PersonaEditor() {
               type="button"
               className="ov-chip-btn"
               onClick={() =>
-                document.getElementById("ov-avatar-crop")?.scrollIntoView({ behavior: scrollBehavior(), block: "center" })
+                document
+                  .getElementById("ov-avatar-crop")
+                  ?.scrollIntoView({ behavior: scrollBehavior(), block: "center" })
               }
             >
               {localizeUi("ui.overhaul.crop", { defaultValue: "Crop" })}
@@ -2599,7 +2604,12 @@ export function PersonaEditor() {
         )}
         {showSection("colors") && (
           <section data-editor-section="colors">
-            <PersonaColorsTab formData={formData} updateField={updateField} avatarUrl={avatarPreview} />
+            <PersonaColorsTab
+              personaId={personaId}
+              formData={formData}
+              updateField={updateField}
+              avatarUrl={avatarPreview}
+            />
           </section>
         )}
         {overhaulActive && showSection("rpstats") && (
@@ -3551,10 +3561,12 @@ function PersonaSpritesTab({
 // ── Persona Colors Tab ──
 
 function PersonaColorsTab({
+  personaId,
   formData,
   updateField,
   avatarUrl,
 }: {
+  personaId: string | null;
   formData: PersonaFormData;
   updateField: <K extends keyof PersonaFormData>(key: K, value: PersonaFormData[K]) => void;
   avatarUrl: string | null;
@@ -3571,6 +3583,7 @@ function PersonaColorsTab({
           helpText={PERSONA_COLORS_HELP}
         />
       }
+      id={personaId}
       name={formData.name}
       avatarUrl={avatarUrl}
       avatarStyle={getAvatarCropStyle(formData.avatarCrop)}
