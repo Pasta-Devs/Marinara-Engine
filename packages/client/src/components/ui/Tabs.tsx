@@ -79,6 +79,21 @@ function segmentCorners(index: number, count: number, columns: number): CSSPrope
   };
 }
 
+/** Where the selected tab sits in its row and, for an underline row, which way the row can still scroll. */
+function readRow(list: HTMLElement | null, pill: boolean) {
+  const tab = list?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+  if (!list || !tab) return null;
+  return {
+    id: tab.dataset.tabId ?? "",
+    x: tab.offsetLeft,
+    y: tab.offsetTop,
+    width: tab.offsetWidth,
+    height: tab.offsetHeight,
+    back: !pill && list.scrollLeft > 1,
+    forward: !pill && list.scrollLeft < list.scrollWidth - list.clientWidth - 1,
+  };
+}
+
 function segmentCellStyle(index: number, count: number, columns: number): CSSProperties {
   const column = index % columns;
   const emptyAfter = index === count - 1 ? columns - 1 - column : 0;
@@ -113,13 +128,14 @@ export function Tabs<T extends string>({
   const cellsPerRow = columns ?? items.length;
   const [indicator, setIndicator] = useState<Indicator | null>(null);
   const [overflow, setOverflow] = useState({ back: false, forward: false });
+  // The row as the last measure read it, so the observer can tell a callback that moved nothing.
+  const measuredRef = useRef("");
 
   const measure = useCallback(() => {
-    const list = listRef.current;
-    const tab = list?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
-    if (!list || !tab) return setIndicator(null);
-    const id = tab.dataset.tabId ?? "";
-    const next = { x: tab.offsetLeft, y: tab.offsetTop, width: tab.offsetWidth, height: tab.offsetHeight };
+    const row = readRow(listRef.current, pill);
+    measuredRef.current = JSON.stringify(row);
+    if (!row) return setIndicator(null);
+    const { id, back, forward, ...next } = row;
     // Slide only to a newly selected tab. A resize, or the first draw after the row appears, jumps, so the highlight
     // stays on its tab. A measure that finds nothing moved (the observer's first callback, a scroll) keeps the state,
     // so it cannot cut a running slide short.
@@ -132,10 +148,7 @@ export function Tabs<T extends string>({
         ? drawn
         : { id, ...next, slide: drawn !== null && drawn.id !== id },
     );
-    if (!pill) {
-      const max = list.scrollWidth - list.clientWidth;
-      setOverflow({ back: list.scrollLeft > 1, forward: list.scrollLeft < max - 1 });
-    }
+    if (!pill) setOverflow({ back, forward });
   }, [pill]);
 
   useLayoutEffect(() => {
@@ -144,11 +157,15 @@ export function Tabs<T extends string>({
     if (!list) return;
     // The observer runs after layout and before paint, but a plain state update from it renders after the paint (later
     // still while the app is busy, as when a window animates its width). Committing it here draws the highlight in the
-    // same frame as its tab.
-    const observer = new ResizeObserver(() => flushSync(measure));
+    // same frame as its tab. flushSync also commits every other render the app has waiting, so only a callback that
+    // finds the row moved commits. The first callback after each observe() moves nothing; committing the character
+    // editor's waiting render there grew the observed editor content inside it, a "ResizeObserver loop" error (#10105).
+    const observer = new ResizeObserver(() => {
+      if (JSON.stringify(readRow(list, pill)) !== measuredRef.current) flushSync(measure);
+    });
     observer.observe(list);
     return () => observer.disconnect();
-  }, [measure, value, items]);
+  }, [measure, pill, value, items]);
 
   useLayoutEffect(() => {
     if (pill) return;
