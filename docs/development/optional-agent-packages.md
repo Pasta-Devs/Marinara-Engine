@@ -2516,8 +2516,9 @@ servers take a few libraries from the Engine instead of bundling them. Every new
   with one queue per chat shared with the Engine's own writers, the shared-room guard and write ordinals. Keys in the
   patch replace those keys and every other key stays. `patch` may be a function of the current metadata. Inside
   `withChatLock` for the same chat it runs within that lock: patches made there take turns, each reading the one
-  before, and the lock ends once all of them have finished. A patch started from inside a running patch's function
-  (for example `wardrobe.setActive`) runs before that function's own write lands, so return only the keys you changed.
+  before, and the lock ends once all of them have finished. A patch that a running patch's function awaits (for
+  example `await wardrobe.setActive(...)`) lands before that function's own write, so return only the keys you
+  changed. A patch started there without `await` has no set order against that write: await it.
   Like `updateChatMetadata`, it refuses a new reference to
   a Global Gallery image that no longer exists.
 - `runtime.persistence.appendMessages(chatId, messages)` adds messages, each with its first swipe, in one batch and
