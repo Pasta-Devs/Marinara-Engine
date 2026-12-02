@@ -39,6 +39,18 @@ function findCard(cards: readonly Card[], name: string): Card | null {
 }
 
 /**
+ * The entry a name finds, trying the unescaped name and, when it differs, the name as written. Both finding different
+ * entries (a card holds "A &amp; B" and "A & B") is ambiguous and finds nothing.
+ */
+function findEither<T>(decoded: string, raw: string | undefined, find: (name: string) => T | null): T | null {
+  const found = find(decoded);
+  if (raw === undefined) return found;
+  const foundRaw = find(raw);
+  if (found && foundRaw && found !== foundRaw) return null;
+  return found ?? foundRaw;
+}
+
+/**
  * Applies a tracker result's `wardrobe` entries. `tracked` is the character list as saved this turn and `fieldLocks`
  * its locks: a character whose Outfit field the user locked keeps the outfit the chat has. Never throws.
  */
@@ -55,7 +67,7 @@ export async function applyTrackerWardrobeChanges(
     const characters = createCharactersStorage(deps.trackers.db);
     const picks = new Map<string, { card: Card; outfitId: string; outfitName: string }>();
     for (const change of changes) {
-      const card = findCard(target.cards, change.character);
+      const card = findEither(change.character, change.rawCharacter, (name) => findCard(target.cards, name));
       if (!card) {
         logger.debug('[agent-effects] tracker wardrobe: no chat card named "%s"', change.character);
         continue;
@@ -77,20 +89,23 @@ export async function applyTrackerWardrobeChanges(
       }
       // The authored card, not the chat's projection: the items are the same, and nothing else is needed.
       const row = await characters.getById(card.id);
-      const key = normalizeTextForMatch(change.outfit);
-      const matches = normalizeWardrobeItems(parseCardData(row?.data).extensions?.wardrobe).filter(
-        (item) => item.mode === "outfit" && normalizeTextForMatch(item.name) === key,
+      const outfits = normalizeWardrobeItems(parseCardData(row?.data).extensions?.wardrobe).filter(
+        (item) => item.mode === "outfit",
       );
-      if (matches.length !== 1) {
+      const outfit = findEither(change.outfit, change.rawOutfit, (name) => {
+        const key = normalizeTextForMatch(name);
+        const matches = outfits.filter((item) => normalizeTextForMatch(item.name) === key);
+        return matches.length === 1 ? matches[0]! : null;
+      });
+      if (!outfit) {
         logger.debug(
-          '[agent-effects] tracker wardrobe: "%s" matches %d of %s\'s outfits; keeping the pick',
+          '[agent-effects] tracker wardrobe: "%s" matches none or several of %s\'s outfits; keeping the pick',
           change.outfit,
-          matches.length,
           card.name,
         );
         continue;
       }
-      picks.set(card.id, { card, outfitId: matches[0]!.id, outfitName: matches[0]!.name });
+      picks.set(card.id, { card, outfitId: outfit.id, outfitName: outfit.name });
     }
     if (picks.size === 0) return [];
 

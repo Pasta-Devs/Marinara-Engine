@@ -4046,6 +4046,7 @@ export function useGenerate() {
 
         let agentResultCount = 0;
         let trackerPatchCount = 0;
+        let wardrobeChangeReceived = false;
         let spriteChangeReceived = false;
         let retryAgentEventGenerationId: string | null = null;
         const failedRetryFailures: Array<ReturnType<typeof toAgentFailure>> = [];
@@ -4323,6 +4324,7 @@ export function useGenerate() {
             case "wardrobe_changed": {
               // The chat's Wardrobe pick moved: reload the chat so the sprites follow the new outfit's folder.
               void qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
+              wardrobeChangeReceived = true;
               if (isActiveChat()) showWardrobeChanges(event.data);
               break;
             }
@@ -4483,7 +4485,7 @@ export function useGenerate() {
             toast.success(translate("ui.chat.customAgentBackfill.completed"));
           } else if (agentResultCount === 0) {
             toast.warning("No agents ran. Add tracker agents to this chat or check their connection settings.");
-          } else if (isTrackerRetry && trackerPatchCount === 0) {
+          } else if (isTrackerRetry && trackerPatchCount === 0 && !wardrobeChangeReceived) {
             toast.warning("Agent run finished, but no tracker changes were returned.");
           } else {
             toast.success("Agent retry completed");

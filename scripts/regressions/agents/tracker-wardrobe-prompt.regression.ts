@@ -184,7 +184,14 @@ await runNamedCases([
       assert.deepEqual(readTrackerWardrobeChanges({ wardrobe: "Swimsuit" }), []);
       assert.deepEqual(
         readTrackerWardrobeChanges({ wardrobe: [{ character: "Rae &amp; Co", outfit: "Raven&apos;s Coat" }] }),
-        [{ character: "Rae & Co", outfit: "Raven's Coat" }],
+        [
+          {
+            character: "Rae & Co",
+            outfit: "Raven's Coat",
+            rawCharacter: "Rae &amp; Co",
+            rawOutfit: "Raven&apos;s Coat",
+          },
+        ],
         "names echoed XML-escaped from <wardrobe_options> are read back plain",
       );
 

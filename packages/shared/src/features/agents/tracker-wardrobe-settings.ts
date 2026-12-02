@@ -52,6 +52,9 @@ export function resolveTrackerWardrobeSettings(
 export interface TrackerWardrobeChange {
   character: string;
   outfit: string;
+  /** The name as the model wrote it, when XML-unescaping changed it: matching must not prefer one over the other. */
+  rawCharacter?: string;
+  rawOutfit?: string;
 }
 
 /** <wardrobe_options> sends names XML-escaped; a model may echo "Raven&apos;s Coat" back. */
@@ -75,7 +78,12 @@ export function readTrackerWardrobeChanges(data: unknown): TrackerWardrobeChange
     const { character, outfit } = entry as Record<string, unknown>;
     if (typeof character !== "string" || typeof outfit !== "string") continue;
     if (!character.trim() || !outfit.trim()) continue;
-    changes.push({ character: unescapeXml(character.trim()), outfit: unescapeXml(outfit.trim()) });
+    const rawCharacter = character.trim();
+    const rawOutfit = outfit.trim();
+    const change: TrackerWardrobeChange = { character: unescapeXml(rawCharacter), outfit: unescapeXml(rawOutfit) };
+    if (change.character !== rawCharacter) change.rawCharacter = rawCharacter;
+    if (change.outfit !== rawOutfit) change.rawOutfit = rawOutfit;
+    changes.push(change);
   }
   return changes;
 }

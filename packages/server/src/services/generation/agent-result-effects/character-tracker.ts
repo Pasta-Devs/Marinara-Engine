@@ -113,10 +113,16 @@ export async function applyCharacterTrackerResult(result: AgentResult, deps: Age
     try {
       const row = await deps.trackers.characters.loadBaseline();
       const characters = readStoredCharacters(row?.presentCharacters).characters;
-      tracked = {
-        characters,
-        fieldLocks: row ? (parseGameStateRow({ ...row, presentCharacters: characters })?.fieldLocks ?? null) : null,
-      };
+      const state = row ? parseGameStateRow({ ...row, presentCharacters: characters }) : null;
+      // A locked NPC row that became a chat card keeps its lock under the card id, as the normal path does (#9556).
+      // Read only: the next result with character rows saves the handover.
+      const handover = handOverTrackerNpcsToCards({
+        previousCharacters: characters,
+        fieldLocks: state?.fieldLocks,
+        hiddenFields: state?.hiddenTrackerFields,
+        cards: deps.trackers.characters.cards,
+      });
+      tracked = { characters: handover.previousCharacters, fieldLocks: handover.fieldLocks };
     } catch (err) {
       deps.signal?.throwIfAborted();
       logger.warn(err, "[agent-effects] tracker wardrobe: could not read the tracker locks origin=%s", deps.origin);
