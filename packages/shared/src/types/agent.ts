@@ -9,6 +9,7 @@ import { AVATAR_2D_AGENT_ID, AVATAR_PROMPT_TEMPLATE_SETTINGS_KEY } from "./avata
 import type { ChatMode } from "./chat.js";
 import type { WrapFormat } from "./prompt.js";
 import type { WardrobeSpriteLink } from "../utils/wardrobe-sprites.js";
+import type { WardrobeOutfitChoice } from "../utils/wardrobe.js";
 import type { LorebookIncludeSource, MacroDecisionAnswers } from "../utils/macro-engine.js";
 
 /** When in the generation pipeline an agent runs. */
@@ -424,6 +425,9 @@ export interface AgentContext {
     wardrobeSpriteLink?: WardrobeSpriteLink | null;
     /** Every sprite folder the wardrobe links, worn or not (#10095): unworn ones stay out of a plain roll. */
     wardrobeSpriteFolderIds?: string[];
+    /** The card's Outfits and the worn one's id, for a tracker that changes outfits (#10134). */
+    wardrobeOutfits?: WardrobeOutfitChoice[];
+    wardrobeOutfitId?: string | null;
     /** Sent instead of the card when the agent's Characters source is set to Public Face. */
     publicFace?: string;
     mesExample?: string;

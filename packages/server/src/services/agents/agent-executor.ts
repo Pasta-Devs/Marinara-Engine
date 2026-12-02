@@ -34,6 +34,7 @@ import type {
 import {
   AGENT_RESULT_TYPE_VALUES,
   customAgentHasCapability,
+  resolveTrackerWardrobeSettings,
   DEFAULT_AGENT_CONTEXT_SIZE,
   DEFAULT_AGENT_MAX_TOKENS,
   DEFAULT_CUSTOM_AGENT_CONTEXT_SOURCES,
@@ -474,6 +475,8 @@ function buildAgentOutputFormatBody(
     parts.push("");
     parts.push(`Agent ${JSON.stringify(config.type)} (${config.name}):`);
     parts.push(template || "Return the requested output for this agent.");
+    const wardrobeInstruction = trackerWardrobeInstruction(config, context);
+    if (wardrobeInstruction) parts.push(wardrobeInstruction);
     if (config.settings.jsonContextOutput === true && resolveAgentResultType(config) === "context_injection") {
       parts.push(
         'Return {"text":"content to inject into the main prompt","agent-context":"private context for your next run"}. Only text is injected.',
@@ -1743,6 +1746,7 @@ function buildBatchSystemPrompt(
       trackerSections: trackerSectionsForAgents(configs),
       cyoaChoices: configs.some((config) => resolveAgentResultType(config) === "cyoa_choices"),
       changesBackgrounds: configs.some(agentChangesBackgrounds),
+      wardrobeOptions: configs.some(agentChangesOutfits),
     },
   );
   if (extras) {
@@ -2289,6 +2293,7 @@ function buildStandardAgentMessages(config: AgentExecConfig, template: string, c
       trackerSections: resolveAgentTrackerSections(config),
       cyoaChoices: resolveAgentResultType(config) === "cyoa_choices",
       changesBackgrounds: agentChangesBackgrounds(config),
+      wardrobeOptions: agentChangesOutfits(config),
     },
   );
   if (extras) {
@@ -3224,6 +3229,47 @@ function anyAgentProducesImagePrompt(configs: readonly AgentExecConfig[]): boole
  * Build agent-specific context blocks (sprites, backgrounds, source material, etc.)
  * that go into the system message after lore.
  */
+/**
+ * A tracker with "Change outfits from the story" on (#10134): the built-in Character Tracker, or a custom agent that
+ * returns Character Tracker results. The effect checks the edit-trackers capability again before it writes.
+ */
+function agentChangesOutfits(config: Pick<AgentExecConfig, "type" | "settings">): boolean {
+  return (
+    resolveAgentResultType(config) === "character_tracker_update" &&
+    resolveTrackerWardrobeSettings(config.settings).enabled
+  );
+}
+
+/** The chat characters whose cards have Wardrobe outfits; nothing to offer without one. */
+function charactersWithOutfits(context: AgentContext) {
+  return context.characters.filter((char) => (char.wardrobeOutfits?.length ?? 0) > 0);
+}
+
+/** The instruction appended to a tracker's own prompt, or "" when it doesn't change outfits or no card has one. */
+function trackerWardrobeInstruction(config: AgentExecConfig, context: AgentContext): string {
+  if (!agentChangesOutfits(config) || charactersWithOutfits(context).length === 0) return "";
+  return resolveTrackerWardrobeSettings(config.settings).instruction;
+}
+
+/** Each chat character's Wardrobe outfits and the one this chat has on, for a tracker that changes outfits. */
+function buildWardrobeOptionsBlock(context: AgentContext): string {
+  const characters = charactersWithOutfits(context);
+  if (characters.length === 0) return "";
+  const parts = [`<wardrobe_options>`];
+  for (const char of characters) {
+    const outfits = char.wardrobeOutfits ?? [];
+    const worn = outfits.find((outfit) => outfit.id === char.wardrobeOutfitId);
+    parts.push(
+      `${escapeXml(char.name)} wears: ${worn ? escapeXml(worn.name) : "none of these (the clothing in their card)"}`,
+    );
+    for (const outfit of outfits) {
+      parts.push(`- ${escapeXml(outfit.name)}${outfit.description ? `: ${escapeXml(outfit.description)}` : ""}`);
+    }
+  }
+  parts.push(`</wardrobe_options>`);
+  return parts.join("\n");
+}
+
 /** A custom agent allowed to change backgrounds sees the same list and rules as the Background agent. */
 function agentChangesBackgrounds(config: { type: string; settings?: Record<string, unknown> | null }): boolean {
   return config.type === "background" || customAgentHasCapability(config.settings ?? {}, "change_backgrounds");
@@ -3242,6 +3288,8 @@ function buildAgentExtras(
     cyoaChoices?: boolean;
     /** Whether an agent in the request picks backgrounds (Background, or a custom agent allowed to). */
     changesBackgrounds?: boolean;
+    /** Whether an agent in the request may change Wardrobe outfits (#10134). */
+    wardrobeOptions?: boolean;
   } = {},
 ): string {
   const parts: string[] = [];
@@ -3382,6 +3430,11 @@ function buildAgentExtras(
       JSON.stringify(compactCharacterTrackerHistoryForContext(context.characterTrackerHistory, context.gameState)),
     );
     parts.push(`</character_tracker_history>`);
+  }
+
+  if (options.wardrobeOptions) {
+    const wardrobeOptions = buildWardrobeOptionsBlock(context);
+    if (wardrobeOptions) parts.push(wardrobeOptions);
   }
 
   if (imageCapable && gameImageStylePrompt) {

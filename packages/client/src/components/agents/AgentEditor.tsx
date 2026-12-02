@@ -61,6 +61,7 @@ import {
   Shield,
   ShieldCheck,
   UserRound,
+  Shirt,
 } from "lucide-react";
 import { useDeleteAgent } from "../../hooks/use-agents";
 import { useLorebooks, useEntriesAcrossLorebooks } from "../../hooks/use-lorebooks";
@@ -149,6 +150,9 @@ import {
   isChatProvider,
   NARRATIVE_DIRECTOR_SECRET_PLOT_PROMPT,
   DEFAULT_TRACKER_PORTRAIT_REWRITE_PROMPT,
+  DEFAULT_TRACKER_WARDROBE_INSTRUCTION,
+  isCustomTrackerWardrobeInstruction,
+  serializeTrackerWardrobeSettings,
   isCustomTrackerPortraitRewritePrompt,
   serializeTrackerPortraitRewriteSettings,
   shouldClearTrackerPortraitRewriteDraftAfterSave,
@@ -891,6 +895,8 @@ export function AgentEditor() {
   const [localRewritePortraitPrompts, setLocalRewritePortraitPrompts] = useState(false);
   const [localPortraitRewritePrompt, setLocalPortraitRewritePrompt] = useState("");
   const [editingPortraitRewritePrompt, setEditingPortraitRewritePrompt] = useState(false);
+  const [localChangeOutfitsFromStory, setLocalChangeOutfitsFromStory] = useState(false);
+  const [localWardrobeInstruction, setLocalWardrobeInstruction] = useState("");
   const activeAgentDetailIdRef = useRef(agentDetailId);
   activeAgentDetailIdRef.current = agentDetailId;
   const portraitRewritePromptRevRef = useRef(0);
@@ -1122,6 +1128,8 @@ export function AgentEditor() {
       setLocalIncludeOutfitInAvatars(settings.includeOutfitInAvatars !== false);
       setLocalUseCardReferenceInPortraits(settings.useCardReferenceInPortraits === true);
       setLocalRewritePortraitPrompts(settings.rewritePortraitPrompts === true);
+      setLocalChangeOutfitsFromStory(settings.changeOutfitsFromStory === true);
+      setLocalWardrobeInstruction(typeof settings.wardrobeInstruction === "string" ? settings.wardrobeInstruction : "");
       const savedPortraitRewritePrompt =
         typeof settings.portraitRewritePrompt === "string" ? settings.portraitRewritePrompt : "";
       setPortraitRewritePromptDraft(savedPortraitRewritePrompt);
@@ -1215,6 +1223,8 @@ export function AgentEditor() {
       setLocalIncludeOutfitInAvatars(true);
       setLocalUseCardReferenceInPortraits(false);
       setLocalRewritePortraitPrompts(false);
+      setLocalChangeOutfitsFromStory(false);
+      setLocalWardrobeInstruction("");
       setPortraitRewritePromptDraft("");
       setEditingPortraitRewritePrompt(false);
       setLocalUseAvatarReferences(defaultSettings.useAvatarReferences === true);
@@ -1296,6 +1306,8 @@ export function AgentEditor() {
       setLocalIncludeOutfitInAvatars(true);
       setLocalUseCardReferenceInPortraits(false);
       setLocalRewritePortraitPrompts(false);
+      setLocalChangeOutfitsFromStory(false);
+      setLocalWardrobeInstruction("");
       setPortraitRewritePromptDraft("");
       setEditingPortraitRewritePrompt(false);
       setLocalUseAvatarReferences(false);
@@ -1737,6 +1749,10 @@ export function AgentEditor() {
           enabled: localRewritePortraitPrompts,
           prompt: localPortraitRewritePrompt,
         }),
+        ...serializeTrackerWardrobeSettings({
+          enabled: localChangeOutfitsFromStory,
+          instruction: localWardrobeInstruction,
+        }),
         ...(supportsImagePromptSettings
           ? {
               useAvatarReferences: localUseAvatarReferences,
@@ -1830,6 +1846,8 @@ export function AgentEditor() {
     localUseCardReferenceInPortraits,
     localRewritePortraitPrompts,
     localPortraitRewritePrompt,
+    localChangeOutfitsFromStory,
+    localWardrobeInstruction,
     localUseAvatarReferences,
     localIncludeCharacterAppearance,
     localReferencePictureTarget,
@@ -2112,6 +2130,10 @@ export function AgentEditor() {
       ...serializeTrackerPortraitRewriteSettings({
         enabled: localRewritePortraitPrompts,
         prompt: localPortraitRewritePrompt,
+      }),
+      ...serializeTrackerWardrobeSettings({
+        enabled: localChangeOutfitsFromStory,
+        instruction: localWardrobeInstruction,
       }),
       ...(supportsImagePromptSettings
         ? {
@@ -3469,6 +3491,79 @@ export function AgentEditor() {
                   description={localizeUi("ui.agents.agenteditor.addsOnlyMatchedVisibleNamesAsLinesLikeName")}
                 />
               </div>
+            </FieldGroup>
+          )}
+
+          {/* ── Wardrobe: trackers that change the chat's outfits (#10134) ── */}
+          {(agentDetailId === "character-tracker" ||
+            dbConfig?.type === "character-tracker" ||
+            ((isCustomAgent || isNewCustomAgent) &&
+              localResultType === "character_tracker_update" &&
+              localCustomCapabilities.edit_trackers === true)) && (
+            <FieldGroup
+              label={localizeUi("ui.agents.agenteditor.wardrobe")}
+              icon={<Shirt size="0.875rem" className="text-[var(--primary)]" />}
+              help={localizeUi("ui.agents.agenteditor.wardrobeHelp")}
+            >
+              <EditorSwitchRow
+                label={localizeUi("ui.agents.agenteditor.changeOutfitsFromStory")}
+                description={localizeUi("ui.agents.agenteditor.changeOutfitsFromStoryDescription")}
+                checked={localChangeOutfitsFromStory}
+                onChange={(checked) => {
+                  setLocalChangeOutfitsFromStory(checked);
+                  markDirty();
+                }}
+              />
+              {(localChangeOutfitsFromStory || localWardrobeInstruction.trim()) && (
+                <div className="grid gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-medium text-[var(--foreground)]">
+                      {localizeUi("ui.agents.agenteditor.wardrobeInstruction")}
+                    </span>
+                    {isCustomTrackerWardrobeInstruction(localWardrobeInstruction) ? (
+                      <span className="flex items-center gap-1 rounded-lg bg-[var(--primary)]/10 px-2 py-0.5 text-[0.625rem] font-medium text-[var(--primary)]">
+                        <FileText size="0.625rem" /> {localizeUi("ui.agents.agenteditor.customOverride")}
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-1 rounded-lg bg-[var(--background)] px-2 py-0.5 text-[0.625rem] font-medium text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
+                        <Check size="0.625rem" /> {localizeUi("ui.agents.agenteditor.usingBuiltInDefault")}
+                      </span>
+                    )}
+                    <div className="flex-1" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLocalWardrobeInstruction(
+                          localWardrobeInstruction.trim() ? "" : DEFAULT_TRACKER_WARDROBE_INSTRUCTION,
+                        );
+                        markDirty();
+                      }}
+                      className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-[0.625rem] font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
+                    >
+                      {localWardrobeInstruction.trim() ? (
+                        <>
+                          <RotateCcw size="0.625rem" /> {localizeUi("ui.agents.agenteditor.resetToDefault")}
+                        </>
+                      ) : (
+                        <>
+                          <FileText size="0.625rem" /> {localizeUi("ui.agents.agenteditor.copyDefaultToEdit")}
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <textarea
+                    aria-label={localizeUi("ui.agents.agenteditor.wardrobeInstruction")}
+                    value={localWardrobeInstruction}
+                    onChange={(event) => {
+                      setLocalWardrobeInstruction(event.target.value);
+                      markDirty();
+                    }}
+                    placeholder={DEFAULT_TRACKER_WARDROBE_INSTRUCTION}
+                    rows={5}
+                    className="min-h-[6rem] resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 font-mono text-xs text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)]/45 focus:border-[var(--primary)]/50"
+                  />
+                </div>
+              )}
             </FieldGroup>
           )}
 
