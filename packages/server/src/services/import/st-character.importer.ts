@@ -356,7 +356,9 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
     }
   };
   const data = await beforeCardWrite(() => normalizeCharacterData(raw));
-  data.extensions.cardFieldAlternatives = unassignCardFieldAlternatives(data.extensions.cardFieldAlternatives);
+  data.extensions.cardFieldAlternatives = await beforeCardWrite(() =>
+    unassignCardFieldAlternatives(data.extensions.cardFieldAlternatives),
+  );
   const rawEmbeddedLorebook = extractRawCharacterBook(raw) ?? data.character_book;
   if (rawEmbeddedLorebook) {
     data.character_book = await beforeCardWrite(() => normalizeCharacterBook(rawEmbeddedLorebook));
