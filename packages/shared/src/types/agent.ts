@@ -422,6 +422,8 @@ export interface AgentContext {
     wardrobeOutfitTags?: { name: string; tags: string } | null;
     /** The sprite folder the worn Form or Outfit links (#10076); the Expression Engine picks from it first, only from it for a Form. */
     wardrobeSpriteLink?: WardrobeSpriteLink | null;
+    /** Every sprite folder the wardrobe links, worn or not (#10095): unworn ones stay out of a plain roll. */
+    wardrobeSpriteFolderIds?: string[];
     /** Sent instead of the card when the agent's Characters source is set to Public Face. */
     publicFace?: string;
     mesExample?: string;

@@ -5,6 +5,7 @@ import { useCardEditorDraft } from "../../hooks/use-card-editor-draft";
 import { useCardEditorSave } from "../../hooks/use-card-editor-save";
 import { CardEditor } from "../cards/CardEditor";
 import { CardFieldsTab, type CardFieldsTabField } from "../cards/CardFieldsTab";
+import { useWardrobeSpriteJumps, type CardWardrobeJumps } from "../cards/use-wardrobe-sprite-jumps";
 import { CardRpgFields, DEFAULT_RPG_STATS } from "../cards/CardRpgFields";
 import { CardColors } from "../cards/CardColors";
 import { useCardGallerySelection } from "../cards/use-card-gallery-selection";
@@ -15,6 +16,7 @@ import {
   SpriteLibraryShell,
   SpriteSelection,
   SpriteFolderGrid,
+  type SpriteLibraryWardrobe,
   SpriteFolderSelect,
 } from "./SpriteLibrary";
 // ──────────────────────────────────────────────
@@ -500,6 +502,7 @@ export function CharacterEditor() {
     (useUIStore.getState().characterDetailInitialTab as TabId | null) ?? "metadata",
     setActiveTab,
   );
+  const wardrobeJumps = useWardrobeSpriteJumps(scrollToSection, scrollToElement);
   // Report the focused field to the omnibar so "make this warmer" knows the target; show Prof. Mari's fields.
   // The content (and its scroll root) only renders when this holds; see the loading return below.
   const editorReady = !isLoading && !!formData;
@@ -1638,6 +1641,7 @@ export function CharacterEditor() {
               updateExtension={updateExtension}
               updateExtensionVerbatim={updateExtensionVerbatim}
               updateFormData={updateFormData}
+              wardrobeJumps={wardrobeJumps.wardrobe}
             />
           </section>
           <section data-editor-section="onboarding">
@@ -1702,6 +1706,7 @@ export function CharacterEditor() {
                       (formData.extensions.appearance as string) ?? formData.description,
                     )}
                     defaultAvatarUrl={avatarPreview}
+                    wardrobe={wardrobeJumps.sprites(normalizeWardrobeItems(formData.extensions.wardrobe))}
                   />
                 }
                 gallery={
@@ -1812,6 +1817,7 @@ function CharacterCardTab({
   updateExtension,
   updateExtensionVerbatim,
   updateFormData,
+  wardrobeJumps,
 }: {
   formData: CharacterData;
   updateField: <K extends keyof CharacterData>(key: K, value: CharacterData[K]) => void;
@@ -1819,6 +1825,7 @@ function CharacterCardTab({
   /** `updateExtension` without quote normalisation, for chip inserts. */
   updateExtensionVerbatim: (key: string, value: unknown) => void;
   updateFormData: (update: (data: CharacterData) => CharacterData) => void;
+  wardrobeJumps: CardWardrobeJumps;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const characterId = useUIStore((state) => state.characterDetailId);
@@ -2016,6 +2023,7 @@ function CharacterCardTab({
         onAlternativesChange={(next) => updateExtension("cardFieldAlternatives", next)}
         wardrobe={wardrobe}
         onWardrobeChange={(items) => updateExtension("wardrobe", { items })}
+        wardrobeJumps={wardrobeJumps}
         renderJumps={() => (
           <EditorSectionJumps
             items={CHARACTER_CARD_SECTIONS.map((section) =>
@@ -5654,11 +5662,14 @@ function SpritesTab({
   characterName,
   defaultAppearance,
   defaultAvatarUrl,
+  wardrobe,
 }: {
   characterId: string;
   characterName?: string;
   defaultAppearance?: string;
   defaultAvatarUrl?: string | null;
+  /** Wardrobe badges on folders and the wardrobe's "Show folder" request (#10095). */
+  wardrobe?: SpriteLibraryWardrobe;
 }) {
   const { t: localizeUi } = useUiTranslation();
   type SpriteCategory = "expressions" | "full-body" | "clips";
@@ -5713,6 +5724,16 @@ function SpritesTab({
     categorySprites,
     category === "full-body" ? "full-body" : "expressions",
   );
+  // A wardrobe item's "Show folder" (#10095) lands in the folder's own family (faces or bodies).
+  const focusCategory = wardrobe?.focus
+    ? library.query.data?.folders.find((folder) => folder.id === wardrobe.focus?.folderId)?.category
+    : undefined;
+  // Once per request: picking another tab while the folder is still loading is the user's call.
+  const focusNonce = wardrobe?.focus?.nonce;
+  useEffect(() => {
+    if (focusCategory && focusCategory !== category) setCategory(focusCategory);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per request and once its folder is known
+  }, [focusNonce, focusCategory]);
   const visibleSprites = library.visible;
   const selectedSprites = visibleSprites.filter((sprite) => library.selected.includes(sprite.expression));
   const detailSprite = allSprites.find((sprite) => sprite.expression === detailsExpression) ?? null;
@@ -5751,6 +5772,8 @@ function SpritesTab({
           disabled={spriteBusy}
           onClick={() => {
             setCategory(tab.id);
+            // A tab the user picks wins over a folder jump still waiting for its sprites.
+            wardrobe?.onCancelFocus?.();
             library.setSelected([]);
             setCleanupOpen(false);
           }}
@@ -6378,6 +6401,7 @@ function SpritesTab({
             key={category}
             library={library}
             busy={spriteBusy}
+            wardrobe={wardrobe}
             renderSprite={(sprite) => (
               <div
                 key={sprite.expression}

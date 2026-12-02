@@ -7198,7 +7198,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             for (const char of agentContext.characters) {
               if (restrictToSelectedSprites && !selectedSpriteIds.has(char.id)) continue;
               // #10076: the worn Form's or Outfit's sprite folder comes first.
-              const sprites = listCharacterSprites(char.id, { link: char.wardrobeSpriteLink });
+              const sprites = listCharacterSprites(char.id, {
+                link: char.wardrobeSpriteLink,
+                linkedFolderIds: char.wardrobeSpriteFolderIds,
+              });
               if (!sprites) continue;
               const spriteCharacter = buildAvailableSpriteCharacter(char.id, char.name, sprites, spriteDisplayModes);
               if (spriteCharacter) perChar.push(spriteCharacter);
@@ -7214,7 +7217,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               includePersonaSprite &&
               !perChar.some((entry) => entry.characterId === userIdentityId)
             ) {
-              const sprites = listCharacterSprites(userIdentityId, { link: persona?.wardrobeSpriteLink });
+              const sprites = listCharacterSprites(userIdentityId, {
+                link: persona?.wardrobeSpriteLink,
+                linkedFolderIds: persona?.wardrobeSpriteFolderIds,
+              });
               if (sprites) {
                 const spritePersona = buildAvailableSpriteCharacter(
                   userIdentityId,

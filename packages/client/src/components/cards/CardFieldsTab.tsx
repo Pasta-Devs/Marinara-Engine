@@ -32,6 +32,7 @@ import {
 } from "./AppearanceImageTags";
 import { CardProseDescription, CardProseTextarea, type CardProseVariant } from "./CardProse";
 import { CardWardrobe } from "./CardWardrobe";
+import type { CardWardrobeJumps } from "./use-wardrobe-sprite-jumps";
 
 export type CardFieldsTabLabels = ReturnType<typeof useCardFieldGeneration>["labels"];
 
@@ -88,6 +89,8 @@ export type CardFieldsTabProps = {
   /** The card's wardrobe (#10061), shown right after Appearance. */
   wardrobe: WardrobeItem[];
   onWardrobeChange: (items: WardrobeItem[]) => void;
+  /** Jumps between a wardrobe item and its sprite folder (#10095), from `useWardrobeSpriteJumps`. */
+  wardrobeJumps?: CardWardrobeJumps;
   /** Persona derives jump labels from the generation labels; character's are static. */
   renderJumps: (labels: CardFieldsTabLabels) => ReactNode;
   /** Content shown above the alternatives selector, e.g. variable chips. */
@@ -108,6 +111,7 @@ export function CardFieldsTab({
   onAlternativesChange,
   wardrobe,
   onWardrobeChange,
+  wardrobeJumps,
   renderJumps,
   renderFooter,
   onTextareaRef,
@@ -262,7 +266,13 @@ export function CardFieldsTab({
             <EditorSectionAnchor id={field.sectionId}>{renderField(field)}</EditorSectionAnchor>
             {field.key === "appearance" && (
               <EditorSectionAnchor id={`${variant}-card-wardrobe`}>
-                <CardWardrobe variant={variant} entityId={entityId} items={wardrobe} onChange={onWardrobeChange} />
+                <CardWardrobe
+                  variant={variant}
+                  entityId={entityId}
+                  items={wardrobe}
+                  onChange={onWardrobeChange}
+                  {...wardrobeJumps}
+                />
               </EditorSectionAnchor>
             )}
           </Fragment>

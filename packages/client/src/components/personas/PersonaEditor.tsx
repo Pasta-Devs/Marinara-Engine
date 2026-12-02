@@ -6,6 +6,7 @@ import { useCardEditorDraft } from "../../hooks/use-card-editor-draft";
 import { useCardEditorSave } from "../../hooks/use-card-editor-save";
 import { CardEditor } from "../cards/CardEditor";
 import { CardFieldsTab, type CardFieldsTabField } from "../cards/CardFieldsTab";
+import { useWardrobeSpriteJumps, type CardWardrobeJumps } from "../cards/use-wardrobe-sprite-jumps";
 import { CardRpgFields, DEFAULT_RPG_STATS } from "../cards/CardRpgFields";
 import { CardColors } from "../cards/CardColors";
 import { useCardGallerySelection } from "../cards/use-card-gallery-selection";
@@ -16,6 +17,7 @@ import {
   SpriteLibraryShell,
   SpriteSelection,
   SpriteFolderGrid,
+  type SpriteLibraryWardrobe,
   SpriteFolderSelect,
 } from "../characters/SpriteLibrary";
 // ──────────────────────────────────────────────
@@ -1333,6 +1335,7 @@ export function PersonaEditor() {
     personaInitialTab ?? "metadata",
     setActiveTab,
   );
+  const wardrobeJumps = useWardrobeSpriteJumps(scrollToSection, scrollToElement);
   const [baselineForm, setBaselineFormState] = useState<PersonaFormData | null>(null);
   const baselineFormRef = useRef<PersonaFormData | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -2257,7 +2260,7 @@ export function PersonaEditor() {
           />
         </section>
         <section data-editor-section="card">
-          <PersonaCardTab formData={formData} updateField={updateField} />
+          <PersonaCardTab formData={formData} updateField={updateField} wardrobeJumps={wardrobeJumps.wardrobe} />
         </section>
         <section data-editor-section="convo">
           <PersonaConvoTab
@@ -2296,6 +2299,7 @@ export function PersonaEditor() {
                   personaName={formData.name}
                   defaultAppearance={formData.appearance || formData.description}
                   defaultAvatarUrl={avatarPreview}
+                  wardrobe={wardrobeJumps.sprites(formData.wardrobe.items)}
                 />
               }
               gallery={
@@ -2359,11 +2363,14 @@ function PersonaSpritesTab({
   personaName,
   defaultAppearance,
   defaultAvatarUrl,
+  wardrobe,
 }: {
   personaId: string;
   personaName?: string;
   defaultAppearance?: string;
   defaultAvatarUrl?: string | null;
+  /** Wardrobe badges on folders and the wardrobe's "Show folder" request (#10095). */
+  wardrobe?: SpriteLibraryWardrobe;
 }) {
   const { t: localizeUi } = useUiTranslation();
   type SpriteCategory = "expressions" | "full-body" | "clips";
@@ -2409,6 +2416,16 @@ function PersonaSpritesTab({
         : !s.expression.startsWith("full_"),
   );
   const library = useSpriteLibrary(personaId, categorySprites, category === "full-body" ? "full-body" : "expressions");
+  // A wardrobe item's "Show folder" (#10095) lands in the folder's own family (faces or bodies).
+  const focusCategory = wardrobe?.focus
+    ? library.query.data?.folders.find((folder) => folder.id === wardrobe.focus?.folderId)?.category
+    : undefined;
+  // Once per request: picking another tab while the folder is still loading is the user's call.
+  const focusNonce = wardrobe?.focus?.nonce;
+  useEffect(() => {
+    if (focusCategory && focusCategory !== category) setCategory(focusCategory);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per request and once its folder is known
+  }, [focusNonce, focusCategory]);
   const visibleSprites = library.visible;
   const movingSprite = categorySprites.find((sprite) => sprite.expression === movingExpression);
   const portraitExpressionSprites = allSprites.filter((sprite) => !sprite.expression.toLowerCase().startsWith("full_"));
@@ -2435,7 +2452,11 @@ function PersonaSpritesTab({
         <button
           key={tab.id}
           type="button"
-          onClick={() => setCategory(tab.id)}
+          onClick={() => {
+            setCategory(tab.id);
+            // A tab the user picks wins over a folder jump still waiting for its sprites.
+            wardrobe?.onCancelFocus?.();
+          }}
           aria-pressed={category === tab.id}
           className={cn(
             "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
@@ -3039,6 +3060,7 @@ function PersonaSpritesTab({
           <SpriteFolderGrid
             key={category}
             library={library}
+            wardrobe={wardrobe}
             renderSprite={(sprite) => (
               <div
                 key={sprite.expression}
@@ -4356,9 +4378,11 @@ function PersonaConvoTab({
 function PersonaCardTab({
   formData,
   updateField,
+  wardrobeJumps,
 }: {
   formData: PersonaFormData;
   updateField: <K extends keyof PersonaFormData>(key: K, value: PersonaFormData[K]) => void;
+  wardrobeJumps: CardWardrobeJumps;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const personaId = useUIStore((state) => state.personaDetailId);
@@ -4475,6 +4499,7 @@ function PersonaCardTab({
         alternatives={formData.cardFieldAlternatives}
         wardrobe={formData.wardrobe.items}
         onWardrobeChange={(items) => updateField("wardrobe", { items })}
+        wardrobeJumps={wardrobeJumps}
         onAlternativesChange={(next) => updateField("cardFieldAlternatives", next)}
         renderJumps={(labels) => (
           <EditorSectionJumps
