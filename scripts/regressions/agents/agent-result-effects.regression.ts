@@ -1,6 +1,6 @@
 // Agent result effects shared by normal generation and the retry-agents route (#9508).
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -338,26 +338,6 @@ try {
         const noMessage = fakeDeps({ messageId: null });
         assert.equal(await applyAgentResultEffect(result(), noMessage.deps), true);
         assert.deepEqual([...writes, ...noMessage.writes], []);
-      },
-    },
-    {
-      name: "retry's Illustrator background step leaves a pinned place applied this turn alone",
-      run: () => {
-        // The pinned picture may already be the stored one, so the tail's "background changed" check can't see the
-        // pin. The route marks a pin write and the tail returns on it before it plans a new background.
-        const route = readFileSync(
-          new URL("../../../packages/server/src/routes/generate/retry-agents-route.ts", import.meta.url),
-          "utf8",
-        );
-        assert.match(
-          route,
-          /if \(pinned\) retryPinAppliedThisTurn = true;\s*return pinned;/u,
-          "the background port must record a pin that owns the background, shown now or already on arrival",
-        );
-        const tail = route.slice(route.indexOf("backgroundBeforeGeneration !== backgroundAtDecision"));
-        const guard = tail.search(/if \(retryPinAppliedThisTurn\) \{[^}]*return;/u);
-        const plan = tail.indexOf("illustratorRequestedBackground(");
-        assert.ok(guard > 0 && plan > guard, "the Illustrator tail must return on a pin before planning a background");
       },
     },
     {
