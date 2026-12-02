@@ -206,7 +206,13 @@ export function useIsConnectionSaving() {
         };
         // A save that started or ended between the render and this subscription.
         update();
-        return qc.getMutationCache().subscribe(update);
+        const unsubscribe = qc.getMutationCache().subscribe(update);
+        return () => {
+          // A callback still queued when the subscription ends never publishes: it could clear the flag during the
+          // next subscription's save, before that save's list arrives (review of #10110).
+          latest += 1;
+          unsubscribe();
+        };
       },
     };
   }, [qc]);
