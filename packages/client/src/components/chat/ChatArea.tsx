@@ -1225,7 +1225,7 @@ const LocalChatArea = memo(function LocalChatArea({
   const chatCharacterIdsRaw = chat?.characterIds;
   const chatCharIds = useMemo(() => getChatCharacterIds({ characterIds: chatCharacterIdsRaw }), [chatCharacterIdsRaw]);
   const chatPersonaId = chat?.personaId ?? null;
-  const { data: chatPersona } = usePersona(chatPersonaId);
+  const { data: chatPersona, isLoading: chatPersonaLoading } = usePersona(chatPersonaId);
 
   const activeCharacterQueries = useQueries({
     queries: chatCharIds.map((id) => ({
@@ -1483,6 +1483,17 @@ const LocalChatArea = memo(function LocalChatArea({
     }
     return links;
   }, [chat?.metadata, chatCharacterRows, chatPersona, identityCharacterRow]);
+  // Sprite owners whose card is still loading: their wardrobe isn't known yet, so the overlay holds their sprite
+  // back instead of showing the plain one first. A failed load ends it like a finished one.
+  const spriteWardrobeLoadingKey = [
+    ...chatCharIds.filter((_, index) => activeCharacterQueries[index]?.isLoading),
+    ...(chat?.personaCharacterId && identityCharacterQueries[0]?.isLoading ? [chat.personaCharacterId] : []),
+    ...(chatPersonaId && chatPersonaLoading ? [chatPersonaId] : []),
+  ].join("\n");
+  const spriteWardrobeLoadingIds = useMemo(
+    () => (spriteWardrobeLoadingKey ? spriteWardrobeLoadingKey.split("\n") : []),
+    [spriteWardrobeLoadingKey],
+  );
 
   const { startEncounter } = useEncounter();
   const { concludeScene, abandonScene, forkScene, isForking } = useScene();
@@ -4448,6 +4459,7 @@ const LocalChatArea = memo(function LocalChatArea({
           spritePosition={spritePosition}
           spriteCharacterIds={spriteCharacterIds}
           spriteWardrobeLinks={spriteWardrobeLinks}
+          spriteWardrobeLoadingIds={spriteWardrobeLoadingIds}
           spriteDisplayModes={visibleSpriteDisplayModes}
           spriteExpressions={spriteExpressions}
           visibleExpressionSpriteIds={

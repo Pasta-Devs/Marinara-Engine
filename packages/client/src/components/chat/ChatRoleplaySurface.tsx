@@ -763,6 +763,8 @@ type RoleplaySurfaceProps = {
   spriteCharacterIds: string[];
   /** The worn wardrobe item's sprite folder per sprite owner (#10076). */
   spriteWardrobeLinks: Record<string, WardrobeSpriteLink>;
+  /** Sprite owners whose card (and so wardrobe) is still loading. */
+  spriteWardrobeLoadingIds: string[];
   spriteDisplayModes: SpriteDisplayMode[];
   spriteExpressions: Record<string, string>;
   visibleExpressionSpriteIds?: readonly string[];
@@ -893,6 +895,7 @@ export function ChatRoleplaySurface({
   spritePosition,
   spriteCharacterIds,
   spriteWardrobeLinks,
+  spriteWardrobeLoadingIds,
   spriteDisplayModes,
   spriteExpressions,
   visibleExpressionSpriteIds,
@@ -1879,6 +1882,7 @@ export function ChatRoleplaySurface({
             <SpriteOverlay
               characterIds={spriteCharacterIds}
               wardrobeSpriteLinks={spriteWardrobeLinks}
+              wardrobeLoadingIds={spriteWardrobeLoadingIds}
               visibleCharacterIds={visibleExpressionSpriteIds}
               messages={msgPayload}
               side={visualNovel ? "center" : spritePosition}
