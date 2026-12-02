@@ -359,7 +359,7 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
   data.extensions.cardFieldAlternatives = unassignCardFieldAlternatives(data.extensions.cardFieldAlternatives);
   const rawEmbeddedLorebook = extractRawCharacterBook(raw) ?? data.character_book;
   if (rawEmbeddedLorebook) {
-    data.character_book = normalizeCharacterBook(rawEmbeddedLorebook);
+    data.character_book = await beforeCardWrite(() => normalizeCharacterBook(rawEmbeddedLorebook));
   }
   data.tags = await beforeCardWrite(() => filterImportedTags(data.tags, db, tagImportMode, options?.existingTagKeys));
 
@@ -428,16 +428,16 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
   }
 
   if (options?.updateCharacterId) {
-    // The card write is what keeps the restored wardrobe pictures; a failure before it leaves them unused, and one
-    // after it (regex scripts, lorebook) must not delete files the saved card now names.
-    let cardWritten = false;
+    // A failure before the card write starts leaves the restored pictures unused. Once it has started, a failure
+    // (its read-back, regex scripts, lorebook) may come after a saved card that names them: keep them then.
+    let cardWriteStarted = false;
     const keepWardrobeImages = <T extends { success: boolean }>(result: T) => {
-      if (!result.success && !cardWritten) void discardRestoredWardrobeImages(restoredWardrobeImages);
+      if (!result.success && !cardWriteStarted) void discardRestoredWardrobeImages(restoredWardrobeImages);
       return result;
     };
     return updateCharacterFromCard({
-      onCardWritten: () => {
-        cardWritten = true;
+      onCardWriteStarted: () => {
+        cardWriteStarted = true;
       },
       db,
       characterId: options.updateCharacterId,
@@ -454,7 +454,7 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
       split,
       options,
     }).then(keepWardrobeImages, async (err: unknown) => {
-      if (!cardWritten) await discardRestoredWardrobeImages(restoredWardrobeImages);
+      if (!cardWriteStarted) await discardRestoredWardrobeImages(restoredWardrobeImages);
       throw err;
     });
   }
@@ -465,13 +465,14 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
   } catch (err) {
     // The picture was saved first; without a character it would stay behind as an orphan file.
     await removeUnusedImportedAvatar(db, avatarPath);
-    await discardRestoredWardrobeImages(restoredWardrobeImages);
+    // The wardrobe pictures stay: create() may have saved the card before failing (its read-back), and an orphan
+    // file is cheaper than a saved card whose pictures are gone.
     throw err;
   }
   const charId = (character as { id?: string } | null)?.id;
   if (!charId) {
     await removeUnusedImportedAvatar(db, avatarPath);
-    await discardRestoredWardrobeImages(restoredWardrobeImages);
+    // As above: the write was attempted, so the wardrobe pictures stay.
     return { success: false, error: "Failed to create character" };
   }
 
@@ -866,8 +867,8 @@ const USER_OWNED_EXTENSION_KEYS = new Set([
 const CARD_TEXT_EXTENSION_KEYS = ["appearance", "backstory"] as const;
 
 async function updateCharacterFromCard(input: {
-  /** Called once the updated card is saved (its wardrobe pictures are then the card's). */
-  onCardWritten?: () => void;
+  /** Called right before the card is written: from then on its wardrobe pictures may belong to a saved card. */
+  onCardWriteStarted?: () => void;
   db: DB;
   characterId: string;
   raw: Record<string, unknown>;
@@ -952,6 +953,7 @@ async function updateCharacterFromCard(input: {
       if (currentExtensions.versioningEnabled === false) {
         await storage.createVersionSnapshot(characterId, { source: "card-update", reason: versionReason });
       }
+      input.onCardWriteStarted?.();
       const updated = await storage.update(
         characterId,
         { ...cardFields, tags, extensions } as CharacterData,
@@ -972,7 +974,6 @@ async function updateCharacterFromCard(input: {
     await removeImportedAvatarFile(input.avatarPath);
     return { success: false, error: "The character to update no longer exists" };
   }
-  input.onCardWritten?.();
   await discardNewPicture();
   const { currentEmbedded, currentImportMetadata } = outcome;
 
