@@ -884,6 +884,15 @@
   text-overflow: clip;
   white-space: normal;
 }
+/* The name always gives way to the page's help and pin: a theme that keeps its title ribbon whole
+   (flex-shrink: 0 !important, Sanguine Keep) pushed the help over the pin beside it. mari-protected, because a
+   theme's !important rules otherwise beat the app's. */
+@layer mari-protected {
+  :root[data-overhaul="mobile"] .ov-cs > .mari-window__header:has(.ovm-cs-head__back) .mari-window__title {
+    flex-shrink: 1 !important;
+    min-width: 0 !important;
+  }
+}
 .ovm-cs-head__help {
   margin-left: 0.125rem;
 }
