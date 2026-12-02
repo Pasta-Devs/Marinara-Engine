@@ -1,0 +1,257 @@
+import assert from "node:assert/strict";
+import { currentWardrobeLines } from "../../../packages/shared/src/index.js";
+
+// #10097: the narrator gets a <current_wardrobe> note after the chat history, so a worn outfit or Form isn't lost under
+// an older Appearance line that still describes the default clothing.
+const projected = (active: unknown) => ({ name: "Raven", extensions: { wardrobeActive: active } });
+assert.deepEqual(currentWardrobeLines("Raven", {}), [], "nothing worn, no lines");
+assert.deepEqual(
+  currentWardrobeLines(
+    "Raven",
+    projected({
+      form: { id: "f", name: "Possessed" },
+      outfit: { id: "o", name: "White Raven", prose: "A white hooded cloak" },
+    }),
+  ),
+  [
+    "Raven's current form: Possessed",
+    "Raven now wears White Raven: A white hooded cloak. This replaces the clothing in Raven's appearance.",
+  ],
+  "a Form by name, an Outfit with its prose",
+);
+assert.deepEqual(
+  currentWardrobeLines("Raven", projected({ form: null, outfit: { id: "o", name: "White Raven", prose: "" } })),
+  ["Raven now wears White Raven. This replaces the clothing in Raven's appearance."],
+  "an Outfit without prose still names itself",
+);
+
+const { buildApp } = await import("../../../packages/server/src/app.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
+const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { resolveChatUserIdentity } = await import("../../../packages/server/src/services/chat-user-identity.js");
+const { assemblePrompt } = await import("../../../packages/server/src/services/prompt/assembler.js");
+const { characterDataSchema, setChatWardrobePick, CHAT_WARDROBE_METADATA_KEY } =
+  await import("../../../packages/shared/src/index.js");
+const app = await buildApp();
+await app.ready();
+try {
+  async function request(method: "POST" | "PATCH" | "GET", url: string, payload?: unknown) {
+    const response = await app.inject({ method, url, ...(payload === undefined ? {} : { payload }) });
+    assert.equal(response.statusCode, 200, `${method} ${url}: ${response.body}`);
+    return response.json();
+  }
+  const character = await request("POST", "/api/characters", {
+    data: characterDataSchema.parse({
+      name: "Raven",
+      extensions: {
+        appearance: "She wears a hooded navy-blue cloak.",
+        wardrobe: {
+          items: [
+            { id: "white", name: "White Raven", mode: "outfit", prose: "A white hooded cloak and leotard." },
+            { id: "possessed", name: "Possessed", mode: "transformation", prose: "" },
+          ],
+        },
+      },
+    }),
+  });
+  // A second cast member whose outfit prose uses {{char}} and a field macro: resolved as Crow, and in the note even on Raven's turn.
+  const crow = await request("POST", "/api/characters", {
+    data: characterDataSchema.parse({
+      name: "Crow",
+      personality: "Brooding",
+      extensions: {
+        wardrobe: {
+          items: [{ id: "coat", name: "Coat", mode: "outfit", prose: "{{char}}'s long black coat, {{personality}}." }],
+        },
+      },
+    }),
+  });
+  const persona = await request("POST", "/api/characters/personas", {
+    name: "Fel",
+    appearance: "Tall.",
+    personality: "Cheerful",
+  });
+  await request("PATCH", `/api/characters/personas/${persona.id}`, {
+    wardrobe: {
+      items: [{ id: "suit", name: "Suit", mode: "outfit", prose: "{{char}}'s grey suit, {{personality}}." }],
+    },
+  });
+  const makeChat = (name: string) =>
+    request("POST", "/api/chats", {
+      name,
+      mode: "roleplay",
+      characterIds: [character.id, crow.id],
+      personaId: persona.id,
+    });
+  const dressed = await makeChat("Dressed");
+  const plain = await makeChat("Plain");
+  let metadata = setChatWardrobePick({}, "character", character.id, "outfit", "white");
+  metadata = setChatWardrobePick(metadata, "character", character.id, "form", "possessed");
+  metadata = setChatWardrobePick(metadata, "persona", persona.id, "outfit", "suit");
+  metadata = setChatWardrobePick(metadata, "character", crow.id, "outfit", "coat");
+  await request("PATCH", `/api/chats/${dressed.id}/metadata`, {
+    [CHAT_WARDROBE_METADATA_KEY]: metadata[CHAT_WARDROBE_METADATA_KEY],
+  });
+
+  const storage = createCharactersStorage(await getDB());
+  async function assembleFor(chat: { id: string; characterIds: string[] }) {
+    const fresh = await request("GET", `/api/chats/${chat.id}`);
+    const identity = await resolveChatUserIdentity(storage, fresh);
+    const assembled = await assemblePrompt({
+      db: await getDB(),
+      preset: {
+        id: "wardrobe-proof",
+        name: "Wardrobe proof",
+        sectionOrder: JSON.stringify(["history"]),
+        groupOrder: "[]",
+        wrapFormat: "xml",
+        parameters: "{}",
+        variableGroups: "[]",
+        variableValues: "{}",
+      },
+      sections: [
+        {
+          id: "history",
+          presetId: "wardrobe-proof",
+          identifier: "history",
+          name: "history",
+          content: "",
+          role: "system",
+          enabled: "true",
+          isMarker: "true",
+          groupId: null,
+          markerConfig: JSON.stringify({ type: "chat_history" }),
+          injectionPosition: "relative",
+          injectionDepth: 0,
+          injectionOrder: 0,
+          forbidOverrides: "false",
+        },
+      ],
+      groups: [],
+      choiceBlocks: [],
+      chatChoices: {},
+      chatId: chat.id,
+      // An Individual turn: only Raven's card, the whole cast for the wardrobe note.
+      characterIds: [character.id],
+      groupCharacterIds: chat.characterIds,
+      personaId: identity?.id ?? null,
+      personaName: identity?.name ?? "User",
+      personaDescription: identity?.description ?? "",
+      personaFields: {
+        appearance: identity?.appearance,
+        personality: identity?.personality,
+        currentWardrobe: identity?.currentWardrobe.join("\n"),
+      },
+      chatMessages: [{ role: "user", content: "Hello." }],
+      disableLorebooks: true,
+    });
+    return assembled.messages;
+  }
+
+  const messages = await assembleFor(dressed);
+  const last = messages.at(-1)!;
+  assert.match(
+    last.content,
+    /<current_wardrobe>/,
+    `the note comes after the chat history: ${JSON.stringify(messages)}`,
+  );
+  assert.match(last.content, /Raven's current form: Possessed/);
+  assert.match(
+    last.content,
+    /Raven now wears White Raven: A white hooded cloak and leotard\. This replaces the clothing in Raven's appearance\./,
+  );
+  assert.match(
+    last.content,
+    /Fel now wears Suit: Fel's grey suit, Cheerful\./,
+    "the persona's outfit too, resolved with its own fields",
+  );
+  assert.match(
+    last.content,
+    /Crow now wears Coat: Crow's long black coat, Brooding\./,
+    "the rest of the cast too, with {{char}} and field macros resolved as that card",
+  );
+  const before = messages.findIndex((message) => message.content.includes("Hello."));
+  const note = messages.findIndex((message) => message.content.includes("<current_wardrobe>"));
+  assert.ok(before >= 0, "the chat history is in the prompt");
+  assert.ok(note > before, "after the user's message");
+
+  const plainText = (await assembleFor(plain)).map((message) => message.content).join("\n");
+  assert.doesNotMatch(plainText, /current_wardrobe/, "a chat with nothing worn gets no note");
+
+  // The prompt preview (dry run) carries the note too: Roleplay through the preset assembler, Conversation and Game
+  // with a selected preset outside it, and extension prompt parts honor their persona/character switches.
+  const { createConnectionsStorage } =
+    await import("../../../packages/server/src/services/storage/connections.storage.js");
+  const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
+  const db = await getDB();
+  const connection = await createConnectionsStorage(db).create({
+    name: "Wardrobe fixture",
+    provider: "custom",
+    model: "fixture",
+    baseUrl: "http://127.0.0.1:9/v1",
+    apiKey: "fixture",
+  });
+  const prompts = createPromptsStorage(db);
+  const preset = await prompts.create({ name: "Wardrobe preview", wrapFormat: "xml" });
+  assert.ok(connection && preset);
+  await prompts.createSection({
+    presetId: preset.id,
+    identifier: "history",
+    name: "History",
+    isMarker: true,
+    markerConfig: { type: "chat_history" },
+  });
+  async function preview(
+    mode: "roleplay" | "conversation" | "game",
+    promptParts?: Record<string, unknown>,
+    individual = false,
+  ) {
+    const chat = await request("POST", "/api/chats", {
+      name: `Preview ${mode}`,
+      mode,
+      characterIds: [character.id, crow.id],
+      personaId: persona.id,
+      connectionId: connection!.id,
+      promptPresetId: preset!.id,
+    });
+    await request("PATCH", `/api/chats/${chat.id}/metadata`, {
+      [CHAT_WARDROBE_METADATA_KEY]: metadata[CHAT_WARDROBE_METADATA_KEY],
+      ...(individual ? { groupChatMode: "individual" } : {}),
+    });
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/generate/dryRun",
+      payload: {
+        chatId: chat.id,
+        returnPrompt: true,
+        ...(promptParts ? { promptParts } : {}),
+        ...(individual ? { forCharacterId: character.id } : {}),
+      },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    const text = JSON.stringify(response.json().prompt);
+    return { text, notes: text.split("<current_wardrobe>").length - 1 };
+  }
+  for (const mode of ["roleplay", "conversation", "game"] as const) {
+    const { text, notes } = await preview(mode);
+    assert.equal(notes, 1, `${mode} preview has the note once: ${text.slice(0, 2000)}`);
+    for (const who of ["Raven now wears", "Crow now wears", "Fel now wears"]) {
+      assert.ok(text.includes(who), `${mode} preview names ${who}`);
+    }
+  }
+  // An Individual reply previewed for Raven still shows what Crow and the persona wear.
+  const individualTurn = await preview("roleplay", undefined, true);
+  assert.equal(individualTurn.notes, 1, "the Individual preview has the note once");
+  for (const who of ["Raven now wears", "Crow now wears", "Fel now wears"]) {
+    assert.ok(individualTurn.text.includes(who), `the Individual preview names ${who}`);
+  }
+  const noCharacters = await preview("roleplay", { includeCharacters: false });
+  assert.ok(!noCharacters.text.includes("Raven now wears") && !noCharacters.text.includes("Crow now wears"));
+  assert.ok(noCharacters.text.includes("Fel now wears"), "without characters the persona's outfit stays");
+  const noPersona = await preview("roleplay", { includePersona: false });
+  assert.ok(!noPersona.text.includes("Fel now wears"), "without the persona its outfit is left out");
+  assert.ok(noPersona.text.includes("Crow now wears"), "without the persona the cast's outfits stay");
+} finally {
+  await app.close();
+}
+console.log("current wardrobe prompt regression passed");
