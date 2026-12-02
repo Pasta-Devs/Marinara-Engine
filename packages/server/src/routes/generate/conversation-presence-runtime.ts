@@ -4,6 +4,7 @@ import type { ConversationStatusOverride } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { dailyCapForCharacter, getAutonomousDailyBudget } from "../../services/conversation/autonomous.service.js";
 import {
+  CONVERSATION_STATUS_AVAILABILITY_RANK,
   getDirectMessageDelay,
   getEffectiveCurrentStatus,
   getMentionDelay,
@@ -223,8 +224,8 @@ export async function resolveConversationPresenceRuntime(args: {
   let finalMessages = args.finalMessages;
   if (!args.regenerateMessageId && !args.impersonate && !args.skipPresenceDelay) {
     const hasMentions = requestedMentionNames.size > 0 || !!manualTargetCharId;
+    const rank: Record<string, number> = CONVERSATION_STATUS_AVAILABILITY_RANK;
     const worstStatus = respondingConvoCharInfo.reduce((worst, character) => {
-      const rank = { online: 0, idle: 1, dnd: 2, offline: 3 } as Record<string, number>;
       const cStatus = effectiveStatus(character);
       return (rank[cStatus] ?? 0) > (rank[worst] ?? 0) ? cStatus : worst;
     }, "online");
