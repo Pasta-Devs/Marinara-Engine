@@ -258,7 +258,10 @@ function preferNotHeldBack(candidates: string[], heldBack?: ReadonlySet<string>)
   return kept.length > 0 ? kept : candidates;
 }
 
-/** Held-back handles in label space: a label is held back only when every handle carrying it is. */
+/**
+ * Held-back handles in label space: a label is held back only when every handle carrying it is. Compared without
+ * case, like `uniqueStrings`, which keeps whichever spelling comes first.
+ */
 function heldBackLabels(
   availableExpressions: string[],
   aliases: Record<string, string>,
@@ -266,13 +269,13 @@ function heldBackLabels(
 ): Set<string> | undefined {
   if (!heldBack?.size) return undefined;
   const free = new Set<string>();
-  const held = new Set<string>();
+  const labels = new Set<string>();
   for (const entry of availableExpressions) {
     const label = aliases[entry] ?? entry;
-    (heldBack.has(entry) ? held : free).add(label);
+    labels.add(label);
+    if (!heldBack.has(entry)) free.add(label.toLowerCase());
   }
-  for (const label of free) held.delete(label);
-  return held;
+  return new Set([...labels].filter((label) => !free.has(label.toLowerCase())));
 }
 
 function resolveExpression(
@@ -316,7 +319,10 @@ function resolveExpression(
     // A concrete numbered handle such as happy_pajamas_02 is never rerolled to a sibling variant.
     if (exact && facetKey !== lower) return exact;
     const facetMatch = pickRandomExpression(
-      findSpriteExpressionFacetMatches(availableExpressions, trimmed, (entry) => entry),
+      preferNotHeldBack(
+        findSpriteExpressionFacetMatches(availableExpressions, trimmed, (entry) => entry),
+        heldBack,
+      ),
     );
     if (facetMatch) return facetMatch;
   }

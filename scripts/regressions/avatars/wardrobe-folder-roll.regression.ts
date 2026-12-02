@@ -52,6 +52,14 @@ try {
   const smileWhite = await upload("smile", white);
   const idleWhite = (await upload("full_idle_white", whiteBody)).replace(/^full_/u, "");
   const neutralPossessed = await upload("neutral_possessed", possessed);
+  // Numbered faceted variants, one plain and one in the outfit folder: `happy_blush` must not flip onto the outfit's.
+  const blushPlain = await upload("sad_blush_01");
+  const blushWhite = await upload("sad_blush_02", white);
+  // A label that differs only in case: the held one first must not hide the free one.
+  const calmWhite = await upload("calm", white);
+  const calmPlain = await upload("Calm");
+  const calmSmile = await upload("calm_smile");
+  const calmSoft = await upload("calm_soft");
   const happyBlush = await upload("happy_blush", extras);
   await upload("happy_shy", extras);
   assert.notEqual(plainLabelWhite, neutral, "equal labels in different folders get their own handles");
@@ -119,6 +127,15 @@ try {
     [neutral],
     "a faceted name falling back to its group key passes over held-back sprites too",
   );
+  assert.deepEqual(
+    [...new Set(pickAll(unworn, "sad_blush"))],
+    [blushPlain],
+    "a faceted name's own variants pass over an unworn outfit's numbered one",
+  );
+  assert.deepEqual([...new Set(pickAll(unworn, "sad_blush_02"))], [blushWhite], "the numbered handle by name");
+  for (const pick of pickAll(unworn, "calm"))
+    assert.notEqual(pick, calmWhite, `a case-only label difference keeps the free sprite in the roll (${pick})`);
+  assert.ok(pickAll(unworn, "calm").some((pick) => [calmPlain, calmSmile, calmSoft].includes(pick!)));
   assert.ok(pickAll(unworn, "happy").includes(happyBlush), "an unlinked folder's variant still rolls (#8653)");
   assert.ok(pickAll(unworn, "happy").includes(happy));
   assert.deepEqual([...new Set(pickAll(unworn, "idle"))], [idle], "the outfit's same-named body folder is held back");

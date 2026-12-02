@@ -264,6 +264,12 @@ export function SpriteFolderGrid({
   const suppressClick = useRef(false);
   const touchInput = useRef(false);
   const disabled = busy || library.mutation.isPending || !library.query.data;
+  const focusNonce = wardrobe?.focus?.nonce;
+  useEffect(() => {
+    // The wardrobe's "Show folder" must not wait behind a search that filters its folder out (#10095).
+    if (focusNonce !== undefined) library.setSearch("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per request
+  }, [focusNonce]);
   const folders = library.folders.slice().reverse();
   const folderDrag = useLibraryFolderDrag(`sprite-${library.ownerId}-${library.category}`, (ids, target, edge) => {
     if (disabled) return;
@@ -779,6 +785,9 @@ function SpriteFolderWardrobeBadges({
   const shown = items.slice(0, 2);
   const hidden = items.slice(2);
   const keepOffRow = { onMouseDown: stop, onTouchStart: stop, onPointerDown: stop };
+  const nameOf = (item: WardrobeItem) =>
+    item.name ||
+    t(item.mode === "transformation" ? "ui.cards.wardrobe.modeTransformation" : "ui.cards.wardrobe.modeOutfit");
   const chip =
     "max-w-[14rem] truncate rounded-full border border-[var(--border)] px-2 py-0.5 text-[0.6875rem] font-medium text-[var(--muted-foreground)]";
   return (
@@ -786,7 +795,7 @@ function SpriteFolderWardrobeBadges({
       {shown.map((item) => {
         const transformation = item.mode === "transformation";
         const mode = t(transformation ? "ui.cards.wardrobe.modeTransformation" : "ui.cards.wardrobe.modeOutfit");
-        const name = item.name || mode;
+        const name = nameOf(item);
         return (
           <button
             key={item.id}
@@ -811,7 +820,7 @@ function SpriteFolderWardrobeBadges({
         );
       })}
       {hidden.length > 0 && (
-        <span className={chip} title={hidden.map((item) => item.name).join(", ")}>
+        <span className={chip} title={hidden.map(nameOf).join(", ")}>
           {t("sprites.library.wardrobeBadgeMore", { count: hidden.length })}
         </span>
       )}
