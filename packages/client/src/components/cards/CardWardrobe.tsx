@@ -26,6 +26,7 @@ import { cn, generateClientId } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { MacroTextarea } from "../ui/MacroTextarea";
 import { ReferenceImagesPanel } from "../ui/ReferenceImagesPanel";
+import { HelpTooltip } from "../ui/HelpTooltip";
 import { Select } from "../ui/Select";
 import { Tabs } from "../ui/Tabs";
 import {
@@ -319,45 +320,35 @@ function WardrobeItemField({
               {t(outfit ? "ui.cards.wardrobe.modeOutfitHint" : "ui.cards.wardrobe.modeTransformationHint")}
             </p>
           </div>
-          <WardrobeItemTags
-            tags={item.tags ?? []}
-            suggestions={tagSuggestions}
-            itemName={title}
-            onChange={(tags) => update({ tags: tags.length ? tags : undefined })}
-          />
-          {spriteOptions.length > 1 && (
-            // Precedent: the Select rows of Chat Settings › Wardrobe (WardrobeSection).
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2 text-xs">
-                <span className="w-20 shrink-0 truncate text-[var(--muted-foreground)]">
-                  {t("ui.cards.wardrobe.sprites")}
-                </span>
-                <Select
-                  value={linkedFolderId ?? ""}
-                  options={spriteOptions}
-                  onChange={(value) => update({ spriteFolderId: value || undefined })}
-                  label={t("ui.cards.wardrobe.spritesLabel", { name: title })}
-                  className="mari-preset-native-select min-w-0 flex-1 truncate rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow focus:ring-[var(--primary)]/40"
-                />
-              </div>
-              <p className="text-xs text-[var(--muted-foreground)]">
-                {t("ui.cards.wardrobe.spritesHint")}
-                {linkedFolder && props.onOpenSpriteFolder && (
-                  <>
-                    {" "}
-                    {/* Precedent: the Images tab's link to Appearance (CardImagesTab onOpenAppearance). */}
-                    <button
-                      type="button"
-                      onClick={() => props.onOpenSpriteFolder?.(linkedFolder.id)}
-                      className="rounded font-medium text-[var(--foreground)] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-                    >
-                      {t("ui.cards.wardrobe.spritesShowFolder", { name: linkedFolder.name })}
-                    </button>
-                  </>
-                )}
-              </p>
+          {/* Shown with no folder yet too, so the option can be found; its help says where folders are made.
+              Precedent: the Select rows of Chat Settings › Wardrobe (WardrobeSection). */}
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-xs">
+              <span className="flex w-20 shrink-0 items-center gap-1 text-[var(--muted-foreground)]">
+                <span className="truncate">{t("ui.cards.wardrobe.sprites")}</span>
+                <HelpTooltip text={t("ui.cards.wardrobe.spritesHint")} wide />
+              </span>
+              <Select
+                value={linkedFolderId ?? ""}
+                options={spriteOptions}
+                onChange={(value) => update({ spriteFolderId: value || undefined })}
+                label={t("ui.cards.wardrobe.spritesLabel", { name: title })}
+                className="mari-preset-native-select min-w-0 flex-1 truncate rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow focus:ring-[var(--primary)]/40"
+              />
             </div>
-          )}
+            {linkedFolder && props.onOpenSpriteFolder && (
+              <p className="text-xs text-[var(--muted-foreground)]">
+                {/* Precedent: the Images tab's link to Appearance (CardImagesTab onOpenAppearance). */}
+                <button
+                  type="button"
+                  onClick={() => props.onOpenSpriteFolder?.(linkedFolder.id)}
+                  className="rounded font-medium text-[var(--foreground)] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                >
+                  {t("ui.cards.wardrobe.spritesShowFolder", { name: linkedFolder.name })}
+                </button>
+              </p>
+            )}
+          </div>
           <AppearanceTabs tab={tab} onTabChange={setTab} state={imageTags} />
           <MacroTextarea
             key={showImageTags ? "image-tags" : "prose"}
@@ -405,6 +396,12 @@ function WardrobeItemField({
                 ),
               );
             }}
+          />
+          <WardrobeItemTags
+            tags={item.tags ?? []}
+            suggestions={tagSuggestions}
+            itemName={title}
+            onChange={(tags) => update({ tags: tags.length ? tags : undefined })}
           />
         </>
       )}

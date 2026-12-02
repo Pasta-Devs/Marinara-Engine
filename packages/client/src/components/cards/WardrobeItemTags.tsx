@@ -10,9 +10,21 @@ import { useTranslation } from "react-i18next";
 import { normalizeWardrobeTags, WARDROBE_TAG_MAX, WARDROBE_TAGS_MAX } from "@marinara-engine/shared";
 
 import { cn } from "../../lib/utils";
+import { HelpTooltip } from "../ui/HelpTooltip";
+import { NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
 import { Popover } from "../ui/Popover";
 
 const MAX_SUGGESTIONS = 20;
+
+/**
+ * The picker surface (PickerWindow, as the Select dropdowns use): the chrome panel colour under the translucent
+ * --secondary tint, with the neutral chrome tokens re-applied since the layer is portaled out of the editor.
+ * Rows copy PickRow (PickerParts).
+ */
+const SUGGESTION_SURFACE = cn(
+  "max-h-48 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--marinara-chat-chrome-panel-bg)] bg-[image:linear-gradient(var(--secondary),var(--secondary)),linear-gradient(var(--marinara-chat-chrome-panel-bg),var(--marinara-chat-chrome-panel-bg))] p-1 text-[var(--foreground)] shadow-2xl backdrop-blur-md",
+  NEUTRAL_SURFACE_VARIABLES,
+);
 
 /** The chips shown on a folded item, so a long wardrobe can be scanned by tag. */
 export function WardrobeItemTagChips({ tags }: { tags: string[] }) {
@@ -78,8 +90,9 @@ export function WardrobeItemTags({
   return (
     <div className="space-y-1.5">
       <div className="flex items-start gap-2 text-xs">
-        <span className="w-20 shrink-0 truncate pt-2 text-[var(--muted-foreground)]">
-          {t("ui.cards.wardrobe.tags")}
+        <span className="flex w-20 shrink-0 items-center gap-1 pt-2 text-[var(--muted-foreground)]">
+          <span className="truncate">{t("ui.cards.wardrobe.tags")}</span>
+          <HelpTooltip text={t("ui.cards.wardrobe.tagsHint")} wide />
         </span>
         <div className="min-w-0 flex-1 space-y-1.5">
           {tags.length > 0 && (
@@ -170,7 +183,7 @@ export function WardrobeItemTags({
                 anchorRef={containerRef}
                 gap={4}
                 matchAnchorWidth
-                className="max-h-48 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--background)] py-1 shadow-lg"
+                className={SUGGESTION_SURFACE}
               >
                 <div id={listboxId} role="listbox" aria-label={t("ui.cards.wardrobe.tags")}>
                   {shownSuggestions.map(([tag, count], index) => (
@@ -187,14 +200,12 @@ export function WardrobeItemTags({
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => pick(tag)}
                       className={cn(
-                        "flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-xs transition-colors",
-                        index === activeIndex
-                          ? "bg-[var(--primary)]/10 text-[var(--primary)]"
-                          : "text-[var(--foreground)] hover:bg-[var(--secondary)]",
+                        "flex w-full items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-left transition-colors max-md:min-h-13",
+                        index === activeIndex ? "bg-foreground/10 text-foreground" : "hover:bg-foreground/[0.06]",
                       )}
                     >
-                      <span className="min-w-0 truncate">{tag}</span>
-                      <span className="shrink-0 text-[0.625rem] text-[var(--muted-foreground)]">{count}</span>
+                      <span className="min-w-0 truncate text-xs font-medium">{tag}</span>
+                      <span className="shrink-0 text-[0.6875rem] text-foreground/50">{count}</span>
                     </button>
                   ))}
                 </div>
@@ -211,7 +222,6 @@ export function WardrobeItemTags({
           </div>
         </div>
       </div>
-      <p className="text-xs text-[var(--muted-foreground)]">{t("ui.cards.wardrobe.tagsHint")}</p>
     </div>
   );
 }
