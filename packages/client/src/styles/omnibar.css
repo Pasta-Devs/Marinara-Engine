@@ -34,6 +34,10 @@
     height: var(--mari-visual-viewport-height, 100dvh);
     padding: 0 var(--mari-shell-inset-right, 0px) 0 var(--mari-shell-inset-left, 0px);
     transition: none;
+    /* Her opaque shell covers the screen and the app stops at the side insets, so the blur showed nowhere.
+       The compositor still redrew it every frame; in software it took most of each frame and froze WebKit (#10105). */
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   [data-component="GlobalOmnibar"][data-pane="mari"] > [data-component="GlobalOmnibar.Panel"] {

@@ -122,6 +122,9 @@ for (const theme of ["dark", "light"] as const) {
         });
         await expectAvailableScreen(page);
         await expect(page.locator('[data-component="GlobalOmnibar.Panel"]')).toHaveCSS("border-top-left-radius", "0px");
+        // #10105: her shell covers the screen, so nothing blurs the app behind it. A live blur there was redrawn
+        // for every frame of the Home logo GIF and starved WebKit's software compositor on CI until the page froze.
+        await expect(page.locator('[data-component="GlobalOmnibar"]')).toHaveCSS("backdrop-filter", "none");
 
         // The older landscape repair must keep the scrollport clear of the composer.
         await expect
