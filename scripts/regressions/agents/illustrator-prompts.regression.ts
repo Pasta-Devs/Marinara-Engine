@@ -624,7 +624,11 @@ const cases: RegressionCase[] = [
             provider: capture.provider,
             model: "regression-model",
           } as any,
-          context: makeRegressionAgentContext({ agentDebug: (event: any) => events.push(event) } as any),
+          context: makeRegressionAgentContext({
+            agentDebug: (event: any) => events.push(event),
+            streaming: true,
+            agentProgress: () => {},
+          } as any),
         }),
         /Illustrator returned an invalid manual illustration prompt/u,
       );
@@ -640,7 +644,9 @@ const cases: RegressionCase[] = [
         assert.equal(options.temperature, 0.55);
         assert.equal(options.preserveContext, true);
         // Streamed for progress only, so a connection fallback stays possible after a partial reply.
-        if (options.onToken) assert.equal(options.onTokenKeepaliveOnly, true);
+        assert.equal(options.stream, true);
+        assert.equal(typeof options.onToken, "function");
+        assert.equal(options.onTokenKeepaliveOnly, true);
       }
     },
   },
@@ -834,6 +840,24 @@ const cases: RegressionCase[] = [
       });
       const oldTurn = olderLongMessages.find((message) => message.content.includes("OLD_TURN"))!;
       assert.ok(oldTurn.content.length < 2_100, "older history keeps the agents' 2,000-char cap");
+      // A merged group reply keeps each line's speaker in <assistant_response>.
+      const mergedReplyTurn = buildManualIllustratorPromptMessages({
+        context: {
+          ...sharedWriterContext,
+          recentMessages: [
+            {
+              role: "assistant" as const,
+              content:
+                '<speaker="Alice">"I hold the red umbrella."</speaker> <speaker="Bob">"I carry the blue bag."</speaker>',
+            },
+          ],
+        },
+        contextSize: 4,
+      }).at(-1)!.content;
+      assert.match(
+        mergedReplyTurn,
+        /<assistant_response>\n<speaker="Alice">"I hold the red umbrella\."<\/speaker> <speaker="Bob">"I carry the blue bag\."<\/speaker>\n<\/assistant_response>/u,
+      );
       // A chat that ends on the user has no <assistant_response>; the request joins that last turn.
       const userLastMessages = buildManualIllustratorPromptMessages({
         context: {

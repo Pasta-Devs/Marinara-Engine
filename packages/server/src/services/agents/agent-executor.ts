@@ -3046,10 +3046,11 @@ function buildAgentMessages(
 
 /**
  * One saved reply as `<assistant_response>` text for the manual Illustrator writer: markup stripped and a
- * group speaker named, like `formatAgentMainResponseForPrompt` does for a turn's segments.
+ * group speaker named, like `formatAgentMainResponseForPrompt` does for a turn's segments. A merged group
+ * reply keeps its `<speaker>` tags, as in history, so each line stays attributed.
  */
 export function formatAgentReplyForPrompt(message: { content: string; speakerName?: string }): string {
-  const content = stripHtmlTags(message.content).trim();
+  const content = stripHtmlTags(message.content, true).trim();
   if (!content || !message.speakerName) return content;
   if (new RegExp(`^${escapeRegex(message.speakerName)}\\s*:`, "i").test(content)) return content;
   return `${message.speakerName}: ${content}`;
