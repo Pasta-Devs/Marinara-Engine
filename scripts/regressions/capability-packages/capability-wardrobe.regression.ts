@@ -201,6 +201,25 @@ try {
   const afterNested = await host.active(character.id, { chatId: chat.id });
   assert.equal(afterNested.outfit?.id, "rain", "the nested Outfit pick survives the outer patch");
   assert.equal(afterNested.form?.id, "wolf", "the nested Form pick survives next to it");
+  // A patch's unawaited child finishes before the next patch in the lock reads, so neither increment is lost.
+  const bump = (current: Record<string, unknown>) => ({ counter: Number(current.counter ?? 0) + 1 });
+  await persistence.withChatLock(chat.id, () =>
+    Promise.all([
+      persistence.patchChatMetadata!(chat.id, async () => {
+        void persistence.patchChatMetadata!(chat.id, async (current) => {
+          await new Promise((resolve) => setTimeout(resolve, 20));
+          return bump(current);
+        });
+        return {};
+      }),
+      persistence.patchChatMetadata!(chat.id, bump),
+    ]),
+  );
+  const countedRow = await createChatsStorage(db).getById(chat.id);
+  const counted = (
+    typeof countedRow?.metadata === "string" ? JSON.parse(countedRow.metadata) : countedRow?.metadata
+  ) as Record<string, unknown> | undefined;
+  assert.equal(counted?.counter, 2, "an unawaited nested patch and the next sibling both land");
   // A patch the lock's operation starts without awaiting still finishes before the next queued patch reads.
   await persistence.withChatLock(chat.id, () => {
     void host.setActive(character.id, { chatId: chat.id, formId: null });

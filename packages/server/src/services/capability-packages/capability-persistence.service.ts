@@ -880,7 +880,18 @@ export function createCapabilityPersistenceHost(db: DB, permissions?: readonly s
       const queue = running?.lock === held ? running.children : held.root;
       const children: LockedPatchQueue = { tail: Promise.resolve() };
       const run = queue.tail.then(() => runningLockedPatch.run({ lock: held, children }, apply));
-      queue.tail = run.catch(() => undefined);
+      // The next patch in this queue waits for this one and for every patch it started, awaited or not, so an
+      // unawaited child can't read the same value as a later sibling and overwrite it.
+      queue.tail = run
+        .catch(() => undefined)
+        .then(async () => {
+          let tail = children.tail;
+          for (;;) {
+            await tail;
+            if (children.tail === tail) break;
+            tail = children.tail;
+          }
+        });
       held.accepted.push(run);
       await run;
     },
