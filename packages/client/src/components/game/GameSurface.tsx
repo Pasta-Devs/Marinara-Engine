@@ -3331,6 +3331,16 @@ function GameSurfaceComponent({
     [overhaulActive],
   );
   const inventoryOpen = inventoryOpenState && !overhaulActive;
+  // A phone's Actions sheet (GameNarration) opens the game pane on its Map or Party tab, as the header's gamepad
+  // button and the pane's tabs would.
+  const openGamePaneTab = useCallback((tab: "map" | "party") => {
+    const pane = useOverhaulStore.getState();
+    pane.setGamePaneTab(tab);
+    // Like the inventory: shown over the scene where there is no room beside it (a phone), also when it was
+    // folded away to give the scene room.
+    if (!pane.gamePaneOpen || pane.gamePaneMadeRoom) pane.setGamePaneForced(true);
+    pane.setGamePaneOpen(true);
+  }, []);
   const [inventoryItems, setInventoryItems] = useState<GameInventoryStack[]>(() =>
     normalizeGameInventoryStacks(chatMeta.gameInventory),
   );
@@ -15072,6 +15082,7 @@ function GameSurfaceComponent({
                             skillCheckSlot={skillCheckSlot}
                             onOpenInventory={classicInventoryOpener}
                             inventoryCount={inventoryItems.length}
+                            onOpenGamePaneTab={overhaulActive ? openGamePaneTab : undefined}
                             onRequestCombatStart={classicCombatStarter}
                             combatStarting={combatStarting}
                             combatGenerationFailed={combatGenerationFailedAtGate}
@@ -15175,6 +15186,7 @@ function GameSurfaceComponent({
                         skillCheckSlot={skillCheckSlot}
                         onOpenInventory={classicInventoryOpener}
                         inventoryCount={inventoryItems.length}
+                        onOpenGamePaneTab={overhaulActive ? openGamePaneTab : undefined}
                         onRequestCombatStart={classicCombatStarter}
                         combatStarting={combatStarting}
                         combatGenerationFailed={combatGenerationFailedAtGate}

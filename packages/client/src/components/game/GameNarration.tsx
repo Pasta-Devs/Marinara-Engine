@@ -135,6 +135,9 @@ import {
 } from "./GameNarrationVisuals";
 import { WindowTitle } from "../../lib/theme-slots";
 import { Spinner } from "../ui/Spinner";
+import { useMatchMedia } from "../../hooks/use-match-media";
+import { GameActionsButton, type GameActionHandlers } from "./GameActionsSheet";
+import { GAME_ACTIONS_PHONE_QUERY, GAME_OPEN_DICE_EVENT, gameActionRows } from "./game-actions";
 
 const GamePeekPromptButton = lazy(() => import("./GamePeekPromptButton"));
 
@@ -428,6 +431,8 @@ interface GameNarrationProps {
   onOpenInventory?: () => void;
   /** Number of items in inventory (for badge) */
   inventoryCount?: number;
+  /** Show the game pane on its Map or Party tab (the new layout); a phone's Actions sheet lists both. */
+  onOpenGamePaneTab?: (tab: "map" | "party") => void;
   /** Ask the parent to manually start/generate combat for the current turn. */
   onRequestCombatStart?: () => void;
   /** Whether combat state is being prepared and the player has reached the combat beat. */
@@ -1205,6 +1210,7 @@ export function GameNarration({
   skillCheckSlot,
   onOpenInventory,
   inventoryCount,
+  onOpenGamePaneTab,
   onRequestCombatStart,
   combatStarting,
   combatGenerationFailed,
@@ -4532,6 +4538,76 @@ export function GameNarration({
       {collapsePreferred ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
     </button>
   );
+  // Phones: one labelled Actions button opens a bottom sheet with every game tool, each with a word and a line (fix
+  // round 3, A5/A6), instead of four icons with no words. Collapse narration moved into the sheet too. Tablets and
+  // computers keep the labelled row.
+  const phoneGameActions = useMatchMedia(GAME_ACTIONS_PHONE_QUERY);
+  const gameActionHandlers: GameActionHandlers = {
+    logs: () => setLogsOpen(true),
+    inventory: onOpenInventory,
+    combat: onRequestCombatStart
+      ? combatGenerationFailed && onRetryCombatGeneration
+        ? onRetryCombatGeneration
+        : onRequestCombatStart
+      : undefined,
+    map: onOpenGamePaneTab ? () => onOpenGamePaneTab("map") : undefined,
+    party: onOpenGamePaneTab ? () => onOpenGamePaneTab("party") : undefined,
+    dice: () => window.dispatchEvent(new Event(GAME_OPEN_DICE_EVENT)),
+    collapse: handleToggleNarrationCollapsed,
+  };
+  /** The tool row under the narration. On a note or book (`readable`) it has Logs and Collapse only, as before. */
+  const renderGameTools = (readable: boolean) => (
+    <div className="flex items-center gap-1.5" data-mari-part="game-tools">
+      {phoneGameActions ? (
+        <GameActionsButton
+          // The collapse toggle's focus target: after Expand, focus comes back here (the sheet holds the toggle).
+          ref={collapseToggleRef}
+          className={cn(NARRATION_META_BTN, "relative h-10 px-3 text-[0.8125rem] font-medium")}
+          collapsed={collapsePreferred}
+          handlers={gameActionHandlers}
+          rows={gameActionRows({
+            logs: showLogsButton,
+            logsEmpty: logEntries.length === 0,
+            inventory: !readable && Boolean(onOpenInventory),
+            inventoryCount: inventoryCount ?? 0,
+            combat: !readable && Boolean(onRequestCombatStart),
+            combatStarting: Boolean(combatStarting),
+            pane: Boolean(onOpenGamePaneTab),
+            diceReady: Boolean(playerInputAvailable && inputSlot),
+            collapse: true,
+          })}
+        />
+      ) : (
+        <>
+          {showLogsButton && (
+            <button
+              onClick={() => setLogsOpen(true)}
+              aria-label={localizeUi("ui.game.gamesurfacecomponent.logs")}
+              disabled={logEntries.length === 0}
+              className={cn(NARRATION_META_BTN, "disabled:opacity-40")}
+            >
+              <ScrollText size={12} />
+              <span className="hidden sm:inline">{localizeUi("ui.game.gamesurfacecomponent.logs")}</span>
+            </button>
+          )}
+          {!readable && onOpenInventory && (
+            <button
+              onClick={onOpenInventory}
+              aria-label={localizeUi("ui.game.gamecharactersheet.inventory")}
+              title={localizeUi("ui.game.gamecharactersheet.inventory")}
+              className={cn("relative", NARRATION_META_BTN)}
+            >
+              <Backpack size={12} />
+              <span className="hidden sm:inline">{localizeUi("ui.game.gamecharactersheet.inventory")}</span>
+              {(inventoryCount ?? 0) > 0 && <span className={NARRATION_COUNT_BADGE}>{inventoryCount}</span>}
+            </button>
+          )}
+          {!readable && combatMetaButton}
+          {collapseMetaButton}
+        </>
+      )}
+    </div>
+  );
   const navControls =
     !showInterruptControls && !showNav ? null : (
       <div className="flex h-8 items-stretch gap-1">
@@ -5830,33 +5906,7 @@ export function GameNarration({
                   renderTranslationPanel(activeSourceMessage, activeTranslatedSegmentText, activeIsTranslating, "mt-2")}
 
                 <div className="mt-2 flex items-center justify-between" data-mari-part="game-tools-row">
-                  <div className="flex items-center gap-1.5" data-mari-part="game-tools">
-                    {showLogsButton && (
-                      <button
-                        onClick={() => setLogsOpen(true)}
-                        aria-label={localizeUi("ui.game.gamesurfacecomponent.logs")}
-                        disabled={logEntries.length === 0}
-                        className={cn(NARRATION_META_BTN, "disabled:opacity-40")}
-                      >
-                        <ScrollText size={12} />
-                        <span className="hidden sm:inline">{localizeUi("ui.game.gamesurfacecomponent.logs")}</span>
-                      </button>
-                    )}
-                    {onOpenInventory && (
-                      <button
-                        onClick={onOpenInventory}
-                        aria-label={localizeUi("ui.game.gamecharactersheet.inventory")}
-                        title={localizeUi("ui.game.gamecharactersheet.inventory")}
-                        className={cn("relative", NARRATION_META_BTN)}
-                      >
-                        <Backpack size={12} />
-                        <span className="hidden sm:inline">{localizeUi("ui.game.gamecharactersheet.inventory")}</span>
-                        {(inventoryCount ?? 0) > 0 && <span className={NARRATION_COUNT_BADGE}>{inventoryCount}</span>}
-                      </button>
-                    )}
-                    {combatMetaButton}
-                    {collapseMetaButton}
-                  </div>
+                  {renderGameTools(false)}
                   {navControls}
                 </div>
               </>
@@ -5911,33 +5961,7 @@ export function GameNarration({
                   renderTranslationPanel(activeSourceMessage, activeTranslatedSegmentText, activeIsTranslating, "mt-2")}
 
                 <div className="mt-2 flex items-center justify-between" data-mari-part="game-tools-row">
-                  <div className="flex items-center gap-1.5" data-mari-part="game-tools">
-                    {showLogsButton && (
-                      <button
-                        onClick={() => setLogsOpen(true)}
-                        aria-label={localizeUi("ui.game.gamesurfacecomponent.logs")}
-                        disabled={logEntries.length === 0}
-                        className={cn(NARRATION_META_BTN, "disabled:opacity-40")}
-                      >
-                        <ScrollText size={12} />
-                        <span className="hidden sm:inline">{localizeUi("ui.game.gamesurfacecomponent.logs")}</span>
-                      </button>
-                    )}
-                    {onOpenInventory && (
-                      <button
-                        onClick={onOpenInventory}
-                        aria-label={localizeUi("ui.game.gamecharactersheet.inventory")}
-                        title={localizeUi("ui.game.gamecharactersheet.inventory")}
-                        className={cn("relative", NARRATION_META_BTN)}
-                      >
-                        <Backpack size={12} />
-                        <span className="hidden sm:inline">{localizeUi("ui.game.gamecharactersheet.inventory")}</span>
-                        {(inventoryCount ?? 0) > 0 && <span className={NARRATION_COUNT_BADGE}>{inventoryCount}</span>}
-                      </button>
-                    )}
-                    {combatMetaButton}
-                    {collapseMetaButton}
-                  </div>
+                  {renderGameTools(false)}
                   {navControls}
                 </div>
               </>
@@ -5990,20 +6014,7 @@ export function GameNarration({
                   renderTranslationPanel(activeSourceMessage, activeTranslatedSegmentText, activeIsTranslating, "mt-2")}
 
                 <div className="mt-2 flex items-center justify-between" data-mari-part="game-tools-row">
-                  <div className="flex items-center gap-1.5" data-mari-part="game-tools">
-                    {showLogsButton && (
-                      <button
-                        onClick={() => setLogsOpen(true)}
-                        aria-label={localizeUi("ui.game.gamesurfacecomponent.logs")}
-                        disabled={logEntries.length === 0}
-                        className={cn(NARRATION_META_BTN, "disabled:opacity-40")}
-                      >
-                        <ScrollText size={12} />
-                        <span className="hidden sm:inline">{localizeUi("ui.game.gamesurfacecomponent.logs")}</span>
-                      </button>
-                    )}
-                    {collapseMetaButton}
-                  </div>
+                  {renderGameTools(true)}
                   {navControls}
                 </div>
               </>
