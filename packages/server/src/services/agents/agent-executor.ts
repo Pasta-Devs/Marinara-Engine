@@ -2832,20 +2832,23 @@ export function appendAgentHistoryMessages(
       const msg = recent[msgIdx]!;
       const role: "user" | "assistant" = msg.role === "assistant" ? "assistant" : "user";
       let content = stripHtmlTags(msg.content, true).slice(0, options.maxChars ?? HISTORY_MESSAGE_MAX_CHARS);
-      // Consecutive same-role turns merge below, so group speakers must be named here.
-      if (msg.speakerName && !new RegExp(`^${escapeRegex(msg.speakerName)}\\s*:`, "i").test(content)) {
-        content = `${msg.speakerName}: ${content}`;
-      }
-      if (options.includeMessageIds && msg.id) {
-        content = `<message_id>${msg.id}</message_id>\n${content}`;
-      }
+      // A turn that was only markup leaves nothing to read, and some providers reject an empty message.
+      if (content.trim()) {
+        // Consecutive same-role turns merge below, so group speakers must be named here.
+        if (msg.speakerName && !new RegExp(`^${escapeRegex(msg.speakerName)}\\s*:`, "i").test(content)) {
+          content = `${msg.speakerName}: ${content}`;
+        }
+        if (options.includeMessageIds && msg.id) {
+          content = `<message_id>${msg.id}</message_id>\n${content}`;
+        }
 
-      // Merge consecutive messages with the same role (API requirement)
-      const last = messages[messages.length - 1]!;
-      if (last.role === role) {
-        messages[messages.length - 1] = { ...last, content: last.content + "\n\n" + content };
-      } else {
-        messages.push({ role, content });
+        // Merge consecutive messages with the same role (API requirement)
+        const last = messages[messages.length - 1]!;
+        if (last.role === role) {
+          messages[messages.length - 1] = { ...last, content: last.content + "\n\n" + content };
+        } else {
+          messages.push({ role, content });
+        }
       }
 
       // Tracker state is reference material, not assistant prose. Keep it in a

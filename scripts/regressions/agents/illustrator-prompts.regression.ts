@@ -758,13 +758,18 @@ const cases: RegressionCase[] = [
         recentMessages: [
           { role: "user" as const, content: "<b>Raven</b> waves at Jess.", speakerName: "Fel" },
           { role: "assistant" as const, content: "Jess laughs.", speakerName: "Jess" },
+          { role: "user" as const, content: '<img src="x.png">' },
           { role: "assistant" as const, content: `LONG_TURN ${"x".repeat(5_000)}` },
         ],
       };
       const sharedWriterMessages = buildManualIllustratorPromptMessages({
         context: sharedWriterContext,
-        contextSize: 3,
+        contextSize: 4,
       });
+      assert.ok(
+        sharedWriterMessages.every((message) => message.content.trim()),
+        "a markup-only turn adds no empty message",
+      );
       const historyText = sharedWriterMessages
         .slice(1)
         .map((message) => message.content)
