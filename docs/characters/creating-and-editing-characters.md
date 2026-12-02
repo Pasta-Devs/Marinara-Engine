@@ -241,6 +241,8 @@ How image prompts use it:
 
 How sprites use it: while a chat wears an item with a sprite folder, the chat shows that folder's sprites, and the full-body folder with the same name, as soon as the item is worn. The **Expression Engine** picks from them too. For an outfit, an expression the folder lacks comes from your unfiled sprites, or else from another folder. A transformation shows only its own folder's sprites; only when it has no faces, or no full-body sprites, do those come from the rest. With a transformation and an outfit both worn, the transformation's folder wins. A folder that was deleted counts as none.
 
+While an item isn't worn, its folder stays out of the Expression Engine's plain picks: a plain `neutral` shows your unfiled `neutral`, not the outfit's `neutral_white`. The engine still sees those sprites and can pick one by its full name, and an expression only that folder has is still used. Folders no item links work as before. In **Images › Sprites**, a linked folder shows a badge such as **Outfit · White Raven**; click it to open that item in the Wardrobe. Back in the item, **Show White Raven in Sprites** under the folder picker opens the folder.
+
 Presets can place the outfit on its own with `{{outfit}}` and `{{personaOutfit}}`. They are empty when nothing is worn. Appearance already includes the outfit, so most presets need neither.
 
 To remove an item, click its trash button, confirm **Delete**, then **Save**. Chats that picked it stop wearing it; their other pick stays.

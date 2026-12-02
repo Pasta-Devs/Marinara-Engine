@@ -37,16 +37,40 @@ type Props = {
   entityId: string | null;
   items: WardrobeItem[];
   onChange: (items: WardrobeItem[]) => void;
+  /** A sprite folder badge asked for this item (#10095): it unfolds and reports its element once. */
+  focusItem?: { itemId: string; nonce: number } | null;
+  onItemFocused?: (element: HTMLElement) => void;
+  /** Opens the linked folder in Images › Sprites. Without it, the Sprites row has no "Show folder" link. */
+  onOpenSpriteFolder?: (folderId: string) => void;
 };
 
 const TEXTAREA_CLASS =
   "w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm leading-relaxed outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20";
 
 /** Wardrobe items remain part of the editor draft until the author saves the card, like alternatives. */
-export function CardWardrobe({ variant, entityId, items, onChange }: Props) {
+export function CardWardrobe({
+  variant,
+  entityId,
+  items,
+  onChange,
+  focusItem,
+  onItemFocused,
+  onOpenSpriteFolder,
+}: Props) {
   const { t } = useTranslation();
   // New items open; saved ones start folded so a long wardrobe stays scannable.
   const [openIds, setOpenIds] = useState<Set<string>>(() => new Set());
+  const listRef = useRef<HTMLDivElement>(null);
+  const latestOnItemFocused = useRef(onItemFocused);
+  latestOnItemFocused.current = onItemFocused;
+  useEffect(() => {
+    if (!focusItem) return;
+    setOpenIds((current) => new Set(current).add(focusItem.itemId));
+    const element = listRef.current?.querySelector<HTMLElement>(
+      `[data-wardrobe-item="${CSS.escape(focusItem.itemId)}"]`,
+    );
+    if (element) latestOnItemFocused.current?.(element);
+  }, [focusItem]);
   // The schema keeps the first WARDROBE_ITEMS_MAX items, so one more would vanish on save.
   const full = items.length >= WARDROBE_ITEMS_MAX;
   // The owner's expression folders (#10076); a worn item can point the Expression Engine at one of them.
@@ -68,7 +92,7 @@ export function CardWardrobe({ variant, entityId, items, onChange }: Props) {
         subtitle={t("ui.cards.wardrobe.subtitle")}
         helpText={t("ui.cards.wardrobe.help")}
       />
-      <div className="space-y-3">
+      <div ref={listRef} className="space-y-3">
         {items.map((item) => (
           <WardrobeItemField
             key={item.id}
@@ -79,6 +103,7 @@ export function CardWardrobe({ variant, entityId, items, onChange }: Props) {
             item={item}
             spriteFolders={spriteFolders}
             allSpriteFolders={allSpriteFolders}
+            onOpenSpriteFolder={onOpenSpriteFolder}
             index={items.filter((entry) => entry.mode === item.mode).indexOf(item) + 1}
             open={openIds.has(item.id)}
             onOpenChange={(open) =>
@@ -204,6 +229,7 @@ function WardrobeItemField({
   // A stored link outside the list (a full-body folder from an import, a deleted folder) stays visible, so
   // "Any sprite" can still clear it; the server uses a full-body link and ignores a missing one.
   const linkedFolderId = item.spriteFolderId;
+  const linkedFolder = linkedFolderId ? allSpriteFolders.find((folder) => folder.id === linkedFolderId) : undefined;
   const spriteOptions = [
     { value: "", label: t("ui.cards.wardrobe.spritesNone") },
     ...spriteFolders.map((folder) => ({ value: folder.id, label: folder.name })),
@@ -221,6 +247,7 @@ function WardrobeItemField({
   return (
     <section
       aria-label={title}
+      data-wardrobe-item={item.id}
       className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/40 p-3"
     >
       <div className="flex items-center justify-between gap-2">
@@ -288,7 +315,22 @@ function WardrobeItemField({
                   className="mari-preset-native-select min-w-0 flex-1 truncate rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow focus:ring-[var(--primary)]/40"
                 />
               </div>
-              <p className="text-xs text-[var(--muted-foreground)]">{t("ui.cards.wardrobe.spritesHint")}</p>
+              <p className="text-xs text-[var(--muted-foreground)]">
+                {t("ui.cards.wardrobe.spritesHint")}
+                {linkedFolder && props.onOpenSpriteFolder && (
+                  <>
+                    {" "}
+                    {/* Precedent: the Images tab's link to Appearance (CardImagesTab onOpenAppearance). */}
+                    <button
+                      type="button"
+                      onClick={() => props.onOpenSpriteFolder?.(linkedFolder.id)}
+                      className="rounded font-medium text-[var(--foreground)] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                    >
+                      {t("ui.cards.wardrobe.spritesShowFolder", { name: linkedFolder.name })}
+                    </button>
+                  </>
+                )}
+              </p>
             </div>
           )}
           <AppearanceTabs tab={tab} onTabChange={setTab} state={imageTags} />
