@@ -140,6 +140,7 @@ import {
 import {
   readPreferredCharacterReferenceImage,
   readPreferredPersonaReferenceImage,
+  recordedWardrobePathsFor,
 } from "../services/image/illustrator-references.js";
 import {
   attachVideoToMessage,
@@ -2083,6 +2084,7 @@ export async function galleryRoutes(app: FastifyInstance) {
     );
     let finalPrompt = selfiePositivePrompt ? `${imagePrompt}, ${selfiePositivePrompt}` : imagePrompt;
     let referenceImages: string[] | undefined;
+    let selfieWardrobe: { wardrobeImagePaths: string[]; wardrobeReplacedIds: string[] } | undefined;
     const selfieUseAvatarReferences = meta.selfieUseAvatarReferences === true;
     const selfieIncludeCharacterAppearance = meta.selfieIncludeCharacterAppearance === true;
     if (selfieUseAvatarReferences || selfieIncludeCharacterAppearance) {
@@ -2106,7 +2108,10 @@ export async function galleryRoutes(app: FastifyInstance) {
         requestedNames: [characterName],
         promptText: [characterName, input.context ?? "", imagePrompt].join("\n"),
         fallbackToChatCharacters: false,
-        maxReferences: 1,
+        // One main picture (avatar, sheet or a worn Form's), then a worn item's other pictures where the connection
+        // takes extras (#10096). One character, no persona, so nothing else can fill the room.
+        maxReferences: 6,
+        includeWardrobeExtras: imageConnectionTakesEntryPictures(imageConn),
       });
       if (selfieIncludeCharacterAppearance && referenceResolution.appearanceBlock) {
         finalPrompt += `\n\n${referenceResolution.appearanceBlock}`;
@@ -2117,6 +2122,11 @@ export async function galleryRoutes(app: FastifyInstance) {
       }
       if (selfieUseAvatarReferences && referenceResolution.referenceImages.length > 0) {
         referenceImages = referenceResolution.referenceImages;
+        // A worn Form's picture may stand in for the avatar; Regenerate sends the same (#10096).
+        selfieWardrobe = {
+          wardrobeImagePaths: referenceResolution.wardrobeImagePaths,
+          wardrobeReplacedIds: referenceResolution.wardrobeReplacedIds,
+        };
         if (referenceResolution.referenceLine && !suppressReferencePromptLine) {
           finalPrompt += `\n\n${referenceResolution.referenceLine}`;
         }
@@ -2241,6 +2251,7 @@ export async function galleryRoutes(app: FastifyInstance) {
             connectionId: imageResult.effectiveConnection?.connectionId ?? imageConn.id,
             negativePrompt: providerNegativePrompt,
             referenceCharacterIds: referenceImages ? [character.id] : [],
+            ...(referenceImages ? selfieWardrobe : {}),
             seed: imageResult.seed,
           }),
         });
@@ -2663,6 +2674,12 @@ export async function galleryRoutes(app: FastifyInstance) {
         input.editMode || !imageConnectionTakesEntryPictures(imageConnection)
           ? undefined
           : references.lorebookImagePaths;
+      // Form pictures stand in for their owners on any connection; outfit extras only where extras are taken.
+      const wardrobeImagePaths = recordedWardrobePathsFor(
+        references.wardrobeImagePaths,
+        references.wardrobeReplacedIds,
+        imageConnectionTakesEntryPictures(imageConnection),
+      );
       let referenceImages: string[] = [];
       if (!input.editMode) {
         const locationImage = references.locationImageId
@@ -2679,6 +2696,8 @@ export async function galleryRoutes(app: FastifyInstance) {
             personaId: references.personaId,
             personaSource: references.personaSource,
             lorebookImagePaths,
+            wardrobeImagePaths,
+            wardrobeReplacedIds: references.wardrobeReplacedIds,
             charactersStore: characters,
             characterGallery,
             personaGallery,
@@ -2774,6 +2793,8 @@ export async function galleryRoutes(app: FastifyInstance) {
             referencePersonaSource: input.editMode ? null : references.personaSource,
             locationImageId: input.editMode ? null : references.locationImageId,
             lorebookImagePaths,
+            wardrobeImagePaths: input.editMode ? [] : wardrobeImagePaths,
+            wardrobeReplacedIds: input.editMode ? [] : references.wardrobeReplacedIds,
             seed: generated.seed,
           }),
         });

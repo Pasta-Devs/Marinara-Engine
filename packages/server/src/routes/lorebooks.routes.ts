@@ -467,6 +467,22 @@ export async function lorebooksRoutes(app: FastifyInstance) {
       .send(Buffer.from(data.slice(separator + 1), "base64"));
   });
 
+  // A reference picture that belongs to no lorebook entry: wardrobe items store the returned path in their card
+  // (#10096). Same store, checks and limits as entry pictures; nothing is attached here.
+  app.post("/entry-images", async (req, reply) => {
+    const file = await req.file({ limits: { fileSize: LOREBOOK_IMAGE_MAX_BYTES, files: 1 } });
+    if (!file) return reply.status(400).send({ error: "No image uploaded" });
+    const buffer = await file.toBuffer();
+    if (file.file.truncated) return reply.status(413).send({ error: "Reference image must be no larger than 5 MB" });
+    try {
+      return await saveLorebookImage(buffer);
+    } catch (error) {
+      if (error instanceof Error && error.message.startsWith("Reference images must"))
+        return reply.status(400).send({ error: error.message });
+      throw error;
+    }
+  });
+
   app.get<{ Params: { id: string } }>("/:id", async (req, reply) => {
     const lb = await storage.getById(req.params.id);
     if (!lb) return notFound(reply, "Lorebook not found");

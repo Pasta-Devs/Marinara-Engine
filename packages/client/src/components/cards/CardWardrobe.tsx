@@ -3,6 +3,7 @@
  * Each item reuses the Appearance field's Prose | Image tags pair. Precedent: `AlternativeField`
  * in CardFieldAlternatives.tsx (section shell, name input, delete confirm) and the Sprites tab's
  * pill Tabs for the two-way mode switch. Which item a chat wears is picked in chat settings.
+ * Reference pictures (#10096) use the lorebook entry panel (ReferenceImagesPanel) and its picture store.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronRight, Plus, Trash2 } from "lucide-react";
@@ -10,16 +11,20 @@ import { useTranslation } from "react-i18next";
 import {
   WARDROBE_ITEM_NAME_MAX,
   WARDROBE_ITEMS_MAX,
+  MAX_LOREBOOK_ENTRY_IMAGES,
+  type LorebookEntryImage,
   type WardrobeItem,
   type SpriteFolder,
   type WardrobeMode,
 } from "@marinara-engine/shared";
 
 import { useSpriteCatalog } from "../../hooks/use-characters";
+import { uploadReferenceImage } from "../../hooks/use-lorebooks";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { cn, generateClientId } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { MacroTextarea } from "../ui/MacroTextarea";
+import { ReferenceImagesPanel } from "../ui/ReferenceImagesPanel";
 import { Select } from "../ui/Select";
 import { Tabs } from "../ui/Tabs";
 import {
@@ -364,8 +369,68 @@ function WardrobeItemField({
               label={t("ui.cards.appearanceImageTags.alternativeNegativeTextareaLabel", { name: title })}
             />
           )}
+          <WardrobeItemImages
+            item={item}
+            help={t(outfit ? "ui.cards.wardrobe.imagesHelpOutfit" : "ui.cards.wardrobe.imagesHelpTransformation")}
+            onImagesChange={(change) => {
+              // Uploads finish later: patch the newest list, and never another card's (the editor may have moved on).
+              const current = latest.current;
+              if (!mounted.current || current.entityId !== props.entityId) return;
+              const entry = current.items.find((candidate) => candidate.id === item.id);
+              if (!entry) return;
+              const images = change(entry.images ?? []);
+              current.onChange(
+                current.items.map((candidate) =>
+                  candidate.id === item.id ? { ...candidate, images: images.length ? images : undefined } : candidate,
+                ),
+              );
+            }}
+          />
         </>
       )}
     </section>
+  );
+}
+
+/** An item's reference pictures: uploaded at once, kept in the card draft until the card is saved, like the text. */
+function WardrobeItemImages({
+  item,
+  help,
+  onImagesChange,
+}: {
+  item: WardrobeItem;
+  help: string;
+  onImagesChange: (change: (images: LorebookEntryImage[]) => LorebookEntryImage[]) => void;
+}) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const upload = async (files: File[]) => {
+    setBusy(true);
+    setError("");
+    try {
+      for (const file of files) {
+        const image = await uploadReferenceImage(file);
+        onImagesChange((images) => (images.length >= MAX_LOREBOOK_ENTRY_IMAGES ? images : [...images, image]));
+      }
+    } catch {
+      setError(t("ui.lorebooks.expandeddrawer.imageUploadError"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <ReferenceImagesPanel
+      images={item.images ?? []}
+      help={help}
+      busy={busy}
+      error={error}
+      onError={setError}
+      onFiles={(files) => void upload(files)}
+      onCaptionChange={(path, caption) =>
+        onImagesChange((images) => images.map((image) => (image.path === path ? { ...image, caption } : image)))
+      }
+      onRemove={(path) => onImagesChange((images) => images.filter((image) => image.path !== path))}
+    />
   );
 }

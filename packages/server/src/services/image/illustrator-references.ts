@@ -1,5 +1,7 @@
 import {
+  activeWardrobeReferenceImages,
   readCardFields,
+  type WardrobeReferenceImages,
   readImageAppearanceOverride,
   stripMacroComments,
   type ImagePromptMode,
@@ -32,6 +34,8 @@ type CharacterReferenceSource = {
   sourceOrder: number;
   characterSheetImageId: string | null;
   useCharacterSheetAsReference: boolean;
+  /** Pictures of what this chat has them wear (#10096): a Form's replace the main picture, an Outfit's follow it. */
+  wardrobeImages: WardrobeReferenceImages[];
 };
 
 export type CharacterGalleryReferenceStore = {
@@ -56,6 +60,8 @@ export type IllustratorPersonaReference = {
   useCharacterSheetAsReference?: boolean;
   /** Other names (`nameAliases`), so a requested nickname names the persona. */
   nameAliases?: readonly string[];
+  /** Pictures of what this chat has the persona wear (#10096), from `activeWardrobeReferenceImages`. */
+  wardrobeImages?: readonly WardrobeReferenceImages[];
 };
 
 export type IllustratorChatCharacterReference = {
@@ -85,6 +91,10 @@ export type IllustratorReferenceResolution = {
    */
   requestedAppearanceNames: string[];
   appearanceBlock: string | null;
+  /** Wardrobe pictures sent, in order (#10096), recorded so a regenerated image sends them again. */
+  wardrobeImagePaths: string[];
+  /** Characters (and the persona) whose main picture was a worn Form's instead of the avatar or sheet. */
+  wardrobeReplacedIds: string[];
 };
 
 export function isNovelAiImageConnection(args: {
@@ -455,6 +465,7 @@ function characterRowToSource(row: CharacterRowLike, sourceOrder: number): Chara
     characterSheetImageId:
       typeof extensions.characterSheetImageId === "string" ? extensions.characterSheetImageId : null,
     useCharacterSheetAsReference: extensions.useCharacterSheetAsReference === true,
+    wardrobeImages: activeWardrobeReferenceImages(data),
   };
 }
 
@@ -585,6 +596,19 @@ export async function readPreferredPersonaReferenceImage(args: {
  * from the characters/persona it recorded, using their current sheet/avatar/sprite, then
  * the lorebook entry pictures it recorded. Sources that no longer exist or have no picture are skipped.
  */
+/**
+ * The recorded wardrobe paths a regenerate may send (#10096): all of them, or only the Form pictures that stood in for
+ * their owners (the first `replacedIds.length`) on a connection that would draw over extra pictures.
+ */
+export function recordedWardrobePathsFor(
+  paths: readonly string[] | undefined,
+  replacedIds: readonly string[] | undefined,
+  takesExtras: boolean,
+): string[] {
+  const all = [...(paths ?? [])];
+  return takesExtras ? all : all.slice(0, replacedIds?.length ?? 0);
+}
+
 export async function readRecordedReferenceImages(args: {
   characterIds: readonly string[];
   personaId: string | null;
@@ -592,6 +616,12 @@ export async function readRecordedReferenceImages(args: {
   personaSource?: "character-sheet" | "avatar" | "sprite" | null;
   /** Leave out for an image connection that would draw over them (see imageConnectionTakesEntryPictures). */
   lorebookImagePaths?: readonly string[];
+  /**
+   * Wardrobe pictures first sent (#10096). The first `wardrobeReplacedIds.length` paths are the Form pictures sent
+   * in those ids' own slots, in the same order; the rest went after every main picture.
+   */
+  wardrobeImagePaths?: readonly string[];
+  wardrobeReplacedIds?: readonly string[];
   charactersStore: {
     getById: (id: string) => Promise<CharacterRowLike | null>;
     /** A persona card row: `data` is the card, object or JSON text. */
@@ -601,7 +631,20 @@ export async function readRecordedReferenceImages(args: {
   personaGallery?: PersonaGalleryReferenceStore;
 }): Promise<string[]> {
   const images: string[] = [];
+  const replacedIds = args.wardrobeReplacedIds ?? [];
+  const wardrobePaths = args.wardrobeImagePaths ?? [];
+  const formPaths = new Map(replacedIds.map((id, index) => [id, wardrobePaths[index]] as const));
+  // A Form picture keeps its owner's place, so the prompt's order still matches; a missing file sends nothing there.
+  const pushForm = async (id: string) => {
+    const path = formPaths.get(id);
+    const base64 = path ? await readWardrobeImageBase64(path) : null;
+    if (base64) images.push(base64);
+  };
   for (const characterId of args.characterIds) {
+    if (formPaths.has(characterId)) {
+      await pushForm(characterId);
+      continue;
+    }
     const row = await args.charactersStore.getById(characterId).catch(() => null);
     const source = row ? characterRowToSource(row, 0) : null;
     if (!source) continue;
@@ -614,7 +657,9 @@ export async function readRecordedReferenceImages(args: {
     });
     if (image) images.push(image.base64);
   }
-  if (args.personaId) {
+  if (args.personaId && formPaths.has(args.personaId)) {
+    await pushForm(args.personaId);
+  } else if (args.personaId) {
     const persona = await args.charactersStore.getPersona(args.personaId).catch(() => null);
     // The recorded picture comes first, so a sheet enabled (or avatar added) since does not change
     // the re-roll; the usual order applies when it is gone or unknown. A sprite-sourced persona
@@ -638,6 +683,10 @@ export async function readRecordedReferenceImages(args: {
           })
         : null;
     if (image) images.push(image.base64);
+  }
+  for (const path of wardrobePaths.slice(replacedIds.length)) {
+    const base64 = await readWardrobeImageBase64(path);
+    if (base64) images.push(base64);
   }
   for (const path of args.lorebookImagePaths ?? []) {
     const dataUrl = await readLorebookImageDataUrl(path);
@@ -684,6 +733,11 @@ export async function resolveIllustratorCharacterReferences(args: {
   maxReferences?: number;
   includeReferenceImages?: boolean;
   includePersonaWhenMentionedInPrompt?: boolean;
+  /**
+   * Outfit pictures and a Form's later pictures, sent after every main picture (#10096). Off for an image connection
+   * that would draw over them (`imageConnectionTakesEntryPictures`); a Form's first picture still takes the main slot.
+   */
+  includeWardrobeExtras?: boolean;
   characterGallery?: CharacterGalleryReferenceStore;
   personaGallery?: PersonaGalleryReferenceStore;
 }): Promise<IllustratorReferenceResolution> {
@@ -723,6 +777,7 @@ export async function resolveIllustratorCharacterReferences(args: {
       sourceOrder: index,
       characterSheetImageId: fromDb?.characterSheetImageId ?? null,
       useCharacterSheetAsReference: fromDb?.useCharacterSheetAsReference ?? false,
+      wardrobeImages: fromDb?.wardrobeImages ?? [],
     });
   });
   for (const source of allSources) {
@@ -825,12 +880,45 @@ export async function resolveIllustratorCharacterReferences(args: {
     pushAppearanceLine(source.name, source.appearance, requestedIds.has(source.id));
   }
 
+  // #10096: a worn Form's first picture takes its wearer's main slot; the rest of a Form's and every Outfit picture
+  // wait until all main pictures are in, then fill what the cap leaves.
+  const wardrobeImagePaths: string[] = [];
+  const wardrobeReplacedIds: string[] = [];
+  const wardrobeExtras: Array<{ label: string; path: string }> = [];
+  const takeWardrobe = async (
+    ownerId: string | null,
+    name: string,
+    worn: readonly WardrobeReferenceImages[],
+  ): Promise<{ base64: string; label: string } | null> => {
+    let main: { base64: string; label: string } | null = null;
+    for (const item of worn) {
+      for (const image of item.images) {
+        const label = wardrobeReferenceLabel(name, item, image.caption);
+        if (!main && item.mode === "transformation") {
+          const base64 = await readWardrobeImageBase64(image.path);
+          if (base64) {
+            main = { base64, label };
+            // Recorded in pairs so Regenerate can put it back in this owner's slot (an id-less persona isn't re-read).
+            if (ownerId) {
+              wardrobeImagePaths.push(image.path);
+              wardrobeReplacedIds.push(ownerId);
+            }
+            continue;
+          }
+        }
+        if (args.includeWardrobeExtras !== false) wardrobeExtras.push({ label, path: image.path });
+      }
+    }
+    return main;
+  };
+
   for (const source of orderedSources) {
     if (args.includeReferenceImages === false) continue;
-    const b64 = await readBestReferenceImage(source, args.characterGallery);
+    const form = await takeWardrobe(source.id, source.name, source.wardrobeImages);
+    const b64 = form?.base64 ?? (await readBestReferenceImage(source, args.characterGallery));
     if (!b64) continue;
     referenceImages.push(b64);
-    referenceNames.push(source.name);
+    referenceNames.push(form?.label ?? source.name);
   }
 
   if (
@@ -839,19 +927,33 @@ export async function resolveIllustratorCharacterReferences(args: {
     personaRequested &&
     referenceImages.length < maxReferences
   ) {
-    const preferred = args.persona.id
-      ? await readPreferredPersonaReferenceImage({
-          personaId: args.persona.id,
-          avatarPath: args.persona.avatarPath,
-          characterSheetImageId: args.persona.characterSheetImageId,
-          useCharacterSheetAsReference: args.persona.useCharacterSheetAsReference,
-          personaGallery: args.personaGallery,
-        })
-      : null;
-    const fallbackAvatar = preferred ? null : readAvatarBase64(args.persona.avatarPath ?? null);
-    if (preferred?.base64 || fallbackAvatar) {
-      referenceImages.push(preferred?.base64 ?? fallbackAvatar!);
-      referenceNames.push(args.persona.name);
+    const form = await takeWardrobe(args.persona.id, args.persona.name, args.persona.wardrobeImages ?? []);
+    const preferred = form
+      ? null
+      : args.persona.id
+        ? await readPreferredPersonaReferenceImage({
+            personaId: args.persona.id,
+            avatarPath: args.persona.avatarPath,
+            characterSheetImageId: args.persona.characterSheetImageId,
+            useCharacterSheetAsReference: args.persona.useCharacterSheetAsReference,
+            personaGallery: args.personaGallery,
+          })
+        : null;
+    const fallbackAvatar = form || preferred ? null : readAvatarBase64(args.persona.avatarPath ?? null);
+    const personaImage = form?.base64 ?? preferred?.base64 ?? fallbackAvatar;
+    if (personaImage) {
+      referenceImages.push(personaImage);
+      referenceNames.push(form?.label ?? args.persona.name);
+    }
+  }
+  if (args.includeReferenceImages !== false) {
+    for (const extra of wardrobeExtras) {
+      if (referenceImages.length >= maxReferences) break;
+      const base64 = await readWardrobeImageBase64(extra.path);
+      if (!base64) continue;
+      referenceImages.push(base64);
+      referenceNames.push(extra.label);
+      wardrobeImagePaths.push(extra.path);
     }
   }
   if (args.persona && personaRequested) {
@@ -887,5 +989,18 @@ export async function resolveIllustratorCharacterReferences(args: {
       appearanceSources.length > 0
         ? appearanceSources.map(({ name, appearance }) => `${name}'s Appearance: ${appearance}`).join("\n")
         : null,
+    wardrobeImagePaths,
+    wardrobeReplacedIds,
   };
+}
+
+/** `Raven (outfit: White Raven, back view)`: tells the writer and the image model whose look a picture shows. */
+export function wardrobeReferenceLabel(name: string, item: WardrobeReferenceImages, caption = ""): string {
+  const detail = [item.name.trim(), caption.trim()].filter(Boolean).join(", ");
+  return `${name} (${item.mode === "transformation" ? "form" : "outfit"}${detail ? `: ${detail}` : ""})`;
+}
+
+async function readWardrobeImageBase64(path: string): Promise<string | null> {
+  const dataUrl = await readLorebookImageDataUrl(path);
+  return dataUrl ? dataUrl.slice(dataUrl.indexOf(",") + 1) : null;
 }

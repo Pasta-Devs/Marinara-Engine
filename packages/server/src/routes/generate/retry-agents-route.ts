@@ -4,6 +4,7 @@ import type { FastifyInstance } from "fastify";
 import { randomUUID } from "crypto";
 import { logger, logDebugOverride } from "../../lib/logger.js";
 import {
+  activeWardrobeReferenceImages,
   BUILT_IN_AGENTS,
   findImageStyleProfile,
   DEFAULT_AGENT_TOOLS,
@@ -762,6 +763,21 @@ type RetryWriterReferences = (
 ) => Promise<WriterReferencePayload | null>;
 
 /** The Illustrator writer's reference pictures for a retry or a Gallery illustration, routed like a chat run. */
+/** The retried turn's activated entries that carry pictures, re-read from storage (the scan stores ids only). */
+async function retryLorebookImageEntries(
+  agentContext: AgentContext,
+  lorebooksStore: ReturnType<typeof createLorebooksStorage>,
+) {
+  return (
+    await Promise.all(
+      (agentContext.activatedLorebookEntries ?? []).map((entry) => lorebooksStore.getEntry(entry.id).catch(() => null)),
+    )
+  ).flatMap((row) => {
+    const entry = row as unknown as LorebookEntry | null;
+    return entry?.images?.length ? [{ ...entry, images: entry.images }] : [];
+  });
+}
+
 function retryWriterReferences(args: {
   app: FastifyInstance;
   chat: any;
@@ -785,6 +801,7 @@ function retryWriterReferences(args: {
         imageInput: (writerConnection as { imageInput?: string | null } | null)?.imageInput,
       },
       namedCards: readWriterReferenceNames(args.agentContext.memory),
+      lorebookImageEntries: () => retryLorebookImageEntries(args.agentContext, createLorebooksStorage(args.app.db)),
       cast: await retryIllustratorClipCast(args.agentContext, args.chars, args.chatId),
       references: {
         charactersStore: args.chars,
@@ -796,6 +813,8 @@ function retryWriterReferences(args: {
                 getById: args.chars.getById,
               }
             : undefined,
+        // Conversation chats have no chatScope: the chat's own rows, so the writer sees the wardrobe this chat wears.
+        chatProjection: { chatId: args.chatId, getById: args.chars.getById },
         characterGallery: createCharacterGalleryStorage(args.app.db),
         personaGallery: createPersonaGalleryStorage(args.app.db),
       },
@@ -836,16 +855,14 @@ async function retryIllustratorClipCast(
       appearanceOverride: readIllustratorImageAppearanceOverride(agentContext.memory, identityId),
     });
   }
-  const personaRow =
-    identitySource === "persona" && identityId
-      ? await chars.getPersona(identityId, chatId).then(personaFieldsOrNull)
-      : null;
+  const personaRow = identitySource === "persona" && identityId ? await chars.getPersona(identityId, chatId) : null;
+  const personaFields = personaFieldsOrNull(personaRow);
   const persona: IllustratorPersonaReference | null =
     identitySource === "persona" && identityId && agentContext.persona
       ? {
           id: identityId,
           name: agentContext.persona.name,
-          avatarPath: typeof personaRow?.avatarPath === "string" ? personaRow.avatarPath : avatarPath,
+          avatarPath: typeof personaFields?.avatarPath === "string" ? personaFields.avatarPath : avatarPath,
           appearance: agentContext.persona.appearance,
           appearanceOverride:
             typeof agentContext.memory._personaImageAppearanceOverride === "string" &&
@@ -853,9 +870,10 @@ async function retryIllustratorClipCast(
               ? agentContext.memory._personaImageAppearanceOverride.trim()
               : null,
           characterSheetImageId:
-            typeof personaRow?.characterSheetImageId === "string" ? personaRow.characterSheetImageId : null,
-          useCharacterSheetAsReference: personaRow?.useCharacterSheetAsReference === true,
+            typeof personaFields?.characterSheetImageId === "string" ? personaFields.characterSheetImageId : null,
+          useCharacterSheetAsReference: personaFields?.useCharacterSheetAsReference === true,
           nameAliases: agentContext.persona.nameAliases ?? [],
+          wardrobeImages: personaRow ? activeWardrobeReferenceImages(personaRow.data) : [],
         }
       : null;
   return { chatCharacters, persona };
@@ -4006,6 +4024,8 @@ async function applyRetryResultEffects(args: {
             const referenceResolution = await resolveIllustratorCharacterReferences({
               charactersStore: chars,
               chatScope,
+              // Conversation chats have no chatScope: project the chat's own rows so a worn Form is the chat's.
+              chatProjection: { chatId, getById: chars.getById },
               characterGallery: createCharacterGalleryStorage(app.db),
               personaGallery: createPersonaGalleryStorage(app.db),
               // The same cast its clips use: the chat's characters, a character used as the user, and the persona.
@@ -4021,6 +4041,7 @@ async function applyRetryResultEffects(args: {
               fallbackToChatCharacters: false,
               includeReferenceImages: useAvatarRefs,
               includePersonaWhenMentionedInPrompt: false,
+              includeWardrobeExtras: imageConnectionTakesEntryPictures(imgConnFull),
               maxReferences: spatialLocationReferenceImage ? 5 : 6,
             });
             assertRetryActive();
@@ -4098,16 +4119,7 @@ async function applyRetryResultEffects(args: {
               (!avatarReferencesOn || imageModelGetsReferences) &&
               imageConnectionTakesEntryPictures(imgConnFull)
                 ? await readLorebookReferenceImages(
-                    (
-                      await Promise.all(
-                        (agentContext.activatedLorebookEntries ?? []).map((entry) =>
-                          lorebooksStore.getEntry(entry.id).catch(() => null),
-                        ),
-                      )
-                    ).flatMap((row) => {
-                      const entry = row as unknown as LorebookEntry | null;
-                      return entry?.images?.length ? [{ ...entry, images: entry.images }] : [];
-                    }),
+                    await retryLorebookImageEntries(agentContext, lorebooksStore),
                     6 - mergedReferenceImages.length,
                   )
                 : null;
@@ -4332,6 +4344,8 @@ async function applyRetryResultEffects(args: {
                   referencePersonaId: useAvatarRefs ? referenceResolution.personaId : null,
                   locationImageId: spatialLocationReferenceImage ? retryOwnerSpatialProjection?.referenceImageId : null,
                   lorebookImagePaths: lorebookReferences?.paths,
+                  wardrobeImagePaths: useAvatarRefs ? referenceResolution.wardrobeImagePaths : [],
+                  wardrobeReplacedIds: useAvatarRefs ? referenceResolution.wardrobeReplacedIds : [],
                   seed: imageResult.seed,
                   requestSize: { width: imgWidth, height: imgHeight },
                 }),
