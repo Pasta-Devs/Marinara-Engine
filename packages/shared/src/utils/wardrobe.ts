@@ -117,12 +117,26 @@ export function resolveActiveWardrobe(wardrobe: unknown, pick: WardrobePick | nu
   return { form: find(pick.formId, "transformation"), outfit: find(pick.outfitId, "outfit") };
 }
 
-/** The outfit line added to Appearance: `Outfit (Pyjamas): …`. Empty prose adds nothing. */
+/**
+ * The line a worn item adds to Appearance: `Outfit (Pyjamas): …` / `Form (Wolf): …`. An item with no prose still
+ * names itself (`Current outfit: Pyjamas`), so a name with only a picture or sprites behind it reaches the model.
+ * Nothing at all without both.
+ */
+function wardrobeItemLine(label: "Outfit" | "Form", item: Pick<WardrobeItem, "name" | "prose">): string {
+  const prose = text(item.prose);
+  const name = text(item.name);
+  if (!prose) return name ? `Current ${label.toLowerCase()}: ${name}` : "";
+  return name ? `${label} (${name}): ${prose}` : `${label}: ${prose}`;
+}
+
+/** The outfit line added to Appearance: `Outfit (Pyjamas): …`, or `Current outfit: Pyjamas` without prose. */
 export function wardrobeOutfitLine(outfit: Pick<WardrobeItem, "name" | "prose">): string {
-  const prose = text(outfit.prose);
-  if (!prose) return "";
-  const name = text(outfit.name);
-  return name ? `Outfit (${name}): ${prose}` : `Outfit: ${prose}`;
+  return wardrobeItemLine("Outfit", outfit);
+}
+
+/** The Form line that stands for Appearance: `Form (Wolf): …`, or `Current form: Wolf` without prose. */
+export function wardrobeFormLine(form: Pick<WardrobeItem, "name" | "prose">): string {
+  return wardrobeItemLine("Form", form);
 }
 
 function itemTagsOn(item: WardrobeItem): boolean {
@@ -133,10 +147,12 @@ function itemTagsOn(item: WardrobeItem): boolean {
  * Pure projection of a card (character data or a persona card) through what one chat wears.
  * Runs after Card Field Alternatives, so an Appearance alternative is the base.
  *
- * - Form (a transformation) replaces Appearance, and its image tags and negatives replace the
- *   card's. Without its own ticked tags, image prompts fall back to its prose, never to the
- *   card's tags, which describe a different look (same rule as Appearance alternatives).
- * - Outfit adds `Outfit (<name>): <prose>` after whatever Appearance is active. When that
+ * - Form (a transformation, a disguise) replaces Appearance with `Form (<name>): <prose>`, and its
+ *   image tags and negatives replace the card's. Without its own ticked tags, image prompts fall
+ *   back to its prose, never to the card's tags, which describe a different look (same rule as
+ *   Appearance alternatives). A Form with no prose keeps the card's Appearance with a
+ *   `Current form: <name>` line after it, and the card's tags too unless it ticks its own.
+ * - Outfit adds `Outfit (<name>): <prose>` (or `Current outfit: <name>`) after whatever Appearance is active. When that
  *   Appearance is sent as image tags, the outfit's ticked tags (else its prose) are appended;
  *   when it is sent as prose, the outfit line is already in it. Its ticked negatives are merged.
  *
@@ -159,10 +175,14 @@ export function applyCardWardrobe<T extends Record<string, unknown>>(
   let negative = text(extensions.imageNegativeTags);
 
   if (form) {
-    appearance = text(form.prose);
-    tagsOn = itemTagsOn(form);
-    tags = tagsOn ? text(form.imageTags) : "";
-    negative = tagsOn ? text(form.imageNegativeTags) : "";
+    const formLine = wardrobeFormLine(form);
+    // A Form with no prose (only a name, picture or sprites) is the card's look plus its name, never no look.
+    appearance = text(form.prose) ? formLine : [appearance, formLine].filter(Boolean).join("\n\n");
+    if (text(form.prose) || itemTagsOn(form)) {
+      tagsOn = itemTagsOn(form);
+      tags = tagsOn ? text(form.imageTags) : "";
+      negative = tagsOn ? text(form.imageNegativeTags) : "";
+    }
   }
 
   // An outfit written only as ticked image tags still has to reach a card that sends prose.
