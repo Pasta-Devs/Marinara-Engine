@@ -5742,7 +5742,9 @@ class FileTableStore {
         markerPath,
         JSON.stringify({ mergedAt: new Date().toISOString(), keys: [...merged].sort() }, null, 2),
       );
-      if (!this.convertedTables.includes("personas")) this.convertedTables.push("personas");
+      // Its own notice key: the format-11 "personas" text describes .pre-v11 copies this merge doesn't make.
+      this.convertedTables = this.convertedTables.filter((table) => table !== "personas");
+      if (!this.convertedTables.includes("persona_library")) this.convertedTables.push("persona_library");
       logger.info(
         { personas: pending.personas?.length ?? 0, rows: moves.length },
         "[file-storage] Moved personas into the character library (storage format 12)",

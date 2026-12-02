@@ -160,7 +160,11 @@ try {
       convertedTables?: string[];
     };
     assert.equal(notice.fromFormat, 10, "the migration notice names the old format");
-    assert.deepEqual(notice.convertedTables, ["personas"], "the migration notice lists personas as converted");
+    assert.deepEqual(
+      notice.convertedTables,
+      ["persona_library"],
+      "the notice names the library merge, not the format-11 conversion (its .pre-v11 text would be wrong)",
+    );
     assert.deepEqual(notice.migratedTables, [], "the migration notice lists no newly sharded table");
 
     // 2. A second boot changes nothing and sets nothing else aside.
