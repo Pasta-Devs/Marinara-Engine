@@ -12,6 +12,7 @@ import {
   applyPersonaStatsResult,
   applyQuestResult,
 } from "./trackers.js";
+import { applySpriteExpressionsResult } from "./sprite-expressions.js";
 import type { AgentResultEffect, AgentResultEffectDeps } from "./types.js";
 import { applyWorldStateResult } from "./world-state.js";
 
@@ -20,6 +21,7 @@ export type {
   AgentResultEffectDeps,
   CharacterTrackerTarget,
   AgentResultEffectOrigin,
+  SpriteEffectTarget,
   TrackerEffectTarget,
   TrackerSnapshotRow,
   WorldStateSaveContext,
@@ -38,7 +40,7 @@ export type {
 export const AGENT_RESULT_EFFECT_COVERAGE: Record<AgentResultType, "shared" | "not_shared_yet"> = {
   game_state_update: "shared",
   text_rewrite: "not_shared_yet",
-  sprite_change: "not_shared_yet",
+  sprite_change: "shared",
   echo_message: "not_shared_yet",
   quest_update: "shared",
   image_prompt: "not_shared_yet",
@@ -78,6 +80,7 @@ const SHARED_AGENT_RESULT_EFFECTS: Partial<Record<AgentResultType, AgentResultEf
   inventory_tracker_update: applyInventoryTrackerResult,
   custom_tracker_update: applyCustomTrackerResult,
   quest_update: applyQuestResult,
+  sprite_change: applySpriteExpressionsResult,
 };
 
 export const SHARED_AGENT_RESULT_EFFECT_TYPES = Object.keys(SHARED_AGENT_RESULT_EFFECTS) as AgentResultType[];

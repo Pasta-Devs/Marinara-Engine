@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { AGENT_RESULT_TYPE_VALUES, type AgentResult } from "../../../packages/shared/src/index.js";
 import type {
   AgentResultEffectDeps,
+  SpriteEffectTarget,
   TrackerSnapshotRow,
   WorldStateTarget,
 } from "../../../packages/server/src/services/generation/agent-result-effects/index.js";
@@ -70,11 +71,13 @@ function fakeDeps(
     portraitSettings?: Record<string, unknown> | null;
     drawPortrait?: (name: string) => Promise<string>;
     world?: Partial<WorldStateTarget>;
+    sprites?: Partial<SpriteEffectTarget>;
     cards?: Array<Record<string, unknown>>;
     history?: Array<Record<string, unknown>>;
   } = {},
 ) {
   const writes: Write[] = [];
+  const extraWrites: Array<{ id: string; partial: Record<string, unknown> }> = [];
   const patches: Array<Record<string, unknown>> = [];
   const portraitCalls: string[] = [];
   const mapUpdates: unknown[] = [];
@@ -91,6 +94,11 @@ function fakeDeps(
       updateMessageExtraForSwipe: async (id: string, swipeIndex: number, partial: Record<string, unknown>) => {
         if (options.fail) throw new Error("disk full");
         writes.push({ id, swipeIndex, partial });
+        return null as never;
+      },
+      updateMessageExtra: async (id: string, partial: Record<string, unknown>) => {
+        if (options.fail) throw new Error("disk full");
+        extraWrites.push({ id, partial });
         return null as never;
       },
       patchMetadata: (id, patch, patchOptions) => {
@@ -140,9 +148,16 @@ function fakeDeps(
         ...options.world,
       },
     },
+    sprites: {
+      userIdentityId: "persona-1",
+      characterIds: ["char-a", "char-b"],
+      findPersonaMessageId: async () => "user-1",
+      individualReplyTargets: new Map(),
+      ...options.sprites,
+    },
     ...overrides,
   };
-  return { deps, writes, patches, portraitCalls, backgroundSave, mapUpdates, metadataWrites };
+  return { deps, writes, extraWrites, patches, portraitCalls, backgroundSave, mapUpdates, metadataWrites };
 }
 
 /** A chat whose msg-1 row holds the given world fields (and locks), for the World State cases. */
@@ -185,6 +200,10 @@ function nodeMap(at: string, discovered: string[] = ["harbor"]) {
     edges: [],
     partyPosition: at,
   };
+}
+
+function spriteResult(expressions: unknown[]): AgentResult {
+  return result({ type: "sprite_change", data: { expressions } });
 }
 
 function result(overrides: Partial<AgentResult> = {}): AgentResult {
@@ -284,8 +303,8 @@ try {
       name: "types that are not shared yet are left to the route",
       run: async () => {
         const { deps, writes, patches } = fakeDeps();
-        const sprite = result({ type: "sprite_change", data: { expressions: [] } });
-        assert.equal(await applyAgentResultEffect(sprite, deps), false);
+        const background = result({ type: "background_change", data: { chosen: "forest" } });
+        assert.equal(await applyAgentResultEffect(background, deps), false);
         assert.deepEqual([writes, patches], [[], []]);
       },
     },
@@ -964,6 +983,124 @@ try {
         ) as { presentCharacters: Array<Record<string, unknown>> };
         assert.equal("scenePortraitPath" in compacted.presentCharacters[0]!, false);
         assert.equal("avatarPath" in compacted.presentCharacters[0]!, false);
+      },
+    },
+    {
+      name: "sprite expressions land on the reply's swipe and the persona's on the user message, from both routes",
+      run: async () => {
+        for (const origin of ["generate", "retry"] as const) {
+          const { deps, writes, extraWrites } = fakeDeps({ origin, signal: new AbortController().signal });
+          const sprite = spriteResult([
+            { characterId: "char-a", expression: "happy" },
+            { characterId: "persona-1", expression: "smug" },
+          ]);
+          assert.equal(await applyAgentResultEffect(sprite, deps), true);
+          assert.deepEqual(writes, [
+            {
+              id: "msg-1",
+              swipeIndex: 2,
+              partial: { spriteExpressions: { "char-a": "happy" }, expressionSpriteIds: ["char-a", "persona-1"] },
+            },
+          ]);
+          assert.deepEqual(extraWrites, [{ id: "user-1", partial: { spriteExpressions: { "persona-1": "smug" } } }]);
+        }
+      },
+    },
+    {
+      name: "a persona that is also a chat character keeps its expression on the reply",
+      run: async () => {
+        const { deps, writes, extraWrites } = fakeDeps({}, { sprites: { userIdentityId: "char-a" } });
+        await applyAgentResultEffect(spriteResult([{ characterId: "char-a", expression: "sad" }]), deps);
+        assert.deepEqual(writes[0]!.partial, {
+          spriteExpressions: { "char-a": "sad" },
+          expressionSpriteIds: ["char-a"],
+        });
+        assert.deepEqual(extraWrites, []);
+      },
+    },
+    {
+      name: "an empty sprite result writes only the owner list, and malformed entries are dropped",
+      run: async () => {
+        const { deps, writes, extraWrites } = fakeDeps();
+        await applyAgentResultEffect(spriteResult([]), deps);
+        // No spriteExpressions key, so the stored appearances stay; the empty owner list hides the sprites.
+        assert.deepEqual(writes, [{ id: "msg-1", swipeIndex: 2, partial: { expressionSpriteIds: [] } }]);
+
+        const malformed = fakeDeps();
+        await applyAgentResultEffect(
+          spriteResult([
+            { characterId: "char-a" },
+            { expression: "happy" },
+            null,
+            { characterId: "char-b", expression: "calm" },
+          ]),
+          malformed.deps,
+        );
+        assert.deepEqual(malformed.writes[0]!.partial, {
+          spriteExpressions: { "char-b": "calm" },
+          expressionSpriteIds: ["char-b"],
+        });
+        assert.deepEqual([extraWrites, malformed.extraWrites], [[], []]);
+
+        const noList = fakeDeps();
+        await applyAgentResultEffect(result({ type: "sprite_change", data: { reasoning: "none" } }), noList.deps);
+        assert.deepEqual(noList.writes, []);
+      },
+    },
+    {
+      name: "earlier Individual replies get their own character's expression, marked as part of the turn",
+      run: async () => {
+        const { deps, writes } = fakeDeps(
+          {},
+          {
+            sprites: {
+              individualReplyTargets: new Map([
+                ["char-a", { messageId: "reply-a", swipeIndex: 0 }],
+                ["char-b", { messageId: "msg-1", swipeIndex: 2 }],
+              ]),
+            },
+          },
+        );
+        await applyAgentResultEffect(
+          spriteResult([
+            { characterId: "char-a", expression: "happy" },
+            { characterId: "char-b", expression: "calm" },
+          ]),
+          deps,
+        );
+        assert.deepEqual(writes, [
+          {
+            id: "msg-1",
+            swipeIndex: 2,
+            partial: {
+              spriteExpressions: { "char-a": "happy", "char-b": "calm" },
+              expressionSpriteIds: ["char-a", "char-b"],
+            },
+          },
+          // The last reply (msg-1) is not written twice.
+          {
+            id: "reply-a",
+            swipeIndex: 0,
+            partial: { spriteExpressions: { "char-a": "happy" }, expressionTurnPart: true },
+          },
+        ]);
+      },
+    },
+    {
+      name: "a cancelled retry saves no sprite expressions and passes the abort on; a storage failure only warns",
+      run: async () => {
+        const controller = new AbortController();
+        controller.abort();
+        const cancelled = fakeDeps({ origin: "retry", signal: controller.signal });
+        const sprite = spriteResult([
+          { characterId: "char-a", expression: "happy" },
+          { characterId: "persona-1", expression: "smug" },
+        ]);
+        await assert.rejects(applyAgentResultEffect(sprite, cancelled.deps), { name: "AbortError" });
+        assert.deepEqual([cancelled.writes, cancelled.extraWrites], [[], []]);
+
+        const failing = fakeDeps({}, { fail: true });
+        assert.equal(await applyAgentResultEffect(sprite, failing.deps), true);
       },
     },
     {

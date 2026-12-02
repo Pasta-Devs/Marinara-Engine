@@ -62,6 +62,24 @@ export type WorldStateSaveContext = {
   recentEvents: unknown;
 };
 
+/**
+ * What the expression sprite effect needs from the route. Validating the entries stays with each route; these only
+ * say where the validated expressions go.
+ */
+export interface SpriteEffectTarget {
+  /** The persona's id; its expression is saved on the user message instead of the reply. */
+  userIdentityId: string | null;
+  /** The chat's character ids. A persona that is also one of them keeps its expression on the reply. */
+  characterIds: readonly string[];
+  /**
+   * The user message the persona's expression goes to. Generate knows this turn's message; retry finds the last one
+   * before the reply.
+   */
+  findPersonaMessageId: () => Promise<string | null>;
+  /** This turn's Individual replies by character (#7712). Retry runs for one message, so it has none. */
+  individualReplyTargets: ReadonlyMap<string, { messageId: string; swipeIndex: number }>;
+}
+
 /** What the Character Tracker effect needs on top of the other trackers. */
 export interface CharacterTrackerTarget {
   /** The chat's character cards; a tracked character matching one is a card character, not an NPC. */
@@ -96,8 +114,12 @@ export interface AgentResultEffectDeps {
   /** The assistant message the agents ran for. */
   messageId: string | null;
   swipeIndex: number;
-  chats: Pick<ReturnType<typeof createChatsStorage>, "updateMessageExtraForSwipe" | "patchMetadata">;
+  chats: Pick<
+    ReturnType<typeof createChatsStorage>,
+    "updateMessageExtraForSwipe" | "updateMessageExtra" | "patchMetadata"
+  >;
   trackers: TrackerEffectTarget;
+  sprites: SpriteEffectTarget;
   /** Stops the effect when the run was cancelled (retry passes its abort signal). */
   signal?: AbortSignal;
 }
