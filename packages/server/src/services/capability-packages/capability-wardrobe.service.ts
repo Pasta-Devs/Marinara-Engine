@@ -115,15 +115,29 @@ export function createCapabilityWardrobeHost(db: DB, permissions: readonly strin
       const found = await characters.getById(ownerId);
       if (!found) throw new Error(`[capability] wardrobe.setTags: owner ${ownerId} was not found`);
       const persona = found.library === "persona";
-      // The same queue as the editor's saves of this card, so neither write drops the other.
-      const queue = persona ? withPersonaUpdateQueue : withCharacterUpdateQueue;
+      // The same queue as the editor's saves of this card, so neither write drops the other. A persona takes both:
+      // its editor saves on the persona queue, and updateCharacterExtensions (which takes persona ids) on the
+      // character queue. Always persona first, then character; nothing takes them the other way round.
+      const queue = <T>(id: string, update: () => Promise<T>) =>
+        persona
+          ? withPersonaUpdateQueue(id, () => withCharacterUpdateQueue(id, update))
+          : withCharacterUpdateQueue(id, update);
       return queue(ownerId, async () => {
         const row = await characters.getById(ownerId);
         if (!row) throw new Error(`[capability] wardrobe.setTags: owner ${ownerId} was not found`);
         const extensions = { ...(parseCardData(row.data).extensions ?? {}) } as Record<string, unknown>;
         // Patch the stored item in place: a package write (updateCharacterExtensions) stores the wardrobe without
         // normalising it, so the other items and fields stay exactly as stored.
-        const stored = extensions.wardrobe;
+        // A package may have stored it as JSON text; read it the way list (normalizeWardrobeItems) does and write
+        // it back as the object every other writer stores.
+        let stored = extensions.wardrobe;
+        if (typeof stored === "string") {
+          try {
+            stored = JSON.parse(stored);
+          } catch {
+            stored = undefined;
+          }
+        }
         const wardrobe = (stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {}) as Record<
           string,
           unknown

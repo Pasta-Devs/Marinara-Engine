@@ -137,6 +137,24 @@ try {
   assert.equal(personaRaw[1]!.name, "  Raw  ", "a persona's other item keeps its stored name");
   assert.deepEqual(personaRaw[1]!.packageNote, { kept: true }, "and its extra field");
   assert.equal(personaRaw.length, 3, "and an unreadable entry stays");
+
+  // A package write to the same persona at the same moment (updateCharacterExtensions, character queue) is kept.
+  await Promise.all([
+    writer.setTags!(persona.id, "suit", ["Ball"]),
+    characters.updateExtensions(persona.id, { packageNote: "kept" }),
+  ]);
+  const raced = JSON.parse((await characters.getById(persona.id))!.data as string).extensions;
+  assert.equal(raced.packageNote, "kept", "a concurrent extensions write to the persona survives setTags");
+  assert.deepEqual(raced.wardrobe.items[0].tags, ["Ball"]);
+
+  // A wardrobe stored as JSON text (list reads it) can be tagged too; it is written back as an object.
+  await characters.updateExtensions(character.id, {
+    wardrobe: JSON.stringify({ items: [{ id: "suit", name: "Suit", mode: "outfit", prose: "", packageNote: 1 }] }),
+  });
+  assert.deepEqual(await writer.setTags!(character.id, "suit", ["Gala"]), ["Gala"]);
+  stored = await raw();
+  assert.deepEqual(stored[0]!.tags, ["Gala"]);
+  assert.equal(stored[0]!.packageNote, 1, "the decoded item keeps its own fields");
 } finally {
   await closeDB();
 }
