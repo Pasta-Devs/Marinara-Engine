@@ -168,7 +168,12 @@ export async function avatarModelsRoutes(app: FastifyInstance) {
     if (!owner) return reply.status(400).send({ error: "Invalid character or persona" });
     const config = await readAvatarConfig(owner);
     if (config) return config;
-    if (!(await ownerExists(owner))) return notFound(reply, "Character or persona not found");
+    // A miss may be a Move between its folder rename and its library write: wait for it, then decide.
+    const settled = await withCardLock(owner.ownerId, async () =>
+      (await ownerExists(owner)) ? ((await readAvatarConfig(owner)) ?? null) : undefined,
+    );
+    if (settled === undefined) return notFound(reply, "Character or persona not found");
+    if (settled) return settled;
     // JSON null, not a 404: picking an owner without an avatar is normal, and the browser logs every 404.
     return reply.type("application/json").send("null");
   });

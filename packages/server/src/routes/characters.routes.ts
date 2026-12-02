@@ -1428,6 +1428,36 @@ export async function charactersRoutes(app: FastifyInstance) {
     return card ? galleryVideoRoot(card.library) : null;
   }
 
+  /**
+   * Read a card's per-library folder without the lock, and on a miss once more under it: a read that landed
+   * while a Move renamed the folder waits for the move and reads the new place, while reads never wait behind
+   * an upload in the common case.
+   */
+  async function readOrWaitForMove<T>(id: string, read: () => Promise<T | null>): Promise<T | null> {
+    return (await read()) ?? withCardLock(id, read);
+  }
+
+  /** The card's uploaded gallery videos, from the library it is filed in now. */
+  async function uploadedVideoClipsOf(id: string, entityKind: "character" | "persona") {
+    const clips = await readOrWaitForMove(id, async () => {
+      const videoRoot = await cardVideoRoot(id);
+      const found = videoRoot ? await listGalleryVideoClips(videoRoot, id, entityKind) : [];
+      return found.length > 0 ? found : null;
+    });
+    return clips ?? [];
+  }
+
+  /** Open one uploaded gallery video of the card, validated; null when there is none. */
+  function openUploadedVideo(id: string, filename: string) {
+    return readOrWaitForMove(id, async () => {
+      const videoRoot = await cardVideoRoot(id);
+      if (!videoRoot) return null;
+      const filePath = resolveInside(ensureGalleryVideoDir(videoRoot, id), filename);
+      if (!existsSync(filePath)) return null;
+      return validateVideoAssetFile(filePath, filename);
+    });
+  }
+
   /** Save one uploaded gallery video and its manifest entry. Call under `withCardLock(id)`. */
   async function writeUploadedGalleryVideo(
     id: string,
@@ -2480,8 +2510,7 @@ export async function charactersRoutes(app: FastifyInstance) {
           };
         }),
     );
-    const videoRoot = await cardVideoRoot(req.params.id);
-    const uploadedVideoClips = videoRoot ? await listGalleryVideoClips(videoRoot, req.params.id, "character") : [];
+    const uploadedVideoClips = await uploadedVideoClipsOf(req.params.id, "character");
 
     const clips = [...customCallClips, ...callClips, ...uploadedVideoClips, ...sceneClips].sort((left, right) => {
       const leftTime = Date.parse(left.updatedAt ?? left.createdAt ?? "") || 0;
@@ -2722,15 +2751,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Invalid path" });
     }
 
-    const videoRoot = await cardVideoRoot(id);
-    if (!videoRoot) return notFound(reply, "Not found");
-    const dir = ensureGalleryVideoDir(videoRoot, id);
-    const filePath = resolveInside(dir, filename);
-    if (!existsSync(filePath)) {
-      return notFound(reply, "Not found");
-    }
-
-    const video = await validateVideoAssetFile(filePath, filename);
+    const video = await openUploadedVideo(id, filename);
     if (!video) return notFound(reply, "Not found");
 
     return sendValidatedMediaFile(reply, video, { method: req.method, rangeHeader: req.headers.range });
@@ -3723,8 +3744,7 @@ export async function charactersRoutes(app: FastifyInstance) {
           };
         }),
     );
-    const videoRoot = await cardVideoRoot(req.params.id);
-    const uploadedVideoClips = videoRoot ? await listGalleryVideoClips(videoRoot, req.params.id, "persona") : [];
+    const uploadedVideoClips = await uploadedVideoClipsOf(req.params.id, "persona");
 
     const clips = [...customCallClips, ...callClips, ...uploadedVideoClips, ...sceneClips].sort((left, right) => {
       const leftTime = Date.parse(left.updatedAt ?? left.createdAt ?? "") || 0;
@@ -3913,15 +3933,7 @@ export async function charactersRoutes(app: FastifyInstance) {
         return reply.status(400).send({ error: "Invalid path" });
       }
 
-      const videoRoot = await cardVideoRoot(id);
-      if (!videoRoot) return notFound(reply, "Not found");
-      const dir = ensureGalleryVideoDir(videoRoot, id);
-      const filePath = resolveInside(dir, filename);
-      if (!existsSync(filePath)) {
-        return notFound(reply, "Not found");
-      }
-
-      const video = await validateVideoAssetFile(filePath, filename);
+      const video = await openUploadedVideo(id, filename);
       if (!video) return notFound(reply, "Not found");
 
       return sendValidatedMediaFile(reply, video, { method: req.method, rangeHeader: req.headers.range });

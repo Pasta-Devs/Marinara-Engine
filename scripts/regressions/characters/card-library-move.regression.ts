@@ -3,7 +3,7 @@
 // uploaded gallery videos). A start after a move that stopped between the folder rename and the library
 // write puts the folders back under the card's library.
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PROFESSOR_MARI_ID, characterDataSchema } from "../../../packages/shared/src/index.js";
@@ -218,6 +218,31 @@ try {
     const removed = await app!.inject({ method: "DELETE", url: `/api/characters/${mover!.id}` });
     assert.equal(removed.statusCode, 204, removed.body);
     assert.equal(existsSync(avatarDir("persona", mover!.id)), false, "the card delete found the moved folder");
+  }
+
+  // 11. A read that lands between a Move's folder rename and its library write waits for the move instead
+  //     of answering "no avatar" for a card that has one. The test holds the lock and renames, as the move does.
+  {
+    const reader = await storage.create(characterDataSchema.parse({ name: "Reader" }));
+    const readerId = reader!.id;
+    const put = await app!.inject({
+      method: "PUT",
+      url: `/api/avatar-models/character/${readerId}`,
+      payload: { enabled: true },
+    });
+    assert.equal(put.statusCode, 200, put.body);
+    let read: Promise<{ statusCode: number; body: string }> | null = null;
+    await withCardLock(readerId, async () => {
+      mkdirSync(join(dataDir, "avatar-models", "persona"), { recursive: true });
+      renameSync(avatarDir("character", readerId), avatarDir("persona", readerId));
+      read = app!.inject({ method: "GET", url: `/api/avatar-models/character/${readerId}` });
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await db.update(characters).set({ library: "persona" }).where(eq(characters.id, readerId));
+    });
+    const response = await read!;
+    assert.equal(response.statusCode, 404, `the moved card is not answered as avatar-less: ${response.body}`);
+    const moved = await app!.inject({ method: "GET", url: `/api/avatar-models/persona/${readerId}` });
+    assert.equal(moved.json()?.enabled, true, "its avatar is read from the new library");
   }
 
   console.info("Card library move regression passed.");
