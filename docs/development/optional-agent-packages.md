@@ -2515,7 +2515,10 @@ servers take a few libraries from the Engine instead of bundling them. Every new
 - `runtime.persistence.patchChatMetadata(chatId, patch, { touchUpdatedAt })` is the Engine's queued metadata patch,
   with one queue per chat shared with the Engine's own writers, the shared-room guard and write ordinals. Keys in the
   patch replace those keys and every other key stays. `patch` may be a function of the current metadata. Inside
-  `withChatLock` for the same chat it runs within that lock. Like `updateChatMetadata`, it refuses a new reference to
+  `withChatLock` for the same chat it runs within that lock: patches made there take turns, each reading the one
+  before, and the lock ends once all of them have finished. A patch started from inside a running patch's function
+  (for example `wardrobe.setActive`) runs before that function's own write lands, so return only the keys you changed.
+  Like `updateChatMetadata`, it refuses a new reference to
   a Global Gallery image that no longer exists.
 - `runtime.persistence.appendMessages(chatId, messages)` adds messages, each with its first swipe, in one batch and
   returns them. `createChatNote` and `createChatInfluence` add a note or a one-time influence from a conversation to

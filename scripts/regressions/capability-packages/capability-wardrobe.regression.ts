@@ -182,15 +182,35 @@ try {
     { outfit: null, form: null },
     "concurrent setActive calls inside one lock keep each other's change",
   );
-  // A patch callback that itself sets a pick inside the lock finishes instead of waiting on its own run.
+  // A patch callback that itself sets a pick inside the lock finishes instead of waiting on its own run, and the
+  // nested picks (two at once) both stay: they take turns in the running patch's own queue.
   const nested = persistence.withChatLock(chat.id, () =>
-    persistence.patchChatMetadata!(chat.id, async (current) => {
-      await host.setActive(character.id, { chatId: chat.id, outfitId: "rain" });
-      return { nestedProbe: true, wardrobe: current.wardrobe };
+    persistence.patchChatMetadata!(chat.id, async () => {
+      await Promise.all([
+        host.setActive(character.id, { chatId: chat.id, outfitId: "rain" }),
+        host.setActive(character.id, { chatId: chat.id, formId: "wolf" }),
+      ]);
+      return { nestedProbe: true };
     }),
   );
-  const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error("nested patch deadlocked")), 5000));
-  await Promise.race([nested, timeout]);
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("nested patch deadlocked")), 5000);
+  });
+  await Promise.race([nested, timeout]).finally(() => clearTimeout(timer));
+  const afterNested = await host.active(character.id, { chatId: chat.id });
+  assert.equal(afterNested.outfit?.id, "rain", "the nested Outfit pick survives the outer patch");
+  assert.equal(afterNested.form?.id, "wolf", "the nested Form pick survives next to it");
+  // A patch the lock's operation starts without awaiting still finishes before the next queued patch reads.
+  await persistence.withChatLock(chat.id, () => {
+    void host.setActive(character.id, { chatId: chat.id, formId: null });
+  });
+  await host.setActive(character.id, { chatId: chat.id, outfitId: null });
+  assert.deepEqual(
+    await host.active(character.id, { chatId: chat.id }),
+    { outfit: null, form: null },
+    "the lock waits for a patch it accepted before the queue moves on",
+  );
   await host.setActive(character.id, { chatId: chat.id, outfitId: "rain", formId: "wolf" });
   const chosen = await sprites.resolve(character.id, {
     kind: "expression",

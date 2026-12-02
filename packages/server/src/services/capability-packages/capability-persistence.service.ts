@@ -819,10 +819,16 @@ function createPersistenceSession(db: DB, assertPermission: PersistencePermissio
  * `held` turns false when the lock's operation ends, so work the operation left running queues normally.
  */
 const heldChatLocks = new AsyncLocalStorage<ReadonlyArray<HeldChatLock>>();
-/** `tail` chains the patches made inside one lock, so two at once can't both read before either writes. */
-type HeldChatLock = { chatId: string; held: boolean; tail: Promise<unknown> };
-/** The lock whose patch is running right now: a patch it starts itself runs at once instead of queueing behind it. */
-const runningLockedPatch = new AsyncLocalStorage<HeldChatLock>();
+/**
+ * A queue of patches made under one lock. Patches in the same queue run one after another, each reading what the one
+ * before it wrote. Every running patch opens its own child queue, so a patch it starts runs without waiting for its
+ * parent (which would deadlock) while its siblings still take turns.
+ */
+type LockedPatchQueue = { tail: Promise<unknown> };
+/** `accepted` holds every patch made under the lock; the lock is released only once all of them have settled. */
+type HeldChatLock = { chatId: string; held: boolean; root: LockedPatchQueue; accepted: Promise<unknown>[] };
+/** The locked patch running right now, if any, with the queue its own patches join. */
+const runningLockedPatch = new AsyncLocalStorage<{ lock: HeldChatLock; children: LockedPatchQueue }>();
 
 /** Omitted permissions are reserved for trusted Engine callers; package activation always passes its manifest. */
 export function createCapabilityPersistenceHost(db: DB, permissions?: readonly string[]): CapabilityPersistenceHost {
@@ -841,10 +847,12 @@ export function createCapabilityPersistenceHost(db: DB, permissions?: readonly s
         return Promise.reject(new Error("Package chat locks require chat-read or chat-write permission."));
       }
       return withChatMetadataPatchQueue(chatId, async () => {
-        const lock: HeldChatLock = { chatId, held: true, tail: Promise.resolve() };
+        const lock: HeldChatLock = { chatId, held: true, root: { tail: Promise.resolve() }, accepted: [] };
         try {
           return await heldChatLocks.run([...(heldChatLocks.getStore() ?? []), lock], operation);
         } finally {
+          // A patch the operation left running still writes with the queue held, so keep holding it until it settles.
+          while (lock.accepted.length > 0) await Promise.allSettled(lock.accepted.splice(0));
           lock.held = false;
         }
       });
@@ -866,11 +874,14 @@ export function createCapabilityPersistenceHost(db: DB, permissions?: readonly s
       };
       const held = [...(heldChatLocks.getStore() ?? [])].reverse().find((lock) => lock.held && lock.chatId === chatId);
       if (!held) return withChatMetadataPatchQueue(chatId, apply);
-      // A patch started from inside a running patch of this lock would wait on itself: run it at once.
-      if (runningLockedPatch.getStore() === held) return apply();
-      // Inside the lock the queue is skipped; patches made at the same time still take turns.
-      const run = held.tail.then(() => runningLockedPatch.run(held, apply));
-      held.tail = run.catch(() => undefined);
+      // Inside the lock the metadata queue is skipped. A patch joins the queue of the patch that started it (or the
+      // lock's own), so siblings take turns while a child never waits for its running parent.
+      const running = runningLockedPatch.getStore();
+      const queue = running?.lock === held ? running.children : held.root;
+      const children: LockedPatchQueue = { tail: Promise.resolve() };
+      const run = queue.tail.then(() => runningLockedPatch.run({ lock: held, children }, apply));
+      queue.tail = run.catch(() => undefined);
+      held.accepted.push(run);
       await run;
     },
     async appendMessages(chatId, inputs) {

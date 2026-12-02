@@ -578,7 +578,9 @@ export interface CapabilityPersistenceHost extends CapabilityPersistenceSession 
   /**
    * Capability API 1.341. The Engine's queued metadata patch: one queue per chat, the multiplayer room guard and
    * write ordinals. Keys in the patch replace those keys; every other key stays. Inside `withChatLock` for the same
-   * chat it runs within that lock. Requires `chat-write`.
+   * chat it runs within that lock: patches made there take turns, each reading the one before. A patch started from
+   * inside a running patch's function runs before that function's own write lands, so the outer function should
+   * return only the keys it changes. The lock ends once every patch made in it has finished. Requires `chat-write`.
    */
   patchChatMetadata?(
     chatId: string,
