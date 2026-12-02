@@ -1535,8 +1535,8 @@ export interface UIState {
    */
   stepPanelAside: (id: AsidePanelId) => void;
   /**
-   * #10122: the editor closed. The panel goes back onto its button as a closed floating window, and the sidebar shows
-   * what it showed before, unless it was changed meanwhile.
+   * #10122: the editor closed. The panel goes back to its floating window, open where it was if it was still in the
+   * sidebar (#10141), and the sidebar shows what it showed before, unless it was changed meanwhile.
    */
   returnPanelAside: () => void;
   /** Settings' setPanelPresentation. */
@@ -2342,10 +2342,10 @@ export function selectPanelFloatOpen(state: Pick<UIState, "panelFloatOpen">, id:
 }
 
 /**
- * The panels whose windows step aside while an editor opened from them is open: the libraries (#10122) and
- * Connections for a model's editor (#10124).
+ * The panels whose windows step aside while an editor opened from them is open: the libraries (#10122), Connections
+ * for a model's editor (#10124) and Agents for an agent's editor or the agent catalog (#10141).
  */
-export type AsidePanelId = "characters" | "personas" | "lorebooks" | "presets" | "connections";
+export type AsidePanelId = "characters" | "personas" | "lorebooks" | "presets" | "connections" | "agents";
 
 export interface PanelAside {
   id: AsidePanelId;
@@ -2509,22 +2509,26 @@ function normalizePanelFloats(persisted: Record<string, unknown>): Partial<Recor
 }
 
 /**
- * #10122: the store as returnPanelAside leaves it. The panel that stepped aside goes back to a closed floating window
- * (its place kept), and the sidebar shows what it showed before, unless it was changed meanwhile.
+ * #10122: the store as returnPanelAside leaves it. The panel that stepped aside goes back to its floating window at its
+ * place, open again while it was still in the sidebar (#10141), and the sidebar shows what it showed before, unless it
+ * was changed meanwhile.
  */
 function asideReturned(s: UIState): Partial<UIState> {
   const aside = s.panelAside;
   if (!aside) return {};
   // Floated again meanwhile (its Float button or a pull): it is already a window.
   if (selectPanelFloat(s, aside.id).presentation !== "sidebar") return { panelAside: null };
+  // Still on the list, it comes back where you had it, open (Ylli, #10141: no closing it for you). Put away meanwhile
+  // (another panel, Chats or a closed sidebar in its place), it stays a closed window: you put it away yourself.
+  const inSidebar = selectPanelInSidebar(s, aside.id);
   const back = {
     ...patchPanelFloat(s, aside.id, { presentation: "float" }),
-    panelFloatOpen: { ...s.panelFloatOpen, [aside.id]: false },
+    panelFloatOpen: { ...s.panelFloatOpen, [aside.id]: inSidebar },
     panelAside: null,
   };
-  // The sidebar shows something else now (another panel, Chats, closed): it stays as it is. Still on the list, even
-  // after a switch away and back, the sidebar is cleaned up: it shows what it showed before, or closes (Ylli, #10122).
-  if (!selectPanelInSidebar(s, aside.id)) return back;
+  // The sidebar shows something else now: it stays as it is. Still on the list, even after a switch away and back,
+  // the sidebar is cleaned up: it shows what it showed before, or closes (Ylli, #10122).
+  if (!inSidebar) return back;
   const { before } = aside;
   // What it showed may float by now; then the sidebar closes instead of showing it twice.
   const panelBack =

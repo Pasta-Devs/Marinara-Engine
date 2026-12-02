@@ -81,7 +81,7 @@ On a computer, a model's settings open in a floating window, not over a dimmed s
 - Open a model from a floating **Connections** window, and that window moves into the sidebar while the settings are open. The list stays there, so you can switch models.
 - Click another model in the list to show its settings instead. If you have unsaved changes, Marinara asks first: **Keep editing**, **Discard**, or **Save & close**.
 - When the window is wide, the settings sit in two columns, so there is less to scroll.
-- **Escape** or the **×** closes it, as before. If the **Connections** window moved into the sidebar, it goes back into its top-bar button, closed, and the sidebar shows what it showed before. On a phone, a model's settings still open as a sheet.
+- **Escape** or the **×** closes it, as before. If the **Connections** window moved into the sidebar, it flies back into its window, open where you had it, and the sidebar shows what it showed before. On a phone, a model's settings still open as a sheet.
 
 ## Folders
 
