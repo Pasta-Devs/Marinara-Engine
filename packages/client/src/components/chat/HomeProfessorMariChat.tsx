@@ -1293,18 +1293,19 @@ export function HomeProfessorMariChat({
       const query = params.toString();
       const writeSeqAtStart = permissionsModeWriteSeqRef.current;
       const pendingSeqAtStart = pendingWriteSeqRef.current;
-      // #10090: her pane's mount fires this from two effects at once (and again when her connection resolves), and
-      // each answer re-rendered her whole window mid-reveal. Identical refreshes share one request; they resolve in
-      // the same microtask, so React batches their updates. The write counters are in the key, so a refresh started
-      // after a mode or queue write never reuses a read from before it.
+      // #10090: her pane's mount fires this from two effects in one effect flush, and each answer re-rendered her
+      // whole window mid-reveal. Identical refreshes started in the same task share one request (their updates then
+      // land in one batch). Only the same task: a later refresh, like the one after a mode write lands, must read
+      // afresh rather than join a poll that started before the write.
       const key = `${query}|${writeSeqAtStart}|${pendingSeqAtStart}`;
       let request = statusInFlightRef.current?.key === key ? statusInFlightRef.current.request : null;
       if (!request) {
-        const started = api.get<MariWorkspaceStatus>(`/professor-mari/workspace/status${query ? `?${query}` : ""}`);
-        request = started.finally(() => {
-          if (statusInFlightRef.current?.request === request) statusInFlightRef.current = null;
+        request = api.get<MariWorkspaceStatus>(`/professor-mari/workspace/status${query ? `?${query}` : ""}`);
+        const entry = { key, request };
+        statusInFlightRef.current = entry;
+        queueMicrotask(() => {
+          if (statusInFlightRef.current === entry) statusInFlightRef.current = null;
         });
-        statusInFlightRef.current = { key, request };
       }
       const status = await request;
       if (shouldApply?.() === false || activeChatIdRef.current !== chatIdAtStart) return status;
