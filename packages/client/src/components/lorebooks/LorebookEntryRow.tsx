@@ -43,7 +43,10 @@ import {
   Square,
   Trash2,
 } from "lucide-react";
-import { cn, copyToClipboard } from "../../lib/utils";
+import { cn, copyToClipboard, getAvatarCropStyle } from "../../lib/utils";
+import { formatCharacterNameWithTitle, parseCharacterDisplayData } from "../../lib/character-display";
+import type { CharacterIdentityChoice } from "../../lib/character-identity-groups";
+import { useCharacters } from "../../hooks/use-characters";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { CharacterSelect } from "../characters/CharacterSelect";
 import { HelpTooltip } from "../ui/HelpTooltip";
@@ -1404,6 +1407,26 @@ function FilterModeSelect({
   );
 }
 
+/** A picked character's picture in the filter's rows, like the character picker's trigger avatars. */
+function FilterCharacterAvatar({ src, crop }: { src?: string | null; crop?: unknown }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="relative flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-foreground/15"
+    >
+      {src && (
+        <img
+          src={src}
+          alt=""
+          loading="lazy"
+          className="h-full w-full object-cover"
+          style={getAvatarCropStyle(crop as Parameters<typeof getAvatarCropStyle>[0])}
+        />
+      )}
+    </span>
+  );
+}
+
 /** One context filter: its name, the Off / Only / Except select, a line saying what the mode does, and
  *  the picker, shown only while the filter is on (saved picks are kept while it's Off). */
 function ContextFilter({
@@ -1518,12 +1541,32 @@ function ExpandedDrawer({
     [installedCapabilities, localizeUi],
   );
   const characterTagItems = useMemo(() => characterTags.map((tag) => ({ id: tag, label: tag })), [characterTags]);
+  const { data: libraryCharacters } = useCharacters();
   const filterHints = (filter: "characters" | "tags" | "generation"): Record<LorebookFilterMode, string> => ({
     any: localizeUi(`ui.lorebooks.contextfilters.${filter}Off`),
     include: localizeUi(`ui.lorebooks.contextfilters.${filter}Only`),
     exclude: localizeUi(`ui.lorebooks.contextfilters.${filter}Except`),
   });
   const [form, setForm] = useState<Partial<LorebookEntry>>(() => ({ ...entry }));
+  // The picked characters' rows: avatar and "Name - Title". A deleted card still lists, so it can be removed.
+  const pickedCharacterKey = (form.characterFilterIds ?? []).join("\u0000");
+  const characterFilterItems = useMemo(() => {
+    const characters = (libraryCharacters ?? []) as CharacterIdentityChoice[];
+    return (form.characterFilterIds ?? []).map((id) => {
+      const character = characters.find((candidate) => candidate.id === id);
+      if (!character) {
+        return { id, label: libraryCharacters ? localizeUi("ui.lorebooks.contextfilters.missingCharacter") : id };
+      }
+      const display = parseCharacterDisplayData(character);
+      return {
+        id,
+        label: formatCharacterNameWithTitle(display),
+        smallIcon: <FilterCharacterAvatar src={character.avatarPath} crop={display.avatarCrop} />,
+      };
+    });
+    // The picked list's joined text is the real dependency; the array is rebuilt on every edit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [libraryCharacters, localizeUi, pickedCharacterKey]);
   // Saved triggers that can't be picked now (package removed, retired, unknown) keep their name and say why,
   // greyed out, so they can still be removed.
   const savedTriggerKey = (form.generationTriggerFilters ?? []).join("\u0000");
@@ -1909,15 +1952,46 @@ function ExpandedDrawer({
               onModeChange={(value) => update({ characterFilterMode: value })}
               hints={filterHints("characters")}
             >
-              <CharacterSelect
-                kind="character"
-                multiple
-                variant="picker"
-                className="mari-editor-field"
-                placeholder={localizeUi("ui.lorebooks.contextfilters.chooseCharacters")}
-                aria-label={localizeUi("ui.lorebooks.contextfilters.chooseCharacters")}
-                value={form.characterFilterIds ?? []}
-                onChange={(ids) => update({ characterFilterIds: ids })}
+              {/* The tags/generation field, opening the character picker (folders, avatars, titles); the picked
+                  rows say "Name - Title", so two cards with the same name stay apart (#10085). */}
+              <PickerListField
+                items={characterFilterItems}
+                selectedIds={form.characterFilterIds ?? []}
+                onToggle={(id) =>
+                  update({ characterFilterIds: toggleStringValue(formRef.current.characterFilterIds, id) })
+                }
+                onAdd={(ids) => update({ characterFilterIds: [...(formRef.current.characterFilterIds ?? []), ...ids] })}
+                title={localizeUi("navigation.topbar.characters")}
+                triggerLabel={localizeUi("ui.lorebooks.contextfilters.chooseCharacters")}
+                triggerClassName={FILTER_PICKER_TRIGGER}
+                ariaLabel={localizeUi("ui.lorebooks.contextfilters.chooseCharacters")}
+                removeLabel={(name) => localizeUi("ui.lorebooks.contextfilters.remove", { name })}
+                searchLabel={localizeUi("ui.chat.chatsettingsdrawer.searchCharacters")}
+                emptyLabel={localizeUi("ui.lorebooks.contextfilters.noCharacters")}
+                noMatchesLabel={localizeUi("ui.lorebooks.linkedresourcepicker.noMatches")}
+                renderWindow={({ anchorRef, onClose }) => (
+                  <CharacterSelect
+                    kind="character"
+                    multiple
+                    variant="controlled"
+                    open
+                    onOpenChange={(open) => {
+                      if (!open) onClose();
+                    }}
+                    anchorRef={anchorRef}
+                    title={localizeUi("navigation.topbar.characters")}
+                    value={formRef.current.characterFilterIds ?? []}
+                    onChange={(ids) => update({ characterFilterIds: ids })}
+                    onPickGroup={(ids) =>
+                      update({
+                        characterFilterIds: [
+                          ...(formRef.current.characterFilterIds ?? []),
+                          ...ids.filter((id) => !(formRef.current.characterFilterIds ?? []).includes(id)),
+                        ],
+                      })
+                    }
+                  />
+                )}
               />
             </ContextFilter>
 

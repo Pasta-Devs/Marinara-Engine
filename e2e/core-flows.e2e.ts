@@ -19781,11 +19781,14 @@ test("Lorebook context filters pick from searchable lists, keep package triggers
 
   try {
     await openFilters();
-    // Picked values show without opening a window: the character in its field, the tag and trigger as rows.
-    await expect(filterArea.getByRole("button", { name: "Choose characters", exact: true })).toContainText(
-      characterName,
-    );
+    // Picked values show as rows under each field without opening a window, each with a remove button.
+    await expect(filterArea.getByText(characterName, { exact: true })).toBeVisible();
+    await expect(filterArea.getByRole("button", { name: `Remove ${characterName}`, exact: true })).toBeVisible();
     await expect(filterArea.getByText(characterTag, { exact: true })).toBeVisible();
+    // The character field opens the character picker.
+    await filterArea.getByRole("button", { name: "Choose characters", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: /^Characters/u })).toBeVisible();
+    await page.keyboard.press("Escape");
     await expect(filterArea.getByText("Conversation", { exact: true })).toBeVisible();
     await openGenerationWindow();
     await expect(triggerRow("Noodle")).toHaveCount(0);

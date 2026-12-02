@@ -267,6 +267,7 @@ export function PickerListField({
   removeLabel,
   keepMissing = false,
   disabled,
+  renderWindow,
   searchLabel,
   emptyLabel,
   noMatchesLabel,
@@ -291,6 +292,9 @@ export function PickerListField({
   /** Lists picked ids that aren't in `items` (deleted, not loaded) by their id, so they can be removed. */
   keepMissing?: boolean;
   disabled?: boolean;
+  /** Opens this instead of the list window, such as a library's own picker (the lorebook entry's character
+   *  filter opens CharacterSelect). `items` then only names the picked rows. */
+  renderWindow?: (window: { anchorRef: RefObject<HTMLButtonElement | null>; onClose: () => void }) => ReactNode;
 }) {
   const { t } = useTranslation();
   const { open, triggerRef, close, toggle } = useFieldWindow(disabled);
@@ -325,7 +329,9 @@ export function PickerListField({
               className="flex items-center gap-2.5 rounded-lg bg-[var(--primary)]/10 px-3 py-2 ring-1 ring-[var(--primary)]/30"
             >
               {item.smallIcon}
-              <span className="min-w-0 flex-1 truncate text-xs">{item.label}</span>
+              <span className="min-w-0 flex-1 truncate text-xs" title={item.label}>
+                {item.label}
+              </span>
               {item.badge}
               <button
                 type="button"
@@ -341,21 +347,24 @@ export function PickerListField({
           ))}
         </div>
       )}
-      {open && (
-        <PickerListWindow
-          title={title}
-          anchorRef={triggerRef}
-          items={items}
-          folders={folders}
-          selectedIds={selectedIds}
-          onToggle={onToggle}
-          onAdd={onAdd}
-          onClose={close}
-          searchLabel={searchLabel}
-          emptyLabel={emptyLabel}
-          noMatchesLabel={noMatchesLabel}
-        />
-      )}
+      {open &&
+        (renderWindow ? (
+          renderWindow({ anchorRef: triggerRef, onClose: close })
+        ) : (
+          <PickerListWindow
+            title={title}
+            anchorRef={triggerRef}
+            items={items}
+            folders={folders}
+            selectedIds={selectedIds}
+            onToggle={onToggle}
+            onAdd={onAdd}
+            onClose={close}
+            searchLabel={searchLabel}
+            emptyLabel={emptyLabel}
+            noMatchesLabel={noMatchesLabel}
+          />
+        ))}
     </div>
   );
 }
