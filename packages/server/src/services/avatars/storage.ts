@@ -425,7 +425,7 @@ export async function removeAvatarKind(owner: AvatarOwnerRef, kind: AvatarKind):
       );
       await writeConfigUnlocked(checked, next);
     }
-    await rm(join(ownerDir, kind), { recursive: true, force: true });
+    await rm(resolveInside(ownerDir, kind), { recursive: true, force: true });
     return next;
   });
 }
