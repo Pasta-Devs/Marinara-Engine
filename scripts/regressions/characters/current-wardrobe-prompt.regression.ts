@@ -163,6 +163,64 @@ try {
 
   const plainText = (await assembleFor(plain)).map((message) => message.content).join("\n");
   assert.doesNotMatch(plainText, /current_wardrobe/, "a chat with nothing worn gets no note");
+
+  // The prompt preview (dry run) carries the note too: Roleplay through the preset assembler, Conversation and Game
+  // with a selected preset outside it, and extension prompt parts honor their persona/character switches.
+  const { createConnectionsStorage } =
+    await import("../../../packages/server/src/services/storage/connections.storage.js");
+  const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
+  const db = await getDB();
+  const connection = await createConnectionsStorage(db).create({
+    name: "Wardrobe fixture",
+    provider: "custom",
+    model: "fixture",
+    baseUrl: "http://127.0.0.1:9/v1",
+    apiKey: "fixture",
+  });
+  const prompts = createPromptsStorage(db);
+  const preset = await prompts.create({ name: "Wardrobe preview", wrapFormat: "xml" });
+  assert.ok(connection && preset);
+  await prompts.createSection({
+    presetId: preset.id,
+    identifier: "history",
+    name: "History",
+    isMarker: true,
+    markerConfig: { type: "chat_history" },
+  });
+  async function preview(mode: "roleplay" | "conversation" | "game", promptParts?: Record<string, unknown>) {
+    const chat = await request("POST", "/api/chats", {
+      name: `Preview ${mode}`,
+      mode,
+      characterIds: [character.id, crow.id],
+      personaId: persona.id,
+      connectionId: connection!.id,
+      promptPresetId: preset!.id,
+    });
+    await request("PATCH", `/api/chats/${chat.id}/metadata`, {
+      [CHAT_WARDROBE_METADATA_KEY]: metadata[CHAT_WARDROBE_METADATA_KEY],
+    });
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/generate/dryRun",
+      payload: { chatId: chat.id, returnPrompt: true, ...(promptParts ? { promptParts } : {}) },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    const text = JSON.stringify(response.json().prompt);
+    return { text, notes: text.split("<current_wardrobe>").length - 1 };
+  }
+  for (const mode of ["roleplay", "conversation", "game"] as const) {
+    const { text, notes } = await preview(mode);
+    assert.equal(notes, 1, `${mode} preview has the note once: ${text.slice(0, 2000)}`);
+    for (const who of ["Raven now wears", "Crow now wears", "Fel now wears"]) {
+      assert.ok(text.includes(who), `${mode} preview names ${who}`);
+    }
+  }
+  const noCharacters = await preview("roleplay", { includeCharacters: false });
+  assert.ok(!noCharacters.text.includes("Raven now wears") && !noCharacters.text.includes("Crow now wears"));
+  assert.ok(noCharacters.text.includes("Fel now wears"), "without characters the persona's outfit stays");
+  const noPersona = await preview("roleplay", { includePersona: false });
+  assert.ok(!noPersona.text.includes("Fel now wears"), "without the persona its outfit is left out");
+  assert.ok(noPersona.text.includes("Crow now wears"), "without the persona the cast's outfits stay");
 } finally {
   await app.close();
 }
