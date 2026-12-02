@@ -407,6 +407,14 @@ export function ConnectionEditor({
   const closeConnectionDetail = useUIStore((s) => s.closeConnectionDetail);
   // Its own ways out (Done, Discard, Save & close, delete, unstar) are already decided: they pass its leave gate.
   const closeEditor = useCallback(() => leaveWithoutSaving(closeConnectionDetail), [closeConnectionDetail]);
+  // A delete or unstar that finishes after another connection was picked in the list (the window has no backdrop)
+  // closes nothing: only the connection it was for.
+  const closeEditorFor = useCallback(
+    (id: string | null) => {
+      if (useUIStore.getState().connectionDetailId === id) closeEditor();
+    },
+    [closeEditor],
+  );
   // #10124: on a computer it is a floating window, not a dialog. Opened from Prof. Mari's model menu it stays the
   // dialog: her window is on a layer above every app window, so a window would open beneath her.
   const floatAvailable = usePanelFloatAvailable();
@@ -1412,8 +1420,8 @@ export function ConnectionEditor({
     ) {
       return;
     }
-    deleteConnection.mutate(connectionDetailId, { onSuccess: () => closeEditor() });
-  }, [closeEditor, conn?.name, connectionDetailId, deleteConnection, localizeUi]);
+    deleteConnection.mutate(connectionDetailId, { onSuccess: () => closeEditorFor(connectionDetailId) });
+  }, [closeEditorFor, conn?.name, connectionDetailId, deleteConnection, localizeUi]);
 
   const handleExportConnection = useCallback(async () => {
     if (!conn) return;
@@ -2755,7 +2763,7 @@ export function ConnectionEditor({
                     true,
                   )
                   .then(
-                    (removed) => removed === true && closeEditor(),
+                    (removed) => removed === true && closeEditorFor(connectionDetailId),
                     () => {},
                   );
               }}
