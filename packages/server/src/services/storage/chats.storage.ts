@@ -2416,8 +2416,10 @@ export function createChatsStorage(db: DB) {
      * Paginated: returns the latest `limit` messages (optionally before a cursor). A plain read, like
      * listMessages and countMessages, so it does not queue behind other transactions or a disk flush in
      * progress; that wait held a Game chat's first page (#10105).
-     * ponytail: like them, it is not one snapshot, so a write between its steps can shift rowid. If a
-     * caller ever needs exact rowids, read the page from a snapshot that does not wait for a flush.
+     * ponytail: like them, it is not one snapshot, so a write between its steps can shift rowid, and
+     * it can return a write a failing transaction later rolls back (an edit, until the client fetches
+     * again). If a caller ever needs committed rows or exact rowids, read the page from a snapshot that
+     * does not wait for a flush.
      */
     async listMessagesPaginated(chatId: string, limit: number, before?: string) {
       const cursor = parseMessageCursor(before);
