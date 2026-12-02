@@ -46,7 +46,7 @@ import {
 import { cn, copyToClipboard, getAvatarCropStyle } from "../../lib/utils";
 import { formatCharacterNameWithTitle, parseCharacterDisplayData } from "../../lib/character-display";
 import type { CharacterIdentityChoice } from "../../lib/character-identity-groups";
-import { useCharacters } from "../../hooks/use-characters";
+import { useCharacterListRows } from "../../hooks/use-characters";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { CharacterSelect } from "../characters/CharacterSelect";
 import { HelpTooltip } from "../ui/HelpTooltip";
@@ -1546,7 +1546,6 @@ function ExpandedDrawer({
     [installedCapabilities, localizeUi],
   );
   const characterTagItems = useMemo(() => characterTags.map((tag) => ({ id: tag, label: tag })), [characterTags]);
-  const { data: libraryCharacters } = useCharacters();
   // An Only / Except list with nothing picked limits nothing (the scanner skips an empty list), so say so.
   const filterHints = (
     filter: "characters" | "tags" | "generation",
@@ -1561,13 +1560,24 @@ function ExpandedDrawer({
   };
   const [form, setForm] = useState<Partial<LorebookEntry>>(() => ({ ...entry }));
   // The picked characters' rows: avatar and "Name - Title". A deleted card still lists, so it can be removed.
+  // Light rows, the same cached list the character picker reads. A saved id missing there may be a built-in
+  // character (the picker doesn't list those), so only then fetch the list with built-ins to name it.
   const pickedCharacterKey = (form.characterFilterIds ?? []).join("\u0000");
+  const { data: libraryCharacters } = useCharacterListRows();
+  const needsBuiltInCharacters =
+    !!libraryCharacters &&
+    (form.characterFilterIds ?? []).some((id) => !libraryCharacters.some((candidate) => candidate.id === id));
+  const { data: charactersWithBuiltIn } = useCharacterListRows({
+    includeBuiltIn: true,
+    enabled: needsBuiltInCharacters,
+  });
   const characterFilterItems = useMemo(() => {
-    const characters = (libraryCharacters ?? []) as CharacterIdentityChoice[];
+    const lookup = needsBuiltInCharacters ? charactersWithBuiltIn : libraryCharacters;
+    const characters = (lookup ?? []) as CharacterIdentityChoice[];
     return (form.characterFilterIds ?? []).map((id) => {
       const character = characters.find((candidate) => candidate.id === id);
       if (!character) {
-        return { id, label: libraryCharacters ? localizeUi("ui.lorebooks.contextfilters.missingCharacter") : id };
+        return { id, label: lookup ? localizeUi("ui.lorebooks.contextfilters.missingCharacter") : id };
       }
       const display = parseCharacterDisplayData(character);
       return {
@@ -1578,7 +1588,7 @@ function ExpandedDrawer({
     });
     // The picked list's joined text is the real dependency; the array is rebuilt on every edit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [libraryCharacters, localizeUi, pickedCharacterKey]);
+  }, [charactersWithBuiltIn, libraryCharacters, localizeUi, needsBuiltInCharacters, pickedCharacterKey]);
   // Saved triggers that can't be picked now (package removed, retired, unknown) keep their name and say why,
   // greyed out, so they can still be removed.
   const savedTriggerKey = (form.generationTriggerFilters ?? []).join("\u0000");
