@@ -107,7 +107,7 @@ Marinara plays a built-in tone for notifications. To use your own sound:
 
 The sound plays on every device connected to this server. You can preview, replace or remove it. If the file cannot be read, Marinara plays the built-in tone. The file is part of backups and profile exports.
 
-**Background Notifications** cover Conversation messages that characters send on their own. **Generation Completion Notifications** cover replies you start yourself in Conversation, Roleplay and Game Mode. Both work while Marinara is open but not in focus. They never show message contents. **Notification position** chooses whether error messages and other notices appear at the top or bottom on a phone or an upright tablet. On a computer or a tablet held sideways they appear in the bottom-right corner, above the message box when the corner is over a chat.
+**Background Notifications** cover Conversation messages that characters send on their own. **Generation Completion Notifications** cover replies you start yourself in Conversation, Roleplay and Game Mode. Both work while Marinara is open but not in focus. They never show message contents. **Notification position** chooses where error messages and other notices appear, on computers, tablets and phones alike. **Top** (the default) shows them at the top centre, just below the top bar and any page header, toolbar or chat buttons under it, so they don't cover those controls. **Bottom** shows them in the bottom-right corner on a computer or a tablet held sideways, above the message box when the corner is over a chat, and along the bottom edge on a phone or an upright tablet.
 
 #### Get notifications on your phone while Marinara is closed
 

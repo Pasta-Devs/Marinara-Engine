@@ -1,5 +1,5 @@
 // On a phone a toast sits below the header rows under the top bar, so it never covers their controls
-// (the Chat Settings star, an editor's Save and Close, the chat's buttons). Desktop keeps its place.
+// (the Chat Settings star, an editor's Save and Close, the chat's buttons). Desktop top toasts do the same.
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { openChatSettings, openChatTool } from "./chat-settings-tools.js";
@@ -173,16 +173,21 @@ async function prepare(page: Page, chatId: string) {
   );
 }
 
-test("desktop toasts keep their top-centre place", async ({ page, request }, testInfo) => {
+test("desktop toasts sit top-centre by default, below the top bar and the headers under it", async ({
+  page,
+  request,
+}, testInfo) => {
   test.skip(!testInfo.project.name.includes("desktop"), "The phone placement is covered below.");
   const chatId = await createChat(request, "conversation", []);
   try {
     await prepare(page, chatId);
     await page.goto("/");
     await expect(page.locator("[data-chat-settings-button]")).toBeVisible({ timeout: 60_000 });
-    // Sonner's 4rem offset, unchanged by the phone placement.
+    // At least Sonner's 4rem offset, lower when a page head or the chat's buttons sit under the toast's column.
     const rem = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
-    expect((await headerOverlaps(await showToast(page, "Desktop toast"))).top).toBeCloseTo(4 * rem, 0);
+    const { overlaps, top } = await headerOverlaps(await showToast(page, "Desktop toast"));
+    expect(top).toBeGreaterThanOrEqual(4 * rem - 1);
+    expect(overlaps, "the desktop toast covers header controls").toEqual([]);
   } finally {
     await request.delete(`/api/chats/${chatId}?force=true`).catch(() => undefined);
   }

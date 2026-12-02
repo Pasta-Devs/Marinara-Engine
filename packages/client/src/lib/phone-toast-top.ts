@@ -1,7 +1,7 @@
 // ──────────────────────────────────────────────
 // Toast placement: below the header rows at the top of the screen (phones, tablets and computers)
 // ──────────────────────────────────────────────
-// A phone toast sits top-centre, where windows, editors, the right panel, the chat list and the chat
+// A top toast sits top-centre, where windows, editors, the right panel, the chat list and the chat
 // put their header controls (the Chat Settings star, Save, Close). Sonner pauses a hovered or pressed
 // toast, so one over those controls stays there. The toaster reads its phone top from
 // PHONE_TOAST_TOP_VARIABLE, which these helpers keep below the header rows stacked under the top bar.
@@ -62,8 +62,12 @@ const TOAST_GAP_PX = 8;
 const TOP_BAR = '[data-component="TopBar"]';
 const HEADERS = `${TOP_BAR},${PHONE_HEADER_ROWS}`;
 
-/** The top for a phone toast in px: under the top bar and every header row stacked below it. */
-export function phoneToastTop(): number {
+/**
+ * The top for a top toast in px: under the top bar and every header row stacked below it. With `span` (a computer's
+ * top-centre toast, narrower than the window), only rows under the toast's column count: a side panel's header beside
+ * it does not push it down.
+ */
+export function phoneToastTop(span?: { left: number; right: number }): number {
   let bottom = document.querySelector(TOP_BAR)?.getBoundingClientRect().bottom ?? 0;
   const rows = Array.from(document.querySelectorAll(PHONE_HEADER_ROWS))
     .filter((row) => getComputedStyle(row).visibility === "visible")
@@ -83,8 +87,8 @@ export function phoneToastTop(): number {
       (rect) =>
         rect.width > 0 &&
         rect.height > 0 &&
-        rect.right > 0 &&
-        rect.left < window.innerWidth &&
+        rect.right > (span?.left ?? 0) &&
+        rect.left < (span?.right ?? window.innerWidth) &&
         rect.bottom > 0 &&
         rect.top < window.innerHeight,
     )
@@ -95,16 +99,24 @@ export function phoneToastTop(): number {
   return Math.round(bottom + TOAST_GAP_PX);
 }
 
+/** The toaster's column, or Sonner's default width centred in the window before it has a box. */
+function toasterColumn(host: HTMLElement): { left: number; right: number } {
+  const box = host.querySelector<HTMLElement>("[data-sonner-toaster]")?.getBoundingClientRect();
+  if (box && box.width > 0) return { left: box.left, right: box.right };
+  const half = Math.min(window.innerWidth, 380) / 2;
+  return { left: window.innerWidth / 2 - half, right: window.innerWidth / 2 + half };
+}
+
 /**
  * Keeps PHONE_TOAST_TOP_VARIABLE on the toaster's host current while a toast shows: measured as a toast
  * mounts (before it paints) and when headers change, so a window or editor opened under it moves it down.
  * Returns the cleanup.
  */
-export function watchPhoneToastTop(host: HTMLElement): () => void {
+export function watchPhoneToastTop(host: HTMLElement, options: { column?: boolean } = {}): () => void {
   let watching = false;
   const observedHeaders = new Set<Element>();
   const place = () => {
-    const top = `${phoneToastTop()}px`;
+    const top = `${phoneToastTop(options.column ? toasterColumn(host) : undefined)}px`;
     if (host.style.getPropertyValue(PHONE_TOAST_TOP_VARIABLE) !== top) {
       host.style.setProperty(PHONE_TOAST_TOP_VARIABLE, top);
     }
@@ -209,12 +221,47 @@ export function watchPhoneToastTop(host: HTMLElement): () => void {
 }
 
 // ──────────────────────────────────────────────
-// Toast placement in the bottom-right corner (computers and tablets)
+// Where toasts go: Notification position, on every layout
 // ──────────────────────────────────────────────
-// Top-centre toasts covered page headings, toolbars and a chat's first message (QC panel Dec 1, #25). Computers and
-// tablets show them in the bottom-right corner instead, kept above the chat's composer (and the Jump to the latest
-// message button over it) when the corner is over the chat, and above the Chats list's status row when it is over the
-// side panel.
+
+export interface ToastPlacement {
+  /** Sonner's position. */
+  position: "top-center" | "bottom-center" | "bottom-right";
+  /** Top-centre, kept below the top bar and the header rows stacked under it (watchPhoneToastTop). */
+  atTop: boolean;
+  /** Bottom-right, kept above the composer or the Chats list's status row (watchToastBottom). */
+  corner: boolean;
+  /** The edge a swipe dismisses toward, besides left and right. */
+  swipe: "top" | "bottom";
+}
+
+/**
+ * Notification position picks the edge on computers, tablets and phones alike; top (the default) is top-centre. A top
+ * toast sits below the top bar and the page head, toolbar or chat buttons under it, never over them: over them it
+ * covered the next control you need (QC panel Dec 1, #25). At the bottom a computer or tablet uses the bottom-right
+ * corner; a phone spans the bottom edge. While the omnibar is open a phone keeps toasts at the top, under the omnibar's
+ * header, and a computer keeps them in the corner, out of its search field.
+ */
+export function toastPlacement(args: {
+  isMobileShell: boolean;
+  omnibarOpen: boolean;
+  notificationPosition: "top" | "bottom" | string | null | undefined;
+}): ToastPlacement {
+  const atTop = args.omnibarOpen ? args.isMobileShell : args.notificationPosition !== "bottom";
+  const corner = !args.isMobileShell && !atTop;
+  return {
+    position: atTop ? "top-center" : corner ? "bottom-right" : "bottom-center",
+    atTop,
+    corner,
+    swipe: atTop ? "top" : "bottom",
+  };
+}
+
+// ──────────────────────────────────────────────
+// Toast placement in the bottom-right corner (computers and tablets, Notification position Bottom)
+// ──────────────────────────────────────────────
+// A corner toast is kept above the chat's composer (and the Jump to the latest message button over it) when the corner
+// is over the chat, and above the Chats list's status row when it is over the side panel.
 
 export const TOAST_BOTTOM_VARIABLE = "--mari-toast-bottom";
 

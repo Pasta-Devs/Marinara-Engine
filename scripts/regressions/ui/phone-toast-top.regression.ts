@@ -3,6 +3,7 @@ import {
   phoneToastTop,
   PHONE_TOAST_TOP_VARIABLE,
   toastBottom,
+  toastPlacement,
   watchPhoneToastTop,
 } from "../../../packages/client/src/lib/phone-toast-top.js";
 
@@ -189,6 +190,13 @@ assert.equal(phoneToastTop(), 56, "an empty shell clears the top bar");
 hasTopBar = false;
 assert.equal(phoneToastTop(), 8, "missing shell elements are safe during a view transition");
 hasTopBar = true;
+// A computer's top-centre toast: only header rows under its column count, so a side panel's header beside it does not
+// push it down, and a page head under it does.
+rows = [header(48, 300, 0, 300)];
+assert.equal(phoneToastTop({ left: 530, right: 910 }), 56, "a side panel's header beside the toast is skipped");
+assert.equal(phoneToastTop(), 308, "without a column every row counts (phones)");
+rows = [header(60, 120, 300, 1440, "visible", ".ov-gallery__head")];
+assert.equal(phoneToastTop({ left: 530, right: 910 }), 128, "a page head under the toast's column keeps it below");
 rows = [windowHeader, bubbleRow];
 
 const cleanup = watchPhoneToastTop(host as unknown as HTMLElement);
@@ -377,3 +385,42 @@ assert.equal(
 );
 bottomObstacles = [header(700, 890, 300, 1400, "hidden", '[data-mari-part="composer"]')];
 assert.equal(toastBottom(1044, 1424), 8, "a hidden composer does not lift the toast");
+
+// Notification position applies on every layout, top by default (top-centre, below the header rows). Bottom is the
+// bottom-right corner on a computer or tablet and the bottom edge on a phone. The open omnibar keeps a phone's toasts at
+// the top and a computer's in the corner.
+assert.deepEqual(toastPlacement({ isMobileShell: false, omnibarOpen: false, notificationPosition: "top" }), {
+  position: "top-center",
+  atTop: true,
+  corner: false,
+  swipe: "top",
+});
+assert.equal(
+  toastPlacement({ isMobileShell: false, omnibarOpen: false, notificationPosition: undefined }).position,
+  "top-center",
+  "a computer defaults to the top",
+);
+assert.deepEqual(toastPlacement({ isMobileShell: false, omnibarOpen: false, notificationPosition: "bottom" }), {
+  position: "bottom-right",
+  atTop: false,
+  corner: true,
+  swipe: "bottom",
+});
+assert.equal(
+  toastPlacement({ isMobileShell: true, omnibarOpen: false, notificationPosition: "top" }).position,
+  "top-center",
+);
+assert.deepEqual(toastPlacement({ isMobileShell: true, omnibarOpen: false, notificationPosition: "bottom" }), {
+  position: "bottom-center",
+  atTop: false,
+  corner: false,
+  swipe: "bottom",
+});
+assert.equal(
+  toastPlacement({ isMobileShell: true, omnibarOpen: true, notificationPosition: "bottom" }).position,
+  "top-center",
+);
+assert.equal(
+  toastPlacement({ isMobileShell: false, omnibarOpen: true, notificationPosition: "top" }).position,
+  "bottom-right",
+);
