@@ -1,6 +1,10 @@
 // Chats and messages as the app loads them: older messages hydrated, chats normalized for the response, chats sorted
-// by recent activity, generation waiting for pending chat metadata saves, and message page cursors.
+// by recent activity, generation waiting for pending chat metadata saves, message page cursors, and a chat's newest
+// page loading while the store is still writing to disk.
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { Message } from "../../../packages/shared/src/types/chat.js";
 import {
   trackChatMetadataSave,
@@ -133,5 +137,68 @@ assert.deepEqual(metadataSaveOrder, ["first", "second"]);
     assert.ok(chatListQueryError({ limit }), `limit=${limit} is rejected`);
   for (const before of ["2026", "Jan 1 2026", "2026-08-09T14:00:00+02:00", "nope"]) {
     assert.ok(chatListQueryError({ before }), `before=${before} is rejected`);
+  }
+}
+
+{
+  // #10105: a chat's newest page loads while a disk flush is still writing. As a transaction it queued behind the
+  // flush (or any transaction ahead of it), and a Game chat stayed on its loading spinner.
+  const dataDir = mkdtempSync(join(tmpdir(), "marinara-page-during-flush-"));
+  // The store reads FILE_STORAGE_DIR when it is created. DATA_DIR was fixed when chats.routes.js loaded above.
+  process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+  const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
+  const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+  const { chats, messages } = await import("../../../packages/server/src/db/schema/index.js");
+  let releaseWrite!: () => void;
+  const writeHeld = new Promise<void>((resolve) => {
+    releaseWrite = resolve;
+  });
+  let writeStarted!: () => void;
+  const flushWriting = new Promise<string>((resolve) => {
+    writeStarted = () => resolve("writing");
+  });
+  let holdWrites = false;
+  const db = await createFileNativeDB({
+    beforeTableWrite: async () => {
+      if (!holdWrites) return;
+      writeStarted();
+      await writeHeld;
+    },
+  });
+  // Settles with `timedOut` after 1 s, and clears its timer so the process does not linger.
+  const within1s = async (promise: Promise<unknown>, timedOut: string) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([promise, new Promise((resolve) => (timer = setTimeout(resolve, 1_000, timedOut)))]);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  try {
+    await db.insert(chats).values({ id: "flushing-chat", name: "Flushing", mode: "game" });
+    await db.insert(messages).values({
+      id: "flushing-message",
+      chatId: "flushing-chat",
+      role: "assistant",
+      content: "The bridge creaks.",
+      createdAt: "2026-12-02T12:44:38.000Z",
+    });
+    holdWrites = true;
+    const flush = db._fileStore.flush();
+    assert.equal(await within1s(flushWriting, "no write"), "writing");
+    const page = createChatsStorage(db)
+      .listMessagesPaginated("flushing-chat", 20)
+      .then((rows) => rows.map((row) => row.id));
+    assert.deepEqual(
+      await within1s(page, "still waiting for the flush"),
+      ["flushing-message"],
+      "the newest page must not wait for a disk flush in progress",
+    );
+    releaseWrite();
+    await flush;
+  } finally {
+    releaseWrite();
+    await db._fileStore.close();
+    rmSync(dataDir, { recursive: true, force: true });
   }
 }
