@@ -85,9 +85,17 @@ function zapHome(id: AsidePanelId, go: () => void) {
     return;
   }
   const from = element.getBoundingClientRect();
-  const home = button.getBoundingClientRect();
-  const dx = home.left + home.width / 2 - (from.left + from.width / 2);
-  const dy = home.top + home.height / 2 - (from.top + from.height / 2);
+  // Toward the button where it is now: the top bar grows into the sidebar's room while it closes, so the button
+  // moves on the way and the picture follows it each frame, or it lands where the button was.
+  const towardButton = (): Keyframe[] => {
+    const home = button.getBoundingClientRect();
+    const dx = home.left + home.width / 2 - (from.left + from.width / 2);
+    const dy = home.top + home.height / 2 - (from.top + from.height / 2);
+    return [
+      { transform: "translate(0, 0) scale(1)", opacity: 1, borderRadius: "0px" },
+      { transform: `translate(${dx}px, ${dy}px) scale(0.06)`, opacity: 0, borderRadius: "48px" },
+    ];
+  };
   // The picture: a copy of the list where it shows, over the page and the top bar, that nothing can reach.
   const picture = element.cloneNode(true) as HTMLElement;
   picture.removeAttribute("data-component");
@@ -112,14 +120,17 @@ function zapHome(id: AsidePanelId, go: () => void) {
   slot.dataset.asideZap = "";
   go();
   button.dataset.homeBeacon = "near";
-  const zap = picture.animate(
-    [
-      { transform: "translate(0, 0) scale(1)", opacity: 1, borderRadius: "0px" },
-      { transform: `translate(${dx}px, ${dy}px) scale(0.06)`, opacity: 0, borderRadius: "48px" },
-    ],
-    { duration: ZAP_MS, easing: "cubic-bezier(0.55, 0, 0.75, 0.2)", fill: "forwards" },
-  );
+  const zap = picture.animate(towardButton(), {
+    duration: ZAP_MS,
+    easing: "cubic-bezier(0.55, 0, 0.75, 0.2)",
+    fill: "forwards",
+  });
+  let following = requestAnimationFrame(function follow() {
+    (zap.effect as KeyframeEffect | null)?.setKeyframes(towardButton());
+    following = requestAnimationFrame(follow);
+  });
   const done = () => {
+    cancelAnimationFrame(following);
     picture.remove();
     delete slot.dataset.asideZap;
     window.setTimeout(() => {
