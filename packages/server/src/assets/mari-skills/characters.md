@@ -77,9 +77,7 @@ Read the card first. Unless the user asks for another style, the card's `extensi
 
 An unknown or ambiguous name is refused with the list of items, and nothing is saved: fix it and resend. The result's `itemCounts` says how many were added, updated and removed; `validation.notices` says what was cut or dropped (a long description, keywords that aren't tags).
 
-```json
-{"action":"character.wardrobe.update","characterId":"<id>","itemOps":{"update":[{"id":"cafe-date","description":"denim jacket, dolphin shorts"}],"add":[{"name":"Rainy day","mode":"outfit","description":"yellow raincoat, rubber boots","prose":"A yellow raincoat over a grey hoodie, rubber boots.","tags":["rain"]}],"after":"cafe-date"},"reason":"Adds a rain outfit and fixes the café date line.","apply":true}
-```
+The worked example below ends with both: two outfits added, then one changed by name.
 
 
 **An avatar is not a card field**: creates and updates ignore it, and a patch `avatarPath` sits in the card JSON unread. `mari images generate --prompt <text>` makes an unassigned preview asset (show it with the result's `show` line; prompts, `--kind` and `--style` are in the images handbook); `mari images assign --asset <id> --target character-avatar --character <id> --apply` copies it into `DATA_DIR/avatars/` and writes `/api/avatars/file/<file>` onto the row (`--target persona-avatar --persona <id>` for a persona). Without `--apply` nothing is saved. Clear with `mari images delete --target character-avatar --character <id> [--delete-file] --apply`; without `--delete-file` the file stays.
@@ -102,12 +100,14 @@ These save or skip with no error:
 
 ## Worked example
 
-Three calls against a temp DATA_DIR: the whole card in one create, a requested About Me rewrite, a read-back. Creates write by default; updates need `apply:true`.
+Five calls against a temp DATA_DIR: the whole card in one create, a requested About Me rewrite, a read-back, then two Wardrobe edits (two outfits added, one of them changed by name). Creates write by default; updates need `apply:true`.
 
 ```
 {"action":"character.create","characterId":"note-luna","data":{"name":"Luna Vale","description":"Keeper of the Lantern Coast light; wary of strangers.","personality":"Dry, watchful, kinder than she sounds; answers questions with questions.","firstMes":"*She lifts the lamp without turning around.* You picked a poor night for a walk.","backstory":"Took the light at nineteen after her father's boat never came back.","appearance":"Salt-stiff dark coat, copper hair pinned up.","aboutMe":"Fog chaser. Keeper of the light.","comment":"demo card"},"reason":"Creates the lighthouse keeper the user described"}
 {"action":"character.update","characterId":"note-luna","patch":{"aboutMe":"Keeper of the light. Fog chaser. If the lamp is lit, I am awake — knock anyway."},"reason":"Rewrite the bio in her voice","apply":true}
 {"action":"character.get","characterId":"note-luna"}
+{"action":"character.wardrobe.update","characterId":"note-luna","itemOps":{"add":[{"name":"Oilskin coat","mode":"outfit","description":"yellow oilskin, rubber boots","prose":"A yellow oilskin coat buttoned to the chin, rubber boots.","tags":["storm"]},{"name":"Market day","mode":"outfit","description":"wool skirt, knit shawl","prose":"A grey wool skirt and a knit shawl.","tags":["town"]}]},"reason":"Adds her storm and market outfits","apply":true}
+{"action":"character.wardrobe.update","characterId":"note-luna","itemOps":{"update":[{"name":"Market day","description":"wool skirt, green knit shawl"}]},"reason":"Fixes the market outfit's line","apply":true}
 ```
 
 The create returns `ok:true` with `"readBack": {"status": "verified"}`: `firstMes` becomes `data.first_mes`, `backstory`, `appearance` and `aboutMe` sit under `data.extensions`, `comment` on the row. The patch replaces the whole field and verifies, and the get shows the new bio. To clear it, send `{"aboutMe": ""}`: a `{"aboutMe": null}` patch fails with `character.update needs a patch field such as …`, because `null` is dropped before the patch is built.

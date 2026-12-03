@@ -14,8 +14,8 @@ type Card = {
 await withHandbook("builtin-characters", async ({ commands, mari, run }) => {
   assert.deepEqual(
     commands.map((command) => command.action),
-    ["character.create", "character.update", "character.get"],
-    "the example is the whole-card create, the About Me patch and the read-back — no probe line",
+    ["character.create", "character.update", "character.get", "character.wardrobe.update", "character.wardrobe.update"],
+    "the example is the whole-card create, the About Me patch, the read-back and two wardrobe edits — no probe line",
   );
   assert.equal(commands[2]!.field, undefined, "character.get has no field selector");
   assert.equal(commands[0]!.apply, undefined, "the create relies on creates writing by default");
@@ -48,6 +48,25 @@ await withHandbook("builtin-characters", async ({ commands, mari, run }) => {
   assert.equal(patched.ok, true, `the About Me patch failed: ${String(patched.error ?? "")}`);
   const expected = String(commands[1]!.patch.aboutMe);
   assert.equal((await readCard()).data?.extensions?.aboutMe, expected, "the About Me patch landed");
+
+  // #10212: the Wardrobe edits add two outfits, then change one by name and leave the other as it was.
+  const wardrobeItems = async () =>
+    ((await readCard()).data?.extensions?.wardrobe as { items?: Array<Record<string, unknown>> } | undefined)?.items ??
+    [];
+  const addedOutfits = await run(3);
+  assert.equal(addedOutfits.ok, true, `the wardrobe add failed: ${String(addedOutfits.error ?? "")}`);
+  const afterAdd = await wardrobeItems();
+  assert.deepEqual(
+    afterAdd.map((item) => item.id),
+    ["oilskin-coat", "market-day"],
+    "both outfits land, with ids made from their names",
+  );
+  const changedOutfit = await run(4);
+  assert.equal(changedOutfit.ok, true, `the wardrobe update failed: ${String(changedOutfit.error ?? "")}`);
+  const afterUpdate = await wardrobeItems();
+  assert.equal(afterUpdate[1]!.description, "wool skirt, green knit shawl", "the named outfit changed");
+  assert.equal(afterUpdate[1]!.prose, afterAdd[1]!.prose, "its other fields stayed");
+  assert.deepEqual(afterUpdate[0], afterAdd[0], "the other outfit is untouched");
 
   // Fixture, not an example line: null is not a clear — it is dropped before the patch is built.
   const probe = (await mari.executeAction({
