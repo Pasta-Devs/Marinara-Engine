@@ -2,6 +2,7 @@
 // Hooks: Agent Configs (React Query)
 // ──────────────────────────────────────────────
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { LIBRARY_LIST_QUERY_OPTIONS } from "../lib/query-client";
 import type {
   AgentModelSummary,
   AgentSuiteRewriteInput,
@@ -65,7 +66,7 @@ export function useAgentConfigs(enabled = true) {
     queryKey: agentKeys.all,
     queryFn: () => api.get<AgentConfigRow[]>("/agents"),
     enabled,
-    staleTime: 5 * 60_000,
+    ...LIBRARY_LIST_QUERY_OPTIONS,
   });
 }
 

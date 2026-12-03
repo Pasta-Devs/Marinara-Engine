@@ -2,6 +2,7 @@
 // React Query: Preset, Group, Section & Choice hooks
 // ──────────────────────────────────────────────
 import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { LIBRARY_LIST_QUERY_OPTIONS } from "../lib/query-client";
 import { toast } from "sonner";
 import { api } from "../lib/api-client";
 import { forgetDeletedEditorItem } from "./use-editor-leave-save";
@@ -53,7 +54,7 @@ export function usePresets() {
   return useQuery({
     queryKey: presetKeys.list(),
     queryFn: () => api.get<PromptPreset[]>("/prompts"),
-    staleTime: 5 * 60_000,
+    ...LIBRARY_LIST_QUERY_OPTIONS,
   });
 }
 
@@ -78,7 +79,7 @@ export function useDefaultPreset() {
   return useQuery({
     queryKey: presetKeys.default(),
     queryFn: () => api.get<PromptPreset | null>("/prompts/default"),
-    staleTime: 5 * 60_000,
+    ...LIBRARY_LIST_QUERY_OPTIONS,
   });
 }
 

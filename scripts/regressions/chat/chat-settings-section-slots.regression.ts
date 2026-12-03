@@ -10,8 +10,7 @@ const {
   pickMobileFirstScreenSections,
   registerOpenChatSettingsSlots,
   renderChatSettingsSlotSections,
-} =
-  await import("../../../packages/client/src/features/chat-settings/lib/section-slots.js");
+} = await import("../../../packages/client/src/features/chat-settings/lib/section-slots.js");
 
 const candidates = [
   { id: "agents", estimate: 160, domOrder: 30 },
@@ -94,7 +93,11 @@ assert.deepEqual(
 const jumpSlots = createSlotsApi();
 const unregister = registerOpenChatSettingsSlots(jumpSlots);
 renderChatSettingsSlotSections(["agents"]);
-assert.deepEqual(jumpSlots.store.getState().rendered, { agents: "now" }, "a jump renders only its section, with its body");
+assert.deepEqual(
+  jumpSlots.store.getState().rendered,
+  { agents: "now" },
+  "a jump renders only its section, with its body",
+);
 unregister();
 renderChatSettingsSlotSections(["memory"]);
 const lateSlots = createSlotsApi();

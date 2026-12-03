@@ -10,6 +10,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
+import { LIBRARY_LIST_QUERY_OPTIONS } from "../lib/query-client";
 import { useMemo } from "react";
 import { api } from "../lib/api-client";
 import { forgetDeletedEditorItem } from "./use-editor-leave-save";
@@ -129,7 +130,7 @@ function characterListQuery(includeBuiltIn: boolean) {
     // #9114: the route answers one page at a time (a single response of the whole library passed V8's string
     // ceiling on a large library), so the list is drained page by page. The callers see the same full array.
     queryFn: () => fetchAllCharacterPages({ includeBuiltIn }),
-    staleTime: 5 * 60_000,
+    ...LIBRARY_LIST_QUERY_OPTIONS,
   };
 }
 
@@ -1519,7 +1520,7 @@ function invalidatePersonaVersions(qc: QueryClient, id: string) {
 const personaListQuery = {
   queryKey: characterKeys.personas,
   queryFn: () => api.get<Persona[]>("/characters/personas/list"),
-  staleTime: 5 * 60_000,
+  ...LIBRARY_LIST_QUERY_OPTIONS,
 };
 
 export function usePersonas(enabled = true) {
