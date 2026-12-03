@@ -294,7 +294,9 @@ export function LorebookAssignmentSection({
             owner: ownerLabel,
           }),
           confirmLabel: localizeUi("ui.lorebooks.lorebookassignmentsection.unlink"),
-        }).then((ok) => ok && unassignLorebook(lorebook)),
+        }).then((ok) => {
+          if (ok) void unassignLorebook(lorebook);
+        }),
     },
     ...(embeddedActions
       ? [
