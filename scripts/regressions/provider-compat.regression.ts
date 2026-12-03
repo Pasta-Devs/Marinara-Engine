@@ -5238,6 +5238,12 @@ try {
       resolveBaseUrl({ provider: "openrouter", baseUrl: "https://openrouter.ai/api/v1/chat/completions" }),
       "https://openrouter.ai/api/v1",
     );
+    // CodeQL js/polynomial-redos: a long run of slashes inside the address is trimmed in linear time. The old
+    // /\/+$/ backtracked over it for seconds.
+    const slashRun = `http://127.0.0.1${"/".repeat(100_000)}v1`;
+    const started = performance.now();
+    assert.equal(resolveBaseUrl({ provider: "custom", baseUrl: `${slashRun}///` }), slashRun);
+    assert.ok(performance.now() - started < 1000, "a run of slashes is trimmed in linear time");
   } finally {
     await new Promise<void>((resolve) => slashServer.close(() => resolve()));
   }

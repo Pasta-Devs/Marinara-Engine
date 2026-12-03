@@ -54,7 +54,10 @@ export function speaksOpenAIChat(provider: string | null | undefined): boolean {
  * the whole `/chat/completions` endpoint (#10193): chat, Responses, the model list and the checks use the part before it.
  */
 export function chatRequestBaseUrl(provider: string | null | undefined, address: string): string {
-  const trimmed = address.replace(/\/+$/u, "");
+  // A loop, not /\/+$/: that regex backtracks quadratically on a long run of slashes (CodeQL js/polynomial-redos).
+  let end = address.length;
+  while (end > 0 && address.charCodeAt(end - 1) === 47) end--;
+  const trimmed = address.slice(0, end);
   return speaksOpenAIChat(provider) ? trimmed.replace(/\/chat\/completions$/iu, "") : trimmed;
 }
 

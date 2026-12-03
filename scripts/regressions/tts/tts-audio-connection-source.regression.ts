@@ -34,7 +34,7 @@ const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { decryptApiKey } = await import("../../../packages/server/src/utils/crypto.js");
 const { errorHandler } = await import("../../../packages/server/src/middleware/error-handler.js");
-const { ttsRoutes } = await import("../../../packages/server/src/routes/tts.routes.js");
+const { openAiVoiceUrl, ttsRoutes } = await import("../../../packages/server/src/routes/tts.routes.js");
 const { connectionAccountsRoutes } = await import("../../../packages/server/src/routes/connection-accounts.routes.js");
 
 // A voice server with three addresses: the card's own source, and two OpenAI-compatible services.
@@ -414,6 +414,11 @@ try {
     apiKey: "key-c",
   });
   assert.equal(urlOf((await speak(rootWithQuery.id)).sent[0]!), "/c/v1/audio/speech?api-version=3");
+  // CodeQL js/polynomial-redos: a long run of slashes inside the address is trimmed in linear time.
+  const slashRun = `http://127.0.0.1${"/".repeat(100_000)}v1`;
+  const started = performance.now();
+  assert.equal(openAiVoiceUrl(`${slashRun}/?k=1`, "/audio/speech"), `${slashRun}/audio/speech?k=1`);
+  assert.ok(performance.now() - started < 1000, "a run of slashes is trimmed in linear time");
 } finally {
   await app.close();
   provider.closeAllConnections();

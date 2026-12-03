@@ -804,7 +804,10 @@ export function openAiVoiceUrl(address: string, path: string): string {
   const queryAt = address.search(/[?#]/u);
   const root = queryAt < 0 ? address : address.slice(0, queryAt);
   const query = queryAt < 0 ? "" : address.slice(queryAt);
-  return `${root.replace(/\/+$/u, "").replace(/\/audio\/speech$/iu, "")}${path}${query}`;
+  // A loop, not /\/+$/: that regex backtracks quadratically on a long run of slashes (CodeQL js/polynomial-redos).
+  let end = root.length;
+  while (end > 0 && root.charCodeAt(end - 1) === 47) end--;
+  return `${root.slice(0, end).replace(/\/audio\/speech$/iu, "")}${path}${query}`;
 }
 
 function pocketTtsV1BaseUrl(baseUrl: string) {
