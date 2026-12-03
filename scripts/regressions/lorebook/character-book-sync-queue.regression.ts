@@ -35,6 +35,8 @@ const {
   clearCharacterEmbeddedLorebook,
   clearEmbeddedLorebookFromCharacter,
 } = await import("../../../packages/server/src/services/lorebook/character-book-sync.js");
+const { createChatsStorage, withChatMetadataPatchQueue } =
+  await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { characterDataSchema } = await import("../../../packages/shared/src/index.js");
 
 const pause = (ms = 50) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -197,6 +199,38 @@ try {
     assert.equal(outcome, "done", "a sync inside a transaction does not deadlock against the card queue");
     assert.equal(((await txRun) as { status: string }).status, "synced");
     assert.deepEqual((await cardOf(card.id)).extensions.wardrobeTags, ["belt"]);
+  }
+
+  // 7. A reimport takes every chat's metadata queue. A package holding one chat's lock (withChatLock) that then writes
+  //    the card (updateCharacterExtensions → card queue) must not deadlock against it: the reimport must not hold the
+  //    card queue while it waits for the chat queues.
+  {
+    const card = await makeCard("Reimport", {
+      character_book: { name: "Card lore", entries: [{ keys: ["fact"], content: "Card fact", enabled: true }] },
+    });
+    const first = await app.inject({ method: "POST", url: `/api/characters/${card.id}/embedded-lorebook/import` });
+    assert.equal(first.statusCode, 200, first.body);
+    const chat = (await createChatsStorage(db).create({ name: "Locked", mode: "roleplay", characterIds: [card.id] }))!;
+    let timer: NodeJS.Timeout | undefined;
+    const timeout = new Promise<"deadlock">((resolve) => {
+      timer = setTimeout(() => resolve("deadlock"), 5_000);
+    });
+    let reimport: Promise<{ statusCode: number; body: string }> | undefined;
+    const locked = withChatMetadataPatchQueue(chat.id, async () => {
+      reimport = app.inject({ method: "POST", url: `/api/characters/${card.id}/embedded-lorebook/import` });
+      await pause();
+      await characters.updateExtensions(card.id, { wardrobeTags: ["cape"] });
+      return "done" as const;
+    });
+    const outcome = await Promise.race([locked, timeout]);
+    clearTimeout(timer);
+    assert.equal(outcome, "done", "a reimport does not deadlock against a chat lock holder writing the card");
+    const response = await Promise.race([reimport!, timeout]);
+    assert.notEqual(response, "deadlock");
+    assert.equal((response as { statusCode: number }).statusCode, 200);
+    const data = await cardOf(card.id);
+    assert.deepEqual(data.extensions.wardrobeTags, ["cape"]);
+    assert.equal(embeddedPointer(data), first.json().lorebookId, "the reimport keeps the pointer");
   }
 
   console.log("character-book-sync-queue: ok");

@@ -172,7 +172,7 @@ export function toCharacterBook(lorebook: LorebookRow, entries: LoreEntryRow[]):
  * Run a card read-modify-write on the card's update queue (#10173), so a card save that lands between the read and
  * the write isn't overwritten. Inside a storage transaction it runs directly: other writes already wait for the
  * transaction there, and waiting on the queue could deadlock against a queued writer whose own write waits on this
- * transaction. Lock order: card queue first, then transaction.
+ * transaction. Lock order: chat metadata queues, then card queue, then transaction.
  */
 function onCardQueue<T>(db: DB, characterId: string, update: () => Promise<T>): Promise<T> {
   return db._fileStore.inTransaction() ? update() : withCharacterUpdateQueue(characterId, update);
