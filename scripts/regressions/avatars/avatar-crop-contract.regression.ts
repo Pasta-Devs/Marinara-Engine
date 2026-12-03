@@ -273,8 +273,10 @@ assert.doesNotMatch(
 );
 
 for (const [path, pattern] of [
-  ["components/characters/CharacterEditor.tsx", /onChange=\{\(next\) => updateExtension\("avatarCrop", next\)\}/u],
+  ["components/characters/CharacterEditor.tsx", /onCropChange=\{\(next\) => updateExtension\("avatarCrop", next\)\}/u],
   ["components/personas/PersonaEditor.tsx", /updateField\("avatarCrop", next\)/u],
+  // Both editors show the crop through the shared picture band, which hands the change to the widget.
+  ["components/cards/CardPictureBand.tsx", /<AvatarCropWidget\b[^>]*onChange=\{onCropChange\}/u],
 ] as const) {
   assert.match(readFileSync(join(repoRoot, "packages/client/src", path), "utf8"), pattern);
 }
@@ -296,12 +298,12 @@ assert.match(
 );
 assert.match(
   personaEditorSource,
-  /<fieldset\b(?=[^>]*disabled=\{avatarMutationBusy\})[^>]*>(?:(?!<\/fieldset>)[\s\S])*?<AvatarCropWidget\b/u,
+  /<fieldset\b(?=[^>]*disabled=\{avatarMutationBusy\})[^>]*>(?:(?!<\/fieldset>)[\s\S])*?<CardPictureBand\b/u,
   "the Persona crop fieldset must be disabled by the passed mutation state",
 );
 assert.match(
   personaEditorSource,
-  /onChange=\{\(next\) => \{\s*if \(avatarMutationBusy\) return;\s*updateField\("avatarCrop", next\);/u,
+  /onCropChange=\{\(next\) => \{\s*if \(avatarMutationBusy\) return;\s*updateField\("avatarCrop", next\);/u,
   "the Persona crop change handler must reject writes while a mutation is busy",
 );
 
