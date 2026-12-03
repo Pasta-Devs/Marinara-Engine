@@ -974,7 +974,8 @@ const cases: RegressionCase[] = [
           } as any,
           context: referenceContext,
         });
-        return capture.calls[0]![0]!.content;
+        // Author notes sit in the history at the chat's depth (#10162), so read the whole request.
+        return capture.calls[0]!.map((message) => message.content).join("\n");
       };
       const defaultReferencePrompt = await runReferenceWriter({});
       assert.match(defaultReferencePrompt, /<activated_lorebook_context>[\s\S]*LORE_SILVER_HARBOR_LANTERNS/u);

@@ -1544,7 +1544,7 @@ export async function executeAgentBatch(
     // Build merged system prompt (includes the union of context requested by
     // every agent in the batch).
     const renderedTemplates = renderAgentTemplatesForOutput(configs, context, { escapeValues: true });
-    const { systemPrompt, turnContext } = buildBatchSystemPrompt(configs, context, renderedTemplates);
+    const { systemPrompt, turnContext, authorNotes } = buildBatchSystemPrompt(configs, context, renderedTemplates);
     const batchContextSize = Math.max(
       0,
       ...configs.map((config) =>
@@ -1564,6 +1564,7 @@ export async function executeAgentBatch(
           trackerSections: trackerSectionsForAgents(configs),
           outputFormatBlock: buildAgentOutputFormatBlock(configs, context, renderedTemplates),
           turnContext,
+          authorNotes,
         },
       ),
     );
@@ -1732,7 +1733,7 @@ function buildBatchSystemPrompt(
   configs: AgentExecConfig[],
   context: AgentContext,
   renderedTemplates?: RenderedAgentTemplateMap,
-): { systemPrompt: string; turnContext: string } {
+): { systemPrompt: string; turnContext: string; authorNotes: string } {
   const parts: string[] = [];
   const contextSources = getBatchContextSources(configs);
   // Label lines only when the shared block will actually be in the prompt.
@@ -1789,9 +1790,9 @@ function buildBatchSystemPrompt(
       extras.data,
       extras.summary,
       extras.lorebook,
-      extras.authorNotes,
     ]),
     turnContext: extras.turn,
+    authorNotes: extras.authorNotes,
   };
 }
 
@@ -2344,7 +2345,6 @@ function buildStandardAgentMessages(config: AgentExecConfig, template: string, c
     extras.summary,
     extras.lorebook,
     buildCustomAgentTriggeredLorebookBlock(config, context),
-    extras.authorNotes,
   ]);
 
   // Build multi-turn message array for this agent (sliced to its own contextSize)
@@ -2358,6 +2358,7 @@ function buildStandardAgentMessages(config: AgentExecConfig, template: string, c
     preserveAssistantResponseMarkup: resultType === "text_rewrite",
     outputFormatBlock: buildAgentOutputFormatBlock([config], context, renderedTemplates),
     turnContext,
+    authorNotes: extras.authorNotes,
     includeImagePromptInstructions:
       config.type === "illustrator" || customAgentHasCapability(config.settings, "trigger_image_generation"),
   });
@@ -2399,7 +2400,6 @@ function buildKnowledgeRetrievalAgentMessages(
     extras.summary,
     extras.lorebook,
     buildCustomAgentTriggeredLorebookBlock(config, context),
-    extras.authorNotes,
   ]);
   if (extraContext) {
     systemParts.push(``);
@@ -2419,8 +2419,10 @@ function buildKnowledgeRetrievalAgentMessages(
     userParts.push(`</conversation_messages>`);
     userParts.push(``);
   }
-  if (extras.turn) {
-    userParts.push(extras.turn);
+  // One turn with no message history: the notes and this turn's data follow the conversation (#10162).
+  for (const block of [extras.authorNotes, extras.turn]) {
+    if (!block) continue;
+    userParts.push(block);
     userParts.push(``);
   }
 
@@ -2638,7 +2640,6 @@ function buildSpotifyAgentMessages(config: AgentExecConfig, template: string, co
     extras.summary,
     extras.lorebook,
     buildCustomAgentTriggeredLorebookBlock(config, context),
-    extras.authorNotes,
   ]);
 
   const latestUser = findLatestUserMessage(context);
@@ -2657,8 +2658,10 @@ function buildSpotifyAgentMessages(config: AgentExecConfig, template: string, co
     userParts.push(``);
   }
 
-  if (extras.turn) {
-    userParts.push(extras.turn);
+  // One turn with no message history: the notes and this turn's data follow the recent context (#10162).
+  for (const block of [extras.authorNotes, extras.turn]) {
+    if (!block) continue;
+    userParts.push(block);
     userParts.push(``);
   }
 
@@ -2928,10 +2931,10 @@ export function appendAgentHistoryMessages(
  *     <role> ... </role>
  *     <agents> agent instructions </agents> and fixed host rules
  *     <lore> characters, persona </lore>
- *     reference data, chat summary, lorebook entries, author notes
+ *     reference data, chat summary, lorebook entries
  *
  *   USER/ASSISTANT MESSAGES:
- *     Recent chat history as proper multi-turn messages
+ *     Recent chat history as proper multi-turn messages, with author notes at the chat's depth
  *     (committed tracker state is inserted as read-only user context after the
  *      last 3 assistant messages that have tracker snapshots)
  *
@@ -2955,6 +2958,8 @@ function buildAgentMessages(
     includeImagePromptInstructions?: boolean;
     /** This turn's data (current tracker state, location, …): after the history, before the latest reply (#10162). */
     turnContext?: string;
+    /** The `<author_notes>` block, placed in the history at the chat's depth (#10162). */
+    authorNotes?: string;
   } = {},
 ): ChatMessage[] {
   // ── 1. System message — already contains <role>, <lore>, <agents>, and extras ──
@@ -2967,6 +2972,7 @@ function buildAgentMessages(
     includeTrackerData: options.includeTrackerData,
     trackerSections: options.trackerSections ?? trackerSectionsForAgentTypes(contextAgentTypes),
   });
+  insertAgentAuthorNotes(messages, options.authorNotes, context.authorNotesDepth);
 
   // ── 3. Final instruction (user message) ──
   const finalParts: string[] = [];
@@ -3359,6 +3365,24 @@ function agentChangesBackgrounds(config: { type: string; settings?: Record<strin
  * (#10162): role, instructions and fixed rules first, then the cards, then the context that rarely changes, so
  * the model reads its job before the data and the unchanging start of the prompt can be cached.
  */
+/** The chat's Author's Notes depth as the main prompt reads it: a whole number from 0, default 4. */
+export function normalizeAuthorNotesDepth(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 4;
+}
+
+/**
+ * Puts the `<author_notes>` block into an agent's history at the chat's depth, counted in the agent's own
+ * (often shorter) history, as the main prompt does (#10162). Deeper than the history: its first turn. 0: after
+ * the history, before this turn's data and the latest reply.
+ */
+export function insertAgentAuthorNotes(messages: ChatMessage[], block: string | undefined, depth: unknown): void {
+  if (!block?.trim()) return;
+  const leading = messages.findIndex((message) => message.role !== "system");
+  const historyStart = leading === -1 ? messages.length : leading;
+  const index = Math.max(historyStart, messages.length - normalizeAuthorNotesDepth(depth));
+  messages.splice(index, 0, { role: "system", content: block, contextKind: "prompt" });
+}
+
 function joinAgentPromptBlocks(blocks: Array<string | null | undefined>): string {
   return blocks.filter((block): block is string => typeof block === "string" && block.trim().length > 0).join("\n\n");
 }

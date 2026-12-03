@@ -66,6 +66,7 @@ import {
   executeAgent,
   executeAgentBatch,
   normalizeAgentContextSize,
+  normalizeAuthorNotesDepth,
 } from "../../services/agents/agent-executor.js";
 import { DECISION_SETTINGS_KEYS, resolveDecisionBackend } from "../../services/decision/decision-default.js";
 import {
@@ -1543,6 +1544,7 @@ async function buildRetryAgentContext(args: {
       typeof chatMeta.authorNotes === "string" && chatMeta.authorNotes.trim()
         ? resolveMacros(chatMeta.authorNotes, promptMacroContext, { trimResult: false }).trim()
         : null,
+    authorNotesDepth: normalizeAuthorNotesDepth(chatMeta.authorNotesDepth),
     activatedLorebookEntries,
     ...(customAgentVectorAccessEnabled
       ? {

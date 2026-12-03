@@ -487,6 +487,8 @@ export interface AgentContext {
   chatSummary: string | null;
   /** Resolved Author's Notes for custom agents that explicitly opt into them. */
   authorNotes?: string | null;
+  /** The chat's Author's Notes depth: how many history messages from the end they go (default 4). */
+  authorNotesDepth?: number | null;
   /** Lorebook entries activated for the main generation on this turn. */
   activatedLorebookEntries?: Array<{
     id: string;

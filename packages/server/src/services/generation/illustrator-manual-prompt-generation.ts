@@ -18,6 +18,7 @@ import {
   appendAgentHistoryMessages,
   buildAgentCurrentLocationBlock,
   buildAgentReferenceSections,
+  insertAgentAuthorNotes,
   buildCommittedTrackerStateContext,
   buildGameImageInstructionsBlock,
   buildIllustratorCharacterPromptInstructionBlock,
@@ -272,7 +273,6 @@ export function buildManualIllustratorPromptMessages(args: {
     buildIllustratorCharacterPromptInstructionBlock(args.characterPromptInstruction),
     reference.summary,
     reference.lorebook,
-    reference.authorNotes,
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -292,6 +292,7 @@ export function buildManualIllustratorPromptMessages(args: {
     includeTrackerData: contextSources.trackerData,
     trackerSections,
   });
+  insertAgentAuthorNotes(messages, reference.authorNotes, args.context.authorNotesDepth);
   // The reply's own committed tracker state follows it once, as its history turn would have carried it.
   const replyTrackerState =
     reply && contextSources.trackerData && reply.gameState

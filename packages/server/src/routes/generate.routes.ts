@@ -592,6 +592,7 @@ import {
   effectiveAgentPromptTemplate,
   executeAgent,
   normalizeAgentContextSize,
+  normalizeAuthorNotesDepth,
   renderAgentPromptTemplate,
   resolveAgentResultType,
   type AgentExecConfig,
@@ -3149,6 +3150,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             writableLorebookIds: null,
             chatSummary: null,
             authorNotes: typeof chatMeta.authorNotes === "string" ? chatMeta.authorNotes : null,
+            authorNotesDepth: normalizeAuthorNotesDepth(chatMeta.authorNotesDepth),
             streaming: input.streaming,
             agentProgress: (event) => sendSseEvent(reply, { type: "agent_progress", data: event }),
             ...(requestDebug
@@ -6824,6 +6826,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           writableLorebookIds: null,
           chatSummary: shouldAttachSummariesToAgents(chatMode, chatMeta) ? activeChatSummary : null,
           authorNotes: authorNotes || null,
+          authorNotesDepth: normalizeAuthorNotesDepth(chatMeta.authorNotesDepth),
           activatedLorebookEntries: lorebookScanSnapshot.activatedEntries.map((entry) => ({
             id: entry.id,
             name: entry.name,
