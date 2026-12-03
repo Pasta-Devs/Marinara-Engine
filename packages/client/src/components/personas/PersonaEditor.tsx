@@ -2813,7 +2813,6 @@ function PersonaSpritesTab({
           type="file"
           accept="image/*"
           multiple
-          // @ts-expect-error — webkitdirectory is non-standard but widely supported
           webkitdirectory=""
           className="hidden"
           onChange={handleFolderUpload}
