@@ -35,7 +35,10 @@ export const LIBRARY_SECTION_COMMANDS: Readonly<Record<LibraryPageSection, Libra
     aliases: ["presets", "preset", "prompt presets", "prompt manager", "chat completion presets"],
     category: "preset",
   },
-  profiles: { commandId: "library-section:profiles", aliases: ["settings profiles", "settings profile", "profiles"] },
+  profiles: {
+    commandId: "library-section:profiles",
+    aliases: ["chat setups", "chat setup", "settings profiles", "settings profile", "profiles", "profile"],
+  },
   regex: {
     commandId: "library-section:regex",
     aliases: ["regex", "regexes", "regex scripts", "regex script", "find and replace"],

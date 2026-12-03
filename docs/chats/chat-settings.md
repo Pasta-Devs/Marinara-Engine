@@ -6,7 +6,7 @@
 
 Open a chat, then click **Chat settings** at the top right. On a phone, or a tablet held upright, tap the sliders icon at the top right. How the sections open depends on the screen:
 
-- **Computer, or a tablet turned sideways**: Chat settings opens as a panel on the right, in place of the sidebar. Click a section's title to open it, and click it again to fold it away. **Edit** at the top lets you reorder, hide or pop out sections, choose **Docked** or **Floating** for the panel, and pick a settings profile. Click **Done** when you finish. **X** closes the panel.
+- **Computer, or a tablet turned sideways**: Chat settings opens as a panel on the right, in place of the sidebar. Click a section's title to open it, and click it again to fold it away. **Edit** at the top lets you reorder, hide or pop out sections, choose **Docked** or **Floating** for the panel, and pick a chat setup. Click **Done** when you finish. **X** closes the panel.
 - **Phone, or a tablet held upright**: a sheet opens (from the bottom on a phone; on a tablet, a full-height sheet on the right that keeps its size as you move between pages) with the most used rows (**Connection**, **Prompt Preset**, **Persona**, **Lorebooks**), switches for **Agents**, **Trackers** and **Translate**, and **All settings**. **All settings** lists every section in groups: **Model**, **People**, **Memory**, **Agents and tools**, **Appearance**, **Writing** and **This chat**. Tap a row to open that section as its own page, and tap the back arrow to return.
 
 Chat settings does not open by itself when you create a chat. After the first reply in your first chat, once you have stopped typing and tapping for a few seconds, a small tip points at **Chat settings**; click **Got it**. If you open Chat settings first, the tip never shows. The **?** Help button in the chat opens a help overlay that numbers the parts of the chat and explains the icons under messages. Click or tap anywhere to close it. **Hide Help button permanently**, at the bottom of the overlay, removes the Help button from your chats.
@@ -42,7 +42,7 @@ Pins are kept per chat mode, like Edit's order and hidden sections. **Reset view
 
 Which sections you see depends on the chat mode. The **Impersonate** section is in [Guided Generation and Impersonate](guided-and-impersonate.md).
 
-- Settings profile: Applies or saves a bundle of chat settings. On a computer it is under **Edit**. See [Settings Profiles](settings-profiles.md). (Conversation, Roleplay.)
+- Chat setup: Applies or saves a bundle of chat settings. On a computer it is under **Edit**. See [Chat Setups](settings-profiles.md). (Conversation, Roleplay.)
 - **Search messages**: Finds messages by words, or by `#` and a message number. Its **Bookmarks** and **Trash** tabs list bookmarked and deleted messages. (Not Game.)
 - **Chat name**: The name in your chat list. Click it to rename. It is never sent to the model.
 - **Chat Branches**: Switch, rename, export and import branches. See [Chat Branches](branches.md).
@@ -101,9 +101,9 @@ Names use letters, numbers and underscores, start with a letter or underscore, a
 
 With many variables, click **Search and edit all in the State Editor**. It lists every variable so you can search, edit, paste many as JSON and review changes before saving. See [The State Editor](../roleplay/hud-and-trackers.md#the-state-editor). For other double-brace macros, see [Prompt Macros](../prompts/macros.md).
 
-## Settings profiles
+## Chat setups
 
-A settings profile is a saved bundle of chat settings you can apply to other chats. On a computer, the profile bar is under **Edit** at the top of the panel. It is not shown in Game. Saving, applying, importing, exporting and choosing a default are in [Settings Profiles](settings-profiles.md).
+A chat setup is a saved bundle of chat settings you can apply to other chats. On a computer, the chat setup bar is under **Edit** at the top of the panel. It is not shown in Game. Saving, applying, importing, exporting and choosing a default are in [Chat Setups](settings-profiles.md).
 
 ## Moving, pinning and locking the window
 
@@ -158,7 +158,7 @@ Drag a button to move it. Nearby buttons line up as you drag. Hold <kbd>Alt</kbd
 
 ## Each chat keeps its own window layout
 
-Each chat remembers window sizes and positions, pins and locks, popped-out sections and button positions. Phone positions and the Chat tools order and lock are saved apart from desktop positions. A [settings profile](settings-profiles.md) can save a layout for other chats.
+Each chat remembers window sizes and positions, pins and locks, popped-out sections and button positions. Phone positions and the Chat tools order and lock are saved apart from desktop positions. A [chat setup](settings-profiles.md) can save a layout for other chats.
 
 ## Choosing a layout for new chats
 
@@ -172,7 +172,7 @@ The favorite saves positions, sizes, pins, locks, popped-out or docked tools, th
 
 To replace the favorite, change the arrangement and click the star again. To stop using it, click the filled star. This only affects chats you create afterward.
 
-A settings profile with its own saved layout takes priority over the favorite when applied. A profile without one leaves the favorite arrangement in place. Profiles still apply their own layout tips setting and Scoped Regex Scripts mode. See [Settings Profiles](settings-profiles.md#favorite-window-layouts).
+A chat setup with its own saved layout takes priority over the favorite when applied. A chat setup without one leaves the favorite arrangement in place. Chat setups still apply their own layout tips setting and Scoped Regex Scripts mode. See [Chat Setups](settings-profiles.md#favorite-window-layouts).
 
 After an upgrade from an older version, your old arrangement of tool buttons is already starred for all three modes, until you replace or clear it. A fresh installation has the tools inside Chat settings and no favorite.
 

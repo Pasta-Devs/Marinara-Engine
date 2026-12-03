@@ -105,7 +105,7 @@ function SavedProfileEditor() {
         profile
           ? () =>
               void kitDelete([profile.id], (id) => deleteProfile.mutateAsync(id), {
-                noun: localize("profiles"),
+                noun: localize("chat setups"),
                 localize,
                 names: `"${profile.name}"`,
               }).then((failed) => {
@@ -140,7 +140,7 @@ function BuiltInProfilePage({ profile }: { profile: ChatPreset }) {
       <div className="ov-ed ov-prof-ed">
         <OvEditorHead
           section="profiles"
-          sectionLabel="Settings profiles"
+          sectionLabel="Chat setups"
           title={profile.name}
           meta={`${t("presets.library.builtIn")} · ${t(`chat.settingsProfile.builder.mode.${profile.mode}`)}`}
           actions={
@@ -161,7 +161,7 @@ function BuiltInProfilePage({ profile }: { profile: ChatPreset }) {
               </button>
             </>
           }
-          menu={[{ label: "Back to Settings profiles", onSelect: closeProfileDetail }]}
+          menu={[{ label: "Back to Chat setups", onSelect: closeProfileDetail }]}
         />
         <div className="ov-prof-ed__body">
           <p className="ov-prof-ed__note">{t("ui.panels.profilessection.builtInHint")}</p>

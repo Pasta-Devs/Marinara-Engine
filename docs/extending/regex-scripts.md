@@ -170,7 +170,7 @@ Character-scoped scripts do not run in every chat on their own. A per-chat setti
 **Use preset default** follows the prompt preset's **Scoped regex default**. Choosing a mode overrides it for this chat. A chat with a character imported from SillyTavern with its scripts kept to it (see below) starts at **Exclusive** when the preset default is **Disabled**. To start new chats with a mode, use one of these:
 
 - Set it as the preset default.
-- Save it in your [default settings profile](../chats/settings-profiles.md#choosing-the-default-profile).
+- Save it in your [default chat setup](../chats/settings-profiles.md#choosing-the-default-chat-setup).
 - Choose it, then click the favorite layout star beside **Reset view** (see [Choosing a layout for new chats](../chats/chat-settings.md#choosing-a-layout-for-new-chats)).
 
 Below the modes, the panel lists each character's scoped scripts with a switch for each. That switch belongs to the script itself, so it changes the script in every chat. The mode controls display-side scripts. Prompt scripts always follow the character that is generating the reply.

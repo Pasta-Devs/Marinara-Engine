@@ -277,7 +277,7 @@ export function SettingsProfilesSection({
     <div
       data-chat-settings-profiles
       data-chat-settings-section="settings-profile"
-      data-ov-label="Settings profile"
+      data-ov-label="Chat setup"
       style={{ order }}
       className="flex shrink-0 flex-col gap-2 border-b border-[var(--border)] px-4 py-3"
     >

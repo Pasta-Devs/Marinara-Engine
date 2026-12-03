@@ -118,7 +118,7 @@ While a chat plays from Game Assets (it has no folder on this device of its own)
 - **Use default** removes this chat's folder. The chat then plays the character's folder, or the default.
 - **Unlink from** and the character's name removes the character's folder from every chat.
 
-The same **Apply to** choice appears when you add Music DJ to a chat. A chat's own folder is left out of chat exports, settings profiles and **Export Profile** files. Agent exports leave out the default and character folders. Each path points to files on this server, so it means nothing on another one.
+The same **Apply to** choice appears when you add Music DJ to a chat. A chat's own folder is left out of chat exports, chat setups and **Export Profile** files. Agent exports leave out the default and character folders. Each path points to files on this server, so it means nothing on another one.
 
 ## Use the music player
 

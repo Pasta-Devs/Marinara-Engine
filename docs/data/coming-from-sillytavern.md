@@ -12,7 +12,7 @@ To bring your characters, chats, presets and World Info over, see [Importing fro
 | ------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------- |
 | Chat Completion presets, AI Response Configuration (samplers) | [Presets](../prompts/presets.md)                                       | Library → **Presets**. Temperature, Top P/K, Min P and the penalties are the preset's **Parameters** | [Show me](#show-presets)          |
 | Prompt Manager                                                | [Preset sections](../prompts/presets.md)                               | Library → **Presets**, open a preset → **Prompt order**                                              | [Show me](#show-presets)          |
-| Saved chat setups, chat defaults                              | [Settings profiles](../chats/settings-profiles.md)                     | Library → **Settings profiles**, or New Roleplay → **Use a Profile**                                 | [Show me](#show-settingsProfiles) |
+| Saved chat setups, chat defaults                              | [Chat setups](../chats/settings-profiles.md)                           | Library → **Chat setups**, or New Roleplay → **Use a chat setup**                                    | [Show me](#show-settingsProfiles) |
 | World Info, World Book                                        | [Lorebooks](../lorebooks/overview.md)                                  | Library → **Lorebooks**                                                                              | [Show me](#show-lorebooks)        |
 | Author's Note                                                 | [Author's Notes](../roleplay/getting-started.md)                       | Chat settings (Roleplay)                                                                             | [Show me](#show-authorsNotes)     |
 | Regex                                                         | [Regex scripts](../extending/regex-scripts.md)                         | Library → **Regex scripts**                                                                          | [Show me](#show-regexScripts)     |
@@ -43,7 +43,7 @@ To bring your characters, chats, presets and World Info over, see [Importing fro
 - **Character regex.** A card's regex scripts stay scoped to that character. Chats with that character start with **Scoped Regex Scripts** set to **Exclusive**, unless your preset or saved chat layout picks another mode, so the scripts change that character's messages, as in SillyTavern. See [Regex Scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting).
 - **Default regex.** Every install has a global script, **Clean HTML (Outgoing Prompt)**, that removes HTML from what is sent to the AI. Messages still show their HTML. A card whose formatting lives in HTML, common on Chub, sends the text without it. Turn the script off in Library → **Regex scripts** if a card needs the AI to see the HTML.
 - **Three chat modes.** Marinara splits chats into **Conversation** (texting, like DMs), **Roleplay** (long scenes with narration) and **Game** (a game master runs a world with rules). Each new chat asks which one you want, and its setup only shows what that mode uses.
-- **Starting a chat.** A new chat opens a short setup. Save a setup you use often as a settings profile, and the next one is a single step: **Use a Profile**, then **Apply & Start**. Star a profile to make it the default for new chats of that mode.
+- **Starting a chat.** A new chat opens a short setup. Save a setup you use often as a chat setup, and the next one is a single step: **Use a chat setup**, then **Apply & Start**. Star a chat setup to make it the default for new chats of that mode.
 - **Search finds everything.** **Ctrl+K** finds chats, characters, settings and guides, runs commands, and answers questions with Professor Mari's help.
 - **Professor Mari.** Marinara's built-in assistant answers questions about the app and can build characters, lorebooks and agents for you. Open her from Home.
 
@@ -61,5 +61,5 @@ To bring your characters, chats, presets and World Info over, see [Importing fro
 ## Related guides
 
 - [Importing from SillyTavern](importing-from-sillytavern.md)
-- [Settings Profiles](../chats/settings-profiles.md)
+- [Chat Setups](../chats/settings-profiles.md)
 - [Chat settings](../chats/chat-settings.md)

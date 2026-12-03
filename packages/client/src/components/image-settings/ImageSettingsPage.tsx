@@ -79,7 +79,7 @@ export function ImageSettingsPage() {
         ) : (
           <OvEditorHead
             section="profiles"
-            sectionLabel="Settings profiles"
+            sectionLabel="Chat setups"
             onBack={closeProfileDetail}
             title={t("imageSettings.title")}
             meta={t("imageSettings.meta")}
@@ -110,7 +110,7 @@ export function ImageSettingsPage() {
       <OvEditorHead
         className="ov-preset__head"
         section="profiles"
-        sectionLabel="Settings profiles"
+        sectionLabel="Chat setups"
         onBack={closeProfileDetail}
         title={t("imageSettings.title")}
         meta={t("imageSettings.meta")}

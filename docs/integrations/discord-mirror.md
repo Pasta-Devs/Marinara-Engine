@@ -33,7 +33,7 @@ The mirror is now on for that chat. To turn it off, clear the box.
 
 If it did not work: a URL that is not a valid Discord webhook shows the red text "Invalid webhook URL format" below the box. Fix the URL and the mirror saves. Marinara checks the URL again on the server when you save.
 
-The webhook URL stays on this Marinara install. Chat exports, exported settings profiles and **Export Profile** files leave it out, and importing any of them never turns on a mirror. To mirror a chat you moved to another install, paste the URL again there. A settings profile you saved on this install still sets your mirror when you apply it.
+The webhook URL stays on this Marinara install. Chat exports, exported chat setups and **Export Profile** files leave it out, and importing any of them never turns on a mirror. To mirror a chat you moved to another install, paste the URL again there. A chat setup you saved on this install still sets your mirror when you apply it.
 
 ## What gets sent
 

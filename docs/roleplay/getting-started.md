@@ -39,7 +39,7 @@ A new roleplay starts on **Roleplayer**, or on **Game Master** once you add a se
 - **Roleplayer**: plays the character, like a co-writer. Good for a one-on-one scene with one character.
 - **Writer**: writes the story as its author, like a novelist. Good when you want prose more than back-and-forth.
 
-Tick **Remember these choices for this preset** to start with the same answers next time. **Save as default** keeps the whole page as the starting point for new roleplays. **Use a Profile** opens a page where you pick a saved settings profile and click **Apply and start** (see [Settings Profiles](../chats/settings-profiles.md)).
+Tick **Remember these choices for this preset** to start with the same answers next time. **Save as default** keeps the whole page as the starting point for new roleplays. **Use a chat setup** opens a page where you pick a saved chat setup and click **Apply and start** (see [Chat Setups](../chats/settings-profiles.md)).
 
 **Background** sets the chat's background picture. Click **More options** for the rest: **Lorebooks** (sets of world facts the AI reads when their keywords come up), **Agents**, **Parameters** and **Display style** (**Classic** or **Visual Novel**). Agents show here only after you download them from **Library → Agents**.
 

@@ -102,7 +102,7 @@ export async function chatPresetsRoutes(app: FastifyInstance) {
 
   app.get<{ Params: { id: string } }>("/:id", async (req, reply) => {
     const preset = await storage.getById(req.params.id);
-    if (!preset) return notFound(reply, "Settings profile not found");
+    if (!preset) return notFound(reply, "Chat setup not found");
     return maskPresetSecrets(preset);
   });
 
@@ -117,9 +117,9 @@ export async function chatPresetsRoutes(app: FastifyInstance) {
   app.patch<{ Params: { id: string }; Querystring: { fromChatId?: string } }>("/:id", async (req, reply) => {
     const input = updateChatPresetSchema.parse(req.body);
     const existing = await storage.getById(req.params.id);
-    if (!existing) return notFound(reply, "Settings profile not found");
+    if (!existing) return notFound(reply, "Chat setup not found");
     if (existing.isDefault && input.name !== undefined && input.name !== existing.name) {
-      return reply.status(400).send({ error: "Cannot rename the Default settings profile" });
+      return reply.status(400).send({ error: "Cannot rename the Default chat setup" });
     }
     if (input.settings) {
       input.settings = await resolvePresetSecrets(input.settings as ChatPresetSettings, [
@@ -135,13 +135,13 @@ export async function chatPresetsRoutes(app: FastifyInstance) {
   app.put<{ Params: { id: string }; Querystring: { fromChatId?: string } }>("/:id/settings", async (req, reply) => {
     const parsed = chatPresetSettingsSchema.parse(req.body ?? {});
     const existing = await storage.getById(req.params.id);
-    if (!existing) return notFound(reply, "Settings profile not found");
+    if (!existing) return notFound(reply, "Chat setup not found");
     const input = await resolvePresetSecrets(parsed, [
       await fromChatMetadata(req),
       existing.settings.metadata as Record<string, unknown> | undefined,
     ]);
     const updated = await storage.saveSettings(req.params.id, input);
-    if (!updated) return notFound(reply, "Settings profile not found");
+    if (!updated) return notFound(reply, "Chat setup not found");
     return maskPresetSecrets(updated);
   });
 
@@ -149,23 +149,23 @@ export async function chatPresetsRoutes(app: FastifyInstance) {
   app.post<{ Params: { id: string } }>("/:id/duplicate", async (req, reply) => {
     const body = (req.body ?? {}) as { name?: string };
     const duplicated = await storage.duplicate(req.params.id, body.name);
-    if (!duplicated) return notFound(reply, "Settings profile not found");
+    if (!duplicated) return notFound(reply, "Chat setup not found");
     return maskPresetSecrets(duplicated);
   });
 
   /** Mark a profile as the active one for its mode. */
   app.post<{ Params: { id: string } }>("/:id/set-active", async (req, reply) => {
     const updated = await storage.setActive(req.params.id);
-    if (!updated) return notFound(reply, "Settings profile not found");
+    if (!updated) return notFound(reply, "Chat setup not found");
     return maskPresetSecrets(updated);
   });
 
   /** Apply a profile's settings to an existing chat (replaces profile-controlled settings). */
   app.post<{ Params: { id: string; chatId: string } }>("/:id/apply/:chatId", async (req, reply) => {
     const [preset, chat] = await Promise.all([storage.getById(req.params.id), chatsStorage.getById(req.params.chatId)]);
-    if (!preset || !chat) return notFound(reply, "Settings profile or chat not found");
+    if (!preset || !chat) return notFound(reply, "Chat setup or chat not found");
     if (preset.mode !== chat.mode) {
-      return reply.status(409).send({ error: "Settings profile mode does not match chat mode" });
+      return reply.status(409).send({ error: "Chat setup mode does not match chat mode" });
     }
     const body = (req.body ?? {}) as { connectionId?: unknown; keepPersona?: unknown };
     const connectionId =
@@ -179,7 +179,7 @@ export async function chatPresetsRoutes(app: FastifyInstance) {
         ? await prepareChatIdentityChange(app, chat, { personaId, personaCharacterId: null })
         : null;
     const updated = await storage.applyToChat(req.params.id, req.params.chatId, { connectionId, keepPersona });
-    if (!updated) return notFound(reply, "Settings profile or chat not found");
+    if (!updated) return notFound(reply, "Chat setup or chat not found");
     await announceIdentityChange?.();
     return maskChatRowSecrets(updated);
   });
@@ -187,8 +187,8 @@ export async function chatPresetsRoutes(app: FastifyInstance) {
   /** After saving a profile, update the chat settings of the other chats that use it. */
   app.post<{ Params: { id: string } }>("/:id/apply-to-followers", async (req, reply) => {
     const preset = await storage.getById(req.params.id);
-    if (!preset) return notFound(reply, "Settings profile not found");
-    if (preset.isDefault) return reply.status(400).send({ error: "Cannot save into the Default settings profile" });
+    if (!preset) return notFound(reply, "Chat setup not found");
+    if (preset.isDefault) return reply.status(400).send({ error: "Cannot save into the Default chat setup" });
     const body = (req.body ?? {}) as { exceptChatId?: unknown };
     const { chatIds, failed } = await storage.applyToFollowers(
       preset.id,
@@ -204,8 +204,8 @@ export async function chatPresetsRoutes(app: FastifyInstance) {
     const removed = await storage.remove(req.params.id);
     if (!removed) {
       const existing = await storage.getById(req.params.id);
-      if (!existing) return notFound(reply, "Settings profile not found");
-      return reply.status(400).send({ error: "Cannot delete the default settings profile" });
+      if (!existing) return notFound(reply, "Chat setup not found");
+      return reply.status(400).send({ error: "Cannot delete the Default chat setup" });
     }
     return reply.status(204).send();
   });
@@ -214,7 +214,7 @@ export async function chatPresetsRoutes(app: FastifyInstance) {
 
   app.get<{ Params: { id: string } }>("/:id/export", async (req, reply) => {
     const preset = await storage.getById(req.params.id);
-    if (!preset) return notFound(reply, "Settings profile not found");
+    if (!preset) return notFound(reply, "Chat setup not found");
     const payload: ChatSettingsProfileExportPayload = {
       name: preset.name,
       mode: preset.mode,
@@ -244,17 +244,17 @@ export async function chatPresetsRoutes(app: FastifyInstance) {
       (body.type !== "marinara_chat_settings_profile" && body.type !== "marinara_chat_preset") ||
       !body.data
     ) {
-      return reply.status(400).send({ error: "Invalid settings profile file" });
+      return reply.status(400).send({ error: "Invalid chat setup file" });
     }
     const data = body.data;
     const modeParsed = chatModeSchema.safeParse(data.mode === "visual_novel" ? "roleplay" : data.mode);
     if (!modeParsed.success) return reply.status(400).send({ error: "Invalid chat mode in envelope" });
     if (typeof data.name !== "string" || !data.name.trim()) {
-      return reply.status(400).send({ error: "Profile name is required" });
+      return reply.status(400).send({ error: "Chat setup name is required" });
     }
     const settingsParsed = chatPresetSettingsSchema.safeParse(data.settings ?? {});
     if (!settingsParsed.success) {
-      return reply.status(400).send({ error: "Invalid settings profile settings" });
+      return reply.status(400).send({ error: "Invalid chat setup settings" });
     }
     const created = await storage.create({
       name: data.name.trim().slice(0, 120),

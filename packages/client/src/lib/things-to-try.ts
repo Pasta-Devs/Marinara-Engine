@@ -357,10 +357,10 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
     ["Gm9", "End a session and start the next one", "Gm1", "hand", "game/sessions-and-saves.md"],
   ],
   prompts: [
-    ["M1", "Save a chat's setup as a settings profile", "C3", "data", "chats/settings-profiles.md"],
+    ["M1", "Save a chat's settings as a chat setup", "C3", "data", "chats/settings-profiles.md"],
     [
       "M2",
-      "Start a chat in one step with Use a Profile",
+      "Start a chat in one step with Use a chat setup",
       "M1",
       "data",
       "chats/settings-profiles.md",
@@ -368,7 +368,7 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
     ],
     [
       "M3",
-      "Star a profile as the default for its mode",
+      "Star a chat setup as the default for its mode",
       "M1",
       "data",
       "chats/settings-profiles.md",

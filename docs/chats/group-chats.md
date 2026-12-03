@@ -89,7 +89,7 @@ In Conversation Individual mode, each turn also leaves out text marked as anothe
 
 ### Scenario Override (Roleplay)
 
-**Scenario Override** gives the whole group one shared scenario. Text in the box replaces each character's own scenario in the prompt. An empty box leaves each scenario as it is. There is no switch. To edit in a larger window, click the expand icon (**Expand editor**, titled **Group Scenario Override**). This text stays with one chat and is left out of settings profiles.
+**Scenario Override** gives the whole group one shared scenario. Text in the box replaces each character's own scenario in the prompt. An empty box leaves each scenario as it is. There is no switch. To edit in a larger window, click the expand icon (**Expand editor**, titled **Group Scenario Override**). This text stays with one chat and is left out of chat setups.
 
 ### Character Exchanges (Conversation)
 
@@ -109,7 +109,7 @@ Turn on **Character Exchanges** in **Chat settings → Autonomous Messaging** to
 | **Scenario Override** | Roleplay | Empty |
 | **Character Exchanges** | Conversation, Autonomous Messaging | Off |
 
-Settings profiles save these, except **Scenario Override** and automation pins. See [Settings Profiles](settings-profiles.md).
+Chat setups save these, except **Scenario Override** and automation pins. See [Chat Setups](settings-profiles.md).
 
 ## Reference
 
@@ -131,4 +131,4 @@ A hint under the setting tells you when something is missing: no Decision model 
 - **Nobody active is ignored.** A result that would turn everyone off is not applied.
 - **A Character Activity agent wins.** A chat with a custom agent using the **Character Activity** result type keeps that agent in charge.
 
-The Character Tracker writes its own name for each character. Marinara matches it to a card by card id, then name, then the **Other names** on the card's **Metadata** tab. A tracker list that names none of the chat's characters keeps the current list. Automation runs before every reply, swipe and regenerate, and skips **Continue** and impersonation. The setting is saved in settings profiles. Pins stay with the one chat.
+The Character Tracker writes its own name for each character. Marinara matches it to a card by card id, then name, then the **Other names** on the card's **Metadata** tab. A tracker list that names none of the chat's characters keeps the current list. Automation runs before every reply, swipe and regenerate, and skips **Continue** and impersonation. The setting is saved in chat setups. Pins stay with the one chat.

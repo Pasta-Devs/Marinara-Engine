@@ -14,7 +14,7 @@ Before you start: open a Conversation chat that already has some messages. See [
 2. Press <kbd>Enter</kbd>. **Scene Prompt Setup** opens.
 3. If you see **Scene persona**, choose who plays you. **Use the Conversation persona** keeps the persona of the Conversation.
 4. If you see **Scene characters**, leave **Let the scene planner choose characters** on to let Marinara pick. Or turn it off and choose at least one character.
-5. Choose a **Prompt preset**. Leave it on **None** to use the preset of your default Roleplay [settings profile](../chats/settings-profiles.md#choosing-the-default-profile). Marinara remembers your choice for the next scene.
+5. Choose a **Prompt preset**. Leave it on **None** to use the preset of your default Roleplay [chat setup](../chats/settings-profiles.md#choosing-the-default-chat-setup). Marinara remembers your choice for the next scene.
 6. Under **POV**, pick **First Person**, **Second Person** or **Third Person**.
 7. Under **Tense**, pick **Past**, **Present** or **Future**.
 8. Optional: type notes in **Extra instructions** to steer the scene.
@@ -28,10 +28,10 @@ A character can also ask to start a scene. A **Set up scene** invitation appears
 
 How the scene opens:
 
-- It starts from your default Roleplay settings profile, like any new Roleplay chat. A [settings profile](../chats/settings-profiles.md) is a saved set of chat settings.
+- It starts from your default Roleplay chat setup, like any new Roleplay chat. A [chat setup](../chats/settings-profiles.md) is a saved set of chat settings.
 - When the scene plan has them, a short note on how to play the scene is posted first as a narrator message, then the scene's description as a second narrator message. A plan without one skips it.
 - With one character, the opening is in that character's voice, with spoken words in double quotes unless your writing instructions set another style.
-- In a group scene, the opening follows the profile's group mode. **Merged (Narrator)** is the default: one reply voices every character. In **Individual** mode, the character who opens the scene writes it. See [Group Chats](../chats/group-chats.md#choose-who-speaks).
+- In a group scene, the opening follows the chat setup's group mode. **Merged (Narrator)** is the default: one reply voices every character. In **Individual** mode, the character who opens the scene writes it. See [Group Chats](../chats/group-chats.md#choose-who-speaks).
 
 ## Use the scene bar
 

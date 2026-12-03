@@ -118,7 +118,7 @@ export const DEFAULT_COMMAND_CENTER_LABELS: CommandCenterLabels = {
   schedules: "Schedules",
   promptViewer: "AIO",
   presetsPage: "Presets",
-  profilesPage: "Settings profiles",
+  profilesPage: "Chat setups",
   regexPage: "Regex scripts",
   agentsPage: "Agents",
   toolsPage: "Custom tools",

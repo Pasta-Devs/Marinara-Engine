@@ -39,7 +39,7 @@ export const LIBRARY_SECTIONS: readonly LibrarySectionEntry[] = [
   { id: "lorebooks", label: "Lorebooks", icon: BookOpen, group: "library" },
   { id: "presets", label: "Presets", icon: FileText, group: "library" },
   // Chat settings profiles: kept and edited here, not only from inside an open chat.
-  { id: "profiles", label: "Settings profiles", icon: SlidersHorizontal, group: "library" },
+  { id: "profiles", label: "Chat setups", icon: SlidersHorizontal, group: "library" },
   { id: "regex", label: "Regex scripts", icon: Regex, group: "library" },
   { id: "connections", label: "Connections", icon: Link, group: "library" },
   { id: "agents", label: "Agents", icon: Sparkles, group: "library" },

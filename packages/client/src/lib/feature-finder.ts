@@ -80,12 +80,17 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
   }),
   feature({
     id: "settingsProfiles",
-    name: "Settings profiles",
+    name: "Chat setups",
     summary: "Save a chat's connection, preset, agents and more, then start new chats with them in one step.",
     // Not "chat completion preset": in SillyTavern that is the prompt and sampler preset, which is Presets here.
     sillyTavern: ["chat preset", "chat default"],
     plain: [
+      // The old name stays findable: "Settings profiles" became "Chat setups".
       "settings profile",
+      "settings profiles",
+      "profile",
+      "profiles",
+      "chat setups",
       "start chats faster",
       "start chat faster",
       "quick start",
@@ -96,16 +101,16 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
       "chat setup",
     ],
     guide: "chats/settings-profiles.md",
-    // Show me opens the profiles page (Library > Settings profiles) rather than starting a chat.
+    // Show me opens the chat setups page (Library > Chat setups) rather than starting a chat.
     actions: [
       {
         id: "seeProfiles",
-        label: "See and edit your profiles",
+        label: "See and edit your chat setups",
         step: { kind: "target", target: { kind: "panel", panel: "profiles" } },
       },
       {
         id: "startRoleplay",
-        label: "Start a roleplay from a profile",
+        label: "Start a roleplay from a chat setup",
         step: { kind: "start-chat", mode: "roleplay", profile: true },
       },
     ],
@@ -495,8 +500,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
   feature({
     id: "hideMessage",
     name: "Hide a message from the AI",
-    summary:
-      "Hide from AI keeps a message out of the prompt while it stays on screen. /hide and /unhide do a range.",
+    summary: "Hide from AI keeps a message out of the prompt while it stays on screen. /hide and /unhide do a range.",
     sillyTavern: ["hide message", "ghost message", "unhide"],
     plain: ["hide from ai", "exclude message", "skip message"],
     guide: "chats/messages.md#hide-a-message-from-the-ai",

@@ -94,7 +94,7 @@ export function OvProfilesViewer({ children }: { children: ReactNode }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
   const [modeFilter, setModeFilter] = useState<ModeFilter>("all");
-  const folders = useScopeFolders("profiles", localize("profiles"));
+  const folders = useScopeFolders("profiles", localize("chat setups"));
 
   const modeLabel = (mode: string) => t(`chat.settingsProfile.builder.mode.${mode}`);
   const profiles = useMemo(
@@ -177,7 +177,7 @@ export function OvProfilesViewer({ children }: { children: ReactNode }) {
   const removeMany = async (ids: string[], names?: string) => {
     const deletable = ids.filter((id) => byId.get(id) && !byId.get(id)!.isDefault);
     const failed = await kitDelete(deletable, (id) => deleteProfile.mutateAsync(id), {
-      noun: localize("profiles"),
+      noun: localize("chat setups"),
       localize,
       names,
     });
@@ -304,7 +304,7 @@ export function OvProfilesViewer({ children }: { children: ReactNode }) {
   return (
     <OvViewer
       className="ov-vw--drill ov-vw--profiles"
-      title={localize("Settings profiles")}
+      title={localize("Chat setups")}
       meta={counts}
       tools={[
         // New folder first, then Import, as on every other Library page.

@@ -49,7 +49,7 @@ Regex scripts have their own page, [Library → Regex scripts](../extending/rege
 
 ## In the classic layout: the Presets panel
 
-The panel has four tabs: **Prompts**, **Regexes**, **Tools** and **Profiles**. Each tab has the same row of buttons at the top and a search box. On the **Prompts** tab, use **Create preset** to make one, **Import preset** to load a `.json` file, or **Select presets** to export or delete several at once; **Select all presets** ticks every preset the search shows. The **Regexes** tab holds your regex scripts; see [Regex Scripts](../extending/regex-scripts.md#manage-your-scripts). The **Tools** tab holds your custom tools; see [Custom Tools](../extending/custom-tools.md). The **Profiles** tab holds your chat settings profiles; see [Settings Profiles](../chats/settings-profiles.md#the-profiles-tab).
+The panel has four tabs: **Prompts**, **Regexes**, **Tools** and **Chat setups**. Each tab has the same row of buttons at the top and a search box. On the **Prompts** tab, use **Create preset** to make one, **Import preset** to load a `.json` file, or **Select presets** to export or delete several at once; **Select all presets** ticks every preset the search shows. The **Regexes** tab holds your regex scripts; see [Regex Scripts](../extending/regex-scripts.md#manage-your-scripts). The **Tools** tab holds your custom tools; see [Custom Tools](../extending/custom-tools.md). The **Chat setups** tab holds your chat setups; see [Chat Setups](../chats/settings-profiles.md#the-chat-setups-tab).
 
 - **Search presets** filters the list.
 - The sort menu offers **Manual order**, **A-Z**, **Z-A**, **Newest**, **Oldest**, **Most tokens** and **Fewest tokens**. The size counts the enabled sections' own text, the instructions a preset always sends. Marker sections, such as the character, lorebook and chat history, are filled in per chat and are not counted. Each row shows the estimate. With **Manual order**, drag a row, or press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd> on a focused row. On a touch screen, press and hold a row to pick it up.
@@ -246,6 +246,6 @@ Statements in disabled sections and groups are never asked and do not count towa
 - [Preset Variables](preset-variables.md)
 - [Prompt Macros](macros.md)
 - [Generation Parameters](generation-parameters.md)
-- [Settings Profiles](../chats/settings-profiles.md)
+- [Chat Setups](../chats/settings-profiles.md)
 - [Chat Settings Overview](../chats/chat-settings.md)
 - [Peek Prompt: See What the AI Received](../chats/peek-prompt.md)

@@ -28,7 +28,7 @@ The first time you open Marinara, a short guided tour starts. See [The First-Tim
 Marinara has two fixed places, and they stay put whatever theme you use:
 
 - **The top bar.** On the left, **Home** and a tab for each chat, character or page you open. On the right, the search button (or <kbd>Ctrl</kbd>+<kbd>K</kbd>, <kbd>⌘</kbd>+<kbd>K</kbd> on a Mac) finds or opens anything: a chat, a character, a setting, a guide, or a question for Professor Mari. Next to it are **Chat settings** while a chat is open, **Docs** for these guides, and **Library**, which opens the sidebar on its Library view (press it again to hide the sidebar).
-- **The sidebar** on the right, with a **Chats | Library** switch at its top. **Chats** lists your chats under the **Conversation**, **Roleplay** and **Game** tabs (see [Managing Your Chat List](../chats/managing-chats.md)). **Library** lists **Characters**, **Personas**, **Lorebooks**, **Presets**, **Settings profiles**, **Regex scripts**, **Connections**, **Agents**, **Custom tools** and **Assets**, then **Settings** and **Extensions**. Pick one to open its page in the middle.
+- **The sidebar** on the right, with a **Chats | Library** switch at its top. **Chats** lists your chats under the **Conversation**, **Roleplay** and **Game** tabs (see [Managing Your Chat List](../chats/managing-chats.md)). **Library** lists **Characters**, **Personas**, **Lorebooks**, **Presets**, **Chat setups**, **Regex scripts**, **Connections**, **Agents**, **Custom tools** and **Assets**, then **Settings** and **Extensions**. Pick one to open its page in the middle.
 
 On a computer you can also show two pages side by side. See [Split view](tabs-and-drafts.md#split-view-two-pages-at-once).
 

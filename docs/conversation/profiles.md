@@ -2,7 +2,7 @@
 
 Every character and persona has a small chat-app profile for Conversation Mode: a display name, an "about me" bio and a behavior instruction. These fields are never used in Roleplay or Game Mode.
 
-This is not a settings profile (a saved set of chat options, see [Settings Profiles](../chats/settings-profiles.md)). New to the mode? Read [Conversation Mode: Getting Started](getting-started.md) first. A persona is the character card that stands for you.
+This is not a chat setup (a saved set of chat options, see [Chat Setups](../chats/settings-profiles.md)). New to the mode? Read [Conversation Mode: Getting Started](getting-started.md) first. A persona is the character card that stands for you.
 
 ## Where these fields live
 

@@ -906,7 +906,7 @@ function ChatProfileBuilderBody({
         <div className="ov-ed ov-prof-ed">
           <OvEditorHead
             section="profiles"
-            sectionLabel="Settings profiles"
+            sectionLabel="Chat setups"
             title={name}
             titlePlaceholder={t("chat.settingsProfile.builder.nameLabel")}
             onTitleChange={setName}
@@ -933,9 +933,9 @@ function ChatProfileBuilderBody({
               </>
             }
             menu={[
-              { label: "Back to Settings profiles", onSelect: onClose },
+              { label: "Back to Chat setups", onSelect: onClose },
               ...(onExport && profile && overhaulMobile ? [{ label: "Export", onSelect: onExport }] : []),
-              ...(onDelete && profile ? [{ label: "Delete profile", danger: true, onSelect: onDelete }] : []),
+              ...(onDelete && profile ? [{ label: "Delete chat setup", danger: true, onSelect: onDelete }] : []),
             ]}
           />
           <div className="ov-prof-ed__body">
