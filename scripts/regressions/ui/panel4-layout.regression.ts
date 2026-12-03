@@ -56,3 +56,18 @@ assert.match(
 for (const page of ["components/overhaul/LibraryTables.tsx", "components/overhaul/CardGallery.tsx"]) {
   assert.equal(source(page).match(/<span className="ov-gallery__btn-label">/gu)?.length, 2, page);
 }
+
+// #47: Home starts where the Library pages do on a computer; the Data backup block has no extra inset; the persona
+// row's edit pencil lines up with the Characters rows'.
+assert.match(
+  css,
+  /:root\[data-overhaul\]:not\(\[data-overhaul="mobile"\]\) \[data-component="HomeBrowserHub\.HomePage"\] > \.relative \{\s*padding: 1\.5rem 2rem;/u,
+);
+assert.match(css, /:root\[data-overhaul\]:not\(\[data-overhaul="mobile"\]\) \.mari-home-hero h1 \{\s*font-size: 2\.25rem !important;/u);
+assert.match(
+  source("components/panels/SettingsPanel.tsx"),
+  /overhaulLook \? undefined : "rounded-lg border border-\[var\(--border\)\]\/70 bg-\[var\(--secondary\)\]\/35 p-2\.5"/u,
+);
+const personaRow = source("features/chat-settings/sections/PersonaSection.tsx");
+assert.match(personaRow, /flex items-center gap-2 rounded-lg bg-\[var\(--primary\)\]\/10 px-2 py-2/u);
+assert.match(personaRow, /ml-auto flex shrink-0 items-center gap-2"/u);

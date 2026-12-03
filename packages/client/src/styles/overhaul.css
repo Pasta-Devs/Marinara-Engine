@@ -3894,6 +3894,17 @@
   max-width: var(--ov-page-max);
   margin: 0 auto;
 }
+/* On a computer Home starts where the Library pages do: the same 2rem inset, the title at their size and the widgets
+   flush with the title (panel 4 #47). Phones and upright tablets keep their own Home. */
+:root[data-overhaul]:not([data-overhaul="mobile"]) [data-component="HomeBrowserHub.HomePage"] > .relative {
+  padding: 1.5rem 2rem;
+}
+:root[data-overhaul]:not([data-overhaul="mobile"]) .mari-home-hero {
+  padding: var(--mari-home-hero-padding, 0 0 1rem) !important;
+}
+:root[data-overhaul]:not([data-overhaul="mobile"]) .mari-home-hero h1 {
+  font-size: 2.25rem !important;
+}
 /* Recent chats as a dense list. */
 .ov-recent {
   display: grid;

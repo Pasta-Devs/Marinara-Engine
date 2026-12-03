@@ -9425,7 +9425,13 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
       >
         <div className="flex flex-col gap-2">
           {automaticBackupQuery.data && (
-            <div className="rounded-lg border border-[var(--border)]/70 bg-[var(--secondary)]/35 p-2.5">
+            // The overhaul look has no box here, so its rows start on the same edge as the sections beside them
+            // (panel 4 #47: they sat 2px in).
+            <div
+              className={
+                overhaulLook ? undefined : "rounded-lg border border-[var(--border)]/70 bg-[var(--secondary)]/35 p-2.5"
+              }
+            >
               <ToggleSetting
                 anchorId={getSettingsControlAnchorId("automatic-backups")}
                 label={localizeUi("ui.panels.advancedsettings.automaticBackups")}
