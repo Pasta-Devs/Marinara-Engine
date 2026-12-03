@@ -2,12 +2,13 @@ import type { Persona } from "@marinara-engine/shared";
 import type { QueryClient } from "@tanstack/react-query";
 
 /**
- * Personas are cards (#10015), so their queries live under the `characters` key family: invalidating
- * `characterKeys.all` (a card moved between libraries, a bulk import) refreshes both libraries at once.
+ * Personas keep their own key family, though they are read as cards (#10015 D4b): Marinara-Agents packages
+ * mirror these keys (Story Writer follows the "personas" prefix; bundled packages carry a copy of this table), so
+ * moving them under "characters" would leave those packages stale. A Move between libraries invalidates both.
  */
 export const personaCacheKeys = {
-  list: ["characters", "personas"] as const,
-  detail: (id: string) => ["characters", "personas", "detail", id] as const,
+  list: ["personas"] as const,
+  detail: (id: string) => ["personas", "detail", id] as const,
 };
 
 /**

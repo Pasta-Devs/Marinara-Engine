@@ -80,7 +80,13 @@ try {
     personaStats: { enabled: true, bars: [{ name: "Mood", value: 50, max: 100, color: "#eab308" }] },
     avatarCrop: { srcX: 0.1, srcY: 0.2, srcWidth: 0.5, srcHeight: 0.5 },
     wardrobe: { items: [{ id: "w1", name: "Coat", description: "Blue coat", worn: true }] },
+    // The persona route applies these only with a chat; the card route never does. Both answer the stored list.
+    cardFieldAlternatives: [
+      { id: "alt1", field: "description", label: "Older", value: "A retired cartographer.", chatIds: ["chat_1"] },
+    ],
   });
+
+  assert.equal(full.cardFieldAlternatives?.length, 1, "the alternative was stored");
 
   // 2. A persona whose card was hand-edited into wrong types (a `mari db` write, a broken import).
   const odd = await json("POST", "/api/characters/personas", { name: "Odd" });
