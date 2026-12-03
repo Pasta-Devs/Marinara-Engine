@@ -139,8 +139,10 @@ export async function assembleReferencePictures(args: {
     ...(args.location ? [{ image: args.location, name: "location", kind: "location" as const }] : []),
     ...args.cast,
   ];
-  const lorebookRoom = CHAT_REFERENCE_PICTURE_CAP - Math.min(CHAT_REFERENCE_PICTURE_CAP, candidates.length);
-  const lorebook = args.readLorebook ? await args.readLorebook(lorebookRoom) : [];
+  // Lorebook pictures go first in a cut, so read only what the cap (or a smaller budget) leaves after the rest.
+  const cap = Math.min(CHAT_REFERENCE_PICTURE_CAP, args.room ?? CHAT_REFERENCE_PICTURE_CAP);
+  const lorebookRoom = Math.max(0, cap - candidates.length);
+  const lorebook = args.readLorebook && lorebookRoom > 0 ? await args.readLorebook(lorebookRoom) : [];
   const kept =
     args.room === null
       ? [...candidates.slice(0, CHAT_REFERENCE_PICTURE_CAP), ...lorebook]

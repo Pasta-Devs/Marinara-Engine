@@ -83,7 +83,9 @@ const names = (pictures: readonly ReferencePicture[]) => pictures.map((entry) =>
   assert.match(before.castLine ?? "", /of Raven, Kai, Raven outfit\./);
   assert.match(before.lorebookLine ?? "", /for Tower; Sword\./);
 
+  const readsBefore = rooms.length;
   const budgeted = await assembleReferencePictures({ location: "loc", cast, readLorebook, room: 2 });
+  assert.equal(rooms.length, readsBefore, "no room left: lorebook pictures aren't read at all");
   assert.deepEqual(budgeted.images, ["img-Raven", "img-Kai"], "main pictures stay, everything else goes");
   assert.equal(budgeted.locationKept, false, "no location line or record for a dropped location");
   assert.equal(budgeted.lorebookLine, null);
