@@ -644,6 +644,12 @@ try {
             messageId: messages[2]!.id,
             sceneStartMessageId: messages[2]!.id,
             manualStartMessageId: messages[2]!.id,
+            audienceCharacterIds: [],
+          },
+          {
+            messageId: messages[2]!.id,
+            sceneStartMessageId: messages[2]!.id,
+            manualStartMessageId: messages[2]!.id,
             audienceCharacterIds: ["maukie"],
           },
         ],
@@ -707,6 +713,12 @@ try {
           messageId: copied[2]!.id,
           sceneStartMessageId: copied[2]!.id,
           manualStartMessageId: copied[2]!.id,
+          audienceCharacterIds: [],
+        },
+        {
+          messageId: copied[2]!.id,
+          sceneStartMessageId: copied[2]!.id,
+          manualStartMessageId: copied[2]!.id,
           audienceCharacterIds: [cast.maukie],
         },
       ]);
@@ -763,7 +775,8 @@ try {
     await expectRestored(branch, remade);
     assert((await vectors(branch)) > 0, "this install's embedder makes the vectors the file leaves out");
 
-    // A message changed in the file still disables the memory made from it.
+    // A message changed in the file still disables the memory made from it, and the prompt keeps the messages that
+    // memory covered: the saved start that left them out does not come back.
     const tampered = [
       header,
       ...lines.map((line) => {
@@ -774,7 +787,10 @@ try {
     ].join("\n");
     const changed = await upload("/api/import/st-chat", tampered);
     await indexed(changed);
-    assert.equal((await memory.status(changed)).records.find((record) => record.content === edited)?.enabled, false);
+    const changedStatus = await memory.status(changed);
+    assert.equal(changedStatus.records.find((record) => record.content === edited)?.enabled, false);
+    assert.equal(changedStatus.job.status, "ready");
+    assert.deepEqual(changedStatus.job.contextStarts, [], "no start leaves out messages no enabled memory covers");
     for (const id of Object.values(remade)) await db.delete(characters).where(eq(characters.id, id));
     for (const [id, name] of [
       ["maukie", "Maukie"],

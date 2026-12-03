@@ -598,7 +598,23 @@ try {
     }
     assert.ok(failedEmbeddings > 0, "the import tried to embed its chunks");
     embedderWorks = true;
-    await chunkAndEmbedMessages(db, waitingId, names, { embeddingSource: installSource });
+    // The chunk it imported from another chat waits as well; while the embedder rejects it, the chat's own go on.
+    const warned: unknown[][] = [];
+    const priorWarn = logger.warn;
+    logger.warn = ((...args: unknown[]) => warned.push(args)) as typeof logger.warn;
+    try {
+      await chunkAndEmbedMessages(db, waitingId, names, {
+        embeddingSource: {
+          ...installSource,
+          async embed(texts, signal, inputType) {
+            if (texts.some((text) => text.includes("another chat"))) throw new Error("FOREIGN_CHUNK_REJECTED");
+            return installSource.embed(texts, signal, inputType);
+          },
+        },
+      });
+    } finally {
+      logger.warn = priorWarn;
+    }
     const waiting = (await stored(waitingId)).filter((chunk) => !chunk.sourceChatId);
     assert.deepEqual(
       waiting.map((chunk) => [chunk.firstMessageAt, Boolean(chunk.embedding)]),
@@ -607,6 +623,23 @@ try {
         [at(5), true],
       ],
       "the chunker embeds the waiting chunks instead of chunking their messages again",
+    );
+    await chunkAndEmbedMessages(db, waitingId, names, { embeddingSource: installSource });
+    const foreign = (await stored(waitingId)).find((chunk) => chunk.sourceChatId);
+    assert.equal(
+      foreign?.embeddingSpaceId,
+      installSource.spaceId,
+      "the chunk from another chat gets its vector once the embedder takes it",
+    );
+    assert.deepEqual(
+      (await recallMemories(db, "the lighthouse", [waitingId], { embeddingSource: installSource }))
+        .map((memory) => memory.imported)
+        .sort(),
+      [false, true],
+    );
+    assert.ok(
+      warned.some(([error]) => error instanceof Error && error.message === "FOREIGN_CHUNK_REJECTED"),
+      "the rejected chunk is logged, not thrown",
     );
 
     // A file from before chunks were exported imports as it did; a chunk of the chat's own that does not check out
