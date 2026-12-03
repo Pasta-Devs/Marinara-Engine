@@ -13,6 +13,7 @@ import { extname } from "node:path";
 import { resolveStoredGalleryFile } from "./gallery-file-lifecycle.js";
 import { isAllowedImageBuffer } from "../../utils/security.js";
 import { readLorebookImageDataUrl } from "../lorebook/lorebook-images.js";
+import { castReferenceLine, type ReferencePicture } from "./reference-budget.js";
 
 type CharacterRowLike = {
   id: string;
@@ -95,6 +96,8 @@ export type IllustratorReferenceResolution = {
   wardrobeImagePaths: string[];
   /** Characters (and the persona) whose main picture was a worn Form's instead of the avatar or sheet. */
   wardrobeReplacedIds: string[];
+  /** `referenceImages` tagged by what each shows, in the same order, for a reference budget (#10227). */
+  referencePictures: ReferencePicture[];
 };
 
 export function isNovelAiImageConnection(args: {
@@ -635,7 +638,14 @@ export async function readRecordedReferenceImages(args: {
   characterGallery?: CharacterGalleryReferenceStore;
   personaGallery?: PersonaGalleryReferenceStore;
 }): Promise<string[]> {
-  const images: string[] = [];
+  return (await readRecordedReferencePictures(args)).map((picture) => picture.image);
+}
+
+/** `readRecordedReferenceImages` with each picture tagged (#10227), so Regenerate can fit them to a budget. */
+export async function readRecordedReferencePictures(
+  args: Parameters<typeof readRecordedReferenceImages>[0],
+): Promise<ReferencePicture[]> {
+  const images: ReferencePicture[] = [];
   const replacedIds = args.wardrobeReplacedIds ?? [];
   const wardrobePaths = args.wardrobeImagePaths ?? [];
   const formPaths = new Map(replacedIds.map((id, index) => [id, wardrobePaths[index]] as const));
@@ -643,7 +653,7 @@ export async function readRecordedReferenceImages(args: {
   const pushForm = async (id: string) => {
     const path = formPaths.get(id);
     const base64 = path ? await readWardrobeImageBase64(path) : null;
-    if (base64) images.push(base64);
+    if (base64 && path) images.push({ image: base64, name: id, kind: "cast", wardrobePath: path, replacesId: id });
   };
   for (const characterId of args.characterIds) {
     if (formPaths.has(characterId)) {
@@ -660,7 +670,7 @@ export async function readRecordedReferenceImages(args: {
       useCharacterSheetAsReference: source.useCharacterSheetAsReference,
       characterGallery: args.characterGallery,
     });
-    if (image) images.push(image.base64);
+    if (image) images.push({ image: image.base64, name: source.name, kind: "cast" });
   }
   if (args.personaId && formPaths.has(args.personaId)) {
     await pushForm(args.personaId);
@@ -687,15 +697,22 @@ export async function readRecordedReferenceImages(args: {
             ...(args.personaSource === "sprite" ? { loaders: { avatar: () => undefined } } : {}),
           })
         : null;
-    if (image) images.push(image.base64);
+    if (image) images.push({ image: image.base64, name: "persona", kind: "persona" });
   }
   for (const path of wardrobePaths.slice(replacedIds.length)) {
     const base64 = await readWardrobeImageBase64(path);
-    if (base64) images.push(base64);
+    if (base64) images.push({ image: base64, name: "wardrobe", kind: "outfit", wardrobePath: path });
   }
   for (const path of args.lorebookImagePaths ?? []) {
     const dataUrl = await readLorebookImageDataUrl(path);
-    if (dataUrl) images.push(dataUrl.slice(dataUrl.indexOf(",") + 1));
+    if (dataUrl) {
+      images.push({
+        image: dataUrl.slice(dataUrl.indexOf(",") + 1),
+        name: "lorebook",
+        kind: "lorebook",
+        lorebookPath: path,
+      });
+    }
   }
   return images;
 }
@@ -906,20 +923,21 @@ export async function resolveIllustratorCharacterReferences(args: {
   // wait until all main pictures are in, then fill what the cap leaves.
   const wardrobeImagePaths: string[] = [];
   const wardrobeReplacedIds: string[] = [];
-  const wardrobeExtras: Array<{ label: string; path: string }> = [];
+  const wardrobeExtras: Array<{ label: string; path: string; kind: "outfit" | "form" }> = [];
+  const referencePictures: ReferencePicture[] = [];
   const takeWardrobe = async (
     ownerId: string | null,
     name: string,
     worn: readonly WardrobeReferenceImages[],
-  ): Promise<{ base64: string; label: string } | null> => {
-    let main: { base64: string; label: string } | null = null;
+  ): Promise<{ base64: string; label: string; path: string; ownerId: string | null } | null> => {
+    let main: { base64: string; label: string; path: string; ownerId: string | null } | null = null;
     for (const item of worn) {
       for (const image of item.images) {
         const label = wardrobeReferenceLabel(name, item, image.caption);
         if (!main && item.mode === "transformation") {
           const base64 = await readWardrobeImageBase64(image.path);
           if (base64) {
-            main = { base64, label };
+            main = { base64, label, path: image.path, ownerId };
             // Recorded in pairs so Regenerate can put it back in this owner's slot (an id-less persona isn't re-read).
             if (ownerId) {
               wardrobeImagePaths.push(image.path);
@@ -928,7 +946,9 @@ export async function resolveIllustratorCharacterReferences(args: {
             continue;
           }
         }
-        if (args.includeWardrobeExtras !== false) wardrobeExtras.push({ label, path: image.path });
+        if (args.includeWardrobeExtras !== false) {
+          wardrobeExtras.push({ label, path: image.path, kind: item.mode === "transformation" ? "form" : "outfit" });
+        }
       }
     }
     return main;
@@ -941,6 +961,12 @@ export async function resolveIllustratorCharacterReferences(args: {
     if (!b64) continue;
     referenceImages.push(b64);
     referenceNames.push(form?.label ?? source.name);
+    referencePictures.push({
+      image: b64,
+      name: form?.label ?? source.name,
+      kind: requestedIds.has(source.id) ? "requested" : "cast",
+      ...(form?.ownerId ? { wardrobePath: form.path, replacesId: form.ownerId } : {}),
+    });
   }
 
   if (
@@ -966,6 +992,12 @@ export async function resolveIllustratorCharacterReferences(args: {
     if (personaImage) {
       referenceImages.push(personaImage);
       referenceNames.push(form?.label ?? args.persona.name);
+      referencePictures.push({
+        image: personaImage,
+        name: form?.label ?? args.persona.name,
+        kind: "persona",
+        ...(form?.ownerId ? { wardrobePath: form.path, replacesId: form.ownerId } : {}),
+      });
     }
   }
   if (args.includeReferenceImages !== false) {
@@ -976,6 +1008,7 @@ export async function resolveIllustratorCharacterReferences(args: {
       referenceImages.push(base64);
       referenceNames.push(extra.label);
       wardrobeImagePaths.push(extra.path);
+      referencePictures.push({ image: base64, name: extra.label, kind: extra.kind, wardrobePath: extra.path });
     }
   }
   if (args.persona && personaRequested) {
@@ -998,10 +1031,7 @@ export async function resolveIllustratorCharacterReferences(args: {
     personaId: args.persona && personaRequested ? args.persona.id : null,
     referenceImages,
     referenceNames,
-    referenceLine:
-      referenceNames.length > 0
-        ? `Attached are reference images of ${referenceNames.join(", ")}. Use them only to preserve character likeness and visual identity; the written scene prompt is authoritative for composition, setting, action, mood, framing, and whether any text appears.`
-        : null,
+    referenceLine: castReferenceLine(referenceNames),
     appearanceNames,
     appearanceSources,
     requestedAppearanceNames,
@@ -1013,6 +1043,7 @@ export async function resolveIllustratorCharacterReferences(args: {
         : null,
     wardrobeImagePaths,
     wardrobeReplacedIds,
+    referencePictures,
   };
 }
 

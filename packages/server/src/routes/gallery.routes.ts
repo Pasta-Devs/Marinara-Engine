@@ -92,13 +92,17 @@ import { appendImagePromptInstructions } from "../services/generation/image-prom
 import { imageConnectionTakesEntryPictures } from "../services/image/writer-reference-pictures.js";
 import {
   suppressesReferencePromptLine,
-  readRecordedReferenceImages,
+  readRecordedReferencePictures,
   resolveIllustratorCharacterReferences,
 } from "./generate/illustrator-references.js";
+import { readSpatialLocationReferenceImageById } from "../services/image/spatial-location-reference.js";
 import {
-  mergeSpatialLocationReferenceImages,
-  readSpatialLocationReferenceImageById,
-} from "../services/image/spatial-location-reference.js";
+  assembleReferencePictures,
+  castReferenceLine,
+  fitReferencesToBudget,
+  referencePictureRoom,
+  wardrobeRecordOf,
+} from "../services/image/reference-budget.js";
 import { resolveBaseUrl } from "./generate/generate-route-utils.js";
 import {
   MARI_PREVIEW_CHAT_ID,
@@ -2121,19 +2125,21 @@ export async function galleryRoutes(app: FastifyInstance) {
         );
       }
       if (selfieUseAvatarReferences && referenceResolution.referenceImages.length > 0) {
-        referenceImages = referenceResolution.referenceImages;
-        // A worn Form's picture may stand in for the avatar; Regenerate sends the same (#10096).
-        selfieWardrobe = {
-          wardrobeImagePaths: referenceResolution.wardrobeImagePaths,
-          wardrobeReplacedIds: referenceResolution.wardrobeReplacedIds,
-        };
-        if (referenceResolution.referenceLine && !suppressReferencePromptLine) {
-          finalPrompt += `\n\n${referenceResolution.referenceLine}`;
+        // A NovelAI reference budget keeps the main picture first (#10227).
+        const kept = fitReferencesToBudget(referenceResolution.referencePictures, referencePictureRoom(imageDefaults));
+        if (kept.length > 0) {
+          referenceImages = kept.map((picture) => picture.image);
+          // A worn Form's picture may stand in for the avatar; Regenerate sends the same (#10096).
+          selfieWardrobe = wardrobeRecordOf(kept);
+          const castLine = castReferenceLine(kept.map((picture) => picture.name));
+          if (castLine && !suppressReferencePromptLine) {
+            finalPrompt += `\n\n${castLine}`;
+          }
+          logger.debug(
+            "[gallery/selfie] Sending character reference for: %s",
+            kept.map((picture) => picture.name).join(", "),
+          );
         }
-        logger.debug(
-          "[gallery/selfie] Sending character reference for: %s",
-          referenceResolution.referenceNames.join(", "),
-        );
       }
     }
 
@@ -2689,22 +2695,27 @@ export async function galleryRoutes(app: FastifyInstance) {
               referenceImageId: references.locationImageId,
             })
           : null;
-        referenceImages = mergeSpatialLocationReferenceImages(
-          locationImage,
-          await readRecordedReferenceImages({
-            characterIds: references.characterIds,
-            personaId: references.personaId,
-            chatId,
-            personaSource: references.personaSource,
-            lorebookImagePaths,
-            wardrobeImagePaths,
-            wardrobeReplacedIds: references.wardrobeReplacedIds,
-            charactersStore: characters,
-            characterGallery,
-            personaGallery,
-          }),
-          6,
-        );
+        const recorded = await readRecordedReferencePictures({
+          characterIds: references.characterIds,
+          personaId: references.personaId,
+          chatId,
+          personaSource: references.personaSource,
+          lorebookImagePaths,
+          wardrobeImagePaths,
+          wardrobeReplacedIds: references.wardrobeReplacedIds,
+          charactersStore: characters,
+          characterGallery,
+          personaGallery,
+        });
+        // The same pictures as first sent, fitted to the connection's NovelAI reference budget now (#10227).
+        referenceImages = (
+          await assembleReferencePictures({
+            location: locationImage,
+            cast: recorded.filter((picture) => picture.kind !== "lorebook"),
+            readLorebook: async (room) => recorded.filter((picture) => picture.kind === "lorebook").slice(0, room),
+            room: referencePictureRoom(imageDefaults),
+          })
+        ).images;
       }
 
       const debugOverrideEnabled = input.debugMode || isDebugAgentsEnabled();
