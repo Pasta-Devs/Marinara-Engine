@@ -14509,7 +14509,7 @@ function GameSurfaceComponent({
                           type="button"
                           onClick={() => void handleManualSceneBackground()}
                           disabled={manualBackgroundGenerating}
-                          className="mari-chat-style-control inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)]/80 px-3 py-1.5 text-xs font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--accent)] disabled:opacity-60 [@media(pointer:coarse)]:min-h-11"
+                          className="mari-chat-style-control inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)]/80 px-3 py-1.5 text-xs font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--accent)] disabled:opacity-60 touch:min-h-11"
                         >
                           {manualBackgroundGenerating ? (
                             <Spinner size="sm" />
