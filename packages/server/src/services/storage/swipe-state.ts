@@ -47,7 +47,9 @@ export async function removeSwipeKeyedRows(db: DB, chatId: string, messageId: st
     const later = await db
       .select()
       .from(t)
-      .where(and(ofMessage, gt(t.swipeIndex, index)));
+      .where(and(ofMessage, gt(t.swipeIndex, index)))
+      // Lowest first, so each row moves into the number the one before it just left.
+      .orderBy(t.swipeIndex);
     for (const row of later) {
       await db
         .update(t)

@@ -1252,8 +1252,14 @@ export function createChatsStorage(db: DB) {
       // saves them itself (`chatMacroVariables` in generate.routes.ts), and a swipe added by hand keeps them as they are.
       name: "chat variables",
       async reconcile(owner, restore, { variables }) {
-        const changes = parseExtraRecord(owner.extra).macroVariableChanges;
-        if (!variables || !changes) return [];
+        if (!variables) return [];
+        // The shown swipe's row holds the same record (generate writes both); it is the fallback when the message
+        // row lacks it, and what trash restore and branching read.
+        const changes =
+          parseExtraRecord(owner.extra).macroVariableChanges ??
+          parseExtraRecord((await readSwipes(owner.id)).find((swipe) => swipe.index === owner.activeSwipeIndex)?.extra)
+            .macroVariableChanges;
+        if (!changes) return [];
         const record = { chatId: owner.chatId, createdAt: owner.createdAt, index: owner.activeSwipeIndex, changes };
         (restore ? variables.undo : variables.redo).push(record);
         return [];
@@ -3603,12 +3609,29 @@ export function createChatsStorage(db: DB) {
             // Undo newest effects first when a whole interrupted exchange is removed. Only rows whose shown swipe
             // changed something are read again, so a long history delete stays one scan.
             const excludedAdvancementMessages = new Set<string>();
+            // Chat-variable records can sit on the shown swipe's row alone; one read per chunk finds those.
+            const shownIndexById = new Map(existingRows.map((row) => [row.id, row.activeSwipeIndex]));
+            const variablesOnSwipe = new Set(
+              (
+                await db
+                  .select()
+                  .from(messageSwipes)
+                  .where(inArray(messageSwipes.messageId, [...shownIndexById.keys()]))
+              )
+                .filter(
+                  (swipe) =>
+                    swipe.index === shownIndexById.get(swipe.messageId) &&
+                    parseExtraRecord(swipe.extra).macroVariableChanges,
+                )
+                .map((swipe) => swipe.messageId),
+            );
             for (const row of existingRows
               .filter((row) => {
                 const extra = parseExtraRecord(row.extra);
                 return (
                   extra.rulesetAdvancement ||
                   extra.macroVariableChanges ||
+                  variablesOnSwipe.has(row.id) ||
                   receipts(row.extra).some((receipt) => !receipt.restored)
                 );
               })
@@ -3919,7 +3942,10 @@ export function createChatsStorage(db: DB) {
         }
       }
       if (!removed?.message) return null;
-      await this.replayShownSwipeVariables(variables);
+      // Nor may a failed replay: a delete reported as failed would be retried and take the next swipe.
+      await this.replayShownSwipeVariables(variables).catch((error) =>
+        logger.error(error, "[chats] Could not replay the chat variables for swipe %d of %s", index, messageId),
+      );
       // A game's record of this turn's tellings (#6774) is counted as the message's swipes are. The swipe is gone
       // either way, so a failure here drops the record rather than leave it pointing at the wrong tellings.
       const chatId = removed.message.chatId;

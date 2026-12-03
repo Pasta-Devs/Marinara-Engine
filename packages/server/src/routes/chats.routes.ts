@@ -4954,9 +4954,14 @@ export async function chatsRoutes(app: FastifyInstance) {
   // Set active swipe
   app.put<{ Params: { chatId: string; messageId: string } }>(
     "/:chatId/messages/:messageId/active-swipe",
-    async (req) => {
+    async (req, reply) => {
       const { index } = req.body as { index: number };
       return withChatSwipeSelectionQueue(req.params.chatId, async () => {
+        // The chat's queue only covers the message when it is this chat's.
+        const message = await storage.getMessage(req.params.messageId);
+        if (!message || message.chatId !== req.params.chatId) {
+          return notFound(reply, "Message not found");
+        }
         // Storage switches what follows the shown swipe, the game's inventory included (#6774).
         const updated = await storage.setActiveSwipe(req.params.messageId, index);
         return updated;
