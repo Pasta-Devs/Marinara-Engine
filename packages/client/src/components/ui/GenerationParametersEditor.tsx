@@ -1,5 +1,5 @@
 import type { EffectiveGenerationParameters } from "../../hooks/use-effective-generation-parameters";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   GENERATION_PARAMETER_SEND_KEYS,
   SELF_HOSTED_PARAMETER_ID_PREFIX,
@@ -316,6 +316,8 @@ export function GenerationParametersFields({
   modelCapabilities,
   enabledParametersFallback = LEGACY_PARAMETER_SEND_DEFAULTS,
   modelNote,
+  ownKeys,
+  onResetKey,
 }: {
   value: EditableGenerationParameters;
   onChange: (next: EditableGenerationParameters) => void;
@@ -332,6 +334,9 @@ export function GenerationParametersFields({
   enabledParametersFallback?: GenerationParameterSendMap;
   /** One short line on which model these settings are for (Chat settings: "Uses your Main model, …"). */
   modelNote?: string;
+  /** Chat settings: the settings this chat sets itself (a value or a send switch), each with a Reset. */
+  ownKeys?: ReadonlySet<string>;
+  onResetKey?: (key: GenerationParameterSendKey) => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const effectiveHint = (key: string, displayValue?: string) => {
@@ -426,6 +431,16 @@ export function GenerationParametersFields({
   };
   const isSendEnabled = (key: GenerationParameterSendKey) =>
     (value.enabledParameters ?? enabledParametersFallback)[key] !== false;
+  // The line beside a field: why it is not sent, what is in use, or (switch off) nothing, so the field says "Not sent".
+  const fieldHint = (key: GenerationParameterSendKey, sendOn = isSendEnabled(key)) =>
+    unusedNote(key) ?? (sendOn ? effectiveHint(key) : undefined);
+  const resetFor = (key: GenerationParameterSendKey) =>
+    onResetKey && ownKeys?.has(key) ? () => onResetKey(key) : undefined;
+  // A server you run yourself falls back to its own, often short, limit when no max_tokens is sent.
+  const maxTokensOffNote =
+    provider && takesSelfHostedParameters({ provider, baseUrl })
+      ? localizeUi("generationParameters.maxTokens.notSentLocal")
+      : undefined;
   const showSamplingGrid = show("temperature") || show("maxTokens") || show("topP") || show("topK") || showMinP;
   const showPenaltyGrid = show("frequencyPenalty") || show("presencePenalty");
   const setManagedParameter = (
@@ -495,7 +510,8 @@ export function GenerationParametersFields({
               )}
               value={value.temperature}
               onChange={(nextValue) => set("temperature", nextValue)}
-              effective={unusedNote("temperature") ?? effectiveHint("temperature")}
+              effective={fieldHint("temperature")}
+              onReset={resetFor("temperature")}
               sendEnabled={isSendEnabled("temperature")}
               onSendChange={(enabled) => setSend("temperature", enabled)}
               min={0}
@@ -509,7 +525,9 @@ export function GenerationParametersFields({
               help={localizeUi("ui.ui.generationparametersfields.theMaximumNumberOfTokensTheModelCanGenerate")}
               value={value.maxTokens}
               onChange={(nextValue) => set("maxTokens", nextValue)}
-              effective={unusedNote("maxTokens") ?? effectiveHint("maxTokens")}
+              effective={fieldHint("maxTokens")}
+              onReset={resetFor("maxTokens")}
+              offNote={maxTokensOffNote}
               sendEnabled={isSendEnabled("maxTokens")}
               onSendChange={(enabled) => setSend("maxTokens", enabled)}
               min={1}
@@ -524,7 +542,8 @@ export function GenerationParametersFields({
               )}
               value={value.topP}
               onChange={(nextValue) => set("topP", nextValue)}
-              effective={unusedNote("topP") ?? effectiveHint("topP")}
+              effective={fieldHint("topP")}
+              onReset={resetFor("topP")}
               sendEnabled={isSendEnabled("topP")}
               onSendChange={(enabled) => setSend("topP", enabled)}
               min={0}
@@ -538,7 +557,8 @@ export function GenerationParametersFields({
               help={localizeUi("ui.ui.generationparametersfields.limitsTheModelToOnlyConsiderTheTopK")}
               value={value.topK}
               onChange={(nextValue) => set("topK", nextValue)}
-              effective={unusedNote("topK") ?? effectiveHint("topK")}
+              effective={fieldHint("topK")}
+              onReset={resetFor("topK")}
               sendEnabled={isSendEnabled("topK")}
               onSendChange={(enabled) => setSend("topK", enabled)}
               min={0}
@@ -559,7 +579,8 @@ export function GenerationParametersFields({
               onChange={(nextValue) =>
                 sentCustomMinP ? setManagedParameter(sentCustomMinP, { value: nextValue }) : set("minP", nextValue)
               }
-              effective={unusedNote("minP") ?? effectiveHint("minP")}
+              effective={fieldHint("minP", sentCustomMinP ? true : isSendEnabled("minP"))}
+              onReset={sentCustomMinP ? undefined : resetFor("minP")}
               // The custom parameter's own switch; turned off, the field edits the built-in Min P, with its own switch.
               sendEnabled={sentCustomMinP ? true : isSendEnabled("minP")}
               onSendChange={(enabled) =>
@@ -580,7 +601,8 @@ export function GenerationParametersFields({
               help={localizeUi("ui.ui.generationparametersfields.penalizesTokensBasedOnHowOftenTheyVeAlready")}
               value={value.frequencyPenalty}
               onChange={(nextValue) => set("frequencyPenalty", nextValue)}
-              effective={unusedNote("frequencyPenalty") ?? effectiveHint("frequencyPenalty")}
+              effective={fieldHint("frequencyPenalty")}
+              onReset={resetFor("frequencyPenalty")}
               sendEnabled={isSendEnabled("frequencyPenalty")}
               onSendChange={(enabled) => setSend("frequencyPenalty", enabled)}
               min={-2}
@@ -594,7 +616,8 @@ export function GenerationParametersFields({
               help={localizeUi("ui.ui.generationparametersfields.penalizesTokensThatHaveAppearedAtAllRegardlessOf")}
               value={value.presencePenalty}
               onChange={(nextValue) => set("presencePenalty", nextValue)}
-              effective={unusedNote("presencePenalty") ?? effectiveHint("presencePenalty")}
+              effective={fieldHint("presencePenalty")}
+              onReset={resetFor("presencePenalty")}
               sendEnabled={isSendEnabled("presencePenalty")}
               onSendChange={(enabled) => setSend("presencePenalty", enabled)}
               min={-2}
@@ -764,7 +787,12 @@ export function GenerationParametersFields({
                   ? "generationParameters.reasoningEffort.codexHelp"
                   : "ui.ui.generationparametersfields.howMuchReasoningWorkTheProviderShouldSpendBefore",
               )}
-              effective={effectiveLevelHint("reasoningEffort")}
+              effective={
+                isSendEnabled("reasoningEffort")
+                  ? effectiveLevelHint("reasoningEffort")
+                  : localizeUi("generationParameters.effective.notSentField")
+              }
+              onReset={resetFor("reasoningEffort")}
               sendEnabled={isSendEnabled("reasoningEffort")}
               onSendChange={(enabled) => setSend("reasoningEffort", enabled)}
             />
@@ -798,7 +826,12 @@ export function GenerationParametersFields({
             <ParameterHeader
               label={localizeUi("ui.ui.generationparametersfields.verbosity")}
               help={localizeUi("ui.ui.generationparametersfields.controlsHowLongAndDetailedResponsesShouldBeLow")}
-              effective={effectiveLevelHint("verbosity")}
+              effective={
+                isSendEnabled("verbosity")
+                  ? effectiveLevelHint("verbosity")
+                  : localizeUi("generationParameters.effective.notSentField")
+              }
+              onReset={resetFor("verbosity")}
               sendEnabled={isSendEnabled("verbosity")}
               onSendChange={(enabled) => setSend("verbosity", enabled)}
             />
@@ -1179,6 +1212,8 @@ function ParamInput({
   step,
   help,
   effective,
+  offNote,
+  onReset,
 }: {
   label: string;
   value: number;
@@ -1191,7 +1226,16 @@ function ParamInput({
   step: number;
   help?: string;
   effective?: string;
+  /** One more muted line while the send switch is off (what happens instead). */
+  offNote?: string;
+  /** Chat settings: clears this chat's own value and switch for the setting. */
+  onReset?: () => void;
 }) {
+  const { t: localizeUi } = useUiTranslation();
+  const noteId = useId();
+  // Its switch off, the value is not sent: the field dims and its line says so in place of a number (QC panel 4, #4).
+  const off = !!onSendChange && sendEnabled === false;
+  const shownEffective = off ? (effective ?? localizeUi("generationParameters.effective.notSentField")) : effective;
   const [draft, setDraft] = useState(String(value));
   const [error, setError] = useState<string | null>(null);
 
@@ -1221,14 +1265,17 @@ function ParamInput({
       <ParameterHeader
         label={label}
         help={help}
-        effective={effective}
+        effective={shownEffective}
+        effectiveId={off ? noteId : undefined}
         sendEnabled={sendEnabled}
         onSendChange={onSendChange}
+        onReset={onReset}
       />
       <input
         type="text"
         inputMode="decimal"
         aria-label={label}
+        aria-describedby={off && shownEffective ? noteId : undefined}
         value={draft}
         onChange={(event) => {
           setDraft(event.target.value);
@@ -1243,8 +1290,16 @@ function ParamInput({
         min={min}
         {...(max === undefined ? {} : { max })}
         step={step}
-        className="mari-chrome-field mari-chrome-field--compact mt-0.5 w-full !rounded-md px-2.5 py-1.5 text-xs"
+        className={cn(
+          "mari-chrome-field mari-chrome-field--compact mt-0.5 w-full !rounded-md px-2.5 py-1.5 text-xs",
+          off && "opacity-50",
+        )}
       />
+      {off && offNote && (
+        <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]" data-parameter-off-note="">
+          {offNote}
+        </p>
+      )}
       {error && <p className="mt-1 text-[0.5625rem] text-amber-500">{error}</p>}
     </div>
   );
@@ -1254,14 +1309,18 @@ function ParameterHeader({
   label,
   help,
   effective,
+  effectiveId,
   sendEnabled,
   onSendChange,
+  onReset,
 }: {
   label: string;
   help?: string;
   effective?: string;
+  effectiveId?: string;
   sendEnabled?: boolean;
   onSendChange?: (enabled: boolean) => void;
+  onReset?: () => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
   return (
@@ -1287,15 +1346,26 @@ function ParameterHeader({
           />
         ) : null}
       </div>
-      {effective && (
+      {(effective || onReset) && (
         // One line like the label: wrapping would push this column's input below its neighbour's.
-        <p
-          className="mt-1 truncate text-[0.625rem] text-[var(--muted-foreground)]"
-          title={effective}
-          data-effective-parameter={label}
-        >
-          {effective}
-        </p>
+        <div className="mt-1 flex min-w-0 items-center gap-2 text-[0.625rem] text-[var(--muted-foreground)]">
+          {effective && (
+            <p id={effectiveId} className="min-w-0 truncate" title={effective} data-effective-parameter={label}>
+              {effective}
+            </p>
+          )}
+          {onReset && (
+            <button
+              type="button"
+              className="shrink-0 font-medium text-[var(--primary)] underline-offset-2 hover:underline"
+              aria-label={localizeUi("generationParameters.reset.label", { setting: label })}
+              data-parameter-reset=""
+              onClick={onReset}
+            >
+              {localizeUi("generationParameters.reset.button")}
+            </button>
+          )}
+        </div>
       )}
     </>
   );

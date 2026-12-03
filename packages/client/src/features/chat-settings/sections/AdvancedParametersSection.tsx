@@ -42,6 +42,7 @@ import {
   summaryFriendlyMessageLimit,
   readChatModelOverride,
 } from "@marinara-engine/shared";
+import { chatOwnParameterKeys, withoutChatParameter } from "../../../lib/generation-parameter-overrides";
 
 const EDITABLE_PARAMETER_KEYS: Array<keyof EditableGenerationParameters> = [
   "temperature",
@@ -376,6 +377,11 @@ export function AdvancedParametersSection({
           modelCapabilities={connectionModelCapabilities}
           enabledParametersFallback={STRICT_CONNECTION_PARAMETER_SEND_DEFAULTS}
           onChange={setParameters}
+          // Each setting this chat sets itself gets a Reset that puts it back to the Model's (QC panel 4, #4).
+          ownKeys={chatOwnParameterKeys(params)}
+          onResetKey={(key) => {
+            if (!awaitingDefaults) onChatParametersChange(withoutChatParameter(params, key));
+          }}
           modelNote={
             isShuffle
               ? localizeUi("generationParameters.model.shuffle")
