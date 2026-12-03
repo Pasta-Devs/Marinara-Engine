@@ -1193,35 +1193,18 @@ Es pantalla completa dentro de la aplicación: se ocultan las pestañas, la barr
 
 ### Capability API 1.814: guardar en caché la parte estable del prompt de un paquete
 
-Un paquete que escribe con `api.runtime.languageModels` puede marcar dónde termina la parte de su prompt que es
-igual en cada llamada: establece `cacheBreakpoint: true` en un mensaje que se pasa a `chatComplete`. El
-prompt hasta ese mensaje, incluido, se guarda en caché, así que las llamadas posteriores que empiezan con el mismo texto pagan
-menos por él. Pon primero las instrucciones, las fichas de personaje y la historia hasta ahora, mantenlas idénticas byte a byte
-de una llamada a otra, y pon lo que cambia después del mensaje marcado.
+Un paquete que escribe con `api.runtime.languageModels` puede marcar dónde termina la parte de su prompt que es igual en cada llamada: establece `cacheBreakpoint: true` en un mensaje que se pasa a `chatComplete`. El prompt hasta ese mensaje, incluido, se guarda en caché, así que las llamadas posteriores que empiezan con el mismo texto pagan menos por él. Pon primero las instrucciones, las fichas de personaje y la historia hasta ahora, mantenlas idénticas byte a byte de una llamada a otra, y pon lo que cambia después del mensaje marcado.
 
-- Anthropic: el Engine coloca un punto de interrupción de caché en cada mensaje marcado, incluidos los mensajes de sistema, aunque
-  la caché de prompts de la conexión esté desactivada, y no añade ninguno propio. La caché dura 5 minutos, o
-  1 hora cuando la conexión pide el tiempo de caché más largo. Una escritura en caché cuesta más que el precio de entrada,
-  una sola vez, y una lectura cuesta una fracción de él; las tarifas exactas dependen del modelo, así que consulta
-  los precios de los modelos de Anthropic. Anthropic acepta como máximo cuatro puntos de interrupción:
-  si hay más mensajes marcados, cuentan los cuatro últimos. Un mensaje marcado sin texto marca en su lugar el mensaje
-  anterior. Un prefijo más corto que el mínimo del modelo no se guarda en caché y cuesta lo normal.
+La llamada sigue el ajuste **Enable prompt caching** (Activar caché de prompts) de su conexión, igual que cualquier otra llamada que use esa conexión (1.840). Si está desactivado, el Engine no pide guardar nada en caché e ignora el marcador, aunque los proveedores que guardan en caché por su cuenta, incluido Claude (Subscription), siguen haciéndolo. Si está activado:
+
+- Anthropic: el Engine coloca un punto de interrupción de caché en cada mensaje marcado, incluidos los mensajes de sistema, y no añade ninguno propio. Una llamada sin ningún mensaje marcado se guarda en caché donde lo hace la conexión: el último mensaje de sistema y el mensaje que indica **Cache depth** (Profundidad de caché). La caché dura 5 minutos, o 1 hora (consulta 1.815). Una escritura en caché cuesta más que el precio de entrada, una sola vez, y una lectura cuesta una fracción de él; las tarifas exactas dependen del modelo, así que consulta los precios de los modelos de Anthropic. Anthropic acepta como máximo cuatro puntos de interrupción: si hay más mensajes marcados, cuentan los cuatro últimos. Un mensaje marcado sin texto marca en su lugar el mensaje anterior. Un prefijo más corto que el mínimo del modelo no se guarda en caché y cuesta lo normal.
 - OpenAI, Gemini, xAI y DeepSeek guardan en caché por su cuenta los prefijos idénticos: el marcador no cambia nada.
-- OpenRouter y los endpoints personalizados compatibles con OpenAI todavía no aceptan el marcador: la llamada sale como
-  si no lo tuviera, así que un modelo Claude al que se accede de esa forma no se guarda en caché.
-- Claude (Subscription): el Agent SDK guarda en caché por su cuenta y el marcador no se envía; se aplica el tiempo de
-  caché de la conexión.
+- OpenRouter no acepta el marcador: la llamada se guarda en caché donde lo hace la conexión. Los endpoints personalizados compatibles con OpenAI lo ignoran.
+- Claude (Subscription): el Agent SDK guarda en caché por su cuenta y el marcador no se envía.
 
-`usage` informa `cachedPromptTokens` (leídos de la caché) y `cacheWritePromptTokens` (escritos en ella)
-cuando el proveedor los informa. `promptTokens` se sigue contando a la manera del proveedor. En Anthropic y Claude
-(Subscription) es solo la entrada que ni se leyó de la caché ni se escribió en ella, así que el prompt completo es
-`promptTokens + cachedPromptTokens + cacheWritePromptTokens`, y `promptTokens` se reduce a la parte final sin caché
-en cuanto un paquete marca un prefijo. Las rutas compatibles con OpenAI (incluido OpenRouter) y Gemini ya
-cuentan los tokens en caché en `promptTokens`, así que sumarlos de nuevo los cuenta dos veces. Una llamada sin ningún
-mensaje marcado no cambia.
+`usage` informa `cachedPromptTokens` (leídos de la caché) y `cacheWritePromptTokens` (escritos en ella) cuando el proveedor los informa. `promptTokens` se sigue contando a la manera del proveedor. En Anthropic y Claude (Subscription) es solo la entrada que ni se leyó de la caché ni se escribió en ella, así que el prompt completo es `promptTokens + cachedPromptTokens + cacheWritePromptTokens`, y `promptTokens` se reduce a la parte final sin caché en cuanto una llamada se guarda en caché. Las rutas compatibles con OpenAI (incluido OpenRouter) y Gemini ya cuentan los tokens en caché en `promptTokens`, así que sumarlos de nuevo los cuenta dos veces.
 
-Los Engines anteriores ignoran el campo, así que un paquete siempre puede establecerlo. Declara 1.814 cuando el paquete dependa
-de la caché o de los datos de uso de la caché.
+Los Engines anteriores ignoran el campo, así que un paquete siempre puede establecerlo. Declara 1.814 cuando el paquete dependa de la caché o de los datos de uso de la caché.
 
 ```ts
 const model = await api.runtime.languageModels.resolveForRequest({ connectionId });
@@ -1234,19 +1217,23 @@ const result = await model.chatComplete([
 const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 ```
 
-<a id="capability-api-1815-choose-how-long-a-marked-prompt-stays-cached"></a>
+<a id="capability-api-1815-choose-how-long-a-package-prompt-stays-cached"></a>
 
-### Capability API 1.815: elegir cuánto tiempo permanece en caché un prompt marcado
+### Capability API 1.815: elegir cuánto tiempo permanece en caché el prompt de un paquete
 
-`chatComplete` acepta `cacheTtl: "5m" | "1h"`: cuánto tiempo permanece en caché en Anthropic el prompt hasta los mensajes
-`cacheBreakpoint` de la llamada (1.814). Si se omite, se aplica el tiempo de caché propio de la conexión, como antes. Pide
-`"1h"` cuando el mismo prefijo vuelve con más de cinco minutos de separación, por ejemplo el contexto de una historia que
-cada escena reutiliza mientras el jugador lee. Una escritura en caché de 1 hora cuesta más que una de 5 minutos, así que solo
-compensa cuando el prefijo se vuelve a leer dentro de esa hora. Una llamada sin ningún mensaje marcado ignora la opción, y
-también la ignoran los proveedores que guardan en caché por su cuenta (OpenAI, Gemini, xAI, DeepSeek) y Claude (Subscription),
-donde se aplica el tiempo de caché de la conexión.
+`chatComplete` acepta `cacheTtl: "5m" | "1h"`: cuánto tiempo permanece en caché el prompt de la llamada en Anthropic y en Claude a través de OpenRouter. Cuando el ajuste **Extended token caching (1 hour)** (Caché de tokens extendida: 1 hora) de la conexión está activado, la caché dura una hora pida lo que pida la llamada (1.840). Cuando está desactivado, `"1h"` pide una hora, y con `"5m"` o sin la opción la caché dura 5 minutos. Pide `"1h"` cuando el mismo prefijo vuelve con más de cinco minutos de separación, por ejemplo el contexto de una historia que cada escena reutiliza mientras el jugador lee. Una escritura en caché de 1 hora cuesta más que una de 5 minutos, así que solo compensa cuando el prefijo se vuelve a leer dentro de esa hora.
+
+En una conexión con **Enable prompt caching** desactivado, la opción no cambia nada, ya que no se guarda nada en caché. Los proveedores que guardan en caché por su cuenta (OpenAI, Gemini, xAI, DeepSeek) la ignoran. Claude (Subscription) guarda en caché en cualquier caso: `"1h"` o la caché de 1 hora de la conexión le piden una hora al Agent SDK, `"5m"` pide 5 minutos y, sin `cacheTtl`, se aplica el valor predeterminado de Claude para la cuenta, como en sus chats.
 
 Los Engines anteriores ignoran la opción, así que un paquete siempre puede pasarla. Declara 1.815 cuando el paquete dependa de ella.
+
+<a id="capability-api-1840-package-calls-follow-the-connections-prompt-caching"></a>
+
+### Capability API 1.840: las llamadas de los paquetes siguen la caché de prompts de la conexión
+
+Una llamada a `chatComplete` a través de `api.runtime.languageModels` sigue los ajustes **Enable prompt caching**, **Cache depth** y **Extended token caching (1 hour)** de su conexión, igual que cualquier otra llamada que use esa conexión. Las secciones 1.814 y 1.815 explican qué hace cada ajuste con una llamada de un paquete.
+
+Antes de 1.840, Anthropic guardaba en caché una llamada marcada aunque la caché de prompts de la conexión estuviera desactivada, pero nunca una sin marcar; OpenRouter no recibía `cache_control` en una llamada de un paquete; Claude (Subscription) solo aplicaba la caché de 1 hora de la conexión a las llamadas marcadas y nunca aceptaba `"5m"`; y `cacheTtl` tenía prioridad sobre la caché de 1 hora de la conexión. Un paquete no necesita ningún cambio. Declara 1.840 solo cuando dependa de este comportamiento.
 
 <a id="capability-api-1838-persona-records-carry-the-card"></a>
 

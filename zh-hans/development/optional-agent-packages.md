@@ -1052,12 +1052,14 @@ export async function activate({ api }) {
 
 借助 `api.runtime.languageModels` 写作的包，可以标出提示词中每次调用都相同的那部分在哪里结束：在传给 `chatComplete` 的某条消息上设置 `cacheBreakpoint: true`。到这条消息为止（包括这条消息）的提示词会被缓存，之后以相同文本开头的调用，在这部分上的花费就会更少。把指令、人物卡和到目前为止的故事放在前面，让它们在每次调用之间逐字节保持相同，再把会变化的内容放在标记的消息之后。
 
-- Anthropic：Engine 会在每条标记的消息上放置一个缓存断点，包括系统消息；即使连接的提示词缓存已关闭也是如此，而且 Engine 不会自行添加断点。缓存保留 5 分钟；连接要求较长的缓存时间时，保留 1 小时。缓存写入的价格高于输入价格，但只需支付一次；读取的价格只是输入价格的一小部分。具体费率取决于模型，见 Anthropic 的模型定价。Anthropic 最多接受四个断点：标记的消息更多时，以最后四条为准。没有文本的标记消息会改为标记它前面的那条消息。短于模型最低长度的前缀不会被缓存，照常计费。
-- OpenAI、Gemini、xAI 和 DeepSeek 会自行缓存相同的前缀：标记不会带来任何变化。
-- OpenRouter 和自定义 OpenAI 兼容端点暂不支持这个标记：调用会像没有标记时一样发出，因此通过这些途径使用的 Claude 模型不会被缓存。
-- Claude (Subscription)：Agent SDK 会自行缓存，不会发送标记；以连接的缓存时间为准。
+这次调用和该连接上的其他调用一样，遵循连接的 **Enable prompt caching**(启用提示词缓存) 设置（1.840）。关闭时，Engine 不会请求任何缓存，也会忽略标记；不过自行缓存的服务商仍会缓存，Claude (Subscription) 也是如此。开启时：
 
-服务商报告这两项时，`usage` 会给出 `cachedPromptTokens`(从缓存读取) 和 `cacheWritePromptTokens`(写入缓存)。`promptTokens` 仍按服务商的方式计数。在 Anthropic 和 Claude (Subscription) 上，它只包括既没有从缓存读取、也没有写入缓存的输入，因此整个提示词是 `promptTokens + cachedPromptTokens + cacheWritePromptTokens`；包标记了前缀之后，`promptTokens` 就会降为未缓存的尾部。OpenAI 兼容路由（包括 OpenRouter）和 Gemini 已经把缓存的 Token 计入 `promptTokens`，再加一遍就会重复计算。没有标记消息的调用保持不变。
+- Anthropic：Engine 会在每条标记的消息上放置一个缓存断点，包括系统消息，而且不会自行添加断点。没有标记消息的调用，按连接的缓存位置缓存：最后一条系统消息，以及 **Cache depth**(缓存深度) 位置上的那条消息。缓存保留 5 分钟或 1 小时（见 1.815）。缓存写入的价格高于输入价格，但只需支付一次；读取的价格只是输入价格的一小部分。具体费率取决于模型，见 Anthropic 的模型定价。Anthropic 最多接受四个断点：标记的消息更多时，以最后四条为准。没有文本的标记消息会改为标记它前面的那条消息。短于模型最低长度的前缀不会被缓存，照常计费。
+- OpenAI、Gemini、xAI 和 DeepSeek 会自行缓存相同的前缀：标记不会带来任何变化。
+- OpenRouter 不接受这个标记：调用按连接的缓存位置缓存。自定义 OpenAI 兼容端点会忽略它。
+- Claude (Subscription)：Agent SDK 会自行缓存，不会发送标记。
+
+服务商报告这两项时，`usage` 会给出 `cachedPromptTokens`(从缓存读取) 和 `cacheWritePromptTokens`(写入缓存)。`promptTokens` 仍按服务商的方式计数。在 Anthropic 和 Claude (Subscription) 上，它只包括既没有从缓存读取、也没有写入缓存的输入，因此整个提示词是 `promptTokens + cachedPromptTokens + cacheWritePromptTokens`；调用被缓存之后，`promptTokens` 就会降为未缓存的尾部。OpenAI 兼容路由（包括 OpenRouter）和 Gemini 已经把缓存的 Token 计入 `promptTokens`，再加一遍就会重复计算。
 
 旧版 Engine 会忽略这个字段，因此包始终可以设置它。包依赖这项缓存或缓存用量时，请声明 1.814。
 
@@ -1072,13 +1074,23 @@ const result = await model.chatComplete([
 const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 ```
 
-<a id="capability-api-1815-choose-how-long-a-marked-prompt-stays-cached"></a>
+<a id="capability-api-1815-choose-how-long-a-package-prompt-stays-cached"></a>
 
-### Capability API 1.815：选择标记的提示词缓存多久
+### Capability API 1.815：选择包提示词缓存多久
 
-`chatComplete` 接受 `cacheTtl: "5m" | "1h"`：它决定在 Anthropic 上，到这次调用的 `cacheBreakpoint` 消息（1.814）为止的提示词会缓存多久。省略时，和以前一样使用连接自己的缓存时间。同一个前缀相隔五分钟以上才再次出现时，就选用 `"1h"`，例如玩家阅读期间、每个场景都会复用的故事上下文。1 小时缓存的写入费用高于 5 分钟缓存，所以只有在这一小时内再次读取该前缀时才划算。没有标记消息的调用会忽略此选项；自行缓存的服务商（OpenAI、Gemini、xAI、DeepSeek）和 Claude (Subscription) 也会忽略它，后者使用连接的缓存时间。
+`chatComplete` 接受 `cacheTtl: "5m" | "1h"`：它决定这次调用的提示词在 Anthropic 上、以及在通过 OpenRouter 使用的 Claude 上缓存多久。连接的 **Extended token caching (1 hour)**(延长 Token 缓存，1 小时) 开启时，无论调用要求什么，缓存都保留一小时（1.840）。它关闭时，`"1h"` 会请求一小时，`"5m"` 或省略这个选项则为 5 分钟。同一个前缀相隔五分钟以上才再次出现时，就选用 `"1h"`，例如玩家阅读期间、每个场景都会复用的故事上下文。1 小时缓存的写入费用高于 5 分钟缓存，所以只有在这一小时内再次读取该前缀时才划算。
+
+在 **Enable prompt caching** 关闭的连接上，此选项不起作用，因为什么都不会缓存。自行缓存的服务商（OpenAI、Gemini、xAI、DeepSeek）会忽略它。Claude (Subscription) 无论如何都会缓存：`"1h"` 或连接的 1 小时缓存会向 Agent SDK 请求一小时，`"5m"` 会请求 5 分钟；没有 `cacheTtl` 时，沿用 Claude 对该账号的默认设置，和它在聊天中一样。
 
 旧版 Engine 会忽略此选项，因此包始终可以传入它。包依赖此选项时，请声明 1.815。
+
+<a id="capability-api-1840-package-calls-follow-the-connections-prompt-caching"></a>
+
+### Capability API 1.840：包调用遵循连接的提示词缓存设置
+
+通过 `api.runtime.languageModels` 发出的 `chatComplete` 调用，会和该连接上的其他调用一样，遵循连接的 **Enable prompt caching**、**Cache depth** 和 **Extended token caching (1 hour)** 设置。1.814 和 1.815 两节说明了每项设置对包调用的影响。
+
+1.840 之前，即使连接的缓存已关闭，Anthropic 也会缓存带标记的调用，却从不缓存不带标记的调用；OpenRouter 在包调用上收不到 `cache_control`；Claude (Subscription) 只在带标记的调用上采用连接的 1 小时缓存，而且从不采用 `"5m"`；`cacheTtl` 优先于连接的 1 小时缓存。包无需任何改动。只有包依赖这一行为时，才声明 1.840。
 
 <a id="capability-api-1838-persona-records-carry-the-card"></a>
 
