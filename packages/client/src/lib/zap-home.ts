@@ -152,7 +152,12 @@ function pictureOf(
     if (copy && (source.scrollTop || source.scrollLeft)) scrolled.push([copy, source.scrollTop, source.scrollLeft]);
   });
   prepare?.(picture);
+  // Its rounding and shadow can come from a rule on where it sits (floating Mari's from her dialog); outside it,
+  // the copy keeps what the real one shows (a docked window stays square).
+  const drawn = getComputedStyle(element);
   Object.assign(picture.style, {
+    borderRadius: drawn.borderRadius,
+    boxShadow: drawn.boxShadow,
     position: "fixed",
     left: `${from.left}px`,
     top: `${from.top}px`,
