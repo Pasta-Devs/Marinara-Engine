@@ -23873,16 +23873,24 @@ test("mobile composers preserve history position and restore focus in Conversati
         .poll(() => transcript.evaluate((element) => element.scrollHeight - element.clientHeight))
         .toBeGreaterThan(400);
 
-      // Re-apply the up-scroll until it sticks: the chat's initial
-      // pin-to-bottom hydration effects can land after a single manual scroll
-      // on slow runners and re-pin the transcript.
+      // Scroll up with no touch or wheel, as find in page or a screen reader
+      // does, and measure a few frames later, after the app has reacted. The
+      // move starts just above the bottom so the transcript sees the reader
+      // leave it, which folds the Conversation composer. The opening
+      // bottom-follow took that fold as late layout and pulled the transcript
+      // back down, so the position kept below could be read mid-pull, 19px
+      // above the bottom (#10105). Re-apply the up-scroll until it sticks.
       await expect
         .poll(() =>
-          transcript.evaluate((element) => {
+          transcript.evaluate(async (element) => {
             const distance = element.scrollHeight - element.scrollTop - element.clientHeight;
             if (distance <= 180) {
-              element.scrollTop = Math.max(0, element.scrollHeight - element.clientHeight - 320);
+              const bottom = element.scrollHeight - element.clientHeight;
+              element.scrollTop = bottom - 20;
+              for (let frame = 0; frame < 2; frame += 1) await new Promise(requestAnimationFrame);
+              element.scrollTop = Math.max(0, bottom - 320);
             }
+            for (let frame = 0; frame < 4; frame += 1) await new Promise(requestAnimationFrame);
             return element.scrollHeight - element.scrollTop - element.clientHeight;
           }),
         )
@@ -23901,7 +23909,16 @@ test("mobile composers preserve history position and restore focus in Conversati
       let composerFocused = false;
       const focusDeadline = Date.now() + 15_000;
       while (!composerFocused && Date.now() < focusDeadline) {
-        if (await showComposer.isVisible()) await activateControl(showComposer, testInfo);
+        // The button detaches when the composer unfolds, possibly between isVisible() and the
+        // click, which then waits with no action timeout. Bound it like the steps below; the
+        // loop retries and the focus checks after it still decide the result.
+        if (await showComposer.isVisible()) {
+          await (
+            testInfo.project.name.includes("webkit")
+              ? showComposer.dispatchEvent("click", undefined, { timeout: 2_000 })
+              : showComposer.click({ timeout: 2_000 })
+          ).catch(() => undefined);
+        }
         composerFocused = await textarea
           .evaluate(
             (element) => {

@@ -38,6 +38,7 @@ try {
     "providerRetry",
     "stableLorebookGroupPicks",
     "usageAndActivationStats",
+    "weightedShuffle",
   ]);
   for (const name of FEATURE_SWITCH_NAMES) {
     // Message trash is on by default so a deleted message always has an Undo (QC panel 3, p5-03).

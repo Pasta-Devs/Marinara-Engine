@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 async function openOmnibar(page: Page) {
@@ -30,6 +31,12 @@ test("Golden (once unlocked) and Safari Prof. Mari are selectable and survive re
   );
   // Outside every dated pack's window, so the grid lists exactly the four undated packs.
   await page.clock.setFixedTime(new Date("2026-06-15T12:00:00"));
+  // The open omnibar polls her workspace status; WebKit reports a poll a reload cuts off as a page error (#6677).
+  await trackPageFetches(page);
+  const reload = async () => {
+    await waitForPageFetchesToSettle(page);
+    await page.reload();
+  };
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("response", (response) => {
@@ -61,7 +68,7 @@ test("Golden (once unlocked) and Safari Prof. Mari are selectable and survive re
     await expect(safari).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath(`mari-packs-${width}.png`) });
   }
-  await page.reload();
+  await reload();
   await page
     .locator("main")
     .first()
@@ -82,7 +89,7 @@ test("Golden (once unlocked) and Safari Prof. Mari are selectable and survive re
       return JSON.parse(value || "{}").mariAppearancePackId;
     })
     .toBe("golden");
-  await page.reload();
+  await reload();
   await page
     .locator("main")
     .first()

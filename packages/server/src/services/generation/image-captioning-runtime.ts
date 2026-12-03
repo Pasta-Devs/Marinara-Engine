@@ -32,6 +32,7 @@ import {
   type PromptAttachment,
 } from "./prompt-attachments.js";
 import { resolveBaseUrl } from "./connection-base-url.js";
+import { pickFromRandomPool } from "../connections/random-pool.js";
 
 export type ImageCaptionConnection = {
   id: string;
@@ -117,7 +118,7 @@ type ImageCaptioningArgs = {
   chatMeta: Record<string, unknown>;
   fallbackConnectionId: string | null;
   connections: {
-    listRandomPool(): Promise<Array<{ id?: string | null }>>;
+    listRandomPool(): Promise<Array<{ id?: string | null; randomWeight?: unknown }>>;
     getWithKey(connectionId: string): Promise<ImageCaptionConnection | null>;
     getFallbackForAgents(): Promise<ImageCaptionConnection | null>;
     /** The saved model list of a Model's Connection; its input modalities say whether the Model reads images. */
@@ -233,7 +234,7 @@ async function captioningWith(
       logger.warn("[image-captioning] Random captioning connection requested but random pool is empty");
       return unavailableImageCaptioning("the random connection pool is empty");
     }
-    const randomCaptionConnectionId = pool[Math.floor(Math.random() * pool.length)]?.id;
+    const randomCaptionConnectionId = pickFromRandomPool(pool)?.id;
     if (!randomCaptionConnectionId) {
       logger.warn("[image-captioning] Random captioning connection resolved without an id");
       return unavailableImageCaptioning("the random connection pool is empty");

@@ -81,13 +81,38 @@ export function useChatOpeningScroll(
       if (drift !== null) return Math.abs(drift) <= 1;
       return Math.abs(element.scrollHeight - element.scrollTop - element.clientHeight - fromBottom) <= 1;
     };
+    let lastTop = 0;
+    let lastHeight = 0;
+    // A move up and away from the bottom with no touch, wheel or key (find in page, a screen
+    // reader) is the reader too, and the phone composer folds when they move up; following that
+    // resize pulled them back down. Late layout moves scrollTop as well: a shrink clamps it, and
+    // the scroll event can arrive after the content grew back. So a move counts only when the
+    // content height is the same as at the previous scroll event or alignment.
+    // ponytail: a reader's move is missed when a height change has not yet been seen by a scroll
+    // event or a resize pass (the same frame, or a row mounted after opening); their next move stops
+    // the follow. Check after the next ResizeObserver pass if that ever matters.
+    const readerMovedUp = () => {
+      const top = element.scrollTop;
+      const height = element.scrollHeight;
+      return top < lastTop && height === lastHeight && height - top - element.clientHeight > 150;
+    };
+    // Each alignment and scroll event leaves the baseline the next check compares against. A
+    // selectionchange can run before the reader's scroll event, so the alignment checks first
+    // instead of scrolling them back down.
     const align = () => {
-      if (!following || element.clientHeight <= 0) return;
-      const drift = spot ? spotDrift(element, spot) : null;
-      if (drift !== null) element.scrollTop += drift;
-      else if (fromBottom > 0)
-        element.scrollTop = Math.max(0, element.scrollHeight - element.clientHeight - fromBottom);
-      else scrollToBottom("auto");
+      if (readerMovedUp()) {
+        stop();
+        return;
+      }
+      if (following && element.clientHeight > 0) {
+        const drift = spot ? spotDrift(element, spot) : null;
+        if (drift !== null) element.scrollTop += drift;
+        else if (fromBottom > 0)
+          element.scrollTop = Math.max(0, element.scrollHeight - element.clientHeight - fromBottom);
+        else scrollToBottom("auto");
+      }
+      lastTop = element.scrollTop;
+      lastHeight = element.scrollHeight;
     };
     const observer = new ResizeObserver(align);
     // Opening mounts the newest rows first and older ones just after (use-staged-transcript.ts):
@@ -104,6 +129,12 @@ export function useChatOpeningScroll(
     // leaves the bottom goes back to it.
     let scrollFrame = 0;
     const onScroll = () => {
+      if (readerMovedUp()) {
+        stop();
+        return;
+      }
+      lastTop = element.scrollTop;
+      lastHeight = element.scrollHeight;
       if (!following || scrollFrame) return;
       scrollFrame = requestAnimationFrame(() => {
         scrollFrame = 0;

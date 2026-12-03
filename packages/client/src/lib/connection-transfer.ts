@@ -11,6 +11,7 @@ import {
   normalizeVideoPromptInstructions,
   parsePinnedModels,
   resolveOpenAIImageQuality,
+  shuffleWeightOf,
   PROVIDERS,
   isChatProvider,
   type APIProvider,
@@ -88,6 +89,7 @@ export type ConnectionTransferRow = {
   isDefault?: unknown;
   fallbackForMain?: unknown;
   useForRandom?: unknown;
+  randomWeight?: unknown;
   defaultForAgents?: unknown;
   fallbackForAgents?: unknown;
   embeddingModel?: unknown;
@@ -143,6 +145,7 @@ export type SafeConnectionExport = {
   isDefault: boolean;
   fallbackForMain: boolean;
   useForRandom: boolean;
+  randomWeight: number;
   defaultForAgents: boolean;
   fallbackForAgents: boolean;
   features?: FeatureKey[];
@@ -309,6 +312,7 @@ export function normalizeImportedConnectionEntry(value: unknown): ConnectionImpo
       isDefault: false,
       fallbackForMain: false,
       useForRandom: false,
+      randomWeight: shuffleWeightOf(value.randomWeight),
       defaultForAgents: false,
       fallbackForAgents: false,
       enableCaching: asBoolean(value.enableCaching),
@@ -400,6 +404,7 @@ function serializeConnectionForExport(connection: ConnectionTransferRow): SafeCo
     isDefault: asBoolean(connection.isDefault),
     fallbackForMain: asBoolean(connection.fallbackForMain),
     useForRandom: asBoolean(connection.useForRandom),
+    randomWeight: shuffleWeightOf(connection.randomWeight),
     defaultForAgents: asBoolean(connection.defaultForAgents),
     fallbackForAgents: asBoolean(connection.fallbackForAgents),
     embeddingModel: asString(connection.embeddingModel),

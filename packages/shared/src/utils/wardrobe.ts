@@ -6,6 +6,8 @@ import {
   type WardrobePick,
 } from "../schemas/wardrobe.schema.js";
 import type { WardrobeSpriteLink } from "./wardrobe-sprites.js";
+import { lorebookEntryImageSchema, MAX_LOREBOOK_ENTRY_IMAGES } from "../schemas/lorebook.schema.js";
+import type { LorebookEntryImage } from "../types/lorebook.js";
 
 /** Chat metadata key holding every pick in that chat, keyed by `wardrobePickKey`. */
 export const CHAT_WARDROBE_METADATA_KEY = "wardrobe";
@@ -117,12 +119,26 @@ export function resolveActiveWardrobe(wardrobe: unknown, pick: WardrobePick | nu
   return { form: find(pick.formId, "transformation"), outfit: find(pick.outfitId, "outfit") };
 }
 
-/** The outfit line added to Appearance: `Outfit (Pyjamas): …`. Empty prose adds nothing. */
+/**
+ * The line a worn item adds to Appearance: `Outfit (Pyjamas): …` / `Form (Wolf): …`. An item with no prose still
+ * names itself (`Current outfit: Pyjamas`), so a name with only a picture or sprites behind it reaches the model.
+ * Nothing at all without both.
+ */
+function wardrobeItemLine(label: "Outfit" | "Form", item: Pick<WardrobeItem, "name" | "prose">): string {
+  const prose = text(item.prose);
+  const name = text(item.name);
+  if (!prose) return name ? `Current ${label.toLowerCase()}: ${name}` : "";
+  return name ? `${label} (${name}): ${prose}` : `${label}: ${prose}`;
+}
+
+/** The outfit line added to Appearance: `Outfit (Pyjamas): …`, or `Current outfit: Pyjamas` without prose. */
 export function wardrobeOutfitLine(outfit: Pick<WardrobeItem, "name" | "prose">): string {
-  const prose = text(outfit.prose);
-  if (!prose) return "";
-  const name = text(outfit.name);
-  return name ? `Outfit (${name}): ${prose}` : `Outfit: ${prose}`;
+  return wardrobeItemLine("Outfit", outfit);
+}
+
+/** The Form line that stands for Appearance: `Form (Wolf): …`, or `Current form: Wolf` without prose. */
+export function wardrobeFormLine(form: Pick<WardrobeItem, "name" | "prose">): string {
+  return wardrobeItemLine("Form", form);
 }
 
 function itemTagsOn(item: WardrobeItem): boolean {
@@ -133,10 +149,12 @@ function itemTagsOn(item: WardrobeItem): boolean {
  * Pure projection of a card (character data or a persona card) through what one chat wears.
  * Runs after Card Field Alternatives, so an Appearance alternative is the base.
  *
- * - Form (a transformation) replaces Appearance, and its image tags and negatives replace the
- *   card's. Without its own ticked tags, image prompts fall back to its prose, never to the
- *   card's tags, which describe a different look (same rule as Appearance alternatives).
- * - Outfit adds `Outfit (<name>): <prose>` after whatever Appearance is active. When that
+ * - Form (a transformation, a disguise) replaces Appearance with `Form (<name>): <prose>`, and its
+ *   image tags and negatives replace the card's. Without its own ticked tags, image prompts fall
+ *   back to its prose, never to the card's tags, which describe a different look (same rule as
+ *   Appearance alternatives). A Form with no prose keeps the card's Appearance with a
+ *   `Current form: <name>` line after it, and the card's tags too unless it ticks its own.
+ * - Outfit adds `Outfit (<name>): <prose>` (or `Current outfit: <name>`) after whatever Appearance is active. When that
  *   Appearance is sent as image tags, the outfit's ticked tags (else its prose) are appended;
  *   when it is sent as prose, the outfit line is already in it. Its ticked negatives are merged.
  *
@@ -159,10 +177,14 @@ export function applyCardWardrobe<T extends Record<string, unknown>>(
   let negative = text(extensions.imageNegativeTags);
 
   if (form) {
-    appearance = text(form.prose);
-    tagsOn = itemTagsOn(form);
-    tags = tagsOn ? text(form.imageTags) : "";
-    negative = tagsOn ? text(form.imageNegativeTags) : "";
+    const formLine = wardrobeFormLine(form);
+    // A Form with no prose (only a name, picture or sprites) is the card's look plus its name, never no look.
+    appearance = text(form.prose) ? formLine : [appearance, formLine].filter(Boolean).join("\n\n");
+    if (text(form.prose) || itemTagsOn(form)) {
+      tagsOn = itemTagsOn(form);
+      tags = tagsOn ? text(form.imageTags) : "";
+      negative = tagsOn ? text(form.imageNegativeTags) : "";
+    }
   }
 
   // An outfit written only as ticked image tags still has to reach a card that sends prose.
@@ -196,11 +218,19 @@ export function applyCardWardrobe<T extends Record<string, unknown>>(
     imageAppearance: tags,
     imageNegativeTags: negative,
     wardrobeActive: {
-      form: form ? { id: form.id, name: form.name } : null,
+      form: form ? { id: form.id, name: form.name, ...(form.images ? { images: form.images } : {}) } : null,
       // The Form's folder wins over the Outfit's and is locked (#10076): a transformation changes face and body.
       spriteFolderId: spriteLink?.folderId ?? null,
       spriteFolderLocked: spriteLink?.locked ?? false,
-      outfit: outfit ? { id: outfit.id, name: outfit.name, prose: outfitText, tags: outfitTags } : null,
+      outfit: outfit
+        ? {
+            id: outfit.id,
+            name: outfit.name,
+            prose: outfitText,
+            tags: outfitTags,
+            ...(outfit.images ? { images: outfit.images } : {}),
+          }
+        : null,
     },
   };
   const projected: Record<string, unknown> = { ...data, extensions: projectedExtensions };
@@ -209,11 +239,108 @@ export function applyCardWardrobe<T extends Record<string, unknown>>(
   return projected as T;
 }
 
+/** One outfit a tracker may switch a character into (#10134). */
+export interface WardrobeOutfitChoice {
+  id: string;
+  name: string;
+  /** The item's one-line description, else its prose, else its ticked image tags; cut to `maxLength`. */
+  description: string;
+}
+
+/**
+ * The card's Outfits and Forms and the ids of the ones this chat has on, for the Character Tracker's
+ * `<wardrobe_options>`. Reads a projected card (`getById` with the chat), whose `wardrobeActive` names the worn ones.
+ */
+export function wardrobeOutfitChoices(
+  data: unknown,
+  maxLength: number,
+): {
+  outfits: WardrobeOutfitChoice[];
+  wornOutfitId: string | null;
+  forms: WardrobeOutfitChoice[];
+  wornFormId: string | null;
+} {
+  const extensions = record(record(data).extensions);
+  const items = normalizeWardrobeItems(extensions.wardrobe).filter((item) => text(item.name));
+  const choices = (mode: WardrobeItem["mode"]) =>
+    items
+      .filter((item) => item.mode === mode)
+      .map((item) => {
+        const description =
+          text(item.description) || text(item.prose) || (itemTagsOn(item) ? text(item.imageTags) : "");
+        return {
+          id: item.id,
+          name: text(item.name),
+          description: description.length > maxLength ? `${description.slice(0, maxLength).trimEnd()}…` : description,
+        };
+      });
+  const worn = (slot: "outfit" | "form", list: WardrobeOutfitChoice[]) => {
+    const id = text(record(record(extensions.wardrobeActive)[slot]).id);
+    return id && list.some((choice) => choice.id === id) ? id : null;
+  };
+  const outfits = choices("outfit");
+  const forms = choices("transformation");
+  return { outfits, wornOutfitId: worn("outfit", outfits), forms, wornFormId: worn("form", forms) };
+}
+
 /** The `{{outfit}}` text for a projected card: the worn outfit's line, or "". */
 export function activeWardrobeOutfitText(data: unknown): string {
   const active = record(record(record(data).extensions).wardrobeActive);
   const outfit = record(active.outfit);
   return wardrobeOutfitLine({ name: text(outfit.name), prose: text(outfit.prose) });
+}
+
+/** One worn item's reference pictures, as `activeWardrobeReferenceImages` returns them. */
+export interface WardrobeReferenceImages {
+  mode: WardrobeItem["mode"];
+  name: string;
+  images: LorebookEntryImage[];
+}
+
+function readActiveImages(value: unknown): LorebookEntryImage[] {
+  const images = record(value).images;
+  if (!Array.isArray(images)) return [];
+  return images
+    .map((image) => lorebookEntryImageSchema.safeParse(image))
+    .flatMap((parsed) => (parsed.success ? [parsed.data] : []))
+    .slice(0, MAX_LOREBOOK_ENTRY_IMAGES);
+}
+
+/**
+ * The worn Form's and Outfit's reference pictures on a card projected by `applyCardWardrobe` (#10096), Form first.
+ * Items without pictures are left out, so an empty list means "send the usual reference".
+ */
+export function activeWardrobeReferenceImages(data: unknown): WardrobeReferenceImages[] {
+  const active = record(record(record(data).extensions).wardrobeActive);
+  const result: WardrobeReferenceImages[] = [];
+  for (const mode of ["transformation", "outfit"] as const) {
+    const item = record(mode === "transformation" ? active.form : active.outfit);
+    const images = readActiveImages(item);
+    if (images.length) result.push({ mode, name: text(item.name), images });
+  }
+  return result;
+}
+
+/**
+ * The `<current_wardrobe>` lines for a card projected by `applyCardWardrobe` (#10097), placed after the chat history
+ * so the narrator doesn't lose what this chat has someone wear under older text. A Form by name only (its look is in
+ * Appearance), an Outfit with its prose, which replaces the clothing Appearance describes. Empty when nothing is worn.
+ */
+export function currentWardrobeLines(name: string, data: unknown): string[] {
+  const active = record(record(record(data).extensions).wardrobeActive);
+  const who = text(name) || "The character";
+  const lines: string[] = [];
+  const formName = text(record(active.form).name);
+  if (formName) lines.push(`${who}'s current form: ${formName}`);
+  const outfit = record(active.outfit);
+  const outfitName = text(outfit.name);
+  const prose = text(outfit.prose);
+  if (outfitName || prose) {
+    const sentence = (value: string) => (/[.!?…]$/u.test(value) ? value : `${value}.`);
+    const worn = prose ? `${outfitName ? `${outfitName}: ` : ""}${prose}` : outfitName;
+    lines.push(`${who} now wears ${sentence(worn)} This replaces the clothing in ${who}'s appearance.`);
+  }
+  return lines;
 }
 
 /** The sprite folder the worn Form or Outfit links, or null: the Form's wins and is locked (#10076). */

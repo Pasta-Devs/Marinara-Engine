@@ -18,14 +18,17 @@ import {
   type AvatarFeatureFlags,
   type AvatarImageRef,
   type AvatarKind,
+  type CharacterSpriteCatalog,
   type PngtuberAvatarData,
   type SpriteCharacterVisualSettings,
   type SpritePlacement,
   type SpriteSide,
+  type WardrobeSpriteLink,
 } from "@marinara-engine/shared";
 import { clampSpritePlacement, getDefaultSpritePlacement } from "../../../components/chat/sprite-placement";
 import { useSpritePlacementDrag } from "../../../components/chat/use-sprite-placement-drag";
 import { SPRITE_DISPLAY_SCALE_MAX, SPRITE_DISPLAY_SCALE_MIN } from "../../../components/chat/sprite-display-modes";
+import { wardrobeSpriteList } from "../../../components/chat/wardrobe-sprite-list";
 import { fetchAvatarModel, useAvatarModelList } from "../../../hooks/use-avatar-models";
 import { spriteKeys, type SpriteInfo } from "../../../hooks/use-characters";
 import { useMatchMedia } from "../../../hooks/use-match-media";
@@ -74,6 +77,10 @@ export interface AvatarStageLayout {
   onPlacementChange?: (placementKey: string, placement: SpritePlacement) => void;
   /** The avatars the stage shows, for Chat Settings' Avatars drawer; empty once the stage is gone. */
   onShownChange?: (avatars: StageAvatarSummary[]) => void;
+  /** What each owner wears in this chat (#10097): sprite-built faces come from that folder, like the overlay's. */
+  wardrobeSpriteLinks?: Record<string, WardrobeSpriteLink>;
+  /** Owners whose card (and so wardrobe) is still loading: their sprites wait instead of flashing the plain ones. */
+  wardrobeLoadingIds?: readonly string[];
 }
 
 interface StageSlot {
@@ -85,6 +92,31 @@ interface StageSlot {
  *  Query, so an unchanged list keeps its identity. */
 function combineSpriteLists(results: QueryObserverResult<SpriteInfo[]>[]): (SpriteInfo[] | null)[] {
   return results.map((result) => result.data ?? (result.isError ? [] : null));
+}
+
+/** Each participant's sprite folders while they wear a linked folder: data, or failed. Structurally shared. */
+function combineCatalogs(
+  results: QueryObserverResult<CharacterSpriteCatalog>[],
+): { data: CharacterSpriteCatalog | undefined; failed: boolean }[] {
+  return results.map((result) => ({ data: result.data, failed: result.isError }));
+}
+
+/** Narrowed lists by their source list and the handles they keep: narrowing builds a new array each time, and the
+ *  sprite setup and each slot's config key on the array, so the same narrowing must hand back the same array. */
+const narrowedListCache = new WeakMap<SpriteInfo[], Map<string, SpriteInfo[]>>();
+function stableNarrowedList(
+  all: SpriteInfo[] | null | undefined,
+  narrowed: SpriteInfo[] | undefined,
+): SpriteInfo[] | null {
+  if (!narrowed) return null;
+  if (!all || narrowed === all) return narrowed;
+  const key = narrowed.map((sprite) => sprite.expression).join("\n");
+  let lists = narrowedListCache.get(all);
+  if (!lists) narrowedListCache.set(all, (lists = new Map()));
+  const cached = lists.get(key);
+  if (cached) return cached;
+  lists.set(key, narrowed);
+  return narrowed;
 }
 
 /** The PNGTuber setup a sprite list makes, built once per list so avatars do not remount on every render. */
@@ -113,6 +145,8 @@ export function AvatarStage({
   editing = false,
   onPlacementChange,
   onShownChange,
+  wardrobeSpriteLinks,
+  wardrobeLoadingIds,
 }: AvatarStageProps & AvatarStageLayout) {
   const { t } = useTranslation();
   const phone = useMatchMedia(AVATAR_PHONE_QUERY);
@@ -131,9 +165,36 @@ export function AvatarStage({
     })),
     combine: combineSpriteLists,
   });
+  // The folders, only for owners wearing a linked sprite folder (#10097).
+  const catalogs = useQueries({
+    queries: participants.map(({ owner }) => ({
+      queryKey: spriteKeys.catalog(owner.ownerId),
+      queryFn: () => api.get<CharacterSpriteCatalog>(`/sprites/${owner.ownerId}/catalog`),
+      enabled: enabledAgentIds.includes(AVATAR_2D_AGENT_ID) && !!wardrobeSpriteLinks?.[owner.ownerId],
+      staleTime: 5 * 60_000,
+    })),
+    combine: combineCatalogs,
+  });
   const spritesByOwner = useMemo(
-    () => new Map(participants.map((participant, position) => [ownerKey(participant.owner), spriteLists[position]])),
-    [participants, spriteLists],
+    () =>
+      new Map(
+        participants.map((participant, position) => {
+          const ownerId = participant.owner.ownerId;
+          const all = spriteLists[position];
+          const narrowed = wardrobeSpriteList(
+            all ?? undefined,
+            catalogs[position]?.data,
+            wardrobeSpriteLinks?.[ownerId],
+            {
+              pending: wardrobeLoadingIds?.includes(ownerId) ?? false,
+              catalogFailed: catalogs[position]?.failed ?? false,
+            },
+          );
+          // A waiting owner (card or catalog loading) has no list yet, like a sprite list still loading.
+          return [ownerKey(participant.owner), stableNarrowedList(all, narrowed)];
+        }),
+      ),
+    [catalogs, participants, spriteLists, wardrobeLoadingIds, wardrobeSpriteLinks],
   );
   const shown = useMemo(
     () => selectStageAvatars(participants, summaries, enabledAgentIds),

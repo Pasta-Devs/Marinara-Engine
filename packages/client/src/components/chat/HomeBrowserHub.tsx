@@ -967,11 +967,7 @@ function FeedModule({
         />
       )}
       <WindowTitle title={title} where="home-widget" />
-      <span
-        className="pointer-events-none absolute -right-12 -top-16 h-40 w-40 rounded-full bg-[var(--mari-home-widget-glow,color-mix(in_srgb,var(--home-module-accent)_11%,transparent))] blur-3xl"
-        data-mari-part="home-widget-glow"
-        aria-hidden="true"
-      />
+      <span className="mari-home-module-glow" data-mari-part="home-widget-glow" aria-hidden="true" />
       {art ? (
         <img
           src={art}

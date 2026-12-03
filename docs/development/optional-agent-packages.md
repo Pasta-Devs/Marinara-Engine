@@ -1824,35 +1824,18 @@ declare capability API 1.376 or newer; older packages can keep their existing la
 
 ### Capability API 1.814: cache the stable part of a package prompt
 
-A package that writes with `api.runtime.languageModels` can mark where the part of its prompt that is
-the same on every call ends: set `cacheBreakpoint: true` on a message passed to `chatComplete`. The
-prompt up to and including that message is cached, so later calls that start with the same text pay
-less for it. Put the instructions, character sheets and story so far first, keep them byte for byte
-the same from call to call, and put what changes after the marked message.
+A package that writes with `api.runtime.languageModels` can mark where the part of its prompt that is the same on every call ends: set `cacheBreakpoint: true` on a message passed to `chatComplete`. The prompt up to and including that message is cached, so later calls that start with the same text pay less for it. Put the instructions, character sheets and story so far first, keep them byte for byte the same from call to call, and put what changes after the marked message.
 
-- Anthropic: the Engine puts a cache breakpoint on each marked message, system messages included, even
-  when the connection's prompt caching is off, and adds none of its own. The cache lasts 5 minutes, or
-  1 hour when the connection asks for the longer cache time. A cache write costs more than the input
-  price, once, and a read costs a fraction of it; the exact rates depend on the model, so see
-  Anthropic's model pricing. Anthropic takes at most four breakpoints:
-  with more marked messages, the last four count. A marked message with no text marks the message
-  before it instead. A prefix shorter than the model's minimum is not cached and costs as usual.
+The call follows its connection's **Enable prompt caching** like any other call on that connection (1.840). With it off, the Engine asks for no caching and ignores the marker, though providers that cache on their own, Claude (Subscription) included, still do. With it on:
+
+- Anthropic: the Engine puts a cache breakpoint on each marked message, system messages included, and adds none of its own. A call with no marked message is cached where the connection caches: the last system message and the message at **Cache depth**. The cache lasts 5 minutes, or 1 hour (see 1.815). A cache write costs more than the input price, once, and a read costs a fraction of it; the exact rates depend on the model, so see Anthropic's model pricing. Anthropic takes at most four breakpoints: with more marked messages, the last four count. A marked message with no text marks the message before it instead. A prefix shorter than the model's minimum is not cached and costs as usual.
 - OpenAI, Gemini, xAI and DeepSeek cache identical prefixes on their own: the marker changes nothing.
-- OpenRouter and custom OpenAI-compatible endpoints do not take the marker yet: the call goes out as
-  without it, so a Claude model reached that way is not cached.
-- Claude (Subscription): the Agent SDK caches on its own and the marker is not sent; the connection's
-  cache time applies.
+- OpenRouter does not take the marker: the call is cached where the connection caches. Custom OpenAI-compatible endpoints ignore it.
+- Claude (Subscription): the Agent SDK caches on its own and the marker is not sent.
 
-`usage` reports `cachedPromptTokens` (read from the cache) and `cacheWritePromptTokens` (written to it)
-when the provider reports them. `promptTokens` stays counted the provider's way. On Anthropic and Claude
-(Subscription) it is only the input neither read from nor written to the cache, so the whole prompt is
-`promptTokens + cachedPromptTokens + cacheWritePromptTokens`, and `promptTokens` drops to the uncached
-tail once a package marks a prefix. OpenAI-compatible routes (OpenRouter included) and Gemini already
-count the cached tokens in `promptTokens`, so adding them again counts them twice. A call without a
-marked message is unchanged.
+`usage` reports `cachedPromptTokens` (read from the cache) and `cacheWritePromptTokens` (written to it) when the provider reports them. `promptTokens` stays counted the provider's way. On Anthropic and Claude (Subscription) it is only the input neither read from nor written to the cache, so the whole prompt is `promptTokens + cachedPromptTokens + cacheWritePromptTokens`, and `promptTokens` drops to the uncached tail once a call is cached. OpenAI-compatible routes (OpenRouter included) and Gemini already count the cached tokens in `promptTokens`, so adding them again counts them twice.
 
-Older Engines ignore the field, so a package can always set it. Declare 1.814 when the package relies
-on the caching or on the cache usage.
+Older Engines ignore the field, so a package can always set it. Declare 1.814 when the package relies on the caching or on the cache usage.
 
 ```ts
 const model = await api.runtime.languageModels.resolveForRequest({ connectionId });
@@ -1865,17 +1848,75 @@ const result = await model.chatComplete([
 const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 ```
 
-### Capability API 1.815: choose how long a marked prompt stays cached
+### Capability API 1.815: choose how long a package prompt stays cached
 
-`chatComplete` takes `cacheTtl: "5m" | "1h"`: how long the prompt up to the call's `cacheBreakpoint`
-messages (1.814) stays cached on Anthropic. Left out, the connection's own cache time applies, as before. Ask
-for `"1h"` when the same prefix comes back more than five minutes apart, for example a story's context that
-each scene reuses while the player reads. A 1-hour cache write costs more than a 5-minute one, so it pays only
-when the prefix is read again in that hour. A call with no marked message ignores the option, and so do
-providers that cache on their own (OpenAI, Gemini, xAI, DeepSeek) and Claude (Subscription), where the
-connection's cache time applies.
+`chatComplete` takes `cacheTtl: "5m" | "1h"`: how long the call's prompt stays cached on Anthropic and on Claude through OpenRouter. When the connection's **Extended token caching (1 hour)** is on, the cache lasts an hour whatever the call asks (1.840). When it is off, `"1h"` asks for an hour, and `"5m"` or leaving it out gives 5 minutes. Ask for `"1h"` when the same prefix comes back more than five minutes apart, for example a story's context that each scene reuses while the player reads. A 1-hour cache write costs more than a 5-minute one, so it pays only when the prefix is read again in that hour.
+
+On a connection with **Enable prompt caching** off the option changes nothing, since nothing is cached. Providers that cache on their own (OpenAI, Gemini, xAI, DeepSeek) ignore it. Claude (Subscription) caches either way: `"1h"` or the connection's 1-hour cache asks the Agent SDK for an hour, `"5m"` asks for 5 minutes, and with no `cacheTtl` Claude's default for the account applies, as in its chats.
 
 Older Engines ignore the option, so a package can always pass it. Declare 1.815 when the package relies on it.
+
+### Capability API 1.841: wardrobe tags
+
+Wardrobe items can carry tags, like `date`, `formal` or `sportswear`. Users add them in the card editor to label outfits, and they are never sent to a model, so a package can pick or sort outfits by tag without a model call.
+
+- `wardrobe.list(ownerId)` items have `tags`: an array of strings, empty when the item has none. Older Engines leave the field out.
+- `wardrobe.setTags(ownerId, itemId, tags)` replaces one item's tags and leaves the rest of the card alone. It resolves the tags as stored: trimmed, at most 40 characters each and 20 per item, with duplicates dropped ignoring case (the first spelling stays). `[]` clears them. It takes its turn with the editor's saves of that card and takes no card version. It needs `character-write`, and throws for an unknown owner or item. Older Engines leave it out, so check for it.
+
+Like every package write to a card, a tag change can be overwritten when the user saves an editor draft of that card opened before it; the editor sends its whole wardrobe. Use `setTags` rather than `resources.updateCharacterExtensions` for tags: that call replaces the whole `wardrobe` value, so any item the package didn't send back is lost.
+
+For example, an app agent dresses two villagers for a date with one of their `date` outfits, and a manager package tags an untagged wardrobe once:
+
+```ts
+const { wardrobe } = context.api.runtime;
+const items = (await wardrobe?.list(villagerId)) ?? [];
+// Tags keep the spelling the user typed, so compare without case.
+const dateOutfits = items.filter(
+  (item) => item.kind === "outfit" && item.tags?.some((tag) => tag.toLowerCase() === "date"),
+);
+const outfit = dateOutfits[Math.floor(Math.random() * dateOutfits.length)];
+if (outfit) save.villagers[villagerId].outfitId = outfit.id;
+
+// A manager with character-write: one model run suggests tags, then each item is written alone.
+for (const [itemId, tags] of Object.entries(suggestedTags)) {
+  await wardrobe?.setTags?.(villagerId, itemId, tags);
+}
+```
+
+### Capability API 1.840: package calls follow the connection's prompt caching
+
+A `chatComplete` call through `api.runtime.languageModels` follows its connection's **Enable prompt caching**, **Cache depth** and **Extended token caching (1 hour)** like any other call on that connection. Sections 1.814 and 1.815 say what each setting does to a package call.
+
+Before 1.840, Anthropic cached a marked call even with the connection's caching off but never an unmarked one, OpenRouter got no `cache_control` on a package call, Claude (Subscription) took the connection's 1-hour cache only on marked calls and never `"5m"`, and `cacheTtl` won over the connection's 1-hour cache. A package needs no change. Declare 1.840 only when it relies on this behavior.
+
+### Capability API 1.839: wardrobe
+
+`api.runtime.wardrobe` reads a character's or persona's authored wardrobe. A missing `wardrobe` means an older Engine. An app agent can keep clothing choices in its own save without changing a chat's picks.
+
+- `list(ownerId)` returns `{ id, name, kind, description, spriteFolder, pictures }` items. `kind` is `"outfit"` or `"form"`, `description` is the item's prose, and `spriteFolder` is the linked folder's name or null when unlinked or deleted. Pictures carry an `index` and an optional `label` from the saved caption, never a storage path. Unknown owners return an empty list.
+- `readPicture(ownerId, itemId, index)` returns `{ base64, mimeType }`, or null when the picture is gone. These reads need no permission.
+- `active(ownerId, { chatId })` reads the chat's `{ outfit, form }` with `chat-read`. Missing chats and stale item ids return null slots.
+- `setActive(ownerId, { chatId, outfitId?, formId? })` changes the chat's picks with `chat-write`. Omitted slots stay as they are; null clears a slot. Each id must name an existing item of the matching kind. The narrator, Illustrator and sprites follow the new pick from the next reply on. An open chat shows it once it reloads the chat, which it does after every reply, so a change made during a turn (a tracker agent) appears with that reply; a change made while the chat sits idle appears on the next one.
+
+`sprites.resolve` also takes `wardrobeItem`, the item's id. Its live folder takes precedence over `outfit`; an unknown item or deleted folder leaves the usual outfit matching in place. It uses the same folder rule as chat: Outfits allow stand-ins for missing expressions, while a Form stays within its folder for a sprite family that the folder contains. The client `/api/sprites/:ownerId/match` route accepts the same parameter.
+
+For example, an app agent dresses a villager in "Rain gear" in its own save and shows that outfit's happy sprite. If no saved sprite matches, it reads the wardrobe pictures as references for image generation:
+
+```ts
+const { wardrobe, sprites } = context.api.runtime;
+const item = (await wardrobe?.list(villagerId))?.find((entry) => entry.name === "Rain gear");
+if (item) {
+  save.villagers[villagerId].outfitId = item.id;
+  const picture = await sprites?.resolve(villagerId, {
+    kind: "expression", expression: "happy", wardrobeItem: item.id,
+  });
+  if (picture?.source === "selected" || picture?.source === "library") return picture.sprite.url;
+  const references = (await Promise.all(item.pictures.map(({ index }) =>
+    wardrobe!.readPicture(villagerId, item.id, index),
+  ))).filter((image) => image !== null).map((image) => image.base64);
+  // Pass `referenceImages: references` when generating the missing happy picture.
+}
+```
 
 ### Capability API 1.838: persona records carry the card
 
@@ -2486,7 +2527,11 @@ servers take a few libraries from the Engine instead of bundling them. Every new
 - `runtime.persistence.patchChatMetadata(chatId, patch, { touchUpdatedAt })` is the Engine's queued metadata patch,
   with one queue per chat shared with the Engine's own writers, the shared-room guard and write ordinals. Keys in the
   patch replace those keys and every other key stays. `patch` may be a function of the current metadata. Inside
-  `withChatLock` for the same chat it runs within that lock. Like `updateChatMetadata`, it refuses a new reference to
+  `withChatLock` for the same chat it runs within that lock: patches made there take turns, each reading the one
+  before, and the lock ends once all of them have finished. A patch that a running patch's function awaits (for
+  example `await wardrobe.setActive(...)`) lands before that function's own write, so return only the keys you
+  changed. A patch started there without `await` has no set order against that write: await it.
+  Like `updateChatMetadata`, it refuses a new reference to
   a Global Gallery image that no longer exists.
 - `runtime.persistence.appendMessages(chatId, messages)` adds messages, each with its first swipe, in one batch and
   returns them. `createChatNote` and `createChatInfluence` add a note or a one-time influence from a conversation to

@@ -4,10 +4,12 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-// Capability API 1.814: a package marks where the stable part of its prompt ends (`cacheBreakpoint`), and the
-// Engine caches it on Anthropic whatever the connection's prompt-caching switch says, for the connection's cache
-// time. A call without a marker is sent exactly as before. Every connection points at a local stub that records the
-// request bodies and reports cache usage like Anthropic does.
+// Capability API 1.814: a package marks where the stable part of its prompt ends (`cacheBreakpoint`). Since 1.840 a
+// package call follows its connection's prompt caching like any other call: off, nothing is cached and the marks are
+// dropped; on, the marks place Anthropic's breakpoints, an unmarked call gets the connection's own, and OpenRouter
+// caches the connection's way. The connection's 1-hour cache wins over the call's `cacheTtl` (1.815), and Claude
+// (Subscription) gets that cache time too. Every connection points at a local stub that records the request bodies and
+// reports cache usage like Anthropic does.
 const dir = mkdtempSync(join(tmpdir(), "marinara-package-prompt-cache-"));
 process.env.DATA_DIR = dir;
 process.env.FILE_STORAGE_DIR = join(dir, "storage");
@@ -54,9 +56,14 @@ const { createConnectionsStorage } = await import("../../packages/server/src/ser
 const { createCapabilityLanguageModelHost } =
   await import("../../packages/server/src/services/capability-packages/capability-language-model.service.js");
 const { AnthropicProvider } = await import("../../packages/server/src/services/llm/providers/anthropic.provider.js");
+const { __setSdkForTesting } =
+  await import("../../packages/server/src/services/llm/providers/claude-subscription.provider.js");
 type PackageMessage = import("../../packages/shared/src/types/capability-runtime.js").CapabilityLanguageModelMessage;
 
-/** Where cache_control lands: `system:<i>` for system blocks, `<message>.<block>` for message blocks, with its TTL. */
+/**
+ * Where cache_control lands: `system:<i>` for Anthropic's system blocks, `<message>.<block>` for message blocks
+ * (OpenRouter's content parts included), with its TTL.
+ */
 function breakpoints(body: Record<string, any>): string[] {
   const found: string[] = [];
   const ttl = (block: Record<string, any>) => `${block.cache_control.type}/${block.cache_control.ttl ?? "5m"}`;
@@ -81,7 +88,8 @@ try {
   db = await getDB();
   const connections = createConnectionsStorage(db);
   const host = createCapabilityLanguageModelHost(db);
-  const anthropic = (name: string, settings: { enableCaching?: boolean; anthropicExtendedCacheTtl?: boolean }) =>
+  type CacheSettings = { enableCaching?: boolean; anthropicExtendedCacheTtl?: boolean; cachingAtDepth?: number };
+  const anthropic = (name: string, settings: CacheSettings) =>
     connections.create({
       name,
       provider: "anthropic",
@@ -102,10 +110,23 @@ try {
     { role: "user", content: "The story so far.", cacheBreakpoint: true },
     { role: "user", content: "What happens next?" },
   ];
+  const unmarked = stable.map(({ cacheBreakpoint: _marker, ...message }) => message);
 
-  // ── Caching off on the connection: a marked package call is still cached, exactly where it was marked ──
+  // ── Caching off on the connection: nothing a package sends is cached, its marks and cache time included ──
   {
-    const model = await host.resolve((await anthropic("Caching off", {})).id);
+    const model = await host.resolve((await anthropic("Caching off", { anthropicExtendedCacheTtl: true })).id);
+    await model.chatComplete(stable, { cacheTtl: "1h" });
+    const body = lastBody();
+    assert.equal(JSON.stringify(body).includes("cache_control"), false, "a marked call sends no cache_control");
+    assert.equal(JSON.stringify(body).includes("cacheBreakpoint"), false, "the marker itself is never sent");
+    assert.equal(typeof body.system, "string", "the system prompt goes as one string");
+    await model.chatComplete(unmarked);
+    assert.equal(JSON.stringify(lastBody()).includes("cache_control"), false, "an unmarked call sends none either");
+  }
+
+  // ── Caching on: the marks alone place the breakpoints; an unmarked call is cached where the connection caches ──
+  {
+    const model = await host.resolve((await anthropic("Caching on", { enableCaching: true, cachingAtDepth: 1 })).id);
     const result = await model.chatComplete(stable);
     const body = lastBody();
     assert.deepEqual(
@@ -127,60 +148,47 @@ try {
     assert.equal(result.usage?.cachedPromptTokens, 1200, "cache reads reach the package");
     assert.equal(result.usage?.cacheWritePromptTokens, 300, "cache writes reach the package");
 
-    // A call without a marker is sent as before: no cache_control anywhere, the system prompt one string.
-    await model.chatComplete(stable.map(({ cacheBreakpoint: _marker, ...message }) => message));
-    const plain = lastBody();
-    assert.equal(JSON.stringify(plain).includes("cache_control"), false, "an unmarked call sends no cache_control");
-    assert.equal(typeof plain.system, "string");
+    // Unmarked, the call gets the connection's own breakpoints: the last system block and the message at its Cache depth.
+    await model.chatComplete(unmarked);
+    assert.deepEqual(breakpoints(lastBody()), ["system:2 ephemeral/5m", "1.0 ephemeral/5m"]);
   }
 
-  // ── The connection's extended cache time sets the TTL; marked calls replace its own breakpoints ──
+  // ── The connection's 1-hour cache wins over the call's cacheTtl (1.815); without it the call's applies ──
   {
-    const model = await host.resolve(
+    const hour = await host.resolve(
       (await anthropic("Caching on, 1 hour", { enableCaching: true, anthropicExtendedCacheTtl: true })).id,
     );
-    await model.chatComplete(stable);
+    await hour.chatComplete(stable, { cacheTtl: "5m" });
     assert.deepEqual(
       breakpoints(lastBody()),
       ["system:1 ephemeral/1h", "2.0 ephemeral/1h"],
-      "only the marked blocks cache, for the connection's 1-hour TTL",
+      "only the marked blocks cache, for the connection's hour, whatever the call asks",
     );
-  }
+    await hour.chatComplete(unmarked, { cacheTtl: "5m" });
+    assert.deepEqual(breakpoints(lastBody()), ["system:2 ephemeral/1h", "0.0 ephemeral/1h"], "unmarked too");
 
-  // ── A call's own cache time (1.815) overrides the connection's, both ways; an unmarked call still sends none ──
-  {
-    const fiveMinutes = await host.resolve((await anthropic("Caching off, call asks 1 hour", {})).id);
+    const fiveMinutes = await host.resolve((await anthropic("Caching on, 5 minutes", { enableCaching: true })).id);
     await fiveMinutes.chatComplete(stable, { cacheTtl: "1h" });
     assert.deepEqual(
       breakpoints(lastBody()),
       ["system:1 ephemeral/1h", "2.0 ephemeral/1h"],
       "the call's 1-hour TTL on a 5-minute connection",
     );
-    await fiveMinutes.chatComplete(
-      stable.map(({ cacheBreakpoint: _marker, ...message }) => message),
-      { cacheTtl: "1h" },
-    );
-    assert.equal(JSON.stringify(lastBody()).includes("cache_control"), false, "no marker, no cache, whatever the TTL");
-    const hour = await host.resolve(
-      (await anthropic("1 hour, call asks 5 minutes", { anthropicExtendedCacheTtl: true })).id,
-    );
-    await hour.chatComplete(stable, { cacheTtl: "5m" });
+    await fiveMinutes.chatComplete(unmarked, { cacheTtl: "1h" });
+    assert.deepEqual(breakpoints(lastBody()), ["system:2 ephemeral/1h", "0.0 ephemeral/1h"], "unmarked too");
+    await fiveMinutes.chatComplete(stable, { cacheTtl: "5m" });
+    assert.deepEqual(breakpoints(lastBody()), ["system:1 ephemeral/5m", "2.0 ephemeral/5m"]);
+    await fiveMinutes.chatComplete(stable);
     assert.deepEqual(
       breakpoints(lastBody()),
       ["system:1 ephemeral/5m", "2.0 ephemeral/5m"],
-      "the call's 5-minute TTL on a 1-hour connection",
-    );
-    await hour.chatComplete(stable);
-    assert.deepEqual(
-      breakpoints(lastBody()),
-      ["system:1 ephemeral/1h", "2.0 ephemeral/1h"],
-      "left out, the connection's 1 hour applies",
+      "left out, 5 minutes apply",
     );
   }
 
   // ── More than four markers: the last four count, system blocks first ──
   {
-    const model = await host.resolve((await anthropic("Many markers", {})).id);
+    const model = await host.resolve((await anthropic("Many markers", { enableCaching: true })).id);
     await model.chatComplete([
       { role: "system", content: "A", cacheBreakpoint: true },
       { role: "system", content: "B", cacheBreakpoint: true },
@@ -208,7 +216,7 @@ try {
       { role: "user", content: "What happens next?" },
     ];
     const expected = ["system:0 ephemeral/5m", "1.0 ephemeral/5m"];
-    const model = await host.resolve((await anthropic("Empty markers", {})).id);
+    const model = await host.resolve((await anthropic("Empty markers", { enableCaching: true })).id);
     await model.chatComplete(emptyMarkers);
     assert.deepEqual(breakpoints(lastBody()), expected, "each empty marker moves to the message before it");
 
@@ -249,22 +257,91 @@ try {
     assert.deepEqual(breakpoints(lastBody()), ["system:1 ephemeral/5m", "2.0 ephemeral/5m"]);
   }
 
-  // ── OpenAI-compatible routes (OpenRouter) cache prefixes without markers: the marker is a no-op there ──
+  // ── OpenRouter takes no markers: Claude there is cached the connection's own way when its caching is on ──
   {
-    const openRouter = await connections.create({
-      name: "OpenRouter",
-      provider: "openrouter",
-      baseUrl: `${base}/v1`,
-      model: "anthropic/claude-sonnet-4.5",
-      apiKey: "fixture-key",
-    });
-    const model = await host.resolve(openRouter.id);
-    const result = await model.chatComplete(stable);
+    const openRouter = (name: string, settings: CacheSettings) =>
+      connections.create({
+        name,
+        provider: "openrouter",
+        baseUrl: `${base}/v1`,
+        model: "anthropic/claude-sonnet-4.5",
+        apiKey: "fixture-key",
+        ...settings,
+      });
+    const cached = await host.resolve((await openRouter("OpenRouter, caching on", { enableCaching: true })).id);
+    const result = await cached.chatComplete(stable, { cacheTtl: "1h" });
     const body = lastBody();
     assert.equal(requests.at(-1)!.path.endsWith("/chat/completions"), true);
     assert.equal(JSON.stringify(body).includes("cacheBreakpoint"), false, "the marker is not sent");
-    assert.equal(JSON.stringify(body).includes("cache_control"), false, "nothing is cached that was not before");
+    assert.deepEqual(
+      body.cache_control,
+      { type: "ephemeral", ttl: "1h" },
+      "Claude's top-level cache, for the call's hour",
+    );
+    assert.deepEqual(
+      breakpoints(body),
+      ["2.0 ephemeral/1h", "3.0 ephemeral/1h"],
+      "the last system message and the message at the default Cache depth, not the marked messages",
+    );
     assert.equal(result.content, "ok");
+
+    const depthOne = await host.resolve(
+      (await openRouter("OpenRouter, Cache depth 1", { enableCaching: true, cachingAtDepth: 1 })).id,
+    );
+    await depthOne.chatComplete(stable);
+    assert.deepEqual(lastBody().cache_control, { type: "ephemeral" });
+    assert.deepEqual(breakpoints(lastBody()), ["2.0 ephemeral/5m", "5.0 ephemeral/5m"], "the connection's Cache depth");
+
+    const hour = await host.resolve(
+      (await openRouter("OpenRouter, 1 hour", { enableCaching: true, anthropicExtendedCacheTtl: true })).id,
+    );
+    await hour.chatComplete(stable, { cacheTtl: "5m" });
+    assert.deepEqual(lastBody().cache_control, { type: "ephemeral", ttl: "1h" }, "the connection's hour wins");
+    assert.deepEqual(breakpoints(lastBody()), ["2.0 ephemeral/1h", "3.0 ephemeral/1h"]);
+
+    const off = await host.resolve((await openRouter("OpenRouter, caching off", { enableCaching: false })).id);
+    await off.chatComplete(stable, { cacheTtl: "1h" });
+    assert.equal(JSON.stringify(lastBody()).includes("cache_control"), false, "nothing is cached with caching off");
+    assert.equal(JSON.stringify(lastBody()).includes("cacheBreakpoint"), false);
+  }
+
+  // ── Claude (Subscription) caches on its own; its cache time follows the same rule ──
+  {
+    let settings: Record<string, unknown> = {};
+    __setSdkForTesting({
+      query: ((args: { options: { settings: Record<string, unknown> } }) => {
+        settings = args.options.settings;
+        return (async function* () {
+          yield { type: "result", subtype: "success", result: "ok", usage: { input_tokens: 1, output_tokens: 1 } };
+        })();
+      }) as never,
+    });
+    const subscription = (name: string, settings: CacheSettings) =>
+      connections.create({
+        name,
+        provider: "claude_subscription",
+        model: "claude-sonnet-4-5",
+        apiKey: "",
+        ...settings,
+      });
+    const hour = await host.resolve(
+      (await subscription("Subscription, 1 hour", { anthropicExtendedCacheTtl: true })).id,
+    );
+    settings = {};
+    await hour.chatComplete(unmarked, { cacheTtl: "5m" });
+    assert.equal(settings.promptCacheTtl, "1h", "the connection's hour, whatever the call asks or the caching switch");
+    const accountDefault = await host.resolve((await subscription("Subscription, default", {})).id);
+    settings = {};
+    await accountDefault.chatComplete(unmarked, { cacheTtl: "1h" });
+    assert.equal(settings.promptCacheTtl, "1h", "the call's hour");
+    settings = {};
+    await accountDefault.chatComplete(unmarked, { cacheTtl: "5m" });
+    assert.equal(settings.promptCacheTtl, "5m", "the call's 5 minutes when the connection's hour is off");
+    settings = {};
+    await accountDefault.chatComplete(unmarked);
+    assert.equal(settings.fastMode, false, "the call reached the SDK");
+    assert.equal(settings.promptCacheTtl, undefined, "left out, Claude's account default, as in its chats");
+    __setSdkForTesting(null);
   }
 
   console.log("capability-language-model-prompt-cache regression passed");

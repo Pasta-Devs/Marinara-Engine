@@ -1153,9 +1153,10 @@ export async function spawnWorkspaceSandboxedShell(input: SpawnWorkspaceShellInp
     sandboxed.child.stdin?.end();
     return sandboxed;
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    throw new Error(
-      `${message} Use Professor Mari's structured read, grep, find, ls, edit, write, copy, move, remove, and app_data tools instead.`,
-    );
+    throw new Error(workspaceShellRefusal(error instanceof Error ? error.message : String(error)));
   }
+}
+
+export function workspaceShellRefusal(reason: string) {
+  return `${reason} Use Professor Mari's structured read, grep, find, ls, edit, write, copy, move, remove, and app_data tools instead.`;
 }

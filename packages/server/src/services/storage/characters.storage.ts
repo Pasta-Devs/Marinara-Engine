@@ -17,6 +17,7 @@ import {
 } from "../personas/persona-card-storage.js";
 import { cardFromPersonaSnapshot } from "../../db/persona-library-migration.js";
 import type { DB } from "../../db/connection.js";
+import type { PersonaFlatWriteFields } from "@marinara-engine/shared";
 import {
   characters,
   chats,
@@ -56,7 +57,7 @@ import {
 import { normalizeTimestampOverrides, type TimestampOverrides } from "../import/import-timestamps.js";
 import { toPaginatedList } from "../../utils/list-pagination.js";
 import { withAvatarFileLifecycleLock } from "../image/avatar-file-lifecycle.js";
-import { moveAvatarOwner } from "../avatars/storage.js";
+import { moveCardFolders, withCardLock } from "./card-library-folders.js";
 import { logger } from "../../lib/logger.js";
 import { takeRateLimitedSlot } from "../../lib/log-rate-limit.js";
 import { isRecord } from "../../utils/large-json.js";
@@ -214,43 +215,7 @@ type CharacterListRow = {
 /** Flat serialized persona view; on disk the authored fields live in `personas.data`. */
 export type { PersonaStorageRow };
 /** Serialized Persona fields accepted by the normal create and update paths. */
-export type PersonaStorageWriteFields = Pick<
-  PersonaStorageRow,
-  | "name"
-  | "comment"
-  | "creator"
-  | "personaVersion"
-  | "versioningEnabled"
-  | "creatorNotes"
-  | "phoneticName"
-  | "cardFieldAlternatives"
-  | "summary"
-  | "mes_example"
-  | "description"
-  | "personality"
-  | "scenario"
-  | "backstory"
-  | "appearance"
-  | "publicFace"
-  | "imageAppearanceEnabled"
-  | "imageAppearance"
-  | "imageNegativeTags"
-  | "wardrobe"
-  | "characterSheetImageId"
-  | "useCharacterSheetAsReference"
-  | "avatarCrop"
-  | "nameColor"
-  | "dialogueColor"
-  | "boxColor"
-  | "trackerCardColors"
-  | "personaStats"
-  | "tags"
-  | "savedStatusOptions"
-  | "nameAliases"
-  | "convoDisplayName"
-  | "aboutMe"
-  | "convoBehavior"
->;
+export type PersonaStorageWriteFields = PersonaFlatWriteFields;
 /** Lists and name lookups default to the character library; by-id reads never filter. */
 const DEFAULT_LIBRARY: CardLibrary = "character";
 type CharacterListPageOptions = {
@@ -511,6 +476,12 @@ async function selectPersonaCardRow(database: DB, id: string) {
   return rows[0] ? personaCardRowFromStored(rows[0]) : null;
 }
 
+/** Read a card of either library as a persona card row (a chat's persona that moved to the character library). */
+async function selectCardAsPersonaRow(database: DB, id: string) {
+  const rows = await database.select().from(characters).where(eq(characters.id, id));
+  return rows[0] ? personaCardRowFromStored(rows[0]) : null;
+}
+
 /** Read one persona as its flat view. Version restore and reset work on the flat snapshot format. */
 async function selectPersonaRow(database: DB, id: string) {
   const row = await selectPersonaCardRow(database, id);
@@ -529,6 +500,52 @@ async function writePersonaCardRow(database: DB, row: PersonaCardRow) {
       updatedAt: row.updatedAt,
     })
     .where(isPersonaCard(row.id));
+}
+
+/**
+ * The whole card a saved persona version holds, when it holds more than its flat fields (#10015, D4a); null
+ * when it is exactly the card rebuilt from them. Versions migrated from format 11 are such rebuilds, so they
+ * carry no card-only data, and a restore must keep the current card's card-only fields instead of blanking them.
+ */
+function fullCardOfPersonaVersion(row: typeof characterCardVersions.$inferSelect): CharacterData | null {
+  let stored: CharacterData;
+  try {
+    stored = normalizeCharacterData(parseCharacterData(row.data));
+  } catch {
+    // An unreadable version (kept as-is by the format-12 migration) restores its flat snapshot only.
+    return null;
+  }
+  const snapshot = personaVersionFromStored(row).data as unknown as Record<string, unknown>;
+  const rebuilt = normalizeCharacterData(
+    parseCharacterData(cardFromPersonaSnapshot(snapshot, row.characterId, row.createdAt)),
+  );
+  return sameIgnoringEmpty(rebuilt, stored) ? null : stored;
+}
+
+/** Deep equality where null, "", [] and {} all count as empty, so a round trip that writes null as "" still matches. */
+function sameIgnoringEmpty(a: unknown, b: unknown): boolean {
+  const empty = (value: unknown) =>
+    value === undefined ||
+    value === null ||
+    value === "" ||
+    (Array.isArray(value) && value.length === 0) ||
+    (typeof value === "object" && value !== null && !Array.isArray(value) && Object.keys(value).length === 0);
+  if (empty(a) && empty(b)) return true;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return (
+      Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((item, i) => sameIgnoringEmpty(item, b[i]))
+    );
+  }
+  if (a && b && typeof a === "object" && typeof b === "object") {
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+    return [...keys].every((key) =>
+      sameIgnoringEmpty((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
+    );
+  }
+  return a === b;
 }
 
 /** Write a full flat persona view back, overlaying the stored card so extensions it does not carry survive. */
@@ -746,7 +763,54 @@ export function withCharacterUpdateQueue<T>(id: string, update: () => Promise<T>
   return next;
 }
 
+// The same for persona cards: the persona routes and the capability wardrobe host share it.
+const personaUpdateQueues = new Map<string, Promise<unknown>>();
+
+export function withPersonaUpdateQueue<T>(id: string, update: () => Promise<T>): Promise<T> {
+  const previous = personaUpdateQueues.get(id);
+  const next = previous ? previous.catch(() => undefined).then(update) : update();
+  personaUpdateQueues.set(id, next);
+  void next
+    .finally(() => {
+      if (personaUpdateQueues.get(id) === next) personaUpdateQueues.delete(id);
+    })
+    .catch(() => undefined);
+  return next;
+}
+
 export function createCharactersStorage(db: DB) {
+  async function moveCardToLibraryLocked(id: string, library: CardLibrary) {
+    const [current] = await db.select().from(characters).where(eq(characters.id, id));
+    if (!current) return null;
+    const from = (current.library === PERSONA_LIBRARY ? PERSONA_LIBRARY : DEFAULT_LIBRARY) as CardLibrary;
+    if (from === library) return current;
+    const undoFolders = await moveCardFolders(id, from, library);
+    try {
+      await db.transaction(async (tx) => {
+        await tx.update(characters).set({ library, updatedAt: now() }).where(eq(characters.id, id));
+        const groups = await tx.select().from(characterGroups).where(eq(characterGroups.library, from));
+        for (const group of groups) {
+          let memberIds: string[];
+          try {
+            memberIds = JSON.parse(group.characterIds) as string[];
+          } catch {
+            continue;
+          }
+          if (!Array.isArray(memberIds) || !memberIds.includes(id)) continue;
+          await tx
+            .update(characterGroups)
+            .set({ characterIds: JSON.stringify(memberIds.filter((memberId) => memberId !== id)), updatedAt: now() })
+            .where(eq(characterGroups.id, group.id));
+        }
+      });
+    } catch (error) {
+      // Put the folders back, so they still match the library the card is filed in.
+      await undoFolders();
+      throw error;
+    }
+    const [moved] = await db.select().from(characters).where(eq(characters.id, id));
+    return moved ?? null;
+  }
   async function eligibleChat(chatId: string | undefined, kind: "character" | "persona", entityId: string) {
     if (!chatId) return undefined;
     const rows = await db.select().from(chats).where(eq(chats.id, chatId));
@@ -1372,9 +1436,14 @@ export function createCharactersStorage(db: DB) {
       );
     },
 
+    /**
+     * One persona. With a chat whose persona this card is, a card moved to the character library still
+     * resolves, so the chat keeps its persona after a Move (#10015, D4a). Without a chat, only personas.
+     */
     async getPersona(id: string, chatId?: string): Promise<PersonaCardRow | null> {
-      const row = await selectPersonaCardRow(db, id);
-      return row ? personaWithChatAlternatives(row, await eligibleChat(chatId, "persona", id)) : null;
+      const chat = await eligibleChat(chatId, "persona", id);
+      const row = (await selectPersonaCardRow(db, id)) ?? (chat ? await selectCardAsPersonaRow(db, id) : null);
+      return row ? personaWithChatAlternatives(row, chat) : null;
     },
 
     async listPersonaVersions(personaId: string) {
@@ -1585,8 +1654,17 @@ export function createCharactersStorage(db: DB) {
         if (!existingCard) return false;
         const existing = flatPersonaRow(existingCard);
         const currentSnapshot = buildPersonaSnapshot(existing);
+        // A version that holds the whole card restores it whole, card-only fields included.
+        const [storedVersion] = await tx
+          .select()
+          .from(characterCardVersions)
+          .where(and(eq(characterCardVersions.id, versionId), eq(characterCardVersions.characterId, personaId)));
+        // Deleted since it was read above: nothing to restore.
+        if (!storedVersion) return false;
+        const fullCard = fullCardOfPersonaVersion(storedVersion);
         const alreadyMatches =
           !personaSnapshotChanged(currentSnapshot, data) &&
+          (!fullCard || !characterDataChanged(normalizeCharacterData(existingCard.data), fullCard)) &&
           (existing.comment ?? "") === (version.comment ?? "") &&
           (existing.avatarPath ?? null) === (version.avatarPath ?? null);
         if (!alreadyMatches) {
@@ -1635,6 +1713,12 @@ export function createCharactersStorage(db: DB) {
           convoBehavior: data.convoBehavior,
           updatedAt: now(),
         });
+        if (fullCard) {
+          await tx
+            .update(characters)
+            .set({ data: JSON.stringify(fullCard) })
+            .where(isPersonaCard(personaId));
+        }
         return true;
       });
       if (!ok) return null;
@@ -1686,43 +1770,16 @@ export function createCharactersStorage(db: DB) {
     // ── Library moves ──
 
     /**
-     * File a card in the other library (#10015, D3b: storage only, the UI comes in D4). The card keeps its
-     * id, versions and gallery; it leaves the old library's groups, and its avatar model folder
-     * (`avatar-models/<character|persona>/<id>`) moves with it. Returns the moved row, or null when no card
-     * has that id.
+     * File a card in the other library (#10015; `POST /api/characters/:id/move` since D4a). The card keeps its
+     * id, versions, gallery and chats; it leaves the old library's groups, and the folders kept per library
+     * (avatar models, uploaded gallery videos) move with it. A stop between the folder rename and the library
+     * write is repaired at the next start (`reconcileCardLibraryFolders`). Returns the moved row, or null when
+     * no card has that id.
      */
     async moveCardToLibrary(id: string, library: CardLibrary) {
       if (id === PROFESSOR_MARI_ID) throw new Error("Professor Mari stays in the character library.");
-      const [current] = await db.select().from(characters).where(eq(characters.id, id));
-      if (!current) return null;
-      const from = (current.library === PERSONA_LIBRARY ? PERSONA_LIBRARY : DEFAULT_LIBRARY) as CardLibrary;
-      if (from === library) return current;
-      const movedAvatar = await moveAvatarOwner({ ownerType: from, ownerId: id }, library);
-      try {
-        await db.transaction(async (tx) => {
-          await tx.update(characters).set({ library, updatedAt: now() }).where(eq(characters.id, id));
-          const groups = await tx.select().from(characterGroups).where(eq(characterGroups.library, from));
-          for (const group of groups) {
-            let memberIds: string[];
-            try {
-              memberIds = JSON.parse(group.characterIds) as string[];
-            } catch {
-              continue;
-            }
-            if (!Array.isArray(memberIds) || !memberIds.includes(id)) continue;
-            await tx
-              .update(characterGroups)
-              .set({ characterIds: JSON.stringify(memberIds.filter((memberId) => memberId !== id)), updatedAt: now() })
-              .where(eq(characterGroups.id, group.id));
-          }
-        });
-      } catch (error) {
-        // Put the avatar folder back, so it still matches the library the card is filed in.
-        if (movedAvatar) await moveAvatarOwner({ ownerType: library, ownerId: id }, from).catch(() => undefined);
-        throw error;
-      }
-      const [moved] = await db.select().from(characters).where(eq(characters.id, id));
-      return moved ?? null;
+      // Folder writers resolve their folder from the card's library under the same lock.
+      return withCardLock(id, () => moveCardToLibraryLocked(id, library));
     },
 
     // ── Character Groups ──

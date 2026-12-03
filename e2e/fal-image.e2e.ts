@@ -129,11 +129,13 @@ test("connection test results survive hydration and ignore a previous selection"
     await page.addInitScript((version) => localStorage.setItem("marinara:whats-new:seen-version", version), version);
     await page.goto("/");
     const editor = page.locator(".mari-editor-shell");
-    const open = async (id: string, name: string) => {
+    const open = async (id: string, name: string, unsaved = false) => {
       await page.evaluate(async (id) => {
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
         useUIStore.getState().openConnectionDetail(id);
       }, id);
+      // #10124: with unsaved changes the editor asks before it shows another connection; Discard makes the switch.
+      if (unsaved) await editor.getByRole("button", { name: "Discard", exact: true }).click();
       await expect(editor.getByPlaceholder("Model name", { exact: true })).toHaveValue(name);
     };
     await open(ids[0]!, "Result scope first");
@@ -178,7 +180,7 @@ test("connection test results survive hydration and ignore a previous selection"
     release();
     await expect(editor.getByRole("button", { name: "Test image", exact: true })).toBeEnabled();
     await expect(editor.getByText("STALE_EDITED_CONFIG")).toHaveCount(0);
-    await open(ids[0]!, "Result scope first");
+    await open(ids[0]!, "Result scope first", true);
     await expect(editor.getByText("SAVED_IMAGE_TEST_RESULT")).toHaveCount(0);
   } finally {
     release();

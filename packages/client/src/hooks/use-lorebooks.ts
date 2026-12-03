@@ -17,6 +17,7 @@ import type {
   LorebookBulkEditInput,
   LorebookBulkEditResult,
   LorebookEntry,
+  LorebookEntryImage,
   LorebookFolder,
   SetLorebooksEnabledResult,
 } from "@marinara-engine/shared";
@@ -690,6 +691,13 @@ export function useActiveLorebookEntries(chatId: string | null, enabled = false)
 }
 
 /** Uploads only the image field; entry text and keyword drafts keep their own autosave. */
+/** Stores a reference picture that belongs to no entry yet (#10096): a wardrobe item keeps the returned path. */
+export function uploadReferenceImage(file: File) {
+  const form = new FormData();
+  form.append("file", file);
+  return api.upload<LorebookEntryImage>("/lorebooks/entry-images", form);
+}
+
 export function useUploadLorebookEntryImage(lorebookId: string, entryId: string) {
   const qc = useQueryClient();
   return useMutation({

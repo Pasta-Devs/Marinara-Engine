@@ -134,7 +134,9 @@ function LorebookRows({ books, empty, onOpen }: { books: Lorebook[]; empty: stri
           <span className="uw-row__name">{book.name}</span>
           <span className="uw-row__end">
             {t("ui.overhaul.ultrawide.entryCount", { count: book.entryCount ?? 0 })}
-            {book.enabled ? "" : ` · ${t("ui.overhaul.ultrawide.off")}`}
+            {book.enabled
+              ? ""
+              : t("ui.characters.characterversionhistorypanel.value1", { value1: t("ui.overhaul.ultrawide.off") })}
           </span>
         </button>
       ))}

@@ -25,6 +25,7 @@ import {
 import { useUIStore } from "../../../stores/ui.store";
 import { openInSplit } from "../split-view";
 import { UwPanel, UwShowPanel } from "./UwPanel";
+import { useTranslation as useUiTranslation } from "react-i18next";
 
 type InspectorTab = "preview" | "tokens" | "versions" | "lorebooks";
 const TABS: Array<{ id: InspectorTab; label: string }> = [
@@ -253,6 +254,7 @@ function ChatsWith({ kind, ownerId }: { kind: "character" | "persona"; ownerId: 
 // ── Tokens ──
 
 function TokensTab({ kind, data }: CardInspectorProps) {
+  const { t: localizeUi } = useUiTranslation();
   const localize = useLocalizedUiText();
   const rows: CardTokenRow[] = useMemo(
     () => (kind === "character" ? characterTokenRows(data) : personaTokenRows(data)),
@@ -278,7 +280,9 @@ function TokensTab({ kind, data }: CardInspectorProps) {
             <i className="uw-ins__dot" data-uw-shade={index % 6} aria-hidden="true" />
             <span className="uw-ins__name">
               {localize(entry.label)}
-              {entry.count && entry.count > 1 ? ` (${entry.count})` : ""}
+              {entry.count && entry.count > 1
+                ? localizeUi("ui.connections.connectioneditor.value1", { value1: entry.count })
+                : ""}
             </span>
             <span className="uw-ins__num">~{entry.tokens.toLocaleString()}</span>
           </li>

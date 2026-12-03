@@ -226,17 +226,30 @@ test("multiplayer requires separate consent and reviews only selected persona te
           expiresAt: new Date(Date.now() + 60_000).toISOString(),
         },
       });
-    if (path === "/api/characters/personas/list")
+    // The persona list is the persona library's card list (#10015 D4b).
+    if (path === "/api/characters" && new URL(request.url()).searchParams.get("library") === "persona")
       return route.fulfill({
-        json: [
-          {
-            id: "persona_123",
-            name: "Mira",
-            description: "An astronomer.",
-            privateNotes: "PRIVATE",
-            avatarPath: "/secret.png",
-          },
-        ],
+        json: {
+          items: [
+            {
+              id: "persona_123",
+              data: JSON.stringify({
+                name: "Mira",
+                description: "An astronomer.",
+                creator_notes: "PRIVATE",
+                extensions: {},
+              }),
+              comment: "",
+              avatarPath: "/secret.png",
+              library: "persona",
+              createdAt: "2026-01-01T00:00:00.000Z",
+              updatedAt: "2026-01-01T00:00:00.000Z",
+            },
+          ],
+          limit: 100,
+          offset: 0,
+          hasMore: false,
+        },
       });
     if (path === "/api/multiplayer/join")
       return route.fulfill({
@@ -1165,8 +1178,25 @@ test("joining while another shared chat is open says to leave it first", async (
           expiresAt: new Date(Date.now() + 60_000).toISOString(),
         },
       });
-    if (path === "/api/characters/personas/list")
-      return route.fulfill({ json: [{ id: "persona_123", name: "Mira", description: "An astronomer." }] });
+    if (path === "/api/characters" && new URL(route.request().url()).searchParams.get("library") === "persona")
+      return route.fulfill({
+        json: {
+          items: [
+            {
+              id: "persona_123",
+              data: JSON.stringify({ name: "Mira", description: "An astronomer.", extensions: {} }),
+              comment: "",
+              avatarPath: null,
+              library: "persona",
+              createdAt: "2026-01-01T00:00:00.000Z",
+              updatedAt: "2026-01-01T00:00:00.000Z",
+            },
+          ],
+          limit: 100,
+          offset: 0,
+          hasMore: false,
+        },
+      });
     if (path === "/api/multiplayer/join") return route.fulfill({ status: 409, json: { error: "busy" } });
     return route.fulfill({ json: path === "/api/app-settings/ui" ? { value: "" } : [] });
   });

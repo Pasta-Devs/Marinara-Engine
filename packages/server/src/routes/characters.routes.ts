@@ -1,5 +1,6 @@
 import { repairEntityImageVariants } from "../services/image/entity-image-variants.js";
-import { embedCharacterBookImages, LOREBOOK_EXPORT_IMAGE_MAX_BYTES } from "../services/lorebook/lorebook-images.js";
+import { LOREBOOK_EXPORT_IMAGE_MAX_BYTES } from "../services/lorebook/lorebook-images.js";
+import { embedCardReferenceImages } from "../services/lorebook/wardrobe-images.js";
 // ──────────────────────────────────────────────
 // Routes: Characters, Personas & Groups
 // ──────────────────────────────────────────────
@@ -50,12 +51,17 @@ import {
   normalizeAvatarCrop,
 } from "@marinara-engine/shared";
 import type {
+  CardLibrary,
   CharacterData,
   ConversationCallCharacterVideoClipKind,
   ExportEnvelope,
   ImageAnimation,
 } from "@marinara-engine/shared";
-import { createCharactersStorage, withCharacterUpdateQueue } from "../services/storage/characters.storage.js";
+import {
+  createCharactersStorage,
+  withCharacterUpdateQueue,
+  withPersonaUpdateQueue,
+} from "../services/storage/characters.storage.js";
 import { createCharacterCatalog } from "../services/storage/character-catalog.js";
 import { encodePersonaCreate, encodePersonaUpdate, projectPersona } from "../services/personas/persona-projector.js";
 import { personaWriteFromEncoded } from "../services/personas/persona-card-storage.js";
@@ -185,7 +191,7 @@ import { extname } from "path";
 import { pipeline } from "stream/promises";
 import { newId } from "../utils/id-generator.js";
 import { createReplyFallbackNotifier } from "./generate/fallback-notification.js";
-import { removeAvatarOwner } from "../services/avatars/storage.js";
+import { AvatarStorageError, removeAvatarOwner } from "../services/avatars/storage.js";
 import {
   findGalleryRowByFilename,
   galleryFileHasReferences,
@@ -205,12 +211,11 @@ import {
   loadEntityImageGenerationSources,
 } from "./entity-image-edit.routes.js";
 import { notFound } from "../utils/not-found.js";
+import { CardFolderConflictError, galleryVideoRoot, withCardLock } from "../services/storage/card-library-folders.js";
 
 const CHARACTER_GALLERY_ROOT = join(DATA_DIR, "gallery", "characters");
 const PERSONA_GALLERY_ROOT = join(DATA_DIR, "gallery", "personas");
 const AVATAR_ROOT = join(DATA_DIR, "avatars");
-const CHARACTER_GALLERY_VIDEO_ROOT = join(DATA_DIR, "gallery", "character-videos");
-const PERSONA_GALLERY_VIDEO_ROOT = join(DATA_DIR, "gallery", "persona-videos");
 const ALLOWED_GALLERY_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 const ALLOWED_GALLERY_VIDEO_EXTS = new Set([".mp4", ".webm", ".mov"]);
 const CHARACTER_CARD_PNG_KEYWORDS = new Set(["chara", "ccv3"]);
@@ -1536,24 +1541,113 @@ export async function charactersRoutes(app: FastifyInstance) {
   const lorebooksStorage = createLorebooksStorage(app.db);
   const connections = createConnectionsStorage(app.db);
   const promptOverridesStorage = createPromptOverridesStorage(app.db);
-  const personaUpdateQueues = new Map<string, Promise<unknown>>();
 
-  function enqueueUpdate<T>(queues: Map<string, Promise<unknown>>, id: string, update: () => Promise<T>): Promise<T> {
-    const previous = queues.get(id);
-    const next = previous ? previous.catch(() => undefined).then(update) : update();
-    queues.set(id, next);
-    void next
-      .finally(() => {
-        if (queues.get(id) === next) queues.delete(id);
-      })
-      .catch(() => undefined);
-    return next;
+  /**
+   * The uploaded-video folder of a card, from the library it is filed in now, so the character and persona
+   * video routes find a card's clips after a Move. Null when no card has that id.
+   */
+  async function cardVideoRoot(id: string) {
+    const card = await storage.getById(id);
+    return card ? galleryVideoRoot(card.library) : null;
+  }
+
+  /**
+   * Read a card's per-library folder without the lock, and on a miss once more under it: a read that landed
+   * while a Move renamed the folder waits for the move and reads the new place, while reads never wait behind
+   * an upload in the common case.
+   */
+  async function readOrWaitForMove<T>(id: string, read: () => Promise<T | null>): Promise<T | null> {
+    return (await read()) ?? withCardLock(id, read);
+  }
+
+  /** The card's uploaded gallery videos, from the library it is filed in now. */
+  async function uploadedVideoClipsOf(id: string, entityKind: "character" | "persona") {
+    const clips = await readOrWaitForMove(id, async () => {
+      const videoRoot = await cardVideoRoot(id);
+      const found = videoRoot ? await listGalleryVideoClips(videoRoot, id, entityKind) : [];
+      return found.length > 0 ? found : null;
+    });
+    return clips ?? [];
+  }
+
+  /** Open one uploaded gallery video of the card, validated; null when there is none. */
+  function openUploadedVideo(id: string, filename: string) {
+    return readOrWaitForMove(id, async () => {
+      const videoRoot = await cardVideoRoot(id);
+      if (!videoRoot) return null;
+      const filePath = resolveInside(ensureGalleryVideoDir(videoRoot, id), filename);
+      if (!existsSync(filePath)) return null;
+      return validateVideoAssetFile(filePath, filename);
+    });
+  }
+
+  /** Save one uploaded gallery video and its manifest entry. Call under `withCardLock(id)`. */
+  async function writeUploadedGalleryVideo(
+    id: string,
+    data: NonNullable<Awaited<ReturnType<FastifyRequest["file"]>>>,
+  ): Promise<GalleryVideoEntry | "missing" | "too-large"> {
+    const videoRoot = await cardVideoRoot(id);
+    if (!videoRoot) {
+      data.file.resume();
+      return "missing";
+    }
+    const ext = extname(data.filename).toLowerCase();
+    const videoId = newId();
+    const filename = `${videoId}${ext}`;
+    let filePath: string;
+    try {
+      const dir = ensureGalleryVideoDir(videoRoot, id);
+      await mkdir(dir, { recursive: true });
+      filePath = resolveInside(dir, filename);
+    } catch (error) {
+      data.file.resume();
+      throw error;
+    }
+    await pipeline(data.file, createWriteStream(filePath));
+    if (isMultipartFileTruncated(data)) {
+      await unlink(filePath).catch(() => undefined);
+      return "too-large";
+    }
+
+    const fields = data.fields as Record<string, unknown>;
+    const timestamp = new Date().toISOString();
+    const manifest = await readGalleryVideoManifest(videoRoot, id);
+    const entry: GalleryVideoEntry = {
+      id: videoId,
+      filename,
+      label: readMultipartStringField(fields, "label") || labelFromUploadedClipFilename(data.filename),
+      prompt: readMultipartStringField(fields, "prompt") || "",
+      provider: readMultipartStringField(fields, "provider") || "upload",
+      model: readMultipartStringField(fields, "model") || "",
+      aspectRatio: readMultipartStringField(fields, "aspectRatio") || "video",
+      durationSeconds: null,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    };
+    await writeGalleryVideoManifest(videoRoot, id, {
+      version: 1,
+      videos: [entry, ...manifest.videos],
+    });
+    return entry;
   }
 
   // ── Characters ──
 
+  /**
+   * The card library a list route reads (#10015, D4a): `?library=persona` lists persona cards through the same
+   * routes as characters. Missing means "character", so callers from before D4 see no change. Anything else is
+   * refused, never silently read as the character library.
+   */
+  function readLibraryQuery(value: unknown, reply: FastifyReply): CardLibrary | null {
+    if (value === undefined || value === "character") return "character";
+    if (value === "persona") return "persona";
+    void reply.code(400).send({ error: 'library must be "character" or "persona"' });
+    return null;
+  }
+
   app.get<{
     Querystring: {
+      library?: string;
       includeBuiltIn?: string;
       limit?: string;
       offset?: string;
@@ -1561,11 +1655,14 @@ export async function charactersRoutes(app: FastifyInstance) {
       sort?: string;
       favoriteFilter?: string;
     };
-  }>("/", async (req) => {
+  }>("/", async (req, reply) => {
+    const library = readLibraryQuery(req.query.library, reply);
+    if (!library) return reply;
     // #9114: every response is one bounded page. The unpaged branch returned the whole library as a single
     // JSON string, and a 21k-card library passed V8's string ceiling, so the request failed with an
     // invalid-length error before any bytes were written. Callers that want the library drain the pages.
     return storage.listPage({
+      library,
       includeBuiltIn: req.query.includeBuiltIn === "true",
       ...parseLibraryPageQuery(req.query),
     });
@@ -1573,6 +1670,7 @@ export async function charactersRoutes(app: FastifyInstance) {
 
   app.get<{
     Querystring: {
+      library?: string;
       includeBuiltIn?: string;
       limit?: string;
       offset?: string;
@@ -1587,10 +1685,13 @@ export async function charactersRoutes(app: FastifyInstance) {
       folder?: string;
       view?: string;
     };
-  }>("/catalog", async (req) => {
+  }>("/catalog", async (req, reply) => {
+    const library = readLibraryQuery(req.query.library, reply);
+    if (!library) return reply;
     const page = parseLibraryPageQuery(req.query);
     const list = (value: string | string[] | undefined) => (value === undefined ? [] : [value].flat());
     return catalog.list({
+      library,
       view: req.query.view === "summary" ? "summary" : undefined,
       includeBuiltIn: req.query.includeBuiltIn === "true",
       limit: page.limit,
@@ -1608,9 +1709,11 @@ export async function charactersRoutes(app: FastifyInstance) {
     });
   });
 
-  app.get<{ Querystring: { includeBuiltIn?: string } }>("/catalog/tags", async (req) =>
-    catalog.tags(req.query.includeBuiltIn === "true"),
-  );
+  app.get<{ Querystring: { includeBuiltIn?: string; library?: string } }>("/catalog/tags", async (req, reply) => {
+    const library = readLibraryQuery(req.query.library, reply);
+    if (!library) return reply;
+    return catalog.tags(req.query.includeBuiltIn === "true", library);
+  });
 
   app.get<{ Querystring: { includeBuiltIn?: string } }>("/catalog/tag-counts", async (req) =>
     catalog.tagCounts(req.query.includeBuiltIn === "true"),
@@ -2312,6 +2415,32 @@ export async function charactersRoutes(app: FastifyInstance) {
     return char;
   });
 
+  /**
+   * Move a card to the other library (#10015, D4a). It keeps its id, history, gallery and chats; the
+   * library lists it in the new place. Professor Mari stays a character.
+   */
+  app.post<{ Params: { id: string }; Body: { library?: unknown } }>("/:id/move", async (req, reply) => {
+    const library = req.body?.library;
+    if (library !== "character" && library !== "persona") {
+      return reply.code(400).send({ error: 'library must be "character" or "persona"' });
+    }
+    if (req.params.id === PROFESSOR_MARI_ID) {
+      return reply.code(400).send({ error: "Professor Mari stays in the character library." });
+    }
+    try {
+      const moved = await withPersonaUpdateQueue(req.params.id, () =>
+        storage.moveCardToLibrary(req.params.id, library),
+      );
+      if (!moved) return notFound(reply, "Card not found");
+      return moved;
+    } catch (error) {
+      if (error instanceof CardFolderConflictError || error instanceof AvatarStorageError) {
+        return reply.code(error.statusCode).send({ error: error.message });
+      }
+      throw error;
+    }
+  });
+
   app.get<{ Params: { id: string } }>("/:id/versions", async (req, reply) => {
     const char = await storage.getById(req.params.id);
     if (!char) return notFound(reply, "Character not found");
@@ -2451,38 +2580,44 @@ export async function charactersRoutes(app: FastifyInstance) {
     if (id === PROFESSOR_MARI_ID) {
       return reply.status(403).send({ error: "Professor Mari is a built-in character and cannot be deleted" });
     }
-    const galleryImages = await characterGallery.listByCharacterId(id);
-    await mutateAvatarReferencesAndCleanup({
-      db: app.db,
-      collectAvatarPaths: () => collectCharacterAvatarPaths(app.db, [id]),
-      mutateReferences: () => storage.remove(id),
+    // Under the card lock, so a Move can't rename the card's folders while the delete removes them.
+    return withCardLock(id, async () => {
+      const galleryImages = await characterGallery.listByCharacterId(id);
+      await mutateAvatarReferencesAndCleanup({
+        db: app.db,
+        collectAvatarPaths: () => collectCharacterAvatarPaths(app.db, [id]),
+        mutateReferences: () => storage.remove(id),
+      });
+      // Both libraries: the card may have been moved since it was made.
+      for (const ownerType of ["character", "persona"] as const) {
+        await removeAvatarOwner({ ownerType, ownerId: id }).catch((err) =>
+          logger.warn(err, "Failed to remove the avatar model of deleted character %s", id),
+        );
+      }
+      // Cascade the character's Noodle presence, otherwise its account and posts stay
+      // in the timeline forever as a ghost (issue #4295).
+      try {
+        await createNoodleStorage(app.db).deleteAccountByEntity("character", id);
+      } catch (err) {
+        logger.error(err, "Failed to clean up Noodle account for deleted character %s", id);
+      }
+      for (const image of galleryImages) {
+        await unlinkGalleryFileIfUnreferenced({ db: app.db, filePath: image.filePath });
+      }
+      const localPathPrefix = `characters/${id}/`;
+      const hasSharedLocalFile = (
+        await Promise.all(
+          galleryImages
+            .filter((image) => image.filePath.replace(/\\/g, "/").startsWith(localPathPrefix))
+            .map((image) => galleryFileHasReferences(app.db, image.filePath)),
+        )
+      ).some(Boolean);
+      const galleryDir = resolveInside(CHARACTER_GALLERY_ROOT, id);
+      if (!hasSharedLocalFile && existsSync(galleryDir)) {
+        rmSync(galleryDir, { recursive: true, force: true });
+      }
+      return reply.status(204).send();
     });
-    await removeAvatarOwner({ ownerType: "character", ownerId: id }).catch((err) =>
-      logger.warn(err, "Failed to remove the avatar model of deleted character %s", id),
-    );
-    // Cascade the character's Noodle presence, otherwise its account and posts stay
-    // in the timeline forever as a ghost (issue #4295).
-    try {
-      await createNoodleStorage(app.db).deleteAccountByEntity("character", id);
-    } catch (err) {
-      logger.error(err, "Failed to clean up Noodle account for deleted character %s", id);
-    }
-    for (const image of galleryImages) {
-      await unlinkGalleryFileIfUnreferenced({ db: app.db, filePath: image.filePath });
-    }
-    const localPathPrefix = `characters/${id}/`;
-    const hasSharedLocalFile = (
-      await Promise.all(
-        galleryImages
-          .filter((image) => image.filePath.replace(/\\/g, "/").startsWith(localPathPrefix))
-          .map((image) => galleryFileHasReferences(app.db, image.filePath)),
-      )
-    ).some(Boolean);
-    const galleryDir = resolveInside(CHARACTER_GALLERY_ROOT, id);
-    if (!hasSharedLocalFile && existsSync(galleryDir)) {
-      rmSync(galleryDir, { recursive: true, force: true });
-    }
-    return reply.status(204).send();
   });
 
   // ── Character Gallery ──
@@ -2607,7 +2742,7 @@ export async function charactersRoutes(app: FastifyInstance) {
           };
         }),
     );
-    const uploadedVideoClips = await listGalleryVideoClips(CHARACTER_GALLERY_VIDEO_ROOT, req.params.id, "character");
+    const uploadedVideoClips = await uploadedVideoClipsOf(req.params.id, "character");
 
     const clips = [...customCallClips, ...callClips, ...uploadedVideoClips, ...sceneClips].sort((left, right) => {
       const leftTime = Date.parse(left.updatedAt ?? left.createdAt ?? "") || 0;
@@ -2805,7 +2940,10 @@ export async function charactersRoutes(app: FastifyInstance) {
     }
 
     if (clipId.startsWith("uploaded:")) {
-      const deleted = await removeGalleryVideoClip(CHARACTER_GALLERY_VIDEO_ROOT, id, clipId);
+      const deleted = await withCardLock(id, async () => {
+        const videoRoot = await cardVideoRoot(id);
+        return videoRoot ? removeGalleryVideoClip(videoRoot, id, clipId) : false;
+      });
       if (!deleted) return notFound(reply, "Clip not found");
       return { success: true };
     }
@@ -2825,39 +2963,17 @@ export async function charactersRoutes(app: FastifyInstance) {
 
     const ext = extname(data.filename).toLowerCase();
     if (!ALLOWED_GALLERY_VIDEO_EXTS.has(ext)) {
+      data.file.resume();
       return reply.status(400).send({ error: `Unsupported video type: ${ext}` });
     }
 
-    const dir = ensureGalleryVideoDir(CHARACTER_GALLERY_VIDEO_ROOT, id);
-    await mkdir(dir, { recursive: true });
-    const videoId = newId();
-    const filename = `${videoId}${ext}`;
-    const filePath = resolveInside(dir, filename);
-    await pipeline(data.file, createWriteStream(filePath));
-    if (isMultipartFileTruncated(data)) {
-      await unlink(filePath).catch(() => undefined);
+    // Written under the card lock, into the folder of the library the card is filed in now, so a Move
+    // can't rename the folder away mid-write (#10015, D4a).
+    const entry = await withCardLock(id, () => writeUploadedGalleryVideo(id, data));
+    if (entry === "missing") return notFound(reply, "Character not found");
+    if (entry === "too-large") {
       return reply.status(413).send({ error: "Gallery video uploads must be 250 MB or smaller." });
     }
-
-    const fields = data.fields as Record<string, unknown>;
-    const timestamp = new Date().toISOString();
-    const manifest = await readGalleryVideoManifest(CHARACTER_GALLERY_VIDEO_ROOT, id);
-    const entry: GalleryVideoEntry = {
-      id: videoId,
-      filename,
-      label: readMultipartStringField(fields, "label") || labelFromUploadedClipFilename(data.filename),
-      prompt: readMultipartStringField(fields, "prompt") || "",
-      provider: readMultipartStringField(fields, "provider") || "upload",
-      model: readMultipartStringField(fields, "model") || "",
-      aspectRatio: readMultipartStringField(fields, "aspectRatio") || "video",
-      durationSeconds: null,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-    };
-    await writeGalleryVideoManifest(CHARACTER_GALLERY_VIDEO_ROOT, id, {
-      version: 1,
-      videos: [entry, ...manifest.videos],
-    });
     return toGalleryVideoClip({ entry, entityId: id, entityKind: "character" });
   });
 
@@ -2867,13 +2983,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Invalid path" });
     }
 
-    const dir = ensureGalleryVideoDir(CHARACTER_GALLERY_VIDEO_ROOT, id);
-    const filePath = resolveInside(dir, filename);
-    if (!existsSync(filePath)) {
-      return notFound(reply, "Not found");
-    }
-
-    const video = await validateVideoAssetFile(filePath, filename);
+    const video = await openUploadedVideo(id, filename);
     if (!video) return notFound(reply, "Not found");
 
     return sendValidatedMediaFile(reply, video, { method: req.method, rangeHeader: req.headers.range });
@@ -3143,7 +3253,7 @@ export async function charactersRoutes(app: FastifyInstance) {
   app.get<{ Params: { id: string }; Querystring: { format?: ExportFormat } }>("/:id/export", async (req, reply) => {
     const char = await storage.getById(req.params.id);
     if (!char) return notFound(reply, "Character not found");
-    const charData = await embedCharacterBookImages(JSON.parse(char.data));
+    const charData = await embedCardReferenceImages(JSON.parse(char.data));
     const compatible = req.query.format === "compatible";
     reply.header(
       "Content-Disposition",
@@ -3173,7 +3283,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     const exportBudget = { remainingBytes: LOREBOOK_EXPORT_IMAGE_MAX_BYTES };
     const files = (async function* () {
       for (const [index, char] of chars.entries()) {
-        const charData = await embedCharacterBookImages(JSON.parse(char.data), exportBudget);
+        const charData = await embedCardReferenceImages(JSON.parse(char.data), exportBudget);
         yield {
           stem: toSafeExportName(String(charData.name ?? "character"), `character-${index + 1}`),
           extension: format === "compatible" ? "json" : "marinara.json",
@@ -3345,7 +3455,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     const char = await storage.getById(req.params.id);
     if (!char) return notFound(reply, "Character not found");
 
-    const charData = await embedCharacterBookImages(JSON.parse(char.data));
+    const charData = await embedCardReferenceImages(JSON.parse(char.data));
     const sprites = await readSpritesForId(char.id, true);
     if (!sprites) {
       return reply.status(413).send({ error: "Sprite collection exceeds compatible PNG export limits" });
@@ -3533,9 +3643,7 @@ export async function charactersRoutes(app: FastifyInstance) {
   });
 
   app.post<{ Params: { id: string } }>("/personas/:id/versions/reset", async (req, reply) => {
-    const reset = await enqueueUpdate(personaUpdateQueues, req.params.id, () =>
-      storage.resetPersonaVersions(req.params.id),
-    );
+    const reset = await withPersonaUpdateQueue(req.params.id, () => storage.resetPersonaVersions(req.params.id));
     if (!reset) return notFound(reply, "Persona not found");
     return personaApi(reset);
   });
@@ -3591,7 +3699,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       return personaApi(current);
     }
 
-    const updated = await enqueueUpdate(personaUpdateQueues, req.params.id, async () => {
+    const updated = await withPersonaUpdateQueue(req.params.id, async () => {
       let galleryFields: {
         characterSheetImageId?: string | null;
         useCharacterSheetAsReference?: "true" | "false";
@@ -3667,7 +3775,7 @@ export async function charactersRoutes(app: FastifyInstance) {
         portraitZoom: parsed.data.portraitZoom,
       };
     }
-    const updated = await enqueueUpdate(personaUpdateQueues, req.params.id, async () => {
+    const updated = await withPersonaUpdateQueue(req.params.id, async () => {
       const current = await storage.getPersona(req.params.id);
       if (!current) return null;
       const next = paint
@@ -3709,7 +3817,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       await mkdir(avatarsDir, { recursive: true });
       const filepath = resolveInside(avatarsDir, filename);
       await writeFile(filepath, imageBuffer);
-      const updated = await enqueueUpdate(personaUpdateQueues, req.params.id, () =>
+      const updated = await withPersonaUpdateQueue(req.params.id, () =>
         storage.updatePersona(req.params.id, personaWriteFromEncoded({ avatarPath, avatarCrop: "" }), {
           versionReason: "Avatar update",
         }),
@@ -3728,7 +3836,7 @@ export async function charactersRoutes(app: FastifyInstance) {
   app.delete<{ Params: { id: string } }>("/personas/:id/avatar", async (req, reply) => {
     // ponytail: clear the card reference and retain files for frozen chat identities.
     // Reclaim them only after checking current, historical and trashed references.
-    const updated = await enqueueUpdate(personaUpdateQueues, req.params.id, () =>
+    const updated = await withPersonaUpdateQueue(req.params.id, () =>
       storage.updatePersona(req.params.id, personaWriteFromEncoded({ avatarPath: null, avatarCrop: "" }), {
         versionReason: "Avatar removal",
       }),
@@ -3748,34 +3856,40 @@ export async function charactersRoutes(app: FastifyInstance) {
     if (isUnsafePathSegment(id)) {
       return reply.status(400).send({ error: "Invalid persona id" });
     }
-    const persona = await storage.getPersona(id);
-    if (!persona) return notFound(reply, "Persona not found");
+    // Under the card lock, so a Move can't rename the card's folders while the delete removes them.
+    return withCardLock(id, async () => {
+      const persona = await storage.getPersona(id);
+      if (!persona) return notFound(reply, "Persona not found");
 
-    const galleryImages = await personaGallery.listByPersonaId(id);
-    await mutateAvatarReferencesAndCleanup({
-      db: app.db,
-      collectAvatarPaths: () => collectPersonaAvatarPaths(app.db, [id]),
-      mutateReferences: () => storage.removePersona(id),
+      const galleryImages = await personaGallery.listByPersonaId(id);
+      await mutateAvatarReferencesAndCleanup({
+        db: app.db,
+        collectAvatarPaths: () => collectPersonaAvatarPaths(app.db, [id]),
+        mutateReferences: () => storage.removePersona(id),
+      });
+      // Both libraries: the card may have been moved since it was made.
+      for (const ownerType of ["character", "persona"] as const) {
+        await removeAvatarOwner({ ownerType, ownerId: id }).catch((err) =>
+          logger.warn(err, "Failed to remove the avatar model of deleted persona %s", id),
+        );
+      }
+      for (const image of galleryImages) {
+        await unlinkGalleryFileIfUnreferenced({ db: app.db, filePath: image.filePath });
+      }
+      const localPathPrefix = `personas/${id}/`;
+      const hasSharedLocalFile = (
+        await Promise.all(
+          galleryImages
+            .filter((image) => image.filePath.replace(/\\/g, "/").startsWith(localPathPrefix))
+            .map((image) => galleryFileHasReferences(app.db, image.filePath)),
+        )
+      ).some(Boolean);
+      const galleryDir = resolveInside(PERSONA_GALLERY_ROOT, id);
+      if (!hasSharedLocalFile && existsSync(galleryDir)) {
+        rmSync(galleryDir, { recursive: true, force: true });
+      }
+      return reply.status(204).send();
     });
-    await removeAvatarOwner({ ownerType: "persona", ownerId: id }).catch((err) =>
-      logger.warn(err, "Failed to remove the avatar model of deleted persona %s", id),
-    );
-    for (const image of galleryImages) {
-      await unlinkGalleryFileIfUnreferenced({ db: app.db, filePath: image.filePath });
-    }
-    const localPathPrefix = `personas/${id}/`;
-    const hasSharedLocalFile = (
-      await Promise.all(
-        galleryImages
-          .filter((image) => image.filePath.replace(/\\/g, "/").startsWith(localPathPrefix))
-          .map((image) => galleryFileHasReferences(app.db, image.filePath)),
-      )
-    ).some(Boolean);
-    const galleryDir = resolveInside(PERSONA_GALLERY_ROOT, id);
-    if (!hasSharedLocalFile && existsSync(galleryDir)) {
-      rmSync(galleryDir, { recursive: true, force: true });
-    }
-    return reply.status(204).send();
   });
 
   // ── Persona Gallery ──
@@ -3892,7 +4006,7 @@ export async function charactersRoutes(app: FastifyInstance) {
           };
         }),
     );
-    const uploadedVideoClips = await listGalleryVideoClips(PERSONA_GALLERY_VIDEO_ROOT, req.params.id, "persona");
+    const uploadedVideoClips = await uploadedVideoClipsOf(req.params.id, "persona");
 
     const clips = [...customCallClips, ...callClips, ...uploadedVideoClips, ...sceneClips].sort((left, right) => {
       const leftTime = Date.parse(left.updatedAt ?? left.createdAt ?? "") || 0;
@@ -4019,7 +4133,10 @@ export async function charactersRoutes(app: FastifyInstance) {
 
     if (!clipId.startsWith("scene:")) {
       if (clipId.startsWith("uploaded:")) {
-        const deleted = await removeGalleryVideoClip(PERSONA_GALLERY_VIDEO_ROOT, id, clipId);
+        const deleted = await withCardLock(id, async () => {
+          const videoRoot = await cardVideoRoot(id);
+          return videoRoot ? removeGalleryVideoClip(videoRoot, id, clipId) : false;
+        });
         if (!deleted) return notFound(reply, "Clip not found");
         return { success: true };
       }
@@ -4056,39 +4173,17 @@ export async function charactersRoutes(app: FastifyInstance) {
 
     const ext = extname(data.filename).toLowerCase();
     if (!ALLOWED_GALLERY_VIDEO_EXTS.has(ext)) {
+      data.file.resume();
       return reply.status(400).send({ error: `Unsupported video type: ${ext}` });
     }
 
-    const dir = ensureGalleryVideoDir(PERSONA_GALLERY_VIDEO_ROOT, id);
-    await mkdir(dir, { recursive: true });
-    const videoId = newId();
-    const filename = `${videoId}${ext}`;
-    const filePath = resolveInside(dir, filename);
-    await pipeline(data.file, createWriteStream(filePath));
-    if (isMultipartFileTruncated(data)) {
-      await unlink(filePath).catch(() => undefined);
+    // Written under the card lock, into the folder of the library the card is filed in now, so a Move
+    // can't rename the folder away mid-write (#10015, D4a).
+    const entry = await withCardLock(id, () => writeUploadedGalleryVideo(id, data));
+    if (entry === "missing") return notFound(reply, "Persona not found");
+    if (entry === "too-large") {
       return reply.status(413).send({ error: "Gallery video uploads must be 250 MB or smaller." });
     }
-
-    const fields = data.fields as Record<string, unknown>;
-    const timestamp = new Date().toISOString();
-    const manifest = await readGalleryVideoManifest(PERSONA_GALLERY_VIDEO_ROOT, id);
-    const entry: GalleryVideoEntry = {
-      id: videoId,
-      filename,
-      label: readMultipartStringField(fields, "label") || labelFromUploadedClipFilename(data.filename),
-      prompt: readMultipartStringField(fields, "prompt") || "",
-      provider: readMultipartStringField(fields, "provider") || "upload",
-      model: readMultipartStringField(fields, "model") || "",
-      aspectRatio: readMultipartStringField(fields, "aspectRatio") || "video",
-      durationSeconds: null,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-    };
-    await writeGalleryVideoManifest(PERSONA_GALLERY_VIDEO_ROOT, id, {
-      version: 1,
-      videos: [entry, ...manifest.videos],
-    });
     return toGalleryVideoClip({ entry, entityId: id, entityKind: "persona" });
   });
 
@@ -4100,13 +4195,7 @@ export async function charactersRoutes(app: FastifyInstance) {
         return reply.status(400).send({ error: "Invalid path" });
       }
 
-      const dir = ensureGalleryVideoDir(PERSONA_GALLERY_VIDEO_ROOT, id);
-      const filePath = resolveInside(dir, filename);
-      if (!existsSync(filePath)) {
-        return notFound(reply, "Not found");
-      }
-
-      const video = await validateVideoAssetFile(filePath, filename);
+      const video = await openUploadedVideo(id, filename);
       if (!video) return notFound(reply, "Not found");
 
       return sendValidatedMediaFile(reply, video, { method: req.method, rangeHeader: req.headers.range });
@@ -4258,7 +4347,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     }
 
     await personaGallery.remove(imageId);
-    await enqueueUpdate(personaUpdateQueues, id, async () => {
+    await withPersonaUpdateQueue(id, async () => {
       const persona = await storage.getPersona(id);
       if (!persona || readCardFields(persona.data).characterSheetImageId !== imageId) return persona;
       return storage.updatePersona(
@@ -4285,7 +4374,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       avatarPath = await copyGalleryImageToAvatar("persona", id, image.filePath, image.id);
       // The previous crop was normalized against the old image's framing, so
       // it must not carry over to the replacement avatar.
-      const updated = await enqueueUpdate(personaUpdateQueues, id, () =>
+      const updated = await withPersonaUpdateQueue(id, () =>
         storage.updatePersona(id, personaWriteFromEncoded({ avatarPath, avatarCrop: "" }), {
           versionReason: "Avatar update",
         }),
@@ -4423,8 +4512,10 @@ export async function charactersRoutes(app: FastifyInstance) {
 
   // ── Character Groups ──
 
-  app.get("/groups/list", async () => {
-    return storage.listGroups();
+  app.get<{ Querystring: { library?: string } }>("/groups/list", async (req, reply) => {
+    const library = readLibraryQuery(req.query.library, reply);
+    if (!library) return reply;
+    return storage.listGroups({ library });
   });
 
   app.get<{ Params: { id: string } }>("/groups/:id", async (req, reply) => {

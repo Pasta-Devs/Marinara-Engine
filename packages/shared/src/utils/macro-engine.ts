@@ -110,6 +110,8 @@ export interface MacroContext {
     outfit?: string;
     publicFace?: string;
     scenario?: string;
+    /** The persona's `<current_wardrobe>` lines (#10097), injected after the chat history; not a macro. */
+    currentWardrobe?: string;
   };
   /** Conversation-mode-only fields for {{convo_display}}/{{char_about}}/{{persona_about}}/{{convo_behavior}}.
    *  Populated ONLY by the conversation prompt branch, so these macros resolve to ""

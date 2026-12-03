@@ -9,7 +9,8 @@
 //   - a long-absence check-in is not repeated by every character, even after a restart,
 //   - Grouped mode, which counts each character separately, is unchanged,
 //   - Character Exchanges work with schedules off, skip offline characters and never
-//     take the day's last check-in, so a later check-in can still happen.
+//     take the day's last check-in, so a later check-in can still happen,
+//   - a catch-up reply to the user's last message goes to the most available character (#10109).
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -201,6 +202,51 @@ try {
     recordUserActivity(chatId, { occurredAt: Date.now() - 4 * HOUR });
     const later = await pollQuietStretch(chatId, 1);
     assert.equal(later.speakers.length, 1, "a later check-in can still use the last one");
+  }
+
+  {
+    // #10109: the catch-up reply to the user's last message goes to the most available character,
+    // not to the first one on the card list who is not offline.
+    const allDay = (activity: string, status: "online" | "dnd") => ({
+      weekStart: "2026-11-30",
+      days: Object.fromEntries(
+        ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((day) => [
+          day,
+          [{ time: "00:00-00:00", activity, status }],
+        ]),
+      ),
+      inactivityThresholdMinutes: 600,
+      talkativeness: 50,
+    });
+    const characters = createCharactersStorage(db);
+    const atWork = await characters.create(
+      characterDataSchema.parse({
+        name: "At work",
+        extensions: { conversationSchedule: allDay("afternoon clinic shift", "dnd") },
+      }),
+    );
+    const atHome = await characters.create(
+      characterDataSchema.parse({
+        name: "At home",
+        extensions: { conversationSchedule: allDay("free time at home", "online") },
+      }),
+    );
+    const chatId = await createChat("merged", [atWork!.id, atHome!.id]);
+    await chats.patchMetadata(chatId, { conversationSchedulesEnabled: true });
+    recordUserActivity(chatId);
+    const catchUp = await check(chatId);
+    assert.equal(catchUp.shouldTrigger, true, `the user's message gets a catch-up reply (got ${catchUp.reason})`);
+    assert.deepEqual(catchUp.characterIds, [atHome!.id], "the online character answers, not the busy one first");
+
+    // Away still comes before Do Not Disturb.
+    await characters.update(atHome!.id, {
+      extensions: {
+        conversationSchedule: allDay("free time at home", "online"),
+        conversationStatusOverride: { status: "idle", activity: "cooking", createdAt: new Date().toISOString() },
+      },
+    });
+    recordUserActivity(chatId);
+    assert.deepEqual((await check(chatId)).characterIds, [atHome!.id], "an away character answers before a busy one");
   }
 } finally {
   Date.now = realNow;

@@ -34,7 +34,8 @@ export interface ChatMessage {
   providerMetadata?: Record<string, unknown>;
   /**
    * Cache the prompt up to and including this message (Capability API 1.814). Anthropic puts a cache breakpoint
-   * here whether or not `enableCaching` is on, keeping the last four, and then adds none of its own.
+   * here whether or not `enableCaching` is on, keeping the last four, and then adds none of its own. A package call
+   * through `api.runtime.languageModels` drops it when its connection's caching is off (1.840).
    */
   cacheBreakpoint?: boolean;
   /**
@@ -108,6 +109,11 @@ export interface ChatOptions {
   enableCaching?: boolean;
   /** Anthropic, Claude Subscription and Claude on OpenRouter: request a 1-hour prompt-cache TTL. */
   anthropicExtendedCacheTtl?: boolean;
+  /**
+   * Claude Subscription: the cache time a capability package call asked for (1.815). `anthropicExtendedCacheTtl`
+   * wins; with neither, Claude's default for the account applies.
+   */
+  promptCacheTtl?: "5m" | "1h";
   /** Anthropic (and Claude or Qwen on OpenRouter) cache breakpoint depth from the newest message. 0 = newest message. */
   cachingAtDepth?: number;
   /** Callback for streaming thinking/reasoning content */

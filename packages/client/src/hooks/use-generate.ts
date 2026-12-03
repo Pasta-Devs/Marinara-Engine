@@ -184,6 +184,32 @@ function chatConnectionIdOf(chatId: string, qc: QueryClient) {
   return qc.getQueryData<Chat>(chatKeys.detail(chatId))?.connectionId ?? null;
 }
 
+/** The Character Tracker changed a Wardrobe outfit (#10134); the chat reloads after the reply anyway. */
+/** One toast per outfit or Form the Character Tracker changed (#10134, #10153). */
+function wardrobeChangeText(change: Record<string, unknown>): string | null {
+  const name = change.characterName;
+  if (typeof name !== "string") return null;
+  const item = typeof change.itemName === "string" ? change.itemName : null;
+  const previous = typeof change.previousName === "string" ? change.previousName : null;
+  if (change.slot === "form") {
+    return item
+      ? translate("generation.wardrobe.formChanged", { name, form: item })
+      : translate("generation.wardrobe.formCleared", { name });
+  }
+  if (item) return translate("generation.wardrobe.changed", { name, outfit: item });
+  return previous
+    ? translate("generation.wardrobe.outfitRemoved", { name, outfit: previous })
+    : translate("generation.wardrobe.outfitCleared", { name });
+}
+
+function showWardrobeChanges(data: unknown) {
+  const changes = (data as { changes?: unknown } | null)?.changes;
+  for (const change of Array.isArray(changes) ? changes : []) {
+    const text = change && typeof change === "object" ? wardrobeChangeText(change as Record<string, unknown>) : null;
+    if (text) toast.info(text);
+  }
+}
+
 function setGenerateReplyError(formattedMessage: string, chatId: string, qc: QueryClient) {
   const connectionId = chatConnectionIdOf(chatId, qc);
   useUIStore.getState().setLastAppError({
@@ -2768,6 +2794,13 @@ export function useGenerate() {
               break;
             }
 
+            case "wardrobe_changed": {
+              // The chat's Wardrobe pick moved: reload it (also when another chat is open) so the sprites follow.
+              void qc.invalidateQueries({ queryKey: chatKeys.detail(params.chatId) });
+              if (isActiveChat()) showWardrobeChanges(event.data);
+              break;
+            }
+
             case "chat_summary": {
               // Refresh the chat detail so the summary popover picks up the new value
               qc.invalidateQueries({ queryKey: chatKeys.detail(params.chatId) });
@@ -4159,6 +4192,7 @@ export function useGenerate() {
 
         let agentResultCount = 0;
         let trackerPatchCount = 0;
+        let wardrobeChangeReceived = false;
         let spriteChangeReceived = false;
         let retryAgentEventGenerationId: string | null = null;
         const failedRetryFailures: Array<ReturnType<typeof toAgentFailure>> = [];
@@ -4350,7 +4384,7 @@ export function useGenerate() {
                   const bg = result.data as { chosen?: string | null; generated?: boolean };
                   if (bg.chosen) {
                     applyAgentBackgroundChoice(bg.chosen);
-                    // The retry route saved the pick and its "why" note without a metadata_patch event.
+                    // A pinned place saves its "why" note without a metadata_patch event.
                     void qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
                   }
                   if (bg.generated) {
@@ -4431,6 +4465,13 @@ export function useGenerate() {
               if (!isActiveChat()) break;
               discardPendingGameStatePatch(chatId);
               applyGameStatePatchToStore(chatId, patch);
+              break;
+            }
+            case "wardrobe_changed": {
+              // The chat's Wardrobe pick moved: reload the chat so the sprites follow the new outfit's folder.
+              void qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
+              wardrobeChangeReceived = true;
+              if (isActiveChat()) showWardrobeChanges(event.data);
               break;
             }
             case "turn_game_state_patch": {
@@ -4590,7 +4631,7 @@ export function useGenerate() {
             toast.success(translate("ui.chat.customAgentBackfill.completed"));
           } else if (agentResultCount === 0) {
             toast.warning("No agents ran. Add tracker agents to this chat or check their connection settings.");
-          } else if (isTrackerRetry && trackerPatchCount === 0) {
+          } else if (isTrackerRetry && trackerPatchCount === 0 && !wardrobeChangeReceived) {
             toast.warning("Agent run finished, but no tracker changes were returned.");
           } else {
             toast.success("Agent retry completed");

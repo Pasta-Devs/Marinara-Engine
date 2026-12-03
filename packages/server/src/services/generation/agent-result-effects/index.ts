@@ -4,22 +4,28 @@
 //
 // One file per family of result types; this file only routes a result to its handler and records coverage.
 import type { AgentResult, AgentResultType } from "@marinara-engine/shared";
+import { applyBackgroundResult } from "./background.js";
 import { applyCharacterTrackerResult } from "./character-tracker.js";
 import { applyCyoaChoicesResult } from "./cyoa-choices.js";
+import { applyLorebookResult } from "./lorebook.js";
 import {
   applyCustomTrackerResult,
   applyInventoryTrackerResult,
   applyPersonaStatsResult,
   applyQuestResult,
 } from "./trackers.js";
+import { applySpriteExpressionsResult } from "./sprite-expressions.js";
 import type { AgentResultEffect, AgentResultEffectDeps } from "./types.js";
 import { applyWorldStateResult } from "./world-state.js";
 
 export { CHARACTER_TRACKER_STEPS } from "./character-tracker.js";
 export type {
   AgentResultEffectDeps,
+  BackgroundEffectTarget,
   CharacterTrackerTarget,
   AgentResultEffectOrigin,
+  LorebookEffectTarget,
+  SpriteEffectTarget,
   TrackerEffectTarget,
   TrackerSnapshotRow,
   WorldStateSaveContext,
@@ -38,17 +44,17 @@ export type {
 export const AGENT_RESULT_EFFECT_COVERAGE: Record<AgentResultType, "shared" | "not_shared_yet"> = {
   game_state_update: "shared",
   text_rewrite: "not_shared_yet",
-  sprite_change: "not_shared_yet",
+  sprite_change: "shared",
   echo_message: "not_shared_yet",
   quest_update: "shared",
   image_prompt: "not_shared_yet",
   context_injection: "not_shared_yet",
   continuity_check: "not_shared_yet",
   director_event: "not_shared_yet",
-  lorebook_update: "not_shared_yet",
+  lorebook_update: "shared",
   character_card_update: "not_shared_yet",
   character_card_create: "not_shared_yet",
-  background_change: "not_shared_yet",
+  background_change: "shared",
   character_tracker_update: "shared",
   persona_stats_update: "shared",
   custom_tracker_update: "shared",
@@ -78,6 +84,9 @@ const SHARED_AGENT_RESULT_EFFECTS: Partial<Record<AgentResultType, AgentResultEf
   inventory_tracker_update: applyInventoryTrackerResult,
   custom_tracker_update: applyCustomTrackerResult,
   quest_update: applyQuestResult,
+  sprite_change: applySpriteExpressionsResult,
+  background_change: applyBackgroundResult,
+  lorebook_update: applyLorebookResult,
 };
 
 export const SHARED_AGENT_RESULT_EFFECT_TYPES = Object.keys(SHARED_AGENT_RESULT_EFFECTS) as AgentResultType[];

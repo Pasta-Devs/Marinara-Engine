@@ -12,6 +12,10 @@ import {
   isSpriteTalkOrBlinkFrame,
   normalizeSpriteExpressionKey,
   spriteExpressionFacetKey,
+  narrowSpritesToFolder,
+  normalizeWardrobeItems,
+  parseCardData,
+  wardrobeSpriteLink,
   type CapabilitySpriteMatch,
   type CapabilitySpriteRecord,
   type CapabilitySpriteRequest,
@@ -20,6 +24,8 @@ import {
 } from "@marinara-engine/shared";
 import { hasSpriteTransparency } from "../image/sprite-background.service.js";
 import { listSpriteCatalog, spriteDirectory } from "./sprite-catalog.js";
+import { getDB, type DB } from "../../db/connection.js";
+import { createCharactersStorage } from "../storage/characters.storage.js";
 
 const MIME_BY_EXT: Record<string, string> = {
   ".png": "image/png",
@@ -188,12 +194,35 @@ export async function readCharacterSprite(
  * such as an equipped outfit) wins when it still exists; then a saved sprite that already shows the request;
  * then saved sprites to draw it from; else nothing, and the caller draws from its description.
  */
-export function resolveCharacterSprite(
+export async function resolveCharacterSprite(
   ownerId: string,
   request: CapabilitySpriteRequest & { selected?: string | null; maxReferences?: number },
-): CapabilitySpriteResolution {
-  const records = listCharacterSpriteRecords(ownerId);
-  const selected = request.selected ? records.find((record) => record.handle === request.selected) : undefined;
+  db?: DB,
+): Promise<CapabilitySpriteResolution> {
+  const allRecords = listCharacterSpriteRecords(ownerId);
+  let records = allRecords;
+  // An explicit choice wins over an Outfit's folder; a Form's folder is locked, so only its own sprites can win.
+  let selectable = allRecords;
+  if (request.wardrobeItem) {
+    const row = await createCharactersStorage(db ?? (await getDB())).getById(ownerId);
+    const item = normalizeWardrobeItems(parseCardData(row?.data).extensions?.wardrobe).find(
+      (entry) => entry.id === request.wardrobeItem,
+    );
+    const link = item
+      ? wardrobeSpriteLink({
+          form: item.mode === "transformation" ? item : null,
+          outfit: item.mode === "outfit" ? item : null,
+        })
+      : null;
+    const catalog = listSpriteCatalog(ownerId);
+    if (link && catalog.folders.some((folder) => folder.id === link.folderId)) {
+      const handles = new Set(narrowSpritesToFolder(catalog, link).map((sprite) => sprite.expression));
+      records = records.filter((record) => handles.has(record.handle));
+      if (link.locked) selectable = records;
+      request = { ...request, outfit: null };
+    }
+  }
+  const selected = request.selected ? selectable.find((record) => record.handle === request.selected) : undefined;
   if (selected) return { source: "selected", sprite: selected };
   const found = findCharacterSprite(records, request);
   if (found) return { source: "library", sprite: found.sprite, match: found.match };

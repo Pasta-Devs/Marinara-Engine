@@ -398,7 +398,7 @@ export function buildCharacterAppearanceReferenceBlock(
     nativeCaptions
       ? "Fixed traits (body, face, hair, eyes, skin, markings) go verbatim into that character's caption when they are already Danbooru tags; convert prose into Danbooru tags."
       : "Use these fixed traits (body, face, hair, eyes, skin, markings) instead of the normal card appearance in the image prompt. Follow the selected image model's prompt format.",
-    "Clothing and accessory tags here are the character's default outfit. A \"[Name] Outfit (name):\" line is what this chat dressed them in and replaces that character's default clothing. The tracker's current outfit or what the scene describes overrides both; drop the default clothing tags when it does.",
+    'Clothing and accessory tags here are the character\'s default outfit. A "[Name] Outfit (name):" line is what this chat dressed them in and replaces that character\'s default clothing. An Appearance starting with "Form (name):" is the form this chat gave them (a transformation or disguise); "Current form: name" or "Current outfit: name" only names one. The tracker\'s current outfit or what the scene describes overrides both; drop the default clothing tags when it does.',
     nativeCaptions ? "Do not repeat these traits in the base prompt." : "",
     hasNegativeTags ? characterNegativeTagsRule(nativeCaptions) : "",
     ...lines,

@@ -2,7 +2,7 @@
 // Schema: API Connections
 // ──────────────────────────────────────────────
 import { DEFAULT_CONNECTION_MAX_CONTEXT } from "@marinara-engine/shared";
-import { fileTable, text, integer } from "../file-schema.js";
+import { fileTable, text, integer, real } from "../file-schema.js";
 
 export const apiConnections = fileTable("api_connections", {
   id: text("id").primaryKey(),
@@ -66,6 +66,8 @@ export const apiConnections = fileTable("api_connections", {
   fallbackForMain: text("fallback_for_main").notNull().default("false"),
   /** Whether this connection is part of the random-selection pool */
   useForRandom: text("use_for_random").notNull().default("false"),
+  /** How often Weighted Shuffle picks this connection, relative to the rest of the pool */
+  randomWeight: real("random_weight").notNull().default(1),
   /** Whether to enable Anthropic prompt caching */
   enableCaching: text("enable_caching").notNull().default("false"),
   /** Anthropic: use 1-hour prompt-cache TTL instead of the default 5-minute TTL. */

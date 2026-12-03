@@ -2191,6 +2191,8 @@ export function ChatRoleplaySurface({
               editing={spriteArrangeMode}
               onPlacementChange={onSpritePlacementChange}
               onShownChange={onAvatarsShown}
+              wardrobeSpriteLinks={spriteWardrobeLinks}
+              wardrobeLoadingIds={spriteWardrobeLoadingIds}
             />
           </Suspense>
         )}

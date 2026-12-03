@@ -223,6 +223,8 @@ export interface APIConnection {
   fallbackForMain: boolean;
   /** Whether this connection is in the random-selection pool */
   useForRandom: boolean;
+  /** How often Weighted Shuffle picks this connection, relative to the rest of the pool (default 1) */
+  randomWeight: number;
   /** Whether this connection is the default for all agents */
   defaultForAgents: boolean;
   /** Whether this connection is the category fallback for agents, images, or videos */

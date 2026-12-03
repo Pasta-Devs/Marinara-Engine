@@ -96,6 +96,11 @@ const conversationMessageSource = readFileSync(
   join(repositoryRoot, "packages/client/src/components/chat/ConversationMessage.tsx"),
   "utf8",
 );
+// Both routes save sprite expressions through the shared effect since #9508 step 4; they pass the active cast to it.
+const spriteEffectSource = readFileSync(
+  join(repositoryRoot, "packages/server/src/services/generation/agent-result-effects/sprite-expressions.ts"),
+  "utf8",
+);
 const chatsRouteSource = readFileSync(join(repositoryRoot, "packages/server/src/routes/chats.routes.ts"), "utf8");
 
 assert.match(
@@ -203,14 +208,19 @@ assert.deepEqual(
   "Tool lorebook search must consume the dedicated identity-aware scope",
 );
 assert.match(
+  spriteEffectSource,
+  /entry\.characterId === userIdentityId && !characterIds\.includes\(entry\.characterId\)/u,
+  "Expression persistence must prefer assistant routing when an identity overlaps the active cast",
+);
+assert.match(
   generateSource,
-  /e\.characterId === userIdentityId && !characterIds\.includes\(e\.characterId\)/u,
-  "Live expression persistence must prefer assistant routing when an identity overlaps the active cast",
+  /sprites: \{\s*userIdentityId,\s*characterIds,/u,
+  "Live expression persistence must pass the active cast to the shared sprite effect",
 );
 assert.match(
   retrySource,
-  /e\.characterId === userIdentityId &&\s*!agentContext\.characters\.some\(\(character\) => character\.id === e\.characterId\)/u,
-  "Retry expression persistence must prefer assistant routing when an identity overlaps the active cast",
+  /characterIds: agentContext\.characters\.map\(\(character\) => character\.id\)/u,
+  "Retry expression persistence must pass the active cast to the shared sprite effect",
 );
 assert.match(
   chatsRouteSource,

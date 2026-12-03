@@ -357,6 +357,17 @@ export function pickPngtuberPicture(set: PngtuberLayerSet, mouthOpen: boolean, e
   return set.base;
 }
 
+/** The URL to draw for a set: the talk/blink frame when it resolves, else the face itself (#10097: a saved
+ *  `happy_talk` the worn outfit's folder lacks shows `happy` closed rather than nothing). */
+export function pngtuberPictureUrl(
+  set: PngtuberLayerSet,
+  mouthOpen: boolean,
+  eyesClosed: boolean,
+  resolve: (ref: AvatarImageRef) => string | null,
+): string | null {
+  return resolve(pickPngtuberPicture(set, mouthOpen, eyesClosed)) ?? resolve(set.base);
+}
+
 /** Mouth open or shut for one frame, with hysteresis so a level hovering at the edge does not flicker. Vowels
  *  open it and consonants close it: the director's speech clock holds consonants at 0.2 and vowels at 0.5 or
  *  more, and text-to-speech levels are scaled so the loud parts of a clip reach 1. */
