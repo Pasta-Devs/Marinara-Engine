@@ -1124,7 +1124,8 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
               >
                 <Settings2 size={15} aria-hidden="true" />
                 <span>{localize("Chat settings")}</span>
-                <small data-chat-settings-summary="" aria-hidden="true" />
+                {/* Fills the same box as a chat's "Mode · model" line, so the slot never reads as a gap. */}
+                <small data-chat-settings-summary="">{localize("No chat open")}</small>
               </button>
             )}
             {chatOnScreen && activeChat?.mode === "game" ? (

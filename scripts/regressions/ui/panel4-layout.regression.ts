@@ -32,7 +32,7 @@ assert.match(css, /\.ov-vw:not\(\.has-item\) \{\s*--ov-vw-list-width: clamp\(17r
 const topBar = source("components/overhaul/OverhaulTopBar.tsx");
 assert.match(topBar, /className="ov-topbar__chat" data-chat-settings-slot=""/u);
 assert.match(topBar, /disabled\s+title=\{localize\("Open a chat to use Chat settings"\)\}/u);
-assert.match(topBar, /<small data-chat-settings-summary="" aria-hidden="true" \/>/u);
+assert.match(topBar, /<small data-chat-settings-summary="">\{localize\("No chat open"\)\}<\/small>/u);
 assert.match(topBar, /ov-topbar__chat-spacer/u);
 assert.match(css, /\.ov-topbar__chat \[data-chat-settings-summary\] \{\s*display: inline-block;\s*width: 12rem;/u);
 assert.match(
