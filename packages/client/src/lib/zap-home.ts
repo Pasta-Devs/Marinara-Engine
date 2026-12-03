@@ -49,7 +49,8 @@ function towardButton({ box, ox, oy }: ZapStart, button: HTMLElement, first: Key
  */
 export function zapInto(element: HTMLElement, button: HTMLElement, start: ZapStart): Animation {
   const style = getComputedStyle(element);
-  const first: Keyframe = { transform: "none", opacity: style.opacity, borderRadius: style.borderRadius };
+  // From where it is drawn now: a window closed during its entrance does not jump to its resting place first.
+  const first: Keyframe = { transform: style.transform, opacity: style.opacity, borderRadius: style.borderRadius };
   const zap = element.animate(towardButton(start, button, first), {
     duration: ZAP_MS,
     easing: ZAP_EASE,
@@ -157,6 +158,16 @@ function pictureOf(
     transformOrigin: "50% 50%",
   });
   layer.appendChild(picture);
+  // A copy starts scrolled to the top: put each scrolled list back where the real one was (the trees match node for
+  // node, and the real one is still there until `close` runs).
+  const sources = element.querySelectorAll<HTMLElement>("*");
+  const copies = picture.querySelectorAll<HTMLElement>("*");
+  sources.forEach((source, index) => {
+    const copy = copies[index];
+    if (!copy || (!source.scrollTop && !source.scrollLeft)) return;
+    copy.scrollTop = source.scrollTop;
+    copy.scrollLeft = source.scrollLeft;
+  });
   return picture;
 }
 
