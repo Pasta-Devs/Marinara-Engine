@@ -67,7 +67,7 @@ Zakładka **Advanced** (zaawansowane) zawiera te sekcje, w tej kolejności. Zoba
 
 Settings, **Characters**, **Personas**, **Lorebooks** i **Presets** mogą unosić się każdy we własnym oknie. Wszystkie działają tak samo; tutaj przykładem jest Settings.
 
-Panel Settings otwiera się na pasku bocznym. Żeby dać mu więcej miejsca, kliknij w jego nagłówku **Float Settings** (pływające okno ustawień), czyli przycisk obrazu w obrazie. Przycisk pojawia się, gdy okno aplikacji ma co najmniej 1024 piksele szerokości, a aplikacja nie działa w układzie na telefon. Za pierwszym razem Settings dokuje się tam, gdzie był pasek boczny; przeciągnij jego nagłówek, żeby wyciągnąć go jako okno.
+Panel Settings otwiera się na pasku bocznym. Żeby dać mu więcej miejsca, kliknij w jego nagłówku **Float Settings** (pływające okno ustawień), czyli przycisk obrazu w obrazie. Przycisk pojawia się, gdy okno aplikacji ma co najmniej 1024 piksele szerokości, a aplikacja nie działa w układzie na telefon. Panel Settings otwiera się we własnym oknie: za pierwszym razem blisko środka ekranu, a później tam, gdzie go ostatnio przesunięto. Przez kilka sekund w jego nagłówku widać napis **Drag and drop it** (przeciągnij i upuść).
 
 Settings możesz też wyciągnąć prosto z paska bocznego: pociągnij mocno za nagłówek. Najpierw panel stawia opór, a potem odrywa się jako okno pod wskaźnikiem myszy. Puść przed oderwaniem, a wróci na miejsce. Oderwany przez przypadek? Przeciągnij go z powrotem tam, gdzie zaczęło się ciągnięcie, i puść albo upuść go na krawędzi paska bocznego, a wróci na pasek boczny.
 

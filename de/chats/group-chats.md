@@ -77,7 +77,7 @@ In Roleplay im Modus **Individual** mit der Reihenfolge **Smart** oder **Manual*
 
 ### Eine Antwort von Hand auslösen
 
-Mit der Auswahl **Trigger Response** wählst du einen Sprecher. Am Computer ist das eine Schaltfläche neben **Send** (Senden) mit der Beschriftung **Trigger character response**. Am Telefon steht sie unter **Trigger Response** im Werkzeugfach, das du über die Nachrichtenleiste öffnest. Um einen Sprecher im Text zu nennen, tipp `@` und den Namen des Charakters. Eine Vorschlagsliste erscheint.
+Mit der Auswahl **Trigger Response** wählst du einen Sprecher. Am Computer und am Telefon ist das eine Schaltfläche neben **Send** (Senden) mit der Beschriftung **Trigger character response**. Um einen Sprecher im Text zu nennen, tipp `@` und den Namen des Charakters. Eine Vorschlagsliste erscheint.
 
 <a id="more-individual-settings"></a>
 

@@ -77,7 +77,7 @@ No modo **Individual** de Roleplay com a ordem **Smart** ou **Manual**, a primei
 
 ### Acione uma resposta à mão
 
-Use o seletor **Trigger Response** para escolher quem fala. No computador, ele é um botão ao lado de **Send** (enviar), identificado como **Trigger character response**. No celular, ele fica sob **Trigger Response**, na bandeja de ferramentas que você abre pela barra de mensagem. Para indicar quem fala pelo texto, digite `@` e o nome do personagem. Uma lista de sugestões aparece.
+Use o seletor **Trigger Response** para escolher quem fala. No computador e no celular, ele é um botão ao lado de **Send** (enviar), identificado como **Trigger character response**. Para indicar quem fala pelo texto, digite `@` e o nome do personagem. Uma lista de sugestões aparece.
 
 <a id="more-individual-settings"></a>
 

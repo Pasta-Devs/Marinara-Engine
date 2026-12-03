@@ -77,7 +77,7 @@ Roleplayの**Individual**モードで順序が**Smart**または**Manual**の場
 
 ### 返信を手動で指示する
 
-**Trigger Response**の選択メニューで発言者を選びます。コンピューターでは**Send**の横にあるボタンで、ラベルは**Trigger character response**です。スマートフォンでは、メッセージバーから開くツールトレイの**Trigger Response**の下にあります。テキストで発言者を指定するには、`@`に続けてキャラクター名を入力します。候補の一覧が表示されます。
+**Trigger Response**の選択メニューで発言者を選びます。コンピューターでもスマートフォンでも、**Send**の横にあるボタンで、ラベルは**Trigger character response**です。テキストで発言者を指定するには、`@`に続けてキャラクター名を入力します。候補の一覧が表示されます。
 
 <a id="more-individual-settings"></a>
 

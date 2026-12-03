@@ -26,7 +26,7 @@ Klick auf **Next** (Weiter), um zur nächsten Karte zu kommen. Im letzten Schrit
 
 Auf dem Handy oder einem anderen schmalen Bildschirm erscheint jede Karte mittig unter der oberen Leiste. Einen pulsierenden Ring gibt es dort nicht. Panels öffnen sich trotzdem und legen sich dann bildschirmfüllend über die Oberfläche.
 
-## Referenz: die 18 Schritte
+## Referenz: die 19 Schritte
 
 | # | Kartentitel | Worum es geht |
 | --- | --- | --- |
@@ -35,19 +35,20 @@ Auf dem Handy oder einem anderen schmalen Bildschirm erscheint jede Karte mittig
 | 3 | **Conversation Mode** | Der Conversation-Tab mit der Beschriftung **CONVO**. |
 | 4 | **Roleplay Mode** | Der Roleplay-Tab mit der Beschriftung **RP**. |
 | 5 | **Game Mode** | Der Game-Tab mit der Beschriftung **GM**. |
-| 6 | **Characters** | Die Panel-Schaltfläche **Characters** (Charaktere). Dort liegen deine Charaktere. |
-| 7 | **Personas** | Die Panel-Schaltfläche **Personas**. Dort legst du fest, wer du im Chat bist. |
-| 8 | **Lorebooks** | Die Panel-Schaltfläche **Lorebooks**. Lorebooks enthalten zusätzliche Details zur Welt und zu den Charakteren. |
-| 9 | **Presets** | Die Panel-Schaltfläche **Presets**. Presets steuern, wie der Prompt aufgebaut wird. |
-| 10 | **Verbindungen** | Die Panel-Schaltfläche **Verbindungen**. Verbindungen sind das Erste, was du vor dem Chatten einrichtest. |
-| 11 | **Agents** | Die Panel-Schaltfläche **Agents** (Agenten). Die Karte verweist dich auf **Agent Organizer** (Agentenverwaltung), um Agenten zu installieren. |
-| 12 | **Settings** | Die Panel-Schaltfläche **Settings**. Öffnet **Settings** auf dem Tab **General**. |
-| 13 | **Home: Your Story Hub** | Kehrt zu Home zurück. Auf Home setzt du einen Chat fort, startest einen neuen und ordnest Widgets an. |
-| 14 | **Ask Me Where Things Are** | Die Suchleiste oben auf Home. Auf dem Handy sagt dir die Karte, dass du von der oberen Leiste der App nach unten ziehst. |
-| 15 | **Guides and Home Controls** | Die Lesezeichen **Documentation** (Dokumentation), **Tutorial**, **FAQ** und **Widgets**. |
-| 16 | **Migrating from SillyTavern?** | Wieder die Schaltfläche **Settings**. Öffnet **Settings** auf dem Tab **Imports**. |
-| 17 | **You're All Set!** | Noch einmal die Panel-Schaltfläche **Connections**. |
-| 18 | **One Last Thing: Guide Language** | Das Lesezeichen **Documentation**. Eine Liste **Documentation Language** (Sprache der Dokumentation) legt die Sprache der Anleitungen in der App fest. Noch nicht übersetzte Anleitungen erscheinen auf Englisch. |
+| 6 | **Floating Windows** | Die Schaltfläche **Float Chats** (Chats schweben lassen) in der Kopfzeile von **Chats**, auf dem Computer. **Chats** und die Panels der nächsten Schritte können sich in eigenen Fenstern öffnen, die du verschieben, in der Größe ändern, an einem Bildschirmrand andocken oder zurück in die Seitenleiste bringen kannst. Auf dem Handy sagt die Karte, dass das auf dem Computer funktioniert. |
+| 7 | **Characters** | Die Panel-Schaltfläche **Characters** (Charaktere). Dort liegen deine Charaktere. |
+| 8 | **Personas** | Die Panel-Schaltfläche **Personas**. Dort legst du fest, wer du im Chat bist. |
+| 9 | **Lorebooks** | Die Panel-Schaltfläche **Lorebooks**. Lorebooks enthalten zusätzliche Details zur Welt und zu den Charakteren. |
+| 10 | **Presets** | Die Panel-Schaltfläche **Presets**. Presets steuern, wie der Prompt aufgebaut wird. |
+| 11 | **Verbindungen** | Die Panel-Schaltfläche **Verbindungen**. Verbindungen sind das Erste, was du vor dem Chatten einrichtest. |
+| 12 | **Agents** | Die Panel-Schaltfläche **Agents** (Agenten). Die Karte verweist dich auf **Agent Organizer** (Agentenverwaltung), um Agenten zu installieren. |
+| 13 | **Settings** | Die Panel-Schaltfläche **Settings**. Öffnet **Settings** auf dem Tab **General**. |
+| 14 | **Home: Your Story Hub** | Kehrt zu Home zurück. Auf Home setzt du einen Chat fort, startest einen neuen und ordnest Widgets an. |
+| 15 | **Ask Me Where Things Are** | Die Suchleiste oben auf Home. Auf dem Handy sagt dir die Karte, dass du von der oberen Leiste der App nach unten ziehst. |
+| 16 | **Guides and Home Controls** | Die Lesezeichen **Documentation** (Dokumentation), **Tutorial**, **FAQ** und **Widgets**. |
+| 17 | **Migrating from SillyTavern?** | Wieder die Schaltfläche **Settings**. Öffnet **Settings** auf dem Tab **Imports**. |
+| 18 | **You're All Set!** | Noch einmal die Panel-Schaltfläche **Connections**. |
+| 19 | **One Last Thing: Guide Language** | Das Lesezeichen **Documentation**. Eine Liste **Documentation Language** (Sprache der Dokumentation) legt die Sprache der Anleitungen in der App fest. Noch nicht übersetzte Anleitungen erscheinen auf Englisch. |
 
 ## Verwandte Anleitungen
 

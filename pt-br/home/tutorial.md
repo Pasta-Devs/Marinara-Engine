@@ -26,7 +26,7 @@ Clique em **Next** (avançar) para ir ao próximo cartão. Na última etapa, o b
 
 No celular ou em outra tela estreita, cada cartão aparece centralizado abaixo da barra superior. Não há anel pulsante. Os painéis continuam abrindo, como sobreposições em tela cheia.
 
-## Referência: as 18 etapas
+## Referência: as 19 etapas
 
 | # | Título do cartão | O que apresenta |
 | --- | --- | --- |
@@ -35,19 +35,20 @@ No celular ou em outra tela estreita, cada cartão aparece centralizado abaixo d
 | 3 | **Conversation Mode** | A aba de conversa, que aparece como **CONVO**. |
 | 4 | **Roleplay Mode** | A aba de roleplay, que aparece como **RP**. |
 | 5 | **Game Mode** | A aba de jogo, que aparece como **GM**. |
-| 6 | **Characters** | O botão do painel **Characters**, onde ficam os seus personagens. |
-| 7 | **Personas** | O botão do painel **Personas**, onde você define quem você é em um chat. |
-| 8 | **Lorebooks** | O botão do painel **Lorebooks**, que guarda detalhes extras do mundo e dos personagens. |
-| 9 | **Presets** | O botão do painel **Presets**, que controla como o prompt é montado. |
-| 10 | **Conexões** | O botão do painel **Conexões**. As conexões são a primeira coisa a configurar antes de conversar. |
-| 11 | **Agents** | O botão do painel **Agents**. O cartão indica **Agent Organizer** (organizador de agentes) para instalar agentes. |
-| 12 | **Settings** | O botão do painel **Settings**. Abre **Settings** na aba **General**. |
-| 13 | **Home: Your Story Hub** | Volta para a tela inicial. A tela inicial é onde você continua um chat, começa um novo e organiza os widgets. |
-| 14 | **Ask Me Where Things Are** | A barra de busca no topo da tela inicial. No celular, o cartão diz para você puxar para baixo a partir da barra superior do aplicativo. |
-| 15 | **Guides and Home Controls** | Os favoritos **Documentation**, **Tutorial**, **FAQ** e **Widgets**. |
-| 16 | **Migrating from SillyTavern?** | O botão **Settings** de novo. Abre **Settings** na aba **Imports**. |
-| 17 | **You're All Set!** | O botão do painel **Connections** mais uma vez. |
-| 18 | **One Last Thing: Guide Language** | O favorito **Documentation**. Uma lista **Documentation Language** (idioma da documentação) define o idioma dos guias dentro do aplicativo. Os guias ainda não traduzidos aparecem em inglês. |
+| 6 | **Floating Windows** | O botão **Float Chats** (deixar os Chats flutuando) no cabeçalho de **Chats**, no computador. **Chats** e os painéis das próximas etapas podem abrir em janelas próprias, que você pode mover, redimensionar, encaixar em uma borda da tela ou colocar de volta na barra lateral. No celular, o cartão avisa que isso funciona no computador. |
+| 7 | **Characters** | O botão do painel **Characters**, onde ficam os seus personagens. |
+| 8 | **Personas** | O botão do painel **Personas**, onde você define quem você é em um chat. |
+| 9 | **Lorebooks** | O botão do painel **Lorebooks**, que guarda detalhes extras do mundo e dos personagens. |
+| 10 | **Presets** | O botão do painel **Presets**, que controla como o prompt é montado. |
+| 11 | **Conexões** | O botão do painel **Conexões**. As conexões são a primeira coisa a configurar antes de conversar. |
+| 12 | **Agents** | O botão do painel **Agents**. O cartão indica **Agent Organizer** (organizador de agentes) para instalar agentes. |
+| 13 | **Settings** | O botão do painel **Settings**. Abre **Settings** na aba **General**. |
+| 14 | **Home: Your Story Hub** | Volta para a tela inicial. A tela inicial é onde você continua um chat, começa um novo e organiza os widgets. |
+| 15 | **Ask Me Where Things Are** | A barra de busca no topo da tela inicial. No celular, o cartão diz para você puxar para baixo a partir da barra superior do aplicativo. |
+| 16 | **Guides and Home Controls** | Os favoritos **Documentation**, **Tutorial**, **FAQ** e **Widgets**. |
+| 17 | **Migrating from SillyTavern?** | O botão **Settings** de novo. Abre **Settings** na aba **Imports**. |
+| 18 | **You're All Set!** | O botão do painel **Connections** mais uma vez. |
+| 19 | **One Last Thing: Guide Language** | O favorito **Documentation**. Uma lista **Documentation Language** (idioma da documentação) define o idioma dos guias dentro do aplicativo. Os guias ainda não traduzidos aparecem em inglês. |
 
 ## Guias relacionados
 

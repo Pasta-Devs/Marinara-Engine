@@ -77,7 +77,7 @@
 
 ### 手动触发回复
 
-用 **Trigger Response** 选择器指定发言人。电脑上，它是 **Send**(发送) 旁边的一个按钮，标签为 **Trigger character response**(触发角色回复)。手机上，它在从消息栏打开的工具盘里，位于 **Trigger Response** 下。想用文字点名发言人，输入 `@` 再跟上角色名，会弹出自动补全列表。
+用 **Trigger Response** 选择器指定发言人。无论在电脑上还是手机上，它都是 **Send**(发送) 旁边的一个按钮，标签为 **Trigger character response**(触发角色回复)。想用文字点名发言人，输入 `@` 再跟上角色名，会弹出自动补全列表。
 
 <a id="more-individual-settings"></a>
 

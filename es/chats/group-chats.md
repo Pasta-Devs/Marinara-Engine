@@ -77,7 +77,7 @@ En el modo **Individual** de Roleplay con el orden **Smart** o **Manual**, la pr
 
 ### Activar una respuesta a mano
 
-Usa el selector **Trigger Response** para elegir a un hablante. En una computadora es un botón junto a **Send** (Enviar), con la etiqueta **Trigger character response** (Activar la respuesta del personaje). En un teléfono está bajo **Trigger Response**, en la bandeja de herramientas que abres desde la barra de mensajes. Para nombrar a un hablante por escrito, escribe `@` y el nombre del personaje. Aparece una lista de autocompletado.
+Usa el selector **Trigger Response** para elegir a un hablante. Es un botón junto a **Send** (Enviar), con la etiqueta **Trigger character response** (Activar la respuesta del personaje), tanto en una computadora como en un teléfono. Para nombrar a un hablante por escrito, escribe `@` y el nombre del personaje. Aparece una lista de autocompletado.
 
 <a id="more-individual-settings"></a>
 

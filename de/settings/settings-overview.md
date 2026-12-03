@@ -67,7 +67,7 @@ Das Panel hat sechs Tabs. Jeder Tab hat eigene Abschnitte.
 
 Settings, **Characters**, **Personas**, **Lorebooks** und **Presets** können jeweils in einem eigenen Fenster schweben. Alle funktionieren gleich; hier dient Settings als Beispiel.
 
-Settings öffnet sich in der Seitenleiste. Damit es mehr Platz bekommt, klick in seiner Kopfzeile auf **Float Settings** (Einstellungen schweben lassen), die Bild-in-Bild-Schaltfläche. Die Schaltfläche erscheint, wenn das App-Fenster mindestens 1.024 Pixel breit ist und die App nicht im Handy-Layout läuft. Beim ersten Mal dockt Settings dort an, wo die Seitenleiste war; zieh an seiner Kopfzeile, um es als Fenster herauszulösen.
+Settings öffnet sich in der Seitenleiste. Damit es mehr Platz bekommt, klick in seiner Kopfzeile auf **Float Settings** (Einstellungen schweben lassen), die Bild-in-Bild-Schaltfläche. Die Schaltfläche erscheint, wenn das App-Fenster mindestens 1.024 Pixel breit ist und die App nicht im Handy-Layout läuft. Settings öffnet sich in einem eigenen Fenster, beim ersten Mal nahe der Bildschirmmitte, danach dort, wo du es zuletzt hingeschoben hast. Ein paar Sekunden lang steht in seiner Kopfzeile **Drag and drop it** (ziehen und ablegen).
 
 Du kannst Settings auch direkt aus der Seitenleiste ziehen: Zieh kräftig an der Kopfzeile. Es hält zunächst dagegen und löst sich dann als Fenster unter deinem Zeiger. Lässt du vorher los, springt es zurück. Versehentlich herausgelöst? Bring es dorthin zurück, wo du zu ziehen begonnen hast, und lass los, oder lass es am Rand der Seitenleiste los, dann kehrt es in die Seitenleiste zurück.
 

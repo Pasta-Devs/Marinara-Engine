@@ -951,3 +951,10 @@ These are translation choices, checked by one review agent per script family, no
 - The three new headings carry English anchors: `<a id="adding-a-music--sound-effects-account"></a>` in `connections/connecting-to-a-provider.md`, `<a id="your-own-speech-server"></a>` in `media/tts-setup.md` and `<a id="generate-music-and-sound-effects"></a>` in `media/music.md`.
 
 These are translation choices, checked by one review agent per language, not a new native-reader review.
+
+## Floating Windows step, Drag and drop it, whole-chat memory (2026-12-03, #10234, #10235, #10236)
+
+- `ui/zh-Hans.json` has no `ui.layout.panelFloat.*` or `onboarding.floatPanels.*` value yet. **Float Chats**(让 Chats 浮动) follows **Float Settings**; **Drag and drop it**(拖动并放下) is coined. The tutorial card title **Floating Windows** runs bare, like the pack's other card titles. Recheck them when the UI pack ships those keys.
+- `chats/export-import.md`: *search vectors* are 搜索向量; a *range export* is 按范围导出, after **Export a range**(导出指定范围); *this install* is 这个安装, as in `chats/settings-profiles.md`.
+
+These are translation choices, not a new native-reader review.

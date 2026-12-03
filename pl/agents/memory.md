@@ -202,7 +202,7 @@ Nieudane wywołanie modelu zachowuje wcześniejszą poprawną pamięć i pokazuj
 
 Jeśli odzyskana historia zmieni scenę objętą ręczną poprawką, wyłącz tę pamięć, żeby zachować jej tekst do wglądu, albo ją usuń, a potem ponownie przygotuj historię. **Fix** (napraw) pomija taką scenę i pokazuje ją na liście, zamiast się zatrzymać.
 
-Gałąź utworzona z przygotowanego czatu, na przykład przyciskiem **Branch from here** (utworzenie gałęzi stąd), zachowuje jego Advanced Memory. Gałąź utworzona w środku sceny ponownie otwiera tę scenę: jej stare podsumowanie zostaje odrzucone, a nowe powstaje, gdy scena się zamknie. Czat zaimportowany jako nowa gałąź jest przygotowywany jak zwykle.
+Gałąź utworzona z przygotowanego czatu, na przykład przyciskiem **Branch from here** (utworzenie gałęzi stąd), zachowuje jego Advanced Memory. Gałąź utworzona w środku sceny ponownie otwiera tę scenę: jej stare podsumowanie zostaje odrzucone, a nowe powstaje, gdy scena się zamknie. Czat Roleplay zaimportowany z pliku **JSONL** z całym czatem, wyeksportowanego z aplikacji Marinara Engine, również zachowuje swoje Advanced Memory. Pozostałe zaimportowane czaty są przygotowywane jak zwykle. Zobacz [Eksport i import czatów](../chats/export-import.md).
 
 <a id="fixing-memory-problems"></a>
 

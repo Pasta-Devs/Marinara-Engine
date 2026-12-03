@@ -669,3 +669,10 @@ These are translation choices, checked by one review agent per script family, no
 - The three new headings carry English anchors: `<a id="adding-a-music--sound-effects-account"></a>` in `connections/connecting-to-a-provider.md`, `<a id="your-own-speech-server"></a>` in `media/tts-setup.md` and `<a id="generate-music-and-sound-effects"></a>` in `media/music.md`.
 
 These are translation choices, checked by one review agent per language, not a new native-reader review.
+
+## Floating Windows step, Drag and drop it, whole-chat memory (2026-12-03, #10234, #10235, #10236)
+
+- `ui/es.json` has no `ui.layout.panelFloat.*` or `onboarding.floatPanels.*` value yet. **Float Chats** (Hacer flotar los chats) follows **Float Settings**; **Drag and drop it** (Arrástralo y suéltalo) and the card title **Floating Windows** (Ventanas flotantes) are coined. Recheck them when the UI pack ships those keys.
+- `chats/export-import.md`: *search vectors* are **vectores de búsqueda**; a *range export* is **una exportación de un intervalo**, after **Export a range** (Exportar un intervalo).
+
+These are translation choices, not a new native-reader review.
