@@ -11,6 +11,7 @@ import {
   type ScopedRegexMode,
 } from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
+import { LIBRARY_LIST_QUERY_OPTIONS } from "../../lib/query-client";
 import {
   isEmptyWindowLayoutSnapshot,
   parseWindowLayoutSnapshot,
@@ -39,6 +40,8 @@ export function ChatWindowFavoriteButton({
   const favorite = useQuery({
     queryKey,
     queryFn: async () => parseChatWindowDefault((await api.get<{ value: string | null }>(path)).value),
+    // Saving sets it here, so it only needs a refetch for a save made on another device.
+    ...LIBRARY_LIST_QUERY_OPTIONS,
   });
   // This small button alone subscribes to moves, pinning and docking to show whether the saved setup matches.
   const windows = useFloatingWindowStore(

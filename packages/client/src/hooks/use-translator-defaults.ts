@@ -6,6 +6,7 @@ import {
   type Chat,
 } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
+import { LIBRARY_LIST_QUERY_OPTIONS } from "../lib/query-client";
 import { waitForPendingChatMetadataSaves } from "../lib/chat-metadata-save-barrier";
 
 const queryKey = ["app-settings", TRANSLATOR_DEFAULTS_SETTINGS_KEY] as const;
@@ -16,6 +17,8 @@ export function useTranslatorDefaults(enabled = true) {
   return useQuery({
     queryKey,
     queryFn: async () => Boolean((await api.get<AppSettingsResponse>(path)).value),
+    // Saving sets it here, so it only needs a refetch for a save made on another device.
+    ...LIBRARY_LIST_QUERY_OPTIONS,
     enabled,
   });
 }

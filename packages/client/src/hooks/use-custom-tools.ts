@@ -55,6 +55,8 @@ export function useCustomToolCapabilities(enabled = true) {
   return useQuery({
     queryKey: toolKeys.capabilities,
     queryFn: () => api.get<CustomToolCapabilities>("/custom-tools/capabilities"),
+    // What the server can run: it changes with the server, not between two opens of Chat settings.
+    ...LIBRARY_LIST_QUERY_OPTIONS,
     enabled,
   });
 }

@@ -6,6 +6,7 @@ import {
 } from "@marinara-engine/shared";
 import { regexKeys } from "./use-regex-scripts";
 import { toolKeys } from "./use-custom-tools";
+import { LIBRARY_LIST_QUERY_OPTIONS } from "../lib/query-client";
 import { api } from "../lib/api-client";
 import { libraryFolderKeys } from "../lib/library-folder-keys";
 
@@ -119,6 +120,8 @@ export function useLibraryFolders(scope: LibraryFolderScope) {
       await migrateLegacyFolders(scope);
       return sortFolders(await api.get<LibraryFolder[]>(`/library-folders/${scope}`));
     },
+    // A Library list like the others: every folder edit refetches it.
+    ...LIBRARY_LIST_QUERY_OPTIONS,
   });
 }
 

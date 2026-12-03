@@ -26,7 +26,12 @@ const { useAgentConfigs } = await import(`${client}use-agents.js`);
 const { useChatPresets } = await import(`${client}use-chat-presets.js`);
 const { useCustomTools } = await import(`${client}use-custom-tools.js`);
 const { useRegexScripts } = await import(`${client}use-regex-scripts.js`);
-const { useCapabilityAgentRegistry } = await import(`${client}use-capability-packages.js`);
+const { useCapabilityAgentRegistry, useInstalledCapabilityPackages } = await import(
+  `${client}use-capability-packages.js`
+);
+const { useCustomToolCapabilities } = await import(`${client}use-custom-tools.js`);
+const { useTranslatorDefaults } = await import(`${client}use-translator-defaults.js`);
+const { useLibraryFolders } = await import(`${client}use-library-folders.js`);
 const { useImpersonatePromptTemplates } = await import(`${client}use-impersonate-prompt-templates.js`);
 
 const lists: Array<[string, () => unknown]> = [
@@ -42,6 +47,11 @@ const lists: Array<[string, () => unknown]> = [
   ["regex scripts", () => useRegexScripts()],
   ["agent registry", () => useCapabilityAgentRegistry()],
   ["impersonate templates", () => useImpersonatePromptTemplates()],
+  // Chat settings' other rarely-changing reads: a reopen after a minute refetched them too (fix round QC, low 3).
+  ["installed packages", () => useInstalledCapabilityPackages()],
+  ["tool capabilities", () => useCustomToolCapabilities()],
+  ["translator defaults", () => useTranslatorDefaults()],
+  ["preset folders", () => useLibraryFolders("presets")],
 ];
 
 for (const [name, useList] of lists) {

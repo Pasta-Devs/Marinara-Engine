@@ -428,6 +428,8 @@ export function useInstalledCapabilityPackages(enabled = true) {
   return useQuery({
     queryKey: capabilityPackageKeys.installed(),
     queryFn: () => api.get<InstalledCapabilityPackage[]>("/capability-packages/installed"),
+    // Changes only on an install or removal, which refetch it: reopening Chat settings refetched it after 30 s.
+    ...LIBRARY_LIST_QUERY_OPTIONS,
     enabled,
   });
 }
