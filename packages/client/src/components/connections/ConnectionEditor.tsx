@@ -4965,6 +4965,18 @@ function ImageGenerationDefaultsPanel({
                   className="border border-[var(--border)] px-3 py-2"
                   labelClassName="text-[var(--foreground)]"
                 />
+                <SettingsCheckbox
+                  label={localizeUi(
+                    "ui.connections.imagegenerationdefaultspanel.novelaiCharacterReferenceWithoutStyle",
+                  )}
+                  description={localizeUi(
+                    "ui.connections.imagegenerationdefaultspanel.novelaiCharacterReferenceWithoutStyleHelp",
+                  )}
+                  checked={novelai.referenceType === "character"}
+                  onChange={(checked) => updateNovelAi({ referenceType: checked ? "character" : "character&style" })}
+                  className="border border-[var(--border)] px-3 py-2"
+                  labelClassName="text-[var(--foreground)]"
+                />
                 <div className="space-y-2 rounded-lg border border-[var(--border)] px-3 py-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>

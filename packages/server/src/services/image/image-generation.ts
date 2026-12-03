@@ -161,7 +161,12 @@ function sanitizeErrorText(text: string): string {
     .slice(0, 300);
 }
 
-import type { ImageGenRequest, ImageGenResult } from "@marinara-engine/shared";
+import type {
+  ImageGenRequest,
+  ImageGenResult,
+  NovelAiReferenceRole,
+  NovelAiReferenceType,
+} from "@marinara-engine/shared";
 export type { ImageGenRequest, ImageGenResult } from "@marinara-engine/shared";
 
 type ReferencePictureTarget = { model: string; baseUrl: string; comfyWorkflow: string };
@@ -3278,14 +3283,24 @@ async function prepareImageEditInputs(
   };
 }
 
-function collectNovelAiReferenceImages(request: ImageGenRequest): string[] {
-  return [request.referenceImage, ...(request.referenceImages ?? [])]
-    .filter((reference): reference is string => typeof reference === "string" && reference.trim().length > 0)
-    .filter((reference, index, all) => all.indexOf(reference) === index)
+type NovelAiReference = { image: string; role?: NovelAiReferenceRole };
+
+/** The request's pictures in send order, each with its role (`referenceRoles`, index-aligned with `referenceImages`). */
+function collectNovelAiReferences(request: ImageGenRequest): NovelAiReference[] {
+  const entries: Array<{ image: unknown; role?: NovelAiReferenceRole | null }> = [
+    { image: request.referenceImage },
+    ...(request.referenceImages ?? []).map((image, index) => ({ image, role: request.referenceRoles?.[index] })),
+  ];
+  return entries
+    .filter(
+      (entry): entry is { image: string; role?: NovelAiReferenceRole | null } =>
+        typeof entry.image === "string" && entry.image.trim().length > 0,
+    )
+    .filter((entry, index, all) => all.findIndex((other) => other.image === entry.image) === index)
     .slice(0, 16)
-    .map((reference, index) => {
+    .map((entry, index) => {
       try {
-        return decodeReferenceImage(reference).base64;
+        return { image: decodeReferenceImage(entry.image).base64, ...(entry.role ? { role: entry.role } : {}) };
       } catch (err) {
         const detail = err instanceof Error ? ` ${err.message}` : "";
         throw new Error(
@@ -3293,6 +3308,29 @@ function collectNovelAiReferenceImages(request: ImageGenRequest): string[] {
         );
       }
     });
+}
+
+function collectNovelAiReferenceImages(request: ImageGenRequest): string[] {
+  return collectNovelAiReferences(request).map((reference) => reference.image);
+}
+
+/**
+ * The V5 Precise Reference caption for one character picture. NovelAI's names flip between the types: Character &
+ * Style is `character&style` with "Prefer same outfit" on and `…_anyoutfit` off, while Character is
+ * `character_mainoutfit` on and plain `character` off. Outfit (`costume`) has no outfit box.
+ * A picture without a role keeps today's Character & Style, outfit on; `preferReferenceOutfit: false` turns the box
+ * off for every picture.
+ */
+export function resolveNovelAiReferenceCaption(
+  role: NovelAiReferenceRole | undefined,
+  referenceType: NovelAiReferenceType,
+  preferReferenceOutfit?: boolean,
+): string {
+  if (role === "outfit-only") return "costume";
+  if (!role) return preferReferenceOutfit === false ? "character&style_anyoutfit" : "character&style";
+  const outfitOn = role === "outfit" && preferReferenceOutfit !== false;
+  if (referenceType === "character") return outfitOn ? "character_mainoutfit" : "character";
+  return outfitOn ? "character&style" : "character&style_anyoutfit";
 }
 
 function selectNovelAiDirectorReferenceSize(width: number, height: number): { width: number; height: number } {
@@ -3601,6 +3639,7 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
   let editInputs: Awaited<ReturnType<typeof prepareNovelAiEditInputs>> | null = null;
   let styleReferenceImage: string | undefined;
   let directorReferenceImages: string[] = [];
+  let characterReferences: NovelAiReference[] = [];
   if (editMode) {
     if (!request.sourceImage?.trim()) {
       throw new NovelAiEditInputError("Image edit requires a source image.");
@@ -3624,7 +3663,7 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
             referenceImages: [],
           })[0]
         : undefined;
-    const collected = collectNovelAiReferenceImages(request).filter((reference) => reference !== styleReferenceImage);
+    const collected = collectNovelAiReferences(request).filter((reference) => reference.image !== styleReferenceImage);
     const room = Math.max(0, Math.min(budget ?? 16, 16) - (styleReferenceImage ? 1 : 0));
     if (budget !== null && collected.length > room) {
       logger.debug(
@@ -3635,7 +3674,8 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
         styleReferenceImage ? " plus the style reference" : "",
       );
     }
-    const characterReferenceImages = collected.slice(0, room);
+    characterReferences = collected.slice(0, room);
+    const characterReferenceImages = characterReferences.map((reference) => reference.image);
     let referenceImages = styleReferenceImage
       ? [styleReferenceImage, ...characterReferenceImages]
       : characterReferenceImages;
@@ -3702,11 +3742,18 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
   if (directorReferenceImages.length > 0) {
     const styleReferenceOffset = styleReferenceImage ? 1 : 0;
     parameters.director_reference_images = directorReferenceImages;
-    // V5's Character & Style comes with "Prefer same outfit" on ("character&style") or off ("…_anyoutfit").
-    const characterReference =
-      isV5 && request.preferReferenceOutfit === false ? "character&style_anyoutfit" : "character&style";
+    // V5 picks the type and "Prefer same outfit" per picture (resolveNovelAiReferenceCaption); V4.5 has only
+    // Character & Style.
+    const characterCaption = (index: number) =>
+      isV5
+        ? resolveNovelAiReferenceCaption(
+            characterReferences[index - styleReferenceOffset]?.role,
+            defaults.referenceType,
+            request.preferReferenceOutfit,
+          )
+        : "character&style";
     parameters.director_reference_descriptions = directorReferenceImages.map((_, index) => ({
-      caption: { base_caption: index < styleReferenceOffset ? "style" : characterReference, char_captions: [] },
+      caption: { base_caption: index < styleReferenceOffset ? "style" : characterCaption(index), char_captions: [] },
       legacy_uc: false,
     }));
     parameters.director_reference_information_extracted = directorReferenceImages.map(() => 1);

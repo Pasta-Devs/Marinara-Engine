@@ -98,6 +98,7 @@ import {
 import { readSpatialLocationReferenceImageById } from "../services/image/spatial-location-reference.js";
 import {
   assembleReferencePictures,
+  referenceRoleOf,
   castReferenceLine,
   fitReferencesToBudget,
   referencePictureRoom,
@@ -2088,6 +2089,7 @@ export async function galleryRoutes(app: FastifyInstance) {
     );
     let finalPrompt = selfiePositivePrompt ? `${imagePrompt}, ${selfiePositivePrompt}` : imagePrompt;
     let referenceImages: string[] | undefined;
+    let referenceRoles: ReturnType<typeof referenceRoleOf>[] | undefined;
     let selfieWardrobe: { wardrobeImagePaths: string[]; wardrobeReplacedIds: string[] } | undefined;
     const selfieUseAvatarReferences = meta.selfieUseAvatarReferences === true;
     const selfieIncludeCharacterAppearance = meta.selfieIncludeCharacterAppearance === true;
@@ -2129,6 +2131,7 @@ export async function galleryRoutes(app: FastifyInstance) {
         const kept = fitReferencesToBudget(referenceResolution.referencePictures, referencePictureRoom(imageDefaults));
         if (kept.length > 0) {
           referenceImages = kept.map((picture) => picture.image);
+          referenceRoles = kept.map(referenceRoleOf);
           // A worn Form's picture may stand in for the avatar; Regenerate sends the same (#10096).
           selfieWardrobe = wardrobeRecordOf(kept);
           const castLine = castReferenceLine(kept.map((picture) => picture.name));
@@ -2229,6 +2232,7 @@ export async function galleryRoutes(app: FastifyInstance) {
               imageDefaults,
               quality: resolveConnectionImageQuality(imageConn),
               referenceImages,
+              referenceRoles,
               signal: selfieAbortSignal,
               fallback: imageFallback,
             },
@@ -2687,6 +2691,7 @@ export async function galleryRoutes(app: FastifyInstance) {
         imageConnectionTakesEntryPictures(imageConnection),
       );
       let referenceImages: string[] = [];
+      let referenceRoles: ReturnType<typeof referenceRoleOf>[] = [];
       if (!input.editMode) {
         const locationImage = references.locationImageId
           ? await readSpatialLocationReferenceImageById({
@@ -2708,14 +2713,14 @@ export async function galleryRoutes(app: FastifyInstance) {
           personaGallery,
         });
         // The same pictures as first sent, fitted to the connection's NovelAI reference budget now (#10227).
-        referenceImages = (
-          await assembleReferencePictures({
-            location: locationImage,
-            cast: recorded.filter((picture) => picture.kind !== "lorebook"),
-            readLorebook: async (room) => recorded.filter((picture) => picture.kind === "lorebook").slice(0, room),
-            room: referencePictureRoom(imageDefaults),
-          })
-        ).images;
+        const assembled = await assembleReferencePictures({
+          location: locationImage,
+          cast: recorded.filter((picture) => picture.kind !== "lorebook"),
+          readLorebook: async (room) => recorded.filter((picture) => picture.kind === "lorebook").slice(0, room),
+          room: referencePictureRoom(imageDefaults),
+        });
+        referenceImages = assembled.images;
+        referenceRoles = assembled.roles;
       }
 
       const debugOverrideEnabled = input.debugMode || isDebugAgentsEnabled();
@@ -2771,7 +2776,7 @@ export async function galleryRoutes(app: FastifyInstance) {
                   strength: input.strength,
                 }
               : referenceImages.length > 0
-                ? { referenceImages }
+                ? { referenceImages, referenceRoles }
                 : {}),
             ...(seedOverride !== undefined ? { seedOverride } : {}),
             ...(characterPrompts.length > 0 ? { characterPrompts } : {}),

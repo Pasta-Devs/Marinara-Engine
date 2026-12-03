@@ -252,6 +252,10 @@ NovelAI precise reference works on V4.5 and V5 models, such as `nai-diffusion-4-
 
 To cap that cost, set **Reference pictures per image** in the connection's NovelAI settings. Left empty, there is no limit. The style reference counts toward it. When a chat picture (Illustrator, selfies, Regenerate) has more references than the limit, Marinara drops lorebook pictures first, then the Maps location, then outfit pictures, and keeps the characters' own pictures longest. Other features sending to that connection, such as Game mode and agent packages, keep their first pictures. A limit of 0 sends no references at all.
 
+On V5, chat pictures (Illustrator, selfies, Regenerate) tell NovelAI what each reference is for. An avatar, Character Sheet or transformation picture shows who the character is, so it goes with **Prefer same outfit** off and the prompt's clothes win. A worn outfit's picture goes with it on, so the outfit sticks. A picture marked **Only the outfit** in the wardrobe goes as NovelAI's Outfit reference, which takes the clothes and not the face. This works best when the prompt names the clothes, even in a word or two: with no clothing in the prompt, NovelAI still copies the outfit from the references. Location and lorebook pictures go as before.
+
+**Character references without their art style** sends those pictures as NovelAI's Character reference instead of Character & Style, so the pictures carry who the character is and what they wear, and your prompt's style tags set the look. It is off by default and applies to V5 only.
+
 ## Queue media generation requests
 
 The **Queue media generation requests** toggle is in **Settings → Generations → Overall Generations**. It is on by default.

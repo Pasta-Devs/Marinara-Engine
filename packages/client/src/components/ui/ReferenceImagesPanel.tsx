@@ -26,6 +26,7 @@ export function ReferenceImagesPanel({
   onExpandedChange,
   onRetry,
   extraActions,
+  renderImageExtra,
 }: {
   images: LorebookEntryImage[];
   /** What happens to the pictures: when they are sent and to whom. */
@@ -44,6 +45,8 @@ export function ReferenceImagesPanel({
   onRetry?: () => void;
   /** Buttons after "Add image" (the lorebook's "Add wardrobe key"). */
   extraActions?: ReactNode;
+  /** Owner controls under one picture's caption (the wardrobe's "Only the outfit"). */
+  renderImageExtra?: (image: LorebookEntryImage) => ReactNode;
 }) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
@@ -131,6 +134,7 @@ export function ReferenceImagesPanel({
                       className="mari-editor-field mt-1 min-h-11 w-full px-2"
                     />
                   </label>
+                  {renderImageExtra && <div className="basis-full">{renderImageExtra(image)}</div>}
                   <button
                     type="button"
                     disabled={busy}

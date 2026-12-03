@@ -171,6 +171,7 @@ import {
 } from "../../services/image/spatial-location-reference.js";
 import {
   assembleReferencePictures,
+  referenceRoleOf,
   lorebookPictures,
   recordedReferenceIds,
   referencePictureRoom,
@@ -4179,6 +4180,7 @@ async function applyRetryResultEffects(args: {
                 });
             assertRetryActive();
             let referenceImages: string[] | undefined;
+            let referenceRoles: ReturnType<typeof referenceRoleOf>[] | undefined;
             const referenceRoom = referencePictureRoom(imageDefaults);
             const chatScope =
               chat.mode === "roleplay"
@@ -4300,7 +4302,10 @@ async function applyRetryResultEffects(args: {
                 references.lorebook.map((picture) => picture.name).join("; "),
               );
             }
-            if (references.images.length > 0) referenceImages = references.images;
+            if (references.images.length > 0) {
+              referenceImages = references.images;
+              referenceRoles = references.roles;
+            }
 
             const compiledPrompt = compileImagePrompt({
               kind: "illustration",
@@ -4465,6 +4470,7 @@ async function applyRetryResultEffects(args: {
                         imageDefaults,
                         quality: resolveConnectionImageQuality(imgConnFull),
                         referenceImages,
+                        referenceRoles,
                         ...(illustratorCharacterPrompts.length > 0
                           ? { characterPrompts: illustratorCharacterPrompts }
                           : {}),
