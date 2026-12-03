@@ -104,14 +104,6 @@ function showInSidebar(id: FloatPanelId) {
   else ui.openRightPanel(id);
 }
 
-/** The sidebar, where a first Float lifts the window off, so only its frame changes (Chats: its own list there). */
-export function readSidebarPanelRect(component = "RightPanel"): FloatRect | null {
-  const panel = document.querySelector<HTMLElement>(`[data-component="${component}"]`);
-  const rect = panel?.getBoundingClientRect();
-  if (!rect || rect.width < 1 || rect.height < 1) return null;
-  return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
-}
-
 /**
  * Whether panels can float on this screen, as the store decides it (isPanelFloatAvailable): a computer-wide screen
  * that is not in the phone shell. Follows the same changes AppShell's shell switch does.

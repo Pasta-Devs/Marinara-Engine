@@ -4,7 +4,7 @@
 import { Activity, Suspense, useRef, useState } from "react";
 import { X, PictureInPicture2 } from "lucide-react";
 import { isFloatPanel, useUIStore } from "../../stores/ui.store";
-import { readSidebarPanelRect, sidebarPullFor, usePanelFloatAvailable } from "./PanelFloatHost";
+import { sidebarPullFor, usePanelFloatAvailable } from "./PanelFloatHost";
 import {
   FALLBACK_PANEL_CONFIG,
   PANEL_CONFIG,
@@ -88,7 +88,7 @@ export function RightPanel() {
           {isFloatPanel(panel) && floatAvailable && (
             <button
               type="button"
-              onClick={() => useUIStore.getState().setPanelPresentation(panel, "float", readSidebarPanelRect())}
+              onClick={() => useUIStore.getState().setPanelPresentation(panel, "float")}
               aria-pressed="false"
               aria-label={localizeUi("ui.layout.panelFloat.float", { panel: localize(config.title) })}
               title={localizeUi("ui.layout.panelFloat.float", { panel: localize(config.title) })}
