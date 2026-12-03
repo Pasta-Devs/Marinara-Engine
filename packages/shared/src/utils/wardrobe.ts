@@ -357,7 +357,7 @@ export function activeWardrobeReferenceImages(data: unknown): WardrobeReferenceI
 /**
  * The `<current_wardrobe>` lines for a card projected by `applyCardWardrobe` (#10097), placed after the chat history
  * so the narrator doesn't lose what this chat has someone wear under older text. A Form by name only (its look is in
- * Appearance), an Outfit with its prose (`Raven is wearing Outfit (Cloak): …`); `CURRENT_WARDROBE_HEADER` says once
+ * Appearance), an Outfit with its prose (`Raven is wearing the "Cloak" outfit: …`); `CURRENT_WARDROBE_HEADER` says once
  * that it replaces the clothing Appearance describes. Empty when nothing is worn,
  * and the card's default outfit (#10170) adds nothing: it is the usual look, not a rule.
  */
@@ -373,7 +373,8 @@ export function currentWardrobeLines(name: string, data: unknown): string[] {
   // The soft default (#10170) is the usual look, already in Appearance: no reminder to keep wearing it.
   if (outfit.default !== true && (outfitName || prose)) {
     const sentence = (value: string) => (/[.!?…]$/u.test(value) ? value : `${value}.`);
-    const label = outfitName ? `Outfit (${outfitName})` : "Outfit";
+    // Ylli, 2026-12-03: a sentence, the name quoted, not an `Outfit (Name)` label.
+    const label = outfitName ? `the "${outfitName}" outfit` : "an outfit";
     lines.push(`${who} is wearing ${prose ? `${label}: ${sentence(prose)}` : `${label}.`}`);
   }
   return lines;

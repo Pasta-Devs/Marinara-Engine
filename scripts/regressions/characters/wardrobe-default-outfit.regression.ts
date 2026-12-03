@@ -102,7 +102,7 @@ assert.equal(
   (picked.extensions as Record<string, unknown>).appearance,
   "Tall, dark hair.\n\nOutfit (Swimsuit): A black one-piece.",
 );
-assert.deepEqual(currentWardrobeLines("Raven", picked), ["Raven is wearing Outfit (Swimsuit): A black one-piece."]);
+assert.deepEqual(currentWardrobeLines("Raven", picked), ['Raven is wearing the "Swimsuit" outfit: A black one-piece.']);
 assert.equal(wardrobeOutfitChoices(picked, 80).wornOutfitIsDefault, false);
 // Picking the default explicitly is a real pick: the user chose it, so it is reminded like any other.
 assert.equal(currentWardrobeLines("Raven", applyCardWardrobe(card, { outfitId: "casual" })).length, 1);

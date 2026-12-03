@@ -13,12 +13,12 @@ assert.deepEqual(
       outfit: { id: "o", name: "White Raven", prose: "A white hooded cloak" },
     }),
   ),
-  ["Raven's current form: Possessed", "Raven is wearing Outfit (White Raven): A white hooded cloak."],
+  ["Raven's current form: Possessed", 'Raven is wearing the "White Raven" outfit: A white hooded cloak.'],
   "a Form by name, an Outfit with its prose",
 );
 assert.deepEqual(
   currentWardrobeLines("Raven", projected({ form: null, outfit: { id: "o", name: "White Raven", prose: "" } })),
-  ["Raven is wearing Outfit (White Raven)."],
+  ['Raven is wearing the "White Raven" outfit.'],
   "an Outfit without prose still names itself",
 );
 
@@ -162,15 +162,15 @@ try {
     last.content.indexOf(CURRENT_WARDROBE_HEADER) < last.content.indexOf("Raven's current form"),
     "before the lines",
   );
-  assert.match(last.content, /Raven is wearing Outfit \(White Raven\): A white hooded cloak and leotard\./);
+  assert.match(last.content, /Raven is wearing the "White Raven" outfit: A white hooded cloak and leotard\./);
   assert.match(
     last.content,
-    /Fel is wearing Outfit \(Suit\): Fel's grey suit, Cheerful\./,
+    /Fel is wearing the "Suit" outfit: Fel's grey suit, Cheerful\./,
     "the persona's outfit too, resolved with its own fields",
   );
   assert.match(
     last.content,
-    /Crow is wearing Outfit \(Coat\): Crow's long black coat, Brooding\./,
+    /Crow is wearing the "Coat" outfit: Crow's long black coat, Brooding\./,
     "the rest of the cast too, with {{char}} and field macros resolved as that card",
   );
   const before = messages.findIndex((message) => message.content.includes("Hello."));
