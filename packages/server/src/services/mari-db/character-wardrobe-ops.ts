@@ -246,7 +246,11 @@ export function buildWardrobeUpdate(
   entries.splice(at, 0, ...added);
   added.forEach((entry, offset) => markDefault(adds[offset] as Row, entry.item!));
 
-  const keepId = [...defaultClaims].reverse().find((id) => readable().some((entry) => entry.item.id === id));
+  // A claim counts only while its item is still on the card and still the default (a later update in the same call
+  // can clear the flag or make it a transformation).
+  const keepId = [...defaultClaims]
+    .reverse()
+    .find((id) => readable().some((entry) => entry.item.id === id && entry.item.default === true));
   const keep = keepId === undefined ? -1 : entries.findIndex((entry) => entry.item?.id === keepId);
   if (keep >= 0) {
     entries.forEach((entry, index) => {

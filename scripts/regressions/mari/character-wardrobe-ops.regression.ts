@@ -209,6 +209,24 @@ try {
       "the earlier default stays; the re-added item has no claim",
     );
     await update("miyu", { remove: ["spare"] });
+    // A claim cleared by a later update in the same call (null, or turned into a transformation) doesn't count, so
+    // the earlier default stays (CodeRabbit on #10214).
+    await update("miyu", { add: [{ id: "spare", name: "Spare", mode: "outfit" }] });
+    for (const undo of [
+      { id: "spare", default: null },
+      { id: "spare", mode: "transformation" },
+    ]) {
+      const cleared = await update("miyu", { update: [{ id: "spare", default: true }, undo] });
+      assert.equal(cleared.ok, true, `cleared claim succeeds: ${cleared.error ?? ""}`);
+      after = await items("miyu");
+      assert.deepEqual(
+        after.filter((item) => item.default === true).map((item) => item.id),
+        ["wolf"],
+        `a claim undone by ${JSON.stringify(undo)} leaves the earlier default`,
+      );
+      await update("miyu", { update: [{ id: "spare", mode: "outfit" }] });
+    }
+    await update("miyu", { remove: ["spare"] });
     await update("miyu", {
       update: [
         { id: "wolf", mode: "transformation" },
