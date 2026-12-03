@@ -60,6 +60,13 @@ assert.equal(
   "@media (min-width:0px){a{}}@media (max-width:0px){b{}}@media (min-width:0px) and (min-width:0px){c{}}",
 );
 assert.equal(rewriteTouchMedia("(pointer: fine)"), "(max-width:0px)");
+assert.equal(
+  rewriteTouchMedia("if (hover) combatant.hover = true;"),
+  "if (hover) combatant.hover = true;",
+  "plain code that reads (hover) is left alone",
+);
+assert.equal(rewriteTouchMedia("@media (hover) { a {} }"), "@media (max-width:0px) { a {} }");
+assert.equal(rewriteTouchMedia(`matchMedia("(hover)")`), `matchMedia("(max-width:0px)")`);
 assert.match(read("scripts/perf/webkit-qc.mjs"), /async hitBox\(target/u, "tap areas by hit-testing");
 
 // ── #11: the Message actions sheet covers the chat, and finding it retires the tip ──
@@ -179,7 +186,11 @@ assert.match(
 const settingsPage = client("components/overhaul/SettingsPage.tsx");
 assert.match(settingsPage, /function settingsPageScroller\(scrollEl: HTMLElement\): HTMLElement \{/u);
 assert.match(settingsPage, /const scroller = settingsPageScroller\(scrollEl\);\s*const top = tabTop\.current\.top;/u);
-assert.match(settingsPage, /:scope > \.ov-settings__scroll > \.ov-settings__tabs/u, "a tablet jump allows for the strip");
+assert.match(
+  settingsPage,
+  /:scope > \.ov-settings__scroll > \.ov-settings__tabs/u,
+  "a tablet jump allows for the strip",
+);
 // Fix round 2, Medium 1: a phone section page's sticky title bar counts as pinned, so the first Settings search jump
 // lands below it, not under it.
 assert.match(settingsPage, /const pinned = pinnedHeight\(scroller\);/u);
@@ -209,6 +220,9 @@ assert.match(
 assert.match(gameInput, /"max-sm:flex-wrap max-sm:\[&>textarea\+\*\]:ml-auto"/u);
 assert.match(gameInput, /placeholder:text-foreground\/50 disabled:opacity-50 max-sm:order-first max-sm:basis-full"/u);
 // Low 11: wrapped tag rows sit a ×'s tap height (2.75rem) apart: 2rem chips and a 0.75rem row gap.
-assert.match(mobileCss, /\.ov-rail__tags:not\(#ovm-x\) \{\s*align-items: center;[\s\S]{0,260}gap: 0\.75rem 0\.375rem;/u);
+assert.match(
+  mobileCss,
+  /\.ov-rail__tags:not\(#ovm-x\) \{\s*align-items: center;[\s\S]{0,260}gap: 0\.75rem 0\.375rem;/u,
+);
 
 console.log("panel 4 touch regressions passed");

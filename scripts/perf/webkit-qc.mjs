@@ -88,12 +88,16 @@ function shimSource(device) {
 export function rewriteTouchMedia(text) {
   const T = "(min-width:0px)";
   const F = "(max-width:0px)";
-  return text
-    .replace(/\(\s*(?:any-)?hover\s*:\s*none\s*\)/gi, T)
-    .replace(/\(\s*(?:any-)?hover\s*:\s*hover\s*\)/gi, F)
-    .replace(/\(\s*(?:any-)?hover\s*\)/gi, F)
-    .replace(/\(\s*(?:any-)?pointer\s*:\s*coarse\s*\)/gi, T)
-    .replace(/\(\s*(?:any-)?pointer\s*:\s*fine\s*\)/gi, F);
+  return (
+    text
+      .replace(/\(\s*(?:any-)?hover\s*:\s*none\s*\)/gi, T)
+      .replace(/\(\s*(?:any-)?hover\s*:\s*hover\s*\)/gi, F)
+      // A bare "(hover)" is also ordinary code ("if (hover) …"), so only where a media query can stand: after
+      // @media / and / not / only / a comma, or at the start of a string.
+      .replace(/(?<=(?:@media|\band|\bnot|\bonly|,|["'`])\s*)\(\s*(?:any-)?hover\s*\)/gi, F)
+      .replace(/\(\s*(?:any-)?pointer\s*:\s*coarse\s*\)/gi, T)
+      .replace(/\(\s*(?:any-)?pointer\s*:\s*fine\s*\)/gi, F)
+  );
 }
 
 function decode(body, encoding) {
