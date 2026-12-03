@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { seedDefaultPreset } from "../../packages/server/src/db/seed.js";
 import { createFileNativeDB } from "../../packages/server/src/db/file-backed-store.js";
+import { chatPresets } from "../../packages/server/src/db/schema/index.js";
 import { createAppSettingsStorage } from "../../packages/server/src/services/storage/app-settings.storage.js";
 import { createChatPresetsStorage } from "../../packages/server/src/services/storage/chat-presets.storage.js";
 import { createChatsStorage } from "../../packages/server/src/services/storage/chats.storage.js";
@@ -194,7 +195,21 @@ try {
     }),
   );
 
+  // A startup that stops partway through the remap changes nothing, so the next one remaps everything.
+  const presetCount = (await storage.list()).length;
+  const stopping: typeof db = {
+    ...db,
+    update: (table) => {
+      if (table === chatPresets) throw new Error("startup stopped");
+      return db.update(table);
+    },
+    transaction: (fn) => db.transaction(() => fn(stopping)),
+  };
+  await assert.rejects(seedDefaultPreset(stopping), /startup stopped/);
+  assert.deepEqual(await choicesOf(chosenChat), chosen, "a stopped remap leaves chats on their old text");
+
   await seedDefaultPreset(db);
+  assert.equal((await storage.list()).length, presetCount, "the rerun is a plain update, not a restore with a copy");
   assert.deepEqual(
     await choicesOf(chosenChat),
     {
