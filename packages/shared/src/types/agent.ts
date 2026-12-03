@@ -428,6 +428,8 @@ export interface AgentContext {
     /** The card's Outfits and Forms and the worn ones' ids, for a tracker that changes them (#10134, #10153). */
     wardrobeOutfits?: WardrobeOutfitChoice[];
     wardrobeOutfitId?: string | null;
+    /** The worn outfit is the card's soft default (#10170), not this chat's pick. */
+    wardrobeOutfitIsDefault?: boolean;
     wardrobeForms?: WardrobeOutfitChoice[];
     wardrobeFormId?: string | null;
     /** Sent instead of the card when the agent's Characters source is set to Public Face. */

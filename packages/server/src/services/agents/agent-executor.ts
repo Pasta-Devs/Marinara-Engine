@@ -3319,7 +3319,11 @@ function buildWardrobeOptionsBlock(context: AgentContext): string {
     const outfits = char.wardrobeOutfits ?? [];
     if (outfits.length > 0) {
       const worn = outfits.find((outfit) => outfit.id === char.wardrobeOutfitId);
-      parts.push(`${name} wears: ${worn ? escapeXml(worn.name) : "none of these (the clothing in their card)"}`);
+      // A soft default (#10170) is their usual clothing: worn until the story changes it.
+      const wornLabel = worn
+        ? `${escapeXml(worn.name)}${char.wardrobeOutfitIsDefault ? " (their default, unless the story changed it)" : ""}`
+        : "none of these (the clothing in their card)";
+      parts.push(`${name} wears: ${wornLabel}`);
       list(outfits);
     }
     const forms = char.wardrobeForms ?? [];

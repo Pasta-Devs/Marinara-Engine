@@ -35,6 +35,11 @@ export const wardrobeItemSchema = z.object({
     (value) => (typeof value === "string" && value ? cutDescription(value) : undefined),
     z.string().optional(),
   ),
+  /**
+   * The soft default outfit (#10170): worn while a chat picks no outfit, quietly (no `<current_wardrobe>` line).
+   * Outfits only, one per card; `normalizeWardrobeItems` drops the mark everywhere else. Lenient: a bad value drops it.
+   */
+  default: z.boolean().optional().catch(undefined),
   imageTags: z.string().optional(),
   imageNegativeTags: z.string().optional(),
   imageTagsEnabled: z.boolean().optional(),
@@ -59,7 +64,7 @@ export const wardrobeItemSchema = z.object({
 
 export type WardrobeItem = z.infer<typeof wardrobeItemSchema>;
 
-/** The card's wardrobe. No default item: a chat that picks nothing gets the card as written. */
+/** The card's wardrobe. A chat that picks no outfit wears the default outfit if one is marked, else the card as written. */
 export const wardrobeSchema = z.object({
   items: z.array(wardrobeItemSchema).max(WARDROBE_ITEMS_MAX),
 });

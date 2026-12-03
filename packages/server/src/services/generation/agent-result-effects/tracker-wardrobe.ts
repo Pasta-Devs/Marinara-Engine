@@ -114,7 +114,14 @@ export async function applyTrackerWardrobeChanges(
   if (changes.length === 0) return [];
   try {
     const characters = createCharactersStorage(deps.trackers.db);
-    type Planned = { card: Card; slot: Slot; item: WardrobeItem | null; names: Map<string, string> };
+    type Planned = {
+      card: Card;
+      slot: Slot;
+      item: WardrobeItem | null;
+      /** The default outfit's name: what a cleared outfit pick wears (#10170). */
+      fallbackName: string | null;
+      names: Map<string, string>;
+    };
     const planned = new Map<string, Planned>();
     for (const change of changes) {
       const card = findEither(change.character, change.rawCharacter, (name) => findCard(target.cards, name));
@@ -155,10 +162,14 @@ export async function applyTrackerWardrobeChanges(
           );
           continue;
         }
+        // The soft default outfit (#10170) is what "no pick" wears: naming it, or taking the outfit off, clears the
+        // pick instead of saving the default as one, so it stays quiet (no <current_wardrobe> reminder).
+        const fallback = slot === "outfit" ? (items.find((item) => item.default === true) ?? null) : null;
         planned.set(`${card.id}:${slot}`, {
           card,
           slot,
-          item: resolved === "off" ? null : resolved,
+          item: resolved === "off" || resolved.id === fallback?.id ? null : resolved,
+          fallbackName: fallback?.name ?? null,
           names: new Map(items.map((item) => [item.id, item.name])),
         });
       }
@@ -170,7 +181,7 @@ export async function applyTrackerWardrobeChanges(
     await deps.chats.patchMetadata(deps.chatId, (current) => {
       changed.length = 0;
       let next: Record<string, unknown> = current;
-      for (const { card, slot, item, names } of planned.values()) {
+      for (const { card, slot, item, fallbackName, names } of planned.values()) {
         const pick = readChatWardrobePick(next, "character", card.id);
         const currentId = (slot === "outfit" ? pick?.outfitId : pick?.formId) ?? null;
         const nextId = item?.id ?? null;
@@ -180,7 +191,7 @@ export async function applyTrackerWardrobeChanges(
           characterId: card.id,
           characterName: card.name,
           slot,
-          itemName: item?.name ?? null,
+          itemName: item?.name ?? fallbackName,
           previousName: currentId ? (names.get(currentId) ?? null) : null,
         });
       }

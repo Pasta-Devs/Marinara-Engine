@@ -60,6 +60,15 @@ await runNamedCases([
     },
   },
   {
+    name: "a soft default outfit is named as the default, not as a pick (#10170)",
+    run: async () => {
+      const text = await promptOf(tracker({ changeOutfitsFromStory: true }), [
+        { ...raven, wardrobeOutfitIsDefault: true },
+      ]);
+      assert.match(text, /Raven wears: Casual \(their default, unless the story changed it\)\n- Casual: /);
+    },
+  },
+  {
     name: "on: the outfits, the worn one, and the default instruction after the agent's own prompt",
     run: async () => {
       const text = await promptOf(tracker({ changeOutfitsFromStory: true }));
