@@ -1449,7 +1449,6 @@ export function AgentsPanel() {
         multiple
         className="hidden"
         onChange={handleImportAgentFolder}
-        // @ts-expect-error — webkitdirectory is a non-standard but widely-supported attribute
         webkitdirectory=""
       />
       <input
