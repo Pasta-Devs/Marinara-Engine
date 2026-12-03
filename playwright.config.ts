@@ -93,6 +93,8 @@ export default defineConfig({
             // inherited NO_COLOR preference instead of creating a conflict.
             ...(shouldPreventPlaywrightColorOverride ? { FORCE_COLOR: "0" } : {}),
             VITE_HOST: "127.0.0.1",
+            // Playwright's request client reuses idle connections, so the dev server must not close them (#10105).
+            VITE_KEEP_IDLE_CONNECTIONS: "true",
             VITE_OPEN_BROWSER: "false",
           },
         },

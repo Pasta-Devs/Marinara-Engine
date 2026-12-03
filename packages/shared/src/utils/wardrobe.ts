@@ -239,6 +239,49 @@ export function applyCardWardrobe<T extends Record<string, unknown>>(
   return projected as T;
 }
 
+/** One outfit a tracker may switch a character into (#10134). */
+export interface WardrobeOutfitChoice {
+  id: string;
+  name: string;
+  /** The outfit's prose, else its ticked image tags; cut to `maxLength`. */
+  description: string;
+}
+
+/**
+ * The card's Outfits and Forms and the ids of the ones this chat has on, for the Character Tracker's
+ * `<wardrobe_options>`. Reads a projected card (`getById` with the chat), whose `wardrobeActive` names the worn ones.
+ */
+export function wardrobeOutfitChoices(
+  data: unknown,
+  maxLength: number,
+): {
+  outfits: WardrobeOutfitChoice[];
+  wornOutfitId: string | null;
+  forms: WardrobeOutfitChoice[];
+  wornFormId: string | null;
+} {
+  const extensions = record(record(data).extensions);
+  const items = normalizeWardrobeItems(extensions.wardrobe).filter((item) => text(item.name));
+  const choices = (mode: WardrobeItem["mode"]) =>
+    items
+      .filter((item) => item.mode === mode)
+      .map((item) => {
+        const description = text(item.prose) || (itemTagsOn(item) ? text(item.imageTags) : "");
+        return {
+          id: item.id,
+          name: text(item.name),
+          description: description.length > maxLength ? `${description.slice(0, maxLength).trimEnd()}…` : description,
+        };
+      });
+  const worn = (slot: "outfit" | "form", list: WardrobeOutfitChoice[]) => {
+    const id = text(record(record(extensions.wardrobeActive)[slot]).id);
+    return id && list.some((choice) => choice.id === id) ? id : null;
+  };
+  const outfits = choices("outfit");
+  const forms = choices("transformation");
+  return { outfits, wornOutfitId: worn("outfit", outfits), forms, wornFormId: worn("form", forms) };
+}
+
 /** The `{{outfit}}` text for a projected card: the worn outfit's line, or "". */
 export function activeWardrobeOutfitText(data: unknown): string {
   const active = record(record(record(data).extensions).wardrobeActive);

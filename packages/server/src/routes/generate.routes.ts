@@ -223,7 +223,6 @@ import {
   normalizeVideoPromptInstructions,
   normalizeIllustratorVideoMode,
   normalizeTextForMatch,
-  parseGroupedSpeakerSegments,
   stripLeadingMessageTimestamps,
   parseManagedGenerationParameterDefinitions,
   normalizeGameStoryboardKeyframeCount,
@@ -644,7 +643,12 @@ import {
   resolveBackgroundAgentChoice,
   type BackgroundAgentCandidate,
 } from "../services/generation/background-agent-candidates.js";
-import { parseDirectMessageCommands, type CharacterCommand } from "../services/conversation/character-commands.js";
+import {
+  parseCharacterCommands,
+  parseDirectMessageCommands,
+  parseMergedSpeakerSegments,
+  type CharacterCommand,
+} from "../services/conversation/character-commands.js";
 import {
   buildIllustratorPromptSources,
   suppressesReferencePromptLine,
@@ -1165,6 +1169,7 @@ import {
   isAgentWriteApprovalEnvelope,
   stampLorebookWriteApprovalSource,
 } from "./generate/agent-write-approval.js";
+import { pickFromRandomPool } from "../services/connections/random-pool.js";
 
 const PROFESSOR_MARI_INTERNAL_CHAT_MARKER = "professor-mari";
 const INDIVIDUAL_CONVERSATION_LOREBOOK_TOKEN = "__MARINARA_INDIVIDUAL_CONVERSATION_LOREBOOK__";
@@ -1818,7 +1823,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         releaseActiveGeneration();
         return rejectGenerationOutput(reply, 400, { error: "No connections are marked for the random pool" });
       }
-      const picked = pool[Math.floor(Math.random() * pool.length)];
+      const picked = pickFromRandomPool(pool);
       connId = picked.id;
     }
 
@@ -1844,7 +1849,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           releaseActiveGeneration();
           return rejectGenerationOutput(reply, 400, { error: "No connections are marked for the random pool" });
         }
-        const picked = pool[Math.floor(Math.random() * pool.length)];
+        const picked = pickFromRandomPool(pool);
         connId = picked.id;
       }
       conn = connId ? await resolveGenerationConnection(connId) : null;
@@ -6518,13 +6523,16 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         // Auto-enable speaker colors for conversation mode groups (system prompt already requests tags)
         const groupSpeakerColors = chatMeta.groupSpeakerColors === true || (chatMode === "conversation" && isGroupChat);
         const groupTurnPromptEnabled = chatMeta.groupTurnPromptEnabled !== false;
-        const restrictMergedResponders =
+        // A new merged Conversation group reply goes through the responder filter even when everyone was available,
+        // as a character can be put into a Scene while the provider call runs (#10131). The model is told who may
+        // respond only when someone was already unavailable before the call.
+        const filtersMergedResponders =
           chatMode === "conversation" &&
           isGroupChat &&
           groupChatMode === "merged" &&
           !input.impersonate &&
-          !input.regenerateMessageId &&
-          availableGroupCharacters.length < charInfo.length;
+          !input.regenerateMessageId;
+        const restrictMergedResponders = filtersMergedResponders && availableGroupCharacters.length < charInfo.length;
 
         if (isGroupChat && chatMode !== "conversation") {
           // Keep one concrete tagged assistant example while trimming redundant
@@ -10574,53 +10582,111 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               contentReplaced = true;
             }
           }
-          if (restrictMergedResponders) {
-            const speakerNames = (character: { id: string; name: string }) =>
-              [character.name, groupResponderName(character.id)].map(normalizeTextForMatch).filter(Boolean);
+          // The names a merged reply may write each character under: every card name, then every Conversation display
+          // name. The responder filter and command attribution both read this list. A card name comes first, so a
+          // display name that equals another character's card name does not take it over (#10131).
+          const mergedSpeakerNames = [
+            ...charInfo.map(({ id, name }) => ({ id, name })),
+            ...charInfo.map(({ id }) => ({ id, name: groupResponderName(id) })),
+          ];
+          // The command parse below runs only then, so the filter takes commands out of kept text only then.
+          const parsesReplyCommands = conversationCommandsEnabled && !input.impersonate;
+          // When the filter keeps text an unavailable speaker owns, the implicit-selfie recovery reads only the rest.
+          let selfieRecoveryText: string | undefined;
+          if (filtersMergedResponders) {
+            // Who may reply was decided before the provider call. A character put into a Scene while it ran is
+            // unavailable too, so the roster is read again here, once, for the cut and for its notices (#10131).
+            const sceneBusyIds = new Set(
+              await resolveSceneBusyCharacterIds(chats, input.chatId, undefined, {
+                userReply: input.autonomous !== true,
+              }),
+            );
+            const namesOf = (matches: (characterId: string) => boolean) =>
+              new Set(
+                mergedSpeakerNames
+                  .filter(({ id }) => matches(id))
+                  .map(({ name }) => normalizeTextForMatch(name))
+                  .filter(Boolean),
+              );
             // A shared display name stays unavailable if any matching character is busy.
-            const unavailableNames = new Set(
-              charInfo.filter((character) => !isAvailableGroupResponder(character.id)).flatMap(speakerNames),
-            );
-            const segments = parseGroupedSpeakerSegments(
+            const unavailableNames = namesOf((id) => !isAvailableGroupResponder(id) || sceneBusyIds.has(id));
+            // Tags and the `Name:` lines outside them, split as command attribution splits them.
+            const { source: spanSource, segments } = parseMergedSpeakerSegments(
               stripLeadingMessageTimestamps(fullResponse),
-              new Set(charInfo.flatMap(speakerNames)),
+              namesOf(() => true),
             );
-            const blockedSpeakers = (segments ?? []).flatMap(({ speaker }) =>
-              speaker && unavailableNames.has(normalizeTextForMatch(speaker)) ? [speaker] : [],
-            );
-            if (blockedSpeakers.length) {
-              fullResponse = "";
-              if (!holdForTextRewrite) sendSseEvent(reply, { type: "content_replace", data: "" });
-              const sceneBusyIds = new Set(
-                await resolveSceneBusyCharacterIds(chats, input.chatId, undefined, {
-                  userReply: input.autonomous !== true,
-                }),
+            const isUnavailableName = (name: string | null) =>
+              !!name && unavailableNames.has(normalizeTextForMatch(name));
+            // Text no named part owns is the turn's own character's: it is saved as theirs and its commands run as
+            // theirs. So a reply that names nobody is cut whole when that character is Scene-busy by now (#10131).
+            const turnCharacterBusy = !!targetCharId && sceneBusyIds.has(targetCharId);
+            const isBlocked = ({ speaker, owner }: { speaker: string | null; owner: string | null }) =>
+              isUnavailableName(speaker) || (!owner && turnCharacterBusy);
+            const blockedSegments = segments.filter(isBlocked);
+            if (blockedSegments.length) {
+              // Only the unavailable speakers' parts are cut; the rest of the reply stays (#10125). Text outside a
+              // named part stays as well, but when its commands would be credited to an unavailable speaker it loses
+              // them here, before the command parse below can credit them to someone else (#10131).
+              let kept = "";
+              // What is kept, less the text an unavailable speaker owns: the implicit-selfie recovery's text, so their
+              // prose cannot become the turn's character's selfie (#10131).
+              let eligible = "";
+              let keptForeign = false;
+              let cursor = 0;
+              let keepsText = false;
+              for (const segment of segments) {
+                const { owner, text, start, end } = segment;
+                const foreign = isUnavailableName(owner);
+                // The same parser the command parse uses, so nothing it would find is left in that text.
+                const left = (part: string) =>
+                  isBlocked(segment)
+                    ? ""
+                    : parsesReplyCommands && foreign
+                      ? part.replace(part.trim(), () => parseCharacterCommands(part).cleanContent)
+                      : part;
+                // Whether the reply keeps text is judged on what is left: a cut command alone is an empty reply.
+                const keeps = !!left(text).trim();
+                keepsText ||= keeps;
+                keptForeign ||= keeps && foreign;
+                const gap = spanSource.slice(cursor, start);
+                kept += gap + left(spanSource.slice(start, end));
+                eligible += gap + (foreign ? "" : left(spanSource.slice(start, end)));
+                cursor = end;
+              }
+              kept = (kept + spanSource.slice(cursor)).replace(/\n\s*\n/g, "\n\n").trim();
+              if (keptForeign) selfieRecoveryText = (eligible + spanSource.slice(cursor)).trim();
+              fullResponse = keepsText ? kept : "";
+              if (!holdForTextRewrite) sendSseEvent(reply, { type: "content_replace", data: fullResponse });
+              const sceneBusyNames = namesOf((id) => sceneBusyIds.has(id));
+              // Only a character who is really offline gets the offline notice, not one this turn left out.
+              const offlineSpeakerNames = namesOf(
+                (id) =>
+                  !isAvailableGroupResponder(id) &&
+                  !sceneBusyIds.has(id) &&
+                  conversationCharacterPresenceById.get(id)?.status === "offline",
               );
-              const sceneBusyNames = new Set(
-                charInfo.filter((character) => sceneBusyIds.has(character.id)).flatMap(speakerNames),
-              );
-              const offlineSpeakerNames = new Set(
-                charInfo
-                  .filter((character) => !isAvailableGroupResponder(character.id) && !sceneBusyIds.has(character.id))
-                  .flatMap(speakerNames),
-              );
-              const names = [...new Set(blockedSpeakers)];
+              const names = [
+                ...new Set(blockedSegments.map(({ speaker }) => speaker ?? groupResponderName(targetCharId!))),
+              ];
               const sceneNames = names.filter((name) => sceneBusyNames.has(normalizeTextForMatch(name)));
               const offlineNames = names.filter((name) => offlineSpeakerNames.has(normalizeTextForMatch(name)));
               if (sceneNames.length) {
                 sendSseEvent(reply, { type: "offline", reason: "scene_busy", characters: sceneNames });
               }
               if (offlineNames.length) sendSseEvent(reply, { type: "offline", characters: offlineNames });
-              return null;
+              if (!keepsText) return null;
+              contentReplaced = true;
             }
           }
-          if (conversationCommandsEnabled && !input.impersonate) {
+          if (parsesReplyCommands) {
             const parsed = parseConversationReplyCommands(fullResponse, {
               chatId: input.chatId,
               chatMeta,
               charInfo,
               targetCharId,
               speakerAttribution: isGroupChat && groupChatMode === "merged" && chatMode === "conversation",
+              speakerNames: mergedSpeakerNames,
+              implicitSelfieText: selfieRecoveryText,
               latestUserMessage: input.userMessage,
             });
             parsedRawCommandCount += parsed.rawCount;
@@ -14788,6 +14854,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 history: characterTrackerHistory,
                 gameNpcs: Array.isArray(chatMeta.gameNpcs) ? (chatMeta.gameNpcs as GameNpc[]) : [],
                 settings: characterTrackerSettings,
+                agentSettings: (trackerResult) => findResultAgent(trackerResult, resolvedAgents)?.settings ?? null,
+                emitWardrobeChanged: (changes) => sendSseEvent(reply, { type: "wardrobe_changed", data: { changes } }),
                 loadBaseline: async () =>
                   (await readTargetRow()) ??
                   trackerBaseGameStateSnapshot ??

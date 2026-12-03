@@ -46,6 +46,7 @@ import {
   saveExtractedAvatar,
   updateAvatarConfig,
 } from "../services/avatars/storage.js";
+import { withCardLock } from "../services/storage/card-library-folders.js";
 import { createCharactersStorage } from "../services/storage/characters.storage.js";
 import { sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-file-security.js";
 import type { MarinaraRouteRateLimit } from "../middleware/rate-limit.js";
@@ -138,10 +139,17 @@ async function openModelFile(filePath: string, kind: Exclude<AvatarKind, "pngtub
 export async function avatarModelsRoutes(app: FastifyInstance) {
   const characters = createCharactersStorage(app.db);
 
+  /** The card exists and is filed in the owner type's library (a moved card's folder moved with it). */
   async function ownerExists(owner: AvatarOwnerRef): Promise<boolean> {
-    return owner.ownerType === "character"
-      ? Boolean(await characters.getById(owner.ownerId))
-      : Boolean(await characters.getPersona(owner.ownerId));
+    const card = await characters.getById(owner.ownerId);
+    if (!card) return false;
+    return (card.library === "persona" ? "persona" : "character") === owner.ownerType;
+  }
+
+  /** The card exists but is filed in the other library: this owner path is stale (the card was moved). */
+  async function ownerMovedAway(owner: AvatarOwnerRef): Promise<boolean> {
+    const card = await characters.getById(owner.ownerId);
+    return !!card && (card.library === "persona" ? "persona" : "character") !== owner.ownerType;
   }
 
   /** After a write: when the character or persona was deleted while the request ran, its delete may have
@@ -160,7 +168,12 @@ export async function avatarModelsRoutes(app: FastifyInstance) {
     if (!owner) return reply.status(400).send({ error: "Invalid character or persona" });
     const config = await readAvatarConfig(owner);
     if (config) return config;
-    if (!(await ownerExists(owner))) return notFound(reply, "Character or persona not found");
+    // A miss may be a Move between its folder rename and its library write: wait for it, then decide.
+    const settled = await withCardLock(owner.ownerId, async () =>
+      (await ownerExists(owner)) ? ((await readAvatarConfig(owner)) ?? null) : undefined,
+    );
+    if (settled === undefined) return notFound(reply, "Character or persona not found");
+    if (settled) return settled;
     // JSON null, not a 404: picking an owner without an avatar is normal, and the browser logs every 404.
     return reply.type("application/json").send("null");
   });
@@ -176,35 +189,43 @@ export async function avatarModelsRoutes(app: FastifyInstance) {
         const [issue] = validationDetails(parsed.error.issues);
         return reply.status(400).send({ error: issue?.message ?? "Invalid avatar settings" });
       }
-      if (!(await ownerExists(owner))) return notFound(reply, "Character or persona not found");
       const update = parsed.data;
-      try {
-        const config = await updateAvatarConfig(owner, (current): AvatarConfig => {
-          const now = new Date().toISOString();
-          const base = current ?? createAvatarConfig(owner, now);
-          return {
-            ...base,
-            ...(update.enabled !== undefined ? { enabled: update.enabled } : {}),
-            ...(update.activeKind !== undefined ? { activeKind: update.activeKind } : {}),
-            features: { ...base.features, ...update.features },
-            kinds: { ...base.kinds, ...update.kinds },
-            updatedAt: now,
-          };
-        });
-        if (await ownerGoneAfterWrite(owner)) {
-          return notFound(reply, "Character or persona not found");
+      return withCardLock(owner.ownerId, async () => {
+        if (!(await ownerExists(owner))) return notFound(reply, "Character or persona not found");
+        try {
+          const config = await updateAvatarConfig(owner, (current): AvatarConfig => {
+            const now = new Date().toISOString();
+            const base = current ?? createAvatarConfig(owner, now);
+            return {
+              ...base,
+              ...(update.enabled !== undefined ? { enabled: update.enabled } : {}),
+              ...(update.activeKind !== undefined ? { activeKind: update.activeKind } : {}),
+              features: { ...base.features, ...update.features },
+              kinds: { ...base.kinds, ...update.kinds },
+              updatedAt: now,
+            };
+          });
+          if (await ownerGoneAfterWrite(owner)) {
+            return notFound(reply, "Character or persona not found");
+          }
+          return config;
+        } catch (error) {
+          return sendStorageError(reply, error);
         }
-        return config;
-      } catch (error) {
-        return sendStorageError(reply, error);
-      }
+      });
     },
   );
 
   app.delete<{ Params: OwnerParams }>("/:ownerType/:ownerId", routeOptions, async (req, reply) => {
     const owner = parseOwner(req.params);
     if (!owner) return reply.status(400).send({ error: "Invalid character or persona" });
-    await removeAvatarOwner(owner);
+    // A card that moved keeps its avatar under its new library; a missing card's leftover folder still goes.
+    const moved = await withCardLock(owner.ownerId, async () => {
+      if (await ownerMovedAway(owner)) return true;
+      await removeAvatarOwner(owner);
+      return false;
+    });
+    if (moved) return notFound(reply, "Character or persona not found");
     return reply.status(204).send();
   });
 
@@ -216,7 +237,10 @@ export async function avatarModelsRoutes(app: FastifyInstance) {
       if (!owner) return reply.status(400).send({ error: "Invalid character or persona" });
       if (!isAvatarKind(req.params.kind)) return reply.status(400).send({ error: "Unknown avatar kind" });
       try {
-        const config = await removeAvatarKind(owner, req.params.kind);
+        const config = await withCardLock(owner.ownerId, async () =>
+          (await ownerMovedAway(owner)) ? undefined : removeAvatarKind(owner, req.params.kind as AvatarKind),
+        );
+        if (config === undefined) return notFound(reply, "Character or persona not found");
         // JSON null when nothing remains, so the client always gets a body to parse.
         return reply.type("application/json").send(JSON.stringify(config));
       } catch (error) {
@@ -274,13 +298,19 @@ export async function avatarModelsRoutes(app: FastifyInstance) {
     const input = { owner, filename, bytes: new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength) };
     try {
       const validated = await importer.validate(input);
-      const result = await saveExtractedAvatar(owner, async () => {
-        const extracted = await importer.extract(validated, input);
-        if (extracted.kind !== importer.kind)
-          throw new AvatarImportError("invalid-file", "This file couldn't be read.");
-        return extracted;
+      // Under the card lock, so a Move can't rename the owner's folder away while the import writes it.
+      const result = await withCardLock(owner.ownerId, async () => {
+        if (!(await ownerExists(owner))) return null;
+        const saved = await saveExtractedAvatar(owner, async () => {
+          const extracted = await importer.extract(validated, input);
+          if (extracted.kind !== importer.kind)
+            throw new AvatarImportError("invalid-file", "This file couldn't be read.");
+          return extracted;
+        });
+        // Still under the lock: a Move right after must not make this look like a deleted owner.
+        return (await ownerGoneAfterWrite(owner)) ? null : saved;
       });
-      if (await ownerGoneAfterWrite(owner)) {
+      if (!result) {
         return notFound(reply, "Character or persona not found");
       }
       logger.info("[avatars] Imported a %s avatar for %s %s", result.kind, owner.ownerType, owner.ownerId);

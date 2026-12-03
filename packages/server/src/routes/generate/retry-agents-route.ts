@@ -37,6 +37,8 @@ import {
   activeWardrobeOutfitTags,
   activeWardrobeSpriteLink,
   wardrobeLinkedSpriteFolderIds,
+  wardrobeOutfitChoices,
+  TRACKER_WARDROBE_DESCRIPTION_MAX,
   type WardrobeSpriteLink,
   activeWardrobeOutfitText,
   buildChatImageGenerationRecord,
@@ -385,6 +387,7 @@ import {
   type SpotifyRuntimeAgent,
 } from "../../services/generation/spotify-agent-runtime.js";
 import { readPersonaFields } from "@marinara-engine/shared";
+import { pickFromRandomPool } from "../../services/connections/random-pool.js";
 
 /** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
@@ -1165,6 +1168,7 @@ async function buildRetryAgentContext(args: {
       charData.extensions && typeof charData.extensions === "object" && !Array.isArray(charData.extensions)
         ? (charData.extensions as Record<string, unknown>)
         : {};
+    const outfitChoices = wardrobeOutfitChoices(charData, TRACKER_WARDROBE_DESCRIPTION_MAX);
     charInfo.push({
       id: cid,
       name: (charData.name as string | undefined) ?? "Unknown",
@@ -1180,6 +1184,10 @@ async function buildRetryAgentContext(args: {
       wardrobeOutfitTags: activeWardrobeOutfitTags(charData),
       wardrobeSpriteLink: activeWardrobeSpriteLink(charData),
       wardrobeSpriteFolderIds: wardrobeLinkedSpriteFolderIds(charData),
+      wardrobeOutfits: outfitChoices.outfits,
+      wardrobeOutfitId: outfitChoices.wornOutfitId,
+      wardrobeForms: outfitChoices.forms,
+      wardrobeFormId: outfitChoices.wornFormId,
       publicFace: cardPromptText(extensions.publicFace) || undefined,
       mesExample: cardPromptText(charData.mes_example) || undefined,
       firstMes: cardPromptText(charData.first_mes) || undefined,
@@ -2209,7 +2217,7 @@ export async function resolveRetryAgents(args: {
           unavailableReason: "no connections are marked for the random pool",
         };
       }
-      const picked = pool[Math.floor(Math.random() * pool.length)];
+      const picked = pickFromRandomPool(pool);
       connId = picked.id;
     }
 
@@ -3515,6 +3523,11 @@ async function applyRetryResultEffects(args: {
       history: (agentContext.characterTrackerHistory ?? []) as unknown as Array<Record<string, unknown>>,
       gameNpcs: Array.isArray(chatMeta.gameNpcs) ? (chatMeta.gameNpcs as GameNpc[]) : [],
       settings: characterTrackerSettings,
+      agentSettings: (trackerResult) =>
+        resolvedAgents.find(
+          (entry) => entry.resolved.id === trackerResult.agentId || entry.resolved.type === trackerResult.agentType,
+        )?.resolved.settings ?? null,
+      emitWardrobeChanged: (changes) => sendSseEvent(reply, { type: "wardrobe_changed", data: { changes } }),
       loadBaseline: loadRetryTargetGameStateSnapshot,
       save: (presentCharacters, movedKeys) => updateRetryTargetGameStateSnapshot({ presentCharacters, ...movedKeys }),
       // The portraits finish after this route has answered and its signal has fired, so these skip the abort checks.

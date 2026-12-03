@@ -193,7 +193,7 @@ When a character returns after leaving the scene, the tracker reuses their lates
 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay.
-- **Key settings**: **Add as Prompt Section** (on by default) and an optional **Auto-Generate NPC Avatars** setting with its own image connection picker. **Include the outfit in portraits** is on by default. Turn it off to draw portraits from the look alone.
+- **Key settings**: **Add as Prompt Section** (on by default) and an optional **Auto-Generate NPC Avatars** setting with its own image connection picker. **Include the outfit in portraits** is on by default. Turn it off to draw portraits from the look alone. **Change outfits and forms from the story** (off by default, under **Wardrobe**) lets the tracker switch a chat character to the matching outfit or form from their card's wardrobe when the story changes their clothes or transforms them, or take it off again, so their sprites follow (see [Dress a character with the wardrobe](../characters/creating-and-editing-characters.md#dress-a-character-with-the-wardrobe)). Its **Wardrobe instruction** is added after the tracker's prompt and can be edited. A custom agent that returns Character Tracker results and may edit trackers has the same setting.
 
 ### Beholder
 

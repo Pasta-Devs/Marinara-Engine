@@ -1255,7 +1255,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
   }
-  /* Packed (settings-card-packing.ts): 1px rows, each card spans its own height plus the gap, so a short card sits
+  /* Packed (components/ui/card-packing.ts): 1px rows, each card spans its own height plus the gap, so a short card sits
      right under the one above it in its column. */
   [data-settings-layout="medium"] [role="tabpanel"] > div[data-settings-packed] {
     grid-auto-rows: 1px;
@@ -1265,6 +1265,21 @@
     [role="tabpanel"]
     > div:has(> [data-settings-section])
     > :not([data-settings-section]) {
+    grid-column: 1 / -1;
+  }
+  /* #10124: the connection editor's floating window when wide: its sections in two columns, in reading order (down
+     the first, then the second; card-packing.ts, flow). Its body root is `flex flex-col gap-6`, hence the !important
+     on display, as for Settings; the gap stays 1.5rem between the columns and, packed, between the cards. */
+  [data-connection-editor-columns] > .mari-connection-scope {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  [data-connection-editor-columns] > .mari-connection-scope[data-cards-packed] {
+    grid-auto-rows: 1px;
+    row-gap: 0 !important;
+  }
+  [data-connection-editor-columns] > .mari-connection-scope > [data-editor-banner] {
     grid-column: 1 / -1;
   }
 
@@ -5928,8 +5943,8 @@ strong {
   }
 }
 
-/* #10122: a library list flying from its window into the sidebar, or zapped from there into its top-bar button,
-   leaves the slot's clip for the flight and passes over the page and the top bar (use-panel-aside). */
+/* #10122: a list flying from its window into the sidebar leaves the slot's clip for the flight and passes over the
+   page and the top bar (use-panel-aside). */
 .mari-shell-panel-slot:has(> [data-aside-flight]) {
   z-index: 20;
   overflow: visible;
@@ -5944,15 +5959,16 @@ strong {
 .mari-shell-panel-slot > .mari-shell-panel-motion[data-aside-flight] {
   transition: none;
 }
-/* Zapped home, the list's picture flies while the sidebar shuts (or shows what it showed before) in the same time. */
+/* #10141: flying back into its window, the list leaves while the sidebar shuts (or shows what it showed before) in the
+   same time. */
 @media (prefers-reduced-motion: no-preference) {
-  .mari-shell-panel-slot[data-aside-zap],
-  .mari-shell-panel-slot[data-aside-zap][data-left-for-window] {
-    transition: width 260ms cubic-bezier(0.45, 0, 0.2, 1);
+  .mari-shell-panel-slot[data-aside-return],
+  .mari-shell-panel-slot[data-aside-return][data-left-for-window] {
+    transition: width 300ms cubic-bezier(0.45, 0, 0.2, 1);
   }
-  .mari-shell-panel-slot[data-aside-zap] > .mari-shell-panel-motion,
-  .mari-shell-panel-slot[data-aside-zap][data-left-for-window] > .mari-shell-panel-motion {
-    transition: transform 260ms cubic-bezier(0.45, 0, 0.2, 1);
+  .mari-shell-panel-slot[data-aside-return] > .mari-shell-panel-motion,
+  .mari-shell-panel-slot[data-aside-return][data-left-for-window] > .mari-shell-panel-motion {
+    transition: transform 300ms cubic-bezier(0.45, 0, 0.2, 1);
   }
 }
 

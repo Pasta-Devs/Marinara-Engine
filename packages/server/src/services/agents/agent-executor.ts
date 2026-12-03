@@ -34,6 +34,7 @@ import type {
 import {
   AGENT_RESULT_TYPE_VALUES,
   customAgentHasCapability,
+  resolveTrackerWardrobeSettings,
   DEFAULT_AGENT_CONTEXT_SIZE,
   DEFAULT_AGENT_MAX_TOKENS,
   DEFAULT_CUSTOM_AGENT_CONTEXT_SOURCES,
@@ -474,6 +475,8 @@ function buildAgentOutputFormatBody(
     parts.push("");
     parts.push(`Agent ${JSON.stringify(config.type)} (${config.name}):`);
     parts.push(template || "Return the requested output for this agent.");
+    const wardrobeInstruction = trackerWardrobeInstruction(config, context);
+    if (wardrobeInstruction) parts.push(wardrobeInstruction);
     if (config.settings.jsonContextOutput === true && resolveAgentResultType(config) === "context_injection") {
       parts.push(
         'Return {"text":"content to inject into the main prompt","agent-context":"private context for your next run"}. Only text is injected.',
@@ -668,7 +671,7 @@ function debugMessages(messages: ChatMessage[]): AgentCallDebugEvent["messages"]
   });
 }
 
-function prepareAgentProviderMessages(messages: ChatMessage[]): ChatMessage[] {
+export function prepareAgentProviderMessages(messages: ChatMessage[]): ChatMessage[] {
   return messages.map((message) => ({
     ...message,
     content: flattenAgentConditionalMacros(message.content),
@@ -751,8 +754,113 @@ function responseDebugFields(response: string): Pick<AgentCallDebugEvent, "respo
   };
 }
 
-function fallbackAgentOf(config: AgentExecConfig): GenerationFallbackAgent {
+export function fallbackAgentOf(config: AgentExecConfig): GenerationFallbackAgent {
   return { id: config.id, type: config.type, name: config.name, custom: config.isCustomAgent === true };
+}
+
+/** One attempt's meaning to the caller, and the repair request when it wants one more try. */
+export type AgentModelCallVerdict<T> = { value: T; retryMessages: ChatMessage[] | null };
+
+/**
+ * One ordinary agent model call and its single repair retry, as `runAgent` makes it: progress and the
+ * per-call inactivity timeout (`completeAgentCall`), `agent_debug` request/response events, and the logs.
+ * The manual Illustrator writer calls this too, with its own messages, options and parser.
+ */
+export async function runAgentModelCall<T>(args: {
+  config: AgentExecConfig;
+  context: AgentContext;
+  provider: BaseLLMProvider;
+  model: string;
+  messages: ChatMessage[];
+  temperature: number | undefined;
+  /** Options for one attempt's messages; the manual writer measures its context budget per attempt. */
+  callOptions: (messages: ChatMessage[]) => Omit<ChatOptions, "stream" | "onToken" | "signal"> & { maxTokens: number };
+  /** Stream the reply (progress and keepalive); upstream always streams either way. */
+  stream: boolean;
+  /**
+   * Keep the streamed text. Without it a streamed call reports progress only (keepalive-only tokens), so a
+   * connection fallback stays possible after a partial reply that nobody read.
+   */
+  collectStreamedText: boolean;
+  signal: AbortSignal | undefined;
+  startTime: number;
+  evaluate: (responseText: string) => AgentModelCallVerdict<T>;
+}): Promise<{
+  value: T;
+  responseText: string;
+  totalTokens: number;
+  finishReason: Awaited<ReturnType<typeof completeAgentCall>>["finishReason"];
+}> {
+  const { config, context, provider, model, temperature, startTime } = args;
+  const attempt = async (messages: ChatMessage[], retry: boolean) => {
+    const options = args.callOptions(messages);
+    const maxTokens = options.maxTokens;
+    if (!retry) {
+      logger.info(`[agent] ${config.type} (${config.name}) — ${model}`);
+      for (const msg of messages) {
+        logger.debug(`[agent] [${msg.role}] ${messageTextWithImagesForLog(msg.content, msg.images)}`);
+      }
+      logger.debug(
+        `[agent] ═══ END PROMPT — temperature=${temperature} maxTokens=${maxTokens} reasoning=${options.reasoningEffort ?? "default"} ═══\n`,
+      );
+    }
+    emitAgentDebug(context, {
+      stage: retry ? "retry_request" : "request",
+      ...agentDebugBase(config, model, temperature, maxTokens),
+      messageCount: messages.length,
+      messages: debugMessages(messages),
+    });
+    let streamedText = "";
+    const result = await completeAgentCall(context, [config], provider, messages, {
+      ...options,
+      stream: args.stream,
+      onToken:
+        args.stream && args.collectStreamedText
+          ? (chunk) => {
+              streamedText += chunk;
+            }
+          : undefined,
+      signal: args.signal,
+    });
+    const responseText = (streamedText || result.content || "").trim();
+    if (retry) {
+      logger.info(
+        "[agent] %s JSON retry done (%d chars, %dms)",
+        config.type,
+        responseText.length,
+        Date.now() - startTime,
+      );
+      logger.debug("[agent] %s JSON retry raw response: %s", config.type, responseText.slice(0, 500));
+    } else {
+      logger.info(`[agent] ${config.type} done (${responseText.length} chars, ${Date.now() - startTime}ms)`);
+      logger.debug(`[agent] ${config.type} raw response: ${responseText.slice(0, 500)}`);
+    }
+    emitAgentDebug(context, {
+      stage: retry ? "retry_response" : "response",
+      ...agentDebugBase(config, model, temperature, maxTokens),
+      messageCount: messages.length,
+      durationMs: Date.now() - startTime,
+      finishReason: result.finishReason,
+      ...debugUsage(result.usage),
+      ...responseDebugFields(responseText),
+    });
+    return { responseText, result };
+  };
+
+  const first = await attempt(args.messages, false);
+  let responseText = first.responseText;
+  let verdict = args.evaluate(responseText);
+  let totalTokens = first.result.usage?.totalTokens ?? 0;
+  let finishReason = first.result.finishReason;
+  if (verdict.retryMessages && !args.signal?.aborted && !context.signal?.aborted) {
+    logger.warn("[agent] %s returned invalid JSON; retrying once with strict JSON reminder", config.type);
+    const second = await attempt(verdict.retryMessages, true);
+    totalTokens += second.result.usage?.totalTokens ?? 0;
+    responseText = second.responseText;
+    verdict = args.evaluate(responseText);
+    finishReason = second.result.finishReason;
+  }
+  return { value: verdict.value, responseText, totalTokens, finishReason };
 }
 
 /** Runs one agent. A fallback notice from any of its requests names it (#10017). */
@@ -872,72 +980,14 @@ async function runAgent(
     }
 
     // Call LLM (streaming to avoid proxy timeouts, no tools)
-    logger.info(`[agent] ${config.type} (${config.name}) — ${model}`);
-    for (const msg of messages) {
-      logger.debug(`[agent] [${msg.role}] ${messageTextWithImagesForLog(msg.content, msg.images)}`);
-    }
-    logger.debug(
-      `[agent] ═══ END PROMPT — temperature=${temperature} maxTokens=${maxTokens} reasoning=${requestOptions.reasoningEffort ?? "default"} ═══\n`,
-    );
-    emitAgentDebug(context, {
-      stage: "request",
-      ...agentDebugBase(config, model, temperature, maxTokens),
-      messageCount: messages.length,
-      messages: debugMessages(messages),
-    });
-
-    let responseText = "";
-    const result = await completeAgentCall(context, [config], provider, messages, {
+    const call = await runAgentModelCall({
+      config,
+      context,
+      provider,
       model,
+      messages,
       temperature,
-      maxTokens,
-      enableCaching: config.enableCaching,
-      anthropicExtendedCacheTtl: config.anthropicExtendedCacheTtl,
-      cachingAtDepth: config.cachingAtDepth,
-      ...requestOptions,
-      ...responseFormatOverride,
-      stream: streamResponses,
-      onToken: streamResponses
-        ? (chunk) => {
-            responseText += chunk;
-          }
-        : undefined,
-      signal: context.signal,
-    });
-
-    if (!responseText && result.content) responseText = result.content;
-    responseText = responseText.trim();
-    logger.info(`[agent] ${config.type} done (${responseText.length} chars, ${Date.now() - startTime}ms)`);
-    logger.debug(`[agent] ${config.type} raw response: ${responseText.slice(0, 500)}`);
-    emitAgentDebug(context, {
-      stage: "response",
-      ...agentDebugBase(config, model, temperature, maxTokens),
-      messageCount: messages.length,
-      durationMs: Date.now() - startTime,
-      finishReason: result.finishReason,
-      ...debugUsage(result.usage),
-      ...responseDebugFields(responseText),
-    });
-
-    // Parse the result based on agent type
-    let parsed = parseAgentResponse(config, responseText, context);
-    let invalidJson = shouldFailInvalidJsonResult(config, parsed.data);
-    let totalTokens = result.usage?.totalTokens ?? 0;
-    let finishReason = result.finishReason;
-
-    if (invalidJson && shouldRetryInvalidJsonAgent(config) && !context.signal?.aborted) {
-      logger.warn("[agent] %s returned invalid JSON; retrying once with strict JSON reminder", config.type);
-      const retryMessages = prepareAgentProviderMessages(
-        buildInvalidJsonRetryMessages(messages, parsed.type, responseText, invalidResultReason(parsed.data)),
-      );
-      emitAgentDebug(context, {
-        stage: "retry_request",
-        ...agentDebugBase(config, model, temperature, maxTokens),
-        messageCount: retryMessages.length,
-        messages: debugMessages(retryMessages),
-      });
-      let retryResponseText = "";
-      const retryResult = await completeAgentCall(context, [config], provider, retryMessages, {
+      callOptions: () => ({
         model,
         temperature,
         maxTokens,
@@ -946,37 +996,28 @@ async function runAgent(
         cachingAtDepth: config.cachingAtDepth,
         ...requestOptions,
         ...responseFormatOverride,
-        stream: streamResponses,
-        onToken: streamResponses
-          ? (chunk) => {
-              retryResponseText += chunk;
-            }
-          : undefined,
-        signal: context.signal,
-      });
-      totalTokens += retryResult.usage?.totalTokens ?? 0;
-      if (!retryResponseText && retryResult.content) retryResponseText = retryResult.content;
-      responseText = retryResponseText.trim();
-      logger.info(
-        "[agent] %s JSON retry done (%d chars, %dms)",
-        config.type,
-        responseText.length,
-        Date.now() - startTime,
-      );
-      logger.debug("[agent] %s JSON retry raw response: %s", config.type, responseText.slice(0, 500));
-      emitAgentDebug(context, {
-        stage: "retry_response",
-        ...agentDebugBase(config, model, temperature, maxTokens),
-        messageCount: retryMessages.length,
-        durationMs: Date.now() - startTime,
-        finishReason: retryResult.finishReason,
-        ...debugUsage(retryResult.usage),
-        ...responseDebugFields(responseText),
-      });
-      parsed = parseAgentResponse(config, responseText, context);
-      invalidJson = shouldFailInvalidJsonResult(config, parsed.data);
-      finishReason = retryResult.finishReason;
-    }
+      }),
+      stream: streamResponses,
+      collectStreamedText: streamResponses,
+      signal: context.signal,
+      startTime,
+      // Parse the result based on agent type
+      evaluate: (responseText) => {
+        const parsed = parseAgentResponse(config, responseText, context);
+        const invalidJson = shouldFailInvalidJsonResult(config, parsed.data);
+        return {
+          value: { parsed, invalidJson },
+          retryMessages:
+            invalidJson && shouldRetryInvalidJsonAgent(config)
+              ? prepareAgentProviderMessages(
+                  buildInvalidJsonRetryMessages(messages, parsed.type, responseText, invalidResultReason(parsed.data)),
+                )
+              : null,
+        };
+      },
+    });
+    const { parsed, invalidJson } = call.value;
+    const { totalTokens, finishReason } = call;
 
     const structured = invalidJson
       ? { data: parsed.data, valid: false, error: invalidJsonAgentError(parsed.type, parsed.data) }
@@ -1743,6 +1784,7 @@ function buildBatchSystemPrompt(
       trackerSections: trackerSectionsForAgents(configs),
       cyoaChoices: configs.some((config) => resolveAgentResultType(config) === "cyoa_choices"),
       changesBackgrounds: configs.some(agentChangesBackgrounds),
+      wardrobeOptions: configs.some(agentChangesOutfits),
     },
   );
   if (extras) {
@@ -2289,6 +2331,7 @@ function buildStandardAgentMessages(config: AgentExecConfig, template: string, c
       trackerSections: resolveAgentTrackerSections(config),
       cyoaChoices: resolveAgentResultType(config) === "cyoa_choices",
       changesBackgrounds: agentChangesBackgrounds(config),
+      wardrobeOptions: agentChangesOutfits(config),
     },
   );
   if (extras) {
@@ -2732,7 +2775,7 @@ function escapeXmlAttribute(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-function buildCommittedTrackerStateContext(
+export function buildCommittedTrackerStateContext(
   msg: AgentContext["recentMessages"][number],
   trackerSections: TrackerContextSections,
   options: { includeMessageIds?: boolean },
@@ -2812,8 +2855,6 @@ export function appendAgentHistoryMessages(
     includeMessageIds?: boolean;
     includeTrackerData?: boolean;
     trackerSections: TrackerContextSections;
-    /** Per-message cap; the manual Illustrator writer keeps a longer one because history is its only scene text. */
-    maxChars?: number;
   },
 ): void {
   // Slice to this agent's own contextSize (the shared pool may be larger)
@@ -2831,7 +2872,7 @@ export function appendAgentHistoryMessages(
     for (let msgIdx = 0; msgIdx < recent.length; msgIdx++) {
       const msg = recent[msgIdx]!;
       const role: "user" | "assistant" = msg.role === "assistant" ? "assistant" : "user";
-      let content = stripHtmlTags(msg.content, true).slice(0, options.maxChars ?? HISTORY_MESSAGE_MAX_CHARS);
+      let content = stripHtmlTags(msg.content, true).slice(0, HISTORY_MESSAGE_MAX_CHARS);
       // A turn that was only markup leaves nothing to read, and some providers reject an empty message.
       if (content.trim()) {
         // Consecutive same-role turns merge below, so group speakers must be named here.
@@ -3008,6 +3049,18 @@ function buildAgentMessages(
   return messages;
 }
 
+/**
+ * One saved reply as `<assistant_response>` text for the manual Illustrator writer: markup stripped and a
+ * group speaker named, like `formatAgentMainResponseForPrompt` does for a turn's segments. A merged group
+ * reply keeps its `<speaker>` tags, as in history, so each line stays attributed.
+ */
+export function formatAgentReplyForPrompt(message: { content: string; speakerName?: string }): string {
+  const content = stripHtmlTags(message.content, true).trim();
+  if (!content || !message.speakerName) return content;
+  if (new RegExp(`^${escapeRegex(message.speakerName)}\\s*:`, "i").test(content)) return content;
+  return `${message.speakerName}: ${content}`;
+}
+
 export function formatAgentMainResponseForPrompt(context: AgentContext, preserveMarkup = false): string {
   if (preserveMarkup || !context.mainResponseSegments?.length) {
     return preserveMarkup ? (context.mainResponse ?? "") : stripHtmlTags(context.mainResponse ?? "");
@@ -3027,7 +3080,10 @@ export function formatAgentMainResponseForPrompt(context: AgentContext, preserve
  * Build the lore block for the system message from the agent context.
  * Contains the character and persona context selected for this request.
  */
-function buildLoreBlock(context: AgentContext, sources: CustomAgentContextSources = ALL_AGENT_CONTEXT_SOURCES): string {
+export function buildLoreBlock(
+  context: AgentContext,
+  sources: CustomAgentContextSources = ALL_AGENT_CONTEXT_SOURCES,
+): string {
   const parts: string[] = [];
   parts.push(`<lore>`);
 
@@ -3036,7 +3092,7 @@ function buildLoreBlock(context: AgentContext, sources: CustomAgentContextSource
   if (charactersMode !== "off" && context.characters.length > 0) {
     parts.push(`<characters>`);
     for (const char of context.characters) {
-      parts.push(`<character id="${char.id}" name="${char.name}">`);
+      parts.push(`<character id="${escapeXml(char.id)}" name="${escapeXml(char.name)}">`);
       if (charactersMode === "publicFace") {
         pushLoreField(parts, "Public Face", char.publicFace);
         parts.push(`</character>`);
@@ -3224,6 +3280,59 @@ function anyAgentProducesImagePrompt(configs: readonly AgentExecConfig[]): boole
  * Build agent-specific context blocks (sprites, backgrounds, source material, etc.)
  * that go into the system message after lore.
  */
+/**
+ * A tracker with "Change outfits from the story" on (#10134): the built-in Character Tracker, or a custom agent that
+ * returns Character Tracker results. The effect checks the edit-trackers capability again before it writes.
+ */
+function agentChangesOutfits(config: Pick<AgentExecConfig, "type" | "settings">): boolean {
+  return (
+    resolveAgentResultType(config) === "character_tracker_update" &&
+    resolveTrackerWardrobeSettings(config.settings).enabled
+  );
+}
+
+/** The chat characters whose cards have Wardrobe outfits or Forms; nothing to offer without one. */
+function charactersWithOutfits(context: AgentContext) {
+  return context.characters.filter(
+    (char) => (char.wardrobeOutfits?.length ?? 0) > 0 || (char.wardrobeForms?.length ?? 0) > 0,
+  );
+}
+
+/** The instruction appended to a tracker's own prompt, or "" when it doesn't change outfits or no card has one. */
+function trackerWardrobeInstruction(config: AgentExecConfig, context: AgentContext): string {
+  if (!agentChangesOutfits(config) || charactersWithOutfits(context).length === 0) return "";
+  return resolveTrackerWardrobeSettings(config.settings).instruction;
+}
+
+/** Each chat character's Wardrobe outfits and Forms and the ones this chat has on, for a tracker that changes them. */
+function buildWardrobeOptionsBlock(context: AgentContext): string {
+  const characters = charactersWithOutfits(context);
+  if (characters.length === 0) return "";
+  const parts = [`<wardrobe_options>`];
+  const list = (choices: readonly { name: string; description: string }[]) => {
+    for (const choice of choices) {
+      parts.push(`- ${escapeXml(choice.name)}${choice.description ? `: ${escapeXml(choice.description)}` : ""}`);
+    }
+  };
+  for (const char of characters) {
+    const name = escapeXml(char.name);
+    const outfits = char.wardrobeOutfits ?? [];
+    if (outfits.length > 0) {
+      const worn = outfits.find((outfit) => outfit.id === char.wardrobeOutfitId);
+      parts.push(`${name} wears: ${worn ? escapeXml(worn.name) : "none of these (the clothing in their card)"}`);
+      list(outfits);
+    }
+    const forms = char.wardrobeForms ?? [];
+    if (forms.length > 0) {
+      const current = forms.find((form) => form.id === char.wardrobeFormId);
+      parts.push(`${name}'s form: ${current ? escapeXml(current.name) : "none (their usual self)"}`);
+      list(forms);
+    }
+  }
+  parts.push(`</wardrobe_options>`);
+  return parts.join("\n");
+}
+
 /** A custom agent allowed to change backgrounds sees the same list and rules as the Background agent. */
 function agentChangesBackgrounds(config: { type: string; settings?: Record<string, unknown> | null }): boolean {
   return config.type === "background" || customAgentHasCapability(config.settings ?? {}, "change_backgrounds");
@@ -3242,6 +3351,8 @@ function buildAgentExtras(
     cyoaChoices?: boolean;
     /** Whether an agent in the request picks backgrounds (Background, or a custom agent allowed to). */
     changesBackgrounds?: boolean;
+    /** Whether an agent in the request may change Wardrobe outfits (#10134). */
+    wardrobeOptions?: boolean;
   } = {},
 ): string {
   const parts: string[] = [];
@@ -3382,6 +3493,11 @@ function buildAgentExtras(
       JSON.stringify(compactCharacterTrackerHistoryForContext(context.characterTrackerHistory, context.gameState)),
     );
     parts.push(`</character_tracker_history>`);
+  }
+
+  if (options.wardrobeOptions) {
+    const wardrobeOptions = buildWardrobeOptionsBlock(context);
+    if (wardrobeOptions) parts.push(wardrobeOptions);
   }
 
   if (imageCapable && gameImageStylePrompt) {
@@ -3723,7 +3839,7 @@ function localSidecarJsonResponseFormat(model: string): JsonResponseFormatOverri
   return { responseFormat: { type: "json_object" } };
 }
 
-function jsonAgentResponseFormatOverride(
+export function jsonAgentResponseFormatOverride(
   config: Pick<AgentExecConfig, "type" | "settings">,
   model: string,
 ): JsonResponseFormatOverride {

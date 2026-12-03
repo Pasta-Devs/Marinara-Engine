@@ -201,6 +201,7 @@ export function ModalRenderer() {
         <ConnectionAccountEditor
           accountId={(modal?.props?.accountId as string) ?? ""}
           replaceKey={modal?.props?.replaceKey === true}
+          stepAside={modal?.props?.stepAside === true}
           onClose={closeModal}
         />
       );
