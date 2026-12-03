@@ -173,6 +173,7 @@ import {
 import { migrateLegacyPersonaRow, personaRowNeedsCardMigration } from "../../db/persona-card-migration.js";
 import { parseJsonArray, parseJsonRecord, isRecord } from "../../utils/large-json.js";
 import { writeFileAtomic } from "../../utils/atomic-write.js";
+import { markMariEditVersioned, mariEditNeedsVersion } from "./mari-edit-runs.js";
 
 type Row = Record<string, unknown>;
 type Table = AnyFileTable;
@@ -9732,7 +9733,7 @@ export class MariDbService {
     try {
       await guardMariDecisionWrites(plan.changes);
       await this.captureDeletedLorebookEmbeddings(plan.changes);
-      const journalPath = await this.applyPlan(plan);
+      const journalPath = await this.applyPlan(plan, sessionId);
       const syncOutcomes = await this.syncAffectedCharacterBooks(plan.changes);
       const readBack = await this.buildReadBack(plan, syncOutcomes);
       const history = await this.recordHistory({
@@ -10967,8 +10968,9 @@ export class MariDbService {
     return validationFromIssues(issues);
   }
 
-  private async applyPlan(plan: Plan): Promise<string> {
+  private async applyPlan(plan: Plan, sessionId?: string): Promise<string> {
     const operationId = newId();
+    const versionedCharacters = new Set<string>();
     const journalPath = await this.writeJournal(operationId, plan);
     const homeWidgetChange = singleHomeWidgetCatalogChange(plan);
     if (homeWidgetChange) {
@@ -10982,7 +10984,14 @@ export class MariDbService {
           if (!change.apply) continue;
           const meta = getMeta(change.table);
           const pk = getPrimary(meta);
-          if ((change.action === "update" || change.action === "replace") && change.table === "characters") {
+          if (
+            (change.action === "update" || change.action === "replace") &&
+            change.table === "characters" &&
+            !versionedCharacters.has(change.id) &&
+            (!sessionId || mariEditNeedsVersion(sessionId, change.id))
+          ) {
+            // One Version per Mari edit: the card as it was before her first save in this run.
+            versionedCharacters.add(change.id);
             await characterStorage.createVersionSnapshot(change.id, {
               source: "professor-mari-workspace",
               reason: plan.reason ?? "Professor Mari database change",
@@ -11000,6 +11009,7 @@ export class MariDbService {
           }
         }
       });
+      if (sessionId) markMariEditVersioned(sessionId, versionedCharacters);
     }
     const validation = await this.validateStoredRows(
       [...new Set(plan.changes.map((change) => change.table))],
