@@ -223,7 +223,7 @@ export class MultiplayerService {
     if (this.savedSessionsCleared) return;
     // Never restore networking. Mark previous hosts interrupted and joined navigation entries disconnected.
     const chats = createChatsStorage(this.options.db);
-    for (const chat of await chats.list()) {
+    for (const chat of await chats.listIncludingTrashed()) {
       if (revision !== this.settingsRevision) return;
       const room = record(record(chat.metadata).multiplayer);
       if (room.role === "host" && room.status !== "ended")

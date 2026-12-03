@@ -105,6 +105,7 @@ const CLOSED_EDITORS = {
 
 /** Sections with no classic right panel of their own: the pane's highlight follows the page instead. */
 const PAGE_ONLY_SECTIONS = new Set<LibrarySection>([
+  "deleted-chats",
   "regex",
   "tools",
   "profiles",
@@ -140,6 +141,22 @@ function showLibrarySection(requested: LibrarySection) {
   }
   // Keep the pane's highlight in step without reopening a closed pane.
   if (!PAGE_ONLY_SECTIONS.has(section)) useUIStore.setState({ rightPanel: section as Panel });
+}
+
+/**
+ * Recently deleted chats (QC panel 4 #1), from the chat list's tools or Settings > Data. The chat list stays as it was;
+ * on a phone its page closes so the page shows.
+ */
+export function openDeletedChatsPage() {
+  const proceed = () =>
+    leaveWithoutSaving(() => {
+      const overhaul = useOverhaulStore.getState();
+      if (overhaul.mobileSidePageOpen) overhaul.setMobileSidePageOpen(false);
+      useUIStore.getState().closeAllDetails();
+      overhaul.setLibraryPage("deleted-chats");
+    });
+  if (deferPageEditorLeave({ ...useOverhaulStore.getState(), libraryPage: "deleted-chats" }, proceed)) return;
+  if (!deferEditorLeave(useUIStore.getState(), CLOSED_EDITORS, proceed)) proceed();
 }
 
 /** The "Library" crumb: shows the Library pane beside whatever is open (nothing is closed). */

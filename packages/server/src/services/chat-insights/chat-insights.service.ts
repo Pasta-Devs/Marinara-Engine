@@ -96,7 +96,8 @@ async function listChatMessages(db: DB, chatId: string): Promise<MessageRow[]> {
 
 async function listUserChats(db: DB): Promise<ChatRow[]> {
   const rows = (await db.select().from(chats)) as ChatRow[];
-  return rows.filter((chat) => !isInternalAssistantChat(chat));
+  // Chats in Recently deleted are left out of search and insights.
+  return rows.filter((chat) => !chat.deletedAt && !isInternalAssistantChat(chat));
 }
 
 function chatActivityTime(chat: ChatRow): number {

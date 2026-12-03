@@ -2828,7 +2828,12 @@ export async function chatsRoutes(app: FastifyInstance) {
       if (!guard.allowed) {
         return reply.status(409).send({ error: guard.reason });
       }
-      await storage.removeGroup(req.params.groupId);
+      // All branches go to Recently deleted together (one deletedAt), so they come back together.
+      const deletedAt = new Date().toISOString();
+      for (const chat of await storage.listByGroup(req.params.groupId)) {
+        if (deletesForGood(chat)) await removeChatCompletely(chat.id);
+        else await moveChatToTrash(chat.id, deletedAt);
+      }
       return reply.status(204).send();
     },
   );
@@ -2858,13 +2863,15 @@ export async function chatsRoutes(app: FastifyInstance) {
     return { deleted: await storage.removeEmptySetupChat(req.params.id, initialChat) };
   });
 
-  /** Removes a chat and everything hanging off it: scene pointers, running generations, partner link, Mari queue. */
   /**
    * Store the numbers of a group's unnamed branches that don't have one yet (from before stable numbers), so the
    * next delete or branch can't shift them. Returns the number a new branch of this group gets.
    */
   const keepBranchNumbers = async (groupId: string, excludeChatId?: string) => {
-    const rows = (await storage.listByGroup(groupId)).filter((row) => row.id !== excludeChatId);
+    // Branches in Recently deleted keep their numbers too, so one restored later never shares a number.
+    const rows = (await storage.listByGroup(groupId, { includeTrashed: true })).filter(
+      (row) => row.id !== excludeChatId,
+    );
     const plan = planBranchNumbers(
       rows.map((row) => ({ id: row.id, createdAt: row.createdAt, metadata: parseExtra(row.metadata) })),
     );
@@ -2874,6 +2881,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     return plan.next;
   };
 
+  /** Removes a chat and everything hanging off it: scene pointers, running generations, partner link, Mari queue. */
   const removeChatCompletely = async (chatId: string) => {
     // If this is a scene chat, clean up the origin chat's scene pointer
     const chat = await storage.getById(chatId);
@@ -2922,15 +2930,92 @@ export async function chatsRoutes(app: FastifyInstance) {
       });
   };
 
-  // Delete chat
+  /**
+   * Moves a chat to Recently deleted (QC panel 4 #1): it leaves every list, its generation and scheduled activity
+   * stop, and a scene it hosted lets its origin chat go, but its messages and everything else are kept, so it can be
+   * restored within the retention period. A partner chat stops pointing at it; the link comes back on restore.
+   */
+  const moveChatToTrash = async (chatId: string, deletedAt = new Date().toISOString()) => {
+    const chat = await storage.getById(chatId);
+    if (!chat || chat.deletedAt) return;
+    if (chat.groupId) await keepBranchNumbers(chat.groupId);
+    const meta = parseExtra(chat.metadata) as Record<string, unknown>;
+    const originId = meta.sceneOriginChatId;
+    if (typeof originId === "string" && originId) {
+      const origin = await storage.getById(originId);
+      if (origin) {
+        const originMeta = parseExtra(origin.metadata) as Record<string, unknown>;
+        if (originMeta.activeSceneChatId === chatId) {
+          delete originMeta.activeSceneChatId;
+          delete originMeta.sceneBusyCharIds;
+          await storage.updateMetadata(originId, originMeta);
+        }
+      }
+    }
+    const activeGenerations = (
+      app as unknown as {
+        activeGenerations?: Map<string, { abortController?: AbortController }>;
+      }
+    ).activeGenerations;
+    activeGenerations?.get(chatId)?.abortController?.abort();
+    activeGenerations?.delete(chatId);
+    clearChatActivity(chatId);
+    await storage.trash([chatId], deletedAt);
+    await deletePendingForChat(chatId).catch((err) =>
+      logger.warn(err, "[professor-mari] Could not delete the queued messages for chat %s", chatId),
+    );
+  };
+
+  /**
+   * Deleted for good rather than trashed: Professor Mari's own chats (never in the chat list or its trash) and a
+   * scene still in progress (ending it hands the scene back to where it came from, which needs it gone).
+   */
+  const deletesForGood = (chat: { metadata?: unknown }) =>
+    shouldHideProfessorMariChat(chat) ||
+    (parseExtra(chat.metadata) as Record<string, unknown>).sceneStatus === "active";
+
+  // Delete chat: it goes to Recently deleted (see moveChatToTrash). Removing it for good is the trash's own route.
   app.delete<{ Params: { id: string }; Querystring: { force?: string } }>("/:id", async (req, reply) => {
     const force = req.query.force === "true" || req.query.force === "1";
     const guard = await storage.canDeleteChat(req.params.id, { force });
     if (!guard.allowed) {
       return reply.status(409).send({ error: guard.reason });
     }
-    await removeChatCompletely(req.params.id);
+    const chat = await storage.getById(req.params.id);
+    if (chat && deletesForGood(chat)) await removeChatCompletely(req.params.id);
+    else await moveChatToTrash(req.params.id);
     return reply.status(204).send();
+  });
+
+  // ── Recently deleted chats ──
+
+  app.get("/trash", async () => {
+    const rows = await storage.listTrashed();
+    return rows
+      .filter((chat) => !shouldHideProfessorMariChat(chat))
+      .map((chat) => ({ ...normalizeChatForResponse(chat), deletedAt: chat.deletedAt }));
+  });
+
+  app.post<{ Params: { id: string } }>("/trash/:id/restore", async (req, reply) => {
+    const restored = await storage.restoreTrashed(req.params.id);
+    if (restored.length === 0) return reply.status(404).send({ error: "That chat is not in Recently deleted." });
+    return { restored };
+  });
+
+  app.delete<{ Params: { id: string } }>("/trash/:id", async (req, reply) => {
+    const purged = await storage.purgeTrashed(req.params.id);
+    if (purged.length === 0) return reply.status(404).send({ error: "That chat is not in Recently deleted." });
+    return { purged };
+  });
+
+  app.delete("/trash", async () => {
+    let purged = 0;
+    for (const chat of await storage.listTrashed()) {
+      if (shouldHideProfessorMariChat(chat)) continue;
+      await storage.remove(chat.id);
+      purged += 1;
+    }
+    return { purged };
   });
 
   // A New chat whose setup never finished (closed, left, reloaded, or a Create world that failed) is a draft:
@@ -6038,7 +6123,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         try {
           await withChatMetadataPatchQueue(sourceChat.id, async () => {
             const current = await storage.getById(sourceChat.id);
-            const remainingGroupChats = await storage.listByGroup(groupId);
+            const remainingGroupChats = await storage.listByGroup(groupId, { includeTrashed: true });
             if (current?.groupId === groupId && remainingGroupChats.every((chat) => chat.id === sourceChat.id)) {
               await storage.update(sourceChat.id, { groupId: null });
             }

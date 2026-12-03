@@ -43,7 +43,7 @@ import {
 import { useOverhaulActive, useOverhaulLook, useOverhaulMobile, useOverhaulStore } from "../../stores/overhaul.store";
 import { HomeWidgetsSettings } from "./settings/HomeWidgetsSettings";
 import { OmnibarSettingsInline } from "../layout/omnibar/OmnibarSettingsMenu";
-import { openLibrarySection } from "../overhaul/library-navigation";
+import { openDeletedChatsPage, openLibrarySection } from "../overhaul/library-navigation";
 import { MessageButtonsSettings } from "../overhaul/MessageButtonsSettings";
 import { KeyboardShortcutsSection, TouchGesturesSection } from "../overhaul/ShortcutsSettings";
 import { goHome } from "../overhaul/OverhaulTopBar";
@@ -9579,6 +9579,20 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
             )}
           </ProfileImportControl>
           <FeatureSwitchesSettings switches={["messageTrash"]} />
+          {/* Deleted chats wait in Recently deleted, beside where deleted messages are kept (QC panel 4 #1). */}
+          {overhaulLook ? (
+            <div className="flex items-center justify-between gap-3 p-1.5" data-deleted-chats-setting>
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="text-xs">{localizeUi("chat.trash.settingsLabel")}</span>
+                <span className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
+                  {localizeUi("chat.trash.settingsHelp")}
+                </span>
+              </div>
+              <button type="button" className={cn(SETTINGS_BUTTON_CLASS, "shrink-0")} onClick={openDeletedChatsPage}>
+                {localizeUi("chat.trash.settingsOpen")}
+              </button>
+            </div>
+          ) : null}
         </div>
       </SettingsSection>
 

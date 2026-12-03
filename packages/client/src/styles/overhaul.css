@@ -20772,3 +20772,35 @@ button.ov-conn-card__name:hover b {
   font-size: 0.6875rem;
   color: var(--ov-muted);
 }
+
+/* ─── Recently deleted chats (QC panel 4 #1): a dense table, Restore and Delete now on each row ─── */
+.ov-deleted-chats__note {
+  margin: 0.5rem 0 1rem;
+  color: var(--ov-muted);
+  font-size: 0.8125rem;
+}
+.ov-deleted-chats__table tbody tr {
+  cursor: default;
+}
+.ov-deleted-chats__actions {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+}
+.ov-deleted-chats__actions > :is(.ov-btn, .ov-icon-btn) {
+  vertical-align: middle;
+}
+.ov-deleted-chats__actions > * + * {
+  margin-left: 0.25rem;
+}
+[dir="rtl"] .ov-deleted-chats__actions {
+  text-align: left;
+}
+[dir="rtl"] .ov-deleted-chats__actions > * + * {
+  margin-left: 0;
+  margin-right: 0.25rem;
+}
+/* Phones: name, when and the two actions; the mode and the purge date make the row too wide. */
+:root[data-overhaul="mobile"] :is(.ov-deleted-chats__mode, .ov-deleted-chats__expires) {
+  display: none;
+}

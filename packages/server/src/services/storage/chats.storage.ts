@@ -75,7 +75,12 @@ import {
 } from "../import/import-timestamps.js";
 import { type CharacterSchedules, type WeekSchedule } from "../conversation/schedule.service.js";
 import type { ConversationStatusOverride, SourceMessageRef } from "@marinara-engine/shared";
-import { MESSAGE_MARK_EXTRA_KEYS, redoChatVariableChanges, undoChatVariableChanges } from "@marinara-engine/shared";
+import {
+  MESSAGE_MARK_EXTRA_KEYS,
+  MESSAGE_TRASH_RETENTION_DAYS,
+  redoChatVariableChanges,
+  undoChatVariableChanges,
+} from "@marinara-engine/shared";
 import { resolveConversationTimeZone } from "../conversation/timezone.js";
 import { parseConversationStatusOverrides } from "../generation/conversation-context-utils.js";
 import { logger } from "../../lib/logger.js";
@@ -1684,16 +1689,99 @@ export function createChatsStorage(db: DB) {
     }
   }
 
+  /** The chats deleted together with this one (a group's branches share one deletedAt), or just it. */
+  async function trashBatchOf(id: string) {
+    const [chat] = await db.select().from(chats).where(eq(chats.id, id));
+    if (!chat?.deletedAt) return [];
+    if (!chat.groupId) return [chat];
+    return db
+      .select()
+      .from(chats)
+      .where(and(eq(chats.groupId, chat.groupId), eq(chats.deletedAt, chat.deletedAt)));
+  }
+
   return {
+    /** Every chat that isn't in Recently deleted. */
     async list() {
       await ensureChatLastMessageAtBackfilled();
+      return db.select().from(chats).where(isNull(chats.deletedAt)).orderBy(desc(chats.updatedAt));
+    },
+
+    /** Every chat, Recently deleted ones too: for passes that keep stored references in step (renames, cleanups). */
+    async listIncludingTrashed() {
+      await ensureChatLastMessageAtBackfilled();
       return db.select().from(chats).orderBy(desc(chats.updatedAt));
+    },
+
+    /** Chats in Recently deleted, newest delete first. */
+    async listTrashed() {
+      return db.select().from(chats).where(isNotNull(chats.deletedAt)).orderBy(desc(chats.deletedAt));
+    },
+
+    /**
+     * Move chats to Recently deleted. Their messages and everything else stay until they are purged. A partner chat
+     * stops pointing at a trashed chat (the trashed chat keeps its own pointer, so a restore can relink them).
+     */
+    async trash(ids: string[], deletedAt = now()) {
+      if (ids.length === 0) return;
+      const rows = await db
+        .select({ id: chats.id, connectedChatId: chats.connectedChatId })
+        .from(chats)
+        .where(and(inArray(chats.id, ids), isNull(chats.deletedAt)));
+      for (const row of rows) {
+        await db.update(chats).set({ deletedAt }).where(eq(chats.id, row.id));
+        if (typeof row.connectedChatId === "string" && row.connectedChatId) {
+          await db
+            .update(chats)
+            .set({ connectedChatId: null })
+            .where(and(eq(chats.id, row.connectedChatId), eq(chats.connectedChatId, row.id)));
+        }
+      }
+    },
+
+    /**
+     * Bring a chat back from Recently deleted, with the branches deleted together with it. A link to a partner
+     * chat comes back when the partner is still there and not linked to another chat. Returns the restored ids.
+     */
+    async restoreTrashed(id: string): Promise<string[]> {
+      const batch = await trashBatchOf(id);
+      for (const chat of batch) {
+        await db.update(chats).set({ deletedAt: null }).where(eq(chats.id, chat.id));
+        const partnerId = typeof chat.connectedChatId === "string" ? chat.connectedChatId : null;
+        if (!partnerId) continue;
+        const [partner] = await db.select().from(chats).where(eq(chats.id, partnerId));
+        if (partner && !partner.deletedAt && (!partner.connectedChatId || partner.connectedChatId === chat.id)) {
+          await db.update(chats).set({ connectedChatId: chat.id }).where(eq(chats.id, partnerId));
+        } else {
+          await db.update(chats).set({ connectedChatId: null }).where(eq(chats.id, chat.id));
+        }
+      }
+      return batch.map((chat) => chat.id);
+    },
+
+    /** Remove a chat in Recently deleted for good, with the branches deleted together with it. */
+    async purgeTrashed(id: string): Promise<string[]> {
+      const batch = await trashBatchOf(id);
+      for (const chat of batch) await this.remove(chat.id);
+      return batch.map((chat) => chat.id);
+    },
+
+    /** Remove chats that have been in Recently deleted longer than the retention period. Returns how many. */
+    async purgeExpiredTrash(nowMs = Date.now()): Promise<number> {
+      const cutoff = new Date(nowMs - MESSAGE_TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000).toISOString();
+      const expired = await db
+        .select({ id: chats.id })
+        .from(chats)
+        .where(and(isNotNull(chats.deletedAt), lt(chats.deletedAt, cutoff)));
+      for (const { id } of expired) await this.remove(id);
+      return expired.length;
     },
 
     async listRecent(limit: number, offset = 0) {
       return db
         .select()
         .from(chats)
+        .where(isNull(chats.deletedAt))
         .orderBy(desc(chats.updatedAt), desc(chats.id))
         .offset(Math.max(0, Math.floor(offset)))
         .limit(Math.max(1, Math.min(100, Math.floor(limit))));
@@ -1940,9 +2028,13 @@ export function createChatsStorage(db: DB) {
     },
 
     /** List all chats belonging to a group. */
-    async listByGroup(groupId: string) {
+    async listByGroup(groupId: string, options: { includeTrashed?: boolean } = {}) {
       await ensureChatLastMessageAtBackfilled();
-      return db.select().from(chats).where(eq(chats.groupId, groupId)).orderBy(desc(chats.updatedAt));
+      return db
+        .select()
+        .from(chats)
+        .where(and(eq(chats.groupId, groupId), options.includeTrashed ? undefined : isNull(chats.deletedAt)))
+        .orderBy(desc(chats.updatedAt));
     },
 
     async canDeleteChat(id: string, options: { force?: boolean } = {}): Promise<ChatDeleteGuardResult> {

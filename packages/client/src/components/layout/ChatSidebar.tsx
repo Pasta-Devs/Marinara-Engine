@@ -53,7 +53,9 @@ import {
   ArrowDown,
   FolderInput,
   Folder as FolderIcon,
+  ArchiveRestore,
 } from "lucide-react";
+import { openDeletedChatsPage } from "../overhaul/library-navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePullToRefresh } from "../../hooks/use-pull-to-refresh";
 import { openActivityOverview, openGlobalSearch, searchAllChatsOffer } from "../../lib/chat-insights";
@@ -2290,6 +2292,15 @@ export const ChatSidebar = memo(function ChatSidebar() {
               aria-label={localize("Close chats")}
             >
               <X size="0.875rem" />
+              <button
+                type="button"
+                onClick={openDeletedChatsPage}
+                className="ov-icon-btn ov-icon-btn--sm"
+                title={localizeUi("chat.trash.title")}
+                aria-label={localizeUi("chat.trash.title")}
+              >
+                <ArchiveRestore size="0.8125rem" />
+              </button>
             </button>
           )}
         </div>
@@ -2636,6 +2647,18 @@ export const ChatSidebar = memo(function ChatSidebar() {
                   ? localizeUi("ui.layout.chatsidebar.tagValue1", { value1: activeTag })
                   : localizeUi("ui.layout.chatsidebar.tagsValue1", { value1: allTags.length })}
               </span>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setOvmListMenuOpen(false);
+                      setSidebarOpen(false);
+                      openDeletedChatsPage();
+                    }}
+                  >
+                    <ArchiveRestore size={18} />
+                    {localizeUi("chat.trash.title")}
+                  </button>
               {tagsExpanded ? (
                 <ChevronUp size="0.625rem" className="shrink-0" />
               ) : (

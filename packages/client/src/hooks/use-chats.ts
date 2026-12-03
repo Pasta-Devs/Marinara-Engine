@@ -3,7 +3,7 @@
 // ──────────────────────────────────────────────
 import { isChatScrolledToBottom, requestChatScrollToBottom } from "../lib/chat-scroll-events";
 import { rememberLocalSetupDraft } from "../lib/local-setup-drafts";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createElement, useCallback, useEffect, useRef, useState } from "react";
 import { noteBulkDeleteForTips } from "../lib/feature-tips";
 import { create } from "zustand";
 import {
@@ -87,6 +87,8 @@ export const chatKeys = {
     [...chatKeys.messages(chatId), "summaryBacklog", coverageKey] as const,
   messageCount: (chatId: string) => [...chatKeys.all, "messageCount", chatId] as const,
   trash: (chatId: string) => [...chatKeys.all, "trash", chatId] as const,
+  /** Chats in Recently deleted (QC panel 4 #1). */
+  deletedChats: () => [...chatKeys.all, "deleted-chats"] as const,
   messagePeek: (chatId: string) => [...chatKeys.all, "messagePeek", chatId] as const,
   /** Under `chats`, keyed by the list's newest activity, so a new line anywhere refreshes the previews. */
   rowPreviews: (activityKey: string) => [...chatKeys.all, "rowPreviews", activityKey] as const,
@@ -925,8 +927,50 @@ type DeleteChatInput =
 /** Chats deleted with Undo whose delete has not been sent yet. */
 const chatsAwaitingDelete = new Set<string>();
 
-/** How long a deleted chat's Undo stays offered before the delete is sent. */
-const CHAT_DELETE_UNDO_MS = 6_000;
+/**
+ * How long a deleted chat's Undo stays offered before the delete is sent (the chat then waits in Recently deleted).
+ * Hovering the toast or focusing its Undo pauses the countdown (QC panel 4 #1: the Undo ran out while it slid in).
+ */
+const CHAT_DELETE_UNDO_MS = 10_000;
+
+let chatDeleteUndoToastCount = 0;
+
+/**
+ * The "Moved … to Recently deleted · Undo" toast. Sonner pauses its timer while hovered; this also pauses it while
+ * the Undo button has keyboard focus, by holding the toast open until focus leaves.
+ */
+function showChatDeleteUndoToast(message: string, finish: (undone: boolean) => void, isSettled: () => boolean) {
+  chatDeleteUndoToastCount += 1;
+  const id = `chat-delete-undo-${chatDeleteUndoToastCount}`;
+  const show = (duration: number) => {
+    if (isSettled()) return;
+    toast(message, {
+      id,
+      duration,
+      description: translate("chat.delete.restoreHint"),
+      action: undoButton,
+      onAutoClose: () => finish(false),
+      onDismiss: () => finish(false),
+    });
+  };
+  // Sonner's own action-button look (data-button), as a button whose focus can hold the toast.
+  const undoButton = createElement(
+    "button",
+    {
+      type: "button",
+      "data-button": "",
+      "data-action": "",
+      onClick: () => {
+        finish(true);
+        toast.dismiss(id);
+      },
+      onFocus: () => show(Infinity),
+      onBlur: () => show(CHAT_DELETE_UNDO_MS),
+    },
+    translate("ui.chat.messagetrash.undo"),
+  );
+  show(CHAT_DELETE_UNDO_MS);
+}
 
 class ChatDeleteUndone extends Error {
   constructor() {
@@ -950,12 +994,7 @@ function waitForChatDeleteUndo(name: string): Promise<boolean> {
     };
     const leave = () => finish(false);
     window.addEventListener("pagehide", leave);
-    toast(translate("chat.delete.deletedChat", { name }), {
-      duration: CHAT_DELETE_UNDO_MS,
-      action: { label: translate("ui.chat.messagetrash.undo"), onClick: () => finish(true) },
-      onAutoClose: () => finish(false),
-      onDismiss: () => finish(false),
-    });
+    showChatDeleteUndoToast(translate("chat.delete.deletedChat", { name }), finish, () => settled);
   });
 }
 
@@ -974,12 +1013,7 @@ export function offerChatsDeleteUndo(count: number): Promise<boolean> {
     };
     const leave = () => finish(false);
     window.addEventListener("pagehide", leave);
-    toast(translate("chat.delete.deletedChats", { count }), {
-      duration: CHAT_DELETE_UNDO_MS,
-      action: { label: translate("ui.chat.messagetrash.undo"), onClick: () => finish(true) },
-      onAutoClose: () => finish(false),
-      onDismiss: () => finish(false),
-    });
+    showChatDeleteUndoToast(translate("chat.delete.deletedChats", { count }), finish, () => settled);
   });
 }
 
@@ -1304,6 +1338,7 @@ export function useDeleteChat() {
         context?.affectedGroupIds ?? [getDeleteChatGroupId(input)].filter((value): value is string => Boolean(value));
       qc.invalidateQueries({ queryKey: chatKeys.list() });
       qc.invalidateQueries({ queryKey: homeFeedKeys.all });
+      qc.invalidateQueries({ queryKey: chatKeys.deletedChats() });
       if (!error) {
         qc.removeQueries({ queryKey: chatKeys.detail(id), exact: true });
       }
@@ -1341,7 +1376,26 @@ export function useDeleteChatGroup() {
       qc.setQueryData<Chat[]>(chatKeys.group(groupId), []);
       qc.setQueryData<HomeFeedSnapshot>(homeFeedKeys.snapshot(), (old) => removeChatsFromHomeFeed(old, removedIds));
 
-      return { previous, previousGroup, previousHomeFeed, groupId };
+      return { previous, previousGroup, previousHomeFeed, groupId, removedIds: [...removedIds] };
+    },
+    // The branches wait in Recently deleted together; Undo brings them all back (QC panel 4 #1).
+    onSuccess: (_data, _input, context) => {
+      const firstId = context?.removedIds[0];
+      if (!firstId) return;
+      let settled = false;
+      showChatDeleteUndoToast(
+        translate("chat.delete.deletedChats", { count: context.removedIds.length }),
+        (undone) => {
+          if (settled) return;
+          settled = true;
+          if (!undone) return;
+          void api
+            .post(`/chats/trash/${encodeURIComponent(firstId)}/restore`)
+            .catch(() => toast.error(translate("chat.trash.restoreFailed")))
+            .finally(() => refreshAfterChatTrashChange(qc, [context.groupId]));
+        },
+        () => settled,
+      );
     },
     onError: (_err, _input, context) => {
       if (context?.previous) qc.setQueryData(chatKeys.list(), context.previous);
@@ -1355,10 +1409,60 @@ export function useDeleteChatGroup() {
     onSettled: (_data, _err, _input, context) => {
       qc.invalidateQueries({ queryKey: chatKeys.list() });
       qc.invalidateQueries({ queryKey: homeFeedKeys.all });
+      qc.invalidateQueries({ queryKey: chatKeys.deletedChats() });
       if (context?.groupId) {
         qc.invalidateQueries({ queryKey: chatKeys.group(context.groupId) });
       }
     },
+  });
+}
+
+/** A chat in Recently deleted: the chat as it was, and when it was deleted. */
+export type DeletedChat = Chat & { deletedAt: string };
+
+/** Chats in Recently deleted, newest delete first (QC panel 4 #1). */
+export function useDeletedChats(enabled = true) {
+  return useQuery({
+    queryKey: chatKeys.deletedChats(),
+    queryFn: () => api.get<DeletedChat[]>("/chats/trash"),
+    enabled,
+    staleTime: 0,
+  });
+}
+
+function refreshAfterChatTrashChange(qc: ReturnType<typeof useQueryClient>, groupIds: Array<string | null>) {
+  qc.invalidateQueries({ queryKey: chatKeys.deletedChats() });
+  qc.invalidateQueries({ queryKey: chatKeys.list() });
+  qc.invalidateQueries({ queryKey: homeFeedKeys.all });
+  for (const groupId of groupIds) if (groupId) qc.invalidateQueries({ queryKey: chatKeys.group(groupId) });
+}
+
+/** Puts a chat back from Recently deleted, with the branches deleted together with it. */
+export function useRestoreDeletedChat() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (chat: Pick<DeletedChat, "id" | "groupId">) =>
+      api.post<{ restored: string[] }>(`/chats/trash/${encodeURIComponent(chat.id)}/restore`),
+    onSettled: (_data, _error, chat) => refreshAfterChatTrashChange(qc, [chat.groupId ?? null]),
+  });
+}
+
+/** Removes a chat in Recently deleted for good, with the branches deleted together with it. */
+export function usePurgeDeletedChat() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (chat: Pick<DeletedChat, "id" | "groupId">) =>
+      api.delete<{ purged: string[] }>(`/chats/trash/${encodeURIComponent(chat.id)}`),
+    onSettled: (_data, _error, chat) => refreshAfterChatTrashChange(qc, [chat.groupId ?? null]),
+  });
+}
+
+/** Empties Recently deleted. */
+export function useEmptyChatTrash() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.delete<{ purged: number }>("/chats/trash"),
+    onSettled: () => refreshAfterChatTrashChange(qc, []),
   });
 }
 

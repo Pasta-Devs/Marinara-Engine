@@ -304,7 +304,7 @@ async function pointChatsAtRenamedBackgrounds(
     }
     return null;
   };
-  for (const chat of await chats.list()) {
+  for (const chat of await chats.listIncludingTrashed()) {
     if (!newName(parseJsonRecord(chat.metadata).background)) continue;
     await chats.patchMetadata(
       chat.id,
