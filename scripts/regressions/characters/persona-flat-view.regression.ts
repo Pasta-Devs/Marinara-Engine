@@ -48,7 +48,7 @@ try {
   const viewOf = (row: Parameters<typeof personaViewOfCard>[0]) => JSON.parse(JSON.stringify(personaViewOfCard(row)));
 
   // 1. A persona with every kind of field the editor writes.
-  const full = await json("POST", "/api/characters/personas", {
+  const written = {
     name: "Mira",
     comment: "the tall one",
     description: "A cartographer.",
@@ -84,7 +84,8 @@ try {
     cardFieldAlternatives: [
       { id: "alt1", field: "description", label: "Older", value: "A retired cartographer.", chatIds: ["chat_1"] },
     ],
-  });
+  };
+  const full = await json("POST", "/api/characters/personas", written);
 
   assert.equal(full.cardFieldAlternatives?.length, 1, "the alternative was stored");
 
@@ -115,14 +116,9 @@ try {
   }
 
   // Both views keep what was written, so the check above cannot pass by both sides dropping a field.
+  // Every written field, nested values included (normalizers may only add defaults around them).
   const fullView = viewOf(await json("GET", `/api/characters/${full.id}`));
-  assert.equal(fullView.description, "A cartographer.");
-  assert.equal(fullView.versioningEnabled, false);
-  assert.equal(fullView.personaVersion, "2.1");
-  assert.deepEqual(fullView.tags, ["sailor", "map"]);
-  assert.deepEqual(fullView.nameAliases, ["Mi"]);
-  assert.equal(fullView.wardrobe?.items[0]?.name, "Coat");
-  assert.equal(fullView.cardFieldAlternatives?.[0]?.value, "A retired cartographer.");
+  assert.partialDeepStrictEqual(fullView, written);
   assert.equal(viewOf(await json("GET", `/api/characters/${odd.id}`)).name, "", "a non-text name reads as empty");
   assert.equal(viewOf(await json("GET", `/api/characters/${broken.id}`)).name, "", "an unreadable card reads as empty");
 
