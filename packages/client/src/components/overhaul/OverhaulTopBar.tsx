@@ -394,7 +394,13 @@ export function ChatSettingsSummary({
   if (modelOnly) {
     // Nothing while the Models load, so the line doesn't flash "No model" first.
     const model = modelName ?? (connections ? t("ui.overhaul.chatSummary.noModel") : "");
-    return <small>{model}</small>;
+    // The phone title reads "Conversation, Wren, <model>": the comma comes only with a model, never trailing.
+    return model ? (
+      <>
+        <span className="sr-only">, </span>
+        <small>{model}</small>
+      </>
+    ) : null;
   }
   const parts = [fallback, modelName].filter(Boolean);
   // The top bar's tab strip takes this line's room when it is full (DesktopTabStrip, data-tabs-full).
@@ -1093,7 +1099,7 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
           onClick={() => openPromptViewerTab()}
           data-tour="prompt-viewer-button"
           title={localize("AIO")}
-          aria-label={localize("AIO")}
+          aria-label={localize("AIO prompt viewer")}
         >
           <PancakeIcon size={15} />
         </button>

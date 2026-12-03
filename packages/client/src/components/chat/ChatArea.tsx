@@ -556,6 +556,12 @@ type TTSGenerationSnapshot = {
   failed: boolean;
 };
 
+/** "Server unreachable" hint: the general advice everywhere, plus the Termux step on Android only. */
+function serverUnreachableHint(localizeUi: (key: string) => string, userAgent: string): string {
+  const base = localizeUi("ui.chat.chatarea.serverUnreachableHint");
+  return /Android/i.test(userAgent) ? `${base} ${localizeUi("ui.chat.chatarea.serverUnreachableTermux")}` : base;
+}
+
 function ChatOpeningState({
   error: chatError,
   onRetry,
@@ -567,14 +573,20 @@ function ChatOpeningState({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const chatOpenTimedOut = isRequestTimeoutError(chatError);
+  // Termux only exists on Android: elsewhere the hint just says to check the server.
   const errorMessage = chatOpenTimedOut
-    ? localizeUi("ui.chat.chatarea.serverUnreachableHint")
+    ? serverUnreachableHint(localizeUi, typeof navigator !== "undefined" ? navigator.userAgent : "")
     : chatError instanceof ApiError
       ? chatError.message
       : chatError instanceof Error
         ? chatError.message
         : localizeUi("ui.chat.chatarea.openingChat");
   const hasOpenError = !!chatError;
+  // When the error appears, keyboard users land on the way out: Try again, or Back to chats.
+  const recoveryRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (hasOpenError) recoveryRef.current?.focus({ preventScroll: true });
+  }, [hasOpenError, chatOpenTimedOut]);
 
   return (
     <div
@@ -583,7 +595,8 @@ function ChatOpeningState({
     >
       <div className="flex flex-col items-center gap-3 text-center">
         {!hasOpenError && <Spinner size="lg" className="h-7 w-7 text-[var(--primary)]" />}
-        <div className="space-y-1">
+        {/* Announced as soon as it appears (never "Opening chat…", which is not an alert). */}
+        <div className="space-y-1" role={hasOpenError ? "alert" : undefined}>
           <p className="text-sm font-medium text-[var(--foreground)]">
             {hasOpenError
               ? chatOpenTimedOut
@@ -602,6 +615,7 @@ function ChatOpeningState({
                   timeout retries disabled, this button is the recovery path. */}
             {chatOpenTimedOut && (
               <button
+                ref={recoveryRef}
                 type="button"
                 onClick={() => void onRetry()}
                 className="mari-chrome-control mari-chrome-control--small text-xs"
@@ -610,6 +624,7 @@ function ChatOpeningState({
               </button>
             )}
             <button
+              ref={chatOpenTimedOut ? undefined : recoveryRef}
               type="button"
               onClick={() => onBack()}
               className="mari-chrome-control mari-chrome-control--small text-xs"

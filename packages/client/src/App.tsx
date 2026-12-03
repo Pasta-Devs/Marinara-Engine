@@ -46,6 +46,7 @@ import { APP_BANNER_BOTTOM_VARIABLE } from "./components/ui/AppBanner";
 import { AgentUpdatePrompter } from "./components/agents/AgentUpdatePrompter";
 import { Toaster, toast } from "sonner";
 import { i18n } from "./localization/i18n";
+import { isTouchDevice } from "./lib/touch-device";
 import {
   getDefaultAppAccentColor,
   getVisualStyleDefaultAccent,
@@ -1704,6 +1705,9 @@ export function App() {
             bottom: "1rem",
           }}
           theme={theme}
+          // Screen readers hear "Notifications"; the Alt+T jump is only offered where there is a keyboard to press it.
+          containerAriaLabel={i18n.t("ui.app.notificationsRegion")}
+          hotkey={isTouchDevice() ? [] : undefined}
           closeButton
           duration={TOAST_DURATION_MS}
           visibleToasts={TOAST_VISIBLE_LIMIT}

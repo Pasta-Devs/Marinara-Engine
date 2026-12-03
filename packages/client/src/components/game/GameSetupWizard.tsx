@@ -25,7 +25,7 @@ import {
 // ──────────────────────────────────────────────
 // Game: Setup Wizard (initial game setup modal)
 // ──────────────────────────────────────────────
-import { lazy, Suspense, useState, useMemo, useCallback, useEffect, useRef, type ChangeEvent } from "react";
+import { lazy, Suspense, useState, useMemo, useCallback, useEffect, useRef, useId, type ChangeEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
@@ -562,6 +562,8 @@ export function GameSetupWizard({
   initialPartyCharacterIds = [],
   multiplayerPlayers,
 }: GameSetupWizardProps) {
+  // The older sheet's field labels point at their inputs (and name their button groups) by these ids.
+  const sheetFieldId = useId();
   const { t: localizeUi } = useUiTranslation();
   const prefersReducedMotion = useReducedMotion();
   const [step, setStep] = useState(0);
@@ -2382,11 +2384,11 @@ export function GameSetupWizard({
         <>
           {/* Genre — multi-select */}
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
+            <label id={`${sheetFieldId}-genre`} className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
               {localizeUi("ui.game.gamesetupwizard.genre")}
               {genres.length} {localizeUi("ui.game.gamesetupwizard.selected")}
             </label>
-            <div className="flex flex-wrap gap-1.5">
+            <div role="group" aria-labelledby={`${sheetFieldId}-genre`} className="flex flex-wrap gap-1.5">
               {GENRES.map((g) => (
                 <button
                   key={g}
@@ -2446,10 +2448,11 @@ export function GameSetupWizard({
 
           {/* Setting */}
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
+            <label htmlFor={`${sheetFieldId}-setting`} className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
               {localizeUi("ui.game.gamesetupwizard.setting")}
             </label>
             <input
+              id={`${sheetFieldId}-setting`}
               type="text"
               value={setting}
               onChange={(e) => setSetting(e.target.value)}
@@ -2479,11 +2482,11 @@ export function GameSetupWizard({
 
           {/* Tone — multi-select */}
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
+            <label id={`${sheetFieldId}-tone`} className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
               {localizeUi("ui.game.gamesetupwizard.tone")}
               {tones.length} {localizeUi("ui.game.gamesetupwizard.selected")}
             </label>
-            <div className="flex flex-wrap gap-1.5">
+            <div role="group" aria-labelledby={`${sheetFieldId}-tone`} className="flex flex-wrap gap-1.5">
               {TONES.map((t) => (
                 <button
                   key={t}
@@ -2543,10 +2546,10 @@ export function GameSetupWizard({
 
           {/* Difficulty — single-select */}
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
+            <label id={`${sheetFieldId}-difficulty`} className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
               {localizeUi("ui.game.gamesetupwizard.difficulty")}
             </label>
-            <div className="flex gap-1.5">
+            <div role="group" aria-labelledby={`${sheetFieldId}-difficulty`} className="flex gap-1.5">
               {DIFFICULTIES.map((d) => (
                 <button
                   key={d}
@@ -2567,10 +2570,10 @@ export function GameSetupWizard({
 
           {/* Combat Preference — single-select */}
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
+            <label id={`${sheetFieldId}-combat`} className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
               {localizeUi("ui.game.gamesetupwizard.combatPreference")}
             </label>
-            <div className="flex flex-wrap gap-2">
+            <div role="group" aria-labelledby={`${sheetFieldId}-combat`} className="flex flex-wrap gap-2">
               {(!combatStyles || combatStyles.includes("classic")) && (
                 <button
                   onClick={() => setCombatStyle("classic")}
@@ -2766,10 +2769,10 @@ export function GameSetupWizard({
 
           {/* Content Rating */}
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
+            <label id={`${sheetFieldId}-rating`} className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
               {localizeUi("ui.game.gamesetupwizard.sexualContentRating")}
             </label>
-            <div className="flex gap-1.5">
+            <div role="group" aria-labelledby={`${sheetFieldId}-rating`} className="flex gap-1.5">
               <button
                 type="button"
                 onClick={() => setRating("sfw")}
@@ -2867,10 +2870,11 @@ export function GameSetupWizard({
                 <span className="text-[var(--muted-foreground)]">{localizeUi("game.setup.translation.help")}</span>
               </label>
             )}
-            <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
+            <label htmlFor={`${sheetFieldId}-language`} className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
               {localizeUi("settings.application.language.label")}
             </label>
             <input
+              id={`${sheetFieldId}-language`}
               type="text"
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
@@ -2906,10 +2910,10 @@ export function GameSetupWizard({
           {multiplayerRoster}
           {/* GM Mode */}
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
+            <label id={`${sheetFieldId}-gm-mode`} className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
               {localizeUi("ui.game.gamesetupwizard.gameMasterMode")}
             </label>
-            <div className="flex gap-2">
+            <div role="group" aria-labelledby={`${sheetFieldId}-gm-mode`} className="flex gap-2">
               <button
                 onClick={() => setGmMode("standalone")}
                 aria-pressed={gmMode === "standalone"}
@@ -3069,10 +3073,10 @@ export function GameSetupWizard({
         <>
           {/* Game Features */}
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
+            <label id={`${sheetFieldId}-features`} className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
               {localizeUi("ui.game.gamesetupwizard.gameFeatures")}
             </label>
-            <div className="space-y-2">
+            <div role="group" aria-labelledby={`${sheetFieldId}-features`} className="space-y-2">
               {pageMode ? (
                 pageSwitch({
                   label: localizeUi("ui.game.gamesetupwizard.quickTimeEvents"),
@@ -3704,10 +3708,11 @@ export function GameSetupWizard({
         <>
           {/* Player Goals */}
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
+            <label htmlFor={`${sheetFieldId}-goals`} className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
               {localizeUi("ui.game.gamesetupwizard.playerGoals")}
             </label>
             <textarea
+              id={`${sheetFieldId}-goals`}
               value={playerGoals}
               onChange={(e) => setPlayerGoals(e.target.value)}
               placeholder={localizeUi("ui.game.gamesetupwizard.whatDoYouWantToAchieve")}
@@ -3740,10 +3745,11 @@ export function GameSetupWizard({
 
           {/* Preferences */}
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
+            <label htmlFor={`${sheetFieldId}-preferences`} className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
               {localizeUi("ui.game.gamesetupwizard.additionalPreferencesOptional")}
             </label>
             <textarea
+              id={`${sheetFieldId}-preferences`}
               value={preferences}
               onChange={(e) => setPreferences(e.target.value)}
               placeholder={localizeUi("ui.game.gamesetupwizard.anyExtraDetailsForTheGm")}
@@ -4406,11 +4412,12 @@ export function GameSetupWizard({
           </div>
 
           <div>
-            <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-[var(--foreground)]">
+            <label htmlFor={`${sheetFieldId}-instructions`} className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-[var(--foreground)]">
               <Feather size={12} />
               {localizeUi("ui.game.gamesetupwizard.extraInstructions")}
             </label>
             <textarea
+              id={`${sheetFieldId}-instructions`}
               value={gameSpecialInstructions}
               onChange={(event) => setGameSpecialInstructions(event.target.value)}
               placeholder={localizeUi("ui.game.gamesetupwizard.writeInTheStyleOfTerryPratchett")}
