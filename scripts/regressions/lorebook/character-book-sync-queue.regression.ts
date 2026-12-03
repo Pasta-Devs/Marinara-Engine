@@ -158,7 +158,8 @@ try {
     const originalTransaction = db.transaction;
     let save: Promise<unknown> | undefined;
     db.transaction = ((fn: never) => {
-      save ??= characters.updateExtensions(card.id, { wardrobeTags: ["gloves"] });
+      // A microtask later, as a real save would start: not synchronously inside the queue callback that is starting.
+      save ??= Promise.resolve().then(() => characters.updateExtensions(card.id, { wardrobeTags: ["gloves"] }));
       return originalTransaction(fn);
     }) as typeof db.transaction;
     let response;
@@ -231,6 +232,51 @@ try {
     const data = await cardOf(card.id);
     assert.deepEqual(data.extensions.wardrobeTags, ["cape"]);
     assert.equal(embeddedPointer(data), first.json().lorebookId, "the reimport keeps the pointer");
+  }
+
+  // 8. A card-book edit that lands while a reimport waits for the chat metadata queues (after the route read the card)
+  //    must not be imported over with the old entries: the route checks the book under the card queue and starts over.
+  {
+    const card = await makeCard("Reimport race", {
+      character_book: { name: "Card lore", entries: [{ keys: ["fact"], content: "Card fact", enabled: true }] },
+    });
+    const first = await app.inject({ method: "POST", url: `/api/characters/${card.id}/embedded-lorebook/import` });
+    assert.equal(first.statusCode, 200, first.body);
+    const lorebookId = first.json().lorebookId as string;
+    const chat = (await createChatsStorage(db).create({ name: "Held", mode: "roleplay", characterIds: [card.id] }))!;
+    let reimport: Promise<{ statusCode: number; body: string; json: () => any }> | undefined;
+    await withChatMetadataPatchQueue(chat.id, async () => {
+      reimport = app.inject({ method: "POST", url: `/api/characters/${card.id}/embedded-lorebook/import` });
+      await pause();
+      const current = await cardOf(card.id);
+      await withCharacterUpdateQueue(card.id, () =>
+        characters.update(
+          card.id,
+          {
+            character_book: {
+              ...current.character_book,
+              entries: [{ ...current.character_book.entries[0], content: "Edited fact" }],
+            },
+          } as never,
+          undefined,
+          { skipVersionSnapshot: true },
+        ),
+      );
+    });
+    const response = await reimport!;
+    assert.equal(response.statusCode, 200, response.body);
+    assert.equal(response.json().lorebookId, lorebookId);
+    const lore = (await lorebooks.listEntries(lorebookId)) as Array<{ content: string }>;
+    assert.deepEqual(
+      lore.map((entry) => entry.content),
+      ["Edited fact"],
+      "the reimport imports the edited card book, not the one it read first",
+    );
+    assert.equal(
+      (await cardOf(card.id)).character_book?.entries?.[0]?.content,
+      "Edited fact",
+      "the card keeps the edit",
+    );
   }
 
   console.log("character-book-sync-queue: ok");

@@ -446,6 +446,11 @@ export async function importSTLorebook(
     allowLocalImagePaths?: boolean;
     /** Runs with the imported rows, before commit and chat-reference cleanup. */
     beforeCommit?: (tx: DB, result: LorebookImportResult) => Promise<void>;
+    /**
+     * Wraps the import's transaction, inside the chat metadata queues a reimport takes. A caller's own lock goes here,
+     * so the lock order stays chat metadata queues, then the caller's lock, then the transaction.
+     */
+    aroundTransaction?: <R>(run: () => Promise<R>) => Promise<R>;
   },
 ): Promise<LorebookImportResult> {
   const wi = raw as unknown as STWorldInfo;
@@ -654,14 +659,19 @@ export async function importSTLorebook(
     if (options?.existingLorebookId) {
       let result: LorebookImportResult | undefined;
       // Metadata queues precede the transaction; nested queue acquisition would deadlock.
-      await createChatsStorage(db).pruneLorebookChatMetadata(async (tx) => {
-        const imported = await mutate(tx);
-        result = imported.result;
-        return imported.removedEntryIds;
-      });
+      await createChatsStorage(db).pruneLorebookChatMetadata(
+        async (tx) => {
+          const imported = await mutate(tx);
+          result = imported.result;
+          return imported.removedEntryIds;
+        },
+        undefined,
+        { aroundTransaction: options.aroundTransaction },
+      );
       return result!;
     }
-    return (await db.transaction(mutate)).result;
+    const aroundTransaction = options?.aroundTransaction ?? (<R>(run: () => Promise<R>) => run());
+    return (await aroundTransaction(() => db.transaction(mutate))).result;
   } catch (error) {
     // The transaction restored all rows/references. Files are outside the store:
     // remove only newly written images, never reused paths owned by existing entries.

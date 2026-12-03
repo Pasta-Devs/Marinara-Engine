@@ -3057,20 +3057,25 @@ export async function charactersRoutes(app: FastifyInstance) {
       .send(streamExportZip(files));
   });
 
+  /** The card's own lorebook changed between the route's read and the import's commit (#10173). */
+  class CardBookChangedError extends Error {}
+
   app.post<{ Params: { id: string } }>("/:id/embedded-lorebook/import", async (req, reply) => {
-    // The card is read on its update queue (#10173), so a card save queued ahead lands before the read. A first import
-    // keeps the queue through its transaction, so a card save can't interleave with the card writes inside it. A
-    // reimport leaves the queue before importing: it takes every chat's metadata queue first, and a package holding a
-    // chat lock may be waiting on this card's queue (updateCharacterExtensions). Lock order: chat metadata queues, then
-    // card queue, then transaction.
-    const outcome = await withCharacterUpdateQueue(req.params.id, async () => {
+    // Lock order (#10173): chat metadata queues (a reimport takes them all), then the card's update queue, then the
+    // import's transaction. A package holding a chat lock may be waiting on the card queue (updateCharacterExtensions),
+    // so the card queue is never held while waiting for the chat queues. The card is read before the locks; under
+    // them, beforeCommit checks that its book is unchanged, and the import starts over with the newer book if not.
+    for (let attempt = 1; ; attempt++) {
       const char = await storage.getById(req.params.id);
-      if (!char) return { kind: "missing" as const };
+      if (!char) return notFound(reply, "Character not found");
 
       const charData = JSON.parse(char.data) as Record<string, unknown>;
       const book = charData.character_book as { entries?: unknown[] } | null | undefined;
       const entries = Array.isArray(book?.entries) ? book.entries : [];
-      if (entries.length === 0) return { kind: "noBook" as const };
+      if (entries.length === 0) {
+        return reply.status(400).send({ error: "Character does not have an embedded lorebook" });
+      }
+      const bookAsRead = JSON.stringify(book ?? null);
 
       const extensions =
         charData.extensions && typeof charData.extensions === "object"
@@ -3085,10 +3090,9 @@ export async function charactersRoutes(app: FastifyInstance) {
           ? (importMetadata.embeddedLorebook as Record<string, unknown>)
           : {};
 
-      const existingLorebookId =
-        typeof embeddedLorebookMetadata.lorebookId === "string" ? embeddedLorebookMetadata.lorebookId : null;
-      const runImport = () =>
-        importSTLorebook(
+      let result: Awaited<ReturnType<typeof importSTLorebook>>;
+      try {
+        result = await importSTLorebook(
           // The card book's own settings (description, scan depth, token budget, recursion) come along.
           { ...book, name: String(charData.name ?? "Character Lorebook"), entries },
           app.db,
@@ -3096,14 +3100,16 @@ export async function charactersRoutes(app: FastifyInstance) {
             characterId: req.params.id,
             allowLocalImagePaths: true,
             namePrefix: String(charData.name ?? "Character"),
-            existingLorebookId,
+            existingLorebookId:
+              typeof embeddedLorebookMetadata.lorebookId === "string" ? embeddedLorebookMetadata.lorebookId : null,
+            aroundTransaction: (run) => withCharacterUpdateQueue(req.params.id, run),
             beforeCommit: async (tx, result) => {
-              // Set the pointer on the card as it is now, inside the import's transaction: never take the card queue
-              // here (a first import already holds it; see above).
+              // Under the card queue (see above): the card as it is now, which no queued save can change before commit.
               const txCharacters = createCharactersStorage(tx);
               const fresh = await txCharacters.getById(req.params.id);
               if (!fresh) throw new Error("Character no longer exists");
               const freshData = JSON.parse(fresh.data) as Record<string, unknown>;
+              if (JSON.stringify(freshData.character_book ?? null) !== bookAsRead) throw new CardBookChangedError();
               const freshExtensions =
                 freshData.extensions && typeof freshData.extensions === "object"
                   ? ({ ...(freshData.extensions as Record<string, unknown>) } as Record<string, unknown>)
@@ -3128,23 +3134,23 @@ export async function charactersRoutes(app: FastifyInstance) {
             },
           },
         );
-      // Branch on the importer's own predicate: only a reimport takes the chat metadata queues.
-      if (existingLorebookId) return { kind: "reimport" as const, runImport };
-      return { kind: "ok" as const, result: await runImport() };
-    });
+      } catch (error) {
+        if (!(error instanceof CardBookChangedError)) throw error;
+        if (attempt >= 3) {
+          return reply
+            .status(409)
+            .send({ error: "The character's lorebook kept changing during the import; try again" });
+        }
+        continue;
+      }
 
-    if (outcome.kind === "missing") return notFound(reply, "Character not found");
-    if (outcome.kind === "noBook") {
-      return reply.status(400).send({ error: "Character does not have an embedded lorebook" });
+      return {
+        success: true,
+        lorebookId: result.lorebookId,
+        entriesImported: result.entriesImported,
+        reimported: result.reimported ?? false,
+      };
     }
-    const result = outcome.kind === "reimport" ? await outcome.runImport() : outcome.result;
-
-    return {
-      success: true,
-      lorebookId: result.lorebookId,
-      entriesImported: result.entriesImported,
-      reimported: result.reimported ?? false,
-    };
   });
 
   // Remove the embedded lorebook from this character's card: drop
