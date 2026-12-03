@@ -89,6 +89,11 @@ assert.match(
   /phoneFocusTargets: \["library-row-characters", "library-row-personas", "library-row-connections"\]/u,
 );
 assert.match(client("components/overhaul/SidePane.tsx"), /data-tour=\{`library-row-\$\{entry\.id\}`\}/u);
+assert.match(
+  tour,
+  /let nextRects = \[\s*\.\.\.new Set\(\[\s*currentStep\.target,/u,
+  "each lit target once: the Chats step names sidebar-toggle twice on a phone, and two rings with one key outlived the step",
+);
 assert.match(tour, /root\.inert = true;/u, "the tour is modal");
 assert.match(tour, /const paused = omnibarOpen \|\|/u, "a chat or Search opened pauses it");
 const en = JSON.parse(client("localization/locales/en.json")) as Record<string, string>;

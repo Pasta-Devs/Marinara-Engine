@@ -1118,10 +1118,14 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
       }
       return;
     }
+    // Each target once: a step can name the same control as a highlight and a phone focus row (the Chats step
+    // names sidebar-toggle twice), and a repeated target gave two rings with one React key, which outlived the step.
     let nextRects = [
-      currentStep.target,
-      ...(currentStep.highlightTargets ?? []),
-      ...(isMobileViewport ? (currentStep.phoneFocusTargets ?? []) : []),
+      ...new Set([
+        currentStep.target,
+        ...(currentStep.highlightTargets ?? []),
+        ...(isMobileViewport ? (currentStep.phoneFocusTargets ?? []) : []),
+      ]),
     ]
       .map(getTargetRect)
       .filter((rect): rect is SpotlightRect => rect !== null);
