@@ -111,7 +111,10 @@ export function OvExtensionsViewer() {
           <Toggle
             on={extension.enabled}
             held={actions.busy}
-            label={localize(extension.enabled ? "Turn off" : "Turn on")}
+            label={localize(extension.enabled ? "Turn off {{value1}}" : "Turn on {{value1}}").replace(
+              "{{value1}}",
+              extension.name,
+            )}
             onChange={(next) => void (next ? actions.runExtension(extension) : actions.disableExtension(extension))}
           />
         ),
