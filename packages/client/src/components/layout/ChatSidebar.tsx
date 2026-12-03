@@ -1,6 +1,7 @@
 import { scrollBehavior } from "../../lib/reduced-motion";
 import { insertLibraryItems } from "../../lib/library-order";
 import { preloadChatSurface } from "../chat/chat-surface-preload";
+import { scheduleBackgroundPreload } from "../../lib/background-preload";
 import { beginSplitDrag, dropSplitAt, endSplitDrag } from "../overhaul/split-view";
 import {
   isOverhaulActive,
@@ -386,6 +387,12 @@ export const ChatSidebar = memo(function ChatSidebar() {
   // The overhaul look (compact rows, previews, mode counts) applies to phones too.
   const overhaulActive = overhaulDesktop || overhaulMobile;
   const { data: chats, isError: chatsError, isLoading, isFetching, refetch: refetchChats } = useChats();
+  // A Game chat opens a much larger surface than the others. Its code comes in the background once the list holds a
+  // Game chat (tier 1), and first in line once the Game tab is picked (panel 4 #12: 7 s and 44 loads on an iPad).
+  const hasGameChat = !!chats?.some((chat) => chat.mode === "game");
+  useEffect(() => {
+    if (hasGameChat) scheduleBackgroundPreload("chat-surface:game", () => preloadChatSurface("game"));
+  }, [hasGameChat]);
   // Conversation / Roleplay / Game in a narrow sidebar: the icons step aside first, then the counts, and only then
   // does "Conversation" become "Convo", so nothing spills out of its pill (data-fit 1-3, overhaul.css).
   const modeTabsRef = useSegmentedFit<HTMLDivElement>(3, overhaulActive, [chats?.length, localize]);
@@ -1651,7 +1658,11 @@ export const ChatSidebar = memo(function ChatSidebar() {
             }}
             onMouseDown={(event) => startMouseDrag(event, chat.id)}
             onPointerEnter={() => void preloadChatSurface(chat.mode)}
-            onPointerDown={() => prefetchChatMessages(chat.id)}
+            onPointerDown={() => {
+              // Touch has no hover: the surface's code starts with the tap.
+              void preloadChatSurface(chat.mode);
+              prefetchChatMessages(chat.id);
+            }}
             draggable={renamingChatId !== chat.id && taggingChatId !== chat.id}
             onDragStart={(event) => {
               const chatIds = getDragChatIds(chat.id);
@@ -2312,7 +2323,11 @@ export const ChatSidebar = memo(function ChatSidebar() {
             return (
               <button
                 key={tab}
-                onClick={() => setActiveTab(tab)}
+                onClick={() => {
+                  setActiveTab(tab);
+                  if (tab === "game")
+                    scheduleBackgroundPreload("chat-surface:game", () => preloadChatSurface("game"), 0);
+                }}
                 aria-pressed={isActive}
                 data-chat-mode-tab={tab}
                 data-tour={`chat-mode-${tab}`}

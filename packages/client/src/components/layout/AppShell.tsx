@@ -970,6 +970,8 @@ export function AppShell({
     // Opening a chat is the next step almost every time; Home queues the last chat's mode in tier 0.
     scheduleBackgroundPreload("chat-surface:roleplay", () => preloadChatSurface("roleplay"));
     scheduleBackgroundPreload("chat-surface:conversation", () => preloadChatSurface("conversation"));
+    // Starting a new conversation opens its setup sheet, whose code was fetched only on that tap (panel 4 #12).
+    scheduleBackgroundPreload("chat-setup", () => import("../chat/ChatSetupWizard"));
   }, [overhaulEnabled]);
   useEffect(() => {
     if (!overhaulActive && !overhaulMobile) return;
