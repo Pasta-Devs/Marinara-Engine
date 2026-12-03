@@ -7,6 +7,7 @@ import { APP_VERSION } from "@marinara-engine/shared";
 import {
   isMobileShellViewport,
   MOBILE_SHELL_MEDIA_QUERY,
+  selectPanelFloat,
   selectSharedSidebarWidth,
   useUIStore,
   type ChatModeShortcut,
@@ -27,6 +28,7 @@ import { MARI_ASSET_TIER, mariImgLoading, type MariPose } from "../../lib/mari-w
 import { formatShortcutKey } from "../../lib/keyboard-shortcuts";
 import { WHATS_NEW_SEEN_VERSION_KEY } from "../modals/WhatsNewModal";
 import { LanguagePicker } from "../ui/LanguagePicker";
+import { usePanelFloatAvailable } from "../layout/PanelFloatHost";
 
 // ─── Step definitions ─────────────────────────
 
@@ -60,7 +62,7 @@ interface TourStep {
   docsLanguagePicker?: boolean;
   /** Professor Mari sprite to display */
   sprite?: { pose: MariPose; flip?: boolean };
-  /** Body used instead of bodyKey on a phone-width screen, where this step's control is not on screen */
+  /** Body used instead of bodyKey when this step's control is not on screen (a phone-width screen; for Float, also a narrow window or Chats already floating) */
   phoneBodyKey?: string;
 }
 
@@ -503,7 +505,11 @@ function TourCardContent({
   const { poses } = useMariAppearancePack();
   // UX-06: the phone shell (landscape too) has no search field to point at; the same step tells the user about the pull-down.
   const mobileShell = useMatchMedia(MOBILE_SHELL_MEDIA_QUERY);
-  const bodyKey = currentStep.phoneBodyKey && mobileShell ? currentStep.phoneBodyKey : currentStep.bodyKey;
+  // #10224: the Float button is only in the docked Chats header, on a screen where panels can float.
+  const floatAvailable = usePanelFloatAvailable();
+  const chatsFloating = useUIStore((s) => selectPanelFloat(s, "chats").presentation === "float");
+  const controlMissing = mobileShell || (currentStep.target === "sidebar-float" && (!floatAvailable || chatsFloating));
+  const bodyKey = currentStep.phoneBodyKey && controlMissing ? currentStep.phoneBodyKey : currentStep.bodyKey;
   const localizedBody = bodyKey
     ? localizeUi(bodyKey, { mod: formatShortcutKey("Mod") })
     : localize(currentStep.body ?? "");
