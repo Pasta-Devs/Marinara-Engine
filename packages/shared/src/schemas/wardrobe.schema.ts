@@ -109,9 +109,18 @@ export const wardrobeSchema = z.object({
 export type Wardrobe = z.infer<typeof wardrobeSchema>;
 
 /** What one chat has picked for one character or persona. Stored on the chat, never on the card. */
+/** A pick's item id: like an item id, never holding a NUL (#10170); a bad one drops alone, the rest of the pick stays. */
+const pickIdSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .refine((id) => !id.includes("\u0000"))
+  .optional()
+  .catch(undefined);
+
 export const wardrobePickSchema = z.object({
-  formId: z.string().trim().min(1).optional(),
-  outfitId: z.string().trim().min(1).optional(),
+  formId: pickIdSchema,
+  outfitId: pickIdSchema,
   /**
    * No outfit, not even the card's default (#10170): the card's Appearance as written. Only meaningful without
    * `outfitId`; lenient, a bad value drops it.

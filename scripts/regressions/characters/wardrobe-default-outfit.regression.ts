@@ -138,6 +138,15 @@ assert.deepEqual(
   }).map((item) => item.id),
   ["ok"],
 );
+// Nor can a stored pick: a NUL-holding id drops alone, so the tracker's off state never matches a dangling pick.
+assert.deepEqual(
+  readChatWardrobePick(
+    { wardrobe: { "character:raven": { outfitId: "\u0000off", formId: "wolf" } } },
+    "character",
+    "raven",
+  ),
+  { formId: "wolf" },
+);
 
 // A card without a default projects as before: untouched with no pick.
 const plain = { name: "Crow", extensions: { appearance: "Black feathers.", wardrobe: { items: [items[2]!] } } };
