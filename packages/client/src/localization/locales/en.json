@@ -19104,7 +19104,7 @@
   "ui.noodle.wizardfooter.to": "to",
   "ui.onboarding.tourcardcontent.professorMari": "Professor Mari",
   "ui.overhaul.card.exportMarinaraZip": "Export (Marinara zip)",
-  "ui.overhaul.card.tokensHelp": "About {{count}} tokens: how much of the model's reading room this card takes up in every reply. Smaller leaves more room for the chat.",
+  "ui.overhaul.card.tokensHelp": "About {{count}} tokens: estimated prompt size, the card's fields plus its longest greeting. Smaller leaves more room for the chat.",
   "ui.overhaul.cardgallery.chatWith": "Chat with {{name}}",
   "ui.overhaul.cardgallery.hasEmbeddedLorebook": "Has an embedded lorebook",
   "ui.overhaul.cardgallery.loadAll": "Load all",
