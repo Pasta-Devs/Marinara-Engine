@@ -40,4 +40,13 @@ assert.equal(newChatName(["Luna", "Sam"], "New Conversation", taken), "Luna, Sam
 assert.equal(newChatName([null], "New Roleplay", taken), "New Roleplay", "no character yet");
 assert.equal(newChatName([""], "New Game", taken), "New Game");
 assert.equal(newChatName(["Luna"], "New Roleplay", taken, { id: "a" }), "Luna", "renaming a chat keeps its own name");
-console.log("New chats share one naming rule and number duplicates.");
+// Numbers count within one mode (QC panel 4 #33): a Roleplay "Luna" leaves the first Conversation "Luna".
+const mixed = [
+  { id: "rp", name: "Luna", mode: "roleplay" },
+  { id: "co", name: "Luna", mode: "conversation" },
+];
+assert.equal(newChatName(["Luna"], "New Conversation", [mixed[0]!], { mode: "conversation" }), "Luna");
+assert.equal(newChatName(["Luna"], "New Conversation", mixed, { mode: "conversation" }), "Luna (2)");
+assert.equal(newChatName(["Luna"], "New Game", mixed, { mode: "game" }), "Luna");
+assert.equal(newChatName(["Luna"], "New Roleplay", mixed), "Luna (2)", "without a mode every chat counts");
+console.log("New chats share one naming rule and number duplicates within their mode.");
