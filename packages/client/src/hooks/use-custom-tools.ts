@@ -2,6 +2,7 @@
 // Hooks: Custom Tools (React Query)
 // ──────────────────────────────────────────────
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { LIBRARY_LIST_QUERY_OPTIONS } from "../lib/query-client";
 import { api } from "../lib/api-client";
 import { agentKeys } from "./use-agents";
 import { libraryFolderKeys } from "../lib/library-folder-keys";
@@ -46,6 +47,7 @@ export function useCustomTools(enabled = true) {
     queryKey: toolKeys.all,
     queryFn: () => api.get<CustomToolRow[]>("/custom-tools"),
     enabled,
+    ...LIBRARY_LIST_QUERY_OPTIONS,
   });
 }
 

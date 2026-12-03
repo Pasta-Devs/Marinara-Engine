@@ -9,6 +9,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
+import { LIBRARY_LIST_QUERY_OPTIONS } from "../lib/query-client";
 import { api, ApiError } from "../lib/api-client";
 import { forgetDeletedEditorItem } from "./use-editor-leave-save";
 import type {
@@ -63,7 +64,7 @@ export function useLorebooks(category?: string, options: { includeHidden?: boole
     select: options.includeHidden
       ? undefined
       : (lorebooks) => lorebooks.filter((lorebook) => !lorebook.hiddenFromLibrary),
-    staleTime: 5 * 60_000,
+    ...LIBRARY_LIST_QUERY_OPTIONS,
   });
 }
 

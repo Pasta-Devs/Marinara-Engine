@@ -2,6 +2,7 @@
 // Hooks: Regex Scripts (React Query)
 // ──────────────────────────────────────────────
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { LIBRARY_LIST_QUERY_OPTIONS } from "../lib/query-client";
 import { api } from "../lib/api-client";
 import { forgetDeletedEditorItem } from "./use-editor-leave-save";
 import { libraryFolderKeys } from "../lib/library-folder-keys";
@@ -36,6 +37,7 @@ export function useRegexScripts() {
   return useQuery({
     queryKey: regexKeys.all,
     queryFn: () => api.get<RegexScriptRow[]>("/regex-scripts"),
+    ...LIBRARY_LIST_QUERY_OPTIONS,
   });
 }
 

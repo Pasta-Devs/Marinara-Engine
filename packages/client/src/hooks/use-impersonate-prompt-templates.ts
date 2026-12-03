@@ -1,4 +1,5 @@
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { LIBRARY_LIST_QUERY_OPTIONS } from "../lib/query-client";
 import { toast } from "sonner";
 import {
   IMPERSONATE_PROMPT_TEMPLATE_CATALOG_VERSION,
@@ -47,6 +48,7 @@ export function useImpersonatePromptTemplates() {
   return useQuery<ImpersonatePromptTemplateCatalog>({
     queryKey: impersonatePromptTemplateKeys.catalog,
     queryFn: () => api.get<ImpersonatePromptTemplateCatalog>(CATALOG_PATH),
+    ...LIBRARY_LIST_QUERY_OPTIONS,
   });
 }
 

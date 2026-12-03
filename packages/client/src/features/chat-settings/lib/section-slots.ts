@@ -66,3 +66,46 @@ export function pickFirstScreenSections(
   }
   return picked;
 }
+
+/** Where the phone and upright-tablet sheet is (mobile-nav.ts): its Quick page, the All settings list, or one page. */
+export type MobileSlotsView = "quick" | "all" | "page";
+
+/**
+ * Phones and tablets upright: the sections to render as Chat settings opens. Each section there is a row or a page,
+ * not a block of estimated height, so the first screen is what the view shows: the Quick page's pinned sections (and
+ * the persona, which the Quick page always shows), every row of the All settings list, or the one open page. Hidden
+ * sections are passed over.
+ */
+export function pickMobileFirstScreenSections(
+  ids: readonly string[],
+  view: MobileSlotsView,
+  page: string | null,
+  pinned: (id: string) => boolean,
+  skip: (id: string) => boolean,
+): string[] {
+  const shown = ids.filter((id) => !skip(id));
+  if (view === "all") return shown;
+  if (view === "page") return page && ids.includes(page) ? [page] : [];
+  return shown.filter((id) => pinned(id) || id.endsWith("-persona"));
+}
+
+// The open Chat settings' slots, so a jump from Find a setting (or Ctrl+K) can render just the section it goes to.
+let openSlots: SlotsApi | null = null;
+// A jump made while Chat settings is still opening (Ctrl+K) waits here for the slots to register.
+let pendingIds: string[] = [];
+
+/** ChatSettingsSlots registers its api while it gates sections; the clean-up it returns unregisters it. */
+export function registerOpenChatSettingsSlots(api: SlotsApi): () => void {
+  openSlots = api;
+  if (pendingIds.length) api.render(pendingIds, "now");
+  pendingIds = [];
+  return () => {
+    if (openSlots === api) openSlots = null;
+  };
+}
+
+/** Renders these waiting sections now, with their bodies (a jump to one). The rest keep waiting. */
+export function renderChatSettingsSlotSections(ids: string[]) {
+  if (openSlots) openSlots.render(ids, "now");
+  else pendingIds = [...ids];
+}

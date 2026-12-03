@@ -1,7 +1,7 @@
 import { scrollBehavior } from "../../lib/reduced-motion";
 import { Images as VersionImagesIcon } from "lucide-react";
 import { CardProseSectionHeader as SectionHeader, CardProseTextarea as TextareaTab } from "../cards/CardProse";
-import { CardImagesTab, SelfieInstructionsField } from "../cards/CardImagesTab";
+import { CARD_IMAGES_SUBSECTIONS, CardImagesTab, SelfieInstructionsField } from "../cards/CardImagesTab";
 import { useCardEditorDraft } from "../../hooks/use-card-editor-draft";
 import { useCardEditorSave } from "../../hooks/use-card-editor-save";
 import { CardEditor } from "../cards/CardEditor";
@@ -306,6 +306,8 @@ const TABS = [
 
 /** The classic look keeps roleplay stats inside its Stats tab; only the new layout splits them out. */
 const CLASSIC_TABS = TABS.filter((tab) => tab.id !== "rpstats");
+/** Sub-sections of Images (Sprites, Gallery...): a jump to one waits for Images to load. */
+const CARD_IMAGES_SUBSECTION_IDS = Object.values(CARD_IMAGES_SUBSECTIONS);
 
 type TabId = (typeof TABS)[number]["id"];
 
@@ -2071,8 +2073,10 @@ export function CharacterEditor() {
               />
             </LazyEditorSection>
           )}
+          {/* Sprites, the gallery and the character sheet load once the section nears the view, like the lorebook:
+              mounting them with the editor made a card with sprites and a book open in 2.6-5.6 s (panel 4 #12). */}
           {showSection("images") && (
-            <section data-editor-section="images">
+            <LazyEditorSection key={`images:${characterId}`} id="images" holds={CARD_IMAGES_SUBSECTION_IDS}>
               {characterId && (
                 <CardImagesTab
                   variant="character"
@@ -2131,7 +2135,7 @@ export function CharacterEditor() {
                   }
                 />
               )}
-            </section>
+            </LazyEditorSection>
           )}
           {showSection("colors") && (
             <section data-editor-section="colors">

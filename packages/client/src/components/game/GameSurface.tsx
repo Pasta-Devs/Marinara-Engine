@@ -327,9 +327,8 @@ import { GameInput } from "./GameInput";
 import { GameMapPanel, MobileMapButton } from "./GameMap";
 import { GameProgressClocks } from "./GameProgressClocks";
 import { GamePartyBar } from "./GamePartyBar";
-import { GameCharacterSheet } from "@/components/game/GameCharacterSheet";
 import type { GameCharacterSheetGameCard, GameCharacterSheetRuleset } from "@/components/game/GameCharacterSheet";
-import { GameRulesetPartySheet, describeRefusedSheetCommands } from "./GameRulesetSheet";
+import { describeRefusedSheetCommands } from "../../lib/game-sheet-refusals";
 import { useGameRuleset } from "../../hooks/use-game-ruleset";
 import { useRulesetItemBook } from "../../hooks/use-ruleset-item-book";
 import { createEmptyGameState, flushGameStatePatch, useGameStatePatcher } from "../../hooks/use-game-state-patcher";
@@ -374,8 +373,6 @@ import {
 } from "./game-storyboard-ui";
 import { DirectionEngine } from "./DirectionEngine";
 import { GameWidgetPanel, GameWidgetSessionPrepModal, MobileWidgetPanel } from "./GameWidgetPanel";
-import { WeatherEffects } from "../chat/WeatherEffects";
-import { GameInventory } from "./GameInventory";
 import type { StartingGearTaken } from "./StartingGearPicker";
 import { GameReadableDisplay } from "./GameReadableDisplay";
 import {
@@ -1741,6 +1738,19 @@ const GameAssetsBrowserView = lazy(async () => {
 });
 
 const DirectedCombatUI = lazy(() => import("./DirectedCombatUI").then((m) => ({ default: m.DirectedCombatUI })));
+
+// Panels that show on demand load with it, not with the surface: opening a Game chat downloaded the character
+// sheet, the party sheet with the ruleset sheet editor, the inventory and the weather, about 220 KB (panel 4 #12).
+const GameCharacterSheet = lazy(() =>
+  import("./GameCharacterSheet").then((module) => ({ default: module.GameCharacterSheet })),
+);
+const GameRulesetPartySheet = lazy(() =>
+  import("./GameRulesetSheet").then((module) => ({ default: module.GameRulesetPartySheet })),
+);
+const GameInventory = lazy(() => import("./GameInventory").then((module) => ({ default: module.GameInventory })));
+const WeatherEffects = lazy(() =>
+  import("../chat/WeatherEffects").then((module) => ({ default: module.WeatherEffects })),
+);
 
 /** For a combat style without its own state: nothing to listen to. */
 const subscribeNever = () => () => {};
@@ -14252,6 +14262,7 @@ function GameSurfaceComponent({
 
   /** The inventory: a window over the scene in the old layout, the game pane's Inventory tab in the new one. */
   const renderInventory = (embedded: boolean) => (
+    <Suspense fallback={null}>
     <GameInventory
       items={inventoryShown}
       bags={inventoryBags}
@@ -14278,6 +14289,7 @@ function GameSurfaceComponent({
       onInspectItem={inventorySpotsFakes ? handleInspectInventoryStack : undefined}
       startingGear={inventoryStartingGear}
     />
+    </Suspense>
   );
 
   // During a fight the Party tab reads HP and MP off the fighters, as the battle shows them; the cards'
@@ -14653,6 +14665,7 @@ function GameSurfaceComponent({
 
                     {gameRuleset?.status === "ok" && gameRuleset.definition.party && (
                       <div className="order-last w-full md:order-none md:w-64">
+                        <Suspense fallback={null}>
                         <GameRulesetPartySheet
                           definition={gameRuleset.definition}
                           stored={chatMeta.gamePartySheet}
@@ -14663,6 +14676,7 @@ function GameSurfaceComponent({
                           }
                           memberBuilds={partySheetMemberBuilds}
                         />
+                        </Suspense>
                       </div>
                     )}
                   </div>
@@ -14672,6 +14686,7 @@ function GameSurfaceComponent({
                     weatherEffectsEnabled &&
                     (gameSnapshot?.weather || gameSnapshot?.time || metaTime) && (
                       <div className="pointer-events-none absolute inset-0 z-[1]">
+                        <Suspense fallback={null}>
                         <WeatherEffects
                           weather={gameSnapshot?.weather ?? null}
                           timeOfDay={heldHour ?? gameSnapshot?.time ?? metaTime ?? null}
@@ -14682,6 +14697,7 @@ function GameSurfaceComponent({
                           windowMask={gameWindowMask}
                           paused={isStreaming || scenePreparing || sceneAnalysis.isPending || agentsProcessing}
                         />
+                        </Suspense>
                       </div>
                     )}
 
@@ -15512,6 +15528,7 @@ function GameSurfaceComponent({
 
         {/* Character sheet modal */}
         {characterSheetOpen && characterSheetCharId && partyCards[characterSheetCharId] && (
+          <Suspense fallback={null}>
           <GameCharacterSheet
             key={`${activeChatId}:${characterSheetCharId}`}
             card={partyCards[characterSheetCharId]}
@@ -15547,6 +15564,7 @@ function GameSurfaceComponent({
                 }
               : {})}
           />
+          </Suspense>
         )}
 
         {imagePromptReviewModal}

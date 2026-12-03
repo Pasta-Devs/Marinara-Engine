@@ -2,6 +2,7 @@
 // React Query: chat settings profiles (legacy hook/route names retain "ChatPreset")
 // ──────────────────────────────────────────────
 import { useIsMutating, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { LIBRARY_LIST_QUERY_OPTIONS } from "../lib/query-client";
 import { advanceStarredProfileDraft } from "../lib/chat-setup-draft";
 import { useChatStore } from "../stores/chat.store";
 import { api } from "../lib/api-client";
@@ -18,7 +19,7 @@ export function useChatPresets(mode?: ChatMode | null) {
   return useQuery({
     queryKey: chatPresetKeys.list(mode ?? null),
     queryFn: () => api.get<ChatPreset[]>(mode ? `/chat-presets?mode=${encodeURIComponent(mode)}` : "/chat-presets"),
-    staleTime: 60_000,
+    ...LIBRARY_LIST_QUERY_OPTIONS,
   });
 }
 

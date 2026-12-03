@@ -19,6 +19,7 @@ import {
 } from "@marinara-engine/shared";
 import type { RemoteConnectionModel } from "../lib/connection-model-selection";
 import { queryOptions, useIsMutating, useQueries, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { LIBRARY_LIST_QUERY_OPTIONS } from "../lib/query-client";
 import { useEffect, useRef } from "react";
 import { ApiError, api, isRequestTimeoutError, requestTimeoutSignal } from "../lib/api-client";
 import { useUIStore } from "../stores/ui.store";
@@ -88,7 +89,7 @@ export const connectionListQuery = queryOptions({
   // Deadline so a frozen host cannot leave isLoading true forever — this
   // query gates the Support Diagnostics copy button alongside health (#5657).
   queryFn: ({ signal }) => api.get<unknown[]>("/connections", { signal: requestTimeoutSignal(10_000, signal) }),
-  staleTime: 5 * 60_000,
+  ...LIBRARY_LIST_QUERY_OPTIONS,
   retry: (failureCount, error) => !isRequestTimeoutError(error) && failureCount < 1,
 });
 

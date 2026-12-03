@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { LIBRARY_LIST_QUERY_OPTIONS } from "../lib/query-client";
 import {
   EXPERIENCE_FILE_CONTENT_TYPE,
   isInstalledCapabilityReady,
@@ -275,6 +276,7 @@ export function useCapabilityAgentRegistry(enabled = true) {
       return agents;
     },
     enabled,
+    ...LIBRARY_LIST_QUERY_OPTIONS,
   });
   return query;
 }

@@ -111,9 +111,10 @@ function manualChunks(id: string) {
   if (id.endsWith("/components/game/GameNarrationVisuals.tsx")) return "game-narration-visuals";
   if (id.endsWith("/lib/game-tag-parser.ts")) return "game-tag-parser";
   // The inventory screen grows with every kind of item a ruleset can describe, so it is its own chunk
-  // rather than weight on GameSurface's budget.
-  if (id.endsWith("/components/game/GameInventory.tsx") || id.endsWith("/components/game/RulesetItemPicker.tsx"))
-    return "game-inventory";
+  // rather than weight on GameSurface's budget. It loads when the inventory opens; the item picker, which the
+  // turn order, combat status and sheets read phrases from as a Game opens, is a chunk of its own.
+  if (id.endsWith("/components/game/GameInventory.tsx")) return "game-inventory";
+  if (id.endsWith("/components/game/RulesetItemPicker.tsx")) return "ruleset-item-picker";
   // So does the character sheet, with every stat and resource a ruleset can show.
   if (id.endsWith("/components/game/GameCharacterSheet.tsx")) return "game-character-sheet";
   // So is the book the inventory reads a ruleset's items through, and the items the Game Master

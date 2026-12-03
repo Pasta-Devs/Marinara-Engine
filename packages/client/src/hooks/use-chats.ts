@@ -76,6 +76,7 @@ import { homeFeedKeys } from "./use-home-feed";
 import { defaultNewChatPersonaId } from "../lib/new-chat-persona";
 import { personaCacheKeys } from "../lib/persona-cache";
 import { markThingTried } from "../lib/things-to-try-progress";
+import { bumpChatRowForMessage, chatUpdateRefetches } from "../lib/chat-update-cache";
 
 export const chatKeys = {
   all: ["chats"] as const,
@@ -1509,17 +1510,6 @@ export function useUpdateChat() {
       if (guardedChat) {
         syncCachedChat(qc, guardedChat);
       }
-      qc.invalidateQueries({ queryKey: chatKeys.detail(vars.id) });
-      qc.invalidateQueries({ queryKey: chatKeys.list() });
-      if (vars.characterIds !== undefined) {
-        qc.invalidateQueries({ queryKey: chatKeys.messages(vars.id) });
-        qc.invalidateQueries({ queryKey: chatKeys.messageCount(vars.id) });
-      }
-      if (vars.personaId !== undefined || vars.personaCharacterId !== undefined) {
-        qc.invalidateQueries({ queryKey: chatKeys.messages(vars.id) });
-        qc.invalidateQueries({ queryKey: chatKeys.messageCount(vars.id) });
-        qc.invalidateQueries({ queryKey: chatKeys.messagePeek(vars.id) });
-      }
 
       // Patch the group cache so the branch selector dropdown reflects renames
       // (and any other field changes) without waiting for a chat switch. Use
@@ -1530,7 +1520,18 @@ export function useUpdateChat() {
           existing?.map((chat) => (chat.id === vars.id ? guardedChat : chat)),
         );
       }
-      qc.invalidateQueries({ queryKey: [...chatKeys.all, "group"] });
+      // The server's answer is in the cache now: the chat and the list need no refetch (panel 4 #12: picking a
+      // character refetched the list, the chat and every branch group each time).
+      for (const refetch of chatUpdateRefetches(vars, guardedChat)) {
+        if (refetch === "detail") qc.invalidateQueries({ queryKey: chatKeys.detail(vars.id) });
+        else if (refetch === "list") qc.invalidateQueries({ queryKey: chatKeys.list() });
+        else if (refetch === "messages") qc.invalidateQueries({ queryKey: chatKeys.messages(vars.id) });
+        else if (refetch === "messageCount") qc.invalidateQueries({ queryKey: chatKeys.messageCount(vars.id) });
+        else if (refetch === "messagePeek") qc.invalidateQueries({ queryKey: chatKeys.messagePeek(vars.id) });
+        else if (refetch === "groups") qc.invalidateQueries({ queryKey: [...chatKeys.all, "group"] });
+        else if (refetch === "group" && guardedChat?.groupId)
+          qc.invalidateQueries({ queryKey: chatKeys.group(guardedChat.groupId) });
+      }
     },
   });
 }
@@ -1995,7 +1996,8 @@ export function useCreateMessage(chatId: string | null) {
         // under their own limit-keyed queries — keep them live too (#4721).
         qc.invalidateQueries({ queryKey: chatKeys.messagePeek(chatId) });
         qc.invalidateQueries({ queryKey: chatKeys.messageCount(chatId) });
-        qc.invalidateQueries({ queryKey: chatKeys.list() });
+        // The chat moves up the list as the server moved it, without refetching the whole list.
+        qc.setQueryData<Chat[]>(chatKeys.list(), (rows) => bumpChatRowForMessage(rows, chatId, message?.createdAt));
         qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
         notifyTTSUserMessageReady(chatId, message);
       }

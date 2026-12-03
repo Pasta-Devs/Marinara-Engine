@@ -60,13 +60,17 @@ export function preloadChatSettingsDrawer() {
 }
 
 /**
- * Fetches Chat settings' code in the background once a chat is on screen (never at app start), after the tap
- * that opened the chat has settled (lib/background-preload.ts), so opening it never waits on it.
+ * Fetches Chat settings' code in the background once a chat is on screen (never at app start), so opening it never
+ * waits on it. Tier 0: it starts once the tap that opened the chat has settled. In tier 1 it waited for the first tap
+ * after that to settle too, so reloading, opening a chat and then Chat settings downloaded about 1 MB on that tap
+ * (panel 4 #12). Tier 0 still yields to taps.
  */
 export function preloadChatSettingsDrawerWhenIdle() {
   if (loadedChatSettingsDrawer || chatSettingsDrawerLoadPromise || typeof window === "undefined") return;
-  scheduleBackgroundPreload("chat-settings", () =>
-    preloadChatSettingsDrawer().catch(() => (chatSettingsDrawerLoadPromise = null)),
+  scheduleBackgroundPreload(
+    "chat-settings",
+    () => preloadChatSettingsDrawer().catch(() => (chatSettingsDrawerLoadPromise = null)),
+    0,
   );
 }
 
