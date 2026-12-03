@@ -202,13 +202,14 @@ function applyScanTiming(state: LorebookRuntimeState, next: ScanTiming): Loreboo
 /**
  * The lorebook timing (sticky, cooldown, delay, ephemeral) one generation reads and writes (#10188).
  *
- * - A new turn persists each scan as before and records what it changed, for its reply (`lorebookTimingChanges`).
- *   A Continue does the same and adds its changes to the reply's record.
- * - A reroll reads the timing as it was before its reply: the reply's record undone. Its scans stay in memory, and
- *   nothing is written until its swipe is saved (`commit`), so a stopped reroll leaves the chat as it was. The commit
- *   takes the shown swipe's changes back and makes the new swipe's, in one metadata write.
- * - A reroll of a reply saved before replies kept a record, and an impersonate draft, read the chat's timing and keep
- *   it as it is (#10187).
+ * - A new turn persists each scan as before and records what it changed on the first reply it saves afterwards
+ *   (`lorebookTimingChanges`). A Continue does the same and adds its changes to the reply's record.
+ * - A reroll of the latest reply reads the timing as it was before that reply: the reply's record undone. Its scans
+ *   stay in memory, and nothing is written until its swipe is saved (`commit`), so a stopped reroll leaves the chat as
+ *   it was. The commit takes the shown swipe's changes back and makes the new swipe's, in one metadata write.
+ * - Any other reroll keeps the chat's timing as it is (#10187): a reply with no record (saved before records were kept,
+ *   or a later reply of the same turn) has nothing to rewind, and a reply that later replies followed would put its
+ *   timing over theirs. An impersonate draft keeps it too.
  */
 export function createLorebookTurn(args: {
   chats: ReturnType<typeof createChatsStorage>;
@@ -217,38 +218,49 @@ export function createLorebookTurn(args: {
   continueMessageId?: string | null;
   impersonateDraft?: boolean;
 }) {
-  const replyId = args.regenerateMessageId ?? args.continueMessageId ?? null;
-  let reply: Promise<unknown> | null = null;
-  // The record the replaced or continued reply carries, as stored when this generation started.
-  const priorRecord = () =>
-    (reply ??= replyId
-      ? args.chats
-          .getMessage(replyId)
-          .then((message) => (message ? parseExtra(message.extra).lorebookTimingChanges : undefined))
-      : Promise.resolve(undefined));
-  let rewound: { before: LorebookRuntimeState; working: LorebookRuntimeState } | null = null;
+  type Source = { record: unknown; rewinds: boolean };
+  let source: Promise<Source> | null = null;
+  // The replaced or continued reply's record, as stored when this generation started, and whether a reroll rewinds it.
+  const loadSource = () =>
+    (source ??= (async (): Promise<Source> => {
+      const replyId = args.regenerateMessageId ?? args.continueMessageId;
+      if (!replyId) return { record: undefined, rewinds: false };
+      if (!args.regenerateMessageId) {
+        const message = await args.chats.getMessage(replyId);
+        return { record: message ? parseExtra(message.extra).lorebookTimingChanges : undefined, rewinds: false };
+      }
+      const transcript = await args.chats.listMessages(args.chatId);
+      const index = transcript.findIndex((message) => message.id === replyId);
+      const record = index >= 0 ? parseExtra(transcript[index]!.extra).lorebookTimingChanges : undefined;
+      const laterReply = transcript
+        .slice(index + 1)
+        .some((message) => message.role === "assistant" || message.role === "narrator");
+      return {
+        record,
+        rewinds: !args.impersonateDraft && index >= 0 && !laterReply && isLorebookTimingChanges(record),
+      };
+    })());
+  let rewound: { before: LorebookRuntimeState; working: LorebookRuntimeState; scanned: boolean } | null = null;
   // A turn's changes not yet given to a saved reply. One generation can save several (a group's responders, Mari's
-  // follow-ups); each records only what happened since the one before.
+  // follow-ups); only the first reply after a scan records it, so a later one has no record to rewind.
   let recorded: LorebookTimingChanges | null = null;
-  let scanned = false;
+  let scannedSinceRecord = false;
   const keepsChatTiming = async () =>
-    !!args.impersonateDraft || (!!args.regenerateMessageId && !isLorebookTimingChanges(await priorRecord()));
+    !!args.impersonateDraft || (!!args.regenerateMessageId && !(await loadSource()).rewinds);
 
   return {
     /** The timing a scan starts from. */
     async read(meta: Record<string, unknown>): Promise<ScanTiming> {
-      if (args.regenerateMessageId && !args.impersonateDraft) {
-        const record = await priorRecord();
-        if (isLorebookTimingChanges(record)) {
-          if (!rewound) {
-            const before = undoLorebookTimingChanges(readLorebookRuntimeState(meta), [record]);
-            rewound = { before, working: before };
-          }
-          return {
-            entryTimingStates: rewound.working.entryTimingStates,
-            entryStateOverrides: rewound.working.entryStateOverrides,
-          };
+      const { record, rewinds } = await loadSource();
+      if (rewinds) {
+        if (!rewound) {
+          const before = undoLorebookTimingChanges(readLorebookRuntimeState(meta), [record]);
+          rewound = { before, working: before, scanned: false };
         }
+        return {
+          entryTimingStates: rewound.working.entryTimingStates,
+          entryStateOverrides: rewound.working.entryStateOverrides,
+        };
       }
       return {
         entryTimingStates: (meta.entryTimingStates as Record<string, LorebookEntryTimingState>) ?? undefined,
@@ -260,10 +272,10 @@ export function createLorebookTurn(args: {
     async persist(persistArgs: Omit<Parameters<typeof persistLorebookRuntimeState>[0], "onPersisted">) {
       if (await keepsChatTiming()) return {};
       if (args.regenerateMessageId) {
-        if (rewound) rewound.working = applyScanTiming(rewound.working, persistArgs);
+        if (rewound) rewound = { ...rewound, working: applyScanTiming(rewound.working, persistArgs), scanned: true };
         return {};
       }
-      scanned = true;
+      scannedSinceRecord = true;
       return persistLorebookRuntimeState({
         ...persistArgs,
         onPersisted: (changes) => {
@@ -274,21 +286,24 @@ export function createLorebookTurn(args: {
     /** What to save on the reply's swipe as `lorebookTimingChanges`, or undefined to leave it as it is. */
     async record(): Promise<LorebookTimingChanges | undefined> {
       if (await keepsChatTiming()) return undefined;
-      if (rewound) return diffLorebookRuntimeState(rewound.before, rewound.working);
+      if (args.regenerateMessageId)
+        return rewound?.scanned ? diffLorebookRuntimeState(rewound.before, rewound.working) : undefined;
       const since = recorded ?? {};
+      const scanned = scannedSinceRecord;
       recorded = null;
+      scannedSinceRecord = false;
       if (args.continueMessageId) {
         // A reply saved before records were kept has none to add to.
-        const prior = await priorRecord();
-        return isLorebookTimingChanges(prior) ? mergeLorebookTimingChanges(prior, since) : undefined;
+        const { record } = await loadSource();
+        return isLorebookTimingChanges(record) ? mergeLorebookTimingChanges(record, since) : undefined;
       }
-      // Once a scan ran, a reply gets a record even when it changed nothing: `{}` is not an old reply's missing one.
+      // A reply gets a record even when its scan changed nothing: `{}` is not a missing one.
       return scanned ? since : undefined;
     },
     /** A reroll's swipe is saved: put its timing in place of the reply's shown swipe's. */
     async commit(record: LorebookTimingChanges | undefined) {
-      if (!rewound || !record) return;
-      await args.chats.replayLorebookTimingChanges(args.chatId, [await priorRecord()], [record]);
+      if (!rewound?.scanned || !record) return;
+      await args.chats.replayLorebookTimingChanges(args.chatId, [(await loadSource()).record], [record]);
     },
   };
 }

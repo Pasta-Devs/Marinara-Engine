@@ -24,6 +24,8 @@ const { createConnectionsStorage } =
 const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
 const { createMessageTrashStorage } =
   await import("../../../packages/server/src/services/storage/message-trash.storage.js");
+const { createLorebookTurn } =
+  await import("../../../packages/server/src/services/generation/lorebook-generation-runtime.js");
 
 let failNext = false;
 const provider = createServer(async (request, response) => {
@@ -180,6 +182,25 @@ try {
     null,
     "A reroll of an old reply records nothing it could later take back",
   );
+
+  // A reroll of a reply that later replies followed would put its timing over theirs, so it keeps the chat's timing.
+  const beforeEarlierReroll = await timing();
+  assert.ok(!(await generate({ regenerateMessageId: reply.id })).includes('"type":"error"'));
+  assert.equal((await chats.getSwipes(reply.id)).length, 3, "Control: the earlier reply got a new swipe");
+  assert.deepEqual(await timing(), beforeEarlierReroll, "A reroll of an earlier reply leaves the timing as it is");
+
+  // One generation can save several replies (a group's responders): only the first after a scan gets the record, so
+  // a later one has nothing to rewind and its reroll keeps the timing.
+  const turn = createLorebookTurn({ chats, chatId: chat.id });
+  await turn.persist({
+    db,
+    chats,
+    chatId: chat.id,
+    fallbackMeta: JSON.parse((await chats.getById(chat.id))!.metadata),
+    entryTimingStates: (await timing()).entryTimingStates,
+  });
+  assert.deepEqual(await turn.record(), {}, "The first reply after a scan records it, even when nothing changed");
+  assert.equal(await turn.record(), undefined, "A later reply of the same generation records nothing");
 } finally {
   provider.closeAllConnections();
   await new Promise<void>((done) => provider.close(() => done()));
