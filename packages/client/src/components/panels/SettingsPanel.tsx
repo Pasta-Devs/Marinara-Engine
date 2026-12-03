@@ -270,6 +270,7 @@ import {
   SETTINGS_ICON_BUTTON_CLASS,
   SETTINGS_PRIMARY_BUTTON_CLASS,
   SETTINGS_PRIMARY_FULL_BUTTON_CLASS,
+  DeviceScopeTag,
   SettingsChoiceRow,
   SettingsIntro,
   SettingsSection,
@@ -4328,6 +4329,7 @@ function AppearanceSettings({
               <ToggleSetting
                 anchorId={getSettingsControlAnchorId("accent-pulse")}
                 label={localizeUi("settings.controls.accentPulse.label")}
+                scope="device"
                 checked={appAccentPulseMode}
                 onChange={handleAppAccentPulseModeChange}
                 help={
@@ -4477,6 +4479,7 @@ function AppearanceSettings({
                   />
                 </span>
                 <Select
+                  <DeviceScopeTag />
                   value={String(fontSize)}
                   options={[
                     { value: "12", label: localizeUi("settings.appearance.displaySize.tiny") },
@@ -4503,6 +4506,7 @@ function AppearanceSettings({
                   />
                 </span>
                 <div className="flex items-center gap-3">
+                  <DeviceScopeTag />
                   <input
                     aria-label={localizeUi("ui.panels.appearancesettings.chatFontSize")}
                     type="range"

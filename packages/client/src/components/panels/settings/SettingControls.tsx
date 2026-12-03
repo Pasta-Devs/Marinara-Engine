@@ -545,6 +545,7 @@ export function ToggleSetting({
   disabled = false,
   anchorId,
   switchClassName,
+  scope,
 }: {
   label: ReactNode;
   checked: boolean;
@@ -554,9 +555,11 @@ export function ToggleSetting({
   disabled?: boolean;
   anchorId?: string;
   switchClassName?: string;
+  scope?: "device";
 }) {
   return (
     <SettingsSwitch
+      scope={scope}
       anchorId={anchorId}
       label={label}
       checked={checked}
@@ -587,6 +590,22 @@ export type SettingsChoiceOption<T extends string> = {
  * more, or options that need a description) the shared dropdown. Text-only button grids become this row; picture
  * cards (avatar style, Chat widget style) stay cards.
  */
+/**
+ * A muted "This device" after a setting's name: the setting stays on this device and does not follow you to your
+ * other devices (QC panel 4 #45). It used to say so only in its "?" tip.
+ */
+export function DeviceScopeTag({ className }: { className?: string }) {
+  const { t } = useTranslation();
+  return (
+    <span
+      data-settings-scope="device"
+      className={cn("shrink-0 text-[0.625rem] font-normal text-[var(--muted-foreground)]", className)}
+    >
+      · {t("settings.accessStatus.devices.thisDevice")}
+    </span>
+  );
+}
+
 export function SettingsChoiceRow<T extends string>({
   label,
   help,
@@ -598,10 +617,13 @@ export function SettingsChoiceRow<T extends string>({
   hint,
   disabled = false,
   className,
+  scope,
 }: {
   label: string;
   help?: string;
   anchorId?: string;
+  /** "device": the setting stays on this device; a "This device" tag follows its name. */
+  scope?: "device";
   value: T;
   options: readonly SettingsChoiceOption<T>[];
   onChange: (next: T) => void;
@@ -626,6 +648,7 @@ export function SettingsChoiceRow<T extends string>({
         <span id={labelId} className="inline-flex min-w-0 items-center gap-1.5 text-xs">
           {localize(label)}
           {help && <HelpTooltip text={localize(help)} />}
+          {scope === "device" ? <DeviceScopeTag /> : null}
         </span>
         {kind === "seg" ? (
           <OvSeg
@@ -806,6 +829,8 @@ type SettingsSwitchProps = SettingsSwitchAccessibleLabel & {
   labelClassName?: string;
   /** Appended last so callers can intentionally override checked-track visuals. */
   switchClassName?: string;
+  /** "device": the setting stays on this device; a "This device" tag follows its name. */
+  scope?: "device";
 };
 
 export function SettingsSwitch({
@@ -824,6 +849,7 @@ export function SettingsSwitch({
   className,
   labelClassName,
   switchClassName,
+  scope,
 }: SettingsSwitchProps) {
   const inputId = useId();
   const localize = useLocalizedUiText();
@@ -878,6 +904,7 @@ export function SettingsSwitch({
             {localizedLabel}
           </label>
         )}
+        {scope === "device" ? <DeviceScopeTag className="ml-1.5" /> : null}
       </span>
       {localizedDescription && (
         <label
