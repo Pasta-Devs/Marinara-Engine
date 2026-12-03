@@ -6,6 +6,8 @@
 // and the next fetch finds out again.
 // ──────────────────────────────────────────────
 
+import { errorMessageWithCause } from "../../utils/error-cause.js";
+
 export type UnreachableReason = "not_found" | "refused" | "timeout" | "unreachable";
 
 export interface Unreachable {
@@ -47,6 +49,30 @@ export function unreachableReasonOf(error: unknown): UnreachableReason {
   if (code === "ECONNREFUSED" || code === "ECONNRESET") return "refused";
   if (code === "ETIMEDOUT" || code === "UND_ERR_CONNECT_TIMEOUT" || code === "ABORT_ERR") return "timeout";
   return "unreachable";
+}
+
+const UNREACHABLE_WORDS: Record<Exclude<UnreachableReason, "unreachable">, string> = {
+  refused: "The server refused the connection",
+  timeout: "The server did not answer in time",
+  not_found: "The server's address was not found",
+};
+const FROM_SERVER_HINT = "The connection is made from the Marinara server; check that the server is reachable there.";
+
+/**
+ * A failed request in words, for a test the user reads: "The server refused the connection (ECONNREFUSED
+ * 127.0.0.1:6553). It may be off. …" instead of a bare "fetch failed" (QC panel 4 #30). Other errors keep their text.
+ */
+export function connectionFailureMessage(error: unknown): string {
+  const detail = errorMessageWithCause(error, "Unknown error");
+  const reason = unreachableReasonOf(error);
+  const network = /^fetch failed\b/i.test(detail);
+  if (reason === "unreachable") return network ? `${detail}. ${FROM_SERVER_HINT}` : detail;
+  const cause = detail
+    .replace(/^fetch failed:?\s*/i, "")
+    .replace(/^connect\s+/i, "")
+    .trim();
+  const lead = `${UNREACHABLE_WORDS[reason]}${cause ? ` (${cause})` : ""}.`;
+  return [lead, reason === "refused" ? "It may be off." : "", FROM_SERVER_HINT].filter(Boolean).join(" ");
 }
 
 /** Notes a failed fetch. `first` is true for the first failure of a run, the one worth a warning in the log. */

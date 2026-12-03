@@ -45,7 +45,8 @@ const GOOD_NEWS = new Set<ServiceId>([
 
 /**
  * The model types a tile offers, in chip and filter order (Text = chat). Decision lists services with decision
- * models of their own (NanoGPT) and decision servers, not every chat service whose models could answer one.
+ * models of their own (NanoGPT), decision servers and an OpenAI-compatible address (a server the user picks for its
+ * log-probabilities), not every chat service whose models could answer one.
  */
 const TYPES = ["text", "image", "video", "voice", "decision"] as const;
 type ModelType = (typeof TYPES)[number];
@@ -55,7 +56,7 @@ export const typesOf = (key: ServiceId): ModelType[] => {
     type === "text"
       ? kinds.includes("chat") || key === "local_model"
       : type === "decision"
-        ? !!NATIVE_DECISION_SOURCE[key] || mediaBackendOf(key)?.job === "decision"
+        ? !!NATIVE_DECISION_SOURCE[key] || mediaBackendOf(key)?.job === "decision" || key === "custom"
         : kinds.includes(type as never),
   );
 };
@@ -66,7 +67,8 @@ const TILE =
 interface ServiceListStepProps {
   query: string;
   setQuery: (query: string) => void;
-  chooseService: (service: ServiceId) => Promise<void>;
+  /** `type`: the tab the service was picked on, so an OpenAI-compatible address sets up that job (Video, Voice…). */
+  chooseService: (service: ServiceId, type?: string) => Promise<void>;
   choosePreset: (preset: { label: string; url: string }) => Promise<void>;
   serviceName: (service: ServiceId) => string;
   /** The job's kind when the window adds for a job: the type filter starts on it. */
@@ -312,7 +314,7 @@ export function ServiceListStep({
           tag: tagOf(key),
           good: GOOD_NEWS.has(key),
           icon: <ServiceTile service={key} />,
-          open: () => void chooseService(key),
+          open: () => void chooseService(key, type),
           types: typesOf(key),
           group: group.id,
           decisionOnly: typesOf(key).length === 0 && kindsOf(key).includes("decision"),

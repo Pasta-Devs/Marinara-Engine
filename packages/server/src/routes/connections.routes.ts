@@ -173,6 +173,7 @@ import {
   noteReachable,
   noteUnreachable,
   reachabilityKey,
+  connectionFailureMessage,
   unreachableReasonOf,
   waitingUnreachable,
 } from "../services/connections/reachability.js";
@@ -1392,6 +1393,9 @@ export async function connectionsRoutes(app: FastifyInstance) {
           );
           return { models };
         }
+        if (videoSource === "openai_video") {
+          return { models: await listOpenAiCompatibleVideoModels(conn.baseUrl || "", conn.apiKey || "") };
+        }
         if (videoSource !== "comfyui" && videoSource !== "swarmui") {
           const models = MODEL_LISTS.video_generation.map((m) => ({ id: m.id, name: m.name }));
           return { models };
@@ -2412,23 +2416,26 @@ export async function connectionsRoutes(app: FastifyInstance) {
                       ? DEFAULT_COMFYUI_VIDEO_BASE_URL
                       : providerDef?.defaultBaseUrl || DEFAULT_GEMINI_OMNI_VIDEO_BASE_URL)
     ).replace(/\/+$/, "");
+    const isOpenAiVideo = videoSource === "openai_video";
     const videoModel =
       conn.model ||
-      (isXaiVideo
-        ? DEFAULT_XAI_VIDEO_MODEL
-        : isGoogleVeoVideo
-          ? DEFAULT_GOOGLE_VEO_VIDEO_MODEL
-          : isOpenRouterVideo
-            ? DEFAULT_OPENROUTER_VIDEO_MODEL
-            : isNanoGptVideo
-              ? ""
-              : isAtlasVideo
-                ? DEFAULT_ATLAS_CLOUD_VIDEO_MODEL
-                : isSeedanceVideo
-                  ? DEFAULT_SEEDANCE_VIDEO_MODEL
-                  : isComfyUiVideo
-                    ? ""
-                    : DEFAULT_GEMINI_OMNI_VIDEO_MODEL);
+      (isOpenAiVideo
+        ? "sora-2"
+        : isXaiVideo
+          ? DEFAULT_XAI_VIDEO_MODEL
+          : isGoogleVeoVideo
+            ? DEFAULT_GOOGLE_VEO_VIDEO_MODEL
+            : isOpenRouterVideo
+              ? DEFAULT_OPENROUTER_VIDEO_MODEL
+              : isNanoGptVideo
+                ? ""
+                : isAtlasVideo
+                  ? DEFAULT_ATLAS_CLOUD_VIDEO_MODEL
+                  : isSeedanceVideo
+                    ? DEFAULT_SEEDANCE_VIDEO_MODEL
+                    : isComfyUiVideo
+                      ? ""
+                      : DEFAULT_GEMINI_OMNI_VIDEO_MODEL);
     const activeDefaults = isXaiVideo
       ? defaults.xai
       : isGoogleVeoVideo
@@ -2725,11 +2732,46 @@ export async function connectionsRoutes(app: FastifyInstance) {
         success: false,
         response: "",
         latencyMs: Date.now() - start,
-        error: err instanceof Error ? err.message : "Unknown error",
+        // "The server refused the connection (ECONNREFUSED …). It may be off." rather than "fetch failed".
+        error: connectionFailureMessage(err),
         model: model || "Grok CLI default",
       };
     }
   });
+}
+
+/**
+ * The video models an OpenAI-compatible address lists at /models (names with video, Sora, Veo…). A server that lists
+ * none gets OpenAI's own ids as suggestions; any other id can still be typed.
+ */
+async function listOpenAiCompatibleVideoModels(baseUrl: string, apiKey: string) {
+  const fallback = [
+    { id: "sora-2", name: "sora-2" },
+    { id: "sora-2-pro", name: "sora-2-pro" },
+  ];
+  const root = baseUrl
+    .trim()
+    .replace(/\/+$/, "")
+    .replace(/\/videos$/i, "");
+  if (!root) return fallback;
+  const res = await safeFetch(`${root}/models`, {
+    headers: { Accept: "application/json", ...(apiKey.trim() ? { Authorization: `Bearer ${apiKey.trim()}` } : {}) },
+    policy: {
+      allowLocal: isProviderLocalUrlsEnabled(),
+      allowLoopback: true,
+      allowedProtocols: ["https:", "http:"],
+      flagName: "PROVIDER_LOCAL_URLS_ENABLED",
+    },
+    maxResponseBytes: 5 * 1024 * 1024,
+    decodeCompressedResponse: true,
+  });
+  if (!res.ok) throw new Error(`The server returned ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const json = (await res.json()) as { data?: Array<{ id?: unknown }> };
+  const video = (json.data ?? [])
+    .map((model) => (typeof model.id === "string" ? model.id : ""))
+    .filter((id) => id && /video|sora|veo|kling|runway|seedance|wan\d/i.test(id))
+    .map((id) => ({ id, name: id }));
+  return video.length ? video : fallback;
 }
 
 // ──────────────────────────────────────────────

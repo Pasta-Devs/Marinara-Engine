@@ -117,7 +117,7 @@ export function ModelsStep(props: ModelsStepProps) {
           existing?.videoService ||
           (existing ? inferVideoSource(existing.model ?? "", existing.baseUrl ?? "") : "");
     if (existingSource) return existingSource;
-    if (props.service === "custom") return kind === "image" ? "openai" : undefined;
+    if (props.service === "custom") return kind === "image" ? "openai" : "openai_video";
     if (props.service === "linkapi") return kind === "image" ? "openai" : undefined;
     if (props.provider && isChatProvider(props.provider)) {
       if (kind === "image") return Object.entries(IMAGE_VENDOR).find(([, vendor]) => vendor === props.provider)?.[0];

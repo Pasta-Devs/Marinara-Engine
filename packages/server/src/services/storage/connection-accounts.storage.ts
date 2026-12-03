@@ -382,11 +382,23 @@ export function withoutUsageKeyTokens(value: unknown): string | null {
 // ── Listing ─────────────────────────────────────
 
 /** Whether this Connection's chat Models may leave the model empty, so the server answers with its loaded model. */
+/** Ollama's own address (port 11434, or a host named for it). */
+export function isOllamaAddress(baseUrl: string | null | undefined): boolean {
+  try {
+    const url = new URL(baseUrl ?? "");
+    return url.port === "11434" || /(^|\.)ollama(\.|$)/i.test(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
 export function accountAllowsLoadedModel(
   account: Pick<ConnectionAccountRow, "provider" | "baseUrl" | "treatAsLocalEndpoint">,
 ): boolean {
   return (
     isChatProvider(account.provider) &&
+    // Ollama's OpenAI endpoint needs a model name, so "Default" (send none) is never offered for it (QC panel 4 #30).
+    !isOllamaAddress(account.baseUrl) &&
     allowsDefaultChatModel({
       provider: account.provider,
       baseUrl: account.baseUrl,

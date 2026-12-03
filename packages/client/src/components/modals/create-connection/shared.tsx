@@ -105,6 +105,8 @@ export const VIDEO_SOURCE_VENDOR: Record<string, APIProvider> = {
   xai: "xai",
   openrouter: "openrouter",
   nanogpt: "nanogpt",
+  // An OpenAI-compatible address's Videos API (POST /videos, Sora's shape), at the address itself.
+  openai_video: "custom",
 };
 
 /** Media backends without their own chat-service tile. Matching image/video ids share one access tile. */
@@ -132,7 +134,9 @@ export const mediaBackendOf = (service: ServiceId | null) =>
     : null;
 
 export const SERVICE_KINDS: Partial<Record<ServiceId, Kind[]>> = {
-  custom: ["chat", "image", "local"],
+  // An OpenAI-compatible address can do every job: chat, images, video (/videos), voice (/audio/speech) and
+  // decisions (a chat model with log-probabilities).
+  custom: ["chat", "image", "video", "local"],
   linkapi: ["chat", "image"],
   aihorde: ["chat"],
   beavernet: ["chat"],
@@ -158,7 +162,12 @@ export const isDecisionModel = (row: { decision?: true }) => !!row.decision;
  */
 export const NATIVE_DECISION_SOURCE: Partial<Record<ServiceId, DecisionSource>> = NATIVE_DECISION_SOURCES;
 /** Speech a chat service's own key buys, as the audio source that speaks to its address. */
-export const SPEECH_SOURCE: Partial<Record<APIProvider, string>> = { openai: "openai", xai: "xai", nanogpt: "openai" };
+export const SPEECH_SOURCE: Partial<Record<APIProvider, string>> = {
+  openai: "openai",
+  xai: "xai",
+  nanogpt: "openai",
+  custom: "openai",
+};
 /** Jobs a chat service's Connection also does with its key: decision (chat with log-probabilities) and voice. */
 export const jobKindsOf = (service: ServiceId): Kind[] => [
   ...(speaksOpenAIChat(service) || NATIVE_DECISION_SOURCE[service] ? (["decision"] as const) : []),

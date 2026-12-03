@@ -174,6 +174,8 @@ export function CreateConnectionModalContent({
   const passedJob = useRef<Record<string, { model: string; name: string }>>({});
   const runJobTestAction = useRef<() => Promise<void>>(async () => {});
   const [query, setQuery] = useState("");
+  // The job of the menu tab a service was picked on (Video, Voice, Decision): "use it for" offers that job's row.
+  const [menuJob, setMenuJob] = useState<"video" | "voice" | "decision" | null>(null);
   // Existing users open their services; the browse row opens the complete service list.
   // The job this window adds for (a job picker, "For a job…"); Done sets the new Model for it.
   const jobFor = forJob ?? null;
@@ -515,9 +517,10 @@ export function CreateConnectionModalContent({
     useUIStore.getState().openConnectionDetail(connectionId);
   };
 
-  const chooseService = async (key: ServiceId) => {
+  const chooseService = async (key: ServiceId, menuType?: string) => {
     await discard();
     resetFields();
+    setMenuJob(menuType === "video" || menuType === "voice" || menuType === "decision" ? menuType : null);
     const media = mediaBackendOf(key);
     const hosted = hostedServiceOf(key);
     setService(key);
@@ -555,6 +558,7 @@ export function CreateConnectionModalContent({
     await discard();
     resetFields();
     setWant(null);
+    setMenuJob(null);
     setProvider(null);
     setService(null);
     setStep(1);
@@ -1267,7 +1271,7 @@ export function CreateConnectionModalContent({
               service={service}
               accounts={accounts}
               accountName={targetName}
-              job={job}
+              job={job ?? menuJob}
               serviceName={serviceName}
               onFinish={finishUseFor}
               skipRef={useForSkip}

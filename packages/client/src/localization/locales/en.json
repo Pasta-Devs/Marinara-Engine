@@ -2319,6 +2319,8 @@
   "connections.add.usedFor": "{{name}} now runs {{jobs}}",
   "connections.add.useExisting": "Use it",
   "connections.add.useInChat": "Use {{model}} in this chat",
+  "connections.add.voiceIdLabel": "Voice",
+  "connections.add.voiceIdPlaceholder": "Voice (empty uses alloy)",
   "connections.add.voiceTestPassed": "The test sentence played. This voice is ready.",
   "connections.add.voiceTestSentence": "Hello! This is how I sound in Marinara.",
   "connections.add.willUse": "Will use {{model}}",
