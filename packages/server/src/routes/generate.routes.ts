@@ -12629,10 +12629,21 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             // sound cues are, without reading the row again (#10011).
             savedMsg = refreshedMsg ?? savedMsg;
             // The reroll's swipe is saved and shown: its timing takes the place of the swipe it replaced.
-            if (input.regenerateMessageId) {
-              await lorebookTurn
-                .commit(lorebookTimingChanges)
-                .catch((error) => logger.error(error, "[lorebook] Could not put a reroll's timing in place"));
+            if (input.regenerateMessageId && lorebookTimingChanges) {
+              try {
+                await lorebookTurn.commit(lorebookTimingChanges);
+              } catch (error) {
+                logger.error(error, "[lorebook] Could not put a reroll's timing in place");
+                // The chat still holds the replaced swipe's timing: a record this swipe never applied would make every
+                // later swipe switch miss. Without one, it behaves like a reply saved before records were kept.
+                await chats
+                  .updateMessageExtraForSwipe(savedMsg.id, savedSwipeIndex ?? savedMsg.activeSwipeIndex ?? 0, {
+                    lorebookTimingChanges: null,
+                  })
+                  .catch((clearError) =>
+                    logger.error(clearError, "[lorebook] Could not clear a reroll's timing record"),
+                  );
+              }
             }
             sendSseEvent(reply, {
               type: "message_saved",
