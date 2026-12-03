@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { homeLoadsEarlier, messageStepTarget } from "../../packages/client/src/lib/message-keys.js";
-import { nextSplitRegion, splitRegionStep } from "../../packages/client/src/lib/split-view-env.js";
-import { buildOmnibarSplitCommands } from "../../packages/client/src/lib/omnibar-results.js";
-import { KEYBOARD_SHORTCUT_GROUPS } from "../../packages/client/src/lib/keyboard-shortcuts.js";
+import { homeLoadsEarlier, messageStepTarget } from "../../../packages/client/src/lib/message-keys.js";
+import { nextSplitRegion, splitRegionStep } from "../../../packages/client/src/lib/split-view-env.js";
+import { buildOmnibarSplitCommands } from "../../../packages/client/src/lib/omnibar-results.js";
+import { KEYBOARD_SHORTCUT_GROUPS } from "../../../packages/client/src/lib/keyboard-shortcuts.js";
 
 // QC panel 4 #20, #51: keyboard in chats and split view.
 
@@ -46,4 +46,4 @@ assert.ok(
   "F6 is in the shortcut list",
 );
 
-console.log("keyboard-panel4: ok");
+console.log("keyboard in chats and split view: ok");

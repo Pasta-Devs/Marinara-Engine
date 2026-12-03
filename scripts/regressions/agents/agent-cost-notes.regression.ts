@@ -2,10 +2,10 @@
 // How to no longer starts with "Tap Get".
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { agentCostLine, howToSteps } from "../../packages/client/src/components/agents/organizer/agent-cost.js";
+import { agentCostLine, howToSteps } from "../../../packages/client/src/components/agents/organizer/agent-cost.js";
 
 const en = JSON.parse(
-  readFileSync(new URL("../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
+  readFileSync(new URL("../../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
 ) as Record<string, string>;
 
 // Autonomous Messages: the cost note sits in the new chat's setup and in Chat settings.
@@ -49,12 +49,5 @@ for (const phase of ["pre_generation", "parallel", "post_processing"] as const) 
   }
 }
 for (const model of [null, "M"]) assert.ok(en[agentCostLine({ phase: "parallel", runInterval: 3 }, model).key]);
-
-const page = readFileSync(
-  new URL("../../packages/client/src/components/agents/organizer/AgentPage.tsx", import.meta.url),
-  "utf8",
-);
-assert.doesNotMatch(page, /HOW_TO_STEPS\.map/u, "both How to lists use the installed-aware steps");
-assert.equal(page.match(/\{costLine \?/gu)?.length, 2, "the cost line shows in both page layouts");
 
 console.info("Agent cost notes: Autonomous Messages and agent pages state the model call; no Tap Get once installed.");

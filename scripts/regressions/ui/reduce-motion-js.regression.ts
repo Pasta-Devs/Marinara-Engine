@@ -6,8 +6,26 @@ import { fileURLToPath } from "node:url";
 // QC panel 4 #39: code that animates by itself honours the app's Reduce motion, not only the system's. A raw
 // matchMedia("(prefers-reduced-motion…") check misses the in-app switch: use prefersReducedMotion() from
 // lib/reduced-motion.ts, or useReducedAmbientEffects() for a live value.
+// regression-layout: source-path a raw matchMedia call anywhere in the client is the bug, so every source file's text is scanned, and the !important transitions are stylesheet rules.
 
-const root = fileURLToPath(new URL("../../packages/client/src/", import.meta.url));
+const { prefersReducedMotion, scrollBehavior } = await import("../../../packages/client/src/lib/reduced-motion.js");
+const page = globalThis as { document?: unknown; window?: unknown };
+const pageMarked = (marked: boolean, system: boolean) => {
+  page.document = { documentElement: { dataset: marked ? { marinaraReducedEffects: "true" } : {} } };
+  page.window = { matchMedia: () => ({ matches: system }) };
+};
+pageMarked(true, false);
+assert.equal(prefersReducedMotion(), true, "the app's Reduce motion is enough");
+assert.equal(scrollBehavior("smooth"), "auto", "and a smooth scroll jumps");
+pageMarked(false, true);
+assert.equal(prefersReducedMotion(), true, "so is the system's");
+pageMarked(false, false);
+assert.equal(prefersReducedMotion(), false);
+assert.equal(scrollBehavior("smooth"), "smooth");
+delete page.document;
+delete page.window;
+
+const root = fileURLToPath(new URL("../../../packages/client/src/", import.meta.url));
 // These read the query on purpose: the helpers themselves, App.tsx (it also passes the in-app switch on) and
 // use-generate.ts (it also reads reduceAmbientEffects).
 const allowed = new Set([
@@ -46,4 +64,4 @@ assert.match(
 // A reduced-motion rule that swaps in a still look applies with the in-app switch too.
 assert.match(css("mari.css"), /\[data-marinara-reduced-effects="true"\] \.mari-status-shimmer\[data-active="true"\]/);
 
-console.log("reduce-motion-js-panel4: ok");
+console.log("reduce motion in code: ok");

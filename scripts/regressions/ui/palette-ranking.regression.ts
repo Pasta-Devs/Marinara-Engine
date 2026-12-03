@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
-import { presentCommandCenterResults } from "../../packages/client/src/lib/command-center.js";
-import { buildOmnibarFeatureResults } from "../../packages/client/src/lib/omnibar-feature-rows.js";
-import { buildOmnibarGlobalMessageResults, matchesWholeWord } from "../../packages/client/src/lib/omnibar-results.js";
-import { searchOmnibar } from "../../packages/client/src/lib/omnibar-search.js";
-import { omnibarRecordRowId } from "../../packages/client/src/lib/omnibar-row-visual.js";
+import { presentCommandCenterResults } from "../../../packages/client/src/lib/command-center.js";
+import { buildOmnibarFeatureResults } from "../../../packages/client/src/lib/omnibar-feature-rows.js";
+import {
+  buildOmnibarGlobalMessageResults,
+  matchesWholeWord,
+} from "../../../packages/client/src/lib/omnibar-results.js";
+import { searchOmnibar } from "../../../packages/client/src/lib/omnibar-search.js";
+import { omnibarRecordRowId } from "../../../packages/client/src/lib/omnibar-row-visual.js";
 
 // QC panel 4 #21 and #51: Ctrl+K ranking and docs matching.
 
@@ -144,4 +147,4 @@ assert.equal(
   assert.equal(rows.find((row) => row.id === "message:c1:2")?.pictureRowId, "character:wren", "the speaker's face");
 }
 
-console.log("palette-ranking-panel4: ok");
+console.log("palette ranking: ok");
