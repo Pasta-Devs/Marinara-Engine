@@ -75,7 +75,14 @@ export interface CapabilityChatRecord {
   mode: ChatMode;
   characterIds: string[];
   groupId: string | null;
+  /** The stored Personas field. A card played from Characters is in `player` only; read `player` (1.844). */
   personaId: string | null;
+  /**
+   * Capability API 1.844. The card the user plays in this chat, from either library, or null when the chat has none
+   * or its card no longer exists. `library` is where the card lives now: a card moved to the other library keeps its
+   * id in the chat. Older Engines leave the field out.
+   */
+  player?: { id: string; library: "persona" | "character" } | null;
   connectionId: string | null;
   metadata: unknown;
   branch: {
