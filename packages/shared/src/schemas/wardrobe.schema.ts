@@ -8,6 +8,14 @@ export const WARDROBE_ITEMS_MAX = 100;
 export const WARDROBE_MODES = ["outfit", "transformation"] as const;
 export type WardrobeMode = (typeof WARDROBE_MODES)[number];
 
+/** Cuts at the cap without leaving half an emoji: a cut that would end on a high surrogate stops one unit earlier. */
+function cutDescription(value: string): string {
+  if (value.length <= WARDROBE_ITEM_DESCRIPTION_MAX) return value;
+  const last = value.charCodeAt(WARDROBE_ITEM_DESCRIPTION_MAX - 1);
+  const end = last >= 0xd800 && last < 0xdc00 ? WARDROBE_ITEM_DESCRIPTION_MAX - 1 : WARDROBE_ITEM_DESCRIPTION_MAX;
+  return value.slice(0, end);
+}
+
 /**
  * One wardrobe entry on a character or persona card (`extensions.wardrobe.items`, #10061).
  * An outfit adds to Appearance while a chat wears it; a transformation replaces Appearance.
@@ -24,7 +32,7 @@ export const wardrobeItemSchema = z.object({
    * part of the story prompt. Lenient: cut, not rejected; not trimmed, so typing a space in the editor keeps it.
    */
   description: z.preprocess(
-    (value) => (typeof value === "string" && value ? value.slice(0, WARDROBE_ITEM_DESCRIPTION_MAX) : undefined),
+    (value) => (typeof value === "string" && value ? cutDescription(value) : undefined),
     z.string().optional(),
   ),
   imageTags: z.string().optional(),
