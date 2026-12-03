@@ -99,7 +99,7 @@ async function resolveCharacterName(
 
 async function resolveSeats(
   db: DB,
-  chat: { personaId: string | null; characterIds: string },
+  chat: { id?: string; personaId: string | null; characterIds: string },
   opts: TurnGameStartOptions,
 ): Promise<Seat[]> {
   const personaId = chat.personaId || null;
@@ -110,7 +110,7 @@ async function resolveSeats(
   let humanName = "You";
   if (personaId) {
     try {
-      const persona = await characters.getPersona(personaId).then(personaFieldsOrNull);
+      const persona = await characters.getPersona(personaId, chat.id).then(personaFieldsOrNull);
       const name = (persona as { name?: unknown } | null)?.name;
       if (typeof name === "string" && name.trim()) humanName = name.trim();
     } catch {

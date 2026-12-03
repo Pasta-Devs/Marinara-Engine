@@ -6576,7 +6576,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     let personaName: string | null = null;
     if (chat.personaId || setupConfig.personaId) {
       const persona = await characters
-        .getPersona(chat.personaId || setupConfig.personaId!)
+        .getPersona(chat.personaId || setupConfig.personaId!, chat.id)
         .then((row) => (row ? readPersonaFields(row) : null));
       if (persona) {
         personaName = persona.name;
@@ -6643,7 +6643,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     const persona = currentRoomGeneration()
       ? null
       : personaId
-        ? await characters.getPersona(personaId).then((row) => (row ? readPersonaFields(row) : null))
+        ? await characters.getPersona(personaId, chatId).then((row) => (row ? readPersonaFields(row) : null))
         : null;
     if (persona) {
       try {
@@ -13606,7 +13606,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     let playerName = "Player";
     if (setupConfig.personaId) {
       try {
-        const persona = (await chars.getPersona(setupConfig.personaId))?.data;
+        const persona = (await chars.getPersona(setupConfig.personaId, input.chatId))?.data;
         if (persona) {
           playerName = persona.name || "Player";
         }

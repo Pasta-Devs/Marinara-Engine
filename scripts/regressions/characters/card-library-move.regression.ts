@@ -342,6 +342,179 @@ try {
     assert.equal(personaFile.statusCode, 200, personaFile.body);
   }
 
+  // 13. Gallery pictures follow the card, not the route (pre-D4c). Pictures stay where they were saved, new
+  //     ones go to the folder of the card's library now, "Undo clean up" finds an original kept before the
+  //     move, and a delete leaves no gallery or video folder in either library.
+  {
+    const painter = await storage.create(characterDataSchema.parse({ name: "Painter" }));
+    assert.ok(painter);
+    const id = painter.id;
+    const png = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+      "base64",
+    );
+    const boundary = "----card-library-move-regression";
+    const upload = (url: string) =>
+      app!.inject({
+        method: "POST",
+        url,
+        headers: { "content-type": `multipart/form-data; boundary=${boundary}` },
+        payload: Buffer.concat([
+          Buffer.from(
+            `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="pic.png"\r\nContent-Type: image/png\r\n\r\n`,
+          ),
+          png,
+          Buffer.from(`\r\n--${boundary}--\r\n`),
+        ]),
+      });
+    const galleryDir = (library: string) => join(dataDir, "gallery", library, id);
+    const keptRecord = (library: string, imageId: string) =>
+      join(galleryDir(library), ".clean-up-originals", `${imageId}.json`);
+
+    const first = await upload(`/api/characters/${id}/gallery/upload`);
+    assert.equal(first.statusCode, 200, first.body);
+    const picture = first.json() as { id: string; filePath: string };
+    assert.ok(picture.filePath.startsWith(`characters/${id}/`), picture.filePath);
+    const cleaned = await upload(`/api/characters/${id}/gallery/${picture.id}/replace`);
+    assert.equal(cleaned.statusCode, 200, cleaned.body);
+    assert.ok(existsSync(keptRecord("characters", picture.id)), "the clean up kept the first picture");
+
+    plant(videoDir("character", id), "clip.mp4");
+    assert.equal((await move(id, "persona")).statusCode, 200);
+    assert.ok(existsSync(join(videoDir("persona", id), "clip.mp4")), "the video folder moved with the card");
+    plant(videoDir("character", id), "stray.mp4");
+
+    const later = await upload(`/api/characters/${id}/gallery/upload`);
+    assert.equal(later.statusCode, 200, later.body);
+    assert.ok(
+      (later.json() as { filePath: string }).filePath.startsWith(`personas/${id}/`),
+      "a new picture goes to the folder of the card's library, whichever route it came through",
+    );
+    const listed = await app!.inject({ method: "GET", url: `/api/characters/personas/${id}/gallery` });
+    assert.equal(listed.statusCode, 200, listed.body);
+    const row = (listed.json() as Array<{ id: string; hasCleanUpOriginal: boolean }>).find(
+      (image) => image.id === picture.id,
+    );
+    assert.equal(row?.hasCleanUpOriginal, true, "the gallery still offers Undo clean up after the move");
+
+    const again = await upload(`/api/characters/personas/${id}/gallery/${picture.id}/replace`);
+    assert.equal(again.statusCode, 200, again.body);
+    assert.equal(existsSync(keptRecord("personas", picture.id)), false, "a second clean up keeps no second original");
+
+    const undone = await app!.inject({
+      method: "POST",
+      url: `/api/characters/personas/${id}/gallery/${picture.id}/restore-original`,
+    });
+    assert.equal(undone.statusCode, 200, undone.body);
+    assert.ok((undone.json() as { filePath: string }).filePath.startsWith(`personas/${id}/`));
+    assert.equal(existsSync(keptRecord("characters", picture.id)), false, "the undo used up the kept original");
+
+    const removed = await app!.inject({ method: "DELETE", url: `/api/characters/personas/${id}` });
+    assert.equal(removed.statusCode, 204, removed.body);
+    for (const library of ["characters", "personas"]) {
+      assert.equal(existsSync(galleryDir(library)), false, `no ${library} gallery folder is left`);
+    }
+    for (const library of ["character", "persona"]) {
+      assert.equal(existsSync(videoDir(library, id)), false, `no ${library} video folder is left`);
+    }
+  }
+
+  // 14. A Game read of the chat's player passes the chat id (pre-D4c), so a persona moved to Characters is still
+  //     the player there: the party's Descriptions (read for temperaments) keep it.
+  {
+    const { partyLibraryDescriptions } =
+      await import("../../../packages/server/src/services/game/marinara-card-classic.service.js");
+    const created = await app!.inject({
+      method: "POST",
+      url: "/api/characters/personas",
+      payload: { name: "Wanderer", description: "Walks at night." },
+    });
+    assert.ok(created.statusCode < 300, created.body);
+    const personaId = created.json().id as string;
+    const chatResponse = await app!.inject({
+      method: "POST",
+      url: "/api/chats",
+      payload: { name: "Night walk", mode: "game", personaId },
+    });
+    assert.ok(chatResponse.statusCode < 300, chatResponse.body);
+    const chat = chatResponse.json() as { id: string; characterIds: unknown; personaId: string | null };
+    assert.equal((await move(personaId, "character")).statusCode, 200);
+    const descriptions = await partyLibraryDescriptions(db, chat);
+    assert.equal(descriptions.get("wanderer"), "Walks at night.", "the moved persona is still the chat's player");
+  }
+
+  // 15. A card delete keeps a gallery folder (in either library) that holds a picture another card still uses,
+  //     even one the deleted card has no row for any more.
+  {
+    const { createCharacterGalleryStorage } =
+      await import("../../../packages/server/src/services/storage/character-gallery.storage.js");
+    const owner = await storage.create(characterDataSchema.parse({ name: "Owner" }));
+    const keeper = await storage.create(characterDataSchema.parse({ name: "Keeper" }));
+    assert.ok(owner && keeper);
+    assert.equal((await move(owner.id, "persona")).statusCode, 200);
+    const ownerDir = join(dataDir, "gallery", "characters", owner.id);
+    plant(ownerDir, "kept.png");
+    await createCharacterGalleryStorage(db).create({
+      characterId: keeper.id,
+      filePath: `characters/${owner.id}/kept.png`,
+    });
+    const removed = await app!.inject({ method: "DELETE", url: `/api/characters/personas/${owner.id}` });
+    assert.equal(removed.statusCode, 204, removed.body);
+    assert.ok(existsSync(join(ownerDir, "kept.png")), "the picture another card uses stays");
+
+    // The same when the other card's row was saved with Windows separators.
+    const oldOwner = await storage.create(characterDataSchema.parse({ name: "Old owner" }));
+    assert.ok(oldOwner);
+    const oldOwnerDir = join(dataDir, "gallery", "characters", oldOwner.id);
+    plant(oldOwnerDir, "old.png");
+    await createCharacterGalleryStorage(db).create({
+      characterId: keeper.id,
+      filePath: `characters\\${oldOwner.id}\\old.png`,
+    });
+    const removedOld = await app!.inject({ method: "DELETE", url: `/api/characters/${oldOwner.id}` });
+    assert.equal(removedOld.statusCode, 204, removedOld.body);
+    assert.ok(existsSync(join(oldOwnerDir, "old.png")), "a picture referenced by a backslash path stays");
+  }
+
+  // 16. A persona picture's address saved before the card moved to Characters still loads.
+  {
+    const created = await app!.inject({
+      method: "POST",
+      url: "/api/characters/personas",
+      payload: { name: "Sketcher" },
+    });
+    assert.ok(created.statusCode < 300, created.body);
+    const sketcherId = created.json().id as string;
+    const png = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+      "base64",
+    );
+    const boundary = "----card-library-move-sketch";
+    const uploaded = await app!.inject({
+      method: "POST",
+      url: `/api/characters/personas/${sketcherId}/gallery/upload`,
+      headers: { "content-type": `multipart/form-data; boundary=${boundary}` },
+      payload: Buffer.concat([
+        Buffer.from(
+          `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="sketch.png"\r\nContent-Type: image/png\r\n\r\n`,
+        ),
+        png,
+        Buffer.from(`\r\n--${boundary}--\r\n`),
+      ]),
+    });
+    assert.equal(uploaded.statusCode, 200, uploaded.body);
+    const savedUrl = (uploaded.json() as { url: string }).url;
+    assert.ok(savedUrl.startsWith(`/api/characters/personas/${sketcherId}/gallery/file/`), savedUrl);
+    assert.equal((await move(sketcherId, "character")).statusCode, 200);
+    const served = await app!.inject({ method: "GET", url: savedUrl });
+    assert.equal(served.statusCode, 200, `the saved persona picture address still loads: ${served.body}`);
+    const otherOwner = await app!.inject({
+      method: "GET",
+      url: savedUrl.replace(sketcherId, card.id),
+    });
+    assert.equal(otherOwner.statusCode, 404, "another card's id doesn't reach the picture");
+  }
+
   console.info("Card library move regression passed.");
 } finally {
   try {

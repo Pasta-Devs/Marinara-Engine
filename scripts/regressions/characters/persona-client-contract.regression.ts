@@ -155,6 +155,21 @@ async function assertUnknownPersonaQueriesSettle() {
   qc.clear();
 }
 
+/** A chat reads its own persona under `inChat` (it may be filed in Characters after a move, #10015). */
+async function assertInChatPersonaStaysFresh() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  assert.equal(personaCacheKeys.inChat("a").slice(0, 3).join("/"), personaCacheKeys.detail("a").join("/"));
+  qc.setQueryData(personaCacheKeys.inChat("a"), persona("a", "read by the chat"));
+  const written = persona("a", "saved in the editor");
+  await syncCachedPersona(qc, written);
+  assert.deepEqual(qc.getQueryData(personaCacheKeys.inChat("a")), written, "a save reaches the chat's read");
+  await syncCachedPersona(qc, persona("b", "no chat reads it"));
+  assert.equal(qc.getQueryState(personaCacheKeys.inChat("b")), undefined, "a save never creates a chat read");
+  await qc.invalidateQueries({ queryKey: personaCacheKeys.detail("a"), refetchType: "none" });
+  assert.equal(qc.getQueryState(personaCacheKeys.inChat("a"))?.isInvalidated, true, "detail invalidations reach it");
+  qc.clear();
+}
+
 function assertMutationTypesCompile() {
   const ts = clientRequire("typescript") as typeof import("typescript");
   const configPath = join(clientRoot, "tsconfig.json");
@@ -260,6 +275,7 @@ assert.match(hooks, /api\.post<Persona>\(`\/characters\/personas\/\$\{personaId\
 assertMutationTypesCompile();
 await assertAuthoritativePersonaCacheOrdering();
 await assertUnknownPersonaQueriesSettle();
+await assertInChatPersonaStaysFresh();
 
 // Sparse save and response precedence execute the production transition helpers.
 type Form = { name: string; comment: string; structured: { alpha: number; beta: number } };

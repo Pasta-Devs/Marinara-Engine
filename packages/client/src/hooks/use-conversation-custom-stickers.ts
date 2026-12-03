@@ -40,7 +40,7 @@ export function useConversationCustomStickers(): { list: ConversationCustomStick
 
   const { data: globalStickers } = useCustomStickers();
   const { data: personaImages } = usePersonaGalleryImages(personaId);
-  const { data: persona } = usePersona(personaId);
+  const { data: persona } = usePersona(personaId, { inChat: true });
   const characterQueries = useQueries({
     queries: characterIds.map((id) => ({
       queryKey: characterKeys.detail(id),

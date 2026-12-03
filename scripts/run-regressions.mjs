@@ -46,6 +46,8 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   ['scripts/regressions/game-ruleset/game-ruleset-caps.regression.ts', 120_000],
   // Every language's ruleset strings read and drawn against the whole 5e ruleset: about 60 s alone.
   ['scripts/regressions/game-ruleset/game-ruleset-locales.regression.ts', 120_000],
+  // A TypeScript program over the client's persona hooks proves the mutation types: about 25 s alone, past 30 s busy.
+  ['scripts/regressions/characters/persona-client-contract.regression.ts', 60_000],
 ]);
 
 export function regressionTimeoutMs(relativePath) {

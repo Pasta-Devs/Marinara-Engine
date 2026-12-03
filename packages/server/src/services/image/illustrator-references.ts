@@ -612,6 +612,8 @@ export function recordedWardrobePathsFor(
 export async function readRecordedReferenceImages(args: {
   characterIds: readonly string[];
   personaId: string | null;
+  /** The chat the picture belongs to, so a persona moved to the Characters library is still found. */
+  chatId?: string;
   /** The persona picture first sent; "sprite" skips the avatar like Game mode's lookup does. */
   personaSource?: "character-sheet" | "avatar" | "sprite" | null;
   /** Leave out for an image connection that would draw over them (see imageConnectionTakesEntryPictures). */
@@ -625,7 +627,10 @@ export async function readRecordedReferenceImages(args: {
   charactersStore: {
     getById: (id: string) => Promise<CharacterRowLike | null>;
     /** A persona card row: `data` is the card, object or JSON text. */
-    getPersona: (id: string) => Promise<{ id: string; avatarPath?: string | null; data: unknown } | null>;
+    getPersona: (
+      id: string,
+      chatId?: string,
+    ) => Promise<{ id: string; avatarPath?: string | null; data: unknown } | null>;
   };
   characterGallery?: CharacterGalleryReferenceStore;
   personaGallery?: PersonaGalleryReferenceStore;
@@ -660,7 +665,7 @@ export async function readRecordedReferenceImages(args: {
   if (args.personaId && formPaths.has(args.personaId)) {
     await pushForm(args.personaId);
   } else if (args.personaId) {
-    const persona = await args.charactersStore.getPersona(args.personaId).catch(() => null);
+    const persona = await args.charactersStore.getPersona(args.personaId, args.chatId).catch(() => null);
     // The recorded picture comes first, so a sheet enabled (or avatar added) since does not change
     // the re-roll; the usual order applies when it is gone or unknown. A sprite-sourced persona
     // never falls back to the avatar, matching Game mode's lookup.

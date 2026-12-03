@@ -70,7 +70,7 @@ export function useTrackerPanelModel({
   const personaDataLookupEnabled = !!activeChatId && personaTrackerEnabled;
   const { data: messageData } = useChatMessagePeek(activeChatId, 20, spriteExpressionLookupEnabled);
   const { data: agentConfigs } = useAgentConfigs(characterTrackerLookupEnabled);
-  const { data: activePersonaData } = usePersona(personaDataLookupEnabled ? chatPersonaId : null);
+  const { data: activePersonaData } = usePersona(personaDataLookupEnabled ? chatPersonaId : null, { inChat: true });
   const previewValues = useTrackerCardColorPreviews();
   const {
     characterSpriteLookup,
