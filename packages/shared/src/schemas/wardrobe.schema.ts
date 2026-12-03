@@ -48,7 +48,13 @@ function cutDescription(value: string): string {
  * The image fields mirror the card's Appearance image tags and their checkmark.
  */
 export const wardrobeItemSchema = z.object({
-  id: z.string().trim().min(1),
+  // No NUL: the Chat Settings menu and the tracker use NUL-prefixed values for "None"/off (#10170), so no item can
+  // collide with them. Lenient like the rest: such an item drops alone.
+  id: z
+    .string()
+    .trim()
+    .min(1)
+    .refine((id) => !id.includes("\u0000")),
   /** Lenient like alternative labels: an over-long imported name is cut, not rejected. */
   name: z.string().transform((name) => name.trim().slice(0, WARDROBE_ITEM_NAME_MAX).trim()),
   mode: z.enum(WARDROBE_MODES),

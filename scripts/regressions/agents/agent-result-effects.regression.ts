@@ -8,6 +8,7 @@ import {
   characterDataSchema,
   characterTrackerLockKey,
   readChatWardrobePick,
+  setChatWardrobePick,
   BACKGROUND_CHOICE_NOTE_KEY,
   LOCATION_BACKGROUND_PIN_SHOWN_KEY,
   type AgentResult,
@@ -1396,6 +1397,16 @@ try {
         assert.deepEqual(
           wardrobeEvents.at(-1)?.map((event) => [event.itemName, event.previousName]),
           [["Robe", null]],
+        );
+        // A pick of a deleted outfit wears the default, so taking it off reports the default as the previous one.
+        await chatsStore.patchMetadata(
+          tracker.chatId,
+          setChatWardrobePick({}, "character", wren.id, "outfit", "wren-deleted") as Record<string, unknown>,
+        );
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: null }]), deps);
+        assert.deepEqual(
+          wardrobeEvents.at(-1)?.map((event) => [event.itemName, event.previousName]),
+          [[null, "Casual"]],
         );
       },
     },

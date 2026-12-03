@@ -197,7 +197,9 @@ export async function applyTrackerWardrobeChanges(
         const nextId = item === "off" ? OFF_STATE : (item?.id ?? null);
         if (currentId === nextId) continue;
         next = setChatWardrobePick(next, "character", card.id, slot, item === "off" ? WARDROBE_OUTFIT_OFF : nextId);
-        const nameOf = (id: string | null) => (id === OFF_STATE ? null : id ? (names.get(id) ?? null) : fallbackName);
+        // A pick of a deleted item wears the default too, so it is named like no pick.
+        const nameOf = (id: string | null) =>
+          id === OFF_STATE ? null : id ? (names.get(id) ?? fallbackName) : fallbackName;
         changed.push({
           characterId: card.id,
           characterName: card.name,

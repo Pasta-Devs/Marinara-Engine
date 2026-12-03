@@ -128,6 +128,17 @@ assert.deepEqual(
   { outfitOff: true, formId: "wolf" },
 );
 
+// No item id can hold a NUL, so the menu's and the tracker's NUL-prefixed values never match one.
+assert.deepEqual(
+  normalizeWardrobeItems({
+    items: [
+      { id: "\u0000none", name: "Sneaky", mode: "outfit", prose: "" },
+      { id: "ok", name: "Fine", mode: "outfit", prose: "" },
+    ],
+  }).map((item) => item.id),
+  ["ok"],
+);
+
 // A card without a default projects as before: untouched with no pick.
 const plain = { name: "Crow", extensions: { appearance: "Black feathers.", wardrobe: { items: [items[2]!] } } };
 const plainItems = {
