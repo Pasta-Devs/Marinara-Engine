@@ -212,7 +212,8 @@ export function DesktopTabStrip({
       let room = roomNow();
       const fits = () => countFitting(sizes, gap, room + moreRoom) >= elements.length;
       let full = !fits();
-      if (full && bar && summary && summary.offsetWidth > 0) {
+      // The line is always there (empty when no chat is on screen), so a full strip makes the same room on every tab.
+      if (full && bar && summary && getComputedStyle(summary).display !== "none") {
         bar.setAttribute("data-tabs-full", "");
         room = roomNow();
         full = !fits();

@@ -14317,6 +14317,29 @@ input.ov-edhead__title:not(#ov-x) {
 .ov-topbar[data-tabs-full] [data-chat-settings-summary] {
   display: none;
 }
+/* Chat settings' place holds one width on every tab (OverhaulTopBar), so the tabs never re-truncate when only the
+   open tab changes: the "Mode · model" line is a fixed box, and the game pane button has a held place. */
+.ov-topbar__chat {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+}
+.ov-topbar__chat [data-chat-settings-summary] {
+  display: inline-block;
+  width: 12rem;
+}
+.ov-topbar__chat-spacer {
+  visibility: hidden;
+}
+.ov-topbar__chat > .ov-text-btn:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.ov-topbar__chat > .ov-text-btn:disabled:hover {
+  color: var(--ov-muted);
+  background: none;
+}
 /* Chat names win over the "Mode · model" summary (audit T2): it steps aside before tabs get squeezed. */
 @container ov-topbar (max-width: 75rem) {
   .ov-topbar__right .ov-text-btn small {

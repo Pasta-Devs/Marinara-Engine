@@ -1,0 +1,41 @@
+// regression-layout: source-path these are layout rules and markup, so the source text is what is checked.
+// QC panel 4 layout fixes (team "layout"): ultrawide widths, the steady tab strip, Library page shells, control
+// dialects, light-style contrast, alignment and copy.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const source = (path: string) =>
+  readFileSync(new URL(path, new URL("../../../packages/client/src/", import.meta.url)), "utf8");
+const css = source("styles/overhaul.css");
+const ultrawide = source("styles/ultrawide.css");
+
+// #2: a Conversation chat on ultrawide is centred at Home's width; narrower windows are not matched.
+const wideBlock = ultrawide.slice(ultrawide.indexOf("@container mari-main (min-width: 120rem)"));
+assert.match(
+  wideBlock,
+  /\[data-chat-mode="conversation"\] \[data-composer="conversation"\] \{[^}]*max-width: var\(--mari-convo-column, var\(--ov-page-max, 82rem\)\);[^}]*margin-left: auto;[^}]*margin-right: auto;/u,
+);
+assert.doesNotMatch(ultrawide.slice(0, ultrawide.indexOf("@container mari-main (min-width: 120rem)")), /--mari-convo-column/u);
+
+// #3: Connections never gets more (narrower) columns than it needs, and the parameters grid gets short cells.
+const masonry = source("components/overhaul/MasonryColumns.tsx");
+assert.match(masonry, /const MIN_COLUMN_REM = 26;/u);
+assert.match(masonry, /Math\.min\(count, Math\.max\(2, items\.length\)\)/u);
+assert.match(
+  source("components/ui/GenerationParametersEditor.tsx"),
+  /@\[64rem\]:grid-cols-\[repeat\(auto-fill,minmax\(20rem,1fr\)\)\]/u,
+);
+assert.match(css, /\.ov-vw:not\(\.has-item\) \{\s*--ov-vw-list-width: clamp\(17rem, 30%, 26rem\);/u);
+
+// Tab widths stable: Chat settings keeps its place on every tab (disabled with no chat on screen), its summary is a
+// fixed box and the game pane button has a held place, so the strip only re-fits when the window changes.
+const topBar = source("components/overhaul/OverhaulTopBar.tsx");
+assert.match(topBar, /className="ov-topbar__chat" data-chat-settings-slot=""/u);
+assert.match(topBar, /disabled\s+title=\{localize\("Open a chat to use Chat settings"\)\}/u);
+assert.match(topBar, /<small data-chat-settings-summary="" aria-hidden="true" \/>/u);
+assert.match(topBar, /ov-topbar__chat-spacer/u);
+assert.match(css, /\.ov-topbar__chat \[data-chat-settings-summary\] \{\s*display: inline-block;\s*width: 12rem;/u);
+assert.match(
+  source("components/overhaul/DesktopTabStrip.tsx"),
+  /summary && getComputedStyle\(summary\)\.display !== "none"/u,
+);
