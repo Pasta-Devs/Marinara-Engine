@@ -164,7 +164,7 @@ The model list shows the models that volunteers run at the moment, so it changes
 
 ### OpenAI-compatible
 
-**OpenAI-compatible** connects a server or proxy that accepts the OpenAI request format, such as Ollama, LM Studio, or KoboldCpp. In the **Add account** window it appears as **OpenAI-compatible address**. The key can stay empty for most local servers. You enter the address. See [Connecting a Local or Self-Hosted Model](local-self-hosted.md). For the small model Marinara runs by itself, see [Built-in Model Setup](local-model.md).
+**OpenAI-compatible** connects a server or proxy that accepts the OpenAI request format, such as Ollama, LM Studio, or KoboldCpp. In the **Add account** window it appears as **OpenAI-compatible address**. The key can stay empty for most local servers. You enter the address: the server's `/v1` address, or its full chat address ending in `/chat/completions`. See [Connecting a Local or Self-Hosted Model](local-self-hosted.md). For the small model Marinara runs by itself, see [Built-in Model Setup](local-model.md).
 
 ## Images and video
 
@@ -185,9 +185,11 @@ Under **Voice**, an audio service speaks character voices and narration. Pick an
 | Source | What it is |
 | --- | --- |
 | ElevenLabs | Character voices and narration. |
-| OpenAI-compatible | OpenAI, or any server that copies OpenAI's speech format. |
+| OpenAI-compatible | OpenAI, or any server that copies OpenAI's speech format. Its address can be the full speech URL ending in `/audio/speech`. |
 | PocketTTS | A free voice server you run on your own computer. |
 | xAI Voice | xAI's voice service. |
+
+The **Voice** type chip in **Add** lists **ElevenLabs**, **PocketTTS**, **Own speech server**, **Built-in model (TTS)** when your computer can run it, and the chat services whose key also buys speech: OpenAI, xAI and NanoGPT. **Own speech server** is an OpenAI-compatible speech server you run, such as Kokoro or AllTalk, with a **Server address** and an optional key. See [Your own speech server](../media/tts-setup.md#your-own-speech-server).
 
 Each source fills in a default address and model. **Default voice** is the voice used when nothing more specific, such as a per-character voice, is set. **Request timeout (seconds)** is how long Marinara waits for one spoken line. Raise it for a slow voice server.
 

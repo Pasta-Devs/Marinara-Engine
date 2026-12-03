@@ -791,6 +791,18 @@ function nanoGptV1BaseUrl(baseUrl: string) {
   return root.endsWith("/v1") ? root : `${root}/v1`;
 }
 
+/**
+ * A request URL on an OpenAI-compatible voice server (#10193). Its address may be the API root (`…/v1`) or the whole
+ * `/audio/speech` endpoint: that ending comes off, `path` goes on, and the query string stays. So `/audio/speech`
+ * gives a whole endpoint back as typed, and the voice and model lists ask the same server.
+ */
+export function openAiVoiceUrl(address: string, path: string): string {
+  const queryAt = address.search(/[?#]/u);
+  const root = queryAt < 0 ? address : address.slice(0, queryAt);
+  const query = queryAt < 0 ? "" : address.slice(queryAt);
+  return `${root.replace(/\/+$/u, "").replace(/\/audio\/speech$/iu, "")}${path}${query}`;
+}
+
 function pocketTtsV1BaseUrl(baseUrl: string) {
   return baseUrl.endsWith("/v1") ? baseUrl : `${baseUrl}/v1`;
 }
@@ -1309,7 +1321,7 @@ async function fetchProviderVoices(cfg: TTSConfig): Promise<TTSVoicesResponse> {
     return voices.length > 0 ? responseFromVoiceOptions(cfg.source, voices, true) : fallbackVoices(cfg.source);
   }
 
-  const res = await safeFetch(`${base}/audio/voices`, {
+  const res = await safeFetch(openAiVoiceUrl(base, "/audio/voices"), {
     headers: openAiHeaders(cfg.apiKey),
     signal: AbortSignal.timeout(10_000),
     policy: {
@@ -1717,7 +1729,7 @@ export async function ttsRoutes(app: FastifyInstance) {
           ? `${base}/tts`
           : cfg.source === "elevenlabs"
             ? `${elevenLabsApiRoot(base)}/v1/text-to-speech/${encodeURIComponent(requestVoice)}?output_format=mp3_44100_128`
-            : `${base}/audio/speech`;
+            : openAiVoiceUrl(base, "/audio/speech");
     const providerText =
       cfg.source === "elevenlabs" || nanoGptElevenLabsModel ? buildElevenLabsTextInput(text, tone, model) : text;
     const elevenLabsLanguageCode = cfg.elevenLabsLanguageCode?.trim();

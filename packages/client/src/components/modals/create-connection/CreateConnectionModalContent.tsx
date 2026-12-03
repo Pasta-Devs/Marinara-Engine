@@ -54,13 +54,14 @@ import {
   KEY_TAIL,
   hostedServiceOf,
   NO_RECOMMENDED,
+  OWN_SPEECH_SERVER,
   PRIMARY_CLASS,
   SECONDARY_CLASS,
-  SELF_HOSTED,
   errorText,
   failureReason,
   hostOf,
   isDevice,
+  isSelfHosted,
   jobSourceOf,
   NETWORK_ERROR,
   kindsOf,
@@ -201,7 +202,10 @@ export function CreateConnectionModalContent({
   const def = provider ? PROVIDERS[provider] : null;
   const keyless = !!provider && (isLocalAuthProvider(provider) || (!!selectedMedia && !selectedMedia.requiresApiKey));
   // LinkAPI, AI Horde and BeaverNet ride the custom provider, but they are online services with a key, not a local server.
-  const isLocal = (provider === "custom" && !hostedServiceOf(service)) || service === "decision:custom";
+  const isLocal =
+    (provider === "custom" && !hostedServiceOf(service)) ||
+    service === "decision:custom" ||
+    service === OWN_SPEECH_SERVER;
   const isMedia = !!provider && !isChatProvider(provider);
   // Mirrors savingRef so the buttons stay disabled until a failed check has also cleaned up.
   const [saving, setSaving] = useState(false);
@@ -255,7 +259,7 @@ export function CreateConnectionModalContent({
     const media = mediaBackendOf(key);
     const hosted = hostedServiceOf(key);
     return media
-      ? media.name || t("connections.add.decisionServer")
+      ? media.name || t(media.job === "voice" ? "connections.add.speechServer" : "connections.add.decisionServer")
       : isDevice(key)
         ? t(`connections.add.device.${key}`)
         : hosted
@@ -474,7 +478,7 @@ export function CreateConnectionModalContent({
             : (key as APIProvider),
     );
     // A server you run starts with its usual address filled in, like Ollama.
-    if (media && SELF_HOSTED.has(media.source)) setBaseUrl(media.defaultBaseUrl ?? "");
+    if (media && isSelfHosted(media)) setBaseUrl(media.defaultBaseUrl ?? "");
     if (hosted) {
       setBaseUrl(hosted.baseUrl);
       setName(hosted.name);
@@ -738,7 +742,7 @@ export function CreateConnectionModalContent({
       }
       const mediaBaseUrl = chatProvider
         ? chatBaseUrl
-        : media && SELF_HOSTED.has(media.source)
+        : media && isSelfHosted(media)
           ? account.baseUrl || media.defaultBaseUrl
           : media?.defaultBaseUrl;
       const rowProvider: APIProvider = media

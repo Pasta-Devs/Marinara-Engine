@@ -38,7 +38,7 @@ If it did not work:
 The key step also shows these fields. Leave them empty unless you need them.
 
 - **Name (optional)**: the name shown in the panel. Empty means the service's name. A second account for the same service gets the last 4 characters of its key, such as `OpenAI · …a1b2`.
-- **Address**: where Marinara sends requests. Marinara uses the service's own address when it is empty. Fill it in only for a proxy, a gateway, or a server you run. Services that sign in on your computer do not show it.
+- **Address**: where Marinara sends requests. Marinara uses the service's own address when it is empty. Fill it in only for a proxy, a gateway, or a server you run. Services that sign in on your computer do not show it. For a service that uses the OpenAI chat format, a full address ending in `/chat/completions` also works. Marinara uses the part before it for every request.
 - **Requests per minute**: slows Marinara down on this account. Empty means no limit. Allowed values are 1 to 600.
 - **Parallel jobs**: how many requests run at the same time. Empty means no limit, except for a Custom account on your own computer or home network (or one marked self-hosted), where empty means two at a time. Allowed values are 1 to 16. In **Edit account** the same setting is called **Parallel requests**. When requests wait for a slot, they go in task order: agents that run before the reply, then the reply, then agents beside or after it, then everything else. With two or more, the reply always finds a slot free.
 

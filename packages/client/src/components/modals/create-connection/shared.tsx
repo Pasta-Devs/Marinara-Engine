@@ -62,6 +62,8 @@ export type MediaBackend = {
   /** A voice or decision source: its Model is an audio or decision row under the Connection. */
   job?: "voice" | "decision";
 };
+/** The user's own speech server (Kokoro, AllTalk…): any OpenAI-compatible `/audio/speech` server (#10193). */
+export const OWN_SPEECH_SERVER = "audio:openai";
 /** Voice and decision sources with no chat service of their own; OpenAI, xAI, OpenRouter… set up through theirs. */
 export const JOB_BACKENDS: MediaBackend[] = [
   ...AUDIO_SOURCE_OPTIONS.filter((source) => source.id === "elevenlabs" || source.id === "pockettts").map((source) => ({
@@ -74,6 +76,17 @@ export const JOB_BACKENDS: MediaBackend[] = [
     video: false,
     job: "voice" as const,
   })),
+  // Named in serviceName, like the decision server below: the address is asked for and the key is optional.
+  {
+    id: OWN_SPEECH_SERVER,
+    source: "openai",
+    name: "",
+    defaultBaseUrl: "",
+    requiresApiKey: true,
+    image: false,
+    video: false,
+    job: "voice",
+  },
   {
     id: "decision:typesafe",
     source: "typesafe",
@@ -194,6 +207,8 @@ export const SELF_HOSTED = new Set([
   "pockettts",
   "custom",
 ]);
+/** A backend on a server the user runs: a self-hosted source, or their own speech server (its source is "openai"). */
+export const isSelfHosted = (media: MediaBackend) => SELF_HOSTED.has(media.source) || media.id === OWN_SPEECH_SERVER;
 /** The Add window's sections, in order. Known names first; "All providers" sorts A–Z. */
 export type ServiceGroupDefinition = {
   id: "popular" | "plan" | "local" | "all";
@@ -205,7 +220,7 @@ export const SERVICE_GROUPS: ServiceGroupDefinition[] = [
   { id: "plan", services: ["openai_chatgpt", "claude_subscription", "grok_subscription"] },
   {
     id: "local",
-    services: ["local_model", ...MEDIA_BACKENDS.filter((b) => SELF_HOSTED.has(b.source)).map((b) => b.id), "custom"],
+    services: ["local_model", ...MEDIA_BACKENDS.filter(isSelfHosted).map((b) => b.id), "custom"],
   },
   {
     id: "all",
@@ -213,7 +228,7 @@ export const SERVICE_GROUPS: ServiceGroupDefinition[] = [
     services: [
       ...(["xai", "mistral", "cohere", "deepseek", "zai", "arli", "aihorde", "beavernet"] as const),
       "google_vertex",
-      ...MEDIA_BACKENDS.filter((backend) => !SELF_HOSTED.has(backend.source)).map((backend) => backend.id),
+      ...MEDIA_BACKENDS.filter((backend) => !isSelfHosted(backend)).map((backend) => backend.id),
       "tts",
       "stt",
       DECISION_BUILTIN,
@@ -226,6 +241,7 @@ export const SEARCH_ALIASES: Partial<Record<ServiceId, string>> = {
   openai_chatgpt: "codex",
   aihorde: "stable horde kobold kudos",
   local_model: "local built-in built in sidecar llama gguf offline free device no account",
+  [OWN_SPEECH_SERVER]: "speech tts voice openai compatible kokoro alltalk",
 };
 export const KIND_ICONS = {
   chat: MessageSquare,
@@ -381,6 +397,8 @@ export function ServiceTile({ service, baseUrl, name }: { service: ServiceId; ba
   if (hosted) return <ProviderIcon provider="custom" baseUrl={hosted.baseUrl} name={hosted.name} size="add" />;
   if (service === "custom") return <ProviderIcon provider="custom" baseUrl={baseUrl} name={name} size="add" />;
   if (service === DECISION_BUILTIN) return <ProviderIcon provider="decision" size="add" />;
+  // Not OpenAI's logo: the "openai" source only names the protocol the server speaks.
+  if (service === OWN_SPEECH_SERVER) return <ProviderIcon provider="audio" size="add" />;
   return (
     <ProviderIcon
       provider={

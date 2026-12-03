@@ -70,6 +70,7 @@ import {
   createLLMProvider,
   normalizeCohereOpenAIBaseUrl,
 } from "../../packages/server/src/services/llm/provider-registry.js";
+import { resolveBaseUrl } from "../../packages/server/src/services/generation/connection-base-url.js";
 import {
   runWithGenerationFallbackNotifier,
   type GenerationFallbackNotice,
@@ -5191,6 +5192,7 @@ try {
 }
 
 // #9097: a base URL saved with a trailing slash must not reach the server as "//chat/completions" (llama.cpp 404s it).
+// #10193: a pasted full "/chat/completions" address must not repeat it either.
 {
   const paths: string[] = [];
   const slashServer = createServer(async (request, response) => {
@@ -5203,9 +5205,20 @@ try {
   try {
     const address = slashServer.address();
     assert.ok(address && typeof address === "object");
-    const provider = createLLMProvider("custom", `http://127.0.0.1:${address.port}/v1/`, "");
-    await provider.chatComplete([{ role: "user", content: "hi" }], { model: "local", stream: false });
-    assert.deepEqual(paths, ["/v1/chat/completions"]);
+    for (const path of ["/v1/", "/v1/chat/completions", "/v1/chat/completions/"]) {
+      const provider = createLLMProvider("custom", `http://127.0.0.1:${address.port}${path}`, "");
+      await provider.chatComplete([{ role: "user", content: "hi" }], { model: "local", stream: false });
+    }
+    assert.deepEqual(paths, ["/v1/chat/completions", "/v1/chat/completions", "/v1/chat/completions"]);
+    // Only OpenAI-style chat accounts are trimmed: a media address keeps its endpoint for its own source to read.
+    assert.equal(
+      resolveBaseUrl({ provider: "image_generation", baseUrl: "https://openrouter.ai/api/v1/chat/completions" }),
+      "https://openrouter.ai/api/v1/chat/completions",
+    );
+    assert.equal(
+      resolveBaseUrl({ provider: "openrouter", baseUrl: "https://openrouter.ai/api/v1/chat/completions" }),
+      "https://openrouter.ai/api/v1",
+    );
   } finally {
     await new Promise<void>((resolve) => slashServer.close(() => resolve()));
   }

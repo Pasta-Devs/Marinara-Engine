@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 
-// The Add flow stores a local voice source (PocketTTS) at the address the user typed, not the source default.
-// Execute the address expression with the real self-hosted list without mounting React.
+// The Add flow stores a local voice source (PocketTTS, or an Own speech server, #10193) at the address the user typed,
+// not the source default. Execute the address expression with the real self-hosted check without mounting React.
 const modal = readFileSync(
   new URL(
     "../../packages/client/src/components/modals/create-connection/CreateConnectionModalContent.tsx",
@@ -18,26 +18,44 @@ const shared = readFileSync(
   new URL("../../packages/client/src/components/modals/create-connection/shared.tsx", import.meta.url),
   "utf8",
 );
-const selfHostedDefinition = shared.match(/export const SELF_HOSTED = new Set\(\[[\s\S]*?\]\);/u)?.[0];
-assert.ok(selfHostedDefinition, "The shared self-hosted source list must exist");
-const selfHosted = new Function(`${selfHostedDefinition.replace("export ", "")} return SELF_HOSTED;`)();
+const definitions = [
+  /export const OWN_SPEECH_SERVER = [^;]+;/u,
+  /export const SELF_HOSTED = new Set\(\[[\s\S]*?\]\);/u,
+  /export const isSelfHosted = [\s\S]*?;\n/u,
+].map((pattern) => {
+  const definition = shared.match(pattern)?.[0];
+  assert.ok(definition, `The shared self-hosted check must exist (${pattern})`);
+  return definition.replace("export ", "");
+});
+const { isSelfHosted, OWN_SPEECH_SERVER } = new Function(
+  ts.transpile(`${definitions.join("\n")} return { isSelfHosted, OWN_SPEECH_SERVER };`, {
+    target: ts.ScriptTarget.ES2022,
+  }),
+)();
 const mediaAddress = new Function(
   "account",
   "media",
-  "SELF_HOSTED",
+  "isSelfHosted",
   ts.transpile(`const chatProvider = null; const chatBaseUrl = ""; ${expr} return mediaBaseUrl;`, {
     target: ts.ScriptTarget.ES2022,
   }),
 );
 const pocket = { source: "pockettts", defaultBaseUrl: "http://localhost:8000" };
 assert.equal(
-  mediaAddress({ baseUrl: "http://voice-server:8123" }, pocket, selfHosted),
+  mediaAddress({ baseUrl: "http://voice-server:8123" }, pocket, isSelfHosted),
   "http://voice-server:8123",
   "PocketTTS must keep the typed address through the shared self-hosted path",
 );
-assert.equal(mediaAddress({ baseUrl: "" }, pocket, selfHosted), pocket.defaultBaseUrl);
+// Its source is "openai", like the voice of an OpenAI key, so only its own tile marks it as a server the user runs.
+const ownSpeech = { id: OWN_SPEECH_SERVER, source: "openai", defaultBaseUrl: "" };
 assert.equal(
-  mediaAddress({ baseUrl: "http://unrelated:8123" }, { ...pocket, source: "elevenlabs" }, selfHosted),
+  mediaAddress({ baseUrl: "http://kokoro:8880/v1/audio/speech" }, ownSpeech, isSelfHosted),
+  "http://kokoro:8880/v1/audio/speech",
+  "An Own speech server must keep the typed address",
+);
+assert.equal(mediaAddress({ baseUrl: "" }, pocket, isSelfHosted), pocket.defaultBaseUrl);
+assert.equal(
+  mediaAddress({ baseUrl: "http://unrelated:8123" }, { ...pocket, source: "elevenlabs" }, isSelfHosted),
   pocket.defaultBaseUrl,
   "Hosted media must keep its service endpoint",
 );
@@ -46,4 +64,4 @@ assert.match(
   /withHttpScheme\( ?baseUrl\.trim\(\) ?\)/,
   "A typed address without a scheme must get one",
 );
-console.log("Typed PocketTTS address is kept.");
+console.log("Typed PocketTTS and Own speech server addresses are kept.");
