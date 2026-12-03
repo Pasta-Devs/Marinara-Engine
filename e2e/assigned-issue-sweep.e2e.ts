@@ -1,3 +1,4 @@
+import { openEditorSection } from "./editor-sections.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 import Fastify from "../packages/server/node_modules/fastify/fastify.js";
 import {
@@ -140,6 +141,8 @@ test("effective parameter sources and preset edits survive saved chat overrides"
       useUIStore.getState().openPresetDetail(id);
     }, preset.id);
     const editor = page.locator(".mari-editor-shell");
+    await expect(editor.locator(".mari-editor-title-input")).toBeVisible();
+    await openEditorSection(page, "Parameters");
     const parameters = editor.locator('[data-editor-section="parameters"]');
     // #7940 removed token limits from presets (Connections and Chat Settings own them), so the preset edit that
     // must survive is a sampler value.

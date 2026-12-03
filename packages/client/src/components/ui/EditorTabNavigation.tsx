@@ -8,6 +8,10 @@ export type EditorTabItem<T extends string> = {
   id: T;
   label: string;
   icon: LucideIcon;
+  /** Heading the side panel (`EditorShell`) shows above consecutive items that share it. */
+  group?: string;
+  /** Catalog key of the words, besides the label, that find this section in the side panel's search. */
+  keywordsKey?: string;
 };
 
 export function EditorTabNavigation<T extends string>({

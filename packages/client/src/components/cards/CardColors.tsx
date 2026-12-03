@@ -6,13 +6,14 @@ import { withCssPaintAlpha } from "../../lib/css-colors";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useUIStore } from "../../stores/ui.store";
 import { ColorPicker } from "../ui/ColorPicker";
+import { HelpTooltip } from "../ui/HelpTooltip";
 import { Spinner } from "../ui/Spinner";
 
 export type CardColorKey = "nameColor" | "dialogueColor" | "boxColor";
 
 export interface CardColorsProps {
   variant: "character" | "persona";
-  header: ReactNode;
+  help: ReactNode;
   name: string;
   avatarUrl: string | null;
   avatarStyle?: CSSProperties;
@@ -75,7 +76,7 @@ const VARIANTS = {
   },
 } as const;
 
-function nameStyle(color: string, fallback: string): CSSProperties {
+export function nameStyle(color: string, fallback: string): CSSProperties {
   if (!color) return { color: fallback };
   if (!color.includes("gradient(")) return { color };
   return {
@@ -92,7 +93,7 @@ function nameStyle(color: string, fallback: string): CSSProperties {
 
 export function CardColors({
   variant,
-  header,
+  help,
   name,
   avatarUrl,
   avatarStyle,
@@ -122,8 +123,10 @@ export function CardColors({
   };
 
   return (
-    <div className="space-y-6">
-      {header}
+    <div className="mari-editor-card">
+      <h3 className="mari-editor-card-title inline-flex items-center gap-1">
+        {localizeUi("editor.colors.inChat")} <HelpTooltip text={help} />
+      </h3>
 
       <button
         type="button"

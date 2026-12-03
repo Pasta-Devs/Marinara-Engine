@@ -52,10 +52,6 @@ interface ConvoProfileFieldsProps {
   onAboutMeChange: (value: string) => void;
   behavior: ConvoBehaviorConfig | null | undefined;
   onBehaviorChange: (value: ConvoBehaviorConfig) => void;
-  /** The character's weekly convo schedule, if one has been generated. */
-  schedule?: WeekSchedule;
-  /** Opens the schedule editor. Omit to hide the schedule panel entirely. */
-  onEditSchedule?: () => void;
   generateConvoProfile?: (target: "aboutMe" | "behavior") => Promise<{ text: string } | null>;
   /**
    * The card's character-question chips, shown under About me or Behavior while
@@ -77,8 +73,6 @@ export function ConvoProfileFields({
   onAboutMeChange,
   behavior,
   onBehaviorChange,
-  schedule,
-  onEditSchedule,
   generateConvoProfile,
   renderVariableChips,
 }: ConvoProfileFieldsProps) {
@@ -342,29 +336,33 @@ export function ConvoProfileFields({
           </div>
         </div>
       )}
+    </div>
+  );
+}
 
-      {kind === "character" && onEditSchedule && (
-        <div className="mari-editor-panel space-y-3 p-3">
-          <span className="inline-flex items-center gap-1 text-xs font-semibold">
-            <CalendarClock className="h-3.5 w-3.5" />
-            {localizeUi("ui.characters.convoprofilefields.weeklySchedule")}
-            <HelpTooltip
-              wide
-              text={localizeUi("ui.characters.convoprofilefields.thisCharacterSDailyRoutineItDrivesPresenceReply")}
-            />
-          </span>
-          <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{scheduleSummary(schedule)}</p>
-          <button
-            type="button"
-            onClick={onEditSchedule}
-            className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-1.5 text-xs font-medium transition-colors hover:border-[var(--primary)]/40"
-          >
-            {schedule
-              ? localizeUi("ui.characters.convoprofilefields.editSchedule")
-              : localizeUi("ui.chat.chatsettingsdrawer.createSchedule")}
-          </button>
-        </div>
-      )}
+/** The character's weekly Conversation schedule (or the offer to create one), with the button that opens its editor. */
+export function WeeklySchedulePanel({ schedule, onEdit }: { schedule?: WeekSchedule; onEdit: () => void }) {
+  const { t: localizeUi } = useUiTranslation();
+  return (
+    <div className="mari-editor-card">
+      <span className="mari-editor-label inline-flex items-center gap-1">
+        <CalendarClock className="h-3.5 w-3.5" />
+        {localizeUi("ui.characters.convoprofilefields.weeklySchedule")}
+        <HelpTooltip
+          wide
+          text={localizeUi("ui.characters.convoprofilefields.thisCharacterSDailyRoutineItDrivesPresenceReply")}
+        />
+      </span>
+      <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{scheduleSummary(schedule)}</p>
+      <button
+        type="button"
+        onClick={onEdit}
+        className="self-start rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-1.5 text-xs font-medium transition-colors hover:border-[var(--primary)]/40"
+      >
+        {schedule
+          ? localizeUi("ui.characters.convoprofilefields.editSchedule")
+          : localizeUi("ui.chat.chatsettingsdrawer.createSchedule")}
+      </button>
     </div>
   );
 }

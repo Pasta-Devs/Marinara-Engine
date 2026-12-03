@@ -8,6 +8,7 @@ import {
   type TestInfo,
 } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { openEditorSection } from "./editor-sections.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
 // Generation alone is replaced with a fixture; cards, eligible chat lists, assignment writes,
@@ -96,18 +97,16 @@ async function openCard(page: Page, owner: Owner, id: string) {
   await expect(
     editor.getByPlaceholder(owner === "character" ? "Character name" : "Persona name", { exact: true }).first(),
   ).toHaveValue(saved.name);
-  const compact = editor.getByRole("button", { name: "Editor sections", exact: true });
-  const navigation = editor.getByRole("navigation", { name: "Editor sections", exact: true });
-  await expect.poll(async () => (await compact.isVisible()) || (await navigation.isVisible())).toBe(true);
-  if (await compact.isVisible()) {
-    await compact.click();
-    await editor
-      .getByRole("menu", { name: "Editor sections", exact: true })
-      .getByRole("menuitemradio", { name: "Card", exact: true })
-      .click();
-  } else await navigation.getByRole("button", { name: "Card", exact: true }).click();
+  await openEditorSection(page, "Personality & story");
   await expect(editor.getByRole("textbox", { name: "Summary", exact: true })).toBeVisible();
   return editor;
+}
+// The editor shows one section at a time: the section that holds each card field (the persona calls the dialogue one "Dialogue").
+async function showField(page: Page, owner: Owner, field: Field) {
+  if (field === "appearance") await openEditorSection(page, "Appearance & colors");
+  else if (field === "mes_example")
+    await openEditorSection(page, owner === "character" ? "Greetings & dialogue" : "Dialogue");
+  else await openEditorSection(page, "Personality & story");
 }
 function cardSection(editor: Locator, owner: Owner, field: Field) {
   return editor.locator(`#${owner}-card-${field === "mes_example" ? "dialogue" : field}`);
@@ -155,6 +154,7 @@ for (const owner of ["character", "persona"] as const) {
       for (const [field, label] of FIELDS) {
         const base = `Original ${label} for every other chat.`;
         bases.set(field, base);
+        await showField(page, owner, field);
         await editor.getByRole("textbox", { name: label, exact: true }).fill(base);
         await expect(
           cardSection(editor, owner, field).getByRole("button", { name: "Add Alternative Field", exact: true }),
@@ -171,6 +171,7 @@ for (const owner of ["character", "persona"] as const) {
         ).toHaveAttribute("title", "Delete alternative field?");
       }
       expect((await stored(request, owner, id)).alternatives).toEqual([]);
+      await openEditorSection(page, "Personality & story");
       await alternative(editor, "Summary", 1).getByRole("button", { name: "Show help", exact: true }).click();
       await expect(
         page.getByText(
@@ -361,6 +362,7 @@ for (const owner of ["character", "persona"] as const) {
       await editor
         .getByRole("textbox", { name: "Description", exact: true })
         .fill("Reference identity from an unsaved base field.");
+      await showField(page, owner, "appearance");
       await editor
         .getByRole("textbox", { name: "Appearance", exact: true })
         .fill("Original appearance stays unchanged.");
@@ -396,11 +398,15 @@ for (const owner of ["character", "persona"] as const) {
       await generate.click();
       await started;
       const editedReference = "A newer base description written while the alternative was generating.";
+      await openEditorSection(page, "Personality & story");
       await editor.getByRole("textbox", { name: "Description", exact: true }).fill(editedReference);
+      await showField(page, owner, "appearance");
       release!();
       await expect(generate).toBeEnabled();
       await expect(input).toHaveValue(generated);
+      await openEditorSection(page, "Personality & story");
       await expect(editor.getByRole("textbox", { name: "Description", exact: true })).toHaveValue(editedReference);
+      await showField(page, owner, "appearance");
 
       started = new Promise<void>((resolve) => (arrived = resolve));
       await generate.click();

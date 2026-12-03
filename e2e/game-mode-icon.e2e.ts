@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { openEditorSection } from "./editor-sections.js";
 import { seedUIState } from "./ui-state-fixture";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 
@@ -42,6 +43,7 @@ test("A character picks its Game Mode Icon: initials, then an uploaded picture",
       useUIStore.getState().openCharacterDetail(id);
     }, character.id);
     const editor = page.locator(".mari-editor-shell");
+    await openEditorSection(page, "Game stats");
     const section = editor.getByTestId("game-mode-icon");
     await section.scrollIntoViewIfNeeded();
     const token = section.getByRole("img", { name: `${name}'s combat token` });
@@ -95,6 +97,7 @@ test("A persona keeps its Game Mode Icon in its stats", async ({ page, request }
       useUIStore.getState().openPersonaDetail(id);
     }, persona.id);
     const editor = page.locator(".mari-editor-shell");
+    await openEditorSection(page, "Game stats");
     const section = editor.getByTestId("game-mode-icon");
     await section.scrollIntoViewIfNeeded();
     await expect(section.getByText("There is no avatar yet, so the token shows the initials.")).toBeVisible();

@@ -73,8 +73,14 @@ export function useMariEditorFields(
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry) return;
-        const rootTop = entry.rootBounds?.top ?? 0;
-        setOffscreen(entry.isIntersecting ? null : entry.boundingClientRect.top < rootTop ? "above" : "below");
+        if (entry.isIntersecting) return setOffscreen(null);
+        // A field in a section that is not open has no box: its place in the section order says which way it is.
+        const open = root.querySelector("[data-editor-section]:not([hidden])");
+        const above =
+          field.closest("[data-editor-section][hidden]") && open
+            ? !!(open.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_PRECEDING)
+            : entry.boundingClientRect.top < (entry.rootBounds?.top ?? 0);
+        setOffscreen(above ? "above" : "below");
       },
       { root },
     );

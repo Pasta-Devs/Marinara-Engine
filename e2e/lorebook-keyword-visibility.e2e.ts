@@ -1,6 +1,7 @@
 import { test, expect, type Locator } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
+import { openEditorSection } from "./editor-sections.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const keywords = (prefix: string, count: number) =>
@@ -70,6 +71,8 @@ for (const surface of ["library", "chat settings"] as const) {
           await drawer.getByText("Lorebooks", { exact: true }).first().click();
           await drawer.getByRole("button", { name: "Edit lorebook entries", exact: true }).click();
         }
+        // The library opens the full editor, which shows one section at a time; the chat-settings editor lists only the entries.
+        if (surface === "library") await openEditorSection(page, "Entries");
       };
       await page.goto("/");
       await openSurface();

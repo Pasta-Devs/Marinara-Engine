@@ -1,9 +1,11 @@
 // ──────────────────────────────────────────────
-// The header of a full-page editor: Back, icon tile, name, optional section tabs, actions and Close.
+// The header of a full-page editor: Back, icon tile, name, actions and Close.
 // ──────────────────────────────────────────────
-import type { ReactNode } from "react";
-import { Save } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { MoreHorizontal, Save } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
+import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
 import { SurfaceBackButton } from "./SurfaceBackButton";
 import { SurfaceCloseButton } from "./SurfaceCloseButton";
 
@@ -22,15 +24,12 @@ interface EditorHeaderProps {
   title: ReactNode;
   /** A short line under the name. */
   meta?: ReactNode;
-  /** Section tabs (`EditorTabNavigation`). With tabs, the phone density rules apply; without, the actions wrap to
-   *  a row of their own on phones. */
-  nav?: ReactNode;
   /** Save, status and the editor's own buttons (`EditorSaveButton`, `EditorHeaderAction`). */
   actions?: ReactNode;
   /** Header variants, such as the card editors' `mari-editor-header--card`. */
   className?: string;
-  /** Classes for the Back/tile/name group (with tabs only), such as `mari-editor-header-main--identity`. */
-  mainClassName?: string;
+  /** The header of an `EditorShell`: Back names where it leads and the sections live in the body. */
+  shell?: boolean;
 }
 
 /**
@@ -45,18 +44,20 @@ export function EditorHeader({
   tile,
   title,
   meta,
-  nav,
   actions,
   className,
-  mainClassName,
+  shell = false,
 }: EditorHeaderProps) {
-  const withNav = nav !== undefined;
   const identity = (
     <>
       <SurfaceBackButton
         onClick={onBack}
         disabled={busy}
-        className="mari-editor-action inline-flex disabled:cursor-not-allowed disabled:opacity-50"
+        showLabel={shell}
+        className={cn(
+          "mari-editor-action inline-flex disabled:cursor-not-allowed disabled:opacity-50",
+          shell && "mari-editor-back",
+        )}
       />
       {tile ?? <div className={cn("mari-editor-icon-tile", iconClassName)}>{icon}</div>}
       {meta === undefined ? (
@@ -70,23 +71,22 @@ export function EditorHeader({
     </>
   );
   return (
-    <div className={cn("mari-editor-header", withNav && "mari-editor-header--with-nav", className)}>
-      {/* With tabs, the density rules size this group against the tabs. Without, its parts sit in the header row
-          itself, so on phones Close stays beside the name while the actions wrap below. */}
-      {withNav ? <div className={cn("mari-editor-header-main", mainClassName)}>{identity}</div> : identity}
-      {nav}
+    <div className={cn("mari-editor-header", shell && "mari-editor-header--shell", className)}>
+      {/* Outside a shell the parts sit in the header row itself, so on phones Close stays beside the name while the
+          actions wrap below. */}
+      {shell ? <div className="mari-editor-header-main">{identity}</div> : identity}
       {actions && (
         <div
           className={cn(
             "mari-editor-actions flex",
-            !withNav &&
+            !shell &&
               "max-md:order-2 max-md:w-full max-md:justify-end max-md:border-t max-md:border-[var(--marinara-editor-divider)] max-md:pt-2",
           )}
         >
           {actions}
         </div>
       )}
-      <SurfaceCloseButton disabled={busy} dividerClassName={withNav ? "" : "max-md:hidden"} />
+      <SurfaceCloseButton disabled={busy} dividerClassName={shell ? "hidden" : "max-md:hidden"} />
     </div>
   );
 }
@@ -145,5 +145,43 @@ export function EditorHeaderAction({
     >
       {icon}
     </button>
+  );
+}
+
+/** The header's More button: export, delete and the other actions that would crowd out the name. */
+export function EditorMoreMenu({ items }: { items: ContextMenuItem[] }) {
+  const { t } = useTranslation();
+  const [menu, setMenu] = useState<{ x: number; y: number; keyboard: boolean } | null>(null);
+  const label = t("editor.actions.more");
+  if (items.length === 0) return null;
+  return (
+    <>
+      <button
+        type="button"
+        onClick={(event) => {
+          const rect = event.currentTarget.getBoundingClientRect();
+          setMenu({ x: rect.right, y: rect.bottom + 4, keyboard: event.detail === 0 });
+        }}
+        className="mari-editor-action inline-flex"
+        title={label}
+        aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={!!menu}
+        data-card-editor-more
+      >
+        <MoreHorizontal size="1rem" />
+        <span className="mari-editor-more-label">{t("editor.actions.moreShort")}</span>
+      </button>
+      {menu && (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          autoFocus={menu.keyboard}
+          align="end"
+          items={items}
+          onClose={() => setMenu(null)}
+        />
+      )}
+    </>
   );
 }

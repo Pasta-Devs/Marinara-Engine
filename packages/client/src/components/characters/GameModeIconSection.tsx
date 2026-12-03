@@ -169,13 +169,13 @@ function GameModeIconSection({
   ];
 
   return (
-    <div className="space-y-3 border-t border-[var(--border)] pt-6" data-testid="game-mode-icon">
+    <div className="mari-editor-card" data-testid="game-mode-icon">
       <div>
         <h3 className="text-sm font-semibold">{t("ui.characters.combatIcon.title")}</h3>
         <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">{t("ui.characters.combatIcon.subtitle")}</p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-4 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
+      <div className="flex flex-wrap items-center gap-4">
         {/* Drawn the way a party token is: round, with the initials when there is no picture. */}
         <div
           className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#9dbdff] bg-[rgba(42,71,120,0.92)]"

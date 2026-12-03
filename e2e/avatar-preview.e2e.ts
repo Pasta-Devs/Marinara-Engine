@@ -1,6 +1,7 @@
 import { clickTopbarPanel } from "./topbar-navigation.js";
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { openEditorSection } from "./editor-sections.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 
@@ -425,6 +426,8 @@ test("applied character sheets use the avatar Full image presentation", async ({
       useUIStore.getState().openCharacterDetail(id);
     }, character.id);
     const editor = page.locator(".mari-editor-shell");
+    // The crop controls (Full) open from the picture band's "Adjust crop".
+    await editor.getByRole("button", { name: "Adjust crop", exact: true }).click();
     await editor.getByRole("button", { name: "Full", exact: true }).click();
     const preview = page.getByRole("dialog", { name: "Image preview", exact: true });
     await expect(preview).toBeVisible();
@@ -436,16 +439,7 @@ test("applied character sheets use the avatar Full image presentation", async ({
     const viewport = page.viewportSize()!;
     expect(avatarBounds!.height).toBeCloseTo(Math.min(viewport.height * 0.85, viewport.width * 0.9 * 1.5), 0);
     await page.keyboard.press("Escape");
-    const sections = editor.getByRole("button", { name: "Editor sections", exact: true });
-    if (await sections.isVisible()) {
-      await sections.click();
-      await editor.getByRole("menuitemradio", { name: "Images", exact: true }).click();
-    } else {
-      await editor
-        .getByRole("navigation", { name: "Editor sections" })
-        .getByRole("button", { name: "Images", exact: true })
-        .click();
-    }
+    await openEditorSection(page, "Images");
     await editor.getByRole("button", { name: "Open full image", exact: true }).click();
     await expect(preview).toBeVisible();
     await expect
@@ -612,6 +606,8 @@ test("avatar crop handles stay whole and draggable on a square image", async ({ 
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openCharacterDetail(id);
     }, character.id);
+    // The crop frame sits behind the picture band's "Adjust crop".
+    await page.getByRole("button", { name: "Adjust crop", exact: true }).click();
     const frame = page.locator("[data-avatar-crop-frame]");
     await expect(frame).toBeVisible();
     await frame.evaluate((element) => element.scrollIntoView({ block: "center" }));

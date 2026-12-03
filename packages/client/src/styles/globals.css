@@ -342,6 +342,11 @@
   --marinara-editor-muted: var(--marinara-chat-chrome-panel-muted);
   --marinara-editor-accent: var(--marinara-chat-chrome-accent);
   --marinara-editor-focus-ring: var(--marinara-chat-chrome-focus-ring);
+  /* Destructive actions use a red the pink accent cannot be mistaken for; the light theme darkens it below. */
+  --marinara-editor-danger: #ff6a55;
+  --marinara-editor-success: #4fce8b;
+  --marinara-editor-danger-soft: rgba(255, 106, 85, 0.14);
+  --marinara-editor-danger-line: rgba(255, 106, 85, 0.45);
   --marinara-editor-shadow: 0 18px 48px color-mix(in srgb, #000 24%, transparent);
 
   --tracker-card-neutral-surface-top: color-mix(
@@ -475,6 +480,10 @@
   --destructive: #c44040;
   --warning: #b45309;
   --destructive-foreground: #ffffff;
+  --marinara-editor-danger: #c8321f;
+  --marinara-editor-success: #16794a;
+  --marinara-editor-danger-soft: rgba(200, 50, 31, 0.1);
+  --marinara-editor-danger-line: rgba(200, 50, 31, 0.45);
   --border: color-mix(in srgb, var(--primary) 27%, transparent);
   --input: var(--border);
   --ring: var(--primary);
@@ -3129,28 +3138,11 @@ html[data-marinara-accent-animation] *::after {
   gap: 0.75rem;
 }
 
-/* Without section tabs, the actions get a row of their own on phones, where Save shows its icon only. */
+/* Outside a shell, the actions get a row of their own on phones, where Save shows its icon only. */
 @media (max-width: 47.999rem) {
-  .mari-editor-header:not(.mari-editor-header--with-nav) .mari-editor-save-label {
+  .mari-editor-header .mari-editor-save-label {
     display: none;
   }
-}
-
-.mari-editor-header--with-nav {
-  flex-wrap: nowrap;
-}
-
-.mari-editor-header--with-nav .mari-editor-header-main {
-  flex: 0 1 18rem;
-}
-
-.mari-editor-header--with-nav .mari-editor-navigation {
-  /* Density queries size the tabs; flex shrinking would truncate their labels. */
-  flex: 0 0 auto;
-}
-
-.mari-editor-header--with-nav .mari-editor-actions {
-  margin-left: auto;
 }
 
 .mari-settings-search-header {
@@ -3389,11 +3381,11 @@ html[data-marinara-accent-animation] *::after {
   align-items: center;
   justify-content: center;
   gap: 0.375rem;
-  border: 1px solid var(--marinara-editor-border);
+  border: 1px solid color-mix(in srgb, var(--marinara-editor-text) 14%, transparent);
   border-radius: 0.75rem;
   background: var(--marinara-editor-control-bg);
   padding: 0.5rem;
-  color: var(--marinara-editor-muted);
+  color: var(--marinara-editor-text);
   font-size: 0.75rem;
   font-weight: 600;
   transition:
@@ -3406,8 +3398,8 @@ html[data-marinara-accent-animation] *::after {
 }
 
 .mari-editor-action:hover {
-  border-color: var(--marinara-editor-border-strong);
-  background: var(--marinara-editor-control-bg-hover);
+  border-color: color-mix(in srgb, var(--marinara-editor-text) 28%, transparent);
+  background: color-mix(in srgb, var(--marinara-editor-control-bg) 88%, var(--marinara-editor-text) 12%);
   color: var(--marinara-editor-text);
 }
 
@@ -3426,9 +3418,35 @@ html[data-marinara-accent-animation] *::after {
   transform: none;
 }
 
+/* The accent fills only the primary (Save) action; everything else stays neutral. */
 .mari-editor-action--primary {
+  --mari-editor-on-accent: var(--primary-foreground);
   padding-inline: 1rem;
-  color: var(--marinara-editor-text);
+  border-color: var(--marinara-editor-accent);
+  background: var(--marinara-editor-accent);
+  color: var(--mari-editor-on-accent);
+}
+
+/* Near-black on a light accent, white on a dark one; browsers without relative colours keep the rule above. */
+@supports (color: oklch(from red clamp(0, (0.62 - l) * 1000, 1) 0 0)) {
+  .mari-editor-action--primary {
+    --mari-editor-on-accent: oklch(from var(--marinara-editor-accent) clamp(0, (0.62 - l) * 1000, 1) 0 0);
+  }
+}
+
+.mari-editor-action--primary:hover {
+  border-color: var(--marinara-editor-accent);
+  background: var(--marinara-editor-accent);
+  color: var(--mari-editor-on-accent);
+  filter: brightness(1.08);
+}
+
+.mari-editor-action--primary:disabled,
+.mari-editor-action--primary:disabled:hover {
+  border-color: color-mix(in srgb, var(--marinara-editor-text) 14%, transparent);
+  background: var(--marinara-editor-control-bg);
+  color: var(--marinara-editor-muted);
+  filter: none;
 }
 
 .mari-editor-action--save {
@@ -3445,8 +3463,16 @@ html[data-marinara-accent-animation] *::after {
   min-height: auto;
 }
 
+/* Destructive: red outline, so it never reads as the pink accent. */
 .mari-editor-action--danger {
-  color: var(--destructive);
+  border-color: var(--marinara-editor-danger-line);
+  color: var(--marinara-editor-danger);
+}
+
+.mari-editor-action--danger:hover {
+  border-color: var(--marinara-editor-danger);
+  background: var(--marinara-editor-danger-soft);
+  color: var(--marinara-editor-danger);
 }
 
 .mari-editor-action--accent {
@@ -3460,8 +3486,7 @@ html[data-marinara-accent-animation] *::after {
   color: var(--marinara-editor-text);
 }
 
-.mari-editor-action--favorite[data-favorite="true"],
-.mari-editor-action--favorite:hover {
+.mari-editor-action--favorite[data-favorite="true"] {
   color: var(--marinara-editor-accent);
 }
 
@@ -3788,7 +3813,7 @@ html[data-mari-ios-webkit] :is([data-component="RightPanelMobile"], [data-compon
 .mari-editor-legacy-bridge
   input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not(.mari-editor-title-input):not(
     .mari-editor-subtitle-input
-  ),
+  ):not(.mari-editor-chipbox-input),
 .mari-editor-legacy-bridge textarea,
 .mari-editor-legacy-bridge select {
   border: 1px solid var(--marinara-editor-border);
@@ -3805,7 +3830,7 @@ html[data-mari-ios-webkit] :is([data-component="RightPanelMobile"], [data-compon
 .mari-editor-legacy-bridge
   input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not(.mari-editor-title-input):not(
     .mari-editor-subtitle-input
-  ):focus,
+  ):not(.mari-editor-chipbox-input):focus,
 .mari-editor-legacy-bridge textarea:focus,
 .mari-editor-legacy-bridge select:focus {
   border-color: var(--marinara-editor-border-strong);
@@ -3947,7 +3972,7 @@ html[data-mari-ios-webkit] :is([data-component="RightPanelMobile"], [data-compon
   --tw-ring-color: var(--marinara-editor-focus-ring);
 }
 
-[data-marinara-chat-chrome-accent-mode="gradient"] .mari-editor-action--primary,
+[data-marinara-chat-chrome-accent-mode="gradient"] .mari-editor-action--primary:not(:disabled),
 [data-marinara-chat-chrome-accent-mode="gradient"] .mari-editor-tab[data-active="true"],
 [data-marinara-chat-chrome-accent-mode="gradient"] .mari-editor-section-jump:hover {
   border-color: var(--marinara-editor-border-strong);
@@ -4024,56 +4049,6 @@ html[data-mari-ios-webkit] :is([data-component="RightPanelMobile"], [data-compon
   }
 }
 
-@container (min-width: 64.001rem) {
-  .mari-editor-header--with-nav .mari-editor-action {
-    height: 2.25rem;
-    min-height: 2.25rem;
-    line-height: 1;
-  }
-
-  .mari-editor-header--with-nav .mari-editor-header-main--identity {
-    max-width: 42rem;
-    flex-basis: auto;
-  }
-
-  .mari-editor-header-main--identity .mari-editor-byline {
-    max-width: 24rem;
-  }
-}
-
-@container (min-width: 56rem) and (max-width: 80rem) {
-  .mari-editor-header--with-nav {
-    gap: 0.5rem;
-    padding-inline: 0.75rem;
-  }
-
-  .mari-editor-header--with-nav .mari-editor-header-main {
-    min-width: 10rem;
-    gap: 0.5rem;
-  }
-
-  .mari-editor-header--with-nav .mari-editor-byline,
-  .mari-editor-header--with-nav .mari-editor-save-label {
-    display: none;
-  }
-
-  /* With the byline hidden there is no gap to leave. */
-  .mari-editor-header--with-nav .mari-editor-title-line .mari-editor-title-input {
-    max-width: 100%;
-  }
-
-  .mari-editor-header--with-nav .mari-editor-action {
-    height: 2rem;
-    min-height: 2rem;
-    min-width: 2rem;
-    padding: 0.375rem;
-  }
-
-  .mari-editor-header--with-nav .mari-editor-tab {
-    padding-inline: 0.125rem;
-  }
-}
-
 /* Only the narrow layout moves controls below the identity. Desktop sections
    stay beside the name and avatar in the same single-row topbar. */
 @container not (min-width: 56rem) {
@@ -4084,133 +4059,10 @@ html[data-mari-ios-webkit] :is([data-component="RightPanelMobile"], [data-compon
   .mari-editor-navigation-compact {
     display: block;
   }
-
-  .mari-editor-header--with-nav {
-    height: auto;
-    min-height: 3.8125rem;
-    flex-basis: auto;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    padding-inline: 0.75rem;
-  }
-
-  .mari-editor-header--with-nav .mari-editor-header-main {
-    width: 100%;
-    min-width: 100%;
-    flex: 1 0 100%;
-  }
-
-  .mari-editor-header--with-nav .mari-editor-navigation {
-    width: min(8rem, 100%);
-    flex: 1 1 6rem;
-    max-width: 8rem;
-  }
-
-  /* The actions stay flush right, under the ✕, as they are on desktop. */
-  .mari-editor-header--with-nav .mari-editor-actions {
-    width: auto;
-    margin-left: auto;
-    justify-content: flex-end;
-    border-top: 0;
-    padding-top: 0;
-  }
-
-  .mari-editor-header--with-nav .mari-editor-action--primary {
-    margin-right: 0;
-    padding-inline: 0.5rem;
-  }
-
-  .mari-editor-header--with-nav .mari-editor-save-label {
-    display: none;
-  }
-
-  /* The ✕ that closes every open surface stays top-right on Back's row; the identity leaves room for it. */
-  .mari-editor-header--with-nav {
-    position: relative;
-  }
-
-  .mari-editor-header--with-nav > .mari-surface-close {
-    position: absolute;
-    top: 0.75rem;
-    right: 0.75rem;
-  }
-
-  .mari-editor-header--with-nav:has(> .mari-surface-close) .mari-editor-header-main {
-    padding-right: 3.5rem;
-  }
-
-  .mari-editor-header--with-nav .mari-surface-close-divider {
-    display: none;
-  }
 }
 
-/* The character editor carries ten sections plus Save, its favourite star and "…", so its header
-   compacts earlier than the others: tighter spacing, an icon-only Save until
-   there is room, section icons only on very wide screens, and icon-only
-   sections (named in tooltips) in the narrowest desktop band. */
-@container (min-width: 56rem) and (max-width: 96rem) {
-  .mari-editor-header--dense .mari-editor-actions {
-    gap: 0.25rem;
-  }
-}
-
-/* Its ten pills are as wide as the widest label, so "Player Setup" (#10060) widened all ten and cut the name short
-   beside a panel. Its labels reach full size a little later than the other editors' do. */
-.mari-editor-header--dense .mari-editor-tab {
-  font-size: clamp(0.6875rem, 0.875cqi, 0.75rem);
-}
-
-@container (min-width: 56rem) and (max-width: 64rem) {
-  .mari-editor-header--dense .mari-editor-tab > svg {
-    display: block;
-  }
-
-  .mari-editor-header--dense .mari-editor-tab-label {
-    display: none;
-  }
-}
-
-@container (min-width: 80.001rem) and (max-width: 96rem) {
-  .mari-editor-header--dense {
-    gap: 0.5rem;
-    padding-inline: 0.75rem;
-  }
-
-  .mari-editor-header--dense .mari-editor-header-main {
-    gap: 0.5rem;
-  }
-
-  .mari-editor-header--dense .mari-editor-save-label {
-    display: none;
-  }
-
-  .mari-editor-header--dense .mari-editor-action--primary {
-    padding-inline: 0.5rem;
-  }
-}
-
-@container (min-width: 96.001rem) and (max-width: 116rem) {
-  .mari-editor-header--dense .mari-editor-tab {
-    gap: 0.125rem;
-    padding-inline: 0.25rem;
-  }
-
-  .mari-editor-header--dense .mari-editor-tab > svg {
-    display: none;
-  }
-}
-
-/* Narrow layouts (phones included): the section menu and every action share one row. */
-@container not (min-width: 56rem) {
-  .mari-editor-header--dense {
-    column-gap: 0.25rem;
-    padding-inline: 0.5rem;
-  }
-
-  .mari-editor-header--dense .mari-editor-actions {
-    gap: 0.25rem;
-  }
-}
+@import "./editor-shell.css";
+@import "./editor-save-state.css";
 
 /* ─────────────────────────────────────────────
    5. BASE RESET & BODY

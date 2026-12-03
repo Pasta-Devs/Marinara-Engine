@@ -99,7 +99,6 @@ import {
 } from "@marinara-engine/shared";
 import { useCapabilityAgentRegistry } from "../../hooks/use-capability-packages";
 import { useQuoteFormatter } from "../../hooks/use-quote-formatter";
-import { EditorTabNavigation } from "../ui/EditorTabNavigation";
 import { useEditorSections } from "../../hooks/use-editor-sections";
 import { useEditorLeaveSave } from "../../hooks/use-editor-leave-save";
 import { hasEditorLeaveHandler, leaveWithoutSaving } from "../../lib/editor-leave";
@@ -113,16 +112,43 @@ import { useRegexScripts } from "../../hooks/use-regex-scripts";
 import { PresetVariablesEditor, reorderIdsByOffset, reorderIdsToGap } from "./PresetVariablesEditor";
 import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mari-editor-fields";
 import { MariFieldReview, MariFieldReviewProvider, useMariFieldReview } from "../characters/MariFieldReview";
-import { EditorHeader, EditorHeaderAction, EditorSaveButton } from "../ui/EditorHeader";
+import { EditorMoreMenu, EditorSaveButton } from "../ui/EditorHeader";
+import { EditorShell } from "../ui/EditorShell";
+import { EditorRevertButton, EditorSaveFailedBanner, EditorSaveStatus } from "../ui/EditorSaveState";
+import { useEditorSaveState } from "../../hooks/use-editor-save-state";
 import { GameStoryBoundariesFields } from "../game/GameStoryBoundariesFields";
 
 // ── Tab definitions ──
 const TABS = [
-  { id: "overview", label: "Overview", icon: FileText },
-  { id: "sections", label: "Sections", icon: Layers },
-  { id: "prompts", label: "Prompts", icon: MessageSquare },
-  { id: "parameters", label: "Parameters", icon: FileText },
-  { id: "regex", label: "Regex", icon: Regex },
+  {
+    id: "overview",
+    label: "Overview",
+    icon: FileText,
+    group: "This preset",
+    keywordsKey: "editor.keywords.presetOverview",
+  },
+  {
+    id: "parameters",
+    label: "Parameters",
+    icon: Settings2,
+    group: "This preset",
+    keywordsKey: "editor.keywords.presetParameters",
+  },
+  {
+    id: "sections",
+    label: "Sections",
+    icon: Layers,
+    group: "The prompt",
+    keywordsKey: "editor.keywords.presetSections",
+  },
+  {
+    id: "prompts",
+    label: "Prompts",
+    icon: MessageSquare,
+    group: "The prompt",
+    keywordsKey: "editor.keywords.presetPrompts",
+  },
+  { id: "regex", label: "Regex", icon: Regex, group: "Text rules", keywordsKey: "editor.keywords.presetRegex" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -257,6 +283,7 @@ export function PresetEditor() {
     presetDetailId,
     !!data,
     presetDetailInitialTab ?? "overview",
+    activeTab,
     setActiveTab,
   );
   useEffect(() => {
@@ -268,7 +295,6 @@ export function PresetEditor() {
     setEditorDirty(dirty);
   }, [dirty, setEditorDirty]);
 
-  const [showSaved, setShowSaved] = useState(false);
   // Covers Restore defaults from its confirmation to its reload: saves wait and the sections lock.
   const [restoring, setRestoring] = useState(false);
   // The sections a restore replaced but couldn't reload: their ids are gone, so they stay locked until new ones load.
@@ -295,8 +321,7 @@ export function PresetEditor() {
   }, [dirty]);
 
   const loadedFormRef = useRef<PresetFormFields | null>(null);
-  const adoptPreset = useCallback((preset: unknown) => {
-    const form = presetFormFields(preset);
+  const applyPresetForm = useCallback((form: PresetFormFields) => {
     setLocalName(form.name);
     setLocalDescription(form.description);
     setLocalWrapFormat(form.wrapFormat);
@@ -306,8 +331,15 @@ export function PresetEditor() {
     setLocalGameStorySettings(form.gameStorySettings);
     setLocalParameters(form.parameters);
     setLocalScopedRegexMode(form.scopedRegexMode);
-    loadedFormRef.current = form;
   }, []);
+  const adoptPreset = useCallback(
+    (preset: unknown) => {
+      const form = presetFormFields(preset);
+      applyPresetForm(form);
+      loadedFormRef.current = form;
+    },
+    [applyPresetForm],
+  );
 
   // Populate local state when data loads
   useEffect(() => {
@@ -339,8 +371,6 @@ export function PresetEditor() {
     loadedFormRef.current = form;
     if (editRevisionRef.current !== revision) return false;
     setDirty(false);
-    setShowSaved(true);
-    setTimeout(() => setShowSaved(false), 1500);
     return true;
   }, [
     presetDetailId,
@@ -356,26 +386,6 @@ export function PresetEditor() {
     restoring,
     updatePreset,
   ]);
-
-  const handleExportPreset = useCallback(async () => {
-    if (!presetDetailId) return;
-    if (dirty) {
-      const shouldSave = await showConfirmDialog({
-        title: localizeUi("ui.presets.preseteditor.saveBeforeExporting"),
-        message: localizeUi("ui.presets.preseteditor.youHaveUnsavedPresetEditsSaveThemBeforeExporting"),
-        confirmLabel: localizeUi("ui.presets.preseteditor.saveAndExport"),
-        cancelLabel: "Cancel",
-      });
-      if (!shouldSave) return;
-      try {
-        await handleSave();
-      } catch {
-        toast.error(localizeUi("ui.presets.preseteditor.couldNotSavePresetBeforeExport"));
-        return;
-      }
-    }
-    api.download(`/prompts/${presetDetailId}/export`);
-  }, [dirty, handleSave, presetDetailId, localizeUi]);
 
   const handleDelete = useCallback(async () => {
     if (!presetDetailId) return;
@@ -476,6 +486,53 @@ export function PresetEditor() {
   useEffect(() => {
     takenOverRef.current = null;
   }, [presetDetailId]);
+
+  // Revert covers the preset's own header fields; sections and groups save on their own path.
+  const revertCountRef = useRef(0);
+  const revertForm = useCallback(() => {
+    const form = loadedFormRef.current;
+    if (!form) return;
+    takenOverRef.current = null;
+    revertCountRef.current += 1;
+    editRevisionRef.current += 1;
+    applyPresetForm(form);
+    setDirty(false);
+  }, [applyPresetForm]);
+  // The hook counts a `false` result as a failed save. `handleSave` also resolves `false` when the user typed during
+  // a successful save, which is not a failure.
+  const saveForState = useCallback(async () => {
+    const revision = editRevisionRef.current;
+    const saved = await handleSave();
+    if (saved === false && (!presetDetailId || editRevisionRef.current !== revision)) return undefined;
+    return saved;
+  }, [handleSave, presetDetailId]);
+  const saveState = useEditorSaveState({
+    itemId: presetDetailId,
+    dirty,
+    saving: updatePreset.isPending || restoring,
+    save: saveForState,
+    revert: revertForm,
+  });
+  const { requestSave } = saveState;
+  const handleExportPreset = useCallback(async () => {
+    if (!presetDetailId) return;
+    if (dirty) {
+      const shouldSave = await showConfirmDialog({
+        title: localizeUi("ui.presets.preseteditor.saveBeforeExporting"),
+        message: localizeUi("ui.presets.preseteditor.youHaveUnsavedPresetEditsSaveThemBeforeExporting"),
+        confirmLabel: localizeUi("ui.presets.preseteditor.saveAndExport"),
+      });
+      if (!shouldSave) return;
+      // Through the shared save state, so the header shows Saved or the failed banner like any other save.
+      const saved = await requestSave();
+      // `undefined` with edits still unsaved means another save was running; exporting now would leave them out.
+      if (saved === false || (saved === undefined && dirtyRef.current)) {
+        toast.error(localizeUi("ui.presets.preseteditor.couldNotSavePresetBeforeExport"));
+        return;
+      }
+    }
+    api.download(`/prompts/${presetDetailId}/export`);
+  }, [dirty, requestSave, presetDetailId, localizeUi]);
   const mariReview = useMariFieldReview({
     entityId: presetDetailId,
     current: mariFieldText,
@@ -505,8 +562,11 @@ export function PresetEditor() {
     takenOverRef.current = null;
     if (!taken || taken.presetId !== presetDetailId) return;
     const revision = editRevisionRef.current;
+    const reverts = revertCountRef.current;
     const fresh = await refetchPreset();
     if (useUIStore.getState().presetDetailId !== taken.presetId) return;
+    // A Revert during the refetch discarded the held text too.
+    if (revertCountRef.current !== reverts) return;
     // Her other fields show at once, unless the user typed meanwhile.
     if (fresh.data && editRevisionRef.current === revision) adoptPreset(fresh.data.preset);
     for (const [fieldId, text] of Object.entries(taken.values)) editMariField(fieldId, text);
@@ -603,8 +663,42 @@ export function PresetEditor() {
 
   return (
     <div className="mari-editor-shell mari-editor-legacy-bridge flex flex-1 flex-col overflow-hidden">
-      {/* ── Header ── */}
-      <EditorHeader
+      <EditorShell
+        sections={TABS}
+        activeSection={activeTab}
+        onSectionChange={scrollToSection}
+        getSectionStatus={(id) => (id === "sections" ? orderedSections.length : null)}
+        getSectionHead={(id) => {
+          const help = {
+            overview: localizeUi("presets.editor.help.overview"),
+            parameters: isStockPreset ? undefined : localizeUi("generationParameters.preset.hint"),
+            prompts: localizeUi("presets.editor.help.prompts"),
+            regex: localizeUi("presets.editor.help.regex"),
+            sections: undefined,
+          }[id];
+          return help ? { help } : undefined;
+        }}
+        banner={<EditorSaveFailedBanner state={saveState} />}
+        contentRef={contentRef}
+        contentInnerClassName="space-y-6"
+        bodyOverlay={
+          workingOffscreen && (
+            <button
+              type="button"
+              className="mari-topbar-status mari-field-chip"
+              data-state="working"
+              data-edge={workingOffscreen}
+              onClick={revealWorkingField}
+            >
+              {workingOffscreen === "above" ? (
+                <ArrowUp size="0.75rem" aria-hidden="true" />
+              ) : (
+                <ArrowDown size="0.75rem" aria-hidden="true" />
+              )}
+              {localizeUi("ui.characters.charactereditor.mariIsHere")}
+            </button>
+          )
+        }
         onBack={handleClose}
         icon={
           presetArtwork ? (
@@ -627,196 +721,169 @@ export function PresetEditor() {
             placeholder={localizeUi("ui.presets.preseteditor.presetName")}
           />
         }
-        nav={<EditorTabNavigation tabs={TABS} activeId={activeTab} onChange={scrollToSection} />}
         actions={
           <>
-            <EditorHeaderAction
-              icon={<MessageCircleQuestion size="0.8125rem" />}
-              label={localizeUi("professorMari.handoff.ask")}
-              onClick={() => {
-                requestProfessorMariOpen({
-                  destination: "omnibar",
-                  draft: localizeUi("professorMari.handoff.explainResourceDraft"),
-                  context: {
-                    source: "preset-editor",
-                    capability: "explain",
-                    resource: { kind: "preset", id: presetDetailId, label: data.preset.name },
-                  },
-                });
-              }}
-            />
+            <EditorSaveStatus status={saveState.status} />
+            <EditorRevertButton state={saveState} />
             <EditorSaveButton
               label={localizeUi("ui.noodle.noodlehome.save")}
-              onClick={handleSave}
-              disabled={updatePreset.isPending || restoring}
+              onClick={() => void saveState.requestSave()}
+              disabled={!saveState.canSave || restoring}
             />
-            <EditorHeaderAction
-              icon={<Upload size="0.9375rem" />}
-              label={
-                dirty
-                  ? localizeUi("ui.presets.preseteditor.saveCurrentEditsBeforeExporting")
-                  : localizeUi("ui.presets.preseteditor.exportPreset")
-              }
-              onClick={handleExportPreset}
-              disabled={restoring}
+            <EditorMoreMenu
+              items={[
+                {
+                  label: localizeUi("professorMari.handoff.ask"),
+                  icon: <MessageCircleQuestion size="0.75rem" />,
+                  onSelect: () =>
+                    requestProfessorMariOpen({
+                      destination: "omnibar",
+                      draft: localizeUi("professorMari.handoff.explainResourceDraft"),
+                      context: {
+                        source: "preset-editor",
+                        capability: "explain",
+                        resource: { kind: "preset", id: presetDetailId, label: data.preset.name },
+                      },
+                    }),
+                },
+                ...(restoring
+                  ? []
+                  : [
+                      {
+                        label: dirty
+                          ? localizeUi("ui.presets.preseteditor.saveCurrentEditsBeforeExporting")
+                          : localizeUi("ui.presets.preseteditor.exportPreset"),
+                        icon: <Upload size="0.75rem" />,
+                        onSelect: () => void handleExportPreset(),
+                      },
+                    ]),
+                ...(isStockPreset && data.stockCustomized && !restoring && !updatePreset.isPending
+                  ? [
+                      {
+                        label: localizeUi("presets.builtIn.restoreDefaults"),
+                        icon: <RotateCcw size="0.75rem" />,
+                        onSelect: () => void handleRestoreDefaults(),
+                      },
+                    ]
+                  : []),
+                ...(!isStockPreset
+                  ? [
+                      {
+                        label: localizeUi("ui.panels.presetspanel.deletePreset"),
+                        icon: <Trash2 size="0.75rem" />,
+                        destructive: true,
+                        onSelect: () => void handleDelete(),
+                      },
+                    ]
+                  : []),
+              ]}
             />
-            {isStockPreset ? (
-              data.stockCustomized && (
-                <EditorHeaderAction
-                  icon={<RotateCcw size="0.9375rem" />}
-                  label={localizeUi("presets.builtIn.restoreDefaults")}
-                  onClick={() => void handleRestoreDefaults()}
-                  disabled={restoring || updatePreset.isPending}
-                />
-              )
-            ) : (
-              <EditorHeaderAction
-                icon={<Trash2 size="0.9375rem" />}
-                label={localizeUi("ui.panels.presetspanel.deletePreset")}
-                onClick={handleDelete}
-              />
-            )}
           </>
         }
-      />
-
-      {/* Saved toast */}
-      {showSaved && (
-        <div className="absolute left-1/2 top-14 z-50 -translate-x-1/2 animate-fade-in-up rounded-lg border border-[var(--marinara-editor-accent)]/30 bg-[var(--marinara-editor-accent)]/15 px-3 py-1.5 text-xs font-medium text-[var(--marinara-editor-accent)] shadow-lg backdrop-blur-sm">
-          {localizeUi("ui.presets.preseteditor.changesSaved")}
-        </div>
-      )}
-
-      {/* ── Body ── */}
-      <div className="mari-editor-body relative">
-        {workingOffscreen && (
-          <button
-            type="button"
-            className="mari-topbar-status mari-field-chip"
-            data-state="working"
-            data-edge={workingOffscreen}
-            onClick={revealWorkingField}
-          >
-            {workingOffscreen === "above" ? (
-              <ArrowUp size="0.75rem" aria-hidden="true" />
-            ) : (
-              <ArrowDown size="0.75rem" aria-hidden="true" />
-            )}
-            {localizeUi("ui.characters.charactereditor.mariIsHere")}
-          </button>
-        )}
-        {/* Content area */}
-        <div ref={contentRef} className="mari-editor-content @max-5xl:p-4">
-          <div className="mari-editor-content-inner space-y-6">
-            <section data-editor-section="overview">
-              <MariFieldReviewProvider value={mariReview.value}>
-                <OverviewTab
-                  preset={data.preset}
-                  name={localName}
-                  onNameChange={(v) => {
-                    setLocalName(v);
-                    markDirty();
-                  }}
-                  description={localDescription}
-                  onDescriptionChange={(v) => {
-                    setLocalDescription(formatQuotes(v));
-                    markDirty();
-                  }}
-                  wrapFormat={localWrapFormat}
-                  onWrapFormatChange={(v) => {
-                    setLocalWrapFormat(v);
-                    markDirty();
-                  }}
-                  author={localAuthor}
-                  onAuthorChange={(v) => {
-                    setLocalAuthor(formatQuotes(v));
-                    markDirty();
-                  }}
-                  sectionCount={orderedSections.length}
-                  groupCount={data.groups?.length ?? 0}
-                />
-              </MariFieldReviewProvider>
-            </section>
-            <section data-editor-section="sections" inert={sectionsLocked}>
-              <SectionsTab
-                presetId={presetDetailId}
-                sections={orderedSections}
-                groupMap={groupMap}
-                choiceBlocks={choiceBlocks}
-                wrapFormat={localWrapFormat}
-                onCreateSection={createSection}
-                onUpdateSection={updateSection}
-                onDeleteSection={deleteSection}
-                onReorderSections={reorderSections}
-                onCreateGroup={createGroup}
-                onUpdateGroup={updateGroup}
-                onDeleteGroup={deleteGroup}
-                onCreateVariable={createVariable}
-                onUpdateVariable={updateVariable}
-                onDeleteVariable={deleteVariable}
-                onReorderVariables={reorderVariables}
-                hasLorebookMarker={sectionHasLorebookMarker}
-                parentChatHasLorebook={parentChatHasLorebook}
-              />
-            </section>
-            <section data-editor-section="prompts">
-              <MariFieldReviewProvider value={mariReview.value}>
-                <PromptsTab
-                  conversationPrompt={localConversationPrompt}
-                  onConversationPromptChange={(v) => {
-                    setLocalConversationPrompt(v);
-                    markDirty();
-                  }}
-                  gamePrompt={localGamePrompt}
-                  onGamePromptChange={(v) => {
-                    setLocalGamePrompt(v);
-                    markDirty();
-                  }}
-                  gameStorySettings={localGameStorySettings}
-                  onGameStorySettingsChange={(v) => {
-                    setLocalGameStorySettings(v);
-                    markDirty();
-                  }}
-                />
-              </MariFieldReviewProvider>
-            </section>
-            <section data-editor-section="parameters" className="space-y-3">
-              <h3 className="text-sm font-semibold">{localizeUi("generationParameters.preset.title")}</h3>
-              {isStockPreset ? (
-                <p className="text-xs text-[var(--muted-foreground)]">{localizeUi("presets.builtIn.parametersNote")}</p>
-              ) : (
-                <>
-                  <p className="text-xs text-[var(--muted-foreground)]">
-                    {localizeUi("generationParameters.preset.hint")}
-                  </p>
-                  <GenerationParametersFields
-                    value={getEditableGenerationParameters(
-                      pickEditableGenerationParameters(DEFAULT_GENERATION_PARAMS),
-                      localParameters,
-                    )}
-                    showServiceTier
-                    showTokenLimits={false}
-                    onChange={(next) => {
-                      setLocalParameters((previous) => ({ ...previous, ...next }));
-                      markDirty();
-                    }}
-                  />
-                </>
-              )}
-            </section>
-            <section data-editor-section="regex">
-              <PresetRegexTab
-                presetId={presetDetailId}
-                mode={localScopedRegexMode}
-                onModeChange={(mode) => {
-                  setLocalScopedRegexMode(mode);
+      >
+        <section data-editor-section="overview">
+          <MariFieldReviewProvider value={mariReview.value}>
+            <OverviewTab
+              preset={data.preset}
+              name={localName}
+              onNameChange={(v) => {
+                setLocalName(v);
+                markDirty();
+              }}
+              description={localDescription}
+              onDescriptionChange={(v) => {
+                setLocalDescription(formatQuotes(v));
+                markDirty();
+              }}
+              wrapFormat={localWrapFormat}
+              onWrapFormatChange={(v) => {
+                setLocalWrapFormat(v);
+                markDirty();
+              }}
+              author={localAuthor}
+              onAuthorChange={(v) => {
+                setLocalAuthor(formatQuotes(v));
+                markDirty();
+              }}
+              sectionCount={orderedSections.length}
+              groupCount={data.groups?.length ?? 0}
+            />
+          </MariFieldReviewProvider>
+        </section>
+        <section data-editor-section="sections" inert={sectionsLocked}>
+          <SectionsTab
+            presetId={presetDetailId}
+            sections={orderedSections}
+            groupMap={groupMap}
+            choiceBlocks={choiceBlocks}
+            wrapFormat={localWrapFormat}
+            onCreateSection={createSection}
+            onUpdateSection={updateSection}
+            onDeleteSection={deleteSection}
+            onReorderSections={reorderSections}
+            onCreateGroup={createGroup}
+            onUpdateGroup={updateGroup}
+            onDeleteGroup={deleteGroup}
+            onCreateVariable={createVariable}
+            onUpdateVariable={updateVariable}
+            onDeleteVariable={deleteVariable}
+            onReorderVariables={reorderVariables}
+            hasLorebookMarker={sectionHasLorebookMarker}
+            parentChatHasLorebook={parentChatHasLorebook}
+          />
+        </section>
+        <section data-editor-section="prompts">
+          <MariFieldReviewProvider value={mariReview.value}>
+            <PromptsTab
+              conversationPrompt={localConversationPrompt}
+              onConversationPromptChange={(v) => {
+                setLocalConversationPrompt(v);
+                markDirty();
+              }}
+              gamePrompt={localGamePrompt}
+              onGamePromptChange={(v) => {
+                setLocalGamePrompt(v);
+                markDirty();
+              }}
+              gameStorySettings={localGameStorySettings}
+              onGameStorySettingsChange={(v) => {
+                setLocalGameStorySettings(v);
+                markDirty();
+              }}
+            />
+          </MariFieldReviewProvider>
+        </section>
+        <section data-editor-section="parameters">
+          {isStockPreset ? (
+            <p className="text-xs text-[var(--muted-foreground)]">{localizeUi("presets.builtIn.parametersNote")}</p>
+          ) : (
+            <div className="mari-editor-card mari-editor-card--columns">
+              <GenerationParametersFields
+                value={getEditableGenerationParameters(
+                  pickEditableGenerationParameters(DEFAULT_GENERATION_PARAMS),
+                  localParameters,
+                )}
+                showServiceTier
+                showTokenLimits={false}
+                onChange={(next) => {
+                  setLocalParameters((previous) => ({ ...previous, ...next }));
                   markDirty();
                 }}
               />
-            </section>
-          </div>
-        </div>
-      </div>
+            </div>
+          )}
+        </section>
+        <section data-editor-section="regex">
+          <PresetRegexTab
+            presetId={presetDetailId}
+            mode={localScopedRegexMode}
+            onModeChange={(mode) => {
+              setLocalScopedRegexMode(mode);
+              markDirty();
+            }}
+          />
+        </section>
+      </EditorShell>
     </div>
   );
 }
@@ -860,9 +927,9 @@ function PresetRegexTab({
   };
 
   return (
-    <div className="space-y-6" data-preset-regex>
-      <div className="mari-editor-panel space-y-3 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 text-sm font-medium">
+    <div className="mari-editor-grid" data-preset-regex>
+      <div className="mari-editor-card">
+        <div className="mari-editor-label flex flex-wrap items-center justify-between gap-3">
           {t("presets.regex.defaultMode")}
           <Select
             label={t("presets.regex.defaultMode")}
@@ -876,11 +943,11 @@ function PresetRegexTab({
             ]}
           />
         </div>
-        <p className="text-xs text-[var(--marinara-editor-muted)]">{t("presets.regex.defaultHelp")}</p>
+        <p className="mari-editor-hint">{t("presets.regex.defaultHelp")}</p>
       </div>
-      <div className="mari-editor-panel space-y-3 p-4">
-        <h3 className="text-sm font-medium">{t("ui.characters.characterregexsection.regexScripts")}</h3>
-        <p className="text-xs text-[var(--marinara-editor-muted)]">{t("presets.regex.linkedHelp")}</p>
+      <div className="mari-editor-card">
+        <h3 className="mari-editor-card-title">{t("ui.characters.characterregexsection.regexScripts")}</h3>
+        <p className="mari-editor-hint">{t("presets.regex.linkedHelp")}</p>
         <button type="button" className="mari-editor-action inline-flex" onClick={() => void openScript("__new__")}>
           <Plus size="1rem" />
           {t("ui.characters.characterregexsection.createRegex")}
@@ -1043,20 +1110,34 @@ function OverviewTab({
 }) {
   const { t: localizeUi } = useUiTranslation();
   return (
-    <>
-      <PresetPictureField preset={preset} />
+    <div className="mari-editor-stack">
+      <div className="mari-editor-grid mari-editor-grid--fields">
+        <FieldGroup
+          label={localizeUi("ui.presets.overviewtab.name")}
+          help={localizeUi("ui.presets.overviewtab.theDisplayNameForThisPresetUsedInThe")}
+        >
+          <input
+            value={name}
+            onChange={(e) => onNameChange(e.target.value)}
+            placeholder={localizeUi("ui.presets.preseteditor.presetName")}
+            className="mari-editor-field w-full p-3 text-sm"
+          />
+        </FieldGroup>
 
-      <FieldGroup
-        label={localizeUi("ui.presets.overviewtab.name")}
-        help={localizeUi("ui.presets.overviewtab.theDisplayNameForThisPresetUsedInThe")}
-      >
-        <input
-          value={name}
-          onChange={(e) => onNameChange(e.target.value)}
-          placeholder={localizeUi("ui.presets.preseteditor.presetName")}
-          className="mari-editor-field w-full p-3 text-sm"
-        />
-      </FieldGroup>
+        <FieldGroup
+          mariField="author"
+          label={localizeUi("ui.presets.overviewtab.author")}
+          help={localizeUi("ui.presets.overviewtab.optionalCreatorNameUsefulIfYouSharePresetsWith")}
+        >
+          <input
+            value={author}
+            onFocus={(e) => e.target.select()}
+            onChange={(e) => onAuthorChange(e.target.value)}
+            placeholder={localizeUi("ui.presets.overviewtab.yourNameOptional")}
+            className="mari-editor-field w-full p-2.5 text-sm"
+          />
+        </FieldGroup>
+      </div>
 
       <FieldGroup
         mariField="description"
@@ -1074,63 +1155,52 @@ function OverviewTab({
         </MariFieldReview>
       </FieldGroup>
 
-      <FieldGroup
-        label={localizeUi("ui.presets.overviewtab.wrapFormat")}
-        help={localizeUi("ui.presets.overviewtab.controlsHowPromptSectionsAreFormattedWhenSentTo")}
-      >
-        <div className="flex gap-2">
-          {(["xml", "markdown", "none"] as const).map((fmt) => (
-            <button
-              key={fmt}
-              type="button"
-              onClick={() => onWrapFormatChange(fmt)}
-              aria-pressed={wrapFormat === fmt}
-              className={cn(
-                "flex items-center gap-2 rounded-md px-4 py-2.5 text-xs font-medium transition-all",
-                wrapFormat === fmt
-                  ? "mari-chrome-accent-surface mari-accent-animated"
-                  : "mari-editor-action text-[var(--marinara-editor-muted)]",
-              )}
-            >
-              {fmt === "xml" ? (
-                <Code2 size="0.875rem" />
-              ) : fmt === "markdown" ? (
-                <Hash size="0.875rem" />
-              ) : (
-                <Type size="0.875rem" />
-              )}
-              {fmt.toUpperCase()}
-            </button>
-          ))}
-        </div>
-        <p className="mt-1.5 text-[0.6875rem] text-[var(--muted-foreground)]">
-          {wrapFormat === "xml"
-            ? localizeUi("ui.presets.overviewtab.sectionsWrappedInXmlTagsGroupsBecomeParentTags")
-            : wrapFormat === "markdown"
-              ? localizeUi("ui.presets.overviewtab.sectionsWrappedWithHeadingsGroupsBecomeHeadings")
-              : localizeUi("ui.presets.overviewtab.noAutomaticWrappingSectionContentIsSentAsIs")}
-        </p>
-      </FieldGroup>
+      <div className="mari-editor-grid">
+        <PresetPictureField preset={preset} />
+        <FieldGroup
+          label={localizeUi("ui.presets.overviewtab.wrapFormat")}
+          help={localizeUi("ui.presets.overviewtab.controlsHowPromptSectionsAreFormattedWhenSentTo")}
+        >
+          <div className="flex flex-wrap gap-2">
+            {(["xml", "markdown", "none"] as const).map((fmt) => (
+              <button
+                key={fmt}
+                type="button"
+                onClick={() => onWrapFormatChange(fmt)}
+                aria-pressed={wrapFormat === fmt}
+                className={cn(
+                  "flex items-center gap-2 rounded-md px-4 py-2.5 text-xs font-medium transition-all",
+                  wrapFormat === fmt
+                    ? "mari-chrome-accent-surface mari-accent-animated"
+                    : "mari-editor-action text-[var(--marinara-editor-muted)]",
+                )}
+              >
+                {fmt === "xml" ? (
+                  <Code2 size="0.875rem" />
+                ) : fmt === "markdown" ? (
+                  <Hash size="0.875rem" />
+                ) : (
+                  <Type size="0.875rem" />
+                )}
+                {fmt.toUpperCase()}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-[0.6875rem] text-[var(--muted-foreground)]">
+            {wrapFormat === "xml"
+              ? localizeUi("ui.presets.overviewtab.sectionsWrappedInXmlTagsGroupsBecomeParentTags")
+              : wrapFormat === "markdown"
+                ? localizeUi("ui.presets.overviewtab.sectionsWrappedWithHeadingsGroupsBecomeHeadings")
+                : localizeUi("ui.presets.overviewtab.noAutomaticWrappingSectionContentIsSentAsIs")}
+          </p>
+        </FieldGroup>
+      </div>
 
-      <FieldGroup
-        mariField="author"
-        label={localizeUi("ui.presets.overviewtab.author")}
-        help={localizeUi("ui.presets.overviewtab.optionalCreatorNameUsefulIfYouSharePresetsWith")}
-      >
-        <input
-          value={author}
-          onFocus={(e) => e.target.select()}
-          onChange={(e) => onAuthorChange(e.target.value)}
-          placeholder={localizeUi("ui.presets.overviewtab.yourNameOptional")}
-          className="mari-editor-field w-full p-2.5 text-sm"
-        />
-      </FieldGroup>
-
-      <div className="flex gap-4">
+      <div className="mari-editor-grid mari-editor-grid--fields">
         <StatCard label={localizeUi("editor.tabs.sections")} value={sectionCount} />
         <StatCard label={localizeUi("ui.presets.overviewtab.groups")} value={groupCount} />
       </div>
-    </>
+    </div>
   );
 }
 
@@ -1234,7 +1304,7 @@ function PromptsTab({
   );
 
   return (
-    <>
+    <div className="mari-editor-stack">
       <FieldGroup
         mariField="conversationPrompt"
         label={localizeUi("onboarding.conversation.title")}
@@ -1309,7 +1379,7 @@ function PromptsTab({
           />
         )}
       </FieldGroup>
-    </>
+    </div>
   );
 }
 
@@ -2511,8 +2581,8 @@ function FieldGroup({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mari-editor-panel space-y-2 p-3" data-mari-field={mariField}>
-      <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-[var(--muted-foreground)]">
+    <div className="mari-editor-card" data-mari-field={mariField}>
+      <label className="mari-editor-label flex items-center gap-1.5">
         {label}
         {help && <HelpTooltip text={help} />}
       </label>
@@ -2523,7 +2593,7 @@ function FieldGroup({
 
 function StatCard({ label, value }: { label: string; value: number }) {
   return (
-    <div className="mari-editor-panel flex flex-1 flex-col items-center p-3">
+    <div className="mari-editor-card items-center">
       <span className="text-xl font-bold text-[var(--foreground)]">{value}</span>
       <span className="text-[0.625rem] text-[var(--muted-foreground)]">{label}</span>
     </div>

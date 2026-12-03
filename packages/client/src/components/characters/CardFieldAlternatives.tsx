@@ -260,7 +260,7 @@ function AlternativeField({
             onClick={() => void remove()}
             aria-label={t("ui.cardFields.alternativeDeleteLabel", { name: title, field: props.label, index })}
             title={t("ui.cardFields.alternativeDeleteTitle")}
-            className="mari-editor-action inline-flex h-10 w-10 items-center justify-center rounded-lg text-[var(--destructive)]"
+            className="mari-editor-action mari-editor-action--danger inline-flex h-10 w-10 items-center justify-center rounded-lg"
           >
             <Trash2 size="0.875rem" aria-hidden />
           </button>

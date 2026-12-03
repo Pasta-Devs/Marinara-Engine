@@ -9,6 +9,7 @@ import {
   type TestInfo,
 } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { openEditorSection } from "./editor-sections.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 
@@ -94,18 +95,23 @@ async function openCard(page: Page, owner: Owner, id: string) {
   await expect(
     editor.getByPlaceholder(owner === "character" ? "Character name" : "Persona name", { exact: true }).first(),
   ).toHaveValue(saved.name);
-  const compact = editor.getByRole("button", { name: "Editor sections", exact: true });
-  const navigation = editor.getByRole("navigation", { name: "Editor sections", exact: true });
-  await expect.poll(async () => (await compact.isVisible()) || (await navigation.isVisible())).toBe(true);
-  if (await compact.isVisible()) {
-    await compact.click();
-    await editor
-      .getByRole("menu", { name: "Editor sections", exact: true })
-      .getByRole("menuitemradio", { name: "Card", exact: true })
-      .click();
-  } else await navigation.getByRole("button", { name: "Card", exact: true }).click();
+  await openEditorSection(page, "Personality & story");
   await expect(fieldInput(editor, "Summary")).toBeVisible();
   return editor;
+}
+
+// The editor shows one section at a time: the section that holds each card field (the persona calls the dialogue one "Dialogue").
+async function showField(page: Page, owner: Owner, field: Field) {
+  // Most fields share a section, so only change section when this one is out of sight.
+  const label = FIELDS.find(([key]) => key === field)![1];
+  if (await fieldInput(page.locator(".mari-editor-shell"), label).isVisible()) return;
+  if (field === "appearance") await openEditorSection(page, "Appearance & colors");
+  else if (field === "mes_example") await showGreetings(page, owner);
+  else await openEditorSection(page, "Personality & story");
+}
+// First Message and the alternate greetings sit in the same section as Example Dialogue.
+async function showGreetings(page: Page, owner: Owner) {
+  await openEditorSection(page, owner === "character" ? "Greetings & dialogue" : "Dialogue");
 }
 
 function fieldInput(editor: Locator, label: string) {
@@ -123,8 +129,13 @@ function generatedText(field: Field) {
     : `Generated ${field}. ${prose}`;
 }
 
+// Sections stay mounted, so this reads every field's value without showing its section.
 async function expectDraft(editor: Locator, draft: Draft) {
-  for (const [field, label] of FIELDS) await expect(fieldInput(editor, label)).toHaveValue(draft[field]);
+  for (const [field, label] of FIELDS) {
+    await expect(editor.getByRole("textbox", { name: label, exact: true, includeHidden: true })).toHaveValue(
+      draft[field],
+    );
+  }
 }
 
 async function capture(page: Page, info: TestInfo, name: string) {
@@ -191,6 +202,7 @@ for (const owner of ["character", "persona"] as const) {
         .first()
         .fill(draft.name);
       for (const [field, label] of FIELDS) {
+        await showField(page, owner, field);
         const input = fieldInput(editor, label);
         await expect(input).toHaveAttribute("placeholder", new RegExp(HINT.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
         const button = wand(editor, label);
@@ -212,14 +224,17 @@ for (const owner of ["character", "persona"] as const) {
           useUIStore.getState().setTheme(theme);
         }, theme);
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+        await showField(page, owner, "summary");
         await wand(editor, "Summary").scrollIntoViewIfNeeded();
         await capture(page, info, `${owner}-card-wands-${theme}`);
+        await showField(page, owner, "mes_example");
         await wand(editor, "Example Dialogue").scrollIntoViewIfNeeded();
         await capture(page, info, `${owner}-dialogue-wand-${theme}`);
       }
 
       for (const [field, label] of FIELDS) {
         const expectedRequest = { ...draft };
+        await showField(page, owner, field);
         await wand(editor, label).click();
         await expect(fieldInput(editor, label)).toHaveValue(generatedText(field));
         expect(sent.at(-1)).toMatchObject({ field, card: expectedRequest });
@@ -251,6 +266,7 @@ for (const owner of ["character", "persona"] as const) {
     try {
       await prepare(page);
       const editor = await openCard(page, owner, id);
+      await showField(page, owner, "appearance");
       const appearance = fieldInput(editor, "Appearance");
       await appearance.fill("Keep my original appearance.");
       nextRequest = (route) => route.fulfill({ status: 503, json: { error: "Fixture generation unavailable" } });
@@ -288,6 +304,7 @@ for (const owner of ["character", "persona"] as const) {
       const other = await openCard(page, owner, otherId);
       release();
       await (await responseFinished)?.finished();
+      await showField(page, owner, "appearance");
       await expect(fieldInput(other, "Appearance")).toHaveValue("");
       await expect(other.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
       // Existing editor navigation saves the latest author-written draft before leaving.
@@ -327,9 +344,10 @@ test("character first and alternate greeting wands use their own seeds and save 
   try {
     await prepare(page);
     const editor = await openCard(page, "character", id);
+    await fieldInput(editor, "Description").fill("A masked scientist in a quiet laboratory.");
+    await showGreetings(page, "character");
     const first = fieldInput(editor, "First Message");
     const alternate = fieldInput(editor, "Alternate Greeting #1");
-    await fieldInput(editor, "Description").fill("A masked scientist in a quiet laboratory.");
     await first.fill("Welcome {{user}}; keep the handwritten opening direction.");
     await alternate.fill("An alarm interrupts the experiment; keep this alternate direction.");
     for (const label of ["First Message", "Alternate Greeting #1"]) {
@@ -366,6 +384,7 @@ test("character first and alternate greeting wands use their own seeds and save 
     await expect.poll(readGreetings).toEqual({ first_mes: generated, alternate_greetings: [generated] });
     await page.reload();
     const reopened = await openCard(page, "character", id);
+    await showGreetings(page, "character");
     await expect(fieldInput(reopened, "First Message")).toHaveValue(generated);
     await expect(fieldInput(reopened, "Alternate Greeting #1")).toHaveValue(generated);
   } finally {
@@ -404,6 +423,7 @@ test("character greeting generation protects later typing and follows a reordere
   try {
     await prepare(page);
     const editor = await openCard(page, "character", id);
+    await showGreetings(page, "character");
     let pending = hold();
     await wand(editor, "First Message").click();
     await pending.started;
