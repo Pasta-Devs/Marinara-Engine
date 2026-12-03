@@ -72,6 +72,8 @@ Notes for the simple services:
 - **SD Web UI** and **Draw Things**: start the software with its application interface turned on. Marinara treats Draw Things like an AUTOMATIC1111 server (the app runs on macOS or iOS).
 - **Block Entropy**: Marinara has no dedicated handler, so it sends OpenAI-compatible requests. Compatibility is not confirmed. Test with **Test image** before you rely on it.
 
+For **OpenAI (DALL-E)**, **xAI / Grok Imagine**, **Together AI** and **OpenAI-compatible** accounts, type the address that the service's documentation gives. Marinara adds `/images/generations` to the end, or `/images/edits` when it sends reference images, and keeps a query such as `?api-version=…`. An address with no path, such as `https://example.com`, gets `/v1/images/generations`. An address that already ends in `/images/generations` or `/images/edits` is used as it is, with the last part switched between the two as needed. Two exceptions: a NanoGPT address such as `https://nano-gpt.com/api/v1` goes to NanoGPT's `/v1/images/generations`, and a Gemini image model on an **OpenAI-compatible** account goes to `/chat/completions` on the address instead.
+
 ## Services with special setup
 
 ### GPT Image 2.6
