@@ -1972,6 +1972,9 @@ export function ChatSettingsDrawer({
           {/* Characters — only show added ones + add button */}
           {!isGame && <CharactersSection {...charactersSectionProps} />}
 
+          {/* Wardrobe (#10061) — hidden when no card in this chat has one; right under the cast it dresses */}
+          <WardrobeSection chat={chat} characters={characters} personas={personas} />
+
           {/* Ruleset — a Roleplay chat played by a Game Mode ruleset */}
           {isRoleplayMode && !metadata.multiplayer && (
             <Section
@@ -1986,9 +1989,6 @@ export function ChatSettingsDrawer({
 
           {/* Card field alternatives — hidden when no card in this chat has any */}
           <CardFieldAlternativesSection chat={chat} characters={characters} personas={personas} />
-
-          {/* Wardrobe (#10061) — hidden when no card in this chat has one */}
-          <WardrobeSection chat={chat} characters={characters} personas={personas} />
 
           {/* Every existing and new multi-character chat gets this section. Missing mode metadata means Grouped. */}
           <GroupChatSection

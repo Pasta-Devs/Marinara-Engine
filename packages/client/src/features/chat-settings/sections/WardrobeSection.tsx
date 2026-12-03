@@ -130,6 +130,8 @@ export function WardrobeSection({ chat, characters, personas }: WardrobeSectionP
                                   : "ui.cards.wardrobe.defaultOutfitName",
                                 { index: index + 1 },
                               ),
+                            // Each item's one line under its name, like the language menu's English names.
+                            description: item.description?.trim() || undefined,
                           })),
                         ]}
                         onChange={(value) => choose(entity, slot, value)}
