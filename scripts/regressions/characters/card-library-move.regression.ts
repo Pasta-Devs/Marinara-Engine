@@ -461,6 +461,19 @@ try {
     const removed = await app!.inject({ method: "DELETE", url: `/api/characters/personas/${owner.id}` });
     assert.equal(removed.statusCode, 204, removed.body);
     assert.ok(existsSync(join(ownerDir, "kept.png")), "the picture another card uses stays");
+
+    // The same when the other card's row was saved with Windows separators.
+    const oldOwner = await storage.create(characterDataSchema.parse({ name: "Old owner" }));
+    assert.ok(oldOwner);
+    const oldOwnerDir = join(dataDir, "gallery", "characters", oldOwner.id);
+    plant(oldOwnerDir, "old.png");
+    await createCharacterGalleryStorage(db).create({
+      characterId: keeper.id,
+      filePath: `characters\\${oldOwner.id}\\old.png`,
+    });
+    const removedOld = await app!.inject({ method: "DELETE", url: `/api/characters/${oldOwner.id}` });
+    assert.equal(removedOld.statusCode, 204, removedOld.body);
+    assert.ok(existsSync(join(oldOwnerDir, "old.png")), "a picture referenced by a backslash path stays");
   }
 
   // 16. A persona picture's address saved before the card moved to Characters still loads.

@@ -933,7 +933,15 @@ async function removeCardGalleryFolders(db: FastifyInstance["db"], id: string) {
     } catch {
       continue;
     }
-    const used = await Promise.all(files.map((file) => galleryFileHasReferences(db, `${folder}/${id}/${file}`)));
+    // Older rows may hold Windows separators, and the character and global tables match the path exactly.
+    const used = await Promise.all(
+      files.map(async (file) => {
+        const path = `${folder}/${id}/${file}`;
+        return (
+          (await galleryFileHasReferences(db, path)) || (await galleryFileHasReferences(db, path.replace(/\//g, "\\")))
+        );
+      }),
+    );
     if (!used.some(Boolean)) rmSync(galleryDir, { recursive: true, force: true });
   }
   for (const videoRoot of Object.values(GALLERY_VIDEO_ROOTS)) {
