@@ -70,6 +70,19 @@ for (const [name, useList] of lists) {
   assert.equal(options.refetchOnWindowFocus, true, `${name} refetches on return once stale`);
 }
 
+// Home's Recent chats refetch on return to the front (once 30 s stale), as the chat list does (fix round, Low 10).
+{
+  const { useHomeFeed } = await import("../../../packages/client/src/hooks/use-home-feed.js");
+  const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false } } });
+  function HomeProbe() {
+    useHomeFeed();
+    return null;
+  }
+  renderToString(React.createElement(QueryClientProvider, { client: queryClient }, React.createElement(HomeProbe)));
+  const [feed] = queryClient.getQueryCache().getAll();
+  assert.equal((feed!.options as { refetchOnWindowFocus?: unknown }).refetchOnWindowFocus, true, "home feed refetches");
+}
+
 console.log(
   "Library lists keep for 5 minutes and refetch on return, so Chat settings does not refetch them each open.",
 );
