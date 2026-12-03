@@ -98,8 +98,11 @@ export function readChatWardrobePick(
 ): WardrobePick | null {
   const picks = record(record(chatMetadata)[CHAT_WARDROBE_METADATA_KEY]);
   const parsed = wardrobePickSchema.safeParse(picks[wardrobePickKey(kind, entityId)]);
-  if (!parsed.success || (!parsed.data.formId && !parsed.data.outfitId && !parsed.data.outfitOff)) return null;
-  return parsed.data;
+  if (!parsed.success) return null;
+  // Only the keys that hold a value.
+  const { formId, outfitId, outfitOff } = parsed.data;
+  if (!formId && !outfitId && !outfitOff) return null;
+  return { ...(formId ? { formId } : {}), ...(outfitId ? { outfitId } : {}), ...(outfitOff ? { outfitOff } : {}) };
 }
 
 /** The value `setChatWardrobePick` takes for "no outfit, not even the default" (#10170). Never an item id. */

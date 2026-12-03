@@ -103,10 +103,14 @@ for (const mode of ["roleplay", "conversation"] as const) {
     // A message without macros must not wait.
     let releasePersonas = () => {};
     const personasHeld = new Promise<void>((resolve) => (releasePersonas = resolve));
-    await page.route("**/api/characters/personas/list", async (route) => {
-      await personasHeld;
-      await route.continue();
-    });
+    // The persona list is the persona library's card list (#10015 D4b), read in pages.
+    await page.route(
+      (url) => url.pathname === "/api/characters" && url.searchParams.get("library") === "persona",
+      async (route) => {
+        await personasHeld;
+        await route.continue();
+      },
+    );
     try {
       await openChat(page, chat.id, {
         chatHelpSeenModes: ["roleplay", "conversation"],

@@ -128,6 +128,26 @@ assert.deepEqual(
   { outfitOff: true, formId: "wolf" },
 );
 
+// Any id is kept, even one holding a NUL (CodeRabbit on #10172): the menu encodes item ids and the tracker's off
+// state is a Symbol, so nothing has to be dropped to keep them apart.
+assert.deepEqual(
+  normalizeWardrobeItems({
+    items: [
+      { id: "\u0000none", name: "Odd", mode: "outfit", prose: "" },
+      { id: "ok", name: "Fine", mode: "outfit", prose: "" },
+    ],
+  }).map((item) => item.id),
+  ["\u0000none", "ok"],
+);
+assert.deepEqual(
+  readChatWardrobePick(
+    { wardrobe: { "character:raven": { outfitId: "\u0000off", formId: "wolf" } } },
+    "character",
+    "raven",
+  ),
+  { formId: "wolf", outfitId: "\u0000off" },
+);
+
 // A card without a default projects as before: untouched with no pick.
 const plain = { name: "Crow", extensions: { appearance: "Black feathers.", wardrobe: { items: [items[2]!] } } };
 const plainItems = {

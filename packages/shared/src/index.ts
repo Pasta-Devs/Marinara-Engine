@@ -285,6 +285,7 @@ export * from "./utils/merged-avatar-roster.js";
 export * from "./utils/avatar-crop.js";
 export * from "./utils/avatar-humanoid-bones.js";
 export * from "./utils/persona-normalization.js";
+export * from "./utils/persona-flat-view.js";
 export * from "./utils/noodle-mentions.js";
 export * from "./utils/noodle-polls.js";
 export * from "./utils/noodle-post-images.js";

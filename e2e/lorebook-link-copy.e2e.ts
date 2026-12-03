@@ -98,9 +98,13 @@ for (const kind of ["character", "persona"] as const) {
       await request.post("/api/lorebooks", { data: { name: "Empty links" }, failOnStatusCode: true })
     ).json();
     try {
-      // The character list answers in pages (#9114), so its requests carry a query.
-      await page.route(kind === "character" ? "**/api/characters/personas/list" : "**/api/characters?*", (route) =>
-        route.fulfill({ status: 503, json: { error: "Unrelated library unavailable" } }),
+      // Both libraries are card lists in pages (#9114, #10015 D4b); `library=persona` tells them apart.
+      await page.route(
+        (url) =>
+          (url.pathname === "/api/characters" &&
+            (url.searchParams.get("library") === "persona") === (kind === "character")) ||
+          (kind === "character" && url.pathname === "/api/characters/personas/list"),
+        (route) => route.fulfill({ status: 503, json: { error: "Unrelated library unavailable" } }),
       );
       await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
       await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
