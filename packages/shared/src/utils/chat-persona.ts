@@ -20,3 +20,17 @@ export function chatPlayerCardId(
 ): string | null {
   return chat?.personaCharacterId || chat?.personaId || null;
 }
+
+/**
+ * The chat fields that name a player card (#10015, D5): the field for the card's library, the other one cleared, so
+ * builds that read the two fields see the card where they expect it. `null` clears the player.
+ */
+export function chatPlayerFields(card: { id: string; library?: string | null } | null): {
+  personaId: string | null;
+  personaCharacterId: string | null;
+} {
+  if (!card) return { personaId: null, personaCharacterId: null };
+  return card.library === "persona"
+    ? { personaId: card.id, personaCharacterId: null }
+    : { personaId: null, personaCharacterId: card.id };
+}

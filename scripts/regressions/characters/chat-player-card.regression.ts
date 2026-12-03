@@ -111,6 +111,84 @@ try {
   });
   assert.equal((await identity(personaChat))?.description, "Pia in this chat");
   assert.equal((await identity({ personaId: persona.id }))?.description, "Pia on her own", "outside the chat");
+
+  // One write: playerCardId names the card from either library and is filed by its library (#10015, D5, slice 2).
+  const send = (method: string, url: string, payload: object) => app!.inject({ method, url, payload });
+  const fields = (chat: { personaId: string | null; personaCharacterId: string | null }) => [
+    chat.personaId,
+    chat.personaCharacterId,
+  ];
+  const persona2 = await post("/api/characters/personas", { name: "Quinn" });
+  const character2 = await post("/api/characters", { data: { name: "Rex" } });
+  let chat = await post("/api/chats", { name: "Picked", mode: "roleplay", playerCardId: persona2.id });
+  assert.deepEqual(fields(chat), [persona2.id, null], "a Personas card is filed as personaId");
+  chat = (await send("PATCH", `/api/chats/${chat.id}`, { playerCardId: character2.id })).json();
+  assert.deepEqual(fields(chat), [null, character2.id], "a Characters card is filed as personaCharacterId");
+  chat = (await send("PATCH", `/api/chats/${chat.id}`, { playerCardId: null })).json();
+  assert.deepEqual(fields(chat), [null, null], "null clears the player");
+  assert.equal(
+    (
+      await send("POST", "/api/chats", {
+        name: "Both",
+        mode: "roleplay",
+        playerCardId: persona2.id,
+        personaId: persona2.id,
+      })
+    ).statusCode,
+    400,
+    "playerCardId with a legacy field is refused",
+  );
+  assert.equal(
+    (await send("POST", "/api/chats", { name: "Missing", mode: "roleplay", playerCardId: "missing" })).statusCode,
+    400,
+  );
+  chat = (await send("PATCH", `/api/chats/${chat.id}`, { personaId: persona2.id })).json();
+  assert.deepEqual(fields(chat), [persona2.id, null], "the legacy field still works alone");
+
+  // Game: only a card from Personas, checked on a new pick; a Game whose player moved since keeps playing.
+  assert.equal(
+    (await send("POST", "/api/chats", { name: "Game", mode: "game", playerCardId: character2.id })).statusCode,
+    400,
+  );
+  assert.equal(
+    (await send("POST", "/api/chats", { name: "Game", mode: "game", personaId: persona.id })).statusCode,
+    400,
+    "a persona moved to Characters can't be picked for a Game",
+  );
+  const game = await post("/api/chats", { name: "Game", mode: "game", playerCardId: persona2.id });
+  assert.deepEqual(fields(game), [persona2.id, null]);
+  await move(persona2.id, "character");
+  const renamed = await send("PATCH", `/api/chats/${game.id}`, { name: "Game, renamed" });
+  assert.equal(renamed.statusCode, 200, "a Game whose player moved keeps working");
+  assert.equal(renamed.json().personaId, persona2.id);
+  assert.equal((await send("PATCH", `/api/chats/${game.id}`, { personaId: persona2.id })).statusCode, 400);
+  assert.equal(
+    (await send("PATCH", `/api/chats/${personaChat.id}`, { mode: "game" })).statusCode,
+    400,
+    "a chat whose player is in Characters can't turn into a Game",
+  );
+
+  // A profile's persona moved to Characters still applies, filed as a played character; a Game skips it.
+  const profile = await post("/api/chat-presets", {
+    name: "With Quinn",
+    mode: "roleplay",
+    settings: { personaId: persona2.id },
+  });
+  const profiled = await post("/api/chats", { name: "Profiled", mode: "roleplay" });
+  const applied = await post(`/api/chat-presets/${profile.id}/apply/${profiled.id}`, {});
+  assert.deepEqual(fields(applied), [null, persona2.id]);
+  const gameProfile = await post("/api/chat-presets", {
+    name: "Game with Quinn",
+    mode: "game",
+    settings: { personaId: persona2.id },
+  });
+  const gameApplied = await post(`/api/chat-presets/${gameProfile.id}/apply/${game.id}`, {});
+  assert.deepEqual(fields(gameApplied), [persona2.id, null], "the Game keeps its player, the profile's is skipped");
+
+  // History reassign accepts the chat's player in either library.
+  const reassigned = await send("POST", `/api/chats/${personaChat.id}/messages/reassign-persona`, { scope: "all" });
+  assert.equal(reassigned.statusCode, 200, reassigned.body);
+
   console.log("chat player card regression passed");
 } finally {
   await app?.close();
