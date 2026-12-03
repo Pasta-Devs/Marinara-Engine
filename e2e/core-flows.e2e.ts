@@ -10553,12 +10553,12 @@ test("preset import and save-export feedback follow the active accent", async ({
     const exportDialog = page.getByRole("dialog", { name: /Save before exporting/u });
     await expect(exportDialog).toBeVisible();
     // The saved state is a status chip in the editor header (no toast any more), tinted with the editor's success
-    // colour. The editor was dirty, so "Saved" with data-state=clean can only come from the save.
+    // colour. The export saves through the editor's shared save state, so it reads "Saved" like the Save button.
     const expectedEditorSuccess = await readScopedCssVariableColor(editor, "--marinara-editor-success");
     const savedFeedback = editor.locator(".mari-editor-status");
     const saveAndExport = async () => {
       await exportDialog.getByRole("button", { name: "Save and export", exact: true }).click();
-      await expect(savedFeedback).toHaveAttribute("data-state", "clean");
+      await expect(savedFeedback).toHaveAttribute("data-state", "saved");
       await expect(savedFeedback).toHaveText("Saved");
       await expect(savedFeedback).toBeVisible();
       await expect(savedFeedback).toHaveCSS("color", expectedEditorSuccess);

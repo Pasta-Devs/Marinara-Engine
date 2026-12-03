@@ -57,8 +57,10 @@ function resolveStatus(status: EditorSectionStatus | undefined): { text: string;
 }
 
 /**
- * One frame for every editor that has sections, so a layout change is made once. The editor keeps its own header
- * slots, its `useEditorSections` call and its sections (`data-editor-section`) as children.
+ * One frame for the editors that have sections, so a layout change is made once. On it today: Character and Persona
+ * (`CardEditor`), Lorebook and Preset. The Agent, Tool, Regex script, Chat profile and Connection editors are not on
+ * it yet and keep their own page or dialog. The editor keeps its own header slots, its `useEditorSections` call and
+ * its sections (`data-editor-section`) as children.
  */
 export function EditorShell<T extends string>({
   onBack,

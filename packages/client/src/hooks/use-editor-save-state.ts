@@ -20,9 +20,9 @@ interface EditorSaveStateOptions {
 }
 
 /**
- * One save-state behaviour for every editor: the status shown in the header, Ctrl+S / Cmd+S, a failure that stays
- * visible until it is retried or dismissed, and a confirmed Revert. The editor keeps its own save and its own error
- * toasts; leaving an editor is still handled by `useEditorLeaveSave`.
+ * One save-state behaviour for the editors on `EditorShell` (its doc comment lists them): the status shown in the
+ * header, Ctrl+S / Cmd+S, a failure that stays visible until it is retried or dismissed, and a confirmed Revert. The
+ * editor keeps its own save and its own error toasts; leaving an editor is still handled by `useEditorLeaveSave`.
  */
 export function useEditorSaveState({ itemId, dirty, saving, save, revert, enabled = true }: EditorSaveStateOptions) {
   const { t } = useTranslation();
@@ -53,18 +53,22 @@ export function useEditorSaveState({ itemId, dirty, saving, save, revert, enable
     if (seen.itemId !== itemId || dirty) setSavedItem(null);
   }
 
-  const requestSave = useCallback(async () => {
+  /** Resolves `true` when it saved, `false` when the save failed and `undefined` when there was nothing to do. */
+  const requestSave = useCallback(async (): Promise<boolean | undefined> => {
     const current = latest.current;
-    if (!current.dirty || current.saving || inFlight.current) return;
+    if (!current.dirty || current.saving || inFlight.current) return undefined;
     inFlight.current = true;
     try {
-      const saved = await current.save();
-      if (!mounted.current) return;
-      setFailed(saved === false);
-      if (saved === true) setSavedItem(current.itemId);
+      const saved = (await current.save()) ?? undefined;
+      if (mounted.current) {
+        setFailed(saved === false);
+        if (saved === true) setSavedItem(current.itemId);
+      }
+      return saved;
     } catch {
       // The editor reports its own error; the hook only keeps the failure visible.
       if (mounted.current) setFailed(true);
+      return false;
     } finally {
       inFlight.current = false;
     }

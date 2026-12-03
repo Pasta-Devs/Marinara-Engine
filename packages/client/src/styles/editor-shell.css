@@ -665,12 +665,6 @@
     padding: 0.75rem 1rem 1.25rem;
   }
 
-  .mari-editor-band-portrait {
-    height: auto;
-    width: 100%;
-    aspect-ratio: 16 / 10;
-  }
-
   .mari-editor-band-divider,
   .mari-editor-band-preview {
     display: none;

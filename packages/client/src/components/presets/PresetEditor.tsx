@@ -411,26 +411,6 @@ export function PresetEditor() {
     updatePreset,
   ]);
 
-  const handleExportPreset = useCallback(async () => {
-    if (!presetDetailId) return;
-    if (dirty) {
-      const shouldSave = await showConfirmDialog({
-        title: localizeUi("ui.presets.preseteditor.saveBeforeExporting"),
-        message: localizeUi("ui.presets.preseteditor.youHaveUnsavedPresetEditsSaveThemBeforeExporting"),
-        confirmLabel: localizeUi("ui.presets.preseteditor.saveAndExport"),
-        cancelLabel: "Cancel",
-      });
-      if (!shouldSave) return;
-      try {
-        await handleSave();
-      } catch {
-        toast.error(localizeUi("ui.presets.preseteditor.couldNotSavePresetBeforeExport"));
-        return;
-      }
-    }
-    api.download(`/prompts/${presetDetailId}/export`);
-  }, [dirty, handleSave, presetDetailId, localizeUi]);
-
   const handleDelete = useCallback(async () => {
     if (!presetDetailId) return;
     if (
@@ -517,6 +497,27 @@ export function PresetEditor() {
     revert: revertForm,
     enabled: !(data?.preset && isStockMarinaraUniversalPreset(data.preset)),
   });
+  const { requestSave } = saveState;
+  const handleExportPreset = useCallback(async () => {
+    if (!presetDetailId) return;
+    if (dirty) {
+      const shouldSave = await showConfirmDialog({
+        title: localizeUi("ui.presets.preseteditor.saveBeforeExporting"),
+        message: localizeUi("ui.presets.preseteditor.youHaveUnsavedPresetEditsSaveThemBeforeExporting"),
+        confirmLabel: localizeUi("ui.presets.preseteditor.saveAndExport"),
+        cancelLabel: "Cancel",
+      });
+      if (!shouldSave) return;
+      // Through the shared save state, so the header shows Saved or the failed banner like any other save.
+      const saved = await requestSave();
+      // `undefined` with edits still unsaved means another save was running; exporting now would leave them out.
+      if (saved === false || (saved === undefined && dirtyRef.current)) {
+        toast.error(localizeUi("ui.presets.preseteditor.couldNotSavePresetBeforeExport"));
+        return;
+      }
+    }
+    api.download(`/prompts/${presetDetailId}/export`);
+  }, [dirty, requestSave, presetDetailId, localizeUi]);
   const mariReview = useMariFieldReview({
     entityId: presetDetailId,
     current: mariFieldText,
