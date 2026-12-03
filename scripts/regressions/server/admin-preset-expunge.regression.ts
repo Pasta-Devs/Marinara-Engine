@@ -134,6 +134,26 @@ try {
   );
   await assertEditableFixtureDeleted(scopedEditablePresetId);
 
+  // The built-in preset is editable; clearing presets puts its bundled version back.
+  const stockId = stockBeforeScopedExpunge.preset.id;
+  await presets.update(stockId, { description: "Edited built-in preset" });
+  await presets.updateSection(stockBeforeScopedExpunge.sections[0]!.id, { content: "Edited built-in section" });
+  const editedStockResponse = await app.inject({
+    method: "POST",
+    url: "/api/admin/expunge",
+    payload: { confirm: true, scopes: ["presets"] },
+  });
+  assert.equal(editedStockResponse.statusCode, 200);
+  const stockAfterEditedExpunge = await stockSnapshot();
+  assert.equal(stockAfterEditedExpunge.preset.id, stockId, "the built-in preset keeps its id");
+  assert.equal(stockAfterEditedExpunge.preset.isDefault, "true");
+  assert.equal(stockAfterEditedExpunge.preset.description, stockBeforeScopedExpunge.preset.description);
+  assert.deepEqual(
+    stockAfterEditedExpunge.sections.map((section) => section.content).sort(),
+    stockBeforeScopedExpunge.sections.map((section) => section.content).sort(),
+    "clearing presets restores the built-in preset's sections",
+  );
+
   const clearAllEditablePresetId = await createEditableFixture("clear_all", false);
   const presetFolders = await folders.list("presets");
   const toolIds = new Map<string, string>();

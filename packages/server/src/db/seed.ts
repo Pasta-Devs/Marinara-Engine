@@ -16,6 +16,8 @@ import {
   MARINARA_UNIVERSAL_PRESET_NAME,
   MARINARA_UNIVERSAL_PRESET_SYSTEM_KEY,
   isStockMarinaraUniversalPreset,
+  parseGamePresetStorySettings,
+  resolveScopedRegexMode,
 } from "@marinara-engine/shared";
 import { readFileSync } from "fs";
 import { fileURLToPath } from "url";
@@ -158,8 +160,14 @@ function buildPresetSnapshot(args: {
   );
   const choiceKeyMap = stableKeyMap(choiceBlocks, "choice", (choice) => String(choice.variableName ?? ""));
 
+  const gameStorySettings = parseGamePresetStorySettings(preset.gameStorySettings);
+  const scopedRegexMode = resolveScopedRegexMode(preset.scopedRegexMode);
   return {
     preset: {
+      // Emitted only when set, like skipWrap below, so snapshot hashes stored before they counted still match.
+      ...(typeof preset.imagePath === "string" && preset.imagePath ? { imagePath: preset.imagePath } : {}),
+      ...(gameStorySettings ? { gameStorySettings } : {}),
+      ...(scopedRegexMode !== "disabled" ? { scopedRegexMode } : {}),
       name: String(preset.name ?? ""),
       description: String(preset.description ?? ""),
       conversationPrompt: bundledConversationPrompt(preset),
@@ -281,6 +289,9 @@ async function applyBundledPresetToExisting(
     wrapFormat: (preset.wrapFormat as "xml" | "markdown" | "none" | undefined) ?? "xml",
     author: String(preset.author ?? MARINARA_UNIVERSAL_PRESET_AUTHOR),
     defaultChoices: parseJsonField(preset.defaultChoices, {}),
+    imagePath: null,
+    gameStorySettings: parseGamePresetStorySettings(preset.gameStorySettings),
+    scopedRegexMode: resolveScopedRegexMode(preset.scopedRegexMode),
   });
 
   await db.delete(choiceBlocks).where(eq(choiceBlocks.presetId, presetId));
@@ -353,6 +364,31 @@ async function applyBundledPresetToExisting(
   });
 }
 
+/** Whether the stock preset differs from the bundled version it was last measured against. */
+export async function isStockPresetCustomized(db: DB, presetId: string): Promise<boolean> {
+  const current = await computePresetSnapshotHash(createPromptsStorage(db), presetId);
+  if (!current) return false;
+  const applied =
+    (await createAppSettingsStorage(db).get(MARINARA_PRESET_SNAPSHOT_KEY)) ??
+    computeBundledPresetSnapshotHash(readBundledDefaultPreset().envelope);
+  return current !== applied;
+}
+
+/**
+ * Puts the bundled Marinara's Universal Preset back in the stock row. The row keeps its id, so chats that
+ * use it and its default star stay, and the seed records the version it now holds.
+ */
+export async function restoreStockPresetDefaults(db: DB, presetId: string) {
+  const storage = createPromptsStorage(db);
+  const appSettings = createAppSettingsStorage(db);
+  const bundled = readBundledDefaultPreset();
+  await applyBundledPresetToExisting(db, storage, presetId, bundled.envelope);
+  await appSettings.set(MARINARA_PRESET_SEED_HASH_KEY, bundled.hash);
+  const snapshotHash = await computePresetSnapshotHash(storage, presetId);
+  if (snapshotHash) await appSettings.set(MARINARA_PRESET_SNAPSHOT_KEY, snapshotHash);
+  return storage.getById(presetId);
+}
+
 // ─────────────────────────────────────────────
 //  Main seed function
 // ─────────────────────────────────────────────
@@ -419,24 +455,6 @@ export async function seedDefaultPreset(db: DB) {
   }
 
   const bundledConversationPromptValue = bundledConversationPrompt(bundled.envelope.data.preset);
-  if (existingMarinaraPreset && appliedSnapshotHash) {
-    const currentSnapshotHash = await computePresetSnapshotHash(storage, existingMarinaraPreset.id);
-    if (currentSnapshotHash && currentSnapshotHash !== appliedSnapshotHash) {
-      const wasDefault = existingMarinaraPreset.isDefault === "true";
-      const preserved = await storage.duplicate(existingMarinaraPreset.id);
-      await applyBundledPresetToExisting(db, storage, existingMarinaraPreset.id, bundled.envelope);
-      if (wasDefault) await storage.setDefault(existingMarinaraPreset.id);
-      await appSettings.set(MARINARA_PRESET_SEED_HASH_KEY, bundled.hash);
-      const nextSnapshotHash = await computePresetSnapshotHash(storage, existingMarinaraPreset.id);
-      if (nextSnapshotHash) await appSettings.set(MARINARA_PRESET_SNAPSHOT_KEY, nextSnapshotHash);
-      logger.info(
-        "[seed] Restored the stock Marinara universal preset and preserved customization as %s",
-        preserved?.name ?? "an editable copy",
-      );
-      return;
-    }
-  }
-
   if (existingMarinaraPreset && appliedHash !== bundled.hash) {
     if (!appliedSnapshotHash) {
       const migratedConversationPrompt = await migrateExistingMarinaraConversationPrompt(
@@ -457,13 +475,20 @@ export async function seedDefaultPreset(db: DB) {
       return;
     }
 
-    const wasDefault = existingMarinaraPreset.isDefault === "true";
-    await applyBundledPresetToExisting(db, storage, existingMarinaraPreset.id, bundled.envelope);
-    if (wasDefault) await storage.setDefault(existingMarinaraPreset.id);
+    // A new bundled version replaces the preset only while it has no edits.
+    if ((await computePresetSnapshotHash(storage, existingMarinaraPreset.id)) === appliedSnapshotHash) {
+      await restoreStockPresetDefaults(db, existingMarinaraPreset.id);
+      logger.info("[seed] Updated bundled Marinara universal preset to %s", bundled.hash.slice(0, 12));
+      return;
+    }
+    // Edits stay. Measured against the new version the preset still differs, so it keeps its
+    // Restore defaults button, and restoring brings in this version.
     await appSettings.set(MARINARA_PRESET_SEED_HASH_KEY, bundled.hash);
-    const nextSnapshotHash = await computePresetSnapshotHash(storage, existingMarinaraPreset.id);
-    if (nextSnapshotHash) await appSettings.set(MARINARA_PRESET_SNAPSHOT_KEY, nextSnapshotHash);
-    logger.info("[seed] Updated bundled Marinara universal preset to %s", bundled.hash.slice(0, 12));
+    await appSettings.set(MARINARA_PRESET_SNAPSHOT_KEY, bundledSnapshotHash);
+    logger.info(
+      "[seed] Kept edits to the Marinara universal preset; Restore defaults brings in bundled version %s",
+      bundled.hash.slice(0, 12),
+    );
     return;
   }
 

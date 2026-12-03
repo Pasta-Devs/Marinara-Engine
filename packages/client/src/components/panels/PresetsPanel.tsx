@@ -903,14 +903,20 @@ export function PresetsPanel() {
   const handleDeleteSelected = useCallback(async () => {
     const ids = [...selectedPresetIds];
     if (ids.length === 0) return;
+    const stockPreset = presets?.find(
+      (preset) => selectedPresetIds.has(preset.id) && isStockMarinaraUniversalPreset(preset),
+    );
+    const message = localizeUi("ui.panels.presetspanel.deleteValue1PresetValue2", {
+      value1: ids.length,
+      value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
+    });
 
     if (
       !(await showConfirmDialog({
         title: localizeUi("ui.panels.presetspanel.deletePresets"),
-        message: localizeUi("ui.panels.presetspanel.deleteValue1PresetValue2", {
-          value1: ids.length,
-          value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
+        message: stockPreset
+          ? `${message}\n\n${localizeUi("presets.builtIn.deleteRestores", { name: stockPreset.name })}`
+          : message,
         confirmLabel: localizeUi("lorebook.editor.batch.delete"),
         tone: "destructive",
       }))
@@ -943,7 +949,7 @@ export function PresetsPanel() {
     }
 
     exitSelectionMode();
-  }, [selectedPresetIds, deletePreset, localizeUi]);
+  }, [selectedPresetIds, presets, deletePreset, localizeUi]);
 
   const handleCreateFolder = useCallback(() => {
     createPresetFolder.mutate(
@@ -1123,8 +1129,6 @@ export function PresetsPanel() {
             )}
             {selectionMode ? (
               <div className={cn(imageClasses, "overflow-hidden")}>{imageContent}</div>
-            ) : isStock ? (
-              <div className={cn(imageClasses, "overflow-hidden")}>{imageContent}</div>
             ) : (
               <button
                 type="button"
@@ -1158,13 +1162,7 @@ export function PresetsPanel() {
             )}
             <div
               data-preset-open-action={preset.id}
-              className={cn(
-                "min-w-0 flex-1",
-                !selectionMode &&
-                  (isStock && !activeChat
-                    ? "max-md:pr-24 [@media(pointer:coarse)]:pr-24"
-                    : "max-md:pr-36 [@media(pointer:coarse)]:pr-36"),
-              )}
+              className={cn("min-w-0 flex-1", !selectionMode && "max-md:pr-36 [@media(pointer:coarse)]:pr-36")}
             >
               <div className="flex min-w-0 items-center gap-1.5">
                 <span
@@ -1275,36 +1273,37 @@ export function PresetsPanel() {
               >
                 <Copy size="0.75rem" />
               </button>
-              {!isStock && (
-                <button
-                  type="button"
-                  onClick={async (event) => {
-                    event.stopPropagation();
-                    if (
-                      await showConfirmDialog({
-                        title: localizeUi("ui.panels.presetspanel.deletePreset_a513ba6"),
-                        message: localizeUi("ui.panels.agentspanel.deleteValue1", { value1: preset.name }),
-                        confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-                        tone: "destructive",
-                      })
-                    ) {
-                      deletePreset.mutate(preset.id);
-                    }
-                  }}
-                  className="mari-chrome-control mari-chrome-control--small p-1.5"
-                  title={localizeUi("lorebook.editor.batch.delete")}
-                  aria-label={localizeUi("ui.panels.presetspanel.deletePreset")}
-                >
-                  <Trash2 size="0.75rem" />
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={async (event) => {
+                  event.stopPropagation();
+                  const message = localizeUi("ui.panels.agentspanel.deleteValue1", { value1: preset.name });
+                  if (
+                    await showConfirmDialog({
+                      title: localizeUi("ui.panels.presetspanel.deletePreset_a513ba6"),
+                      // Deleting the built-in preset restores its defaults; its row stays.
+                      message: isStock
+                        ? `${message}\n\n${localizeUi("presets.builtIn.deleteRestores", { name: preset.name })}`
+                        : message,
+                      confirmLabel: localizeUi("lorebook.editor.batch.delete"),
+                      tone: "destructive",
+                    })
+                  ) {
+                    deletePreset.mutate(preset.id);
+                  }
+                }}
+                className="mari-chrome-control mari-chrome-control--small p-1.5"
+                title={localizeUi("lorebook.editor.batch.delete")}
+                aria-label={localizeUi("ui.panels.presetspanel.deletePreset")}
+              >
+                <Trash2 size="0.75rem" />
+              </button>
             </div>
           )}
         </div>
       );
     },
     [
-      activeChat,
       activePresetId,
       canAssignToActiveChat,
       deletePreset,

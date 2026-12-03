@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tansta
 import { toast } from "sonner";
 import { api } from "../lib/api-client";
 import { libraryFolderKeys } from "./use-library-folders";
+import { translate } from "../localization/i18n";
 import type { PromptPreset, PromptGroup, PromptSection, ChoiceBlock } from "@marinara-engine/shared";
 
 // ── Query Keys ──
@@ -66,6 +67,8 @@ export function usePresetFull(id: string | null) {
         sections: PromptSection[];
         groups: PromptGroup[];
         choiceBlocks: ChoiceBlock[];
+        /** Set for the built-in preset only: true once it differs from its bundled version. */
+        stockCustomized?: boolean;
       }>(`/prompts/${id}/full`),
     enabled: !!id,
     staleTime: 5 * 60_000,
@@ -118,6 +121,20 @@ export function useDeletePreset() {
     mutationFn: (id: string) => api.delete(`/prompts/${id}`),
     onSuccess: () => {
       invalidatePresetCaches(qc, presetKeys.all, libraryFolderKeys.list("presets"));
+    },
+  });
+}
+
+/** Puts the bundled version back in the built-in preset. Its sections, groups and choices all change. */
+export function useRestorePresetDefaults() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.post<PromptPreset>(`/prompts/${id}/restore-defaults`),
+    onSuccess: () => {
+      invalidatePresetCaches(qc, presetKeys.all);
+    },
+    onError: (error) => {
+      toast.error(mutationErrorMessage(error, translate("presets.builtIn.restoreFailed")));
     },
   });
 }

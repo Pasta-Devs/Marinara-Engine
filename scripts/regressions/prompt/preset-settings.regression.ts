@@ -18,6 +18,12 @@ assert.equal(
   }),
   "/api/prompts/images/file/custom.png",
 );
+assert.equal(
+  resolvePresetArtwork({ name: "My renamed preset", author: "", systemKey: "marinara-universal-preset" }),
+  MARINARA_UNIVERSAL_PRESET_ARTWORK,
+  "the built-in preset keeps its picture after a rename",
+);
+assert.equal(resolvePresetArtwork({ name: "My renamed preset", author: "", systemKey: "" }), null);
 const choiceVariables = [
   {
     variableName: "optional_instruction",

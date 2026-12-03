@@ -16,6 +16,7 @@ import {
 } from "@marinara-engine/shared";
 import { DATA_DIR } from "../utils/data-dir.js";
 import * as schema from "../db/schema/index.js";
+import { isStockPresetCustomized, restoreStockPresetDefaults } from "../db/seed.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import {
   ADMIN_EXPUNGE_RATE_LIMIT,
@@ -473,6 +474,10 @@ export async function adminRoutes(app: FastifyInstance) {
           .update(schema.promptPresets)
           .set({ isDefault: "true" })
           .where(eq(schema.promptPresets.id, stockPresetId));
+      }
+      // The built-in preset stays, back at its defaults if it was edited.
+      if (stockPresetId && (await isStockPresetCustomized(db, stockPresetId))) {
+        await restoreStockPresetDefaults(db, stockPresetId);
       }
       await runDelete("library_folders:presets", () =>
         db.delete(schema.libraryFolders).where(eq(schema.libraryFolders.scope, "presets")).run(),
