@@ -162,6 +162,92 @@ test("a floating panel moved by its top-bar button keeps focus in its search", a
   await page.screenshot({ path: testInfo.outputPath("characters-float-moved-by-button-keeps-focus.png") });
 });
 
+test("Float pops Chats and a library panel out into their own free windows (#10224)", async ({ page }, testInfo) => {
+  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: null } }));
+  // Seeded once: the reload at the end keeps what the test changed.
+  await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: true, rightPanelOpen: false }, "if-missing");
+  await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
+  await page.goto("/");
+  await expect(page.locator('[data-component="ChatSidebar"]')).toBeVisible();
+  if (testInfo.project.name.includes("mobile")) {
+    // Phones and tablets keep the sheet: nothing floats there.
+    await expect(page.getByRole("button", { name: "Float Chats", exact: true })).toHaveCount(0);
+    return;
+  }
+
+  const slot = page.locator('[data-component="SidebarSlot"]');
+  const sidebar = await page.locator('[data-component="SidebarSlotPanel"]').boundingBox();
+  if (!sidebar) throw new Error("The sidebar has no box");
+
+  /** Clicks the panel's Float button: its window opens free, away from where the sidebar was, and says to drag it. */
+  async function floatOut(title: string, component: string) {
+    await page.getByRole("button", { name: `Float ${title}`, exact: true }).click();
+    const window = page.locator(`[data-component="${component}"]`);
+    await expect(window).toHaveAttribute("data-snap-float", "free");
+    await expect(slot).toHaveAttribute("aria-hidden", "true");
+    const panel = window.locator(".mari-snap-float__panel");
+    // Docked where the sidebar was, at its width and full height, it looked as if nothing happened.
+    await expect
+      .poll(async () => {
+        const box = await panel.boundingBox();
+        return !!box && Math.abs(box.x - sidebar!.x) > 100 && box.y > sidebar!.y + 20 && box.height < sidebar!.height;
+      })
+      .toBe(true);
+    const hint = window.locator("[data-float-drag-hint]");
+    await expect(hint).toHaveText("Drag and drop it");
+    await expect(hint).toHaveAttribute("aria-live", "polite");
+    // It takes only the room the title and the buttons leave.
+    const dock = window.getByRole("button", { name: `Dock ${title} back into the sidebar`, exact: true });
+    const [hintBox, dockBox] = await Promise.all([hint.boundingBox(), dock.boundingBox()]);
+    expect(hintBox!.x + hintBox!.width).toBeLessThanOrEqual(dockBox!.x);
+    return { window, panel, hint, dock };
+  }
+
+  const chats = await floatOut("Chats", "ChatsFloat");
+  await expect(chats.window.locator('[data-component="ChatSidebar"]')).toBeVisible();
+  await expect(page.locator('[data-component="ChatSidebarPanel"] [data-component="ChatSidebar"]')).toHaveCount(0);
+
+  // Dragged by its header, it moves and the hint goes.
+  const start = (await chats.panel.boundingBox())!;
+  const header = (await chats.window.locator("header").boundingBox())!;
+  await page.mouse.move(header.x + header.width / 2, header.y + header.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(header.x + header.width / 2 - 250, header.y + header.height / 2 + 60, { steps: 10 });
+  await page.mouse.up();
+  await expect(chats.hint).toHaveText("");
+  await expect(chats.window).toHaveAttribute("data-snap-float", "free");
+  await expect.poll(async () => Math.round((await chats.panel.boundingBox())!.x - start.x)).toBe(-250);
+
+  // Resized from its right edge, it grows.
+  const edge = (await chats.window.locator('[data-edge="e"]').boundingBox())!;
+  await page.mouse.move(edge.x + edge.width / 2, edge.y + edge.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(edge.x + edge.width / 2 + 150, edge.y + edge.height / 2, { steps: 10 });
+  await page.mouse.up();
+  await expect.poll(async () => Math.round((await chats.panel.boundingBox())!.width - start.width)).toBe(150);
+  await page.screenshot({ path: testInfo.outputPath("chats-float-dragged-resized.png") });
+
+  // A library panel floats the same way from its own header, beside the Chats window.
+  await page.locator('[data-tour="panel-characters"]').click();
+  await expect(slot).toHaveAttribute("aria-hidden", "false");
+  const characters = await floatOut("Characters", "CharactersFloat");
+  await expect(chats.window).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("characters-float-beside-chats.png") });
+
+  // Dock puts it back, and the hint goes with the window.
+  await characters.dock.click();
+  await expect(characters.window).toHaveCount(0);
+  await expect(slot).toHaveAttribute("aria-hidden", "false");
+  await expect(page.getByRole("button", { name: "Float Characters", exact: true })).toBeVisible();
+
+  // Reopened after a reload, the window does not say it again: only Float does.
+  await page.reload();
+  await page.locator('[data-tour="sidebar-toggle"]').click();
+  await expect(chats.window).toHaveAttribute("data-snap-float", "free");
+  await expect(chats.dock).toBeVisible();
+  await expect(chats.hint).toHaveText("");
+});
+
 test("chat sidebar keeps loading while initial requests retry", async ({ page }) => {
   let attempts = 0;
   let finishRetry: () => void = () => undefined;

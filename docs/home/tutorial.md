@@ -26,7 +26,7 @@ Click **Next** to go to the next card. On the last step, the button reads **Get 
 
 On a phone or other narrow screen, each card shows centered below the top bar. There is no pulsing ring. Panels still open, as full-screen overlays.
 
-## Reference: the 18 steps
+## Reference: the 19 steps
 
 | # | Card title | What it covers |
 | --- | --- | --- |
@@ -35,19 +35,20 @@ On a phone or other narrow screen, each card shows centered below the top bar. T
 | 3 | **Conversation Mode** | The conversation tab, labeled **CONVO**. |
 | 4 | **Roleplay Mode** | The roleplay tab, labeled **RP**. |
 | 5 | **Game Mode** | The game tab, labeled **GM**. |
-| 6 | **Characters** | The **Characters** panel button, where your characters live. |
-| 7 | **Personas** | The **Personas** panel button, where you define who you are in a chat. |
-| 8 | **Lorebooks** | The **Lorebooks** panel button, which holds extra world and character details. |
-| 9 | **Presets** | The **Presets** panel button, which controls how the prompt is built. |
-| 10 | **Connections** | The **Connections** panel button. Connections are the first thing to set up before chatting. |
-| 11 | **Agents** | The **Agents** panel button. The card points you to **Agent Organizer** to install agents. |
-| 12 | **Settings** | The **Settings** panel button. Opens **Settings** on the **General** tab. |
-| 13 | **Home: Your Story Hub** | Goes back to Home. Home is where you continue a chat, start a new one and arrange widgets. |
-| 14 | **Ask Me Where Things Are** | The search bar at the top of Home. On a phone, the card tells you to pull down from the top bar of the app. |
-| 15 | **Guides and Home Controls** | The **Documentation**, **Tutorial**, **FAQ** and **Widgets** bookmarks. |
-| 16 | **Migrating from SillyTavern?** | The **Settings** button again. Opens **Settings** on the **Imports** tab. |
-| 17 | **You're All Set!** | The **Connections** panel button once more. |
-| 18 | **One Last Thing: Guide Language** | The **Documentation** bookmark. A **Documentation Language** list sets the language of the in-app guides. Guides not translated yet show in English. |
+| 6 | **Floating Windows** | The **Float Chats** button in the **Chats** header, on a computer. **Chats** and the panels in the next steps can open in their own windows, which you can move, resize, dock at a screen edge or put back in the sidebar. On a phone, the card says this works on a computer. |
+| 7 | **Characters** | The **Characters** panel button, where your characters live. |
+| 8 | **Personas** | The **Personas** panel button, where you define who you are in a chat. |
+| 9 | **Lorebooks** | The **Lorebooks** panel button, which holds extra world and character details. |
+| 10 | **Presets** | The **Presets** panel button, which controls how the prompt is built. |
+| 11 | **Connections** | The **Connections** panel button. Connections are the first thing to set up before chatting. |
+| 12 | **Agents** | The **Agents** panel button. The card points you to **Agent Organizer** to install agents. |
+| 13 | **Settings** | The **Settings** panel button. Opens **Settings** on the **General** tab. |
+| 14 | **Home: Your Story Hub** | Goes back to Home. Home is where you continue a chat, start a new one and arrange widgets. |
+| 15 | **Ask Me Where Things Are** | The search bar at the top of Home. On a phone, the card tells you to pull down from the top bar of the app. |
+| 16 | **Guides and Home Controls** | The **Documentation**, **Tutorial**, **FAQ** and **Widgets** bookmarks. |
+| 17 | **Migrating from SillyTavern?** | The **Settings** button again. Opens **Settings** on the **Imports** tab. |
+| 18 | **You're All Set!** | The **Connections** panel button once more. |
+| 19 | **One Last Thing: Guide Language** | The **Documentation** bookmark. A **Documentation Language** list sets the language of the in-app guides. Guides not translated yet show in English. |
 
 ## Related guides
 

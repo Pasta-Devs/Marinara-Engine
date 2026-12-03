@@ -7,6 +7,7 @@ import { APP_VERSION } from "@marinara-engine/shared";
 import {
   isMobileShellViewport,
   MOBILE_SHELL_MEDIA_QUERY,
+  selectPanelFloat,
   selectSharedSidebarWidth,
   useUIStore,
   type ChatModeShortcut,
@@ -27,6 +28,7 @@ import { MARI_ASSET_TIER, mariImgLoading, type MariPose } from "../../lib/mari-w
 import { formatShortcutKey } from "../../lib/keyboard-shortcuts";
 import { WHATS_NEW_SEEN_VERSION_KEY } from "../modals/WhatsNewModal";
 import { LanguagePicker } from "../ui/LanguagePicker";
+import { usePanelFloatAvailable } from "../layout/PanelFloatHost";
 
 // ─── Step definitions ─────────────────────────
 
@@ -60,7 +62,7 @@ interface TourStep {
   docsLanguagePicker?: boolean;
   /** Professor Mari sprite to display */
   sprite?: { pose: MariPose; flip?: boolean };
-  /** Body used instead of bodyKey on a phone-width screen, where this step's control is not on screen */
+  /** Body used instead of bodyKey when this step's control is not on screen (a phone-width screen; for Float, also a narrow window or Chats already floating) */
   phoneBodyKey?: string;
 }
 
@@ -105,6 +107,16 @@ const STEPS: TourStep[] = [
     body: "Game mode turns the chat into a cinematic RPG-style adventure with an AI Game Master. Sit back and enjoy the game, having party members, goals, maps, dice rolls, session history, journals, combat, and custom HUD widgets.",
     side: "right",
     chatMode: "game",
+    sprite: { pose: "point-middle" },
+  },
+  {
+    // #10224: on a computer, Chats and the panels float in their own windows. The button is not on a phone or tablet.
+    target: "sidebar-float",
+    titleKey: "onboarding.floatPanels.title",
+    bodyKey: "onboarding.floatPanels.body",
+    phoneBodyKey: "onboarding.floatPanels.phoneBody",
+    side: "right",
+    openSidebar: true,
     sprite: { pose: "point-middle" },
   },
   {
@@ -298,8 +310,9 @@ function isTopbarTourTarget(target: string | null): boolean {
   return target === "sidebar-toggle" || isPanelTourTarget(target);
 }
 
-function isChatModeTourTarget(target: string | null): boolean {
-  return target?.startsWith("chat-mode-") ?? false;
+/** Inside Chats in the sidebar: its mode tabs and its header's Float button (#10224). */
+function isInChatsTourTarget(target: string | null): boolean {
+  return target === "sidebar-float" || (target?.startsWith("chat-mode-") ?? false);
 }
 
 // ─── Tooltip position ─────────────────────────
@@ -312,14 +325,15 @@ interface TourSidebar {
 
 /**
  * Mari points toward what the step shows. Point-up unflipped points up-left and point-middle left. The top-bar buttons
- * are on the sidebar's side and the card hangs from them toward the chat; the mode tabs are inside the docked sidebar
- * and the card sits beside it. Without a docked sidebar (a tablet's sheet) each step keeps its own flip.
+ * are on the sidebar's side and the card hangs from them toward the chat; Chats' mode tabs and Float button are inside
+ * the docked sidebar and the card sits beside it. Without a docked sidebar (a tablet's sheet) each step keeps its own
+ * flip.
  */
 function spriteFlipFor(step: TourStep, sidebar: TourSidebar | null): boolean {
   const flip = step.sprite?.flip ?? false;
   if (!sidebar) return flip;
   if (isTopbarTourTarget(step.target)) return sidebar.side !== "left";
-  if (isChatModeTourTarget(step.target)) return sidebar.side === "right";
+  if (isInChatsTourTarget(step.target)) return sidebar.side === "right";
   return flip;
 }
 
@@ -377,8 +391,8 @@ function computeTooltipStyle(rect: Rect, step: TourStep, sidebar: TourSidebar | 
     };
   }
 
-  // The mode tabs are inside Chats: the card sits beside the docked sidebar, on the chat's side.
-  if (isChatModeTourTarget(step.target)) {
+  // The mode tabs and the Float button are inside Chats: the card sits beside the docked sidebar, on the chat's side.
+  if (isInChatsTourTarget(step.target)) {
     const top = Math.max(topOffset, rect.top);
     const besideSidebar = !sidebar
       ? rect.left + rect.width + GAP
@@ -491,7 +505,11 @@ function TourCardContent({
   const { poses } = useMariAppearancePack();
   // UX-06: the phone shell (landscape too) has no search field to point at; the same step tells the user about the pull-down.
   const mobileShell = useMatchMedia(MOBILE_SHELL_MEDIA_QUERY);
-  const bodyKey = currentStep.phoneBodyKey && mobileShell ? currentStep.phoneBodyKey : currentStep.bodyKey;
+  // #10224: the Float button is only in the docked Chats header, on a screen where panels can float.
+  const floatAvailable = usePanelFloatAvailable();
+  const chatsFloating = useUIStore((s) => selectPanelFloat(s, "chats").presentation === "float");
+  const controlMissing = mobileShell || (currentStep.target === "sidebar-float" && (!floatAvailable || chatsFloating));
+  const bodyKey = currentStep.phoneBodyKey && controlMissing ? currentStep.phoneBodyKey : currentStep.bodyKey;
   const localizedBody = bodyKey
     ? localizeUi(bodyKey, { mod: formatShortcutKey("Mod") })
     : localize(currentStep.body ?? "");

@@ -63,7 +63,7 @@ import { chatBackgroundMetadataToUrl } from "../../lib/backgrounds";
 import { formatRelativeContact } from "../../lib/relative-time";
 import { ChatRowPeek } from "./ChatRowPeek";
 import { Fragment, lazy, Suspense, useState, useCallback, useContext, useMemo, useRef, useEffect } from "react";
-import { readSidebarPanelRect, sidebarPullFor, usePanelFloatAvailable } from "./PanelFloatHost";
+import { floatFromSidebar, sidebarPullFor, usePanelFloatAvailable } from "./PanelFloatHost";
 import { PanelInWindowContext } from "./panel-layout";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { usePresenceClock } from "../../hooks/use-presence-clock";
@@ -1544,9 +1544,8 @@ export function ChatSidebar() {
             {floatAvailable && (
               <button
                 type="button"
-                onClick={() =>
-                  useUIStore.getState().setPanelPresentation("chats", "float", readSidebarPanelRect("ChatSidebarPanel"))
-                }
+                data-tour="sidebar-float"
+                onClick={() => floatFromSidebar("chats")}
                 aria-pressed="false"
                 aria-label={floatLabel}
                 title={floatLabel}
