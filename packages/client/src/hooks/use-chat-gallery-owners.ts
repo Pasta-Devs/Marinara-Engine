@@ -65,9 +65,10 @@ export function useChatGalleryOwners(
       if (character) owners.push(characterOwner(character));
     }
     const persona = withChatPersona(allPersonas, chatPersona).find((item) => item.id === personaId);
-    if (persona) {
+    // Wait for the card's library: a persona moved to Characters keeps its gallery on the character route.
+    if (persona && personaLibrary) {
       owners.push({
-        type: personaLibrary ?? "persona",
+        type: personaLibrary,
         id: persona.id,
         name: persona.name?.trim() || "Persona",
         avatarPath: persona.avatarPath ?? null,

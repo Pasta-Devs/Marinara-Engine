@@ -1181,7 +1181,8 @@ function ConversationQuickSetup({
     const selected = new Set(chatCharIds);
     const pool = characters.filter((character) => {
       if (selected.has(character.id)) return false;
-      return true;
+      // A chat's card filed under Personas is only here to be resolved, never offered as a pick.
+      return (character as { library?: unknown }).library !== "persona";
     });
     const character = pool[Math.floor(Math.random() * pool.length)];
     if (character) toggleCharacter(character.id);
@@ -2726,12 +2727,14 @@ function RoleplaySetupWizard({
   }
 
   function renderCharacters() {
-    const available = characters.filter((c) => !chatCharIds.includes(c.id));
+    const available = characters.filter(
+      (c) => !chatCharIds.includes(c.id) && (c as { library?: unknown }).library !== "persona",
+    );
     const addRandomCharacter = () => {
       const selected = new Set(chatCharIds);
       const pool = characters.filter((character) => {
         if (selected.has(character.id)) return false;
-        return true;
+        return (character as { library?: unknown }).library !== "persona";
       });
       const character = pool[Math.floor(Math.random() * pool.length)];
       if (character) toggleCharacter(character.id);

@@ -35,14 +35,14 @@ export function useEditorLeaveSave(key: string, dirty: boolean, save: () => Prom
         latestNavigation = null;
         try {
           const saved = (await current.save()) !== false;
+          // Let React commit the clean state first, so a swap right after isn't held for a second save.
+          if (saved) await new Promise((resolve) => setTimeout(resolve, 0));
           // A Back or another editor asked for while this save ran: it goes ahead now, as after a leave save.
-          if (saved && active && latestNavigation) {
-            const navigate: () => void = latestNavigation;
+          const navigate = latestNavigation as (() => void) | null;
+          if (saved && active && navigate) {
             latestNavigation = null;
             navigate();
           }
-          // Let React commit the clean state first, so a swap right after isn't held for a second save.
-          if (saved) await new Promise((resolve) => setTimeout(resolve, 0));
           return saved;
         } catch {
           toast.error(current.t("editor.autosave.failed"));

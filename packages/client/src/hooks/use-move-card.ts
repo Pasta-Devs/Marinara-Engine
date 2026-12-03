@@ -119,8 +119,6 @@ async function moveCard(qc: QueryClient, t: Translate, card: MoveCardRequest, re
   if (id === PROFESSOR_MARI_ID || inFlight.has(id)) return false;
   inFlight.add(id);
   try {
-    // A failed save keeps the editor open with its edits, and the card stays where it is.
-    if (!(await flushEditorSave(editorKey(from, id)))) return false;
     const to = otherLibrary(from);
     // Folders belong to one library, so the server takes the card out of them; Undo puts it back.
     let leftFolders: string[] = [];
@@ -128,6 +126,9 @@ async function moveCard(qc: QueryClient, t: Translate, card: MoveCardRequest, re
     try {
       // Without this list, Undo could not put the card back, so a failed read stops the move too.
       if (!returnTo) leftFolders = foldersHolding(await api.get<FolderRow[]>(folderListPath(from)), id, from);
+      // Save last, right before the move: an edit typed meanwhile still goes through the editor's own route. A failed
+      // save keeps the editor open with its edits, and the card stays where it is.
+      if (!(await flushEditorSave(editorKey(from, id)))) return false;
       moved = await api.post<Character>(`/characters/${encodeURIComponent(id)}/move`, { library: to });
     } catch (error) {
       toast.error(error instanceof Error && error.message ? error.message : t("ui.cards.move.failed"));
