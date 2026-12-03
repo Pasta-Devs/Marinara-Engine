@@ -6,7 +6,6 @@
 // Open chat / Open beside, and the other chats waiting for you. Below wide it isn't there.
 // ──────────────────────────────────────────────
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
-import type { Message } from "@marinara-engine/shared";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -20,6 +19,7 @@ import { openInSplit } from "../split-view";
 import { UwPanel } from "./UwPanel";
 import { ChatTurns, useChatTurns } from "./ChatTurnsPreview";
 import { HOME_CONTINUE_PAGE_KEY, pickContinueChats } from "./settings-home-layout";
+import { pendingTurnMessage, pendingTurnSaved, type PendingTurn } from "./pending-turn";
 
 const CONTINUE_TURNS = 4;
 
@@ -31,35 +31,6 @@ const MODE_LABEL_KEYS = {
 
 function openChat(chatId: string) {
   useChatStore.getState().setActiveChatId(chatId);
-}
-
-/** A reply just sent, shown at once while the chat saves it and answers (QC panel 4 #50). */
-type PendingTurn = { chatId: string; content: string; sentAt: number };
-
-/** Server and browser clocks can differ a little; a saved copy of the reply is matched within this window. */
-const PENDING_MATCH_SLACK_MS = 5 * 60_000;
-
-function pendingTurnMessage(pending: PendingTurn): Message {
-  return {
-    id: `uw-pending-${pending.sentAt}`,
-    chatId: pending.chatId,
-    role: "user",
-    characterId: null,
-    content: pending.content,
-    activeSwipeIndex: 0,
-    swipeCount: 1,
-    createdAt: new Date(pending.sentAt).toISOString(),
-    extra: { displayText: null, isGenerated: false, tokenCount: null, generationInfo: null },
-  };
-}
-
-/** Whether the loaded turns already hold the reply that was sent. */
-function pendingTurnSaved(messages: readonly Message[] | null, pending: PendingTurn): boolean {
-  return (messages ?? []).some((message) => {
-    if (message.role !== "user" || message.content.trim() !== pending.content) return false;
-    const at = Date.parse(message.createdAt);
-    return Number.isNaN(at) || at >= pending.sentAt - PENDING_MATCH_SLACK_MS;
-  });
 }
 
 export function HomeContinuePanel() {
