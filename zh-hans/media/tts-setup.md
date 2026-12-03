@@ -48,7 +48,7 @@ Marinara 使用该账号的地址、密钥、模型和 **Request timeout (second
 
 **Add account** 窗口只要求填写密钥或地址。之后要修改，请点击 **Connections** 中账号行上的 **⋯**，再点击 **Edit account**。如果选用的是 Audio 账号，可以跳过这些步骤，账号会提供所需数据。
 
-1. 检查 **Address**(地址)。每项服务都会填入默认地址，见下表。仅在使用代理或自建服务器时修改。
+1. 检查 **Address**(地址)。每项服务都会填入默认地址，见下表。仅在使用代理或自建服务器时修改。**OpenAI-compatible** 的地址可以是服务器的 `/v1` 地址，也可以是以 `/audio/speech` 结尾的完整语音 URL。
 2. 把密钥粘贴到 **API key**。保留掩码圆点即可沿用已有密钥。要移除密钥，请清空字段。
 3. 选择模型，或输入服务支持的其他模型 ID。
 
@@ -64,6 +64,22 @@ Marinara 使用该账号的地址、密钥、模型和 **Request timeout (second
 ### PocketTTS
 
 PocketTTS 并非 Marinara 内置。单独安装[官方 PocketTTS 服务器](https://github.com/kyutai-labs/pocket-tts)，再用 `uvx pocket-tts serve` 启动。Marinara 不会代为下载或管理它。官方服务器使用 `http://localhost:8000`。除非你改了主机或端口，否则 **Address** 保持这个值。Marinara 会检测官方的 multipart `/tts` API。[OpenAI 兼容 PocketTTS 包装服务器](https://github.com/teddybear082/pocket-tts-openai_streaming_server)的自定义 URL 仍然可用。
+
+<a id="your-own-speech-server"></a>
+
+### 你自己的语音服务器
+
+如果你自己运行一个接受 OpenAI 语音格式的语音服务器，例如 Kokoro 或 AllTalk，就用 **Own speech server**(自有语音服务器)。Marinara 不会安装或启动它。
+
+1. 点击顶栏的 **Connections**，再点击 **Add**。
+2. 点击类型筛选项 **Voice**，再点击 **Own speech server**。它带有 **Self-hosted**(自托管) 标签。
+3. 在 **Server address**(服务器地址) 里填写地址。可以是服务器的 `/v1` 地址，例如 `http://localhost:8880/v1`，也可以是以 `/audio/speech` 结尾的完整语音 URL。
+4. 如果服务器需要密钥，就把它粘贴到 **API key (optional)**(API 密钥，可选)。点击 **Connect**。
+5. 在 **Found in … — use it for:** 下勾选 **Voice**，然后点击 **Done**。
+
+以 `/audio/speech` 结尾的地址会按你填写的原样用于语音。其他地址会在路径后面加上 `/audio/speech`。查询字符串，例如 `?api-version=2`，会保留在每个请求上。声音列表和模型列表都来自同一个服务器。
+
+如果没有成功：提示“TTS provider unreachable”的错误，说明 Marinara 连不上服务器。检查服务器是否在运行，以及 **Server address** 里的主机和端口是否正确。
 
 <a id="request-timeout"></a>
 
@@ -203,7 +219,7 @@ Marinara 会把生成的音频保存在你的浏览器里，同一句话不会�
 - 确认 **Voice** 行选有模型且密钥有效，然后点击 **Refresh voices from provider**。官方 PocketTTS 服务器使用 Marinara 的内置列表。如果使用兼容的 PocketTTS 包装服务器，确认 `<Base URL>/v1/voices` 有响应。
 - **ElevenLabs 不出声**：选一个真正的声音，而不是“Select an ElevenLabs voice”占位项。确认 **Model** 是语音合成模型，而不是 ID 里带 `ttv` 的声音设计模型。
 - **某一句中断并提示“No audio after 60 s”**：语音服务器需要更多时间。按提示里说的位置调高 **Request timeout (seconds)**。见[请求超时](#request-timeout)。
-- **本地地址上的自建服务器被拦截**：在 `.env` 里开启 `TTS_LOCAL_URLS_ENABLED`。它允许 Marinara 访问 OpenAI 兼容或 ElevenLabs 风格服务器的本地地址或内网地址。PocketTTS 不需要它。参见[服务器配置参考](../CONFIGURATION.md)。
+- **本地地址上的自建服务器被拦截**：在 `.env` 里开启 `TTS_LOCAL_URLS_ENABLED`。它允许 Marinara 访问 ElevenLabs 风格服务器的本地地址或内网地址。PocketTTS 和 OpenAI 兼容服务器（例如 **Own speech server**）不需要它。参见[服务器配置参考](../CONFIGURATION.md)。
 - **快速测试**：点击 **Voice settings** 中的 **Preview**，试听当前设置下的短样本。
 
 ## 参考：音乐、音效和 Gacha Forge
@@ -214,13 +230,13 @@ Marinara 会把生成的音频保存在你的浏览器里，同一句话不会�
 
 ### 通过兼容音频服务器生成 Game 音乐和音效
 
-1. 在 **Connections** 里，用 **Edit model**(编辑模型) 打开你的 **Music & Sound Effects**(音乐与音效) 账号，选择 **Custom compatible server**(自定义兼容服务器)。**Add account** 窗口里没有这类账号的按钮；它来自升级或导入（见[账号参考](../connections/providers-reference.md#music--sound-effects)）。
-2. 填写音乐或音效服务器的地址、密钥和模型。
+1. 在 **Connections → Add account**(连接 → 添加账号) 里点击 **Music**(音乐)，再点击 **Own music server**(自有音乐服务器)。填写 **Server address** 和密钥，然后点击 **Connect**。这个账号的模型编辑器会随即打开。要修改已有的 **Music & Sound Effects**(音乐与音效) 账号，则用 **Edit model**(编辑模型) 打开它，选择 **Custom compatible server**(自定义兼容服务器)。
+2. 检查地址和密钥，再填写音乐或音效服务器的模型。
 3. 设置 **Generation API format**(生成 API 格式)，并填入服务器提供的端点路径。路径留空，对应的功能就不可用。
 4. 开启 **Music generation**(音乐生成)、**Sound-effect generation**(音效生成)，或同时开启两项。
 5. 在设置游戏时或在游戏的音频设置中选择该账号。朗读账号仍在 **Voice** 工作中单独设置。
 
-端点路径会接在账号的 Base URL 后面。例如 `http://localhost:8002/v1` 搭配 `chat/completions`，访问的就是 `/v1/chat/completions`。与其他本地兼容音频请求一样，本地 HTTP 端点需要在 `.env` 里设置 `TTS_LOCAL_URLS_ENABLED=true`。
+端点路径会接在账号的 Base URL 后面。例如 `http://localhost:8002/v1` 搭配 `chat/completions`，访问的就是 `/v1/chat/completions`。本地 HTTP 端点需要在 `.env` 里设置 `TTS_LOCAL_URLS_ENABLED=true`。
 
 支持两种 API 格式：
 

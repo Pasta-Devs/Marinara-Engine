@@ -191,7 +191,7 @@ Domyślnie żądania wychodzące do usług AI, usług obrazów i webhooków odrz
 | --- | --- | --- |
 | `PROVIDER_LOCAL_URLS_ENABLED` | `false` | Adresy URL usług AI mogą sięgać adresów prywatnych i sieci lokalnej. W systemie Android domyślnie włączone. |
 | `IMAGE_LOCAL_URLS_ENABLED` | `false` | Adresy URL usług obrazów mogą sięgać adresów prywatnych i sieci lokalnej. Prywatne adresy URL z wynikami i tak muszą zgadzać się dokładnie ze źródłem usługi. |
-| `TTS_LOCAL_URLS_ENABLED` | `false` | Adresy URL syntezy mowy mogą sięgać adresów prywatnych i sieci lokalnej. |
+| `TTS_LOCAL_URLS_ENABLED` | `false` | Adresy URL syntezy mowy mogą sięgać adresów prywatnych i sieci lokalnej. Adresy usług głosowych PocketTTS i zgodnych z OpenAI działają bez tego ustawienia. |
 | `STT_LOCAL_URLS_ENABLED` | `false` | Adres URL serwera Speech to text (zamiana mowy na tekst) może sięgać adresów prywatnych i sieci lokalnej. Serwer na tym samym komputerze działa bez tego ustawienia. |
 | `DEEPLX_LOCAL_URLS_ENABLED` | `false` | Adresy URL tłumaczenia DeepLX mogą sięgać adresów prywatnych i sieci lokalnej. |
 | `WEBHOOK_LOCAL_URLS_ENABLED` | `false` | Webhooki własnych narzędzi mogą sięgać adresów prywatnych i sieci lokalnej. |

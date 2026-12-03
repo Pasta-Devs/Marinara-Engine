@@ -16,7 +16,7 @@ Większość usług wymaga rejestracji, a niektóre także doładowania środkó
 
 1. Kliknij **Connections** (Połączenia) na górnym pasku. Panel otwiera się po prawej stronie. Jeśli nie masz jeszcze żadnych kont, pyta **Where do your models come from?** (skąd pochodzą twoje modele?) i pokazuje kilka usług. Kliknij usługę, ale nie **Built-in model** (model wbudowany). Okno **Add account** otwiera się na kroku z kluczem. Przejdź do kroku 4.
 2. Kliknij **Add** (dodaj). Otwiera się okno **Add account** z jedną listą usług.
-3. Kliknij wybraną usługę. Wpisz jej nazwę w polu **Search providers** (wyszukiwanie dostawców) albo użyj filtra **Text** (tekst), **Image** (obraz), **Video** (wideo) lub **Voice** (głos). Kafelki pokazują typy obsługiwane przez każdą usługę.
+3. Kliknij wybraną usługę. Wpisz jej nazwę w polu **Search providers** (wyszukiwanie dostawców) albo użyj filtra **Text** (tekst), **Image** (obraz), **Video** (wideo), **Voice** (głos), **Decision** (decyzje) lub **Music** (muzyka). Kafelki pokazują typy obsługiwane przez każdą usługę.
 4. Kliknij **API key** (klucz API) i wklej klucz. Kliknij przycisk z ikoną oka, żeby sprawdzić, czy wkleił się cały.
 5. Kliknij **Connect** (połącz). Marinara testuje klucz. Gdy działa, widzisz **Connected** z liczbą znalezionych modeli.
 6. Pod **Found in … — use it for:** każdy wiersz to zadanie, np. **Main** lub **Images**. Zaznacz zadania dla znalezionego modelu. Jeśli usługa nie podaje listy modeli, wpisz identyfikator modelu w wierszu. Kliknij **Done**. Jeśli chcesz zachować konto bez przypisywania modelu do zadania, kliknij **Skip**.
@@ -38,11 +38,25 @@ Jeśli to nie zadziałało:
 Krok z kluczem pokazuje też te pola. Zostaw je puste, chyba że ich potrzebujesz.
 
 - **Name (optional)** (nazwa, opcjonalnie): nazwa widoczna w panelu. Puste pole oznacza nazwę usługi. Drugie konto w tej samej usłudze dostaje ostatnie 4 znaki swojego klucza, na przykład `OpenAI · …a1b2`.
-- **Address** (adres): miejsce, do którego Marinara wysyła żądania. Gdy pole jest puste, Marinara używa własnego adresu usługi. Wypełnij je tylko dla serwera proxy, pośrednika (gateway) albo serwera, który uruchamiasz samodzielnie. Usługi, w których logujesz się na swoim komputerze, nie pokazują tego pola.
+- **Address** (adres): miejsce, do którego Marinara wysyła żądania. Gdy pole jest puste, Marinara używa własnego adresu usługi. Wypełnij je tylko dla serwera proxy, pośrednika (gateway) albo serwera, który uruchamiasz samodzielnie. Usługi, w których logujesz się na swoim komputerze, nie pokazują tego pola. Przy usłudze korzystającej z formatu czatu OpenAI działa też pełny adres zakończony na `/chat/completions`. Marinara używa wtedy części adresu przed tym zakończeniem do każdego żądania.
 - **Requests per minute** (żądania na minutę): ogranicza tempo żądań aplikacji Marinara Engine na tym koncie. Puste pole oznacza brak limitu. Dozwolone wartości to od 1 do 600.
 - **Parallel jobs** (zadania równoległe): ile żądań działa jednocześnie. Puste pole oznacza brak limitu, z wyjątkiem konta Custom na twoim komputerze lub w sieci domowej (albo oznaczonego jako samodzielnie hostowane), gdzie puste pole oznacza dwa żądania naraz. Dozwolone wartości to od 1 do 16. W oknie **Edit account** (edycja konta) to samo ustawienie nazywa się **Parallel requests** (żądania równoległe). Gdy żądania czekają na wolne miejsce, są obsługiwane w kolejności zadań: najpierw agenci działający przed odpowiedzią, potem sama odpowiedź, następnie agenci działający równolegle z nią lub po niej, a na końcu wszystko inne. Przy limicie co najmniej dwóch żądań zawsze jest wolne miejsce dla odpowiedzi.
 
 Niektóre usługi zamiast klucza używają logowania na twoim komputerze. Mają etykietę **Sign in** (logowanie) i nie mają pola klucza. Zobacz [Połączenia abonamentowe z Claude, ChatGPT i Grok](subscription-clis.md). Serwer na twoim komputerze opisuje przewodnik [Podłączanie modelu lokalnego lub samodzielnie hostowanego](local-self-hosted.md). Po nieudanym teście pojawia się **Continue anyway** (kontynuuj mimo to). Ta opcja zapisuje konto bez zaliczonego testu.
+
+<a id="adding-a-music--sound-effects-account"></a>
+
+### Dodawanie konta muzyki i efektów dźwiękowych
+
+Konto **Music & Sound Effects** (muzyka i efekty dźwiękowe) komponuje muzykę i efekty dźwiękowe dla trybu Game Mode, funkcji **Sound Cues** (sygnały dźwiękowe) w trybie Roleplay i agentów takich jak Gacha Forge. Jest niezależne od kont mowy, które czytają wiadomości na głos.
+
+1. W oknie **Add account** kliknij **Music**. Lista pokazuje **ElevenLabs**, **SunoAPI** i **Own music server** (własny serwer muzyki).
+2. Kliknij swoją usługę.
+3. Wklej jej klucz API. Przy **Own music server** najpierw wpisz **Server address** (adres serwera). Klucz jest wtedy opcjonalny.
+4. Kliknij **Connect**. Marinara zapisuje konto bez testowania klucza. Efekty dźwiękowe są włączone. Muzyka jest włączona przy **ElevenLabs** i **Own music server**. Muzyka SunoAPI pozostaje wyłączona, dopóki w następnym kroku nie dodasz jej adresu zwrotnego. Przy **ElevenLabs** okno się zamyka i konto jest gotowe.
+5. Przy **SunoAPI** lub **Own music server** otwiera się edytor modelu konta. Przy SunoAPI wpisz adres w polu **SunoAPI music callback URL** (adres zwrotny muzyki SunoAPI) i włącz **Music generation** (generowanie muzyki). Przy własnym serwerze wybierz **Generation API format** (format API generowania) i wpisz ścieżki endpointów. Potem zapisz.
+
+Pierwsze konto Music & Sound Effects staje się domyślnym kontem, którego używa opcja **Use the default Music & Sound Effects account** (użycie domyślnego konta muzyki i efektów dźwiękowych) w konfiguracji gry. Żeby sprawdzić klucz, otwórz model konta przez **Edit model** (edycja modelu) i kliknij **Generate test music** (wygeneruj muzykę testową). Każdy utwór testowy może być płatny w twojej usłudze. Szczegóły każdej usługi opisuje sekcja [Muzyka i efekty dźwiękowe](providers-reference.md#music--sound-effects).
 
 ### Rozpoczynanie czatu bez konta
 
@@ -79,7 +93,7 @@ Podsumowanie **Jobs** u góry panelu pokazuje wiersz **Main** i jedno zdanie, na
 
 Każde zadanie występuje na stronie tylko raz. Kliknij **Connections** u góry strony, żeby wrócić do listy.
 
-Żeby zmienić model zadania, kliknij jego wiersz albo przycisk. Otwiera się okno **Model for** (model dla) tego zadania, z wyjątkiem trzech wierszy. **Decision** (decyzje) i **Embeddings** (embeddingi) otwierają własne kontrolki (zobacz [Modele decyzyjne](decision-models.md) i [Obsługiwani dostawcy AI](providers-reference.md#embeddings)). **Dictation** (dyktowanie, zamiana mowy na tekst) otwiera konfigurację mowy. Wiersze **Voice**, **Dictation** i **Image reading** (odczytywanie obrazów) mają też koło zębate otwierające okno ustawień; okno odczytywania obrazów zawiera instrukcje dla jego modelu (zobacz [Opisywanie obrazów](../prompts/generation-parameters.md#what-the-reading-model-is-asked)). Wybór modelu w **Voice** włącza syntezę mowy.
+Żeby zmienić model zadania, kliknij jego wiersz albo przycisk. Otwiera się okno **Model for** (model dla) tego zadania, z wyjątkiem trzech wierszy. **Decision** i **Embeddings** (embeddingi) otwierają własne kontrolki (zobacz [Modele decyzyjne](decision-models.md) i [Obsługiwani dostawcy AI](providers-reference.md#embeddings)). **Dictation** (dyktowanie, zamiana mowy na tekst) otwiera konfigurację mowy. Wiersze **Voice**, **Dictation** i **Image reading** (odczytywanie obrazów) mają też koło zębate otwierające okno ustawień; okno odczytywania obrazów zawiera instrukcje dla jego modelu (zobacz [Opisywanie obrazów](../prompts/generation-parameters.md#what-the-reading-model-is-asked)). Wybór modelu w **Voice** włącza syntezę mowy.
 
 W oknie **Model for**:
 

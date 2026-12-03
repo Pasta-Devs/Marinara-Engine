@@ -191,7 +191,7 @@ Por padrão, as requisições de saída para serviços de IA, serviços de image
 | --- | --- | --- |
 | `PROVIDER_LOCAL_URLS_ENABLED` | `false` | URLs de serviços de IA podem alcançar endereços privados ou da rede local. Vem ativado por padrão no Android. |
 | `IMAGE_LOCAL_URLS_ENABLED` | `false` | URLs de serviços de imagem podem alcançar endereços privados ou da rede local. As URLs privadas de resultado ainda precisam bater com a origem exata do serviço. |
-| `TTS_LOCAL_URLS_ENABLED` | `false` | URLs de conversão de texto em voz podem alcançar endereços privados ou da rede local. |
+| `TTS_LOCAL_URLS_ENABLED` | `false` | URLs de conversão de texto em voz podem alcançar endereços privados ou da rede local. Endereços do PocketTTS e de voz compatíveis com OpenAI funcionam sem isso. |
 | `STT_LOCAL_URLS_ENABLED` | `false` | A URL do servidor de Speech to text pode alcançar endereços privados ou da rede local. Um servidor na mesma máquina funciona sem isso. |
 | `DEEPLX_LOCAL_URLS_ENABLED` | `false` | URLs de tradução DeepLX podem alcançar endereços privados ou da rede local. |
 | `WEBHOOK_LOCAL_URLS_ENABLED` | `false` | Webhooks de ferramentas personalizadas podem alcançar endereços privados ou da rede local. |

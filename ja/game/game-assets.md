@@ -158,7 +158,9 @@ Marinaraは、依頼を各アセットのカテゴリー、フォルダー名、
 
 Game Modeは、**Music & Sound Effects**(音楽と効果音)のアカウントを通して効果音や音楽を生成できます。ElevenLabs、SunoAPI、カスタム互換サーバーから選んでください。新しい音やトラックを作るたびに、そのサービスのアカウントを使います。同梱の音声は、生成なしで引き続き使えます。
 
-**始める前に:** **Music & Sound Effects**のアカウントが必要です。**Add account**(アカウントの追加)ウィンドウには、このアカウント用のタイルはありません。これらのアカウントは、アップグレードかインポート(**Connections**(接続)の**Import a backup**(バックアップをインポート))によって作られます。[プロバイダーの設定と制限](../connections/providers-reference.md#music--sound-effects)を参照してください。
+**始める前に:** **Music & Sound Effects**のアカウントが必要です。**Connections → Add account**(接続 → アカウントの追加)で**Music**(音楽)をクリックし、使うサービスをクリックします。[Music & Sound Effectsのアカウントを追加する](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account)を参照してください。このアカウントがない場合は、設定ウィザードの**Game Audio**(ゲームの音声)カードに**Add account**ボタンが表示され、同じウィンドウを開けます。
+
+あとでアカウントを変更するには、次のようにします。
 
 1. **Connections**で、**Edit model**(モデルの編集)からそのアカウントのモデルを開きます。
 2. サービスを選び、キーを入力して、音楽と効果音のモデルを選びます。SunoAPIの音楽には、公開HTTPSコールバックURLも必要です。カスタムサーバーには、エンドポイントパスが必要です。

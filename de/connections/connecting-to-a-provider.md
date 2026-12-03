@@ -16,7 +16,7 @@ Bei den meisten Diensten musst du dich erst registrieren, bei manchen auch Gutha
 
 1. Klick in der oberen Leiste auf **Connections** (Verbindungen). Das Panel öffnet sich rechts. Hast du noch keine Konten, fragt es **Where do your models come from?** und zeigt einige Dienste. Klick auf einen Dienst, nicht auf **Built-in model** (eingebautes Modell). Das Fenster **Add account** öffnet sich direkt beim Schritt für den Key. Mach bei Schritt 4 weiter.
 2. Klick auf **Add** (Hinzufügen). Das Fenster **Add account** öffnet sich mit einer gemeinsamen Liste aller Dienste.
-3. Klick auf den gewünschten Dienst. Such im Feld **Search providers** (Anbieter suchen) oder filtere mit **Text**, **Image** (Bild), **Video** oder **Voice** (Stimme). Jede Kachel zeigt, welche Typen der Dienst anbietet.
+3. Klick auf den gewünschten Dienst. Such im Feld **Search providers** (Anbieter suchen) oder filtere mit **Text**, **Image** (Bild), **Video**, **Voice** (Stimme), **Decision** (Entscheidung) oder **Music** (Musik). Jede Kachel zeigt, welche Typen der Dienst anbietet.
 4. Klick auf **API key** und füge deinen Key ein. Klick auf die Schaltfläche mit dem Auge, um zu prüfen, ob du den Key vollständig eingefügt hast.
 5. Klick auf **Connect** (Verbinden). Marinara testet den Key. Klappt es, siehst du **Connected** und die Zahl der gefundenen Modelle.
 6. Unter **Found in … — use it for:** steht jede Zeile für eine Aufgabe wie **Main** oder **Images**. Hak die Aufgaben an, die das gefundene Modell übernehmen soll. Hat der Dienst keine Modellliste, tipp die Modell-ID in die Zeile. Klick auf **Done** (Fertig). Möchtest du das Konto ohne Aufgaben speichern, klick stattdessen auf **Skip** (Überspringen).
@@ -38,11 +38,25 @@ Wenn es nicht funktioniert hat:
 Der Schritt für den Key zeigt außerdem diese Felder. Lass sie leer, solange du sie nicht brauchst.
 
 - **Name (optional)**: der Name, den das Panel anzeigt. Leer bedeutet: der Name des Dienstes. Ein zweites Konto für denselben Dienst bekommt die letzten 4 Zeichen seines Keys, etwa `OpenAI · …a1b2`.
-- **Address** (Adresse): wohin Marinara die Anfragen schickt. Ist das Feld leer, nutzt Marinara die eigene Adresse des Dienstes. Füll es nur für einen Proxy, ein Gateway oder einen Server aus, den du selbst betreibst. Dienste mit Anmeldung auf deinem Rechner zeigen es nicht an.
+- **Address** (Adresse): wohin Marinara die Anfragen schickt. Ist das Feld leer, nutzt Marinara die eigene Adresse des Dienstes. Füll es nur für einen Proxy, ein Gateway oder einen Server aus, den du selbst betreibst. Dienste mit Anmeldung auf deinem Rechner zeigen es nicht an. Bei einem Dienst, der das Chatformat von OpenAI nutzt, funktioniert auch eine vollständige Adresse, die auf `/chat/completions` endet. Marinara verwendet dann für jede Anfrage den Teil davor.
 - **Requests per minute** (Anfragen pro Minute): bremst Marinara bei diesem Konto. Leer bedeutet kein Limit. Erlaubt sind Werte von 1 bis 600.
 - **Parallel jobs** (parallele Aufgaben): wie viele Anfragen gleichzeitig laufen. Leer bedeutet kein Limit, außer bei einem Custom-Konto auf deinem eigenen Rechner oder im Heimnetzwerk (oder einem als selbst gehostet markierten Konto): Dort bedeutet leer zwei Anfragen gleichzeitig. Erlaubt sind Werte von 1 bis 16. In **Edit account** (Konto bearbeiten) heißt dieselbe Einstellung **Parallel requests** (parallele Anfragen). Warten Anfragen auf einen freien Platz, kommen sie nach Aufgaben geordnet an die Reihe: zuerst Agenten, die vor der Antwort laufen, dann die Antwort, dann Agenten, die parallel dazu oder danach laufen, und zuletzt alles andere. Bei zwei oder mehr gleichzeitigen Anfragen bleibt immer ein Platz für die Antwort frei.
 
 Manche Dienste nutzen statt eines Keys eine Anmeldung auf deinem Rechner. Sie tragen die Markierung **Sign in** und haben kein Key-Feld. Siehe [Abo-Verbindungen für Claude, ChatGPT und Grok](subscription-clis.md). Für einen Server auf deinem eigenen Rechner siehe [Ein lokales oder selbst gehostetes Modell verbinden](local-self-hosted.md). Nach einem fehlgeschlagenen Test erscheint **Continue anyway** (trotzdem fortfahren). Damit speicherst du das Konto ohne bestandenen Test.
+
+<a id="adding-a-music--sound-effects-account"></a>
+
+### Ein Konto für Musik und Soundeffekte hinzufügen
+
+Ein Konto vom Typ **Music & Sound Effects** (Musik und Soundeffekte) komponiert Musik und Soundeffekte für den Game Mode, die **Sound Cues** (Sound-Cues) in Roleplay und Agenten wie Gacha Forge. Es ist von den Sprachkonten getrennt, die Nachrichten vorlesen.
+
+1. Klick in **Add account** auf **Music**. Die Liste zeigt **ElevenLabs**, **SunoAPI** und **Own music server** (eigener Musikserver).
+2. Klick auf deinen Dienst.
+3. Füge seinen API-Key ein. Bei **Own music server** tippst du zuerst die **Server address** (Serveradresse) ein. Der Key ist dort optional.
+4. Klick auf **Connect**. Marinara speichert das Konto, ohne den Key zu testen. Soundeffekte sind eingeschaltet. Musik ist bei **ElevenLabs** und **Own music server** eingeschaltet. Bei SunoAPI bleibt Musik aus, bis du im nächsten Schritt die Callback-URL einträgst. Bei **ElevenLabs** schließt sich das Fenster, und das Konto ist einsatzbereit.
+5. Bei **SunoAPI** oder **Own music server** öffnet sich der Modell-Editor des Kontos. Trag für SunoAPI die **SunoAPI music callback URL** (Callback-URL für SunoAPI-Musik) ein und schalte **Music generation** (Musikgenerierung) ein. Wähl für deinen eigenen Server das **Generation API format** (API-Format für die Generierung) und trag die Endpunktpfade ein. Speichere dann.
+
+Dein erstes Konto für Music & Sound Effects wird zum Standardkonto, das die Game-Einrichtung mit **Use the default Music & Sound Effects account** (Standardkonto für Musik und Soundeffekte verwenden) nutzt. Um den Key zu prüfen, öffne das Modell des Kontos mit **Edit model** (Modell bearbeiten) und klick auf **Generate test music** (Testmusik generieren). Jeder Testtitel kann bei deinem Dienst Geld kosten. Einzelheiten zu den einzelnen Diensten stehen unter [Musik und Soundeffekte](providers-reference.md#music--sound-effects).
 
 ### Einen Chat ohne Konto starten
 
@@ -79,7 +93,7 @@ Um alle Aufgaben zu sehen, klick auf **All jobs** (alle Aufgaben) oder auf die �
 
 Jede Aufgabe steht genau einmal auf der Seite. Klick oben auf der Seite auf **Connections**, um zur Liste zurückzukehren.
 
-Um das Modell für eine Aufgabe zu ändern, klick auf ihre Zeile oder ihre Schaltfläche. **Model for** (Modell für) diese Aufgabe öffnet sich, außer bei drei Zeilen. **Decision** (Entscheidung) und **Embeddings** öffnen ihre eigenen Regler (siehe [Decision-Modelle](decision-models.md) und [Unterstützte KI-Anbieter](providers-reference.md#embeddings)). **Dictation** (Diktat) öffnet die Spracheinrichtung. **Voice**, **Dictation** und **Image reading** (Bilder lesen) haben außerdem ein Zahnrad, das ihr Einstellungsfenster öffnet; bei **Image reading** steht darin, was das Modell gefragt wird (siehe [Bildbeschreibungen](../prompts/generation-parameters.md#what-the-reading-model-is-asked)). Wählst du ein Modell für **Voice**, wird Text to Speech eingeschaltet.
+Um das Modell für eine Aufgabe zu ändern, klick auf ihre Zeile oder ihre Schaltfläche. **Model for** (Modell für) diese Aufgabe öffnet sich, außer bei drei Zeilen. **Decision** und **Embeddings** öffnen ihre eigenen Regler (siehe [Decision-Modelle](decision-models.md) und [Unterstützte KI-Anbieter](providers-reference.md#embeddings)). **Dictation** (Diktat) öffnet die Spracheinrichtung. **Voice**, **Dictation** und **Image reading** (Bilder lesen) haben außerdem ein Zahnrad, das ihr Einstellungsfenster öffnet; bei **Image reading** steht darin, was das Modell gefragt wird (siehe [Bildbeschreibungen](../prompts/generation-parameters.md#what-the-reading-model-is-asked)). Wählst du ein Modell für **Voice**, wird Text to Speech eingeschaltet.
 
 In **Model for**:
 

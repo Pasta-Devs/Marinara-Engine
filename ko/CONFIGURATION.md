@@ -191,7 +191,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 | --- | --- | --- |
 | `PROVIDER_LOCAL_URLS_ENABLED` | `false` | AI 서비스 URL이 사설 주소나 LAN 주소에 접근하도록 허용합니다. Android에서는 기본적으로 켜져 있습니다. |
 | `IMAGE_LOCAL_URLS_ENABLED` | `false` | 이미지 서비스 URL이 사설 주소나 LAN 주소에 접근하도록 허용합니다. 사설 주소의 결과 URL은 여전히 서비스의 출처와 정확히 일치해야 합니다. |
-| `TTS_LOCAL_URLS_ENABLED` | `false` | 음성 합성 URL이 사설 주소나 LAN 주소에 접근하도록 허용합니다. |
+| `TTS_LOCAL_URLS_ENABLED` | `false` | 음성 합성 URL이 사설 주소나 LAN 주소에 접근하도록 허용합니다. PocketTTS와 OpenAI 호환 음성 주소는 이 설정 없이도 동작합니다. |
 | `STT_LOCAL_URLS_ENABLED` | `false` | Speech to text(음성 인식) 서버 URL이 사설 주소나 LAN 주소에 접근하도록 허용합니다. 같은 컴퓨터에 있는 서버는 이 설정 없이도 동작합니다. |
 | `DEEPLX_LOCAL_URLS_ENABLED` | `false` | DeepLX 번역 URL이 사설 주소나 LAN 주소에 접근하도록 허용합니다. |
 | `WEBHOOK_LOCAL_URLS_ENABLED` | `false` | 사용자 지정 도구 웹훅이 사설 주소나 LAN 주소에 접근하도록 허용합니다. |

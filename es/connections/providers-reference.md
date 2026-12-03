@@ -164,7 +164,7 @@ La lista de modelos muestra los modelos que los voluntarios ejecutan en ese mome
 
 ### OpenAI-compatible
 
-**OpenAI-compatible** conecta un servidor o proxy que acepta el formato de solicitud de OpenAI, como Ollama, LM Studio o KoboldCpp. En la ventana **Add account** aparece como **OpenAI-compatible address** (Dirección compatible con OpenAI). La clave puede quedar vacía en la mayoría de los servidores locales. Tú introduces la dirección. Consulta [Conectar un modelo local o autoalojado](local-self-hosted.md). Para el modelo pequeño que Marinara ejecuta por su cuenta, consulta [Configuración del modelo integrado](local-model.md).
+**OpenAI-compatible** conecta un servidor o proxy que acepta el formato de solicitud de OpenAI, como Ollama, LM Studio o KoboldCpp. En la ventana **Add account** aparece como **OpenAI-compatible address** (Dirección compatible con OpenAI). La clave puede quedar vacía en la mayoría de los servidores locales. Tú introduces la dirección: la dirección `/v1` del servidor, o su dirección de chat completa que termine en `/chat/completions`. Consulta [Conectar un modelo local o autoalojado](local-self-hosted.md). Para el modelo pequeño que Marinara ejecuta por su cuenta, consulta [Configuración del modelo integrado](local-model.md).
 
 ## Imágenes y video
 
@@ -185,9 +185,11 @@ En **Voice**, un servicio de audio pronuncia las voces de los personajes y la na
 | Fuente | Qué es |
 | --- | --- |
 | ElevenLabs | Voces de personajes y narración. |
-| OpenAI-compatible | OpenAI, o cualquier servidor que copie el formato de voz de OpenAI. |
+| OpenAI-compatible | OpenAI, o cualquier servidor que copie el formato de voz de OpenAI. Su dirección puede ser la URL de voz completa que termina en `/audio/speech`. |
 | PocketTTS | Un servidor de voz gratuito que ejecutas en tu propia computadora. |
 | xAI Voice | El servicio de voz de xAI. |
+
+El filtro de tipo **Voice** en **Add** enumera **ElevenLabs**, **PocketTTS**, **Own speech server** (Servidor de voz propio), **Built-in model (TTS)** (Modelo integrado) cuando tu computadora puede ejecutarlo, y los servicios de chat cuya clave también sirve para la voz: OpenAI, xAI y NanoGPT. **Own speech server** es un servidor de voz compatible con OpenAI que ejecutas tú, como Kokoro o AllTalk, con una **Server address** (Dirección del servidor) y una clave opcional. Consulta [Tu propio servidor de voz](../media/tts-setup.md#your-own-speech-server).
 
 Cada fuente rellena una dirección y un modelo predeterminados. **Default voice** (Voz predeterminada) es la voz que se usa cuando no hay nada más específico configurado, como una voz por personaje. **Request timeout (seconds)** (Tiempo de espera de la solicitud, en segundos) es cuánto espera Marinara por una línea hablada. Súbelo para un servidor de voz lento.
 
@@ -197,13 +199,13 @@ Para elegir la cuenta de voz predeterminada, haz clic en **Voice** (Voz) en la p
 
 ## Música y efectos de sonido
 
-Este tipo de cuenta genera música instrumental y efectos de sonido, por separado de la voz. La ventana **Add account** no tiene ninguna ficha para él. Estas cuentas provienen de una actualización (consulta abajo) o de una importación. Editas una con **Edit model** (Editar modelo), donde eliges su servicio y activas **Music generation** (Generación de música), **Sound-effect generation** (Generación de efectos de sonido) o ambas. La configuración de Game pide una en **Music & Sound Effects account** (Cuenta de música y efectos de sonido), y su opción predeterminada es **Use the default Music & Sound Effects account** (Usar la cuenta predeterminada de música y efectos de sonido).
+Este tipo de cuenta genera música instrumental y efectos de sonido, por separado de la voz. Para añadir una, haz clic en **Music** (Música) en **Add account** y luego en **ElevenLabs**, **SunoAPI** u **Own music server** (Servidor de música propio). Consulta [Añadir una cuenta de música y efectos de sonido](connecting-to-a-provider.md#adding-a-music--sound-effects-account). Una actualización (consulta abajo) o una importación también pueden crear una. Editas una con **Edit model** (Editar modelo), donde eliges su servicio y activas **Music generation** (Generación de música), **Sound-effect generation** (Generación de efectos de sonido) o ambas. La configuración de Game pide una en **Music & Sound Effects account** (Cuenta de música y efectos de sonido), y su opción predeterminada es **Use the default Music & Sound Effects account** (Usar la cuenta predeterminada de música y efectos de sonido).
 
 Los servicios:
 
 - **ElevenLabs**: dirección predeterminada `https://api.elevenlabs.io`. Necesita una clave de ElevenLabs. La música y los efectos de sonido tienen campos de modelo separados.
 - **SunoAPI**: dirección predeterminada `https://apibox.erweima.ai`. Necesita una clave de [sunoapi.org](https://sunoapi.org/) y una **SunoAPI music callback URL** (URL de callback de música de SunoAPI) HTTPS pública cuando la música está activada. Es el servicio propio de SunoAPI, no un inicio de sesión de una suscripción de Suno.
-- **Custom compatible server** (Servidor compatible personalizado): la dirección de tu servidor. Necesita una ruta explícita de endpoint de música o de efectos de sonido y un formato de solicitud compatible. Consulta los [contratos de audio compatibles](../media/tts-setup.md#game-music-and-sound-effects-on-a-compatible-audio-server).
+- **Custom compatible server** (Servidor compatible personalizado; **Own music server** en **Add account**): la dirección de tu servidor. Necesita una ruta explícita de endpoint de música o de efectos de sonido y un formato de solicitud compatible. Consulta los [contratos de audio compatibles](../media/tts-setup.md#game-music-and-sound-effects-on-a-compatible-audio-server).
 
 Notas:
 

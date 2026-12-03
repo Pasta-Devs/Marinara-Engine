@@ -164,7 +164,7 @@ DeepSeek को उसकी अपनी टाइल से कनेक्ट
 
 ### OpenAI-compatible
 
-**OpenAI-compatible** किसी ऐसे सर्वर या प्रॉक्सी को जोड़ता है जो OpenAI का रिक्वेस्ट फ़ॉर्मैट स्वीकार करता है, जैसे Ollama, LM Studio या KoboldCpp। **Add account** विंडो में यह **OpenAI-compatible address** (OpenAI-संगत पता) के रूप में दिखता है। ज़्यादातर लोकल सर्वर के लिए कुंजी खाली रह सकती है। पता आप खुद डालते हैं। [लोकल या सेल्फ़ होस्टेड मॉडल से कनेक्ट करना](local-self-hosted.md) देखें। Marinara जिस छोटे मॉडल को खुद चलाता है, उसके लिए [बिल्ट-इन मॉडल का सेटअप](local-model.md) देखें।
+**OpenAI-compatible** किसी ऐसे सर्वर या प्रॉक्सी को जोड़ता है जो OpenAI का रिक्वेस्ट फ़ॉर्मैट स्वीकार करता है, जैसे Ollama, LM Studio या KoboldCpp। **Add account** विंडो में यह **OpenAI-compatible address** (OpenAI-संगत पता) के रूप में दिखता है। ज़्यादातर लोकल सर्वर के लिए कुंजी खाली रह सकती है। पता आप खुद डालते हैं: सर्वर का `/v1` वाला पता, या `/chat/completions` पर खत्म होने वाला उसका पूरा चैट पता। [लोकल या सेल्फ़ होस्टेड मॉडल से कनेक्ट करना](local-self-hosted.md) देखें। Marinara जिस छोटे मॉडल को खुद चलाता है, उसके लिए [बिल्ट-इन मॉडल का सेटअप](local-model.md) देखें।
 
 ## इमेज और वीडियो
 
@@ -185,9 +185,11 @@ OpenAI, OpenRouter, xAI, NanoGPT, Arli AI, Z.AI और Google के इमे�
 | सोर्स | यह क्या है |
 | --- | --- |
 | ElevenLabs | कैरेक्टर की आवाज़ें और नैरेशन। |
-| OpenAI-compatible | OpenAI, या कोई भी ऐसा सर्वर जो OpenAI के स्पीच फ़ॉर्मैट की नकल करता है। |
+| OpenAI-compatible | OpenAI, या कोई भी ऐसा सर्वर जो OpenAI के स्पीच फ़ॉर्मैट की नकल करता है। इसका पता `/audio/speech` पर खत्म होने वाला पूरा स्पीच URL भी हो सकता है। |
 | PocketTTS | एक मुफ़्त वॉइस सर्वर, जिसे आप अपने कंप्यूटर पर चलाते हैं। |
 | xAI Voice | xAI की वॉइस सेवा। |
+
+**Add** का **Voice** टाइप **ElevenLabs**, **PocketTTS**, **Own speech server** (अपना स्पीच सर्वर), आपका कंप्यूटर चला सकता हो तो **Built-in model (TTS)**, और वे चैट सेवाएँ दिखाता है जिनकी कुंजी से स्पीच भी मिलती है: OpenAI, xAI और NanoGPT। **Own speech server** एक OpenAI-compatible स्पीच सर्वर है जिसे आप खुद चलाते हैं, जैसे Kokoro या AllTalk। इसमें **Server address** (सर्वर का पता) और एक वैकल्पिक कुंजी होती है। देखें [अपना स्पीच सर्वर](../media/tts-setup.md#your-own-speech-server)।
 
 हर सोर्स एक डिफ़ॉल्ट पता और मॉडल भर देता है। **Default voice** (डिफ़ॉल्ट आवाज़) वह आवाज़ है जो तब इस्तेमाल होती है जब इससे ज़्यादा खास कुछ सेट न हो, जैसे हर कैरेक्टर की अपनी आवाज़। **Request timeout (seconds)** बताता है कि Marinara बोली जाने वाली एक लाइन के लिए कितनी देर इंतज़ार करता है। धीमे वॉइस सर्वर के लिए इसे बढ़ाएँ।
 
@@ -197,13 +199,13 @@ Marinara डिफ़ॉल्ट रूप से कौन-सा स्पी
 
 ## संगीत और साउंड इफ़ेक्ट
 
-यह अकाउंट टाइप स्पीच से अलग, इंस्ट्रुमेंटल संगीत और साउंड इफ़ेक्ट बनाता है। **Add account** विंडो में इसकी कोई टाइल नहीं है। ये अकाउंट किसी अपग्रेड (नीचे देखें) या इंपोर्ट से आते हैं। इसे **Edit model** (मॉडल एडिट करें) से एडिट किया जाता है, जहाँ आप इसकी सेवा चुनते हैं और **Music generation** (संगीत जेनरेट करें), **Sound-effect generation** (साउंड इफ़ेक्ट जेनरेट करें) या दोनों चालू करते हैं। Game सेटअप में **Music & Sound Effects account** (संगीत और साउंड इफ़ेक्ट अकाउंट) में इसे चुनने को कहा जाता है, और वहाँ डिफ़ॉल्ट चुनाव **Use the default Music & Sound Effects account** (डिफ़ॉल्ट संगीत और साउंड इफ़ेक्ट अकाउंट इस्तेमाल करें) होता है।
+यह अकाउंट टाइप स्पीच से अलग, इंस्ट्रुमेंटल संगीत और साउंड इफ़ेक्ट बनाता है। इसे जोड़ने के लिए **Add account** में **Music** पर क्लिक करें, फिर **ElevenLabs**, **SunoAPI** या **Own music server** (अपना संगीत सर्वर) पर। देखें [संगीत और साउंड इफ़ेक्ट अकाउंट जोड़ना](connecting-to-a-provider.md#adding-a-music--sound-effects-account)। कोई अपग्रेड (नीचे देखें) या इंपोर्ट भी ऐसा अकाउंट बना सकता है। इसे **Edit model** (मॉडल एडिट करें) से एडिट किया जाता है, जहाँ आप इसकी सेवा चुनते हैं और **Music generation** (संगीत जेनरेट करें), **Sound-effect generation** (साउंड इफ़ेक्ट जेनरेट करें) या दोनों चालू करते हैं। Game सेटअप में **Music & Sound Effects account** (संगीत और साउंड इफ़ेक्ट अकाउंट) में इसे चुनने को कहा जाता है, और वहाँ डिफ़ॉल्ट चुनाव **Use the default Music & Sound Effects account** (डिफ़ॉल्ट संगीत और साउंड इफ़ेक्ट अकाउंट इस्तेमाल करें) होता है।
 
 सेवाएँ:
 
 - **ElevenLabs**: डिफ़ॉल्ट पता `https://api.elevenlabs.io`। ElevenLabs की कुंजी चाहिए। संगीत और साउंड इफ़ेक्ट के मॉडल की फ़ील्ड अलग हैं।
 - **SunoAPI**: डिफ़ॉल्ट पता `https://apibox.erweima.ai`। [sunoapi.org](https://sunoapi.org/) की कुंजी चाहिए, और संगीत चालू होने पर एक पब्लिक HTTPS **SunoAPI music callback URL** (SunoAPI संगीत का कॉलबैक URL)। यह SunoAPI की अपनी सेवा है, Suno सब्सक्रिप्शन का साइन-इन नहीं।
-- **Custom compatible server** (कस्टम संगत सर्वर): आपके सर्वर का पता। संगीत या साउंड इफ़ेक्ट का साफ़ तौर पर दिया गया एंडपॉइंट पाथ और समर्थित रिक्वेस्ट फ़ॉर्मैट चाहिए। [संगत ऑडियो कॉन्ट्रैक्ट](../media/tts-setup.md#game-music-and-sound-effects-on-a-compatible-audio-server) देखें।
+- **Custom compatible server** (कस्टम संगत सर्वर, **Add account** में **Own music server**): आपके सर्वर का पता। संगीत या साउंड इफ़ेक्ट का साफ़ तौर पर दिया गया एंडपॉइंट पाथ और समर्थित रिक्वेस्ट फ़ॉर्मैट चाहिए। [संगत ऑडियो कॉन्ट्रैक्ट](../media/tts-setup.md#game-music-and-sound-effects-on-a-compatible-audio-server) देखें।
 
 ध्यान रखें:
 

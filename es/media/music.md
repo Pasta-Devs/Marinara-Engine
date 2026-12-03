@@ -2,6 +2,8 @@
 
 **Music DJ** reproduce música de fondo acorde con tu escena. Esta guía muestra cómo conectar Spotify, YouTube o tus propios archivos de audio, usar el reproductor de música y usar música en Game Mode y Conversation.
 
+Music DJ reproduce canciones que ya existen. Para que Marinara componga música y efectos de sonido nuevos, consulta [Generar música y efectos de sonido](#generate-music-and-sound-effects).
+
 ## Qué es Music DJ
 
 **Music DJ** es un agente descargable opcional. Un agente es un ayudante que se ejecuta en segundo plano dentro de un chat. Después de cada respuesta, puede leer el ambiente de la escena y reproducir música acorde.
@@ -163,6 +165,12 @@ En Conversation no puedes agregar Music DJ como agente. En su lugar, los persona
 2. Activa **Music** ("Let characters play songs through the active Music Player").
 
 Entonces un personaje puede nombrar una canción para Spotify, o describir una pista para YouTube, y Marinara la reproduce a través de la fuente activa. Esto funciona incluso cuando Music DJ no está activado en ningún lado. Solo necesita Spotify conectado o una clave de YouTube guardada. Si Spotify no está conectado o no tiene permiso de reproducción, un comando de canción de Spotify no hace nada y no muestra ningún error.
+
+<a id="generate-music-and-sound-effects"></a>
+
+## Generar música y efectos de sonido
+
+Marinara también puede componer música instrumental y efectos de sonido nuevos, sin Music DJ. Game Mode y Gacha Forge crean ambos, y las **Sound Cues** (Señales de sonido) de Roleplay crean efectos de sonido. Para ello necesitas una cuenta **Music & Sound Effects** (Música y efectos de sonido) de ElevenLabs, SunoAPI o de tu propio servidor compatible. Para añadir una, abre **Connections → Add account** (Conexiones → Añadir cuenta) y haz clic en **Music**. Consulta [Añadir una cuenta de música y efectos de sonido](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account) y [Efectos de sonido y música generados](../game/game-assets.md#generated-sound-effects-and-music).
 
 ## Solución de problemas
 

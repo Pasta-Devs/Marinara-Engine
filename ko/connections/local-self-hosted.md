@@ -10,7 +10,7 @@
 
 1. 상단 바에서 **Connections**(연결)를 클릭한 다음 **Add**(추가)를 클릭하세요. **Add account**(계정 추가) 창이 열립니다.
 2. **Chat**(채팅) 아래에서 사용하는 서버를 클릭하세요. **Ollama**, **LM Studio**, **KoboldCpp**, **llama.cpp** 중 하나입니다. 이 타일에는 **Self-hosted**(자체 호스팅) 태그가 붙어 있습니다. 다른 서버라면 **OpenAI-compatible address**(OpenAI 호환 주소)를 클릭하세요.
-3. **Server address**(서버 주소)를 확인하세요. 이름이 나온 네 서버는 주소가 미리 채워져 있습니다. 다른 서버라면 그 서버의 주소를 입력하세요. 아래 표를 참고하세요.
+3. **Server address**(서버 주소)를 확인하세요. 이름이 나온 네 서버는 주소가 미리 채워져 있습니다. 다른 서버라면 그 서버의 주소를 입력하세요. 아래 표를 참고하세요. `/chat/completions`로 끝나는 전체 채팅 주소도 쓸 수 있습니다. Marinara는 그 앞부분을 씁니다.
 4. **API key (optional)**(API 키, 선택 사항)은 비워 두세요. 대부분의 로컬 서버는 키가 필요 없습니다. 계정에 이름을 붙이려면 **Name (optional)**(이름, 선택 사항)에 입력하세요.
 5. **Connect**(연결)를 클릭하세요. Marinara가 주소를 테스트합니다. **Connected**(연결됨)가 표시되면 서버에 접속한 것입니다.
 6. 다음 단계는 Main 모델이 이미 있는지에 따라 다릅니다. Main 모델이 없거나 새 채팅에서 Add를 열었다면 창에 서버가 알려 주는 모델이 표시됩니다. 하나를 고르거나 **Search or enter model ID…**(검색 또는 모델 ID 입력…)에 모델 ID를 입력한 다음 **Done**(완료)을 클릭하세요. 이미 Main 모델이 있다면 창이 닫히고 계정이 추가되었다는 메시지가 표시됩니다. 그런 다음 계정의 **⋯**을 클릭하고 **Add model**(모델 추가)을 고르세요.
@@ -21,6 +21,8 @@
 
 - **Marinara could not reach**라는 메시지가 나옵니다. Marinara가 그 주소에 접속하지 못했다는 뜻입니다. 서버가 실행 중인지, 주소와 포트가 맞는지 확인하세요. **Continue anyway**(그래도 계속)는 테스트를 통과하지 않은 채로 계정을 저장합니다.
 - 주소가 다른 컴퓨터에 있습니다. [다른 컴퓨터의 서버에 연결하기](#reach-a-server-on-another-computer)를 참고하세요.
+
+Kokoro나 AllTalk 같은 음성 서버를 직접 운영한다면 [직접 운영하는 음성 서버](../media/tts-setup.md#your-own-speech-server)를 참고하세요.
 
 ## 서버에 불러온 모델 그대로 사용하기
 

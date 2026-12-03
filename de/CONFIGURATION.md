@@ -191,7 +191,7 @@ Standardmäßig verweigern ausgehende Anfragen an KI-Dienste, Bilddienste und We
 | --- | --- | --- |
 | `PROVIDER_LOCAL_URLS_ENABLED` | `false` | URLs von KI-Diensten dürfen private oder LAN-Adressen erreichen. Unter Android standardmäßig an. |
 | `IMAGE_LOCAL_URLS_ENABLED` | `false` | URLs von Bilddiensten dürfen private oder LAN-Adressen erreichen. Private Ergebnis-URLs müssen weiterhin exakt dem Ursprung des Dienstes entsprechen. |
-| `TTS_LOCAL_URLS_ENABLED` | `false` | Text-to-Speech-URLs dürfen private oder LAN-Adressen erreichen. |
+| `TTS_LOCAL_URLS_ENABLED` | `false` | Text-to-Speech-URLs dürfen private oder LAN-Adressen erreichen. Adressen für PocketTTS und OpenAI-kompatible Sprachdienste funktionieren auch ohne diese Einstellung. |
 | `STT_LOCAL_URLS_ENABLED` | `false` | Die Server-URL für Speech to Text darf private oder LAN-Adressen erreichen. Ein Server auf demselben Rechner funktioniert auch ohne diese Einstellung. |
 | `DEEPLX_LOCAL_URLS_ENABLED` | `false` | DeepLX-Übersetzungs-URLs dürfen private oder LAN-Adressen erreichen. |
 | `WEBHOOK_LOCAL_URLS_ENABLED` | `false` | Webhooks eigener Tools dürfen private oder LAN-Adressen erreichen. |

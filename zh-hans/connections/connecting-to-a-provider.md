@@ -16,7 +16,7 @@
 
 1. 点击顶栏里的 **Connections**(连接)。面板会在右侧打开。如果你还没有账号，它会问 **Where do your models come from?**，并列出几个服务。点击一个服务（不要点 **Built-in model**(内置模型)）。**Add account** 窗口会直接打开到填密钥的那一步。跳到第 4 步。
 2. 点击 **Add**(添加)。**Add account** 窗口会打开，显示一个统一的服务列表。
-3. 点击你要用的服务。你可以在 **Search providers**(搜索服务商) 中输入名称，也可以点选 **Text**(文本)、**Image**(图像)、**Video**(视频) 或 **Voice**(声音) 按类型筛选。每张卡片会列出服务提供的类型。
+3. 点击你要用的服务。你可以在 **Search providers**(搜索服务商) 中输入名称，也可以点选 **Text**(文本)、**Image**(图像)、**Video**(视频)、**Voice**(声音)、**Decision**(判定) 或 **Music**(音乐) 按类型筛选。每张卡片会列出服务提供的类型。
 4. 点击 **API key**(API 密钥)，粘贴密钥。点击眼睛按钮，确认密钥粘贴完整。
 5. 点击 **Connect**(连接)。Marinara 会测试这个密钥。测试通过时，会显示 **Connected** 和找到的模型数量。
 6. 在 **Found in … — use it for:** 下，每行是一项工作，例如 **Main** 或 **Images**。勾选要使用 Marinara 找到的模型的工作。服务没有模型列表时，在该行输入模型 ID。点击 **Done**；如果只想保留账号、暂不分配工作，则点击 **Skip**(跳过)。
@@ -38,11 +38,25 @@
 填密钥的那一步还会显示下面这些字段。用不上就留空。
 
 - **Name (optional)**(名称，可选)：面板里显示的名称。留空就用服务的名字。同一个服务的第二个账号，名字后面会带上密钥的最后 4 个字符，比如 `OpenAI · …a1b2`。
-- **Address**(地址)：Marinara 发送请求的地址。留空时，Marinara 用服务自己的地址。只有使用代理、网关或你自己运行的服务器时才需要填写。在你电脑上登录的服务不显示这一项。
+- **Address**(地址)：Marinara 发送请求的地址。留空时，Marinara 用服务自己的地址。只有使用代理、网关或你自己运行的服务器时才需要填写。在你电脑上登录的服务不显示这一项。对于使用 OpenAI 聊天格式的服务，填写以 `/chat/completions` 结尾的完整地址也可以。Marinara 会用它前面的部分发送每个请求。
 - **Requests per minute**(每分钟请求数)：让 Marinara 放慢在这个账号上的请求速度。留空表示不限。允许的值是 1 到 600。
 - **Parallel jobs**(并行任务数)：同时运行多少个请求。留空表示不限，但连接到自己电脑或家庭网络的 Custom 账号（或标记为自托管的账号）除外，这些账号留空时表示同时运行两个请求。允许的值是 1 到 16。在 **Edit account**(编辑账号) 里，同一项设置叫 **Parallel requests**(并行请求数)。请求等待空位时，会按任务顺序处理：先是回复前运行的智能体，再是回复，然后是与回复同时运行或在回复后运行的智能体，最后是其他任务。设为 2 或更多时，总会为回复留出一个空位。
 
 有些服务用你电脑上的登录代替密钥。它们带有 **Sign in**(登录) 标签，没有密钥输入框。见 [Claude、ChatGPT 和 Grok 订阅连接](subscription-clis.md)。服务器在你自己的电脑上时，见[连接本地或自托管模型](local-self-hosted.md)。测试失败后会出现 **Continue anyway**(仍然继续)，它会在测试没通过的情况下保存账号。
+
+<a id="adding-a-music--sound-effects-account"></a>
+
+### 添加音乐与音效账号
+
+**Music & Sound Effects**(音乐与音效) 账号为 Game Mode(游戏模式)、Roleplay(角色扮演) 的 **Sound Cues**(音效提示) 以及 Gacha Forge 这类智能体创作音乐和音效。它和朗读消息的语音账号是分开的。
+
+1. 在 **Add account** 里点击 **Music**。列表会显示 **ElevenLabs**、**SunoAPI** 和 **Own music server**(自有音乐服务器)。
+2. 点击你的服务。
+3. 粘贴它的 API 密钥。如果是 **Own music server**，先填写 **Server address**(服务器地址)。它的密钥可以不填。
+4. 点击 **Connect**。Marinara 会保存账号，但不测试密钥。音效已开启。**ElevenLabs** 和 **Own music server** 的音乐也已开启。SunoAPI 的音乐保持关闭，要等你在下一步填好它的回调 URL。选 **ElevenLabs** 时，窗口会关闭，账号就可以用了。
+5. 选 **SunoAPI** 或 **Own music server** 时，会打开这个账号的模型编辑器。SunoAPI 要填写 **SunoAPI music callback URL**(SunoAPI 音乐回调 URL)，并开启 **Music generation**(音乐生成)。你自己的服务器要选择 **Generation API format**(生成 API 格式)，并填写端点路径。然后保存。
+
+你的第一个 Music & Sound Effects 账号会成为默认账号，Game 设置里的 **Use the default Music & Sound Effects account**(使用默认的音乐与音效账号) 用的就是它。要检查密钥，用 **Edit model**(编辑模型) 打开这个账号的模型，点击 **Generate test music**(生成测试音乐)。每条测试曲目都可能在服务商那里产生费用。各个服务的详细信息见[音乐与音效](providers-reference.md#music--sound-effects)。
 
 ### 没有账号时开始聊天
 
@@ -109,7 +123,7 @@
 - 列表较长时，**Claude**、**GPT** 和 **DeepSeek** 这类按钮每次只显示一个模型系列。**All**(全部) 会重新显示所有模型。搜索框不受这些按钮影响。
 - **Follow Main**(跟随主模型) 清除这个聊天自己的选择。**Shuffle**(随机轮换) 每次都换一个不同的模型。
 
-选中的模型只改变这个聊天。选完之后的提示消息里有 **Make it my Main model**(设为我的主模型) 和 **Undo**(撤销)。在 Game Mode(游戏模式) 里，这个字段的标签是 **Game Master model**(游戏主持人模型)。
+选中的模型只改变这个聊天。选完之后的提示消息里有 **Make it my Main model**(设为我的主模型) 和 **Undo**(撤销)。在 Game Mode 里，这个字段的标签是 **Game Master model**(游戏主持人模型)。
 
 ## 常见错误
 

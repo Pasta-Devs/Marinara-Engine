@@ -10,7 +10,7 @@ Zanim zaczniesz, zainstaluj serwer modeli, uruchom go i wczytaj w nim model. Na 
 
 1. Kliknij **Connections** (Połączenia) na górnym pasku, a potem **Add** (dodaj). Otwiera się okno **Add account** (dodanie konta).
 2. W sekcji **Chat** (czat) kliknij swój serwer: **Ollama**, **LM Studio**, **KoboldCpp** albo **llama.cpp**. Te kafelki mają etykietę **Self-hosted** (samodzielnie hostowany). Dla każdego innego serwera kliknij **OpenAI-compatible address** (adres zgodny z OpenAI).
-3. Sprawdź pole **Server address** (adres serwera). Dla czterech wymienionych serwerów jest już wypełnione. Dla innego serwera wpisz jego adres. Zobacz tabelę poniżej.
+3. Sprawdź pole **Server address** (adres serwera). Dla czterech wymienionych serwerów jest już wypełnione. Dla innego serwera wpisz jego adres. Zobacz tabelę poniżej. Działa też pełny adres czatu zakończony na `/chat/completions`. Marinara używa wtedy części adresu przed tym zakończeniem.
 4. Zostaw puste pole **API key (optional)** (klucz API, opcjonalnie). Większość serwerów lokalnych nie potrzebuje klucza. Żeby nazwać konto, wpisz nazwę w polu **Name (optional)** (nazwa, opcjonalnie).
 5. Kliknij **Connect** (połącz). Marinara testuje adres. **Connected** oznacza, że udało się połączyć z serwerem.
 6. Dalszy przebieg zależy od tego, czy masz już model Main. Jeśli go nie masz albo okno Add otwarto z nowego czatu, okno pokazuje modele zgłaszane przez serwer. Wybierz jeden albo wpisz identyfikator modelu w polu **Search or enter model ID…** (wyszukiwanie lub wpisanie identyfikatora modelu), a potem kliknij **Done** (gotowe). Jeśli model Main już masz, okno się zamyka, a komunikat informuje, że konto zostało dodane. Wtedy kliknij **⋯** na koncie i wybierz **Add model** (dodanie modelu).
@@ -21,6 +21,8 @@ Jeśli to nie zadziałało:
 
 - Komunikat **Marinara could not reach** oznacza, że nie udało się połączyć z adresem. Sprawdź, czy serwer działa i czy adres oraz port się zgadzają. **Continue anyway** (kontynuuj mimo to) zapisuje konto bez zaliczonego testu.
 - Adres jest na innym komputerze. Zobacz [Dostęp do serwera na innym komputerze](#reach-a-server-on-another-computer).
+
+Serwer mowy, który uruchamiasz samodzielnie, na przykład Kokoro albo AllTalk, opisuje sekcja [Własny serwer mowy](../media/tts-setup.md#your-own-speech-server).
 
 ## Używanie modelu aktualnie załadowanego na serwerze
 

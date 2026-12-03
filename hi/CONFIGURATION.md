@@ -191,7 +191,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 | --- | --- | --- |
 | `PROVIDER_LOCAL_URLS_ENABLED` | `false` | AI सेवा के URL निजी या LAN पतों तक पहुँच सकते हैं। Android पर यह डिफ़ॉल्ट रूप से चालू रहता है। |
 | `IMAGE_LOCAL_URLS_ENABLED` | `false` | इमेज सेवा के URL निजी या LAN पतों तक पहुँच सकते हैं। निजी नतीजा-URL फिर भी सेवा के ठीक उसी ऑरिजिन से मेल खाने चाहिए। |
-| `TTS_LOCAL_URLS_ENABLED` | `false` | टेक्स्ट टू स्पीच के URL निजी या LAN पतों तक पहुँच सकते हैं। |
+| `TTS_LOCAL_URLS_ENABLED` | `false` | टेक्स्ट टू स्पीच के URL निजी या LAN पतों तक पहुँच सकते हैं। PocketTTS और OpenAI-compatible वॉइस पते इसके बिना भी काम करते हैं। |
 | `STT_LOCAL_URLS_ENABLED` | `false` | Speech to text सर्वर का URL निजी या LAN पतों तक पहुँच सकता है। उसी मशीन पर चल रहा सर्वर इसके बिना भी काम करता है। |
 | `DEEPLX_LOCAL_URLS_ENABLED` | `false` | DeepLX अनुवाद के URL निजी या LAN पतों तक पहुँच सकते हैं। |
 | `WEBHOOK_LOCAL_URLS_ENABLED` | `false` | कस्टम टूल के वेबहुक निजी या LAN पतों तक पहुँच सकते हैं। |

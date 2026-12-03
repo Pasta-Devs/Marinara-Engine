@@ -16,7 +16,7 @@ La plupart des services te demandent de créer un compte, et certains d'ajouter 
 
 1. Clique sur **Connections** (Connexions) dans la barre du haut. Le panneau s'ouvre à droite. Si tu n'as encore aucun compte, il demande **Where do your models come from?** (d'où viennent tes modèles ?) et affiche quelques services. Clique sur un service (pas sur **Built-in model**). La fenêtre **Add account** s'ouvre sur l'étape de la clé. Passe à l'étape 4.
 2. Clique sur **Add** (ajouter). **Add account** s'ouvre avec une liste unique de services.
-3. Clique sur le service voulu. Cherche-le dans **Search providers** (rechercher des fournisseurs) ou filtre avec **Text** (texte), **Image**, **Video** (vidéo) ou **Voice** (voix). Chaque vignette indique les types proposés par le service.
+3. Clique sur le service voulu. Cherche-le dans **Search providers** (rechercher des fournisseurs) ou filtre avec **Text** (texte), **Image**, **Video** (vidéo), **Voice** (voix), **Decision** (décision) ou **Music** (musique). Chaque vignette indique les types proposés par le service.
 4. Clique sur **API key** (clé API) et colle ta clé. Clique sur le bouton en forme d'œil pour vérifier que tu l'as collée en entier.
 5. Clique sur **Connect** (connecter). Marinara teste la clé. Quand elle fonctionne, tu vois **Connected** avec le nombre de modèles trouvés.
 6. Sous **Found in … — use it for:**, chaque ligne correspond à une tâche comme **Main** ou **Images**. Coche les tâches à confier au modèle trouvé par Marinara. Si le service n'a pas de liste de modèles, saisis l'identifiant du modèle dans la ligne. Clique sur **Done** (terminé). Pour garder le compte sans lui donner de tâche, clique plutôt sur **Skip** (ignorer).
@@ -38,11 +38,25 @@ Si ça n'a pas marché :
 L'étape de la clé affiche aussi ces champs. Laisse-les vides, sauf si tu en as besoin.
 
 - **Name (optional)** (nom, facultatif) : le nom affiché dans le panneau. Vide, c'est le nom du service. Un deuxième compte pour le même service reçoit les 4 derniers caractères de sa clé, par exemple `OpenAI · …a1b2`.
-- **Address** (adresse) : l'endroit où Marinara envoie les requêtes. Quand ce champ est vide, Marinara utilise l'adresse propre au service. Ne le remplis que pour un proxy, une passerelle ou un serveur que tu fais tourner toi-même. Les services qui passent par une identification sur ton ordinateur ne l'affichent pas.
+- **Address** (adresse) : l'endroit où Marinara envoie les requêtes. Quand ce champ est vide, Marinara utilise l'adresse propre au service. Ne le remplis que pour un proxy, une passerelle ou un serveur que tu fais tourner toi-même. Les services qui passent par une identification sur ton ordinateur ne l'affichent pas. Pour un service qui utilise le format de chat d'OpenAI, une adresse complète qui se termine par `/chat/completions` fonctionne aussi. Marinara utilise la partie qui la précède pour chaque requête.
 - **Requests per minute** (requêtes par minute) : ralentit Marinara sur ce compte. Vide veut dire sans limite. Les valeurs autorisées vont de 1 à 600.
 - **Parallel jobs** (tâches en parallèle) : le nombre de requêtes exécutées en même temps. Vide veut dire sans limite, sauf pour un compte Custom sur ton propre ordinateur ou ton réseau domestique (ou marqué comme auto-hébergé), où vide veut dire deux à la fois. Les valeurs autorisées vont de 1 à 16. Dans **Edit account** (modifier le compte), ce même réglage s'appelle **Parallel requests** (requêtes en parallèle). Quand des requêtes attendent une place, elles passent dans l'ordre des tâches : les agents qui s'exécutent avant la réponse, puis la réponse, puis les agents qui s'exécutent en parallèle ou après elle, puis tout le reste. Avec deux ou plus, la réponse trouve toujours une place libre.
 
 Certains services utilisent une identification sur ton ordinateur au lieu d'une clé. Ils affichent l'étiquette **Sign in** (se connecter) et n'ont pas de champ de clé. Voir [Connexions par abonnement Claude, ChatGPT et Grok](subscription-clis.md). Pour un serveur sur ton propre ordinateur, voir [Connecter un modèle local ou auto-hébergé](local-self-hosted.md). Après un test raté, **Continue anyway** (continuer quand même) apparaît. Ce bouton enregistre le compte sans test réussi.
+
+<a id="adding-a-music--sound-effects-account"></a>
+
+### Ajouter un compte Music & Sound Effects
+
+Un compte **Music & Sound Effects** (musique et effets sonores) compose de la musique et des effets sonores pour Game Mode, les **Sound Cues** (signaux sonores) de Roleplay et des agents comme Gacha Forge. Il est distinct des comptes de synthèse vocale qui lisent les messages à voix haute.
+
+1. Dans **Add account**, clique sur **Music**. La liste affiche **ElevenLabs**, **SunoAPI** et **Own music server** (ton propre serveur de musique).
+2. Clique sur ton service.
+3. Colle sa clé API. Pour **Own music server**, remplis d'abord le champ **Server address** (adresse du serveur). Sa clé est facultative.
+4. Clique sur **Connect**. Marinara enregistre le compte sans tester la clé. Les effets sonores sont activés. La musique est activée pour **ElevenLabs** et **Own music server**. La musique SunoAPI reste désactivée tant que tu n'as pas ajouté son URL de rappel à l'étape suivante. Avec **ElevenLabs**, la fenêtre se ferme et le compte est prêt.
+5. Avec **SunoAPI** ou **Own music server**, l'éditeur de modèle du compte s'ouvre. Pour SunoAPI, saisis la **SunoAPI music callback URL** (URL de rappel pour la musique SunoAPI) et active **Music generation** (génération de musique). Pour ton propre serveur, choisis le réglage **Generation API format** (format d'API de génération) et saisis les chemins des points d'accès. Enregistre ensuite.
+
+Ton premier compte Music & Sound Effects devient le compte par défaut, celui qu'utilise **Use the default Music & Sound Effects account** (utiliser le compte de musique et d'effets sonores par défaut) dans la configuration de Game. Pour vérifier la clé, ouvre le modèle du compte avec **Edit model** (modifier le modèle) et clique sur **Generate test music** (générer une musique de test). Chaque piste de test peut te coûter de l'argent auprès de ton service. Pour le détail de chaque service, voir [Musique et effets sonores](providers-reference.md#music--sound-effects).
 
 ### Démarrer un chat sans compte
 
@@ -79,7 +93,7 @@ Pour voir toutes les tâches, clique sur **All jobs** (toutes les tâches) ou su
 
 Chaque tâche n'apparaît qu'une fois sur la page. Clique sur **Connections** en haut de la page pour revenir à la liste.
 
-Pour changer le modèle d'une tâche, clique sur sa ligne ou sur son bouton. La fenêtre **Model for** (modèle pour) de cette tâche s'ouvre, sauf pour trois lignes. **Decision** (décision) et **Embeddings** ouvrent leurs propres contrôles (voir [Modèles de décision](decision-models.md) et [Fournisseurs d'IA pris en charge](providers-reference.md#embeddings)). **Dictation** (dictée) ouvre la configuration de la parole. **Voice**, **Dictation** et **Image reading** (lecture d'images) ont aussi un engrenage qui ouvre leur fenêtre de réglages ; celle de la tâche Image reading contient ce qui est demandé à son modèle (voir [Description d'images](../prompts/generation-parameters.md#what-the-reading-model-is-asked)). Choisir un modèle **Voice** active la synthèse vocale.
+Pour changer le modèle d'une tâche, clique sur sa ligne ou sur son bouton. La fenêtre **Model for** (modèle pour) de cette tâche s'ouvre, sauf pour trois lignes. **Decision** et **Embeddings** ouvrent leurs propres contrôles (voir [Modèles de décision](decision-models.md) et [Fournisseurs d'IA pris en charge](providers-reference.md#embeddings)). **Dictation** (dictée) ouvre la configuration de la parole. **Voice**, **Dictation** et **Image reading** (lecture d'images) ont aussi un engrenage qui ouvre leur fenêtre de réglages ; celle de la tâche Image reading contient ce qui est demandé à son modèle (voir [Description d'images](../prompts/generation-parameters.md#what-the-reading-model-is-asked)). Choisir un modèle **Voice** active la synthèse vocale.
 
 Dans **Model for** :
 

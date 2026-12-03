@@ -72,6 +72,8 @@ API 密钥是服务给你的一串秘密代码，Marinara 靠它使用你的账�
 - **SD Web UI** 和 **Draw Things**：启动软件时要开启它的应用接口。Marinara 把 Draw Things 当作 AUTOMATIC1111 服务器来对待（这个应用运行在 macOS 或 iOS 上）。
 - **Block Entropy**：Marinara 没有为它专门写处理逻辑，所以按 OpenAI 兼容格式发送请求。实际兼容性尚未确认。正式使用前先用 **Test image** 测一下。
 
+**OpenAI (DALL-E)**、**xAI / Grok Imagine**、**Together AI** 和 **OpenAI-compatible**(OpenAI 兼容) 账号的地址，照服务文档给出的填写即可。Marinara 会在末尾加上 `/images/generations`，发送参考图时则加上 `/images/edits`，并保留 `?api-version=…` 这样的查询字符串。没有路径的地址，例如 `https://example.com`，会加上 `/v1/images/generations`。已经以 `/images/generations` 或 `/images/edits` 结尾的地址按原样使用，只在需要时把最后一段在两者之间切换。有两个例外：NanoGPT 的地址，例如 `https://nano-gpt.com/api/v1`，会发到 NanoGPT 的 `/v1/images/generations`；**OpenAI-compatible** 账号上的 Gemini 图像模型则改为发到该地址的 `/chat/completions`。
+
 ## 需要特别设置的服务
 
 ### GPT Image 2.6
@@ -92,7 +94,7 @@ GPT Image 2.6 还能生成一小段循环播放的 GIF。只有在某个功能�
 | 发送的图片 | 无。GIF 只根据提示词绘制 |
 | 透明背景 | 不支持 |
 
-OpenAI 允许更多帧，但没有公布一个 GIF 最多可以有多少像素，所以 Marinara 把 GIF 控制在最多 12 帧，每帧尺寸也较小。**ChatGPT (Codex login)**、**OpenRouter Images**、**NanoGPT**、ToAPIs 和其他服务都不能生成 GIF。Marinara 会在发出任何内容之前就拒绝这些请求，所以你不用付任何费用。**OpenAI-compatible**(OpenAI 兼容) 账号则按 OpenAI 的方式尝试。
+OpenAI 允许更多帧，但没有公布一个 GIF 最多可以有多少像素，所以 Marinara 把 GIF 控制在最多 12 帧，每帧尺寸也较小。**ChatGPT (Codex login)**、**OpenRouter Images**、**NanoGPT**、ToAPIs 和其他服务都不能生成 GIF。Marinara 会在发出任何内容之前就拒绝这些请求，所以你不用付任何费用。**OpenAI-compatible** 账号则按 OpenAI 的方式尝试。
 
 生成失败的 GIF 绝不会换成静态图。如果服务返回的是静态图，这次请求就失败。只有当 **Images** 这项工作的 **If it fails**(失败时) 模型能生成 GIF 时，才会转而尝试它。
 

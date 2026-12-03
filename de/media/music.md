@@ -2,6 +2,8 @@
 
 **Music DJ** spielt Hintergrundmusik, die zu deiner Szene passt. In dieser Anleitung erfährst du, wie du Spotify, YouTube oder eigene Audiodateien einrichtest, den Musikplayer bedienst und Musik in Game Mode und Conversation nutzt.
 
+Music DJ spielt Songs, die es schon gibt. Wie Marinara neue Musik und Soundeffekte komponiert, erfährst du unter [Musik und Soundeffekte generieren](#generate-music-and-sound-effects).
+
 ## Was Music DJ ist
 
 **Music DJ** ist ein optionaler Agent zum Herunterladen. Ein Agent ist ein Helfer, der im Hintergrund eines Chats mitläuft. Nach jeder Antwort kann Music DJ die Stimmung der Szene lesen und passende Musik spielen.
@@ -163,6 +165,12 @@ In Conversation lässt sich Music DJ nicht als Agent hinzufügen. Charaktere spi
 2. Schalte **Music** ein („Let characters play songs through the active Music Player“).
 
 Dann kann ein Charakter einen Song für Spotify nennen oder einen Titel für YouTube beschreiben, und Marinara spielt ihn über die aktive Quelle ab. Das klappt selbst dann, wenn Music DJ nirgends aktiviert ist. Nötig ist nur ein verbundenes Spotify oder ein gespeicherter YouTube-Key. Ist Spotify nicht verbunden oder fehlt die Wiedergabeberechtigung, bewirkt ein Spotify-Song-Befehl nichts und zeigt keinen Fehler an.
+
+<a id="generate-music-and-sound-effects"></a>
+
+## Musik und Soundeffekte generieren
+
+Marinara kann auch ohne Music DJ neue Instrumentalmusik und Soundeffekte komponieren. Der Game Mode und Gacha Forge erzeugen beides, und die **Sound Cues** (Sound-Cues) in Roleplay erzeugen Soundeffekte. Dafür brauchst du ein Konto vom Typ **Music & Sound Effects** (Musik und Soundeffekte) von ElevenLabs, SunoAPI oder deinem eigenen kompatiblen Server. Um eines hinzuzufügen, öffne **Connections → Add account** (Verbindungen → Konto hinzufügen) und klick auf **Music**. Siehe [Ein Konto für Musik und Soundeffekte hinzufügen](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account) und [Generierte Soundeffekte und Musik](../game/game-assets.md#generated-sound-effects-and-music).
 
 ## Fehlerbehebung
 

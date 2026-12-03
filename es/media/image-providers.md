@@ -72,6 +72,8 @@ Notas sobre los servicios sencillos:
 - **SD Web UI** y **Draw Things**: inicia el software con su interfaz de aplicación activada. Marinara trata Draw Things como un servidor AUTOMATIC1111 (la app se ejecuta en macOS o iOS).
 - **Block Entropy**: Marinara no tiene un manejador dedicado, así que envía solicitudes compatibles con OpenAI. La compatibilidad no está confirmada. Pruébalo con **Test image** antes de depender de él.
 
+En las cuentas **OpenAI (DALL-E)**, **xAI / Grok Imagine**, **Together AI** y **OpenAI-compatible** (Compatible con OpenAI), escribe la dirección que indique la documentación del servicio. Marinara añade `/images/generations` al final, o `/images/edits` cuando envía imágenes de referencia, y conserva una cadena de consulta como `?api-version=…`. Una dirección sin ruta, como `https://example.com`, recibe `/v1/images/generations`. Una dirección que ya termina en `/images/generations` o `/images/edits` se usa tal cual, y su última parte cambia entre las dos según haga falta. Dos excepciones: una dirección de NanoGPT como `https://nano-gpt.com/api/v1` va a `/v1/images/generations` de NanoGPT, y un modelo de imagen de Gemini en una cuenta **OpenAI-compatible** va en su lugar a `/chat/completions` en esa dirección.
+
 ## Servicios con configuración especial
 
 ### GPT Image 2.6
@@ -92,7 +94,7 @@ GPT Image 2.6 también puede crear un GIF corto en bucle. Marinara solo pide uno
 | Imágenes enviadas | Ninguna. Un GIF se dibuja solo a partir del prompt |
 | Fondo transparente | No |
 
-OpenAI permite más fotogramas, pero no publica cuántos píxeles puede tener un GIF, así que Marinara se limita a 12 fotogramas pequeños. **ChatGPT (Codex login)**, **OpenRouter Images**, **NanoGPT**, ToAPIs y otros servicios no pueden crear GIFs. Marinara rechaza esas solicitudes antes de enviar nada, así que no pagas nada. Con una cuenta **OpenAI-compatible** (Compatible con OpenAI), Marinara lo intenta igual que con OpenAI.
+OpenAI permite más fotogramas, pero no publica cuántos píxeles puede tener un GIF, así que Marinara se limita a 12 fotogramas pequeños. **ChatGPT (Codex login)**, **OpenRouter Images**, **NanoGPT**, ToAPIs y otros servicios no pueden crear GIFs. Marinara rechaza esas solicitudes antes de enviar nada, así que no pagas nada. Con una cuenta **OpenAI-compatible**, Marinara lo intenta igual que con OpenAI.
 
 Un GIF fallido nunca se sustituye por una imagen fija. Si el servicio responde con una imagen fija, la solicitud falla. Solo se intenta con el modelo **If it fails** (Si falla) de la tarea **Images** si este puede crear GIFs.
 

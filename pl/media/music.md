@@ -2,6 +2,8 @@
 
 **Music DJ** odtwarza muzykę w tle dopasowaną do twojej sceny. Z tego przewodnika dowiesz się, jak podłączyć Spotify, YouTube albo własne pliki dźwiękowe, jak korzystać z odtwarzacza muzyki i jak używać muzyki w trybach Game Mode i Conversation.
 
+Music DJ odtwarza utwory, które już istnieją. Żeby Marinara komponowała nową muzykę i efekty dźwiękowe, zobacz [Generowanie muzyki i efektów dźwiękowych](#generate-music-and-sound-effects).
+
 ## Czym jest Music DJ
 
 **Music DJ** to opcjonalny agent do pobrania. Agent to pomocnik, który działa w tle czatu. Po każdej odpowiedzi Music DJ może odczytać nastrój sceny i odtworzyć pasującą muzykę.
@@ -163,6 +165,12 @@ W trybie Conversation nie da się dodać agenta Music DJ. Zamiast tego postacie 
 2. Włącz **Music** ("Let characters play songs through the active Music Player").
 
 Postać może wtedy podać nazwę utworu dla Spotify albo opisać utwór dla YouTube, a Marinara odtworzy go przez aktywne źródło. Działa to nawet wtedy, gdy agent Music DJ nie jest nigdzie włączony. Wystarczy podłączone Spotify albo zapisany klucz YouTube. Jeśli Spotify nie jest podłączone albo nie ma uprawnień do odtwarzania, komenda z utworem Spotify nic nie robi i nie pokazuje błędu.
+
+<a id="generate-music-and-sound-effects"></a>
+
+## Generowanie muzyki i efektów dźwiękowych
+
+Marinara potrafi też komponować nową muzykę instrumentalną i efekty dźwiękowe, bez agenta Music DJ. Tryb Game Mode i pakiet Gacha Forge tworzą jedno i drugie, a **Sound Cues** (sygnały dźwiękowe) w trybie Roleplay tworzą efekty dźwiękowe. Potrzebne jest do tego konto **Music & Sound Effects** (muzyka i efekty dźwiękowe) w usłudze ElevenLabs, SunoAPI albo na twoim własnym zgodnym serwerze. Żeby je dodać, otwórz **Connections → Add account** (połączenia, dodanie konta) i kliknij **Music**. Zobacz [Dodawanie konta muzyki i efektów dźwiękowych](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account) i [Generowane efekty dźwiękowe i muzyka](../game/game-assets.md#generated-sound-effects-and-music).
 
 ## Rozwiązywanie problemów
 

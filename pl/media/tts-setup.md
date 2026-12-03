@@ -48,7 +48,7 @@ Jeśli wybrane konto zostanie usunięte lub nie będzie działać, wiersz pokaż
 
 Okno **Add account** pyta tylko o klucz lub adres. Aby zmienić je później, kliknij **⋯** przy koncie w **Connections**, a potem **Edit account**. Jeśli wybrano konto Audio, można pominąć te kroki, bo dane pochodzą z konta.
 
-1. Sprawdź **Address** (adres). Każda usługa uzupełnia domyślny adres z tabeli poniżej. Zmieniaj go tylko przy użyciu proxy albo własnego serwera.
+1. Sprawdź **Address** (adres). Każda usługa uzupełnia domyślny adres z tabeli poniżej. Zmieniaj go tylko przy użyciu proxy albo własnego serwera. Przy **OpenAI-compatible** adresem może być adres `/v1` serwera albo jego pełny adres URL mowy zakończony na `/audio/speech`.
 2. Wklej klucz w **API key**. Zostaw zamaskowane kropki, żeby zachować istniejący klucz. Aby go usunąć, wyczyść pole.
 3. Wybierz model lub wpisz identyfikator innego modelu obsługiwanego przez usługę.
 
@@ -64,6 +64,22 @@ W przypadku źródła **ElevenLabs** lista **Model** wczytuje modele mowy dostę
 ### PocketTTS
 
 PocketTTS nie jest wbudowany w aplikację Marinara Engine. Zainstaluj osobno [oficjalny serwer PocketTTS](https://github.com/kyutai-labs/pocket-tts) i uruchom go poleceniem `uvx pocket-tts serve`. Marinara nie pobiera go ani nim nie zarządza. Oficjalny serwer używa `http://localhost:8000`. Zostaw tę wartość **Address**, chyba że zmienisz host lub port. Marinara wykrywa oficjalne wieloczęściowe API `/tts`. Własne adresy [adaptera PocketTTS zgodnego z OpenAI](https://github.com/teddybear082/pocket-tts-openai_streaming_server) nadal działają.
+
+<a id="your-own-speech-server"></a>
+
+### Własny serwer mowy
+
+Użyj opcji **Own speech server** (własny serwer mowy) dla serwera mowy, który uruchamiasz samodzielnie i który przyjmuje format mowy OpenAI, na przykład Kokoro albo AllTalk. Marinara go nie instaluje ani nie uruchamia.
+
+1. Kliknij **Connections** na górnym pasku, a potem **Add**.
+2. Kliknij filtr typu **Voice**, a potem **Own speech server**. Ma etykietę **Self-hosted** (samodzielnie hostowane).
+3. Wpisz adres w polu **Server address** (adres serwera). Może to być adres `/v1` serwera, na przykład `http://localhost:8880/v1`, albo jego pełny adres URL mowy zakończony na `/audio/speech`.
+4. Jeśli serwer wymaga klucza, wklej go w pole **API key (optional)** (klucz API, opcjonalnie). Kliknij **Connect**.
+5. Pod **Found in … — use it for:** zaznacz **Voice**, a potem kliknij **Done**.
+
+Adres zakończony na `/audio/speech` jest używany do mowy dokładnie tak, jak go wpiszesz. Do ścieżki każdego innego adresu Marinara dopisuje `/audio/speech`. Parametry zapytania, takie jak `?api-version=2`, zostają w każdym żądaniu. Lista głosów i lista modeli pochodzą z tego samego serwera.
+
+Jeśli to nie zadziałało: błąd z komunikatem "TTS provider unreachable" oznacza, że Marinara nie mogła połączyć się z serwerem. Sprawdź, czy serwer działa i czy host i port w polu **Server address** są poprawne.
 
 <a id="request-timeout"></a>
 
@@ -203,7 +219,7 @@ Jeśli głos przekręca nazwę postaci albo persony, uzupełnij pole **Phonetic 
 - Sprawdź, czy w wierszu **Voice** jest wybrany model i czy klucz jest poprawny, a potem kliknij **Refresh voices from provider**. Oficjalny serwer PocketTTS korzysta z wbudowanej listy aplikacji Marinara Engine. W przypadku zgodnego adaptera PocketTTS sprawdź, czy `<Base URL>/v1/voices` odpowiada.
 - **ElevenLabs nie mówi**: wybierz prawdziwy głos, a nie tekst zastępczy "Select an ElevenLabs voice". Sprawdź, czy w polu **Model** jest model mowy, a nie model projektowania głosu z `ttv` w identyfikatorze.
 - **Kwestia urywa się z komunikatem "No audio after 60 s"**: serwer głosu potrzebuje więcej czasu. Zwiększ **Request timeout (seconds)** w miejscu wskazanym w komunikacie. Zobacz [Limit czasu żądania](#request-timeout).
-- **Własny serwer pod adresem lokalnym jest blokowany**: włącz `TTS_LOCAL_URLS_ENABLED` w pliku `.env`. Dzięki temu Marinara sięgnie po adres lokalny lub prywatny w przypadku serwerów zgodnych z OpenAI albo serwerów w stylu ElevenLabs. Źródło PocketTTS tego nie potrzebuje. Zobacz [Konfiguracja serwera](../CONFIGURATION.md).
+- **Własny serwer pod adresem lokalnym jest blokowany**: włącz `TTS_LOCAL_URLS_ENABLED` w pliku `.env`. Dzięki temu Marinara sięgnie po adres lokalny lub prywatny w przypadku serwerów w stylu ElevenLabs. Źródło PocketTTS i serwery zgodne z OpenAI, takie jak **Own speech server**, tego nie potrzebują. Zobacz [Konfiguracja serwera](../CONFIGURATION.md).
 - **Szybki test**: kliknij **Preview** w oknie **Voice settings**, żeby usłyszeć krótką próbkę z bieżącymi ustawieniami.
 
 ## Odniesienie: muzyka, efekty dźwiękowe i Gacha Forge
@@ -214,13 +230,13 @@ Te sekcje dotyczą zaawansowanych konfiguracji.
 
 ### Muzyka i efekty dźwiękowe Game na zgodnym serwerze audio
 
-1. W panelu **Connections** otwórz konto **Music & Sound Effects** (muzyka i efekty dźwiękowe) przez **Edit model** (edycja modelu) i wybierz **Custom compatible server** (własny zgodny serwer). Okno **Add account** nie ma kafelka dla tego typu konta. Takie konto powstaje przy aktualizacji albo przez import (zobacz [opis kont](../connections/providers-reference.md#music--sound-effects)).
-2. Wpisz adres, klucz i model serwera muzyki lub efektów dźwiękowych.
+1. W **Connections → Add account** kliknij **Music**, a potem **Own music server** (własny serwer muzyki). Wpisz **Server address** i klucz, a potem kliknij **Connect**. Otwiera się edytor modelu konta. Żeby zamiast tego zmienić istniejące konto **Music & Sound Effects** (muzyka i efekty dźwiękowe), otwórz je przez **Edit model** (edycja modelu) i wybierz **Custom compatible server** (własny zgodny serwer).
+2. Sprawdź adres i klucz, a potem wpisz model serwera muzyki lub efektów dźwiękowych.
 3. Ustaw **Generation API format** (format API generowania) i wpisz ścieżki endpointów udostępnianych przez serwer. Pusta ścieżka oznacza, że dana funkcja jest niedostępna.
 4. Włącz **Music generation** (generowanie muzyki), **Sound-effect generation** (generowanie efektów dźwiękowych) albo oba przełączniki.
 5. Wybierz to konto przy konfiguracji gry lub w jej ustawieniach dźwięku. Konto do syntezy mowy ustaw osobno dla zadania **Voice**.
 
-Ścieżki endpointów są dopisywane do Base URL konta. Dla `http://localhost:8002/v1` użyj `chat/completions`, aby otrzymać `/v1/chat/completions`. Lokalne endpointy HTTP wymagają `TTS_LOCAL_URLS_ENABLED=true` w `.env`, tak jak inne lokalne żądania do zgodnych serwerów audio.
+Ścieżki endpointów są dopisywane do Base URL konta. Dla `http://localhost:8002/v1` użyj `chat/completions`, aby otrzymać `/v1/chat/completions`. Lokalne endpointy HTTP wymagają `TTS_LOCAL_URLS_ENABLED=true` w `.env`.
 
 Obsługiwane są dwa formaty API:
 

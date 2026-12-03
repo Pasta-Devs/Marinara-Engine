@@ -10,7 +10,7 @@ Bevor du anfängst, installiere einen Modellserver, starte ihn und lade ein Mode
 
 1. Klick in der oberen Leiste auf **Connections** (Verbindungen) und dann auf **Add** (Hinzufügen). Das Fenster **Add account** (Konto hinzufügen) öffnet sich.
 2. Klick unter **Chat** auf deinen Server: **Ollama**, **LM Studio**, **KoboldCpp** oder **llama.cpp**. Diese Kacheln tragen die Markierung **Self-hosted**. Für jeden anderen Server klick auf **OpenAI-compatible address** (OpenAI-kompatible Adresse).
-3. Prüf **Server address** (Serveradresse). Bei den vier genannten Servern ist sie schon eingetragen. Bei einem anderen Server tippst du seine Adresse ein. Siehe die Tabelle unten.
+3. Prüf **Server address** (Serveradresse). Bei den vier genannten Servern ist sie schon eingetragen. Bei einem anderen Server tippst du seine Adresse ein. Siehe die Tabelle unten. Eine vollständige Chat-Adresse, die auf `/chat/completions` endet, funktioniert auch. Marinara verwendet den Teil davor.
 4. Lass **API key (optional)** leer. Die meisten lokalen Server brauchen keinen Key. Um dem Konto einen Namen zu geben, tipp ihn unter **Name (optional)** ein.
 5. Klick auf **Connect** (Verbinden). Marinara testet die Adresse. **Connected** bedeutet, dass Marinara den Server erreicht hat.
 6. Wie es weitergeht, hängt davon ab, ob du schon ein Main-Modell hast. Hast du keines oder hast du Add aus einem neuen Chat geöffnet, zeigt das Fenster die Modelle, die dein Server meldet. Wähl eines oder tipp eine Modell-ID in **Search or enter model ID…** (Modell-ID suchen oder eingeben) und klick dann auf **Done** (Fertig). Hast du schon ein Main-Modell, schließt sich das Fenster, und eine Meldung sagt, dass das Konto hinzugefügt wurde. Klick dann am Konto auf **⋯** und wähl **Add model** (Modell hinzufügen).
@@ -21,6 +21,8 @@ Wenn es nicht funktioniert hat:
 
 - **Marinara could not reach** die Adresse. Prüf, ob der Server läuft und ob Adresse und Port stimmen. **Continue anyway** (trotzdem fortfahren) speichert das Konto ohne bestandenen Test.
 - Die Adresse liegt auf einem anderen Rechner. Siehe [Einen Server auf einem anderen Rechner erreichen](#reach-a-server-on-another-computer).
+
+Für einen Sprachserver, den du selbst betreibst, etwa Kokoro oder AllTalk, siehe [Dein eigener Sprachserver](../media/tts-setup.md#your-own-speech-server).
 
 ## Das jeweils geladene Servermodell nutzen
 

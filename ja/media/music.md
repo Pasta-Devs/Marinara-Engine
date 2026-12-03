@@ -2,6 +2,8 @@
 
 **Music DJ**は、シーンに合った背景音楽を流します。このガイドでは、Spotify、YouTube、手元の音声ファイルをつなぐ方法、音楽プレイヤーの使い方、Game ModeとConversationで音楽を使う方法を説明します。
 
+Music DJが流すのは、すでにある曲です。Marinaraに新しい音楽や効果音を作らせるには、[音楽と効果音を生成する](#generate-music-and-sound-effects)を参照してください。
+
 ## Music DJとは
 
 **Music DJ**は、任意でダウンロードするエージェントです。エージェントとは、チャットの裏側で動くヘルパーです。Music DJは返信のたびにシーンの雰囲気を読み取り、それに合った音楽を流せます。
@@ -163,6 +165,12 @@ Conversationでは、Music DJをエージェントとして追加できません
 2. **Music**(「Let characters play songs through the active Music Player」)をオンにします。
 
 これで、キャラクターはSpotify向けに曲名を挙げたり、YouTube向けに曲の雰囲気を書いたりでき、Marinaraが有効なソースで再生します。Music DJをどこでも有効にしていなくても動きます。必要なのは、Spotifyの接続か、保存済みのYouTubeキーだけです。Spotifyが接続されていない場合や再生の権限がない場合、Spotify向けの曲コマンドは何も起こさず、エラーも表示しません。
+
+<a id="generate-music-and-sound-effects"></a>
+
+## 音楽と効果音を生成する
+
+Marinaraは、Music DJを使わずに、新しいインストゥルメンタルの音楽や効果音を作ることもできます。Game ModeとGacha Forgeは両方を作り、Roleplayの**Sound Cues**(効果音の合図)は効果音を作ります。それには、ElevenLabs、SunoAPI、または自分の互換サーバーの**Music & Sound Effects**(音楽と効果音)のアカウントが必要です。追加するには、**Connections → Add account**(接続 → アカウントの追加)を開き、**Music**(音楽)をクリックします。[Music & Sound Effectsのアカウントを追加する](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account)と[生成される効果音と音楽](../game/game-assets.md#generated-sound-effects-and-music)を参照してください。
 
 ## トラブルシューティング
 

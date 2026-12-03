@@ -10,7 +10,7 @@ Antes de empezar, instala un servidor de modelos, inícialo y carga un modelo en
 
 1. Haz clic en **Connections** (Conexiones) en la barra superior y luego en **Add** (Añadir). Se abre la ventana **Add account** (Añadir cuenta).
 2. En **Chat**, haz clic en tu servidor: **Ollama**, **LM Studio**, **KoboldCpp** o **llama.cpp**. Estas fichas tienen la etiqueta **Self-hosted** (Autoalojado). Para cualquier otro servidor, haz clic en **OpenAI-compatible address** (Dirección compatible con OpenAI).
-3. Revisa **Server address** (Dirección del servidor). Para los cuatro servidores nombrados ya está rellenada. Para otro servidor, escribe su dirección. Consulta la tabla de abajo.
+3. Revisa **Server address** (Dirección del servidor). Para los cuatro servidores nombrados ya está rellenada. Para otro servidor, escribe su dirección. Consulta la tabla de abajo. También funciona una dirección de chat completa que termine en `/chat/completions`. Marinara usa la parte anterior.
 4. Deja vacío **API key (optional)** (Clave de API: opcional). La mayoría de los servidores locales no necesitan una clave. Para ponerle nombre a la cuenta, escribe un **Name (optional)** (Nombre: opcional).
 5. Haz clic en **Connect** (Conectar). Marinara prueba la dirección. **Connected** significa que llegó al servidor.
 6. Lo que pasa después depende de si ya tienes un modelo Main (Principal). Si no lo tienes, o abriste Add desde un chat nuevo, la ventana muestra los modelos que reporta tu servidor. Elige uno, o escribe un ID de modelo en **Search or enter model ID…** (Buscar o escribir un ID de modelo…), y luego haz clic en **Done** (Listo). Si ya tienes un modelo Main, la ventana se cierra y un mensaje dice que se añadió la cuenta. Luego haz clic en **⋯** en la cuenta y elige **Add model** (Añadir modelo).
@@ -21,6 +21,8 @@ Si no funcionó:
 
 - **Marinara could not reach** la dirección (Marinara no pudo llegar a la dirección). Comprueba que el servidor esté en ejecución y que la dirección y el puerto coincidan. **Continue anyway** (Continuar de todos modos) guarda la cuenta sin que la prueba haya pasado.
 - La dirección está en otra computadora. Consulta [Alcanzar un servidor en otra computadora](#reach-a-server-on-another-computer).
+
+Para un servidor de voz que ejecutas tú, como Kokoro o AllTalk, consulta [Tu propio servidor de voz](../media/tts-setup.md#your-own-speech-server).
 
 ## Usar el modelo que tenga cargado el servidor
 
