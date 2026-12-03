@@ -16,6 +16,28 @@ const { createAgentsStorage } = await import("../../../packages/server/src/servi
 const { createGameStoryboardsStorage } =
   await import("../../../packages/server/src/services/storage/game-storyboards.storage.js");
 
+// Parity guard: every table with a swipe number is moved by swipe deletes or exempt with a reason, so a new one can't
+// be forgotten the way agent runs and storyboards were (#10179).
+const schema = await import("../../../packages/server/src/db/schema/index.js");
+const { getFileTableConfig, isFileTable } = await import("../../../packages/server/src/db/file-schema.js");
+const { SWIPE_KEYED_TABLES, SWIPE_INDEX_EXEMPT_TABLES } =
+  await import("../../../packages/server/src/services/storage/swipe-state.js");
+const swipeKeyed = new Set(SWIPE_KEYED_TABLES.map((table) => getFileTableConfig(table).name));
+for (const table of Object.values(schema).filter(isFileTable)) {
+  const { name, columns } = getFileTableConfig(table);
+  const columnNames = new Set(columns.map((column) => column.name));
+  if (!columnNames.has("swipe_index")) continue;
+  assert.ok(
+    swipeKeyed.has(name) || Object.hasOwn(SWIPE_INDEX_EXEMPT_TABLES, name),
+    `${name} has a swipe_index column: add it to SWIPE_KEYED_TABLES or SWIPE_INDEX_EXEMPT_TABLES (swipe-state.ts)`,
+  );
+  if (swipeKeyed.has(name)) {
+    for (const column of ["id", "chat_id", "message_id"])
+      assert.ok(columnNames.has(column), `${name} needs ${column} to follow swipe deletes`);
+  }
+}
+assert.ok(swipeKeyed.size >= 6, "the guard sees the registered tables");
+
 const db = await getDB();
 const chats = createChatsStorage(db);
 const agents = createAgentsStorage(db);
