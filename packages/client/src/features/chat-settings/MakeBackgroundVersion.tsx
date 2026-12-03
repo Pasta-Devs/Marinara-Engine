@@ -203,7 +203,7 @@ export function MakeBackgroundVersion({ chatId, background }: { chatId: string; 
           type="button"
           disabled={busy || blocked || (unchanged && !remake)}
           onClick={() => void make()}
-          className={cn(SETTINGS_BUTTON_CLASS, "w-full")}
+          className={cn(SETTINGS_BUTTON_CLASS, "w-full disabled:text-[var(--muted-foreground)]")}
         >
           {making
             ? t("chat.settings.makeVersion.making")
@@ -216,7 +216,7 @@ export function MakeBackgroundVersion({ chatId, background }: { chatId: string; 
           data-upload-background-version
           disabled={busy || !versionChosen}
           onClick={() => fileInputRef.current?.click()}
-          className={cn(SETTINGS_BUTTON_CLASS, "w-full")}
+          className={cn(SETTINGS_BUTTON_CLASS, "w-full disabled:text-[var(--muted-foreground)]")}
           title={versionChosen ? undefined : t("chat.settings.makeVersion.uploadPickFirst")}
         >
           {uploading ? t("chat.settings.makeVersion.uploading") : t("chat.settings.makeVersion.upload")}
@@ -233,6 +233,11 @@ export function MakeBackgroundVersion({ chatId, background }: { chatId: string; 
           }}
         />
       </div>
+      {!versionChosen && !busy ? (
+        <span className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]" data-make-version-pick-first>
+          {t("chat.settings.makeVersion.uploadNeedsChoice")}
+        </span>
+      ) : null}
       {blocked ? (
         <span className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]" data-make-version-blocked>
           {t(

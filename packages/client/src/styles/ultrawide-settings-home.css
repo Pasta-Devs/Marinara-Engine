@@ -122,6 +122,26 @@
     --uw-side: 46rem;
   }
 }
+/* Chat bubbles (a reply in another chat) sit left of the docked Continue panel instead of over its "Also waiting for
+   you" list (QC panel 4 #50). The panel is right: 2rem and --uw-side wide. */
+@container mari-main (min-width: 120rem) {
+  :root:not([data-overhaul="mobile"]) main:has(.mari-home-page[data-uw-continue]) > [data-chat-notification-bubbles] {
+    right: calc(30rem + 2.75rem);
+  }
+}
+@container mari-main (min-width: 170rem) {
+  :root:not([data-overhaul="mobile"]) main:has(.mari-home-page[data-uw-continue]) > [data-chat-notification-bubbles] {
+    right: calc(46rem + 2.75rem);
+  }
+}
+@container mari-main (min-width: 120rem) {
+  /* Right to left, the panel docks on the left, so the bubbles keep their place. */
+  :root[dir="rtl"]:not([data-overhaul="mobile"])
+    main:has(.mari-home-page[data-uw-continue])
+    > [data-chat-notification-bubbles] {
+    right: 0.75rem;
+  }
+}
 
 .uw-home-continue__chat {
   display: grid;

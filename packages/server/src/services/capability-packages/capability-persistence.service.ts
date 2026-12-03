@@ -24,7 +24,7 @@ import {
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
-import { and, desc, eq, inArray, ne, or } from "../../db/file-query.js";
+import { and, desc, eq, inArray, isNull, ne, or } from "../../db/file-query.js";
 import { IMPORTED_GAME_ENGINE_ANCHOR_PREFIX } from "../../db/file-backed-store.js";
 import { FileUniqueConstraintError } from "../../db/file-schema.js";
 import { engineEventOwner } from "./capability-roleplay-events.service.js";
@@ -590,7 +590,7 @@ function createPersistenceSession(db: DB, assertPermission: PersistencePermissio
   return {
     async listChats() {
       assertPermission("chat-read");
-      return (await db.select().from(chats).orderBy(desc(chats.updatedAt))).map(mapChat);
+      return (await db.select().from(chats).where(isNull(chats.deletedAt)).orderBy(desc(chats.updatedAt))).map(mapChat);
     },
     async getChat(chatId) {
       assertPermission("chat-read");

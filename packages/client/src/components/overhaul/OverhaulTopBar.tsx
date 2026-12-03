@@ -572,7 +572,7 @@ export function useTabLabelText(tab: OverhaulTab, chats: Chat[]): string {
   else if (tab.kind === "connection") label = nameOf(connection.data);
   else if (tab.kind === "library") {
     const section = LIBRARY_SECTIONS.find((entry) => entry.id === tab.id);
-    label = section ? localize(section.label) : null;
+    label = section ? localize(section.label) : tab.id === "deleted-chats" ? translate("chat.trash.title") : null;
   } else if (tab.kind === "agent") label = tab.id.replace(/[-_]/g, " ");
   else if (tab.kind === "regex") label = localize("Regex script");
   else if (tab.kind === "mari") label = localize("Professor Mari");

@@ -22,6 +22,7 @@ import {
   type ChatSearchRole,
   type ChatStats,
   type ChatStatsMessage,
+  type GlobalChatSearchBranchInfo,
   type GlobalChatSearchResponse,
   type GlobalChatSearchResult,
 } from "@marinara-engine/shared";
@@ -96,11 +97,28 @@ async function listChatMessages(db: DB, chatId: string): Promise<MessageRow[]> {
 
 async function listUserChats(db: DB): Promise<ChatRow[]> {
   const rows = (await db.select().from(chats)) as ChatRow[];
-  return rows.filter((chat) => !isInternalAssistantChat(chat));
+  // Chats in Recently deleted are left out of search and insights.
+  return rows.filter((chat) => !chat.deletedAt && !isInternalAssistantChat(chat));
 }
 
 function chatActivityTime(chat: ChatRow): number {
   return parseChatTimestamp(chat.lastMessageAt) ?? parseChatTimestamp(chat.updatedAt) ?? 0;
+}
+
+/** The group and branch name/number, so the client can tell a branch from the chat it was made from (#28). */
+function searchBranchInfo(chat: ChatRow): GlobalChatSearchBranchInfo {
+  let metadata: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = typeof chat.metadata === "string" ? JSON.parse(chat.metadata) : chat.metadata;
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) metadata = parsed as Record<string, unknown>;
+  } catch {
+    metadata = {};
+  }
+  return {
+    chatGroupId: chat.groupId ?? null,
+    chatBranchName: typeof metadata.branchName === "string" ? metadata.branchName : null,
+    chatBranchNumber: typeof metadata.branchNumber === "number" ? metadata.branchNumber : null,
+  };
 }
 
 /** Lazily resolves character display names, parsing each card at most once per scan. */
@@ -219,6 +237,7 @@ export async function searchAllChats(db: DB, params: GlobalChatSearchParams): Pr
     const rows = await listChatMessages(db, chat.id);
     const pending: Array<{ row: MessageRow; index: number }> = [];
     let chatMatches = 0;
+    const branchInfo = searchBranchInfo(chat);
     // Newest matches first inside each chat, so recent context surfaces sooner.
     for (let index = rows.length - 1; index >= 0; index -= 1) {
       const row = rows[index]!;
@@ -239,6 +258,7 @@ export async function searchAllChats(db: DB, params: GlobalChatSearchParams): Pr
       const castIds = parseIdList(chat.characterIds);
       await names.load(castIds);
       response.chats.push({
+        ...branchInfo,
         chatId: chat.id,
         chatName: chat.name,
         chatMode: chat.mode as ChatMode,
@@ -255,6 +275,7 @@ export async function searchAllChats(db: DB, params: GlobalChatSearchParams): Pr
       const snippet = buildChatSearchSnippet(row.content, query);
       const speaker = rowRole === "assistant" && chat.mode !== "game";
       const result: GlobalChatSearchResult = {
+        ...branchInfo,
         chatId: chat.id,
         chatName: chat.name,
         chatMode: chat.mode as ChatMode,

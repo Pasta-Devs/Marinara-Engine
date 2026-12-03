@@ -31,6 +31,7 @@ const {
   pictureDifference,
   renameChatBackgroundVersionsOf,
   removeChatBackgroundVersionsOf,
+  normalizeChatBackgroundName,
 } = await import("../../../packages/server/src/services/game/game-asset-generation.js");
 
 // ── Weather words ──
@@ -571,5 +572,12 @@ assert.deepEqual(removeChatBackgroundVersionsOf("tarn", "tarn.png").sort(), [
 ]);
 assert.equal(existsSync(join(bgDir, "tarn--wx-rain.png")), false);
 assert.equal(JSON.parse(readFileSync(join(bgDir, "scenes.json"), "utf-8"))["tarn.png"], undefined);
+
+// A background stored as its address still counts as a library picture for versions (QC panel 4 #8).
+assert.equal(normalizeChatBackgroundName("/api/backgrounds/file/My%20Inn.png?w=320"), "My Inn.png");
+assert.equal(normalizeChatBackgroundName(" inn.png "), "inn.png");
+assert.equal(normalizeChatBackgroundName("gameAsset:backgrounds/x.png"), "gameAsset:backgrounds/x.png");
+assert.equal(normalizeChatBackgroundName("   "), null);
+assert.equal(normalizeChatBackgroundName(null), null);
 
 console.log("background weather versions: ok");

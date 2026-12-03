@@ -51,6 +51,11 @@ export const chats = fileTable("chats", {
    * chats.storage.ts for the monotonicity argument.
    */
   writeOrdinalCounter: integer("write_ordinal_counter"),
+  /**
+   * Set when the chat was moved to Recently deleted (ISO time). A trashed chat keeps all its rows so it can be
+   * restored, is left out of every list, and is removed for good after the message trash's retention period.
+   */
+  deletedAt: text("deleted_at"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });

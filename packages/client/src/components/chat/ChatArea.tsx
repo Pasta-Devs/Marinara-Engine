@@ -2428,7 +2428,15 @@ const LocalChatArea = memo(function LocalChatArea({
     if (nextBackground === savedBackground) return;
     // A selection is a discrete action, not typing: save immediately so leaving
     // the chat cannot cancel a pending background change.
-    updateMeta.mutate({ id: chat.id, background: nextBackground });
+    // Chat settings' version block asks the server about the saved background, so it asks again once this is saved.
+    const savedChatId = chat.id;
+    updateMeta.mutate(
+      { id: savedChatId, background: nextBackground },
+      {
+        onSettled: () =>
+          queryClient.invalidateQueries({ queryKey: ["backgrounds", "weather-art-status", savedChatId] }),
+      },
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chatBackground, chat?.id, pendingNewChatSetupId]);
 

@@ -88,7 +88,16 @@ const RulesetsPage = preloadedLazy(() =>
     return RulesetsLibraryPage;
   }),
 );
+const DeletedChatsLibraryPage = preloadedLazy(() =>
+  import("./DeletedChatsPage").then((m) => {
+    function DeletedChatsLibraryPage(_props: PageProps) {
+      return <m.DeletedChatsPage />;
+    }
+    return DeletedChatsLibraryPage;
+  }),
+);
 const PAGES: Partial<Record<LibrarySection, ComponentType<PageProps>>> = {
+  "deleted-chats": DeletedChatsLibraryPage,
   backgrounds: BackgroundsPage,
   "game-assets": GameAssetsPage,
   rulesets: RulesetsPage,
@@ -142,6 +151,7 @@ const SELF_HEADED = new Set<LibrarySection>([
   "backgrounds",
   "game-assets",
   "rulesets",
+  "deleted-chats",
 ]);
 
 export function LibraryLandingPage({ section }: { section: LibrarySection }) {

@@ -8,7 +8,7 @@
 
 import type { WrapFormat } from "@marinara-engine/shared";
 
-import { eq } from "../../db/file-query.js";
+import { and, eq, isNull } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { chats, messages } from "../../db/schema/index.js";
 import { wrapContent } from "../prompt/format-engine.js";
@@ -213,7 +213,7 @@ export async function buildAwarenessBlock(
       personaCharacterId: chats.personaCharacterId,
     })
     .from(chats)
-    .where(eq(chats.mode, "conversation"));
+    .where(and(eq(chats.mode, "conversation"), isNull(chats.deletedAt)));
   for (const charId of characterIds) {
     for (const r of conversationChats) {
       let chatCharacterIds: string[] = [];

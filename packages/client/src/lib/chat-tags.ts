@@ -25,3 +25,18 @@ export function normalizeChatTags(tags: string[]): string[] {
   }
   return out;
 }
+
+/**
+ * A chat's tags as its row in the chat list shows them (QC panel 4 #44): muted, the first two then "+n",
+ * "#smuggling · #harbor +1". Null when it has none.
+ */
+export function chatRowTagsText(tags: readonly string[]): string | null {
+  const shown = tags
+    .map((tag) => tag.trim().replace(/^#+/, ""))
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((tag) => `#${tag}`)
+    .join(" · ");
+  if (!shown) return null;
+  return tags.length > 2 ? `${shown} +${tags.length - 2}` : shown;
+}

@@ -56,7 +56,9 @@ export type LibrarySection =
   | "game-assets"
   | "settings"
   | "extensions"
-  | "bot-browser";
+  | "bot-browser"
+  /** Recently deleted chats (QC panel 4 #1): a page with no row of its own in the Library list. */
+  | "deleted-chats";
 
 export type OverhaulSettingsTab =
   | "general"

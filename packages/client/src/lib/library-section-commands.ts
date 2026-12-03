@@ -7,8 +7,11 @@
 import type { LibrarySection } from "../stores/overhaul.store";
 import type { OmnibarCategory } from "./omnibar-search";
 
-/** The sections the Library sidebar lists (components/overhaul/library-navigation.ts). */
-export type LibraryPageSection = Exclude<LibrarySection, "bot-browser">;
+/**
+ * The sections the Library sidebar lists (components/overhaul/library-navigation.ts). Recently deleted chats is opened
+ * from the chat list and Settings > Data, not the Library.
+ */
+export type LibraryPageSection = Exclude<LibrarySection, "bot-browser" | "deleted-chats">;
 
 export type LibrarySectionCommand = {
   /** An existing system command that already opens this page, or the id of the one generated for it. */

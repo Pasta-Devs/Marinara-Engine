@@ -5,7 +5,7 @@
 // Roleplay chat's latest turns, a reply box that sends into that chat (as its own message box would),
 // Open chat / Open beside, and the other chats waiting for you. Below wide it isn't there.
 // ──────────────────────────────────────────────
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -19,6 +19,7 @@ import { openInSplit } from "../split-view";
 import { UwPanel } from "./UwPanel";
 import { ChatTurns, useChatTurns } from "./ChatTurnsPreview";
 import { HOME_CONTINUE_PAGE_KEY, pickContinueChats } from "./settings-home-layout";
+import { pendingTurnMessage, pendingTurnSaved, type PendingTurn } from "./pending-turn";
 
 const CONTINUE_TURNS = 4;
 
@@ -44,21 +45,45 @@ export function HomeContinuePanel() {
   const [sending, setSending] = useState(false);
   const replying = useChatStore((state) => !!chatId && state.isStreaming && state.streamingChatId === chatId);
   const busy = sending || replying;
+  const [pending, setPending] = useState<PendingTurn | null>(null);
+  const refetchTurns = turns.refetch;
+
+  // The reply is saved before the answer starts streaming: read the turns again then, so the saved copy replaces the
+  // one shown while sending, instead of everything appearing only once the answer is done.
+  useEffect(() => {
+    if (replying) void refetchTurns();
+  }, [replying, refetchTurns]);
+
+  const shownPending =
+    pending && pending.chatId === chatId && !pendingTurnSaved(turns.messages, pending) ? pending : null;
+  const shownMessages = useMemo(() => {
+    if (!shownPending) return turns.messages;
+    return [...(turns.messages ?? []), pendingTurnMessage(shownPending)].slice(-CONTINUE_TURNS);
+  }, [shownPending, turns.messages]);
 
   const send = async () => {
     const message = draft.trim();
     if (!chatId || !message || busy) return;
     setSending(true);
     setDraft("");
+    setPending({ chatId, content: message, sentAt: Date.now() });
+    let sent = true;
     try {
       const succeeded = await generate({ chatId, connectionId: null, userMessage: message });
-      if (succeeded === false) setDraft(message);
+      if (succeeded === false) {
+        sent = false;
+        setDraft(message);
+      }
     } catch (error) {
+      sent = false;
       setDraft(message);
       toast.error(error instanceof Error ? error.message : t("ultrawide.continue.sendFailed"));
     } finally {
       setSending(false);
-      void turns.refetch();
+      // A failed send goes back into the box; it no longer shows as sent.
+      if (!sent) setPending(null);
+      await refetchTurns().catch(() => undefined);
+      if (sent) setPending(null);
       void qc.invalidateQueries({ queryKey: homeFeedKeys.all });
     }
   };
@@ -81,10 +106,10 @@ export function HomeContinuePanel() {
       {current ? (
         <section className="uw-home-continue__chat" aria-label={name}>
           <div className="uw-home-continue__turns" inert>
-            {turns.messages && turns.messages.length > 0 ? (
+            {shownMessages && shownMessages.length > 0 ? (
               <ChatTurns
                 mode={current.chat.mode === "conversation" ? "conversation" : "roleplay"}
-                messages={turns.messages}
+                messages={shownMessages}
                 characterMap={turns.characterMap}
                 personaInfo={turns.personaInfo}
                 chatCharacterIds={current.chat.characterIds}

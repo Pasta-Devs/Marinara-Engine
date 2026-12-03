@@ -45,7 +45,9 @@ export function useStartChatFromCharacter() {
         {
           // The same rule as the setup wizard's (QC panel 3 #12): the character's name, numbered when another
           // chat has it; the mode shows beside the name, so it is not part of it.
-          name: newChatName([characterName], `New ${label}`, queryClient.getQueryData<Chat[]>(chatKeys.list())),
+          name: newChatName([characterName], `New ${label}`, queryClient.getQueryData<Chat[]>(chatKeys.list()), {
+            mode,
+          }),
           mode,
           characterIds: [characterId],
           connectionId: starred?.settings.connectionId ?? undefined,

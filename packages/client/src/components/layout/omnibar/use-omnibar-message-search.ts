@@ -14,6 +14,7 @@ import { type useLorebooks, useLorebookEntrySearch } from "../../../hooks/use-lo
 import { useDebouncedValue } from "../../../hooks/use-debounced-value";
 import { useChatMessageSearchSource } from "../../../hooks/use-chats";
 import { GLOBAL_MESSAGE_HITS_PER_CHAT, useGlobalChatSearch } from "../../../hooks/use-chat-insights";
+import { getSearchHitChatDisplayName } from "../../../lib/chat-display";
 
 /** Message and lorebook-entry hits: the open chat from the client cache, other chats and entries from the server. */
 export function useOmnibarMessageSearch({
@@ -67,9 +68,13 @@ export function useOmnibarMessageSearch({
         activeChatId,
         // The query keeps the previous page while the next one loads; hits for
         // an older query are not answers to this one.
+        // A branch is named as the chat list names it ("<name> · branch 2"), not like the chat it came from.
         chats:
           globalMessageSearch.data?.pages[0]?.query === messageSearchQuery
-            ? globalMessageSearch.data.pages[0].chats
+            ? globalMessageSearch.data.pages[0].chats.map((chat) => ({
+                ...chat,
+                chatName: getSearchHitChatDisplayName(chat),
+              }))
             : [],
         hits:
           globalMessageSearch.data?.pages[0]?.query === messageSearchQuery
