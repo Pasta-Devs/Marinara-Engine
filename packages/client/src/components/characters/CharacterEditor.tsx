@@ -94,7 +94,7 @@ import { CharacterGreetingWand } from "./CharacterGreetingWand";
 import { ONBOARDING_FIELD_COPY } from "./onboarding-field-copy";
 import { CharacterScheduleEditorModal } from "../chat/CharacterScheduleEditorModal";
 import { useUIStore } from "../../stores/ui.store";
-import { lorebookKeys, useLorebook, useLorebooks, useUpdateLorebook } from "../../hooks/use-lorebooks";
+import { lorebookKeys, useLorebook, useUpdateLorebook } from "../../hooks/use-lorebooks";
 import { useConnections } from "../../hooks/use-connections";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { RulesetSheetsSection } from "../rulesets/RulesetSheetsSection";
@@ -221,7 +221,7 @@ import {
 import { SpriteFrameEditor } from "../ui/SpriteFrameEditor";
 import { SpriteWandCleanupEditor } from "../ui/SpriteWandCleanupEditor";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
-import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
+import { CardExportDialog } from "./CardExportDialog";
 import { useEditorSections } from "../../hooks/use-editor-sections";
 import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mari-editor-fields";
 import { useEditorLeaveSave } from "../../hooks/use-editor-leave-save";
@@ -287,7 +287,7 @@ import { CharacterChatButton } from "../overhaul/CharacterChatButton";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 import { Select } from "../ui/Select";
-import { characterFavoriteUpdate, lorebookExportPath, unembeddedExportLorebooks } from "./character-export-lorebooks";
+import { characterFavoriteUpdate } from "./character-export-lorebooks";
 
 // ── Tabs ──
 const TABS = [
@@ -651,20 +651,6 @@ export function CharacterEditor() {
   const { saving, runSave, pendingSave } = useCardEditorSave(characterId);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
-  // Lorebooks linked to this character but not embedded in its card: Compatible files and PNGs carry only the
-  // embedded one, so the export window says so (Nov 30 panel p3-29).
-  const { data: exportLorebooks } = useLorebooks(undefined, { includeHidden: true, enabled: exportDialogOpen });
-  const embeddedLorebookPointer = (() => {
-    const meta = formData?.extensions.importMetadata as { embeddedLorebook?: { lorebookId?: unknown } } | undefined;
-    return typeof meta?.embeddedLorebook?.lorebookId === "string" ? meta.embeddedLorebook.lorebookId : null;
-  })();
-  // Only a character lorebook can be embedded into the card. A world (or other) lorebook stays linked and never
-  // travels in the card, so the export window offers to download it next to the card instead (QC panel 3, p3-03).
-  const { embeddable: unembeddedLinkedLorebooks, linkOnly: linkOnlyLorebooks } = unembeddedExportLorebooks(
-    exportLorebooks,
-    characterId,
-    embeddedLorebookPointer,
-  );
   const [avatarGeneratorOpen, setAvatarGeneratorOpen] = useState(false);
   const [avatarEditImage, setAvatarEditImage] = useState<{ ownerId: string; image: EntityEditableImage } | null>(null);
   const avatarEditSessionRef = useRef(0);
@@ -1843,23 +1829,14 @@ export function CharacterEditor() {
     <MariFieldReviewProvider value={mariReview.value}>
       <div className="mari-editor-shell mari-editor-legacy-bridge flex flex-1 flex-col overflow-hidden">
         {cardUpdate.element}
-        <ExportFormatDialog
+        <CardExportDialog
+          kind="character"
           open={exportDialogOpen}
-          title={localizeUi("ui.characters.charactereditor.exportCharacter_cdcda78")}
-          description={localizeUi(
-            "ui.characters.charactereditor.nativeKeepsMarinaraMetadataSpritesGalleryImagesAndAttached",
-          )}
-          compatibleDescription="Exports direct Chara Card V2 JSON without the Marinara wrapper."
-          notice={
-            unembeddedLinkedLorebooks > 0
-              ? localizeUi("ui.characters.charactereditor.exportLinkedLorebookNotice", {
-                  count: unembeddedLinkedLorebooks,
-                })
-              : null
-          }
-          notices={[
+          cardId={characterId}
+          extensions={formData?.extensions ?? null}
+          extraNotices={
             // The file is made from the saved card: unsaved edits (a new avatar crop) are not in it (p3-02).
-            ...(dirty
+            dirty
               ? [
                   {
                     id: "unsaved",
@@ -1874,35 +1851,9 @@ export function CharacterEditor() {
                     ],
                   },
                 ]
-              : []),
-            ...(linkOnlyLorebooks.length > 0
-              ? [
-                  {
-                    id: "link-only-lorebooks",
-                    text: localizeUi("ui.characters.charactereditor.exportLinkOnlyLorebookNotice", {
-                      count: linkOnlyLorebooks.length,
-                      name: linkOnlyLorebooks[0]!.name,
-                    }),
-                    actions: linkOnlyLorebooks.map((lorebook) => ({
-                      id: lorebook.id,
-                      label: localizeUi("ui.characters.charactereditor.exportLorebookToo", { name: lorebook.name }),
-                      onClick: () => void api.download(lorebookExportPath(lorebook.id)),
-                    })),
-                  },
-                ]
-              : []),
-          ]}
-          showPngOption
+              : []
+          }
           onClose={() => setExportDialogOpen(false)}
-          onSelect={(format: ExportFormatChoice) => {
-            if (!characterId) return;
-            setExportDialogOpen(false);
-            if (format === "compatible-png") {
-              void api.download(`/characters/${characterId}/export-png`, "character.png");
-            } else {
-              void api.download(`/characters/${characterId}/export?format=${format}`);
-            }
-          }}
         />
         <DescriptionSplitDialog
           open={descriptionSplitOpen}
