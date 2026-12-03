@@ -131,7 +131,7 @@ import { createMessageTrashStorage, MessageTrashPinnedLimitError } from "../serv
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
 import { createChatPresetsStorage } from "../services/storage/chat-presets.storage.js";
 import { createCharactersStorage } from "../services/storage/characters.storage.js";
-import { personaPromptFields, resolveChatUserIdentity } from "../services/chat-user-identity.js";
+import { type ChatUserIdentity, personaPromptFields, resolveChatUserIdentity } from "../services/chat-user-identity.js";
 import { withAvatarFileLifecycleLock } from "../services/image/avatar-file-lifecycle.js";
 import { isFeatureEnabled } from "../services/features/feature-settings.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
@@ -643,8 +643,10 @@ async function buildPersonaSnapshotForChat(
   const charactersStore = createCharactersStorage(app.db);
   if (!chat) return null;
   const identity = await resolveChatUserIdentity(charactersStore, chat);
-  if (!identity) return null;
+  return identity ? personaSnapshotFromIdentity(identity) : null;
+}
 
+function personaSnapshotFromIdentity(identity: ChatUserIdentity) {
   return {
     personaId: identity.id,
     source: identity.source,
@@ -5310,9 +5312,9 @@ export async function chatsRoutes(app: FastifyInstance) {
       metadata,
       collectExportJournalNpcNames(metadata, charNameMap),
     );
-    const persona = await buildPersonaSnapshotForChat(app, chat);
-    // The snapshot has no wardrobe, so {{personaOutfit}} reads from the identity the same way generation does.
+    // One read of the player for the snapshot and the prompt fields, so {{personaOutfit}} reads like generation's.
     const exportIdentity = await resolveChatUserIdentity(createCharactersStorage(app.db), chat);
+    const persona = exportIdentity ? personaSnapshotFromIdentity(exportIdentity) : null;
     // A game's world travels as its snapshot (worldgen W11), so the imported game plays in the same world.
     const worldSnapshotText = chat.mode === "game" ? await createGameWorldSnapshotsStorage(app.db).raw(chat.id) : null;
     // A stored snapshot that does not read is left out, so the rest of the chat still exports.
