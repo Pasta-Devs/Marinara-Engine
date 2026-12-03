@@ -38,7 +38,7 @@ export function ChatTagsEditor({ chat }: { chat: Chat }) {
 
   return (
     <div className="flex flex-wrap items-center gap-1.5" data-chat-tags-editor>
-      <span className="text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+      <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
         {t("theming.tags.label", "Tags")}
       </span>
       {tags.map((tag) => (

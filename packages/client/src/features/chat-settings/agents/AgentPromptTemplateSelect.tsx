@@ -25,7 +25,7 @@ export function AgentPromptTemplateSelect({
   return (
     <div className="mt-2 rounded-lg bg-[var(--background)]/25 px-2 py-2 ring-1 ring-[var(--border)]/70">
       <div className="flex flex-col gap-1.5">
-        <span className="text-[0.5625rem] font-semibold uppercase text-[var(--muted-foreground)]">
+        <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
           {localizeUi("ui.agents.customagentrepositoriesmodal.prompt")}
         </span>
         <Select

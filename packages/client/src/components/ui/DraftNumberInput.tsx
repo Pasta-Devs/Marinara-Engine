@@ -129,6 +129,7 @@ export function DraftNumberInput({
   return (
     <input
       type="text"
+      data-number-field=""
       inputMode={integer && (min === undefined || min < 0) ? "text" : integer ? "numeric" : "decimal"}
       id={id}
       value={draft}

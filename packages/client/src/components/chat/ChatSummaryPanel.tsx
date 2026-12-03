@@ -1723,7 +1723,9 @@ export function ChatSummaryPanel({
           <div className="space-y-1">
             {/* Wraps under its heading when the drawer is narrow (phones, larger text). */}
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-              <p className={SUMMARY_GROUP_HEADING}>{localizeUi("ui.chat.summarypopover.summaryScope")}</p>
+              {/* A field label beside its control, in sentence case like the other rows; the uppercase kickers stay
+                  for the groups (Display, Automatic…), panel 4 #18. */}
+              <p className="text-xs text-[var(--foreground)]">{localizeUi("ui.chat.summarypopover.summaryScope")}</p>
               <OvSeg
                 value={sourceMode}
                 onChange={handleSourceModeChange}
@@ -2399,6 +2401,7 @@ export function ChatSummaryPanel({
               <button
                 type="button"
                 onClick={() => setShowInactiveSummaries(true)}
+                data-summary-empty=""
                 className="w-full rounded-t-lg rounded-b-none border border-b-0 border-dashed border-[var(--border)] bg-[var(--secondary)]/20 p-5 text-center text-xs italic text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)]/35"
               >
                 {localizeUi("ui.chat.summarypopover.inactiveSummariesAreHiddenShowInactiveSummariesToView")}
@@ -2407,6 +2410,7 @@ export function ChatSummaryPanel({
               <button
                 type="button"
                 onClick={handleCreateManualEntry}
+                data-summary-empty=""
                 className="w-full rounded-t-lg rounded-b-none border border-b-0 border-dashed border-[var(--border)] bg-[var(--secondary)]/20 p-5 text-center text-xs italic text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)]/35"
               >
                 {localizeUi("ui.chat.summarypopover.noSummariesYetGenerateOneOrWriteYourOwn")}

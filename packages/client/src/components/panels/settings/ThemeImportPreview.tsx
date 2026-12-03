@@ -374,6 +374,7 @@ export function ThemeImportPreview({
             <label className="flex items-center gap-2 text-[0.6875rem]">
               <input
                 type="checkbox"
+                className="mari-checkbox h-4 w-4 shrink-0"
                 checked={keepOriginals}
                 onChange={(event) => setKeepOriginals(event.target.checked)}
               />
@@ -440,7 +441,7 @@ export function ThemeImportPreview({
             <label key={key} className="flex min-w-0 items-start gap-2 text-[0.6875rem]">
               <input
                 type="checkbox"
-                className="mt-0.5 shrink-0"
+                className="mari-checkbox mt-0.5 h-4 w-4 shrink-0"
                 checked={chosenSettings.includes(key)}
                 onChange={(event) =>
                   setChosenSettings((current) =>
@@ -455,6 +456,7 @@ export function ThemeImportPreview({
             <label className="flex items-center gap-2 text-[0.6875rem]">
               <input
                 type="checkbox"
+                className="mari-checkbox h-4 w-4 shrink-0"
                 checked={addBackgrounds}
                 onChange={(event) => setAddBackgrounds(event.target.checked)}
               />

@@ -6,7 +6,7 @@ export function Checkbox({ className, ...props }: Omit<InputHTMLAttributes<HTMLI
   return (
     <input
       type="checkbox"
-      className={cn("h-4 w-4 cursor-pointer accent-[var(--primary)] disabled:cursor-not-allowed", className)}
+      className={cn("mari-checkbox h-4 w-4 cursor-pointer disabled:cursor-not-allowed", className)}
       {...props}
     />
   );

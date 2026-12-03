@@ -1693,7 +1693,8 @@
 .ov-switch {
   position: relative;
   display: inline-block;
-  width: 2.125rem;
+  /* The same 36x20 track and 16px knob as Settings' switches (SettingsSwitchTrack, ui/Switch), panel 4 #18. */
+  width: 2.25rem;
   height: 1.25rem;
   border-radius: 999px;
   /* --ov-switch-off: one off-track colour for every switch (globals.css; 3:1 in the light styles). */
@@ -1702,10 +1703,10 @@
 }
 .ov-switch span {
   position: absolute;
-  top: 0.1875rem;
-  left: 0.1875rem;
-  width: 0.875rem;
-  height: 0.875rem;
+  top: 0.125rem;
+  left: 0.125rem;
+  width: 1rem;
+  height: 1rem;
   border-radius: 50%;
   background: color-mix(in srgb, var(--foreground) 70%, transparent);
   transition: transform 0.15s ease;
@@ -1714,7 +1715,7 @@
   background: var(--ov-accent);
 }
 .ov-switch.is-on span {
-  transform: translateX(0.875rem);
+  transform: translateX(1rem);
   background: #fff;
 }
 /* On, but its regex folder is paused: keeps its position, drops the accent so it reads as not running. */
@@ -7293,6 +7294,18 @@ input.ov-edhead__title:focus {
   border-style: solid !important;
   border-radius: var(--ov-cs-pill-radius, 999px) !important;
   font-size: 0.6875rem !important;
+}
+/* The summaries' empty line is a sentence that wraps: a field-shaped box, not a pill (panel 4 #18). */
+.ov-cs.ov-cs .mari-drawer__body button.border-dashed[data-summary-empty] {
+  align-self: stretch;
+  height: auto;
+  min-height: 2.375rem;
+  padding: 0.5rem 0.75rem !important;
+  border-style: dashed !important;
+  border-bottom-width: 1px !important;
+  border-radius: 0.5rem !important;
+  font-style: normal;
+  text-align: left;
 }
 /* Empty states: one quiet line, not a centred block. */
 .ov-cs.ov-cs .mari-drawer__body :is(.py-5, .py-6, .py-8, .py-10):not(button) {
@@ -15164,6 +15177,50 @@ input.ov-edhead__title:not(#ov-x) {
    (Assets) and a short one (Lorebooks) end their header and toolbar at the same right edge (QC panel 3, p9-05). */
 :root:not([data-overhaul="mobile"]) :is(.ov-gallery, .ov-list) {
   scrollbar-gutter: stable;
+}
+/* One number field in Settings and Chat settings (panel 4 #18: three styles side by side): the field height of the
+   other inputs, the digits right-aligned and evenly spaced, the unit outside the box where a row has one. */
+:is([data-ov-settings-sections], .ov-cs) :is([data-number-field], input[type="number"]) {
+  min-height: 2.375rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* One segmented control and one switch in Settings (panel 4 #18): Search's rows (OmnibarSettingsMenu) shown on the
+   Settings page drew a smaller, square segmented control and a 28x16 switch beside the 36x20 ones. */
+[data-ov-settings-sections] .omnibar-settings-menu__segmented {
+  gap: 0;
+  padding: 0.1875rem;
+  border: 1px solid var(--ov-line);
+  border-radius: 999px;
+  background: none;
+}
+[data-ov-settings-sections] .omnibar-settings-menu__segmented button {
+  height: 1.5rem;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  color: var(--ov-muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+[data-ov-settings-sections] .omnibar-settings-menu__segmented button[aria-pressed="true"] {
+  background: var(--ov-text);
+  color: var(--background);
+  font-weight: 600;
+}
+[data-ov-settings-sections] .omnibar-settings-menu__row input[type="checkbox"] {
+  width: 2.25rem;
+  height: 1.25rem;
+  background: var(--ov-switch-off, color-mix(in srgb, var(--foreground) 20%, var(--card)));
+}
+[data-ov-settings-sections] .omnibar-settings-menu__row input[type="checkbox"]::after {
+  width: 1rem;
+  height: 1rem;
+}
+[data-ov-settings-sections] .omnibar-settings-menu__row input[type="checkbox"]:checked {
+  background: var(--primary);
+}
+[data-ov-settings-sections] .omnibar-settings-menu__row input[type="checkbox"]:checked::after {
+  transform: translateX(1rem);
 }
 /* Library list pages (Characters, Personas, Lorebooks, Presets, Connections, Agents, Assets, and Settings profiles,
    Regex scripts, Custom tools and Extensions while nothing is open) centre at Home's width on a wide window instead of
