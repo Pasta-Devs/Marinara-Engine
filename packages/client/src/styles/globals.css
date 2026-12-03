@@ -4493,6 +4493,10 @@ body {
     display: none;
   }
 }
+/* The same with the app's own Reduce motion (QC panel 4 #39). */
+:root[data-marinara-reduced-effects="true"] .mari-home-starfield {
+  display: none;
+}
 
 .mari-home-browser-starfield {
   pointer-events: none;
@@ -6639,6 +6643,9 @@ strong {
     transform: translateY(-50%);
   }
 }
+:root[data-marinara-reduced-effects="true"] .mari-chat-drop-dock--over {
+  transform: translateY(-50%);
+}
 
 @keyframes message-in {
   from {
@@ -7610,6 +7617,9 @@ strong {
     animation: none;
     opacity: 0.45;
   }
+}
+:root[data-marinara-reduced-effects="true"] .rpg-streaming::after {
+  opacity: 0.45;
 }
 
 .rpg-hud {

@@ -3,6 +3,8 @@ import { X } from "lucide-react";
 import { skillCheckDiceSumToTotal, skillCheckSymbolText, type DiceRollResult } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
+// The app's Reduce motion as well as the system's, followed live (QC panel 4 #39).
+import { useReducedAmbientEffects as useReducedMotion } from "../../hooks/use-reduced-ambient-effects";
 import { DiceGlyph, type DiceGlyphPhase, type DiceGlyphSize } from "./DiceGlyph";
 import { getFaceLabel } from "./dice-shapes";
 import { parseDiceSides, TONE_ACCENT, type Tone } from "./dice-tone";
@@ -36,21 +38,6 @@ interface AnimatedDiceRollProps extends DiceRollResult {
 function randomFace(sides: number): number {
   const safeSides = Math.max(1, sides || 20);
   return Math.floor(Math.random() * safeSides) + 1;
-}
-
-function useReducedMotion(): boolean {
-  const [reducedMotion, setReducedMotion] = useState(false);
-
-  useEffect(() => {
-    const query = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    if (!query) return;
-    setReducedMotion(query.matches);
-    const handleChange = () => setReducedMotion(query.matches);
-    query.addEventListener("change", handleChange);
-    return () => query.removeEventListener("change", handleChange);
-  }, []);
-
-  return reducedMotion;
 }
 
 export function shouldAnimateDiceRollMessage(createdAt: string | null | undefined): boolean {

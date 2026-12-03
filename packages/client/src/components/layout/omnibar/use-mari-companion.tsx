@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useMatchMedia } from "../../../hooks/use-match-media";
+import { prefersReducedMotion } from "../../../lib/reduced-motion";
 import { isMariEditorOpen } from "../../../hooks/use-mari-editor-fields";
 import {
   CHAT_VISUAL_VIEWPORT_CHANGE_EVENT,
@@ -132,7 +133,8 @@ export function useMariCompanion(mariSurface: boolean, panelRef: RefObject<HTMLE
       sheetReleased ||
       Math.abs(to - from) < 2 ||
       document.documentElement.hasAttribute("data-mari-software-keyboard-open") ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // The app's Reduce motion too: panel.animate runs past the CSS kill rule (QC panel 4 #39).
+      prefersReducedMotion();
     sheetReleased = false;
     if (skip) return;
     const animation = panel.animate([{ height: `${from}px` }, { height: `${to}px` }], {

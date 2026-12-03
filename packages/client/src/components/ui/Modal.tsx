@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { prefersReducedMotion } from "../../lib/reduced-motion";
 import {
   NEUTRAL_PANEL_HEADER,
   PHONE_BOTTOM_SHEET_CLASS,
@@ -165,10 +166,7 @@ export function Modal({
     } else if (mounted) {
       // Reduced motion (the OS's or the app's Reduce motion) has no fade (globals.css,
       // lib/accessibility-css.ts), so there is no transitionend to wait for.
-      if (
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-        document.documentElement.dataset.marinaraReducedEffects === "true"
-      ) {
+      if (prefersReducedMotion()) {
         setMounted(false);
         setAnimating(null);
       } else {

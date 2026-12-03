@@ -4573,6 +4573,11 @@
       transition: none !important;
     }
   }
+  /* The app's Reduce motion too (QC panel 4 #39). */
+  :root[data-marinara-reduced-effects="true"] .ov-flash.ov-flash,
+  :root[data-marinara-reduced-effects="true"] .ov-flash.ov-flash--out {
+    transition: none !important;
+  }
 }
 
 /* Professor Mari as a tab. */
