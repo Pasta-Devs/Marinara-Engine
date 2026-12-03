@@ -17,6 +17,7 @@ import { resolveGenerationProviderRuntime } from "./provider-generation-runtime.
 import { keepsCodexDefaultEffort } from "./generation-parameters.js";
 import { resolveModelAccessPolicy } from "./model-access-policy.js";
 import { sentOutputBudget } from "./empty-response-reason.js";
+import { applyChatModelOverride, readChatModelOverride } from "./connection-resolution.js";
 import { buildGenerationPromptPresetCandidates } from "../../routes/generate/prompt-preset-selection.js";
 import {
   resolveBaseUrl,
@@ -42,16 +43,19 @@ export async function findGenerationPromptPreset(
  * Read saved settings using the same layer resolver as generation, without assembling a prompt or calling a model.
  * `POST /generate/parameters` (the Effective line) returns `preview`; Mari's `chat.effective` also names `preset`, and
  * passes `resolved`, the connection the chat replies with (its own model pick applied), in place of the saved row.
+ * Without `resolved`, the chat's own model pick is applied to its connection here, as generation does (#10223).
  */
 export async function previewGenerationParameters(
   db: DB,
   input: { connectionId: string; chatId?: string },
   resolved?: ConnectionRow,
 ) {
-  const connection = resolved ?? (await createConnectionsStorage(db).getById(input.connectionId));
-  if (!connection) return { notFound: "Connection not found" } as const;
+  const saved = resolved ?? (await createConnectionsStorage(db).getById(input.connectionId));
+  if (!saved) return { notFound: "Connection not found" } as const;
   const chat = input.chatId ? await createChatsStorage(db).getById(input.chatId) : null;
   if (input.chatId && !chat) return { notFound: "Chat not found" } as const;
+  // The pick runs with neutral tuning: no saved default parameters, preset or Max output tokens override.
+  const connection = chat ? applyChatModelOverride(saved, readChatModelOverride(chat)) : saved;
   const metadata = parseExtra(chat?.metadata);
   const chatMode = chat?.mode ?? "roleplay";
   const found = await findGenerationPromptPreset(createPromptsStorage(db), {
