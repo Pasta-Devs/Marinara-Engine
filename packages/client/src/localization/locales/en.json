@@ -9753,7 +9753,7 @@
   "ui.cards.wardrobe.nameLabel": "Name of {{name}}",
   "ui.cards.wardrobe.outfitPlaceholder": "What they wear: cut, colours, materials, shoes, accessories.",
   "ui.cards.wardrobe.sprites": "Sprites",
-  "ui.cards.wardrobe.spritesHint": "While a chat wears this, the chat shows this folder's sprites, and the full-body folder of the same name. For an outfit, expressions the folder lacks come from the other sprites; a transformation keeps to its own. A transformation's folder wins over an outfit's. While a chat doesn't wear it, plain expressions skip this folder unless nothing else fits. Make folders on the Images tab, under Sprites.",
+  "ui.cards.wardrobe.spritesHint": "While a chat wears this, its sprites come from this folder. Make folders on the Images tab, under Sprites.",
   "ui.cards.wardrobe.spritesLabel": "Sprite folder for {{name}}",
   "ui.cards.wardrobe.spritesMissing": "Missing folder",
   "ui.cards.wardrobe.spritesNone": "Any sprite",
