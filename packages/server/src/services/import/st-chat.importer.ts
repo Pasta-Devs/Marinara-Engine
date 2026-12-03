@@ -28,6 +28,8 @@ import {
 } from "@marinara-engine/shared";
 import { copyAdvancedMemoryRecords, remapAdvancedMemoryMetadata } from "../advanced-memory-transfer.js";
 import { createAdvancedMemoryService, withAdvancedMemoryCharacterIds } from "../advanced-memory.js";
+import { embedPendingMemoryChunks, restoreMemoryChunks } from "../memory-recall.js";
+import { resolveMemoryRecallEmbeddingSource } from "../memory-recall-embedding.js";
 import {
   latestTrustedTimestamp,
   normalizeTimestampOverrides,
@@ -754,6 +756,7 @@ async function importSTChatInto(
     delete importedMetadata.spatialContextHistory;
     delete importedMetadata.characters;
     delete importedMetadata.advancedMemoryTransfer;
+    delete importedMetadata.memoryRecallChunks;
     delete importedMetadata.advancedMemoryState;
     delete importedMetadata.gameWorldSnapshot;
     // A game's world (worldgen W11): a world this Engine's generator made is made now from its recipe, as
@@ -819,6 +822,7 @@ async function importSTChatInto(
   if (msgInputs.some(carriesInterruptionReceipt)) {
     await storage.remapRoleplayInterruptionTargets(chat.id, sourceToImportedMessageId);
   }
+  const restoredMemoryChunks = await restoreMemoryChunks(db, chat.id, marinaraMetadata.memoryRecallChunks);
   let indexImportedMemory = false;
   if (importedMode === "roleplay" && marinaraMetadata.advancedMemory) {
     const existing = await storage.getById(chat.id);
@@ -943,6 +947,17 @@ async function importSTChatInto(
     createAdvancedMemoryService(db)
       .reindex(chat.id, { blocking: false })
       .catch((err) => logger.warn(err, "[import] Could not index the imported memories of chat %s", chat.id));
+  }
+  // Memory Recall's chunks came as text too: this install's embedder makes their vectors in the background.
+  if (restoredMemoryChunks > 0) {
+    void (async () => {
+      const saved = await storage.getById(chat.id);
+      const embeddingSource = await resolveMemoryRecallEmbeddingSource(db, {
+        chatMetadata: saved?.metadata,
+        connectionId: saved?.connectionId,
+      });
+      await embedPendingMemoryChunks(db, chat.id, { embeddingSource });
+    })().catch((err) => logger.warn(err, "[import] Could not embed the imported memory chunks of chat %s", chat.id));
   }
 
   return {
