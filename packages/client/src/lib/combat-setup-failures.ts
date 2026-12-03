@@ -84,7 +84,24 @@ export function combatSetupFailureKind(message: string | null | undefined): Comb
   return null;
 }
 
+/**
+ * A fight setup whose reply came back but could not be read as a fight ("AI returned invalid JSON"). Kept out of
+ * `combatSetupFailureKind`, which the reply toast also reads to send the player to their connection: an unusable
+ * reply is the model's, not the connection's (panel 4, #13).
+ */
+export function isUnusableCombatReply(message: string | null | undefined): boolean {
+  return /invalid json|not valid json|could not parse|couldn't parse|invalid (?:tactical )?combat (?:ai )?data|no response from ai/i.test(
+    message ?? "",
+  );
+}
+
 export function combatSetupFailureKey(message: string | null | undefined): string | null {
-  const kind = combatSetupFailureKind(message);
+  const kind = combatSetupFailureKind(message) ?? (isUnusableCombatReply(message) ? "badReply" : null);
   return kind ? `game.combat.setupFailed.${kind}` : null;
+}
+
+/** A raw reason ended as a sentence, so the "Press Combat to try again." that follows it reads as a second one. */
+export function asSentence(message: string): string {
+  const trimmed = message.trim();
+  return !trimmed || /[.!?…]["')\]]?$/.test(trimmed) ? trimmed : `${trimmed}.`;
 }

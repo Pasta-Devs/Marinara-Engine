@@ -38,3 +38,25 @@ console.info("Combat setup failures: provider errors are named plainly.");
   }
   console.info("Reply failures: every kind has a plain sentence.");
 }
+
+// Panel 4, #13: "AI returned invalid JSON Use the Combat button to retry." became a plain sentence.
+{
+  const { combatSetupFailureKey, asSentence } = await import("../../packages/client/src/lib/combat-setup-failures.js");
+  const { default: en } = (await import("../../packages/client/src/localization/locales/en.json", {
+    with: { type: "json" },
+  })) as { default: Record<string, string> };
+  assert.equal(combatSetupFailureKey("AI returned invalid JSON"), "game.combat.setupFailed.badReply");
+  assert.equal(combatSetupFailureKey("Invalid combat data returned by AI"), "game.combat.setupFailed.badReply");
+  assert.ok(en["game.combat.setupFailed.badReply"]);
+  // The reply toast still reads only connection trouble as such.
+  assert.equal(combatSetupFailureKind("AI returned invalid JSON"), null);
+  // A quota answer that mentions JSON is still a quota answer.
+  assert.equal(combatSetupFailureKey("402 insufficient credits (invalid json body)"), "game.combat.setupFailed.quota");
+  assert.equal(asSentence("Combat generator returned an empty party"), "Combat generator returned an empty party.");
+  assert.equal(asSentence("Out of time."), "Out of time.");
+  assert.match(
+    en["ui.game.gamesurfacecomponent.value1UseTheCombatButtonToRetry"] ?? "",
+    /^\{\{value1\}\} Press Combat/u,
+  );
+  console.info("Combat setup failures: an unusable reply is told plainly, as sentences.");
+}

@@ -46,3 +46,37 @@ assert.equal(
 );
 
 console.info("Game setup repair: the dialog and the server agree on the required fields.");
+
+// Panel 4, #13: typed on an iPhone or iPad, Smart Punctuation curls the quotes, and the JSON never parsed.
+{
+  const { straightenQuotes, describeMissingSetupField, jsonRepairTitleKey } =
+    await import("../../../packages/client/src/components/game/game-json-check.js");
+  assert.equal(straightenQuotes("{\u201CstoryArc\u201D: \u201Cx\u2019s\u201D}"), '{"storyArc": "x\'s"}');
+  assert.deepEqual(validateJson("{\u201CstoryArc\u201D: \u201Cx\u201D}", "game_setup"), {
+    valid: false,
+    parsed: { storyArc: "x" },
+    missing: ["worldOverview", "plotTwists", "startingNpcs"],
+  });
+  // The dialog names the fields in words and says what failed, not "Repair Game Setup JSON".
+  for (const field of ["storyArc", "worldOverview", "plotTwists", "startingNpcs", "startingNpcs[1].name"]) {
+    const described = describeMissingSetupField(field);
+    assert.ok(described.key && en[described.key], `${field} has words`);
+    assert.ok(!/[A-Z\[]/.test(en[described.key!]!), `${field} reads as words`);
+  }
+  assert.deepEqual(describeMissingSetupField("startingNpcs[1].name"), {
+    key: "game.setup.repair.field.startingNpcName",
+    index: 2,
+  });
+  assert.deepEqual(describeMissingSetupField("somethingNew"), { key: null, raw: "somethingNew" });
+  assert.equal(en[jsonRepairTitleKey("game_setup")!], "The game couldn't be set up");
+  assert.ok(en[jsonRepairTitleKey("session_conclusion")!], "other repairs have a plain title");
+  assert.doesNotMatch(en["ui.game.gamejsonrepairmodal.missingFields"] ?? "", /JSON/u);
+  const modal = readFileSync(
+    new URL("../../../packages/client/src/components/game/GameJsonRepairModal.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(modal, /rawJson: straightenQuotes\(draft\)/u, "apply sends the straightened reply");
+  assert.match(modal, /autoCorrect="off"/u);
+  assert.match(modal, /select-none overflow-hidden max-sm:hidden/u, "the line numbers fold away on phone");
+  console.info("Game setup repair: curly quotes parse, and the dialog speaks in words.");
+}

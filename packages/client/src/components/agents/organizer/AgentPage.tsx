@@ -4,7 +4,6 @@ import { cn } from "../../../lib/utils";
 import { useUIStore } from "../../../stores/ui.store";
 import { AgentReleaseNoteList } from "../AgentReleaseNoteList";
 import { AgentVersionHistory } from "../AgentVersionHistory";
-import { useCapabilityPackageReleaseNotes } from "../../../hooks/use-capability-packages";
 import {
   formatBytes,
   checkReasonOf,
@@ -28,6 +27,10 @@ import {
   useShownEntry,
 } from "./OrganizerParts";
 import { OvAgentAction } from "../../overhaul/OvAgentOrganizer";
+import { useCapabilityAgentRegistry, useCapabilityPackageReleaseNotes } from "../../../hooks/use-capability-packages";
+import { useAgentConfigs } from "../../../hooks/use-agents";
+import { useConnections } from "../../../hooks/use-connections";
+import { agentCostLine, howToSteps } from "./agent-cost";
 
 const HOW_TO_STEPS = [1, 2, 3] as const;
 
@@ -88,6 +91,22 @@ export function AgentPage({
   const modes = packageModes(manifest.id);
   const previews = entry.store?.previewUrls ?? [];
   const more = entries.filter((item) => item.manifest.id !== manifest.id && sectionOf(item) === section).slice(0, 4);
+
+  // An installed package skips "Tap Get"; an agent says what it costs to run (panel 4, #26).
+  const steps = howToSteps(HOW_TO_STEPS, !!installed);
+  const isAgent = type === "agent";
+  const registryAgents = useCapabilityAgentRegistry(isAgent && !!installed).data;
+  const agentConfigs = useAgentConfigs(isAgent && !!installed).data;
+  const connections = useConnections().data as Array<{ id: string; name?: string }> | undefined;
+  const packagedAgent = registryAgents?.find((agent) => agent.packageId === manifest.id);
+  const agentConnectionId = packagedAgent
+    ? agentConfigs?.find((config) => config.type === packagedAgent.id)?.connectionId
+    : null;
+  const agentModelName = agentConnectionId
+    ? (connections?.find((connection) => connection.id === agentConnectionId)?.name ?? null)
+    : null;
+  const cost = isAgent ? agentCostLine(installed ? packagedAgent : undefined, agentModelName) : null;
+  const costLine = cost ? localizeUi(cost.key, cost.params) : null;
 
   const installedPermissions = installed?.manifest.permissions;
   const permissionGroups = [
@@ -183,6 +202,7 @@ export function AgentPage({
         )}
         <div className="ov-agentpage__body">
           <p className="ov-agentpage__about">{shown.description}</p>
+          {costLine ? <p className="ov-agentpage__cost">{costLine}</p> : null}
           {/* The package's overview and topic guides open in the documentation window (#9762). */}
           <button
             type="button"
@@ -196,7 +216,7 @@ export function AgentPage({
             <>
               <h3>{localizeUi("ui.agents.organizer.howTo")}</h3>
               <ol className="ov-agentpage__steps">
-                {HOW_TO_STEPS.map((step) => (
+                {steps.map((step) => (
                   <li key={step}>
                     {localizeUi(`ui.agents.organizer.steps.${type}.step${step}`, { name: manifest.name })}
                   </li>
@@ -394,12 +414,12 @@ export function AgentPage({
           {(type === "app" || type === "game" || type === "agent") && (
             <Section title={localizeUi("ui.agents.organizer.howTo")}>
               <ol className="grid gap-3 sm:grid-cols-3">
-                {HOW_TO_STEPS.map((step) => (
+                {steps.map((step, index) => (
                   <li key={step} className="overflow-hidden rounded-xl border border-[var(--border)] text-sm">
                     <StepPicture entry={entry} type={type} step={step} />
                     <div className="flex gap-3 p-3">
                       <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--marinara-chat-chrome-highlight-bg,var(--accent))] text-xs font-bold text-[var(--foreground)]">
-                        {step}
+                        {index + 1}
                       </span>
                       <span className="text-[var(--foreground)]">
                         {localizeUi(`ui.agents.organizer.steps.${type}.step${step}`, { name: manifest.name })}
@@ -414,6 +434,7 @@ export function AgentPage({
           <div className="grid grid-cols-1 gap-x-12 lg:grid-cols-2">
             <Section title={localizeUi("ui.agents.organizer.about")}>
               <p className="max-w-[70ch] text-sm leading-6 text-[var(--muted-foreground)]">{shown.description}</p>
+              {costLine ? <p className="mt-2 max-w-[70ch] text-xs text-[var(--muted-foreground)]">{costLine}</p> : null}
               <button
                 type="button"
                 onClick={() => openModal("docs-viewer", { packageId: manifest.id, packageName: manifest.name })}

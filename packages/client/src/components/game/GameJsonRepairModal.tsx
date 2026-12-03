@@ -8,7 +8,7 @@ import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY, SHEET_BUTTON_PRIMARY } from "../ui/neutral-surface-styles";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
-import { validateJson } from "./game-json-check";
+import { describeMissingSetupField, jsonRepairTitleKey, straightenQuotes, validateJson } from "./game-json-check";
 
 type GameJsonRepairModalProps = {
   request: JsonRepairRequest | null;
@@ -46,6 +46,14 @@ export function GameJsonRepairModal({ request, onClose, onApplied, onRetry }: Ga
     [draft],
   );
 
+  const titleKey = jsonRepairTitleKey(request?.kind);
+  const missingWords = (validation.valid ? undefined : validation.missing)
+    ?.map((field: string) => {
+      const described = describeMissingSetupField(field);
+      return described.key === null ? described.raw : localizeUi(described.key, { index: described.index });
+    })
+    .join(", ");
+
   const handleFormat = () => {
     const next = validateJson(draft);
     if (next.parsed === undefined) {
@@ -62,7 +70,7 @@ export function GameJsonRepairModal({ request, onClose, onApplied, onRetry }: Ga
     try {
       const result = await api.post(request.applyEndpoint, {
         ...(request.applyBody ?? {}),
-        rawJson: draft,
+        rawJson: straightenQuotes(draft),
       });
       toast.success(localizeUi("ui.game.gamejsonrepairmodal.repairedJsonApplied"));
       onApplied(result, request);
@@ -117,7 +125,7 @@ export function GameJsonRepairModal({ request, onClose, onApplied, onRetry }: Ga
       onClose={onClose}
       pullToClose={false}
       closeDisabled={isApplying}
-      title={request?.title ?? "Repair JSON"}
+      title={titleKey ? localizeUi(titleKey) : (request?.title ?? localizeUi("game.repair.title"))}
       width="max-w-5xl"
       panelClassName={GAME_DIALOG_CLASS}
     >
@@ -160,7 +168,7 @@ export function GameJsonRepairModal({ request, onClose, onApplied, onRetry }: Ga
                 {validation.valid
                   ? localizeUi("ui.game.gamejsonrepairmodal.jsonIsValid")
                   : validation.missing
-                    ? localizeUi("ui.game.gamejsonrepairmodal.missingFields", { fields: validation.missing.join(", ") })
+                    ? localizeUi("ui.game.gamejsonrepairmodal.missingFields", { fields: missingWords })
                     : validation.error}
               </span>
             </div>
@@ -171,11 +179,11 @@ export function GameJsonRepairModal({ request, onClose, onApplied, onRetry }: Ga
               </div>
             )}
 
-            <div className="grid min-h-[45vh] grid-cols-[3.25rem_minmax(0,1fr)] overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--background)] focus-within:border-[var(--primary)] max-md:min-h-[52vh]">
+            <div className="grid min-h-[45vh] grid-cols-[3.25rem_minmax(0,1fr)] max-sm:grid-cols-1 overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--background)] focus-within:border-[var(--primary)] max-md:min-h-[52vh]">
               <pre
                 ref={lineNumbersRef}
                 aria-hidden="true"
-                className="select-none overflow-hidden border-r border-[var(--border)] bg-[var(--secondary)]/50 px-2 py-2 text-right font-mono text-xs max-sm:text-base leading-relaxed text-[var(--muted-foreground)]/70"
+                className="select-none overflow-hidden max-sm:hidden border-r border-[var(--border)] bg-[var(--secondary)]/50 px-2 py-2 text-right font-mono text-xs max-sm:text-base leading-relaxed text-[var(--muted-foreground)]/70"
               >
                 {lineNumbers}
               </pre>
@@ -191,6 +199,8 @@ export function GameJsonRepairModal({ request, onClose, onApplied, onRetry }: Ga
                   }
                 }}
                 spellCheck={false}
+                autoCapitalize="off"
+                autoCorrect="off"
                 className="min-h-[45vh] w-full resize-y border-0 bg-transparent px-3 py-2 font-mono text-xs max-sm:text-base leading-relaxed text-[var(--foreground)] outline-none placeholder:text-[var(--muted-foreground)] max-md:min-h-[52vh]"
               />
             </div>
