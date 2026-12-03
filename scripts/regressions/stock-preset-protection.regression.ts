@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { seedDefaultPreset } from "../../packages/server/src/db/seed.js";
 import { createFileNativeDB } from "../../packages/server/src/db/file-backed-store.js";
 import { createAppSettingsStorage } from "../../packages/server/src/services/storage/app-settings.storage.js";
+import { createChatPresetsStorage } from "../../packages/server/src/services/storage/chat-presets.storage.js";
+import { createChatsStorage } from "../../packages/server/src/services/storage/chats.storage.js";
 import { createPromptsStorage } from "../../packages/server/src/services/storage/prompts.storage.js";
 import { isStockMarinaraUniversalPreset } from "../../packages/shared/src/types/prompt.js";
 
@@ -101,6 +103,133 @@ try {
     afterDeletion.find((preset) => preset.id === editableCopy.id)?.isDefault,
     "true",
     "recovering the stock preset preserves the user's chosen default",
+  );
+
+  // An update that rewrites an option's text keeps every stored selection on the option it chose. Chats and
+  // profiles store the option's text, and text that matches no option falls back to the first one (SFW to NSFW).
+  type Envelope = NonNullable<Parameters<typeof seedDefaultPreset>[1]>["envelope"];
+  type Option = { id: string; label: string; value: string };
+  const current = JSON.parse(
+    readFileSync(new URL("../../packages/server/src/db/default-preset.json", import.meta.url), "utf8"),
+  ) as Envelope;
+  const rewritten = new Set(["role", "guidelines", "length"]);
+  const older = structuredClone(current);
+  for (const block of older.data.choiceBlocks ?? []) {
+    if (!rewritten.has(String(block.variableName))) continue;
+    const options = (typeof block.options === "string" ? JSON.parse(block.options) : block.options) as Option[];
+    block.options = JSON.stringify(options.map((option) => ({ ...option, value: `older ${option.value}` })));
+  }
+  const optionValue = (envelope: Envelope, variableName: string, label: string) => {
+    const block = envelope.data.choiceBlocks?.find((candidate) => candidate.variableName === variableName);
+    const options = (typeof block?.options === "string" ? JSON.parse(block.options) : block?.options) as Option[];
+    const value = options.find((option) => option.label === label)?.value;
+    assert.ok(value, `${variableName} has a ${label} option`);
+    return value;
+  };
+  const before = (variableName: string, label: string) => optionValue(older, variableName, label);
+  const after = (variableName: string, label: string) => optionValue(current, variableName, label);
+
+  await seedDefaultPreset(db, { hash: "older-bundle", envelope: older });
+  const stock = (await storage.list()).find(isStockMarinaraUniversalPreset);
+  assert.ok(stock);
+
+  const chatsStorage = createChatsStorage(db);
+  const chatWith = async (promptPresetId: string, presetChoices: Record<string, string | string[]>) => {
+    const chat = await chatsStorage.create({
+      name: "Preset choices",
+      mode: "roleplay",
+      characterIds: [],
+      groupId: null,
+      personaId: null,
+      connectionId: null,
+      promptPresetId,
+    });
+    assert.ok(chat);
+    await chatsStorage.patchMetadata(chat.id, { presetChoices });
+    return chat.id;
+  };
+  const choicesOf = async (chatId: string) =>
+    JSON.parse((await chatsStorage.getById(chatId))!.metadata as string).presetChoices;
+  const chosen = {
+    role: before("role", "Roleplayer"),
+    guidelines: before("guidelines", "SFW"),
+    length: [before("length", "Chapter"), before("length", "Short")],
+    narration: before("narration", "First Person"),
+  };
+  const kept = {
+    guidelines: "",
+    length: [],
+    role: "A role that matches no option",
+  };
+  const chosenChat = await chatWith(stock.id, chosen);
+  const keptChat = await chatWith(stock.id, kept);
+  const otherPresetChat = await chatWith(matchingUserPreset.id, chosen);
+
+  const profiles = createChatPresetsStorage(db);
+  const profileFor = (presetId: string) =>
+    profiles.create({
+      name: "Preset choices",
+      mode: "roleplay",
+      settings: {
+        promptPresetId: presetId,
+        presetVariables: {
+          presetId,
+          choices: { guidelines: before("guidelines", "SFW"), role: [before("role", "Writer")] },
+        },
+      },
+    });
+  const stockProfile = await profileFor(stock.id);
+  const otherProfile = await profileFor(matchingUserPreset.id);
+  assert.ok(stockProfile && otherProfile);
+
+  const setupDefaults = (presetId: string) => ({
+    promptPresetId: presetId,
+    metadata: { presetChoices: { guidelines: before("guidelines", "SFW") } },
+  });
+  await appSettings.set(
+    "ui",
+    JSON.stringify({
+      chatWizardDefaults: { roleplay: setupDefaults(stock.id), conversation: setupDefaults(matchingUserPreset.id) },
+      __updatedAt: 1,
+    }),
+  );
+
+  await seedDefaultPreset(db);
+  assert.deepEqual(
+    await choicesOf(chosenChat),
+    {
+      role: after("role", "Roleplayer"),
+      guidelines: after("guidelines", "SFW"),
+      length: [after("length", "Chapter"), after("length", "Short")],
+      narration: after("narration", "First Person"),
+    },
+    "a chat on the stock preset keeps the options it chose, single and listed",
+  );
+  assert.deepEqual(await choicesOf(keptChat), kept, "OFF and unknown selections stay as they were");
+  assert.deepEqual(await choicesOf(otherPresetChat), chosen, "a chat on another preset is untouched");
+  assert.deepEqual(
+    (await profiles.getById(stockProfile.id))?.settings.presetVariables?.choices,
+    { guidelines: after("guidelines", "SFW"), role: [after("role", "Writer")] },
+    "a settings profile saved for the stock preset keeps the options it chose",
+  );
+  assert.deepEqual(
+    (await profiles.getById(otherProfile.id))?.settings.presetVariables,
+    otherProfile.settings.presetVariables,
+    "a settings profile saved for another preset is untouched",
+  );
+  assert.deepEqual(
+    JSON.parse((await appSettings.get("ui"))!),
+    {
+      chatWizardDefaults: {
+        roleplay: {
+          promptPresetId: stock.id,
+          metadata: { presetChoices: { guidelines: after("guidelines", "SFW") } },
+        },
+        conversation: setupDefaults(matchingUserPreset.id),
+      },
+      __updatedAt: 1,
+    },
+    "saved chat setup defaults keep the options they chose, only for the stock preset",
   );
 } finally {
   await db._fileStore.close();
