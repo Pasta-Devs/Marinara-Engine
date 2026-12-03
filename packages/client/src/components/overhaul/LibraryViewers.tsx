@@ -158,6 +158,7 @@ export function OvViewer({
   newIcon: NewIcon = Plus,
   newShortLabel,
   emptyText,
+  emptyNew = false,
   className,
   groups,
   selectedId,
@@ -193,6 +194,8 @@ export function OvViewer({
   newShortLabel?: string;
   /** A line under the empty state's title. */
   emptyText?: string;
+  /** The empty state also offers New (panel 4 #19), as Agents' does. */
+  emptyNew?: boolean;
   /** Extra class on the viewer (Extensions: ov-vw--drill, list then item as separate pages on phones). */
   className?: string;
   groups: OvViewerGroup[];
@@ -493,7 +496,18 @@ export function OvViewer({
           {landing ? (
             total === 0 && !search ? (
               <div className="ov-vw__pick">
-                <KitEmpty title={emptyList} text={emptyText} />
+                <KitEmpty
+                  title={emptyList}
+                  text={emptyText}
+                  action={
+                    emptyNew ? (
+                      <button type="button" className="ov-btn" onClick={onNew}>
+                        <NewIcon size={14} aria-hidden="true" />
+                        {newLabel}
+                      </button>
+                    ) : undefined
+                  }
+                />
               </div>
             ) : (
               <p className="ov-vw__pick">{emptyDetail}</p>
@@ -673,6 +687,10 @@ export function OvRegexViewer({ children }: { children: ReactNode }) {
       onSelect={(id) => openRegexDetail(id)}
       kit={kit}
       emptyList={localize("No regex scripts yet.")}
+      emptyText={localize(
+        "Find-and-replace rules for the AI's replies or your messages, such as tidying formatting or hiding tags.",
+      )}
+      emptyNew
       emptyDetail={localize("Pick a script on the left, or make a new one.")}
     >
       <ImportRegexModal open={importOpen} onClose={() => setImportOpen(false)} onImport={handleImport} />
@@ -878,6 +896,8 @@ export function OvToolsViewer({ children }: { children: ReactNode }) {
       selectedId={selectedId}
       onSelect={(id) => openToolDetail(id)}
       emptyList={localize("No custom tools yet.")}
+      emptyText={localize("Functions the AI can call during a chat: a fixed answer, a webhook or a script.")}
+      emptyNew
       emptyDetail={localize("Pick a tool on the left, or make a new one.")}
       onSection={() => openLibrarySection("tools")}
       kit={kit}

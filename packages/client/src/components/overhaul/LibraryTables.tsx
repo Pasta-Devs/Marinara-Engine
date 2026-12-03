@@ -1175,9 +1175,10 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
       className="ov-btn ov-gallery__browse"
       onClick={openLorebookBrowser}
       title={localizeUi("ui.panels.resourceLibraryLauncher.downloadLorebooks")}
+      aria-label={localizeUi("ui.overhaul.text.browseOnline")}
     >
       <Globe size={14} aria-hidden="true" />
-      {localizeUi("ui.overhaul.text.browseOnline")}
+      <span className="ov-gallery__btn-label">{localizeUi("ui.overhaul.text.browseOnline")}</span>
     </button>
   );
 
@@ -1190,9 +1191,15 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
           {/* Labelled and placed as on Characters: before Import on a computer, after it on phones and tablets
               (a bare globe here beside Characters' labelled button, QC panel 3, p9-03). */}
           {mobile ? null : browseButton}
-          <button type="button" className="ov-btn" onClick={() => openModal("import-lorebook")}>
+          <button
+            type="button"
+            className="ov-btn"
+            onClick={() => openModal("import-lorebook")}
+            aria-label={localize("Import")}
+            title={localize("Import")}
+          >
             <Download size={14} aria-hidden="true" />
-            {localize("Import")}
+            <span className="ov-gallery__btn-label">{localize("Import")}</span>
           </button>
           {mobile ? browseButton : null}
           <NewButton label={localize("New lorebook")} onClick={() => openModal("create-lorebook")} />

@@ -15169,6 +15169,14 @@ input.ov-edhead__title:not(#ov-x) {
   scrollbar-gutter: stable;
   border-bottom: 0;
 }
+/* A Library page a little too narrow for its whole header (a tablet held sideways): Browse online and Import keep
+   their icon and name (aria-label, title) but drop their text, so the title, switches and + New stay on one row
+   (panel 4 #19). Narrower still, the title takes its own line and the labels come back. */
+@container mari-main (min-width: 44.01rem) and (max-width: 52rem) {
+  :root:not([data-overhaul="mobile"]) .ov-gallery__head > .ov-btn > .ov-gallery__btn-label {
+    display: none;
+  }
+}
 /* Desktop Library toolbars: the search gives way before anything wraps. It starts from 9rem and grows to its
    usual 20rem with the room that is left, so Assets' sort no longer dropped to a line of its own beside spare
    room (QC panel 3, p9-05). */

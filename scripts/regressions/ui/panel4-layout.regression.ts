@@ -39,3 +39,20 @@ assert.match(
   source("components/overhaul/DesktopTabStrip.tsx"),
   /summary && getComputedStyle\(summary\)\.display !== "none"/u,
 );
+
+// #19: the viewer landings reserve the gallery pages' scrollbar gutter; Regex and Custom tools explain themselves and
+// offer + New; a sideways tablet keeps Lorebooks' and Characters' header on one row.
+assert.match(
+  css,
+  /:root:not\(\[data-overhaul="mobile"\]\) \.ov-vw:not\(\.has-item\) \.ov-vw__top \{\s*overflow: hidden;\s*scrollbar-gutter: stable;\s*border-bottom: 0;/u,
+);
+const viewers = source("components/overhaul/LibraryViewers.tsx");
+assert.equal(viewers.match(/\n {6}emptyNew\n/gu)?.length, 2);
+assert.match(viewers, /emptyNew \? \(\s*<button type="button" className="ov-btn" onClick=\{onNew\}>/u);
+assert.match(
+  css,
+  /@container mari-main \(min-width: 44\.01rem\) and \(max-width: 52rem\) \{\s*:root:not\(\[data-overhaul="mobile"\]\) \.ov-gallery__head > \.ov-btn > \.ov-gallery__btn-label \{\s*display: none;/u,
+);
+for (const page of ["components/overhaul/LibraryTables.tsx", "components/overhaul/CardGallery.tsx"]) {
+  assert.equal(source(page).match(/<span className="ov-gallery__btn-label">/gu)?.length, 2, page);
+}
