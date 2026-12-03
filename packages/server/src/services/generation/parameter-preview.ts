@@ -8,6 +8,7 @@ import {
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
+import type { ConnectionRow } from "../storage/connection-accounts.storage.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
 import { createPromptsStorage } from "../storage/prompts.storage.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
@@ -39,10 +40,15 @@ export async function findGenerationPromptPreset(
 
 /**
  * Read saved settings using the same layer resolver as generation, without assembling a prompt or calling a model.
- * `POST /generate/parameters` (the Effective line) returns `preview`; Mari's `chat.effective` also names `preset`.
+ * `POST /generate/parameters` (the Effective line) returns `preview`; Mari's `chat.effective` also names `preset`, and
+ * passes `resolved`, the connection the chat replies with (its own model pick applied), in place of the saved row.
  */
-export async function previewGenerationParameters(db: DB, input: { connectionId: string; chatId?: string }) {
-  const connection = await createConnectionsStorage(db).getById(input.connectionId);
+export async function previewGenerationParameters(
+  db: DB,
+  input: { connectionId: string; chatId?: string },
+  resolved?: ConnectionRow,
+) {
+  const connection = resolved ?? (await createConnectionsStorage(db).getById(input.connectionId));
   if (!connection) return { notFound: "Connection not found" } as const;
   const chat = input.chatId ? await createChatsStorage(db).getById(input.chatId) : null;
   if (input.chatId && !chat) return { notFound: "Chat not found" } as const;

@@ -9,8 +9,10 @@ import { previewGenerationParameters } from "../../../packages/server/src/servic
 import { MariDbService } from "../../../packages/server/src/services/mari-db/mari-db.service.js";
 import {
   appDataActionLooksReadOnly,
+  COMMAND_OUTPUT_LIMIT,
   isMutatingWorkspaceCommand,
   PROFESSOR_MARI_APP_DATA_ACTIONS,
+  stringifyOutput,
 } from "../../../packages/server/src/services/professor-mari/workspace-agent.service.js";
 import { skillGateRefusal } from "../../../packages/server/src/services/professor-mari/workspace-commands.js";
 import { createAgentsStorage } from "../../../packages/server/src/services/storage/agents.storage.js";
@@ -203,6 +205,85 @@ try {
     );
     assert.equal(onDefault.parameters.temperature.enabled, true);
 
+    // The chat's own model pick runs with neutral tuning (applyChatModelOverride), as in generation: the saved
+    // connection's preset, parameters and Max Tokens do not apply, and chat.diagnose names the same preset.
+    await addConnection("effective-picked", {
+      promptPresetId: "effective-conn-preset",
+      defaultParameters: JSON.stringify({ temperature: 0.3 }),
+      maxTokensOverride: 500,
+    });
+    await db.insert(promptPresets).values({
+      id: "effective-conn-preset",
+      name: "Connection preset",
+      parameters: JSON.stringify({}),
+      createdAt: stamp,
+      updatedAt: stamp,
+    });
+    const pickedChat = await chats.create({
+      name: "Effective picked",
+      mode: "roleplay",
+      characterIds: [],
+      connectionId: "effective-picked",
+      promptPresetId: "effective-preset",
+    });
+    assert.ok(pickedChat);
+    await chats.createMessage({ chatId: pickedChat.id, role: "assistant", content: "Reply" });
+    const unpicked = await effective(pickedChat.id);
+    assert.equal(unpicked.preset.source, "connection", "without a pick, a roleplay chat uses its connection's preset");
+    assert.deepEqual(unpicked.parameters.temperature, { value: 0.3, source: "connection", enabled: true });
+    await chats.patchMetadata(pickedChat.id, {
+      modelOverride: { connectionId: "effective-picked", model: "picked-model", name: "Picked" },
+    });
+    const picked = await effective(pickedChat.id);
+    assert.deepEqual(picked.connection, {
+      id: "effective-picked",
+      name: "Picked",
+      provider: "custom",
+      model: "picked-model",
+      source: "chat",
+      modelSource: "chat",
+    });
+    assert.deepEqual(picked.preset, { id: "effective-preset", name: "Effective preset", source: "chat" });
+    assert.notEqual(picked.parameters.temperature.source, "connection");
+    assert.notEqual(picked.parameters.maxTokens.source, "outputCap");
+    const diagnosed = await mari.executeAction({ action: "chat.diagnose", chatId: pickedChat.id });
+    assert.equal(diagnosed.ok, true, JSON.stringify(diagnosed));
+    assert.equal((diagnosed.output as { preset?: { name?: string } }).preset?.name, picked.preset.name);
+
+    // A chat whose connection is gone or blocked replies through a stand-in, as generation does: the Main default
+    // for a deleted one, else Main's "If it fails" model. chat.effective names the one that answers.
+    await addConnection("effective-review", { profileImportReviewRequired: "true" });
+    const goneChat = await chats.create({
+      name: "Effective gone",
+      mode: "roleplay",
+      characterIds: [],
+      connectionId: "effective-gone",
+    });
+    const reviewChat = await chats.create({
+      name: "Effective review",
+      mode: "roleplay",
+      characterIds: [],
+      connectionId: "effective-review",
+    });
+    assert.ok(goneChat && reviewChat);
+    const gone = await effective(goneChat.id);
+    assert.deepEqual(
+      { id: gone.connection.id, source: gone.connection.source },
+      { id: "effective-main", source: "default" },
+    );
+    assert.match(String(gone.note), /"effective-gone" no longer exists, so replies use this one/u);
+    assert.ok(gone.parameters);
+    const unanswered = await effective(reviewChat.id);
+    assert.equal(unanswered.connection, null);
+    assert.match(String(unanswered.note), /"effective-review" is unavailable \(review\), and no default/u);
+    await addConnection("effective-main-fallback", { fallbackForMain: "true" });
+    const review = await effective(reviewChat.id);
+    assert.deepEqual(
+      { id: review.connection.id, source: review.connection.source },
+      { id: "effective-main-fallback", source: "fallback" },
+    );
+    assert.match(String(review.note), /is unavailable \(review\), so replies use this one/u);
+
     const shuffle = await effective(shuffleChat.id);
     assert.deepEqual(shuffle.connection, { source: "shuffle" });
     assert.equal(shuffle.parameters, null);
@@ -266,51 +347,40 @@ try {
         assert.equal(result.ok, true, JSON.stringify(result));
         return new Map((result.output as Array<{ name: string; model?: unknown }>).map((row) => [row.name, row.model]));
       };
-      const backup = { name: "effective-backup name", model: "effective-backup-model" };
       const outside = await listModels();
-      assert.deepEqual(outside.get("Effective critic"), {
-        source: "agent",
-        primary: { name: "effective-own name", model: "effective-own-model" },
-        fallback: backup,
-        maxOutputTokens: 2048,
-        outputCap: 1000,
-        contextMessages: 8,
-      });
-      assert.deepEqual(outside.get("Effective follower"), {
-        source: "chat",
-        primary: null,
-        fallback: backup,
-        maxOutputTokens: 4096,
-        outputCap: null,
-        contextMessages: 5,
-      });
-      assert.deepEqual(outside.get("Effective workflow"), { notApplicable: "own-workflow" });
-      assert.equal((outside.get("Illustrator") as { source?: string }).source, "chat");
+      assert.equal(
+        outside.get("Effective critic"),
+        "agent: effective-own-model · fallback: effective-backup-model · 2048 max tokens (cap 1000)",
+      );
+      assert.equal(
+        outside.get("Effective follower"),
+        "chat: the chat's model · fallback: effective-backup-model · 4096 max tokens",
+      );
+      assert.equal(outside.get("Effective workflow"), "none (own-workflow)");
+      assert.match(String(outside.get("Illustrator")), /^chat: the chat's model · /u);
 
       const inChat = await listModels(ownChat.id);
-      assert.deepEqual((inChat.get("Effective follower") as { primary?: unknown }).primary, {
-        name: "effective-own name",
-        model: "effective-own-model",
-      });
-      assert.deepEqual(
+      assert.equal(
+        inChat.get("Effective follower"),
+        "chat: effective-own-model · fallback: effective-backup-model · 4096 max tokens (cap 1000)",
+      );
+      assert.equal(
         inChat.get("Illustrator"),
-        {
-          source: "chat-setting",
-          primary: { name: "effective-main name", model: "effective-main-model" },
-          fallback: backup,
-          maxOutputTokens: 4096,
-          outputCap: null,
-          contextMessages: 5,
-        },
+        "chat-setting: effective-main-model · fallback: effective-backup-model · 4096 max tokens",
         "the chat's own Illustrator model wins in that chat",
       );
 
+      // agent.get carries the same model as fields, with the connections' names.
       const followerRead = await mari.executeAction({ action: "agent.get", id: follower.id, chatId: ownChat.id });
       assert.equal(followerRead.ok, true, JSON.stringify(followerRead));
-      assert.deepEqual(
-        (followerRead.output as { effectiveModel?: unknown }).effectiveModel,
-        inChat.get("Effective follower"),
-      );
+      assert.deepEqual((followerRead.output as { effectiveModel?: unknown }).effectiveModel, {
+        source: "chat",
+        primary: { name: "effective-own name", model: "effective-own-model" },
+        fallback: { name: "effective-backup name", model: "effective-backup-model" },
+        maxOutputTokens: 4096,
+        outputCap: 1000,
+        contextMessages: 5,
+      });
       assert.equal(
         (followerRead.output as { connectionId?: unknown }).connectionId,
         null,
@@ -320,6 +390,23 @@ try {
       const wrongChat = await mari.executeAction({ action: "agent.list", chatId: "no-such-chat" });
       assert.equal(wrongChat.ok, false);
       assert.match(String(wrongChat.error), /No chat has the id "no-such-chat"/u);
+
+      // A full list (its default 50 rows) still fits in one tool output with room to spare, so no agent is cut off.
+      await addConnection("effective-size", { name: "Claude Sonnet 4.5", model: "anthropic/claude-sonnet-4.5" });
+      for (let i = 0; i < 50; i++) {
+        await agents.create({
+          type: `effective-size-${i}`,
+          name: `Effective size agent ${i}`,
+          description: "Keeps track of the scene and writes a short note for the next reply, in the story's voice.",
+          phase: "post_processing",
+          connectionId: "effective-size",
+          settings: { maxTokens: 2048, contextSize: 8, runInterval: 2, injectAsSection: true },
+        });
+      }
+      const fullList = await mari.executeAction({ action: "agent.list" });
+      assert.equal((fullList.output as unknown[]).length, 50);
+      const fullListSize = stringifyOutput(fullList.output).length;
+      assert.ok(fullListSize < COMMAND_OUTPUT_LIMIT - 1_000, `agent.list printed ${fullListSize} characters`);
     } finally {
       replaceBuiltInAgentDefinitions(previousManifests);
     }

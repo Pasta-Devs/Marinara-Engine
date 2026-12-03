@@ -3285,7 +3285,7 @@ function agentModelKey(type: unknown, id: unknown): string {
   return BUILT_IN_AGENTS.some((agent) => agent.id === type) ? String(type) : String(id ?? "");
 }
 
-/** #10220: an agent's model as the Agents list shows it (#10017), named without connection ids to keep `agent.list` small. */
+/** #10220: an agent's model as the Agents list shows it (#10017), for `agent.get`; named without connection ids. */
 function compactAgentModel(summary: AgentModelSummary): Row {
   if (!summary.route) return { notApplicable: summary.notApplicable };
   const { source, primary, unavailable, fallback, maxOutputTokens, outputCap, contextMessages } = summary.route;
@@ -3300,6 +3300,25 @@ function compactAgentModel(summary: AgentModelSummary): Row {
     outputCap,
     contextMessages,
   };
+}
+
+/**
+ * #10220: `agent.list`'s one-line form of the same model (model ids, fallback, output limit), so a list of dozens of
+ * agents stays within one tool output; `agent.get` carries every field, with connection names and context messages.
+ */
+function agentModelLine(summary: AgentModelSummary): string {
+  const { route } = summary;
+  if (!route) return `none (${summary.notApplicable})`;
+  const id = (connection: AgentModelSummaryConnection) =>
+    connection.model || connection.name || connection.connectionId;
+  const model = route.primary ? id(route.primary) : route.unavailable ? "none" : "the chat's model";
+  if (route.unavailable) return `${route.source}: ${model}, skipped (${route.unavailable})`;
+  const cap = route.outputCap !== null && route.outputCap < route.maxOutputTokens ? ` (cap ${route.outputCap})` : "";
+  return [
+    `${route.source}: ${model}`,
+    route.fallback ? `fallback: ${id(route.fallback)}` : "no fallback",
+    `${route.maxOutputTokens} max tokens${cap}`,
+  ].join(" · ");
 }
 
 /**
@@ -6312,7 +6331,7 @@ export class MariDbService {
   }
 
   /** #10220: each agent's model from the Agents list's resolver (`GET /agents/model-summary`), read in `chatId` when given. */
-  private async agentModelsByKey(chatId: string | undefined): Promise<Map<string, Row>> {
+  private async agentModelsByKey(chatId: string | undefined): Promise<Map<string, AgentModelSummary>> {
     const chat = chatId ? await createChatsStorage(this.db).getById(chatId) : null;
     if (chatId && !chat) throw missingRecord("chat", chatId, "chat.list");
     const summaries = await summarizeAgentModels({
@@ -6321,7 +6340,7 @@ export class MariDbService {
       chatMetadata: chat ? parseJsonRecord(chat.metadata) : undefined,
       chatConnectionId: chat?.connectionId && chat.connectionId !== "random" ? chat.connectionId : null,
     });
-    return new Map(summaries.map((summary) => [summary.agentId, compactAgentModel(summary)]));
+    return new Map(summaries.map((summary) => [summary.agentId, summary]));
   }
 
   private async executeAgentAction(
@@ -6352,7 +6371,7 @@ export class MariDbService {
         const models = await this.agentModelsByKey(firstString(args, ["chatId", "chat_id"]));
         const output = summaries.slice(0, limit).map((summary) => {
           const model = models.get(agentModelKey(summary.type, summary.id));
-          return model ? { ...summary, model } : summary;
+          return model ? { ...summary, model: agentModelLine(model) } : summary;
         });
         return { ok: true, mode: "read", command: context.command, output };
       }
@@ -6366,14 +6385,14 @@ export class MariDbService {
         const row = (id ? await agentsStorage.getById(id) : null) ?? (await agentsStorage.getByType(type ?? id!));
         if (!row) return { ok: false, mode: "read", command: context.command, output: null };
         const models = await this.agentModelsByKey(firstString(args, ["chatId", "chat_id"]));
-        const effectiveModel = models.get(agentModelKey(row.type, row.id));
+        const model = models.get(agentModelKey(row.type, row.id));
         return {
           ok: true,
           mode: "read",
           command: context.command,
           output: {
             ...parseRow("agent_configs", row as unknown as Row),
-            ...(effectiveModel ? { effectiveModel } : {}),
+            ...(model ? { effectiveModel: compactAgentModel(model) } : {}),
           },
         };
       }
@@ -9412,8 +9431,8 @@ export class MariDbService {
 
   /**
    * #10220: the chat's connection, preset and generation parameters, each with the layer it comes from. The parameters
-   * are the Effective line's (`POST /generate/parameters`) and the connection is the reply checkup's, so her answer
-   * matches the screen. A read: it stages and writes nothing.
+   * are the Effective line's resolver (`POST /generate/parameters`) run on the connection the reply uses, so her answer
+   * matches generation. A read: it stages and writes nothing.
    */
   private async executeChatEffective(
     args: Row,
@@ -9450,33 +9469,54 @@ export class MariDbService {
         note: "Shuffle picks a connection for each reply, so the connection, its parameters and, in roleplay, a preset set on that connection are not fixed.",
       });
     }
-    const connection = await readChatConnection(this.db, chat);
+    // Generation replies through a stand-in when the chat's own connection is gone or blocked
+    // (resolveChatConnectionOrFallback): the Main default for a deleted one, else Main's "If it fails" model.
+    const connections = createConnectionsStorage(this.db);
+    const unavailable =
+      chat.connectionId && chat.connectionId !== LOCAL_SIDECAR_CONNECTION_ID
+        ? await connections.unavailableReason(chat.connectionId)
+        : null;
+    const lost = unavailable
+      ? `The chat's connection ${JSON.stringify(chat.connectionId)} ${unavailable.reason === "deleted" ? "no longer exists" : `is unavailable (${unavailable.reason})`}`
+      : null;
+    const main = unavailable?.reason === "deleted" ? await connections.getDefault() : null;
+    const connection = unavailable
+      ? (main ?? (await connections.getFallbackForMain()))
+      : await readChatConnection(this.db, chat);
     if (!connection) {
       return read({
         connection: null,
         preset: await chatOnlyPreset(),
         parameters: null,
-        note: chat.connectionId
-          ? `The chat's connection ${JSON.stringify(chat.connectionId)} no longer exists.`
+        note: lost
+          ? `${lost}, and no default or "If it fails" connection can answer.`
           : "The chat has no connection and no default connection is set.",
       });
     }
-    const previewed = await previewGenerationParameters(this.db, { connectionId: connection.id, chatId });
+    // The preview reads the connection the reply uses, so a chat's own model pick drops the saved connection's
+    // preset, parameters and Max Tokens, as in generation. The built-in model has no saved settings to preview.
+    const previewed =
+      connection.provider === "local_sidecar"
+        ? null
+        : await previewGenerationParameters(this.db, { connectionId: connection.id, chatId }, connection);
+    const notes = [
+      lost && `${lost}, so replies use this one.`,
+      !previewed?.preview && "Parameters are not previewed for the built-in model.",
+    ].filter(Boolean);
     return read({
       connection: {
         id: connection.id,
         name: connection.name,
         provider: connection.provider,
         model: connection.model,
-        source: chat.connectionId ? "chat" : "default",
+        source: unavailable ? (main ? "default" : "fallback") : chat.connectionId ? "chat" : "default",
         // The chat's own model pick runs on its connection's key.
-        ...(readChatModelOverride(chat) ? { modelSource: "chat" } : {}),
+        ...(!unavailable && readChatModelOverride(chat) ? { modelSource: "chat" } : {}),
       },
-      // The preset the parameters were read with, so a "preset" source names it. Only the built-in model, which has
-      // no saved row (and no preset of its own), goes unpreviewed.
-      preset: previewed.preview ? presetOf(previewed.preset) : await chatOnlyPreset(),
-      parameters: previewed.preview?.parameters ?? null,
-      ...(previewed.preview ? {} : { note: "Parameters are not previewed for the built-in model." }),
+      // The preset the parameters were read with, so a "preset" source names it.
+      preset: previewed?.preview ? presetOf(previewed.preset) : await chatOnlyPreset(),
+      parameters: previewed?.preview?.parameters ?? null,
+      ...(notes.length ? { note: notes.join(" ") } : {}),
     });
   }
 
