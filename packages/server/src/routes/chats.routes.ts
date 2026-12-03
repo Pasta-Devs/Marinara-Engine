@@ -1622,6 +1622,18 @@ export async function chatsRoutes(app: FastifyInstance) {
         return reply.status(409).send({ error: "Add or remove room characters from Players." });
       }
     }
+    // A Game reads its player from `personaId`. A chat turning into one whose played character has moved to
+    // Personas since is refiled there, so that card can play it (#10015, D5).
+    if (
+      data.mode === "game" &&
+      existing.mode !== "game" &&
+      data.personaId === undefined &&
+      data.personaCharacterId === undefined &&
+      existing.personaCharacterId
+    ) {
+      const card = await createCharactersStorage(app.db).getById(existing.personaCharacterId);
+      if (card?.library === "persona") Object.assign(data, chatPlayerFields(card));
+    }
     const nextPersonaCharacterId =
       data.personaCharacterId === undefined ? existing.personaCharacterId : data.personaCharacterId;
     if ((data.mode ?? existing.mode) === "game" && nextPersonaCharacterId) {

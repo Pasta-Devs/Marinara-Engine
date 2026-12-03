@@ -7,6 +7,7 @@
 // the two wizards ask the same way.
 import { usePersona } from "../../hooks/use-characters";
 import { withChatPersona } from "../../lib/chat-cards";
+import { parseCharacterDisplayData } from "../../lib/character-display";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { UserPlus } from "lucide-react";
@@ -15,6 +16,7 @@ import {
   type CardOnboarding,
   canBuildPersona,
   chatPlayerCardId,
+  findChatPlayerCard,
   getRelevantCardVariables,
   hasOnboardingContent,
   readCardOnboarding,
@@ -137,9 +139,15 @@ export function useWizardOnboarding<TCharacter extends WizardCharacter>({
   // while a persona question in the same window resolved — a mismatch the user
   // caught. When a NEW persona is being created the name comes from its answer.
   const knownPlayerName = useMemo(() => {
-    const persona = playerId ? personas.find((entry) => entry.id === playerId) : undefined;
-    return persona && persona.name.trim() ? persona.name.trim() : undefined;
-  }, [playerId, personas]);
+    // The player card from either library (#10015, D5): a card moved to Characters keeps its name here.
+    const player = findChatPlayerCard(chat, characters, personas);
+    const name = !player
+      ? ""
+      : player.library === "persona"
+        ? player.card.name
+        : parseCharacterDisplayData(player.card).name;
+    return name.trim() || undefined;
+  }, [chat, characters, personas]);
 
   // Every participant's name, in wizard order, for the window's opening line.
   // Built from `onboardingCharacters` (which covers every selected character

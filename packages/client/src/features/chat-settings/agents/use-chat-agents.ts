@@ -1380,7 +1380,8 @@ export function useChatAgents({
   });
   const chatSpriteSubjectsLoading =
     (chatCharIds.length > 0 && allCharacters == null) ||
-    (!!chatPlayerCardId(chat) && (allPersonas == null || allCharacters == null));
+    // A player found in either list needs nothing more; an unresolved one waits for both (#10015, D5).
+    (!!chatPlayerCardId(chat) && !chatPlayer && (allPersonas == null || allCharacters == null));
   const chatSpriteChoicesLoading =
     chatSpriteSubjects.length > 0 &&
     chatSpriteSubjectsWithSprites.length === 0 &&

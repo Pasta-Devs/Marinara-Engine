@@ -270,6 +270,13 @@ try {
     400,
     "a chat whose player is in Characters can't turn into a Game",
   );
+  const cy = await post("/api/characters", { data: { name: "Cy", description: "Cy, played, then a persona" } });
+  const cyChat = await post("/api/chats", { name: "As Cy", mode: "roleplay", playerCardId: cy.id });
+  assert.deepEqual(fields(cyChat), [null, cy.id]);
+  await move(cy.id, "persona");
+  const cyGame = await send("PATCH", `/api/chats/${cyChat.id}`, { mode: "game" });
+  assert.equal(cyGame.statusCode, 200, "a played character moved to Personas can turn its chat into a Game");
+  assert.deepEqual(fields(cyGame.json()), [cy.id, null], "refiled where a Game reads its player");
 
   // A profile's persona moved to Characters still applies, filed as a played character; a Game skips it.
   const profile = await post("/api/chat-presets", {
@@ -372,10 +379,13 @@ try {
 
   console.log("chat player card regression passed");
 } finally {
-  await app?.close();
-  for (const [key, value] of previousEnv) {
-    if (value === undefined) delete process.env[key];
-    else process.env[key] = value;
+  try {
+    await app?.close();
+  } finally {
+    for (const [key, value] of previousEnv) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    rmSync(dataDir, { recursive: true, force: true });
   }
-  rmSync(dataDir, { recursive: true, force: true });
 }

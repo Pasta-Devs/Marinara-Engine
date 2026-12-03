@@ -1930,11 +1930,12 @@ function RoleplaySetupWizard({
   const listedPlayer = findChatPlayerCard(chat, allCharacters, personas);
   const playerPersonaValue = listedPlayer?.library === "persona" ? listedPlayer.card.id : null;
   const playerCharacterValue = listedPlayer?.library === "character" ? listedPlayer.card.id : null;
-  const shortcutProfilePersonaId = useMemo(() => {
+  // The profile's player card from either library (a profile saved while playing a character names it too).
+  const shortcutProfilePlayer = useMemo(() => {
     if (shortcutPersonaPicked) return null;
     const personaId = chatPresetList.find((preset) => preset.id === shortcutPresetId)?.settings.personaId;
-    return personaId && personas.some((persona) => persona.id === personaId) ? personaId : null;
-  }, [shortcutPersonaPicked, chatPresetList, shortcutPresetId, personas]);
+    return personaId ? findChatPlayerCard({ personaId }, allCharacters, personas) : null;
+  }, [shortcutPersonaPicked, chatPresetList, shortcutPresetId, allCharacters, personas]);
   const characters = useMemo(
     () =>
       (allCharacters ?? []) as Array<{ id: string; data: string; comment?: string | null; avatarPath: string | null }>,
@@ -3227,8 +3228,20 @@ function RoleplaySetupWizard({
       <div className="space-y-1.5">
         <label className={WIZARD_FIELD_LABEL}>{localizeUi("ui.characters.cardlibrarydetailcard.persona")}</label>
         <PersonaPicker
-          value={shortcutProfilePersonaId ?? playerPersonaValue}
-          characterValue={shortcutProfilePersonaId ? null : playerCharacterValue}
+          value={
+            shortcutProfilePlayer
+              ? shortcutProfilePlayer.library === "persona"
+                ? shortcutProfilePlayer.card.id
+                : null
+              : playerPersonaValue
+          }
+          characterValue={
+            shortcutProfilePlayer
+              ? shortcutProfilePlayer.library === "character"
+                ? shortcutProfilePlayer.card.id
+                : null
+              : playerCharacterValue
+          }
           // A persona picked here replaces "Create your persona", as in the step picker.
           onChange={(personaId) => {
             setOnboardingCharacterId(null);
