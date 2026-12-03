@@ -318,6 +318,8 @@ export type FileNativeDB = {
   update: (table: Table) => UpdateSetBuilder;
   delete: (table: Table) => DeleteBuilder;
   transaction: <T>(fn: (tx: FileNativeDB) => Promise<T> | T) => Promise<T>;
+  /** Reads inside `fn` see committed rows and wait for neither a transaction nor a disk flush. */
+  readCommitted: <T>(fn: () => Promise<T> | T) => Promise<T>;
   _fileStore: FileNativeStoreController;
 };
 
@@ -2987,6 +2989,8 @@ class FileTableStore {
   // async call paths wait for the transaction to finish and are therefore never
   // captured by (or reverted with) its rollback snapshots.
   private readonly txContext = new AsyncLocalStorage<FileTransactionContext>();
+  /** Set inside readCommitted: rows() then hides the open transaction's uncommitted rows. */
+  private readonly committedReadContext = new AsyncLocalStorage<true>();
   private transactionQueue: Promise<void> = Promise.resolve();
   private activeTransactionCount = 0;
   /**
@@ -3330,7 +3334,22 @@ class FileTableStore {
   }
 
   rows(table: Table | string) {
-    return this.tables.get(getMeta(table).name) ?? [];
+    const name = getMeta(table).name;
+    // Plain writes wait for transactions, so the open transaction's first-mutation snapshot is the committed table.
+    if (this.committedReadContext.getStore() && !this.txContext.getStore()) {
+      const committed = this.activeTransactionContext?.snapshots.get(name);
+      if (committed) return committed;
+    }
+    return this.tables.get(name) ?? [];
+  }
+
+  /**
+   * Runs `fn` reading only committed rows, without waiting for an open transaction or a disk flush: a table the
+   * open transaction has changed reads as it was before that transaction. Code that runs inside the transaction
+   * still sees its own writes.
+   */
+  async readCommitted<T>(fn: () => Promise<T> | T): Promise<T> {
+    return await this.committedReadContext.run(true, fn);
   }
 
   /**
@@ -6677,6 +6696,7 @@ export async function createFileNativeDB(testHooks?: FileNativeStoreTestHooks): 
     update: (table) => store.update(table),
     delete: (table) => store.delete(table),
     transaction: (fn) => store.transaction(fn, db),
+    readCommitted: (fn) => store.readCommitted(fn),
     _fileStore: controller,
   };
   return db;

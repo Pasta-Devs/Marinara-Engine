@@ -3570,6 +3570,8 @@ export function ChatSettingsDrawer({
                 chat={chat}
                 characters={characters}
                 personas={personas}
+                requestClose={requestClose}
+                rememberSettingsReturn={rememberSettingsReturn}
                 style={{ order: CHAT_SETTINGS_ORDER.wardrobe }}
               />
 

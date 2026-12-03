@@ -49,6 +49,16 @@ const wardrobe = {
       imageTagsEnabled: true,
     },
     { id: "wolf", name: "Wolf", mode: "transformation", prose: "A grey wolf." },
+    { id: "possessed", name: "Possessed", mode: "transformation", prose: "" },
+    {
+      id: "masked",
+      name: "Masked",
+      mode: "transformation",
+      prose: "",
+      imageTags: "mask",
+      imageTagsEnabled: true,
+    },
+    { id: "hat", name: "Hat", mode: "outfit", prose: "" },
   ],
 };
 const card = {
@@ -140,21 +150,24 @@ assert.deepEqual(splitWardrobeOutfit("1girl, red hat, white  dress", { name: "W"
   outfit: "Outfit (W): red hat, white dress",
 });
 
-// Form replaces Appearance, tags and negatives.
+// Form replaces Appearance (labelled, #10097), tags and negatives.
 const esper = applyCardWardrobe(card, { formId: "esper" });
-assert.equal(ext(esper).appearance, "Floating, eyes glowing green.");
+assert.equal(ext(esper).appearance, "Form (Esper overdrive): Floating, eyes glowing green.");
 assert.equal(imageTags(esper), "levitation, glowing eyes");
 assert.equal(readImageNegativeTags(ext(esper)), "standing");
 assert.equal(activeWardrobeOutfitText(esper), "");
 
 // Form without its own tags falls back to its prose, never the card's tags (another look).
 const wolf = applyCardWardrobe(card, { formId: "wolf" });
-assert.equal(imageTags(wolf), "A grey wolf.");
+assert.equal(imageTags(wolf), "Form (Wolf): A grey wolf.");
 assert.equal(readImageNegativeTags(ext(wolf)), null);
 
 // Form + outfit: the outfit goes on top of the form.
 const both = applyCardWardrobe(card, { formId: "esper", outfitId: "pj" });
-assert.equal(ext(both).appearance, "Floating, eyes glowing green.\n\nOutfit (Pyjamas): Green cat-print pyjamas.");
+assert.equal(
+  ext(both).appearance,
+  "Form (Esper overdrive): Floating, eyes glowing green.\n\nOutfit (Pyjamas): Green cat-print pyjamas.",
+);
 assert.equal(imageTags(both), "levitation, glowing eyes, pajamas, animal print");
 assert.equal(readImageNegativeTags(ext(both)), "standing, shoes");
 assert.deepEqual(ext(both).wardrobeActive, {
@@ -163,6 +176,24 @@ assert.deepEqual(ext(both).wardrobeActive, {
   spriteFolderId: null,
   spriteFolderLocked: false,
 });
+
+// A Form with no prose (#10097) keeps the card's look, tags included, and names itself.
+const possessed = applyCardWardrobe(card, { formId: "possessed" });
+assert.equal(ext(possessed).appearance, "Petite, green hair.\n\nCurrent form: Possessed");
+assert.equal(imageTags(possessed), "1girl, petite, green hair");
+assert.equal(readImageNegativeTags(ext(possessed)), "bangs");
+// ...unless it ticks its own tags, which still replace the card's.
+const masked = applyCardWardrobe(card, { formId: "masked" });
+assert.equal(ext(masked).appearance, "Petite, green hair.\n\nCurrent form: Masked");
+assert.equal(imageTags(masked), "mask");
+// An outfit with no prose still names itself, for {{outfit}} too.
+const hat = applyCardWardrobe(card, { outfitId: "hat" });
+assert.equal(ext(hat).appearance, "Petite, green hair.\n\nCurrent outfit: Hat");
+assert.equal(activeWardrobeOutfitText(hat), "Current outfit: Hat");
+assert.equal(
+  ext(applyCardWardrobe(card, { formId: "possessed", outfitId: "hat" })).appearance,
+  "Petite, green hair.\n\nCurrent form: Possessed\n\nCurrent outfit: Hat",
+);
 
 // Sprite folders (#10076): the Form's folder wins over the Outfit's; a malformed link drops alone.
 const foldered = {

@@ -12,7 +12,7 @@ import {
 } from "@tanstack/react-query";
 import { LIBRARY_LIST_QUERY_OPTIONS } from "../lib/query-client";
 import { useMemo } from "react";
-import { api } from "../lib/api-client";
+import { api, ApiError } from "../lib/api-client";
 import { forgetDeletedEditorItem } from "./use-editor-leave-save";
 import { closeSpriteGeneratorsFor } from "../components/ui/SpriteGeneratorHost";
 import { isSpriteImageFile } from "../lib/sprite-folder-import";
@@ -20,9 +20,12 @@ import { chatKeys } from "./use-chats";
 import { regexKeys } from "./use-regex-scripts";
 import { applyGroupEdits, type CachedGroup, type GroupEdit } from "../lib/character-group-cache";
 import {
+  personaViewOfCard,
   spriteCatalogSchema,
   normalizeSpriteExpressionLabel,
   stripSpriteNamePrefix,
+  type CardLibrary,
+  type Character,
   type CharacterSpriteCatalog,
 } from "@marinara-engine/shared";
 import type { ChatGalleryIndex } from "../lib/card-asset-links";
@@ -347,6 +350,8 @@ export function fetchAllCharacterPages<T = Record<string, unknown>>(
     includeBuiltIn?: boolean;
     search?: string;
     sort?: string;
+    /** Which card library to list; the route defaults to the character library. */
+    library?: CardLibrary;
   } = {},
 ) {
   const includeBuiltIn = options.includeBuiltIn === true;
@@ -364,6 +369,7 @@ export function fetchAllCharacterPages<T = Record<string, unknown>>(
     if (includeBuiltIn) params.set("includeBuiltIn", "true");
     if (search) params.set("search", search);
     if (sort) params.set("sort", sort);
+    if (options.library) params.set("library", options.library);
     return api.get<PaginatedList<T>>(`/characters?${params.toString()}`);
   }).then((rows) => {
     const seen = new Set<unknown>();
@@ -735,6 +741,7 @@ export type CharacterCallVideoGenerationInput = {
 
 export const spriteKeys = {
   list: (characterId: string) => ["sprites", characterId] as const,
+  catalog: (characterId: string) => ["sprites", characterId, "catalog"] as const,
   capabilities: () => ["sprites", "capabilities"] as const,
 };
 
@@ -756,7 +763,7 @@ export function useCharacterSprites(characterId: string | null) {
 
 export function useSpriteCatalog(characterId: string | null) {
   return useQuery({
-    queryKey: [...spriteKeys.list(characterId ?? ""), "catalog"],
+    queryKey: spriteKeys.catalog(characterId ?? ""),
     queryFn: () => api.get<CharacterSpriteCatalog>(`/sprites/${characterId}/catalog`),
     enabled: !!characterId,
   });
@@ -1517,9 +1524,26 @@ function invalidatePersonaVersions(qc: QueryClient, id: string) {
   return qc.invalidateQueries({ queryKey: characterKeys.personaVersions(id), exact: true });
 }
 
+/**
+ * Every persona, read as cards from the persona library (#10015 D4b) and shown as the flat `Persona` the
+ * persona routes answer (`personaViewOfCard` is the same projection the server uses). Same order as before:
+ * most recently updated first.
+ */
+export async function fetchPersonaList(): Promise<Persona[]> {
+  const cards = await fetchAllCharacterPages<Character>({ library: "persona" });
+  return cards.map(personaViewOfCard);
+}
+
+/** One persona card as the flat `Persona`. A card filed in the character library answers 404, as the persona route did. */
+export async function fetchPersona(id: string): Promise<Persona> {
+  const card = await api.get<Character>(`/characters/${encodeURIComponent(id)}`);
+  if (card.library !== "persona") throw new ApiError(404, "Persona not found");
+  return personaViewOfCard(card);
+}
+
 const personaListQuery = {
   queryKey: characterKeys.personas,
-  queryFn: () => api.get<Persona[]>("/characters/personas/list"),
+  queryFn: fetchPersonaList,
   ...LIBRARY_LIST_QUERY_OPTIONS,
 };
 
@@ -1580,7 +1604,7 @@ export function fetchAllPersonaPages(options: { search?: string; sort?: string }
 export function usePersona(id: string | null) {
   return useQuery({
     queryKey: characterKeys.personaDetail(id ?? ""),
-    queryFn: () => api.get<Persona>(`/characters/personas/${id}`),
+    queryFn: () => fetchPersona(id!),
     enabled: !!id,
     retry: false,
     staleTime: 5 * 60_000,

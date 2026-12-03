@@ -9,6 +9,7 @@ import {
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { createPromptsStorage } from "../storage/prompts.storage.js";
+import { withCharacterUpdateQueue } from "../storage/characters.storage.js";
 import {
   type CharacterCommand,
   type CreateCharacterCommand,
@@ -207,56 +208,61 @@ async function updateCharacter(
       return;
     }
 
-    const latestTargetChar = await args.stores.chars.getById(targetChar.id);
-    if (!latestTargetChar) {
-      logger.warn('[commands] Update character: "%s" disappeared before update', command.name);
-      return;
-    }
-    const existingData =
-      typeof latestTargetChar.data === "string" ? JSON.parse(latestTargetChar.data) : latestTargetChar.data;
-    const updates: Record<string, unknown> = {};
-    const extensionUpdates: Record<string, unknown> = {};
-    if (command.description !== undefined) updates.description = command.description;
-    if (command.summary !== undefined) updates.summary = command.summary.trim();
-    if (command.personality !== undefined) updates.personality = command.personality;
-    if (command.firstMessage !== undefined) updates.first_mes = command.firstMessage;
-    if (command.scenario !== undefined) updates.scenario = command.scenario;
-    if (command.mesExample !== undefined) updates.mes_example = command.mesExample;
-    if (command.creatorNotes !== undefined) updates.creator_notes = command.creatorNotes;
-    if (command.systemPrompt !== undefined) updates.system_prompt = command.systemPrompt;
-    if (command.postHistoryInstructions !== undefined)
-      updates.post_history_instructions = command.postHistoryInstructions;
-    if (command.creator !== undefined) updates.creator = command.creator;
-    if (command.characterVersion !== undefined) updates.character_version = command.characterVersion;
-    if (command.tags !== undefined) updates.tags = command.tags;
-    if (command.alternateGreetings !== undefined) updates.alternate_greetings = command.alternateGreetings;
-    if (command.backstory !== undefined) extensionUpdates.backstory = command.backstory;
-    if (command.appearance !== undefined) extensionUpdates.appearance = command.appearance;
-    if (command.aboutMe !== undefined) extensionUpdates.aboutMe = command.aboutMe;
-    if (command.talkativeness !== undefined) extensionUpdates.talkativeness = command.talkativeness;
-    if (command.fav !== undefined) extensionUpdates.fav = command.fav;
-    if (command.world !== undefined) extensionUpdates.world = command.world;
-    if (
-      command.depthPrompt !== undefined ||
-      command.depthPromptDepth !== undefined ||
-      command.depthPromptRole !== undefined
-    ) {
-      const existingDepthPrompt = existingData.extensions?.depth_prompt ?? {};
-      extensionUpdates.depth_prompt = {
-        ...existingDepthPrompt,
-        ...(command.depthPrompt !== undefined ? { prompt: command.depthPrompt } : {}),
-        ...(command.depthPromptDepth !== undefined ? { depth: command.depthPromptDepth } : {}),
-        ...(command.depthPromptRole !== undefined ? { role: command.depthPromptRole } : {}),
-      };
-    }
-    if (Object.keys(extensionUpdates).length > 0) {
-      updates.extensions = { ...(existingData.extensions ?? {}), ...extensionUpdates };
-    }
-    // The card's version number stays as it is unless the command sets one: only a deliberate Save raises it.
-    await args.stores.chars.update(targetChar.id, updates, undefined, {
-      versionSource: "command",
-      versionReason: "Assistant update_character command",
+    // Read and write on the card's update queue, so a card save that lands in between isn't overwritten.
+    const updated = await withCharacterUpdateQueue(targetChar.id, async () => {
+      const latestTargetChar = await args.stores.chars.getById(targetChar.id);
+      if (!latestTargetChar) {
+        logger.warn('[commands] Update character: "%s" disappeared before update', command.name);
+        return false;
+      }
+      const existingData =
+        typeof latestTargetChar.data === "string" ? JSON.parse(latestTargetChar.data) : latestTargetChar.data;
+      const updates: Record<string, unknown> = {};
+      const extensionUpdates: Record<string, unknown> = {};
+      if (command.description !== undefined) updates.description = command.description;
+      if (command.summary !== undefined) updates.summary = command.summary.trim();
+      if (command.personality !== undefined) updates.personality = command.personality;
+      if (command.firstMessage !== undefined) updates.first_mes = command.firstMessage;
+      if (command.scenario !== undefined) updates.scenario = command.scenario;
+      if (command.mesExample !== undefined) updates.mes_example = command.mesExample;
+      if (command.creatorNotes !== undefined) updates.creator_notes = command.creatorNotes;
+      if (command.systemPrompt !== undefined) updates.system_prompt = command.systemPrompt;
+      if (command.postHistoryInstructions !== undefined)
+        updates.post_history_instructions = command.postHistoryInstructions;
+      if (command.creator !== undefined) updates.creator = command.creator;
+      if (command.characterVersion !== undefined) updates.character_version = command.characterVersion;
+      if (command.tags !== undefined) updates.tags = command.tags;
+      if (command.alternateGreetings !== undefined) updates.alternate_greetings = command.alternateGreetings;
+      if (command.backstory !== undefined) extensionUpdates.backstory = command.backstory;
+      if (command.appearance !== undefined) extensionUpdates.appearance = command.appearance;
+      if (command.aboutMe !== undefined) extensionUpdates.aboutMe = command.aboutMe;
+      if (command.talkativeness !== undefined) extensionUpdates.talkativeness = command.talkativeness;
+      if (command.fav !== undefined) extensionUpdates.fav = command.fav;
+      if (command.world !== undefined) extensionUpdates.world = command.world;
+      if (
+        command.depthPrompt !== undefined ||
+        command.depthPromptDepth !== undefined ||
+        command.depthPromptRole !== undefined
+      ) {
+        const existingDepthPrompt = existingData.extensions?.depth_prompt ?? {};
+        extensionUpdates.depth_prompt = {
+          ...existingDepthPrompt,
+          ...(command.depthPrompt !== undefined ? { prompt: command.depthPrompt } : {}),
+          ...(command.depthPromptDepth !== undefined ? { depth: command.depthPromptDepth } : {}),
+          ...(command.depthPromptRole !== undefined ? { role: command.depthPromptRole } : {}),
+        };
+      }
+      if (Object.keys(extensionUpdates).length > 0) {
+        updates.extensions = { ...(existingData.extensions ?? {}), ...extensionUpdates };
+      }
+      // The card's version number stays as it is unless the command sets one: only a deliberate Save raises it.
+      await args.stores.chars.update(targetChar.id, updates, undefined, {
+        versionSource: "command",
+        versionReason: "Assistant update_character command",
+      });
+      return true;
     });
+    if (!updated) return;
     args.sendAssistantAction({ action: "character_updated", id: targetChar.id, name: command.name });
     logger.info('[commands] Assistant updated character: "%s" (%s)', command.name, targetChar.id);
   } catch (err) {

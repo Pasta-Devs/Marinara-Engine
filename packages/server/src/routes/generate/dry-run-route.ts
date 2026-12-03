@@ -276,6 +276,7 @@ import { injectCapabilityContexts } from "../../services/generation/capability-p
 import { getCapabilityPromptContextPackageIds } from "../../services/capability-packages/capability-prompt-context.service.js";
 import { notFound } from "../../utils/not-found.js";
 import { isRecord } from "../../utils/large-json.js";
+import { pickFromRandomPool } from "../../services/connections/random-pool.js";
 
 type WrapFormat = "xml" | "markdown" | "none";
 type DryRunPromptMessage = {
@@ -681,7 +682,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     if (connId === "random") {
       const pool = await connections.listRandomPool();
       if (!pool.length) return reply.status(400).send({ error: "No connections are marked for the random pool" });
-      const picked = pool[Math.floor(Math.random() * pool.length)];
+      const picked = pickFromRandomPool(pool);
       connId = picked.id;
     }
 
@@ -701,7 +702,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       if (connId === "random") {
         const pool = await connections.listRandomPool();
         if (!pool.length) return reply.status(400).send({ error: "No connections are marked for the random pool" });
-        const picked = pool[Math.floor(Math.random() * pool.length)];
+        const picked = pickFromRandomPool(pool);
         connId = picked.id;
       }
       conn = connId ? await resolveDryRunConnection(connId) : null;
@@ -1191,6 +1192,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           appearance: cardPromptText(identity.appearance),
           publicFace: cardPromptText(identity.publicFace),
           outfit: identity.outfit,
+          // Extension prompt parts that leave the persona out leave its worn items out too.
+          currentWardrobe: promptParts?.includePersona === false ? "" : identity.currentWardrobe.join("\n"),
         };
       }
     } catch {
@@ -1556,6 +1559,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         : [...mappedMessages].reverse().find((message) => message.role === "user")?.content;
 
     const usePromptParts = !!promptParts;
+    /** The preset assembler already injected the cards' depth prompts, post-history and wardrobe note. */
+    let assemblerInjectedAdvancedPrompts = false;
     if (!usePromptParts && chatMode === "conversation" && effectivePreset) {
       wrapFormat = normalizePromptWrapFormat(effectivePreset.wrapFormat);
     }
@@ -1952,6 +1957,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         }
       }
     } else if (effectivePresetId && effectivePreset && chatMode !== "conversation" && chatMode !== "game") {
+      assemblerInjectedAdvancedPrompts = true;
       const preset = effectivePreset;
       wrapFormat = normalizePromptWrapFormat(preset.wrapFormat);
       const { sections, groups, choiceBlocks } = await loadPresetParts(effectivePresetId);
@@ -2387,7 +2393,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       }
     }
 
-    if (usePromptParts || !effectivePresetId) {
+    // Like the live route: whenever the preset assembler didn't run (Conversation and Game skip it), inject here.
+    if (!assemblerInjectedAdvancedPrompts) {
       const characterAdvancedPromptIds = resolveCharacterAdvancedPromptIds(promptCharacterIds, chatMode, chatMeta);
       const characterAdvancedPromptEntries = await collectCharacterAdvancedPromptEntries(
         app.db,
@@ -2397,6 +2404,9 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         undefined,
         impersonatePublicFaces,
         promptCardTexts,
+        promptParts?.includeCharacters === false
+          ? []
+          : resolveCharacterAdvancedPromptIds(characterIds, chatMode, chatMeta),
       );
       if (characterAdvancedPromptEntries.length > 0) {
         finalMessages = injectAtDepth(finalMessages as any, characterAdvancedPromptEntries) as any;

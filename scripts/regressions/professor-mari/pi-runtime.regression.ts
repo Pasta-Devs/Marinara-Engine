@@ -2,7 +2,8 @@
 // Covers the tool-call round trip through WorkspaceCommands, the Permissions Mode floors, abort, the classic
 // default and fallback, the closed tool set, replay metadata, the per-turn review and the real prompt builder.
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire, syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -755,6 +756,69 @@ try {
     assert.equal(requests.length, 1);
     assert.ok(!events.some((event) => event.type === "tool_start"));
     assert.equal((await service.status(null, null)).active, false);
+  }
+
+  // (d2) #10138: Termux reports "android", where no shell sandbox exists. A shell step refuses before it walks the
+  // workspace, so Stop ends the run at once. The closed gate stands in for a walk that takes minutes on a phone.
+  {
+    mode = "auto";
+    const fsPromises = createRequire(import.meta.url)("node:fs/promises") as typeof import("node:fs/promises");
+    const originalReaddir = fsPromises.readdir;
+    const workspacePaths = [workspaceDir, realpathSync(workspaceDir)];
+    let scanned = false;
+    let walkStarted!: () => void;
+    const walking = new Promise<void>((resolve) => (walkStarted = resolve));
+    let openGate!: () => void;
+    const gate = new Promise<void>((resolve) => (openGate = resolve));
+    fsPromises.readdir = (async (...args: Parameters<typeof originalReaddir>) => {
+      if (workspacePaths.some((root) => String(args[0]).startsWith(root))) {
+        scanned = true;
+        walkStarted();
+        await gate;
+      }
+      return originalReaddir(...args);
+    }) as typeof originalReaddir;
+    syncBuiltinESMExports();
+    const platform = Object.getOwnPropertyDescriptor(process, "platform")!;
+    Object.defineProperty(process, "platform", { ...platform, value: "android" });
+    let asked!: () => void;
+    const askedAgain = new Promise<void>((resolve) => (asked = resolve));
+    const shell = { id: "stop-shell", name: "bash", args: { command: "ls packages/server/data/storage | head -40" } };
+    const { events, done } = await start("pi stop during shell", [
+      reply("", [shell]),
+      (options) => {
+        asked();
+        return new Promise<ChatCompletionResult>((_resolve, reject) => {
+          options.signal?.addEventListener("abort", () => reject(new Error("Request aborted")), { once: true });
+        });
+      },
+      reply("This reply must never be requested."),
+    ]);
+    try {
+      await Promise.race([walking, askedAgain]);
+      await service.abort();
+      const ended = await Promise.race([
+        done.then(() => true),
+        new Promise<boolean>((resolve) => setTimeout(resolve, 5_000, false)),
+      ]);
+      assert.equal(ended, true, "Stop ends the run while the shell step is live");
+      assert.equal(scanned, false, "a shell step with no sandbox never walks the workspace");
+      assert.ok(events.some((event) => event.type === "tool_start"));
+      assert.equal(requests.length, 2, "no request after Stop");
+      assert.match(
+        toolMessages(requests[1]!.messages).at(-1)?.content ?? "",
+        /no supported OS sandbox is available on android\. Use Professor Mari's structured read/u,
+      );
+      const status = await service.status(null, null);
+      assert.equal(status.active, false);
+      assert.notEqual(status.latestRun?.outcome, "running");
+    } finally {
+      openGate();
+      fsPromises.readdir = originalReaddir;
+      syncBuiltinESMExports();
+      Object.defineProperty(process, "platform", platform);
+      await done;
+    }
   }
 
   // (g) #8711: a closing answer of a run that tried no change keeps her words exactly, with no hidden repair. When a

@@ -370,7 +370,7 @@ const mariDbSource = readSource("packages/server/src/services/mari-db/mari-db.se
 const mariDbFlat = flatten(mariDbSource);
 // Built AFTER applyPlan's flush and after character-book sync - it observes
 // the final persisted state, never the plan.
-const applyIndex = mariDbFlat.indexOf("const journalPath = await this.applyPlan(plan);");
+const applyIndex = mariDbFlat.indexOf("const journalPath = await this.applyPlan(plan, sessionId);");
 const syncIndex = mariDbFlat.indexOf("const syncOutcomes = await this.syncAffectedCharacterBooks(plan.changes);");
 const readBackIndex = mariDbFlat.indexOf("const readBack = await this.buildReadBack(plan, syncOutcomes);");
 assert.ok(applyIndex !== -1 && syncIndex !== -1 && readBackIndex !== -1);

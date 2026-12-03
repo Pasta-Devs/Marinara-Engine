@@ -1,9 +1,12 @@
 import {
   activeWardrobeOutfitTags,
+  activeWardrobeReferenceImages,
+  type WardrobeReferenceImages,
   activeWardrobeSpriteLink,
   wardrobeLinkedSpriteFolderIds,
   type WardrobeSpriteLink,
   activeWardrobeOutfitText,
+  currentWardrobeLines,
   characterDataSchema,
   normalizeAvatarCrop,
   normalizeNameAliases,
@@ -31,6 +34,8 @@ export type ChatUserIdentity = {
   backstory: string;
   appearance: string;
   outfit: string;
+  /** The `<current_wardrobe>` lines of what this chat has the user wear (#10097). */
+  currentWardrobe: string[];
   /** Public Face text for macros only; never part of the user's own card. */
   publicFace: string;
   /**
@@ -43,6 +48,8 @@ export type ChatUserIdentity = {
   wardrobeOutfitTags: { name: string; tags: string } | null;
   /** The sprite folder the worn Form or Outfit links (#10076); the Expression Engine picks from it first, only from it for a Form. */
   wardrobeSpriteLink: WardrobeSpriteLink | null;
+  /** Pictures of the worn Form and Outfit (#10096), for image references. */
+  wardrobeReferenceImages: WardrobeReferenceImages[];
   /** Every sprite folder the wardrobe links, worn or not (#10095): unworn ones stay out of a plain roll. */
   wardrobeSpriteFolderIds: string[];
   /** Other names (`nameAliases`); a named illustrate cast picks the user by them too. */
@@ -105,10 +112,12 @@ export async function resolveChatUserIdentity(
       backstory: stringValue(extensions.backstory),
       appearance: stringValue(extensions.appearance),
       outfit: activeWardrobeOutfitText(data),
+      currentWardrobe: currentWardrobeLines(data.name, data),
       publicFace: stringValue(extensions.publicFace),
       imageAppearanceOverride: readImageAppearanceOverride(extensions, null) ?? "",
       wardrobeOutfitTags: activeWardrobeOutfitTags(data),
       wardrobeSpriteLink: activeWardrobeSpriteLink(data),
+      wardrobeReferenceImages: activeWardrobeReferenceImages(data),
       wardrobeSpriteFolderIds: wardrobeLinkedSpriteFolderIds(data),
       nameAliases: normalizeNameAliases(extensions.nameAliases),
       imageNegativeTags: readImageNegativeTags(extensions) ?? "",
@@ -145,10 +154,12 @@ export async function resolveChatUserIdentity(
     backstory: fields.backstory,
     appearance: fields.appearance,
     outfit: activeWardrobeOutfitText(persona.data),
+    currentWardrobe: currentWardrobeLines(fields.name, persona.data),
     publicFace: fields.publicFace,
     imageAppearanceOverride: fields.imageAppearanceOverride,
     wardrobeOutfitTags: activeWardrobeOutfitTags(persona.data),
     wardrobeSpriteLink: activeWardrobeSpriteLink(persona.data),
+    wardrobeReferenceImages: activeWardrobeReferenceImages(persona.data),
     wardrobeSpriteFolderIds: wardrobeLinkedSpriteFolderIds(persona.data),
     nameAliases: fields.nameAliases,
     imageNegativeTags: fields.activeImageNegativeTags,

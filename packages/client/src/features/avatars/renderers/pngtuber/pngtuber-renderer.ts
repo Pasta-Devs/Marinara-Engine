@@ -20,8 +20,8 @@ import {
   fitPngtuberPicture,
   nextPngtuberMouthOpen,
   pickPngtuberLayerKey,
-  pickPngtuberPicture,
   pngtuberBlinkWaitMs,
+  pngtuberPictureUrl,
   pngtuberBreath,
   pngtuberHop,
   pngtuberThinkingTilt,
@@ -108,7 +108,7 @@ export function createAvatarRenderer(): AvatarRenderer {
     const key = pickPngtuberLayerKey(data, frame);
     const set = key ? data.layers[key] : undefined;
     if (!set) return;
-    const url = urlFor(pickPngtuberPicture(set, mouthOpen, eyesShut(frame)));
+    const url = pngtuberPictureUrl(set, mouthOpen, eyesShut(frame), urlFor);
     if (!url) return;
     const next = picture(url);
     // Keep the current face until the new one has loaded; swaps of an already shown set never fade.

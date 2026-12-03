@@ -1,9 +1,46 @@
 import { z } from "zod";
+import { lorebookEntryImageSchema, MAX_LOREBOOK_ENTRY_IMAGES } from "./lorebook.schema.js";
 
 export const WARDROBE_ITEM_NAME_MAX = 60;
+/** One line for pickers and the Character Tracker's `<wardrobe_options>` (#10155). */
+export const WARDROBE_ITEM_DESCRIPTION_MAX = 120;
 export const WARDROBE_ITEMS_MAX = 100;
 export const WARDROBE_MODES = ["outfit", "transformation"] as const;
+export const WARDROBE_TAG_MAX = 40;
+export const WARDROBE_TAGS_MAX = 20;
+
+/** Cuts at `max` UTF-16 units without leaving half an emoji: a cut that would end on a high surrogate stops one earlier. */
+function cutAt(value: string, max: number): string {
+  if (value.length <= max) return value;
+  const last = value.charCodeAt(max - 1);
+  return value.slice(0, last >= 0xd800 && last < 0xdc00 ? max - 1 : max);
+}
+
+/**
+ * A wardrobe item's tags (#10142): for sorting and for packages, never sent to a model. Strings only, trimmed and cut
+ * to WARDROBE_TAG_MAX, empty ones dropped, duplicates dropped ignoring case (the first spelling stays), at most
+ * WARDROBE_TAGS_MAX. Anything that is not an array gives no tags.
+ */
+export function normalizeWardrobeTags(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const tags: string[] = [];
+  for (const entry of value) {
+    if (typeof entry !== "string") continue;
+    const tag = cutAt(entry.trim(), WARDROBE_TAG_MAX).trim();
+    const key = tag.toLocaleLowerCase();
+    if (!tag || seen.has(key)) continue;
+    seen.add(key);
+    tags.push(tag);
+    if (tags.length >= WARDROBE_TAGS_MAX) break;
+  }
+  return tags;
+}
 export type WardrobeMode = (typeof WARDROBE_MODES)[number];
+
+function cutDescription(value: string): string {
+  return cutAt(value, WARDROBE_ITEM_DESCRIPTION_MAX);
+}
 
 /**
  * One wardrobe entry on a character or persona card (`extensions.wardrobe.items`, #10061).
@@ -16,6 +53,19 @@ export const wardrobeItemSchema = z.object({
   name: z.string().transform((name) => name.trim().slice(0, WARDROBE_ITEM_NAME_MAX).trim()),
   mode: z.enum(WARDROBE_MODES),
   prose: z.string().default(""),
+  /** Sorting tags (#10142), never sent to a model. Lenient: a bad value drops the tags, not the item. */
+  tags: z.preprocess((value) => {
+    const tags = normalizeWardrobeTags(value);
+    return tags.length ? tags : undefined;
+  }, z.array(z.string()).optional()),
+  /**
+   * A one-line summary (#10155), shown in Chat Settings and sent to the Character Tracker instead of the prose. Never
+   * part of the story prompt. Lenient: cut, not rejected; not trimmed, so typing a space in the editor keeps it.
+   */
+  description: z.preprocess(
+    (value) => (typeof value === "string" && value ? cutDescription(value) : undefined),
+    z.string().optional(),
+  ),
   imageTags: z.string().optional(),
   imageNegativeTags: z.string().optional(),
   imageTagsEnabled: z.boolean().optional(),
@@ -24,6 +74,18 @@ export const wardrobeItemSchema = z.object({
    * Lenient: a malformed value drops the link, not the item. A folder that no longer exists means no folder.
    */
   spriteFolderId: z.string().trim().min(1).optional().catch(undefined),
+  /**
+   * Reference pictures for image generation (#10096), in the lorebook entry picture store and shape. An Outfit's go
+   * along with the avatar / Character Sheet reference, a Form's replace it. Lenient per picture: a bad path drops alone.
+   */
+  images: z.preprocess((value) => {
+    if (!Array.isArray(value)) return undefined;
+    const kept = value.flatMap((image) => {
+      const parsed = lorebookEntryImageSchema.safeParse(image);
+      return parsed.success ? [parsed.data] : [];
+    });
+    return kept.length ? kept.slice(0, MAX_LOREBOOK_ENTRY_IMAGES) : undefined;
+  }, z.array(lorebookEntryImageSchema).max(MAX_LOREBOOK_ENTRY_IMAGES).optional()),
 });
 
 export type WardrobeItem = z.infer<typeof wardrobeItemSchema>;

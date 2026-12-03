@@ -20,7 +20,8 @@ import {
 } from "../../../packages/server/src/services/generation/custom-agent-image-settings.js";
 import {
   buildAgentCurrentLocationBlock,
-  buildAgentReferenceContextBlock,
+  buildAgentReferenceSections,
+  buildGameImageInstructionsBlock,
   buildIllustratorImageStyleInstructionBlock,
   executeAgent,
 } from "../../../packages/server/src/services/agents/agent-executor.js";
@@ -42,6 +43,7 @@ import {
 import {
   buildManualIllustratorPromptMessages,
   parseManualIllustratorPromptPlan,
+  withCommandSourceReply,
   writeManualIllustratorPromptPlan,
 } from "../../../packages/server/src/services/generation/illustrator-manual-prompt-generation.js";
 import { buildLegacyDefaultAgentConfigUpdate } from "../../../packages/server/src/services/agents/default-prompt-migration.js";
@@ -611,6 +613,44 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "Manual Illustrator call goes through the agent call core: debug events, retry, keepalive-only tokens",
+    async run() {
+      const events: any[] = [];
+      const capture = makeCapturingProvider("not json");
+      await assert.rejects(
+        writeManualIllustratorPromptPlan({
+          illustratorAgent: {
+            ...makeRegressionAgentConfig({ type: "illustrator" }),
+            provider: capture.provider,
+            model: "regression-model",
+          } as any,
+          context: makeRegressionAgentContext({
+            agentDebug: (event: any) => events.push(event),
+            streaming: true,
+            agentProgress: () => {},
+          } as any),
+        }),
+        /Illustrator returned an invalid manual illustration prompt/u,
+      );
+      assert.deepEqual(
+        events.map((event) => event.stage),
+        ["request", "response", "retry_request", "retry_response"],
+      );
+      assert.equal(events[0].agentType, "illustrator");
+      assert.equal(capture.calls.length, 2);
+      assert.equal(capture.calls[1].at(-2).content, "not json", "the retry shows the invalid reply");
+      assert.match(capture.calls[1].at(-1).content, /Return the requested JSON object now/u);
+      for (const options of capture.callOptions) {
+        assert.equal(options.temperature, 0.55);
+        assert.equal(options.preserveContext, true);
+        // Streamed for progress only, so a connection fallback stays possible after a partial reply.
+        assert.equal(options.stream, true);
+        assert.equal(typeof options.onToken, "function");
+        assert.equal(options.onTokenKeepaliveOnly, true);
+      }
+    },
+  },
+  {
     name: "Roleplay Illustrator background decisions are gated and produce reusable library metadata",
     async run() {
       assert.equal(
@@ -734,12 +774,24 @@ const cases: RegressionCase[] = [
       assert.match(manualIllustrationPrompt, /Mari steps inside out of the rain/u);
       assert.match(manualIllustrationPrompt, /Blue hair, red eyes, dark coat/u);
       assert.match(manualIllustrationPrompt, /Long auburn hair and a rain-soaked travel coat/u);
-      assert.match(manualIllustrationPrompt, /<character name="Dottore &amp; &quot;Mari&quot; &lt;\/character&gt;">/u);
+      // The writer's role opens the system prompt and its instructions come before the cards (#10162).
+      const manualSystem = manualIllustrationMessages[0]!.content;
+      assert.match(
+        manualSystem,
+        /^<role>\nYou are the Illustrator prompt writer for a manual Gallery illustration request\.\n<\/role>\n\n/u,
+      );
+      assert.ok(manualSystem.indexOf("Return valid JSON only") < manualSystem.indexOf("<lore>"));
+      // The shared <lore> block escapes names and ids for every agent.
+      assert.match(
+        manualIllustrationPrompt,
+        /<character id="dottore" name="Dottore &amp; &quot;Mari&quot; &lt;\/character&gt;">/u,
+      );
       assert.doesNotMatch(manualIllustrationPrompt, /name="Dottore & "Mari" <\/character>"/u);
       assert.match(manualIllustrationPrompt, /Infer a consistent visual style from the character/u);
       assert.match(manualIllustrationPrompt, /Style target: colored comic page, 2-6 panels/u);
       assert.match(manualIllustrationPrompt, /Build the prompt as a complete comic page/u);
-      assert.match(manualIllustrationPrompt, /Combine it with the selected Illustrator prompt mode/u);
+      // The manual writer gets the automatic Illustrator's style block, not a sentence of its own.
+      assert.ok(manualIllustrationPrompt.includes(buildIllustratorImageStyleInstructionBlock(autoStyleInstruction)));
       assert.match(manualIllustrationPrompt, /Generate only for a visually important moment/u);
       assert.match(manualIllustrationPrompt, /Decide whether the current turn deserves an illustration/u);
       assert.match(manualIllustrationPrompt, /Only illustrate when the moment deserves a picture/u);
@@ -749,6 +801,150 @@ const cases: RegressionCase[] = [
       assert.match(manualContract, /ignore automatic-generation conditions, cadence, and response schemas/u);
       assert.doesNotMatch(manualContract, /"shouldGenerate"\s*:/u);
       assert.doesNotMatch(manualContract, /"generateBackground"\s*:/u);
+
+      // The manual writer reads history and style the way the automatic Illustrator does.
+      const sharedWriterContext = {
+        ...makeRegressionAgentContext(),
+        recentMessages: [
+          { role: "user" as const, content: "<b>Raven</b> waves at Jess.", speakerName: "Fel" },
+          { role: "assistant" as const, content: "Jess laughs.", speakerName: "Jess" },
+          { role: "user" as const, content: '<img src="x.png">' },
+          { role: "assistant" as const, content: `LONG_TURN ${"x".repeat(5_000)}` },
+        ],
+      };
+      const sharedWriterMessages = buildManualIllustratorPromptMessages({
+        context: sharedWriterContext,
+        contextSize: 4,
+      });
+      assert.ok(
+        sharedWriterMessages.every((message) => message.content.trim()),
+        "a markup-only turn adds no empty message",
+      );
+      const historyText = sharedWriterMessages
+        .slice(1)
+        .map((message) => message.content)
+        .join("\n");
+      assert.match(historyText, /Fel: Raven waves at Jess\./u, "HTML stripped, user speaker named");
+      assert.match(historyText, /Jess: Jess laughs\./u, "group speaker named");
+      // The newest reply is the writer's <assistant_response>, whole and next to the request, never also history.
+      const finalTurn = sharedWriterMessages.at(-1)!.content;
+      assert.ok(finalTurn.includes(`<assistant_response>\nLONG_TURN ${"x".repeat(5_000)}\n</assistant_response>`));
+      assert.equal(sharedWriterMessages.filter((message) => message.content.includes("LONG_TURN")).length, 1);
+      assert.ok(
+        finalTurn.indexOf("</assistant_response>") < finalTurn.indexOf("<manual_gallery_illustration_request>"),
+      );
+      // Older turns keep the agents' history cap, like the automatic Illustrator.
+      const olderLongMessages = buildManualIllustratorPromptMessages({
+        context: {
+          ...sharedWriterContext,
+          recentMessages: [
+            { role: "assistant" as const, content: `OLD_TURN ${"y".repeat(5_000)}` },
+            { role: "user" as const, content: "Go on." },
+            { role: "assistant" as const, content: "Short reply." },
+          ],
+        },
+        contextSize: 4,
+      });
+      const oldTurn = olderLongMessages.find((message) => message.content.includes("OLD_TURN"))!;
+      assert.ok(oldTurn.content.length < 2_100, "older history keeps the agents' 2,000-char cap");
+      // A merged group reply keeps each line's speaker in <assistant_response>.
+      const mergedReplyTurn = buildManualIllustratorPromptMessages({
+        context: {
+          ...sharedWriterContext,
+          recentMessages: [
+            {
+              role: "assistant" as const,
+              content:
+                '<speaker="Alice">"I hold the red umbrella."</speaker> <speaker="Bob">"I carry the blue bag."</speaker>',
+            },
+          ],
+        },
+        contextSize: 4,
+      }).at(-1)!.content;
+      assert.match(
+        mergedReplyTurn,
+        /<assistant_response>\n<speaker="Alice">"I hold the red umbrella\."<\/speaker> <speaker="Bob">"I carry the blue bag\."<\/speaker>\n<\/assistant_response>/u,
+      );
+      // Chat History off sends no earlier turns, like the automatic Illustrator, but keeps the reply.
+      const noHistoryMessages = buildManualIllustratorPromptMessages({
+        context: sharedWriterContext,
+        contextSize: 4,
+        contextSources: { characters: true, persona: true } as any,
+      });
+      assert.equal(noHistoryMessages.length, 2, "system + the request turn only");
+      assert.doesNotMatch(noHistoryMessages[1]!.content, /Raven waves at Jess/u);
+      assert.match(noHistoryMessages[1]!.content, /<assistant_response>\nLONG_TURN/u);
+      // A chat that ends on the user has no <assistant_response>; the request joins that last turn.
+      const userLastMessages = buildManualIllustratorPromptMessages({
+        context: {
+          ...sharedWriterContext,
+          recentMessages: [
+            { role: "assistant" as const, content: "Jess laughs." },
+            { role: "user" as const, content: "Draw us." },
+          ],
+        },
+        contextSize: 4,
+      });
+      assert.doesNotMatch(userLastMessages.map((message) => message.content).join("\n"), /<assistant_response>/u);
+      assert.match(userLastMessages.at(-1)!.content, /Draw us\.[\s\S]*<manual_gallery_illustration_request>/u);
+      assert.doesNotMatch(sharedWriterMessages[0]!.content, /No visual style profile is selected/u);
+      assert.doesNotMatch(sharedWriterMessages[0]!.content, /<illustrator_image_style>/u);
+      const gameWriterSystem = buildManualIllustratorPromptMessages({
+        context: { ...sharedWriterContext, chatMode: "game", memory: { _gameImageStylePrompt: "ink wash" } },
+        contextSize: 3,
+        styleInstruction: autoStyleInstruction,
+      })[0]!.content;
+      assert.ok(
+        gameWriterSystem.includes(buildGameImageInstructionsBlock("ink wash")),
+        "Game chats get Game Mode's image rules",
+      );
+      assert.ok(!gameWriterSystem.includes(buildIllustratorImageStyleInstructionBlock(autoStyleInstruction)));
+
+      // [illustrate] / [video] run after their reply is saved; the writer must see that reply as the newest history.
+      const commandBase = {
+        ...makeRegressionAgentContext(),
+        recentMessages: [{ id: "u1", role: "user", content: "Show me the bedroom." }],
+      };
+      const sourceReply = {
+        id: "a1",
+        role: "assistant",
+        content: "Jessica tugs at Fel's shirt hem.",
+        speakerName: "Jessica",
+      };
+      const commandContext = withCommandSourceReply(commandBase, sourceReply);
+      assert.deepEqual(commandContext.recentMessages.at(-1), sourceReply);
+      assert.equal(commandBase.recentMessages.length, 1, "the shared post-reply context is not mutated");
+      assert.equal(
+        withCommandSourceReply(commandContext, sourceReply),
+        commandContext,
+        "no duplicate when already last",
+      );
+      assert.equal(withCommandSourceReply(commandBase, { ...sourceReply, content: "  " }), commandBase);
+      assert.equal(withCommandSourceReply(commandBase, null), commandBase);
+      const staleContext = {
+        ...commandBase,
+        recentMessages: [
+          ...commandBase.recentMessages,
+          { id: "a1", role: "assistant", content: "Old swipe text.", gameState: null },
+        ],
+      };
+      const refreshed = withCommandSourceReply(staleContext, sourceReply).recentMessages;
+      assert.equal(refreshed.length, 2, "the same message is replaced, not repeated");
+      assert.deepEqual(refreshed.at(-1), { ...sourceReply, gameState: null }, "saved text wins, tracker state kept");
+      const commandMessages = buildManualIllustratorPromptMessages({
+        context: commandContext,
+        contextSize: 4,
+        request: "Jessica leaning close",
+      });
+      const commandHistory = commandMessages
+        .slice(1)
+        .map((message) => message.content)
+        .join("\n");
+      assert.match(
+        commandMessages.at(-1)!.content,
+        /<assistant_response>\nJessica: Jessica tugs at Fel's shirt hem\.\n<\/assistant_response>[\s\S]*Jessica leaning close/u,
+      );
+      assert.equal(commandHistory.split("tugs at Fel's shirt hem").length - 1, 1, "the source reply appears once");
 
       // #8246: [illustrate:] commands and the Gallery button follow the Illustrator's Context Sources
       // for lorebook entries, summary and author notes, like an automatic Illustrator run.
@@ -778,18 +974,18 @@ const cases: RegressionCase[] = [
           } as any,
           context: referenceContext,
         });
-        return capture.calls[0]![0]!.content;
+        // Author notes sit in the history at the chat's depth (#10162), so read the whole request.
+        return capture.calls[0]!.map((message) => message.content).join("\n");
       };
       const defaultReferencePrompt = await runReferenceWriter({});
       assert.match(defaultReferencePrompt, /<activated_lorebook_context>[\s\S]*LORE_SILVER_HARBOR_LANTERNS/u);
       assert.match(defaultReferencePrompt, /<chat_summary>\nSUMMARY_SHIPWRECK_ARC/u);
       assert.match(defaultReferencePrompt, /<author_notes>\nNOTES_KEEP_IT_RAINY/u);
-      assert.ok(
-        defaultReferencePrompt.includes(
-          buildAgentReferenceContextBlock(referenceContext, getAgentContextSources({ settings: {} })),
-        ),
-        "manual writer renders the same reference block as normal agent calls",
-      );
+      // The same blocks as normal agent calls, each where the agents' order puts it (#10162).
+      const referenceSections = buildAgentReferenceSections(referenceContext, getAgentContextSources({ settings: {} }));
+      for (const section of [referenceSections.summary, referenceSections.lorebook, referenceSections.authorNotes]) {
+        assert.ok(defaultReferencePrompt.includes(section), "manual writer renders the agents' reference blocks");
+      }
       const toggledReferencePrompt = await runReferenceWriter({
         contextSources: {
           ...getAgentContextSources({ settings: {} }),
@@ -825,11 +1021,14 @@ const cases: RegressionCase[] = [
           .map((message) => message.content)
           .join("\n");
       const manualFacePrompt = manualCardPrompt({ charactersPublicFace: true, personaPublicFace: true });
-      assert.match(manualFacePrompt, /<character name="Maren">\nPublic Face: MAREN_PUBLIC_FACE\n<\/character>/u);
+      assert.match(
+        manualFacePrompt,
+        /<character id="maren" name="Maren">\nPublic Face: MAREN_PUBLIC_FACE\n<\/character>/u,
+      );
       assert.match(manualFacePrompt, /<user_persona>\nName: Ilse\nPublic Face: ILSE_PUBLIC_FACE\n<\/user_persona>/u);
       assert.doesNotMatch(manualFacePrompt, /PRIVATE/u);
       // An empty Public Face sends the name alone.
-      assert.match(manualFacePrompt, /<character name="Joss">\n<\/character>/u);
+      assert.match(manualFacePrompt, /<character id="joss" name="Joss">\n<\/character>/u);
       const blankPersonaPrompt = manualCardPrompt(
         { personaPublicFace: true },
         { ...manualCardContext, persona: { name: "Ilse", description: "ILSE_PRIVATE_CARD" } },
@@ -1179,7 +1378,7 @@ const cases: RegressionCase[] = [
           } as any,
           context,
         });
-        return capture.calls[0]![0]!.content;
+        return capture.calls[0]!.map((message) => message.content).join("\n");
       };
       assert.ok((await runManualWriter()).includes(block), "manual writer gets the same location block");
       assert.doesNotMatch(

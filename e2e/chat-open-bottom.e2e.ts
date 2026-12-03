@@ -109,6 +109,34 @@ for (const mode of ["conversation", "roleplay"] as const) {
       await expect(latest).toBeInViewport();
       await expect.poll(distanceFromBottom).toBeLessThan(30);
 
+      // Layout that shrinks the transcript and grows it back within one frame moves scrollTop up
+      // (the shrink clamps it). That is not the reader leaving the bottom: the follow keeps going.
+      const clamp = await scroller.evaluate((element) => {
+        const rows = element.querySelectorAll<HTMLElement>("[data-message-id]");
+        const row = rows[rows.length - 1]!;
+        const top = element.scrollTop;
+        row.style.display = "none";
+        const clamped = element.scrollTop;
+        row.style.display = "";
+        const growth = document.createElement("div");
+        growth.style.height = "400px";
+        row.append(growth);
+        return top - clamped;
+      });
+      expect(clamp).toBeGreaterThan(0);
+      await expect.poll(distanceFromBottom).toBeLessThan(30);
+
+      // A move up with no input (find in page selects its match) can reach the follow through a
+      // selectionchange before its own scroll event. The follow stops there instead of scrolling back.
+      await scroller.evaluate((element) => {
+        element.scrollTop = Math.max(0, element.scrollTop - 400);
+        document.dispatchEvent(new Event("selectionchange"));
+      });
+      await page.evaluate(
+        () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+      );
+      expect(await distanceFromBottom()).toBeGreaterThan(300);
+
       // A reader can move into history without being pulled back down.
       await scroller.dispatchEvent("wheel", { deltaY: -600 });
       await scroller.evaluate((element) => {

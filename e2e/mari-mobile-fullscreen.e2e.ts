@@ -94,6 +94,10 @@ for (const theme of ["dark", "light"] as const) {
       await request.get(`/api/chats/internal/professor-mari?connectionId=${connection.id}`);
       await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 });
       await page.goto("/");
+      // Home is painted again under her on every resize, keyboard change and screenshot below. Its module glows are
+      // gradients: as blur filters each of those paints took seconds in software WebKit, and the page stopped
+      // answering (#10105).
+      await expect(page.locator(".mari-home-module-glow").first()).toHaveCSS("filter", "none");
       await page.getByRole("button", { name: "Ask Professor Mari", exact: true }).click();
       const pane = page.locator('[data-component="GlobalOmnibar.Mari"]:not([aria-hidden="true"])');
       const composer = pane.locator("textarea:visible");
@@ -122,6 +126,15 @@ for (const theme of ["dark", "light"] as const) {
         });
         await expectAvailableScreen(page);
         await expect(page.locator('[data-component="GlobalOmnibar.Panel"]')).toHaveCSS("border-top-left-radius", "0px");
+        // #10105: nothing blurs the app behind her. A live blur there was redrawn for every frame of the Home logo GIF
+        // and starved WebKit's software compositor on CI until the page froze. The opaque page backing goes under her
+        // instead, so a Whole app background with alpha cannot show the app through her shell.
+        const overlay = page.locator('[data-component="GlobalOmnibar"]');
+        await expect(overlay).toHaveCSS("backdrop-filter", "none");
+        await expect(overlay).toHaveCSS(
+          "background-color",
+          await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor),
+        );
 
         // The older landscape repair must keep the scrollport clear of the composer.
         await expect

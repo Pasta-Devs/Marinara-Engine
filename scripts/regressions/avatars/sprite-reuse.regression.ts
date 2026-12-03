@@ -104,24 +104,24 @@ await writeFile(join(directory, "icon.svg"), "<svg xmlns='http://www.w3.org/2000
 
 assert.deepEqual(
   (
-    resolveCharacterSprite(owner, { kind: "expression", expression: "happy", selected: "neutral" }) as {
+    (await resolveCharacterSprite(owner, { kind: "expression", expression: "happy", selected: "neutral" })) as {
       source: string;
     }
   ).source,
   "selected",
   "an explicit choice wins while it exists",
 );
-const library2 = resolveCharacterSprite(owner, { kind: "expression", expression: "happy", selected: "gone" });
+const library2 = await resolveCharacterSprite(owner, { kind: "expression", expression: "happy", selected: "gone" });
 assert.equal(library2.source, "library");
 assert.equal(library2.source === "library" && library2.sprite.handle, "happy");
-const drawn = resolveCharacterSprite(owner, { kind: "expression", expression: "surprised", maxReferences: 2 });
+const drawn = await resolveCharacterSprite(owner, { kind: "expression", expression: "surprised", maxReferences: 2 });
 assert.equal(drawn.source, "reference");
 assert.deepEqual(
   drawn.source === "reference" && drawn.references.map((entry) => entry.handle),
   ["neutral", "full_idle"],
   "references: the resting face, then the resting full body; never an SVG",
 );
-assert.deepEqual(resolveCharacterSprite(randomUUID(), { kind: "expression" }), { source: "none" });
+assert.deepEqual(await resolveCharacterSprite(randomUUID(), { kind: "expression" }), { source: "none" });
 
 const read = await readCharacterSprite(owner, "neutral");
 assert.equal(read?.mimeType, "image/png");

@@ -137,6 +137,11 @@ import {
   readMarinaraCardClassic,
   type ReplyCheckupCode,
   type ReplyCheckupInput,
+  characterDataSchema,
+  characterExtensionsSchema,
+  normalizeWardrobeItems,
+  WARDROBE_ITEMS_MAX,
+  wardrobeItemSchema,
 } from "@marinara-engine/shared";
 import { guardMariDecisionWrites, MARI_DECISION_STATE_KEY } from "../professor-mari/decision-authoring.js";
 import {
@@ -168,6 +173,7 @@ import {
 import { migrateLegacyPersonaRow, personaRowNeedsCardMigration } from "../../db/persona-card-migration.js";
 import { parseJsonArray, parseJsonRecord, isRecord } from "../../utils/large-json.js";
 import { writeFileAtomic } from "../../utils/atomic-write.js";
+import { markMariEditVersioned, mariEditNeedsVersion } from "./mari-edit-runs.js";
 
 type Row = Record<string, unknown>;
 type Table = AnyFileTable;
@@ -1739,6 +1745,13 @@ export function normalizeCharacterActionData(input: Row): Row {
   delete out.aboutMe;
   delete out.about_me;
   delete out["about-me"];
+  // A top-level wardrobe was stored at data.wardrobe, which nothing reads, and still verified (#10163).
+  // A bare item list is the {items} record the card keeps; an explicit extensions.wardrobe wins.
+  const wardrobe = Array.isArray(out.wardrobe) ? { items: out.wardrobe } : out.wardrobe;
+  if (isRecord(wardrobe)) {
+    if (extensions.wardrobe === undefined) extensions.wardrobe = wardrobe;
+    delete out.wardrobe;
+  }
   if (Object.keys(extensions).length > 0) out.extensions = extensions;
   // A string here was saved as is, and every character screen crashed on tags.map.
   if (out.tags !== undefined) out.tags = firstStringList(out, ["tags"]) ?? [];
@@ -1764,6 +1777,7 @@ const CARD_TOP_LEVEL_KEYS = [
   "aboutMe",
   "about_me",
   "about-me",
+  "wardrobe",
   "tags",
   "comment",
 ];
@@ -1995,6 +2009,85 @@ function selectiveKeysNotice(entry: Row, label: string): string | null {
     return `${label}: secondaryKeys are set but selective is off, so they are ignored and the entry fires on any one of keys ${keys}. ${howTo}`;
   }
   return null;
+}
+
+const CARD_DATA_KEYS = new Set(Object.keys(characterDataSchema.shape));
+// Extensions the app reads, so a stray top-level copy can be pointed at its real place.
+const CARD_EXTENSION_KEYS = new Set([
+  ...Object.keys(characterExtensionsSchema.shape),
+  "nameColor",
+  "dialogueColor",
+  "boxColor",
+  "nameAliases",
+  "personaStats",
+]);
+
+/**
+ * What a card write saves that the card will not show (#10163): a top-level key nothing reads, a wardrobe item the
+ * schema drops, and the items a replacing wardrobe list removes. The read-back compares rows and verifies all of
+ * them, so they come back as notices. Also drops `wardrobeActive`, a chat's worn pick, which is not card data.
+ */
+function cardPatchNotices(patch: Row, existing: Row): string[] {
+  const notices: string[] = [];
+  const extensions = isRecord(patch.extensions) ? { ...(patch.extensions as Row) } : undefined;
+  if (extensions) patch.extensions = extensions;
+  if ("wardrobeActive" in patch || (extensions && "wardrobeActive" in extensions)) {
+    delete patch.wardrobeActive;
+    if (extensions) delete extensions.wardrobeActive;
+    notices.push(
+      "wardrobeActive is not saved: it is what a chat is wearing, which that chat sets, not card data. Add items to extensions.wardrobe.",
+    );
+  }
+  // A wrapped V2 card (spec, data) is unwrapped on save, so its wrapper keys are not strays.
+  for (const key of Object.keys(normalizeCharacterDataBase(patch))) {
+    if (!CARD_DATA_KEYS.has(key)) {
+      const hint = CARD_EXTENSION_KEYS.has(key)
+        ? `It belongs in extensions.${key}.`
+        : "Check the field name against the characters skill.";
+      notices.push(`"${key}" lands at data.${key}, which the app does not read. ${hint}`);
+    }
+  }
+  if (extensions?.wardrobe !== undefined) notices.push(...wardrobePatchNotices(extensions.wardrobe, existing));
+  return notices;
+}
+
+function wardrobePatchNotices(wardrobe: unknown, existing: Row): string[] {
+  const storedExtensions = isRecord(existing.extensions) ? (existing.extensions as Row) : {};
+  const stored = isRecord(storedExtensions.wardrobe) ? (storedExtensions.wardrobe as Row) : {};
+  // The wardrobe record merges key by key, so a patch without items keeps the stored list.
+  const effective = isRecord(wardrobe) ? mergeCardPatch(stored, wardrobe as Row) : wardrobe;
+  if (!isRecord(effective) || !Array.isArray(effective.items)) {
+    return ['extensions.wardrobe needs {"items":[...]}; without an items list the card shows an empty Wardrobe.'];
+  }
+  const sent = isRecord(wardrobe) && Array.isArray(wardrobe.items) ? (wardrobe.items as unknown[]) : [];
+  const notices: string[] = [];
+  let valid = 0;
+  sent.forEach((raw, index) => {
+    const parsed = wardrobeItemSchema.safeParse(raw);
+    if (parsed.success) {
+      valid += 1;
+      return;
+    }
+    const label = isRecord(raw) && typeof raw.name === "string" ? `"${raw.name}"` : `#${index + 1}`;
+    const issue = parsed.error.issues[0];
+    notices.push(
+      `Wardrobe item ${label} is dropped (${issue?.path.join(".") || "item"}: ${issue?.message ?? "invalid"}). Each item needs an id, a name and a mode of "outfit" or "transformation".`,
+    );
+  });
+  const kept = normalizeWardrobeItems(effective);
+  if (sent.length > 0 && kept.length < valid) {
+    notices.push(
+      `${valid - kept.length} wardrobe item(s) are dropped for a repeated id or for going past ${WARDROBE_ITEMS_MAX} items.`,
+    );
+  }
+  const keptIds = new Set(kept.map((item) => item.id));
+  const removed = normalizeWardrobeItems(stored).filter((item) => !keptIds.has(item.id));
+  if (removed.length > 0) {
+    notices.push(
+      `The wardrobe list replaces the stored one, so this removes ${removed.map((item) => `"${item.name}"`).join(", ")}. To keep an item, send the whole list including it.`,
+    );
+  }
+  return notices;
 }
 
 function withNotices(result: MariDbCommandResult, table: string, id: string, messages: string[]): MariDbCommandResult {
@@ -3956,6 +4049,7 @@ export class MariDbService {
         const name = requiredString(data, ["name"], "character name");
         const comment = firstString(data, ["comment"]) ?? "";
         delete data.comment;
+        const notices = cardPatchNotices(data, {});
         const timestamp = now();
         const id = firstString(args, ["id", "characterId"]) ?? newId();
         const row: Row = {
@@ -3965,7 +4059,7 @@ export class MariDbService {
           createdAt: timestamp,
           updatedAt: timestamp,
         };
-        return this.executeMutation(
+        const result = await this.executeMutation(
           {
             kind: "insert",
             table: "characters",
@@ -3979,6 +4073,7 @@ export class MariDbService {
           context.command,
           context.sessionId,
         );
+        return withNotices(result, "characters", id, notices);
       }
       case "update": {
         const id = requiredString(args, ["id", "characterId"], "character id");
@@ -4026,6 +4121,7 @@ export class MariDbService {
             'character.update needs a patch field such as name, summary, description, personality, scenario, firstMes, creatorNotes, backstory, appearance, aboutMe, publicFace, tags, or comment (no known field arrived). Send them top-level or inside "patch" or "data"; unknown keys are dropped.',
           );
         }
+        const notices = cardPatchNotices(patchData, existingData);
         const name =
           firstString(patchData, ["name"]) ?? (typeof existingData.name === "string" ? existingData.name : "");
         const row: Row = {
@@ -4037,7 +4133,7 @@ export class MariDbService {
           createdAt: existing.createdAt,
           updatedAt: now(),
         };
-        return this.executeMutation(
+        const result = await this.executeMutation(
           {
             kind: "replace",
             table: "characters",
@@ -4051,6 +4147,7 @@ export class MariDbService {
           context.command,
           context.sessionId,
         );
+        return withNotices(result, "characters", id, notices);
       }
       case "onboarding.get": {
         const id = requiredString(args, ["id", "characterId"], "character id");
@@ -4228,6 +4325,7 @@ export class MariDbService {
         const name = requiredString(data, ["name"], "persona name");
         const comment = firstString(data, ["comment"]) ?? "";
         delete data.comment;
+        const notices = cardPatchNotices(data, {});
         const timestamp = now();
         const id = firstString(args, ["id", "personaId"]) ?? newId();
         const row: Row = {
@@ -4241,7 +4339,7 @@ export class MariDbService {
           createdAt: timestamp,
           updatedAt: timestamp,
         };
-        return this.executeMutation(
+        const result = await this.executeMutation(
           {
             kind: "insert",
             table: "characters",
@@ -4255,6 +4353,7 @@ export class MariDbService {
           context.command,
           context.sessionId,
         );
+        return withNotices(result, "characters", id, notices);
       }
       case "update": {
         const id = requiredString(args, ["id", "personaId"], "persona id");
@@ -4276,6 +4375,7 @@ export class MariDbService {
           );
         }
         const existingCard: Row = storedCardBase(stored.data) ?? { name: "", extensions: {} };
+        const notices = cardPatchNotices(patchData, existingCard);
         // A name is never cleared, as on a character.
         const name =
           firstString(patchData, ["name"]) ?? (typeof existingCard.name === "string" ? existingCard.name : "");
@@ -4290,7 +4390,7 @@ export class MariDbService {
           createdAt: stored.createdAt,
           updatedAt: now(),
         };
-        return this.executeMutation(
+        const result = await this.executeMutation(
           {
             kind: "replace",
             table: "characters",
@@ -4304,6 +4404,7 @@ export class MariDbService {
           context.command,
           context.sessionId,
         );
+        return withNotices(result, "characters", id, notices);
       }
       case "rulesetsheet.get":
       case "rulesetsheet.update":
@@ -9632,7 +9733,7 @@ export class MariDbService {
     try {
       await guardMariDecisionWrites(plan.changes);
       await this.captureDeletedLorebookEmbeddings(plan.changes);
-      const journalPath = await this.applyPlan(plan);
+      const journalPath = await this.applyPlan(plan, sessionId);
       const syncOutcomes = await this.syncAffectedCharacterBooks(plan.changes);
       const readBack = await this.buildReadBack(plan, syncOutcomes);
       const history = await this.recordHistory({
@@ -10867,8 +10968,9 @@ export class MariDbService {
     return validationFromIssues(issues);
   }
 
-  private async applyPlan(plan: Plan): Promise<string> {
+  private async applyPlan(plan: Plan, sessionId?: string): Promise<string> {
     const operationId = newId();
+    const versionedCharacters = new Set<string>();
     const journalPath = await this.writeJournal(operationId, plan);
     const homeWidgetChange = singleHomeWidgetCatalogChange(plan);
     if (homeWidgetChange) {
@@ -10882,7 +10984,14 @@ export class MariDbService {
           if (!change.apply) continue;
           const meta = getMeta(change.table);
           const pk = getPrimary(meta);
-          if ((change.action === "update" || change.action === "replace") && change.table === "characters") {
+          if (
+            (change.action === "update" || change.action === "replace") &&
+            change.table === "characters" &&
+            !versionedCharacters.has(change.id) &&
+            (!sessionId || mariEditNeedsVersion(sessionId, change.id))
+          ) {
+            // One Version per Mari edit: the card as it was before her first save in this run.
+            versionedCharacters.add(change.id);
             await characterStorage.createVersionSnapshot(change.id, {
               source: "professor-mari-workspace",
               reason: plan.reason ?? "Professor Mari database change",
@@ -10900,6 +11009,7 @@ export class MariDbService {
           }
         }
       });
+      if (sessionId) markMariEditVersioned(sessionId, versionedCharacters);
     }
     const validation = await this.validateStoredRows(
       [...new Set(plan.changes.map((change) => change.table))],

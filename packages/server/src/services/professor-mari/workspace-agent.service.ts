@@ -156,6 +156,7 @@ import {
 import { WorkspaceCommands } from "./workspace-commands.js";
 import { activeHandbookIds, parseHandbookTurn, renderActiveHandbooksPrompt } from "./sticky-handbooks.js";
 import { mariWorkspaceSessionId } from "./mari-session.js";
+import { beginMariEditRun, endMariEditRun } from "../mari-db/mari-edit-runs.js";
 import {
   type ComposerReferenceReader,
   composerReferenceBudget,
@@ -4520,6 +4521,7 @@ export class ProfessorMariWorkspaceService {
       return steers.map((steer) => steer.text).join("\n\n");
     };
 
+    let editRunToken: symbol | null = null;
     try {
       await this.ensureMariCliShim();
       const { mode: permissionsMode } = await this.resolvePermissionsMode(args.chatId);
@@ -4532,6 +4534,8 @@ export class ProfessorMariWorkspaceService {
       controller.signal.throwIfAborted();
       this.activeRunPermissionsMode = permissionsMode;
       this.activeDecisionContext = { db: this.app.db, chatId: args.chatId, userMessageId: userMessage.id };
+      // Every card save in this run (steered messages included) keeps one Version between them.
+      editRunToken = beginMariEditRun(mariWorkspaceSessionId(args.chatId));
       this.activeSteerRun = { chatId: args.chatId, mode: permissionsMode, context: args.context ?? null };
       const provider = withImageCaptionFallback(
         createProviderForConnection(connection),
@@ -5361,6 +5365,7 @@ export class ProfessorMariWorkspaceService {
         throw err;
       }
     } finally {
+      if (editRunToken) endMariEditRun(mariWorkspaceSessionId(args.chatId), editRunToken);
       // A retry reuses the user message id, so the start time tells this run apart from the newer one.
       if (
         this.latestRun?.id === userMessage.id &&

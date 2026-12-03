@@ -1097,6 +1097,9 @@ export interface UIState {
   mariRevealField: { entityId: string; path: string; scroll?: boolean } | null;
   /** The editor field a running Prof. Mari step is writing, for its working glow. Transient. */
   mariWorkingField: { entityId: string; path: string } | null;
+  /** Chat Settings › Wardrobe asks the card editor that opens next to unfold this item (#10155). Transient. */
+  wardrobeRevealItem: { entityId: string; itemId: string } | null;
+  revealWardrobeItem: (item: { entityId: string; itemId: string } | null) => void;
   /** Her text so far while she writes character fields: character id → editor field id → text. Transient. */
   mariFieldStream: Record<string, Record<string, string>> | null;
   /** Her change to a character as the editor shows it in the fields: waiting for Keep, or kept
@@ -2847,6 +2850,8 @@ export const useUIStore = create<UIState>()(
         mariFieldDraft: null,
         mariRevealField: null,
         mariWorkingField: null,
+        wardrobeRevealItem: null,
+        revealWardrobeItem: (item) => set({ wardrobeRevealItem: item }),
         mariFieldStream: null,
         mariFieldReview: null,
         mariEditorSave: null,

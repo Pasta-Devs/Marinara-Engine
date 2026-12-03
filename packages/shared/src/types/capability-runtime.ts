@@ -266,12 +266,12 @@ export interface CapabilityLanguageModelMessage {
   content: string;
   /**
    * Capability API 1.814: cache everything up to and including this message. Set it on the last message of the part
-   * of the prompt that stays the same from call to call. Providers that take cache breakpoints (Anthropic) cache it
-   * whatever the connection's prompt-caching switch says, for the connection's cache time (1 hour when it asks for
-   * that, else 5 minutes). OpenAI, Gemini, xAI and DeepSeek cache identical prefixes on their own and ignore it.
-   * OpenRouter and custom OpenAI-compatible endpoints do not take it yet, so Claude reached through them is not
-   * cached. At most four count: the last four. A marked message with no text marks the message before it. Older
-   * Engines ignore it.
+   * of the prompt that stays the same from call to call. The call follows its connection's prompt caching (1.840):
+   * with it off, no caching is asked for and the mark is ignored. With it on, providers that take cache breakpoints
+   * (Anthropic) put theirs on the marked messages instead of where the connection puts them. OpenAI, Gemini, xAI and
+   * DeepSeek cache identical prefixes on their own and ignore it. OpenRouter ignores it and caches where the
+   * connection caches; custom OpenAI-compatible endpoints ignore it. At most four count: the last four. A marked
+   * message with no text marks the message before it. Older Engines ignore it.
    */
   cacheBreakpoint?: boolean;
 }
@@ -285,9 +285,11 @@ export interface CapabilityLanguageModelCompletionOptions {
   signal?: AbortSignal;
   responseFormat?: Readonly<{ type: string; [key: string]: unknown }>;
   /**
-   * Capability API 1.815: how long the prompt up to the call's `cacheBreakpoint` messages stays cached on a provider
-   * with a cache time (Anthropic): "5m" or "1h". Left out, the connection's own cache time applies. A call with no
-   * marked message ignores it, and so does a provider that caches on its own.
+   * Capability API 1.815: how long the call's prompt stays cached on a provider with a cache time (Anthropic, Claude on
+   * OpenRouter, Claude (Subscription)): "5m" or "1h". Since 1.840 a connection with its 1-hour cache on caches for an
+   * hour whatever this asks; with it off, "1h" gives an hour and "5m" or nothing gives 5 minutes (on Claude
+   * (Subscription), nothing leaves its account default). With the connection's prompt caching off it has no effect,
+   * except on Claude (Subscription), which caches on its own. Other providers that cache on their own ignore it.
    */
   cacheTtl?: "5m" | "1h";
 }
@@ -578,7 +580,10 @@ export interface CapabilityPersistenceHost extends CapabilityPersistenceSession 
   /**
    * Capability API 1.341. The Engine's queued metadata patch: one queue per chat, the multiplayer room guard and
    * write ordinals. Keys in the patch replace those keys; every other key stays. Inside `withChatLock` for the same
-   * chat it runs within that lock. Requires `chat-write`.
+   * chat it runs within that lock: patches made there take turns, each reading the one before. A patch that a running
+   * patch's function awaits lands before that function's own write, so the outer function should return only the keys
+   * it changes. One it starts without awaiting has no set order against that write. The lock ends once every patch
+   * made in it has finished. Requires `chat-write`.
    */
   patchChatMetadata?(
     chatId: string,
@@ -692,6 +697,8 @@ export interface CapabilitySpriteRequest {
   /** An expression (faces) or pose (full body), such as "happy" or "wave". Left out: the resting picture. */
   expression?: string | null;
   outfit?: string | null;
+  /** Capability API 1.839. A wardrobe item id; its live sprite folder takes precedence over `outfit`. */
+  wardrobeItem?: string | null;
 }
 
 /** `exact`: the expression in the requested outfit (or in any, when none was asked); `outfit`: the outfit's resting
@@ -725,6 +732,44 @@ export interface CapabilitySpriteHost {
   ): Promise<CapabilitySpriteResolution>;
   /** One saved sprite's picture as base64, and whether it is already see-through; null when it is gone. */
   read(ownerId: string, handle: string): Promise<{ base64: string; mimeType: string; transparent: boolean } | null>;
+}
+
+/** Capability API 1.839. One authored wardrobe item, without storage paths. */
+export interface CapabilityWardrobeItem {
+  id: string;
+  name: string;
+  kind: "outfit" | "form";
+  description: string;
+  spriteFolder: string | null;
+  /** The item's reference pictures; read one with `readPicture(ownerId, id, index)`. */
+  pictures: { index: number; label?: string }[];
+  /** Capability API 1.841. The item's tags, empty when none. Older Engines leave it out. */
+  tags?: string[];
+}
+
+/** Capability API 1.839. Character and persona wardrobes; chat picks need chat permissions. */
+export interface CapabilityWardrobeHost {
+  list(ownerId: string): Promise<CapabilityWardrobeItem[]>;
+  readPicture(ownerId: string, itemId: string, index: number): Promise<{ base64: string; mimeType: string } | null>;
+  /** Requires `chat-read`. Missing chats and stale picks resolve to null slots. */
+  active(
+    ownerId: string,
+    options: { chatId: string },
+  ): Promise<{
+    outfit: CapabilityWardrobeItem | null;
+    form: CapabilityWardrobeItem | null;
+  }>;
+  /** Requires `chat-write`. Undefined leaves a slot alone; null clears it. */
+  setActive(
+    ownerId: string,
+    options: { chatId: string; outfitId?: string | null; formId?: string | null },
+  ): Promise<void>;
+  /**
+   * Capability API 1.841. Replace one item's tags on the card, nothing else, and resolve the tags as stored (trimmed,
+   * deduplicated ignoring case, at most 20 of 40 characters). `[]` clears them. Queued behind the Engine's own saves
+   * of that card; no card version is taken. Requires `character-write`. Throws for an unknown owner or item.
+   */
+  setTags?(ownerId: string, itemId: string, tags: string[]): Promise<string[]>;
 }
 
 export interface CapabilityRuntimeHost {
@@ -766,6 +811,8 @@ export interface CapabilityRuntimeHost {
   resources: CapabilityResourceHost;
   /** Capability API 1.834. Saved sprites and the artwork rule; see CapabilitySpriteHost. */
   sprites?: CapabilitySpriteHost;
+  /** Capability API 1.839. Authored wardrobes and each chat's active outfit and form. */
+  wardrobe?: CapabilityWardrobeHost;
   /** Capability API 1.341. */
   services?: CapabilityServiceLookupHost;
   /** Capability API 1.341. */
