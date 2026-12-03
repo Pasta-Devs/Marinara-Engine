@@ -157,7 +157,11 @@ export function PersonaSection({
               playerId,
               playerName ??
                 charNameMap.get(playerId) ??
-                (playerLibrary === "character" ? "Unknown character" : "Unknown persona"),
+                localizeUi(
+                  playerLibrary === "character"
+                    ? "ui.chat.chatsettingsdrawer.unknownCharacter"
+                    : "ui.chat.chatsettingsdrawer.unknownPersona",
+                ),
             )}
           </>
         ) : (

@@ -165,7 +165,16 @@ export function GamePartySection({
                 </button>
               </div>
             </div>
-            {renderInlineCardEditor(playerLibrary, playerId, playerName ?? "Unknown persona")}
+            {renderInlineCardEditor(
+              playerLibrary,
+              playerId,
+              playerName ??
+                localizeUi(
+                  playerLibrary === "character"
+                    ? "ui.chat.chatsettingsdrawer.unknownCharacter"
+                    : "ui.chat.chatsettingsdrawer.unknownPersona",
+                ),
+            )}
           </>
         ) : (
           <p className="text-[0.6875rem] text-[var(--muted-foreground)]">

@@ -137,7 +137,7 @@ try {
     mode: "conversation",
     personaCharacterId: character.id,
   });
-  const identity = (chat: { id: string; personaId?: string | null; personaCharacterId?: string | null }) =>
+  const identity = (chat: { id?: string; personaId?: string | null; personaCharacterId?: string | null }) =>
     resolveChatUserIdentity(storage, chat);
 
   // Each card reads as its library, by its one id.
@@ -293,6 +293,19 @@ try {
     scan.json().entries.some((entry: { id: string }) => entry.id === piaEntry.id),
     "a moved persona's lore still fires in her chat",
   );
+
+  // The Lorebooks panel's Active list: the player (and the cast) match a book by either link list.
+  const activeList = async (query: string) => {
+    const page = await send("GET", `/api/lorebooks?limit=50&offset=0&active=true&${query}`, {});
+    assert.equal(page.statusCode, 200, page.body);
+    return page.json().items.map((book: { id: string }) => book.id) as string[];
+  };
+  const boActive = await activeList(`personaId=${character.id}&chatId=${playAsChat.id}`);
+  assert.ok(boActive.includes(boBook.id), "a played character's books are active in his chat");
+  assert.ok(!boActive.includes(piaBook.id) && !boActive.includes(otherBook.id));
+  const castActive = await activeList(`characterIds=${persona.id}&chatId=${personaChat.id}`);
+  assert.ok(castActive.includes(piaBook.id), "a persona in the cast brings her persona-linked books");
+  assert.ok(!castActive.includes(boBook.id) && !castActive.includes(otherBook.id));
 
   // Attribution: messages sent before and after a move are one group, and reassign moves them all.
   const chats = createChatsStorage(await getDB());

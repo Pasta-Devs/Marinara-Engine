@@ -11376,6 +11376,7 @@
   "ui.chat.chatsettingsdrawer.turn": "/turn",
   "ui.chat.chatsettingsdrawer.turnOnSelfiesToRevealConnectionPromptModelImage": "Turn on Selfies to reveal provider, prompt model, image style, reference, and resolution settings.",
   "ui.chat.chatsettingsdrawer.turnSchedulesOnIfYouWantAvailabilityAndBusy": "Turn schedules on if you want availability and busy delays to matter.",
+  "ui.chat.chatsettingsdrawer.unknownCharacter": "Unknown character",
   "ui.chat.chatsettingsdrawer.unknownChat": "Unknown chat",
   "ui.chat.chatsettingsdrawer.unknownPersona": "Unknown persona",
   "ui.chat.chatsettingsdrawer.updateCountMessages": "Update {{count}} message(s)",
