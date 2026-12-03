@@ -29,7 +29,7 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
   const [tab, setTab] = useState<"connections" | "personas">("connections");
   const btnRef = useRef<HTMLButtonElement>(null);
   const activeChatId = useChatStore((s) => s.activeChatId);
-  const { data: rawCharacters } = useCharacterListRows();
+  const { data: rawCharacters, isLoading: charactersLoading } = useCharacterListRows();
   const { data: chat } = useChat(activeChatId);
   const updateChat = useUpdateChat();
   const chatPick = useChatModelPick(activeChatId);
@@ -160,9 +160,10 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
               <CharacterPickerList
                 kind="persona"
                 // Marked in the list it lives in: a player id passed as a character opens "Play as a character"
-                // even with that setting off.
-                personaIds={playerId && !playerCharacter ? [playerId] : []}
-                characterIds={playerCharacter ? [playerCharacter.id] : []}
+                // even with that setting off. Until the characters load it goes in as a character, which keeps the
+                // picker on its loading state instead of showing a played character as an unpicked persona.
+                personaIds={playerId && !charactersLoading && !playerCharacter ? [playerId] : []}
+                characterIds={playerCharacter ? [playerCharacter.id] : playerId && charactersLoading ? [playerId] : []}
                 onPickNone={() => handleSwitchPersona(null)}
                 onPickPersona={handleSwitchPersona}
                 onPickCharacter={handleSwitchCharacter}
