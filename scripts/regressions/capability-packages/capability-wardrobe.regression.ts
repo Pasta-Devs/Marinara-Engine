@@ -89,6 +89,7 @@ try {
     spriteFolder: "Rain sprites",
     pictures: [{ index: 0, label: "Rain coat front" }],
     tags: [],
+    triggerTags: [],
   });
   assert.equal(listed[1]?.kind, "form");
   assert.equal(listed[2]?.spriteFolder, null, "a deleted folder is not exposed as a name");

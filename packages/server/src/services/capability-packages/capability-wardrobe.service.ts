@@ -8,6 +8,7 @@ import {
   resolveActiveWardrobe,
   setChatWardrobePick,
   WARDROBE_OUTFIT_OFF,
+  wardrobeTriggerSubset,
   type CapabilityWardrobeHost,
   type CapabilityWardrobeItem,
   type WardrobeItem,
@@ -24,7 +25,7 @@ import { createCapabilityPersistenceHost } from "./capability-persistence.servic
 
 /**
  * Capability API 1.839. Card reads need no permission; chat reads and writes use the persistence host. 1.841 adds
- * item tags and `setTags`, the one card write, with `character-write`. 1.842 adds the default outfit (#10170).
+ * item tags and `setTags`, the one card write, with `character-write`. 1.842 adds the default outfit (#10170), 1.843 keyword tags (#10176).
  */
 export function createCapabilityWardrobeHost(db: DB, permissions: readonly string[]): CapabilityWardrobeHost {
   const characters = createCharactersStorage(db);
@@ -55,6 +56,7 @@ export function createCapabilityWardrobeHost(db: DB, permissions: readonly strin
       ...(image.caption ? { label: image.caption } : {}),
     })),
     tags: item.tags ?? [],
+    triggerTags: item.triggerTags ?? [],
     ...(item.default === true ? { default: true as const } : {}),
   });
   return Object.freeze({
@@ -117,10 +119,15 @@ export function createCapabilityWardrobeHost(db: DB, permissions: readonly strin
         return { [CHAT_WARDROBE_METADATA_KEY]: next[CHAT_WARDROBE_METADATA_KEY] };
       });
     },
-    async setTags(ownerId: string, itemId: string, tags: string[]) {
+    async setTags(ownerId: string, itemId: string, tags: string[], options?: { triggerTags?: string[] }) {
       if (!canWriteCards) throw new Error('Writing a wardrobe requires the "character-write" permission.');
-      if (!Array.isArray(tags) || tags.some((tag) => typeof tag !== "string")) {
+      const strings = (value: unknown) => Array.isArray(value) && value.every((tag) => typeof tag === "string");
+      if (!strings(tags)) {
         throw new Error("[capability] wardrobe.setTags takes an array of strings");
+      }
+      const wantedTriggers = options?.triggerTags;
+      if (wantedTriggers !== undefined && !strings(wantedTriggers)) {
+        throw new Error("[capability] wardrobe.setTags: triggerTags must be an array of strings");
       }
       const next = normalizeWardrobeTags(tags);
       const found = await characters.getById(ownerId);
@@ -155,10 +162,20 @@ export function createCapabilityWardrobeHost(db: DB, permissions: readonly strin
         // The first readable item with that id, the one normalizeWardrobeItems (and so list) shows.
         const index = items.findIndex((raw) => wardrobeItemSchema.safeParse(raw).data?.id === itemId);
         if (index < 0) throw new Error(`[capability] wardrobe.setTags: item ${itemId} was not found`);
-        const { tags: storedTags, ...rest } = items[index] as Record<string, unknown>;
-        if (storedTags === undefined ? next.length === 0 : JSON.stringify(storedTags) === JSON.stringify(next))
-          return next;
-        items[index] = next.length ? { ...rest, tags: next } : rest;
+        const { tags: storedTags, triggerTags: storedTriggers, ...rest } = items[index] as Record<string, unknown>;
+        // Keywords (1.843) stay a subset of the tags, outfits only; without new ones the stored ones follow their tag.
+        const triggers =
+          rest.mode === "outfit"
+            ? wardrobeTriggerSubset(next, normalizeWardrobeTags(wantedTriggers ?? storedTriggers))
+            : [];
+        const same = (stored: unknown, value: string[]) =>
+          stored === undefined ? value.length === 0 : JSON.stringify(stored) === JSON.stringify(value);
+        if (same(storedTags, next) && same(storedTriggers, triggers)) return next;
+        items[index] = {
+          ...rest,
+          ...(next.length ? { tags: next } : {}),
+          ...(triggers.length ? { triggerTags: triggers } : {}),
+        };
         const nextWardrobe = { ...wardrobe, items };
         // The same raw extensions write as updateCharacterExtensions, for personas too: the persona codec
         // (updatePersona) would normalise every other item. Only the queue differs, the one the card's editor uses.

@@ -1667,7 +1667,8 @@ const capabilityPackageManifestBaseSchema = z
 //        with character-write (#10142).
 // 1.842: runtime.wardrobe marks the card's `default` outfit, `active` says when the default is worn or the outfit
 //        was taken off, and `setActive({ outfitOff: true })` takes it off, default included (#10170).
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 842 } as const);
+// 1.843: runtime.wardrobe lists each item's `triggerTags` (keyword tags) and `setTags` takes `{ triggerTags }` (#10176).
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 843 } as const);
 
 const capabilityApiVersionSchema = z
   .object({
