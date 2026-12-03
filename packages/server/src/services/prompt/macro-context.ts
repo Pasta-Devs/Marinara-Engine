@@ -69,6 +69,16 @@ const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(
 
 type PersonaFields = NonNullable<MacroContext["personaFields"]>;
 
+/**
+ * The persona's field texts for reference and macro scans. Leaves out `wardrobeTriggers` (#10176): it carries every
+ * keyword outfit as data, and only the ones a message names reach the prompt, so the rest must not pull cards in.
+ */
+export function personaScanValues<T>(fields: Record<string, T> | undefined): T[] {
+  if (!fields) return [];
+  const { wardrobeTriggers: _candidates, ...scanned } = fields;
+  return Object.values(scanned);
+}
+
 export interface BuildPromptMacroContextInput {
   db: DB;
   characterIds: string[];
@@ -1085,7 +1095,7 @@ export async function buildPromptMacroContext(input: BuildPromptMacroContextInpu
   const macroSources = [
     ...(input.macroSources ?? []),
     ...Object.values(variables),
-    ...Object.values(input.personaFields ?? {}),
+    ...personaScanValues(input.personaFields),
     ...characterMacroData.profiles.flatMap((profile) => Object.values(profile)),
     ...groupCharacterMacroData.profiles.flatMap((profile) => Object.values(profile)),
     input.personaDescription ?? "",

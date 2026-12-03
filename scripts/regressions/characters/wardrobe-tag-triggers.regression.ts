@@ -102,7 +102,18 @@ assert.equal(wardrobeHintBlock("Miyu", []), "");
 // Through storage: the builder reads the projected cards and the last 2 scanned messages.
 const { buildApp } = await import("../../../packages/server/src/app.js");
 const { getDB } = await import("../../../packages/server/src/db/connection.js");
-const { collectCurrentWardrobeEntries } = await import("../../../packages/server/src/services/prompt/macro-context.js");
+const { collectCurrentWardrobeEntries, personaScanValues } =
+  await import("../../../packages/server/src/services/prompt/macro-context.js");
+
+// Reference and macro scans read the persona fields, but not the keyword outfits: only matched ones reach the prompt.
+assert.deepEqual(
+  personaScanValues({
+    appearance: "Tall",
+    wardrobeTriggers: JSON.stringify([{ name: "Gala", description: "{{char::Bob}}", keys: ["gala"] }]),
+  }),
+  ["Tall"],
+);
+assert.deepEqual(personaScanValues(undefined), []);
 const { characterDataSchema, setChatWardrobePick, CHAT_WARDROBE_METADATA_KEY } =
   await import("../../../packages/shared/src/index.js");
 const app = await buildApp();
