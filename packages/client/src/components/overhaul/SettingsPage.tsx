@@ -683,9 +683,26 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
   const chips = useSectionChips(scrollEl, sectionIds);
   // A new tab starts at its top: just under the pinned tab strip when the title has scrolled away, so the strip
   // you tapped stays where it is.
+  // Read before the new tab replaces the old one: the swap shortens the page for a moment, which pulls the scroll to 0.
+  const tabTop = useRef({ tab: tab.id, top: 0 });
+  if (tabTop.current.tab !== tab.id) {
+    tabTop.current = {
+      tab: tab.id,
+      top: scrollEl ? Math.min(scrollEl.scrollTop, headRef.current?.offsetHeight ?? 0) : 0,
+    };
+  }
   useEffect(() => {
     if (!scrollEl) return;
-    scrollEl.scrollTo({ top: Math.min(scrollEl.scrollTop, headRef.current?.offsetHeight ?? 0) });
+    const top = tabTop.current.top;
+    let frame = 0;
+    let tries = 0;
+    const apply = () => {
+      scrollEl.scrollTo({ top });
+      // The tab's sections can arrive a frame or two later; until then the page may be too short to hold the place.
+      if (Math.abs(scrollEl.scrollTop - top) > 1 && ++tries < 30) frame = requestAnimationFrame(apply);
+    };
+    apply();
+    return () => cancelAnimationFrame(frame);
   }, [scrollEl, tab.id]);
   useSettingsJumpTarget((sectionId, controlId) => scrollToSection(sectionId, 0, controlId, true), tabs);
 

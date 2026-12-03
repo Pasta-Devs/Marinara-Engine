@@ -150,5 +150,25 @@ assert.match(
   /summary\.scrollIntoView\(\{ block: "nearest" \}\);/u,
 );
 assert.match(client("components/characters/CharacterEditor.tsx"), /phoneOneRow=\{phoneEditor\}/u);
+const phoneCss = client("styles/overhaul-mobile.css");
+assert.match(
+  phoneCss,
+  /\.ov-edhead--one\s+:is\(\[data-ov-chat-trigger\], \.ov-savebtn\):not\(#ovm-x\):not\(#ovm-y\):not\(#ovm-z\) \{/u,
+  "header icons outrank PV9's Save",
+);
+assert.match(
+  phoneCss,
+  /\.ov-rail__tags:not\(#ovm-x\):not\(#ovm-y\) \{\s*flex-wrap: nowrap;\s*overflow-x: auto;/u,
+  "tags: one line",
+);
+assert.match(
+  phoneCss,
+  /div\.mb-4:first-child:has\(> div > \[data-card-field-heading\], > \[data-card-field-heading\]\) \{\s*display: none;/u,
+);
+assert.match(
+  client("components/overhaul/SettingsPage.tsx"),
+  /if \(tabTop\.current\.tab !== tab\.id\) \{/u,
+  "a new tab keeps the strip in place: the place is read before the swap shortens the page",
+);
 
 console.log("panel 4 touch regressions passed");
