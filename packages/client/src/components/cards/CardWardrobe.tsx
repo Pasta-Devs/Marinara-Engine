@@ -27,6 +27,7 @@ import { showConfirmDialog } from "../../lib/app-dialogs";
 import { cn, generateClientId } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { MacroTextarea } from "../ui/MacroTextarea";
+import { Checkbox } from "../ui/Checkbox";
 import { ReferenceImagesPanel } from "../ui/ReferenceImagesPanel";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { Select } from "../ui/Select";
@@ -516,6 +517,34 @@ function WardrobeItemImages({
         onImagesChange((images) => images.map((image) => (image.path === path ? { ...image, caption } : image)))
       }
       onRemove={(path) => onImagesChange((images) => images.filter((image) => image.path !== path))}
+      renderImageExtra={
+        item.mode === "outfit"
+          ? (image) => (
+              <label className="flex min-h-11 items-center gap-2 text-xs">
+                <Checkbox
+                  checked={image.outfitOnly === true}
+                  disabled={busy}
+                  onChange={(event) => {
+                    const outfitOnly = event.target.checked;
+                    onImagesChange((images) =>
+                      images.map((entry) => {
+                        if (entry.path !== image.path) return entry;
+                        const { outfitOnly: _previous, ...rest } = entry;
+                        return outfitOnly ? { ...rest, outfitOnly: true } : rest;
+                      }),
+                    );
+                  }}
+                />
+                <span>
+                  {t("ui.cards.wardrobe.imageOutfitOnly")}
+                  <span className="block text-[var(--muted-foreground)]">
+                    {t("ui.cards.wardrobe.imageOutfitOnlyHelp")}
+                  </span>
+                </span>
+              </label>
+            )
+          : undefined
+      }
     />
   );
 }

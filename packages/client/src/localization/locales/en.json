@@ -9792,6 +9792,8 @@
   "ui.cards.wardrobe.descriptionPlaceholderTransformation": "e.g. large grey wolf, can't speak",
   "ui.cards.wardrobe.expand": "Show {{name}}",
   "ui.cards.wardrobe.help": "Each chat picks what its characters wear, one transformation and one outfit at a time, in Chat Settings › Wardrobe.",
+  "ui.cards.wardrobe.imageOutfitOnly": "Only the outfit",
+  "ui.cards.wardrobe.imageOutfitOnlyHelp": "Someone else wears it in this picture. NovelAI V5 then takes the clothes, not the face.",
   "ui.cards.wardrobe.imagesHelpOutfit": "While a chat wears this outfit, these pictures go with the avatar or Character Sheet. They need Send avatar references on. Reference pictures go to picks who sees them. Up to 4 images, 5 MB each. PNG, JPEG, or WebP.",
   "ui.cards.wardrobe.imagesHelpTransformation": "While a chat has this transformation on, the first picture replaces the avatar or Character Sheet. The others go after it. They need Send avatar references on. Reference pictures go to picks who sees them. Up to 4 images, 5 MB each. PNG, JPEG, or WebP.",
   "ui.cards.wardrobe.modeLabel": "Kind of {{name}}",

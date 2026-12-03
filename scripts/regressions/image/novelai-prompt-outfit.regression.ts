@@ -13,6 +13,7 @@ import {
   DEFAULT_NOVELAI_DEFAULTS,
   normalizeImageGenerationProfile,
 } from "../../../packages/shared/src/constants/image-generation-defaults.js";
+import { wardrobeItemSchema } from "../../../packages/shared/src/schemas/wardrobe.schema.js";
 
 // The caption table, as NovelAI's own client sends it (network tab, 2026-12-03).
 const caption = resolveNovelAiReferenceCaption;
@@ -85,6 +86,24 @@ assert.equal(readType(undefined), "character&style");
   } finally {
     fetchMock.mock.restore();
     dnsMock.mock.restore();
+  }
+}
+
+// A wardrobe picture keeps "Only the outfit"; anything but true reads as unset, and the picture survives.
+{
+  const path = "/api/lorebooks/entry-images/0f8fad5b-d9cb-469f-a165-70867728950e.png";
+  const item = (outfitOnly: unknown) =>
+    wardrobeItemSchema.parse({
+      id: "o1",
+      name: "Borrowed coat",
+      mode: "outfit",
+      images: [{ path, caption: "", outfitOnly }],
+    }).images;
+  assert.deepEqual(item(true), [{ path, caption: "", outfitOnly: true }]);
+  for (const value of ["yes", false, undefined]) {
+    const [kept] = item(value) ?? [];
+    assert.equal(kept?.path, path);
+    assert.equal(kept?.outfitOnly, undefined);
   }
 }
 

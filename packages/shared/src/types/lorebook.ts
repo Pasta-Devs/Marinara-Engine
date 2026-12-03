@@ -148,6 +148,8 @@ export interface LorebookFolder {
 export interface LorebookEntryImage {
   path: string;
   caption: string;
+  /** Wardrobe Outfit pictures (#10229): someone else wears the clothes, so NovelAI V5 gets only the outfit. */
+  outfitOnly?: true;
 }
 
 /**
