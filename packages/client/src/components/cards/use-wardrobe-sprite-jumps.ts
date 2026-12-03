@@ -1,6 +1,7 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { WardrobeItem } from "@marinara-engine/shared";
+import { useUIStore } from "../../stores/ui.store";
 import type { SpriteLibraryWardrobe } from "../characters/SpriteLibrary";
 import { CARD_IMAGES_SUBSECTIONS } from "./CardImagesTab";
 
@@ -20,6 +21,7 @@ export type CardWardrobeJumps = {
 export function useWardrobeSpriteJumps(
   scrollToSection: (section: string) => void,
   scrollToElement: (element: HTMLElement) => void,
+  entityId: string | null,
 ) {
   const nonce = useRef(0);
   const [focusItem, setFocusItem] = useState<CardWardrobeJumps["focusItem"]>(null);
@@ -53,6 +55,14 @@ export function useWardrobeSpriteJumps(
   );
   const onCancelFocus = useCallback(() => setFocusFolder(null), []);
   const onOpenItem = useCallback((itemId: string) => setFocusItem({ itemId, nonce: ++nonce.current }), []);
+
+  // Chat Settings › Wardrobe's "Edit in card" (#10155): the item it names unfolds once this editor shows its card.
+  const reveal = useUIStore((s) => s.wardrobeRevealItem);
+  useEffect(() => {
+    if (!reveal || !entityId || reveal.entityId !== entityId) return;
+    useUIStore.getState().revealWardrobeItem(null);
+    onOpenItem(reveal.itemId);
+  }, [reveal, entityId, onOpenItem]);
 
   const wardrobe = useMemo<CardWardrobeJumps>(
     () => ({ focusItem, onItemFocused, onOpenSpriteFolder }),

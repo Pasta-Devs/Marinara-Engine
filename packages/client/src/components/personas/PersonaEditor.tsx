@@ -1335,7 +1335,7 @@ export function PersonaEditor() {
     personaInitialTab ?? "metadata",
     setActiveTab,
   );
-  const wardrobeJumps = useWardrobeSpriteJumps(scrollToSection, scrollToElement);
+  const wardrobeJumps = useWardrobeSpriteJumps(scrollToSection, scrollToElement, personaId);
   const [baselineForm, setBaselineFormState] = useState<PersonaFormData | null>(null);
   const baselineFormRef = useRef<PersonaFormData | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
