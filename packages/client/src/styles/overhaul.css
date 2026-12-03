@@ -12256,6 +12256,11 @@ input.ov-edhead__title:focus {
 .ov-agentpage__about {
   margin: 0;
 }
+.ov-agentpage__cost {
+  margin: 0.25rem 0 0;
+  color: var(--ov-muted);
+  font-size: 0.75rem;
+}
 .ov-agentpage__link {
   display: inline-flex;
   align-items: center;
