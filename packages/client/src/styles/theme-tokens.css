@@ -1328,7 +1328,10 @@
   z-index: 3;
   margin-inline: calc(-1 * var(--mari-pinned-speaker-bleed, 1rem));
   padding-inline: var(--mari-pinned-speaker-bleed, 1rem);
-  background: var(--mari-pinned-speaker-bg, var(--mari-chat-surface-paint, var(--mari-rp-bubble-bg)));
+  background: var(
+    --mari-pinned-speaker-bg,
+    var(--mari-chat-surface-paint, var(--mari-rp-bubble-bg, var(--background)))
+  );
 }
 /* The open editor sits above its reply's own tools (z-index 20); its name line still pins over it, so the
    text scrolls under the name instead of over it (m3 M1). */

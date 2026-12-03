@@ -130,3 +130,9 @@ const find = source("features/chat-settings/ChatSettingsFind.tsx");
 assert.equal(find.match(/markFound\(header \?\? root, sectionToggle, mayFocus\(\), "start"\)/gu)?.length, 3);
 assert.match(globals, /\[data-conversation-media-picker\] \[role="tablist"\] > \[role="tab"\] > span \{[^}]*white-space: nowrap;/u);
 assert.match(css, /\[id\^="settings-control-"\]\.ov-flash\.ov-flash \{\s*border-radius: 0\.375rem;\s*outline-offset: 3px !important;/u);
+
+// #29 (app side): a pinned name line falls back to the page colour when a theme sets no bubble paint.
+assert.match(
+  source("styles/theme-tokens.css"),
+  /var\(--mari-chat-surface-paint, var\(--mari-rp-bubble-bg, var\(--background\)\)\)/u,
+);
