@@ -1,0 +1,28 @@
+// Recently deleted on a phone: each row keeps its Restore and Delete now buttons and Empty trash keeps its words.
+// The phone rule that keeps only a table's first column hid the actions, so a chat could not be restored there.
+// regression-layout: source-path the phone layout is stylesheet text, so that text is what is checked.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const css = readFileSync(new URL("../../../packages/client/src/styles/overhaul.css", import.meta.url), "utf8");
+assert.match(
+  css,
+  /:root\[data-overhaul="mobile"\]\s+\.ov-table\.ov-deleted-chats__table\s+:is\(th, td\):not\(\.ov-deleted-chats__mode\):not\(\.ov-deleted-chats__expires\):not\(#ovm-x\) \{\s*display: table-cell;/u,
+  "phones show the when and actions cells of Recently deleted",
+);
+assert.match(
+  css,
+  /:root\[data-overhaul="mobile"\] \.ov-deleted-chats \.ov-gallery__head > \.ov-btn--danger:not\(#ovm-x\):not\(#ovm-y\) \{[^}]*font-size: 0\.8125rem;/u,
+  "Empty trash keeps its words on a phone",
+);
+assert.match(
+  css,
+  /:root\[data-overhaul="mobile"\] \.ov-deleted-chats__actions > \.ov-icon-btn:not\(#ovm-x\) \{\s*display: inline-grid;/u,
+  "Delete now sits beside Restore, not under it",
+);
+assert.match(
+  css,
+  /:root\[data-marinara-touch-device="true"\] \.ov-deleted-chats__actions > \.ov-icon-btn:not\(#ovm-x\) \{\s*width: 2\.75rem;\s*height: 2\.75rem;/u,
+  "Delete now is a 44 px target on touch",
+);
+console.log("deleted chats on a phone: ok");

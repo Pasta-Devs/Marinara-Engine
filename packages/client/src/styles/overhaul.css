@@ -21016,7 +21016,29 @@ button.ov-conn-card__name:hover b {
   margin-left: 0;
   margin-right: 0.25rem;
 }
-/* Phones: name, when and the two actions; the mode and the purge date make the row too wide. */
+/* Phones: name, when and the two actions; the mode and the purge date make the row too wide. The phone rule that
+   keeps only a table's first column (overhaul-mobile.css) would hide Restore too, so these cells opt back in. */
 :root[data-overhaul="mobile"] :is(.ov-deleted-chats__mode, .ov-deleted-chats__expires) {
   display: none;
+}
+:root[data-overhaul="mobile"]
+  .ov-table.ov-deleted-chats__table
+  :is(th, td):not(.ov-deleted-chats__mode):not(.ov-deleted-chats__expires):not(#ovm-x) {
+  display: table-cell;
+}
+/* The phone icon button is a block-level grid, which pushed Delete now under Restore. */
+:root[data-overhaul="mobile"] .ov-deleted-chats__actions > .ov-icon-btn:not(#ovm-x) {
+  display: inline-grid;
+}
+/* Touch screens: Delete now is a 44 px target like Restore beside it. */
+:root[data-marinara-touch-device="true"] .ov-deleted-chats__actions > .ov-icon-btn:not(#ovm-x) {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+/* Empty trash keeps its words on a phone: as a bare bin it read like the rows' own Delete now. */
+:root[data-overhaul="mobile"] .ov-deleted-chats .ov-gallery__head > .ov-btn--danger:not(#ovm-x):not(#ovm-y) {
+  width: auto;
+  gap: 0.375rem;
+  padding: 0 0.875rem;
+  font-size: 0.8125rem;
 }
