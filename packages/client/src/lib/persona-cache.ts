@@ -1,9 +1,13 @@
 import type { Persona } from "@marinara-engine/shared";
 import type { QueryClient } from "@tanstack/react-query";
 
+/**
+ * Personas are cards (#10015), so their queries live under the `characters` key family: invalidating
+ * `characterKeys.all` (a card moved between libraries, a bulk import) refreshes both libraries at once.
+ */
 export const personaCacheKeys = {
-  list: ["personas"] as const,
-  detail: (id: string) => ["personas", "detail", id] as const,
+  list: ["characters", "personas"] as const,
+  detail: (id: string) => ["characters", "personas", "detail", id] as const,
 };
 
 /**
