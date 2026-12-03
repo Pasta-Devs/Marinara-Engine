@@ -1194,33 +1194,67 @@ export function createChatsStorage(db: DB) {
     return active ? readMessage(target.id) : null;
   }
 
-  async function reconcileEffects(
+  /**
+   * Per-swipe state that changes other rows while its swipe is on screen (#10178). A reply's shown swipe is `hidden`
+   * when it leaves the screen (switched away, a new swipe added, deleted, or its message deleted) and `shown` when it
+   * comes back (switched to, or moved up after a delete). Every swipe operation walks this one list inside its
+   * message queues and transaction, so a new kind of such state is added here once instead of in each operation.
+   * Rows keyed by swipe follow `SWIPE_KEYED_TABLES`; chat variables are replayed after the commit.
+   */
+  type ShownSwipeContext = { locked: Set<string>; excluded?: ReadonlySet<string> };
+  type ShownSwipeHandler = {
+    name: string;
+    /** `restore` true takes the shown swipe's change back, false makes it again. Returns the messages it changed. */
+    reconcile: (owner: MessageRow, restore: boolean, context: ShownSwipeContext) => Promise<MessageRow[]>;
+  };
+  const shownSwipeHandlers: ShownSwipeHandler[] = [
+    {
+      name: "ruleset advancement",
+      async reconcile(owner, restore, { excluded }) {
+        if (!parseExtraRecord(owner.extra).rulesetAdvancement) return [];
+        const { reconcileGameRulesetAdvancement } = await import("../game/ruleset-sheet-turn.service.js");
+        await reconcileGameRulesetAdvancement(db, owner, restore, excluded);
+        return [];
+      },
+    },
+    {
+      name: "roleplay interruptions",
+      async reconcile(owner, restore, { locked }) {
+        const changed: MessageRow[] = [];
+        for (const receipt of receipts(owner.extra)) {
+          if (receipt.restored) continue;
+          try {
+            const target = await changeInterruptionTarget(owner, receipt, restore, locked);
+            if (target) changed.push(target);
+          } catch (error) {
+            if (!(error instanceof RoleplayInterruptionConflictError)) throw error;
+            logger.debug(
+              { messageId: owner.id, targetMessageId: receipt.targetMessageId },
+              "[interrupt] Preserved a changed interruption target",
+            );
+          }
+        }
+        return changed;
+      },
+    },
+  ];
+
+  async function reconcileShownSwipe(
     owner: MessageRow | null,
     restore: boolean,
-    locked: Set<string>,
-    excluded?: ReadonlySet<string>,
-  ) {
+    context: ShownSwipeContext,
+  ): Promise<MessageRow[]> {
+    if (!owner) return [];
     const changed: MessageRow[] = [];
-    if (!owner) return changed;
-    if (parseExtraRecord(owner.extra).rulesetAdvancement) {
-      const { reconcileGameRulesetAdvancement } = await import("../game/ruleset-sheet-turn.service.js");
-      await reconcileGameRulesetAdvancement(db, owner, restore, excluded);
-    }
-    for (const receipt of receipts(owner.extra)) {
-      if (receipt.restored) continue;
-      try {
-        const target = await changeInterruptionTarget(owner, receipt, restore, locked);
-        if (target) changed.push(target);
-      } catch (error) {
-        if (!(error instanceof RoleplayInterruptionConflictError)) throw error;
-        logger.debug(
-          { messageId: owner.id, targetMessageId: receipt.targetMessageId },
-          "[interrupt] Preserved a changed interruption target",
-        );
-      }
-    }
+    for (const handler of shownSwipeHandlers) changed.push(...(await handler.reconcile(owner, restore, context)));
     return changed;
   }
+  /** The shown swipe of `owner` leaves the screen: take back what it changed. */
+  const hideShownSwipe = (owner: MessageRow | null, context: ShownSwipeContext) =>
+    reconcileShownSwipe(owner, true, context);
+  /** The shown swipe of `owner` is on screen again: make its changes again. */
+  const showShownSwipe = (owner: MessageRow | null, context: ShownSwipeContext) =>
+    reconcileShownSwipe(owner, false, context);
 
   async function hasGameDeletePayload(chatId: string): Promise<boolean> {
     const existingMessage = await db
@@ -2763,7 +2797,7 @@ export function createChatsStorage(db: DB) {
     /** Reapply only the still-selected receipt after a cancelled or failed reroll. */
     async reconcileRoleplayInterruption(messageId: string) {
       return withInterruptionQueue([messageId], async (locked) => {
-        const changed = await reconcileEffects(await readMessage(messageId), false, locked);
+        const changed = await showShownSwipe(await readMessage(messageId), { locked });
         return { message: await readMessage(messageId), interruptedMessage: changed.at(-1) ?? null };
       });
     },
@@ -3469,7 +3503,7 @@ export function createChatsStorage(db: DB) {
       // having its writes silently vanish mid-flight into a 404.
       const { removedEntries, variableChanges } = await withInterruptionQueue([id], async (locked) => {
         const existing = await this.getMessage(id);
-        await reconcileEffects(existing, true, locked);
+        await hideShownSwipe(existing, { locked });
         if (existing) await deleteGameStateForMessages([id], [existing.chatId]);
         const variableChanges = existing ? await readVariableChanges([existing]) : [];
         await db.delete(messages).where(eq(messages.id, id));
@@ -3556,7 +3590,7 @@ export function createChatsStorage(db: DB) {
                   receipts(row.extra).some((receipt) => !receipt.restored),
               )
               .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))) {
-              await reconcileEffects(await readMessage(row.id), true, locked, excludedAdvancementMessages);
+              await hideShownSwipe(await readMessage(row.id), { locked, excluded: excludedAdvancementMessages });
               excludedAdvancementMessages.add(row.id);
             }
             await deleteGameStateForMessages(
@@ -3626,7 +3660,7 @@ export function createChatsStorage(db: DB) {
 
     async addSwipe(messageId: string, content: string, silent?: boolean) {
       return withInterruptionQueue([messageId], async (locked) => {
-        if (!silent) await reconcileEffects(await readMessage(messageId), true, locked);
+        if (!silent) await hideShownSwipe(await readMessage(messageId), { locked });
         const existing = await this.getSwipes(messageId);
         const nextIndex = existing.length;
         const msg = await this.getMessage(messageId);
@@ -3680,7 +3714,7 @@ export function createChatsStorage(db: DB) {
         const swipes = await this.getSwipes(messageId);
         const target = swipes.find((s: any) => s.index === index);
         if (!target) return null;
-        await reconcileEffects(await readMessage(messageId), true, locked);
+        await hideShownSwipe(await readMessage(messageId), { locked });
 
         // Before switching, save current message content and extra onto the outgoing swipe.
         const msg = await this.getMessage(messageId);
@@ -3708,7 +3742,7 @@ export function createChatsStorage(db: DB) {
         if (msg) {
           await invalidateMemoryChunksFrom(db, msg.chatId, msg.createdAt);
         }
-        await reconcileEffects(await readMessage(messageId), false, locked);
+        await showShownSwipe(await readMessage(messageId), { locked });
         // The chat variables follow the swipe that is shown.
         const variables =
           msg && msg.activeSwipeIndex !== index
@@ -3738,7 +3772,7 @@ export function createChatsStorage(db: DB) {
         const currentExtra = parseExtraRecord(msg.extra);
 
         const activeSwipeRemoved = msg.activeSwipeIndex === index;
-        if (activeSwipeRemoved) await reconcileEffects(msg, true, locked);
+        if (activeSwipeRemoved) await hideShownSwipe(msg, { locked });
         let nextActiveSwipeIndex = msg.activeSwipeIndex;
         let nextContent = msg.content;
         let nextExtra = currentExtra;
@@ -3922,7 +3956,7 @@ export function createChatsStorage(db: DB) {
           .where(eq(messages.id, messageId));
         if (activeSwipeRemoved) {
           await invalidateMemoryChunksFrom(db, msg.chatId, msg.createdAt);
-          await reconcileEffects(await readMessage(messageId), false, locked);
+          await showShownSwipe(await readMessage(messageId), { locked });
         }
 
         // The chat variables follow the swipe that is shown.
