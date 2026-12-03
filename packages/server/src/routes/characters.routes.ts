@@ -919,26 +919,22 @@ async function removeCardCleanUpOriginal(id: string, imageId: string) {
 }
 
 /**
- * After a card delete: its gallery folders in both libraries (it may have been moved), each unless a file in it is
- * still used elsewhere, and its uploaded-video folders.
+ * After a card delete: its gallery folders in both libraries (it may have been moved), each unless a picture in it is
+ * still used elsewhere, and its uploaded-video folders. Every picture in the folder counts, not only the card's own
+ * rows: another card or a chat can still point at a file here after this card dropped its row for it.
  */
-async function removeCardGalleryFolders(
-  db: FastifyInstance["db"],
-  id: string,
-  galleryImages: ReadonlyArray<{ filePath: string }>,
-) {
+async function removeCardGalleryFolders(db: FastifyInstance["db"], id: string) {
   if (isUnsafePathSegment(id)) return;
   for (const { root, folder } of GALLERY_IMAGE_FOLDERS) {
-    const localPathPrefix = `${folder}/${id}/`;
-    const hasSharedLocalFile = (
-      await Promise.all(
-        galleryImages
-          .filter((image) => image.filePath.replace(/\\/g, "/").startsWith(localPathPrefix))
-          .map((image) => galleryFileHasReferences(db, image.filePath)),
-      )
-    ).some(Boolean);
     const galleryDir = resolveInside(root, id);
-    if (!hasSharedLocalFile && existsSync(galleryDir)) rmSync(galleryDir, { recursive: true, force: true });
+    let files: string[];
+    try {
+      files = (await readdir(galleryDir, { withFileTypes: true })).filter((e) => e.isFile()).map((e) => e.name);
+    } catch {
+      continue;
+    }
+    const used = await Promise.all(files.map((file) => galleryFileHasReferences(db, `${folder}/${id}/${file}`)));
+    if (!used.some(Boolean)) rmSync(galleryDir, { recursive: true, force: true });
   }
   for (const videoRoot of Object.values(GALLERY_VIDEO_ROOTS)) {
     const videoDir = resolveInside(videoRoot, id);
@@ -2434,7 +2430,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       for (const image of galleryImages) {
         await unlinkGalleryFileIfUnreferenced({ db: app.db, filePath: image.filePath });
       }
-      await removeCardGalleryFolders(app.db, id, galleryImages);
+      await removeCardGalleryFolders(app.db, id);
       return reply.status(204).send();
     });
   });
@@ -3658,7 +3654,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       for (const image of galleryImages) {
         await unlinkGalleryFileIfUnreferenced({ db: app.db, filePath: image.filePath });
       }
-      await removeCardGalleryFolders(app.db, id, galleryImages);
+      await removeCardGalleryFolders(app.db, id);
       return reply.status(204).send();
     });
   });

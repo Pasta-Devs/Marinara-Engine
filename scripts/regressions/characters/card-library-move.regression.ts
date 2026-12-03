@@ -443,6 +443,26 @@ try {
     assert.equal(descriptions.get("wanderer"), "Walks at night.", "the moved persona is still the chat's player");
   }
 
+  // 15. A card delete keeps a gallery folder (in either library) that holds a picture another card still uses,
+  //     even one the deleted card has no row for any more.
+  {
+    const { createCharacterGalleryStorage } =
+      await import("../../../packages/server/src/services/storage/character-gallery.storage.js");
+    const owner = await storage.create(characterDataSchema.parse({ name: "Owner" }));
+    const keeper = await storage.create(characterDataSchema.parse({ name: "Keeper" }));
+    assert.ok(owner && keeper);
+    assert.equal((await move(owner.id, "persona")).statusCode, 200);
+    const ownerDir = join(dataDir, "gallery", "characters", owner.id);
+    plant(ownerDir, "kept.png");
+    await createCharacterGalleryStorage(db).create({
+      characterId: keeper.id,
+      filePath: `characters/${owner.id}/kept.png`,
+    });
+    const removed = await app!.inject({ method: "DELETE", url: `/api/characters/personas/${owner.id}` });
+    assert.equal(removed.statusCode, 204, removed.body);
+    assert.ok(existsSync(join(ownerDir, "kept.png")), "the picture another card uses stays");
+  }
+
   console.info("Card library move regression passed.");
 } finally {
   try {
