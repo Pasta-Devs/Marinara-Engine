@@ -52,7 +52,7 @@ import { getFileStorageDir, getMonorepoRoot, isCustomToolScriptEnabled } from ".
 import { logger } from "../../lib/logger.js";
 import { chatIdForMariSession } from "../professor-mari/mari-session.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
-import { createChatsStorage } from "../storage/chats.storage.js";
+import { createChatsStorage, withChatSwipeSelectionQueue } from "../storage/chats.storage.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { createPromptsStorage } from "../storage/prompts.storage.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
@@ -10952,17 +10952,25 @@ export class MariDbService {
       // apply (setActiveSwipe to the old swipe, then removeSwipe the fixed one).
       const { messageId, previousIndex, newIndex } = plan.chatSwipeFix;
       const chatsStorage = createChatsStorage(this.db);
-      const message = await chatsStorage.getMessage(messageId);
-      if (!message) {
+      const found = await chatsStorage.getMessage(messageId);
+      if (!found) {
         throw new RestoreStateChangedError(`Message ${messageId} no longer exists.`);
       }
-      if (message.activeSwipeIndex !== newIndex) {
-        // Something else switched the active swipe since this review applied; restoring here
-        // would silently discard whatever the user has since chosen.
-        throw new RestoreStateChangedError(`Message ${messageId}'s active swipe changed since this review applied.`);
-      }
-      await chatsStorage.setActiveSwipe(messageId, previousIndex);
-      await chatsStorage.removeSwipe(messageId, newIndex);
+      // In the chat's swipe queue, as the swipe routes are: the switch and the delete both move which
+      // telling a game's inventory follows, so a user's switch must not land between them.
+      await withChatSwipeSelectionQueue(found.chatId, async () => {
+        const message = await chatsStorage.getMessage(messageId);
+        if (!message) {
+          throw new RestoreStateChangedError(`Message ${messageId} no longer exists.`);
+        }
+        if (message.activeSwipeIndex !== newIndex) {
+          // Something else switched the active swipe since this review applied; restoring here
+          // would silently discard whatever the user has since chosen.
+          throw new RestoreStateChangedError(`Message ${messageId}'s active swipe changed since this review applied.`);
+        }
+        await chatsStorage.setActiveSwipe(messageId, previousIndex);
+        await chatsStorage.removeSwipe(messageId, newIndex);
+      });
       return;
     }
     const homeWidgetChange = singleHomeWidgetCatalogChange(plan);

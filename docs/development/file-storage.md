@@ -78,7 +78,7 @@ When adding persistent data:
 2. Export it from `db/schema/index.ts`.
 3. Declare any natural keys with the `uniqueBy` table option.
 4. Register its name in `FILE_BACKED_TABLES`; add its stable parent column to `SHARD_KEY_COLUMNS` when it should group with an owner instead of using its primary key.
-5. Define cascade or set-null relationships in `file-backed-store.ts` when required.
+5. Define cascade or set-null relationships in `file-backed-store.ts` when required. A table that keeps rows per swipe of a message (a `swipeIndex` column) goes in `SWIPE_KEYED_TABLES` in `services/storage/swipe-state.ts`, so deleting a swipe drops its rows and renumbers the later ones, or in `SWIPE_INDEX_EXEMPT_TABLES` with the reason. The swipe-state regression fails until it is in one of them. State that changes other rows while its swipe is shown goes in the shown-swipe handler list in `chats.storage.ts`; those handlers run inside the message transaction. Two effects are written after it commits, because they take the chat's metadata queue: the chat-variable changes the handlers collect (replayed once the message queues are released), and the Game Mode inventory, which `setActiveSwipe` and `removeSwipe` switch themselves.
 6. Include JSON-column metadata in `services/mari-db/mari-db.service.ts` when a text field contains structured JSON.
 7. Confirm profile backup and restore behavior.
 8. Run `pnpm check` and the relevant storage regressions.
