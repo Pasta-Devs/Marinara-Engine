@@ -32,6 +32,7 @@ import { ImportOptionPicker } from "./ImportOptionPicker";
 import { Spinner } from "../ui/Spinner";
 import { describeBulkImportReport, type STBulkImportReport, type STNotBroughtOver } from "../../lib/st-import-report";
 import { Checkbox } from "../ui/Checkbox";
+import { applySillyTavernKeys } from "../../lib/sillytavern-keys";
 
 interface Props {
   open: boolean;
@@ -249,6 +250,10 @@ export function STBulkImportModal({ open, onClose }: Props) {
   const [regexScriptScope, setRegexScriptScope] = useState<"character" | "global">("character");
   const [embeddedLorebooks, setEmbeddedLorebooks] = useState<EmbeddedLorebookChoice>("all");
   const [skipAlreadyImported, setSkipAlreadyImported] = useState(true);
+  // Off by default: ticking it turns on Enter sends in Roleplay and arrow-key swipes once the import finishes.
+  const [useStKeys, setUseStKeys] = useState(false);
+  const [stKeysApplied, setStKeysApplied] = useState(false);
+  const stKeysRequestedRef = useRef(false);
   const followingRef = useRef(false);
   const importTags = useImportTagChoice();
   const qc = useQueryClient();
@@ -275,7 +280,18 @@ export function STBulkImportModal({ open, onClose }: Props) {
     setRegexScriptScope("character");
     setEmbeddedLorebooks("all");
     setSkipAlreadyImported(true);
+    setUseStKeys(false);
+    setStKeysApplied(false);
+    stKeysRequestedRef.current = false;
   }, []);
+
+  // The keys change only when the confirmed import actually finished.
+  useEffect(() => {
+    if (!importResult?.success || !stKeysRequestedRef.current) return;
+    stKeysRequestedRef.current = false;
+    applySillyTavernKeys();
+    setStKeysApplied(true);
+  }, [importResult]);
 
   const handleClose = useCallback(() => {
     reset();
@@ -459,6 +475,7 @@ export function STBulkImportModal({ open, onClose }: Props) {
 
   const handleImport = useCallback(async () => {
     if (!folderPath.trim()) return;
+    stKeysRequestedRef.current = useStKeys;
     setPhase("importing");
     setProgress(null);
     setError("");
@@ -571,6 +588,7 @@ export function STBulkImportModal({ open, onClose }: Props) {
     selection,
     importTags.choice,
     skipAlreadyImported,
+    useStKeys,
     followImport,
   ]);
 
@@ -1136,6 +1154,8 @@ export function STBulkImportModal({ open, onClose }: Props) {
 
             <SkipAlreadyImportedCheck value={skipAlreadyImported} onChange={setSkipAlreadyImported} />
 
+            <SillyTavernKeysCheck value={useStKeys} onChange={setUseStKeys} />
+
             {error && (
               <div className="flex items-start gap-2 rounded-lg bg-[var(--destructive)]/10 p-3 text-xs text-[var(--destructive)]">
                 <XCircle size="0.875rem" className="mt-0.5 shrink-0" />
@@ -1299,6 +1319,12 @@ export function STBulkImportModal({ open, onClose }: Props) {
             )}
 
             {importResult.success ? <NotBroughtOver counts={importResult.report?.notBroughtOver} /> : null}
+
+            {importResult.success && stKeysApplied ? (
+              <p className="text-xs text-[var(--muted-foreground)]" data-mari-part="st-import-keys-applied">
+                {localizeUi("ui.modals.stbulkimportmodal.stKeysApplied")}
+              </p>
+            ) : null}
 
             {importResult.success && describeBulkImportReport(importResult.report, localizeUi).length > 0 && (
               <ul className="flex list-disc flex-col gap-1 pl-4 text-xs text-[var(--muted-foreground)]">
@@ -1610,6 +1636,49 @@ function SkipAlreadyImportedCheck({ value, onChange }: { value: boolean; onChang
     <div className="rounded-xl border border-[var(--border)] bg-[var(--secondary)]/40 p-3 text-xs">
       <div className="mb-2 font-semibold text-[var(--foreground)]">
         {localizeUi("ui.modals.stbulkimportmodal.alreadyImported")}
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 [&_.ov-imp__checkrow]:inline-flex [&_.ov-imp__checkrow]:cursor-pointer [&_.ov-imp__checkrow]:items-center [&_.ov-imp__checkrow]:gap-2">
+        {box}
+      </div>
+      <p className="mt-2 text-[var(--muted-foreground)]">{hint}</p>
+    </div>
+  );
+}
+
+/** "Use SillyTavern keys": off by default, laid out like "Skip what's already here" above it. */
+function SillyTavernKeysCheck({ value, onChange }: { value: boolean; onChange: (next: boolean) => void }) {
+  const { t: localizeUi } = useUiTranslation();
+  const overhaulActive = useOverhaulLook();
+  const box = (
+    <label className="ov-imp__checkrow">
+      <input
+        type="checkbox"
+        checked={value}
+        onChange={(e) => onChange(e.target.checked)}
+        className="h-4 w-4 shrink-0 accent-[var(--primary)]"
+      />
+      {localizeUi("ui.modals.stbulkimportmodal.stKeysLabel")}
+    </label>
+  );
+  const hint = localizeUi("ui.modals.stbulkimportmodal.stKeysHint");
+  if (overhaulActive) {
+    return (
+      <div className="ov-imp__pick ov-imp__check" data-mari-part="import-st-keys">
+        <span className="ov-imp__label">{localizeUi("ui.modals.stbulkimportmodal.stKeysHeading")}</span>
+        <span className="ov-imp__choice">
+          <span className="ov-imp__checks">{box}</span>
+          <p className="ov-imp__desc">{hint}</p>
+        </span>
+      </div>
+    );
+  }
+  return (
+    <div
+      className="rounded-xl border border-[var(--border)] bg-[var(--secondary)]/40 p-3 text-xs"
+      data-mari-part="import-st-keys"
+    >
+      <div className="mb-2 font-semibold text-[var(--foreground)]">
+        {localizeUi("ui.modals.stbulkimportmodal.stKeysHeading")}
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 [&_.ov-imp__checkrow]:inline-flex [&_.ov-imp__checkrow]:cursor-pointer [&_.ov-imp__checkrow]:items-center [&_.ov-imp__checkrow]:gap-2">
         {box}
