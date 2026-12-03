@@ -723,6 +723,9 @@ export const CUSTOM_AGENT_CONTEXT_SOURCE_IDS = [
   // `persona`, which stay false in this state, so code that only knows those sends less.
   "charactersPublicFace",
   "personaPublicFace",
+  // Where Activated lorebook entries go (#10162): before the chat history (false) or after it. Kept apart
+  // from `activatedLorebookEntries`, which stays true either way, so code that only knows that key still sends them.
+  "activatedLorebookEntriesAfterChat",
 ] as const;
 
 export type CustomAgentContextSource = (typeof CUSTOM_AGENT_CONTEXT_SOURCE_IDS)[number];
@@ -740,6 +743,7 @@ export const DEFAULT_CUSTOM_AGENT_CONTEXT_SOURCES: CustomAgentContextSources = {
   previousOutput: false,
   charactersPublicFace: false,
   personaPublicFace: false,
+  activatedLorebookEntriesAfterChat: false,
 };
 
 /**
@@ -803,6 +807,25 @@ export function setAgentCardContextMode(
   return { ...sources, [source]: mode === "full", [PUBLIC_FACE_CONTEXT_SOURCE[source]]: mode === "publicFace" };
 }
 
+/** Where an agent's Activated lorebook entries source puts them (#10162): off, before the chat history, or after it. */
+export type AgentLorebookContextMode = "off" | "beforeChat" | "afterChat";
+
+export function getAgentLorebookContextMode(sources: CustomAgentContextSources): AgentLorebookContextMode {
+  if (!sources.activatedLorebookEntries) return "off";
+  return sources.activatedLorebookEntriesAfterChat ? "afterChat" : "beforeChat";
+}
+
+export function setAgentLorebookContextMode(
+  sources: CustomAgentContextSources,
+  mode: AgentLorebookContextMode,
+): CustomAgentContextSources {
+  return {
+    ...sources,
+    activatedLorebookEntries: mode !== "off",
+    activatedLorebookEntriesAfterChat: mode === "afterChat",
+  };
+}
+
 export function normalizeCustomAgentContextSources(settings: unknown): CustomAgentContextSources {
   const stored = parseAgentSettingsRecord(settings).contextSources;
   if (!isRecord(stored)) return { ...DEFAULT_CUSTOM_AGENT_CONTEXT_SOURCES };
@@ -833,6 +856,7 @@ export function getAgentContextSources(config: {
     previousOutput: false,
     charactersPublicFace: false,
     personaPublicFace: false,
+    activatedLorebookEntriesAfterChat: false,
   };
 }
 

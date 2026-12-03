@@ -249,7 +249,9 @@ export function buildManualIllustratorPromptMessages(args: {
   const gameImageStylePrompt = gameImageStylePromptFor(args.context);
   const reference = buildAgentReferenceSections(args.context, contextSources);
   // This turn's data goes after the history, before the reply, as for the automatic agents (#10162).
+  const lorebookAfterChat = contextSources.activatedLorebookEntriesAfterChat === true;
   const turnContext = [
+    lorebookAfterChat ? reference.lorebook : "",
     currentGameState ? ["<current_game_state>", currentGameState, "</current_game_state>"].join("\n") : "",
     buildAgentCurrentLocationBlock(args.context, contextSources),
   ]
@@ -272,7 +274,7 @@ export function buildManualIllustratorPromptMessages(args: {
     buildLoreBlock(args.context, contextSources),
     buildIllustratorCharacterPromptInstructionBlock(args.characterPromptInstruction),
     reference.summary,
-    reference.lorebook,
+    lorebookAfterChat ? "" : reference.lorebook,
   ]
     .filter(Boolean)
     .join("\n\n");

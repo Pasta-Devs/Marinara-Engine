@@ -176,6 +176,11 @@ function getBatchContextSources(configs: Array<Pick<AgentExecConfig, "isCustomAg
       combined[source] ||= sources[source];
     }
   }
+  // One shared prompt: lorebook entries go after the history only when every agent that reads them asks for it.
+  combined.activatedLorebookEntriesAfterChat = configs.every((config) => {
+    const sources = getAgentContextSources(config);
+    return !sources.activatedLorebookEntries || sources.activatedLorebookEntriesAfterChat;
+  });
   return combined;
 }
 
@@ -3811,13 +3816,15 @@ function buildAgentExtras(
     if (wrapped) data.push(wrapped);
   }
 
+  // After chat: the entries open this turn's data, right after the history (#10162).
+  const lorebookAfterChat = sources.activatedLorebookEntriesAfterChat === true;
   return {
     rules: rules.join("\n"),
     data: data.join("\n"),
     summary: reference.summary,
-    lorebook: reference.lorebook,
+    lorebook: lorebookAfterChat ? "" : reference.lorebook,
     authorNotes: reference.authorNotes,
-    turn: turn.join("\n"),
+    turn: [lorebookAfterChat ? reference.lorebook : "", ...turn].filter(Boolean).join("\n"),
   };
 }
 
