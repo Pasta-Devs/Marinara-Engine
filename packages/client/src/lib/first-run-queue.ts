@@ -68,7 +68,7 @@ export function useFirstRunSlotTaken(id: FirstRunSurface): boolean {
 
 /**
  * True while something covers the chat: the Chat settings sheet or window, a page (an editor, a Library page,
- * Settings), the phone's Chats / Library page or All tabs, a window or a dialog. A first-run surface waits for it.
+ * Settings), the phone's Chats / Library page or All tabs, the Message actions sheet, a window or a dialog. A first-run surface waits for it.
  */
 export function useChatCovered(): boolean {
   const settingsOpen = useFloatingWindowStore((s) => s.open[CHAT_SETTINGS_WINDOW_ID] === true);
@@ -76,5 +76,7 @@ export function useChatCovered(): boolean {
   const modalOpen = useUIStore((s) => s.modal !== null);
   const dialogOpen = useDialogStore((s) => s.dialog !== null);
   const sidePage = useOverhaulStore((s) => s.mobileSidePageOpen || s.allTabsOpen || s.libraryPage !== null);
-  return settingsOpen || detailOpen || modalOpen || dialogOpen || sidePage;
+  // The Message actions sheet (from a hold or the ⋯ button) is modal: nothing may open over it (QC panel 4 #11).
+  const messageSheet = useOverhaulStore((s) => s.messageSheetOpen > 0);
+  return settingsOpen || detailOpen || modalOpen || dialogOpen || sidePage || messageSheet;
 }

@@ -90,6 +90,8 @@ export function HoldMessageTip({ armed, mode }: { armed: boolean; mode: string }
     if (open || seen || steppedAside || !armed || covered || slotTaken || keyboardOpen) return;
     // A moment after the reply lands, so it never jumps in while the last words are still painting.
     const timer = window.setTimeout(() => {
+      // Never over a modal sheet or dialog (it would sit above it, out of VoiceOver's reach): wait, unread.
+      if (document.querySelector('[aria-modal="true"]')) return;
       if (claimFirstRunSlot("hold-tip")) setOpen(true);
     }, 900);
     return () => window.clearTimeout(timer);

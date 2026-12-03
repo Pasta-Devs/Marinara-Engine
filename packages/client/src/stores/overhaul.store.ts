@@ -209,6 +209,9 @@ interface OverhaulState {
   /** Phones and tablets: the Safari-style All Tabs viewer is open. */
   allTabsOpen: boolean;
   setAllTabsOpen: (open: boolean) => void;
+  /** Not kept: how many Message actions sheets are open. First-run tips wait while one covers the chat. */
+  messageSheetOpen: number;
+  changeMessageSheetOpen: (delta: 1 | -1) => void;
   /** Desktop split view: a second page beside the main one (null = one page). */
   split: OverhaulSplit | null;
   setSplit: (split: OverhaulSplit | null) => void;
@@ -527,6 +530,9 @@ export const useOverhaulStore = create<OverhaulState>()(
       setGameSettingsSlot: (gameSettingsSlot) => set({ gameSettingsSlot }),
       allTabsOpen: false,
       setAllTabsOpen: (allTabsOpen) => set({ allTabsOpen }),
+      messageSheetOpen: 0,
+      changeMessageSheetOpen: (delta) =>
+        set((state) => ({ messageSheetOpen: Math.max(0, state.messageSheetOpen + delta) })),
       split: null,
       setSplit: (split) => set({ split }),
       splitShown: false,
