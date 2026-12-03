@@ -67,8 +67,6 @@ PocketTTS is not built into Marinara. Install [the official PocketTTS server](ht
 
 Use **Own speech server** for a speech server you run that accepts OpenAI's speech format, such as Kokoro or AllTalk. Marinara does not install or start it.
 
-Before you start: a speech server on your own computer or home network needs `TTS_LOCAL_URLS_ENABLED=true` in `.env`. Without it, Marinara refuses local addresses such as `localhost`. See [Server Configuration Reference](../CONFIGURATION.md).
-
 1. Click **Connections** in the top bar, then click **Add**.
 2. Click **Voice** in the type chips, then click **Own speech server**. It has the tag **Self-hosted**.
 3. Type the address in **Server address**. It can be the server's `/v1` address, such as `http://localhost:8880/v1`, or its full speech URL ending in `/audio/speech`.
@@ -77,7 +75,7 @@ Before you start: a speech server on your own computer or home network needs `TT
 
 An address that ends in `/audio/speech` is used for speech as you typed it. Any other address gets `/audio/speech` added to its path. A query string, such as `?api-version=2`, stays on every request. The voice list and the model list come from the same server.
 
-If it did not work: an error that says the address is local or reserved means `TTS_LOCAL_URLS_ENABLED` is not on. The change takes effect within a few seconds, with no restart. See [Troubleshooting](#troubleshooting).
+If it did not work: an error that says "TTS provider unreachable" means Marinara could not reach the server. Check that the server is running and that **Server address** has the right host and port.
 
 ### Request timeout
 
@@ -213,7 +211,7 @@ If the voice mispronounces a character or persona name, add a **Phonetic name** 
 - **No voices in the list**: check that the **Voice** row has a model and a valid key, then click **Refresh voices from provider**. The official PocketTTS server uses Marinara's built-in list. For a compatible PocketTTS wrapper, check that `<Base URL>/v1/voices` responds.
 - **ElevenLabs will not speak**: pick a real voice, not the "Select an ElevenLabs voice" placeholder. Check that the voice model is a speech model, not a voice-design model whose ID contains `ttv`.
 - **A line stops with "No audio after 60 s"**: the voice server needs more time. Raise **Request timeout (seconds)** where the message says. See [Request timeout](#request-timeout).
-- **A self-hosted server on a local address is blocked**: turn on `TTS_LOCAL_URLS_ENABLED` in `.env`. It lets Marinara reach a local or private address for OpenAI-compatible or ElevenLabs-style servers. PocketTTS does not need it. See [Server Configuration Reference](../CONFIGURATION.md).
+- **A self-hosted server on a local address is blocked**: turn on `TTS_LOCAL_URLS_ENABLED` in `.env`. It lets Marinara reach a local or private address for ElevenLabs-style servers. PocketTTS and OpenAI-compatible servers, such as an **Own speech server**, do not need it. See [Server Configuration Reference](../CONFIGURATION.md).
 - **Test fast**: click **Preview** in **Voice settings** to hear a short sample with your current settings.
 
 ## Reference: music, sound effects and Gacha Forge
@@ -228,7 +226,7 @@ These sections are for advanced setups.
 4. Turn on **Music generation**, **Sound-effect generation**, or both.
 5. Select this account in Game setup or the game's audio settings. Keep your speech account selected separately in the voice settings of the **Voice** job.
 
-Endpoint paths are added to the account's Base URL. For `http://localhost:8002/v1`, use `chat/completions` to reach `/v1/chat/completions`. Local HTTP endpoints need `TTS_LOCAL_URLS_ENABLED=true` in `.env`, like other local compatible audio requests.
+Endpoint paths are added to the account's Base URL. For `http://localhost:8002/v1`, use `chat/completions` to reach `/v1/chat/completions`. Local HTTP endpoints need `TTS_LOCAL_URLS_ENABLED=true` in `.env`.
 
 Two API formats are supported:
 

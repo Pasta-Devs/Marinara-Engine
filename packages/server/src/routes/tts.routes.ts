@@ -765,8 +765,12 @@ export function ttsRunsLocally(cfg: Pick<TTSConfig, "source" | "baseUrl">): bool
   return cfg.source === "builtin" || cfg.source === "pockettts" || isLocalInferenceBaseUrl(configuredBaseUrl(cfg));
 }
 
+/**
+ * Whether speech and the voice list may reach this machine or the local network. PocketTTS and OpenAI-compatible
+ * servers (Kokoro, AllTalk: the Own speech server) may without TTS_LOCAL_URLS_ENABLED (#10193); others need the flag.
+ */
 function allowLocalTtsUrl(cfg: TTSConfig) {
-  return cfg.source === "pockettts" || isTtsLocalUrlsEnabled();
+  return cfg.source === "pockettts" || cfg.source === "openai" || isTtsLocalUrlsEnabled();
 }
 
 function elevenLabsApiRoot(baseUrl: string) {
