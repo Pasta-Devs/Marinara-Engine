@@ -208,5 +208,7 @@ assert.match(
 // Low 9: on a phone the game's text box takes its own row above the buttons.
 assert.match(gameInput, /"max-sm:flex-wrap max-sm:\[&>textarea\+\*\]:ml-auto"/u);
 assert.match(gameInput, /placeholder:text-foreground\/50 disabled:opacity-50 max-sm:order-first max-sm:basis-full"/u);
+// Low 11: wrapped tag rows sit a ×'s tap height (2.75rem) apart: 2rem chips and a 0.75rem row gap.
+assert.match(mobileCss, /\.ov-rail__tags:not\(#ovm-x\) \{\s*align-items: center;[\s\S]{0,260}gap: 0\.75rem 0\.375rem;/u);
 
 console.log("panel 4 touch regressions passed");

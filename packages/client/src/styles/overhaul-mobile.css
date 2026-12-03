@@ -3914,7 +3914,9 @@
 }
 :root[data-overhaul="mobile"] .ov-rail__tags:not(#ovm-x) {
   align-items: center;
-  gap: 0.375rem;
+  /* Wrapped rows (an upright tablet) sit 2.75rem apart, so a ×'s 44px tap area (2.75rem) stops where the next row's
+     starts: at 0.375rem they overlapped by about 6px (QC panel 4 fix round, Low 11). */
+  gap: 0.75rem 0.375rem;
 }
 :root[data-overhaul="mobile"] .ov-rail__tags > .ov-tag:not(#ovm-x) {
   height: 2rem;
