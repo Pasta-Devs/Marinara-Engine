@@ -463,6 +463,45 @@ try {
     assert.ok(existsSync(join(ownerDir, "kept.png")), "the picture another card uses stays");
   }
 
+  // 16. A persona picture's address saved before the card moved to Characters still loads.
+  {
+    const created = await app!.inject({
+      method: "POST",
+      url: "/api/characters/personas",
+      payload: { name: "Sketcher" },
+    });
+    assert.ok(created.statusCode < 300, created.body);
+    const sketcherId = created.json().id as string;
+    const png = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+      "base64",
+    );
+    const boundary = "----card-library-move-sketch";
+    const uploaded = await app!.inject({
+      method: "POST",
+      url: `/api/characters/personas/${sketcherId}/gallery/upload`,
+      headers: { "content-type": `multipart/form-data; boundary=${boundary}` },
+      payload: Buffer.concat([
+        Buffer.from(
+          `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="sketch.png"\r\nContent-Type: image/png\r\n\r\n`,
+        ),
+        png,
+        Buffer.from(`\r\n--${boundary}--\r\n`),
+      ]),
+    });
+    assert.equal(uploaded.statusCode, 200, uploaded.body);
+    const savedUrl = (uploaded.json() as { url: string }).url;
+    assert.ok(savedUrl.startsWith(`/api/characters/personas/${sketcherId}/gallery/file/`), savedUrl);
+    assert.equal((await move(sketcherId, "character")).statusCode, 200);
+    const served = await app!.inject({ method: "GET", url: savedUrl });
+    assert.equal(served.statusCode, 200, `the saved persona picture address still loads: ${served.body}`);
+    const otherOwner = await app!.inject({
+      method: "GET",
+      url: savedUrl.replace(sketcherId, card.id),
+    });
+    assert.equal(otherOwner.statusCode, 404, "another card's id doesn't reach the picture");
+  }
+
   console.info("Card library move regression passed.");
 } finally {
   try {

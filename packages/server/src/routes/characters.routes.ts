@@ -4092,7 +4092,9 @@ export async function charactersRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Invalid path" });
     }
 
-    const image = findGalleryRowByFilename(await personaGallery.listByPersonaId(id), filename);
+    // Any library: a picture address saved while the card was a persona (a greeting, a background, a message) keeps
+    // loading after it moved to Characters (#10015). Same image rows, same owner and filename checks.
+    const image = findGalleryRowByFilename(await characterGallery.listByCharacterId(id), filename);
     const storedFile = image ? resolveStoredGalleryFile(image.filePath) : null;
     if (!storedFile || !existsSync(storedFile.absolutePath)) {
       return notFound(reply, "Not found");

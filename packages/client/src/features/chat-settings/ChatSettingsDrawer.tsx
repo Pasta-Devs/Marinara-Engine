@@ -106,7 +106,7 @@ import { AgentSuiteModal } from "./agents/AgentSuiteModal";
 import { RoleplayMessagePreview } from "../../components/chat/ChatMessage";
 import { resolveChatContextBudget } from "../../lib/professor-mari-context-budget";
 import { CHAT_SETTINGS_SURFACES } from "./chat-settings-surfaces";
-import { useCharacters, usePersonas } from "../../hooks/use-characters";
+import { useCharacters, usePersona, usePersonas } from "../../hooks/use-characters";
 import { useLorebooks } from "../../hooks/use-lorebooks";
 import { useDefaultPreset, usePresetFull, usePresets } from "../../hooks/use-presets";
 import { useConnections } from "../../hooks/use-connections";
@@ -429,7 +429,17 @@ export function ChatSettingsDrawer({
   const { data: allPersonas } = usePersonas();
   const { data: agentConfigs } = useAgentConfigs();
   const { data: allChats } = useChats({ refetchOnMount: false });
-  const personas = useMemo(() => allPersonas ?? [], [allPersonas]);
+  // The chat's own persona is looked up by id below; after its card moved to Characters (#10015) it is no longer in
+  // the persona list, so it is read on its own and added for this chat's lookups (pickers use `allPersonas`).
+  const movedPersonaId =
+    allPersonas && chat.personaId && !allPersonas.some((persona) => persona.id === chat.personaId)
+      ? chat.personaId
+      : null;
+  const { data: movedPersona } = usePersona(movedPersonaId, { inChat: true });
+  const personas = useMemo(
+    () => (movedPersona ? [...(allPersonas ?? []), movedPersona] : (allPersonas ?? [])),
+    [allPersonas, movedPersona],
+  );
 
   const chatCharIds: string[] = useMemo(
     () => getChatCharacterIds({ characterIds: chat.characterIds }),
