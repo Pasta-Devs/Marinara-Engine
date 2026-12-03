@@ -21,7 +21,6 @@ import type { RemoteConnectionModel } from "../lib/connection-model-selection";
 import {
   notifyManager,
   queryOptions,
-  useIsMutating,
   useQueries,
   useQuery,
   useMutation,
