@@ -117,7 +117,13 @@ function MobileLibraryList() {
         {rows.map((entry) => {
           const Icon = entry.icon;
           return (
-            <button key={entry.id} type="button" className="ovm-stack-menu__row" onClick={pickSection(entry.id)}>
+            <button
+              key={entry.id}
+              type="button"
+              className="ovm-stack-menu__row"
+              onClick={pickSection(entry.id)}
+              data-tour={`library-row-${entry.id}`}
+            >
               <Icon size={20} aria-hidden="true" />
               <span>{localize(entry.label)}</span>
             </button>
