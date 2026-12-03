@@ -3613,17 +3613,29 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
       editMode === "infill" ? request.maskImage : undefined,
     );
   } else {
+    // The connection's reference budget (#10227) caps every sender, the style reference included. Chat callers fit
+    // their pictures to it by priority first; this keeps the rest (game mode, agent packages, a fallback) inside it.
+    const budget = defaults.referenceBudget;
     styleReferenceImage =
-      isNovelAiPreciseReferenceModel(baseModel) && defaults.styleReferenceImage
+      isNovelAiPreciseReferenceModel(baseModel) && defaults.styleReferenceImage && budget !== 0
         ? collectNovelAiReferenceImages({
             ...request,
             referenceImage: defaults.styleReferenceImage,
             referenceImages: [],
           })[0]
         : undefined;
-    const characterReferenceImages = collectNovelAiReferenceImages(request)
-      .filter((reference) => reference !== styleReferenceImage)
-      .slice(0, styleReferenceImage ? 15 : 16);
+    const collected = collectNovelAiReferenceImages(request).filter((reference) => reference !== styleReferenceImage);
+    const room = Math.max(0, Math.min(budget ?? 16, 16) - (styleReferenceImage ? 1 : 0));
+    if (budget !== null && collected.length > room) {
+      logger.debug(
+        "[novelai] Reference budget %d: sending %d of %d reference picture(s)%s",
+        budget,
+        room,
+        collected.length,
+        styleReferenceImage ? " plus the style reference" : "",
+      );
+    }
+    const characterReferenceImages = collected.slice(0, room);
     let referenceImages = styleReferenceImage
       ? [styleReferenceImage, ...characterReferenceImages]
       : characterReferenceImages;
