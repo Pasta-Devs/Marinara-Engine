@@ -12,7 +12,13 @@ import {
   redactStoredSecretsDeep,
   resolveChatMetadataSecretPlaceholders,
 } from "../../utils/stored-secrets.js";
-import { applyChatModelOverride, readChatModelOverride } from "../generation/connection-resolution.js";
+import {
+  applyChatModelOverride,
+  readChatDeletedModel,
+  readChatFollowsMain,
+  readChatModelOverride,
+  resolveChatConnectionOrFallback,
+} from "../generation/connection-resolution.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -126,6 +132,7 @@ import {
   LOCAL_SIDECAR_CONNECTION_ID,
   type AgentModelSummary,
   type AgentModelSummaryConnection,
+  type GenerationFallbackNotice,
   compareCapabilityPackageVersions,
   type CapabilityPackageVersionNote,
   type InstalledCapabilityPackage,
@@ -3322,8 +3329,8 @@ function agentModelLine(summary: AgentModelSummary): string {
 }
 
 /**
- * The Model a chat replies with when nothing fails over: its own, else the Main default, with the chat's catalog pick
- * applied. `chat.diagnose` and `chat.effective` read it; null for Shuffle and for a chat with neither.
+ * The Model a chat is set to: its own, else the Main default, with the chat's catalog pick applied. `chat.diagnose`
+ * reads its preset from it; null for Shuffle and for a chat with neither. `chat.effective` resolves as generation does.
  */
 async function readChatConnection(db: DB, chat: { connectionId?: string | null; metadata?: unknown }) {
   const connections = createConnectionsStorage(db);
@@ -9469,38 +9476,57 @@ export class MariDbService {
         note: "Shuffle picks a connection for each reply, so the connection, its parameters and, in roleplay, a preset set on that connection are not fixed.",
       });
     }
-    // Generation replies through a stand-in when the chat's own connection is gone or blocked
-    // (resolveChatConnectionOrFallback): the Main default for a deleted one, else Main's "If it fails" model.
+    // Generation's own resolver: the chat's connection with its model pick, else the Main default, or the stand-in a
+    // reply uses when that connection is gone or blocked or the deleted-model sweep cleared it (the Main default, else
+    // Main's "If it fails" model). The notice generation shows the user becomes the note here.
     const connections = createConnectionsStorage(this.db);
-    const unavailable =
-      chat.connectionId && chat.connectionId !== LOCAL_SIDECAR_CONNECTION_ID
-        ? await connections.unavailableReason(chat.connectionId)
-        : null;
-    const lost = unavailable
-      ? `The chat's connection ${JSON.stringify(chat.connectionId)} ${unavailable.reason === "deleted" ? "no longer exists" : `is unavailable (${unavailable.reason})`}`
-      : null;
-    const main = unavailable?.reason === "deleted" ? await connections.getDefault() : null;
-    const connection = unavailable
-      ? (main ?? (await connections.getFallbackForMain()))
-      : await readChatConnection(this.db, chat);
+    const deletedModel = readChatDeletedModel(chat);
+    let notice = null as GenerationFallbackNotice | null;
+    const connection = await resolveChatConnectionOrFallback(
+      connections,
+      chat.connectionId || null,
+      (sent) => {
+        notice = sent;
+      },
+      readChatModelOverride(chat),
+      readChatFollowsMain(chat),
+      deletedModel,
+    );
+    const lost = (reason: string, connectionId: string | null | undefined, name: string | null | undefined) => {
+      const what = connectionId
+        ? `The chat's connection ${JSON.stringify(connectionId)}`
+        : `The chat's model ${JSON.stringify(name)}`;
+      return `${what} ${reason === "deleted" ? "no longer exists" : `is unavailable (${reason})`}`;
+    };
     if (!connection) {
+      const reason =
+        (chat.connectionId ? (await connections.unavailableReason(chat.connectionId))?.reason : null) ??
+        (deletedModel ? "deleted" : null);
       return read({
         connection: null,
         preset: await chatOnlyPreset(),
         parameters: null,
-        note: lost
-          ? `${lost}, and no default or "If it fails" connection can answer.`
+        note: reason
+          ? `${lost(reason, chat.connectionId, deletedModel)}, and no default or "If it fails" connection can answer.`
           : "The chat has no connection and no default connection is set.",
       });
     }
+    const source = !notice
+      ? chat.connectionId
+        ? "chat"
+        : "default"
+      : notice.reason === "deleted" && connection.id === (await connections.getDefault())?.id
+        ? "default"
+        : "fallback";
     // The preview reads the connection the reply uses, so a chat's own model pick drops the saved connection's
     // preset, parameters and Max Tokens, as in generation. The built-in model has no saved settings to preview.
     const previewed =
-      connection.provider === "local_sidecar"
+      connection.id === LOCAL_SIDECAR_CONNECTION_ID
         ? null
         : await previewGenerationParameters(this.db, { connectionId: connection.id, chatId }, connection);
     const notes = [
-      lost && `${lost}, so replies use this one.`,
+      notice?.reason &&
+        `${lost(notice.reason, notice.unavailableConnectionId, notice.unavailableName)}, so replies use this one.`,
       !previewed?.preview && "Parameters are not previewed for the built-in model.",
     ].filter(Boolean);
     return read({
@@ -9509,9 +9535,9 @@ export class MariDbService {
         name: connection.name,
         provider: connection.provider,
         model: connection.model,
-        source: unavailable ? (main ? "default" : "fallback") : chat.connectionId ? "chat" : "default",
+        source,
         // The chat's own model pick runs on its connection's key.
-        ...(!unavailable && readChatModelOverride(chat) ? { modelSource: "chat" } : {}),
+        ...(!notice && readChatModelOverride(chat) ? { modelSource: "chat" } : {}),
       },
       // The preset the parameters were read with, so a "preset" source names it.
       preset: previewed?.preview ? presetOf(previewed.preset) : await chatOnlyPreset(),

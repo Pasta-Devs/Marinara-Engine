@@ -6582,6 +6582,7 @@
   "mari.workCard.progress": "Work progress",
   "mari.workCard.skipped_one": "{{count}} skipped",
   "mari.workCard.skipped_other": "{{count}} skipped",
+  "mari.workCard.step.chatEffective": "Checking where this chat's settings come from",
   "mari.workCard.technicalDetails": "Technical details",
   "mari.workCard.thoughtFor": "Thought for {{seconds}}s",
   "mari.workCard.workedFor_one": "Worked for {{seconds}}s · {{count}} step",

@@ -1945,6 +1945,7 @@ function parseTextualWorkspaceCommandCalls(content: string): WorkspaceCommandCal
 // text passes through here in parseAssistantWorkspaceAction; command arguments and debug logs stay raw.
 const INTERNAL_NAME_WORDS: Record<string, string> = {
   "chat.diagnose": "the chat checkup",
+  "chat.effective": "the chat settings lookup",
   "agent.list": "your installed agents",
   "agent.catalog.get": "the agent catalog",
   "agent.documentation.get": "the agent user guide",

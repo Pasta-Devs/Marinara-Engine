@@ -2,8 +2,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { BUILT_IN_AGENT_MANIFESTS, replaceBuiltInAgentDefinitions } from "../../../packages/shared/dist/index.js";
+import {
+  BUILT_IN_AGENT_MANIFESTS,
+  CHAT_MODEL_DELETED_KEY,
+  replaceBuiltInAgentDefinitions,
+} from "../../../packages/shared/dist/index.js";
 import { createFileNativeDB } from "../../../packages/server/src/db/file-backed-store.js";
+import { eq } from "../../../packages/server/src/db/file-query.js";
 import { apiConnections, chats as chatsTable, promptPresets } from "../../../packages/server/src/db/schema/index.js";
 import { previewGenerationParameters } from "../../../packages/server/src/services/generation/parameter-preview.js";
 import { MariDbService } from "../../../packages/server/src/services/mari-db/mari-db.service.js";
@@ -12,6 +17,7 @@ import {
   COMMAND_OUTPUT_LIMIT,
   isMutatingWorkspaceCommand,
   PROFESSOR_MARI_APP_DATA_ACTIONS,
+  scrubInternalNames,
   stringifyOutput,
 } from "../../../packages/server/src/services/professor-mari/workspace-agent.service.js";
 import { skillGateRefusal } from "../../../packages/server/src/services/professor-mari/workspace-commands.js";
@@ -284,6 +290,32 @@ try {
     );
     assert.match(String(review.note), /is unavailable \(review\), so replies use this one/u);
 
+    // The deleted-model sweep (#9126) clears a chat's connection and records the model it lost. Generation still
+    // replies, through the Main default, else Main's "If it fails" model; chat.effective names that one and the loss.
+    const sweptChat = await chats.create({ name: "Effective swept", mode: "roleplay", characterIds: [] });
+    assert.ok(sweptChat);
+    await chats.patchMetadata(sweptChat.id, { [CHAT_MODEL_DELETED_KEY]: "Retired model" });
+    const swept = await effective(sweptChat.id);
+    assert.deepEqual(
+      { id: swept.connection.id, source: swept.connection.source },
+      { id: "effective-main", source: "default" },
+    );
+    assert.match(String(swept.note), /The chat's model "Retired model" no longer exists, so replies use this one/u);
+    await db.update(apiConnections).set({ isDefault: "false" }).where(eq(apiConnections.id, "effective-main"));
+    try {
+      const sweptNoDefault = await effective(sweptChat.id);
+      assert.deepEqual(
+        { id: sweptNoDefault.connection.id, source: sweptNoDefault.connection.source },
+        { id: "effective-main-fallback", source: "fallback" },
+      );
+      assert.match(String(sweptNoDefault.note), /"Retired model" no longer exists, so replies use this one/u);
+      assert.ok(sweptNoDefault.parameters, "the parameters are read with the connection that answers");
+      // A chat that never had a model has nothing to fall back from: with no default, no connection answers it.
+      assert.equal((await effective(defaultChat.id)).connection, null);
+    } finally {
+      await db.update(apiConnections).set({ isDefault: "true" }).where(eq(apiConnections.id, "effective-main"));
+    }
+
     const shuffle = await effective(shuffleChat.id);
     assert.deepEqual(shuffle.connection, { source: "shuffle" });
     assert.equal(shuffle.parameters, null);
@@ -303,6 +335,11 @@ try {
     assert.ok(appDataActionLooksReadOnly("chat.effective"));
     assert.equal(isMutatingWorkspaceCommand(effectiveCall), false, "Plan mode lets chat.effective run");
     assert.equal(skillGateRefusal("chat.effective", effectiveCall.arguments, new Set()), null);
+    assert.equal(
+      scrubInternalNames("I read `chat.effective`."),
+      "I read the chat settings lookup.",
+      "her words name no action",
+    );
     assert.deepEqual(await chats.getById(ownChat.id), ownChatBefore, "reading the chat changes nothing in it");
 
     // agent.list/agent.get carry each agent's resolved model, read in a chat when chatId is given.
