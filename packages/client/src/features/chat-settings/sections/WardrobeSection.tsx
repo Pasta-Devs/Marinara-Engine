@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Pencil, Shirt } from "lucide-react";
+import { Maximize2, Shirt } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -63,7 +63,7 @@ export function WardrobeSection({
   rememberSettingsReturn,
 }: WardrobeSectionProps) {
   const { t } = useTranslation();
-  // The worn item the pencil shows in full (#10155); editing it happens in the card. It belongs to the chat it was
+  // The worn item the expand button shows in full (#10155); editing it happens in the card. It belongs to the chat it was
   // opened in, so switching chats under it closes it.
   const [opened, setViewing] = useState<{ chatId: string; entity: Entity; item: WardrobeItem; title: string } | null>(
     null,
@@ -191,7 +191,7 @@ export function WardrobeSection({
                             title={t("ui.chatSettings.wardrobe.viewItem", { item: wornTitle })}
                             aria-label={t("ui.chatSettings.wardrobe.viewItem", { item: wornTitle })}
                           >
-                            <Pencil size="0.75rem" />
+                            <Maximize2 size="0.75rem" />
                           </button>
                         )}
                       </div>
