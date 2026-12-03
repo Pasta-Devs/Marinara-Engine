@@ -3,9 +3,11 @@
  * Precedent: the character Metadata tab's Tags field (CharacterEditor `MetadataTab`): chips with a remove button,
  * comma-separated entry, and a suggestion list filtered by what is typed. Suggestions here come from the card's
  * other wardrobe items only.
+ * On an outfit a tag can also be a keyword (#10176): clicking the chip toggles it, and a keyword chip takes the selected
+ * chip style (`mari-chrome-control--selected`, as on the Add button) with a key icon. The help text says so.
  */
 import { useEffect, useId, useRef, useState } from "react";
-import { Tag, X } from "lucide-react";
+import { KeyRound, Tag, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { normalizeWardrobeTags, WARDROBE_TAG_MAX, WARDROBE_TAGS_MAX } from "@marinara-engine/shared";
 
@@ -26,17 +28,35 @@ const SUGGESTION_SURFACE = cn(
   NEUTRAL_SURFACE_VARIABLES,
 );
 
-/** The chips shown on a folded item, so a long wardrobe can be scanned by tag. */
-export function WardrobeItemTagChips({ tags }: { tags: string[] }) {
+const isKeyword = (triggerTags: string[] | undefined, tag: string) =>
+  !!triggerTags?.some((entry) => entry.toLocaleLowerCase() === tag.toLocaleLowerCase());
+
+function TagIcon({ keyword }: { keyword: boolean }) {
+  return keyword ? <KeyRound size="0.625rem" aria-hidden /> : <Tag size="0.625rem" aria-hidden />;
+}
+
+/** The chips shown on a folded item, so a long wardrobe can be scanned by tag; keywords glow here too. */
+export function WardrobeItemTagChips({ tags, triggerTags }: { tags: string[]; triggerTags?: string[] }) {
+  const { t } = useTranslation();
   if (tags.length === 0) return null;
   return (
     <div className="flex flex-wrap gap-1.5 pl-[2.875rem]">
-      {tags.map((tag) => (
-        <span key={tag} className="mari-chrome-control mari-chrome-control--compact">
-          <Tag size="0.625rem" aria-hidden />
-          {tag}
-        </span>
-      ))}
+      {tags.map((tag) => {
+        const keyword = isKeyword(triggerTags, tag);
+        return (
+          <span
+            key={tag}
+            className={cn(
+              "mari-chrome-control mari-chrome-control--compact",
+              keyword && "mari-chrome-control--selected",
+            )}
+          >
+            <TagIcon keyword={keyword} />
+            {tag}
+            {keyword && <span className="sr-only">{t("ui.cards.wardrobe.tagsKeywordStatus")}</span>}
+          </span>
+        );
+      })}
     </div>
   );
 }
@@ -46,8 +66,13 @@ export function WardrobeItemTags({
   suggestions,
   itemName,
   onChange,
+  triggerTags,
+  onTriggerChange,
 }: {
   tags: string[];
+  /** The tags marked as keywords (#10176). Pass `onTriggerChange` too to let a click toggle them (outfits only). */
+  triggerTags?: string[];
+  onTriggerChange?: (triggerTags: string[]) => void;
   /** Tags on the card's other items, most used first. */
   suggestions: [tag: string, count: number][];
   itemName: string;
@@ -97,21 +122,61 @@ export function WardrobeItemTags({
         <div className="min-w-0 flex-1 space-y-1.5">
           {tags.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
-              {tags.map((tag) => (
-                <span key={tag} className="mari-chrome-control mari-chrome-control--compact">
-                  <Tag size="0.625rem" aria-hidden />
-                  {tag}
-                  <button
-                    type="button"
-                    onClick={() => onChange(tags.filter((entry) => entry !== tag))}
-                    className="ml-0.5 rounded-full p-0.5 transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
-                    title={t("ui.cards.wardrobe.tagsRemove", { tag })}
-                    aria-label={t("ui.cards.wardrobe.tagsRemove", { tag })}
+              {tags.map((tag) => {
+                const keyword = isKeyword(triggerTags, tag);
+                return (
+                  <span
+                    key={tag}
+                    className={cn(
+                      "mari-chrome-control mari-chrome-control--compact",
+                      keyword && "mari-chrome-control--selected",
+                    )}
                   >
-                    <X size="0.625rem" aria-hidden />
-                  </button>
-                </span>
-              ))}
+                    {onTriggerChange ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onTriggerChange(
+                            keyword
+                              ? (triggerTags ?? []).filter(
+                                  (entry) => entry.toLocaleLowerCase() !== tag.toLocaleLowerCase(),
+                                )
+                              : [...(triggerTags ?? []), tag],
+                          )
+                        }
+                        aria-pressed={keyword}
+                        title={t(keyword ? "ui.cards.wardrobe.tagsKeywordOn" : "ui.cards.wardrobe.tagsKeywordOff", {
+                          tag,
+                        })}
+                        aria-label={t(
+                          keyword ? "ui.cards.wardrobe.tagsKeywordOn" : "ui.cards.wardrobe.tagsKeywordOff",
+                          {
+                            tag,
+                          },
+                        )}
+                        className="inline-flex items-center gap-1"
+                      >
+                        <TagIcon keyword={keyword} />
+                        {tag}
+                      </button>
+                    ) : (
+                      <>
+                        <Tag size="0.625rem" aria-hidden />
+                        {tag}
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onChange(tags.filter((entry) => entry !== tag))}
+                      className="ml-0.5 rounded-full p-0.5 transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
+                      title={t("ui.cards.wardrobe.tagsRemove", { tag })}
+                      aria-label={t("ui.cards.wardrobe.tagsRemove", { tag })}
+                    >
+                      <X size="0.625rem" aria-hidden />
+                    </button>
+                  </span>
+                );
+              })}
             </div>
           )}
           <div className="flex gap-1.5">
@@ -220,6 +285,10 @@ export function WardrobeItemTags({
               {t("ui.cards.wardrobe.tagsAdd")}
             </button>
           </div>
+          {/* Keywords are found by clicking a chip, so say so on screen, not only in the tooltip (#10176). */}
+          {onTriggerChange && tags.length > 0 && (
+            <p className="text-xs text-[var(--muted-foreground)]">{t("ui.cards.wardrobe.tagsKeywordHint")}</p>
+          )}
         </div>
       </div>
     </div>

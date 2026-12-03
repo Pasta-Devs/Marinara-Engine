@@ -260,6 +260,7 @@ export function roomHostIdentity(): ChatUserIdentity | null {
     appearance: "",
     outfit: "",
     currentWardrobe: [],
+    wardrobeTriggers: [],
     publicFace: "",
     imageAppearanceOverride: "",
     wardrobeOutfitTags: null,

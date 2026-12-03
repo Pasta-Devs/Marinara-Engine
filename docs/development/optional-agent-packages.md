@@ -1856,6 +1856,19 @@ On a connection with **Enable prompt caching** off the option changes nothing, s
 
 Older Engines ignore the option, so a package can always pass it. Declare 1.815 when the package relies on it.
 
+### Capability API 1.843: keyword tags
+
+An outfit's tags can work as keywords. When one of the last two messages names a keyword (whole word, ignoring case), `<current_wardrobe>` reminds the narrator that the owner has that outfit, at most three per person and turn. The tags themselves are never sent to the model.
+
+- `wardrobe.list(ownerId)` gives each item `triggerTags`: the tags that are keywords, a subset of `tags`, empty on forms and when none. Older Engines leave the field out.
+- `wardrobe.setTags(ownerId, itemId, tags, { triggerTags })` sets which tags are keywords. Entries that aren't in `tags` are dropped, and forms take none. Without `triggerTags`, the stored keywords stay wherever their tag is still there, so removing a tag removes its keyword. The call still resolves the tags as stored; read `list` for the keywords. Older Engines ignore the options.
+
+```ts
+const { wardrobe } = context.api.runtime;
+// Make "party" bring up the club outfit when the chat mentions it.
+await wardrobe?.setTags(villagerId, "club", ["party", "night"], { triggerTags: ["party"] });
+```
+
 ### Capability API 1.842: the default outfit
 
 A card can mark one outfit as its default: what a chat wears while it picks no outfit. It works like a picked outfit in the prompt and for images and sprites, but adds no post-history reminder.

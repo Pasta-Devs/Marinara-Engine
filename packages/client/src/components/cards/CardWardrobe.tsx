@@ -18,6 +18,7 @@ import {
   type WardrobeItem,
   type SpriteFolder,
   type WardrobeMode,
+  wardrobeTriggerSubset,
 } from "@marinara-engine/shared";
 
 import { useSpriteCatalog } from "../../hooks/use-characters";
@@ -329,7 +330,7 @@ function WardrobeItemField({
           <Trash2 size="0.875rem" aria-hidden />
         </button>
       </div>
-      {!open && <WardrobeItemTagChips tags={item.tags ?? []} />}
+      {!open && <WardrobeItemTagChips tags={item.tags ?? []} triggerTags={outfit ? item.triggerTags : undefined} />}
       {open && (
         <>
           <div className="space-y-1.5 [--primary:var(--marinara-editor-accent)]">
@@ -337,8 +338,10 @@ function WardrobeItemField({
               variant="pill"
               label={t("ui.cards.wardrobe.modeLabel", { name: title })}
               value={item.mode}
-              // A transformation can't be the default outfit.
-              onChange={(mode) => update(mode === "outfit" ? { mode } : { mode, default: undefined })}
+              // A transformation is never the default outfit and takes no keywords.
+              onChange={(mode) =>
+                update(mode === "outfit" ? { mode } : { mode, default: undefined, triggerTags: undefined })
+              }
               items={[
                 { id: "outfit", label: t("ui.cards.wardrobe.modeOutfit") },
                 { id: "transformation", label: t("ui.cards.wardrobe.modeTransformation") },
@@ -452,7 +455,21 @@ function WardrobeItemField({
             tags={item.tags ?? []}
             suggestions={tagSuggestions}
             itemName={title}
-            onChange={(tags) => update({ tags: tags.length ? tags : undefined })}
+            onChange={(tags) => {
+              // Removing a tag removes its keyword too (#10176).
+              const triggerTags = wardrobeTriggerSubset(tags, item.triggerTags);
+              update({
+                tags: tags.length ? tags : undefined,
+                triggerTags: triggerTags.length ? triggerTags : undefined,
+              });
+            }}
+            {...(outfit
+              ? {
+                  triggerTags: item.triggerTags ?? [],
+                  onTriggerChange: (triggerTags: string[]) =>
+                    update({ triggerTags: triggerTags.length ? triggerTags : undefined }),
+                }
+              : {})}
           />
         </>
       )}

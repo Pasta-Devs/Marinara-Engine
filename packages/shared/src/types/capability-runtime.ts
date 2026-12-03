@@ -745,6 +745,11 @@ export interface CapabilityWardrobeItem {
   pictures: { index: number; label?: string }[];
   /** Capability API 1.841. The item's tags, empty when none. Older Engines leave it out. */
   tags?: string[];
+  /**
+   * Capability API 1.843. The tags that work as keywords (#10176): when a recent message names one, the narrator is
+   * reminded the owner has this outfit. A subset of `tags`, outfits only; empty when none. Older Engines leave it out.
+   */
+  triggerTags?: string[];
   /** Capability API 1.842. The card's default outfit, worn while a chat picks none; absent on every other item. */
   default?: true;
 }
@@ -778,8 +783,10 @@ export interface CapabilityWardrobeHost {
    * Capability API 1.841. Replace one item's tags on the card, nothing else, and resolve the tags as stored (trimmed,
    * deduplicated ignoring case, at most 20 of 40 characters). `[]` clears them. Queued behind the Engine's own saves
    * of that card; no card version is taken. Requires `character-write`. Throws for an unknown owner or item.
+   * Capability API 1.843: `options.triggerTags` sets which of the tags are keywords (outfits only; entries that aren't
+   * tags are dropped). Without it the stored keywords stay where their tag does. Older Engines ignore the options.
    */
-  setTags?(ownerId: string, itemId: string, tags: string[]): Promise<string[]>;
+  setTags?(ownerId: string, itemId: string, tags: string[], options?: { triggerTags?: string[] }): Promise<string[]>;
 }
 
 export interface CapabilityRuntimeHost {

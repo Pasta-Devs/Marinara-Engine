@@ -2866,6 +2866,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         publicFace?: string;
         outfit?: string;
         currentWardrobe?: string;
+        wardrobeTriggers?: string;
       } = {};
       let persona: Awaited<ReturnType<typeof resolveChatUserIdentity>> = null;
       // ── Game mode: apply segment edit overlays to message content ──
@@ -2924,6 +2925,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           publicFace: cardPromptText(identity.publicFace),
           outfit: identity.outfit,
           currentWardrobe: identity.currentWardrobe.join("\n"),
+          wardrobeTriggers: JSON.stringify(identity.wardrobeTriggers),
         };
       }
       const userIdentityId = identity?.id ?? null;
@@ -4153,6 +4155,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             impersonatePublicFaces,
             promptCardTexts,
             resolveCharacterAdvancedPromptIds(characterIds, chatMode, chatMeta),
+            toLorebookScanMessages(),
           );
           if (entries.length > 0) {
             finalMessages = injectAtDepth(finalMessages, entries);

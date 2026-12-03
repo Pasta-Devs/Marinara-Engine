@@ -7,6 +7,8 @@ import {
   type WardrobeSpriteLink,
   activeWardrobeOutfitText,
   currentWardrobeLines,
+  wardrobeTriggerCandidates,
+  type WardrobeTriggerCandidate,
   characterDataSchema,
   normalizeAvatarCrop,
   normalizeNameAliases,
@@ -36,6 +38,8 @@ export type ChatUserIdentity = {
   outfit: string;
   /** The `<current_wardrobe>` lines of what this chat has the user wear (#10097). */
   currentWardrobe: string[];
+  /** The user's outfits with keyword tags (#10176), for `<current_wardrobe>` hints. */
+  wardrobeTriggers: WardrobeTriggerCandidate[];
   /** Public Face text for macros only; never part of the user's own card. */
   publicFace: string;
   /**
@@ -113,6 +117,7 @@ export async function resolveChatUserIdentity(
       appearance: stringValue(extensions.appearance),
       outfit: activeWardrobeOutfitText(data),
       currentWardrobe: currentWardrobeLines(data.name, data),
+      wardrobeTriggers: wardrobeTriggerCandidates(data),
       publicFace: stringValue(extensions.publicFace),
       imageAppearanceOverride: readImageAppearanceOverride(extensions, null) ?? "",
       wardrobeOutfitTags: activeWardrobeOutfitTags(data),
@@ -155,6 +160,7 @@ export async function resolveChatUserIdentity(
     appearance: fields.appearance,
     outfit: activeWardrobeOutfitText(persona.data),
     currentWardrobe: currentWardrobeLines(fields.name, persona.data),
+    wardrobeTriggers: wardrobeTriggerCandidates(persona.data),
     publicFace: fields.publicFace,
     imageAppearanceOverride: fields.imageAppearanceOverride,
     wardrobeOutfitTags: activeWardrobeOutfitTags(persona.data),

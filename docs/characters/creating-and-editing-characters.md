@@ -228,16 +228,18 @@ Nothing changes until a chat picks one, so normal play stays the same. The one e
 
 1. Click **Add outfit** or **Add transformation**.
 2. Optional: click its title, such as **Outfit 1**, and type a name such as `Pyjamas`. Names are up to 60 characters.
-3. Optional: type a one-line **Description**, such as `white terry bathrobe`, up to 120 characters. It shows under the item's menu in **Chat Settings › Wardrobe**, and the Character Tracker reads it to pick the item. It never goes into the story.
+3. Optional: type a one-line **Description**, such as `white terry bathrobe`, up to 120 characters. It shows under the item's menu in **Chat Settings › Wardrobe**, and the Character Tracker reads it to pick the item. The story only sees it when a keyword tag brings up the outfit (see **Keyword tags** below).
 4. Write what it looks like on the **Prose** tab. Switch between **Outfit** and **Transformation** at any time.
 5. Optional: open **Image tags** and add tags and **Negative tags** for image prompts, as on Appearance.
 6. Optional: pick a sprite folder under **Sprites**, such as a `Pyjamas` folder. Make folders on the **Images** tab, under **Sprites**.
 7. Optional: open **Reference images** and click **Add image** to add up to four pictures of the look, with a caption each.
-8. Optional: under **Tags**, type labels such as `date, sportswear` and press Enter or click **Add**. The list under the field suggests tags from the card's other items.
+8. Optional: under **Tags**, type labels such as `date, sportswear` and press Enter or click **Add**. The list under the field suggests tags from the card's other items. On an outfit, click a tag to make it a **keyword**: it glows and shows a key. See **Keyword tags** below.
 9. Optional, outfits only: click the star next to the delete button to make it the card's **default outfit**. Only one outfit can be the default; starring another moves it.
 10. Click **Save**.
 
 **The default outfit** is what the character wears in a chat that picks no outfit, such as their usual clothes. It works like a picked outfit: the AI reads it after Appearance, and its image tags, sprite folder and reference images apply. It is quiet, though: a picked outfit is also repeated to the AI after the chat history so the narrator doesn't lose it, and the default is not, so the story can change clothes freely. Picking another outfit in a chat replaces it; picking **Default (name)** again brings it back. **None** takes the outfit off completely, default included, so the chat reads the card's Appearance as written.
+
+**Keyword tags** bring up outfits the character owns but isn't wearing, when the story heads their way. When one of the last two messages names a keyword (as a whole word, upper or lower case alike), the `<current_wardrobe>` note lists that outfit with its description, such as `Saved outfits Miyu owns that fit the scene, to use only if the story calls for a change`. It lists at most three outfits per character each turn; when more match, such as several `casual` outfits, they take turns. The outfit already worn is never listed, and the tags themselves never reach the AI. Transformations can't have keywords.
 
 To choose what a character wears in a chat, open **Chat Settings** and expand **Wardrobe**. Each character and the persona with wardrobe items gets an **Outfit** menu, and a **Form** menu when the card has a transformation. Pick **None** to take the outfit off, or **Original** to drop the transformation. When the card has a default outfit, the menu also has **Default (name)**, which is what a chat wears until you pick something else. Each menu clears only its own pick, so the card is back as written once both are cleared. The choice is saved to the chat, not the card, and applies from the next reply.
 
@@ -251,7 +253,7 @@ How image prompts use it:
 
 How sprites use it: while a chat wears an item with a sprite folder, the chat shows that folder's sprites, and the full-body folder with the same name, as soon as the item is worn. The **Expression Engine** picks from them too. For an outfit, an expression the folder lacks comes from your unfiled sprites, or else from another folder. A transformation shows only its own folder's sprites; only when it has no faces, or no full-body sprites, do those come from the rest. With a transformation and an outfit both worn, the transformation's folder wins. A folder that was deleted counts as none. A 2D avatar built from sprites follows the same folder, and a saved PNGTuber setup shows the folder's version of each face when it has one.
 
-How the narrator uses it: in a chat where something is worn, the prompt ends with a short `<current_wardrobe>` note after the chat history. It names each worn transformation and gives each worn outfit with its prose, for the characters and the persona, and says the outfit replaces the clothing in the card's Appearance. Chats that wear nothing don't get it.
+How the narrator uses it: in a chat where something is worn, the prompt ends with a short `<current_wardrobe>` note after the chat history. It names each worn transformation and gives each worn outfit with its prose, for the characters and the persona, and says the outfit replaces the clothing in the card's Appearance. Outfits brought up by **Keyword tags** follow. Chats that wear nothing and match no keyword don't get it.
 
 While an item isn't worn, its folder stays out of the Expression Engine's plain picks: a plain `neutral` shows your unfiled `neutral`, not the outfit's `neutral_white`. The engine still sees those sprites and can pick one by its full name, and an expression only that folder has is still used. Folders no item links work as before. In **Images › Sprites**, a linked folder shows a badge such as **Outfit · White Raven**; click it to open that item in the Wardrobe. Back in the item, **Show White Raven in Sprites** under the folder picker opens the folder.
 

@@ -91,6 +91,32 @@ try {
   stored = await raw();
   assert.equal(Object.hasOwn(stored[2]!, "tags"), false, "clearing removes the key");
 
+  // 1.843 (#10176): keyword tags, a subset of the tags, outfits only.
+  await assert.rejects(
+    writer.setTags!(character.id, "suit", ["x"], { triggerTags: "x" as unknown as string[] }),
+    /triggerTags must be an array of strings/u,
+  );
+  await writer.setTags!(character.id, "suit", ["Wedding", "Party"], { triggerTags: ["party", "gala"] });
+  stored = await raw();
+  assert.deepEqual(stored[0]!.triggerTags, ["Party"], "only real tags, in the tag's spelling");
+  assert.deepEqual(
+    (await reader.list(character.id)).map((item) => [item.id, item.triggerTags]),
+    [
+      ["suit", ["Party"]],
+      ["gym", []],
+      ["wolf", []],
+    ],
+  );
+  await writer.setTags!(character.id, "suit", ["Wedding", "Party", "Night"]);
+  assert.deepEqual((await raw())[0]!.triggerTags, ["Party"], "without options the keywords stay with their tag");
+  await writer.setTags!(character.id, "suit", ["Wedding"]);
+  assert.equal(Object.hasOwn((await raw())[0]!, "triggerTags"), false, "removing the tag removes its keyword");
+  await writer.setTags!(character.id, "wolf", ["Night"], { triggerTags: ["Night"] });
+  stored = await raw();
+  assert.deepEqual(stored[2]!.tags, ["Night"]);
+  assert.equal(Object.hasOwn(stored[2]!, "triggerTags"), false, "a form takes no keywords");
+  await writer.setTags!(character.id, "wolf", []);
+
   // A wardrobe a package stored raw (updateCharacterExtensions doesn't normalise) keeps its other items as stored.
   await characters.updateExtensions(character.id, {
     wardrobe: {
