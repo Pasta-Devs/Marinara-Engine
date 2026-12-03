@@ -114,6 +114,9 @@ import {
   buildConversationCommandToggleOptions,
   readConversationCommandToggles,
 } from "../lib/conversation-command-toggles";
+import { getActiveAgentMenuDescription } from "./agent-menu-description";
+
+export { getActiveAgentMenuDescription };
 
 export const DEFAULT_PROSE_GUARDIAN_BANNED_WORDS = "ozone";
 export const DEFAULT_PROSE_GUARDIAN_AVOID =
@@ -126,23 +129,6 @@ const PROSE_GUARDIAN_TEXT_FIELDS = new Set<string>([
 
 export function getAgentSettingsMenuId(chatId: string, agentId: string): string {
   return `chat-settings-agent-menu-${chatId}-${agentId}`.replace(/[^a-zA-Z0-9_-]/g, "-");
-}
-
-const ACTIVE_AGENT_SETUP_DESCRIPTION_MARKERS = [
-  "Add the Agent in Chat settings",
-  "Add as both a Command and an Agent in Chat settings",
-  "Enable it per chat from Chat settings",
-] as const;
-
-export function getActiveAgentMenuDescription(description: string): string {
-  // Case-blind: installed packages write "Chat Settings → Agents → …", and inside Chat settings that hint only
-  // pointed at the place you're standing in (panel 4 #49).
-  const lowered = description.toLowerCase();
-  const cutoff = ACTIVE_AGENT_SETUP_DESCRIPTION_MARKERS.reduce((earliest, marker) => {
-    const index = lowered.indexOf(marker.toLowerCase());
-    return index >= 0 ? Math.min(earliest, index) : earliest;
-  }, description.length);
-  return description.slice(0, cutoff).trim();
 }
 
 export type AvailableAgent = {

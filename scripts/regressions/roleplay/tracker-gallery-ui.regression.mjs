@@ -26,7 +26,6 @@ const roleplayAgentsSection = readSource("packages/client/src/features/chat-sett
 const agentSettingsRenderers = readSource(
   "packages/client/src/features/chat-settings/agents/agent-settings-renderers.tsx",
 );
-const chatAgents = readSource("packages/client/src/features/chat-settings/agents/use-chat-agents.ts");
 const roleplayAgentMenuIcon = readSource(
   "packages/client/src/features/chat-settings/agents/roleplay-agent-menu-icon.tsx",
 );
@@ -191,13 +190,14 @@ assert.match(
   /<div className="flex h-full flex-col gap-1">[\s\S]*?"flex-1 justify-between rounded-md/u,
   "paired agent setting toggles must stretch to the same height",
 );
+const agentMenuDescription = readSource("packages/client/src/features/chat-settings/agents/agent-menu-description.ts");
 assert.match(
-  chatAgents,
+  agentMenuDescription,
   /function getActiveAgentMenuDescription/u,
   "active agent menus must strip package installation instructions from their descriptions",
 );
-assert.match(chatAgents, /"Add the Agent in Chat settings"/u);
-assert.match(chatAgents, /"Enable it per chat from Chat settings"/u);
+assert.match(agentMenuDescription, /"Add the Agent in Chat settings"/u);
+assert.match(agentMenuDescription, /"Enable it per chat from Chat settings"/u);
 const lorebookKeeperSettings = readSource(
   "packages/client/src/features/chat-settings/agents/LorebookKeeperSettings.tsx",
 );

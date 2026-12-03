@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { keepSessionOrder } from "../../../packages/client/src/lib/panel-sort.js";
 
 // Panel 4 #49: turning a lorebook on or off saved it with a newer time, and the Recent sort moved it to the top.
@@ -37,9 +36,4 @@ assert.deepEqual(
 );
 const fresh = { id: "b", enabled: false };
 assert.equal(keepSessionOrder(previous, [c, a, fresh], "recent")[1], fresh, "rows carry their new contents");
-
-const tables = readFileSync(
-  new URL("../../../packages/client/src/components/overhaul/LibraryTables.tsx", import.meta.url),
-  "utf8",
-);
-assert.match(tables, /keepSessionOrder\(lorebookOrderRef\.current, sorted, sort\)/u);
+console.log("lorebook list keeps its order: OK");

@@ -1,9 +1,19 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { closeDB, getDB } from "../../../packages/server/src/db/connection.js";
 import { importSTCharacter } from "../../../packages/server/src/services/import/st-character.importer.js";
 import { embeddedBookInStep } from "../../../packages/server/src/services/lorebook/character-book-sync.js";
 import { createCharactersStorage } from "../../../packages/server/src/services/storage/characters.storage.js";
+
+const requireClient = createRequire(new URL("../../../packages/client/package.json", import.meta.url));
+const React = requireClient("react") as typeof import("react");
+const { renderToStaticMarkup } = requireClient("react-dom/server") as typeof import("react-dom/server");
+(globalThis as { React?: unknown }).React = React;
+const { QueryClient, QueryClientProvider } =
+  (await import("../../../packages/client/node_modules/@tanstack/react-query/build/modern/index.js")) as typeof import("@tanstack/react-query");
+const { lorebookKeys } = await import("../../../packages/client/src/hooks/use-lorebooks.js");
+const { LorebookAssignmentSection } =
+  await import("../../../packages/client/src/components/lorebooks/LorebookAssignmentSection.js");
 
 // Panel 4 #49: the embedded-lorebook row offered "Update card from library" and "Overwrite library copy from card"
 // at all times while the help said edits sync on their own. The row now shows one state line, and "Update card from
@@ -41,13 +51,36 @@ try {
   });
   assert.equal((await embeddedBookInStep(db, id))?.inStep, false, "a card-only edit shows the copies differ");
 
-  const section = readFileSync(
-    new URL("../../../packages/client/src/components/lorebooks/LorebookAssignmentSection.tsx", import.meta.url),
-    "utf8",
-  );
-  assert.match(section, /embeddedInStep \? null : \(/u, "Update card from library only when the copies differ");
-  assert.match(section, /<KitMoreButton/u, "the embedded row's other actions are in a ⋯ menu");
-  assert.doesNotMatch(section, /mari-row-control--badge bg-emerald-500\/15/u, "no button-like Embedded chip");
+  // The row as the editor shows it: a state line, "Update card from library" only while the copies differ, and the
+  // other actions behind a ⋯ button rather than on the row.
+  const renderRow = (inStep: boolean) => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(lorebookKeys.list(), [
+      { id: fresh.lorebookId, name: "Wren lore", category: "character", characterIds: [id], personaIds: [] },
+    ]);
+    queryClient.setQueryData([...lorebookKeys.all, "embedded-status", id], { lorebookId: fresh.lorebookId, inStep });
+    return renderToStaticMarkup(
+      React.createElement(
+        QueryClientProvider,
+        { client: queryClient },
+        React.createElement(LorebookAssignmentSection, {
+          ownerType: "character",
+          ownerId: id,
+          ownerName: "Wren",
+          embeddedLorebookId: fresh.lorebookId,
+        } as never),
+      ),
+    );
+  };
+  const same = renderRow(true);
+  assert.match(same, /lorebookassignmentsection\.embeddedInStep/u);
+  assert.doesNotMatch(same, /updateCardFromLibrary/u, "no Update card from library while the copies agree");
+  assert.match(same, /lorebookassignmentsection\.embeddedMore/u, "the embedded row's other actions are in a ⋯ menu");
+  assert.doesNotMatch(same, /reimportEmbeddedLorebook|lorebookassignmentsection\.unlink/u, "not on the row itself");
+  assert.doesNotMatch(same, /mari-row-control--badge bg-emerald-500\/15/u, "no button-like Embedded chip");
+  const differs = renderRow(false);
+  assert.match(differs, /lorebookassignmentsection\.embeddedDiffers/u);
+  assert.match(differs, /updateCardFromLibrary/u, "Update card from library once the copies differ");
   console.log("embedded lorebook in step: OK");
 } finally {
   await closeDB();

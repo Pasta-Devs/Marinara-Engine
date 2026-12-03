@@ -100,7 +100,13 @@ import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packa
 import { RulesetSheetsSection } from "../rulesets/RulesetSheetsSection";
 import { CharacterCombatIconSection } from "./GameModeIconSection";
 import { showChoiceDialog, showConfirmDialog, showPromptDialog } from "../../lib/app-dialogs";
-import { formatCardVersionTimestamp, getCardVersionTitle } from "../../lib/card-version-history";
+import {
+  cardVersionRowLines,
+  COMPARE_CHANGES_ONLY_BY_DEFAULT,
+  formatCardVersionTimestamp,
+  getCardVersionTitle,
+  showsComparedField,
+} from "../../lib/card-version-history";
 import { dataImageUrlToFile } from "../../lib/data-image-file";
 import { galleryCreateSeeds, saveGalleryCreation } from "../../lib/gallery-create-save";
 import { rebaseForm } from "../../lib/form-rebase";
@@ -1759,11 +1765,11 @@ export function CharacterEditor() {
       actions={
         characterId ? (
           <>
-          <CharacterChatButton
-            characterId={characterId}
-            characterName={formData.name}
-            saveFirst={dirty ? handleSave : undefined}
-          />
+            <CharacterChatButton
+              characterId={characterId}
+              characterName={formData.name}
+              saveFirst={dirty ? handleSave : undefined}
+            />
             {phoneEditor ? (
               <MariContextChip
                 single
@@ -3741,7 +3747,7 @@ function CharacterVersionHistoryPanel({
   const resetVersions = useResetCharacterVersions();
   const [selectedVersion, setSelectedVersion] = useState<CharacterCardVersion | null>(null);
   // The compare window lists only the fields that changed unless asked for all (panel 4 #49).
-  const [changesOnly, setChangesOnly] = useState(true);
+  const [changesOnly, setChangesOnly] = useState(COMPARE_CHANGES_ONLY_BY_DEFAULT);
   const savedVersionCount = versions.filter((version) => !version.isCurrent).length;
   const getVersionTitle = (version: CharacterCardVersion) => getCardVersionTitle(version, localizeUi);
   const versionMutationPending =
@@ -3902,10 +3908,10 @@ function CharacterVersionHistoryPanel({
                 {/* A saved revision is named by its date (two can share "Card v1.1" when the card's version
                     didn't change); what it is and why it was saved wrap onto a muted line (panel 4 #49). */}
                 <span className="block truncate text-[0.6875rem] font-medium text-[var(--foreground)]">
-                  {version.isCurrent ? getVersionTitle(version) : formatCardVersionTimestamp(version.createdAt)}
+                  {cardVersionRowLines(version, localizeUi).main}
                 </span>
                 <span className="block break-words text-[0.625rem] text-[var(--muted-foreground)] [overflow-wrap:anywhere]">
-                  {version.isCurrent ? formatCardVersionTimestamp(version.createdAt) : getVersionTitle(version)}
+                  {cardVersionRowLines(version, localizeUi).detail}
                   {!version.isCurrent && version.source
                     ? localizeUi("ui.characters.characterversionhistorypanel.value1", { value1: version.source })
                     : ""}
@@ -4013,7 +4019,7 @@ function CharacterVersionHistoryPanel({
                 const currentValue = getVersionFieldValue(currentData, field.key);
                 const savedValue = getVersionFieldValue(selectedVersion.data, field.key);
                 const changed = currentValue !== savedValue;
-                if (!changed && (changesOnly || (!currentValue && !savedValue))) return null;
+                if (!showsComparedField(currentValue, savedValue, changesOnly)) return null;
                 return (
                   <div key={field.key} className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
                     <div className="mb-2 flex items-center justify-between gap-2">
