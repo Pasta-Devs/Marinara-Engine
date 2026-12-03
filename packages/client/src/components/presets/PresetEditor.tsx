@@ -269,7 +269,7 @@ export function PresetEditor() {
   }, [dirty, setEditorDirty]);
 
   const [showSaved, setShowSaved] = useState(false);
-  // Covers Restore defaults from the request until the restored form is shown; saves wait for it.
+  // Covers Restore defaults from its confirmation until the restored preset is shown: saves wait and the sections lock.
   const [restoring, setRestoring] = useState(false);
 
   // Local editable state
@@ -391,8 +391,10 @@ export function PresetEditor() {
     deletePreset.mutate(presetDetailId, { onSuccess: () => leaveWithoutSaving(closePresetDetail) });
   }, [closePresetDetail, data?.preset, deletePreset, localizeUi, presetDetailId]);
 
-  // The built-in preset takes its bundled version back in place; unsaved edits go with it. Typing while it
-  // restores keeps that draft, unsaved, as when Prof. Mari's change lands. Saves wait from the confirmation on.
+  // The built-in preset takes its bundled version back in place; unsaved edits go with it. The confirmation takes
+  // focus, so a section's pending autosave goes out before the restore. From then on saves wait, and the sections,
+  // groups and choices, rows the restore recreates, are locked until the restored ones show. Typing in the preset's
+  // own fields meanwhile keeps that draft, unsaved, as when Prof. Mari's change lands.
   const handleRestoreDefaults = useCallback(async () => {
     if (!presetDetailId) return;
     setRestoring(true);
@@ -410,15 +412,17 @@ export function PresetEditor() {
         return;
       }
       const revision = editRevisionRef.current;
-      await restorePresetDefaults.mutateAsync(presetDetailId);
-      const fresh = await refetchPreset();
+      const restored = await restorePresetDefaults.mutateAsync(presetDetailId);
+      const reloaded = await refetchPreset();
       if (useUIStore.getState().presetDetailId !== presetDetailId) return;
-      if (fresh.data && editRevisionRef.current === revision) {
+      // The fields come from the restore's answer, so they are right even when reloading the sections failed.
+      if (editRevisionRef.current === revision) {
         dirtyRef.current = false;
         setDirty(false);
-        adoptPreset(fresh.data.preset);
+        adoptPreset(restored);
       }
-      toast.success(localizeUi("presets.builtIn.restored"));
+      if (reloaded.isError) toast.error(localizeUi("presets.builtIn.reloadFailed"));
+      else toast.success(localizeUi("presets.builtIn.restored"));
     } catch {
       // The mutation shows the error. The draft stays and can be saved again.
     } finally {
@@ -728,7 +732,7 @@ export function PresetEditor() {
                 />
               </MariFieldReviewProvider>
             </section>
-            <section data-editor-section="sections">
+            <section data-editor-section="sections" inert={restoring}>
               <SectionsTab
                 presetId={presetDetailId}
                 sections={orderedSections}

@@ -7069,6 +7069,7 @@
   "persona.avatar.removeFailed": "Failed to remove avatar.",
   "presets.builtIn.deleteRestores": "{{name}} is built in, so deleting it restores its defaults instead. Chats that use it keep it.",
   "presets.builtIn.parametersNote": "The built-in preset leaves generation settings to each model and chat. Set them in Connections or Chat Settings.",
+  "presets.builtIn.reloadFailed": "Restored the built-in version, but couldn't reload its sections. Reopen the preset to see them.",
   "presets.builtIn.restoreConfirm": "Replace your edits to {{name}} with its built-in version? This can't be undone.",
   "presets.builtIn.restored": "Restored the built-in version.",
   "presets.builtIn.restoreDefaults": "Restore defaults",
