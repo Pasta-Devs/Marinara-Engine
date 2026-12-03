@@ -44,6 +44,7 @@ import {
   type ChatSettingsMode,
 } from "./chat-settings-find-catalog";
 import { useMobileChatSettingsNav } from "./mobile-nav";
+import { renderChatSettingsSlotSections } from "./lib/section-slots";
 import { missingChatAgent } from "./missing-agent";
 
 const useChatSettingsSectionRegistry = create<{
@@ -52,17 +53,11 @@ const useChatSettingsSectionRegistry = create<{
   mode: ChatSettingsMode | null;
   /** The sections each mode showed last time, for Ctrl+K while Chat settings is closed. */
   known: Record<string, ChatSettingsFindSection[]>;
-  /** Set by the first search: deferred section bodies load, so results can show current values. */
-  loadAllBodies: boolean;
-  /** Set by a jump and by Tab: every waiting section renders now (their bodies still load as they near the view). */
-  revealSections: boolean;
   register: (section: ChatSettingsFindSection) => void;
   unregister: (id: string) => void;
 }>()((set) => ({
   sections: [],
   mode: null,
-  loadAllBodies: false,
-  revealSections: false,
   known: readStoredKnownChatSettingsSections(),
   register: (section) =>
     set((state) => {
@@ -76,22 +71,6 @@ const useChatSettingsSectionRegistry = create<{
     }),
   unregister: (id) => set((state) => ({ sections: state.sections.filter((entry) => entry.id !== id) })),
 }));
-
-/** True once a search wants every section body loaded (computers defer the bodies below the view). */
-export function useLoadAllChatSettingsBodies() {
-  return useChatSettingsSectionRegistry((state) => state.loadAllBodies);
-}
-
-/** True once every section should render now: a search (it reads them all), a jump, or Tab. */
-export function useRevealAllChatSettingsSections() {
-  return useChatSettingsSectionRegistry((state) => state.loadAllBodies || state.revealSections);
-}
-
-/** Renders every section still waiting (a jump to one, Tab through the list). */
-export function revealAllChatSettingsSections() {
-  if (!useChatSettingsSectionRegistry.getState().revealSections)
-    useChatSettingsSectionRegistry.setState({ revealSections: true });
-}
 
 /** A Chat settings section calls this so search can offer it while it is on screen. */
 export function useRegisterChatSettingsSection(id: string | undefined, title: string, help?: string) {
@@ -108,12 +87,7 @@ export function useRememberChatSettingsSections(mode: ChatSettingsMode) {
   const sections = useChatSettingsSectionRegistry((state) => state.sections);
   useEffect(() => {
     useChatSettingsSectionRegistry.setState({ mode });
-    return () =>
-      useChatSettingsSectionRegistry.setState({
-        mode: null,
-        loadAllBodies: false,
-        revealSections: false,
-      });
+    return () => useChatSettingsSectionRegistry.setState({ mode: null });
   }, [mode]);
   useEffect(() => {
     // A section mounts a moment after the panel; keep the fuller list, not the first frame's.
@@ -419,8 +393,9 @@ export async function jumpToChatSettings(
     return !active || active === document.body || active === startFocus || !!active.closest(".ov-cs-find");
   };
   const { sectionId, setting } = result;
-  // A section still waiting to render (below the first screen on a computer) renders now.
-  revealAllChatSettingsSections();
+  // A section still waiting to render renders now, with its body; the others keep waiting (a jump used to render them
+  // all, with every request behind them).
+  renderChatSettingsSlotSections([sectionId]);
   const overhaul = useOverhaulStore.getState();
   const layoutMode = mode ?? useChatSettingsSectionRegistry.getState().mode;
   const layout = layoutMode ? overhaul.chatSettingsLayouts[layoutMode] : undefined;
@@ -602,16 +577,10 @@ export function OvChatSettingsFind({ mode }: { mode: ChatSettingsMode }) {
     root.toggleAttribute("data-ov-cs-searching", searching);
     return () => root.removeAttribute("data-ov-cs-searching");
   }, [searching]);
-  useEffect(() => {
-    if (searching) useChatSettingsSectionRegistry.setState({ loadAllBodies: true });
-  }, [searching]);
+  // Results show the current value of the settings already on screen, and none for the rest: a search no longer
+  // renders every section (and fetches what each needs) just to show On or Off beside a result.
   useLayoutEffect(() => {
-    if (!searching) return;
-    const read = () => setStates(readResultStates(results, (key) => t(key)));
-    read();
-    // Bodies the search just asked for mount a moment later.
-    const handle = window.setTimeout(read, 300);
-    return () => window.clearTimeout(handle);
+    if (searching) setStates(readResultStates(results, (key) => t(key)));
   }, [results, searching, t]);
   // "/" while Chat settings has the keyboard (not in a text field) goes to the search field.
   useEffect(() => {

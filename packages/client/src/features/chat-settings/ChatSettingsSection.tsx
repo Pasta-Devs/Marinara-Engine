@@ -18,20 +18,18 @@ import { isOverhaulActive, useOverhaulStore } from "../../stores/overhaul.store"
 import { CHAT_SETTINGS_WINDOW_ID } from "../../stores/floating-window.store";
 import { useHostHasDetachedDrawers } from "../../components/ui/drawer-host";
 import { scheduleBackgroundPreload } from "../../lib/background-preload";
+import { useMobileChatSettingsNav } from "./mobile-nav";
 import {
   createSlotsApi,
   pickFirstScreenSections,
+  pickMobileFirstScreenSections,
+  registerOpenChatSettingsSlots,
+  type MobileSlotsView,
   type SlotEntry,
   type SlotsApi,
   type SlotsState,
 } from "./lib/section-slots";
-import {
-  ChatSettingsPinButton,
-  isQuickPinned,
-  useLoadAllChatSettingsBodies,
-  useRegisterChatSettingsSection,
-  useRevealAllChatSettingsSections,
-} from "./ChatSettingsFind";
+import { ChatSettingsPinButton, isQuickPinned, useRegisterChatSettingsSection } from "./ChatSettingsFind";
 
 /**
  * True where Chat settings shows every section expanded in one scrolling list (the new layout on desktop and iPad
@@ -40,6 +38,14 @@ import {
  * before the first frame. A body stays mounted once shown.
  */
 export const ChatSettingsDeferBodiesContext = createContext(false);
+
+/**
+ * True where a section's own requests (useChatSettingsBodyShown) wait for its body to show. The drawer sets it (through
+ * ChatSettingsSlots): on
+ * computers with the bodies above; on phones and tablets upright, where a body shows only on its section's page, until
+ * that page opens or the open has settled.
+ */
+export const ChatSettingsDeferQueriesContext = createContext(false);
 
 /** How far past the visible list a section body starts loading, so it is usually ready before it scrolls in. */
 const DEFER_MARGIN_PX = 900;
@@ -130,9 +136,9 @@ const SlotRenderedContext = createContext<"now" | "later" | null>(null);
 // wait for this (useChatSettingsBodyShown), so opening Chat settings does not fetch for collapsed or unseen sections.
 const bodiesShownStore = createStore<Record<string, true>>(() => ({}));
 
-/** False until the section's body has shown, on a computer; always true elsewhere (no deferring there). */
+/** False until the section's body has shown, while ChatSettingsDeferQueriesContext says to wait; else true. */
 export function useChatSettingsBodyShown(id: string): boolean {
-  return useChatSettingsBodyShownWhen(id, useContext(ChatSettingsDeferBodiesContext));
+  return useChatSettingsBodyShownWhen(id, useContext(ChatSettingsDeferQueriesContext));
 }
 
 /** useChatSettingsBodyShown for the drawer itself, which renders the context: `deferring` says whether bodies wait. */
@@ -178,11 +184,9 @@ function DeferredSectionBody({
   defer: boolean;
   children: ReactNode;
 }) {
-  // A search reads current values from every section, so it loads the rest.
-  const loadAll = useLoadAllChatSettingsBodies();
-  // A section its slot rendered for the view shows its body with it, with no measuring.
+  // A section its slot rendered for the view (or a jump) shows its body with it, with no measuring.
   const slotNow = useContext(SlotRenderedContext) === "now";
-  const defer = deferWanted && !loadAll && !slotNow;
+  const defer = deferWanted && !slotNow;
   const [reached, setReached] = useState(!defer);
   const show = reached || !defer;
   const placeholderRef = useRef<HTMLDivElement>(null);
@@ -218,11 +222,12 @@ function DeferredSectionBody({
 // the first request left 2.3 s after the tap and the panel stuttered for 6-7 s (panel #24). Now the list first renders
 // a light stand-in per section, picks the ones that fill the first screen (by the order the page shows them, with an
 // estimated height), and renders those before the first paint. The rest render together once the tap's work has
-// settled (the background queue, lib/background-preload.ts), or sooner when wanted: scrolled to, a search, a jump,
-// Tab, Edit, a popped-out section. A stand-in carries its section's id and order, so the saved arrangement, hidden
-// sections and the Quick view place it like the section.
+// settled (the background queue, lib/background-preload.ts), or sooner when wanted: scrolled to, a jump (that section
+// only), Tab, Edit, a popped-out section. A stand-in carries its section's id and order, so the saved arrangement,
+// hidden sections and the Quick view place it like the section. Phones and tablets upright do the same, with the
+// first screen being what the sheet's view shows (its Quick page, the All settings rows, or one page).
 
-const SlotsContext = createContext<{ api: SlotsApi; active: boolean } | null>(null);
+const SlotsContext = createContext<{ api: SlotsApi; active: boolean; rows: boolean } | null>(null);
 
 /** Estimated height of a section not rendered yet: its header, plus the waiting body block while it is expanded. */
 const SLOT_EXPANDED_PX = 160;
@@ -257,35 +262,74 @@ function pickFirstScreen(entries: Map<string, SlotEntry>, list: HTMLElement, mod
   );
 }
 
+/** Phones and tablets upright: the sections the sheet's current view shows (see pickMobileFirstScreenSections). */
+function pickMobileFirstScreen(
+  entries: Map<string, SlotEntry>,
+  mode: string,
+  view: MobileSlotsView,
+  page: string | null,
+) {
+  const overhaul = useOverhaulStore.getState();
+  const layout = overhaul.chatSettingsLayouts[mode];
+  const hidden = new Set((layout?.hidden ?? []).filter((id) => id !== overhaul.chatSettingsRevealed));
+  return pickMobileFirstScreenSections(
+    [...entries.keys()],
+    view,
+    page,
+    (id) => isQuickPinned(layout, id),
+    (id) => hidden.has(id),
+  );
+}
+
 /**
- * Wraps the Chat settings list (`list`, its scrolling element). `enabled`: computers and iPads sideways (not phones,
- * not Edit, not a jump to one section).
+ * Wraps the Chat settings list (`list`, its scrolling element). `enabled`: not Edit, not a jump to one section.
+ * `mobileView`: on phones and tablets upright, the sheet's view, where the first screen is what that view shows (the
+ * Quick page's sections, the All settings rows, or one page) rather than what fills the window's height.
  */
 export function ChatSettingsSlots({
   enabled,
   list,
   mode,
   quickView,
+  mobileView = null,
+  deferQueries,
   children,
 }: {
   enabled: boolean;
   list: HTMLElement | null;
   mode: string;
   quickView: boolean;
+  mobileView?: MobileSlotsView | null;
+  /** Whether a section's own requests wait for its body (ChatSettingsDeferQueriesContext). */
+  deferQueries: boolean;
   children: ReactNode;
 }) {
   const [api] = useState(createSlotsApi);
-  const revealAll = useRevealAllChatSettingsSections();
   // Popped-out sections render from inside the list, so they all render while one is out.
   const poppedOut = useHostHasDetachedDrawers(CHAT_SETTINGS_WINDOW_ID);
-  const active = enabled && !revealAll && !poppedOut;
-  const value = useMemo(() => ({ api, active }), [api, active]);
+  const active = enabled && !poppedOut;
+  // A jump to one section (Find a setting, Ctrl+K) renders that section, not every waiting one.
+  useEffect(() => (active ? registerOpenChatSettingsSlots(api) : undefined), [active, api]);
+  const rows = mobileView !== null;
+  const value = useMemo(() => ({ api, active, rows }), [api, active, rows]);
+  const mobilePage = useMobileChatSettingsNav((state) => (state.view === "page" ? state.page : null));
   // Before the first paint: render the sections that fill the first screen.
   useLayoutEffect(() => {
     if (!active || !list || api.firstScreenPicked) return;
     api.firstScreenPicked = true;
-    api.render(pickFirstScreen(api.entries, list, mode, quickView), "now");
-  }, [active, api, list, mode, quickView]);
+    api.render(
+      mobileView
+        ? pickMobileFirstScreen(api.entries, mode, mobileView, mobilePage)
+        : pickFirstScreen(api.entries, list, mode, quickView),
+      "now",
+    );
+  }, [active, api, list, mode, mobilePage, mobileView, quickView]);
+  // Phones and tablets upright: a page, or the All settings list, renders what it shows as it opens (a stand-in on a
+  // hidden page is never seen, so it would wait for the rest).
+  useLayoutEffect(() => {
+    if (!active || !api.firstScreenPicked || !mobileView || mobileView === "quick") return;
+    api.render(pickMobileFirstScreen(api.entries, mode, mobileView, mobilePage), "now");
+  }, [active, api, mobilePage, mobileView, mode]);
   // The rest render together once the tap's work has settled, as a background task (one at a time, never under a
   // finger), as a low-priority render.
   useEffect(() => {
@@ -318,7 +362,13 @@ export function ChatSettingsSlots({
     document.addEventListener("keydown", onKeyDown, true);
     return () => document.removeEventListener("keydown", onKeyDown, true);
   }, [active, api]);
-  return <SlotsContext.Provider value={value}>{children}</SlotsContext.Provider>;
+  return (
+    <SlotsContext.Provider value={value}>
+      <ChatSettingsDeferQueriesContext.Provider value={deferQueries}>
+        {children}
+      </ChatSettingsDeferQueriesContext.Provider>
+    </SlotsContext.Provider>
+  );
 }
 
 const EMPTY_SLOTS_STORE = createStore<SlotsState>(() => ({ rendered: {} }));
@@ -395,13 +445,15 @@ export function ChatSettingsSection({
   const rendered = useStore(slots?.api.store ?? EMPTY_SLOTS_STORE, (state) =>
     id ? (state.rendered[id] ?? null) : null,
   );
-  // Once rendered, a section stays (Edit, a search or Tab turn the slots off, which renders the rest).
+  // Once rendered, a section stays (Edit or a popped-out section turn the slots off, and Tab renders the rest).
   const [kept, setKept] = useState<"now" | "later" | null>(() => (gated ? null : (outer ?? "later")));
   const want = gated ? rendered : (outer ?? "later");
   if (want && !kept) setKept(want);
   const shown = kept ?? want;
   const standInRef = useRef<HTMLDivElement>(null);
-  if (gated && !shown) slots.api.entries.set(id, { estimate: open ? SLOT_EXPANDED_PX : SLOT_COLLAPSED_PX });
+  // Phones and tablets upright show each section as a one-line row (or a page of its own), whatever its open state.
+  const standInHeight = open && !slots?.rows ? SLOT_EXPANDED_PX : SLOT_COLLAPSED_PX;
+  if (gated && !shown) slots.api.entries.set(id, { estimate: standInHeight });
   useEffect(() => {
     if (!slots || !id) return;
     const { entries } = slots.api;
@@ -422,7 +474,7 @@ export function ChatSettingsSection({
         data-chat-settings-section={id}
         data-ov-cs-slot=""
         aria-hidden="true"
-        style={{ ...style, height: open ? SLOT_EXPANDED_PX : SLOT_COLLAPSED_PX }}
+        style={{ ...style, height: standInHeight }}
       />
     );
   }

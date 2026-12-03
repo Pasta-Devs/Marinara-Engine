@@ -4,7 +4,13 @@
 // These checks cover which sections count as the first screen and how a section, once rendered, stays rendered.
 import assert from "node:assert/strict";
 
-const { createSlotsApi, pickFirstScreenSections } =
+const {
+  createSlotsApi,
+  pickFirstScreenSections,
+  pickMobileFirstScreenSections,
+  registerOpenChatSettingsSlots,
+  renderChatSettingsSlotSections,
+} =
   await import("../../../packages/client/src/features/chat-settings/lib/section-slots.js");
 
 const candidates = [
@@ -52,5 +58,52 @@ assert.deepEqual(
 slots.render(["agents"], "now");
 assert.equal(slots.store.getState().rendered.agents, "later", "a rendered section is never rendered again");
 assert.equal(updates, 2, "asking again for sections already rendered changes nothing");
+
+// Phones and tablets upright (panel 4 #12): every section mounted as the sheet opened on its Quick page, with the
+// requests behind it. The first screen there is what the sheet's view shows.
+const mobileIds = ["connection", "prompt-preset", "roleplay-persona", "lorebooks", "agents", "translation"];
+const defaultPinned = (id: string) => id === "connection" || id === "prompt-preset" || id === "lorebooks";
+assert.deepEqual(
+  pickMobileFirstScreenSections(mobileIds, "quick", null, defaultPinned, none),
+  ["connection", "prompt-preset", "roleplay-persona", "lorebooks"],
+  "the Quick page renders its pinned sections and the persona, and nothing else",
+);
+assert.deepEqual(
+  pickMobileFirstScreenSections(mobileIds, "quick", null, (id) => id === "agents", none),
+  ["roleplay-persona", "agents"],
+  "pins of your own fill the Quick page, and the persona row stays",
+);
+assert.deepEqual(
+  pickMobileFirstScreenSections(mobileIds, "all", null, defaultPinned, (id) => id === "translation"),
+  ["connection", "prompt-preset", "roleplay-persona", "lorebooks", "agents"],
+  "All settings renders every row but the hidden ones",
+);
+assert.deepEqual(
+  pickMobileFirstScreenSections(mobileIds, "page", "agents", defaultPinned, none),
+  ["agents"],
+  "a section's page renders that section only",
+);
+assert.deepEqual(
+  pickMobileFirstScreenSections(mobileIds, "page", "gone", defaultPinned, none),
+  [],
+  "a page for a section that is not waiting renders nothing more",
+);
+
+// A jump from Find a setting renders the section it goes to, not every waiting one (it used to render them all,
+// and a single typed letter in the search did the same to show On/Off beside the results).
+const jumpSlots = createSlotsApi();
+const unregister = registerOpenChatSettingsSlots(jumpSlots);
+renderChatSettingsSlotSections(["agents"]);
+assert.deepEqual(jumpSlots.store.getState().rendered, { agents: "now" }, "a jump renders only its section, with its body");
+unregister();
+renderChatSettingsSlotSections(["memory"]);
+const lateSlots = createSlotsApi();
+registerOpenChatSettingsSlots(lateSlots);
+assert.deepEqual(
+  lateSlots.store.getState().rendered,
+  { memory: "now" },
+  "a jump made while Chat settings is still opening (Ctrl+K) renders its section once the list is there",
+);
+assert.deepEqual(jumpSlots.store.getState().rendered, { agents: "now" }, "a closed Chat settings is left alone");
 
 console.log("Chat settings renders the first screen first and keeps each section once rendered.");

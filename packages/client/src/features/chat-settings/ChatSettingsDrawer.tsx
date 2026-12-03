@@ -1479,11 +1479,20 @@ export function ChatSettingsDrawer({
   const [memoryView, setMemoryViewState] = useState<"advanced" | "standard" | null>(null);
   // Game chats keep their memory with the GM as its only reader.
   const advancedMemoryAvailable = isRoleplayMode || isGame;
-  // Computers: requests the first screen does not need wait until the open has settled, or until the section that
-  // needs them shows its body (the same rule as ChatSettingsDeferBodiesContext below). The memory notes and the
-  // Agents section's stop button and sprite list fill in a moment later.
-  const deferRootQueries = overhaulDesktop && !overhaulMobile && !initialSection;
+  // Requests the first screen does not need wait until the open has settled, or until the section that needs them
+  // shows its body. The memory notes and the Agents section's stop button and sprite list fill in a moment later.
+  // Phones and tablets upright too: there every section's requests ran as the sheet opened, 13-15 of them, though the
+  // sheet shows its Quick page (panel 4 #12).
+  const deferRootQueries = (overhaulDesktop || overhaulMobile) && !initialSection;
   const openSettled = useChatSettingsOpenSettled(open, deferRootQueries);
+  // A section's own requests (useChatSettingsBodyShown). Computers: until its body nears the view. Phones and tablets
+  // upright, where a body shows only on its section's page but a row may show a count: until its page opens or the
+  // open has settled.
+  const deferSectionQueries = overhaulMobile
+    ? deferRootQueries && !openSettled
+    : overhaulDesktop && !overhaulMobile && !initialSection;
+  // Phones and tablets upright: the view the sheet shows (the Quick page while it opens).
+  const mobileSlotsView = overhaulMobile ? (mobileNavView === "off" ? "quick" : mobileNavView) : null;
   const agentsBodyShown = useChatSettingsBodyShownWhen(`${chatMode}-agents`, deferRootQueries);
   const advancedMemoryStatus = useAdvancedMemoryStatus(chat.id, open && advancedMemoryAvailable && openSettled);
   const advancedMemoryEnabled =
@@ -3171,12 +3180,15 @@ export function ChatSettingsDrawer({
             {/* Quick view: the way back to every section, after the pinned ones. */}
             {ovQuickView && <OvChatSettingsQuickFooter mode={chatMode} />}
 
-            {/* Computers: the sections below the first screen render once the open has settled (or when wanted). */}
+            {/* The sections below the first screen render once the open has settled (or when wanted). Phones and tablets
+                upright: the first screen is what the sheet's view shows. */}
             <ChatSettingsSlots
-              enabled={overhaulDesktop && !overhaulMobile && !initialSection && !ovEditing}
+              enabled={(overhaulDesktop || overhaulMobile) && !initialSection && !ovEditing}
               list={ovScrollEl}
               mode={chatMode}
               quickView={ovQuickView}
+              mobileView={mobileSlotsView}
+              deferQueries={deferSectionQueries}
             >
               {/* Settings profile bar — hidden in Game Mode. Scene chats keep it, but scene instructions stay chat-owned. */}
               <div ref={setControlDockHost} data-chat-control-dock style={{ order: CHAT_SETTINGS_ORDER.search + 1 }} />
