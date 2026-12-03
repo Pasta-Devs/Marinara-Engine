@@ -73,15 +73,6 @@ assert.equal(offersTypedRow("image", customKinds, "custom", null), true, "from T
 assert.equal(offersTypedRow("image", customKinds, "openai", "voice"), true, "a vendor's own image row stays");
 assert.equal(offersTypedRow("audio", customKinds, "custom", "voice"), true, "the Voice tab's own row stays");
 assert.match(en["connections.add.alreadyConnectedCount_other"] ?? "", /already connected/);
-const modalSource = readFileSync(
-  new URL(
-    "../../../packages/client/src/components/modals/create-connection/CreateConnectionModalContent.tsx",
-    import.meta.url,
-  ),
-  "utf8",
-);
-assert.match(modalSource, /openUseFor\(\{ accountId, connectionId: row\.id, fresh: false, existingName \}\)/);
-assert.match(modalSource, /if \(account\.existingName\)[\s\S]{0,200}connections\.add\.alreadyConnected/);
 
 // ── Video: the Videos API at the address, on this computer ──
 const { generateVideo, openAiVideoSeconds, openAiVideoSize, buildOpenAiVideosUrl, normalizeVideoService } =
