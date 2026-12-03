@@ -774,6 +774,11 @@ const cases: RegressionCase[] = [
       assert.match(manualIllustrationPrompt, /Mari steps inside out of the rain/u);
       assert.match(manualIllustrationPrompt, /Blue hair, red eyes, dark coat/u);
       assert.match(manualIllustrationPrompt, /Long auburn hair and a rain-soaked travel coat/u);
+      // The writer's role opens the system prompt, before the cards, like the automatic agents' <role>.
+      assert.match(
+        manualIllustrationMessages[0]!.content,
+        /^<role>\nYou are the Illustrator prompt writer for a manual Gallery illustration request\.\n<\/role>\n\n<lore>/u,
+      );
       // The shared <lore> block escapes names and ids for every agent.
       assert.match(
         manualIllustrationPrompt,

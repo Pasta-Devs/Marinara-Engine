@@ -54,8 +54,13 @@ import { isRecord } from "../../utils/large-json.js";
 import { selectIllustratorNamedCast } from "../image/illustrator-references.js";
 
 const DEFAULT_MANUAL_ILLUSTRATION_MAX_TOKENS = 1_800;
-const MANUAL_ILLUSTRATION_SYSTEM_PROMPT = [
+// Opens the system prompt, like the automatic agents' <role>, so the writer knows its job before the cards.
+const MANUAL_ILLUSTRATION_ROLE = [
+  "<role>",
   "You are the Illustrator prompt writer for a manual Gallery illustration request.",
+  "</role>",
+].join("\n");
+const MANUAL_ILLUSTRATION_SYSTEM_PROMPT = [
   "For this manual request, ignore automatic-generation conditions, cadence, and response schemas in the selected prompt above. Preserve its visual instructions and use the manual response schema below.",
   "The user already pressed Illustration. Do not decide whether to generate an image, do not discuss that decision, and do not return shouldGenerate or generateBackground fields.",
   "Write one detailed, provider-ready prompt for an image model that depicts the most visually important current scene established by the supplied conversation.",
@@ -241,8 +246,9 @@ export function buildManualIllustratorPromptMessages(args: {
     : null;
   // Game Mode's image rules replace the style profile's block in a Game chat, as for the automatic Illustrator.
   const gameImageStylePrompt = gameImageStylePromptFor(args.context);
-  // The automatic Illustrator's system order: cards, the instructions, then the scene blocks (`buildAgentExtras`).
+  // The automatic Illustrator's system order: role, cards, the instructions, then the scene blocks (`buildAgentExtras`).
   const systemPrompt = [
+    MANUAL_ILLUSTRATION_ROLE,
     buildLoreBlock(args.context, contextSources),
     promptModeInstruction
       ? [
