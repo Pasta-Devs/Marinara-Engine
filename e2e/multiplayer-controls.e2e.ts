@@ -236,7 +236,7 @@ test("multiplayer requires separate consent and reviews only selected persona te
               data: JSON.stringify({
                 name: "Mira",
                 description: "An astronomer.",
-                privateNotes: "PRIVATE",
+                creator_notes: "PRIVATE",
                 extensions: {},
               }),
               comment: "",
