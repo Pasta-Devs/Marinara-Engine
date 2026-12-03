@@ -37,6 +37,7 @@ function TagIcon({ keyword }: { keyword: boolean }) {
 
 /** The chips shown on a folded item, so a long wardrobe can be scanned by tag; keywords glow here too. */
 export function WardrobeItemTagChips({ tags, triggerTags }: { tags: string[]; triggerTags?: string[] }) {
+  const { t } = useTranslation();
   if (tags.length === 0) return null;
   return (
     <div className="flex flex-wrap gap-1.5 pl-[2.875rem]">
@@ -52,6 +53,7 @@ export function WardrobeItemTagChips({ tags, triggerTags }: { tags: string[]; tr
           >
             <TagIcon keyword={keyword} />
             {tag}
+            {keyword && <span className="sr-only">{t("ui.cards.wardrobe.tagsKeywordStatus")}</span>}
           </span>
         );
       })}

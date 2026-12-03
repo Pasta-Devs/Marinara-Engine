@@ -10,7 +10,7 @@ export const WARDROBE_TAG_MAX = 40;
 export const WARDROBE_TAGS_MAX = 20;
 
 /** Cuts at `max` UTF-16 units without leaving half an emoji: a cut that would end on a high surrogate stops one earlier. */
-function cutAt(value: string, max: number): string {
+export function cutWardrobeText(value: string, max: number): string {
   if (value.length <= max) return value;
   const last = value.charCodeAt(max - 1);
   return value.slice(0, last >= 0xd800 && last < 0xdc00 ? max - 1 : max);
@@ -27,7 +27,7 @@ export function normalizeWardrobeTags(value: unknown): string[] {
   const tags: string[] = [];
   for (const entry of value) {
     if (typeof entry !== "string") continue;
-    const tag = cutAt(entry.trim(), WARDROBE_TAG_MAX).trim();
+    const tag = cutWardrobeText(entry.trim(), WARDROBE_TAG_MAX).trim();
     const key = tag.toLocaleLowerCase();
     if (!tag || seen.has(key)) continue;
     seen.add(key);
@@ -39,7 +39,7 @@ export function normalizeWardrobeTags(value: unknown): string[] {
 export type WardrobeMode = (typeof WARDROBE_MODES)[number];
 
 function cutDescription(value: string): string {
-  return cutAt(value, WARDROBE_ITEM_DESCRIPTION_MAX);
+  return cutWardrobeText(value, WARDROBE_ITEM_DESCRIPTION_MAX);
 }
 
 /**
@@ -68,7 +68,7 @@ export const wardrobeItemSchema = z.object({
   }, z.array(z.string()).optional()),
   /**
    * A one-line summary (#10155), shown in Chat Settings and sent to the Character Tracker instead of the prose. Never
-   * part of the story prompt. Lenient: cut, not rejected; not trimmed, so typing a space in the editor keeps it.
+   * part of the story prompt, except as a keyword hint (#10176). Lenient: cut, not rejected; not trimmed, so typing a space in the editor keeps it.
    */
   description: z.preprocess(
     (value) => (typeof value === "string" && value ? cutDescription(value) : undefined),

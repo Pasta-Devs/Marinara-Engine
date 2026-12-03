@@ -1,4 +1,5 @@
 import {
+  cutWardrobeText,
   wardrobeItemSchema,
   wardrobePickSchema,
   WARDROBE_ITEM_DESCRIPTION_MAX,
@@ -419,7 +420,9 @@ export function wardrobeTriggerCandidates(data: unknown): WardrobeTriggerCandida
     if (item.mode !== "outfit" || !name || item.id === wornId || !item.triggerTags?.length) return [];
     const full = text(item.description) || text(item.prose) || (itemTagsOn(item) ? text(item.imageTags) : "");
     const description =
-      full.length > WARDROBE_ITEM_DESCRIPTION_MAX ? `${full.slice(0, WARDROBE_ITEM_DESCRIPTION_MAX).trimEnd()}…` : full;
+      full.length > WARDROBE_ITEM_DESCRIPTION_MAX
+        ? `${cutWardrobeText(full, WARDROBE_ITEM_DESCRIPTION_MAX).trimEnd()}…`
+        : full;
     return [{ name, description, keys: item.triggerTags }];
   });
 }

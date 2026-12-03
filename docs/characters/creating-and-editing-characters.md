@@ -228,7 +228,7 @@ Nothing changes until a chat picks one, so normal play stays the same. The one e
 
 1. Click **Add outfit** or **Add transformation**.
 2. Optional: click its title, such as **Outfit 1**, and type a name such as `Pyjamas`. Names are up to 60 characters.
-3. Optional: type a one-line **Description**, such as `white terry bathrobe`, up to 120 characters. It shows under the item's menu in **Chat Settings › Wardrobe**, and the Character Tracker reads it to pick the item. It never goes into the story.
+3. Optional: type a one-line **Description**, such as `white terry bathrobe`, up to 120 characters. It shows under the item's menu in **Chat Settings › Wardrobe**, and the Character Tracker reads it to pick the item. The story only sees it when a keyword tag brings up the outfit (see **Keyword tags** below).
 4. Write what it looks like on the **Prose** tab. Switch between **Outfit** and **Transformation** at any time.
 5. Optional: open **Image tags** and add tags and **Negative tags** for image prompts, as on Appearance.
 6. Optional: pick a sprite folder under **Sprites**, such as a `Pyjamas` folder. Make folders on the **Images** tab, under **Sprites**.

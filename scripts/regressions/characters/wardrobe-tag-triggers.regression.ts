@@ -63,6 +63,24 @@ assert.deepEqual(
 );
 assert.equal(all[1]!.description, "black shorts, moss-green top", "the description wins over the prose");
 assert.ok(all[2]!.description.length <= 121 && all[2]!.description.endsWith("…"), "long prose is cut");
+// The cut never keeps half an emoji (CodeRabbit on #10190): 119 letters, then an emoji across the limit.
+const emojiCut = wardrobeTriggerCandidates({
+  extensions: {
+    wardrobe: {
+      items: [
+        {
+          id: "e",
+          name: "Emoji",
+          mode: "outfit",
+          prose: "a".repeat(119) + "\u{1F600} and more",
+          tags: ["fun"],
+          triggerTags: ["fun"],
+        },
+      ],
+    },
+  },
+})[0]!.description;
+assert.equal(emojiCut, "a".repeat(119) + "…", "a cut through an emoji stops before it");
 assert.deepEqual(
   wardrobeTriggerCandidates(card("casual")).map((candidate) => candidate.name),
   ["Club Night", "Long"],

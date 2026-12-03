@@ -255,6 +255,7 @@ try {
     mode: "roleplay" | "conversation" | "game",
     promptParts?: Record<string, unknown>,
     individual = false,
+    options: { message?: string; payload?: Record<string, unknown> } = {},
   ) {
     const chat = await request("POST", "/api/chats", {
       name: `Preview ${mode}`,
@@ -268,7 +269,10 @@ try {
       [CHAT_WARDROBE_METADATA_KEY]: metadata[CHAT_WARDROBE_METADATA_KEY],
       ...(individual ? { groupChatMode: "individual" } : {}),
     });
-    await request("POST", `/api/chats/${chat.id}/messages`, { role: "user", content: "It starts to rain." });
+    await request("POST", `/api/chats/${chat.id}/messages`, {
+      role: "user",
+      content: options.message ?? "It starts to rain.",
+    });
     const response = await app.inject({
       method: "POST",
       url: "/api/generate/dryRun",
@@ -277,6 +281,7 @@ try {
         returnPrompt: true,
         ...(promptParts ? { promptParts } : {}),
         ...(individual ? { forCharacterId: character.id } : {}),
+        ...options.payload,
       },
     });
     assert.equal(response.statusCode, 200, response.body);
@@ -292,6 +297,14 @@ try {
     // Each preview path hands the scanned messages to the note (#10176).
     assert.ok(text.includes("Saved outfits Raven owns"), `${mode} preview brings up Rain Gear`);
   }
+  // The preview scans the narrator direction too, as the live route does (CodeRabbit on #10190).
+  const guided = await preview("roleplay", undefined, false, {
+    message: "Hello.",
+    payload: { generationGuide: "It starts to rain.", generationGuideSource: "narrator" },
+  });
+  assert.ok(guided.text.includes("Saved outfits Raven owns"), "a keyword in the narrator direction brings it up");
+  const unguided = await preview("roleplay", undefined, false, { message: "Hello." });
+  assert.ok(!unguided.text.includes("Saved outfits Raven owns"), "without a keyword nothing is brought up");
   // An Individual reply previewed for Raven still shows what Crow and the persona wear.
   const individualTurn = await preview("roleplay", undefined, true);
   assert.equal(individualTurn.notes, 1, "the Individual preview has the note once");
