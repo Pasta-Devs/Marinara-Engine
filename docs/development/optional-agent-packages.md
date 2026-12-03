@@ -1891,7 +1891,10 @@ For example, an app agent dresses two villagers for a date with one of their `da
 ```ts
 const { wardrobe } = context.api.runtime;
 const items = (await wardrobe?.list(villagerId)) ?? [];
-const dateOutfits = items.filter((item) => item.kind === "outfit" && item.tags?.includes("date"));
+// Tags keep the spelling the user typed, so compare without case.
+const dateOutfits = items.filter(
+  (item) => item.kind === "outfit" && item.tags?.some((tag) => tag.toLowerCase() === "date"),
+);
 const outfit = dateOutfits[Math.floor(Math.random() * dateOutfits.length)];
 if (outfit) save.villagers[villagerId].outfitId = outfit.id;
 
