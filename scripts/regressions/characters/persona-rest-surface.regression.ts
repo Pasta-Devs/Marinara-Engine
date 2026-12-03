@@ -470,7 +470,8 @@ try {
           personaStats: "",
           convoBehavior: "",
           cardFieldAlternatives: [],
-          wardrobe: '{"items":[]}',
+          // An object, like a character card's, so its pictures travel with it (#10239).
+          wardrobe: { items: [] },
           embedding: null,
         };
         const expected: Record<string, Json> = {
