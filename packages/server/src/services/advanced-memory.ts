@@ -6862,6 +6862,21 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
     const processed = verifiedCheckpoint(state.processedMessageId, state.sourceFingerprint);
     const classified = verifiedCheckpoint(state.classifiedMessageId, state.classifiedSourceFingerprint);
     const checked = checkpoint(state.sceneCheckMessageId);
+    // A start leaves the messages before it out of the prompt, so it comes back only while copied, enabled recaps
+    // cover each of them. A message changed in an imported file drops or disables the memories made from it; the
+    // prompt then keeps the message itself.
+    const copiedRecordIds = new Set(recordIds.values());
+    const recapped = new Set(
+      current.flatMap((record) =>
+        record.kind === "scene" && record.content && record.enabled && copiedRecordIds.has(record.id)
+          ? record.messageIds
+          : [],
+      ),
+    );
+    const recappedBefore = (id: string | null) => {
+      const index = ctx.messages.findIndex((message) => message.id === id);
+      return sceneSource(ctx, ctx.messages.slice(0, Math.max(0, index))).every((message) => recapped.has(message.id));
+    };
     // The service saves one shared start; an imported file's list is cut to a few.
     const contextStarts = Array.isArray(state.contextStarts)
       ? state.contextStarts.slice(0, 8).flatMap((value) => {
@@ -6870,7 +6885,13 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
           const messageId = anchor(start.messageId);
           const sceneStartMessageId = anchor(start.sceneStartMessageId);
           const manualStartMessageId = anchor(start.manualStartMessageId);
-          if (!messageId || sceneStartMessageId === undefined || manualStartMessageId === undefined) return [];
+          if (
+            !messageId ||
+            sceneStartMessageId === undefined ||
+            manualStartMessageId === undefined ||
+            !recappedBefore(sceneStartMessageId)
+          )
+            return [];
           return [
             {
               messageId,
