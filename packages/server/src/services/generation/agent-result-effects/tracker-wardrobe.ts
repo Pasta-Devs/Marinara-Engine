@@ -27,6 +27,8 @@ import type { AgentResultEffectDeps } from "./types.js";
 type Card = { id: string; name: string; nameAliases?: readonly string[] | null };
 type Slot = "outfit" | "form";
 
+/** The outfit-off state in pick comparisons; no item id can hold a NUL, so "off" stays an ordinary id. */
+const OFF_STATE = "\u0000off";
 /** What changed for one character: `itemName` null means the outfit came off, or the Form ended. */
 export type TrackerWardrobeChangeEvent = {
   characterId: string;
@@ -186,13 +188,16 @@ export async function applyTrackerWardrobeChanges(
       let next: Record<string, unknown> = current;
       for (const { card, slot, item, fallbackName, names } of planned.values()) {
         const pick = readChatWardrobePick(next, "character", card.id);
-        // "off" is its own state (#10170); null means the default outfit, if the card has one.
+        // Off is its own state (#10170), kept apart from an item whose id is "off"; null means the default outfit,
+        // if the card has one.
         const currentId =
-          slot === "outfit" && pick?.outfitOff ? "off" : ((slot === "outfit" ? pick?.outfitId : pick?.formId) ?? null);
-        const nextId = item === "off" ? "off" : (item?.id ?? null);
+          slot === "outfit" && pick?.outfitOff
+            ? OFF_STATE
+            : ((slot === "outfit" ? pick?.outfitId : pick?.formId) ?? null);
+        const nextId = item === "off" ? OFF_STATE : (item?.id ?? null);
         if (currentId === nextId) continue;
         next = setChatWardrobePick(next, "character", card.id, slot, item === "off" ? WARDROBE_OUTFIT_OFF : nextId);
-        const nameOf = (id: string | null) => (id === "off" ? null : id ? (names.get(id) ?? null) : fallbackName);
+        const nameOf = (id: string | null) => (id === OFF_STATE ? null : id ? (names.get(id) ?? null) : fallbackName);
         changed.push({
           characterId: card.id,
           characterName: card.name,

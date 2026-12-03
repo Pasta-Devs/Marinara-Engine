@@ -303,7 +303,8 @@ function WardrobeItemField({
           </span>
         </div>
         {outfit && (
-          // Precedent: the presets list's default star (PresetsPanel), at the editor's tap-target size.
+          // Precedent: the presets list's default star (PresetsPanel), at the editor's tap-target size, coloured from the
+          // theme's --warning token instead of its fixed yellow.
           <button
             type="button"
             onClick={toggleDefault}
@@ -312,10 +313,10 @@ function WardrobeItemField({
             title={t(isDefault ? "ui.cards.wardrobe.defaultOn" : "ui.cards.wardrobe.defaultMake")}
             className={cn(
               "mari-editor-action inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg",
-              isDefault && "text-yellow-500",
+              isDefault && "text-[var(--warning)]",
             )}
           >
-            <Star size="0.875rem" className={isDefault ? "fill-yellow-500" : ""} aria-hidden />
+            <Star size="0.875rem" className={isDefault ? "fill-current" : ""} aria-hidden />
           </button>
         )}
         <button

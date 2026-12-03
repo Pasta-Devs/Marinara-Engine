@@ -161,9 +161,11 @@ export function WardrobeSection({
                 <p className="mari-chrome-text-strong truncate text-xs font-semibold">{entity.name}</p>
                 {slots.map(({ slot, items, saved, empty }) => {
                   const slotLabel = t(`ui.chatSettings.wardrobe.${slot}`);
-                  // With no outfit picked, the card's default outfit (#10170) is what the chat wears.
+                  // With no outfit picked, or a pick of a deleted one, the card's default outfit (#10170) is what the chat wears;
+                  // None wears nothing.
                   const fallback = slot === "outfit" ? items.find((item) => item.default === true) : undefined;
-                  const worn = items.find((item) => item.id === saved) ?? (saved ? undefined : fallback);
+                  const worn =
+                    items.find((item) => item.id === saved) ?? (saved === OUTFIT_OFF_VALUE ? undefined : fallback);
                   const description = worn?.description?.trim();
                   const wornTitle = worn
                     ? worn.name ||

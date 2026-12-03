@@ -395,6 +395,7 @@ const wren = await createCharactersStorage(db).create(
         items: [
           { id: "wren-casual", name: "Casual", mode: "outfit", prose: "A grey jumper.", default: true },
           { id: "wren-gala", name: "Gala", mode: "outfit", prose: "A green gown." },
+          { id: "off", name: "Robe", mode: "outfit", prose: "A bathrobe." },
         ],
       },
     },
@@ -1385,6 +1386,17 @@ try {
         assert.deepEqual(await wrenPick(), { outfitOff: true });
         await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: "Casual" }]), deps);
         assert.equal(await wrenPick(), null, "naming the default ends off");
+        // An item whose id is "off" is an outfit like any other, not the off state.
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: "Robe" }]), deps);
+        assert.deepEqual(await wrenPick(), { outfitId: "off" });
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: null }]), deps);
+        assert.deepEqual(await wrenPick(), { outfitOff: true }, "taking the Robe off is not a no-op");
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: "Robe" }]), deps);
+        assert.deepEqual(await wrenPick(), { outfitId: "off" }, "putting the Robe on from off is not a no-op");
+        assert.deepEqual(
+          wardrobeEvents.at(-1)?.map((event) => [event.itemName, event.previousName]),
+          [["Robe", null]],
+        );
       },
     },
     {
