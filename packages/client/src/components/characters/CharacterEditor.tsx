@@ -3395,13 +3395,6 @@ function MetadataTab({
               placeholder="1.0"
             />
           </MariFieldReview>
-          <CharacterVersionHistoryPanel
-            characterId={characterId}
-            currentData={formData}
-            currentComment={characterComment}
-            currentAvatarPath={avatarPreview}
-            hasUnsavedChanges={hasUnsavedChanges}
-          />
           <button
             type="button"
             onClick={onSplitDescription}
@@ -3432,6 +3425,16 @@ function MetadataTab({
           <span className="text-[0.625rem] text-[var(--muted-foreground)]" aria-hidden="true">
             {Math.round(formData.extensions.talkativeness * 100)}%
           </span>
+        </div>
+        {/* The whole row, so a revision's details read in full instead of cut beside Talkativeness (panel 4 #49). */}
+        <div className="col-span-full">
+          <CharacterVersionHistoryPanel
+            characterId={characterId}
+            currentData={formData}
+            currentComment={characterComment}
+            currentAvatarPath={avatarPreview}
+            hasUnsavedChanges={hasUnsavedChanges}
+          />
         </div>
       </div>
 
@@ -3680,6 +3683,8 @@ function CharacterVersionHistoryPanel({
   const renameVersion = useRenameCharacterVersion();
   const resetVersions = useResetCharacterVersions();
   const [selectedVersion, setSelectedVersion] = useState<CharacterCardVersion | null>(null);
+  // The compare window lists only the fields that changed unless asked for all (panel 4 #49).
+  const [changesOnly, setChangesOnly] = useState(true);
   const savedVersionCount = versions.filter((version) => !version.isCurrent).length;
   const getVersionTitle = (version: CharacterCardVersion) => getCardVersionTitle(version, localizeUi);
   const versionMutationPending =
@@ -3837,13 +3842,18 @@ function CharacterVersionHistoryPanel({
                     : localizeUi("ui.characters.characterversionhistorypanel.compareWithCurrentCard")
                 }
               >
+                {/* A saved revision is named by its date (two can share "Card v1.1" when the card's version
+                    didn't change); what it is and why it was saved wrap onto a muted line (panel 4 #49). */}
                 <span className="block truncate text-[0.6875rem] font-medium text-[var(--foreground)]">
-                  {getVersionTitle(version)}
+                  {version.isCurrent ? getVersionTitle(version) : formatCardVersionTimestamp(version.createdAt)}
                 </span>
-                <span className="block truncate text-[0.625rem] text-[var(--muted-foreground)]">
-                  {formatCardVersionTimestamp(version.createdAt)}
+                <span className="block break-words text-[0.625rem] text-[var(--muted-foreground)] [overflow-wrap:anywhere]">
+                  {version.isCurrent ? formatCardVersionTimestamp(version.createdAt) : getVersionTitle(version)}
                   {!version.isCurrent && version.source
                     ? localizeUi("ui.characters.characterversionhistorypanel.value1", { value1: version.source })
+                    : ""}
+                  {!version.isCurrent && version.reason
+                    ? localizeUi("ui.characters.characterversionhistorypanel.value1", { value1: version.reason })
                     : ""}
                 </span>
               </button>
@@ -3933,12 +3943,20 @@ function CharacterVersionHistoryPanel({
               </div>
             </div>
 
+            <SettingsSwitch
+              checked={changesOnly}
+              onChange={setChangesOnly}
+              label={localizeUi("ui.characters.characterversionhistorypanel.changesOnly")}
+              labelPosition="end"
+              className="self-start"
+              labelClassName="text-xs"
+            />
             <div className="space-y-3">
               {VERSION_COMPARE_FIELDS.map((field) => {
                 const currentValue = getVersionFieldValue(currentData, field.key);
                 const savedValue = getVersionFieldValue(selectedVersion.data, field.key);
                 const changed = currentValue !== savedValue;
-                if (!changed && !currentValue && !savedValue) return null;
+                if (!changed && (changesOnly || (!currentValue && !savedValue))) return null;
                 return (
                   <div key={field.key} className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
                     <div className="mb-2 flex items-center justify-between gap-2">

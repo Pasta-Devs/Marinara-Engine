@@ -11751,6 +11751,7 @@
   "ui.characters.charactersheet.useAsReferenceDescription": "Prefer this character sheet wherever Marinara Engine sends character likeness references.",
   "ui.characters.charactersubject.removeValue1": "Remove {{value1}}",
   "ui.characters.characterversionhistorypanel.changed": "changed",
+  "ui.characters.characterversionhistorypanel.changesOnly": "Changes only",
   "ui.characters.characterversionhistorypanel.compareValue1": "Compare {{value1}}",
   "ui.characters.characterversionhistorypanel.compareVersion": "Compare version",
   "ui.characters.characterversionhistorypanel.compareWithCurrentCard": "Compare with current card",
