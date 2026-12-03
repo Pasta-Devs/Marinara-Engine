@@ -25,6 +25,7 @@ type ChatsStore = {
 };
 
 type CharactersStore = {
+  getById(id: string): Promise<{ data: unknown } | null>;
   update(
     id: string,
     data: { extensions: { conversationStatusOverride: ConversationStatusOverride } },
@@ -152,12 +153,19 @@ async function applyCharacterStatusCommand(
     createdAt: now.toISOString(),
     expiresAt: new Date(now.getTime() + minutes * 60_000).toISOString(),
   };
-  // update() reads, then writes: on the queue, so a card save can't land in between and be lost.
-  const saved = await withCharacterUpdateQueue(characterId, () =>
-    args.characters.update(characterId, { extensions: { conversationStatusOverride: override } }, undefined, {
+  // Write on the card's queue, so a card save can't land between update()'s read and write and be lost. A manual
+  // status set since the presence read above still wins, so look at the card again in there.
+  const saved = await withCharacterUpdateQueue(characterId, async () => {
+    const latest = parseRecord(parseRecord((await args.characters.getById(characterId))?.data)?.extensions)
+      ?.conversationStatusOverride as ConversationStatusOverride | undefined;
+    if (getActiveStatusOverride(latest, now) && !latest?.expiresAt) {
+      logger.info("[commands] Kept the manual status for %s and ignored its schedule_update", characterId);
+      return null;
+    }
+    return args.characters.update(characterId, { extensions: { conversationStatusOverride: override } }, undefined, {
       skipVersionSnapshot: true,
-    }),
-  );
+    });
+  });
   if (!saved) return true;
   // Refresh this chat's cached copy so the client shows the change right away.
   await args.chats.resolveConversationPresenceState(args.chatId);

@@ -30,6 +30,10 @@ const { createCharactersStorage, withCharacterUpdateQueue } =
   await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { conversationRoutes } = await import("../../../packages/server/src/routes/conversation.routes.js");
+const { parseCharacterCommands } =
+  await import("../../../packages/server/src/services/conversation/character-commands.js");
+const { handleConversationScheduleCommand } =
+  await import("../../../packages/server/src/services/generation/conversation-schedule-command-runtime.js");
 const { handleConversationSideEffectCommand } =
   await import("../../../packages/server/src/services/generation/conversation-side-effect-command-runtime.js");
 const { handleProfessorMariCommand } =
@@ -154,6 +158,42 @@ try {
     const extensions = await extensionsOf(cy.id);
     assert.deepEqual(extensions.wardrobeTags, ["scarf"], "the editor save survives");
     assert.notEqual(extensions.conversationStatus, "stale", "the status sync survives the editor save");
+  }
+
+  // 4. schedule_update reads presence, then waits on the queue while the user sets a manual status (no end time).
+  //    The manual status still wins: the command looks at the card again inside the queue.
+  {
+    const di = await storage.create(card("Di"));
+    assert.ok(di);
+    const chats = createChatsStorage(db);
+    const chat = await chats.create({ name: "Di chat", mode: "conversation", characterIds: [di.id] });
+    assert.ok(chat);
+    const manual = { status: "offline", activity: "Away", createdAt: new Date().toISOString(), expiresAt: null };
+    const updates: Array<Record<string, unknown>> = [];
+    let commandRun: Promise<unknown> | undefined;
+    await withCharacterUpdateQueue(di.id, async () => {
+      const [command] = parseCharacterCommands('[schedule_update: status="online", duration="1h"]').commands;
+      commandRun = handleConversationScheduleCommand({
+        command,
+        characterId: di.id,
+        chatId: chat.id,
+        chats,
+        characters: storage,
+        sendUpdated: (data: Record<string, unknown>) => updates.push(data),
+      } as never);
+      await pause(200);
+      await storage.update(
+        di.id,
+        { extensions: { conversationStatusOverride: manual } } as Partial<CharacterData>,
+        undefined,
+        {
+          skipVersionSnapshot: true,
+        },
+      );
+    });
+    await commandRun;
+    assert.deepEqual(updates, [], "the command does not report a status it did not set");
+    assert.deepEqual((await extensionsOf(di.id)).conversationStatusOverride, manual, "the manual status is kept");
   }
 
   console.log("character-extension-write-queue: ok");
