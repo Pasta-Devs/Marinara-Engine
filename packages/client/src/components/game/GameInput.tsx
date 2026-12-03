@@ -639,6 +639,9 @@ export function GameInput({
         ref={inputBarRef}
         className={getChatInputShellClass({
           className: cn(
+            // A phone gives the box its own row above the buttons: between four 40 px buttons it was 108 px wide and
+            // cut "What do you do?" (QC panel 4 fix round, Low 9). The buttons after it keep to the right.
+            "max-sm:flex-wrap max-sm:[&>textarea+*]:ml-auto",
             riskyInterrupt &&
               "[--mari-chat-owner-bg:color-mix(in_oklab,var(--color-red-500)_5%,transparent)] ring-1 ring-red-500/40 bg-red-500/5 shadow-[0_0_18px_-6px_rgba(248,113,113,0.55)]",
             forceInterrupt && "ring-1",
@@ -772,7 +775,7 @@ export function GameInput({
           }
           disabled={draftDisabled}
           rows={1}
-          className="min-w-0 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm leading-normal text-foreground outline-none placeholder:text-foreground/50 disabled:opacity-50"
+          className="min-w-0 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm leading-normal text-foreground outline-none placeholder:text-foreground/50 disabled:opacity-50 max-sm:order-first max-sm:basis-full"
           style={{ minHeight: 36, maxHeight: 120 }}
         />
 
