@@ -25,7 +25,7 @@ const ONE_PIXEL_PNG =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 
 type FullPreset = {
-  preset: { id: string; description: string; isDefault: string; imagePath: string | null };
+  preset: { id: string; name: string; description: string; isDefault: string; imagePath: string | null };
   sections: { id: string; identifier: string; content: string }[];
   groups: { id: string; name: string }[];
   choiceBlocks: { id: string; question: string }[];
@@ -79,7 +79,8 @@ try {
 
   // The stock preset is edited in place: preset fields, sections, groups and choice blocks.
   for (const [method, url, payload] of [
-    ["PATCH", `/${original.id}`, { description: "My customized universal preset" }],
+    // "Default" was the legacy stock name; a user who picks it keeps it.
+    ["PATCH", `/${original.id}`, { name: "Default", description: "My customized universal preset" }],
     ["PATCH", `/${original.id}/sections/${firstSection.id}`, { content: "My own instructions" }],
     ["POST", `/${original.id}/groups`, { name: "My group" }],
     ["PATCH", `/${original.id}/variables/${firstChoice.id}`, { question: "My own question?" }],
@@ -97,6 +98,7 @@ try {
     "My customized universal preset",
     "startup keeps edits in place",
   );
+  assert.equal((await storage.getById(original.id))?.name, "Default", "startup keeps a user's rename to Default");
   assert.ok(
     (await storage.list()).every((preset) => !preset.name.endsWith("(Copy)")),
     "startup no longer moves edits to a copy",
@@ -106,6 +108,7 @@ try {
   await seedDefaultPreset(db);
   const afterUpdate = await full();
   assert.equal(afterUpdate.preset.description, "My customized universal preset", "a bundled update keeps edits");
+  assert.equal(afterUpdate.preset.name, "Default", "a bundled update keeps the user's name");
   assert.equal(sectionContent(afterUpdate), "My own instructions", "a bundled update keeps edited sections");
   assert.equal(await appSettings.get(SEED_HASH_KEY), bundledSeedHash, "the bundled update is recorded once");
   assert.equal(afterUpdate.stockCustomized, true, "the edited preset still offers Restore defaults after an update");
@@ -115,6 +118,7 @@ try {
   const restored = await full();
   assert.equal(restored.preset.id, original.id, "restoring keeps the preset id");
   assert.equal(restored.preset.isDefault, "true", "restoring keeps the default star");
+  assert.equal(restored.preset.name, pristine.preset.name, "restoring puts the bundled name back");
   assert.equal(restored.preset.description, pristine.preset.description, "restoring puts the bundled fields back");
   assert.equal(sectionContent(restored), firstSection.content, "restoring puts the bundled sections back");
   assert.deepEqual(

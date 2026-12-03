@@ -230,7 +230,8 @@ function computeBundledPresetSnapshotHash(envelope: BundledPresetEnvelope): stri
   const bundled = envelope.data;
   return contentHash(
     buildPresetSnapshot({
-      preset: bundled.preset,
+      // Hashed the way the stock row stores it: no picture and no generation parameters.
+      preset: { ...bundled.preset, imagePath: null, parameters: {} },
       groups: bundled.groups ?? [],
       sections: bundled.sections ?? [],
       choiceBlocks: bundled.choiceBlocks ?? [],
@@ -445,8 +446,9 @@ export async function seedDefaultPreset(db: DB) {
   }
 
   // Normalize the old display name before any reconciliation branch can
-  // return, including profiles without a prior snapshot marker.
-  if (existingMarinaraPreset?.name === LEGACY_MARINARA_PRESET_NAME) {
+  // return. Only profiles without a snapshot marker predate the rename; on
+  // newer ones "Default" is a name the user gave the editable preset.
+  if (!appliedSnapshotHash && existingMarinaraPreset?.name === LEGACY_MARINARA_PRESET_NAME) {
     const renamedPreset = await storage.update(existingMarinaraPreset.id, {
       name: MARINARA_UNIVERSAL_PRESET_NAME,
       description: bundledPresetDescription(bundled.envelope),
