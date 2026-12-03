@@ -31,6 +31,8 @@ for (const table of Object.values(schema).filter(isFileTable)) {
     swipeKeyed.has(name) || Object.hasOwn(SWIPE_INDEX_EXEMPT_TABLES, name),
     `${name} has a swipe_index column: add it to SWIPE_KEYED_TABLES or SWIPE_INDEX_EXEMPT_TABLES (swipe-state.ts)`,
   );
+  if (!swipeKeyed.has(name))
+    assert.ok(SWIPE_INDEX_EXEMPT_TABLES[name]?.trim(), `${name} is exempt from swipe deletes: say why`);
   if (swipeKeyed.has(name)) {
     for (const column of ["id", "chat_id", "message_id"])
       assert.ok(columnNames.has(column), `${name} needs ${column} to follow swipe deletes`);
@@ -103,6 +105,23 @@ try {
   assert.deepEqual(await boards(0), ["board of telling 0"]);
   assert.deepEqual(await boards(1), ["board of telling 2"], "the deleted telling's storyboard goes");
   assert.deepEqual(await boards(2), [], "no storyboard is left at an index no swipe has");
+
+  // A chat-variable record kept only on the shown swipe's row is undone when it leaves the screen, and must still be
+  // there to redo when it comes back (the switch writes the message row's extra onto the outgoing swipe).
+  const later = await chats.createMessage({ chatId: chat.id, role: "assistant", content: "Mood 0" });
+  assert.ok(later);
+  await chats.addSwipe(later.id, "Mood 1");
+  await chats.setActiveSwipe(later.id, 0);
+  await chats.updateSwipeExtra(later.id, 0, { macroVariableChanges: { mood: [null, "happy"] } });
+  await chats.patchMetadata(chat.id, { macroVariables: { mood: "happy" } });
+  const mood = async () => {
+    const metadata = (await chats.getById(chat.id))?.metadata;
+    return (typeof metadata === "string" ? JSON.parse(metadata) : (metadata ?? {})).macroVariables?.mood;
+  };
+  await chats.setActiveSwipe(later.id, 1);
+  assert.equal(await mood(), undefined, "leaving the swipe takes its value back");
+  await chats.setActiveSwipe(later.id, 0);
+  assert.equal(await mood(), "happy", "showing the swipe again makes its change again");
 
   console.log("Swipe state: deleting a swipe moves every swipe-keyed row with it.");
 } finally {

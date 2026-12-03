@@ -907,12 +907,13 @@ export function createChatsStorage(db: DB) {
   // ponytail: two deletes running at the same moment can undo in the wrong order and leave a deleted
   // reply's value. The UI deletes one at a time and bulk deletes undo in one sorted batch; if this ever
   // matters, hold the message and metadata queues together in one fixed order for delete and replay.
-  type VariableChanges = { chatId: string; createdAt: string; index: number; changes: unknown };
+  type VariableChanges = { chatId: string; messageId: string; createdAt: string; index: number; changes: unknown };
   type VariableReplay = { undo: VariableChanges[]; redo: VariableChanges[] };
   const newVariableReplay = (): VariableReplay => ({ undo: [], redo: [] });
   // Each undo then meets the values the next newer reply left.
   const newestFirst = (a: VariableChanges, b: VariableChanges) =>
-    b.createdAt.localeCompare(a.createdAt) || b.index - a.index;
+    // Replies that share a time follow the transcript, which orders them by id (`listMessages`).
+    b.createdAt.localeCompare(a.createdAt) || b.messageId.localeCompare(a.messageId) || b.index - a.index;
   /** One replay per chat: every undo newest first, then the redos in the order they were shown. */
   function variableReplaysByChat(replay: VariableReplay) {
     const chatIds = new Set([...replay.undo, ...replay.redo].map((entry) => entry.chatId));
@@ -1260,7 +1261,13 @@ export function createChatsStorage(db: DB) {
           parseExtraRecord((await readSwipes(owner.id)).find((swipe) => swipe.index === owner.activeSwipeIndex)?.extra)
             .macroVariableChanges;
         if (!changes) return [];
-        const record = { chatId: owner.chatId, createdAt: owner.createdAt, index: owner.activeSwipeIndex, changes };
+        const record = {
+          chatId: owner.chatId,
+          messageId: owner.id,
+          createdAt: owner.createdAt,
+          index: owner.activeSwipeIndex,
+          changes,
+        };
         (restore ? variables.undo : variables.redo).push(record);
         return [];
       },
@@ -3759,7 +3766,11 @@ export function createChatsStorage(db: DB) {
     },
 
     /** `followInventory: false` only for putting a swipe back after its inventory could not follow. */
-    async setActiveSwipe(messageId: string, index: number, options: { followInventory?: boolean } = {}) {
+    async setActiveSwipe(
+      messageId: string,
+      index: number,
+      options: { followInventory?: boolean; onlyFrom?: number } = {},
+    ) {
       let variables = newVariableReplay();
       let from: number | null = null;
       const message = await withInterruptionQueue([messageId], async (locked) => {
@@ -3767,6 +3778,8 @@ export function createChatsStorage(db: DB) {
         const target = swipes.find((s: any) => s.index === index);
         if (!target) return null;
         const shown = await readMessage(messageId);
+        // A put-back leaves a swipe someone picked or added since alone.
+        if (options.onlyFrom !== undefined && (shown?.activeSwipeIndex ?? 0) !== options.onlyFrom) return null;
         from = shown?.activeSwipeIndex ?? null;
         // Picking the swipe already shown changes nothing, so its variables are left as they are.
         variables = newVariableReplay();
@@ -3779,6 +3792,10 @@ export function createChatsStorage(db: DB) {
           const msgExtra = parseExtraRecord(msg.extra);
           const outgoingSwipe = swipes.find((s: any) => s.index === msg.activeSwipeIndex);
           if (outgoingSwipe) {
+            // The hide above undid a record only the swipe's row held; keep it there so showing it again redoes it.
+            const swipeVariables = parseExtraRecord(outgoingSwipe.extra).macroVariableChanges;
+            if (msgExtra.macroVariableChanges === undefined && swipeVariables !== undefined)
+              msgExtra.macroVariableChanges = swipeVariables;
             await db
               .update(messageSwipes)
               .set({ content: msg.content, extra: JSON.stringify(msgExtra) })
@@ -3818,12 +3835,9 @@ export function createChatsStorage(db: DB) {
         // The inventory could not follow, so the telling is put back rather than shown without it, unless the
         // player has picked another one since, which is theirs to keep.
         logger.error(err, "[chats] Could not switch the inventory to swipe %d of %s", index, messageId);
-        const now = await this.getMessage(messageId).catch(() => null);
-        if ((now?.activeSwipeIndex ?? 0) === index) {
-          await this.setActiveSwipe(messageId, from, { followInventory: false }).catch((restoreErr) => {
-            logger.error(restoreErr, "[chats] Could not put swipe %s back", messageId);
-          });
-        }
+        await this.setActiveSwipe(messageId, from, { followInventory: false, onlyFrom: index }).catch((restoreErr) => {
+          logger.error(restoreErr, "[chats] Could not put swipe %s back", messageId);
+        });
         throw err;
       }
       return message;
