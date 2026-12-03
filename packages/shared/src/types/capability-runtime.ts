@@ -266,12 +266,12 @@ export interface CapabilityLanguageModelMessage {
   content: string;
   /**
    * Capability API 1.814: cache everything up to and including this message. Set it on the last message of the part
-   * of the prompt that stays the same from call to call. Providers that take cache breakpoints (Anthropic) cache it
-   * whatever the connection's prompt-caching switch says, for the connection's cache time (1 hour when it asks for
-   * that, else 5 minutes). OpenAI, Gemini, xAI and DeepSeek cache identical prefixes on their own and ignore it.
-   * OpenRouter and custom OpenAI-compatible endpoints do not take it yet, so Claude reached through them is not
-   * cached. At most four count: the last four. A marked message with no text marks the message before it. Older
-   * Engines ignore it.
+   * of the prompt that stays the same from call to call. The call follows its connection's prompt caching (1.840):
+   * with it off, no caching is asked for and the mark is ignored. With it on, providers that take cache breakpoints
+   * (Anthropic) put theirs on the marked messages instead of where the connection puts them. OpenAI, Gemini, xAI and
+   * DeepSeek cache identical prefixes on their own and ignore it. OpenRouter ignores it and caches where the
+   * connection caches; custom OpenAI-compatible endpoints ignore it. At most four count: the last four. A marked
+   * message with no text marks the message before it. Older Engines ignore it.
    */
   cacheBreakpoint?: boolean;
 }
@@ -285,9 +285,11 @@ export interface CapabilityLanguageModelCompletionOptions {
   signal?: AbortSignal;
   responseFormat?: Readonly<{ type: string; [key: string]: unknown }>;
   /**
-   * Capability API 1.815: how long the prompt up to the call's `cacheBreakpoint` messages stays cached on a provider
-   * with a cache time (Anthropic): "5m" or "1h". Left out, the connection's own cache time applies. A call with no
-   * marked message ignores it, and so does a provider that caches on its own.
+   * Capability API 1.815: how long the call's prompt stays cached on a provider with a cache time (Anthropic, Claude on
+   * OpenRouter, Claude (Subscription)): "5m" or "1h". Since 1.840 a connection with its 1-hour cache on caches for an
+   * hour whatever this asks; with it off, "1h" gives an hour and "5m" or nothing gives 5 minutes (on Claude
+   * (Subscription), nothing leaves its account default). With the connection's prompt caching off it has no effect,
+   * except on Claude (Subscription), which caches on its own. Other providers that cache on their own ignore it.
    */
   cacheTtl?: "5m" | "1h";
 }
