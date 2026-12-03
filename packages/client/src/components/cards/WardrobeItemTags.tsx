@@ -115,10 +115,7 @@ export function WardrobeItemTags({
       <div className="flex items-start gap-2 text-xs">
         <span className="flex w-20 shrink-0 items-center gap-1 pt-2 text-[var(--muted-foreground)]">
           <span className="truncate">{t("ui.cards.wardrobe.tags")}</span>
-          <HelpTooltip
-            text={t(onTriggerChange ? "ui.cards.wardrobe.tagsHintKeyword" : "ui.cards.wardrobe.tagsHint")}
-            wide
-          />
+          <HelpTooltip text={t("ui.cards.wardrobe.tagsHint")} wide />
         </span>
         <div className="min-w-0 flex-1 space-y-1.5">
           {tags.length > 0 && (
@@ -286,6 +283,10 @@ export function WardrobeItemTags({
               {t("ui.cards.wardrobe.tagsAdd")}
             </button>
           </div>
+          {/* Keywords are found by clicking a chip, so say so on screen, not only in the tooltip (#10176). */}
+          {onTriggerChange && tags.length > 0 && (
+            <p className="text-xs text-[var(--muted-foreground)]">{t("ui.cards.wardrobe.tagsKeywordHint")}</p>
+          )}
         </div>
       </div>
     </div>
