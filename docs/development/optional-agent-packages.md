@@ -1879,7 +1879,7 @@ Older Engines ignore the option, so a package can always pass it. Declare 1.815 
 
 ### Capability API 1.840: wardrobe tags
 
-Wardrobe items can carry tags, like `date`, `formal` or `sportswear`. Users add them in the card editor to sort a wardrobe, and they are never sent to a model, so a package can pick or sort outfits by tag without a model call.
+Wardrobe items can carry tags, like `date`, `formal` or `sportswear`. Users add them in the card editor to label outfits, and they are never sent to a model, so a package can pick or sort outfits by tag without a model call.
 
 - `wardrobe.list(ownerId)` items have `tags`: an array of strings, empty when the item has none. Older Engines leave the field out.
 - `wardrobe.setTags(ownerId, itemId, tags)` replaces one item's tags and leaves the rest of the card alone. It resolves the tags as stored: trimmed, at most 40 characters each and 20 per item, with duplicates dropped ignoring case (the first spelling stays). `[]` clears them. It takes its turn with the editor's saves of that card and takes no card version. It needs `character-write`, and throws for an unknown owner or item. Older Engines leave it out, so check for it.

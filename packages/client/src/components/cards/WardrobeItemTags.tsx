@@ -1,5 +1,5 @@
 /**
- * A wardrobe item's tags (#10142): sorting labels for the user and for packages, never sent to a model.
+ * A wardrobe item's tags (#10142): labels for the user and for packages, never sent to a model.
  * Precedent: the character Metadata tab's Tags field (CharacterEditor `MetadataTab`): chips with a remove button,
  * comma-separated entry, and a suggestion list filtered by what is typed. Suggestions here come from the card's
  * other wardrobe items only.
