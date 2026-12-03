@@ -77,6 +77,7 @@ import { newId, now } from "../../utils/id-generator.js";
 import { normalizeThemeCss } from "../../utils/theme-css.js";
 import { getMariImagesService } from "./mari-images.service.js";
 import { buildOnboardingUpdate, describeCharacterOnboarding } from "./character-onboarding.js";
+import { buildWardrobeUpdate, describeCharacterWardrobe } from "./character-wardrobe-ops.js";
 import { applyRulesetSheetPatch, describeRulesetSheet, withRulesetSheet } from "./ruleset-sheets.js";
 import { readRulesetRegistry } from "../game/ruleset-registry.service.js";
 import { executeWikiCli } from "../professor-mari/fandom-mediawiki/wiki-cli.js";
@@ -1318,6 +1319,8 @@ export function normalizeAppDataActionName(action: string): string {
     "lorebook.entries.remove": "lorebook.deleteentry",
     "lorebook.removeentry": "lorebook.deleteentry",
     "character.linklorebook": "lorebook.linkcharacter",
+    "persona.wardrobe.get": "character.wardrobe.get",
+    "persona.wardrobe.update": "character.wardrobe.update",
     "character.unlinklorebook": "lorebook.unlinkcharacter",
     "theme.set": "theme.setactive",
     "theme.activate": "theme.setactive",
@@ -1341,6 +1344,8 @@ const CHARACTER_ACTIONS = [
   "update",
   "onboarding.get",
   "onboarding.update",
+  "wardrobe.get",
+  "wardrobe.update",
   "moveToFolder",
 ] as const;
 const PERSONA_ACTIONS = ["list", "active", "get", "search", "create", "update"] as const;
@@ -2042,7 +2047,7 @@ function wardrobePatchNotices(wardrobe: unknown, existing: Row): string[] {
   const removed = normalizeWardrobeItems(stored).filter((item) => !keptIds.has(item.id));
   if (removed.length > 0) {
     notices.push(
-      `The wardrobe list replaces the stored one, so this removes ${removed.map((item) => `"${item.name}"`).join(", ")}. To keep an item, send the whole list including it.`,
+      `The wardrobe list replaces the stored one, so this removes ${removed.map((item) => `"${item.name}"`).join(", ")}. To keep an item, send the whole list including it, or change single items with character.wardrobe.update.`,
     );
   }
   return notices;
@@ -4161,6 +4166,66 @@ export class MariDbService {
         return {
           ...withNotices(result, "characters", id, warnings),
           output: { ...(isRecord(result.output) ? result.output : { message: result.output }), questionCounts: counts },
+        };
+      }
+      case "wardrobe.get": {
+        const id = requiredString(args, ["id", "characterId", "personaId"], "character id");
+        const card = await this.wardrobeCard(id);
+        return {
+          ok: true,
+          mode: "read",
+          command: context.command,
+          output: { characterId: id, ...describeCharacterWardrobe(card.data) },
+        };
+      }
+      case "wardrobe.update": {
+        // #10212: item-by-item edits, so one outfit's fix doesn't resend (and risk) every other item.
+        const id = requiredString(args, ["id", "characterId", "personaId"], "character id");
+        const card = await this.wardrobeCard(id);
+        const { wardrobe, counts, notices } = buildWardrobeUpdate(card.data, args.itemOps);
+        const extensions = isRecord(card.data.extensions) ? card.data.extensions : {};
+        const name = typeof card.data.name === "string" ? card.data.name : "";
+        const nextData = { ...card.data, extensions: { ...extensions, wardrobe } };
+        const existing = card.row;
+        // A persona card is stored the way persona.update stores it; a character the way character.update does.
+        const row: Row = card.persona
+          ? {
+              id,
+              data: normalizePersonaCard({ ...nextData, name }),
+              comment: typeof existing.comment === "string" ? existing.comment : "",
+              avatarPath: existing.avatarPath ?? null,
+              spriteFolderPath: null,
+              library: "persona",
+              embedding: existing.embedding ?? null,
+              createdAt: existing.createdAt,
+              updatedAt: now(),
+            }
+          : {
+              id,
+              data: buildMinimalCharacterData(name, nextData, new Map()),
+              comment: typeof existing.comment === "string" ? existing.comment : "",
+              avatarPath: existing.avatarPath ?? null,
+              spriteFolderPath: existing.spriteFolderPath ?? null,
+              createdAt: existing.createdAt,
+              updatedAt: now(),
+            };
+        const result = await this.executeMutation(
+          {
+            kind: "replace",
+            table: "characters",
+            id,
+            row,
+            apply: firstBoolean(args, ["apply"]) === true,
+            cascade: false,
+            reason: firstString(args, ["reason"]) ?? null,
+            cwd: context.cwd,
+          },
+          context.command,
+          context.sessionId,
+        );
+        return {
+          ...withNotices(result, "characters", id, notices),
+          output: { ...(isRecord(result.output) ? result.output : { message: result.output }), itemCounts: counts },
         };
       }
       case "movetofolder": {
@@ -11551,6 +11616,19 @@ export class MariDbService {
   /** Every persona in the character shape `persona.get` returns. */
   private async personaCardRows(): Promise<Row[]> {
     return (await this.rawRows("characters")).filter((row) => row.library === "persona").map(personaCardRow);
+  }
+
+  /** A card for character.wardrobe.*: a persona read as persona.get reads it, else a character row (#10212). */
+  private async wardrobeCard(id: string): Promise<{ row: Row; data: Row; persona: boolean }> {
+    const persona = await this.personaRawById(id);
+    if (persona) {
+      const stored = storedPersonaRow(persona);
+      return { row: stored, data: storedCardBase(stored.data) ?? { name: "", extensions: {} }, persona: true };
+    }
+    const existing = await this.getRawById(getMeta("characters"), id);
+    if (!existing) throw missingRecord("character", id, "character.search (or persona.search)");
+    const data = tryParseJsonColumn(existing, "data");
+    return { row: existing, data: isRecord(data) ? data : {}, persona: false };
   }
 
   /** Character-library cards only: persona cards share the table since storage format 12 (#10015). */
