@@ -788,17 +788,42 @@ const LocalChatArea = memo(function LocalChatArea({
   const readFloatingPanelAnchor = useCallback((event?: ReactMouseEvent<HTMLElement>): FloatingPanelAnchor => {
     return readChatToolbarFloatingPanelAnchor(event?.currentTarget ?? null);
   }, []);
+  // The drawer scrolls to its section when the section changes. A repeat request while it is open must still
+  // scroll there, wherever the list was left, so reset the section and set it again on the next frame (#10222).
+  // A newer request cancels a frame still pending, so an older section never lands after it.
+  const settingsSectionFrameRef = useRef<number | null>(null);
+  const cancelSettingsSectionFrame = useCallback(() => {
+    if (settingsSectionFrameRef.current === null) return;
+    window.cancelAnimationFrame(settingsSectionFrameRef.current);
+    settingsSectionFrameRef.current = null;
+  }, []);
+  useEffect(() => cancelSettingsSectionFrame, [cancelSettingsSectionFrame]);
+  const requestSettingsSectionAgain = useCallback(
+    (section: ChatSettingsInitialSection) => {
+      cancelSettingsSectionFrame();
+      setSettingsInitialSection(null);
+      settingsSectionFrameRef.current = window.requestAnimationFrame(() => {
+        settingsSectionFrameRef.current = null;
+        setSettingsInitialSection(section);
+      });
+    },
+    [cancelSettingsSectionFrame],
+  );
   const handleOpenSettingsPanel = useCallback(
     (event?: ReactMouseEvent<HTMLElement>, options?: OpenSettingsOptions) => {
+      cancelSettingsSectionFrame();
       void preloadChatSettingsDrawer();
       const windows = useFloatingWindowStore.getState();
-      const nextOpen = event ? !windows.open[CHAT_SETTINGS_WINDOW_ID] : true;
+      const wasOpen = !!windows.open[CHAT_SETTINGS_WINDOW_ID];
+      const nextOpen = event ? !wasOpen : true;
+      const section = nextOpen ? (options?.initialSection ?? null) : null;
       setSettingsAnchor(nextOpen ? readFloatingPanelAnchor(event) : null);
-      setSettingsInitialSection(nextOpen ? (options?.initialSection ?? null) : null);
+      if (wasOpen && section) requestSettingsSectionAgain(section);
+      else setSettingsInitialSection(section);
       if (nextOpen) windows.openWindow(CHAT_SETTINGS_WINDOW_ID, event?.currentTarget ?? null);
       else windows.dismissWindow(CHAT_SETTINGS_WINDOW_ID, { force: true });
     },
-    [readFloatingPanelAnchor],
+    [cancelSettingsSectionFrame, readFloatingPanelAnchor, requestSettingsSectionAgain],
   );
   // Other chat panels and toolbar actions dismiss Chat Settings unless it is pinned; `force` (its own
   // close button) always closes it.
@@ -906,19 +931,16 @@ const LocalChatArea = memo(function LocalChatArea({
         event as CustomEvent<{ chatId?: string; section?: "advanced-parameters" | "memory-recall" | `agent:${string}` }>
       ).detail;
       if (detail?.chatId !== useChatStore.getState().activeChatId || !detail.section) return;
-      const section = detail.section;
-      // Drawer already open: a repeat request for the same section must still scroll,
-      // so reset the section and set it again on the next frame.
+      // Drawer already open: scroll to the section again.
       if (useFloatingWindowStore.getState().open[CHAT_SETTINGS_WINDOW_ID]) {
-        setSettingsInitialSection(null);
-        window.requestAnimationFrame(() => setSettingsInitialSection(section));
+        requestSettingsSectionAgain(detail.section);
         return;
       }
-      handleOpenSettingsPanel(undefined, { initialSection: section });
+      handleOpenSettingsPanel(undefined, { initialSection: detail.section });
     };
     window.addEventListener(CHAT_SETTINGS_SECTION_OPEN_REQUEST_EVENT, openSection);
     return () => window.removeEventListener(CHAT_SETTINGS_SECTION_OPEN_REQUEST_EVENT, openSection);
-  }, [handleOpenSettingsPanel]);
+  }, [handleOpenSettingsPanel, requestSettingsSectionAgain]);
 
   // "Export a range" in Chat Branches: close Chat Settings (unless pinned) so the messages can be picked.
   useEffect(() => {
