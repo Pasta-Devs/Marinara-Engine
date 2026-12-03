@@ -84,6 +84,17 @@ function headEnd(scrollEl: HTMLElement, head: HTMLElement | null): number {
   return head.getBoundingClientRect().bottom - scroller.getBoundingClientRect().top + scroller.scrollTop;
 }
 
+/** How much of the top of a settings scroller stays covered while it scrolls: its sticky tab strip or page title. */
+function pinnedHeight(scroller: HTMLElement): number {
+  const tabs = scroller.querySelector<HTMLElement>(
+    ":scope > .ov-settings__tabs, :scope > .ov-settings__scroll > .ov-settings__tabs",
+  );
+  if (tabs) return tabs.offsetHeight;
+  // A phone section page (Settings search opens one) keeps its title bar stuck over the list's top.
+  const head = scroller.querySelector<HTMLElement>(".ovm-drill-page__head");
+  return head && head.offsetParent !== null && getComputedStyle(head).position === "sticky" ? head.offsetHeight : 0;
+}
+
 function scrollToSection(id: SettingsSectionId, attempt = 0, controlId?: string | null, focus = false) {
   window.requestAnimationFrame(() => {
     const target =
@@ -99,12 +110,10 @@ function scrollToSection(id: SettingsSectionId, attempt = 0, controlId?: string 
       if (attempt < 20) window.setTimeout(() => scrollToSection(id, attempt + 1, controlId, focus), 100);
       return;
     }
-    // The tab strip pinned at the top of the list covers that much of it: land below it.
-    // On a tablet the scroller is the page around `.ov-settings__scroll`, so the strip is not its direct child.
-    const pinnedTabs = scroller.querySelector<HTMLElement>(
-      ":scope > .ov-settings__tabs, :scope > .ov-settings__scroll > .ov-settings__tabs",
-    );
-    const pinned = pinnedTabs ? pinnedTabs.offsetHeight : 0;
+    // What stays pinned at the top of the list covers that much of it: land below it. That is the tab strip on a
+    // computer or tablet (on a tablet the scroller is the page around `.ov-settings__scroll`), and a phone section
+    // page's own title bar, which hid the row the first time a phone jumped to it.
+    const pinned = pinnedHeight(scroller);
     // Held to what the list can scroll: WebKit drops a smooth scroll asked to go past the end (TB-7 on an iPad).
     const targetTop = () =>
       Math.min(

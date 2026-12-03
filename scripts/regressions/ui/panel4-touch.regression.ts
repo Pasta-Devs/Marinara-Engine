@@ -180,5 +180,12 @@ const settingsPage = client("components/overhaul/SettingsPage.tsx");
 assert.match(settingsPage, /function settingsPageScroller\(scrollEl: HTMLElement\): HTMLElement \{/u);
 assert.match(settingsPage, /const scroller = settingsPageScroller\(scrollEl\);\s*const top = tabTop\.current\.top;/u);
 assert.match(settingsPage, /:scope > \.ov-settings__scroll > \.ov-settings__tabs/u, "a tablet jump allows for the strip");
+// Fix round 2, Medium 1: a phone section page's sticky title bar counts as pinned, so the first Settings search jump
+// lands below it, not under it.
+assert.match(settingsPage, /const pinned = pinnedHeight\(scroller\);/u);
+assert.match(
+  settingsPage,
+  /querySelector<HTMLElement>\("\.ovm-drill-page__head"\);\s*return head && head\.offsetParent !== null && getComputedStyle\(head\)\.position === "sticky"/u,
+);
 
 console.log("panel 4 touch regressions passed");
