@@ -2942,15 +2942,11 @@ export async function chatsRoutes(app: FastifyInstance) {
     const meta = parseExtra(chat.metadata) as Record<string, unknown>;
     const originId = meta.sceneOriginChatId;
     if (typeof originId === "string" && originId) {
-      const origin = await storage.getById(originId);
-      if (origin) {
-        const originMeta = parseExtra(origin.metadata) as Record<string, unknown>;
-        if (originMeta.activeSceneChatId === chatId) {
-          delete originMeta.activeSceneChatId;
-          delete originMeta.sceneBusyCharIds;
-          await storage.updateMetadata(originId, originMeta);
-        }
-      }
+      // Only if the origin still points at this scene; patched through the queue so a concurrent write isn't lost.
+      await storage.patchMetadata(originId, (current) => {
+        if (current.activeSceneChatId !== chatId) return {};
+        return { activeSceneChatId: undefined, sceneBusyCharIds: undefined };
+      });
     }
     const activeGenerations = (
       app as unknown as {
