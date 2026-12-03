@@ -927,6 +927,8 @@ export function useCreateChat() {
       connectionId?: string | null;
       personaId?: string | null;
       personaCharacterId?: string | null;
+      /** The player card from either library; the server files it by the card's library (#10015, D5). */
+      playerCardId?: string | null;
       promptPresetId?: string | null;
     }) => api.post<Chat>("/chats", data),
     onSuccess: (chat) => {
@@ -1115,6 +1117,8 @@ export function useUpdateChat() {
       promptPresetId?: string | null;
       personaId?: string | null;
       personaCharacterId?: string | null;
+      /** The player card from either library; the server files it by the card's library (#10015, D5). */
+      playerCardId?: string | null;
       characterIds?: string[];
     }) => api.patch<Chat>(`/chats/${id}`, data),
     // While pending, a new name shows at once through usePendingChatNames; a failed rename just stops showing.
@@ -1131,7 +1135,7 @@ export function useUpdateChat() {
         qc.invalidateQueries({ queryKey: chatKeys.messages(vars.id) });
         qc.invalidateQueries({ queryKey: chatKeys.messageCount(vars.id) });
       }
-      if (vars.personaId !== undefined || vars.personaCharacterId !== undefined) {
+      if (vars.personaId !== undefined || vars.personaCharacterId !== undefined || vars.playerCardId !== undefined) {
         qc.invalidateQueries({ queryKey: chatKeys.messages(vars.id) });
         qc.invalidateQueries({ queryKey: chatKeys.messageCount(vars.id) });
         qc.invalidateQueries({ queryKey: chatKeys.messagePeek(vars.id) });

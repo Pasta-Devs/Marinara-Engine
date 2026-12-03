@@ -9,6 +9,7 @@ import { join } from "node:path";
 import {
   cardEntityBelongsToChat,
   chatPlayerCardId,
+  findChatPlayerCard,
   lorebookLinkedToCards,
   readChatWardrobePick,
   setChatWardrobePick,
@@ -29,6 +30,30 @@ assert.equal(
 );
 assert.equal(cardEntityBelongsToChat({ personaId: "p", personaCharacterId: "c" }, "persona", "p"), false);
 assert.equal(cardEntityBelongsToChat({ personaId: "p", personaCharacterId: "c" }, "character", "p"), false);
+
+// Clients find the player in the list of the library it lives in now (#10015, D5, slice 5).
+const charactersList = [{ id: "c" }, { id: "p" }];
+const personasList = [{ id: "q" }];
+assert.deepEqual(findChatPlayerCard({ personaId: "p" }, charactersList, personasList), {
+  library: "character",
+  card: { id: "p" },
+});
+assert.deepEqual(findChatPlayerCard({ personaCharacterId: "q" }, charactersList, personasList), {
+  library: "persona",
+  card: { id: "q" },
+});
+assert.equal(findChatPlayerCard({ personaId: "x" }, charactersList, personasList), null);
+assert.equal(findChatPlayerCard({}, charactersList, personasList), null);
+assert.equal(
+  findChatPlayerCard({ personaCharacterId: "q" }, [{ id: "q", library: "persona" }], personasList)?.library,
+  "persona",
+  "a fetched row merged into the Characters list counts in its own library",
+);
+assert.equal(
+  findChatPlayerCard({ personaCharacterId: "p" }, charactersList, [{ id: "p" }])?.library,
+  "character",
+  "a stale list holding it twice: the field breaks the tie",
+);
 
 // A card keeps its lorebooks in either role: links match by id, whichever list holds it (#10015, D5, slice 3).
 assert.equal(lorebookLinkedToCards({ personaIds: ["p"] }, ["c", "p"]), true, "a moved persona's books, as cast");
@@ -83,6 +108,7 @@ try {
     { resolveChatUserIdentity },
     { createChatsStorage },
     { filterRelevantLorebooks, loadLorebookIncludes },
+    { createCapabilityPersistenceHost },
   ] = await Promise.all([
     import("../../../packages/server/src/app.js"),
     import("../../../packages/server/src/db/connection.js"),
@@ -90,6 +116,7 @@ try {
     import("../../../packages/server/src/services/chat-user-identity.js"),
     import("../../../packages/server/src/services/storage/chats.storage.js"),
     import("../../../packages/server/src/services/lorebook/index.js"),
+    import("../../../packages/server/src/services/capability-packages/capability-persistence.service.js"),
   ]);
   app = await buildApp();
   await app.ready();
@@ -288,6 +315,20 @@ try {
   });
   assert.equal(reassignedScoped.statusCode, 200, reassignedScoped.body);
   assert.equal(reassignedScoped.json().updatedCount, 3, "an old client's source doesn't split the card's messages");
+
+  // Packages read the player from either library, by where the card lives now (Capability API 1.844).
+  const persistence = createCapabilityPersistenceHost(await getDB());
+  assert.deepEqual((await persistence.getChat(personaChat.id))?.player, { id: persona.id, library: "character" });
+  assert.equal((await persistence.getChat(personaChat.id))?.personaId, persona.id, "the stored field stays");
+  assert.deepEqual((await persistence.getChat(playAsChat.id))?.player, { id: character.id, library: "persona" });
+  assert.equal((await persistence.getChat(playAsChat.id))?.personaId, null);
+  assert.equal((await persistence.getChat(profiled.id))?.player?.library, "character");
+  const listed = new Map((await persistence.listChats()).map((record) => [record.id, record.player]));
+  assert.deepEqual(listed.get(playAsChat.id), { id: character.id, library: "persona" });
+  const nobody = await post("/api/chats", { name: "Nobody", mode: "roleplay" });
+  assert.equal((await persistence.getChat(nobody.id))?.player, null);
+  await chats.update(nobody.id, { personaId: "missing" });
+  assert.equal((await persistence.getChat(nobody.id))?.player, null, "a missing card is no player");
 
   console.log("chat player card regression passed");
 } finally {

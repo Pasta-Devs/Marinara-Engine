@@ -1,4 +1,4 @@
-import { type Chat, type ChatMode, type Persona } from "@marinara-engine/shared";
+import { chatPlayerCardId, findChatPlayerCard, type Chat, type ChatMode, type Persona } from "@marinara-engine/shared";
 import {
   type CastCardLike,
   type CastCharacter,
@@ -61,6 +61,12 @@ export function PersonaSection({
   const { t } = useTranslation();
   const updateMeta = useUpdateChatMetadata();
   const personaBtnRef = useRef<HTMLDivElement>(null);
+  // The player card from either library, read as the library it lives in now (#10015, D5). Until the lists load,
+  // the field it is filed under says which.
+  const playerId = chatPlayerCardId(chat);
+  const player = findChatPlayerCard(chat, characters, personas);
+  const playerLibrary = player?.library ?? (chat.personaCharacterId ? "character" : "persona");
+  const playerName = player ? (player.library === "persona" ? player.card.name : charName(player.card)) : null;
   return (
     <ChatSettingsSection
       id={`${chatMode}-persona`}
@@ -70,7 +76,7 @@ export function PersonaSection({
     >
       <div ref={personaBtnRef} tabIndex={-1} className="outline-none">
         {/* Currently selected persona */}
-        {chat.personaId || chat.personaCharacterId ? (
+        {playerId ? (
           <>
             <div className="flex items-center gap-2.5 rounded-lg bg-[var(--primary)]/10 px-2.5 py-2">
               <button
@@ -80,10 +86,8 @@ export function PersonaSection({
                 title={localizeUi("ui.chat.chatsettingsdrawer.changePersona")}
               >
                 {(() => {
-                  const character = chat.personaCharacterId
-                    ? characters.find((candidate) => candidate.id === chat.personaCharacterId)
-                    : null;
-                  const p = personas.find((p) => p.id === chat.personaId);
+                  const character = player?.library === "character" ? player.card : null;
+                  const p = player?.library === "persona" ? player.card : null;
                   if (character) {
                     return (
                       <>
@@ -130,11 +134,7 @@ export function PersonaSection({
               <div className="ml-auto flex shrink-0 items-center gap-1">
                 <button
                   type="button"
-                  onClick={() =>
-                    chat.personaCharacterId
-                      ? toggleInlineResourceEditor("character", chat.personaCharacterId)
-                      : toggleInlineResourceEditor("persona", chat.personaId!)
-                  }
+                  onClick={() => toggleInlineResourceEditor(playerLibrary, playerId)}
                   className="flex h-5 w-5 items-center justify-center rounded-md text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
                   title={t("chat.settings.actions.editPersonaCard")}
                   aria-label={t("chat.settings.actions.editPersonaCard")}
@@ -143,7 +143,7 @@ export function PersonaSection({
                 </button>
                 <button
                   type="button"
-                  onClick={() => updateChat.mutate({ id: chat.id, personaId: null, personaCharacterId: null })}
+                  onClick={() => updateChat.mutate({ id: chat.id, playerCardId: null })}
                   className={CHAT_RESOURCE_REMOVE_BUTTON_CLASS}
                   data-chat-settings-remove-resource="persona"
                   title={localizeUi("ui.chat.chatsettingsdrawer.removePersona")}
@@ -152,17 +152,13 @@ export function PersonaSection({
                 </button>
               </div>
             </div>
-            {chat.personaCharacterId
-              ? renderInlineCardEditor(
-                  "character",
-                  chat.personaCharacterId,
-                  charNameMap.get(chat.personaCharacterId) ?? "Unknown character",
-                )
-              : renderInlineCardEditor(
-                  "persona",
-                  chat.personaId!,
-                  personas.find((persona) => persona.id === chat.personaId)?.name ?? "Unknown persona",
-                )}
+            {renderInlineCardEditor(
+              playerLibrary,
+              playerId,
+              playerName ??
+                charNameMap.get(playerId) ??
+                (playerLibrary === "character" ? "Unknown character" : "Unknown persona"),
+            )}
           </>
         ) : (
           <p className="text-[0.6875rem] text-[var(--muted-foreground)]">
@@ -171,7 +167,7 @@ export function PersonaSection({
         )}
 
         {/* Persona picker */}
-        {!(chat.personaId || chat.personaCharacterId) && (
+        {!playerId && (
           <button
             onClick={() => setShowPersonaPicker((open) => !open)}
             className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-[var(--border)] px-3 py-2 text-xs text-[var(--muted-foreground)] transition-colors hover:border-[var(--primary)]/40 hover:text-[var(--primary)]"
@@ -187,18 +183,11 @@ export function PersonaSection({
           open={showPersonaPicker}
           onOpenChange={setShowPersonaPicker}
           anchorRef={personaBtnRef}
-          value={
-            chat.personaId
-              ? { persona: chat.personaId }
-              : chat.personaCharacterId
-                ? { character: chat.personaCharacterId }
-                : null
-          }
+          value={playerId ? (playerLibrary === "character" ? { character: playerId } : { persona: playerId }) : null}
           onChange={(next) =>
             updateChat.mutate({
               id: chat.id,
-              personaId: next && "persona" in next ? next.persona : null,
-              personaCharacterId: next && "character" in next ? next.character : null,
+              playerCardId: next ? ("persona" in next ? next.persona : next.character) : null,
             })
           }
           exclude={PICKER_EXCLUDED_IDS}
@@ -253,14 +242,7 @@ export function PersonaSection({
         />
       </div>
 
-      <PersonaHistoryReassignDropdown
-        chatId={chat.id}
-        targetName={
-          chat.personaCharacterId
-            ? (charNameMap.get(chat.personaCharacterId) ?? null)
-            : (personas.find((persona) => persona.id === chat.personaId)?.name ?? null)
-        }
-      />
+      <PersonaHistoryReassignDropdown chatId={chat.id} targetName={playerName} />
       {isRoleplayMode && (
         <SettingsSwitch
           label={localizeUi("ui.chat.chatsettingsdrawer.colorPersonaNameInText")}

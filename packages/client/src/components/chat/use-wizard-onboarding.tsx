@@ -14,6 +14,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import {
   type CardOnboarding,
   canBuildPersona,
+  chatPlayerCardId,
   getRelevantCardVariables,
   hasOnboardingContent,
   readCardOnboarding,
@@ -41,7 +42,7 @@ export function useWizardOnboarding<TCharacter extends WizardCharacter>({
   onAdvance,
   onFinished,
 }: {
-  chat: { id: string; personaId?: string | null };
+  chat: { id: string; personaId?: string | null; personaCharacterId?: string | null };
   characters: TCharacter[];
   chatCharIds: string[];
   personas: Array<{ id: string; name: string }>;
@@ -54,7 +55,12 @@ export function useWizardOnboarding<TCharacter extends WizardCharacter>({
   onFinished?: WizardOnboardingFinished;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const { data: chatPersona } = usePersona(chat.personaId ?? null, { inChat: true });
+  // The player card from either library (#10015, D5); only one in Personas reads as this chat's persona.
+  const playerId = chatPlayerCardId(chat);
+  const { data: chatPersona } = usePersona(
+    playerId && libraryPersonas?.some((persona) => persona.id === playerId) ? playerId : null,
+    { inChat: true },
+  );
   const personas = useMemo(() => withChatPersona(libraryPersonas, chatPersona), [libraryPersonas, chatPersona]);
   const updateChat = useUpdateChat();
   const updateMeta = useUpdateChatMetadata();
@@ -131,9 +137,9 @@ export function useWizardOnboarding<TCharacter extends WizardCharacter>({
   // while a persona question in the same window resolved — a mismatch the user
   // caught. When a NEW persona is being created the name comes from its answer.
   const knownPlayerName = useMemo(() => {
-    const persona = chat.personaId ? personas.find((entry) => entry.id === chat.personaId) : undefined;
+    const persona = playerId ? personas.find((entry) => entry.id === playerId) : undefined;
     return persona && persona.name.trim() ? persona.name.trim() : undefined;
-  }, [chat.personaId, personas]);
+  }, [playerId, personas]);
 
   // Every participant's name, in wizard order, for the window's opening line.
   // Built from `onboardingCharacters` (which covers every selected character
@@ -182,7 +188,7 @@ export function useWizardOnboarding<TCharacter extends WizardCharacter>({
       }
       if (personaId) {
         try {
-          await updateChat.mutateAsync({ id: chat.id, personaId, personaCharacterId: null });
+          await updateChat.mutateAsync({ id: chat.id, playerCardId: personaId });
         } catch {
           // The persona itself was already created by the window, so leaving the
           // window open would let a second Create make a duplicate. Close it and

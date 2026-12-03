@@ -56,3 +56,26 @@ export function lorebookLinkedToCards(
     (id) => !!id && ids.has(id),
   );
 }
+
+/**
+ * The chat's player card in the card lists a client holds (#10015, D5). `characters` is the Characters library and
+ * `personas` the Personas library, so the list that holds the id says where the card lives now: a card moved to the
+ * other library keeps its id in the chat and is found in its new list. Null when neither list holds it (yet).
+ * A row that names its `library` is trusted over the list it sits in.
+ */
+export function findChatPlayerCard<C extends { id: string }, P extends { id: string }>(
+  chat: { personaId?: string | null; personaCharacterId?: string | null } | null | undefined,
+  characters: readonly C[] | null | undefined,
+  personas: readonly P[] | null | undefined,
+): { library: "character"; card: C } | { library: "persona"; card: P } | null {
+  const id = chatPlayerCardId(chat);
+  if (!id) return null;
+  // A row that carries its `library` (a card fetched by id and merged into a list) counts only in its own list.
+  const libraryOf = (card: object) => (card as { library?: unknown }).library;
+  const character = characters?.find((card) => card.id === id && libraryOf(card) !== "persona");
+  const persona = personas?.find((card) => card.id === id && libraryOf(card) !== "character");
+  // A list refetched after a move may briefly hold the card twice; the field it was filed under breaks the tie.
+  if (character && (!persona || chat?.personaCharacterId === id)) return { library: "character", card: character };
+  if (persona) return { library: "persona", card: persona };
+  return null;
+}
