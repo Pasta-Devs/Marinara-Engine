@@ -126,7 +126,13 @@ export function OvEditorHead({
   menu,
   menuContent,
   className,
+  phoneOneRow = false,
 }: {
+  /**
+   * Phones: the editor's buttons and Save share the name's line (icons only), so the fields start higher
+   * (QC panel 4 #23a: the character editor's first field sat at 700 of 812px).
+   */
+  phoneOneRow?: boolean;
   section?: LibrarySection;
   sectionLabel?: string;
   /** Overrides the default Library › Section › Title trail. */
@@ -305,6 +311,28 @@ export function OvEditorHead({
     <h1 className="ov-edhead__title">{title || titlePlaceholder}</h1>
   );
   const saveNode = save ? <OvSaveButton {...save} quiet={mobile} /> : null;
+  if (mobile && phoneOneRow && !splitCrumbs) {
+    const oneRow = (
+      <header className={cn("ov-edhead ov-edhead--m ov-edhead--one", className)} data-component="OverhaulEditorHead">
+        <div className="ov-edhead__top">
+          <button type="button" className="ov-edhead__back" aria-label={backLabel} title={backLabel} onClick={goBack}>
+            <ChevronLeft size={26} aria-hidden="true" />
+          </button>
+          {lead ? <span className="ov-edhead__lead">{lead}</span> : null}
+          {titleNode}
+          <div className="ov-edhead__bar ov-edhead__bar--inline">
+            {actions}
+            {status}
+            {saveNode}
+            {menuNode}
+          </div>
+        </div>
+        {meta ? <p className="ov-edhead__meta">{meta}</p> : null}
+        <OvDraftBar />
+      </header>
+    );
+    return slot ? createPortal(oneRow, slot) : oneRow;
+  }
   // Phones: ‹ back, the name and ⋯ on the first line; the editor's buttons and Save on the next,
   // with Save always at the right end. Save keeps that line when the editor has no buttons too: beside
   // the name it left a long name a few letters ("Home …", QC panel p4-08).
