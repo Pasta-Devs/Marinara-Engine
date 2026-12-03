@@ -20,6 +20,7 @@ import {
   type SessionSummary,
   type SpatialContextSnapshot,
   type SpatialSnapshotSource,
+  chatPlayerCardId,
   normalizeChatSummaryEntries,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
@@ -31,6 +32,7 @@ import { engineEventOwner } from "./capability-roleplay-events.service.js";
 import { ensureTimestampAfter } from "../import/import-timestamps.js";
 import {
   advancedMemoryRecords,
+  characters,
   chats,
   capabilityDocuments,
   gameStateSnapshots,
@@ -139,8 +141,21 @@ function mapBranchMetadata(value: unknown): CapabilityChatRecord["branch"] {
   };
 }
 
-function mapChat(row: typeof chats.$inferSelect): CapabilityChatRecord {
+/** Each chat's player card and its library (#10015, D5), read in one query. A missing card is no player. */
+async function readPlayerLibraries(db: DB, rows: Array<typeof chats.$inferSelect>): Promise<Map<string, string>> {
+  const ids = [...new Set(rows.map((row) => chatPlayerCardId(row)).filter((id): id is string => !!id))];
+  if (ids.length === 0) return new Map();
+  const cards = await db
+    .select({ id: characters.id, library: characters.library })
+    .from(characters)
+    .where(inArray(characters.id, ids));
+  return new Map(cards.map((card) => [card.id, card.library]));
+}
+
+function mapChat(row: typeof chats.$inferSelect, playerLibraries: ReadonlyMap<string, string>): CapabilityChatRecord {
   const branch = mapBranchMetadata(row.metadata);
+  const playerId = chatPlayerCardId(row);
+  const playerLibrary = playerId ? playerLibraries.get(playerId) : undefined;
   return {
     id: row.id,
     name: branch?.title ?? row.name,
@@ -148,6 +163,10 @@ function mapChat(row: typeof chats.$inferSelect): CapabilityChatRecord {
     characterIds: parseStringArray(row.characterIds),
     groupId: row.groupId,
     personaId: row.personaId,
+    player:
+      playerId && playerLibrary
+        ? { id: playerId, library: playerLibrary === "persona" ? "persona" : "character" }
+        : null,
     connectionId: row.connectionId,
     metadata: row.metadata,
     branch,
@@ -590,12 +609,14 @@ function createPersistenceSession(db: DB, assertPermission: PersistencePermissio
   return {
     async listChats() {
       assertPermission("chat-read");
-      return (await db.select().from(chats).orderBy(desc(chats.updatedAt))).map(mapChat);
+      const rows = await db.select().from(chats).orderBy(desc(chats.updatedAt));
+      const playerLibraries = await readPlayerLibraries(db, rows);
+      return rows.map((row) => mapChat(row, playerLibraries));
     },
     async getChat(chatId) {
       assertPermission("chat-read");
       const rows = await db.select().from(chats).where(eq(chats.id, chatId)).limit(1);
-      return rows[0] ? mapChat(rows[0]) : null;
+      return rows[0] ? mapChat(rows[0], await readPlayerLibraries(db, rows)) : null;
     },
     async listMessages(chatId) {
       assertPermission("chat-read");

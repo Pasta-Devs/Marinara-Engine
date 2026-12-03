@@ -142,6 +142,9 @@ To delete, click **Delete** on a row or **Delete persona** in the editor, then c
 - Folders belong to one library, so the card leaves its folders.
 - A message offers **Undo** for a few seconds. It moves the card back, into the folders it left.
 - Professor Mari stays a character.
+- In a chat where you play the card, you keep playing it, now as a card from its new library. Its lorebooks, outfit
+  and message history in that chat stay with it.
+- A Game keeps its player after a move. A new Game player still has to come from your personas.
 
 To keep the card and make an independent copy in the other library instead, use **Add persona as character** or **Import character as persona**.
 
