@@ -86,7 +86,22 @@ Ein Preset kann einen Erzählstil, eine Gewaltstufe und inhaltliche Grenzen in G
 
 Wenn du das Preset im Einrichtungsassistenten oder unter **Chat Settings → Prompt Preset** (Chat-Einstellungen → Prompt-Preset) für ein Spiel wählst, übernimmt das Spiel dessen Erzählstil und Gewaltstufe. Die Grenzen des Presets werden zu den bereits vorhandenen Grenzen des Spiels hinzugefügt, sodass keine eigenen Grenzen des Spiels entfernt werden. Spätere Änderungen am Preset ändern keine Spiele, die es bereits ausgewählt haben. Die Einstellung bleibt beim Duplizieren, Exportieren und Importieren des Presets erhalten.
 
-Das integrierte **Marinara's Universal Preset** liefert Prompt-Text, aber keine Generierungsparameter. Seine älteren gespeicherten Einstellungen für Sampling, Reasoning, Formatierung und Tokens werden ignoriert; stattdessen gelten deine Kontoeinstellungen, Chat-Überschreibungen und die Standardwerte der App. Erstelle eine bearbeitbare Kopie, um es anzupassen.
+<a id="edit-marinaras-universal-preset"></a>
+
+## Marinara's Universal Preset bearbeiten
+
+**Marinara's Universal Preset** ist das eingebaute Preset und im Panel **Presets** mit **Built-in** gekennzeichnet. Öffne es und bearbeite es wie jedes andere Preset. Deine Änderungen bleiben erhalten, wenn du Marinara aktualisierst.
+
+Um deine Änderungen rückgängig zu machen, stellst du die eingebaute Version wieder her:
+
+1. Öffne das Preset. Sobald es von der eingebauten Version abweicht, erscheint in der oberen Leiste ein Symbol mit einem Kreispfeil (Tooltip **Restore defaults**).
+2. Klick darauf und dann zur Bestätigung auf **Restore defaults**. Deine gespeicherten und ungespeicherten Änderungen am Preset werden ersetzt.
+
+Löschst du das Preset im Panel **Presets**, wird es nicht entfernt, sondern ebenfalls auf die eingebaute Version zurückgesetzt. Chats, die es nutzen, behalten es also.
+
+Bringt ein Update eine neue Version des Presets mit, spielt Marinara sie nur ein, wenn du das Preset nicht bearbeitet hast. Hast du es bearbeitet, bleiben deine Änderungen erhalten, und **Restore defaults** holt die neue Version.
+
+Das Preset liefert Prompt-Text, aber keine Generierungsparameter, deshalb hat sein Tab **Parameters** keine Einstellungen. Seine älteren gespeicherten Einstellungen für Sampling, Reasoning, Formatierung und Tokens werden ignoriert; stattdessen gelten deine Kontoeinstellungen, Chat-Überschreibungen und die Standardwerte der App.
 
 ## Abschnitte und Marker
 

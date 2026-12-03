@@ -86,7 +86,20 @@ Preset może przenosić styl historii, poziom przemocy i granice treści do tryb
 
 Gdy wybierzesz preset dla gry, w kreatorze konfiguracji albo w **Chat Settings → Prompt Preset** (ustawienia czatu, preset promptu), gra przejmuje z presetu styl historii i przemoc. Granice z presetu są dodawane do granic już ustalonych w grze, więc żadne z własnych granic gry nie są usuwane. Późniejsze zmiany presetu nie zmieniają gier, w których już go wybrano. Ustawienie jest zachowywane przy powielaniu, eksporcie i imporcie presetu.
 
-Wbudowany **Marinara's Universal Preset** dostarcza tekst promptu, ale żadnych parametrów generowania. Jego starsze zapisane ustawienia próbkowania, rozumowania, formatowania i tokenów są ignorowane, a zamiast nich obowiązują ustawienia twojego konta, nadpisania czatu i wartości domyślne aplikacji. Aby go dostosować, utwórz edytowalną kopię.
+## Edycja presetu Marinara's Universal Preset
+
+**Marinara's Universal Preset** to wbudowany preset, który w panelu **Presets** ma oznaczenie **Built-in** (wbudowany). Otwórz go i edytuj jak każdy inny preset. Twoje zmiany zostają po aktualizacji aplikacji Marinara Engine.
+
+Żeby cofnąć swoje zmiany, przywróć wersję wbudowaną:
+
+1. Otwórz preset. Gdy tylko różni się od wersji wbudowanej, na górnym pasku pojawia się ikona okrągłej strzałki (podpowiedź **Restore defaults**).
+2. Kliknij ją, a potem kliknij **Restore defaults** (przywrócenie wartości domyślnych), żeby potwierdzić. Twoje zapisane i niezapisane zmiany presetu zostają zastąpione.
+
+Usunięcie presetu w panelu **Presets** również przywraca jego wartości domyślne, a sam preset nie znika, więc czaty, które z niego korzystają, go zachowują.
+
+Gdy aktualizacja przynosi nową wersję presetu, Marinara wprowadza ją tylko wtedy, gdy preset nie ma twoich zmian. Jeśli je ma, twoje zmiany zostają, a **Restore defaults** wczytuje nową wersję.
+
+Ten preset dostarcza tekst promptu, ale żadnych parametrów generowania, więc jego zakładka **Parameters** nie ma żadnych ustawień. Jego starsze zapisane ustawienia próbkowania, rozumowania, formatowania i tokenów są ignorowane, a zamiast nich obowiązują ustawienia twojego konta, nadpisania czatu i wartości domyślne aplikacji.
 
 ## Sekcje i znaczniki
 

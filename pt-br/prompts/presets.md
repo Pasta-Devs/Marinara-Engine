@@ -86,7 +86,22 @@ Um preset pode levar um estilo de história, um nível de violência e limites d
 
 Quando você escolhe o preset para um jogo, no assistente de configuração ou em **Chat Settings → Prompt Preset** (Configurações do chat → Preset de prompt), o jogo assume o estilo de história e a violência do preset. Os limites do preset são acrescentados aos que o jogo já tem, então nenhum dos limites do próprio jogo é removido. Edições posteriores no preset não mudam os jogos que já o escolheram. A configuração é mantida quando você duplica, exporta ou importa o preset.
 
-O **Marinara's Universal Preset** integrado fornece o texto do prompt, mas nenhum parâmetro de geração. As configurações antigas de amostragem, raciocínio, formatação e tokens salvas nele são ignoradas, e no lugar delas valem as configurações da sua conta, as substituições do chat e os padrões do aplicativo. Crie uma cópia editável para personalizá-lo.
+<a id="edit-marinaras-universal-preset"></a>
+
+## Editar o Marinara's Universal Preset
+
+O **Marinara's Universal Preset** é o preset embutido, marcado com o selo **Built-in** no painel **Presets**. Abra-o e edite-o como qualquer outro preset. As suas edições são mantidas quando você atualiza Marinara.
+
+Para desfazer as suas edições, restaure a versão embutida:
+
+1. Abra o preset. Quando ele ficar diferente da versão embutida, um ícone de seta circular (dica **Restore defaults**) aparece na barra superior.
+2. Clique nele e depois em **Restore defaults** (restaurar os padrões) para confirmar. As suas edições salvas e não salvas no preset são substituídas.
+
+Excluir o preset pelo painel **Presets** também restaura os padrões dele, em vez de removê-lo, então os chats que o usam continuam com ele.
+
+Quando uma atualização traz uma nova versão do preset, Marinara só a aplica se você não tiver editado o preset. Se tiver, as suas edições são mantidas, e **Restore defaults** traz a nova versão.
+
+O preset fornece o texto do prompt, mas nenhum parâmetro de geração, então a aba **Parameters** dele não tem configurações. As configurações antigas de amostragem, raciocínio, formatação e tokens salvas nele são ignoradas, e no lugar delas valem as configurações da sua conta, as substituições do chat e os padrões do aplicativo.
 
 ## Seções e marcadores
 

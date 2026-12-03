@@ -86,7 +86,22 @@ Un preset peut apporter un style d'histoire, un niveau de violence et des limite
 
 Quand tu choisis ce preset pour une partie, dans l'assistant de configuration ou dans **Chat Settings → Prompt Preset** (réglages du chat → preset de prompt), la partie adopte le style d'histoire et la violence du preset. Les limites du preset s'ajoutent à celles que la partie a déjà, sans supprimer aucune de ses propres limites. Les modifications ultérieures du preset ne changent pas les parties qui l'ont déjà choisi. Le réglage est conservé lorsque tu dupliques, exportes ou importes le preset.
 
-Le **Marinara's Universal Preset** intégré fournit le texte du prompt, mais aucun paramètre de génération. Ses anciens réglages enregistrés d'échantillonnage, de raisonnement, de mise en forme et de tokens sont ignorés : ce sont les réglages de ton compte, les remplacements du chat et les valeurs par défaut de l'application qui s'appliquent. Crée une copie modifiable pour le personnaliser.
+<a id="edit-marinaras-universal-preset"></a>
+
+## Modifier le Marinara's Universal Preset
+
+Le **Marinara's Universal Preset** est le preset intégré, signalé par la mention **Built-in** dans le panneau **Presets**. Ouvre-le et modifie-le comme n'importe quel autre preset. Tes modifications sont conservées quand tu mets Marinara à jour.
+
+Pour annuler tes modifications, rétablis la version intégrée :
+
+1. Ouvre le preset. Dès qu'il diffère de la version intégrée, une icône en forme de flèche circulaire (infobulle **Restore defaults**, rétablir les valeurs par défaut) apparaît dans la barre du haut.
+2. Clique dessus, puis clique sur **Restore defaults** pour confirmer. Tes modifications du preset, enregistrées ou non, sont remplacées.
+
+Supprimer le preset depuis le panneau **Presets** rétablit aussi ses valeurs par défaut au lieu de le retirer, si bien que les chats qui l'utilisent le gardent.
+
+Quand une mise à jour apporte une nouvelle version du preset, Marinara ne l'applique que si tu n'as pas modifié le preset. Si tu l'as modifié, tes modifications sont conservées, et **Restore defaults** applique la nouvelle version.
+
+Le preset fournit le texte du prompt, mais aucun paramètre de génération, si bien que son onglet **Parameters** n'a aucun réglage. Ses anciens réglages enregistrés d'échantillonnage, de raisonnement, de mise en forme et de tokens sont ignorés : ce sont les réglages de ton compte, les remplacements du chat et les valeurs par défaut de l'application qui s'appliquent.
 
 ## Sections et marqueurs
 

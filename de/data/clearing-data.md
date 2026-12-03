@@ -34,7 +34,7 @@ Jede Kategorie löscht nur, was in ihrer Zeile steht, mit Ausnahme des Galerieor
 | **Characters** | Alle Charaktere und Gruppen samt ihren Avataren, außer Professor Mari. |
 | **Personas** | Alle Personas und Gruppen samt ihren Avataren. |
 | **Lorebooks** | Alle Lorebooks, Einträge und Ordner. |
-| **Presets** | Alle Prompt-Presets und Preset-Ordner, außer dem eingebauten Standard-Preset. |
+| **Presets** | Alle Prompt-Presets und Preset-Ordner, außer **Marinara's Universal Preset**, das auf seine eingebaute Version zurückgesetzt wird. |
 | **Connections** | Alle gespeicherten Konten sowie die damit verbundenen Modellauswahlen und Spracheinstellungen. |
 | **Automation & Addons** | Alle Agenten-Einstellungen, eigene Tools, Regex-Skripte samt Ordnern und synchronisierte Themes. Nicht Personal Extensions oder External Extensions. |
 | **Media & Assets** | Hintergründe, Avatare, Sprites, Galerie, Szenenvideos, Schriftarten und Dateien von Wissensquellen. |
@@ -43,7 +43,7 @@ Mehr Details:
 
 - **Chats & Messages** löscht auch Swipes (mehrere Antworten, die in einer Nachricht gespeichert sind), Erinnerungen, Agenten-Ergebnisse, Spielstände von Game Mode und Chat-Bilder.
 - **Characters** und **Personas** löschen auch 2D- und 3D-Avatarmodelle.
-- **Presets** löscht auch ihre Gruppen, Abschnitte und Variablen. Wenn ein anderes Preset der Standard war, wird das eingebaute Preset zum Standard.
+- **Presets** löscht auch ihre Gruppen, Abschnitte und Variablen. **Marinara's Universal Preset** bleibt erhalten und wird zum Standard, wenn vorher ein anderes Preset der Standard war. Deine Änderungen daran werden durch seine eingebaute Version ersetzt.
 - **Connections** leert auch die Einstellungen für Text-to-Speech und Speech-to-Text, die Modelle für Funktionen und einen Tripo-API-Key, der auf der Seite **3D Avatars** gespeichert war.
 - **Automation & Addons** löscht auch Agenten-Ergebnisse, Agenten-Gedächtnis, Agenten-Ordner und Agenten-Widgets auf dem Home-Bildschirm.
 - **Media & Assets** löscht auch die Asset-Liste und Chat-Bilder.

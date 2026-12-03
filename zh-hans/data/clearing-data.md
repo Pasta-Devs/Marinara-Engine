@@ -34,7 +34,7 @@
 | **Characters**(角色) | 所有角色和分组（Professor Mari 除外），连同它们的头像。 |
 | **Personas**(用户角色) | 所有用户角色和分组，连同它们的头像。 |
 | **Lorebooks**(世界书) | 所有世界书、条目和文件夹。 |
-| **Presets**(预设) | 所有提示词预设和预设文件夹，内置标准预设除外。 |
+| **Presets**(预设) | 所有提示词预设和预设文件夹，**Marinara's Universal Preset**(Marinara 通用预设) 除外，它会恢复为内置版本。 |
 | **Connections**(连接) | 所有已保存的账号，以及与之关联的模型选择和语音设置。 |
 | **Automation & Addons**(自动化与插件) | 所有智能体设置、自定义工具、正则脚本及其文件夹，以及已同步的主题。不包括 Personal Extensions(个人扩展) 或 External Extensions。 |
 | **Media & Assets**(媒体与素材) | 背景、头像、立绘、图库、场景视频、字体和知识源文件。 |
@@ -43,7 +43,7 @@
 
 - **Chats & Messages** 还会删除备选回复（同一条消息上保留的多个回答）、记忆、智能体结果、游戏状态和聊天图片。
 - **Characters** 和 **Personas** 还会删除 2D 和 3D 虚拟形象模型。
-- **Presets** 还会删除它们的分组、分区和变量。如果另一个预设是默认预设，内置标准预设会成为默认预设。
+- **Presets** 还会删除它们的分组、分区和变量。**Marinara's Universal Preset** 会保留下来，如果另一个预设是默认预设，它会成为默认预设。你对它的改动会被它的内置版本替换。
 - **Connections** 还会清除语音合成和语音识别设置、你为各项功能选择的模型，以及在 **3D Avatars** 页面保存的 Tripo API 密钥。
 - **Automation & Addons** 还会删除智能体结果、智能体记忆、智能体文件夹和智能体首页小组件。
 - **Media & Assets** 还会删除素材列表和聊天图片。
