@@ -82,7 +82,8 @@ const { getDB, closeDB } = await import("../../../packages/server/src/db/connect
 const { registerParameterPreviewRoute } =
   await import("../../../packages/server/src/routes/generate/parameter-preview-route.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 
 const db = await getDB();
 const app = Fastify();

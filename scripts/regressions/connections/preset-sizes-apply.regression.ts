@@ -4,8 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const { presetSizesPatch, presetSizesUndoPatch } =
-  await import("../../../packages/client/src/lib/st-import-report.js");
+const { presetSizesPatch, presetSizesUndoPatch } = await import("../../../packages/client/src/lib/st-import-report.js");
 
 assert.equal(presetSizesPatch(undefined), null);
 assert.equal(presetSizesPatch({ repetitionPenalty: 1.1 }), null, "no sizes, no row");

@@ -20,7 +20,8 @@ const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { registerDryRunRoute } = await import("../../../packages/server/src/routes/generate/dry-run-route.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 
 const db = await getDB();
 const app = Fastify();
@@ -70,9 +71,9 @@ const consoleSource = readFileSync(
 );
 const start = consoleSource.indexOf("function describeSentSettings(p) {");
 const end = consoleSource.indexOf("\n}\n", start) + 2;
-const describeSentSettings = new Function(
-  `${consoleSource.slice(start, end)}; return describeSentSettings;`,
-)() as (p: Record<string, unknown>) => string;
+const describeSentSettings = new Function(`${consoleSource.slice(start, end)}; return describeSentSettings;`)() as (
+  p: Record<string, unknown>,
+) => string;
 assert.equal(
   describeSentSettings({
     topP: 1,
