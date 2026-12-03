@@ -269,8 +269,11 @@ export function PresetEditor() {
   }, [dirty, setEditorDirty]);
 
   const [showSaved, setShowSaved] = useState(false);
-  // Covers Restore defaults from its confirmation until the restored preset is shown: saves wait and the sections lock.
+  // Covers Restore defaults from its confirmation to its reload: saves wait and the sections lock.
   const [restoring, setRestoring] = useState(false);
+  // The sections a restore replaced but couldn't reload: their ids are gone, so they stay locked until new ones load.
+  const [replacedSections, setReplacedSections] = useState<typeof data>();
+  const sectionsLocked = restoring || (!!replacedSections && replacedSections === data);
 
   // Local editable state
   const [localName, setLocalName] = useState("");
@@ -421,8 +424,10 @@ export function PresetEditor() {
         setDirty(false);
         adoptPreset(restored);
       }
-      if (reloaded.isError) toast.error(localizeUi("presets.builtIn.reloadFailed"));
-      else toast.success(localizeUi("presets.builtIn.restored"));
+      if (reloaded.isError) {
+        setReplacedSections(reloaded.data);
+        toast.error(localizeUi("presets.builtIn.reloadFailed"));
+      } else toast.success(localizeUi("presets.builtIn.restored"));
     } catch {
       // The mutation shows the error. The draft stays and can be saved again.
     } finally {
@@ -732,7 +737,7 @@ export function PresetEditor() {
                 />
               </MariFieldReviewProvider>
             </section>
-            <section data-editor-section="sections" inert={restoring}>
+            <section data-editor-section="sections" inert={sectionsLocked}>
               <SectionsTab
                 presetId={presetDetailId}
                 sections={orderedSections}
