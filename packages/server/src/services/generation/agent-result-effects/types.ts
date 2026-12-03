@@ -1,7 +1,16 @@
-import type { AgentResult, GameMap, GameNpc } from "@marinara-engine/shared";
+import type {
+  AgentContext,
+  AgentResult,
+  GameMap,
+  GameNpc,
+  LorebookEntry,
+  SourceMessageRef,
+} from "@marinara-engine/shared";
 import type { applyTrackerCharacterCardIdentity } from "../../../routes/generate/generate-route-utils.js";
 import type { DB } from "../../../db/connection.js";
+import type { ResolvedAgent } from "../../agents/agent-pipeline.js";
 import type { createChatsStorage } from "../../storage/chats.storage.js";
+import type { createLorebooksStorage } from "../../storage/lorebooks.storage.js";
 import type { PinnedSceneBackground } from "../location-background-pins.js";
 import type { TrackerWardrobeChangeEvent } from "./tracker-wardrobe.js";
 
@@ -113,6 +122,30 @@ export interface BackgroundEffectTarget {
   emitFinalPick: (result: AgentResult, chosen: string) => void;
 }
 
+/**
+ * What the lorebook effect needs from the route. Each route finds the result's agent in its own resolved list and
+ * anchors the entries to its own turn messages.
+ */
+export interface LorebookEffectTarget {
+  lorebooksStore: ReturnType<typeof createLorebooksStorage>;
+  /** The agent config behind a result: a custom agent's permissions, writable books, writer order and naming. */
+  findAgent: (result: AgentResult) => ResolvedAgent | null;
+  /** The keeper's writable books and target book (memory), and the world name (the first character's). */
+  agentContext: Pick<AgentContext, "writableLorebookIds" | "memory" | "characters">;
+  chatName: string | null | undefined;
+  /** The turn messages the entries came from, so deleting the turn removes them again. */
+  sourceMessageRefs: (result: AgentResult) => SourceMessageRef[] | undefined;
+  /**
+   * Embeds an updated entry again (its old embedding is cleared with its old content), so semantic recall keeps
+   * finding it. Absent when the chat has no memory-recall embedding source.
+   */
+  revectorizeEntry?: (entry: LorebookEntry) => Promise<void>;
+  /** Stops the write when the run is cancelled for its reply. Generate passes its agent signal here only. */
+  signal?: AbortSignal;
+  /** The outcome per agent (retry shows it for the custom lorebook backfill). */
+  onStatus?: (agentId: string, status: "applied" | "pending_approval" | "failed") => void;
+}
+
 /** What the Character Tracker effect needs on top of the other trackers. */
 export interface CharacterTrackerTarget {
   /** The chat's character cards; a tracked character matching one is a card character, not an NPC. */
@@ -161,6 +194,7 @@ export interface AgentResultEffectDeps {
   trackers: TrackerEffectTarget;
   sprites: SpriteEffectTarget;
   background: BackgroundEffectTarget;
+  lorebook: LorebookEffectTarget;
   /** Stops the effect when the run was cancelled (retry passes its abort signal). */
   signal?: AbortSignal;
 }

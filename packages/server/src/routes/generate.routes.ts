@@ -833,7 +833,6 @@ import {
   getLorebookKeeperAutomaticTarget,
   getLorebookKeeperSettings,
   loadLorebookKeeperExistingEntries,
-  persistLorebookKeeperUpdates,
   resolveLorebookKeeperTarget,
   tryClaimCustomLorebookReadBehindRun,
 } from "./generate/lorebook-keeper-utils.js";
@@ -15079,7 +15078,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             }
 
             // Effects shared with the retry-agents route (CYOA choices, World State, the trackers, the sprite
-            // expressions and the Background agent so far, #9508)
+            // expressions, the Background agent and lorebook updates so far, #9508)
             await applyAgentResultEffect(result, {
               origin: "generate",
               chatId: input.chatId,
@@ -15095,81 +15094,24 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   currentTurnUserMessageId ?? (await findLastUserMessageIdBefore(chats, input.chatId, messageId)),
                 individualReplyTargets,
               },
+              lorebook: {
+                lorebooksStore,
+                findAgent: (lorebookResult) => findResultAgent(lorebookResult, resolvedAgents),
+                agentContext,
+                chatName: chat.name,
+                sourceMessageRefs: (lorebookResult) =>
+                  getLorebookSourceMessageRefs({ id: lorebookResult.agentId, type: lorebookResult.agentType }),
+                revectorizeEntry: memoryRecallVectorizerAvailable
+                  ? async (entry) => {
+                      await warmLorebookEntryEmbeddings(app.db, [entry], {
+                        embeddingSource: memoryRecallEmbeddingSource,
+                        signal: agentSignal,
+                      });
+                    }
+                  : undefined,
+                signal: agentSignal,
+              },
             });
-
-            // Lorebook Keeper agent → persist new/updated entries to the database
-            if (result.success && result.type === "lorebook_update" && result.data && typeof result.data === "object") {
-              try {
-                if (isAgentWriteApprovalEnvelope(result.data)) continue;
-                const resultAgent = findResultAgent(result, resolvedAgents);
-                const isBuiltInLorebookAgent = builtInAgentTypes.has(result.agentType);
-                const customCanEditLorebooks =
-                  isBuiltInLorebookAgent ||
-                  (resultAgent ? customAgentHasCapability(resultAgent.settings, "edit_lorebooks") : false);
-                const customCanCreateLorebooks =
-                  isBuiltInLorebookAgent ||
-                  (resultAgent ? customAgentHasCapability(resultAgent.settings, "create_lorebooks") : false);
-                if (!customCanEditLorebooks && !customCanCreateLorebooks) continue;
-
-                const lkData = result.data as Record<string, unknown>;
-                const updates = (lkData.updates as any[]) ?? [];
-                if (updates.length > 0) {
-                  const customWritableLorebookIds =
-                    !isBuiltInLorebookAgent && resultAgent
-                      ? resolveCustomWritableLorebookIds(resultAgent.settings)
-                      : agentContext.writableLorebookIds;
-                  const writableLorebookIds = customCanEditLorebooks ? customWritableLorebookIds : null;
-                  const preferredTargetLorebookId =
-                    !isBuiltInLorebookAgent && resultAgent
-                      ? (writableLorebookIds?.[0] ?? null)
-                      : typeof agentContext.memory._lorebookKeeperTargetLorebookId === "string"
-                        ? (agentContext.memory._lorebookKeeperTargetLorebookId as string)
-                        : null;
-                  if (!customCanCreateLorebooks && !preferredTargetLorebookId && !writableLorebookIds?.length) {
-                    continue;
-                  }
-                  await persistLorebookKeeperUpdates({
-                    lorebooksStore,
-                    chatId: input.chatId,
-                    chatName: chat.name,
-                    preferredTargetLorebookId,
-                    writableLorebookIds,
-                    allowTargetRouting:
-                      !isBuiltInLorebookAgent || agentContext.memory._lorebookKeeperTargetIsExplicit !== true,
-                    writableLorebooks: Array.isArray(agentContext.memory._writableLorebooks)
-                      ? (agentContext.memory._writableLorebooks as Array<{ id: string; name: string }>)
-                      : undefined,
-                    writerOrder:
-                      resultAgent?.isCustomAgent === true
-                        ? parseLorebookWriterOrder(resultAgent.settings.newLorebookEntryOrder)
-                        : undefined,
-                    lorebookNamingScheme: getLorebookNamingScheme(resultAgent?.settings),
-                    worldName: agentContext.characters[0]?.world ?? chat.name,
-                    // Anchor keeper lore to the turn it was extracted from so
-                    // message deletion can cascade it (see
-                    // cascadeAgentLorebookEntriesForMessages).
-                    sourceAgentId:
-                      isBuiltInLorebookAgent || !resultAgent?.id
-                        ? "lorebook-keeper"
-                        : (resultAgent as { id: string }).id,
-                    sourceMessageRefs: getLorebookSourceMessageRefs({ id: result.agentId, type: result.agentType }),
-                    updates,
-                    // A run cancelled for its reply (regenerated, or a swipe deleted) writes nothing more (#9999).
-                    signal: agentSignal,
-                    revectorizeEntry: memoryRecallVectorizerAvailable
-                      ? async (entry) => {
-                          await warmLorebookEntryEmbeddings(app.db, [entry], {
-                            embeddingSource: memoryRecallEmbeddingSource,
-                            signal: agentSignal,
-                          });
-                        }
-                      : undefined,
-                  });
-                }
-              } catch {
-                // Non-critical
-              }
-            }
 
             // Combat agent → persist encounterActive flag to chatMeta so we can
             // skip the combat agent on subsequent generations when no encounter is running.
