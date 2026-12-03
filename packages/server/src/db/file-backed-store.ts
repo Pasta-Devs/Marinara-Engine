@@ -253,6 +253,12 @@ export type FileNativeStoreController = {
    */
   getFullyResidentLazyTables: () => ReadonlySet<string>;
   /**
+   * True on a transaction's own async path (its callback and everything it awaits). Writes from other paths wait for
+   * the transaction to finish, so code there must not wait on a lock whose holder may be one of those writes: take
+   * such locks (the character update queue, #10173) before the transaction, never inside it.
+   */
+  inTransaction: () => boolean;
+  /**
    * Snapshot of every in-memory row of one table across all resident units
    * (#5613) — for cross-chat scans that must see rows the condition language
    * cannot address (null/malformed owner keys in the UNASSIGNED unit). The
@@ -4537,6 +4543,10 @@ class FileTableStore {
     return new Set(this.loadedUnits);
   }
 
+  inTransaction(): boolean {
+    return this.txContext.getStore() !== undefined;
+  }
+
   getFullyResidentLazyTables(): ReadonlySet<string> {
     // Same snapshot rule as getResidentChatUnits. Eager tables live in
     // fullyResidentTables from construction, so report only the lazy tier —
@@ -6681,6 +6691,7 @@ export async function createFileNativeDB(testHooks?: FileNativeStoreTestHooks): 
     trimResidentChatUnits: (keep) => store.trimResidentChatUnits(keep),
     scanLazyTablesByChat: (tables, visit) => store.scanLazyTablesByChat(tables, visit),
     getFullyResidentLazyTables: () => store.getFullyResidentLazyTables(),
+    inTransaction: () => store.inTransaction(),
     getResidentLazyRows: (table) => store.getResidentLazyRows(table),
     getStorageStats: () => store.getStorageStats(),
     ...(testHooks

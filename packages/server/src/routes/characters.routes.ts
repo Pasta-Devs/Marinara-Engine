@@ -3048,66 +3048,107 @@ export async function charactersRoutes(app: FastifyInstance) {
       .send(streamExportZip(files));
   });
 
+  /** The card's own lorebook changed between the route's read and the import's commit (#10173). */
+  class CardBookChangedError extends Error {}
+
   app.post<{ Params: { id: string } }>("/:id/embedded-lorebook/import", async (req, reply) => {
-    const char = await storage.getById(req.params.id);
-    if (!char) return notFound(reply, "Character not found");
+    // Lock order (#10173): chat metadata queues (a reimport takes them all), then the card's update queue, then the
+    // import's transaction. A package holding a chat lock may be waiting on the card queue (updateCharacterExtensions),
+    // so the card queue is never held while waiting for the chat queues. The card is read before the locks; under
+    // them, beforeCommit checks that its book is unchanged, and the import starts over with the newer book if not.
+    for (let attempt = 1; ; attempt++) {
+      const char = await storage.getById(req.params.id);
+      if (!char) return notFound(reply, "Character not found");
 
-    const charData = JSON.parse(char.data) as Record<string, unknown>;
-    const book = charData.character_book as { entries?: unknown[] } | null | undefined;
-    const entries = Array.isArray(book?.entries) ? book.entries : [];
-    if (entries.length === 0) {
-      return reply.status(400).send({ error: "Character does not have an embedded lorebook" });
-    }
+      const charData = JSON.parse(char.data) as Record<string, unknown>;
+      const book = charData.character_book as { entries?: unknown[] } | null | undefined;
+      const entries = Array.isArray(book?.entries) ? book.entries : [];
+      if (entries.length === 0) {
+        return reply.status(400).send({ error: "Character does not have an embedded lorebook" });
+      }
+      const bookAsRead = JSON.stringify(book ?? null);
 
-    const extensions =
-      charData.extensions && typeof charData.extensions === "object"
-        ? ({ ...(charData.extensions as Record<string, unknown>) } as Record<string, unknown>)
-        : {};
-    const importMetadata =
-      extensions.importMetadata && typeof extensions.importMetadata === "object"
-        ? ({ ...(extensions.importMetadata as Record<string, unknown>) } as Record<string, unknown>)
-        : {};
-    const embeddedLorebookMetadata =
-      importMetadata.embeddedLorebook && typeof importMetadata.embeddedLorebook === "object"
-        ? ({ ...(importMetadata.embeddedLorebook as Record<string, unknown>) } as Record<string, unknown>)
-        : {};
+      const extensions =
+        charData.extensions && typeof charData.extensions === "object"
+          ? (charData.extensions as Record<string, unknown>)
+          : {};
+      const importMetadata =
+        extensions.importMetadata && typeof extensions.importMetadata === "object"
+          ? (extensions.importMetadata as Record<string, unknown>)
+          : {};
+      const embeddedLorebookMetadata =
+        importMetadata.embeddedLorebook && typeof importMetadata.embeddedLorebook === "object"
+          ? (importMetadata.embeddedLorebook as Record<string, unknown>)
+          : {};
 
-    const result = await importSTLorebook(
-      // The card book's own settings (description, scan depth, token budget, recursion) come along.
-      { ...book, name: String(charData.name ?? "Character Lorebook"), entries },
-      app.db,
-      {
-        characterId: req.params.id,
-        allowLocalImagePaths: true,
-        namePrefix: String(charData.name ?? "Character"),
-        existingLorebookId:
-          typeof embeddedLorebookMetadata.lorebookId === "string" ? embeddedLorebookMetadata.lorebookId : null,
-        beforeCommit: async (tx, result) => {
-          extensions.importMetadata = {
-            ...importMetadata,
-            embeddedLorebook: {
-              ...embeddedLorebookMetadata,
-              hasEmbeddedLorebook: true,
-              lorebookId: result.lorebookId,
+      const pointerAsRead =
+        typeof embeddedLorebookMetadata.lorebookId === "string" ? embeddedLorebookMetadata.lorebookId : null;
+
+      let result: Awaited<ReturnType<typeof importSTLorebook>>;
+      try {
+        result = await importSTLorebook(
+          // The card book's own settings (description, scan depth, token budget, recursion) come along.
+          { ...book, name: String(charData.name ?? "Character Lorebook"), entries },
+          app.db,
+          {
+            characterId: req.params.id,
+            allowLocalImagePaths: true,
+            namePrefix: String(charData.name ?? "Character"),
+            existingLorebookId: pointerAsRead,
+            aroundTransaction: (run) => withCharacterUpdateQueue(req.params.id, run),
+            beforeCommit: async (tx, result) => {
+              // Under the card queue (see above): the card as it is now, which no queued save can change before commit.
+              const txCharacters = createCharactersStorage(tx);
+              const fresh = await txCharacters.getById(req.params.id);
+              if (!fresh) throw new Error("Character no longer exists");
+              const freshData = JSON.parse(fresh.data) as Record<string, unknown>;
+              const freshExtensions =
+                freshData.extensions && typeof freshData.extensions === "object"
+                  ? ({ ...(freshData.extensions as Record<string, unknown>) } as Record<string, unknown>)
+                  : {};
+              const freshImportMetadata =
+                freshExtensions.importMetadata && typeof freshExtensions.importMetadata === "object"
+                  ? (freshExtensions.importMetadata as Record<string, unknown>)
+                  : {};
+              const freshEmbedded =
+                freshImportMetadata.embeddedLorebook && typeof freshImportMetadata.embeddedLorebook === "object"
+                  ? (freshImportMetadata.embeddedLorebook as Record<string, unknown>)
+                  : {};
+              // The book and the pointer as the route read them: a different lorebook with the same content would pass
+              // a book-only check, and the import would point the card back at the lorebook it read.
+              const freshPointer = typeof freshEmbedded.lorebookId === "string" ? freshEmbedded.lorebookId : null;
+              if (JSON.stringify(freshData.character_book ?? null) !== bookAsRead || freshPointer !== pointerAsRead) {
+                throw new CardBookChangedError();
+              }
+              freshExtensions.importMetadata = {
+                ...freshImportMetadata,
+                embeddedLorebook: { ...freshEmbedded, hasEmbeddedLorebook: true, lorebookId: result.lorebookId },
+              };
+
+              const updated = await txCharacters.update(req.params.id, { extensions: freshExtensions as any });
+
+              if (!updated) throw new Error("Character no longer exists");
+              await syncCharacterBookFromLorebook(tx, result.lorebookId, { throwOnError: true });
             },
-          };
+          },
+        );
+      } catch (error) {
+        if (!(error instanceof CardBookChangedError)) throw error;
+        if (attempt >= 3) {
+          return reply
+            .status(409)
+            .send({ error: "The character's lorebook kept changing during the import; try again" });
+        }
+        continue;
+      }
 
-          const updated = await createCharactersStorage(tx).update(req.params.id, {
-            extensions: extensions as any,
-          });
-
-          if (!updated) throw new Error("Character no longer exists");
-          await syncCharacterBookFromLorebook(tx, result.lorebookId, { throwOnError: true });
-        },
-      },
-    );
-
-    return {
-      success: true,
-      lorebookId: result.lorebookId,
-      entriesImported: result.entriesImported,
-      reimported: result.reimported ?? false,
-    };
+      return {
+        success: true,
+        lorebookId: result.lorebookId,
+        entriesImported: result.entriesImported,
+        reimported: result.reimported ?? false,
+      };
+    }
   });
 
   // Remove the embedded lorebook from this character's card: drop

@@ -254,14 +254,21 @@ export async function withChatMessagePatchTransaction<T>(
  * read a chat before it would otherwise write its stale merge over the rewrite. Queues before the transaction, the
  * order patchMetadata uses; a chat created while the queues were awaited is not held, so they are taken again.
  */
-export async function withAllChatMetadataQueues<T>(db: DB, operation: (tx: DB) => Promise<T>): Promise<T> {
+export async function withAllChatMetadataQueues<T>(
+  db: DB,
+  operation: (tx: DB) => Promise<T>,
+  /** Wraps the transaction inside the queues: a caller's own lock goes here, after the chat metadata queues. */
+  aroundTransaction: <R>(run: () => Promise<R>) => Promise<R> = (run) => run(),
+): Promise<T> {
   for (;;) {
     const lockedIds = new Set((await db.select({ id: chats.id }).from(chats)).map((chat) => chat.id));
     const result = await withPatchQueues(metadataPatchQueues, [...lockedIds], () =>
-      db.transaction(async (tx) => {
-        if ((await tx.select({ id: chats.id }).from(chats)).some((chat) => !lockedIds.has(chat.id))) return null;
-        return { value: await operation(tx) };
-      }),
+      aroundTransaction(() =>
+        db.transaction(async (tx) => {
+          if ((await tx.select({ id: chats.id }).from(chats)).some((chat) => !lockedIds.has(chat.id))) return null;
+          return { value: await operation(tx) };
+        }),
+      ),
     );
     if (result) return result.value;
   }
@@ -2199,35 +2206,44 @@ export function createChatsStorage(db: DB) {
       );
     },
 
-    async pruneLorebookChatMetadata(remove: (tx: DB) => Promise<string[]>, lorebookId?: string) {
+    async pruneLorebookChatMetadata(
+      remove: (tx: DB) => Promise<string[]>,
+      lorebookId?: string,
+      options: { aroundTransaction?: <R>(run: () => Promise<R>) => Promise<R> } = {},
+    ) {
       // Deletion and metadata cleanup roll back together.
-      await withAllChatMetadataQueues(db, async (tx) => {
-        const allChats = await db.select().from(chats);
-        const removedEntryIds = new Set(await remove(tx));
-        for (const chat of allChats) {
-          const metadata = parseMetadata(chat.metadata);
-          const hasBook =
-            lorebookId &&
-            ["activeLorebookIds", "excludedLorebookIds"].some(
-              (key) => Array.isArray(metadata[key]) && metadata[key].includes(lorebookId),
-            );
-          if (!hasBook && Object.keys(lorebookEntryStateRemovalPatch(metadata, removedEntryIds)).length === 0) continue;
+      await withAllChatMetadataQueues(
+        db,
+        async (tx) => {
+          const allChats = await db.select().from(chats);
+          const removedEntryIds = new Set(await remove(tx));
+          for (const chat of allChats) {
+            const metadata = parseMetadata(chat.metadata);
+            const hasBook =
+              lorebookId &&
+              ["activeLorebookIds", "excludedLorebookIds"].some(
+                (key) => Array.isArray(metadata[key]) && metadata[key].includes(lorebookId),
+              );
+            if (!hasBook && Object.keys(lorebookEntryStateRemovalPatch(metadata, removedEntryIds)).length === 0)
+              continue;
 
-          await this.patchMetadata(
-            chat.id,
-            (current) => {
-              const patch = lorebookEntryStateRemovalPatch(current, removedEntryIds);
-              if (lorebookId) {
-                for (const key of ["activeLorebookIds", "excludedLorebookIds"]) {
-                  if (Array.isArray(current[key])) patch[key] = current[key].filter((id) => id !== lorebookId);
+            await this.patchMetadata(
+              chat.id,
+              (current) => {
+                const patch = lorebookEntryStateRemovalPatch(current, removedEntryIds);
+                if (lorebookId) {
+                  for (const key of ["activeLorebookIds", "excludedLorebookIds"]) {
+                    if (Array.isArray(current[key])) patch[key] = current[key].filter((id) => id !== lorebookId);
+                  }
                 }
-              }
-              return patch;
-            },
-            { metadataQueueHeld: true },
-          );
-        }
-      });
+                return patch;
+              },
+              { metadataQueueHeld: true },
+            );
+          }
+        },
+        options.aroundTransaction,
+      );
     },
 
     async remove(id: string) {
