@@ -12,7 +12,13 @@ import {
   redactStoredSecretsDeep,
   resolveChatMetadataSecretPlaceholders,
 } from "../../utils/stored-secrets.js";
-import { applyChatModelOverride, readChatModelOverride } from "../generation/connection-resolution.js";
+import {
+  applyChatModelOverride,
+  readChatDeletedModel,
+  readChatFollowsMain,
+  readChatModelOverride,
+  resolveChatConnectionOrFallback,
+} from "../generation/connection-resolution.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -58,7 +64,9 @@ import { createPromptsStorage } from "../storage/prompts.storage.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
 import { runLorebookTestScan, type LorebookTestBlockReason } from "../lorebook/test-scan.js";
 import { loadLorebookIncludes } from "../lorebook/index.js";
-import { buildGenerationPromptPresetCandidates } from "../../routes/generate/prompt-preset-selection.js";
+import { findGenerationPromptPreset, previewGenerationParameters } from "../generation/parameter-preview.js";
+import { summarizeAgentModels } from "../generation/agent-model-summary.js";
+import { createLocalSidecarGenerationConnection } from "../generation/local-sidecar-generation-connection.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
 import {
   clearCharacterEmbeddedLorebook,
@@ -120,6 +128,11 @@ import {
   lorebookDecisionModeSchema,
   parseLorebookDecisionActivation,
   BUILT_IN_AGENT_MANIFESTS,
+  BUILT_IN_AGENTS,
+  LOCAL_SIDECAR_CONNECTION_ID,
+  type AgentModelSummary,
+  type AgentModelSummaryConnection,
+  type GenerationFallbackNotice,
   compareCapabilityPackageVersions,
   type CapabilityPackageVersionNote,
   type InstalledCapabilityPackage,
@@ -3274,6 +3287,73 @@ export function summarizeMergedAgentRow(manifest: BuiltInAgentManifest | undefin
   };
 }
 
+/** #10220: the id an agent's model summary is keyed by, as the Agents list opens it: type for built-ins, saved id otherwise. */
+function agentModelKey(type: unknown, id: unknown): string {
+  return BUILT_IN_AGENTS.some((agent) => agent.id === type) ? String(type) : String(id ?? "");
+}
+
+/** #10220: an agent's model as the Agents list shows it (#10017), for `agent.get`; named without connection ids. */
+function compactAgentModel(summary: AgentModelSummary): Row {
+  if (!summary.route) return { notApplicable: summary.notApplicable };
+  const { source, primary, unavailable, fallback, maxOutputTokens, outputCap, contextMessages } = summary.route;
+  const named = (connection: AgentModelSummaryConnection | null | undefined) =>
+    connection ? { name: connection.name, model: connection.model } : null;
+  return {
+    source,
+    primary: named(primary),
+    ...(unavailable ? { unavailable } : {}),
+    fallback: named(fallback),
+    maxOutputTokens,
+    outputCap,
+    contextMessages,
+  };
+}
+
+// #10220: a connection's model id has no length limit, so agent.list shortens each id it names to this many characters.
+const AGENT_LIST_MODEL_ID_MAX = 80;
+
+/**
+ * #10220: `agent.list`'s one-line form of the same model (model ids, fallback, output limit), so a list of dozens of
+ * agents stays within one tool output; `agent.get` carries every field, with connection names and context messages.
+ */
+function agentModelLine(summary: AgentModelSummary): string {
+  const { route } = summary;
+  if (!route) return `none (${summary.notApplicable})`;
+  let shortened = false;
+  const id = (connection: AgentModelSummaryConnection) => {
+    const full = connection.model || connection.name || connection.connectionId;
+    if (full.length <= AGENT_LIST_MODEL_ID_MAX) return full;
+    shortened = true;
+    return truncateStr(full, AGENT_LIST_MODEL_ID_MAX);
+  };
+  const model = route.primary ? id(route.primary) : route.unavailable ? "none" : "the chat's model";
+  const cap = route.outputCap !== null && route.outputCap < route.maxOutputTokens ? ` (cap ${route.outputCap})` : "";
+  const parts = route.unavailable
+    ? [`${route.source}: ${model}, skipped (${route.unavailable})`]
+    : [
+        `${route.source}: ${model}`,
+        route.fallback ? `fallback: ${id(route.fallback)}` : "no fallback",
+        `${route.maxOutputTokens} max tokens${cap}`,
+      ];
+  if (shortened) parts.push("model ids shortened, agent.get has them in full");
+  return parts.join(" · ");
+}
+
+/**
+ * The Model a chat is set to: its own, else the Main default, with the chat's catalog pick applied. `chat.diagnose`
+ * reads its preset from it; null for Shuffle and for a chat with neither. `chat.effective` resolves as generation does.
+ */
+async function readChatConnection(db: DB, chat: { connectionId?: string | null; metadata?: unknown }) {
+  const connections = createConnectionsStorage(db);
+  const stored =
+    chat.connectionId === LOCAL_SIDECAR_CONNECTION_ID
+      ? createLocalSidecarGenerationConnection()
+      : chat.connectionId
+        ? await connections.getById(chat.connectionId)
+        : await connections.getDefault();
+  return stored ? applyChatModelOverride(stored, readChatModelOverride(chat)) : null;
+}
+
 const CATALOG_DETAIL_RELEASE_NOTES_LIMIT = 3;
 const CATALOG_DETAIL_RELEASE_NOTES_TIMEOUT_MS = 1_500;
 
@@ -6268,6 +6348,19 @@ export class MariDbService {
     }
   }
 
+  /** #10220: each agent's model from the Agents list's resolver (`GET /agents/model-summary`), read in `chatId` when given. */
+  private async agentModelsByKey(chatId: string | undefined): Promise<Map<string, AgentModelSummary>> {
+    const chat = chatId ? await createChatsStorage(this.db).getById(chatId) : null;
+    if (chatId && !chat) throw missingRecord("chat", chatId, "chat.list");
+    const summaries = await summarizeAgentModels({
+      connections: createConnectionsStorage(this.db),
+      configuredAgents: await createAgentsStorage(this.db).list(),
+      chatMetadata: chat ? parseJsonRecord(chat.metadata) : undefined,
+      chatConnectionId: chat?.connectionId && chat.connectionId !== "random" ? chat.connectionId : null,
+    });
+    return new Map(summaries.map((summary) => [summary.agentId, summary]));
+  }
+
   private async executeAgentAction(
     sub: string,
     args: Row,
@@ -6275,7 +6368,6 @@ export class MariDbService {
   ): Promise<MariDbCommandResult> {
     switch (sub) {
       case "list": {
-        const limit = normalizeLimit(firstNumber(args, ["limit"]), 50, 1000);
         const search = firstString(args, ["search", "query"])?.toLowerCase();
         const configByType = new Map<string, Row>();
         for (const row of await this.rawRows("agent_configs")) {
@@ -6293,7 +6385,18 @@ export class MariDbService {
           )
           .filter((summary) => !search || JSON.stringify(summary).toLowerCase().includes(search))
           .sort((a, b) => String(a.name ?? "").localeCompare(String(b.name ?? "")));
-        return { ok: true, mode: "read", command: context.command, output: summaries.slice(0, limit) };
+        const models = await this.agentModelsByKey(firstString(args, ["chatId", "chat_id"]));
+        const rows = summaries.map((summary) => {
+          const model = models.get(agentModelKey(summary.type, summary.id));
+          return model ? { ...summary, model: agentModelLine(model) } : summary;
+        });
+        // #10220: paged like the other lists (#9323), so a page of long rows stops short with a nextOffset.
+        return {
+          ok: true,
+          mode: "read",
+          command: context.command,
+          output: pageListRows(rows, firstNumber(args, ["offset"]), firstNumber(args, ["limit"])),
+        };
       }
       case "get": {
         const id = firstString(args, ["id", "agentId", "agentConfigId"]);
@@ -6303,11 +6406,19 @@ export class MariDbService {
         }
         const agentsStorage = createAgentsStorage(this.db);
         const row = (id ? await agentsStorage.getById(id) : null) ?? (await agentsStorage.getByType(type ?? id!));
+        // #10220: a built-in agent never configured has no saved row; it reads as agent.list shows it (id null).
+        const manifest = row ? undefined : BUILT_IN_AGENT_MANIFESTS.find((agent) => agent.id === (type ?? id));
+        if (!row && !manifest) return { ok: false, mode: "read", command: context.command, output: null };
+        const models = await this.agentModelsByKey(firstString(args, ["chatId", "chat_id"]));
+        const model = models.get(row ? agentModelKey(row.type, row.id) : manifest!.id);
         return {
-          ok: Boolean(row),
+          ok: true,
           mode: "read",
           command: context.command,
-          output: row ? parseRow("agent_configs", row as unknown as Row) : null,
+          output: {
+            ...(row ? parseRow("agent_configs", row as unknown as Row) : summarizeMergedAgentRow(manifest, undefined)),
+            ...(model ? { effectiveModel: compactAgentModel(model) } : {}),
+          },
         };
       }
       case "runs": {
@@ -9033,6 +9144,8 @@ export class MariDbService {
     if (sub === "updatemessage") return this.executeChatUpdateMessage(args, context);
     // R3: the reply checkup for Professor Mari — numbers and names only, never message text.
     if (sub === "diagnose") return this.executeChatDiagnose(args, context);
+    // #10220: where the chat's connection, preset and generation parameters come from.
+    if (sub === "effective") return this.executeChatEffective(args, context);
     // #7289: nanoid ids start with "--" about 1 in 4096, so values must never read as flags:
     // flag values ride `--flag=value` and positionals go after the `--` end-of-options marker.
     const argv = [sub];
@@ -9285,22 +9398,15 @@ export class MariDbService {
         "Token Budget": (row as unknown as Lorebook).tokenBudget,
       }));
 
-    const connectionsStorage = createConnectionsStorage(this.db);
-    const storedConnection = chat.connectionId
-      ? await connectionsStorage.getById(chat.connectionId)
-      : await connectionsStorage.getDefault();
-    const connection = storedConnection ? applyChatModelOverride(storedConnection, readChatModelOverride(chat)) : null;
-    const presetCandidates = buildGenerationPromptPresetCandidates({
+    const connection = await readChatConnection(this.db, chat);
+    const found = await findGenerationPromptPreset(createPromptsStorage(this.db), {
       chatMode: chat.mode,
       chatPromptPresetId: chat.promptPresetId,
       connectionPromptPresetId: connection?.promptPresetId ?? null,
     });
-    const promptsStorage = createPromptsStorage(this.db);
     let preset: { name: string; sends: string[] } | null = null;
-    for (const candidate of presetCandidates) {
-      const row = await promptsStorage.getById(candidate.id);
-      if (!row) continue;
-      const parameters = parseJsonMaybe(row.parameters);
+    if (found) {
+      const parameters = parseJsonMaybe(found.preset.parameters);
       const enabledParameters =
         parameters && typeof parameters === "object" && !Array.isArray(parameters)
           ? ((parameters as Row).enabledParameters as Record<string, boolean> | undefined)
@@ -9308,8 +9414,7 @@ export class MariDbService {
       const sends = GENERATION_PARAMETER_SEND_KEYS.filter((key) => enabledParameters?.[key] !== false).map(
         (key) => GENERATION_PARAMETER_LABELS[key],
       );
-      preset = { name: row.name, sends };
-      break;
+      preset = { name: found.preset.name, sends };
     }
 
     return {
@@ -9347,6 +9452,116 @@ export class MariDbService {
         preset,
       },
     };
+  }
+
+  /**
+   * #10220: the chat's connection, preset and generation parameters, each with the layer it comes from. The parameters
+   * are the Effective line's resolver (`POST /generate/parameters`) run on the connection the reply uses, so her answer
+   * matches generation. A read: it stages and writes nothing.
+   */
+  private async executeChatEffective(
+    args: Row,
+    context: { command: string; sessionId: string; cwd?: string },
+  ): Promise<MariDbCommandResult> {
+    const chatId = requiredString(args, ["chatId", "chat_id", "id"], "chat id");
+    const chat = await createChatsStorage(this.db).getById(chatId);
+    if (!chat) {
+      return {
+        ok: false,
+        mode: "read",
+        command: context.command,
+        error: missingRecord("chat", chatId, "chat.list").message,
+      };
+    }
+    const read = (output: Row): MariDbCommandResult => ({
+      ok: true,
+      mode: "read",
+      command: context.command,
+      output: { chatId, chatName: chat.name, mode: chat.mode, ...output },
+    });
+    const presets = createPromptsStorage(this.db);
+    const presetOf = (found: Awaited<ReturnType<typeof findGenerationPromptPreset>>) =>
+      found ? { id: found.preset.id, name: found.preset.name, source: found.source } : null;
+    const chatOnlyPreset = async () =>
+      presetOf(
+        await findGenerationPromptPreset(presets, { chatMode: chat.mode, chatPromptPresetId: chat.promptPresetId }),
+      );
+    if (chat.connectionId === "random") {
+      return read({
+        connection: { source: "shuffle" },
+        preset: await chatOnlyPreset(),
+        parameters: null,
+        note: "Shuffle picks a connection for each reply, so the connection, its parameters and, in roleplay, a preset set on that connection are not fixed.",
+      });
+    }
+    // Generation's own resolver: the chat's connection with its model pick, else the Main default, or the stand-in a
+    // reply uses when that connection is gone or blocked or the deleted-model sweep cleared it (the Main default, else
+    // Main's "If it fails" model). The notice generation shows the user becomes the note here.
+    const connections = createConnectionsStorage(this.db);
+    const deletedModel = readChatDeletedModel(chat);
+    let notice = null as GenerationFallbackNotice | null;
+    const connection = await resolveChatConnectionOrFallback(
+      connections,
+      chat.connectionId || null,
+      (sent) => {
+        notice = sent;
+      },
+      readChatModelOverride(chat),
+      readChatFollowsMain(chat),
+      deletedModel,
+    );
+    const lost = (reason: string, connectionId: string | null | undefined, name: string | null | undefined) => {
+      const what = connectionId
+        ? `The chat's connection ${JSON.stringify(connectionId)}`
+        : `The chat's model ${JSON.stringify(name)}`;
+      return `${what} ${reason === "deleted" ? "no longer exists" : `is unavailable (${reason})`}`;
+    };
+    if (!connection) {
+      const reason =
+        (chat.connectionId ? (await connections.unavailableReason(chat.connectionId))?.reason : null) ??
+        (deletedModel ? "deleted" : null);
+      return read({
+        connection: null,
+        preset: await chatOnlyPreset(),
+        parameters: null,
+        note: reason
+          ? `${lost(reason, chat.connectionId, deletedModel)}, and no default or "If it fails" connection can answer.`
+          : "The chat has no connection and no default connection is set.",
+      });
+    }
+    const source = !notice
+      ? chat.connectionId
+        ? "chat"
+        : "default"
+      : notice.reason === "deleted" && connection.id === (await connections.getDefault())?.id
+        ? "default"
+        : "fallback";
+    // The preview reads the connection the reply uses, so a chat's own model pick drops the saved connection's
+    // preset, parameters and Max Tokens, as in generation. The built-in model has no saved settings to preview.
+    const previewed =
+      connection.id === LOCAL_SIDECAR_CONNECTION_ID
+        ? null
+        : await previewGenerationParameters(this.db, { connectionId: connection.id, chatId }, connection);
+    const notes = [
+      notice?.reason &&
+        `${lost(notice.reason, notice.unavailableConnectionId, notice.unavailableName)}, so replies use this one.`,
+      !previewed?.preview && "Parameters are not previewed for the built-in model.",
+    ].filter(Boolean);
+    return read({
+      connection: {
+        id: connection.id,
+        name: connection.name,
+        provider: connection.provider,
+        model: connection.model,
+        source,
+        // The chat's own model pick runs on its connection's key.
+        ...(!notice && readChatModelOverride(chat) ? { modelSource: "chat" } : {}),
+      },
+      // The preset the parameters were read with, so a "preset" source names it.
+      preset: previewed?.preview ? presetOf(previewed.preset) : await chatOnlyPreset(),
+      parameters: previewed?.preview?.parameters ?? null,
+      ...(notes.length ? { note: notes.join(" ") } : {}),
+    });
   }
 
   private async executeThemeCommand(

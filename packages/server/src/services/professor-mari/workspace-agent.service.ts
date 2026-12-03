@@ -568,6 +568,7 @@ export const PROFESSOR_MARI_APP_DATA_ACTIONS = [
   "chat.messages",
   "chat.search",
   "chat.diagnose",
+  "chat.effective",
   "chat.updateMessage",
   "character.list",
   "character.get",
@@ -1129,7 +1130,7 @@ export function workspaceCommandKnowledgePrompt() {
 
 \`app_data\` quick reference:
 - Shipped skills are procedures you must read, never optional docs: before the first write or multi-step answer on a surface one covers (characters, onboarding, lorebooks, presets, themes, extensions, decisions, home widgets, reply repair), \`skill.get\` it in that same response. Explaining how one of those surfaces works counts too — read its skill before you explain it. Acting without it is guessing.
-- Reads: \`chat.list|get|messages|search|diagnose\`, \`character.list|get|search|folder.list|onboarding.get|rulesetSheet.get\`, \`persona.list|get|search|rulesetSheet.get\`, \`lorebook.list|get|entries|getEntry|search|testScan|folder.list|libraryFolder.list\`, \`theme.list|active|get\`, \`personal_extension.list|get|search\`, \`agent.list|get|search|runs\`, \`preset.list|get|search|sections|getSection|groups|getGroup|choiceBlocks|getChoiceBlock\`, \`home_widget.list|get\`, \`skill.list|get\`, \`instruction.list|get\`. Reads take the record id at the top level (\`id\` for \`skill.get\`, \`characterId\` for \`character.get\`); \`data\` carries entity fields a write sets, never a read's id.
+- Reads: \`chat.list|get|messages|search|diagnose|effective\`, \`character.list|get|search|folder.list|onboarding.get|rulesetSheet.get\`, \`persona.list|get|search|rulesetSheet.get\`, \`lorebook.list|get|entries|getEntry|search|testScan|folder.list|libraryFolder.list\`, \`theme.list|active|get\`, \`personal_extension.list|get|search\`, \`agent.list|get|search|runs\`, \`preset.list|get|search|sections|getSection|groups|getGroup|choiceBlocks|getChoiceBlock\`, \`home_widget.list|get\`, \`skill.list|get\`, \`instruction.list|get\`. Reads take the record id at the top level (\`id\` for \`skill.get\`, \`characterId\` for \`character.get\`); \`data\` carries entity fields a write sets, never a read's id. To explain where a setting comes from, read \`chat.effective\` (\`chatId\`; the chat's connection, preset and generation parameters) or \`agent.list\`/\`agent.get\` (each agent's model, fallback and output limit), which give each value with the layer it comes from, before you search the source.
 - Chat reading: use \`chat.messages\` with \`chatId\`; preserve user-requested bounds with \`last\` or \`afterPost\`, and page only inside that range with \`limit\` and \`offset\`.
 - Oversized chat ranges elide \`messages\`; re-read one post with \`last: 1\` or \`afterPost\`, \`field: "messages[0].content"\`, and \`offset\`/\`limit\` content windows.
 - Themes: read skill \`builtin-themes\` with \`skill.get\` BEFORE you create, edit or activate a theme, explain what custom CSS can reach, or style one chat's card. \`apply\` is read from the top level only, and a theme is one document-wide \`<style>\`: keep it to paint on the documented classes, never to hide, move or fake a control.
@@ -1944,6 +1945,7 @@ function parseTextualWorkspaceCommandCalls(content: string): WorkspaceCommandCal
 // text passes through here in parseAssistantWorkspaceAction; command arguments and debug logs stay raw.
 const INTERNAL_NAME_WORDS: Record<string, string> = {
   "chat.diagnose": "the chat checkup",
+  "chat.effective": "the chat settings lookup",
   "agent.list": "your installed agents",
   "agent.catalog.get": "the agent catalog",
   "agent.documentation.get": "the agent user guide",
@@ -2625,14 +2627,14 @@ export function replyCheckupChatId(text: string, context: ProfessorMariAskContex
 }
 
 // Exported for the regression lane (L1: `agent.runs` must classify as read-only;
-// L4: `lorebook.testScan` must classify as read-only too; R3: `chat.diagnose` too).
+// L4: `lorebook.testScan` must classify as read-only too; R3: `chat.diagnose` too; #10220: `chat.effective` too).
 export function appDataActionLooksReadOnly(action: unknown): boolean {
   if (typeof action !== "string") return false;
   const normalized = action
     .trim()
     .toLowerCase()
     .replace(/[-_\s]+/g, "");
-  return /\.(list|get|getentry|search|active|entries|messages|sections|getsection|groups|getgroup|choiceblocks|getchoiceblock|runs|testscan|diagnose)$/.test(
+  return /\.(list|get|getentry|search|active|entries|messages|sections|getsection|groups|getgroup|choiceblocks|getchoiceblock|runs|testscan|diagnose|effective)$/.test(
     normalized,
   );
 }
