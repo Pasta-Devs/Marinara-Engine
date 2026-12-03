@@ -21,6 +21,11 @@ assert.deepEqual(normalizeWardrobeTags([" Date ", "date", "", "  ", 5, null, "Fo
 assert.deepEqual(normalizeWardrobeTags(["x".repeat(WARDROBE_TAG_MAX + 10)]), ["x".repeat(WARDROBE_TAG_MAX)]);
 assert.equal(normalizeWardrobeTags(Array.from({ length: 30 }, (_, i) => `t${i}`)).length, WARDROBE_TAGS_MAX);
 assert.deepEqual(normalizeWardrobeTags("date"), [], "a non-array gives no tags");
+assert.deepEqual(
+  normalizeWardrobeTags(["a".repeat(WARDROBE_TAG_MAX - 1) + "😀"]),
+  ["a".repeat(WARDROBE_TAG_MAX - 1)],
+  "a cut never keeps half an emoji",
+);
 // Lenient on the card: bad tags drop alone, the item stays; no tags means no key.
 const lenient = wardrobeItemSchema.parse({ id: "a", name: "A", mode: "outfit", tags: "date" });
 assert.equal(lenient.tags, undefined);

@@ -114,14 +114,12 @@ export function createCapabilityWardrobeHost(db: DB, permissions: readonly strin
       const next = normalizeWardrobeTags(tags);
       const found = await characters.getById(ownerId);
       if (!found) throw new Error(`[capability] wardrobe.setTags: owner ${ownerId} was not found`);
-      const persona = found.library === "persona";
-      // The same queue as the editor's saves of this card, so neither write drops the other. A persona takes both:
-      // its editor saves on the persona queue, and updateCharacterExtensions (which takes persona ids) on the
-      // character queue. Always persona first, then character; nothing takes them the other way round.
+      // The same queues as the card's other writers, so none drops another's change: a persona editor saves on the
+      // persona queue, character saves and updateCharacterExtensions (which takes persona ids) on the character
+      // queue. Every card takes both, persona first: the card can move library after the read above, so the choice
+      // can't depend on it. Nothing takes them the other way round.
       const queue = <T>(id: string, update: () => Promise<T>) =>
-        persona
-          ? withPersonaUpdateQueue(id, () => withCharacterUpdateQueue(id, update))
-          : withCharacterUpdateQueue(id, update);
+        withPersonaUpdateQueue(id, () => withCharacterUpdateQueue(id, update));
       return queue(ownerId, async () => {
         const row = await characters.getById(ownerId);
         if (!row) throw new Error(`[capability] wardrobe.setTags: owner ${ownerId} was not found`);

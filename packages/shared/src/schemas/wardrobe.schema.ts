@@ -9,6 +9,13 @@ export const WARDROBE_MODES = ["outfit", "transformation"] as const;
 export const WARDROBE_TAG_MAX = 40;
 export const WARDROBE_TAGS_MAX = 20;
 
+/** Cuts at `max` UTF-16 units without leaving half an emoji: a cut that would end on a high surrogate stops one earlier. */
+function cutAt(value: string, max: number): string {
+  if (value.length <= max) return value;
+  const last = value.charCodeAt(max - 1);
+  return value.slice(0, last >= 0xd800 && last < 0xdc00 ? max - 1 : max);
+}
+
 /**
  * A wardrobe item's tags (#10142): for sorting and for packages, never sent to a model. Strings only, trimmed and cut
  * to WARDROBE_TAG_MAX, empty ones dropped, duplicates dropped ignoring case (the first spelling stays), at most
@@ -20,7 +27,7 @@ export function normalizeWardrobeTags(value: unknown): string[] {
   const tags: string[] = [];
   for (const entry of value) {
     if (typeof entry !== "string") continue;
-    const tag = entry.trim().slice(0, WARDROBE_TAG_MAX).trim();
+    const tag = cutAt(entry.trim(), WARDROBE_TAG_MAX).trim();
     const key = tag.toLocaleLowerCase();
     if (!tag || seen.has(key)) continue;
     seen.add(key);
@@ -31,12 +38,8 @@ export function normalizeWardrobeTags(value: unknown): string[] {
 }
 export type WardrobeMode = (typeof WARDROBE_MODES)[number];
 
-/** Cuts at the cap without leaving half an emoji: a cut that would end on a high surrogate stops one unit earlier. */
 function cutDescription(value: string): string {
-  if (value.length <= WARDROBE_ITEM_DESCRIPTION_MAX) return value;
-  const last = value.charCodeAt(WARDROBE_ITEM_DESCRIPTION_MAX - 1);
-  const end = last >= 0xd800 && last < 0xdc00 ? WARDROBE_ITEM_DESCRIPTION_MAX - 1 : WARDROBE_ITEM_DESCRIPTION_MAX;
-  return value.slice(0, end);
+  return cutAt(value, WARDROBE_ITEM_DESCRIPTION_MAX);
 }
 
 /**
