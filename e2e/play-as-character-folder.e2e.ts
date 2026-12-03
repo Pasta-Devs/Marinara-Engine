@@ -8,7 +8,7 @@ import { expect, test, type APIRequestContext, type Locator, type Page } from "@
 import { readFileSync } from "node:fs";
 import { openChatSettings } from "./chat-settings-tools.js";
 import { seedUIState } from "./ui-state-fixture.js";
-import { chooseCharacter } from "./character-picker.js";
+import { chooseCharacter, waitForPickerWindow } from "./character-picker.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 const avatarPath = "/api/avatars/file/play-as-character-7093.png";
@@ -97,6 +97,8 @@ async function cleanUp(request: APIRequestContext, seeded: Seeded | undefined) {
 /** Finds Play as a character in the open Personas picker, opens the seeded folder, and returns its character rows. */
 async function openFolder(page: Page, folderName: string) {
   const picker = page.getByRole("dialog", { name: "Personas", exact: true });
+  // The scroll steps' stable checks can pass before a phone sheet starts its slide, so wait for it to land first.
+  await waitForPickerWindow(picker);
   const playAs = picker.getByRole("button", { name: "Play as a character" });
   // The toggle sits in the picker's scrolling list.
   const list = playAs.locator("xpath=..");
@@ -208,6 +210,7 @@ test("new chat setup keeps Play as a character folders usable", async ({ page, r
     await expectAvatarsInSlots(chosen, 1);
     // Opened again, the picker opens the pick's folder and marks the pick; closing the folder hides its rows.
     await chosen.click();
+    await waitForPickerWindow(picker);
     await expect(folder).toHaveAttribute("aria-expanded", "true");
     // A single pick is marked current; aria-pressed is for multiple picks.
     await expect(rows[0]!).toHaveAttribute("aria-current", "true");
