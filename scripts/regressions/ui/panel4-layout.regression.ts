@@ -103,3 +103,17 @@ assert.match(
   source("components/overhaul/prompt-viewer/prompt-viewer.css"),
   /\.ov-prompt-viewer\.ov-table-wrap \{[^}]*background-color: var\(--background\);\s*background-image: linear-gradient\(var\(--card\), var\(--card\)\);\s*container: kaio \/ inline-size;/u,
 );
+
+// #18: Chat settings uses the app's Select too; "No summaries yet" shows once; Send on Enter ticks the modes it is on in.
+for (const file of [
+  "features/chat-settings/ChatSettingsDrawer.tsx",
+  "features/chat-settings/PictureCheckFields.tsx",
+  "features/chat-settings/sections/ChatThemeSection.tsx",
+]) {
+  assert.doesNotMatch(source(file), /<select\b/u, file);
+}
+assert.doesNotMatch(source("components/chat/ChatSummaryPanel.tsx"), /"ui\.chat\.summarypopover\.noSummariesYet"/u);
+assert.match(
+  source("components/panels/SettingsPanel.tsx"),
+  /\{enterToSendRP \? <Check size="0\.75rem" aria-hidden="true" \/> : null\}/u,
+);

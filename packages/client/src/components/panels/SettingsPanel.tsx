@@ -2475,13 +2475,15 @@ function GeneralSettings() {
               <span className="text-xs">{localizeUi("settings.controls.sendOnEnter.label")}</span>
               <HelpTooltip text={localizeUi("settings.controls.sendOnEnter.help")} />
             </div>
-            <div className="flex flex-wrap items-center gap-1">
+            {/* A tick marks each mode where Enter sends, besides the filled chip (panel 4 #18: which were on was unclear). */}
+            <div className="flex flex-wrap items-center gap-1" data-send-on-enter-modes="">
               <button
                 type="button"
                 onClick={() => setEnterToSendRP(!enterToSendRP)}
                 aria-pressed={enterToSendRP}
                 className={SETTINGS_BUTTON_CLASS}
               >
+                {enterToSendRP ? <Check size="0.75rem" aria-hidden="true" /> : null}
                 {localizeUi("settings.modes.roleplay")}
               </button>
               <button
@@ -2490,6 +2492,7 @@ function GeneralSettings() {
                 aria-pressed={enterToSendConvo}
                 className={SETTINGS_BUTTON_CLASS}
               >
+                {enterToSendConvo ? <Check size="0.75rem" aria-hidden="true" /> : null}
                 {localizeUi("settings.modes.conversations")}
               </button>
               <button
@@ -2498,6 +2501,7 @@ function GeneralSettings() {
                 aria-pressed={enterToSendGame}
                 className={SETTINGS_BUTTON_CLASS}
               >
+                {enterToSendGame ? <Check size="0.75rem" aria-hidden="true" /> : null}
                 {localizeUi("settings.modes.game")}
               </button>
             </div>

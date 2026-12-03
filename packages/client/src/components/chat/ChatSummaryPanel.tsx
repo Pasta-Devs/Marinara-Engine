@@ -1706,14 +1706,15 @@ export function ChatSummaryPanel({
 
   return (
     <div data-chat-summary>
-      <p className={cn(NEUTRAL_PANEL_SUBTITLE, "mb-2 truncate")}>
-        {hasEntries
-          ? localizeUi("chat.summary.headerActive", {
-              count: enabledEntryCount,
-              tokens: formatTokenCount(enabledTokenEstimate),
-            })
-          : localizeUi("ui.chat.summarypopover.noSummariesYet")}
-      </p>
+      {/* With no summaries the list below says so, with what to do (panel 4 #18: "No summaries yet" twice). */}
+      {hasEntries ? (
+        <p className={cn(NEUTRAL_PANEL_SUBTITLE, "mb-2 truncate")}>
+          {localizeUi("chat.summary.headerActive", {
+            count: enabledEntryCount,
+            tokens: formatTokenCount(enabledTokenEstimate),
+          })}
+        </p>
+      ) : null}
 
       <div>
         {/* One column of groups under small headings, like the other Chat settings sections: no boxes, and no
