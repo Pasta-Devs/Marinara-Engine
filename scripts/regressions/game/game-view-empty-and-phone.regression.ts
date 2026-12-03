@@ -1,5 +1,5 @@
 // Panel 4, #14: the Game view before a background, phone narration width, and the Logs dialog.
-// Reads component source; the layout itself needs a browser.
+// regression-layout: source-path these are layout classes, a stylesheet rule and where the Logs dialog is drawn, inside the Game surface and narration, which need a browser (the game's audio, stores and page) to render.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
@@ -25,13 +25,10 @@ assert.equal(en["game.scene.noPicture.generate"], "Generate a background");
 assert.doesNotMatch(narration, /&& "pr-16"/u, "no box keeps a 64 px column clear down its whole height");
 const row = /const ACTIVE_SEGMENT_ACTIONS_ROW =\s*"([^"]+)"/u.exec(narration)?.[1] ?? "";
 assert.match(row, /max-sm:static/u);
-assert.match(row, /\[@media\(pointer:coarse\)\]:static/u);
-assert.match(narration, /ACTIVE_SEGMENT_ACTIONS_CLEARANCE = "pr-16 max-sm:pr-3 \[@media\(pointer:coarse\)\]:pr-3"/u);
-assert.match(
-  narration,
-  /\[@media\(pointer:coarse\)\]:min-h-11 \[@media\(pointer:coarse\)\]:min-w-11/u,
-  "44 px buttons on touch",
-);
+// Touch follows the touch device (the touch: variant), not only a coarse pointer.
+assert.match(row, /(?:^| )touch:static(?: |$)/u);
+assert.match(narration, /ACTIVE_SEGMENT_ACTIONS_CLEARANCE = "pr-16 max-sm:pr-3 touch:pr-3"/u);
+assert.match(narration, /touch:min-h-11 touch:min-w-11/u, "44 px buttons on touch");
 
 // Logs: drawn on the page's own layer, so the main area can't clip it.
 assert.match(narration, /\{logsOpen &&\s*showLogsButton &&\s*createPortal\(/u);
