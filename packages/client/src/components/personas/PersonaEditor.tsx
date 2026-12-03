@@ -125,7 +125,7 @@ import { GalleryCleanUpButton } from "../ui/GalleryCleanUpButton";
 import { GalleryDescribeButton } from "../ui/GalleryDescribeButton";
 import { useSaveGalleryDescription } from "../../hooks/use-gallery-descriptions";
 import { CallClipGenerationModal } from "../ui/CallClipGenerationModal";
-import { api, formatFirstApiValidationIssue } from "../../lib/api-client";
+import { formatFirstApiValidationIssue } from "../../lib/api-client";
 import { downloadSpriteFile } from "../../lib/sprite-download";
 import { downloadUrlToDevice, shouldUseIosImageShare } from "../../lib/file-download";
 import { EntityImageLightbox } from "../ui/EntityImageLightbox";
@@ -165,7 +165,7 @@ import { AvatarReplaceActions } from "../ui/AvatarReplaceActions";
 import { EditorAvatarTileActions } from "../ui/EditorAvatarTileActions";
 import { SpriteFrameEditor } from "../ui/SpriteFrameEditor";
 import { SpriteWandCleanupEditor } from "../ui/SpriteWandCleanupEditor";
-import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
+import { CardExportDialog } from "../characters/CardExportDialog";
 import { Modal } from "../ui/Modal";
 import {
   SHEET_BUTTON_DESTRUCTIVE,
@@ -2377,14 +2377,11 @@ export function PersonaEditor() {
 
   return (
     <div className="mari-editor-shell mari-editor-legacy-bridge flex flex-1 flex-col overflow-hidden">
-      <ExportFormatDialog
+      <CardExportDialog
+        kind="persona"
         open={exportDialogOpen}
-        title={localizeUi("ui.personas.personaeditor.exportPersona_ae29ab5")}
-        description={localizeUi(
-          "ui.personas.personaeditor.nativeKeepsMarinaraPersonaMetadataSpritesAndAttachedLorebooks",
-        )}
-        compatibleDescription="Exports persona fields directly without the Marinara wrapper."
-        notices={
+        cardId={personaId}
+        extraNotices={
           // The file is made from the saved persona: unsaved edits (a new avatar crop) are not in it.
           dirty
             ? [
@@ -2404,11 +2401,6 @@ export function PersonaEditor() {
             : []
         }
         onClose={() => setExportDialogOpen(false)}
-        onSelect={(format: ExportFormatChoice) => {
-          if (!personaId) return;
-          setExportDialogOpen(false);
-          void api.download(`/characters/personas/${personaId}/export?format=${format}`);
-        }}
       />
       {avatarEditImage && avatarEditImage.ownerId === personaId && (
         <EntityAvatarLightbox

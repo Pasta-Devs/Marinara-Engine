@@ -94,7 +94,7 @@ import { CharacterGreetingWand } from "./CharacterGreetingWand";
 import { ONBOARDING_FIELD_COPY } from "./onboarding-field-copy";
 import { CharacterScheduleEditorModal } from "../chat/CharacterScheduleEditorModal";
 import { useUIStore } from "../../stores/ui.store";
-import { lorebookKeys, useLorebook, useLorebooks, useUpdateLorebook } from "../../hooks/use-lorebooks";
+import { lorebookKeys, useLorebook, useUpdateLorebook } from "../../hooks/use-lorebooks";
 import { useConnections } from "../../hooks/use-connections";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { RulesetSheetsSection } from "../rulesets/RulesetSheetsSection";
@@ -221,7 +221,7 @@ import {
 import { SpriteFrameEditor } from "../ui/SpriteFrameEditor";
 import { SpriteWandCleanupEditor } from "../ui/SpriteWandCleanupEditor";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
-import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
+import { CardExportDialog } from "./CardExportDialog";
 import { useEditorSections } from "../../hooks/use-editor-sections";
 import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mari-editor-fields";
 import { useEditorLeaveSave } from "../../hooks/use-editor-leave-save";
@@ -287,7 +287,7 @@ import { CharacterChatButton } from "../overhaul/CharacterChatButton";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 import { Select } from "../ui/Select";
-import { characterFavoriteUpdate, lorebookExportPath, unembeddedExportLorebooks } from "./character-export-lorebooks";
+import { characterFavoriteUpdate } from "./character-export-lorebooks";
 
 // ── Tabs ──
 const TABS = [
@@ -651,20 +651,6 @@ export function CharacterEditor() {
   const { saving, runSave, pendingSave } = useCardEditorSave(characterId);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
-  // Lorebooks linked to this character but not embedded in its card: Compatible files and PNGs carry only the
-  // embedded one, so the export window says so (Nov 30 panel p3-29).
-  const { data: exportLorebooks } = useLorebooks(undefined, { includeHidden: true, enabled: exportDialogOpen });
-  const embeddedLorebookPointer = (() => {
-    const meta = formData?.extensions.importMetadata as { embeddedLorebook?: { lorebookId?: unknown } } | undefined;
-    return typeof meta?.embeddedLorebook?.lorebookId === "string" ? meta.embeddedLorebook.lorebookId : null;
-  })();
-  // Only a character lorebook can be embedded into the card. A world (or other) lorebook stays linked and never
-  // travels in the card, so the export window offers to download it next to the card instead (QC panel 3, p3-03).
-  const { embeddable: unembeddedLinkedLorebooks, linkOnly: linkOnlyLorebooks } = unembeddedExportLorebooks(
-    exportLorebooks,
-    characterId,
-    embeddedLorebookPointer,
-  );
   const [avatarGeneratorOpen, setAvatarGeneratorOpen] = useState(false);
   const [avatarEditImage, setAvatarEditImage] = useState<{ ownerId: string; image: EntityEditableImage } | null>(null);
   const avatarEditSessionRef = useRef(0);
@@ -1843,23 +1829,14 @@ export function CharacterEditor() {
     <MariFieldReviewProvider value={mariReview.value}>
       <div className="mari-editor-shell mari-editor-legacy-bridge flex flex-1 flex-col overflow-hidden">
         {cardUpdate.element}
-        <ExportFormatDialog
+        <CardExportDialog
+          kind="character"
           open={exportDialogOpen}
-          title={localizeUi("ui.characters.charactereditor.exportCharacter_cdcda78")}
-          description={localizeUi(
-            "ui.characters.charactereditor.nativeKeepsMarinaraMetadataSpritesGalleryImagesAndAttached",
-          )}
-          compatibleDescription="Exports direct Chara Card V2 JSON without the Marinara wrapper."
-          notice={
-            unembeddedLinkedLorebooks > 0
-              ? localizeUi("ui.characters.charactereditor.exportLinkedLorebookNotice", {
-                  count: unembeddedLinkedLorebooks,
-                })
-              : null
-          }
-          notices={[
+          cardId={characterId}
+          extensions={formData?.extensions ?? null}
+          extraNotices={
             // The file is made from the saved card: unsaved edits (a new avatar crop) are not in it (p3-02).
-            ...(dirty
+            dirty
               ? [
                   {
                     id: "unsaved",
@@ -1874,35 +1851,9 @@ export function CharacterEditor() {
                     ],
                   },
                 ]
-              : []),
-            ...(linkOnlyLorebooks.length > 0
-              ? [
-                  {
-                    id: "link-only-lorebooks",
-                    text: localizeUi("ui.characters.charactereditor.exportLinkOnlyLorebookNotice", {
-                      count: linkOnlyLorebooks.length,
-                      name: linkOnlyLorebooks[0]!.name,
-                    }),
-                    actions: linkOnlyLorebooks.map((lorebook) => ({
-                      id: lorebook.id,
-                      label: localizeUi("ui.characters.charactereditor.exportLorebookToo", { name: lorebook.name }),
-                      onClick: () => void api.download(lorebookExportPath(lorebook.id)),
-                    })),
-                  },
-                ]
-              : []),
-          ]}
-          showPngOption
+              : []
+          }
           onClose={() => setExportDialogOpen(false)}
-          onSelect={(format: ExportFormatChoice) => {
-            if (!characterId) return;
-            setExportDialogOpen(false);
-            if (format === "compatible-png") {
-              void api.download(`/characters/${characterId}/export-png`, "character.png");
-            } else {
-              void api.download(`/characters/${characterId}/export?format=${format}`);
-            }
-          }}
         />
         <DescriptionSplitDialog
           open={descriptionSplitOpen}
@@ -3444,13 +3395,6 @@ function MetadataTab({
               placeholder="1.0"
             />
           </MariFieldReview>
-          <CharacterVersionHistoryPanel
-            characterId={characterId}
-            currentData={formData}
-            currentComment={characterComment}
-            currentAvatarPath={avatarPreview}
-            hasUnsavedChanges={hasUnsavedChanges}
-          />
           <button
             type="button"
             onClick={onSplitDescription}
@@ -3481,6 +3425,16 @@ function MetadataTab({
           <span className="text-[0.625rem] text-[var(--muted-foreground)]" aria-hidden="true">
             {Math.round(formData.extensions.talkativeness * 100)}%
           </span>
+        </div>
+        {/* The whole row, so a revision's details read in full instead of cut beside Talkativeness (panel 4 #49). */}
+        <div className="col-span-full">
+          <CharacterVersionHistoryPanel
+            characterId={characterId}
+            currentData={formData}
+            currentComment={characterComment}
+            currentAvatarPath={avatarPreview}
+            hasUnsavedChanges={hasUnsavedChanges}
+          />
         </div>
       </div>
 
@@ -3729,6 +3683,8 @@ function CharacterVersionHistoryPanel({
   const renameVersion = useRenameCharacterVersion();
   const resetVersions = useResetCharacterVersions();
   const [selectedVersion, setSelectedVersion] = useState<CharacterCardVersion | null>(null);
+  // The compare window lists only the fields that changed unless asked for all (panel 4 #49).
+  const [changesOnly, setChangesOnly] = useState(true);
   const savedVersionCount = versions.filter((version) => !version.isCurrent).length;
   const getVersionTitle = (version: CharacterCardVersion) => getCardVersionTitle(version, localizeUi);
   const versionMutationPending =
@@ -3886,13 +3842,18 @@ function CharacterVersionHistoryPanel({
                     : localizeUi("ui.characters.characterversionhistorypanel.compareWithCurrentCard")
                 }
               >
+                {/* A saved revision is named by its date (two can share "Card v1.1" when the card's version
+                    didn't change); what it is and why it was saved wrap onto a muted line (panel 4 #49). */}
                 <span className="block truncate text-[0.6875rem] font-medium text-[var(--foreground)]">
-                  {getVersionTitle(version)}
+                  {version.isCurrent ? getVersionTitle(version) : formatCardVersionTimestamp(version.createdAt)}
                 </span>
-                <span className="block truncate text-[0.625rem] text-[var(--muted-foreground)]">
-                  {formatCardVersionTimestamp(version.createdAt)}
+                <span className="block break-words text-[0.625rem] text-[var(--muted-foreground)] [overflow-wrap:anywhere]">
+                  {version.isCurrent ? formatCardVersionTimestamp(version.createdAt) : getVersionTitle(version)}
                   {!version.isCurrent && version.source
                     ? localizeUi("ui.characters.characterversionhistorypanel.value1", { value1: version.source })
+                    : ""}
+                  {!version.isCurrent && version.reason
+                    ? localizeUi("ui.characters.characterversionhistorypanel.value1", { value1: version.reason })
                     : ""}
                 </span>
               </button>
@@ -3982,12 +3943,20 @@ function CharacterVersionHistoryPanel({
               </div>
             </div>
 
+            <SettingsSwitch
+              checked={changesOnly}
+              onChange={setChangesOnly}
+              label={localizeUi("ui.characters.characterversionhistorypanel.changesOnly")}
+              labelPosition="end"
+              className="self-start"
+              labelClassName="text-xs"
+            />
             <div className="space-y-3">
               {VERSION_COMPARE_FIELDS.map((field) => {
                 const currentValue = getVersionFieldValue(currentData, field.key);
                 const savedValue = getVersionFieldValue(selectedVersion.data, field.key);
                 const changed = currentValue !== savedValue;
-                if (!changed && !currentValue && !savedValue) return null;
+                if (!changed && (changesOnly || (!currentValue && !savedValue))) return null;
                 return (
                   <div key={field.key} className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
                     <div className="mb-2 flex items-center justify-between gap-2">
@@ -7812,6 +7781,13 @@ function LorebookTab({
   const linkedLorebookId =
     rawLinkedLorebookId && (linkedLorebookQuery.isLoading || linkedLorebookQuery.data) ? rawLinkedLorebookId : null;
   const hasEmbeddedLorebook = entries.length > 0 || embeddedLorebookMetadata.hasEmbeddedLorebook === true;
+  // The embedded book has its own row in the list above (linked to this character): its less common actions are in
+  // that row's ⋯ menu. Unlinked, they stay here so they can still be reached.
+  const linkedBook = linkedLorebookQuery.data as { characterIds?: string[]; characterId?: string | null } | undefined;
+  const embeddedRowShown =
+    !!linkedLorebookId &&
+    !!characterId &&
+    (linkedBook?.characterIds?.includes(characterId) === true || linkedBook?.characterId === characterId);
 
   const isRemoveBlockedByEmbedding = () => {
     if (embedding || isEmbeddingInFlight?.()) {
@@ -7908,21 +7884,33 @@ function LorebookTab({
         slotOccupied={hasEmbeddedLorebook}
         onEmbedded={(result) => onEmbedded?.(result.lorebookId, result.characterBook)}
         onEmbeddingChange={onEmbeddingChange}
+        embeddedActions={
+          embeddedRowShown
+            ? {
+                onOverwriteLibrary: () => void handleImportEmbeddedLorebook(),
+                onRemoveFromCard: () => void handleRemoveFromCard(),
+                busy: !characterId || importing || removing || embedding,
+              }
+            : undefined
+        }
       />
 
       {hasEmbeddedLorebook && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2.5">
-          <button
-            type="button"
-            onClick={handleImportEmbeddedLorebook}
-            disabled={!characterId || importing || removing}
-            className="mari-editor-action mari-editor-action--accent mari-row-control"
-          >
-            {importing ? <Spinner size="sm" /> : <Library size="0.75rem" />}
-            {linkedLorebookId
-              ? localizeUi("ui.characters.lorebooktab.reimportEmbeddedLorebook")
-              : localizeUi("ui.characters.lorebooktab.importEmbeddedLorebook")}
-          </button>
+          {/* A linked book's Overwrite library copy and Remove from card are in its row's ⋯ menu (panel 4 #49). */}
+          {embeddedRowShown ? null : (
+            <button
+              type="button"
+              onClick={handleImportEmbeddedLorebook}
+              disabled={!characterId || importing || removing}
+              className="mari-editor-action mari-editor-action--accent mari-row-control"
+            >
+              {importing ? <Spinner size="sm" /> : <Library size="0.75rem" />}
+              {linkedLorebookId
+                ? localizeUi("ui.characters.lorebooktab.reimportEmbeddedLorebook")
+                : localizeUi("ui.characters.lorebooktab.importEmbeddedLorebook")}
+            </button>
+          )}
           {linkedLorebookId && (
             <button
               type="button"
@@ -7934,7 +7922,7 @@ function LorebookTab({
             </button>
           )}
           {/* Which way each action copies (QC panel 3, p3-15). */}
-          {linkedLorebookId ? (
+          {embeddedRowShown ? (
             <p className="w-full text-[0.6875rem] text-[var(--muted-foreground)]">
               {localizeUi("ui.characters.lorebooktab.embeddedCopyHelp")}
             </p>
@@ -7963,20 +7951,22 @@ function LorebookTab({
               labelClassName="text-xs"
             />
           )}
-          <button
-            type="button"
-            onClick={handleRemoveFromCard}
-            disabled={!characterId || removing || importing || embedding}
-            className="mari-editor-action mari-row-control"
-            title={
-              embedding
-                ? localizeUi("ui.characters.lorebooktab.waitForTheEmbeddedLorebookUpdateToFinish")
-                : localizeUi("ui.characters.lorebooktab.removeTheEmbeddedLorebookDataCharacterBookFromThe")
-            }
-          >
-            {removing || embedding ? <Spinner size="sm" /> : <Trash2 size="0.75rem" />}
-            {localizeUi("ui.characters.lorebooktab.removeFromCard")}
-          </button>
+          {embeddedRowShown ? null : (
+            <button
+              type="button"
+              onClick={handleRemoveFromCard}
+              disabled={!characterId || removing || importing || embedding}
+              className="mari-editor-action mari-row-control"
+              title={
+                embedding
+                  ? localizeUi("ui.characters.lorebooktab.waitForTheEmbeddedLorebookUpdateToFinish")
+                  : localizeUi("ui.characters.lorebooktab.removeTheEmbeddedLorebookDataCharacterBookFromThe")
+              }
+            >
+              {removing || embedding ? <Spinner size="sm" /> : <Trash2 size="0.75rem" />}
+              {localizeUi("ui.characters.lorebooktab.removeFromCard")}
+            </button>
+          )}
           <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
             {entries.length > 0 &&
               `${localizeUi("chat.settings.inlineLorebook.entryCount", { count: entries.length })} · `}

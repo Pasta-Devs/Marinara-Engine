@@ -10,7 +10,14 @@ import {
   type LorebookScopeMode,
 } from "@marinara-engine/shared";
 import { useChats } from "../../hooks/use-chats";
-import { useEmbedLorebook, useLorebooks, useUpdateLorebook } from "../../hooks/use-lorebooks";
+import {
+  useEmbedLorebook,
+  useEmbeddedLorebookStatus,
+  useLorebooks,
+  useUpdateLorebook,
+} from "../../hooks/use-lorebooks";
+import { showConfirmDialog } from "../../lib/app-dialogs";
+import { KitMoreButton, useKitMenu, type KitAction } from "../overhaul/LibraryKit";
 import { DEFAULT_LOREBOOK_SCOPE, normalizeLorebookScope } from "../../lib/lorebook-scope";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
@@ -32,6 +39,12 @@ interface LorebookAssignmentSectionProps {
   onEmbedded?: (result: { lorebookId: string; characterBook: unknown }) => void;
   /** Reports embed/refresh progress so the parent editor can block racing saves. */
   onEmbeddingChange?: (embedding: boolean) => void;
+  /** The embedded book's less common actions, offered in its row's ⋯ menu (the character editor's Lorebook tab). */
+  embeddedActions?: {
+    onOverwriteLibrary: () => void;
+    onRemoveFromCard: () => void;
+    busy?: boolean;
+  };
 }
 
 interface AssignmentDraft {
@@ -103,6 +116,7 @@ export function LorebookAssignmentSection({
   slotOccupied,
   onEmbedded,
   onEmbeddingChange,
+  embeddedActions,
 }: LorebookAssignmentSectionProps) {
   const { t: localizeUi } = useUiTranslation();
   const openModal = useUIStore((state) => state.openModal);
@@ -112,6 +126,13 @@ export function LorebookAssignmentSection({
   const { data: chats = [] } = useChats();
   const updateLorebook = useUpdateLorebook();
   const embedLorebook = useEmbedLorebook();
+  const menu = useKitMenu();
+  // One state line for the embedded book: in step with its Lorebooks copy, or not (panel 4 #49).
+  const embeddedStatus = useEmbeddedLorebookStatus(
+    ownerType === "character" ? ownerId : null,
+    ownerType === "character" && !!embeddedLorebookId,
+  );
+  const embeddedInStep = embeddedStatus.data?.inStep !== false;
 
   const handleEmbed = async (lorebook: Lorebook) => {
     if (!ownerId) return;
@@ -241,6 +262,56 @@ export function LorebookAssignmentSection({
     }
   };
 
+  // The embedded book's ⋯ menu: each action says first which way it copies (panel 4 #49).
+  const embeddedMenuActions = (lorebook: Lorebook): KitAction[] => [
+    ...(embeddedActions
+      ? [
+          {
+            key: "overwrite",
+            label: localizeUi("ui.characters.lorebooktab.reimportEmbeddedLorebook"),
+            disabled: embeddedActions.busy,
+            onSelect: () =>
+              void showConfirmDialog({
+                title: localizeUi("ui.lorebooks.lorebookassignmentsection.overwriteLibraryConfirmTitle"),
+                message: localizeUi("ui.lorebooks.lorebookassignmentsection.overwriteLibraryConfirmMessage", {
+                  name: lorebook.name,
+                }),
+                confirmLabel: localizeUi("ui.characters.lorebooktab.reimportEmbeddedLorebook"),
+                tone: "destructive",
+              }).then((ok) => ok && embeddedActions.onOverwriteLibrary()),
+          } satisfies KitAction,
+        ]
+      : []),
+    {
+      key: "unlink",
+      label: localizeUi("ui.lorebooks.lorebookassignmentsection.unlink"),
+      disabled: updateLorebook.isPending,
+      onSelect: () =>
+        void showConfirmDialog({
+          title: localizeUi("ui.lorebooks.lorebookassignmentsection.unlinkConfirmTitle"),
+          message: localizeUi("ui.lorebooks.lorebookassignmentsection.unlinkConfirmMessage", {
+            name: lorebook.name,
+            owner: ownerLabel,
+          }),
+          confirmLabel: localizeUi("ui.lorebooks.lorebookassignmentsection.unlink"),
+        }).then((ok) => {
+          if (ok) void unassignLorebook(lorebook);
+        }),
+    },
+    ...(embeddedActions
+      ? [
+          {
+            key: "remove",
+            label: localizeUi("ui.characters.lorebooktab.removeFromCard"),
+            danger: true,
+            disabled: embeddedActions.busy,
+            // Asks first in the editor, saying the Lorebooks copy stays.
+            onSelect: () => embeddedActions.onRemoveFromCard(),
+          } satisfies KitAction,
+        ]
+      : []),
+  ];
+
   const specificSelectionInvalid = !keepsOwnScope && draft?.mode === "specific" && draft.chatIds.length === 0;
   const ownerLabel = getOwnerLabel(ownerType, ownerName);
 
@@ -326,20 +397,27 @@ export function LorebookAssignmentSection({
                     lorebook.category === "character" &&
                     (lorebook.id === embeddedLorebookId ? (
                       <>
-                        <span className="mari-row-control mari-row-control--badge bg-emerald-500/15 text-emerald-500">
-                          {localizeUi("ui.lorebooks.lorebookassignmentsection.embedded")}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleEmbed(lorebook)}
-                          disabled={embedLorebook.isPending}
-                          className="mari-editor-action mari-row-control"
-                          title={localizeUi(
-                            "ui.lorebooks.lorebookassignmentsection.rewriteTheCardSEmbeddedCopyFromThisLorebook",
+                        {/* A state line, not a button-like chip (panel 4 #49). */}
+                        <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
+                          {localizeUi(
+                            embeddedInStep
+                              ? "ui.lorebooks.lorebookassignmentsection.embeddedInStep"
+                              : "ui.lorebooks.lorebookassignmentsection.embeddedDiffers",
                           )}
-                        >
-                          {localizeUi("ui.lorebooks.lorebookassignmentsection.updateCardFromLibrary")}
-                        </button>
+                        </span>
+                        {embeddedInStep ? null : (
+                          <button
+                            type="button"
+                            onClick={() => handleEmbed(lorebook)}
+                            disabled={embedLorebook.isPending}
+                            className="mari-editor-action mari-row-control"
+                            title={localizeUi(
+                              "ui.lorebooks.lorebookassignmentsection.rewriteTheCardSEmbeddedCopyFromThisLorebook",
+                            )}
+                          >
+                            {localizeUi("ui.lorebooks.lorebookassignmentsection.updateCardFromLibrary")}
+                          </button>
+                        )}
                       </>
                     ) : embeddedLorebookId || slotOccupied ? (
                       <button
@@ -365,27 +443,32 @@ export function LorebookAssignmentSection({
                         {localizeUi("ui.lorebooks.lorebookassignmentsection.embedIntoCard")}
                       </button>
                     ))}
-                  <button
-                    type="button"
-                    onClick={() => unassignLorebook(lorebook)}
-                    disabled={updateLorebook.isPending}
-                    className="mari-editor-action mari-editor-action--danger mari-row-control mari-row-control--icon"
-                    title={
-                      ownerType === "character" && lorebook.id === embeddedLorebookId
-                        ? localizeUi(
-                            "ui.lorebooks.lorebookassignmentsection.unlinkLorebookTheCardSEmbeddedCopyStaysUse",
-                          )
-                        : localizeUi("ui.lorebooks.lorebookassignmentsection.removeLorebook")
-                    }
-                  >
-                    <Trash2 size="0.75rem" />
-                  </button>
+                  {ownerType === "character" && lorebook.id === embeddedLorebookId ? (
+                    // Unlink, Overwrite library copy and Remove from card sit in the row's ⋯ menu (panel 4 #49).
+                    <KitMoreButton
+                      label={localizeUi("ui.lorebooks.lorebookassignmentsection.embeddedMore", { name: lorebook.name })}
+                      onOpen={(event) =>
+                        menu.openFromEvent(event, lorebook.name, embeddedMenuActions(lorebook), "button")
+                      }
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => unassignLorebook(lorebook)}
+                      disabled={updateLorebook.isPending}
+                      className="mari-editor-action mari-editor-action--danger mari-row-control mari-row-control--icon"
+                      title={localizeUi("ui.lorebooks.lorebookassignmentsection.removeLorebook")}
+                    >
+                      <Trash2 size="0.75rem" />
+                    </button>
+                  )}
                 </div>
               </div>
             );
           })}
         </div>
       ) : null}
+      {menu.node}
 
       <Modal
         open={draft !== null}

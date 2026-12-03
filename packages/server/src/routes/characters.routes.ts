@@ -178,6 +178,7 @@ import { readOptionalSpriteCatalog, spriteDirectory } from "../services/sprites/
 import {
   clearEmbeddedLorebookFromCharacter,
   embedLorebookIntoCharacter,
+  embeddedBookInStep,
   getEmbeddedLorebookId,
   syncCharacterBookFromLorebook,
 } from "../services/lorebook/character-book-sync.js";
@@ -1602,8 +1603,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       excludeTags: list(req.query.excludeTag),
       tagMatch: req.query.tagMatch === "all" ? "all" : "any",
       untagged: req.query.untagged === "true",
-      searchIn:
-        req.query.searchIn === "names" || req.query.searchIn === "descriptions" ? req.query.searchIn : "all",
+      searchIn: req.query.searchIn === "names" || req.query.searchIn === "descriptions" ? req.query.searchIn : "all",
       folder: typeof req.query.folder === "string" ? req.query.folder : undefined,
     });
   });
@@ -3254,6 +3254,11 @@ export async function charactersRoutes(app: FastifyInstance) {
       entriesImported: result.entriesImported,
       reimported: result.reimported ?? false,
     };
+  });
+
+  // Whether the card's embedded book matches its Lorebooks copy, for the editor's state line (panel 4 #49).
+  app.get<{ Params: { id: string } }>("/:id/embedded-lorebook/status", async (req) => {
+    return (await embeddedBookInStep(app.db, req.params.id)) ?? { lorebookId: null, inStep: true };
   });
 
   // Remove the embedded lorebook from this character's card: drop

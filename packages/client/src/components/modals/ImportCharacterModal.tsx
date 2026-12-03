@@ -330,6 +330,9 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
           form.append("files", file);
         }
         if (updateTargets.length > 0) form.append("updateTargets", JSON.stringify(updateTargets));
+        // Cards you already have, added as new: the server names them "Name (2)" so the twins can be told apart.
+        const copyTargets = filesToImport.flatMap((file, index) => (decisionFor(file) === "new" ? [index] : []));
+        if (copyTargets.length > 0) form.append("copyTargets", JSON.stringify(copyTargets));
         form.append(
           "fileTimestamps",
           JSON.stringify(
@@ -699,7 +702,10 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
               </div>
             </div>
             {/* What each button does, in the words the window's Lorebooks choice uses (p3-30: "hidden" was unexplained). */}
-            <ul className="mt-3 grid gap-1 text-xs leading-relaxed text-[var(--muted-foreground)]" data-lorebook-choice-hints>
+            <ul
+              className="mt-3 grid gap-1 text-xs leading-relaxed text-[var(--muted-foreground)]"
+              data-lorebook-choice-hints
+            >
               {(
                 [
                   ["ui.modals.importcharactermodal.importLorebook", "ui.modals.importcharactermodal.lorebooksAllHint"],

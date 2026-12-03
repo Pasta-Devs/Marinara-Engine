@@ -47,7 +47,7 @@ import { cn } from "../../lib/utils";
 import { useOverhaulMobile, useOverhaulStore, type GalleryCardSize } from "../../stores/overhaul.store";
 import { AvatarImage } from "../characters/AvatarImage";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { api } from "../../lib/api-client";
+import { useCardExport } from "../characters/CardExportDialog";
 import { useLibraryOrder } from "../../hooks/use-library-order";
 import {
   useBulkEditCharacterTags,
@@ -331,6 +331,7 @@ export function CardGallery({
   }, [hasMore, loadAllWhenFiltering, loadingAll, onLoadAll, searching]);
   const byId = useMemo(() => new Map(cards.map((card) => [card.id, card])), [cards]);
   const exportBase = isCharacters ? "/characters" : "/characters/personas";
+  const cardExport = useCardExport(isCharacters ? "character" : "persona");
   const removeMany = async (ids: string[], names?: string) => {
     const failed = await kitDelete(
       ids,
@@ -369,7 +370,8 @@ export function CardGallery({
       key: "export",
       label: "Export",
       icon: <Upload size={14} />,
-      onSelect: () => void api.download(`${exportBase}/${card.id}/export?format=native`),
+      // The same format window as the editor's Export (Native / Compatible JSON / PNG), not a Native-only file (#9).
+      onSelect: () => cardExport.open(card.id),
     },
     { key: "select", label: "Select", icon: <CheckSquare size={14} />, onSelect: () => selection.start(card.id) },
     {
@@ -397,7 +399,8 @@ export function CardGallery({
     ...bulkTagsAction(libraryTagNames, selection.list.map(tagsOf), toggleTag),
     {
       key: "export",
-      label: "Export",
+      // Several cards download as one Marinara zip; the label says so, since one card's Export offers formats (#9).
+      label: localizeUi("ui.overhaul.card.exportMarinaraZip"),
       icon: <Upload size={14} />,
       onSelect: () =>
         void kitExport(
@@ -928,6 +931,7 @@ export function CardGallery({
         data-kind={kind}
         data-view={listView ? "list" : "grid"}
       >
+        {cardExport.dialog}
         <header className="ov-gallery__head">
           <h1 data-mari-part="page-title">{title}</h1>
           {extraHeader}

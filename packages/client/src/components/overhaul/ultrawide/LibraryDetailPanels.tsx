@@ -10,7 +10,10 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { MessageCircle, Pencil } from "lucide-react";
 import {
+  characterPromptTokenRows,
   estimateTextTokens,
+  largestGreetingTokens,
+  personaPromptTokenRows,
   type Character,
   type Chat,
   type Lorebook,
@@ -205,28 +208,15 @@ export function CharacterDetail({
   );
   const books = useLinkedLorebooks(matchBook);
   const greetings = Array.isArray(data?.alternate_greetings) ? data.alternate_greetings.filter(Boolean) : [];
-  const extensions = (data?.extensions ?? {}) as Record<string, unknown>;
-  const parts: BudgetPart[] = [
-    { label: localize("Description"), tokens: estimateTextTokens(text(data?.description)) },
-    { label: localize("Personality"), tokens: estimateTextTokens(text(data?.personality)) },
-    { label: localize("Scenario"), tokens: estimateTextTokens(text(data?.scenario)) },
-    {
-      label: t("ui.overhaul.ultrawide.greetings"),
-      tokens: estimateTextTokens([text(data?.first_mes), ...greetings.map(text)].join("\n")),
-    },
-    { label: t("ui.overhaul.ultrawide.examples"), tokens: estimateTextTokens(text(data?.mes_example)) },
-    {
-      label: t("ui.overhaul.ultrawide.otherFields"),
-      tokens: estimateTextTokens(
-        [
-          text(data?.system_prompt),
-          text(data?.post_history_instructions),
-          text(extensions.backstory),
-          text(extensions.appearance),
-        ].join("\n"),
-      ),
-    },
-  ];
+  // The same rows and total as the editor Inspector and the grid badge (panel 4 #24): the greetings part is the
+  // longest greeting, which is what a chat pays.
+  const largestGreeting = data ? largestGreetingTokens(data) : 0;
+  const parts: BudgetPart[] = data
+    ? characterPromptTokenRows(data).map((row) => ({
+        label: localize(row.label),
+        tokens: row.id === "greetings" ? largestGreeting : row.tokens,
+      }))
+    : [];
   const meta = [
     text(data?.creator) ? t("ui.overhaul.ultrawide.byCreator", { creator: text(data?.creator) }) : null,
     text(data?.character_version) ? `v${text(data?.character_version).replace(/^v/i, "")}` : null,
@@ -306,14 +296,12 @@ export function PersonaDetail({
     [card.id],
   );
   const books = useLinkedLorebooks(matchBook);
-  const parts: BudgetPart[] = [
-    { label: localize("Description"), tokens: estimateTextTokens(text(data?.description)) },
-    { label: localize("Personality"), tokens: estimateTextTokens(text(data?.personality)) },
-    { label: localize("Scenario"), tokens: estimateTextTokens(text(data?.scenario)) },
-    { label: localize("Backstory"), tokens: estimateTextTokens(text(data?.backstory)) },
-    { label: localize("Appearance"), tokens: estimateTextTokens(text(data?.appearance)) },
-    { label: t("ui.overhaul.ultrawide.examples"), tokens: estimateTextTokens(text(data?.mes_example)) },
-  ];
+  const parts: BudgetPart[] = data
+    ? personaPromptTokenRows(data).map((row) => ({
+        label: localize(row.label),
+        tokens: row.tokens,
+      }))
+    : [];
   const meta = [
     text(data?.comment) || null,
     text(data?.creator) ? t("ui.overhaul.ultrawide.byCreator", { creator: text(data?.creator) }) : null,

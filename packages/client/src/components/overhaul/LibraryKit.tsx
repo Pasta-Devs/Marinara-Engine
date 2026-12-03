@@ -482,6 +482,8 @@ export type KitFolders = {
   rename: (folder: KitFolder) => void;
   remove: (folder: KitFolder) => void;
   move: (itemIds: string[], folderId: string | null) => void;
+  /** Asks for a name, makes the folder and moves the items into it ("Move to folder › New folder…"). */
+  createAndMove?: (itemIds: string[]) => void;
   isCollapsed: (folder: KitFolder) => boolean;
   toggleCollapsed: (folder: KitFolder) => void;
   folderOf: (itemId: string) => string | null;
@@ -543,7 +545,9 @@ function useFolderBasics(folders: KitFolder[], kindLabel: string) {
     const name = await showPromptDialog({
       title: localize("New folder"),
       message: localize("Folder name"),
-      defaultValue: localize("New folder"),
+      // Opens empty: a typed name, not "New folder" to delete first (panel 4 #49).
+      defaultValue: "",
+      placeholder: localize("Folder name"),
       confirmLabel: localize("Create"),
     });
     return name?.trim() || null;
@@ -591,6 +595,12 @@ export function useScopeFolders(scope: LibraryFolderScope, kindLabel: string): K
     rename: (folder) => void basics.askName(folder.name).then((name) => name && update.mutate({ id: folder.id, name })),
     remove: (folder) => void basics.confirmDelete(folder).then((ok) => ok && remove.mutate(folder.id)),
     move: (itemIds, folderId) => move.mutate({ itemIds, folderId }),
+    createAndMove: (itemIds) =>
+      void basics.askNewName().then(async (name) => {
+        if (!name) return;
+        const folder = await create.mutateAsync({ name });
+        if (folder?.id) move.mutate({ itemIds, folderId: folder.id });
+      }),
     isCollapsed: (folder) => !!folder.collapsed,
     toggleCollapsed: (folder) => update.mutate({ id: folder.id, collapsed: !folder.collapsed }),
     setLook: (folder, look) => update.mutate({ id: folder.id, ...look }),
@@ -679,6 +689,26 @@ export function useCardFolders(kind: "characters" | "personas", kindLabel: strin
       });
       void Promise.all(updates);
     },
+    // The new group is made with the items in it; any folder they were in lets them go, as Move does.
+    createAndMove: (itemIds) =>
+      void basics.askNewName().then(async (name) => {
+        if (!name) return;
+        const moving = new Set(itemIds);
+        await Promise.all(
+          folders.flatMap((folder) =>
+            folder.itemIds.some((id) => moving.has(id))
+              ? [
+                  setMembers(
+                    folder.id,
+                    folder.itemIds.filter((id) => !moving.has(id)),
+                  ),
+                ]
+              : [],
+          ),
+        );
+        if (isCharacters) createCharacterGroup.mutate({ name, characterIds: itemIds });
+        else createPersonaGroup.mutate({ name, personaIds: itemIds });
+      }),
     isCollapsed: (folder) => local.collapsed.has(folder.id),
     toggleCollapsed: (folder) => local.toggle(folder.id),
     setLook: (folder, look) =>
@@ -695,6 +725,17 @@ export function moveToFolderAction(folders: KitFolders, itemIds: () => string[],
     label: "Move to folder",
     icon: <FolderInput size={14} aria-hidden="true" />,
     submenu: [
+      // With no folders yet the submenu isn't a dead end: make one and move the items into it (panel 4 #49).
+      ...(folders.createAndMove
+        ? [
+            {
+              key: "new",
+              label: "New folder…",
+              icon: <FolderPlus size={14} aria-hidden="true" />,
+              onSelect: () => folders.createAndMove?.(itemIds()),
+            },
+          ]
+        : []),
       ...folders.folders
         .filter((folder) => !folder.virtual)
         .map((folder) => ({
