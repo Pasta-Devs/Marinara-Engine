@@ -250,6 +250,10 @@ A reference image is an existing picture you send with your prompt, so the new i
 
 NovelAI precise reference works on V4.5 and V5 models, such as `nai-diffusion-4-5-full` or `nai-diffusion-5-full`. On an older model, Marinara renders without the references and logs a warning on the server. V5 has no style fidelity, so it ignores **Style fidelity (V4.5 only)**. Each reference costs NovelAI's own price, 5 Anlas per picture.
 
+On V5, chat pictures (Illustrator, selfies, Regenerate) tell NovelAI what each reference is for. An avatar, Character Sheet or transformation picture shows who the character is, so it goes with **Prefer same outfit** off and the prompt's clothes win. A worn outfit's picture goes with it on, so the outfit sticks. A picture marked **Only the outfit** in the wardrobe goes as NovelAI's Outfit reference, which takes the clothes and not the face. This works best when the prompt names the clothes, even in a word or two: with no clothing in the prompt, NovelAI still copies the outfit from the references. Location and lorebook pictures go as before.
+
+**Character references without their art style** sends those pictures as NovelAI's Character reference instead of Character & Style, so the pictures carry who the character is and what they wear, and your prompt's style tags set the look. It is off by default and applies to V5 only.
+
 ## Queue media generation requests
 
 The **Queue media generation requests** toggle is in **Settings → Generations → Overall Generations**. It is on by default.
