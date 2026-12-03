@@ -467,7 +467,8 @@ export function GenerationParametersFields({
 
   return (
     // A container: the sampler grids go to one column when the panel is narrow (a phone), so labels such as
-    // "Max Output Tokens" and their "In use" lines read in full (QC panel p4-08).
+    // "Max Output Tokens" and their "In use" lines read in full (QC panel p4-08). A wide editor (a full-bleed model
+    // editor on ultrawide) gets more, shorter cells so a switch stays near its label (panel 4 #3).
     <div className="@container space-y-3">
       {(unused.length > 0 || modelNote) && (
         // Which model these are for, and a way to show the settings it ignores.
@@ -486,7 +487,7 @@ export function GenerationParametersFields({
         </div>
       )}
       {showSamplingGrid && (
-        <div className="grid grid-cols-1 gap-2 @[20rem]:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 @[20rem]:grid-cols-2 @[64rem]:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))]">
           {show("temperature") && (
             <ParamInput
               label={localizeUi("ui.ui.generationparametersfields.temperature")}
@@ -573,7 +574,7 @@ export function GenerationParametersFields({
         </div>
       )}
       {showPenaltyGrid && (
-        <div className="grid grid-cols-1 gap-2 @[20rem]:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 @[20rem]:grid-cols-2 @[64rem]:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))]">
           {show("frequencyPenalty") && (
             <ParamInput
               label={localizeUi("ui.ui.generationparametersfields.frequency")}
@@ -605,7 +606,7 @@ export function GenerationParametersFields({
         </div>
       )}
       {show("customParameters") && managedControls.length > 0 && (
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">{managedControls.map(managedControl)}</div>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 @[64rem]:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))]">{managedControls.map(managedControl)}</div>
       )}
       {show("customParameters") && selfHostedControls.length > 0 && (
         <div data-self-hosted-parameters="">
@@ -622,7 +623,7 @@ export function GenerationParametersFields({
           {/* Room for the switches' taller touch target, which otherwise reaches over the help button above. One
               column in a narrow panel (a phone, or Chat settings beside the chat), where two cut the names to
               "Repetition p…" twice (QC panel 2, p4-08). */}
-          <div className="mt-3 grid grid-cols-1 gap-2 @[26rem]:grid-cols-2">
+          <div className="mt-3 grid grid-cols-1 gap-2 @[26rem]:grid-cols-2 @[64rem]:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))]">
             {selfHostedControls.map(managedControl)}
           </div>
         </div>

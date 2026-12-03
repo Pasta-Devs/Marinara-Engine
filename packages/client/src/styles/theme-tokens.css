@@ -1242,6 +1242,8 @@
    <html>), so the stock look doesn't change.
    --mari-chat-column        the roleplay column that messages and the message box share (stock 58rem;
                              Chat settings > Chat width still wins when the reader set one)
+   --mari-convo-column       the Conversation column on ultrawide windows (main area 120rem or wider;
+                             stock: Home's width, 82rem); narrower windows always use the full width
    --mari-message-measure    the longest line of message text, e.g. 68ch (roleplay and conversation)
    --mari-chat-line-height   message line height (stock 1.5; Accessibility > Line spacing still wins)
    --mari-dialogue-weight    weight of quoted speech ([data-mari-part="dialogue"]), e.g. 400 or 600

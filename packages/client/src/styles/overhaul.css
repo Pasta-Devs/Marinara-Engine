@@ -15131,6 +15131,20 @@ input.ov-edhead__title:not(#ov-x) {
     padding-left: 0;
     padding-right: 0;
   }
+  /* The list rail grows with the centred page (about 24rem) instead of a 17rem strip beside an empty detail area
+     (panel 4 #3). A width the user dragged is an inline style on .ov-vw, so it still wins. */
+  :root:not([data-overhaul="mobile"]) .ov-vw:not(.has-item) {
+    --ov-vw-list-width: clamp(17rem, 30%, 26rem);
+  }
+}
+/* Viewer landings (Settings profiles, Regex scripts, Custom tools, Extensions) are not scrollers, so their header
+   reserves the same scrollbar gutter as the gallery pages: + New ends at the same right edge on every Library page
+   (panel 4 #19). The header holds only buttons, so clipping it hides nothing. Like the gallery pages, no rule under
+   the header either. */
+:root:not([data-overhaul="mobile"]) .ov-vw:not(.has-item) .ov-vw__top {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+  border-bottom: 0;
 }
 /* Desktop Library toolbars: the search gives way before anything wraps. It starts from 9rem and grows to its
    usual 20rem with the room that is left, so Assets' sort no longer dropped to a line of its own beside spare
