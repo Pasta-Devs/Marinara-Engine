@@ -187,9 +187,11 @@ try {
   // perChat: every chat is counted, each chat keeps its newest hits, and `limit` caps the page.
   assert.deepEqual(all.chats, [], "chat counts are only returned when perChat is asked");
   const grouped = await searchAllChats(db, { query: "moon", perChat: 2 });
+  // Each hit carries its chat's group and branch name/number, so a branch reads "<name> · branch 2" (QC panel 4 #28).
+  const noBranch = { chatGroupId: null, chatBranchName: null, chatBranchNumber: null };
   assert.deepEqual(grouped.chats, [
-    { chatId: "chat-rp", chatName: "Moon Road", chatMode: "roleplay", matches: 3, cast: ["Ayla"] },
-    { chatId: "chat-convo", chatName: "Idle talk", chatMode: "conversation", matches: 1, cast: [] },
+    { ...noBranch, chatId: "chat-rp", chatName: "Moon Road", chatMode: "roleplay", matches: 3, cast: ["Ayla"] },
+    { ...noBranch, chatId: "chat-convo", chatName: "Idle talk", chatMode: "conversation", matches: 1, cast: [] },
   ]);
   assert.deepEqual(
     grouped.results.map((result) => result.messageId),
@@ -222,7 +224,10 @@ try {
     ["cv-2"],
   );
   assert.equal((await app.inject({ method: "GET", url: "/api/chat-insights/search?q=%20" })).statusCode, 400);
-  const perChatResponse = await app.inject({ method: "GET", url: "/api/chat-insights/search?q=moon&perChat=1&limit=5" });
+  const perChatResponse = await app.inject({
+    method: "GET",
+    url: "/api/chat-insights/search?q=moon&perChat=1&limit=5",
+  });
   assert.deepEqual(
     perChatResponse.json().chats.map((chat: { matches: number }) => chat.matches),
     [3, 1],

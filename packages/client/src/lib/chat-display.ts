@@ -75,6 +75,37 @@ export function getChatDisplayParts(chat: ChatDisplaySource | null | undefined):
   return { base: chat.name, suffix: full.slice(chat.name.length).trim() };
 }
 
+/** A search hit's chat (QC panel 4 #28): the fields the search sends, read like the chat itself. */
+export type SearchHitChat = {
+  chatId: string;
+  chatName: string;
+  chatGroupId?: string | null;
+  chatBranchName?: string | null;
+  chatBranchNumber?: number | null;
+};
+
+function searchHitDisplaySource(hit: SearchHitChat): ChatDisplaySource {
+  const metadata: Record<string, unknown> = {};
+  if (typeof hit.chatBranchName === "string") metadata.branchName = hit.chatBranchName;
+  if (typeof hit.chatBranchNumber === "number") metadata.branchNumber = hit.chatBranchNumber;
+  const source: ChatDisplaySource & { id: string; groupId: string | null } = {
+    id: hit.chatId,
+    name: hit.chatName,
+    groupId: hit.chatGroupId ?? null,
+    metadata,
+  };
+  return source;
+}
+
+/** A search hit's chat name as the chat list shows it, so a branch reads "<name> · branch 2", not its parent's name. */
+export function getSearchHitChatDisplayParts(hit: SearchHitChat): { base: string; suffix: string } {
+  return getChatDisplayParts(searchHitDisplaySource(hit));
+}
+
+export function getSearchHitChatDisplayName(hit: SearchHitChat): string {
+  return getChatDisplayName(searchHitDisplaySource(hit));
+}
+
 /** Splits shown text at a kept-visible end (see `getChatDisplayParts`); the head is what may be cut short. */
 export function splitAtDisplaySuffix(text: string, suffix: string): [head: string, tail: string] {
   const at = suffix ? text.lastIndexOf(suffix) : -1;

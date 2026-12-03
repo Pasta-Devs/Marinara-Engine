@@ -10,6 +10,7 @@ import { useCharacterSummaries } from "../../hooks/use-characters";
 import { useGlobalChatSearch, type GlobalChatSearchFilters } from "../../hooks/use-chat-insights";
 import { useDebouncedValue } from "../../hooks/use-debounced-value";
 import { openChatAtMessage } from "../../lib/chat-insights";
+import { getSearchHitChatDisplayParts } from "../../lib/chat-display";
 import { localDateInputToIso, splitSnippet } from "../../lib/chat-insights-display";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
@@ -38,6 +39,8 @@ function SearchResultRow({ result, onOpen }: { result: GlobalChatSearchResult; o
         : result.role === "system"
           ? t("chatInsights.search.speaker.system")
           : (result.speaker ?? t("chatInsights.search.speaker.character"));
+  const chatParts = getSearchHitChatDisplayParts(result);
+  const chatLabel = chatParts.suffix ? `${chatParts.base} ${chatParts.suffix}` : chatParts.base;
   const date = new Date(result.createdAt);
   const dateLabel = Number.isNaN(date.getTime())
     ? ""
@@ -48,10 +51,13 @@ function SearchResultRow({ result, onOpen }: { result: GlobalChatSearchResult; o
       type="button"
       onClick={onOpen}
       className="block w-full px-3 py-2.5 text-left transition-colors hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--primary)]"
-      title={t("chatInsights.search.openResult", { chat: result.chatName, number: result.messageNumber })}
+      title={t("chatInsights.search.openResult", { chat: chatLabel, number: result.messageNumber })}
     >
       <span className="flex min-w-0 items-baseline gap-2 text-xs">
-        <span className="truncate font-semibold text-[var(--foreground)]">{result.chatName}</span>
+        <span className="truncate font-semibold text-[var(--foreground)]">{chatParts.base}</span>
+        {chatParts.suffix ? (
+          <span className="-ml-1 shrink-0 font-semibold text-[var(--foreground)]">{chatParts.suffix}</span>
+        ) : null}
         <span className="shrink-0 text-[var(--muted-foreground)]">{t(`chatInsights.mode.${result.chatMode}`)}</span>
         <span className="ml-auto shrink-0 tabular-nums text-[var(--muted-foreground)]">{dateLabel}</span>
       </span>
