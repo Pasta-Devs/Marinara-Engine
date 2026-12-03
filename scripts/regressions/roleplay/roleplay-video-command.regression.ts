@@ -169,6 +169,18 @@ try {
   await wear({ outfitId: "coat" });
   assert.equal((await roleplayVideo(pair.id, "Bram howls")).statusCode, 200);
   assert.equal(h.lastComfyInputs()?.image, bramPng.toString("base64"), "an Outfit picture keeps the avatar");
+  // A Form picture that won't convert for video (a WebP header over junk) falls back to the avatar, not a failed clip.
+  const brokenWebp = Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(4), Buffer.from("WEBPVP8 junk, not a picture")]);
+  bramCard.extensions.wardrobe.items[0].images = [await saveLorebookImage(brokenWebp)];
+  await h.characters.update(bram.id, bramCard, undefined, { skipVersionSnapshot: true });
+  await wear({ formId: "wolf" });
+  const broken = await roleplayVideo(pair.id, "Bram howls");
+  assert.equal(broken.statusCode, 200, broken.body);
+  assert.equal(
+    h.lastComfyInputs()?.image,
+    bramPng.toString("base64"),
+    "an unconvertible Form picture keeps the avatar",
+  );
   await wear(null);
 
   // Prompt review: a preview returns the written prompt and makes no clip; the reviewed prompt is the one sent.

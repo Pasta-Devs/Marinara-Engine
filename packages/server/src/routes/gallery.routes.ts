@@ -25,7 +25,6 @@ import { listSpriteCatalog } from "../services/sprites/sprite-catalog.js";
 import { resolveChatUserIdentity } from "../services/chat-user-identity.js";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { createCharactersStorage } from "../services/storage/characters.storage.js";
-import { readWornFormReferenceImage } from "../services/lorebook/wardrobe-images.js";
 import { createCharacterGalleryStorage } from "../services/storage/character-gallery.storage.js";
 import { createPersonaGalleryStorage } from "../services/storage/persona-gallery.storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
@@ -136,6 +135,7 @@ import {
   generateRoleplayClip,
   resolveChatVideoSetup,
   roleplayVideoFirstFrame,
+  readWornFormVideoFrame,
   toVideoReferenceImage,
 } from "../services/video/chat-video-generation.js";
 import {
@@ -1823,7 +1823,7 @@ export async function galleryRoutes(app: FastifyInstance) {
             name: readTrimmedString(parseJsonRecord(row.data).name) ?? "",
             // A worn Form's picture starts the clip instead of the avatar (#10239).
             read: async () =>
-              (await readWornFormReferenceImage(row.data)) ??
+              (await readWornFormVideoFrame(row.data)) ??
               (await readPreferredCharacterReferenceImage({
                 characterId: id,
                 avatarPath: row.avatarPath ?? null,
@@ -1843,7 +1843,7 @@ export async function galleryRoutes(app: FastifyInstance) {
                 {
                   name: persona.name,
                   read: async () =>
-                    (await readWornFormReferenceImage(personaRow?.data)) ??
+                    (await readWornFormVideoFrame(personaRow?.data)) ??
                     (await readPreferredPersonaReferenceImage({
                       personaId: persona.id,
                       avatarPath: persona.avatarPath ?? null,
