@@ -48,6 +48,13 @@ import {
 import { resolveImageConnectionFallback } from "./media-connection-fallback.js";
 import { resolveBaseUrl } from "./connection-base-url.js";
 import { readLorebookReferenceImages, type LorebookImageEntry } from "./lorebook-image-prompt.js";
+import {
+  assembleReferencePictures,
+  lorebookPictures,
+  recordedReferenceIds,
+  referencePictureRoom,
+  type ReferencePicture,
+} from "../image/reference-budget.js";
 import { imageConnectionTakesEntryPictures } from "../image/writer-reference-pictures.js";
 
 type CharactersStore = {
@@ -337,7 +344,7 @@ async function generateSelfie(
   let finalSelfiePrompt = selfiePositivePrompt ? `${imagePrompt}, ${selfiePositivePrompt}` : imagePrompt;
   let selfieReferenceImages: string[] | undefined;
   let selfieReferenceCharacterIds: string[] = [];
-  let selfieWardrobe = { paths: [] as string[], replacedIds: [] as string[] };
+  let selfieCastPictures: ReferencePicture[] = [];
   let selfieResolvedCharacterIds = args.characterId ? [args.characterId] : [];
   let selfieNegativeWithTags = selfieNegativePrompt;
   const selfieUseAvatarReferences = args.chatMeta.selfieUseAvatarReferences === true;
@@ -385,28 +392,39 @@ async function generateSelfie(
       logger.debug("[selfie] Added character appearance notes for: %s", referenceResolution.appearanceNames.join(", "));
     }
     if (selfieUseAvatarReferences && referenceResolution.referenceImages.length > 0) {
-      selfieReferenceImages = referenceResolution.referenceImages;
+      selfieCastPictures = referenceResolution.referencePictures;
       selfieReferenceCharacterIds = referenceResolution.characterIds;
-      selfieWardrobe = {
-        paths: referenceResolution.wardrobeImagePaths,
-        replacedIds: referenceResolution.wardrobeReplacedIds,
-      };
-      if (referenceResolution.referenceLine && !suppressReferencePromptLine) {
-        finalSelfiePrompt += `\n\n${referenceResolution.referenceLine}`;
-      }
-      logger.debug("[selfie] Sending character reference for: %s", referenceResolution.referenceNames.join(", "));
     }
   }
-  // Activated entries' pictures fill what the cap leaves, when the connection takes them (#9698). The picture
-  // check below still compares against the character reference only.
-  const lorebookReferences = imageConnectionTakesEntryPictures(imgConnFull)
-    ? await readLorebookReferenceImages(args.lorebookImageEntries, 6 - (selfieReferenceImages?.length ?? 0))
-    : null;
-  let selfieRequestReferenceImages = selfieReferenceImages;
-  if (lorebookReferences?.referenceLine) {
-    selfieRequestReferenceImages = [...(selfieReferenceImages ?? []), ...lorebookReferences.images];
-    if (!suppressReferencePromptLine) finalSelfiePrompt += `\n\n${lorebookReferences.referenceLine}`;
-    logger.debug("[selfie] Sending lorebook reference(s) for: %s", lorebookReferences.labels.join("; "));
+  // Activated entries' pictures fill what the cap leaves, when the connection takes them (#9698); a NovelAI
+  // reference budget drops the least useful first (#10227). The picture check below still compares against the
+  // character reference only.
+  const selfieReferenceRoom = referencePictureRoom(imageDefaults);
+  const references = await assembleReferencePictures({
+    location: null,
+    cast: selfieCastPictures,
+    readLorebook: imageConnectionTakesEntryPictures(imgConnFull)
+      ? async (room) => lorebookPictures(await readLorebookReferenceImages(args.lorebookImageEntries, room))
+      : null,
+    room: selfieReferenceRoom,
+  });
+  if (references.cast.length > 0) {
+    selfieReferenceImages = references.cast.map((picture) => picture.image);
+    if (references.castLine && !suppressReferencePromptLine) {
+      finalSelfiePrompt += `\n\n${references.castLine}`;
+    }
+    logger.debug(
+      "[selfie] Sending character reference for: %s",
+      references.cast.map((picture) => picture.name).join(", "),
+    );
+  }
+  const selfieRequestReferenceImages = references.images.length > 0 ? references.images : undefined;
+  if (references.lorebookLine) {
+    if (!suppressReferencePromptLine) finalSelfiePrompt += `\n\n${references.lorebookLine}`;
+    logger.debug(
+      "[selfie] Sending lorebook reference(s) for: %s",
+      references.lorebook.map((picture) => picture.name).join("; "),
+    );
   }
 
   const galleryStore = createGalleryStorage(args.db);
@@ -523,10 +541,16 @@ async function generateSelfie(
           prompt: selfieSubmission.prompt,
           connectionId: imageResult.effectiveConnection?.connectionId ?? imgConnFull.id,
           negativePrompt: selfieSubmission.negativePrompt,
-          referenceCharacterIds: selfieReferenceCharacterIds,
-          lorebookImagePaths: lorebookReferences?.paths,
-          wardrobeImagePaths: selfieWardrobe.paths,
-          wardrobeReplacedIds: selfieWardrobe.replacedIds,
+          referenceCharacterIds: recordedReferenceIds(
+            references,
+            { characterIds: selfieReferenceCharacterIds, personaId: null },
+            selfieReferenceRoom,
+          ).referenceCharacterIds,
+          lorebookImagePaths: references.lorebookLine
+            ? references.lorebook.map((picture) => picture.lorebookPath!)
+            : undefined,
+          wardrobeImagePaths: references.wardrobeImagePaths,
+          wardrobeReplacedIds: references.wardrobeReplacedIds,
           seed: imageResult.seed,
           requestSize: { width: selfieWidth, height: selfieHeight },
         }),

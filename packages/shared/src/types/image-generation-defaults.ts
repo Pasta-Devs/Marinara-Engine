@@ -52,6 +52,11 @@ export interface NovelAiDefaults {
   styleReferenceStrength: number;
   styleReferenceFidelity: number;
   /**
+   * Most Precise Reference pictures one image sends, the style reference included (each costs NovelAI 5 Anlas per
+   * image). Null: no limit. 0 sends none, not even the style reference.
+   */
+  referenceBudget: number | null;
+  /**
    * 2: steps and prompt guidance are read as saved. A profile saved before it has the old built-in 28 steps and
    * guidance 6 the editor wrote by itself, which read as automatic once (normalizeNovelAiDefaults).
    */

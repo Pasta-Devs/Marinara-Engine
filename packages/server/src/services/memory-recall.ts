@@ -574,8 +574,27 @@ async function chunkAndEmbedMessagesUnlocked(
     await pruneNativeMemoryChunksAfter(db, chatId, eligibleMessages.at(-1)?.createdAt ?? null);
   }
 
-  // A reimported chat's own chunks get their vectors first, so the cursor below carries on after them.
-  if (!replaceExisting && !(await embedPendingChunks(db, chatId, embeddingSpaceId, options, true))) return false;
+  if (!replaceExisting) {
+    // A reimported chat's own chunks get their vectors first, so the cursor below carries on after them.
+    if (!(await embedPendingChunks(db, chatId, embeddingSpaceId, options, true))) return false;
+    // Then the chunks it imported from other chats, which the cursor never reads: when the embedder rejects them they
+    // wait for the next pass instead of holding up the chat's own chunking.
+    // ponytail: a chunk that never embeds costs one embedding request a pass; give up after a few failures if it shows.
+    try {
+      if (!(await embedPendingChunks(db, chatId, embeddingSpaceId, options, false)))
+        logger.warn(
+          "[memory-recall] Chunks chat %s imported from other chats got no vectors; the next pass retries",
+          chatId,
+        );
+    } catch (err) {
+      if (options.signal?.aborted) throw err;
+      logger.warn(
+        err,
+        "[memory-recall] Could not embed the chunks chat %s imported from other chats; the next pass retries",
+        chatId,
+      );
+    }
+  }
 
   // Find the last chunk for this chat to know where to start
   const lastChunk = await db

@@ -5033,6 +5033,23 @@ function ImageGenerationDefaultsPanel({
                     />
                   </div>
                 </div>
+                {/* #10227: each Precise Reference costs Anlas, so a connection can cap them; empty sends them all. */}
+                <div className="space-y-1">
+                  <NumberSetting
+                    label={localizeUi("ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudget")}
+                    value={novelai.referenceBudget}
+                    min={0}
+                    max={16}
+                    placeholder={localizeUi(
+                      "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudgetNoLimit",
+                    )}
+                    onClear={() => updateNovelAi({ referenceBudget: null })}
+                    onCommit={(referenceBudget) => updateNovelAi({ referenceBudget })}
+                  />
+                  <p className="text-[0.55rem] text-[var(--muted-foreground)]">
+                    {localizeUi("ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudgetHelp")}
+                  </p>
+                </div>
                 <p className="text-[0.55rem] text-[var(--muted-foreground)]">
                   {localizeUi(
                     "ui.connections.imagegenerationdefaultspanel.theseValuesAreSentWithNativeNovelaiRequestsAnd",
