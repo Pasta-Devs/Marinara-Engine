@@ -20,6 +20,8 @@ import { runSTBulkImport } from "../../../packages/server/src/services/import/st
 import { createChatsStorage } from "../../../packages/server/src/services/storage/chats.storage.js";
 import { createCharactersStorage } from "../../../packages/server/src/services/storage/characters.storage.js";
 import { createPromptsStorage } from "../../../packages/server/src/services/storage/prompts.storage.js";
+import { createAppSettingsStorage } from "../../../packages/server/src/services/storage/app-settings.storage.js";
+import { IMPERSONATE_PROMPT_TEMPLATES_SETTINGS_KEY } from "../../../packages/shared/src/schemas/impersonate-prompt-templates.schema.js";
 import { importSTLorebook } from "../../../packages/server/src/services/import/st-lorebook.importer.js";
 import { createLorebooksStorage } from "../../../packages/server/src/services/storage/lorebooks.storage.js";
 import { createRegexScriptsStorage } from "../../../packages/server/src/services/storage/regex-scripts.storage.js";
@@ -358,9 +360,23 @@ try {
   assert.equal(shapedParameters.squashSystemMessages, false);
   assert.deepEqual(
     new Set(shaped.parametersLeftOut),
-    new Set(["impersonationPrompt", "namesBehavior", "formatTemplates", "postHistoryRole"]),
+    new Set(["namesBehavior", "formatTemplates", "postHistoryRole"]),
     "a default new-chat prompt is not worth naming",
   );
+  // Panel 4 #48: a changed impersonation prompt is saved as an impersonate template, not left out.
+  assert.equal(shaped.impersonationTemplate, "Shaped impersonation");
+  const templates = JSON.parse(
+    String(await createAppSettingsStorage(db).get(IMPERSONATE_PROMPT_TEMPLATES_SETTINGS_KEY)),
+  ) as { templates: Array<{ name: string; prompt: string }> };
+  assert.deepEqual(
+    templates.templates.map((template) => [template.name, template.prompt]),
+    [["Shaped impersonation", "[Write as {{user}}, tersely.]"]],
+  );
+  const again = await importSTPreset(
+    { name: "Shaped again", impersonation_prompt: "[Write as {{user}}, tersely.]", prompts: [] },
+    db,
+  );
+  assert.equal(again.impersonationTemplate, "Shaped impersonation", "the same prompt isn't saved twice");
   const shapedSections = await createPromptsStorage(db).listSections(shaped.presetId!);
   const postHistory = shapedSections.find((section) => section.identifier === "jailbreak");
   assert.equal(postHistory?.role, "system", "Post-History keeps the file's role");

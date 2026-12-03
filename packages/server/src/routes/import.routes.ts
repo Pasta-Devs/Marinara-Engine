@@ -48,6 +48,7 @@ import { characters as charactersTable } from "../db/schema/index.js";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { newId } from "../utils/id-generator.js";
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
+import { nameImportedCopy } from "../services/import/import-copy-name.js";
 import { getImportAllowedRoots } from "../config/runtime-config.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { assertInsideDir, safeCompareString, tokenForPath } from "../utils/security.js";
@@ -533,6 +534,31 @@ function readCharacterUpdateTargets(value: unknown): CharacterUpdateTargets {
     targets.byName.set(name, queue);
   }
   return targets;
+}
+
+/** Parse the `copyTargets` field: upload positions of files added as new copies of a character you have. */
+function readCopyTargets(value: unknown): Set<number> {
+  try {
+    const parsed = JSON.parse(String(value ?? "[]"));
+    return new Set(
+      Array.isArray(parsed) ? parsed.filter((entry): entry is number => Number.isInteger(entry) && entry >= 0) : [],
+    );
+  } catch {
+    return new Set();
+  }
+}
+
+/** A new character made from a card you already have gets its numbered name; the result carries it. */
+async function withCopyName<T>(db: FastifyInstance["db"], result: T, asCopy: boolean): Promise<T> {
+  const created = result as { success?: boolean; updated?: boolean; characterId?: unknown; name?: unknown };
+  if (!asCopy || !created?.success || created.updated || typeof created.characterId !== "string") return result;
+  try {
+    const name = await nameImportedCopy(db, created.characterId);
+    return name ? { ...result, name } : result;
+  } catch (err) {
+    logger.warn(err, "Could not number the imported copy %s", created.characterId);
+    return result;
+  }
 }
 
 function takeCharacterUpdateTarget(targets: CharacterUpdateTargets, index: number, filename: string) {
@@ -1114,20 +1140,28 @@ export async function importRoutes(app: FastifyInstance) {
     delete body.tagImportMode;
     delete body.regexScriptScope;
     delete body.splitDescription;
+    // A card you have, added as new from the Card Browser: named "Name (2)" (panel 4 #48).
+    const addAsNumberedCopy = !updateCharacterId && body.addAsNumberedCopy === true;
     delete body.updateCharacterId;
     delete body.useCardPicture;
     delete body.creatorNotes;
+    delete body.addAsNumberedCopy;
     try {
-      return await importSTCharacter(body, app.db, {
-        timestampOverrides: readTimestampOverridesFromBody(body),
-        importEmbeddedLorebook,
-        hideEmbeddedLorebook,
-        tagImportMode,
-        regexScriptScope,
-        splitDescription,
-        importTags,
-        ...(updateCharacterId ? { updateCharacterId, useCardPicture, creatorNotes } : {}),
-      });
+      const timestampOverrides = readTimestampOverridesFromBody(body);
+      return await withCopyName(
+        app.db,
+        await importSTCharacter(body, app.db, {
+          timestampOverrides,
+          importEmbeddedLorebook,
+          hideEmbeddedLorebook,
+          tagImportMode,
+          regexScriptScope,
+          splitDescription,
+          importTags,
+          ...(updateCharacterId ? { updateCharacterId, useCardPicture, creatorNotes } : {}),
+        }),
+        addAsNumberedCopy,
+      );
     } catch (err) {
       return { success: false, error: err instanceof Error ? err.message : String(err) };
     }
@@ -1210,6 +1244,8 @@ export async function importRoutes(app: FastifyInstance) {
     let splitDescription: boolean | undefined;
     let importTags = readImportTagOptions(undefined);
     let updateTargets: CharacterUpdateTargets = { byIndex: new Map(), byName: new Map() };
+    // Files (by upload position) that match a character you have and were added as new: named "Name (2)".
+    let copyTargets = new Set<number>();
 
     for await (const part of parts) {
       if (part.type === "file") {
@@ -1275,6 +1311,10 @@ export async function importRoutes(app: FastifyInstance) {
       if (part.fieldname === "updateTargets") {
         updateTargets = readCharacterUpdateTargets(part.value);
       }
+
+      if (part.fieldname === "copyTargets") {
+        copyTargets = readCopyTargets(part.value);
+      }
     }
 
     if (invalidTagImportMode) return { ...invalidTagImportModeResponse(), results: [] };
@@ -1316,7 +1356,7 @@ export async function importRoutes(app: FastifyInstance) {
           takeCharacterUpdateTarget(updateTargets, fileIndex, file.filename),
           hideEmbeddedLorebook,
         );
-        results.push({ filename: file.filename, ...result });
+        results.push({ filename: file.filename, ...(await withCopyName(app.db, result, copyTargets.has(fileIndex))) });
       } catch (error) {
         results.push({
           filename: file.filename,

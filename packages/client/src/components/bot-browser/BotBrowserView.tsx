@@ -2307,6 +2307,8 @@ export function BotBrowserView() {
     target: BrowserCardImportTarget,
     importEmbeddedLorebook: boolean,
     update?: BrowserCardUpdate,
+    /** A card you already have, added as a new character: the server names it "Name (2)". */
+    asNumberedCopy = false,
   ) => {
     if (target === "character") {
       const response = await fetch("/api/import/st-character", {
@@ -2325,6 +2327,7 @@ export function BotBrowserView() {
                 creatorNotes: update.creatorNotes,
               }
             : {}),
+          ...(!update && asNumberedCopy ? { addAsNumberedCopy: true } : {}),
         }),
       });
       const data = (await response.json()) as {
@@ -2653,6 +2656,7 @@ export function BotBrowserView() {
         pendingImport.target,
         importEmbeddedLorebook,
         chosenUpdate(pendingImport),
+        pendingImport.update?.decision === "new" && pendingImport.update.row.matches.length > 0,
       );
       setPendingImport(null);
     } catch (error) {

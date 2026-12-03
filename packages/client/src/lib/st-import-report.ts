@@ -257,6 +257,8 @@ export type STPresetImportResult = {
   promptsMissing?: string[];
   /** No Chat History section: the chat's messages are not sent with this preset. */
   noChatHistory?: boolean;
+  /** The name of the impersonate prompt template made from the preset's impersonation prompt. */
+  impersonationTemplate?: string;
 };
 
 export function describePresetImport(result: STPresetImportResult, t: Translate): string[] {
@@ -272,6 +274,9 @@ export function describePresetImport(result: STPresetImportResult, t: Translate)
     ...(result.worldInfo ? [t(`ui.import.streport.worldInfo.${result.worldInfo}`)] : []),
     ...(imported.length > 0 ? [t("ui.import.streport.settingsImported", { names: imported.join(", ") })] : []),
     ...describeLeftOut(result.parametersLeftOut, result.leftOutValues, t),
+    ...(result.impersonationTemplate
+      ? [t("ui.import.streport.impersonationTemplate", { name: result.impersonationTemplate })]
+      : []),
     ...((result.regexSkipped ?? 0) > 0 ? [t("ui.import.streport.regexSkipped", { count: result.regexSkipped })] : []),
   ];
 }

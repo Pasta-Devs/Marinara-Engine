@@ -11,6 +11,16 @@ import type { TimestampOverrides } from "./import-timestamps.js";
 import { createRegexScriptsStorage } from "../storage/regex-scripts.storage.js";
 import { convertStRegexScripts, countStRegexScriptsLeftOut } from "./st-character.importer.js";
 import { logger } from "../../lib/logger.js";
+import {
+  EMPTY_IMPERSONATE_PROMPT_TEMPLATE_CATALOG,
+  IMPERSONATE_PROMPT_TEMPLATE_CATALOG_VERSION,
+  IMPERSONATE_PROMPT_TEMPLATE_MAX_NAME_LENGTH,
+  IMPERSONATE_PROMPT_TEMPLATES_SETTINGS_KEY,
+  impersonatePromptTemplateCatalogSchema,
+  type ImpersonatePromptTemplateCatalog,
+} from "@marinara-engine/shared";
+import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
+import { newId } from "../../utils/id-generator.js";
 
 /** Friendly display names for consolidated markers. */
 const MARKER_DISPLAY_NAMES: Partial<Record<string, string>> = {
@@ -340,6 +350,14 @@ export async function importSTPreset(
   }
 
   const regexImported = await importPresetRegexScripts(raw, created.id, db);
+  // A changed impersonation prompt becomes a saved impersonate template, picked in Chat settings > Impersonate
+  // (panel 4 #48), instead of being named as left out.
+  const impersonationTemplate = samplers.leftOut.includes("impersonationPrompt")
+    ? await saveImpersonationTemplate(db, guessPresetName(raw, fileName), raw.impersonation_prompt)
+    : null;
+  const leftOut = impersonationTemplate
+    ? samplers.leftOut.filter((code) => code !== "impersonationPrompt")
+    : samplers.leftOut;
   const presetExtensions =
     raw.extensions && typeof raw.extensions === "object" ? (raw.extensions as Record<string, unknown>) : null;
   const regexSkipped = countStRegexScriptsLeftOut(presetExtensions?.regex_scripts);
@@ -352,7 +370,8 @@ export async function importSTPreset(
     regexImported,
     regexSkipped,
     parametersImported: Object.keys(samplers.parameters),
-    parametersLeftOut: postHistoryAsUser ? [...samplers.leftOut, "postHistoryRole" as const] : samplers.leftOut,
+    parametersLeftOut: postHistoryAsUser ? [...leftOut, "postHistoryRole" as const] : leftOut,
+    impersonationTemplate: impersonationTemplate ?? undefined,
     leftOutValues: samplers.leftOutValues,
     worldInfo: worldInfoLayout.kind ?? undefined,
     // Display names of the marker sections made from prompt_order alone, and order entries with no prompt to import.
@@ -361,6 +380,38 @@ export async function importSTPreset(
     // Nothing sends the chat's messages: the preset answers with its system prompt alone.
     noChatHistory: !emittedMarkerTypes.has("chat_history"),
   };
+}
+
+/**
+ * Saves a preset's impersonation prompt as an impersonate prompt template named "<preset> impersonation". The same
+ * text already saved is not added twice. Returns the template's name, or null when the catalog has no room (the
+ * import report then names the prompt as left out, as before).
+ */
+export async function saveImpersonationTemplate(db: DB, presetName: string, prompt: unknown): Promise<string | null> {
+  if (typeof prompt !== "string" || !prompt.trim()) return null;
+  const settings = createAppSettingsStorage(db);
+  let catalog: ImpersonatePromptTemplateCatalog = EMPTY_IMPERSONATE_PROMPT_TEMPLATE_CATALOG;
+  const stored = await settings.get(IMPERSONATE_PROMPT_TEMPLATES_SETTINGS_KEY);
+  if (stored) {
+    try {
+      catalog = impersonatePromptTemplateCatalogSchema.parse(JSON.parse(stored));
+    } catch {
+      // An unreadable catalog is left alone, not overwritten.
+      return null;
+    }
+  }
+  const same = catalog.templates.find((template) => template.prompt.trim() === prompt.trim());
+  if (same) return same.name;
+  const suffix = " impersonation";
+  const base = (presetName.trim() || "Imported").slice(0, IMPERSONATE_PROMPT_TEMPLATE_MAX_NAME_LENGTH - suffix.length);
+  const next = {
+    version: IMPERSONATE_PROMPT_TEMPLATE_CATALOG_VERSION,
+    templates: [...catalog.templates, { id: newId(), name: `${base.trimEnd()}${suffix}`, prompt }],
+  };
+  const checked = impersonatePromptTemplateCatalogSchema.safeParse(next);
+  if (!checked.success) return null;
+  await settings.set(IMPERSONATE_PROMPT_TEMPLATES_SETTINGS_KEY, JSON.stringify(checked.data));
+  return next.templates.at(-1)!.name;
 }
 
 /** SillyTavern's marker prompts: placeholders it fills itself, so a file may list them in prompt_order alone. */
