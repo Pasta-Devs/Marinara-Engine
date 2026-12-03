@@ -29,7 +29,7 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
   const [tab, setTab] = useState<"connections" | "personas">("connections");
   const btnRef = useRef<HTMLButtonElement>(null);
   const activeChatId = useChatStore((s) => s.activeChatId);
-  const { data: rawCharacters, isLoading: charactersLoading } = useCharacterListRows();
+  const { data: rawCharacters } = useCharacterListRows();
   const { data: chat } = useChat(activeChatId);
   const updateChat = useUpdateChat();
   const chatPick = useChatModelPick(activeChatId);
@@ -39,6 +39,10 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
   const playerId = chatPlayerCardId(chat);
   const characters = useMemo(() => (rawCharacters ?? []) as CharacterIdentityChoice[], [rawCharacters]);
   const playerCharacter = playerId ? characters.find((character) => character.id === playerId) : undefined;
+  // A persona only once the character list has loaded without it. While the list loads or is unavailable, the
+  // player stays a character, which keeps the picker on its own loading or character state.
+  const playerIsCharacter =
+    !!playerId && (!!chat?.personaCharacterId || rawCharacters === undefined || playerCharacter !== undefined);
   const chatMode = (chat as unknown as { mode?: string } | null | undefined)?.mode;
   const isRandom = activeConnectionId === "random";
 
@@ -160,10 +164,9 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
               <CharacterPickerList
                 kind="persona"
                 // Marked in the list it lives in: a player id passed as a character opens "Play as a character"
-                // even with that setting off. Until the characters load it goes in as a character, which keeps the
-                // picker on its loading state instead of showing a played character as an unpicked persona.
-                personaIds={playerId && !charactersLoading && !playerCharacter ? [playerId] : []}
-                characterIds={playerCharacter ? [playerCharacter.id] : playerId && charactersLoading ? [playerId] : []}
+                // even with that setting off.
+                personaIds={playerId && !playerIsCharacter ? [playerId] : []}
+                characterIds={playerId && playerIsCharacter ? [playerId] : []}
                 onPickNone={() => handleSwitchPersona(null)}
                 onPickPersona={handleSwitchPersona}
                 onPickCharacter={handleSwitchCharacter}
