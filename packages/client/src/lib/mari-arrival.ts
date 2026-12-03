@@ -110,8 +110,12 @@ export function chooseMariThread({
   const recent = newest(threads.filter((thread) => thread.lastMessageAt !== null));
   // Home and every other screen without a subject of its own: the thread you were last in, whatever it is about.
   // Picking the newest "general" one instead opened an older thread whenever the latest began in an editor or chat.
+  // A thread about something else (a card she helped edit) is not dropped on a beginner from Home without a word: it
+  // opens with the choice to continue there or start a new chat (owner call, QC panel 4 #42). An empty one just opens.
   if (contextKey === MARI_GENERAL_CONTEXT) {
     const current = threads.find((thread) => thread.active) ?? recent;
+    if (current && current.contextKey !== MARI_GENERAL_CONTEXT && current.lastMessageAt !== null)
+      return { kind: "ask", recentChatId: current.id };
     if (current) return { kind: "continue", chatId: current.id };
   }
   const match = newest(threads.filter((thread) => thread.contextKey === contextKey));

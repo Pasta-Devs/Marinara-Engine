@@ -36,7 +36,9 @@ import {
   type ReplyCheckupLink,
 } from "@marinara-engine/shared";
 import { DecisionDebugPanel } from "./DecisionDebugPanel";
-import { useOverhaulLook, useOverhaulMobile } from "../../stores/overhaul.store";
+import { useOverhaulLook, useOverhaulMobile, useOverhaulStore } from "../../stores/overhaul.store";
+import { PancakeIcon } from "../../lib/pancake-icon";
+import { requestPromptViewerChat } from "../overhaul/prompt-viewer/followed-chat";
 import { markThingTried } from "../../lib/things-to-try-progress";
 import { ReplyCheckupFacts } from "./ReplyCheckup";
 import { describeReplyOutput } from "../../lib/reply-end";
@@ -1324,6 +1326,25 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
             >
               <Copy size="0.875rem" />
             </button>
+            {/* The AIO for this chat, where its parts can be edited (QC panel 4 #34: on touch it is otherwise only in
+                the tab switcher and search). */}
+            {originalData.chatId ? (
+              <button
+                type="button"
+                onClick={() => {
+                  requestPromptViewerChat(originalData.chatId!);
+                  onClose();
+                  const overhaul = useOverhaulStore.getState();
+                  if (overhaul.allTabsOpen) overhaul.setAllTabsOpen(false);
+                  overhaul.openPromptViewer();
+                }}
+                className="ov-peek__iconbtn"
+                title={localizeUi("ui.chat.peekpromptmodal.openInAio")}
+                aria-label={localizeUi("ui.chat.peekpromptmodal.openInAio")}
+              >
+                <PancakeIcon size={14} />
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={onClose}

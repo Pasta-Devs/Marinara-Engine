@@ -75,6 +75,8 @@ import {
 
 const ALLOWED_KEYS = new Set([
   "ui",
+  // "Things to try" progress, so every device shows the same count and next steps (QC panel 4 #43).
+  "things_to_try_progress",
   TRANSLATOR_DEFAULTS_SETTINGS_KEY,
   CHAT_SUMMARY_PROMPT_SETTINGS_KEY,
   CUSTOM_GENERATION_PARAMETERS_SETTINGS_KEY,

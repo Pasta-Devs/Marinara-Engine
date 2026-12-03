@@ -11,6 +11,9 @@ import { useEffect, useRef } from "react";
 import { queryClient } from "../../../lib/query-client";
 import { showChoiceDialog } from "../../../lib/app-dialogs";
 import { useChatStore } from "../../../stores/chat.store";
+import { useOverhaulStore } from "../../../stores/overhaul.store";
+import { usePlaceHistory } from "../place-history";
+import { followedOpenChat } from "./followed-chat";
 import {
   configurePromptViewer,
   mountPromptViewer,
@@ -28,12 +31,26 @@ function queryRootsFor(path: string): string[] {
   return [];
 }
 
+/** The open chat, or with none on screen (after Home) the chat tab you were on last. */
+function openOrLastChat() {
+  const { entries, index } = usePlaceHistory.getState();
+  return followedOpenChat(
+    useChatStore.getState().activeChatId,
+    useOverhaulStore
+      .getState()
+      .tabs.filter((tab) => tab.kind === "chat")
+      .map((tab) => tab.id),
+    entries.slice(0, index + 1).flatMap((place) => (place?.kind === "chat" ? [place.id] : [])),
+  );
+}
+
 let configured = false;
 function configureOnce() {
   if (configured) return;
   configured = true;
   configurePromptViewer({
-    activeChatId: () => useChatStore.getState().activeChatId,
+    activeChatId: () => openOrLastChat().id,
+    openChatViaTab: () => openOrLastChat().viaTab,
     invalidate: (path: string) => {
       for (const root of queryRootsFor(path)) void queryClient.invalidateQueries({ queryKey: [root] });
     },

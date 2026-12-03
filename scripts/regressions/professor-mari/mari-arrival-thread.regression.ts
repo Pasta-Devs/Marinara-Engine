@@ -26,7 +26,14 @@ const threads = [
 ].map(readMariThread);
 
 assert.equal(threads[2]!.active, true);
-assert.deepEqual(chooseMariThread({ threads, contextKey: "general" }), { kind: "continue", chatId: "from-editor" });
+// QC panel 4 #42 (owner call): the thread you were last in is about a card, so Home opens it with the choice to
+// continue there or start a new chat, never silently in "About this character".
+assert.deepEqual(chooseMariThread({ threads, contextKey: "general" }), { kind: "ask", recentChatId: "from-editor" });
+// Once "Continue here" was picked for Home this session, it just continues.
+assert.deepEqual(chooseMariThread({ threads, contextKey: "general", continuedThereId: "from-editor" }), {
+  kind: "continue",
+  chatId: "from-editor",
+});
 
 // Switched back to an older thread: that is where Home opens next.
 const switched = threads.map((thread) => ({ ...thread, active: thread.id === "old-general" }));
@@ -38,8 +45,14 @@ assert.deepEqual(chooseMariThread({ threads: switched, contextKey: "general" }),
 // No active flag (an old install): the most recent conversation.
 const none = threads.map((thread) => ({ ...thread, active: false }));
 assert.deepEqual(chooseMariThread({ threads: none, contextKey: "general" }), {
+  kind: "ask",
+  recentChatId: "from-editor",
+});
+// A general thread you were last in still just continues.
+const generalLast = threads.map((thread) => ({ ...thread, active: thread.id === "newer-general" }));
+assert.deepEqual(chooseMariThread({ threads: generalLast, contextKey: "general" }), {
   kind: "continue",
-  chatId: "from-editor",
+  chatId: "newer-general",
 });
 
 // Screens with a subject keep their own thread, and ask when they have none.

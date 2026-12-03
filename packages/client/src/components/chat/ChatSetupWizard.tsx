@@ -3891,7 +3891,13 @@ function RoleplaySetupWizard({
             </OvRow>
             <OvRow
               label={localizeUi("chat.toolbar.preset")}
-              hint={presetFull?.choiceBlocks?.length ? localizeUi("chat.setupPage.presetChoicesBelow") : undefined}
+              // Always says what a preset is (QC panel 4 #25), and where its story choices are when it has some.
+              hint={[
+                localizeUi("chat.setupPage.presetHint"),
+                presetFull?.choiceBlocks?.length ? localizeUi("chat.setupPage.presetChoicesBelow") : null,
+              ]
+                .filter(Boolean)
+                .join(". ")}
             >
               <div className="ov-grow ov-setup__field">
                 <PresetPickerField

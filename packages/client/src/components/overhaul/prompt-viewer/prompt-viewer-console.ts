@@ -16,10 +16,13 @@
 // ──────────────────────────────────────────────
 
 import { estimateTextTokens } from "@marinara-engine/shared";
+import { takeRequestedPromptViewerChat } from "./followed-chat";
 
 /** What the page hands the console: the app's dialogs, the open chat, cache refresh. */
 const host = {
   activeChatId: () => null,
+  /** True when activeChatId is not on screen but the chat tab you were on last (Home clears the open chat). */
+  openChatViaTab: () => false,
   invalidate: (_path) => {},
   choice: async (_opts) => null,
   openPage: (_kind, _id) => {},
@@ -522,6 +525,14 @@ let kaioLoading = null;
 /** Put the console into the page's element. Its state stays between visits. */
 export function mountPromptViewer(hostEl) {
   if (!overlayEl) buildConsole();
+  // Peek prompt's "Open in AIO": read that chat (unless edits here are unsaved).
+  const askedChatId = takeRequestedPromptViewerChat();
+  if (askedChatId && !state.isDirty && askedChatId !== state.chosenChatId) {
+    state.chosenChatId = askedChatId;
+    state.inspecting = null;
+    state.prefilledChatId = null;
+    state.prefilledChatSignature = "";
+  }
   overlayEl.dataset.open = "true";
   hostEl.appendChild(overlayEl);
   if (!kaioLoaded) {
@@ -1031,12 +1042,23 @@ export function followedChatId(chosenChatId, openChatId) {
   return chosenChatId || openChatId || null;
 }
 
-/** Sources > Chat rows: follow the open chat, no chat, then every chat, most recently active first. */
-export function chatPickerOptions(chats, openChatId) {
+/**
+ * Sources > Chat rows: follow the open chat, no chat, then every chat, most recently active first. `viaTab`: no chat is
+ * on screen and the follow row reads the chat tab you had open last (QC panel 4 #34: "none open" with chats in tabs).
+ */
+export function chatPickerOptions(chats, openChatId, viaTab = false) {
   const open = openChatId ? chats.find((c) => c.id === openChatId) : null;
   const time = (c) => Date.parse(c.lastMessageAt || c.updatedAt || c.createdAt || "") || 0;
+  const openName = open ? open.name || "Untitled chat" : "";
   return [
-    { id: OPEN_CHAT, name: open ? "Open chat (" + (open.name || "Untitled chat") + ")" : "Open chat (none open)" },
+    {
+      id: OPEN_CHAT,
+      name: !open
+        ? "No chat open"
+        : viaTab
+          ? "Last chat you had open (" + openName + ")"
+          : "Open chat (" + openName + ")",
+    },
     { id: NO_CHAT, name: "No chat" },
     ...[...chats]
       .sort((a, b) => time(b) - time(a))
@@ -1045,6 +1067,14 @@ export function chatPickerOptions(chats, openChatId) {
         name: (c.name || "Untitled chat") + (CHAT_MODE_LABELS[c.mode] ? " · " + CHAT_MODE_LABELS[c.mode] : ""),
       })),
   ];
+}
+
+function appOpenChatViaTab() {
+  try {
+    return !!host.openChatViaTab();
+  } catch {
+    return false;
+  }
 }
 
 function appOpenChatId() {
@@ -1059,7 +1089,7 @@ function renderChatPicker() {
   return renderSourcePicker({
     label: "Chat",
     icon: ico("chat"),
-    items: chatPickerOptions(state.chats, appOpenChatId()),
+    items: chatPickerOptions(state.chats, appOpenChatId(), appOpenChatViaTab()),
     valueId: state.chosenChatId || OPEN_CHAT,
     placeholder: "— Open chat —",
     onChange: async (id) => {

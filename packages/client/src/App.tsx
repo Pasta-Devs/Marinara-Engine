@@ -47,6 +47,7 @@ import { AgentUpdatePrompter } from "./components/agents/AgentUpdatePrompter";
 import { Toaster, toast } from "sonner";
 import { i18n } from "./localization/i18n";
 import { isTouchDevice } from "./lib/touch-device";
+import { startThingsToTrySync, THINGS_TO_TRY_SETTINGS_PATH } from "./lib/things-to-try-progress";
 import {
   getDefaultAppAccentColor,
   getVisualStyleDefaultAccent,
@@ -629,6 +630,15 @@ export function App() {
   );
   useLegacyThemeMigration();
   useSettingsSync();
+  // "Things to try" progress follows you between devices (QC panel 4 #43).
+  useEffect(
+    () =>
+      startThingsToTrySync({
+        get: () => api.get<{ value: string | null }>(THINGS_TO_TRY_SETTINGS_PATH),
+        put: (value) => api.put(THINGS_TO_TRY_SETTINGS_PATH, { value }),
+      }),
+    [],
+  );
   useRefreshOnReturn();
   useMigrateFeatureModels();
   const showDownloadModal = useSidecarStore((s) => s.showDownloadModal);
