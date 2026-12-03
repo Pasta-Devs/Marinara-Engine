@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -47,14 +48,24 @@ const provider = createServer(async (request, response) => {
 });
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createAdvancedMemoryService } = await import("../../../packages/server/src/services/advanced-memory.js");
 const { advancedMemoryRecords } = await import("../../../packages/server/src/db/schema/advanced-memory.js");
 const { characters } = await import("../../../packages/server/src/db/schema/characters.js");
 const { eq } = await import("../../../packages/server/src/db/file-query.js");
+const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
+const { importRoutes } = await import("../../../packages/server/src/routes/import.routes.js");
+const require = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const db = await createFileNativeDB();
 const chats = createChatsStorage(db);
 const memory = createAdvancedMemoryService(db);
+// The chat menu's export and the chat list's and Branches' imports, as the app serves them.
+const app = require("fastify")();
+app.decorate("db", db);
+await app.register(require("@fastify/multipart"));
+await app.register(chatsRoutes, { prefix: "/api/chats" });
+await app.register(importRoutes, { prefix: "/api/import" });
 try {
   for (const [id, name] of [
     ["maukie", "Maukie"],
@@ -605,7 +616,177 @@ try {
       assert.equal(summaryRequests.length, requestsBeforeReindex);
     }
   });
+  await test("a native export imported again, here or on another install, recalls its memories from the start", async () => {
+    const { chat, messages, sceneId } = await fixture();
+    await chats.patchMetadata(chat.id, {
+      advancedMemory: {
+        enabled: true,
+        narratorCharacterId: "narrator",
+        knowledgeStarts: { maukie: null, pantalone: messages[0]!.id },
+        knowledgeConfirmed: true,
+      },
+    });
+    helperAudience = "all";
+    await memory.initialize(chat.id, { sceneId });
+    // Pantalone never saw how the promise ended; the player reviewed the recap for that and corrected it.
+    await chats.updateMessageExtra(messages[1]!.id, { hiddenFromAICharacterIds: ["pantalone"] });
+    const recap = (await memory.status(chat.id)).records.find((record) => record.kind === "scene" && record.content)!;
+    const edited = "EDITED_COMPASS Maukie kept the compass promise.";
+    await memory.updateRecord(chat.id, recap.id, { content: edited });
+    await memory.initialize(chat.id, { detectScenes: false });
+    await chats.patchMetadata(chat.id, (metadata) => ({
+      advancedMemoryState: {
+        ...(metadata.advancedMemoryState as Record<string, unknown>),
+        historyClassified: true,
+        hiddenHistoryClassified: true,
+        contextStarts: [
+          {
+            messageId: messages[2]!.id,
+            sceneStartMessageId: messages[2]!.id,
+            manualStartMessageId: messages[2]!.id,
+            audienceCharacterIds: ["maukie"],
+          },
+        ],
+      },
+    }));
+    assert.equal((await memory.status(chat.id)).job.status, "ready");
+    const exported = await app.inject({ method: "GET", url: `/api/chats/${chat.id}/export?format=jsonl` });
+    assert.equal(exported.statusCode, 200, exported.body);
+    const file: string = exported.body;
+    const upload = async (url: string, content: string, fields: Record<string, string> = {}) => {
+      const boundary = "marinara-memory-reimport";
+      const response = await app.inject({
+        method: "POST",
+        url,
+        headers: { "content-type": `multipart/form-data; boundary=${boundary}` },
+        payload: Buffer.concat([
+          ...Object.entries(fields).map(([name, value]) =>
+            Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`),
+          ),
+          Buffer.from(
+            `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="Recovery.jsonl"\r\n` +
+              "Content-Type: application/jsonl\r\n\r\n",
+          ),
+          Buffer.from(content),
+          Buffer.from(`\r\n--${boundary}--\r\n`),
+        ]),
+      });
+      assert.equal(response.statusCode, 200, response.body);
+      const chatId = response.json().chatId as string;
+      assert(chatId, response.body);
+      return chatId;
+    };
+    const vectors = async (chatId: string) =>
+      (await db.select().from(advancedMemoryRecords).where(eq(advancedMemoryRecords.chatId, chatId))).filter(
+        (row) => row.embedding,
+      ).length;
+    // The import indexes its memories in the background, as Reindex does, and leaves memory ready.
+    const indexed = async (chatId: string) => {
+      for (let attempt = 0; attempt < 100; attempt++) {
+        const { job } = await memory.status(chatId);
+        if (job.id && job.status !== "running") return;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+    };
+    const expectRestored = async (chatId: string, cast: { maukie: string; pantalone: string; narrator: string }) => {
+      await indexed(chatId);
+      const copied = await chats.listMessages(chatId);
+      assert.deepEqual(JSON.parse((await chats.getById(chatId))!.characterIds), Object.values(cast));
+      assert.equal(copied[1]!.characterId, cast.maukie, "messages name this install's characters");
+      assert.deepEqual(JSON.parse(copied[1]!.extra).hiddenFromAICharacterIds, [cast.pantalone]);
+      const status = await memory.status(chatId);
+      assert.equal(status.job.status, "ready", "the import keeps the exported preparation");
+      assert.equal(status.settings.knowledgeConfirmed, true);
+      assert.equal(status.settings.narratorCharacterId, cast.narrator);
+      assert.deepEqual(status.settings.knowledgeStarts, { [cast.maukie]: null, [cast.pantalone]: copied[0]!.id });
+      assert.equal(status.job.historyClassified, true);
+      assert.equal(status.job.processedMessageId, copied[2]!.id, "the checked prefix is not prepared again");
+      assert.equal(status.job.sceneCheckMessageId, copied[2]!.id, "the first reply does not check old scenes again");
+      assert.deepEqual(status.job.contextStarts, [
+        {
+          messageId: copied[2]!.id,
+          sceneStartMessageId: copied[2]!.id,
+          manualStartMessageId: copied[2]!.id,
+          audienceCharacterIds: [cast.maukie],
+        },
+      ]);
+      const restored = status.records.find((record) => record.kind === "scene" && record.content)!;
+      assert.equal(restored.content, edited);
+      assert.equal(restored.manualOverride, true);
+      assert.equal(restored.enabled, true);
+      assert.deepEqual(restored.audienceCharacterIds, [cast.maukie, cast.pantalone].sort());
+      for (const reader of [cast.maukie, cast.pantalone]) {
+        const recall = await memory.prepare({
+          chatId,
+          messages: copied,
+          audienceCharacterIds: [reader],
+          budgetTokens: 12000,
+          readOnly: true,
+        });
+        assert.deepEqual(recall.receipt.recalledSceneIds, [`scene-${copied[0]!.id}`], `${reader} recalls the scene`);
+        assert(!recall.receipt.reasons.includes("preparation-needed"));
+        assert.match(recall.recalledScenes ?? "", /EDITED_COMPASS/u);
+      }
+    };
+    const original = { maukie: "maukie", pantalone: "pantalone", narrator: "narrator" };
+    // The chat list's Import chat sends only the file; Branches imports into the open chat.
+    await expectRestored(await upload("/api/import/st-chat", file), original);
+    const [header, ...lines] = file.split("\n");
+    const legacyHeader = JSON.parse(header!);
+    delete legacyHeader.chat_metadata.marinara_metadata.characters;
+    const legacyFile = [JSON.stringify(legacyHeader), ...lines].join("\n");
+    await expectRestored(await upload("/api/import/st-chat-into-group", legacyFile, { chatId: chat.id }), original);
+
+    // Another install: the same cast made again, under new ids.
+    for (const id of Object.values(original)) await db.delete(characters).where(eq(characters.id, id));
+    const remade = { maukie: "maukie-remade", pantalone: "pantalone-remade", narrator: "narrator-remade" };
+    for (const [key, name] of [
+      ["maukie", "Maukie"],
+      ["pantalone", "Pantalone"],
+      ["narrator", "Powers That Be"],
+    ] as const)
+      await db.insert(characters).values({
+        id: remade[key],
+        data: JSON.stringify({ name }),
+        createdAt: "2026-01-01",
+        updatedAt: "2026-01-01",
+      });
+    await expectRestored(await upload("/api/import/st-chat", file), remade);
+    const host = await chats.create({
+      name: "Recovery",
+      mode: "roleplay",
+      connectionId: chat.connectionId,
+      characterIds: Object.values(remade),
+    });
+    assert(host);
+    const branch = await upload("/api/import/st-chat-into-group", file, { chatId: host.id });
+    await expectRestored(branch, remade);
+    assert((await vectors(branch)) > 0, "this install's embedder makes the vectors the file leaves out");
+
+    // A message changed in the file still disables the memory made from it.
+    const tampered = [
+      header,
+      ...lines.map((line) => {
+        const message = JSON.parse(line);
+        if (message.marinara_message_id !== messages[1]!.id) return line;
+        return JSON.stringify({ ...message, mes: "The compass promise is broken.", swipes: [] });
+      }),
+    ].join("\n");
+    const changed = await upload("/api/import/st-chat", tampered);
+    await indexed(changed);
+    assert.equal((await memory.status(changed)).records.find((record) => record.content === edited)?.enabled, false);
+    for (const id of Object.values(remade)) await db.delete(characters).where(eq(characters.id, id));
+    for (const [id, name] of [
+      ["maukie", "Maukie"],
+      ["pantalone", "Pantalone"],
+      ["narrator", "Powers That Be"],
+    ])
+      await db
+        .insert(characters)
+        .values({ id, data: JSON.stringify({ name }), createdAt: "2026-01-01", updatedAt: "2026-01-01" });
+  });
 } finally {
+  await app.close();
   provider.closeAllConnections();
   await new Promise<void>((resolve) => provider.close(() => resolve()));
   await db._fileStore.close();

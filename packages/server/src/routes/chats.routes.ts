@@ -187,7 +187,7 @@ import {
 } from "../services/chat-summary/connection-resolution.js";
 import { generateMissingConversationSummaries } from "../services/conversation/auto-summary.service.js";
 import { clearChatActivity, recordUserReaction } from "../services/conversation/autonomous.service.js";
-import { rebuildMemoryChunks } from "../services/memory-recall.js";
+import { insertMemoryChunks, rebuildMemoryChunks } from "../services/memory-recall.js";
 import { createAdvancedMemoryService } from "../services/advanced-memory.js";
 import { copyAdvancedMemoryRecords, remapAdvancedMemoryMetadata } from "../services/advanced-memory-transfer.js";
 import { forwardPromptPreview } from "./generate/prompt-preview.js";
@@ -487,6 +487,12 @@ function normalizeMemoryRecallImportChunk(value: unknown, importedAt: string): C
     createdAt,
   };
 }
+
+/** A Memory Recall chunk in a chat's native JSONL export: text only, since the importing install makes the vectors. */
+type ChatTranscriptMemoryChunk = Omit<ChatMemoryRecallExportChunk, "embedding" | "embeddingSpaceId"> & {
+  /** Set on a chunk the chat imported from another chat. */
+  sourceChatId?: string;
+};
 
 function getMemoryRecallChunkImportKey(
   chunk: Pick<ChatMemoryRecallExportChunk, "content" | "firstMessageAt" | "lastMessageAt">,
@@ -2911,24 +2917,29 @@ export async function chatsRoutes(app: FastifyInstance) {
     );
   });
 
-  // Export memory-recall chunks for this chat so they can be imported into another chat.
-  app.get<{ Params: { id: string } }>("/:id/memories/export", async (req, reply) => {
-    const chat = await storage.getById(req.params.id);
-    if (!chat) return notFound(reply, "Chat not found");
-
-    const chunks = await app.db
+  /** A chat's Memory Recall chunks in story order, for its Memory Recall export and its native chat file. */
+  const listMemoryRecallChunks = (chatId: string) =>
+    app.db
       .select({
         content: memoryChunks.content,
         embedding: memoryChunks.embedding,
         embeddingSpaceId: memoryChunks.embeddingSpaceId,
         messageCount: memoryChunks.messageCount,
+        sourceChatId: memoryChunks.sourceChatId,
         firstMessageAt: memoryChunks.firstMessageAt,
         lastMessageAt: memoryChunks.lastMessageAt,
         createdAt: memoryChunks.createdAt,
       })
       .from(memoryChunks)
-      .where(eq(memoryChunks.chatId, req.params.id))
+      .where(eq(memoryChunks.chatId, chatId))
       .orderBy(memoryChunks.firstMessageAt);
+
+  // Export memory-recall chunks for this chat so they can be imported into another chat.
+  app.get<{ Params: { id: string } }>("/:id/memories/export", async (req, reply) => {
+    const chat = await storage.getById(req.params.id);
+    if (!chat) return notFound(reply, "Chat not found");
+
+    const chunks = await listMemoryRecallChunks(req.params.id);
 
     const payload: ChatMemoryRecallExportPayload = {
       sourceChat: {
@@ -3026,9 +3037,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         existingKeys.add(key);
       }
 
-      for (let i = 0; i < rowsToInsert.length; i += MEMORY_RECALL_IMPORT_BATCH_SIZE) {
-        await app.db.insert(memoryChunks).values(rowsToInsert.slice(i, i + MEMORY_RECALL_IMPORT_BATCH_SIZE));
-      }
+      await insertMemoryChunks(app.db, rowsToInsert);
 
       if (replace && existingChunkIds.length > 0) {
         for (let i = 0; i < existingChunkIds.length; i += MEMORY_RECALL_IMPORT_BATCH_SIZE) {
@@ -5447,6 +5456,20 @@ export async function chatsRoutes(app: FastifyInstance) {
       chat.mode === "roleplay" && !range
         ? await createAdvancedMemoryService(app.db).exportTransferRecords(chat.id, exportedMessages)
         : [];
+    // Memory Recall's chunks go as text, and the importing install makes their vectors. An excerpt leaves them out.
+    const memoryRecallChunks = range
+      ? []
+      : (await listMemoryRecallChunks(chat.id)).map(
+          ({ content, messageCount, sourceChatId, firstMessageAt, lastMessageAt, createdAt }) =>
+            ({
+              content,
+              messageCount,
+              firstMessageAt,
+              lastMessageAt,
+              createdAt,
+              ...(sourceChatId ? { sourceChatId } : {}),
+            }) satisfies ChatTranscriptMemoryChunk,
+        );
     const lines: string[] = [
       JSON.stringify({
         user_name: persona?.name ?? "User",
@@ -5462,7 +5485,12 @@ export async function chatsRoutes(app: FastifyInstance) {
                 ...jsonlMetadata,
                 mode: chat.mode,
                 spatialContextHistory,
+                // The cast by id and name, so an import, here or on another install, links the same characters.
+                ...(chat.mode === "roleplay"
+                  ? { characters: charIds.map((id) => ({ id, name: charNameMap.get(id) ?? "" })) }
+                  : {}),
                 ...(advancedMemoryTransfer.length ? { advancedMemoryTransfer } : {}),
+                ...(memoryRecallChunks.length ? { memoryRecallChunks } : {}),
                 ...(worldSnapshot !== undefined ? { gameWorldSnapshot: worldSnapshot } : {}),
               },
             },

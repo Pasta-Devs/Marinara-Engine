@@ -2,6 +2,7 @@
 // Importer: SillyTavern Chat (JSONL)
 // ──────────────────────────────────────────────
 import { createHash } from "node:crypto";
+import { z } from "zod";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
@@ -23,8 +24,12 @@ import {
   worldFold,
   worldLedgerCarry,
   omitChatMetadataLocalDestinations,
+  normalizeAdvancedMemorySettings,
 } from "@marinara-engine/shared";
 import { copyAdvancedMemoryRecords, remapAdvancedMemoryMetadata } from "../advanced-memory-transfer.js";
+import { createAdvancedMemoryService, withAdvancedMemoryCharacterIds } from "../advanced-memory.js";
+import { embedPendingMemoryChunks, restoreMemoryChunks } from "../memory-recall.js";
+import { resolveMemoryRecallEmbeddingSource } from "../memory-recall-embedding.js";
 import {
   latestTrustedTimestamp,
   normalizeTimestampOverrides,
@@ -401,6 +406,47 @@ function normalizeMarinaraSwipeMetadata(extra: STChatMessageExtra | undefined) {
   return byIndex;
 }
 
+/** A Marinara export's cast (`characters`): each character's id and name in the exported chat. */
+const exportedCastSchema = z.array(z.object({ id: z.string().min(1).max(256), name: z.string().max(512) })).max(512);
+
+/**
+ * The exported cast's characters here, source id to local id: the character with the same id, else the only other
+ * one with the same name (a chat moved to another install, its characters made again). An import into a chat looks
+ * only at that chat's characters.
+ */
+async function linkExportedCast(db: DB, cast: z.infer<typeof exportedCastSchema>, candidateIds?: string[]) {
+  const links = new Map<string, string>();
+  if (!cast.length) return links;
+  const characters = createCharactersStorage(db);
+  const rows = candidateIds?.length
+    ? await characters.getByIds(candidateIds)
+    : await characters.listIncluding(cast.map((entry) => entry.id));
+  const byName = new Map<string, string[]>();
+  for (const row of rows) {
+    let name = "";
+    try {
+      name = normalizeTextForMatch(JSON.parse(row.data)?.name);
+    } catch {
+      // an unreadable card links by id only
+    }
+    if (name) byName.set(name, [...(byName.get(name) ?? []), row.id]);
+  }
+  const local = new Set(rows.map((row) => row.id));
+  const linked = new Set<string>();
+  const link = (sourceId: string, localId: string) => {
+    links.set(sourceId, localId);
+    linked.add(localId);
+  };
+  for (const entry of cast) if (local.has(entry.id) && !linked.has(entry.id)) link(entry.id, entry.id);
+  for (const entry of cast) {
+    if (links.has(entry.id)) continue;
+    const named = (byName.get(normalizeTextForMatch(entry.name)) ?? []).filter((id) => !linked.has(id));
+    if (named.length === 1) link(entry.id, named[0]!);
+  }
+  // In the exported order, which the cast's memory checkpoints were made with.
+  return new Map(cast.flatMap((entry) => (links.has(entry.id) ? [[entry.id, links.get(entry.id)!] as const] : [])));
+}
+
 function sanitizeImportedMarinaraMetadata(
   metadata: Record<string, unknown>,
   localGameId: string,
@@ -516,6 +562,11 @@ async function importSTChatInto(
     }
   }
 
+  // A Marinara export names its cast, which links to the characters here, also on another install (new ids).
+  const parsedCast = exportedCastSchema.safeParse(marinaraMetadata.characters);
+  const exportedCast = parsedCast.success ? parsedCast.data : [];
+  const characterLinks = await linkExportedCast(db, exportedCast, opts?.characterIds);
+
   // Build characterIds array. Caller-supplied list wins so an import-into-group
   // can fully inherit the existing chat's roster instead of being limited to a
   // single matched character.
@@ -524,6 +575,8 @@ async function importSTChatInto(
     for (const cid of opts.characterIds) {
       if (cid && !characterIds.includes(cid)) characterIds.push(cid);
     }
+  } else if (characterLinks.size) {
+    for (const cid of characterLinks.values()) if (!characterIds.includes(cid)) characterIds.push(cid);
   } else if (opts?.characterId) {
     characterIds.push(opts.characterId);
   }
@@ -650,10 +703,16 @@ async function importSTChatInto(
       : null;
   if (stGroupMode && !opts?.groupChatMode) importNotes.push({ kind: "groupIndividual" });
 
+  // Parsed messages keep the exported character ids, which memory digests were made from; saved ones use this
+  // install's.
   const msgInputs = normalizeTranscriptTimestamps(parsedMsgInputs, opts?.timestampOverrides).map(
     ({ parsedCreatedAt, sourceMessageId: _sourceMessageId, ...input }) => {
       messageTimestamps.push(input.createdAt);
-      return input;
+      const linked = withAdvancedMemoryCharacterIds(input, characterLinks);
+      return {
+        ...linked,
+        swipes: linked.swipes?.map((swipe) => withAdvancedMemoryCharacterIds(swipe, characterLinks)),
+      };
     },
   );
 
@@ -695,7 +754,9 @@ async function importSTChatInto(
       opts?.groupId ?? chat.groupId ?? chat.id,
     );
     delete importedMetadata.spatialContextHistory;
+    delete importedMetadata.characters;
     delete importedMetadata.advancedMemoryTransfer;
+    delete importedMetadata.memoryRecallChunks;
     delete importedMetadata.advancedMemoryState;
     delete importedMetadata.gameWorldSnapshot;
     // A game's world (worldgen W11): a world this Engine's generator made is made now from its recipe, as
@@ -761,10 +822,18 @@ async function importSTChatInto(
   if (msgInputs.some(carriesInterruptionReceipt)) {
     await storage.remapRoleplayInterruptionTargets(chat.id, sourceToImportedMessageId);
   }
+  const restoredMemoryChunks = await restoreMemoryChunks(db, chat.id, marinaraMetadata.memoryRecallChunks);
+  let indexImportedMemory = false;
   if (importedMode === "roleplay" && marinaraMetadata.advancedMemory) {
     const existing = await storage.getById(chat.id);
     const metadata = existing?.metadata ? (JSON.parse(existing.metadata) as Record<string, unknown>) : {};
-    const remappedMetadata = remapAdvancedMemoryMetadata(metadata, sourceToImportedMessageId, characterIds);
+    const remappedMetadata = remapAdvancedMemoryMetadata(
+      metadata,
+      sourceToImportedMessageId,
+      characterIds,
+      true,
+      characterLinks,
+    );
     const messageIndexes = new Map(importedMessageIds.map((id, index) => [id, index + 1]));
     const entries = normalizeChatSummaryEntries(metadata.summaryEntries, {
       legacySummary: typeof metadata.summary === "string" ? metadata.summary : null,
@@ -801,17 +870,36 @@ async function importSTChatInto(
     remappedMetadata.lastAutomaticSummaryMessageId =
       typeof previousSummaryAnchor === "string" ? (sourceToImportedMessageId.get(previousSummaryAnchor) ?? null) : null;
     await storage.patchMetadata(chat.id, remappedMetadata, { touchUpdatedAt: false });
-    await copyAdvancedMemoryRecords({
+    const sourceMessages = parsedMsgInputs.flatMap((message) =>
+      message.sourceMessageId ? [{ ...message, id: message.sourceMessageId }] : [],
+    );
+    const recordIds = await copyAdvancedMemoryRecords({
       db,
       chatId: chat.id,
       records: marinaraMetadata.advancedMemoryTransfer,
-      sourceMessages: parsedMsgInputs.flatMap((message) =>
-        message.sourceMessageId ? [{ ...message, id: message.sourceMessageId }] : [],
-      ),
+      sourceMessages,
       messageIds: sourceToImportedMessageId,
       characterIds,
+      sourceCharacterIds: characterLinks,
       metadata: remappedMetadata,
     });
+    // The exported chat's preparation comes back as a branch keeps it, checked against the exported messages
+    // and policy, so recall works from the first reply.
+    const ready = await createAdvancedMemoryService(db).restoreTransferredState(
+      chat.id,
+      {
+        individual: marinaraMetadata.groupChatMode === "individual",
+        // An export from before the cast was saved is read as this chat's.
+        characterIds: exportedCast.length ? exportedCast.map((entry) => entry.id) : characterIds,
+        settings: normalizeAdvancedMemorySettings(marinaraMetadata.advancedMemory),
+        metadata: { advancedMemoryState: marinaraMetadata.advancedMemoryState },
+        messages: sourceMessages,
+      },
+      sourceToImportedMessageId,
+      recordIds,
+      characterLinks,
+    );
+    indexImportedMemory = ready && recordIds.size > 0;
   }
   const spatialStorage = createSpatialContextStorage();
   for (const candidate of importedSpatialHistory) {
@@ -852,6 +940,24 @@ async function importSTChatInto(
       transitionCommandId: null,
       transitionPayloadHash: null,
     });
+  }
+
+  // A file carries no vectors: this install's embedder makes them in the background, as Reindex does.
+  if (indexImportedMemory) {
+    createAdvancedMemoryService(db)
+      .reindex(chat.id, { blocking: false })
+      .catch((err) => logger.warn(err, "[import] Could not index the imported memories of chat %s", chat.id));
+  }
+  // Memory Recall's chunks came as text too: this install's embedder makes their vectors in the background.
+  if (restoredMemoryChunks > 0) {
+    void (async () => {
+      const saved = await storage.getById(chat.id);
+      const embeddingSource = await resolveMemoryRecallEmbeddingSource(db, {
+        chatMetadata: saved?.metadata,
+        connectionId: saved?.connectionId,
+      });
+      await embedPendingMemoryChunks(db, chat.id, { embeddingSource });
+    })().catch((err) => logger.warn(err, "[import] Could not embed the imported memory chunks of chat %s", chat.id));
   }
 
   return {
