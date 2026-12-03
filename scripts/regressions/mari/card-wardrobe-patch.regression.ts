@@ -47,6 +47,30 @@ try {
     const shownItems = async (id: string) =>
       (characterDataSchema.parse(await readData(id)).extensions.wardrobe?.items ?? []).map((item) => item.name);
 
+    // An ordinary whole card carries no notice: the stray-key check must not nag on every save.
+    const whole = await run({
+      action: "character.create",
+      characterId: "whole",
+      data: {
+        name: "Whole",
+        summary: "A full card.",
+        description: "A ranger.",
+        personality: "Quiet.",
+        scenario: "A forest.",
+        firstMes: "Hello.",
+        creatorNotes: "Notes.",
+        backstory: "Grew up in the woods.",
+        appearance: "Green cloak.",
+        aboutMe: "Likes owls.",
+        publicFace: "A ranger.",
+        tags: ["ranger"],
+        comment: "test",
+        wardrobe: { items: [casual] },
+      },
+    });
+    assert.deepEqual(whole.notices, [], `a whole card carries no notice: ${JSON.stringify(whole.notices)}`);
+    assert.deepEqual(await shownItems("whole"), ["Casual"], "character.create routes a top-level wardrobe");
+
     const id = "jessica";
     await run({
       action: "character.create",
@@ -67,6 +91,27 @@ try {
     assert.deepEqual(await shownItems(id), ["Casual", "Ultra-Blush"], "a top-level wardrobe reaches the card");
     assert.equal(Object.hasOwn(await readData(id), "wardrobe"), false, "nothing is left at data.wardrobe");
     assert.deepEqual(added.notices, [], "a whole, valid list carries no notice");
+
+    // The envelope's top level is read too, like backstory.
+    await run({
+      action: "character.update",
+      characterId: id,
+      wardrobe: { items: [casual, blush] },
+      reason: "Envelope-level wardrobe",
+      apply: true,
+    });
+    assert.deepEqual(await shownItems(id), ["Casual", "Ultra-Blush"], "an envelope-level wardrobe reaches the card");
+
+    // The wardrobe record merges key by key: without items the stored list stays, and nothing is said.
+    const noItems = await run({
+      action: "character.update",
+      characterId: id,
+      patch: { extensions: { wardrobe: {} } },
+      reason: "No items key",
+      apply: true,
+    });
+    assert.deepEqual(await shownItems(id), ["Casual", "Ultra-Blush"], "a patch without items keeps the list");
+    assert.deepEqual(noItems.notices, [], `no false empty-Wardrobe notice: ${JSON.stringify(noItems.notices)}`);
 
     // A bare list holding only the new item: routed, and the items it replaces are named.
     const replaced = await run({
@@ -100,14 +145,20 @@ try {
     const stray = await run({
       action: "character.update",
       characterId: id,
-      patch: { nameColor: "#ff00aa", wardrobeActive: { form: { id: "ultra-blush" } } },
+      patch: { nameColor: "#ff00aa", avatarPath: "x.png", wardrobeActive: { form: { id: "ultra-blush" } } },
       reason: "Colour her name",
       apply: true,
     });
     const stored = await readData(id);
     assert.ok(
-      stray.notices.some((notice) => notice.includes("lands at data.nameColor")),
+      stray.notices.some(
+        (notice) => notice.includes("lands at data.nameColor") && notice.includes("extensions.nameColor"),
+      ),
       JSON.stringify(stray.notices),
+    );
+    assert.ok(
+      stray.notices.some((notice) => notice.includes("lands at data.avatarPath") && !notice.includes("extensions.")),
+      `an unknown key is not sent to another unread place: ${JSON.stringify(stray.notices)}`,
     );
     assert.ok(stray.notices.some((notice) => notice.startsWith("wardrobeActive is not saved")));
     assert.equal(Object.hasOwn(stored, "wardrobeActive"), false, "wardrobeActive is not card data");
@@ -115,7 +166,21 @@ try {
 
     // Personas end in the same normalizer.
     const personaId = "ada";
-    await run({ action: "persona.create", personaId, data: { name: "Ada", wardrobe: { items: [casual] } } });
+    const persona = await run({
+      action: "persona.create",
+      personaId,
+      data: {
+        name: "Ada",
+        creator: "me",
+        personaVersion: "2",
+        phoneticName: "Ay-da",
+        convoBehavior: "Speak briefly.",
+        nameAliases: ["Countess"],
+        imageAppearanceEnabled: "true",
+        wardrobe: { items: [casual] },
+      },
+    });
+    assert.deepEqual(persona.notices, [], `a persona's flat keys carry no notice: ${JSON.stringify(persona.notices)}`);
     assert.deepEqual(await shownItems(personaId), ["Casual"], "persona.create routes a top-level wardrobe");
     await run({
       action: "persona.update",

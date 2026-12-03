@@ -138,6 +138,7 @@ import {
   type ReplyCheckupCode,
   type ReplyCheckupInput,
   characterDataSchema,
+  characterExtensionsSchema,
   normalizeWardrobeItems,
   WARDROBE_ITEMS_MAX,
   wardrobeItemSchema,
@@ -1969,6 +1970,15 @@ function selectiveKeysNotice(entry: Row, label: string): string | null {
 }
 
 const CARD_DATA_KEYS = new Set(Object.keys(characterDataSchema.shape));
+// Extensions the app reads, so a stray top-level copy can be pointed at its real place.
+const CARD_EXTENSION_KEYS = new Set([
+  ...Object.keys(characterExtensionsSchema.shape),
+  "nameColor",
+  "dialogueColor",
+  "boxColor",
+  "nameAliases",
+  "personaStats",
+]);
 
 /**
  * What a card write saves that the card will not show (#10163): a top-level key nothing reads, a wardrobe item the
@@ -1989,9 +1999,10 @@ function cardPatchNotices(patch: Row, existing: Row): string[] {
   // A wrapped V2 card (spec, data) is unwrapped on save, so its wrapper keys are not strays.
   for (const key of Object.keys(normalizeCharacterDataBase(patch))) {
     if (!CARD_DATA_KEYS.has(key)) {
-      notices.push(
-        `"${key}" lands at data.${key}, which the app does not read. Card extensions go in extensions.${key}.`,
-      );
+      const hint = CARD_EXTENSION_KEYS.has(key)
+        ? `It belongs in extensions.${key}.`
+        : "Check the field name against the characters skill.";
+      notices.push(`"${key}" lands at data.${key}, which the app does not read. ${hint}`);
     }
   }
   if (extensions?.wardrobe !== undefined) notices.push(...wardrobePatchNotices(extensions.wardrobe, existing));
@@ -1999,13 +2010,17 @@ function cardPatchNotices(patch: Row, existing: Row): string[] {
 }
 
 function wardrobePatchNotices(wardrobe: unknown, existing: Row): string[] {
-  const items = isRecord(wardrobe) ? (wardrobe as Row).items : undefined;
-  if (!Array.isArray(items)) {
+  const storedExtensions = isRecord(existing.extensions) ? (existing.extensions as Row) : {};
+  const stored = isRecord(storedExtensions.wardrobe) ? (storedExtensions.wardrobe as Row) : {};
+  // The wardrobe record merges key by key, so a patch without items keeps the stored list.
+  const effective = isRecord(wardrobe) ? mergeCardPatch(stored, wardrobe as Row) : wardrobe;
+  if (!isRecord(effective) || !Array.isArray(effective.items)) {
     return ['extensions.wardrobe needs {"items":[...]}; without an items list the card shows an empty Wardrobe.'];
   }
+  const sent = isRecord(wardrobe) && Array.isArray(wardrobe.items) ? (wardrobe.items as unknown[]) : [];
   const notices: string[] = [];
   let valid = 0;
-  items.forEach((raw, index) => {
+  sent.forEach((raw, index) => {
     const parsed = wardrobeItemSchema.safeParse(raw);
     if (parsed.success) {
       valid += 1;
@@ -2017,15 +2032,14 @@ function wardrobePatchNotices(wardrobe: unknown, existing: Row): string[] {
       `Wardrobe item ${label} is dropped (${issue?.path.join(".") || "item"}: ${issue?.message ?? "invalid"}). Each item needs an id, a name and a mode of "outfit" or "transformation".`,
     );
   });
-  const kept = normalizeWardrobeItems(wardrobe);
-  if (kept.length < valid) {
+  const kept = normalizeWardrobeItems(effective);
+  if (sent.length > 0 && kept.length < valid) {
     notices.push(
       `${valid - kept.length} wardrobe item(s) are dropped for a repeated id or for going past ${WARDROBE_ITEMS_MAX} items.`,
     );
   }
   const keptIds = new Set(kept.map((item) => item.id));
-  const storedExtensions = isRecord(existing.extensions) ? (existing.extensions as Row) : {};
-  const removed = normalizeWardrobeItems(storedExtensions.wardrobe).filter((item) => !keptIds.has(item.id));
+  const removed = normalizeWardrobeItems(stored).filter((item) => !keptIds.has(item.id));
   if (removed.length > 0) {
     notices.push(
       `The wardrobe list replaces the stored one, so this removes ${removed.map((item) => `"${item.name}"`).join(", ")}. To keep an item, send the whole list including it.`,
