@@ -58,6 +58,7 @@ import {
   normalizeTranslatorSettings,
   getChatWindowDefaultSettingsKey,
   parseChatWindowDefault,
+  readGameInventoryTurn,
   type CreateChatInput,
   type Chat,
   type CreateMessageInput,
@@ -3734,13 +3735,16 @@ export function createChatsStorage(db: DB) {
       });
     },
 
-    async setActiveSwipe(messageId: string, index: number) {
+    /** `followInventory: false` only for putting a swipe back after its inventory could not follow. */
+    async setActiveSwipe(messageId: string, index: number, options: { followInventory?: boolean } = {}) {
       let variables = newVariableReplay();
+      let from: number | null = null;
       const message = await withInterruptionQueue([messageId], async (locked) => {
         const swipes = await this.getSwipes(messageId);
         const target = swipes.find((s: any) => s.index === index);
         if (!target) return null;
         const shown = await readMessage(messageId);
+        from = shown?.activeSwipeIndex ?? null;
         // Picking the swipe already shown changes nothing, so its variables are left as they are.
         variables = newVariableReplay();
         const context = { locked, variables: shown?.activeSwipeIndex !== index ? variables : undefined };
@@ -3775,8 +3779,31 @@ export function createChatsStorage(db: DB) {
         await showShownSwipe(await readMessage(messageId), context);
         return this.getMessage(messageId);
       });
-      if (message) await this.replayShownSwipeVariables(variables);
-      return message ?? null;
+      if (!message) return null;
+      await this.replayShownSwipeVariables(variables);
+      if (options.followInventory === false || from === null || from === index) return message;
+      // A Game Mode inventory follows the telling that is shown, as long as nothing changed it since the telling
+      // left it (#6774). Only a game that remembers this turn has anything to switch.
+      try {
+        const { switchGameInventoryTelling } = await import("../game/game-inventory.service.js");
+        const turn = readGameInventoryTurn(
+          parseMetadata((await this.getById(message.chatId))?.metadata).gameInventoryTurn,
+        );
+        // Null when the stacks changed since that telling: then they are left as the player has them, on purpose.
+        if (turn?.messageId === messageId) await switchGameInventoryTelling(db, message.chatId, messageId, from, index);
+      } catch (err) {
+        // The inventory could not follow, so the telling is put back rather than shown without it, unless the
+        // player has picked another one since, which is theirs to keep.
+        logger.error(err, "[chats] Could not switch the inventory to swipe %d of %s", index, messageId);
+        const now = await this.getMessage(messageId).catch(() => null);
+        if ((now?.activeSwipeIndex ?? 0) === index) {
+          await this.setActiveSwipe(messageId, from, { followInventory: false }).catch((restoreErr) => {
+            logger.error(restoreErr, "[chats] Could not put swipe %s back", messageId);
+          });
+        }
+        throw err;
+      }
+      return message;
     },
 
     async removeSwipe(messageId: string, index: number) {
@@ -3875,7 +3902,7 @@ export function createChatsStorage(db: DB) {
           await invalidateMemoryChunksFrom(db, msg.chatId, msg.createdAt);
           await showShownSwipe(await readMessage(messageId), { locked, variables });
         }
-        return { message: await this.getMessage(messageId), removedLore };
+        return { message: await this.getMessage(messageId), removedLore, wasShown: activeSwipeRemoved };
       });
       // The swipe is gone once the transaction commits: a failed metadata prune leaves only per-chat entry states for
       // entries that no longer exist (read past as missing), so it must not stop the variable replay or fail the delete.
@@ -3891,8 +3918,24 @@ export function createChatsStorage(db: DB) {
           );
         }
       }
-      if (removed) await this.replayShownSwipeVariables(variables);
-      return removed?.message ?? null;
+      if (!removed?.message) return null;
+      await this.replayShownSwipeVariables(variables);
+      // A game's record of this turn's tellings (#6774) is counted as the message's swipes are. The swipe is gone
+      // either way, so a failure here drops the record rather than leave it pointing at the wrong tellings.
+      const chatId = removed.message.chatId;
+      try {
+        const { removeGameInventoryTelling } = await import("../game/game-inventory.service.js");
+        const shown = removed.message.activeSwipeIndex ?? 0;
+        await removeGameInventoryTelling(db, chatId, messageId, index, removed.wasShown, shown);
+      } catch (err) {
+        logger.error(err, "[chats] Could not update the inventory for swipe %d of %s", index, messageId);
+        // Without the record a later telling adds on top instead of starting the turn again, which is how every
+        // turn behaved before it; stale indexes could show the wrong telling's stacks.
+        await this.patchMetadata(chatId, { gameInventoryTurn: null }).catch((clearErr) =>
+          logger.error(clearErr, "[chats] Could not drop the inventory record of %s", messageId),
+        );
+      }
+      return removed.message;
     },
 
     /** Merge partial data into a swipe's extra JSON field. */
