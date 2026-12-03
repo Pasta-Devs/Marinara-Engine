@@ -1,6 +1,6 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Shirt } from "lucide-react";
+import { Pencil, Shirt } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -14,7 +14,9 @@ import {
   type WardrobeItem,
 } from "@marinara-engine/shared";
 import { chatKeys, useUpdateChatMetadata } from "../../../hooks/use-chats";
+import { Modal } from "../../../components/ui/Modal";
 import { Select } from "../../../components/ui/Select";
+import { useUIStore } from "../../../stores/ui.store";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 
 type Entity = { kind: WardrobeEntityKind; id: string; name: string; items: WardrobeItem[] };
@@ -23,6 +25,9 @@ interface WardrobeSectionProps {
   chat: { id: string; metadata?: unknown };
   characters: Array<{ id: string; data: unknown }>;
   personas: Array<{ id: string; name: string; wardrobe?: unknown }>;
+  /** Closes Chat Settings (false when the user stays) before a card editor opens, as the Characters section does. */
+  requestClose: (force?: boolean) => Promise<boolean>;
+  rememberSettingsReturn: () => void;
 }
 
 const SELECT_CLASS =
@@ -50,8 +55,16 @@ function characterEntity(character: { id: string; data: unknown }): Entity {
  * one outfit. Unlike Card Field Alternatives the pick is saved on the chat, not the card. Precedent:
  * CardFieldAlternativesSection (layout, Select, persona row label).
  */
-export function WardrobeSection({ chat, characters, personas }: WardrobeSectionProps) {
+export function WardrobeSection({
+  chat,
+  characters,
+  personas,
+  requestClose,
+  rememberSettingsReturn,
+}: WardrobeSectionProps) {
   const { t } = useTranslation();
+  // The worn item the pencil shows in full (#10155); editing it happens in the card.
+  const [viewing, setViewing] = useState<{ entity: Entity; item: WardrobeItem; title: string } | null>(null);
   // Each pick sends the whole map. Serialized keeps the requests in order; building the map from the cache,
   // which already holds the previous pick's optimistic update, keeps Outfit-then-Form from dropping the Outfit.
   const qc = useQueryClient();
@@ -85,69 +98,178 @@ export function WardrobeSection({ chat, characters, personas }: WardrobeSectionP
     );
   };
 
+  const editInCard = () => {
+    if (!viewing) return;
+    const { entity, item } = viewing;
+    setViewing(null);
+    void requestClose(false).then((closed) => {
+      if (!closed) return;
+      rememberSettingsReturn();
+      const ui = useUIStore.getState();
+      ui.revealWardrobeItem({ entityId: entity.id, itemId: item.id });
+      if (entity.kind === "persona") ui.openPersonaDetail(entity.id, { initialTab: "card" });
+      else ui.openCharacterDetail(entity.id, { initialTab: "card" });
+    });
+  };
+
   return (
-    <ChatSettingsSection
-      id="wardrobe"
-      label={t("ui.chatSettings.wardrobe.title")}
-      icon={<Shirt size="0.875rem" />}
-      help={t("ui.chatSettings.wardrobe.help")}
-    >
-      <div className="space-y-3">
-        {entities.map((entity) => {
-          const pick = readChatWardrobePick(chat.metadata, entity.kind, entity.id);
-          const forms = entity.items.filter((item) => item.mode === "transformation");
-          const outfits = entity.items.filter((item) => item.mode === "outfit");
-          const slots = [
-            ...(forms.length > 0
-              ? [{ slot: "form" as const, items: forms, saved: pick?.formId ?? "", empty: "original" }]
-              : []),
-            ...(outfits.length > 0
-              ? [{ slot: "outfit" as const, items: outfits, saved: pick?.outfitId ?? "", empty: "none" }]
-              : []),
-          ];
-          return (
-            <div key={`${entity.kind}:${entity.id}`} className="space-y-1.5">
-              <p className="mari-chrome-text-strong truncate text-xs font-semibold">{entity.name}</p>
-              {slots.map(({ slot, items, saved, empty }) => {
-                const slotLabel = t(`ui.chatSettings.wardrobe.${slot}`);
-                const description = items.find((item) => item.id === saved)?.description?.trim();
-                return (
-                  <div key={slot} className="space-y-1">
-                    <div className="flex items-center gap-2 text-xs">
-                      <span className="w-24 shrink-0 truncate text-[var(--muted-foreground)]">{slotLabel}</span>
-                      <Select
-                        // A pick whose item was deleted from the card reads as nothing picked.
-                        value={items.some((item) => item.id === saved) ? saved : ""}
-                        options={[
-                          { value: "", label: t(`ui.chatSettings.wardrobe.${empty}`) },
-                          ...items.map((item, index) => ({
-                            value: item.id,
-                            label:
-                              item.name ||
-                              t(
-                                slot === "form"
-                                  ? "ui.cards.wardrobe.defaultTransformationName"
-                                  : "ui.cards.wardrobe.defaultOutfitName",
-                                { index: index + 1 },
-                              ),
-                            // Each item's one line under its name, like the language menu's English names.
-                            description: item.description?.trim() || undefined,
-                          })),
-                        ]}
-                        onChange={(value) => choose(entity, slot, value)}
-                        label={t("ui.chatSettings.wardrobe.selectLabel", { slot: slotLabel, name: entity.name })}
-                        className={SELECT_CLASS}
-                      />
+    <>
+      <ChatSettingsSection
+        id="wardrobe"
+        label={t("ui.chatSettings.wardrobe.title")}
+        icon={<Shirt size="0.875rem" />}
+        help={t("ui.chatSettings.wardrobe.help")}
+      >
+        <div className="space-y-3">
+          {entities.map((entity) => {
+            const pick = readChatWardrobePick(chat.metadata, entity.kind, entity.id);
+            const forms = entity.items.filter((item) => item.mode === "transformation");
+            const outfits = entity.items.filter((item) => item.mode === "outfit");
+            const slots = [
+              ...(forms.length > 0
+                ? [{ slot: "form" as const, items: forms, saved: pick?.formId ?? "", empty: "original" }]
+                : []),
+              ...(outfits.length > 0
+                ? [{ slot: "outfit" as const, items: outfits, saved: pick?.outfitId ?? "", empty: "none" }]
+                : []),
+            ];
+            return (
+              <div key={`${entity.kind}:${entity.id}`} className="space-y-1.5">
+                <p className="mari-chrome-text-strong truncate text-xs font-semibold">{entity.name}</p>
+                {slots.map(({ slot, items, saved, empty }) => {
+                  const slotLabel = t(`ui.chatSettings.wardrobe.${slot}`);
+                  const worn = items.find((item) => item.id === saved);
+                  const description = worn?.description?.trim();
+                  const wornTitle = worn
+                    ? worn.name ||
+                      t(
+                        slot === "form"
+                          ? "ui.cards.wardrobe.defaultTransformationName"
+                          : "ui.cards.wardrobe.defaultOutfitName",
+                        {
+                          index: items.indexOf(worn) + 1,
+                        },
+                      )
+                    : "";
+                  return (
+                    <div key={slot} className="space-y-1">
+                      <div className="flex items-center gap-2 text-xs">
+                        <span className="w-24 shrink-0 truncate text-[var(--muted-foreground)]">{slotLabel}</span>
+                        <Select
+                          // A pick whose item was deleted from the card reads as nothing picked.
+                          value={items.some((item) => item.id === saved) ? saved : ""}
+                          options={[
+                            { value: "", label: t(`ui.chatSettings.wardrobe.${empty}`) },
+                            ...items.map((item, index) => ({
+                              value: item.id,
+                              label:
+                                item.name ||
+                                t(
+                                  slot === "form"
+                                    ? "ui.cards.wardrobe.defaultTransformationName"
+                                    : "ui.cards.wardrobe.defaultOutfitName",
+                                  { index: index + 1 },
+                                ),
+                              // Each item's one line under its name, like the language menu's English names.
+                              description: item.description?.trim() || undefined,
+                            })),
+                          ]}
+                          onChange={(value) => choose(entity, slot, value)}
+                          label={t("ui.chatSettings.wardrobe.selectLabel", { slot: slotLabel, name: entity.name })}
+                          className={SELECT_CLASS}
+                        />
+                        {/* The worn item in full, without leaving the chat (Ylli, #10157). */}
+                        {worn && (
+                          <button
+                            type="button"
+                            onClick={() => setViewing({ entity, item: worn, title: wornTitle })}
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
+                            title={t("ui.chatSettings.wardrobe.viewItem", { item: wornTitle })}
+                            aria-label={t("ui.chatSettings.wardrobe.viewItem", { item: wornTitle })}
+                          >
+                            <Pencil size="0.75rem" />
+                          </button>
+                        )}
+                      </div>
+                      {/* The worn item's one line (#10155), lined up under its menu. */}
+                      {description && (
+                        <p className="pl-[6.5rem] text-xs text-[var(--muted-foreground)]">{description}</p>
+                      )}
                     </div>
-                    {/* The worn item's one line (#10155), lined up under its menu. */}
-                    {description && <p className="pl-[6.5rem] text-xs text-[var(--muted-foreground)]">{description}</p>}
-                  </div>
-                );
-              })}
-            </div>
-          );
-        })}
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+      </ChatSettingsSection>
+      {viewing && <WardrobeItemView viewing={viewing} onClose={() => setViewing(null)} onEdit={editInCard} />}
+    </>
+  );
+}
+
+/** The worn item read-only: what the narrator and image prompts get from it. */
+function WardrobeItemView({
+  viewing,
+  onClose,
+  onEdit,
+}: {
+  viewing: { entity: Entity; item: WardrobeItem; title: string };
+  onClose: () => void;
+  onEdit: () => void;
+}) {
+  const { t } = useTranslation();
+  const { entity, item, title } = viewing;
+  const tags = item.imageTagsEnabled ? item.imageTags?.trim() : "";
+  const negative = item.imageTagsEnabled ? item.imageNegativeTags?.trim() : "";
+  const kind = t(item.mode === "outfit" ? "ui.cards.wardrobe.modeOutfit" : "ui.cards.wardrobe.modeTransformation");
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={title}
+      dataComponent="WardrobeItemView"
+      chatFloatingPanel
+      footer={
+        <div className="flex w-full justify-end">
+          <button
+            type="button"
+            onClick={onEdit}
+            className="rounded-lg bg-[var(--primary)] px-3 py-1.5 text-[0.75rem] font-medium text-[var(--primary-foreground)] transition-all hover:brightness-110"
+          >
+            {t("ui.chatSettings.wardrobe.editInCard")}
+          </button>
+        </div>
+      }
+    >
+      <div className="space-y-3 text-xs">
+        <p className="text-[var(--muted-foreground)]">
+          {t("ui.chatSettings.wardrobe.itemOf", { kind, name: entity.name })}
+        </p>
+        {item.description?.trim() && <p className="text-[var(--foreground)]">{item.description.trim()}</p>}
+        <div className="space-y-1">
+          <p className="font-semibold text-[var(--muted-foreground)]">{t("ui.cards.appearanceImageTags.prose")}</p>
+          <p className="whitespace-pre-wrap leading-relaxed text-[var(--foreground)]">
+            {item.prose.trim() || t("ui.chatSettings.wardrobe.noProse")}
+          </p>
+        </div>
+        {tags && (
+          <div className="space-y-1">
+            <p className="font-semibold text-[var(--muted-foreground)]">
+              {t("ui.cards.appearanceImageTags.imageTags")}
+            </p>
+            <p className="whitespace-pre-wrap text-[var(--foreground)]">{tags}</p>
+          </div>
+        )}
+        {negative && (
+          <div className="space-y-1">
+            <p className="font-semibold text-[var(--muted-foreground)]">
+              {t("ui.cards.appearanceImageTags.negativeTags")}
+            </p>
+            <p className="whitespace-pre-wrap text-[var(--foreground)]">{negative}</p>
+          </div>
+        )}
       </div>
-    </ChatSettingsSection>
+    </Modal>
   );
 }

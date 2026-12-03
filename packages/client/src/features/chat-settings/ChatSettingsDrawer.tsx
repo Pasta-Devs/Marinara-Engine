@@ -1973,7 +1973,13 @@ export function ChatSettingsDrawer({
           {!isGame && <CharactersSection {...charactersSectionProps} />}
 
           {/* Wardrobe (#10061) — hidden when no card in this chat has one; right under the cast it dresses */}
-          <WardrobeSection chat={chat} characters={characters} personas={personas} />
+          <WardrobeSection
+            chat={chat}
+            characters={characters}
+            personas={personas}
+            requestClose={requestClose}
+            rememberSettingsReturn={rememberSettingsReturn}
+          />
 
           {/* Ruleset — a Roleplay chat played by a Game Mode ruleset */}
           {isRoleplayMode && !metadata.multiplayer && (
