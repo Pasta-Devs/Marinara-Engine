@@ -67,6 +67,8 @@ PocketTTS is not built into Marinara. Install [the official PocketTTS server](ht
 
 Use **Own speech server** for a speech server you run that accepts OpenAI's speech format, such as Kokoro or AllTalk. Marinara does not install or start it.
 
+Before you start: a speech server on your own computer or home network needs `TTS_LOCAL_URLS_ENABLED=true` in `.env`. Without it, Marinara refuses local addresses such as `localhost`. See [Server Configuration Reference](../CONFIGURATION.md).
+
 1. Click **Connections** in the top bar, then click **Add**.
 2. Click **Voice** in the type chips, then click **Own speech server**. It has the tag **Self-hosted**.
 3. Type the address in **Server address**. It can be the server's `/v1` address, such as `http://localhost:8880/v1`, or its full speech URL ending in `/audio/speech`.
@@ -75,7 +77,7 @@ Use **Own speech server** for a speech server you run that accepts OpenAI's spee
 
 An address that ends in `/audio/speech` is used for speech as you typed it. Any other address gets `/audio/speech` added to its path. A query string, such as `?api-version=2`, stays on every request. The voice list and the model list come from the same server.
 
-If it did not work: a server on your own computer or network needs `TTS_LOCAL_URLS_ENABLED=true` in `.env`. See [Troubleshooting](#troubleshooting).
+If it did not work: an error that says the address is local or reserved means `TTS_LOCAL_URLS_ENABLED` is not on. The change takes effect within a few seconds, with no restart. See [Troubleshooting](#troubleshooting).
 
 ### Request timeout
 
