@@ -64,6 +64,11 @@ export const createChatSchema = z.object({
   groupId: z.string().nullable().default(null),
   personaId: z.string().nullable().default(null),
   personaCharacterId: z.string().nullable().default(null),
+  /**
+   * The player's card from either library (#10015, D5); the server files it in `personaId` or
+   * `personaCharacterId` by the card's library. Send it instead of those two, not with them. `null` clears the player.
+   */
+  playerCardId: z.string().min(1).nullable().optional(),
   promptPresetId: z.string().nullable().default(null),
   connectionId: z.string().nullable().default(null),
 });

@@ -1,4 +1,4 @@
-import type { Chat, Lorebook } from "@marinara-engine/shared";
+import { chatPlayerCardId, lorebookLinkedToCards, type Chat, type Lorebook } from "@marinara-engine/shared";
 import { getChatCharacterIds } from "./chat-macros";
 import { isLorebookScopeActiveForChat } from "./lorebook-scope";
 
@@ -45,7 +45,7 @@ export function deriveActiveLorebookViews({
   lorebooks,
 }: {
   activeLorebookIds: string[];
-  chat: Pick<Chat, "characterIds" | "id" | "personaId">;
+  chat: Pick<Chat, "characterIds" | "id" | "personaId"> & { personaCharacterId?: string | null };
   dropExcluded?: boolean;
   excludedLorebookIds: string[];
   excludeGameLorebookKeeper?: boolean;
@@ -71,18 +71,10 @@ export function deriveActiveLorebookViews({
     if (lorebook.enabled !== false && isLorebookScopeActiveForChat(lorebook.scope, chat.id)) {
       if (isPinned) reasons.push("Chat");
       if (lorebook.isGlobal) reasons.push("Global");
-      if (
-        (lorebook.characterIds ?? []).some((id) => chatCharacterIds.includes(id)) ||
-        (!!lorebook.characterId && chatCharacterIds.includes(lorebook.characterId))
-      ) {
-        reasons.push("Character");
-      }
-      if (
-        !!chat.personaId &&
-        ((lorebook.personaIds ?? []).includes(chat.personaId) || lorebook.personaId === chat.personaId)
-      ) {
-        reasons.push("Persona");
-      }
+      // Linked to a cast card or the player by either link list, like the server's rule: a card moved to the
+      // other library keeps its books (#10015, D5).
+      if (lorebookLinkedToCards(lorebook, chatCharacterIds)) reasons.push("Character");
+      if (lorebookLinkedToCards(lorebook, [chatPlayerCardId(chat)])) reasons.push("Persona");
       if (lorebook.chatId === chat.id && !reasons.includes("Chat")) reasons.push("Chat");
     }
 

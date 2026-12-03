@@ -111,6 +111,12 @@ These are global foundations:
 
 - Chat and message persistence: `packages/server/src/routes/chats.routes.ts`, `packages/server/src/services/storage/chats.storage.ts`, shared chat types and schemas.
 - Characters and personas: character routes, storage, schemas, and client character hooks and editors.
+  - A chat's player is one card id from either library (#10015). Read it with `chatPlayerCardId(chat)`, never one of
+    the two stored fields alone (`personaCharacterId` for a card played from Characters, `personaId` for a persona):
+    a card moved to the other library keeps its id in the field it was filed under, and its `library` says how it
+    reads. The server resolves it with `resolveChatUserIdentity`, clients find it in their card lists with
+    `findChatPlayerCard`, and lorebook links match with `lorebookLinkedToCards`. Writes send `playerCardId`, which
+    the server files by the card's library. Packages read `player` on chat records (Capability API 1.844).
 - Connections and providers: connection routes, storage, shared provider constants, and `services/llm`.
 - Prompt presets, lorebooks, regex, custom tools: shared authoring and prompt-injection foundations.
 - Generation transport: `packages/client/src/hooks/use-generate.ts`, `packages/server/src/routes/generate.routes.ts`, and the provider registry.

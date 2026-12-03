@@ -16,7 +16,7 @@ import {
   readCardFields,
   readImageAppearanceOverride,
   readImageNegativeTags,
-  resolveChatPersonaCandidate,
+  chatPlayerCardId,
   withoutUnreadableOnboarding,
 } from "@marinara-engine/shared";
 import type { createCharactersStorage } from "./storage/characters.storage.js";
@@ -77,6 +77,15 @@ function stringValue(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
+type PersonaCardRow = NonNullable<Awaited<ReturnType<CharactersStorage["getPersona"]>>>;
+type CardRow = NonNullable<Awaited<ReturnType<CharactersStorage["getById"]>>>;
+
+/**
+ * The chat's player, read from its card (#10015, D5). One id names it (`chatPlayerCardId`), and the card's library
+ * decides how it reads: a Personas card as a persona, a Characters card as a played character. A card moved to the
+ * other library keeps its id in the chat and reads as its new library. A missing card means no player, never a
+ * global persona.
+ */
 export async function resolveChatUserIdentity(
   storage: CharactersStorage,
   chat: {
@@ -85,67 +94,67 @@ export async function resolveChatUserIdentity(
     personaCharacterId?: string | null;
     mode?: string | null;
   },
-  // Optional preloaded persona list so hot paths that already listed personas
-  // do not repeat the lookup. [PR #5583]
-  preloadedPersonas?: Awaited<ReturnType<CharactersStorage["listPersonas"]>>,
 ): Promise<ChatUserIdentity | null> {
-  if (chat.personaCharacterId) {
-    const row = await storage.getById(chat.personaCharacterId, chat.id);
-    if (!row) return null;
-    let rawData: unknown = row.data;
-    if (typeof rawData === "string") {
-      try {
-        rawData = JSON.parse(rawData);
-      } catch {
-        return null;
-      }
-    }
-    const parsed = characterDataSchema.safeParse(withoutUnreadableOnboarding(rawData));
-    if (!parsed.success) return null;
-    const data = parsed.data;
-    const extensions = data.extensions ?? {};
-    return {
-      source: "character",
-      id: row.id,
-      name: data.name,
-      phoneticName: stringValue(extensions.phoneticName),
-      description: data.description,
-      mesExample: data.mes_example,
-      personality: data.personality,
-      scenario: data.scenario,
-      backstory: stringValue(extensions.backstory),
-      appearance: stringValue(extensions.appearance),
-      outfit: activeWardrobeOutfitText(data),
-      currentWardrobe: currentWardrobeLines(data.name, data),
-      wardrobeTriggers: wardrobeTriggerCandidates(data),
-      publicFace: stringValue(extensions.publicFace),
-      imageAppearanceOverride: readImageAppearanceOverride(extensions, null) ?? "",
-      wardrobeOutfitTags: activeWardrobeOutfitTags(data),
-      wardrobeSpriteLink: activeWardrobeSpriteLink(data),
-      wardrobeReferenceImages: activeWardrobeReferenceImages(data),
-      wardrobeSpriteFolderIds: wardrobeLinkedSpriteFolderIds(data),
-      nameAliases: normalizeNameAliases(extensions.nameAliases),
-      imageNegativeTags: readImageNegativeTags(extensions) ?? "",
-      avatarPath: row.avatarPath ?? null,
-      avatarCrop: normalizeAvatarCrop(extensions.avatarCrop),
-      nameColor: stringValue(extensions.nameColor) || null,
-      dialogueColor: stringValue(extensions.dialogueColor) || null,
-      boxColor: stringValue(extensions.boxColor) || null,
-      personaStats: extensions.rpgStats ? { enabled: true, bars: [], rpgStats: extensions.rpgStats } : undefined,
-      tags: Array.isArray(data.tags) ? data.tags.filter((tag): tag is string => typeof tag === "string") : [],
-      aboutMe: stringValue(extensions.aboutMe),
-      convoDisplayName: stringValue(extensions.convoDisplayName),
-      characterSheetImageId: stringValue(extensions.characterSheetImageId) || null,
-      useCharacterSheetAsReference:
-        extensions.useCharacterSheetAsReference === true || extensions.useCharacterSheetAsReference === "true",
-    };
-  }
+  const playerId = chatPlayerCardId(chat);
+  if (!playerId) return null;
+  const card = await storage.getById(playerId, chat.id);
+  if (!card) return null;
+  if (card.library !== "persona") return characterIdentity(card);
+  const persona = await storage.getPersona(playerId, chat.id);
+  return persona ? personaIdentity(persona) : null;
+}
 
-  if (!chat.personaId) return null;
-  const persona = chat.id
-    ? await storage.getPersona(chat.personaId, chat.id)
-    : resolveChatPersonaCandidate(preloadedPersonas ?? (await storage.listPersonas()), chat.personaId);
-  if (!persona) return null;
+function characterIdentity(row: CardRow): ChatUserIdentity | null {
+  let rawData: unknown = row.data;
+  if (typeof rawData === "string") {
+    try {
+      rawData = JSON.parse(rawData);
+    } catch {
+      return null;
+    }
+  }
+  const parsed = characterDataSchema.safeParse(withoutUnreadableOnboarding(rawData));
+  if (!parsed.success) return null;
+  const data = parsed.data;
+  const extensions = data.extensions ?? {};
+  return {
+    source: "character",
+    id: row.id,
+    name: data.name,
+    phoneticName: stringValue(extensions.phoneticName),
+    description: data.description,
+    mesExample: data.mes_example,
+    personality: data.personality,
+    scenario: data.scenario,
+    backstory: stringValue(extensions.backstory),
+    appearance: stringValue(extensions.appearance),
+    outfit: activeWardrobeOutfitText(data),
+    currentWardrobe: currentWardrobeLines(data.name, data),
+    wardrobeTriggers: wardrobeTriggerCandidates(data),
+    publicFace: stringValue(extensions.publicFace),
+    imageAppearanceOverride: readImageAppearanceOverride(extensions, null) ?? "",
+    wardrobeOutfitTags: activeWardrobeOutfitTags(data),
+    wardrobeSpriteLink: activeWardrobeSpriteLink(data),
+    wardrobeReferenceImages: activeWardrobeReferenceImages(data),
+    wardrobeSpriteFolderIds: wardrobeLinkedSpriteFolderIds(data),
+    nameAliases: normalizeNameAliases(extensions.nameAliases),
+    imageNegativeTags: readImageNegativeTags(extensions) ?? "",
+    avatarPath: row.avatarPath ?? null,
+    avatarCrop: normalizeAvatarCrop(extensions.avatarCrop),
+    nameColor: stringValue(extensions.nameColor) || null,
+    dialogueColor: stringValue(extensions.dialogueColor) || null,
+    boxColor: stringValue(extensions.boxColor) || null,
+    personaStats: extensions.rpgStats ? { enabled: true, bars: [], rpgStats: extensions.rpgStats } : undefined,
+    tags: Array.isArray(data.tags) ? data.tags.filter((tag): tag is string => typeof tag === "string") : [],
+    aboutMe: stringValue(extensions.aboutMe),
+    convoDisplayName: stringValue(extensions.convoDisplayName),
+    characterSheetImageId: stringValue(extensions.characterSheetImageId) || null,
+    useCharacterSheetAsReference:
+      extensions.useCharacterSheetAsReference === true || extensions.useCharacterSheetAsReference === "true",
+  };
+}
+
+function personaIdentity(persona: PersonaCardRow): ChatUserIdentity {
   const fields = readCardFields(persona.data);
   return {
     source: "persona",

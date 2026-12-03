@@ -4,7 +4,7 @@
 import { useCallback, useRef } from "react";
 import { audioManager } from "../lib/game-audio";
 import { normalizeEchoChamberMessages } from "../lib/echo-chamber-queue";
-import { characterDataSchema, normalizeAvatarCrop, type AvatarCrop } from "@marinara-engine/shared";
+import { characterDataSchema, findChatPlayerCard, normalizeAvatarCrop, type AvatarCrop } from "@marinara-engine/shared";
 import { useQueryClient, type InfiniteData, type QueryClient } from "@tanstack/react-query";
 import { toast, type ExternalToast } from "sonner";
 import { api, ApiError, isPassiveStreamDisconnect, requestTimeoutSignal } from "../lib/api-client";
@@ -70,7 +70,6 @@ import {
   EDITABLE_CHARACTER_CARD_FIELDS,
   normalizeGroupChatMode,
   normalizeThinkingTagPairs,
-  resolveChatPersonaCandidate,
   type AgentWriteApprovalProposal,
   type AgentCallDebugEvent,
   type AgentTaskProgress,
@@ -1462,19 +1461,14 @@ export function useGenerate() {
         const activeChat =
           qc.getQueryData<any>(chatKeys.detail(params.chatId)) ??
           (qc.getQueryData<any[]>(chatKeys.list()) ?? []).find((c: any) => c.id === params.chatId);
-        const chatPersonaId = activeChat?.personaId as string | null | undefined;
-        const chatPersonaCharacterId = activeChat?.personaCharacterId as string | null | undefined;
         const cachedCharacters = qc.getQueryData<
           Array<{ id: string; data: string | Record<string, unknown>; avatarPath?: string | null }>
         >(characterKeys.list());
-        // Roleplay may intentionally have no Persona. Keep optimistic snapshot
-        // stamping identical to the server's Conversation-only fallback policy.
-        const snapshotPersona = cachedPersonas
-          ? resolveChatPersonaCandidate(cachedPersonas, chatPersonaId, activeChat?.mode)
-          : null;
-        const snapshotCharacter = chatPersonaCharacterId
-          ? cachedCharacters?.find((character) => character.id === chatPersonaCharacterId)
-          : null;
+        // The chat's player card, stamped as the library it lives in now, like the server's snapshot (#10015, D5).
+        // No player, no snapshot.
+        const player = findChatPlayerCard(activeChat, cachedCharacters, cachedPersonas);
+        const snapshotPersona = player?.library === "persona" ? player.card : null;
+        const snapshotCharacter = player?.library === "character" ? player.card : null;
         const characterData = snapshotCharacter
           ? (() => {
               try {
@@ -1515,7 +1509,7 @@ export function useGenerate() {
                   ? characterData.data.extensions.boxColor
                   : null,
             }
-          : !chatPersonaCharacterId && snapshotPersona
+          : snapshotPersona
             ? {
                 personaId: snapshotPersona.id,
                 source: "persona" as const,

@@ -59,6 +59,8 @@ import {
   formatRpgStatsForPrompt,
   normalizeRpgStatPools,
   characterDataSchema,
+  chatPlayerCardId,
+  chatPlayerFields,
   withoutUnreadableOnboarding,
   readCardOnboarding,
   seedCardVariables,
@@ -356,6 +358,34 @@ async function isValidCharacterIdentity(db: Parameters<typeof createCharactersSt
   } catch {
     return false;
   }
+}
+
+/**
+ * One player write (#10015, D5). `playerCardId` names the player's card from either library and is filed in the
+ * field for its library; `personaId` / `personaCharacterId` still work on their own. Answers the fields to write
+ * (none when the request leaves the player alone), or the error to send.
+ */
+async function playerCardWrite(
+  db: Parameters<typeof createCharactersStorage>[0],
+  body: unknown,
+  playerCardId: string | null | undefined,
+): Promise<{ fields: { personaId?: string | null; personaCharacterId?: string | null } } | { error: string }> {
+  const sent = (key: string) => !!body && typeof body === "object" && Object.hasOwn(body, key);
+  if (!sent("playerCardId")) return { fields: {} };
+  if (sent("personaId") || sent("personaCharacterId")) {
+    return { error: "Send the player as playerCardId or as personaId / personaCharacterId, not both." };
+  }
+  if (!playerCardId) return { fields: chatPlayerFields(null) };
+  const card = await createCharactersStorage(db).getById(playerCardId);
+  if (!card) return { error: "Selected player card is invalid or unavailable." };
+  return { fields: chatPlayerFields(card) };
+}
+
+/** Only a card from Personas plays a Game (a missing card is no player, so it passes). */
+async function isGamePlayerCard(db: Parameters<typeof createCharactersStorage>[0], playerId: string | null) {
+  if (!playerId) return true;
+  const card = await createCharactersStorage(db).getById(playerId);
+  return !card || card.library === "persona";
 }
 
 function parseChatMetadata(raw: unknown): Record<string, unknown> {
@@ -1524,7 +1554,10 @@ export async function chatsRoutes(app: FastifyInstance) {
 
   // Create chat
   app.post("/", chatResourceRequestOptions, async (req, reply) => {
-    const input = createChatSchema.parse(req.body);
+    const { playerCardId, ...parsedInput } = createChatSchema.parse(req.body);
+    const player = await playerCardWrite(app.db, req.body, playerCardId);
+    if ("error" in player) return reply.status(400).send({ error: player.error });
+    const input = { ...parsedInput, ...player.fields };
     if (input.characterIds.includes(PROFESSOR_MARI_ID)) {
       return reply.status(400).send({ error: "Professor Mari is only available from the Home screen." });
     }
@@ -1533,6 +1566,9 @@ export async function chatsRoutes(app: FastifyInstance) {
     }
     if (input.personaCharacterId && !(await isValidCharacterIdentity(app.db, input.personaCharacterId))) {
       return reply.status(400).send({ error: "Selected character identity is invalid or unavailable." });
+    }
+    if (input.mode === "game" && !(await isGamePlayerCard(app.db, chatPlayerCardId(input)))) {
+      return reply.status(400).send({ error: "Only a card from Personas can be the Game player." });
     }
     const body = req.body as Record<string, unknown>;
     let chat = await storage.create(
@@ -1567,11 +1603,14 @@ export async function chatsRoutes(app: FastifyInstance) {
 
   // Update chat
   app.patch<{ Params: { id: string } }>("/:id", chatResourceRequestOptions, async (req, reply) => {
-    const data = partialInput(createChatSchema).parse(req.body);
+    const { playerCardId, ...parsedData } = partialInput(createChatSchema).parse(req.body);
     const existing = await storage.getById(req.params.id);
     if (!existing || isHomeProfessorMariChat(existing)) {
       return notFound(reply, "Chat not found");
     }
+    const player = await playerCardWrite(app.db, req.body, playerCardId);
+    if ("error" in player) return reply.status(400).send({ error: player.error });
+    const data = { ...parsedData, ...player.fields };
     if (data.characterIds?.includes(PROFESSOR_MARI_ID) && !hasProfessorMariCharacter(existing)) {
       return reply.status(400).send({ error: "Professor Mari is only available from the Home screen." });
     }
@@ -1589,6 +1628,18 @@ export async function chatsRoutes(app: FastifyInstance) {
         return reply.status(409).send({ error: "Add or remove room characters from Players." });
       }
     }
+    // A Game reads its player from `personaId`. A chat turning into one whose played character has moved to
+    // Personas since is refiled there, so that card can play it (#10015, D5).
+    if (
+      data.mode === "game" &&
+      existing.mode !== "game" &&
+      data.personaId === undefined &&
+      data.personaCharacterId === undefined &&
+      existing.personaCharacterId
+    ) {
+      const card = await createCharactersStorage(app.db).getById(existing.personaCharacterId);
+      if (card?.library === "persona") Object.assign(data, chatPlayerFields(card));
+    }
     const nextPersonaCharacterId =
       data.personaCharacterId === undefined ? existing.personaCharacterId : data.personaCharacterId;
     if ((data.mode ?? existing.mode) === "game" && nextPersonaCharacterId) {
@@ -1598,6 +1649,19 @@ export async function chatsRoutes(app: FastifyInstance) {
       if (!(await isValidCharacterIdentity(app.db, data.personaCharacterId))) {
         return reply.status(400).send({ error: "Selected character identity is invalid or unavailable." });
       }
+    }
+    // A new player pick, or a chat turning into a Game, must name a card from Personas. A Game whose player was
+    // moved to Characters since keeps playing until either changes.
+    const touchesPlayer = data.personaId !== undefined || data.personaCharacterId !== undefined;
+    const nextPlayer = touchesPlayer
+      ? chatPlayerCardId({ personaId: data.personaId, personaCharacterId: data.personaCharacterId })
+      : chatPlayerCardId(existing);
+    if (
+      (data.mode ?? existing.mode) === "game" &&
+      (touchesPlayer || (data.mode !== undefined && data.mode !== existing.mode)) &&
+      !(await isGamePlayerCard(app.db, nextPlayer))
+    ) {
+      return reply.status(400).send({ error: "Only a card from Personas can be the Game player." });
     }
     let roleplayTrackerCharacterIdsToSeed: string[] = [];
     // Characters added to an existing chat need the same card-variable defaults
@@ -3406,17 +3470,13 @@ export async function chatsRoutes(app: FastifyInstance) {
     }
 
     const { scope, sourcePersonaId, sourcePersonaSource } = parsed.data;
-    if (!chat.personaId && !chat.personaCharacterId) {
+    // The chat's player card, from either library (#10015, D5): a persona moved to Characters still counts.
+    const playerId = chatPlayerCardId(chat);
+    if (!playerId) {
       return reply.status(400).send({ error: "Select a persona before updating historical messages." });
     }
-    if (chat.personaId) {
-      const personas = await createCharactersStorage(app.db).listPersonas();
-      if (!personas.some((persona) => persona.id === chat.personaId)) {
-        return reply.status(400).send({ error: "Selected persona is invalid or unavailable." });
-      }
-    }
-    if (chat.personaCharacterId && !(await isValidCharacterIdentity(app.db, chat.personaCharacterId))) {
-      return reply.status(400).send({ error: "Selected character identity is invalid or unavailable." });
+    if (!(await createCharactersStorage(app.db).getById(playerId))) {
+      return reply.status(400).send({ error: "Selected persona is invalid or unavailable." });
     }
     return withAvatarFileLifecycleLock(async () => {
       const targetSnapshot = await buildPersonaSnapshotForChat(app, chat);

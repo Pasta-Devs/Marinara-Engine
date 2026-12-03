@@ -67,6 +67,8 @@ import {
   normalizeAgentPromptTemplateSelectionMap,
   resolveDefaultAgentPromptTemplateId,
   resolveAgentPromptTemplate,
+  chatPlayerCardId,
+  findChatPlayerCard,
 } from "@marinara-engine/shared";
 import type { Chat, Lorebook, SpriteCharacterVisualSettings } from "@marinara-engine/shared";
 import { normalizeSpritePlacements } from "../../../components/chat/sprite-placement";
@@ -1339,17 +1341,18 @@ export function useChatAgents({
     100,
   );
 
-  const activePersona = useMemo(
-    () => (chat.personaId ? (personas.find((persona) => persona.id === chat.personaId) ?? null) : null),
-    [chat.personaId, personas],
-  );
-  const activeIdentityCharacter = useMemo(
+  // The player card from either library, as the library it lives in now (#10015, D5).
+  const chatPlayer = useMemo(
     () =>
-      chat.personaCharacterId
-        ? (characters.find((character) => character.id === chat.personaCharacterId) ?? null)
-        : null,
-    [chat.personaCharacterId, characters],
+      findChatPlayerCard(
+        { personaId: chat.personaId, personaCharacterId: chat.personaCharacterId },
+        characters,
+        personas,
+      ),
+    [chat.personaId, chat.personaCharacterId, characters, personas],
   );
+  const activePersona = chatPlayer?.library === "persona" ? chatPlayer.card : null;
+  const activeIdentityCharacter = chatPlayer?.library === "character" ? chatPlayer.card : null;
 
   const chatSpriteSubjects = useMemo(
     () => [
@@ -1377,8 +1380,8 @@ export function useChatAgents({
   });
   const chatSpriteSubjectsLoading =
     (chatCharIds.length > 0 && allCharacters == null) ||
-    (!!chat.personaId && allPersonas == null) ||
-    (!!chat.personaCharacterId && allCharacters == null);
+    // A player found in either list needs nothing more; an unresolved one waits for both (#10015, D5).
+    (!!chatPlayerCardId(chat) && !chatPlayer && (allPersonas == null || allCharacters == null));
   const chatSpriteChoicesLoading =
     chatSpriteSubjects.length > 0 &&
     chatSpriteSubjectsWithSprites.length === 0 &&

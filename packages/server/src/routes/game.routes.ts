@@ -7115,6 +7115,14 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       gameSystemPrompt,
       gameSpecialInstructions,
     };
+    // Only a card from Personas plays a Game (#10015, D5): the picker offers only those, so a card from Characters
+    // here is a stale or hand-made setup. A missing card is no player, as before.
+    if (setupConfig.personaId) {
+      const playerCard = await createCharactersStorage(app.db).getById(setupConfig.personaId);
+      if (playerCard && playerCard.library !== "persona") {
+        return rejectGenerationOutput(reply, 400, { error: "Only a card from Personas can be the Game player." });
+      }
+    }
     const chats = createChatsStorage(app.db);
     const connectionStorage = createConnectionsStorage(app.db);
 

@@ -95,6 +95,8 @@ import {
   applyGamePresetStorySettings,
   resolveGameViolenceLevel,
   isStockMarinaraUniversalPreset,
+  chatPlayerCardId,
+  lorebookLinkedToCards,
 } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
 import { showConfirmDialog } from "../../lib/app-dialogs";
@@ -426,7 +428,11 @@ export function ChatSettingsDrawer({
   const { data: allPersonas } = usePersonas();
   const { data: agentConfigs } = useAgentConfigs();
   const { data: allChats } = useChats({ refetchOnMount: false });
-  const { data: chatPersona } = usePersona(chat.personaId ?? null, { inChat: true });
+  // The player card from either library (#10015, D5). Only a player in Personas reads as a persona with this chat's
+  // field alternatives: a card moved to Characters must not come back into the Personas list.
+  const playerId = chatPlayerCardId(chat);
+  const personaPlayerId = playerId && allPersonas?.some((persona) => persona.id === playerId) ? playerId : null;
+  const { data: chatPersona } = usePersona(personaPlayerId, { inChat: true });
   const personas = useMemo(() => withChatPersona(allPersonas, chatPersona), [allPersonas, chatPersona]);
 
   const chatCharIds: string[] = useMemo(
@@ -1073,16 +1079,14 @@ export function ChatSettingsDrawer({
         ) &&
         (lorebook.isGlobal ||
           activeLorebookIds.includes(lorebook.id) ||
-          lorebook.characterIds?.some((id) => chatCharIds.includes(id)) ||
-          (lorebook.characterId && chatCharIds.includes(lorebook.characterId)) ||
-          (chat.personaId && lorebook.personaIds?.includes(chat.personaId)) ||
-          (lorebook.personaId && lorebook.personaId === chat.personaId) ||
+          // Linked to the cast or the player by either link list, like the server's scope (#10015, D5).
+          lorebookLinkedToCards(lorebook, [...chatCharIds, playerId]) ||
           (lorebook.chatId && lorebook.chatId === chat.id)),
     );
   }, [
     activeLorebookIds,
     chat.id,
-    chat.personaId,
+    playerId,
     chatCharIds,
     gameLorebookKeeperEnabled,
     gameLorebookKeeperLorebookId,
@@ -1282,7 +1286,7 @@ export function ChatSettingsDrawer({
       setOnboardingTemplateId(null);
       if (!personaId) return;
       try {
-        await updateChat.mutateAsync({ id: chat.id, personaId, personaCharacterId: null });
+        await updateChat.mutateAsync({ id: chat.id, playerCardId: personaId });
       } catch {
         toast.error(localizeUi("ui.characters.onboarding.selectFailed"));
         setShowPersonaPicker(true);

@@ -1,4 +1,5 @@
 import {
+  findChatPlayerCard,
   normalizeTextForMatch,
   resolveChatPersonaCandidate,
   resolveMacros,
@@ -358,16 +359,18 @@ export function isPromptPreviewMacro(input: string): boolean {
   return /^\{\{\s*(?:prompt|prompt_preview|preview_prompt)\s*\}\}$/i.test(input.trim());
 }
 
-/** The persona a chat speaks as: a character acting as the persona, else the chosen persona. */
+/**
+ * The persona a chat speaks as: its player card, read as the library it lives in now (#10015, D5), so a card moved to
+ * the other library still fills {{user}}.
+ */
 function selectChatPersona(
   chat: { personaId?: string | null; personaCharacterId?: string | null; mode?: string | null } | null | undefined,
   characters: Array<{ id: string; data: unknown }> | undefined,
   personas: Persona[] | undefined,
 ): MacroPersonaData | undefined {
-  if (!chat?.personaCharacterId) return selectActivePersona(chat, personas);
-  const characterPersona = parseCharacterMacroData(
-    characters?.find((character) => character.id === chat.personaCharacterId),
-  );
+  const player = findChatPlayerCard(chat, characters, personas);
+  if (player?.library === "persona") return toMacroPersonaData(player.card);
+  const characterPersona = player ? parseCharacterMacroData(player.card) : null;
   return characterPersona ? toMacroPersonaDataFromCharacter(characterPersona) : undefined;
 }
 

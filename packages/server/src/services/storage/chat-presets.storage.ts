@@ -19,6 +19,7 @@ import {
   CHAT_PROFILE_FOLLOWER_SYNC_KEYS,
   chatFollowsChatPreset,
   chatPresetVariablesFor,
+  chatPlayerFields,
   TRANSLATOR_DEFAULTS_SETTINGS_KEY,
   TRANSLATOR_SETTINGS_KEYS,
   normalizeTranslatorSettings,
@@ -223,13 +224,15 @@ function sanitizePresetSettings(input: ChatPresetSettings | undefined | null): C
 }
 
 export function createChatPresetsStorage(db: DB) {
-  const personaExists = async (id: string) =>
-    (
-      await db
-        .select()
-        .from(characters)
-        .where(and(eq(characters.id, id), eq(characters.library, "persona")))
-    ).length > 0;
+  /**
+   * The chat fields for a profile's persona (#10015, D5): its card from either library, filed by library, so a
+   * persona moved to Characters still applies. A Game takes only a card from Personas; a missing card applies nothing.
+   */
+  const profilePlayerFields = async (id: string, mode: string) => {
+    const [card] = await db.select().from(characters).where(eq(characters.id, id));
+    if (!card || (mode === "game" && card.library !== "persona")) return {};
+    return chatPlayerFields(card);
+  };
   const storage = {
     async list() {
       const rows = (await db
@@ -516,8 +519,8 @@ export function createChatPresetsStorage(db: DB) {
             ...(!options.asFollower && {
               connectionId: nextConnectionId,
               promptPresetId: nextPromptPresetId,
-              ...(!options.keepPersona && preset.settings.personaId && (await personaExists(preset.settings.personaId))
-                ? { personaId: preset.settings.personaId, personaCharacterId: null }
+              ...(!options.keepPersona && preset.settings.personaId
+                ? await profilePlayerFields(preset.settings.personaId, chatRow.mode)
                 : {}),
               updatedAt: now(),
             }),

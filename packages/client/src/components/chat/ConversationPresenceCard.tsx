@@ -23,7 +23,7 @@ import { characterKeys, useUpdateCharacter } from "../../hooks/use-characters";
 import { useGenerate } from "../../hooks/use-generate";
 import { api } from "../../lib/api-client";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
-import { useChatStore } from "../../stores/chat.store";
+import { cancelDelayedReply, useChatStore } from "../../stores/chat.store";
 import { useUIStore } from "../../stores/ui.store";
 import { isDesktopShellNavigationTarget } from "../../lib/chat-floating-ui-events";
 import { Popover } from "../ui/Popover";
@@ -168,9 +168,6 @@ export function ConversationPresenceCard({
   const activeAbortController = useChatStore((s) => s.abortControllers.get(chatId) ?? null);
   const delayedInfo = useChatStore((s) => s.perChatDelayed.get(chatId) ?? null);
   const openCharacterDetail = useUIStore((s) => s.openCharacterDetail);
-  const setAbortController = useChatStore((s) => s.setAbortController);
-  const setDelayedCharacterInfo = useChatStore((s) => s.setDelayedCharacterInfo);
-  const setPerChatDelayed = useChatStore((s) => s.setPerChatDelayed);
   const overrides = useMemo(
     () => parseOverrides(chatMeta.conversationStatusOverrides),
     [chatMeta.conversationStatusOverrides],
@@ -454,11 +451,7 @@ export function ConversationPresenceCard({
     if (replyNowCharacterId || !delayedInfo?.characterIds?.includes(characterId)) return;
     setReplyNowCharacterId(characterId);
     try {
-      activeAbortController?.abort();
-      setAbortController(chatId, null);
-      setPerChatDelayed(chatId, null);
-      setDelayedCharacterInfo(null);
-      await api.post("/generate/abort", { chatId }).catch(() => undefined);
+      await cancelDelayedReply(chatId);
       const produced = await generate({
         chatId,
         connectionId: null,

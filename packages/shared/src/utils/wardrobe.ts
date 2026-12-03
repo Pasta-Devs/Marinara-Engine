@@ -91,6 +91,17 @@ export function wardrobePickKey(kind: WardrobeEntityKind, entityId: string): str
   return `${kind}:${entityId}`;
 }
 
+/**
+ * The key a card's pick sits under in this chat: its own kind's, else the other kind's. A card moved to the other
+ * library (#10015, D5) keeps the pick it made before the move, which sits under its old kind.
+ */
+function storedWardrobePickKey(picks: Record<string, unknown>, kind: WardrobeEntityKind, entityId: string): string {
+  const key = wardrobePickKey(kind, entityId);
+  if (picks[key] !== undefined) return key;
+  const otherKey = wardrobePickKey(kind === "persona" ? "character" : "persona", entityId);
+  return picks[otherKey] !== undefined ? otherKey : key;
+}
+
 /** This chat's pick for one entity, read from the chat's metadata (object or serialized). */
 export function readChatWardrobePick(
   chatMetadata: unknown,
@@ -98,7 +109,7 @@ export function readChatWardrobePick(
   entityId: string,
 ): WardrobePick | null {
   const picks = record(record(chatMetadata)[CHAT_WARDROBE_METADATA_KEY]);
-  const parsed = wardrobePickSchema.safeParse(picks[wardrobePickKey(kind, entityId)]);
+  const parsed = wardrobePickSchema.safeParse(picks[storedWardrobePickKey(picks, kind, entityId)]);
   if (!parsed.success) return null;
   // Only the keys that hold a value.
   const { formId, outfitId, outfitOff } = parsed.data;
@@ -123,8 +134,13 @@ export function setChatWardrobePick(
 ): Record<string, unknown> {
   const metadata = { ...record(chatMetadata) };
   const picks = { ...record(metadata[CHAT_WARDROBE_METADATA_KEY]) };
+  // A pick stored under the card's old kind moves to its current one, so clearing a slot can't bring it back.
+  const storedKey = storedWardrobePickKey(picks, kind, entityId);
+  const current = wardrobePickSchema.safeParse(picks[storedKey]);
+  // Both kinds go: a card id names one card, so a pick left under the other kind would come back on a clear.
+  delete picks[wardrobePickKey("persona", entityId)];
+  delete picks[wardrobePickKey("character", entityId)];
   const key = wardrobePickKey(kind, entityId);
-  const current = wardrobePickSchema.safeParse(picks[key]);
   const next: WardrobePick = { ...(current.success ? current.data : {}) };
   const field = slot === "form" ? "formId" : "outfitId";
   if (slot === "outfit") delete next.outfitOff;

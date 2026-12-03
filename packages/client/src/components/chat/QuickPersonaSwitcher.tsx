@@ -1,8 +1,7 @@
 // ──────────────────────────────────────────────
 // Quick Persona Switcher — the chat input's avatar button; it opens CharacterSelect
 // ──────────────────────────────────────────────
-import { mergeCardsById, withChatPersona } from "../../lib/chat-cards";
-import { useCardsByIds } from "../../hooks/use-chat-cards";
+import { withChatPersona } from "../../lib/chat-cards";
 import { useState, useRef, useMemo } from "react";
 import { useCharacterListRows, usePersona, usePersonas } from "../../hooks/use-characters";
 import { useUpdateChat, useChat } from "../../hooks/use-chats";
@@ -10,7 +9,7 @@ import { useChatStore } from "../../stores/chat.store";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { parseCharacterDisplayData } from "../../lib/character-display";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import type { Persona } from "@marinara-engine/shared";
+import { findChatPlayerCard, type Persona } from "@marinara-engine/shared";
 import { CharacterSelect, type PersonaChoice } from "../characters/CharacterSelect";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 
@@ -22,36 +21,35 @@ export function QuickPersonaSwitcher({ className }: { className?: string }) {
   const { data: rawPersonas } = usePersonas();
   const { data: rawCharacters } = useCharacterListRows();
   const { data: chat } = useChat(activeChatId);
-  // The chat's player card by id, so it keeps its name and avatar after a move to Personas (#10015, D4c).
-  const playerCards = useCardsByIds(chat?.personaCharacterId ? [chat.personaCharacterId] : []);
   const characters = useMemo(
     () =>
-      mergeCardsById(
-        (rawCharacters ?? []) as Array<{
-          id: string;
-          data: string | Record<string, unknown>;
-          avatarPath?: string | null;
-        }>,
-        playerCards,
-      ),
-    [rawCharacters, playerCards],
+      (rawCharacters ?? []) as Array<{
+        id: string;
+        data: string | Record<string, unknown>;
+        avatarPath?: string | null;
+      }>,
+    [rawCharacters],
   );
   const updateChat = useUpdateChat();
-  const { data: chatPersona } = usePersona(chat?.personaId ?? null, { inChat: true });
+  // The chat's player card from either library, as the library it lives in now (#10015, D5). A persona reads with
+  // this chat's own field alternatives.
+  const listedPlayer = findChatPlayerCard(chat, characters, rawPersonas as Persona[] | undefined);
+  const { data: chatPersona } = usePersona(listedPlayer?.library === "persona" ? listedPlayer.card.id : null, {
+    inChat: true,
+  });
   const personas = useMemo(
     () => withChatPersona(rawPersonas as Persona[] | undefined, chatPersona),
     [rawPersonas, chatPersona],
   );
 
-  const activePersonaId = chat?.personaId ?? null;
-  const activeCharacterId = chat?.personaCharacterId ?? null;
-  const activePersona = personas.find((p) => p.id === activePersonaId) ?? null;
-  const activeCharacter = characters.find((character) => character.id === activeCharacterId) ?? null;
+  const activePersona =
+    listedPlayer?.library === "persona" ? (personas.find((p) => p.id === listedPlayer.card.id) ?? null) : null;
+  const activeCharacter = listedPlayer?.library === "character" ? listedPlayer.card : null;
   const activeCharacterName = activeCharacter ? parseCharacterDisplayData(activeCharacter).name : null;
-  const value: PersonaChoice = activePersonaId
-    ? { persona: activePersonaId }
-    : activeCharacterId
-      ? { character: activeCharacterId }
+  const value: PersonaChoice = activePersona
+    ? { persona: activePersona.id }
+    : activeCharacter
+      ? { character: activeCharacter.id }
       : null;
 
   if (!activeChatId) return null;
@@ -113,8 +111,7 @@ export function QuickPersonaSwitcher({ className }: { className?: string }) {
         onChange={(next) =>
           updateChat.mutate({
             id: activeChatId,
-            personaId: next && "persona" in next ? next.persona : null,
-            personaCharacterId: next && "character" in next ? next.character : null,
+            playerCardId: next ? ("persona" in next ? next.persona : next.character) : null,
           })
         }
       />

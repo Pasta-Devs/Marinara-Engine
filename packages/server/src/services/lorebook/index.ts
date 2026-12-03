@@ -40,7 +40,7 @@ import {
   processActivatedEntries,
 } from "./prompt-injector.js";
 import { parseJsonOrNull } from "../../utils/large-json.js";
-import { readPersonaFields } from "@marinara-engine/shared";
+import { chatPlayerCardId, lorebookLinkedToCards, readPersonaFields } from "@marinara-engine/shared";
 
 /** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
@@ -385,10 +385,8 @@ export function filterRelevantLorebooks(lorebooks: RelevantLorebook[], filters?:
     if (book.sourceAgentId && excludedSourceAgentIds.has(book.sourceAgentId)) return false;
     if (book.isGlobal) return true;
     if (activeLorebookMatchesFilters(book, filters)) return true;
-    if ((book.characterIds ?? []).some((id) => filters.characterIds?.includes(id))) return true;
-    if (book.characterId && filters.characterIds?.includes(book.characterId)) return true;
-    if (filters.personaId && (book.personaIds ?? []).includes(filters.personaId)) return true;
-    if (book.personaId && book.personaId === filters.personaId) return true;
+    // A book linked to the chat's cast or player, by either link list: a moved card keeps its books (#10015, D5).
+    if (lorebookLinkedToCards(book, [...(filters.characterIds ?? []), filters.personaId])) return true;
     if (book.chatId && book.chatId === filters.chatId) return true;
     return false;
   });
@@ -420,7 +418,7 @@ export async function loadLorebookIncludes(
     ? filterRelevantLorebooks(books, {
         chatId: chat.id,
         characterIds: Array.isArray(characterIds) ? characterIds.map(String) : [],
-        personaId: chat.personaId,
+        personaId: chatPlayerCardId(chat),
         activeLorebookIds: Array.isArray(meta.activeLorebookIds) ? meta.activeLorebookIds.map(String) : [],
         ...resolveLorebookScopeExclusions(chat.mode, meta),
       })
