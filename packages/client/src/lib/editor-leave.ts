@@ -12,7 +12,12 @@ const EDITOR_IDS = [
   "regexDetailId",
 ] as const;
 type EditorIds = Partial<Record<(typeof EDITOR_IDS)[number], string | null>>;
-type LeaveHandler = { key: string; request: (proceed: () => void) => boolean };
+type LeaveHandler = {
+  key: string;
+  request: (proceed: () => void) => boolean;
+  /** Saves now and stays open; resolves false when the save failed or the editor is busy. */
+  flush?: () => Promise<boolean>;
+};
 let handler: LeaveHandler | null = null;
 /** How many moves the gate has held, and what runs once the last one goes ahead (afterHeldEditorLeave). */
 let heldCount = 0;
@@ -44,6 +49,16 @@ export async function confirmEditorLeave(
   message: string,
 ): Promise<boolean> {
   return !state.editorDirty || hasEditorLeaveHandler(state) || showConfirmDialog({ message });
+}
+
+/**
+ * Saves the open editor `key` without leaving it (#10015 D4c: a card moves to the other library only once its
+ * edits are saved). True when nothing is unsaved or that editor isn't the open one; false when the save failed or
+ * the editor is busy, which the editor reports itself.
+ */
+export async function flushEditorSave(key: string): Promise<boolean> {
+  if (!handler || handler.key !== key || !handler.flush) return true;
+  return handler.flush();
 }
 
 /** Explicit deletion/discard has already been confirmed by the editor. */

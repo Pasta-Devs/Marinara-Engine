@@ -15,17 +15,41 @@ export function useEditorLeaveSave(key: string, dirty: boolean, save: () => Prom
     let pending = false;
     let active = true;
     let latestNavigation: (() => void) | null = null;
+    const blurFocusedField = () => {
+      const focused = document.activeElement;
+      if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) {
+        flushSync(() => focused.blur());
+      }
+    };
     const unregister = registerEditorLeaveHandler({
       key,
+      flush: async () => {
+        blurFocusedField();
+        const current = latest.current;
+        if (current.busy || pending) {
+          toast.info(current.t("editor.autosave.busy"));
+          return false;
+        }
+        if (!current.dirty) return true;
+        pending = true;
+        try {
+          const saved = (await current.save()) !== false;
+          // Let React commit the clean state first, so a swap right after isn't held for a second save.
+          if (saved) await new Promise((resolve) => setTimeout(resolve, 0));
+          return saved;
+        } catch {
+          toast.error(current.t("editor.autosave.failed"));
+          return false;
+        } finally {
+          pending = false;
+        }
+      },
       request: (proceed) => {
         latestNavigation = proceed;
         if (pending) return true;
         // Keyboard/back navigation does not necessarily blur first. Let the
         // existing field-level autosavers commit before their editor unmounts.
-        const focused = document.activeElement;
-        if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) {
-          flushSync(() => focused.blur());
-        }
+        blurFocusedField();
         const current = latest.current;
         if (current.busy) {
           toast.info(current.t("editor.autosave.busy"));
