@@ -61,6 +61,17 @@ export function iconPullFor(panel: string): HeaderPress | undefined {
   return isFloatPanel(panel) ? iconPulls.get(panel) : undefined;
 }
 
+/** Panels just floated by their Float button, whose window says it can be dragged once it opens (#10224). */
+const floatedByButton = new Set<FloatPanelId>();
+/** How long that hint shows if the window is not dragged first. */
+const DRAG_HINT_MS = 8000;
+
+/** The Float button in the sidebar's header: the panel pops out into its own free window, with that hint. */
+export function floatFromSidebar(id: FloatPanelId) {
+  floatedByButton.add(id);
+  useUIStore.getState().setPanelPresentation(id, "float");
+}
+
 /**
  * Pulled out of its top-bar button, the button resists more than the sidebar does (Ylli: a stronger tug, so a click
  * never pulls it out by accident): a longer pull and a stiffer give.
@@ -82,7 +93,7 @@ export interface PanelFloatHostProps<L extends string> {
   dataComponent: string;
   /** Smallest window. */
   limits: FloatLimits;
-  /** Where a first float opens when there is no sidebar to lift off from. Module-level, so it stays the same. */
+  /** Where Float opens it until it is first moved (#10224). Module-level, so it stays the same. */
   startRect: (view: FloatView, remPx: number) => FloatRect;
   /** The body's layout for its width, given the current one (for hysteresis). Module-level, so it stays the same. */
   layoutFor: (width: number, remPx: number, current: L) => L;
@@ -102,14 +113,6 @@ function showInSidebar(id: FloatPanelId) {
   const ui = useUIStore.getState();
   if (id === "chats") ui.setSidebarOpen(true);
   else ui.openRightPanel(id);
-}
-
-/** The sidebar, where a first Float lifts the window off, so only its frame changes (Chats: its own list there). */
-export function readSidebarPanelRect(component = "RightPanel"): FloatRect | null {
-  const panel = document.querySelector<HTMLElement>(`[data-component="${component}"]`);
-  const rect = panel?.getBoundingClientRect();
-  if (!rect || rect.width < 1 || rect.height < 1) return null;
-  return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
 }
 
 /**
@@ -161,6 +164,16 @@ export function PanelFloatHost<L extends string>({
   }
   // #10024: pressed or opened, it comes to the front of the other floating panels.
   const zIndex = useUIStore((s) => selectFloatZIndex(s, id, FLOATING_WINDOW_Z_BASE));
+
+  // #10224: popped out by its Float button, the window says it can be dragged until it is first dragged or about 8 s
+  // pass. Not on a restore or a pull. Set after the window has painted, so the header's live region announces it.
+  const [dragHint, setDragHint] = useState(false);
+  useEffect(() => {
+    if (!active || !floatedByButton.delete(id)) return;
+    setDragHint(true);
+    const timer = window.setTimeout(() => setDragHint(false), DRAG_HINT_MS);
+    return () => window.clearTimeout(timer);
+  }, [active, id]);
 
   // One panel per snap zone (#10024): showing in one, by a drop or by opening where it was left, it takes the zone
   // and a panel already there glides out to its free place.
@@ -361,6 +374,9 @@ export function PanelFloatHost<L extends string>({
     };
   }, [id]);
 
+  // The hint goes once the window is dragged, docked, put back or closed.
+  if (dragHint && (float.dragging || zone || !active)) setDragHint(false);
+
   if (!active && !exiting) return null;
   const config = PANEL_CONFIG[id] ?? FALLBACK_PANEL_CONFIG;
   const contributionSurface = PANEL_CONTRIBUTION_SURFACES[id];
@@ -371,6 +387,7 @@ export function PanelFloatHost<L extends string>({
     dock: localizeUi("ui.layout.panelFloat.dock", { panel: title }),
     close: localizeUi("ui.layout.panelFloat.close", { panel: title }),
     resize: localizeUi("ui.layout.panelFloat.resize", { panel: title }),
+    dragHint: localizeUi("ui.layout.panelFloat.dragHint"),
   };
 
   return (
@@ -405,6 +422,16 @@ export function PanelFloatHost<L extends string>({
         >
           <div className="absolute inset-x-0 bottom-0 h-px bg-[var(--border)]/30" />
           <PanelHeaderIdentity panel={id} config={config} />
+          {/* The drag hint (#10224) takes only the room the title and buttons leave: cut short, or gone, when narrow. */}
+          <span
+            data-float-drag-hint
+            aria-live="polite"
+            className="mari-chrome-text-muted min-w-0 flex-1 basis-0 truncate text-right text-xs"
+          >
+            {dragHint && (
+              <span className="px-2 motion-safe:animate-[fade-in-up_0.25s_ease-out]">{labels.dragHint}</span>
+            )}
+          </span>
           <div className="flex min-w-0 shrink-0 items-center gap-1">
             {headerSurface && (
               <PersonalExtensionContributionSlot surface={headerSurface} position="header" className="max-w-28" />

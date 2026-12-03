@@ -65,7 +65,7 @@ The panel has six tabs. Each tab has its own sections.
 
 Settings, **Chats**, **Characters**, **Personas**, **Lorebooks**, **Presets**, **Connections** and **Agents** can each float in their own window. They all work the same way; Settings is the example here.
 
-Settings opens in the sidebar. To give it more room, click **Float Settings** in its header (the picture-in-picture button). The button shows when the app window is at least 1024 pixels wide and the app is not in its phone layout. The first time, Settings docks where the sidebar was; drag its header to pull it out as a window.
+Settings opens in the sidebar. To give it more room, click **Float Settings** in its header (the picture-in-picture button). The button shows when the app window is at least 1024 pixels wide and the app is not in its phone layout. Settings opens in its own window, near the middle of the screen the first time, then where you last moved it. For a few seconds, its header says **Drag and drop it**.
 
 You can also pull Settings straight out of the sidebar: drag its header firmly. It holds on at first, then tears off into a window under your pointer. Let go before it tears and it springs back. Torn off by mistake? While you still hold it, bring it back to where you started pulling and let go, or drop it on the sidebar's edge, and it returns to the sidebar. Dragged there later, that edge docks it next to the sidebar instead.
 

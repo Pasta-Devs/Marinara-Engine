@@ -61,7 +61,6 @@ import {
   isSnapZone,
   normalizeFloatRect,
   type FloatDock,
-  type DockSide,
   type FloatDocks,
   type FloatRect,
   type SnapZone,
@@ -1521,8 +1520,8 @@ export interface UIState {
   /** Publishes (or clears, with null) where window `id` is docked, for AppShell to make room (#10004). */
   setFloatDock: (id: string, dock: FloatDock | null) => void;
   setTopbarNeed: (width: number) => void;
-  /** "float" lifts a panel out of the sidebar into its window (at `rect`, the sidebar's own, the first time). */
-  setPanelPresentation: (id: FloatPanelId, presentation: PanelPresentation, rect?: FloatRect | null) => void;
+  /** "float" lifts a panel out of the sidebar into its window, free (not docked at a side). */
+  setPanelPresentation: (id: FloatPanelId, presentation: PanelPresentation) => void;
   setPanelFloatOpen: (id: FloatPanelId, open: boolean) => void;
   setPanelFloatPlace: (id: FloatPanelId, rect: FloatRect | null, zone: SnapZone | null) => void;
   setPanelFloatDockWidth: (id: FloatPanelId, width: number | null) => void;
@@ -1543,7 +1542,7 @@ export interface UIState {
    */
   returnPanelAside: () => void;
   /** Settings' setPanelPresentation. */
-  setSettingsPresentation: (presentation: PanelPresentation, rect?: FloatRect | null) => void;
+  setSettingsPresentation: (presentation: PanelPresentation) => void;
   /** Settings' setPanelFloatOpen. */
   setSettingsFloatOpen: (open: boolean) => void;
   /** Window `id` was (or stopped being) the last part of the app pressed or focused; in use, it comes to the front. */
@@ -2322,12 +2321,6 @@ export const SIDEBAR_PANEL_FLOAT: PanelFloat = Object.freeze({
   zone: null,
   dockWidth: null,
 });
-
-/** The side the sidebar panel was on, from its rectangle: the first float docks there. */
-function sidebarDockSide(rect: FloatRect): DockSide {
-  const width = typeof window === "undefined" ? 0 : window.innerWidth;
-  return width > 0 && rect.left + rect.width / 2 < width / 2 ? "left" : "right";
-}
 
 /** Floating panels need a computer-sized screen, like Prof. Mari's (#10004). */
 export const PANEL_FLOAT_MEDIA = "(min-width: 1024px)";
@@ -3427,20 +3420,14 @@ export const useUIStore = create<UIState>()(
               dockWidth: typeof width === "number" && Number.isFinite(width) ? Math.round(width) : null,
             },
           })),
-        setPanelPresentation: (id, presentation, rect) =>
+        setPanelPresentation: (id, presentation) =>
           set((s) => {
-            const place = selectPanelFloat(s, id);
             if (presentation === "float") {
               const fromSidebar = selectPanelInSidebar(s, id);
               return {
-                // The first float docks where the sidebar was, at its width, so nothing jumps; dragged out, it
-                // becomes a window of its own size (no free place saved yet). Later ones open where it was left.
-                ...patchPanelFloat(s, id, {
-                  presentation: "float",
-                  ...(rect &&
-                    !place.rect &&
-                    !place.zone && { zone: sidebarDockSide(rect), dockWidth: Math.round(rect.width) }),
-                }),
+                // #10224: it pops out as a free window, where it was last left free or at its start place
+                // (PanelFloatHosts). Docked at a side, where the sidebar was, it looked as if nothing happened.
+                ...patchPanelFloat(s, id, { presentation: "float", zone: null }),
                 panelFloatOpen: { ...s.panelFloatOpen, [id]: true },
                 ...(fromSidebar &&
                   (id === "chats" ? { sidebarOpen: false } : { rightPanelOpen: false, sidebarOpen: false })),
@@ -3501,7 +3488,7 @@ export const useUIStore = create<UIState>()(
             };
           }),
         returnPanelAside: () => set((s) => (s.panelAside ? asideReturned(s) : s)),
-        setSettingsPresentation: (presentation, rect) => get().setPanelPresentation("settings", presentation, rect),
+        setSettingsPresentation: (presentation) => get().setPanelPresentation("settings", presentation),
         setSettingsFloatOpen: (open) => get().setPanelFloatOpen("settings", open),
         setFloatInUse: (id, inUse) =>
           set((s) => {

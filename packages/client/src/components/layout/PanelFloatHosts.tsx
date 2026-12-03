@@ -17,9 +17,9 @@ const LIMITS: FloatLimits = { minWidth: 320, minHeight: 360 };
 const CASCADE_REM = 2;
 
 /**
- * A first float with no sidebar to lift off from: this size in rem, centred under the top bar, then moved down and
- * right by the panel's place in FLOAT_PANEL_IDS (#10024). By panel, not by the windows open now: until a window is
- * moved its start is redrawn, and it must not jump when another one opens or closes.
+ * Where Float opens a panel until it is first moved (#10224): this size in rem, centred under the top bar, then moved
+ * down and right by the panel's place in FLOAT_PANEL_IDS (#10024). By panel, not by the windows open now: until a
+ * window is moved its start is redrawn, and it must not jump when another one opens or closes.
  */
 function centredStart(id: FloatPanelId, widthRem: number, heightRem: number) {
   const step = FLOAT_PANEL_IDS.indexOf(id);

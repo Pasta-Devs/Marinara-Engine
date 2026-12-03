@@ -534,10 +534,15 @@ import {
 } from "../services/generation/text-rewrite-safety.js";
 import { compileImagePrompt } from "../services/image/image-prompt-compiler.js";
 import {
-  mergeSpatialLocationReferenceImages,
   resolveSpatialLocationReferenceImage,
   SPATIAL_LOCATION_REFERENCE_PROMPT_LINE,
 } from "../services/image/spatial-location-reference.js";
+import {
+  assembleReferencePictures,
+  lorebookPictures,
+  recordedReferenceIds,
+  referencePictureRoom,
+} from "../services/image/reference-budget.js";
 import { persistGeneratedImageToEntityGalleries } from "../services/image/generated-image-entity-gallery.js";
 import { resolveImageConnectionFallback } from "../services/generation/media-connection-fallback.js";
 import {
@@ -15584,6 +15589,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                           postReplySpatialProjection?.ownerMode === "roleplay" ? postReplySpatialProjection : null,
                       });
                       let illustratorRefImages: string[] | undefined;
+                      const referenceRoom = referencePictureRoom(imageDefaults);
                       const referenceResolution = await resolveIllustratorCharacterReferences({
                         charactersStore: chars,
                         chatScope:
@@ -15605,7 +15611,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                         includeReferenceImages: useAvatarRefs,
                         includePersonaWhenMentionedInPrompt: false,
                         includeWardrobeExtras: imageConnectionTakesEntryPictures(imgConnFull),
-                        maxReferences: spatialLocationReferenceImage ? 5 : 6,
+                        // A reference budget picks among all of them (#10227); without one the location keeps a slot.
+                        maxReferences: spatialLocationReferenceImage && referenceRoom === null ? 5 : 6,
                       });
                       if (includeCharacterAppearance) {
                         const appearanceBlock = buildIllustratorAppearanceAppendix({
@@ -15654,46 +15661,47 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                           logger.debug("[illustrator] Added appearance for characters without native captions");
                         }
                       }
-                      if (useAvatarRefs && referenceResolution.referenceImages.length > 0) {
-                        if (referenceResolution.referenceLine && !suppressReferencePromptLine)
-                          fullPrompt += `\n\n${referenceResolution.referenceLine}`;
+                      // Location, cast, then activated entries' pictures in what the cap leaves (#9698), where the
+                      // connection takes them; a NovelAI reference budget drops the least useful first (#10227).
+                      // "Reference pictures go to" shows, and holds back lorebook pictures, only with avatar references on.
+                      const references = await assembleReferencePictures({
+                        location: spatialLocationReferenceImage,
+                        cast: useAvatarRefs ? referenceResolution.referencePictures : [],
+                        readLorebook:
+                          (!avatarReferencesOn || imageModelGetsReferences) &&
+                          imageConnectionTakesEntryPictures(imgConnFull)
+                            ? async (room) =>
+                                lorebookPictures(
+                                  await readLorebookReferenceImages(lorebookPromptScanResult?.imageEntries, room),
+                                )
+                            : null,
+                        room: referenceRoom,
+                      });
+                      if (references.cast.length > 0) {
+                        if (references.castLine && !suppressReferencePromptLine)
+                          fullPrompt += `\n\n${references.castLine}`;
                         logger.debug(
                           "[illustrator] Sending %d character reference(s) for: %s",
-                          referenceResolution.referenceImages.length,
-                          referenceResolution.referenceNames.join(", "),
+                          references.cast.length,
+                          references.cast.map((picture) => picture.name).join(", "),
                         );
                       }
-                      const mergedReferenceImages = mergeSpatialLocationReferenceImages(
-                        spatialLocationReferenceImage,
-                        useAvatarRefs ? referenceResolution.referenceImages : [],
-                        6,
-                      );
-                      if (mergedReferenceImages.length > 0) {
-                        illustratorRefImages = mergedReferenceImages;
-                      }
-                      if (spatialLocationReferenceImage) {
+                      if (references.locationKept) {
                         fullPrompt += `\n\n${SPATIAL_LOCATION_REFERENCE_PROMPT_LINE}`;
                         logger.debug("[illustrator] Sending the current Maps location reference image first");
                       }
-                      // Activated entries' pictures fill what the cap leaves, when the connection takes them (#9698).
-                      // "Reference pictures go to" shows, and holds them back, only with avatar references on.
-                      const lorebookReferences =
-                        (!avatarReferencesOn || imageModelGetsReferences) &&
-                        imageConnectionTakesEntryPictures(imgConnFull)
-                          ? await readLorebookReferenceImages(
-                              lorebookPromptScanResult?.imageEntries,
-                              6 - mergedReferenceImages.length,
-                            )
-                          : null;
-                      if (lorebookReferences?.referenceLine) {
-                        illustratorRefImages = [...mergedReferenceImages, ...lorebookReferences.images];
-                        if (!suppressReferencePromptLine) fullPrompt += `\n\n${lorebookReferences.referenceLine}`;
+                      if (references.lorebookLine) {
+                        if (!suppressReferencePromptLine) fullPrompt += `\n\n${references.lorebookLine}`;
                         logger.debug(
                           "[illustrator] Sending %d lorebook reference(s) for: %s",
-                          lorebookReferences.images.length,
-                          lorebookReferences.labels.join("; "),
+                          references.lorebook.length,
+                          references.lorebook.map((picture) => picture.name).join("; "),
                         );
                       }
+                      if (referenceRoom !== null) {
+                        logger.debug("[illustrator] NovelAI reference budget: %d picture(s) of room", referenceRoom);
+                      }
+                      if (references.images.length > 0) illustratorRefImages = references.images;
 
                       const compiledPrompt = compileImagePrompt({
                         kind: "illustration",
@@ -15836,14 +15844,24 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                               ? (imageResult.effectiveNegativePrompt ?? providerAwareImageFallback.negativePrompt ?? "")
                               : finalNegativePrompt,
                             characterPrompts: illustratorCharacterPrompts,
-                            referenceCharacterIds: useAvatarRefs ? referenceResolution.characterIds : [],
-                            referencePersonaId: useAvatarRefs ? referenceResolution.personaId : null,
-                            locationImageId: spatialLocationReferenceImage
+                            ...(useAvatarRefs
+                              ? recordedReferenceIds(
+                                  references,
+                                  {
+                                    characterIds: referenceResolution.characterIds,
+                                    personaId: referenceResolution.personaId,
+                                  },
+                                  referenceRoom,
+                                )
+                              : { referenceCharacterIds: [], referencePersonaId: null }),
+                            locationImageId: references.locationKept
                               ? postReplySpatialProjection?.referenceImageId
                               : null,
-                            lorebookImagePaths: lorebookReferences?.paths,
-                            wardrobeImagePaths: useAvatarRefs ? referenceResolution.wardrobeImagePaths : [],
-                            wardrobeReplacedIds: useAvatarRefs ? referenceResolution.wardrobeReplacedIds : [],
+                            lorebookImagePaths: references.lorebookLine
+                              ? references.lorebook.map((picture) => picture.lorebookPath!)
+                              : undefined,
+                            wardrobeImagePaths: references.wardrobeImagePaths,
+                            wardrobeReplacedIds: references.wardrobeReplacedIds,
                             seed: imageResult.seed,
                             requestSize: { width: imgWidth, height: imgHeight },
                           }),

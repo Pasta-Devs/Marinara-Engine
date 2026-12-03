@@ -58,15 +58,13 @@ assert.equal(ui().rightPanel, "settings");
 assert.equal(settingsOpen(), false);
 assert.equal(selectSettingsShown(ui()), true, "Settings in the sidebar counts as shown");
 
-// The first Float docks it where the sidebar was, at its width, and frees the sidebar. It has no free place yet, so
-// dragged out it becomes a window of its own size instead of a full-height strip.
-const sidebarRect = { left: 960, top: 0, width: 320, height: 800 };
-ui().setSettingsPresentation("float", sidebarRect);
+// #10224: Float pops it out as a free window at its start place, not docked where the sidebar was (that looked as if
+// nothing happened), and frees the sidebar.
+ui().setSettingsPresentation("float");
 assert.equal(settings().presentation, "float");
 assert.equal(settingsOpen(), true);
-assert.equal(settings().zone, "right", "the sidebar was on the right");
-assert.equal(settings().dockWidth, 320);
-assert.equal(settings().rect, null);
+assert.equal(settings().zone, null, "free, not docked at the sidebar's side");
+assert.equal(settings().rect, null, "no free place yet: it opens at its start place");
 assert.equal(ui().rightPanelOpen, false, "Settings shows in one place: the sidebar closes");
 assert.equal(selectSettingsShown(ui()), true, "the float counts as shown");
 
@@ -106,13 +104,14 @@ assert.equal(settingsOpen(), true, "openRightPanel reopens the float");
 assert.equal(ui().rightPanel, "characters");
 assert.equal(ui().rightPanelOpen, true, "Characters stays in the sidebar");
 
-// Later floats open where it was left, not at the sidebar again.
+// Later floats open where it was last left free; a saved dock is not where Float puts it (#10224).
 ui().setPanelFloatPlace("settings", { left: 100, top: 80, width: 900, height: 600 }, "right");
 ui().setPanelFloatDockWidth("settings", 480.4);
 assert.equal(settings().dockWidth, 480);
-ui().setSettingsPresentation("float", sidebarRect);
+ui().setSettingsPresentation("float");
 assert.deepEqual(settings().rect, { left: 100, top: 80, width: 900, height: 600 });
-assert.equal(settings().zone, "right");
+assert.equal(settings().zone, null);
+assert.equal(settings().dockWidth, 480, "its dock keeps its width for the next time it is docked");
 
 // Narrower than a computer, Settings opens in the sidebar whatever the saved choice.
 wide = false;
@@ -136,7 +135,7 @@ assert.equal(ui().rightPanelOpen, true);
 assert.equal(ui().rightPanel, "settings");
 
 // Reset appearance puts a floating Settings back into the sidebar, like Mari, and keeps an open one on screen.
-ui().setSettingsPresentation("float", { left: 40, top: 40, width: 800, height: 600 });
+ui().setSettingsPresentation("float");
 assert.equal(settingsOpen(), true);
 ui().resetAppearanceSettings();
 assert.equal(settings().presentation, "sidebar");
@@ -156,12 +155,12 @@ assert.equal(ui().rightPanelOpen, false, "a closed float stays closed");
 const presets = () => selectPanelFloat(ui(), "presets");
 const characters = () => selectPanelFloat(ui(), "characters");
 const lorebooks = () => selectPanelFloat(ui(), "lorebooks");
-ui().setPanelPresentation("presets", "float", { left: 300, top: 200, width: 700, height: 600 });
+ui().setPanelPresentation("presets", "float");
 ui().setPanelFloatPlace("presets", { left: 300, top: 200, width: 700, height: 600 }, "right");
-ui().setPanelPresentation("lorebooks", "float", { left: 40, top: 40, width: 600, height: 500 });
+ui().setPanelPresentation("lorebooks", "float");
 ui().setPanelFloatPlace("lorebooks", { left: 40, top: 40, width: 600, height: 500 }, "right");
 ui().setPanelFloatOpen("lorebooks", false);
-ui().setPanelPresentation("characters", "float", { left: 120, top: 80, width: 900, height: 700 });
+ui().setPanelPresentation("characters", "float");
 ui().setPanelFloatPlace("characters", { left: 120, top: 80, width: 900, height: 700 }, "right");
 ui().vacatePanelFloatZone("characters", "right");
 assert.equal(characters().zone, "right", "the panel that showed in the zone keeps it");
@@ -271,7 +270,9 @@ assert.deepEqual(settings(), { presentation: "float", rect: null, zone: null, do
   store().closeRightPanel();
   store().setSidebarOpen(true);
   assert.equal(selectPanelInSidebar(store(), "chats"), true, "the open chat list is Chats in the sidebar");
+  store().setPanelFloatPlace("chats", null, "right");
   store().setPanelPresentation("chats", "float");
+  assert.equal(selectPanelFloat(store(), "chats").zone, null, "#10224: Float pops it out free, never docked");
   assert.equal(store().sidebarOpen, false, "floated, the sidebar's list closes");
   assert.equal(store().panelFloatOpen.chats, true, "and its window opens");
   assert.equal(selectPanelShown(store(), "chats"), true);

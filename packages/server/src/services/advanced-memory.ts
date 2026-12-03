@@ -511,6 +511,29 @@ export function advancedMemorySourceFingerprint(messages: readonly AdvancedMemor
 }
 
 /**
+ * A message's character ids that memory reads (its speaker, who it is hidden from and whose conversation it starts),
+ * renamed through `ids`; ids it does not list stay. A chat imported on another install has new character ids.
+ */
+export function withAdvancedMemoryCharacterIds<T extends { characterId?: string | null; extra?: unknown }>(
+  message: T,
+  ids: ReadonlyMap<string, string>,
+): T {
+  if (!ids.size) return message;
+  const extra = object(message.extra);
+  const rename = (key: string) =>
+    Array.isArray(extra[key])
+      ? { [key]: extra[key].map((id: unknown) => (typeof id === "string" ? (ids.get(id) ?? id) : id)) }
+      : {};
+  return {
+    ...message,
+    ...(message.characterId ? { characterId: ids.get(message.characterId) ?? message.characterId } : {}),
+    ...(message.extra == null
+      ? {}
+      : { extra: { ...extra, ...rename("hiddenFromAICharacterIds"), ...rename("conversationStartForCharacterIds") } }),
+  };
+}
+
+/**
  * The Game Master reads a Game chat's memory as its narrator. No character card holds this id: the GM sees
  * every scene, while the party stays the chat's characters.
  */
@@ -567,7 +590,10 @@ export function withoutSessionAdvancedMemory(metadata: Record<string, unknown>):
   return { ...rest, summaryEntries, summary: compileChatSummaryEntries(summaryEntries) };
 }
 
-function policyFingerprint(ctx: Context): string {
+/** What a chat's memory policy hashes; an imported chat checks the exported chat's, under its ids. */
+type AdvancedMemoryPolicySource = Pick<Context, "individual" | "characterIds" | "settings" | "metadata">;
+
+function policyFingerprint(ctx: AdvancedMemoryPolicySource): string {
   return hash([
     ctx.individual,
     ctx.characterIds,
@@ -614,7 +640,11 @@ export function summaryRevisionsOf(ctx: Context): SummaryRevisions {
   return (ctx.summaryRevisions = revisions);
 }
 
-function fingerprint(ctx: Context, messages: readonly AdvancedMemoryMessage[], audience: string[]): string {
+function fingerprint(
+  ctx: AdvancedMemoryPolicySource,
+  messages: readonly AdvancedMemoryMessage[],
+  audience: string[],
+): string {
   return hash([
     advancedMemorySourceFingerprint(messages),
     policyFingerprint(ctx),
@@ -948,10 +978,13 @@ function sceneVisibility(ctx: Context, messageIds: string[]) {
   };
 }
 
-function hasCurrentSceneVisibility(ctx: Context, record: StoredRecord): boolean {
+function hasCurrentSceneVisibility(
+  ctx: Context,
+  record: StoredRecord,
+  readers: VisibilityReader[] = visibilityReaders(ctx),
+): boolean {
   const saved = record.dependencies.find((dependency) => dependency.id === SCENE_VISIBILITY)?.revision;
   if (!saved) return false;
-  const readers = visibilityReaders(ctx);
   // A revision saved before #7245 names no readers: it covers every character in the chat.
   const at = saved.indexOf(":");
   const ids = at < 0 ? null : new Set(strings(saved.slice(at + 1)));
@@ -966,6 +999,27 @@ function hasCurrentSceneVisibility(ctx: Context, record: StoredRecord): boolean 
         !record.messageIds.some((id) => reader.visibleIds.has(id)),
     )
   );
+}
+
+/**
+ * A scene's visibility review carried to a chat whose characters have new ids (`characterIds`, source id to new id):
+ * the revision under the new ids when it was current for the same readers under their source ids, else null.
+ */
+function transferredSceneVisibility(
+  ctx: Context,
+  record: StoredRecord,
+  characterIds: ReadonlyMap<string, string>,
+): string | null {
+  const saved = record.dependencies.find((dependency) => dependency.id === SCENE_VISIBILITY)?.revision;
+  const sourceIds = new Map([...characterIds].map(([source, target]) => [target, source]));
+  const readers = visibilityReaders(ctx);
+  const asSource = readers.map((reader) => ({ ...reader, id: sourceIds.get(reader.id) ?? reader.id }));
+  if (!saved || !hasCurrentSceneVisibility(ctx, record, asSource)) return null;
+  const at = saved.indexOf(":");
+  if (at < 0) return visibilityHash(readers, record.messageIds);
+  const covered = new Set(strings(saved.slice(at + 1)));
+  const kept = readers.filter((_, index) => covered.has(asSource[index]!.id));
+  return `${visibilityHash(kept, record.messageIds)}:${JSON.stringify(kept.map((reader) => reader.id))}`;
 }
 
 function needsSceneVisibilityReview(ctx: Context, record: StoredRecord): boolean {
@@ -6639,8 +6693,15 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
     }));
   }
 
-  /** Only for lifecycle imports whose original source digest has already been verified before ID remapping. */
-  async function refreshTransferredRecords(chatId: string, recordIds?: readonly string[]) {
+  /**
+   * Only for lifecycle imports whose original source digest has already been verified before ID remapping.
+   * `characterIds` maps the source chat's character ids to this chat's, for a chat imported on another install.
+   */
+  async function refreshTransferredRecords(
+    chatId: string,
+    recordIds?: readonly string[],
+    characterIds: ReadonlyMap<string, string> = new Map(),
+  ) {
     const ctx = await context(chatId);
     const current = await records(chatId);
     const entries = normalizeChatSummaryEntries(ctx.metadata.summaryEntries, {
@@ -6669,6 +6730,11 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
               : "missing",
           };
         }
+        if (dependency.id === SCENE_VISIBILITY && characterIds.size)
+          return {
+            ...dependency,
+            revision: transferredSceneVisibility(ctx, record, characterIds) ?? dependency.revision,
+          };
         return dependency;
       });
       await db
@@ -6691,7 +6757,21 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
     messageIds: ReadonlyMap<string, string>,
     recordIds: ReadonlyMap<string, string> = new Map(),
   ) {
-    const source = await context(sourceChatId);
+    await restoreTransferredState(chatId, await context(sourceChatId), messageIds, recordIds);
+  }
+
+  /**
+   * A branch or an imported chat keeps the completed preparation of the chat it came from, never a running job or a
+   * future context boundary. `source` is that chat's policy, `advancedMemoryState` and messages under its own ids, and
+   * `characterIds` maps its character ids to this chat's. Says whether memory is ready to use.
+   */
+  async function restoreTransferredState(
+    chatId: string,
+    source: AdvancedMemoryPolicySource & { messages: readonly AdvancedMemoryMessage[] },
+    messageIds: ReadonlyMap<string, string>,
+    recordIds: ReadonlyMap<string, string> = new Map(),
+    characterIds: ReadonlyMap<string, string> = new Map(),
+  ): Promise<boolean> {
     const state = object(source.metadata.advancedMemoryState);
     if (state.paused === true)
       await chats.patchMetadata(
@@ -6699,13 +6779,47 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
         { advancedMemoryState: { ...IDLE_JOB, status: "cancelled", paused: true } },
         { touchUpdatedAt: false },
       );
-    if (state.status !== "ready") return;
+    if (state.status !== "ready") return false;
     const ctx = await context(chatId);
     const current = await records(chatId);
-    if (missingKnowledge(ctx).length) return;
+    if (missingKnowledge(ctx).length) return false;
     // If every saved scene was rejected during copying, there is no prepared archive to resume.
-    if (ctx.messages.length && !current.some((record) => record.kind === "scene")) return;
+    if (ctx.messages.length && !current.some((record) => record.kind === "scene")) return false;
     const originalIds = new Map([...messageIds].map(([original, copied]) => [copied, original]));
+    const originalCharacterIds = new Map([...characterIds].map(([original, copied]) => [copied, original]));
+    const original = (id: string) => originalCharacterIds.get(id) ?? id;
+    // Saved checkpoints carry over only under the same policy: an import into another roster, group mode or
+    // narrator keeps the scenes, not the source's processed checkpoints. Entries for absent characters never count.
+    const policy = (
+      individual: boolean,
+      roster: readonly string[],
+      starts: Record<string, string | null>,
+      narrator: string | null,
+    ) =>
+      hash([
+        individual,
+        roster,
+        Object.entries(starts).filter(([id]) => roster.includes(id)),
+        narrator && roster.includes(narrator) ? narrator : null,
+      ]);
+    const samePolicy =
+      policy(
+        source.individual,
+        source.characterIds,
+        source.settings.knowledgeStarts,
+        source.settings.narratorCharacterId,
+      ) ===
+      policy(
+        ctx.individual,
+        ctx.characterIds.map(original),
+        Object.fromEntries(
+          Object.entries(ctx.settings.knowledgeStarts).map(([id, anchor]) => [
+            original(id),
+            anchor === null ? null : (originalIds.get(anchor) ?? anchor),
+          ]),
+        ),
+        ctx.settings.narratorCharacterId && original(ctx.settings.narratorCharacterId),
+      );
     const copiedSource = source.messages.filter((message) => messageIds.has(message.id));
     // Dense branch swipe numbers identify the same selected content. Dropping a future automatic
     // summary may also unhide turns that a hidden-history classifier already reviewed.
@@ -6719,12 +6833,16 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
             : message.extra,
       }));
     const unchanged =
+      samePolicy &&
       advancedMemorySourceFingerprint(checkpointSource(copiedSource)) ===
-      advancedMemorySourceFingerprint(
-        checkpointSource(
-          ctx.messages.map((message) => ({ ...message, id: originalIds.get(message.id) ?? message.id })),
-        ),
-      );
+        advancedMemorySourceFingerprint(
+          checkpointSource(
+            ctx.messages.map((message) => ({
+              ...withAdvancedMemoryCharacterIds(message, originalCharacterIds),
+              id: originalIds.get(message.id) ?? message.id,
+            })),
+          ),
+        );
     const checkpoint = (id: unknown) => {
       const index = source.messages.findIndex((message) => message.id === id);
       if (index < 0) return undefined;
@@ -6744,20 +6862,42 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
     const processed = verifiedCheckpoint(state.processedMessageId, state.sourceFingerprint);
     const classified = verifiedCheckpoint(state.classifiedMessageId, state.classifiedSourceFingerprint);
     const checked = checkpoint(state.sceneCheckMessageId);
+    // A start leaves the messages before it out of the prompt, so it comes back only while copied, enabled recaps
+    // cover each of them. A message changed in an imported file drops or disables the memories made from it; the
+    // prompt then keeps the message itself.
+    const copiedRecordIds = new Set(recordIds.values());
+    const recapped = new Set(
+      current.flatMap((record) =>
+        record.kind === "scene" && record.content && record.enabled && copiedRecordIds.has(record.id)
+          ? record.messageIds
+          : [],
+      ),
+    );
+    const recappedBefore = (id: string | null) => {
+      const index = ctx.messages.findIndex((message) => message.id === id);
+      return sceneSource(ctx, ctx.messages.slice(0, Math.max(0, index))).every((message) => recapped.has(message.id));
+    };
+    // The service saves one shared start; an imported file's list is cut to a few.
     const contextStarts = Array.isArray(state.contextStarts)
-      ? state.contextStarts.flatMap((value) => {
+      ? state.contextStarts.slice(0, 8).flatMap((value) => {
           const start = object(value);
           const anchor = (id: unknown) => (typeof id === "string" ? messageIds.get(id) : null);
           const messageId = anchor(start.messageId);
           const sceneStartMessageId = anchor(start.sceneStartMessageId);
           const manualStartMessageId = anchor(start.manualStartMessageId);
-          if (!messageId || sceneStartMessageId === undefined || manualStartMessageId === undefined) return [];
+          if (
+            !messageId ||
+            sceneStartMessageId === undefined ||
+            manualStartMessageId === undefined ||
+            !recappedBefore(sceneStartMessageId)
+          )
+            return [];
           return [
             {
               messageId,
               sceneStartMessageId,
               manualStartMessageId,
-              audienceCharacterIds: strings(start.audienceCharacterIds),
+              audienceCharacterIds: strings(start.audienceCharacterIds).map((id) => characterIds.get(id) ?? id),
             },
           ];
         })
@@ -6800,6 +6940,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
       },
       { touchUpdatedAt: false },
     );
+    return state.paused !== true;
   }
 
   async function exportMemory(chatId: string) {
@@ -7039,6 +7180,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
     exportTransferRecords,
     refreshTransferredRecords,
     restoreBranchState,
+    restoreTransferredState,
     exportMemory,
     importMemory,
     reindex,

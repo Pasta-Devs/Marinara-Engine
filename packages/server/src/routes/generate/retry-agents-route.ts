@@ -166,10 +166,15 @@ import {
 } from "../../services/image/image-generation-settings.js";
 import { compileImagePrompt } from "../../services/image/image-prompt-compiler.js";
 import {
-  mergeSpatialLocationReferenceImages,
   resolveSpatialLocationReferenceImage,
   SPATIAL_LOCATION_REFERENCE_PROMPT_LINE,
 } from "../../services/image/spatial-location-reference.js";
+import {
+  assembleReferencePictures,
+  lorebookPictures,
+  recordedReferenceIds,
+  referencePictureRoom,
+} from "../../services/image/reference-budget.js";
 import { persistGeneratedImageToEntityGalleries } from "../../services/image/generated-image-entity-gallery.js";
 import { resolveImageConnectionFallback } from "../../services/generation/media-connection-fallback.js";
 import { readLorebookReferenceImages } from "../../services/generation/lorebook-image-prompt.js";
@@ -4174,6 +4179,7 @@ async function applyRetryResultEffects(args: {
                 });
             assertRetryActive();
             let referenceImages: string[] | undefined;
+            const referenceRoom = referencePictureRoom(imageDefaults);
             const chatScope =
               chat.mode === "roleplay"
                 ? {
@@ -4203,7 +4209,8 @@ async function applyRetryResultEffects(args: {
               includeReferenceImages: useAvatarRefs,
               includePersonaWhenMentionedInPrompt: false,
               includeWardrobeExtras: imageConnectionTakesEntryPictures(imgConnFull),
-              maxReferences: spatialLocationReferenceImage ? 5 : 6,
+              // A reference budget picks among all of them (#10227); without one the location keeps a slot.
+              maxReferences: spatialLocationReferenceImage && referenceRoom === null ? 5 : 6,
             });
             assertRetryActive();
             if (includeCharacterAppearance) {
@@ -4251,49 +4258,49 @@ async function applyRetryResultEffects(args: {
                 logger.debug("[retry-agents] Illustrator Added appearance for characters without native captions");
               }
             }
-            if (useAvatarRefs && referenceResolution.referenceImages.length > 0) {
-              if (referenceResolution.referenceLine && !suppressReferencePromptLine)
-                fullPrompt += `\n\n${referenceResolution.referenceLine}`;
+            // Location, cast, then activated entries' pictures in what the cap leaves (#9698), where the connection
+            // takes them; a NovelAI reference budget drops the least useful first (#10227). The stored scan does not
+            // record which Outlets were used, so Outlet pictures stay out of a retry. "Reference pictures go to"
+            // shows, and holds back lorebook pictures, only with avatar references on.
+            const references = await assembleReferencePictures({
+              location: spatialLocationReferenceImage,
+              cast: useAvatarRefs ? referenceResolution.referencePictures : [],
+              readLorebook:
+                !subjectOnly &&
+                (!avatarReferencesOn || imageModelGetsReferences) &&
+                imageConnectionTakesEntryPictures(imgConnFull)
+                  ? async (room) =>
+                      lorebookPictures(
+                        await readLorebookReferenceImages(
+                          await retryLorebookImageEntries(agentContext, lorebooksStore),
+                          room,
+                        ),
+                      )
+                  : null,
+              room: referenceRoom,
+            });
+            assertRetryActive();
+            if (references.cast.length > 0) {
+              if (references.castLine && !suppressReferencePromptLine) fullPrompt += `\n\n${references.castLine}`;
               logger.debug(
                 "[retry-agents] Illustrator sending %d character reference(s) for: %s",
-                referenceResolution.referenceImages.length,
-                referenceResolution.referenceNames.join(", "),
+                references.cast.length,
+                references.cast.map((picture) => picture.name).join(", "),
               );
             }
-            const mergedReferenceImages = mergeSpatialLocationReferenceImages(
-              spatialLocationReferenceImage,
-              useAvatarRefs ? referenceResolution.referenceImages : [],
-              6,
-            );
-            if (mergedReferenceImages.length > 0) {
-              referenceImages = mergedReferenceImages;
-            }
-            if (spatialLocationReferenceImage) {
+            if (references.locationKept) {
               fullPrompt += `\n\n${SPATIAL_LOCATION_REFERENCE_PROMPT_LINE}`;
               logger.debug("[retry-agents] Illustrator sending the current Maps location reference image first");
             }
-            // Activated entries' pictures fill what the cap leaves, when the connection takes them (#9698). The
-            // stored scan does not record which Outlets were used, so Outlet pictures stay out of a retry.
-            // "Reference pictures go to" shows, and holds them back, only with avatar references on.
-            const lorebookReferences =
-              !subjectOnly &&
-              (!avatarReferencesOn || imageModelGetsReferences) &&
-              imageConnectionTakesEntryPictures(imgConnFull)
-                ? await readLorebookReferenceImages(
-                    await retryLorebookImageEntries(agentContext, lorebooksStore),
-                    6 - mergedReferenceImages.length,
-                  )
-                : null;
-            assertRetryActive();
-            if (lorebookReferences?.referenceLine) {
-              referenceImages = [...mergedReferenceImages, ...lorebookReferences.images];
-              if (!suppressReferencePromptLine) fullPrompt += `\n\n${lorebookReferences.referenceLine}`;
+            if (references.lorebookLine) {
+              if (!suppressReferencePromptLine) fullPrompt += `\n\n${references.lorebookLine}`;
               logger.debug(
                 "[retry-agents] Illustrator sending %d lorebook reference(s) for: %s",
-                lorebookReferences.images.length,
-                lorebookReferences.labels.join("; "),
+                references.lorebook.length,
+                references.lorebook.map((picture) => picture.name).join("; "),
               );
             }
+            if (references.images.length > 0) referenceImages = references.images;
 
             const compiledPrompt = compileImagePrompt({
               kind: "illustration",
@@ -4501,12 +4508,19 @@ async function applyRetryResultEffects(args: {
                   connectionId: imageResult.effectiveConnection?.connectionId ?? imgConnFull.id,
                   negativePrompt: promptSubmission.negativePrompt,
                   characterPrompts: illustratorCharacterPrompts,
-                  referenceCharacterIds: useAvatarRefs ? referenceResolution.characterIds : [],
-                  referencePersonaId: useAvatarRefs ? referenceResolution.personaId : null,
-                  locationImageId: spatialLocationReferenceImage ? retryOwnerSpatialProjection?.referenceImageId : null,
-                  lorebookImagePaths: lorebookReferences?.paths,
-                  wardrobeImagePaths: useAvatarRefs ? referenceResolution.wardrobeImagePaths : [],
-                  wardrobeReplacedIds: useAvatarRefs ? referenceResolution.wardrobeReplacedIds : [],
+                  ...(useAvatarRefs
+                    ? recordedReferenceIds(
+                        references,
+                        { characterIds: referenceResolution.characterIds, personaId: referenceResolution.personaId },
+                        referenceRoom,
+                      )
+                    : { referenceCharacterIds: [], referencePersonaId: null }),
+                  locationImageId: references.locationKept ? retryOwnerSpatialProjection?.referenceImageId : null,
+                  lorebookImagePaths: references.lorebookLine
+                    ? references.lorebook.map((picture) => picture.lorebookPath!)
+                    : undefined,
+                  wardrobeImagePaths: references.wardrobeImagePaths,
+                  wardrobeReplacedIds: references.wardrobeReplacedIds,
                   seed: imageResult.seed,
                   requestSize: { width: imgWidth, height: imgHeight },
                 }),
