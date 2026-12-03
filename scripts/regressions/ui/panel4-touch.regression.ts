@@ -21,15 +21,7 @@ assert.match(
 // What is left on the pointer media query only reveals hover actions; sizes moved to touch:.
 const coarse = execFileSync(
   "git",
-  [
-    "grep",
-    "-h",
-    "-o",
-    "-E",
-    String.raw`\[@media\(pointer:coarse\)\]:[^ "'\`]+`,
-    "--",
-    "packages/client/src",
-  ],
+  ["grep", "-h", "-o", "-E", String.raw`\[@media\(pointer:coarse\)\]:[^ "'\`]+`, "--", "packages/client/src"],
   { cwd: new URL(".", root), encoding: "utf8" },
 )
   .split("\n")
@@ -158,6 +150,16 @@ assert.match(
   phoneCss,
   /\.ov-rail__tags:not\(#ovm-x\):not\(#ovm-y\) \{\s*flex-wrap: nowrap;\s*overflow-x: auto;/u,
   "tags: one line",
+);
+assert.match(
+  phoneCss,
+  /@media \(max-width: 599px\) \{\s*:root\[data-overhaul="mobile"\]\s*\.ov-edpage\[data-phone-compact\]\s*\.ov-ed\s*> \.ov-rail\s*\.ov-rail__tags:not\(#ovm-x\):not\(#ovm-y\) \{\s*flex-wrap: nowrap;\s*overflow-x: auto;\s*overflow-y: hidden;/u,
+  "tags: one sideways-only scrolling line on phones; an upright tablet keeps its wrapping rows",
+);
+assert.match(
+  phoneCss,
+  /@media \(max-width: 767px\) \{\s*:root\[data-overhaul="mobile"\] \.ov-settings__scroll > \.ov-settings__tabs \{\s*top: -1rem;/u,
+  "Settings' pinned tab strip sticks at the scroller's top edge, over its 1rem padding",
 );
 assert.match(
   phoneCss,
