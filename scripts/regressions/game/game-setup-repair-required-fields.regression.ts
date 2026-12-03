@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { findMissingGameSetupFields } from "../../../packages/shared/src/utils/game-setup-required.js";
 
 // Phone panel p8-09: the repair dialog said "JSON is valid." above `{}` while the server rejected it for missing
@@ -71,12 +72,38 @@ console.info("Game setup repair: the dialog and the server agree on the required
   assert.equal(en[jsonRepairTitleKey("game_setup")!], "The game couldn't be set up");
   assert.ok(en[jsonRepairTitleKey("session_conclusion")!], "other repairs have a plain title");
   assert.doesNotMatch(en["ui.game.gamejsonrepairmodal.missingFields"] ?? "", /JSON/u);
-  const modal = readFileSync(
-    new URL("../../../packages/client/src/components/game/GameJsonRepairModal.tsx", import.meta.url),
-    "utf8",
+  const { repairApplyBody } = await import("../../../packages/client/src/components/game/game-json-check.js");
+  assert.deepEqual(
+    repairApplyBody({ chatId: "c1" }, "{\u201CstoryArc\u201D: 1}"),
+    { chatId: "c1", rawJson: '{"storyArc": 1}' },
+    "apply sends the straightened reply",
   );
-  assert.match(modal, /rawJson: straightenQuotes\(draft\)/u, "apply sends the straightened reply");
-  assert.match(modal, /autoCorrect="off"/u);
-  assert.match(modal, /select-none overflow-hidden max-sm:hidden/u, "the line numbers fold away on phone");
+
+  // The dialog's editor: no autocorrect, and the line numbers fold away on a phone.
+  const requireClient = createRequire(new URL("../../../packages/client/package.json", import.meta.url));
+  const React = requireClient("react");
+  const { renderToStaticMarkup } = requireClient("react-dom/server");
+  (globalThis as { React?: unknown }).React = React;
+  // The dialog draws into the page through a portal and asks the window whether it is a phone sheet; in node it is
+  // drawn in place, on a wide screen.
+  requireClient("react-dom").createPortal = (children: unknown) => children;
+  const { GameJsonRepairModal } = await import("../../../packages/client/src/components/game/GameJsonRepairModal.js");
+  const page = globalThis as { document?: unknown; window?: unknown };
+  page.document = { body: {} };
+  page.window = { matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) };
+  try {
+    const dialog = renderToStaticMarkup(
+      React.createElement(GameJsonRepairModal, {
+        request: { kind: "game_setup", rawJson: "{}", applyEndpoint: "/game/setup" },
+        onClose: () => {},
+        onApplied: () => {},
+      }),
+    ) as string;
+    assert.match(dialog, /<textarea[^>]*autoCorrect="off"/u, "no autocorrect in the editor");
+    assert.match(dialog, /<pre[^>]*class="[^"]*\bmax-sm:hidden\b/u, "the line numbers fold away on phone");
+  } finally {
+    delete page.document;
+    delete page.window;
+  }
   console.info("Game setup repair: curly quotes parse, and the dialog speaks in words.");
 }

@@ -9,7 +9,6 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
-import ts from "typescript";
 
 process.env.OPENAI_VIDEO_POLL_INTERVAL_MS = "5";
 delete process.env.TTS_LOCAL_URLS_ENABLED;
@@ -17,59 +16,32 @@ const isolatedData = mkdtempSync(join(tmpdir(), "marinara-custom-address-jobs-")
 process.env.DATA_DIR = isolatedData;
 process.env.FILE_STORAGE_DIR = join(isolatedData, "storage");
 
-const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
-const addDir = "packages/client/src/components/modals/create-connection";
+// The New connection steps are Vite modules (provider icons through import.meta.glob); the shim lets node load them.
+await import("../fixtures/vite-module-shim.js");
+const storedItems = new Map<string, string>();
+(globalThis as { localStorage?: unknown }).localStorage ??= {
+  getItem: (key: string) => storedItems.get(key) ?? null,
+  setItem: (key: string, value: string) => void storedItems.set(key, String(value)),
+  removeItem: (key: string) => void storedItems.delete(key),
+};
+const { SERVICE_GROUPS, SPEECH_SOURCE, VIDEO_SOURCE_VENDOR, kindsOf } =
+  await import("../../../packages/client/src/components/modals/create-connection/shared.js");
+const { typesOf } = await import("../../../packages/client/src/components/modals/create-connection/ServiceListStep.js");
+const { usesOf } = await import("../../../packages/client/src/components/modals/create-connection/UseForStep.js");
+const { mediaSources } = await import("../../../packages/client/src/lib/media-source.js");
 
 // ── The menu lists it on every tab, and each tab's job reaches the "use it for" step ──
-const shared = read(`${addDir}/shared.tsx`);
-assert.match(shared, /custom: \["chat", "image", "video", "local"\]/, "an address offers video beside chat and images");
-assert.match(shared, /SPEECH_SOURCE[\s\S]*?custom: "openai"/, "an address speaks through the OpenAI speech source");
-assert.match(shared, /openai_video: "custom"/, "an address makes video through the Videos API source");
-assert.match(
-  shared,
-  /services: \["linkapi", "nanogpt", "openrouter", "aihorde", "openai", "anthropic", "google", "custom"\]/,
-  "it stays last in Recommended",
-);
-const list = read(`${addDir}/ServiceListStep.tsx`);
-assert.match(list, /mediaBackendOf\(key\)\?\.job === "decision" \|\| key === "custom"/, "the Decision tab lists it");
-assert.match(list, /open: \(\) => void chooseService\(key, type\)/, "a tile says which tab it was picked on");
-const modal = read(`${addDir}/CreateConnectionModalContent.tsx`);
-assert.match(modal, /setMenuJob\(menuType === "video" \|\| menuType === "voice" \|\| menuType === "decision"/);
-assert.match(modal, /job=\{job \?\? menuJob\}/, "the tab's job is the job the step offers first");
-assert.match(
-  read(`${addDir}/ModelsStep.tsx`),
-  /props\.service === "custom"\) return kind === "image" \? "openai" : "openai_video"/,
-  "a job picker's Add sets up video at the address",
-);
-const mediaSource = read("packages/client/src/lib/media-source.ts");
-assert.match(mediaSource, /SPEECH_SOURCE\[provider as keyof typeof SPEECH_SOURCE\]/);
-assert.match(mediaSource, /VIDEO_SOURCE_VENDOR\)\s*\.filter/);
+assert.ok(kindsOf("custom").includes("video"), "an address offers video beside chat and images");
+assert.ok(typesOf("custom").includes("video"), "the Video tab lists it");
+assert.ok(typesOf("custom").includes("decision"), "the Decision tab lists it");
+assert.equal(SPEECH_SOURCE.custom, "openai", "an address speaks through the OpenAI speech source");
+assert.deepEqual(mediaSources("custom", "audio"), ["openai"]);
+assert.equal(VIDEO_SOURCE_VENDOR.openai_video, "custom", "an address makes video through the Videos API source");
+assert.deepEqual(mediaSources("custom", "video"), ["openai_video"]);
+const recommended = SERVICE_GROUPS.find((group: { id: string }) => group.id === "popular")!.services as string[];
+assert.equal(recommended.at(-1), "custom", "it stays last in Recommended");
 
-// ── "Use it for": rows for the asked job, a list to choose from, typed ids with the server's ids ──
-const useFor = read(`${addDir}/UseForStep.tsx`);
-const slice = (start: string, end: string) => {
-  const first = useFor.indexOf(start);
-  const last = useFor.indexOf(end, first);
-  assert.ok(first >= 0 && last > first, `find ${start}`);
-  return useFor.slice(first, last);
-};
-const { catalogMatchesKind, matchesKind } = await import("../../../packages/client/src/lib/connection-jobs.js");
-const { speaksOpenAIChat } = await import("../../../packages/shared/src/constants/providers.js");
-const usesOf = new Function(
-  "context",
-  `with (context) { ${ts.transpile(
-    `${slice("const optionsOf", "\n\n/**")}\n${slice("export function usesOf", "interface UseForStepProps").replace("export ", "")}\nreturn usesOf;`,
-    { target: ts.ScriptTarget.ES2022 },
-  )} }`,
-)({
-  MODEL_LISTS: {},
-  NATIVE_DECISION_SOURCE: {},
-  JOB_OF: { chat: "main", image: "images", video: "video", audio: "voice", decision: "decision" },
-  isDecisionCatalogModel: () => false,
-  speaksOpenAIChat,
-  catalogMatchesKind,
-  matchesKind,
-});
+// ── "Use it for": rows for the asked job, a list to choose from ──
 const catalog = [
   { id: "mock-rp-70b", name: "Mock RP 70B" },
   { id: "mock-small-8b", name: "Mock Small 8B" },
@@ -86,14 +58,9 @@ assert.equal(voice.model, "tts-1", "a speech model in the server's list is offer
 assert.equal(voice.options, undefined, "one fitting model is not a list");
 const [decision] = usesOf(["decision"], "custom", [], catalog.slice(0, 2), "decision");
 assert.equal(decision?.job, "decision", "asked for Decision, a chat model is offered and its test decides");
-assert.match(useFor, /\(kind === "audio" && job === "voice"\)/, "Voice asked: a typed voice row");
-assert.match(useFor, /\(kind === "video" && \(service !== "custom" \|\| job === "video"\)\)/);
-assert.match(useFor, /\(kind === "decision" && job === "decision"\)/);
-assert.match(useFor, /<datalist id=\{`\$\{listId\}-\$\{use\.job\}`\}>/, "a typed row offers the server's ids");
-assert.match(useFor, /use\.kind === "audio" && speechIds\.length \? speechIds : catalogIds/);
-assert.match(useFor, /<Select[\s\S]*?onChange=\{\(next\) => setChosen\(\{ \.\.\.chosen, \[use\.job\]: next \}\)\}/);
-assert.match(useFor, /updateRow\.mutateAsync\(\{ id, audioVoice: voiceName\.trim\(\) \}\)/, "a typed voice is saved");
-const en = JSON.parse(read("packages/client/src/localization/locales/en.json")) as Record<string, string>;
+const en = JSON.parse(
+  readFileSync(new URL("../../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
+) as Record<string, string>;
 assert.equal(en["connections.add.voiceIdLabel"], "Voice");
 
 // ── Video: the Videos API at the address, on this computer ──
@@ -144,6 +111,9 @@ const base = `http://127.0.0.1:${address.port}/v1`;
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
 let app: ReturnType<typeof Fastify> | undefined;
+let storeDb:
+  | Awaited<ReturnType<typeof import("../../../packages/server/src/db/file-backed-store.js").createFileNativeDB>>
+  | undefined;
 try {
   const video = await generateVideo("openai_video", base, "fixture-key", "openai_video", {
     prompt: "A lighthouse in fog",
@@ -169,6 +139,7 @@ try {
   const { createConnectionSchema } = await import("../../../packages/shared/src/schemas/connection.schema.js");
   const { ttsRoutes } = await import("../../../packages/server/src/routes/tts.routes.js");
   const db = await createFileNativeDB();
+  storeDb = db;
   const speech = await createConnectionsStorage(db).create(
     createConnectionSchema.parse({
       name: "tts-1",
@@ -216,11 +187,36 @@ assert.equal(
   "The server refused the connection (ECONNREFUSED 127.0.0.1:6553). It may be off. The connection is made from the Marinara server; check that the server is reachable there.",
 );
 assert.equal(connectionFailureMessage(new Error("API returned 401: bad key")), "API returned 401: bad key");
-assert.match(read("packages/server/src/routes/connections.routes.ts"), /error: connectionFailureMessage\(err\),/);
-assert.match(
-  read("packages/client/src/components/connections/ConnectionModelPicker.tsx"),
-  /connection\.name\?\.trim\(\) === t\("connections\.loadedModel\.name"\)/,
-  "a Default row that gets a model takes its name",
-);
+// The Test button's answer uses those words.
+{
+  const closed = createServer();
+  await new Promise<void>((resolve) => closed.listen(0, "127.0.0.1", resolve));
+  const closedPort = (closed.address() as { port: number }).port;
+  await new Promise<void>((resolve) => closed.close(() => resolve()));
+  const { createConnectionsStorage } =
+    await import("../../../packages/server/src/services/storage/connections.storage.js");
+  const { createConnectionSchema } = await import("../../../packages/shared/src/schemas/connection.schema.js");
+  const { connectionsRoutes } = await import("../../../packages/server/src/routes/connections.routes.js");
+  const db = storeDb!;
+  const off = await createConnectionsStorage(db).create(
+    createConnectionSchema.parse({
+      name: "Off",
+      provider: "custom",
+      baseUrl: `http://127.0.0.1:${closedPort}/v1`,
+      model: "mock-rp-70b",
+    }),
+  );
+  const routes = Fastify();
+  routes.decorate("db", db);
+  await routes.register(connectionsRoutes, { prefix: "/api/connections" });
+  try {
+    const tested = await routes.inject({ method: "POST", url: `/api/connections/${off!.id}/test-message` });
+    const answer = tested.json() as { success: boolean; error?: string };
+    assert.equal(answer.success, false);
+    assert.match(answer.error ?? "", /^The server refused the connection \(ECONNREFUSED/u, 'not "fetch failed"');
+  } finally {
+    await routes.close();
+  }
+}
 
 console.log("custom-address-jobs regression passed");

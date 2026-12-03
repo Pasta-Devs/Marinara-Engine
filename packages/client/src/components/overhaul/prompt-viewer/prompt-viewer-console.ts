@@ -7840,7 +7840,7 @@ async function dryRunPrompt(chatId) {
 
 // The dry run's parameters, as the request would carry them: a setting whose Send switch is off is already left out
 // by the server, so this line reads like Peek prompt's parameter line for a real reply.
-function describeSentSettings(p) {
+export function describeSentSettings(p) {
   const bits = [];
   const add = (label, value) => {
     if (value !== undefined && value !== null && value !== "") bits.push(label + " " + value);

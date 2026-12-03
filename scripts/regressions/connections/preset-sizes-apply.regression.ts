@@ -2,7 +2,7 @@
 // token limits), but the import report now offers them for a Model: pick one (the Main model first) and Apply, which
 // sets that Model's Max output override and context size, with Undo. Nothing is applied on its own.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 
 const { presetSizesPatch, presetSizesUndoPatch } = await import("../../../packages/client/src/lib/st-import-report.js");
 
@@ -24,13 +24,34 @@ assert.deepEqual(
   { maxTokensOverride: 2048, maxContext: 32768 },
 );
 
-// The report row: inline (no window), a Model picker with the Main model first, Apply, and Undo.
-const modal = readFileSync(
-  new URL("../../../packages/client/src/components/modals/ImportPresetModal.tsx", import.meta.url),
-  "utf8",
-);
-assert.match(modal, /presetSizesPatch\(data\.leftOutValues\)/);
-assert.match(modal, /result\.sizes \? <PresetSizesApply patch=\{result\.sizes\} \/> : null/);
-assert.match(modal, /isConnectionFlagTrue\(connection\.isDefault\)/);
-assert.match(modal, /applySizes\.undo/);
+// The report row: inline in the report (no window of its own), with a Model picker that starts on the Main model,
+// and Apply. Only chat Models are offered.
+const requireClient = createRequire(new URL("../../../packages/client/package.json", import.meta.url));
+const React = requireClient("react") as typeof import("react");
+const { renderToStaticMarkup } = requireClient("react-dom/server") as typeof import("react-dom/server");
+(globalThis as { React?: unknown }).React = React;
+const { QueryClient, QueryClientProvider } =
+  (await import("../../../packages/client/node_modules/@tanstack/react-query/build/modern/index.js")) as typeof import("@tanstack/react-query");
+const { connectionKeys } = await import("../../../packages/client/src/hooks/use-connections.js");
+const { PresetSizesApply } = await import("../../../packages/client/src/components/modals/ImportPresetModal.js");
+const renderRow = (connections: Array<Record<string, unknown>>) => {
+  const queryClient = new QueryClient();
+  queryClient.setQueryData(connectionKeys.list(), connections);
+  return renderToStaticMarkup(
+    React.createElement(
+      QueryClientProvider,
+      { client: queryClient },
+      React.createElement(PresetSizesApply, { patch: { maxTokensOverride: 400 } }),
+    ),
+  );
+};
+const row = renderRow([
+  { id: "spare", name: "Spare model", provider: "openai", isDefault: "false" },
+  { id: "main", name: "Main model", provider: "openai", isDefault: "true" },
+]);
+assert.match(row, /data-preset-sizes-apply=""/u);
+assert.match(row, /ui\.import\.streport\.applySizes\.apply/u);
+assert.match(row, /role="combobox"[^>]*data-value="main"/u, "the picker starts on the Main model, not the first one");
+assert.doesNotMatch(row, /role="dialog"/u, "not a window of its own");
+assert.equal(renderRow([]), "", "no Model, no row");
 console.log("preset-sizes-apply regression passed");

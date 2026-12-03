@@ -61,3 +61,11 @@ export function validateJson(raw: string, kind?: JsonRepairKind): JsonCheck {
   }
   return { valid: true, parsed };
 }
+
+/** What Apply sends: the request's own fields and the edited reply, its curly quotes straightened (panel 4, #13). */
+export function repairApplyBody(
+  applyBody: Record<string, unknown> | undefined,
+  draft: string,
+): Record<string, unknown> {
+  return { ...(applyBody ?? {}), rawJson: straightenQuotes(draft) };
+}

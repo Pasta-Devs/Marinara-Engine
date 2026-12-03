@@ -8,7 +8,7 @@ import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY, SHEET_BUTTON_PRIMARY } from "../ui/neutral-surface-styles";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
-import { describeMissingSetupField, jsonRepairTitleKey, straightenQuotes, validateJson } from "./game-json-check";
+import { describeMissingSetupField, jsonRepairTitleKey, repairApplyBody, validateJson } from "./game-json-check";
 
 type GameJsonRepairModalProps = {
   request: JsonRepairRequest | null;
@@ -68,10 +68,7 @@ export function GameJsonRepairModal({ request, onClose, onApplied, onRetry }: Ga
     setIsApplying(true);
     setServerError(null);
     try {
-      const result = await api.post(request.applyEndpoint, {
-        ...(request.applyBody ?? {}),
-        rawJson: straightenQuotes(draft),
-      });
+      const result = await api.post(request.applyEndpoint, repairApplyBody(request.applyBody, draft));
       toast.success(localizeUi("ui.game.gamejsonrepairmodal.repairedJsonApplied"));
       onApplied(result, request);
     } catch (error) {

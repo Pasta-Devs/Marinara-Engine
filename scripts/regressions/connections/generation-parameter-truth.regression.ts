@@ -6,7 +6,6 @@
 // - The model page's preview never reads the open chat.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { readFileSync } from "node:fs";
 
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
@@ -60,20 +59,47 @@ assert.deepEqual(withoutChatParameter(chatParameters, "topK"), {
 assert.deepEqual(withoutChatParameter({ maxTokens: 300, enabledParameters: { maxTokens: true } }, "maxTokens"), {});
 
 // The model page's preview reads the Model alone; Chat settings still reads the chat.
-const hook = readFileSync(
-  new URL("../../../packages/client/src/hooks/use-effective-generation-parameters.ts", import.meta.url),
-  "utf8",
-);
-assert.match(hook, /scope === "chat" \? activeChat : null/);
-const editor = readFileSync(
-  new URL("../../../packages/client/src/components/connections/ConnectionEditor.tsx", import.meta.url),
-  "utf8",
-);
-assert.ok(
-  /useEffectiveGenerationParameters\(\s*connectionDetailId,[\s\S]{0,160}?"connection",?\s*\)/.test(editor),
-  "the model page asks for the Model's own settings",
-);
-assert.ok(!editor.includes("effective.connectionChat"), "the model page never names the open chat");
+{
+  const requireClient = createRequire(new URL("../../../packages/client/package.json", import.meta.url));
+  const React = requireClient("react") as typeof import("react");
+  const { renderToString } = requireClient("react-dom/server") as typeof import("react-dom/server");
+  const { QueryClient, QueryClientProvider } =
+    (await import("../../../packages/client/node_modules/@tanstack/react-query/build/modern/index.js")) as typeof import("@tanstack/react-query");
+  const { api } = await import("../../../packages/client/src/lib/api-client.js");
+  const { useChatStore } = await import("../../../packages/client/src/stores/chat.store.js");
+  const { useEffectiveGenerationParameters } =
+    await import("../../../packages/client/src/hooks/use-effective-generation-parameters.js");
+  // A server render reads a store's initial state, so the open chat goes there.
+  const initialChatState = useChatStore.getInitialState() as { activeChat: unknown };
+  const noChat = initialChatState.activeChat;
+  initialChatState.activeChat = { id: "open-chat", mode: "roleplay", metadata: "{}" };
+  const sent: unknown[] = [];
+  const realPost = api.post;
+  api.post = (async (_path: string, body: unknown) => {
+    sent.push(body);
+    return { chatName: null, inheritedParameters: {}, parameters: {} };
+  }) as typeof api.post;
+  const previewBody = async (scope: "chat" | "connection") => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    function Probe() {
+      useEffectiveGenerationParameters("model-1", true, false, scope);
+      return null;
+    }
+    renderToString(React.createElement(QueryClientProvider, { client: queryClient }, React.createElement(Probe)));
+    const preview = queryClient
+      .getQueryCache()
+      .getAll()
+      .find((query) => query.queryKey[0] === "effective-generation-parameters");
+    assert.ok(preview, "the preview is asked for");
+    sent.length = 0;
+    await preview.fetch();
+    return sent[0] as Record<string, unknown>;
+  };
+  assert.deepEqual(await previewBody("connection"), { connectionId: "model-1" }, "the model page never sends the chat");
+  assert.deepEqual(await previewBody("chat"), { connectionId: "model-1", chatId: "open-chat" });
+  api.post = realPost;
+  initialChatState.activeChat = noChat;
+}
 
 // The preview names the chat as the source of a setting it turned on.
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));

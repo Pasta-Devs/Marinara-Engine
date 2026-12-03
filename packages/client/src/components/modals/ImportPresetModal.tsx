@@ -286,7 +286,7 @@ type SizesConnection = ConnectionProviderLike & {
  * one (the Main model first) and Apply. Nothing is applied on its own, and Undo puts the Model's values back
  * (QC panel 4, #6).
  */
-function PresetSizesApply({ patch }: { patch: ConnectionSizesPatch }) {
+export function PresetSizesApply({ patch }: { patch: ConnectionSizesPatch }) {
   const { t: localizeUi } = useUiTranslation();
   const { data: connections } = useConnections();
   const updateConnection = useUpdateConnection();

@@ -1,10 +1,11 @@
 // QC panel 4, #5: AIO > Inspect's "Settings sent" lists what the request carries.
 // - The samplers set on the Model (DRY, repetition penalty…) and the stop strings are in the dry run's parameters.
 // - Thinking is not reported while the reasoning level's Send switch is off.
-// - Inspect's line names each sampler with its value and the stop strings; Peek shows its settings line on phones.
+// - Inspect's line names each sampler with its value and the stop strings.
+// Peek's phone layout is in inspect-sent-settings-layout.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -65,15 +66,8 @@ try {
 }
 
 // Inspect names each sampler with its value, and the stop strings.
-const consoleSource = readFileSync(
-  new URL("../../../packages/client/src/components/overhaul/prompt-viewer/prompt-viewer-console.ts", import.meta.url),
-  "utf8",
-);
-const start = consoleSource.indexOf("function describeSentSettings(p) {");
-const end = consoleSource.indexOf("\n}\n", start) + 2;
-const describeSentSettings = new Function(`${consoleSource.slice(start, end)}; return describeSentSettings;`)() as (
-  p: Record<string, unknown>,
-) => string;
+const { describeSentSettings } =
+  await import("../../../packages/client/src/components/overhaul/prompt-viewer/prompt-viewer-console.js");
 assert.equal(
   describeSentSettings({
     topP: 1,
@@ -85,13 +79,4 @@ assert.equal(
   'Settings sent: Min P 0.05 · dry_multiplier 0.8 · Stop 1 ("\\nUser:")',
 );
 
-// Peek on phones and tablets shows the settings line under its header, not only inside the "All parts" sheet.
-const peek = readFileSync(
-  new URL("../../../packages/client/src/components/chat/PeekPromptModal.tsx", import.meta.url),
-  "utf8",
-);
-assert.match(peek, /ovMobile && paramPills\.length > 0 \? \(\s*<p className="ov-peek__params"/);
-assert.match(peek, /!ovMobile && paramPills\.length > 0/);
-const css = readFileSync(new URL("../../../packages/client/src/styles/overhaul.css", import.meta.url), "utf8");
-assert.match(css, /\.ov-peek__model \{\s*min-width: 6rem;/, "a long finish reason no longer squeezes the model away");
 console.log("inspect-sent-settings regression passed");
