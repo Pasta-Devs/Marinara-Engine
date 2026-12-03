@@ -55,6 +55,10 @@ import {
   activeWardrobeOutfitText,
   CURRENT_WARDROBE_HEADER,
   currentWardrobeLines,
+  matchWardrobeTriggers,
+  wardrobeHintBlock,
+  wardrobeTriggerCandidates,
+  type WardrobeTriggerCandidate,
   readPersonaFields,
   type PersonaFields as StoredPersonaFields,
 } from "@marinara-engine/shared";
@@ -1375,6 +1379,8 @@ export async function collectCharacterAdvancedPromptEntries(
   cardTexts?: PromptCardTexts,
   /** The whole active cast for `<current_wardrobe>` (an Individual turn scopes `characterIds` to the speaker). */
   wardrobeCharacterIds: string[] = characterIds,
+  /** The messages the lorebook scan reads; their last 2 bring up keyword-tagged outfits (#10176). */
+  wardrobeScanMessages: ReadonlyArray<{ role: string; content: string }> = [],
 ): Promise<PromptDepthEntry[]> {
   const [depthEntries, postHistoryEntries, wardrobeEntries] = await Promise.all([
     collectCharacterDepthPromptEntries(db, characterIds, macroCtx, impersonatePublicFaces, cardTexts),
@@ -1387,7 +1393,7 @@ export async function collectCharacterAdvancedPromptEntries(
       impersonatePublicFaces,
       cardTexts,
     ),
-    collectCurrentWardrobeEntries(db, wardrobeCharacterIds, macroCtx, wrapFormat),
+    collectCurrentWardrobeEntries(db, wardrobeCharacterIds, macroCtx, wrapFormat, wardrobeScanMessages),
   ]);
   return [...depthEntries, ...postHistoryEntries, ...wardrobeEntries];
 }
@@ -1398,16 +1404,53 @@ export async function collectCharacterAdvancedPromptEntries(
  * worn. Cards come wardrobe-projected (`getById` with the chat), the user's lines from `personaFields`.
  * Built from the whole active cast and not recorded as card text, on purpose: what someone wears is visible to
  * everyone in the scene, so a character's Individual turn sees what the others wear too.
+ * Outfits with keyword tags (#10176) that the last 2 scanned messages name follow as one group per person; with no
+ * worn lines the block holds only those groups.
  */
+/** `personaFields.wardrobeTriggers` back into candidates; anything malformed gives none. */
+function parseTriggerCandidates(json: string | undefined): WardrobeTriggerCandidate[] {
+  if (!json) return [];
+  try {
+    const parsed: unknown = JSON.parse(json);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (entry): entry is WardrobeTriggerCandidate =>
+        !!entry &&
+        typeof entry.name === "string" &&
+        typeof entry.description === "string" &&
+        Array.isArray(entry.keys) &&
+        entry.keys.every((key: unknown) => typeof key === "string"),
+    );
+  } catch {
+    return [];
+  }
+}
+
 export async function collectCurrentWardrobeEntries(
   db: DB,
   characterIds: string[],
   macroCtx: MacroContext,
   wrapFormat: WrapFormat,
+  scanMessages: ReadonlyArray<{ role: string; content: string }> = [],
 ): Promise<PromptDepthEntry[]> {
   if (!macroCtx.chatId) return [];
   const chars = createCharactersStorage(db);
   const lines = new Set<string>();
+  // Groups, not lines: two people can own outfits with the same name and description (a Set of lines would drop one).
+  const hints = new Set<string>();
+  const scanText = scanMessages
+    .filter((message) => message.role === "user" || message.role === "assistant")
+    .slice(-2)
+    .map((message) => message.content)
+    .join("\n");
+  // The rotation seed: the chat's message count moves every turn, unlike a history cut to the context window.
+  let seed: number | null = null;
+  const triggerSeed = async () => (seed ??= await createChatsStorage(db).countMessages(macroCtx.chatId!));
+  const hintFor = async (name: string, candidates: WardrobeTriggerCandidate[] | undefined, ctx: MacroContext) => {
+    if (!scanText.trim() || !candidates?.length) return;
+    const block = wardrobeHintBlock(name, matchWardrobeTriggers(candidates, scanText, await triggerSeed()));
+    if (block) hints.add(resolveMacros(block, ctx).trim());
+  };
   for (const id of characterIds) {
     const row = await chars.getById(id, macroCtx.chatId);
     const data = parseCharacterData(row?.data);
@@ -1432,6 +1475,7 @@ export async function collectCurrentWardrobeEntries(
       },
     };
     for (const line of currentWardrobeLines(data.name ?? "", data)) lines.add(resolveMacros(line, cardCtx).trim());
+    await hintFor(data.name ?? "", wardrobeTriggerCandidates(data), cardCtx);
   }
   // The persona's lines resolve as the persona, with its own fields. A character played as the persona that is also
   // in the cast resolves to the same text as its card's lines, so the Set keeps it once; a namesake keeps its own.
@@ -1457,8 +1501,10 @@ export async function collectCurrentWardrobeEntries(
   for (const line of (persona?.currentWardrobe ?? "").split("\n")) {
     if (line.trim()) lines.add(resolveMacros(line, personaCtx).trim());
   }
+  await hintFor(macroCtx.user ?? "", parseTriggerCandidates(persona?.wardrobeTriggers), personaCtx);
   // The replace rule once for everyone, not after each line (Ylli, #10170).
-  const body = lines.size > 0 ? [CURRENT_WARDROBE_HEADER, ...lines].join("\n") : "";
+  const worn = lines.size > 0 ? [CURRENT_WARDROBE_HEADER, ...lines].join("\n") : "";
+  const body = [worn, ...hints].filter(Boolean).join("\n\n");
   const content = wrapContent(sanitizePromptLeaf(body, wrapFormat), "current wardrobe", wrapFormat);
   return content ? [{ content, role: "system", depth: 0 }] : [];
 }

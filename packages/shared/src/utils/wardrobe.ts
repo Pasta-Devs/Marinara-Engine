@@ -1,11 +1,13 @@
 import {
   wardrobeItemSchema,
   wardrobePickSchema,
+  WARDROBE_ITEM_DESCRIPTION_MAX,
   WARDROBE_ITEMS_MAX,
   type WardrobeItem,
   type WardrobePick,
 } from "../schemas/wardrobe.schema.js";
 import type { WardrobeSpriteLink } from "./wardrobe-sprites.js";
+import { testKeyword } from "./lorebook-keyword-matching.js";
 import { lorebookEntryImageSchema, MAX_LOREBOOK_ENTRY_IMAGES } from "../schemas/lorebook.schema.js";
 import type { LorebookEntryImage } from "../types/lorebook.js";
 
@@ -47,7 +49,8 @@ function trimTagSeparators(part: string): string {
 /**
  * The card's wardrobe items. Lenient per item: one malformed entry (an import from another
  * frontend, a hand edit) drops alone instead of taking the whole wardrobe with it.
- * Only the first outfit marked `default` keeps the mark (#10170); a transformation never has it.
+ * Only the first outfit marked `default` keeps the mark (#10170); a transformation never has it. Trigger tags (#10176)
+ * stay only on outfits and only where they are also tags, spelled as the tag is.
  */
 export function normalizeWardrobeItems(value: unknown): WardrobeItem[] {
   const items = record(value).items;
@@ -62,10 +65,20 @@ export function normalizeWardrobeItems(value: unknown): WardrobeItem[] {
     const item = parsed.data;
     if (item.default === true && item.mode === "outfit" && !hasDefault) hasDefault = true;
     else delete item.default;
+    const triggers = item.mode === "outfit" ? wardrobeTriggerSubset(item.tags, item.triggerTags) : [];
+    if (triggers.length) item.triggerTags = triggers;
+    else delete item.triggerTags;
     result.push(item);
     if (result.length >= WARDROBE_ITEMS_MAX) break;
   }
   return result;
+}
+
+/** The entries of `triggerTags` that are also `tags` (ignoring case), in the tag's spelling and order (#10176). */
+export function wardrobeTriggerSubset(tags: readonly string[] | undefined, triggerTags: readonly string[] | undefined) {
+  if (!tags?.length || !triggerTags?.length) return [];
+  const wanted = new Set(triggerTags.map((tag) => tag.toLocaleLowerCase()));
+  return tags.filter((tag) => wanted.has(tag.toLocaleLowerCase()));
 }
 
 /** The card's soft default outfit (#10170), or null. */
@@ -378,6 +391,63 @@ export function currentWardrobeLines(name: string, data: unknown): string[] {
     lines.push(`${who} is wearing ${prose ? `${label}: ${sentence(prose)}` : `${label}.`}`);
   }
   return lines;
+}
+
+/** An outfit a trigger tag can bring up in `<current_wardrobe>` (#10176). */
+export interface WardrobeTriggerCandidate {
+  name: string;
+  /** The description, else the prose, else the ticked image tags, cut like the tracker's choices. */
+  description: string;
+  keys: string[];
+}
+
+/** At most this many triggered outfits per person and turn (#10176). */
+export const WARDROBE_TRIGGER_MAX = 3;
+
+/**
+ * The outfits of a projected card (`getById` with the chat) that have trigger tags, minus the one worn (the soft
+ * default included: it is already in Appearance). Wardrobe order.
+ */
+export function wardrobeTriggerCandidates(data: unknown): WardrobeTriggerCandidate[] {
+  const extensions = record(record(data).extensions);
+  const wornId = text(record(record(extensions.wardrobeActive).outfit).id);
+  return normalizeWardrobeItems(extensions.wardrobe).flatMap((item) => {
+    const name = text(item.name);
+    if (item.mode !== "outfit" || !name || item.id === wornId || !item.triggerTags?.length) return [];
+    const full = text(item.description) || text(item.prose) || (itemTagsOn(item) ? text(item.imageTags) : "");
+    const description =
+      full.length > WARDROBE_ITEM_DESCRIPTION_MAX ? `${full.slice(0, WARDROBE_ITEM_DESCRIPTION_MAX).trimEnd()}…` : full;
+    return [{ name, description, keys: item.triggerTags }];
+  });
+}
+
+/**
+ * The candidates whose keys a recent message names, lorebook style (whole words, ignoring case, no regex). More than
+ * WARDROBE_TRIGGER_MAX: a window of that many in wardrobe order, starting at `seed` and wrapping, so outfits sharing a
+ * key take turns (Ylli: "a shuffle"). The seed is the chat's message count, which moves by about 2 per turn; a step
+ * smaller than the window still shows every match over a few turns.
+ */
+export function matchWardrobeTriggers(
+  candidates: readonly WardrobeTriggerCandidate[],
+  scanText: string,
+  seed: number,
+): WardrobeTriggerCandidate[] {
+  if (!scanText.trim()) return [];
+  const options = { useRegex: false, matchWholeWords: true, caseSensitive: false } as const;
+  const matched = candidates.filter((candidate) => candidate.keys.some((key) => testKeyword(key, scanText, options)));
+  if (matched.length <= WARDROBE_TRIGGER_MAX) return matched;
+  const start = ((Math.trunc(seed) % matched.length) + matched.length) % matched.length;
+  return Array.from({ length: WARDROBE_TRIGGER_MAX }, (_, offset) => matched[(start + offset) % matched.length]!);
+}
+
+/** One person's triggered outfits as a `<current_wardrobe>` group (#10176), or "" when none matched. */
+export function wardrobeHintBlock(name: string, matched: readonly WardrobeTriggerCandidate[]): string {
+  if (matched.length === 0) return "";
+  const who = text(name) || "The character";
+  return [
+    `Saved outfits ${who} owns that fit the scene, to use only if the story calls for a change:`,
+    ...matched.map(({ name: outfit, description }) => (description ? `- ${outfit}: ${description}` : `- ${outfit}`)),
+  ].join("\n");
 }
 
 /** The first line of `<current_wardrobe>`, said once for everyone listed (#10170). */

@@ -46,6 +46,15 @@ try {
           items: [
             { id: "white", name: "White Raven", mode: "outfit", prose: "A white hooded cloak and leotard." },
             { id: "possessed", name: "Possessed", mode: "transformation", prose: "" },
+            // #10176: a keyword-tagged outfit the preview's message names.
+            {
+              id: "rain",
+              name: "Rain Gear",
+              mode: "outfit",
+              prose: "A yellow slicker.",
+              tags: ["rain"],
+              triggerTags: ["rain"],
+            },
           ],
         },
       },
@@ -259,6 +268,7 @@ try {
       [CHAT_WARDROBE_METADATA_KEY]: metadata[CHAT_WARDROBE_METADATA_KEY],
       ...(individual ? { groupChatMode: "individual" } : {}),
     });
+    await request("POST", `/api/chats/${chat.id}/messages`, { role: "user", content: "It starts to rain." });
     const response = await app.inject({
       method: "POST",
       url: "/api/generate/dryRun",
@@ -279,6 +289,8 @@ try {
     for (const who of ["Raven is wearing", "Crow is wearing", "Fel is wearing"]) {
       assert.ok(text.includes(who), `${mode} preview names ${who}`);
     }
+    // Each preview path hands the scanned messages to the note (#10176).
+    assert.ok(text.includes("Saved outfits Raven owns"), `${mode} preview brings up Rain Gear`);
   }
   // An Individual reply previewed for Raven still shows what Crow and the persona wear.
   const individualTurn = await preview("roleplay", undefined, true);

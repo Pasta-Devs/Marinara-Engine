@@ -1127,6 +1127,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           outfit: identity.outfit,
           // Extension prompt parts that leave the persona out leave its worn items out too.
           currentWardrobe: promptParts?.includePersona === false ? "" : identity.currentWardrobe.join("\n"),
+          wardrobeTriggers: promptParts?.includePersona === false ? "" : JSON.stringify(identity.wardrobeTriggers),
         };
       }
     } catch {
@@ -2212,6 +2213,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         promptParts?.includeCharacters === false
           ? []
           : resolveCharacterAdvancedPromptIds(characterIds, chatMode, chatMeta),
+        mappedMessages,
       );
       if (characterAdvancedPromptEntries.length > 0) {
         finalMessages = injectAtDepth(finalMessages as any, characterAdvancedPromptEntries) as any;

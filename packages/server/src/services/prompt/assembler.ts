@@ -1001,6 +1001,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     markerCtx.impersonatePublicFaces,
     cardTexts,
     input.groupCharacterIds ?? input.characterIds,
+    input.lorebookScanMessages ?? input.chatMessages,
   );
   if (characterAdvancedPromptEntries.length > 0) {
     allDepthEntries.push(characterAdvancedPromptEntries);
