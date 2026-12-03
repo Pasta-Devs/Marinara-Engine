@@ -304,8 +304,8 @@
     },
     {
       "path": "data/clearing-data.md",
-      "sha256": "a7597d136e0fa8f6595fab09f08c0c2ed0b3878fb595c492747e58b300cd1b88",
-      "bytes": 4936
+      "sha256": "109319693ffdefaf1fcaa9bb3671c19675d6fa9b35c55e978541c68673d76541",
+      "bytes": 5049
     },
     {
       "path": "data/importing-from-sillytavern.md",
@@ -714,8 +714,8 @@
     },
     {
       "path": "prompts/presets.md",
-      "sha256": "d17f6fe8c5b231a372f110cd7323c04ed9a4f7a119b7c36aa42fbb0dbce2e47a",
-      "bytes": 18485
+      "sha256": "99d9391221b0454a6819f42c83daf36584d220675a1a7c4c222b75ec6f1c31aa",
+      "bytes": 19526
     },
     {
       "path": "prompts/prompt-overrides.md",

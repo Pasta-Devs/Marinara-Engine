@@ -32,7 +32,7 @@ Chaque catégorie supprime seulement ce que sa ligne indique, sauf pour le dossi
 | **Characters** | Tous les personnages et groupes, sauf Professor Mari, avec leurs avatars. |
 | **Personas** | Tous les personas et groupes, avec leurs avatars. |
 | **Lorebooks** | Tous les lorebooks, entrées et dossiers. |
-| **Presets** | Tous les presets de prompt et dossiers de presets, sauf le preset de base intégré. |
+| **Presets** | Tous les presets de prompt et dossiers de presets, sauf le **Marinara's Universal Preset**, qui revient à sa version intégrée. |
 | **Connections** | Tous les comptes enregistrés, et les choix de modèles et de voix liés à eux. |
 | **Automation & Addons** | Tous les réglages d'agents, outils personnalisés, scripts regex, leurs dossiers et thèmes synchronisés. Pas les Personal Extensions ni les External Extensions. |
 | **Media & Assets** | Arrière-plans, avatars, sprites, galerie, vidéos de scène, polices et fichiers de sources de connaissances. |
@@ -41,7 +41,7 @@ Plus de détails :
 
 - **Chats & Messages** supprime aussi les swipes (plusieurs réponses gardées sur un message), les souvenirs, les résultats d'agents, l'état du jeu et les images de chat.
 - **Characters** et **Personas** suppriment aussi les modèles d'avatar 2D et 3D.
-- **Presets** supprime aussi leurs groupes, sections et variables. Si un autre preset était celui par défaut, le preset de base devient celui par défaut.
+- **Presets** supprime aussi leurs groupes, sections et variables. Le **Marinara's Universal Preset** reste, et devient le preset par défaut si un autre l'était. Tes modifications de ce preset sont remplacées par sa version intégrée.
 - **Connections** efface aussi la synthèse vocale et la reconnaissance vocale, les modèles que tu as choisis pour des fonctions, et une clé API Tripo enregistrée sur la page **3D Avatars**.
 - **Automation & Addons** supprime aussi les résultats d'agents, la mémoire d'agent, les dossiers d'agents et les widgets Home.
 - **Media & Assets** supprime aussi la liste des ressources et les images de chat.

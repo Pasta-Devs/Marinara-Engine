@@ -32,7 +32,7 @@ Cada categoria exclui só o que a sua linha lista, exceto a pasta da galeria, in
 | **Characters** | Todos os personagens e grupos, exceto a Professor Mari, com os seus avatares. |
 | **Personas** | Todas as personas e grupos, com os seus avatares. |
 | **Lorebooks** | Todos os lorebooks, entradas e pastas. |
-| **Presets** | Todos os presets de prompt e pastas de presets, exceto o preset de fábrica embutido. |
+| **Presets** | Todos os presets de prompt e pastas de presets, exceto o **Marinara's Universal Preset**, que volta à versão embutida. |
 | **Connections** | Todas as contas salvas e as escolhas de modelo e de voz ligadas a elas. |
 | **Automation & Addons** | Todas as configurações de agentes, ferramentas personalizadas, scripts de regex com suas pastas e temas sincronizados. Não inclui Personal Extensions nem External Extensions. |
 | **Media & Assets** | Planos de fundo, avatares, sprites, galeria, vídeos de cena, fontes e arquivos de fontes de conhecimento. |
@@ -41,7 +41,7 @@ Mais detalhes:
 
 - **Chats & Messages** também exclui swipes (várias respostas guardadas em uma mensagem), memórias, resultados de agentes, estado de jogo e imagens de chat.
 - **Characters** e **Personas** também excluem os modelos de avatar 2D e 3D.
-- **Presets** também exclui os seus grupos, seções e variáveis. Se outro preset era o padrão, o preset de fábrica se torna o padrão.
+- **Presets** também exclui os seus grupos, seções e variáveis. O **Marinara's Universal Preset** permanece e se torna o padrão se outro preset era o padrão. As suas edições nele são substituídas pela versão embutida.
 - **Connections** também limpa as configurações de texto para fala e de fala para texto, os modelos que você escolheu para recursos e uma chave de API do Tripo salva na página **3D Avatars**.
 - **Automation & Addons** também exclui resultados de agentes, memória de agentes, pastas de agentes e widgets de agentes na tela inicial.
 - **Media & Assets** também exclui a lista de recursos e as imagens de chat.

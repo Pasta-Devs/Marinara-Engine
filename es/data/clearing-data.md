@@ -32,7 +32,7 @@ Cada categoría borra solo lo que indica la lista de su fila, salvo la carpeta d
 | **Characters** | Todos los personajes y grupos, salvo Professor Mari, con sus avatares. |
 | **Personas** | Todas las personas y grupos, con sus avatares. |
 | **Lorebooks** | Todos los lorebooks, entradas y carpetas. |
-| **Presets** | Todos los presets de prompts y carpetas de presets, salvo el preset de fábrica integrado. |
+| **Presets** | Todos los presets de prompts y carpetas de presets, salvo el **Marinara's Universal Preset**, que vuelve a su versión integrada. |
 | **Connections** | Todas las cuentas guardadas, y las elecciones de modelo y los ajustes de voz vinculados a ellas. |
 | **Automation & Addons** | Todos los ajustes de agentes, herramientas personalizadas, scripts de regex y sus carpetas, y temas sincronizados. No las Personal Extensions ni las External Extensions. |
 | **Media & Assets** | Fondos, avatares, sprites, galería, videos de escenas, fuentes y archivos de fuentes de conocimiento. |
@@ -41,7 +41,7 @@ Más detalles:
 
 - **Chats & Messages** también borra los swipes (varias respuestas guardadas en un mismo mensaje), las memorias, los ajustes de agentes, el estado del juego y las imágenes de los chats.
 - **Characters** y **Personas** también borran los modelos de avatar 2D y 3D.
-- **Presets** también borra sus grupos, secciones y variables. Si otro preset era el predeterminado, el preset de fábrica pasa a ser el predeterminado.
+- **Presets** también borra sus grupos, secciones y variables. El **Marinara's Universal Preset** se queda y pasa a ser el predeterminado si otro preset lo era. Tus ediciones del preset se reemplazan por su versión integrada.
 - **Connections** también borra los ajustes de texto a voz y de voz a texto, los modelos que elegiste para funciones y una API key de Tripo guardada en la página **3D Avatars**.
 - **Automation & Addons** también borra los resultados de agentes, la memoria de agentes, las carpetas de agentes y los widgets de agentes de Home.
 - **Media & Assets** también borra la lista de recursos y las imágenes de los chats.

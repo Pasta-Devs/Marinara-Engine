@@ -86,7 +86,22 @@ Un preset puede aplicar un estilo de historia, un nivel de violencia y límites 
 
 Cuando eliges el preset para una partida, en el asistente de configuración o en **Chat Settings → Prompt Preset** (Ajustes del chat → Preset de prompt), la partida adopta el estilo de historia y la violencia del preset. Los límites del preset se añaden a los que ya tiene la partida, así que no se elimina ninguno de sus propios límites. Las ediciones posteriores del preset no cambian las partidas que ya lo eligieron. El ajuste se conserva al duplicar, exportar o importar el preset.
 
-El **Marinara's Universal Preset** integrado aporta el texto del prompt, pero ningún parámetro de generación. Sus ajustes antiguos guardados de muestreo, razonamiento, formato y tokens se ignoran, y en su lugar se aplican los ajustes de tu cuenta, las sustituciones del chat y los valores predeterminados de la app. Crea una copia editable para personalizarlo.
+<a id="edit-marinaras-universal-preset"></a>
+
+## Editar Marinara's Universal Preset
+
+El **Marinara's Universal Preset** es el preset integrado, marcado con **Built-in** (Integrado) en el panel **Presets**. Ábrelo y edítalo como cualquier otro preset. Tus ediciones se conservan cuando actualizas Marinara.
+
+Para deshacer tus ediciones, vuelve a poner la versión integrada:
+
+1. Abre el preset. Cuando difiere de la versión integrada, aparece en la barra superior un icono de flecha circular con el tooltip **Restore defaults** (Restaurar valores predeterminados).
+2. Haz clic en él y luego en **Restore defaults** para confirmar. Tus ediciones guardadas y sin guardar del preset se reemplazan.
+
+Borrar el preset desde el panel **Presets** también restaura sus valores predeterminados en lugar de quitarlo, así que los chats que lo usan lo conservan.
+
+Cuando una actualización trae una versión nueva del preset, Marinara la aplica solo si no has editado el preset. Si lo has editado, tus ediciones se conservan, y **Restore defaults** trae la versión nueva.
+
+El preset aporta el texto del prompt, pero ningún parámetro de generación, así que su pestaña **Parameters** no tiene ajustes. Sus ajustes antiguos guardados de muestreo, razonamiento, formato y tokens se ignoran, y en su lugar se aplican los ajustes de tu cuenta, las sustituciones del chat y los valores predeterminados de la app.
 
 ## Secciones y marcadores
 
