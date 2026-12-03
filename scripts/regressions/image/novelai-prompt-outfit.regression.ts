@@ -8,6 +8,11 @@ import {
   generateImage,
   resolveNovelAiReferenceCaption,
 } from "../../../packages/server/src/services/image/image-generation.js";
+import {
+  assembleReferencePictures,
+  referenceRoleOf,
+  type ReferencePicture,
+} from "../../../packages/server/src/services/image/reference-budget.js";
 import { getSharp } from "../../../packages/server/src/services/image/sharp-runtime.js";
 import {
   DEFAULT_NOVELAI_DEFAULTS,
@@ -105,6 +110,32 @@ assert.equal(readType(undefined), "character&style");
     assert.equal(kept?.path, path);
     assert.equal(kept?.outfitOnly, undefined);
   }
+}
+
+// Chat pictures: main and Form pictures are who the character is, a worn outfit keeps its clothes, location and
+// lorebook pictures get no role. The roles stay with their pictures through a budget cut.
+{
+  assert.equal(referenceRoleOf({ kind: "requested" }), "identity");
+  assert.equal(referenceRoleOf({ kind: "cast" }), "identity");
+  assert.equal(referenceRoleOf({ kind: "persona" }), "identity");
+  assert.equal(referenceRoleOf({ kind: "form" }), "identity");
+  assert.equal(referenceRoleOf({ kind: "outfit" }), "outfit");
+  assert.equal(referenceRoleOf({ kind: "outfit", outfitOnly: true }), "outfit-only");
+  assert.equal(referenceRoleOf({ kind: "location" }), null);
+  assert.equal(referenceRoleOf({ kind: "lorebook" }), null);
+
+  const cast: ReferencePicture[] = [
+    { image: "ava", name: "Ava", kind: "cast" },
+    { image: "coat", name: "Ava coat", kind: "outfit", outfitOnly: true },
+    { image: "ben", name: "Ben", kind: "requested" },
+  ];
+  const lore = async () => [{ image: "sword", name: "sword", kind: "lorebook" as const }];
+  const all = await assembleReferencePictures({ location: "inn", cast, readLorebook: lore, room: null });
+  assert.deepEqual(all.images, ["inn", "ava", "coat", "ben", "sword"]);
+  assert.deepEqual(all.roles, [null, "identity", "outfit-only", "identity", null]);
+  const cut = await assembleReferencePictures({ location: "inn", cast, readLorebook: lore, room: 3 });
+  assert.deepEqual(cut.images, ["ava", "coat", "ben"]);
+  assert.deepEqual(cut.roles, ["identity", "outfit-only", "identity"]);
 }
 
 console.log("novelai-prompt-outfit regression passed");

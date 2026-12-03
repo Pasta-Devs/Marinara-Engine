@@ -1,4 +1,4 @@
-import type { ImageGenerationDefaultsProfile } from "@marinara-engine/shared";
+import type { ImageGenerationDefaultsProfile, NovelAiReferenceRole } from "@marinara-engine/shared";
 
 /**
  * What a reference picture is, for a NovelAI reference budget (#10227). The order here is the drop order's reverse:
@@ -30,6 +30,27 @@ export interface ReferencePicture {
   lorebookPath?: string;
   /** The character or persona a main picture shows, so a record can name only those whose picture went out. */
   ownerId?: string;
+  /** A wardrobe Outfit picture of someone else wearing the clothes (#10229). */
+  outfitOnly?: true;
+}
+
+/**
+ * How NovelAI V5 should read a picture (#10229): a main or Form picture shows who the character is, so the prompt may
+ * dress them; a worn outfit's picture keeps its outfit, or gives only the clothes when someone else wears them.
+ * Location and lorebook pictures get no role and go as before.
+ */
+export function referenceRoleOf(picture: Pick<ReferencePicture, "kind" | "outfitOnly">): NovelAiReferenceRole | null {
+  switch (picture.kind) {
+    case "requested":
+    case "cast":
+    case "persona":
+    case "form":
+      return "identity";
+    case "outfit":
+      return picture.outfitOnly ? "outfit-only" : "outfit";
+    default:
+      return null;
+  }
 }
 
 /** The most pictures a chat picture sends at all, as before the budget. */
@@ -94,6 +115,8 @@ export function lorebookReferenceLine(labels: readonly string[]): string | null 
 export interface AssembledReferencePictures {
   /** What the request sends, in order: location, cast, lorebook. */
   images: string[];
+  /** Each picture's NovelAI role, index-aligned with `images` (`ImageGenRequest.referenceRoles`). */
+  roles: Array<NovelAiReferenceRole | null>;
   cast: ReferencePicture[];
   castLine: string | null;
   locationKept: boolean;
@@ -151,6 +174,7 @@ export async function assembleReferencePictures(args: {
   const keptLorebook = kept.filter((picture) => picture.kind === "lorebook");
   return {
     images: kept.map((picture) => picture.image),
+    roles: kept.map(referenceRoleOf),
     cast,
     castLine: castReferenceLine(cast.map((picture) => picture.name)),
     locationKept: kept.some((picture) => picture.kind === "location"),

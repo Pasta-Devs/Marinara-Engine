@@ -539,6 +539,7 @@ import {
 } from "../services/image/spatial-location-reference.js";
 import {
   assembleReferencePictures,
+  referenceRoleOf,
   lorebookPictures,
   recordedReferenceIds,
   referencePictureRoom,
@@ -15589,6 +15590,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                           postReplySpatialProjection?.ownerMode === "roleplay" ? postReplySpatialProjection : null,
                       });
                       let illustratorRefImages: string[] | undefined;
+                      let illustratorRefRoles: ReturnType<typeof referenceRoleOf>[] | undefined;
                       const referenceRoom = referencePictureRoom(imageDefaults);
                       const referenceResolution = await resolveIllustratorCharacterReferences({
                         charactersStore: chars,
@@ -15701,7 +15703,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                       if (referenceRoom !== null) {
                         logger.debug("[illustrator] NovelAI reference budget: %d picture(s) of room", referenceRoom);
                       }
-                      if (references.images.length > 0) illustratorRefImages = references.images;
+                      if (references.images.length > 0) {
+                        illustratorRefImages = references.images;
+                        illustratorRefRoles = references.roles;
+                      }
 
                       const compiledPrompt = compileImagePrompt({
                         kind: "illustration",
@@ -15796,6 +15801,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                                   imageDefaults,
                                   quality: resolveConnectionImageQuality(imgConnFull),
                                   referenceImages: illustratorRefImages,
+                                  referenceRoles: illustratorRefRoles,
                                   ...(illustratorCharacterPrompts.length > 0
                                     ? { characterPrompts: illustratorCharacterPrompts }
                                     : {}),

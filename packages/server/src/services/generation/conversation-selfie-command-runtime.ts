@@ -473,6 +473,7 @@ async function generateSelfie(
         imageDefaults,
         quality: resolveConnectionImageQuality(imgConnFull),
         referenceImages: selfieRequestReferenceImages,
+        ...(selfieRequestReferenceImages ? { referenceRoles: references.roles } : {}),
         signal: args.signal,
         fallback: imageFallback,
         onFallback: reportFallback,

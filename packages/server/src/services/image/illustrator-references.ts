@@ -923,7 +923,7 @@ export async function resolveIllustratorCharacterReferences(args: {
   // wait until all main pictures are in, then fill what the cap leaves.
   const wardrobeImagePaths: string[] = [];
   const wardrobeReplacedIds: string[] = [];
-  const wardrobeExtras: Array<{ label: string; path: string; kind: "outfit" | "form" }> = [];
+  const wardrobeExtras: Array<{ label: string; path: string; kind: "outfit" | "form"; outfitOnly?: true }> = [];
   const referencePictures: ReferencePicture[] = [];
   const takeWardrobe = async (
     ownerId: string | null,
@@ -947,7 +947,12 @@ export async function resolveIllustratorCharacterReferences(args: {
           }
         }
         if (args.includeWardrobeExtras !== false) {
-          wardrobeExtras.push({ label, path: image.path, kind: item.mode === "transformation" ? "form" : "outfit" });
+          wardrobeExtras.push({
+            label,
+            path: image.path,
+            kind: item.mode === "transformation" ? "form" : "outfit",
+            ...(item.mode === "outfit" && image.outfitOnly ? { outfitOnly: true as const } : {}),
+          });
         }
       }
     }
@@ -1010,7 +1015,13 @@ export async function resolveIllustratorCharacterReferences(args: {
       referenceImages.push(base64);
       referenceNames.push(extra.label);
       wardrobeImagePaths.push(extra.path);
-      referencePictures.push({ image: base64, name: extra.label, kind: extra.kind, wardrobePath: extra.path });
+      referencePictures.push({
+        image: base64,
+        name: extra.label,
+        kind: extra.kind,
+        wardrobePath: extra.path,
+        ...(extra.outfitOnly ? { outfitOnly: true as const } : {}),
+      });
     }
   }
   if (args.persona && personaRequested) {
