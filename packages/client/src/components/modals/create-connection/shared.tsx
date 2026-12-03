@@ -14,7 +14,6 @@ import {
   type APIProvider,
   type ConnectionTestErrorCode,
   type DecisionSource,
-  type GenerativeAudioSource,
 } from "@marinara-engine/shared";
 import { ProviderIcon } from "../../connections/ProviderIcon";
 import { JOB } from "../../../lib/connection-jobs";
@@ -111,19 +110,6 @@ export const JOB_BACKENDS: MediaBackend[] = [
   })),
 ];
 export const JOB_PROVIDER = { voice: "audio", decision: "decision", music: "audio_generation" } as const;
-/**
- * The Music & Sound Effects Model a music service's account starts with: music and sound effects on, and the first
- * one the default. SunoAPI's music waits for its callback URL, which its editor asks for.
- */
-export const musicRowFields = (source: GenerativeAudioSource, first: boolean) => ({
-  provider: JOB_PROVIDER.music,
-  audioGenerationSource: source,
-  model: GENERATIVE_AUDIO_DEFAULTS[source].model,
-  audioSoundEffectsModel: GENERATIVE_AUDIO_DEFAULTS[source].soundEffectsModel || null,
-  audioMusic: source !== "sunoapi",
-  audioSoundEffects: true,
-  ...(first ? { defaultForAgents: true } : {}),
-});
 
 /** Image sources that share a chat service's key or login; Codex images come with the ChatGPT plan. */
 export const IMAGE_VENDOR: Record<string, string> = { ...IMAGE_SOURCE_VENDOR, codex_chatgpt: "openai_chatgpt" };

@@ -10,6 +10,7 @@ import {
   isAddService,
   jobsForAddedKinds,
   missingAddJobs,
+  musicRowFields,
 } from "../../packages/client/src/lib/connection-add-adaptive.js";
 
 assert.deepEqual(jobsForAddedKinds(["image"]), ["images"]);
@@ -76,15 +77,7 @@ new Function(
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   }).outputText,
 )((id: string) => realModules[id] ?? new Proxy({}, { get: () => () => null }), table, table.exports);
-const {
-  kindsOf,
-  mediaBackendOf,
-  musicRowFields,
-  JOB_PROVIDER,
-  NATIVE_DECISION_SOURCE,
-  SEARCH_ALIASES,
-  SERVICE_GROUPS,
-} = table.exports;
+const { kindsOf, mediaBackendOf, JOB_PROVIDER, NATIVE_DECISION_SOURCE, SEARCH_ALIASES, SERVICE_GROUPS } = table.exports;
 const list = addWindow("ServiceListStep.tsx");
 const typesOf = new Function(
   "kindsOf",
@@ -111,7 +104,7 @@ assert.deepEqual(
 const groupOf = (id: string) => SERVICE_GROUPS.find((group: { services: string[] }) => group.services.includes(id))?.id;
 assert.deepEqual(musicTiles.map(groupOf), ["all", "all", "local"], "a compatible server sits with self-hosted ones");
 // The created Model: music and sound effects on (SunoAPI music waits for its callback URL), the first the default.
-assert.deepEqual(musicRowFields("sunoapi", true), {
+assert.deepEqual(musicRowFields("sunoapi", []), {
   provider: "audio_generation",
   audioGenerationSource: "sunoapi",
   model: GENERATIVE_AUDIO_DEFAULTS.sunoapi.model,
@@ -120,10 +113,17 @@ assert.deepEqual(musicRowFields("sunoapi", true), {
   audioSoundEffects: true,
   defaultForAgents: true,
 });
-const eleven = musicRowFields("elevenlabs", false);
+const eleven = musicRowFields("elevenlabs", [{ provider: "audio_generation", defaultForAgents: "true" }]);
 assert.equal(eleven.audioGenerationSource, "elevenlabs");
 assert.equal(eleven.audioMusic && eleven.audioSoundEffects, true);
 assert(!("defaultForAgents" in eleven), "a later account leaves the default alone");
-assert.equal(musicRowFields("custom", true).audioSoundEffectsModel, null);
+assert(!("defaultForAgents" in musicRowFields("custom", [{ provider: "audio_generation", fallbackForAgents: true }])));
+assert.equal(musicRowFields("custom", []).audioSoundEffectsModel, null);
+// Only a usable Music & Sound Effects default counts: a speech default or one waiting for import review does not.
+for (const other of [
+  { provider: "audio", defaultForAgents: true },
+  { provider: "audio_generation", defaultForAgents: true, profileImportReviewRequired: true },
+])
+  assert.equal(musicRowFields("elevenlabs", [other]).defaultForAgents, true, JSON.stringify(other));
 
 console.log("connection-add-adaptive regression passed");

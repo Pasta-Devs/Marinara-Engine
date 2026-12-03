@@ -47,7 +47,8 @@ import { ModelsStep } from "./ModelsStep";
 import { UseForStep } from "./UseForStep";
 import { ServiceListStep } from "./ServiceListStep";
 import { starAnchorOf } from "../../../hooks/use-model-star";
-import { filterAudioGenerationConnections, isConnectionFlagTrue } from "../../../lib/connection-filters";
+import { isConnectionFlagTrue } from "../../../lib/connection-filters";
+import { musicRowFields } from "../../../lib/connection-add-adaptive";
 import { cn } from "../../../lib/utils";
 import {
   DECISION_BUILTIN,
@@ -67,7 +68,6 @@ import {
   kindsOf,
   NATIVE_DECISION_SOURCE,
   mediaBackendOf,
-  musicRowFields,
   ServiceTile,
   type AddableKind,
   type ChipKind,
@@ -521,11 +521,6 @@ export function CreateConnectionModalContent({
     maxRequestsPerMinute: maxRpm ? Math.min(600, Math.max(1, Math.trunc(Number(maxRpm)))) : null,
     maxParallelJobs: maxJobs ? Math.min(16, Math.max(1, Math.trunc(Number(maxJobs)))) : null,
   });
-  // A Music & Sound Effects Model whose service changes leaves its account (the key is the old service's), so a
-  // music account's first Model starts on its service.
-  const firstRowSource =
-    selectedMedia?.job === "music" ? { audioGenerationSource: selectedMedia.source as GenerativeAudioSource } : {};
-
   /** The window closes on the place the user came from; the toast says what arrived. */
   const finishAdded = async (account: Target) => {
     setFinishing(true);
@@ -572,6 +567,10 @@ export function CreateConnectionModalContent({
   const saveAndTestOnce = async (continueAnyway: boolean) => {
     if (!provider) return;
     let current = target;
+    // A Music & Sound Effects Model whose service changes leaves its account (the key is the old service's), so a
+    // music account's first Model starts on its service.
+    const firstRowSource =
+      selectedMedia?.job === "music" ? { audioGenerationSource: selectedMedia.source as GenerativeAudioSource } : {};
     const discardFreshAccount = async () => {
       if (!current?.fresh) return;
       let rowDeleted = false;
@@ -668,15 +667,7 @@ export function CreateConnectionModalContent({
           ...(job === "decision"
             ? { provider: JOB_PROVIDER.decision, decisionSource: source as DecisionSource }
             : job === "music"
-              ? musicRowFields(
-                  source as GenerativeAudioSource,
-                  // The first one is what "Use the default Music & Sound Effects account" finds.
-                  !filterAudioGenerationConnections(allRows).some((row) =>
-                    ["defaultForAgents", "fallbackForAgents"].some((flag) =>
-                      isConnectionFlagTrue((row as Record<string, unknown>)[flag]),
-                    ),
-                  ),
-                )
+              ? musicRowFields(source as GenerativeAudioSource, allRows)
               : job === "voice"
                 ? {
                     provider: JOB_PROVIDER.voice,

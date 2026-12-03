@@ -51,7 +51,7 @@ A **Music & Sound Effects** account composes music and sound effects for Game Mo
 1. In **Add account**, click **Music**. The list shows **ElevenLabs**, **SunoAPI** and **Own music server**.
 2. Click your service.
 3. Paste its API key. For **Own music server**, type the **Server address** first. Its key is optional.
-4. Click **Connect**. Marinara saves the account with music and sound effects on, without testing the key. With **ElevenLabs**, the window closes and the account is ready.
+4. Click **Connect**. Marinara saves the account without testing the key. Sound effects are on. Music is on for **ElevenLabs** and **Own music server**. SunoAPI music stays off until you add its callback URL in the next step. With **ElevenLabs**, the window closes and the account is ready.
 5. With **SunoAPI** or **Own music server**, the account's model editor opens. For SunoAPI, enter the **SunoAPI music callback URL** and turn on **Music generation**. For your own server, choose the **Generation API format** and enter the endpoint paths. Then save.
 
 Your first Music & Sound Effects account becomes the default, which Game setup's **Use the default Music & Sound Effects account** uses. To check the key, open the account's model with **Edit model** and click **Generate test music**. Each test track can cost money with your service. For each service's details, see [Music & Sound Effects](providers-reference.md#music--sound-effects).
