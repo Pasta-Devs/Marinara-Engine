@@ -1,0 +1,190 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+// A reroll scans lorebooks from the timing before the reply it replaces, so every swipe of a reply sees the lore the
+// first one saw (#10188). The timing in place follows the swipe on screen through swipe switches, deletes and the
+// trash, a stopped reroll changes nothing, and a reply saved before replies kept a record keeps the old behaviour.
+const dir = mkdtempSync(join(tmpdir(), "marinara-reroll-rewind-"));
+process.env.DATA_DIR = dir;
+process.env.FILE_STORAGE_DIR = join(dir, "storage");
+process.env.NODE_ENV = "test";
+process.env.MARINARA_LITE = "true";
+process.env.LOG_LEVEL = "silent";
+const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
+const Fastify = requireServer("fastify") as typeof import("fastify").default;
+const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
+const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
+const { createMessageTrashStorage } =
+  await import("../../../packages/server/src/services/storage/message-trash.storage.js");
+
+let failNext = false;
+const provider = createServer(async (request, response) => {
+  for await (const _chunk of request) void _chunk;
+  if (failNext) {
+    failNext = false;
+    response.writeHead(500, { "content-type": "application/json" });
+    response.end(JSON.stringify({ error: { message: "fixture failure" } }));
+    return;
+  }
+  const content = "The dragon circles.";
+  response.writeHead(200, { "content-type": "text/event-stream" });
+  response.end(
+    `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content }, finish_reason: null }] })}\n\ndata: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
+  );
+});
+const db = await getDB();
+const chats = createChatsStorage(db);
+const lorebooks = createLorebooksStorage(db);
+const trash = createMessageTrashStorage(db);
+const app = Fastify();
+app.decorate("db", db);
+await app.register(generateRoutes, { prefix: "/api/generate" });
+try {
+  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
+  const address = provider.address();
+  assert.ok(address && typeof address === "object");
+  const connection = await createConnectionsStorage(db).create({
+    name: "Local reroll rewind fixture",
+    provider: "custom",
+    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    model: "fixture",
+    apiKey: "fixture",
+    maxContext: 32768,
+  });
+  const chat = (await chats.create({
+    name: "Reroll lore rewind",
+    mode: "roleplay",
+    characterIds: [],
+    connectionId: connection.id,
+    promptPresetId: null,
+  }))!;
+  const book = (await lorebooks.create({ name: "Dragon lore" }))!;
+  const ids: Record<string, string> = {};
+  for (const [name, fields] of Object.entries({
+    cool: { cooldown: 3 },
+    stick: { sticky: 2 },
+    late: { delay: 1 },
+    // Only a reroll activates this one, so the two swipes of a reply leave different timing behind.
+    swipeOnly: { cooldown: 2, generationTriggerFilterMode: "include", generationTriggerFilters: ["swipe"] },
+  })) {
+    const entry = await lorebooks.createEntry({
+      lorebookId: book.id,
+      name,
+      content: `LORE_${name.toUpperCase()}`,
+      keys: ["dragon"],
+      ...fields,
+    });
+    ids[name] = entry!.id;
+  }
+  await chats.patchMetadata(chat.id, { enableAgents: false, enableTools: false, activeLorebookIds: [book.id] });
+
+  const generate = async (payload: { regenerateMessageId?: string; continueMessageId?: string } = {}) => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/generate/",
+      payload: { chatId: chat.id, streaming: true, ...payload },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    return response.body;
+  };
+  const timing = async () => {
+    const meta = JSON.parse((await chats.getById(chat.id))!.metadata);
+    return { entryTimingStates: meta.entryTimingStates ?? {}, entryStateOverrides: meta.entryStateOverrides ?? {} };
+  };
+  const activated = async (messageId: string) =>
+    (JSON.parse((await chats.getMessage(messageId))!.extra).lorebookScan?.activatedEntries ?? [])
+      .map((entry: { id: string }) => Object.keys(ids).find((name) => ids[name] === entry.id))
+      .sort();
+
+  await chats.createMessage({ chatId: chat.id, role: "user", content: "A dragon lands on the tower." });
+  const beforeTurn = await timing();
+  assert.ok(!(await generate()).includes('"type":"error"'));
+  const reply = (await chats.listMessages(chat.id)).at(-1)!;
+  const afterTurn = await timing();
+  const firstSet = await activated(reply.id);
+  assert.deepEqual(firstSet, ["cool", "stick"], "Control: the turn activates the cooldown and the sticky entry");
+  assert.ok(JSON.parse(reply.extra).lorebookTimingChanges, "The reply records what it did to the timing");
+
+  // The reroll reads the timing as it was before the reply: the cooldown entry is not cooling down yet and the
+  // delayed one is still delayed, so it sees the first swipe's lore plus the entry only a reroll triggers.
+  assert.ok(!(await generate({ regenerateMessageId: reply.id })).includes('"type":"error"'));
+  assert.equal((await chats.getMessage(reply.id))!.activeSwipeIndex, 1);
+  assert.deepEqual(await activated(reply.id), ["cool", "stick", "swipeOnly"], "A reroll scans from before its reply");
+  const afterReroll = await timing();
+  assert.ok(afterReroll.entryTimingStates[ids.swipeOnly!], "The shown reroll's own timing is in place");
+  for (const name of ["cool", "stick", "late"]) {
+    assert.deepEqual(
+      afterReroll.entryTimingStates[ids[name]!],
+      afterTurn.entryTimingStates[ids[name]!],
+      `The reroll advances ${name} once, as the turn did, not twice`,
+    );
+  }
+
+  // Switching swipes puts each swipe's timing in place.
+  await chats.setActiveSwipe(reply.id, 0);
+  assert.deepEqual(await timing(), afterTurn, "Showing the first swipe brings back its timing");
+  await chats.setActiveSwipe(reply.id, 1);
+  assert.deepEqual(await timing(), afterReroll, "Showing the reroll again brings back its timing");
+
+  // A reroll that fails before its swipe is saved leaves the timing alone.
+  failNext = true;
+  await generate({ regenerateMessageId: reply.id });
+  assert.equal((await chats.getSwipes(reply.id)).length, 2, "Control: the failed reroll saved no swipe");
+  assert.deepEqual(await timing(), afterReroll, "A failed reroll writes no timing");
+
+  // A Continue advances the timing and adds its change to the reply's record, so a reroll still starts from before.
+  assert.ok(!(await generate({ continueMessageId: reply.id })).includes('"type":"error"'));
+  const afterContinue = await timing();
+  assert.ok(!(await generate({ regenerateMessageId: reply.id })).includes('"type":"error"'));
+  assert.equal((await chats.getMessage(reply.id))!.activeSwipeIndex, 2);
+  assert.deepEqual(
+    await activated(reply.id),
+    ["cool", "stick", "swipeOnly"],
+    "A reroll of a continued reply still scans from before the reply",
+  );
+  assert.deepEqual(await timing(), afterReroll, "The reroll replaces the continued swipe's timing with its own");
+
+  // Deleting the shown swipe shows the continued one again, with its timing.
+  await chats.removeSwipe(reply.id, 2);
+  assert.equal((await chats.getMessage(reply.id))!.activeSwipeIndex, 1);
+  assert.deepEqual(await timing(), afterContinue, "Deleting the shown swipe brings back the next one's timing");
+
+  // Deleting the reply takes its timing back; restoring it from the trash puts it back.
+  assert.deepEqual(await trash.trashMessages(chat.id, [reply.id]), [reply.id]);
+  for (const id of Object.values(ids)) {
+    assert.equal((await timing()).entryTimingStates[id], beforeTurn.entryTimingStates[id], "Deleting takes it back");
+  }
+  const trashed = (await trash.list(chat.id)).find((entry) => entry.messageId === reply.id);
+  assert.ok(trashed);
+  assert.deepEqual((await trash.restore(chat.id, [trashed.id])).restoredMessageIds, [reply.id]);
+  assert.deepEqual(await timing(), afterContinue, "Restoring the reply puts its timing back");
+
+  // A reply saved before records were kept: the reroll keeps the chat's timing as it is (#10187).
+  await chats.createMessage({ chatId: chat.id, role: "user", content: "The dragon roars." });
+  assert.ok(!(await generate()).includes('"type":"error"'));
+  const old = (await chats.listMessages(chat.id)).at(-1)!;
+  await chats.updateMessageExtra(old.id, { lorebookTimingChanges: null });
+  const beforeOldReroll = await timing();
+  assert.ok(!(await generate({ regenerateMessageId: old.id })).includes('"type":"error"'));
+  assert.deepEqual(await timing(), beforeOldReroll, "A reroll of an old reply leaves the timing as it is");
+  assert.equal(
+    JSON.parse((await chats.getMessage(old.id))!.extra).lorebookTimingChanges ?? null,
+    null,
+    "A reroll of an old reply records nothing it could later take back",
+  );
+} finally {
+  provider.closeAllConnections();
+  await new Promise<void>((done) => provider.close(() => done()));
+  await app.close();
+  await closeDB();
+  rmSync(dir, { recursive: true, force: true });
+}
+console.log("Rerolls scan lorebooks from the timing before their reply, and the timing follows the swipe shown.");

@@ -76,7 +76,16 @@ import {
 } from "../import/import-timestamps.js";
 import { type CharacterSchedules, type WeekSchedule } from "../conversation/schedule.service.js";
 import type { ConversationStatusOverride, SourceMessageRef } from "@marinara-engine/shared";
-import { MESSAGE_MARK_EXTRA_KEYS, redoChatVariableChanges, undoChatVariableChanges } from "@marinara-engine/shared";
+import {
+  MESSAGE_MARK_EXTRA_KEYS,
+  lorebookTimingChangeIds,
+  pickLorebookTimingChanges,
+  readLorebookRuntimeState,
+  redoChatVariableChanges,
+  redoLorebookTimingChanges,
+  undoChatVariableChanges,
+  undoLorebookTimingChanges,
+} from "@marinara-engine/shared";
 import { resolveConversationTimeZone } from "../conversation/timezone.js";
 import { parseConversationStatusOverrides } from "../generation/conversation-context-utils.js";
 import { logger } from "../../lib/logger.js";
@@ -908,13 +917,20 @@ export function createChatsStorage(db: DB) {
   const readSwipes = (id: string) =>
     db.select().from(messageSwipes).where(eq(messageSwipes.messageId, id)).orderBy(messageSwipes.index);
 
-  // Chat-variable changes a reply's shown swipe made, collected while its swipe leaves or returns to the screen and
-  // replayed once the message queues are released (#6923). Only the swipe on screen holds its values in place; a
-  // hidden swipe's changes were already undone.
+  // Chat-variable changes (#6923) and lorebook timing changes (#10188) a reply's shown swipe made, collected while its
+  // swipe leaves or returns to the screen and replayed once the message queues are released. Only the swipe on screen
+  // holds its values in place; a hidden swipe's changes were already undone.
   // ponytail: two deletes running at the same moment can undo in the wrong order and leave a deleted
   // reply's value. The UI deletes one at a time and bulk deletes undo in one sorted batch; if this ever
   // matters, hold the message and metadata queues together in one fixed order for delete and replay.
-  type VariableChanges = { chatId: string; messageId: string; createdAt: string; index: number; changes: unknown };
+  type VariableChanges = {
+    chatId: string;
+    messageId: string;
+    createdAt: string;
+    index: number;
+    changes: unknown;
+    lorebookTiming?: unknown;
+  };
   type VariableReplay = { undo: VariableChanges[]; redo: VariableChanges[] };
   const newVariableReplay = (): VariableReplay => ({ undo: [], redo: [] });
   // Each undo then meets the values the next newer reply left.
@@ -924,14 +940,17 @@ export function createChatsStorage(db: DB) {
   /** One replay per chat: every undo newest first, then the redos in the order they were shown. */
   function variableReplaysByChat(replay: VariableReplay) {
     const chatIds = new Set([...replay.undo, ...replay.redo].map((entry) => entry.chatId));
-    return [...chatIds].map((chatId) => ({
-      chatId,
-      undo: replay.undo
-        .filter((entry) => entry.chatId === chatId)
-        .sort(newestFirst)
-        .map((entry) => entry.changes),
-      redo: replay.redo.filter((entry) => entry.chatId === chatId).map((entry) => entry.changes),
-    }));
+    return [...chatIds].map((chatId) => {
+      const undo = replay.undo.filter((entry) => entry.chatId === chatId).sort(newestFirst);
+      const redo = replay.redo.filter((entry) => entry.chatId === chatId);
+      return {
+        chatId,
+        undo: undo.map((entry) => entry.changes),
+        redo: redo.map((entry) => entry.changes),
+        lorebookUndo: undo.map((entry) => entry.lorebookTiming),
+        lorebookRedo: redo.map((entry) => entry.lorebookTiming),
+      };
+    });
   }
 
   /** `persona`: a character's or narrator's message, whose own whispers may go to the chat's persona. */
@@ -1276,6 +1295,26 @@ export function createChatsStorage(db: DB) {
           changes,
         };
         (restore ? variables.undo : variables.redo).push(record);
+        return [];
+      },
+    },
+    {
+      // Lorebook timing (sticky, cooldown, delay, ephemeral) follows the shown swipe the same way (#10188), through the
+      // same collector and for the same reason. Adding a swipe passes none: the reroll that adds one writes the timing
+      // itself once its swipe is saved (`createLorebookTurn` in lorebook-generation-runtime.ts). Generate writes the
+      // record on the message row and the swipe row together.
+      name: "lorebook timing",
+      async reconcile(owner, restore, { variables }) {
+        const lorebookTiming = parseExtraRecord(owner.extra).lorebookTimingChanges;
+        if (!variables || !lorebookTiming) return [];
+        (restore ? variables.undo : variables.redo).push({
+          chatId: owner.chatId,
+          messageId: owner.id,
+          createdAt: owner.createdAt,
+          index: owner.activeSwipeIndex,
+          changes: undefined,
+          lorebookTiming,
+        });
         return [];
       },
     },
@@ -3593,10 +3632,53 @@ export function createChatsStorage(db: DB) {
       );
     },
 
+    /**
+     * Take back the lorebook timing `undo` recorded, then apply `redo`'s (#10188), the way `replayVariableChanges`
+     * does for chat variables. An entry deleted or turned off since is left out of the redo, as a scan's save leaves
+     * it out (`persistLorebookRuntimeState`).
+     */
+    async replayLorebookTimingChanges(
+      chatId: string,
+      undo: unknown[],
+      redo: unknown[] = [],
+      options: { metadataQueueHeld?: boolean } = {},
+    ) {
+      if (!undo.some(Boolean) && !redo.some(Boolean)) return;
+      const ids = lorebookTimingChangeIds(redo);
+      const live = new Set(
+        ids.length
+          ? (
+              await db
+                .select({ id: lorebookEntries.id, enabled: lorebookEntries.enabled })
+                .from(lorebookEntries)
+                .where(inArray(lorebookEntries.id, ids))
+            )
+              .filter((entry) => entry.enabled === "true")
+              .map((entry) => entry.id)
+          : [],
+      );
+      const liveRedo = redo.map((record) =>
+        record ? pickLorebookTimingChanges(record, (id) => live.has(id)) : record,
+      );
+      await this.patchMetadata(
+        chatId,
+        (current) => {
+          const state = redoLorebookTimingChanges(
+            undoLorebookTimingChanges(readLorebookRuntimeState(current), undo),
+            liveRedo,
+          );
+          return { entryTimingStates: state.entryTimingStates, entryStateOverrides: state.entryStateOverrides };
+        },
+        { touchUpdatedAt: false, ...options },
+      );
+    },
+
     /** Replay what the shown-swipe handlers collected, once the message queues are released. */
     async replayShownSwipeVariables(replay: VariableReplay) {
-      for (const { chatId, undo, redo } of variableReplaysByChat(replay))
+      for (const { chatId, undo, redo, lorebookUndo, lorebookRedo } of variableReplaysByChat(replay)) {
         await this.replayVariableChanges(chatId, undo, redo);
+        await this.replayLorebookTimingChanges(chatId, lorebookUndo, lorebookRedo);
+      }
     },
 
     async removeMessages(ids: string[], chatId?: string, beforeDelete?: (rows: MessageRow[]) => Promise<void>) {
@@ -3655,6 +3737,7 @@ export function createChatsStorage(db: DB) {
                 return (
                   extra.rulesetAdvancement ||
                   extra.macroVariableChanges ||
+                  extra.lorebookTimingChanges ||
                   variablesOnSwipe.has(row.id) ||
                   receipts(row.extra).some((receipt) => !receipt.restored)
                 );

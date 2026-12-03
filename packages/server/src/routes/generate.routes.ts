@@ -243,7 +243,6 @@ import type {
   AgentResult,
   HapticDeviceCommand,
   PlayerStats,
-  LorebookEntryTimingState,
   ChatSummaryEntry,
   ChatMode,
   DiceRollResult,
@@ -992,7 +991,7 @@ import {
 } from "../services/generation/conversation-context-utils.js";
 import {
   buildLorebookScanMessagesWithGenerationGuide,
-  persistLorebookRuntimeState,
+  createLorebookTurn,
   rememberKnowledgeRouterActivatedLorebookIds,
   resolveLorebookGenerationTriggers,
   resolveLorebookTokenBudget,
@@ -1463,9 +1462,16 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       input.impersonateBlockAgents = true;
     }
     // Only a new turn advances the lorebook's sticky, cooldown, delay and ephemeral counters. A draft is not a turn
-    // yet, and a reroll is another take on the same reply, so the chat keeps the timing its original reply left.
-    const persistLorebookState = (args: Parameters<typeof persistLorebookRuntimeState>[0]) =>
-      input.impersonateDraft || input.regenerateMessageId ? Promise.resolve({}) : persistLorebookRuntimeState(args);
+    // yet, and a reroll is another take on the same reply: it scans from the timing before that reply and puts its own
+    // in place once its swipe is saved (#10187, #10188). Every scan reads and saves through `lorebookTurn`.
+    const lorebookTurn = createLorebookTurn({
+      chats,
+      chatId: input.chatId,
+      regenerateMessageId: input.regenerateMessageId,
+      continueMessageId: input.continueMessageId,
+      impersonateDraft: input.impersonateDraft,
+    });
+    const persistLorebookState = lorebookTurn.persist;
     const spatialRequestError = validateSpatialGenerationRequest({
       mode: requestChatMode,
       origin: resolveSpatialGenerationOrigin(input),
@@ -4085,18 +4091,17 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             input,
             resolvePromptMacrosWithoutVariableWrites,
           );
-        const deferredLorebookEntryStateBaseline = deferConversationLorebookScanToResponder
-          ? ((chatMeta.entryStateOverrides as Record<string, { ephemeral?: number | null; enabled?: boolean }>) ??
-            undefined)
-          : undefined;
-        const deferredLorebookTimingStateBaseline = deferConversationLorebookScanToResponder
-          ? ((chatMeta.entryTimingStates as Record<string, LorebookEntryTimingState>) ?? undefined)
+        const deferredLorebookTimingBaseline = deferConversationLorebookScanToResponder
+          ? await lorebookTurn.read(chatMeta)
           : undefined;
         const scanConversationLorebooks = async (
           targetCharacterIds: string[],
           options: { previewOnly?: boolean; recordSnapshot?: boolean } = {},
         ) => {
           sendProgress("lorebooks");
+          const lorebookTiming = options.previewOnly
+            ? deferredLorebookTimingBaseline
+            : await lorebookTurn.read(chatMeta);
           const lorebookResult = await processLorebooks(app.db, toLorebookScanMessages(), null, {
             chatId: input.chatId,
             characterIds: withIdentityLorebookScope(targetCharacterIds),
@@ -4110,13 +4115,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             semanticEmbeddingsByLorebookId: lorebookSemanticEmbeddingsById,
             semanticEmbeddingSpaceId: lorebookSemanticEmbeddingSpaceId,
             semanticSimilarityBaseline: lorebookSemanticSimilarityBaseline,
-            entryStateOverrides: options.previewOnly
-              ? deferredLorebookEntryStateBaseline
-              : ((chatMeta.entryStateOverrides as Record<string, { ephemeral?: number | null; enabled?: boolean }>) ??
-                undefined),
-            entryTimingStates: options.previewOnly
-              ? deferredLorebookTimingStateBaseline
-              : ((chatMeta.entryTimingStates as Record<string, LorebookEntryTimingState>) ?? undefined),
+            entryStateOverrides: lorebookTiming?.entryStateOverrides,
+            entryTimingStates: lorebookTiming?.entryTimingStates,
             previewOnly: options.previewOnly,
             generationTriggers: lorebookGenerationTriggers,
             resolveContent: resolvePromptMacrosForLorebook,
@@ -4329,10 +4329,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             semanticEmbeddingsByLorebookId: lorebookSemanticEmbeddingsById,
             semanticEmbeddingSpaceId: lorebookSemanticEmbeddingSpaceId,
             semanticSimilarityBaseline: lorebookSemanticSimilarityBaseline,
-            entryStateOverrides:
-              (chatMeta.entryStateOverrides as Record<string, { ephemeral?: number | null; enabled?: boolean }>) ??
-              undefined,
-            entryTimingStates: (chatMeta.entryTimingStates as Record<string, LorebookEntryTimingState>) ?? undefined,
+            ...(await lorebookTurn.read(chatMeta)),
             gameState: null,
             generationTriggers: lorebookGenerationTriggers,
             groupScenarioOverrideText:
@@ -4929,10 +4926,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             semanticEmbeddingsByLorebookId: lorebookSemanticEmbeddingsById,
             semanticEmbeddingSpaceId: lorebookSemanticEmbeddingSpaceId,
             semanticSimilarityBaseline: lorebookSemanticSimilarityBaseline,
-            entryStateOverrides:
-              (chatMeta.entryStateOverrides as Record<string, { ephemeral?: number | null; enabled?: boolean }>) ??
-              undefined,
-            entryTimingStates: (chatMeta.entryTimingStates as Record<string, LorebookEntryTimingState>) ?? undefined,
+            ...(await lorebookTurn.read(chatMeta)),
             generationTriggers: lorebookGenerationTriggers,
             resolveContent: resolvePromptMacrosForLorebook,
             resolveDecisions: lorebookDecisions,
@@ -5688,11 +5682,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 semanticEmbeddingsByLorebookId: lorebookSemanticEmbeddingsById,
                 semanticEmbeddingSpaceId: lorebookSemanticEmbeddingSpaceId,
                 semanticSimilarityBaseline: lorebookSemanticSimilarityBaseline,
-                entryStateOverrides:
-                  (chatMeta.entryStateOverrides as Record<string, { ephemeral?: number | null; enabled?: boolean }>) ??
-                  undefined,
-                entryTimingStates:
-                  (chatMeta.entryTimingStates as Record<string, LorebookEntryTimingState>) ?? undefined,
+                ...(await lorebookTurn.read(chatMeta)),
                 generationTriggers: lorebookGenerationTriggers,
                 resolveContent: resolvePromptMacrosForLorebook,
                 resolveDecisions: lorebookDecisions,
@@ -6729,8 +6719,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             ),
           ),
           embeddingSource: memoryRecallEmbeddingSource,
-          entryStateOverrides:
-            (chatMeta.entryStateOverrides as Record<string, { enabled?: boolean; ephemeral?: number | null }>) ?? {},
+          entryStateOverrides: (await lorebookTurn.read(chatMeta)).entryStateOverrides ?? {},
           filterSourceLorebookIds: filterChatActiveLorebookSourceIdsForPrompt,
           gameState: gameState as GameStateForScanning | null,
           generationTriggers: lorebookGenerationTriggers,
@@ -7521,9 +7510,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               // this chat without touching the global lorebook, and ephemeral entries
               // carry per-chat countdown state. Mirrors the projection the standard
               // lorebook activation pipeline does in services/lorebook/index.ts.
-              const entryStateOverrides =
-                (chatMeta.entryStateOverrides as Record<string, { enabled?: boolean; ephemeral?: number | null }>) ??
-                {};
+              const entryStateOverrides = (await lorebookTurn.read(chatMeta)).entryStateOverrides ?? {};
               // Skip:
               //   - Disabled entries (off-limits, by global flag or per-chat override).
               //   - Chat-active constant entries, which are already injected by the standard lorebook path.
@@ -12502,6 +12489,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             // Cache the lorebook scan that produced the prompt so Active Context
             // reflects the last generation instead of a best-effort rescan.
             extraUpdate.lorebookScan = lorebookScanSnapshot;
+            // What this reply did to the lorebook timing, so a reroll, a swipe switch or a delete can take it back.
+            const lorebookTimingChanges = await lorebookTurn.record();
+            if (lorebookTimingChanges) extraUpdate.lorebookTimingChanges = lorebookTimingChanges;
             extraUpdate.chatSummaryFingerprint = fingerprintChatSummary(chatMeta.summary);
             if (advancedMemoryReceipt) extraUpdate.advancedMemoryReceipt = advancedMemoryReceipt;
             // A continuation has its own prompt, but regenerating the whole message
@@ -12638,6 +12628,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             // The turn goes on with the row as now saved, so the ready reply carries these extras, such as where its
             // sound cues are, without reading the row again (#10011).
             savedMsg = refreshedMsg ?? savedMsg;
+            // The reroll's swipe is saved and shown: its timing takes the place of the swipe it replaced.
+            if (input.regenerateMessageId) {
+              await lorebookTurn
+                .commit(lorebookTimingChanges)
+                .catch((error) => logger.error(error, "[lorebook] Could not put a reroll's timing in place"));
+            }
             sendSseEvent(reply, {
               type: "message_saved",
               data: heldForRewrite(savedMsg),
