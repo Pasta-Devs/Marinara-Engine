@@ -68,6 +68,8 @@ export function WardrobeSection({
   const [opened, setViewing] = useState<{ chatId: string; entity: Entity; item: WardrobeItem; title: string } | null>(
     null,
   );
+  // Cleared, not just hidden: coming back to the first chat must not reopen it.
+  if (opened && opened.chatId !== chat.id) setViewing(null);
   const viewing = opened?.chatId === chat.id ? opened : null;
   // Each pick sends the whole map. Serialized keeps the requests in order; building the map from the cache,
   // which already holds the previous pick's optimistic update, keeps Outfit-then-Form from dropping the Outfit.
