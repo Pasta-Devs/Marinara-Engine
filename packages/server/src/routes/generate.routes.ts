@@ -1462,9 +1462,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       }
       input.impersonateBlockAgents = true;
     }
-    // A draft leaves the lorebook's sticky and cooldown timers where they were: it was not a turn yet.
+    // Only a new turn advances the lorebook's sticky, cooldown, delay and ephemeral counters. A draft is not a turn
+    // yet, and a reroll is another take on the same reply, so the chat keeps the timing its original reply left.
     const persistLorebookState = (args: Parameters<typeof persistLorebookRuntimeState>[0]) =>
-      input.impersonateDraft ? Promise.resolve({}) : persistLorebookRuntimeState(args);
+      input.impersonateDraft || input.regenerateMessageId ? Promise.resolve({}) : persistLorebookRuntimeState(args);
     const spatialRequestError = validateSpatialGenerationRequest({
       mode: requestChatMode,
       origin: resolveSpatialGenerationOrigin(input),
