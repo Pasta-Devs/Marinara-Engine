@@ -1889,7 +1889,9 @@ export function ConversationInput({
     },
     [activeChatId, isSendBlocked, delayedCharacterInfo, generate, guideGenerations, hasInput, localizeUi],
   );
-  const showCharPicker = !!chatCharacters && chatCharacters.length > 1 && !!activeChatCharacters?.length;
+  // A chat with every character disabled treats all of them as active (docs/chats/group-chats.md), so the picker lists everyone.
+  const pickerCharacters = activeChatCharacters?.length ? activeChatCharacters : chatCharacters;
+  const showCharPicker = !!chatCharacters && chatCharacters.length > 1;
   const showDraftTranslateButton = chatMetadata.showInputTranslateButton === true;
   const mobilePickerTabs: ConversationMediaPickerTab[] = [
     { id: "emoji", label: "Emoji" },
@@ -2459,7 +2461,7 @@ export function ConversationInput({
           open={charPickerOpen}
           onClose={() => setCharPickerOpen(false)}
           anchorRef={charPickerBtnRef}
-          characters={activeChatCharacters!}
+          characters={pickerCharacters!}
           showSmart={false}
           onTrigger={(characterId) => void handleCharacterResponse(characterId)}
         />
