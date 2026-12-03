@@ -6,6 +6,7 @@ import {
 } from "../utils/stored-secrets.js";
 import {
   fetchProviderModels,
+  openAiVoiceUrl,
   resolveAudioConfig,
   TTS_CONNECTION_UNAVAILABLE,
   ttsCatalogHeaders,
@@ -74,6 +75,7 @@ import {
   normalizeVideoGenerationProfile,
   updateConnectionAccountSchema,
   speaksOpenAIChat,
+  chatRequestBaseUrl,
   type AtlasCloudVideoModelSchemaResponse,
   type ConnectionTestAuthErrorCode,
 } from "@marinara-engine/shared";
@@ -507,6 +509,8 @@ export function buildConnectionTestCatalogUrl(
   if (provider === "audio" && (audioSource || "elevenlabs") === "elevenlabs") {
     return `${normalizedBaseUrl.replace(/\/v\d+$/, "")}/v1/models`;
   }
+  // An OpenAI-compatible voice address may be the whole `/audio/speech` endpoint (#10193).
+  if (provider === "audio" && audioSource === "openai") return openAiVoiceUrl(normalizedBaseUrl, modelsEndpoint);
   return `${normalizedBaseUrl}${modelsEndpoint}`;
 }
 
@@ -553,7 +557,7 @@ const accessCheckSchema = z.object({
 
 function normalizeConnectionTestBaseUrl(baseUrl: string, provider: string): string {
   if (provider === "google") return normalizeGoogleGenerativeLanguageBaseUrl(baseUrl);
-  if (provider !== "image_generation") return baseUrl.replace(/\/+$/, "");
+  if (provider !== "image_generation") return chatRequestBaseUrl(provider, baseUrl);
   try {
     return normalizeLoopbackUrl(baseUrl).replace(/\/+$/, "");
   } catch {
@@ -1433,7 +1437,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
       if (conn.provider === "image_generation" && imageSource === "codex_chatgpt") {
         return { models: [{ id: CODEX_IMAGE_MODEL, name: "GPT Image 2" }] };
       }
-      baseUrl = normalizeConnectionTestBaseUrl(baseUrl, conn.provider);
+      baseUrl = normalizeConnectionTestBaseUrl(baseUrl, decisionVendor ?? conn.provider);
       const lowerBase = baseUrl.toLowerCase();
       const sanitizeProviderBody = (body: string): string => {
         if (body.includes("<html") || body.includes("<!DOCTYPE")) {
@@ -1804,7 +1808,12 @@ export async function connectionsRoutes(app: FastifyInstance) {
       const modelsUrl =
         conn.provider === "google_vertex"
           ? buildGoogleVertexModelUrl(baseUrl, conn.model, "models")
-          : `${baseUrl}${provider?.modelsEndpoint || "/models"}`;
+          : buildConnectionTestCatalogUrl(
+              baseUrl,
+              conn.provider,
+              provider?.modelsEndpoint || "/models",
+              conn.audioSource,
+            );
 
       const res = await safeFetch(modelsUrl, {
         headers: requestHeadersWithDefaultUserAgent(headers),
@@ -2061,7 +2070,8 @@ export async function connectionsRoutes(app: FastifyInstance) {
     // OpenRouter and NanoGPT list models for any key, so their key has its own check.
     // A model list only proves the key at the provider's own address; a proxy or custom server may ignore keys.
     const defaultUrl = (PROVIDERS[provider as keyof typeof PROVIDERS].defaultBaseUrl || "").replace(/\/+$/, "");
-    let keyOk: boolean | null = apiKey && defaultUrl && baseUrl.replace(/\/+$/, "") === defaultUrl ? true : null;
+    let keyOk: boolean | null =
+      apiKey && defaultUrl && chatRequestBaseUrl(provider, baseUrl) === defaultUrl ? true : null;
     let status: number | null = null;
     const keyCheck = apiKey ? buildKeyCheck(provider, normalizeConnectionTestBaseUrl(baseUrl, provider)) : null;
     if (keyCheck) {
@@ -2575,7 +2585,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
 
     const { PROVIDERS } = await import("@marinara-engine/shared");
     const providerDef = PROVIDERS[conn.provider as keyof typeof PROVIDERS];
-    const baseUrl = (conn.baseUrl || providerDef?.defaultBaseUrl || "").replace(/\/+$/, "");
+    const baseUrl = chatRequestBaseUrl(conn.provider, conn.baseUrl || providerDef?.defaultBaseUrl || "");
 
     // Local subscription/session providers manage their own endpoint, so skip
     // the baseUrl precondition. Every HTTP provider still requires one.

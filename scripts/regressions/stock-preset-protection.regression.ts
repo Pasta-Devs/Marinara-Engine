@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,7 +12,10 @@ process.env.DATA_DIR = dir;
 process.env.FILE_STORAGE_DIR = join(dir, "storage");
 const { restoreStockPresetDefaults, seedDefaultPreset } = await import("../../packages/server/src/db/seed.js");
 const { createFileNativeDB } = await import("../../packages/server/src/db/file-backed-store.js");
+const { chatPresets } = await import("../../packages/server/src/db/schema/index.js");
 const { createAppSettingsStorage } = await import("../../packages/server/src/services/storage/app-settings.storage.js");
+const { createChatPresetsStorage } = await import("../../packages/server/src/services/storage/chat-presets.storage.js");
+const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
 const { createPromptsStorage } = await import("../../packages/server/src/services/storage/prompts.storage.js");
 const { promptsRoutes } = await import("../../packages/server/src/routes/prompts.routes.js");
 const db = await createFileNativeDB();
@@ -219,6 +222,147 @@ try {
     afterDeletion.find((preset) => preset.id === copy.id)?.isDefault,
     "true",
     "recovering the stock preset preserves the user's chosen default",
+  );
+
+  // An update that rewrites an option's text keeps every stored selection on the option it chose. Chats and
+  // profiles store the option's text, and text that matches no option falls back to the first one (SFW to NSFW).
+  type Envelope = NonNullable<Parameters<typeof seedDefaultPreset>[1]>["envelope"];
+  type Option = { id: string; label: string; value: string };
+  const current = JSON.parse(
+    readFileSync(new URL("../../packages/server/src/db/default-preset.json", import.meta.url), "utf8"),
+  ) as Envelope;
+  const rewritten = new Set(["role", "guidelines", "length"]);
+  const older = structuredClone(current);
+  for (const block of older.data.choiceBlocks ?? []) {
+    if (!rewritten.has(String(block.variableName))) continue;
+    const options = (typeof block.options === "string" ? JSON.parse(block.options) : block.options) as Option[];
+    block.options = JSON.stringify(options.map((option) => ({ ...option, value: `older ${option.value}` })));
+  }
+  const optionValue = (envelope: Envelope, variableName: string, label: string) => {
+    const block = envelope.data.choiceBlocks?.find((candidate) => candidate.variableName === variableName);
+    const options = (typeof block?.options === "string" ? JSON.parse(block.options) : block?.options) as Option[];
+    const value = options.find((option) => option.label === label)?.value;
+    assert.ok(value, `${variableName} has a ${label} option`);
+    return value;
+  };
+  const before = (variableName: string, label: string) => optionValue(older, variableName, label);
+  const after = (variableName: string, label: string) => optionValue(current, variableName, label);
+
+  await seedDefaultPreset(db, { hash: "older-bundle", envelope: older });
+  const stock = (await storage.list()).find(isStockMarinaraUniversalPreset);
+  assert.ok(stock);
+
+  const chatsStorage = createChatsStorage(db);
+  const chatWith = async (promptPresetId: string, presetChoices: Record<string, string | string[]>) => {
+    const chat = await chatsStorage.create({
+      name: "Preset choices",
+      mode: "roleplay",
+      characterIds: [],
+      groupId: null,
+      personaId: null,
+      connectionId: null,
+      promptPresetId,
+    });
+    assert.ok(chat);
+    await chatsStorage.patchMetadata(chat.id, { presetChoices });
+    return chat.id;
+  };
+  const choicesOf = async (chatId: string) =>
+    JSON.parse((await chatsStorage.getById(chatId))!.metadata as string).presetChoices;
+  const chosen = {
+    role: before("role", "Roleplayer"),
+    guidelines: before("guidelines", "SFW"),
+    length: [before("length", "Chapter"), before("length", "Short")],
+    narration: before("narration", "First Person"),
+  };
+  const kept = {
+    guidelines: "",
+    length: [],
+    role: "A role that matches no option",
+  };
+  const chosenChat = await chatWith(stock.id, chosen);
+  const keptChat = await chatWith(stock.id, kept);
+  const otherPresetChat = await chatWith(matchingUserPreset.id, chosen);
+
+  const profiles = createChatPresetsStorage(db);
+  const profileFor = (presetId: string) =>
+    profiles.create({
+      name: "Preset choices",
+      mode: "roleplay",
+      settings: {
+        promptPresetId: presetId,
+        presetVariables: {
+          presetId,
+          choices: { guidelines: before("guidelines", "SFW"), role: [before("role", "Writer")] },
+        },
+      },
+    });
+  const stockProfile = await profileFor(stock.id);
+  const otherProfile = await profileFor(matchingUserPreset.id);
+  assert.ok(stockProfile && otherProfile);
+
+  const setupDefaults = (presetId: string) => ({
+    promptPresetId: presetId,
+    metadata: { presetChoices: { guidelines: before("guidelines", "SFW") } },
+  });
+  await appSettings.set(
+    "ui",
+    JSON.stringify({
+      chatWizardDefaults: { roleplay: setupDefaults(stock.id), conversation: setupDefaults(matchingUserPreset.id) },
+      __updatedAt: 1,
+    }),
+  );
+
+  // A startup that stops partway through the remap changes nothing, so the next one remaps everything.
+  const presetCount = (await storage.list()).length;
+  const stopping: typeof db = {
+    ...db,
+    update: (table) => {
+      if (table === chatPresets) throw new Error("startup stopped");
+      return db.update(table);
+    },
+    transaction: (fn) => db.transaction(() => fn(stopping)),
+  };
+  await assert.rejects(seedDefaultPreset(stopping), /startup stopped/);
+  assert.deepEqual(await choicesOf(chosenChat), chosen, "a stopped remap leaves chats on their old text");
+
+  await seedDefaultPreset(db);
+  assert.equal((await storage.list()).length, presetCount, "the rerun is a plain update, not a restore with a copy");
+  assert.deepEqual(
+    await choicesOf(chosenChat),
+    {
+      role: after("role", "Roleplayer"),
+      guidelines: after("guidelines", "SFW"),
+      length: [after("length", "Chapter"), after("length", "Short")],
+      narration: after("narration", "First Person"),
+    },
+    "a chat on the stock preset keeps the options it chose, single and listed",
+  );
+  assert.deepEqual(await choicesOf(keptChat), kept, "OFF and unknown selections stay as they were");
+  assert.deepEqual(await choicesOf(otherPresetChat), chosen, "a chat on another preset is untouched");
+  assert.deepEqual(
+    (await profiles.getById(stockProfile.id))?.settings.presetVariables?.choices,
+    { guidelines: after("guidelines", "SFW"), role: [after("role", "Writer")] },
+    "a settings profile saved for the stock preset keeps the options it chose",
+  );
+  assert.deepEqual(
+    (await profiles.getById(otherProfile.id))?.settings.presetVariables,
+    otherProfile.settings.presetVariables,
+    "a settings profile saved for another preset is untouched",
+  );
+  assert.deepEqual(
+    JSON.parse((await appSettings.get("ui"))!),
+    {
+      chatWizardDefaults: {
+        roleplay: {
+          promptPresetId: stock.id,
+          metadata: { presetChoices: { guidelines: after("guidelines", "SFW") } },
+        },
+        conversation: setupDefaults(matchingUserPreset.id),
+      },
+      __updatedAt: 1,
+    },
+    "saved chat setup defaults keep the options they chose, only for the stock preset",
   );
 } finally {
   await app.close();

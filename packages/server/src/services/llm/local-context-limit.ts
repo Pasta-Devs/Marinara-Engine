@@ -1,3 +1,4 @@
+import { chatRequestBaseUrl } from "@marinara-engine/shared";
 import { isProviderLocalUrlsEnabled } from "../../config/runtime-config.js";
 import { isLocalInferenceBaseUrl } from "../../middleware/ip-allowlist.js";
 import { safeFetch } from "../../utils/security.js";
@@ -43,7 +44,7 @@ export async function fetchLocalContextLimit(connection: LocalConnection & { api
   if (!canRefreshLocalContext(connection)) return null;
   let root: URL;
   try {
-    root = new URL(connection.baseUrl!);
+    root = new URL(chatRequestBaseUrl(connection.provider, connection.baseUrl!));
   } catch {
     return null;
   }
@@ -86,7 +87,7 @@ export function localAbortAddress(connection: LocalConnection): string | null {
   if (!canRefreshLocalContext(connection)) return null;
   let root: URL;
   try {
-    root = new URL(connection.baseUrl!);
+    root = new URL(chatRequestBaseUrl(connection.provider, connection.baseUrl!));
   } catch {
     return null;
   }

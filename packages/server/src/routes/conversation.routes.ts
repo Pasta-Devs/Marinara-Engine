@@ -12,12 +12,8 @@ import { createCharactersStorage, withCharacterUpdateQueue } from "../services/s
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { createLLMProvider } from "../services/llm/provider-registry.js";
 import { withConnectionFallbackProvider } from "../services/llm/connection-fallback-provider.js";
-import {
-  CONVERSATION_SCHEDULE_DAYS,
-  PROVIDERS,
-  isChatProvider,
-  localAuthProviderBaseUrl,
-} from "@marinara-engine/shared";
+import { CONVERSATION_SCHEDULE_DAYS, isChatProvider } from "@marinara-engine/shared";
+import { resolveBaseUrl } from "../services/generation/connection-base-url.js";
 import type { CharacterData, ConversationStatusOverride } from "@marinara-engine/shared";
 import {
   generateCharacterSchedule,
@@ -63,16 +59,6 @@ import {
 import { parseConversationStatusOverrides } from "../services/generation/conversation-context-utils.js";
 import { notFound } from "../utils/not-found.js";
 import { pickFromRandomPool } from "../services/connections/random-pool.js";
-
-function resolveBaseUrl(connection: { baseUrl: string | null; provider: string }): string {
-  if (connection.baseUrl) return connection.baseUrl;
-  // Login-backed providers own their endpoint internally; return sentinels so
-  // downstream baseUrl gates pass.
-  const localAuthBaseUrl = localAuthProviderBaseUrl(connection.provider);
-  if (localAuthBaseUrl) return localAuthBaseUrl;
-  const providerDef = PROVIDERS[connection.provider as keyof typeof PROVIDERS];
-  return providerDef?.defaultBaseUrl ?? "";
-}
 
 function hasSchedules(value: unknown): value is CharacterSchedules {
   return !!value && typeof value === "object" && Object.keys(value as Record<string, unknown>).length > 0;

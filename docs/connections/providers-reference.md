@@ -164,7 +164,7 @@ The model list shows the models that volunteers run at the moment, so it changes
 
 ### OpenAI-compatible
 
-**OpenAI-compatible** connects a server or proxy that accepts the OpenAI request format, such as Ollama, LM Studio, or KoboldCpp. In the **Add account** window it appears as **OpenAI-compatible address**. The key can stay empty for most local servers. You enter the address. See [Connecting a Local or Self-Hosted Model](local-self-hosted.md). For the small model Marinara runs by itself, see [Built-in Model Setup](local-model.md).
+**OpenAI-compatible** connects a server or proxy that accepts the OpenAI request format, such as Ollama, LM Studio, or KoboldCpp. In the **Add account** window it appears as **OpenAI-compatible address**. The key can stay empty for most local servers. You enter the address: the server's `/v1` address, or its full chat address ending in `/chat/completions`. See [Connecting a Local or Self-Hosted Model](local-self-hosted.md). For the small model Marinara runs by itself, see [Built-in Model Setup](local-model.md).
 
 ## Images and video
 
@@ -185,9 +185,11 @@ Under **Voice**, an audio service speaks character voices and narration. Pick an
 | Source | What it is |
 | --- | --- |
 | ElevenLabs | Character voices and narration. |
-| OpenAI-compatible | OpenAI, or any server that copies OpenAI's speech format. |
+| OpenAI-compatible | OpenAI, or any server that copies OpenAI's speech format. Its address can be the full speech URL ending in `/audio/speech`. |
 | PocketTTS | A free voice server you run on your own computer. |
 | xAI Voice | xAI's voice service. |
+
+The **Voice** type chip in **Add** lists **ElevenLabs**, **PocketTTS**, **Own speech server**, **Built-in model (TTS)** when your computer can run it, and the chat services whose key also buys speech: OpenAI, xAI and NanoGPT. **Own speech server** is an OpenAI-compatible speech server you run, such as Kokoro or AllTalk, with a **Server address** and an optional key. See [Your own speech server](../media/tts-setup.md#your-own-speech-server).
 
 Each source fills in a default address and model. **Default voice** is the voice used when nothing more specific, such as a per-character voice, is set. **Request timeout (seconds)** is how long Marinara waits for one spoken line. Raise it for a slow voice server.
 
@@ -195,13 +197,13 @@ To choose the speech account Marinara uses by default, click **Voice** on the **
 
 ## Music & Sound Effects
 
-This account type makes instrumental music and sound effects, separately from speech. The **Add account** window has no tile for it. These accounts come from an upgrade (see below) or an import. You edit one with **Edit model**, where you pick its service and turn on **Music generation**, **Sound-effect generation**, or both. Game setup asks for one in **Music & Sound Effects account**, and its default choice is **Use the default Music & Sound Effects account**.
+This account type makes instrumental music and sound effects, separately from speech. To add one, click **Music** in **Add account**, then **ElevenLabs**, **SunoAPI** or **Own music server**. See [Adding a Music & Sound Effects account](connecting-to-a-provider.md#adding-a-music--sound-effects-account). An upgrade (see below) or an import can also create one. You edit one with **Edit model**, where you pick its service and turn on **Music generation**, **Sound-effect generation**, or both. Game setup asks for one in **Music & Sound Effects account**, and its default choice is **Use the default Music & Sound Effects account**.
 
 The services:
 
 - **ElevenLabs**: default address `https://api.elevenlabs.io`. Needs an ElevenLabs key. Music and sound effects have separate model fields.
 - **SunoAPI**: default address `https://apibox.erweima.ai`. Needs a key from [sunoapi.org](https://sunoapi.org/) and a public HTTPS **SunoAPI music callback URL** when music is on. This is SunoAPI's own service, not a Suno subscription sign-in.
-- **Custom compatible server**: your server's address. Needs an explicit music or sound-effect endpoint path and a supported request format. See [compatible audio contracts](../media/tts-setup.md#game-music-and-sound-effects-on-a-compatible-audio-server).
+- **Custom compatible server** (**Own music server** in **Add account**): your server's address. Needs an explicit music or sound-effect endpoint path and a supported request format. See [compatible audio contracts](../media/tts-setup.md#game-music-and-sound-effects-on-a-compatible-audio-server).
 
 Notes:
 

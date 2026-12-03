@@ -70,6 +70,7 @@ import {
   createLLMProvider,
   normalizeCohereOpenAIBaseUrl,
 } from "../../packages/server/src/services/llm/provider-registry.js";
+import { resolveBaseUrl } from "../../packages/server/src/services/generation/connection-base-url.js";
 import {
   runWithGenerationFallbackNotifier,
   type GenerationFallbackNotice,
@@ -2706,6 +2707,25 @@ assert.notEqual(
   imageAdmissionKey("https://other.example.com/v1", "openai"),
   "different OpenAI hosts must keep separate admission keys",
 );
+// #10192: an OpenAI-style image address is used as typed. Only its last part may be an images endpoint.
+for (const [typed, sent, reason] of [
+  ["https://images.example.com/api/v1", "https://images.example.com/api/v1/images/generations", "an /api/v1 path"],
+  ["https://images.example.com/api/", "https://images.example.com/api/images/generations", "an /api path"],
+  ["https://images.example.com", "https://images.example.com/v1/images/generations", "a bare origin"],
+  [
+    "https://images.example.com/api/v1/images/edits",
+    "https://images.example.com/api/v1/images/generations",
+    "a full endpoint URL",
+  ],
+  [
+    "https://images.example.com/openai/deployments/art?api-version=2025-04-01#top",
+    "https://images.example.com/openai/deployments/art/images/generations?api-version=2025-04-01",
+    "a query string, without the fragment",
+  ],
+  ["https://nano-gpt.com/api/v1", "https://nano-gpt.com/v1/images/generations", "NanoGPT's /api/v1 account path"],
+] as const) {
+  assert.equal(imageAdmissionKey(typed, "openai"), sent, `OpenAI image address with ${reason}`);
+}
 assert.equal(
   imageAdmissionKey("http://127.0.0.1:8188", "comfyui"),
   "http://127.0.0.1:8188",
@@ -5191,6 +5211,7 @@ try {
 }
 
 // #9097: a base URL saved with a trailing slash must not reach the server as "//chat/completions" (llama.cpp 404s it).
+// #10193: a pasted full "/chat/completions" address must not repeat it either.
 {
   const paths: string[] = [];
   const slashServer = createServer(async (request, response) => {
@@ -5203,9 +5224,26 @@ try {
   try {
     const address = slashServer.address();
     assert.ok(address && typeof address === "object");
-    const provider = createLLMProvider("custom", `http://127.0.0.1:${address.port}/v1/`, "");
-    await provider.chatComplete([{ role: "user", content: "hi" }], { model: "local", stream: false });
-    assert.deepEqual(paths, ["/v1/chat/completions"]);
+    for (const path of ["/v1/", "/v1/chat/completions", "/v1/chat/completions/"]) {
+      const provider = createLLMProvider("custom", `http://127.0.0.1:${address.port}${path}`, "");
+      await provider.chatComplete([{ role: "user", content: "hi" }], { model: "local", stream: false });
+    }
+    assert.deepEqual(paths, ["/v1/chat/completions", "/v1/chat/completions", "/v1/chat/completions"]);
+    // Only OpenAI-style chat accounts are trimmed: a media address keeps its endpoint for its own source to read.
+    assert.equal(
+      resolveBaseUrl({ provider: "image_generation", baseUrl: "https://openrouter.ai/api/v1/chat/completions" }),
+      "https://openrouter.ai/api/v1/chat/completions",
+    );
+    assert.equal(
+      resolveBaseUrl({ provider: "openrouter", baseUrl: "https://openrouter.ai/api/v1/chat/completions" }),
+      "https://openrouter.ai/api/v1",
+    );
+    // CodeQL js/polynomial-redos: a long run of slashes inside the address is trimmed in linear time. The old
+    // /\/+$/ backtracked over it for seconds.
+    const slashRun = `http://127.0.0.1${"/".repeat(100_000)}v1`;
+    const started = performance.now();
+    assert.equal(resolveBaseUrl({ provider: "custom", baseUrl: `${slashRun}///` }), slashRun);
+    assert.ok(performance.now() - started < 1000, "a run of slashes is trimmed in linear time");
   } finally {
     await new Promise<void>((resolve) => slashServer.close(() => resolve()));
   }

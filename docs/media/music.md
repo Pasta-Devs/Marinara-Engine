@@ -2,6 +2,8 @@
 
 **Music DJ** plays background music that matches your scene. This guide shows how to connect Spotify, YouTube or your own audio files, use the music player, and use music in Game Mode and Conversation.
 
+Music DJ plays songs that already exist. To have Marinara compose new music and sound effects, see [Generate music and sound effects](#generate-music-and-sound-effects).
+
 ## What Music DJ is
 
 **Music DJ** is an optional downloadable agent. An agent is a helper that runs in the background of a chat. After each reply, it can read the mood of the scene and play matching music.
@@ -157,6 +159,10 @@ In Conversation you cannot add Music DJ as an agent. Characters play songs throu
 2. Turn on **Music** ("Let characters play songs through the active Music Player").
 
 A character can then name a song for Spotify, or describe a track for YouTube, and Marinara plays it through the active source. This works even when Music DJ is not enabled anywhere. It needs only Spotify connected or a YouTube key saved. If Spotify is not connected or lacks playback permission, a Spotify song command does nothing and shows no error.
+
+## Generate music and sound effects
+
+Marinara can also compose new instrumental music and sound effects, without Music DJ. Game Mode and Gacha Forge make both, and Roleplay's **Sound Cues** make sound effects. It needs a **Music & Sound Effects** account from ElevenLabs, SunoAPI or your own compatible server. To add one, open **Connections → Add account** and click **Music**. See [Adding a Music & Sound Effects account](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account) and [Generated sound effects and music](../game/game-assets.md#generated-sound-effects-and-music).
 
 ## Troubleshooting
 

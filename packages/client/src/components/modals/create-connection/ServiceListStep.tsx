@@ -14,8 +14,8 @@ import {
   LOCAL_PRESETS,
   SEARCH_ALIASES,
   SECONDARY_CLASS,
-  SELF_HOSTED,
   SERVICE_GROUPS,
+  isSelfHosted,
   kindsOf,
   ServiceTile,
   mediaBackendOf,
@@ -40,7 +40,7 @@ const GOOD_NEWS = new Set<ServiceId>([
  * The model types a tile offers, in chip and filter order (Text = chat). Decision lists services with decision
  * models of their own (NanoGPT) and decision servers, not every chat service whose models could answer one.
  */
-const TYPES = ["text", "image", "video", "voice", "decision"] as const;
+const TYPES = ["text", "image", "video", "voice", "decision", "music"] as const;
 type ModelType = (typeof TYPES)[number];
 export const typesOf = (key: ServiceId): ModelType[] => {
   const kinds = kindsOf(key);
@@ -89,7 +89,7 @@ export function ServiceListStep({
     if (key === "openrouter" || key === "aihorde" || key === "beavernet") return t("connections.add.tag.free");
     if (key === "openai_chatgpt" || key === "claude_subscription" || key === "grok_subscription")
       return t("connections.add.tag.signIn");
-    if (media && SELF_HOSTED.has(media.source)) return t("connections.add.tag.selfHosted");
+    if (media && isSelfHosted(media)) return t("connections.add.tag.selfHosted");
     return null;
   };
   type Tile = {

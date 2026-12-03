@@ -10,6 +10,11 @@ assert.equal(
   localAbortAddress({ provider: "custom", baseUrl: "http://localhost:5001/api/v1/" }),
   "http://localhost:5001/api/extra/abort",
 );
+// #10193: a pasted full chat address asks the same server.
+assert.equal(
+  localAbortAddress({ provider: "custom", baseUrl: "http://127.0.0.1:5001/v1/chat/completions" }),
+  "http://127.0.0.1:5001/api/extra/abort",
+);
 assert.equal(
   localAbortAddress({ provider: "custom", baseUrl: "https://gpu.example.com/v1", treatAsLocalEndpoint: "true" }),
   "https://gpu.example.com/api/extra/abort",

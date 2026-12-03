@@ -11,6 +11,7 @@ import {
   type ConnectionBalanceResponse,
   type CreateConnectionAccountInput,
   type FeatureModelConnections,
+  type GenerativeAudioSource,
   type UpdateConnectionAccountInput,
 } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
@@ -103,7 +104,10 @@ export function useCreateConnectionAccount() {
   return useMutation({
     mutationFn: (
       input: Partial<CreateConnectionAccountInput> &
-        Pick<CreateConnectionAccountInput, "provider"> & { model?: string },
+        Pick<CreateConnectionAccountInput, "provider"> & {
+          model?: string;
+          audioGenerationSource?: GenerativeAudioSource;
+        },
     ) => api.post<{ account: ConnectionAccountListItem; connectionId: string }>("/connection-accounts", input),
     // Not awaited: the refetch re-reads every open model catalog, which can take many seconds.
     onSuccess: () => void invalidate(),

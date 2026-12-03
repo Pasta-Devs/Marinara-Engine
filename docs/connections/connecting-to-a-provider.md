@@ -16,7 +16,7 @@ Most services ask you to sign up, and some ask you to add credit, before a key w
 
 1. Click **Connections** in the top bar. The panel opens in the sidebar. If you have no accounts yet, it asks **Where do your models come from?** and shows a few services. Click a service (not **Built-in model**). The **Add account** window opens on the key step. Go to step 4.
 2. Click **Add**. The **Add account** window opens with one list of services.
-3. Click the service you want. Type in the box labeled **Search providers** to find it, or click **Text**, **Image**, **Video** or **Voice** to show only services that make that type. Each tile lists the types its service offers.
+3. Click the service you want. Type in the box labeled **Search providers** to find it, or click **Text**, **Image**, **Video**, **Voice**, **Decision** or **Music** to show only services that make that type. Each tile lists the types its service offers.
 4. Click **API key** and paste your key. Click the eye button to check that you pasted all of it.
 5. Click **Connect**. Marinara tests the key. When it works, you see **Connected** with the number of models it found.
 6. Under **Found in … — use it for:**, each row is one job, such as **Main** or **Images**. Tick the jobs that should use the model Marinara found. If the service has no model list, type the model ID in the row. Click **Done**, or click **Skip** to keep the account without giving it a job.
@@ -38,11 +38,23 @@ If it did not work:
 The key step also shows these fields. Leave them empty unless you need them.
 
 - **Name (optional)**: the name shown in the panel. Empty means the service's name. A second account for the same service gets the last 4 characters of its key, such as `OpenAI · …a1b2`.
-- **Address**: where Marinara sends requests. Marinara uses the service's own address when it is empty. Fill it in only for a proxy, a gateway, or a server you run. Services that sign in on your computer do not show it.
+- **Address**: where Marinara sends requests. Marinara uses the service's own address when it is empty. Fill it in only for a proxy, a gateway, or a server you run. Services that sign in on your computer do not show it. For a service that uses the OpenAI chat format, a full address ending in `/chat/completions` also works. Marinara uses the part before it for every request.
 - **Requests per minute**: slows Marinara down on this account. Empty means no limit. Allowed values are 1 to 600.
 - **Parallel jobs**: how many requests run at the same time. Empty means no limit, except for a Custom account on your own computer or home network (or one marked self-hosted), where empty means two at a time. Allowed values are 1 to 16. In **Edit account** the same setting is called **Parallel requests**. When requests wait for a slot, they go in task order: agents that run before the reply, then the reply, then agents beside or after it, then everything else. With two or more, the reply always finds a slot free.
 
 Some services use a sign-in on your computer instead of a key. They show a **Sign in** tag and have no key field. See [Claude, ChatGPT, and Grok Subscription Connections](subscription-clis.md). For a server on your own computer, see [Connecting a Local or Self-Hosted Model](local-self-hosted.md). After a failed test, **Continue anyway** appears. It saves the account without a passing test.
+
+### Adding a Music & Sound Effects account
+
+A **Music & Sound Effects** account composes music and sound effects for Game Mode, Roleplay's **Sound Cues** and agents such as Gacha Forge. It is separate from the speech accounts that read messages aloud.
+
+1. In **Add account**, click **Music**. The list shows **ElevenLabs**, **SunoAPI** and **Own music server**.
+2. Click your service.
+3. Paste its API key. For **Own music server**, type the **Server address** first. Its key is optional.
+4. Click **Connect**. Marinara saves the account without testing the key. Sound effects are on. Music is on for **ElevenLabs** and **Own music server**. SunoAPI music stays off until you add its callback URL in the next step. With **ElevenLabs**, the window closes and the account is ready.
+5. With **SunoAPI** or **Own music server**, the account's model editor opens. For SunoAPI, enter the **SunoAPI music callback URL** and turn on **Music generation**. For your own server, choose the **Generation API format** and enter the endpoint paths. Then save.
+
+Your first Music & Sound Effects account becomes the default, which Game setup's **Use the default Music & Sound Effects account** uses. To check the key, open the account's model with **Edit model** and click **Generate test music**. Each test track can cost money with your service. For each service's details, see [Music & Sound Effects](providers-reference.md#music--sound-effects).
 
 ### Starting a chat with no account
 
