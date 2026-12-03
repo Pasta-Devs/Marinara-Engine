@@ -6,7 +6,6 @@
 // the already-downloaded files only (no network: the download is checked and pinned in local-emotion-model.ts) and
 // answers { id, text } with { id, scores } or { id, error }. Terminating the worker frees the model.
 import { parentPort, workerData } from "node:worker_threads";
-import { ONNX_SESSION_OPTIONS } from "../../../lib/onnx-session-options.js";
 
 interface EmotionModelWorkerData {
   /** transformers.js localModelPath: the folder that holds `modelId`. */
@@ -29,7 +28,6 @@ try {
   const classify = (await pipeline("text-classification", modelId, {
     dtype: "q8",
     local_files_only: true,
-    session_options: ONNX_SESSION_OPTIONS,
   })) as unknown as Classify;
   port.on("message", async (message: { id: number; text: string }) => {
     try {

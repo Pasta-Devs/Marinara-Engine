@@ -432,17 +432,20 @@ try {
   rmSync(dir, { recursive: true, force: true });
 }
 
-// #10197: by default ONNX Runtime pins a spinning thread to every core, so the embeddings made after each reply held
-// all six cores of a Rock Pi until it stopped responding. The local embedder asks for at most half the cores, with
-// idle threads asleep. A stand-in model (unless one is already downloaded) and a stub session: no network, no
-// inference.
-{
+// #10197: by default ONNX Runtime pins a spinning thread to every core, so the embeddings made after each reply could
+// hold every core of a small board. The local embedder asks for at most half the cores, with idle threads asleep. A
+// stand-in model (unless one is already downloaded) and a stub session: no network, no inference. The stand-in goes
+// only into a throwaway data folder, as scripts/run-regressions.mjs gives each file: an interrupted run would leave an
+// empty model behind, and the embedder never downloads over it.
+const modelDir = join(DATA_DIR, "models", "Xenova", "all-MiniLM-L6-v2");
+if (!existsSync(modelDir) && !DATA_DIR.startsWith(tmpdir())) {
+  console.log("Skipped the ONNX Runtime thread check: run it through scripts/run-regressions.mjs.");
+} else {
   type SessionOptions = {
     intraOpNumThreads?: number;
     extra?: { session?: { intra_op?: { allow_spinning?: string } } };
   };
   const ort = createRequire(new URL("../../../packages/server/package.json", import.meta.url))("onnxruntime-node");
-  const modelDir = join(DATA_DIR, "models", "Xenova", "all-MiniLM-L6-v2");
   const standIn = !existsSync(modelDir);
   if (standIn) {
     const model = { type: "WordLevel", vocab: { "[UNK]": 0 }, unk_token: "[UNK]" };

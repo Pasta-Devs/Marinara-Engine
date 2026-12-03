@@ -13,10 +13,10 @@
 // and cached in data/models/.
 import { existsSync } from "fs";
 import { createRequire } from "module";
+import { availableParallelism } from "os";
 import { dirname, join } from "path";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { logger } from "../lib/logger.js";
-import { ONNX_SESSION_OPTIONS } from "../lib/onnx-session-options.js";
 
 const MODEL_ID = "Xenova/all-MiniLM-L6-v2";
 const CACHE_DIR = join(DATA_DIR, "models");
@@ -84,7 +84,13 @@ async function getPipeline(): Promise<any> {
 
       const p = await createPipeline("feature-extraction", MODEL_ID, {
         dtype: "q8", // quantized for speed + small size
-        session_options: ONNX_SESSION_OPTIONS,
+        // By default ONNX Runtime starts a thread on every core, pins each one there and keeps them spinning between
+        // runs, so the embeddings made after each reply could hold every core of a small board (#10197). Half the
+        // cores, at least one, with idle threads asleep; giving a count also stops the pinning.
+        session_options: {
+          intraOpNumThreads: Math.max(1, Math.floor(availableParallelism() / 2)),
+          extra: { session: { intra_op: { allow_spinning: "0" } } },
+        },
       });
 
       const elapsed = Date.now() - start;
