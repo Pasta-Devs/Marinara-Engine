@@ -309,10 +309,10 @@ export function createLorebookTurn(args: {
       saved: { messageId: string; swipeIndex: number },
     ): Promise<"applied" | "nothing" | "stale"> {
       if (!rewound?.scanned || !record) return "nothing";
-      const shown = await args.chats.getMessage(saved.messageId);
-      if (shown?.activeSwipeIndex !== saved.swipeIndex) return "stale";
-      await args.chats.replayLorebookTimingChanges(args.chatId, [(await loadSource()).record], [record]);
-      return "applied";
+      const shown = await args.chats.replayLorebookTimingChanges(args.chatId, [(await loadSource()).record], [record], {
+        whileShown: saved,
+      });
+      return shown ? "applied" : "stale";
     },
   };
 }

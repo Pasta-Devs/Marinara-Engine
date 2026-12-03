@@ -3636,14 +3636,20 @@ export function createChatsStorage(db: DB) {
      * Take back the lorebook timing `undo` recorded, then apply `redo`'s (#10188), the way `replayVariableChanges`
      * does for chat variables. An entry deleted or turned off since is left out of the redo, as a scan's save leaves
      * it out (`persistLorebookRuntimeState`).
+     *
+     * `whileShown`: replay only while that swipe is the one shown, and say whether it was. The check and the write
+     * share one hold of the metadata queue. A swipe switch, swipe delete or message delete changes the message first
+     * and replays its timing under that queue afterwards: one that changed the message before the check finds the
+     * swipe no longer shown, and one that changes it after replays on top of this write.
      */
     async replayLorebookTimingChanges(
       chatId: string,
       undo: unknown[],
       redo: unknown[] = [],
-      options: { metadataQueueHeld?: boolean } = {},
-    ) {
-      if (!undo.some(Boolean) && !redo.some(Boolean)) return;
+      options: { metadataQueueHeld?: boolean; whileShown?: { messageId: string; swipeIndex: number } } = {},
+    ): Promise<boolean> {
+      const { whileShown, ...patchOptions } = options;
+      if (!undo.some(Boolean) && !redo.some(Boolean)) return true;
       const ids = lorebookTimingChangeIds(redo);
       const live = new Set(
         ids.length
@@ -3660,17 +3666,28 @@ export function createChatsStorage(db: DB) {
       const liveRedo = redo.map((record) =>
         record ? pickLorebookTimingChanges(record, (id) => live.has(id)) : record,
       );
-      await this.patchMetadata(
-        chatId,
-        (current) => {
-          const state = redoLorebookTimingChanges(
-            undoLorebookTimingChanges(readLorebookRuntimeState(current), undo),
-            liveRedo,
-          );
-          return { entryTimingStates: state.entryTimingStates, entryStateOverrides: state.entryStateOverrides };
-        },
-        { touchUpdatedAt: false, ...options },
-      );
+      const replay = (metadataQueueHeld?: boolean) =>
+        this.patchMetadata(
+          chatId,
+          (current) => {
+            const state = redoLorebookTimingChanges(
+              undoLorebookTimingChanges(readLorebookRuntimeState(current), undo),
+              liveRedo,
+            );
+            return { entryTimingStates: state.entryTimingStates, entryStateOverrides: state.entryStateOverrides };
+          },
+          { touchUpdatedAt: false, ...patchOptions, ...(metadataQueueHeld ? { metadataQueueHeld } : {}) },
+        );
+      if (!whileShown) {
+        await replay();
+        return true;
+      }
+      const replayWhileShown = async () => {
+        if ((await readMessage(whileShown.messageId))?.activeSwipeIndex !== whileShown.swipeIndex) return false;
+        await replay(true);
+        return true;
+      };
+      return patchOptions.metadataQueueHeld ? replayWhileShown() : withChatMetadataPatchQueue(chatId, replayWhileShown);
     },
 
     /** Replay what the shown-swipe handlers collected, once the message queues are released. */

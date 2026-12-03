@@ -30,6 +30,7 @@ const { diffLorebookRuntimeState, undoLorebookTimingChanges } =
   await import("../../../packages/shared/src/utils/lorebook-timing-changes.js");
 
 let failNext = false;
+let content = "The dragon circles.";
 const provider = createServer(async (request, response) => {
   for await (const _chunk of request) void _chunk;
   if (failNext) {
@@ -38,7 +39,6 @@ const provider = createServer(async (request, response) => {
     response.end(JSON.stringify({ error: { message: "fixture failure" } }));
     return;
   }
-  const content = "The dragon circles.";
   response.writeHead(200, { "content-type": "text/event-stream" });
   response.end(
     `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content }, finish_reason: null }] })}\n\ndata: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
@@ -138,6 +138,35 @@ try {
   await chats.setActiveSwipe(reply.id, 1);
   assert.deepEqual(await timing(), afterReroll, "Showing the reroll again brings back its timing");
 
+  // A reroll's commit and a swipe switch can meet. The chat holds the first swipe's timing while the new swipe is
+  // already shown (the moment before the commit), and the user picks the first swipe again. Whichever lands first, the
+  // timing ends as the first swipe's: the commit applies only while its swipe is shown.
+  const rerollRecord = JSON.parse((await chats.getMessage(reply.id))!.extra).lorebookTimingChanges;
+  const firstRecord = JSON.parse(
+    (await chats.getSwipes(reply.id)).find((swipe) => swipe.index === 0)!.extra,
+  ).lorebookTimingChanges;
+  assert.ok(rerollRecord && firstRecord, "Control: both swipes carry a record");
+  assert.equal(
+    await chats.replayLorebookTimingChanges(chat.id, [rerollRecord], [firstRecord], {
+      whileShown: { messageId: reply.id, swipeIndex: 0 },
+    }),
+    false,
+    "A replay for a swipe that is not shown writes nothing",
+  );
+  assert.deepEqual(await timing(), afterReroll, "Control: the skipped replay left the timing alone");
+  await chats.replayLorebookTimingChanges(chat.id, [rerollRecord], [firstRecord]);
+  assert.deepEqual(await timing(), afterTurn, "Control: the chat holds the first swipe's timing, the reroll is shown");
+  await Promise.all([
+    chats.replayLorebookTimingChanges(chat.id, [firstRecord], [rerollRecord], {
+      whileShown: { messageId: reply.id, swipeIndex: 1 },
+    }),
+    chats.setActiveSwipe(reply.id, 0),
+  ]);
+  assert.equal((await chats.getMessage(reply.id))!.activeSwipeIndex, 0);
+  assert.deepEqual(await timing(), afterTurn, "A commit that meets a swipe switch leaves the shown swipe's timing");
+  await chats.setActiveSwipe(reply.id, 1);
+  assert.deepEqual(await timing(), afterReroll, "Control: back on the reroll");
+
   // A reroll that fails before its swipe is saved leaves the timing alone.
   failNext = true;
   await generate({ regenerateMessageId: reply.id });
@@ -190,6 +219,56 @@ try {
   assert.ok(!(await generate({ regenerateMessageId: reply.id })).includes('"type":"error"'));
   assert.equal((await chats.getSwipes(reply.id)).length, 3, "Control: the earlier reply got a new swipe");
   assert.deepEqual(await timing(), beforeEarlierReroll, "A reroll of an earlier reply leaves the timing as it is");
+
+  // A reroll that answers with commands only saves a hidden command anchor as its swipe. It records and puts its
+  // timing in place like a reroll with prose.
+  const convo = (await chats.create({
+    name: "Command-only reroll lore",
+    mode: "conversation",
+    characterIds: [],
+    connectionId: connection.id,
+    promptPresetId: null,
+  }))!;
+  await chats.patchMetadata(convo.id, { enableAgents: false, enableTools: false, activeLorebookIds: [book.id] });
+  const convoTiming = async () => {
+    const meta = JSON.parse((await chats.getById(convo.id))!.metadata);
+    return { entryTimingStates: meta.entryTimingStates ?? {}, entryStateOverrides: meta.entryStateOverrides ?? {} };
+  };
+  const convoGenerate = async (regenerateMessageId?: string) => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/generate/",
+      payload: { chatId: convo.id, streaming: true, regenerateMessageId },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    assert.ok(!response.body.includes('"type":"error"'), response.body);
+  };
+  await chats.createMessage({ chatId: convo.id, role: "user", content: "A dragon lands on the tower." });
+  await convoGenerate();
+  const convoReply = (await chats.listMessages(convo.id)).at(-1)!;
+  const convoAfterTurn = await convoTiming();
+  assert.ok(convoAfterTurn.entryTimingStates[ids.cool!], "Control: the conversation turn scans the lorebook");
+  content = '[react: emoji="🐉"]';
+  try {
+    await convoGenerate(convoReply.id);
+  } finally {
+    content = "The dragon circles.";
+  }
+  const anchored = (await chats.getMessage(convoReply.id))!;
+  assert.equal(anchored.activeSwipeIndex, 1);
+  assert.equal(JSON.parse(anchored.extra).commandOnly, true, "Control: the reroll saved a command-only anchor");
+  assert.ok(JSON.parse(anchored.extra).lorebookTimingChanges, "The anchor's swipe records its timing");
+  const convoAfterReroll = await convoTiming();
+  assert.ok(convoAfterReroll.entryTimingStates[ids.swipeOnly!], "The command-only reroll's timing is in place");
+  for (const name of ["cool", "stick", "late"]) {
+    assert.deepEqual(
+      convoAfterReroll.entryTimingStates[ids[name]!],
+      convoAfterTurn.entryTimingStates[ids[name]!],
+      `The command-only reroll advances ${name} once, not twice`,
+    );
+  }
+  await chats.setActiveSwipe(convoReply.id, 0);
+  assert.deepEqual(await convoTiming(), convoAfterTurn, "Showing the prose swipe brings back its timing");
 
   // One generation can save several replies (a group's responders): only the first after a scan gets the record, so
   // a later one has nothing to rewind and its reroll keeps the timing.
