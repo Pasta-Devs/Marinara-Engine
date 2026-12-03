@@ -67,7 +67,7 @@ Le panneau a six onglets. Chaque onglet a ses propres sections.
 
 Settings, **Characters**, **Personas**, **Lorebooks** et **Presets** peuvent chacun flotter dans leur propre fenêtre. Tous fonctionnent de la même façon ; Settings sert ici d'exemple.
 
-Settings s'ouvre dans la barre latérale. Pour lui donner plus de place, clique sur **Float Settings** (faire flotter Settings) dans son en-tête (le bouton image dans l'image). Le bouton s'affiche quand la fenêtre de l'application fait au moins 1 024 pixels de large et que l'application n'utilise pas sa mise en page mobile. La première fois, Settings s'ancre là où se trouvait la barre latérale ; fais glisser son en-tête pour le détacher en fenêtre.
+Settings s'ouvre dans la barre latérale. Pour lui donner plus de place, clique sur **Float Settings** (faire flotter Settings) dans son en-tête (le bouton image dans l'image). Le bouton s'affiche quand la fenêtre de l'application fait au moins 1 024 pixels de large et que l'application n'utilise pas sa mise en page mobile. Settings s'ouvre dans sa propre fenêtre, près du centre de l'écran la première fois, puis là où tu l'as déplacé en dernier. Pendant quelques secondes, son en-tête affiche **Drag and drop it** (fais-le glisser et dépose-le).
 
 Tu peux aussi sortir Settings directement de la barre latérale : tire fermement sur son en-tête. Il résiste d'abord, puis se détache en fenêtre sous ton pointeur. Relâche avant qu'il se détache, et il revient à sa place. Détaché par erreur ? Ramène-le à l'endroit où tu as commencé à tirer et relâche, ou dépose-le sur le bord de la barre latérale : il retourne dans la barre latérale.
 

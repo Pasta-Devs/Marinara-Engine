@@ -822,3 +822,10 @@ These are translation choices, checked by one review agent per script family, no
 - The three new headings carry English anchors: `<a id="adding-a-music--sound-effects-account"></a>` in `connections/connecting-to-a-provider.md`, `<a id="your-own-speech-server"></a>` in `media/tts-setup.md` and `<a id="generate-music-and-sound-effects"></a>` in `media/music.md`.
 
 These are translation choices, checked by one review agent per language, not a new native-reader review.
+
+## Floating Windows step, Drag and drop it, whole-chat memory (2026-12-03, #10234, #10235, #10236)
+
+- `ui/ja.json` has no `ui.layout.panelFloat.*` or `onboarding.floatPanels.*` value yet. **Float Chats**(チャットをフローティング表示) follows **Float Settings**; **Drag and drop it**(ドラッグ&ドロップしてください) and the card title **Floating Windows**(フローティングウィンドウ) are coined. Recheck them when the UI pack ships those keys.
+- `chats/export-import.md`: *search vectors* are 検索用のベクトル; a *range export* is 範囲を指定したエクスポート, after **Export a range**(範囲をエクスポート); *this install* is このインストール環境, as in `chats/settings-profiles.md`.
+
+These are translation choices, not a new native-reader review.

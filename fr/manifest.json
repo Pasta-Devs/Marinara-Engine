@@ -69,8 +69,8 @@
     },
     {
       "path": "agents/memory.md",
-      "sha256": "af7dac43970ff392f5f2de20c99bb1e7a63ebac01c4ccc466947c0a7e6771457",
-      "bytes": 56340
+      "sha256": "fa76b9f49cc624f9c2f417e01799e9da6f5aa98a805426eeba801a43af42282b",
+      "bytes": 56510
     },
     {
       "path": "agents/noodle-settings.md",
@@ -174,13 +174,13 @@
     },
     {
       "path": "chats/export-import.md",
-      "sha256": "7c42ea7c79b81f6d2afd5205e0d98f3b19b323c20a64a9a82e6fb11261fe22c3",
-      "bytes": 5776
+      "sha256": "aa29049f493d34f09f4edac32c6a5a8911d9ebc852bee7a6c6afcbbe0791136a",
+      "bytes": 6492
     },
     {
       "path": "chats/group-chats.md",
-      "sha256": "b8861e1a657d9dbeb2ddf7d36f6139c87567ba7b756eb8db07c7ac4a61fdd0b2",
-      "bytes": 16335
+      "sha256": "824810d0b2f36dd0c5fec596076c47ebe062484c9e5703bf083bdb5289f436f9",
+      "bytes": 16234
     },
     {
       "path": "chats/guided-and-impersonate.md",
@@ -564,8 +564,8 @@
     },
     {
       "path": "home/tutorial.md",
-      "sha256": "3a470da0962663d2f40bffd8a80c917ad03107a8c43a370d7087452590170ee7",
-      "bytes": 4797
+      "sha256": "bbce40ebe6e1dd9cdc1bf26ceaec9b22f561f95ac1987f1a32c543fdd461f7c7",
+      "bytes": 5195
     },
     {
       "path": "home/welcome.md",
@@ -759,8 +759,8 @@
     },
     {
       "path": "settings/settings-overview.md",
-      "sha256": "d307c6c4501a3272e957f7d0d69eace11d9921cfe936256054fc504364be45e9",
-      "bytes": 24834
+      "sha256": "cbd2a143484813b864097c7a3fcd18eec02206cdadd4dbafdce209948e4a065d",
+      "bytes": 24934
     }
   ]
 }

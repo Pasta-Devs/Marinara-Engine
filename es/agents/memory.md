@@ -200,7 +200,7 @@ Una llamada al modelo fallida conserva la memoria válida anterior y muestra un 
 
 Si el historial recuperado cambia una escena cubierta por una corrección manual, desactiva esa memoria para conservar su texto como referencia, o elimínala, y luego vuelve a preparar el historial. **Fix** (Reparar) omite esa escena y la incluye en la lista en lugar de detenerse.
 
-Una rama creada a partir de un chat preparado, por ejemplo con **Branch from here** (Ramificar desde aquí), conserva su Advanced Memory. Una rama creada dentro de una escena vuelve a abrir esa escena: su resumen anterior se elimina y se escribe uno nuevo cuando la escena se cierra. Un chat importado como rama nueva se prepara como de costumbre.
+Una rama creada a partir de un chat preparado, por ejemplo con **Branch from here** (Ramificar desde aquí), conserva su Advanced Memory. Una rama creada dentro de una escena vuelve a abrir esa escena: su resumen anterior se elimina y se escribe uno nuevo cuando la escena se cierra. Un chat de Roleplay importado desde un archivo **JSONL** de Marinara con el chat completo también conserva su Advanced Memory. Los demás chats importados se preparan como de costumbre. Consulta [Exportar e importar chats](../chats/export-import.md).
 
 <a id="fixing-memory-problems"></a>
 

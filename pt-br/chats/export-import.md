@@ -17,6 +17,8 @@ Os arquivos **Markdown** e **Story** deixam de fora as mensagens de sistema e as
 
 Um arquivo **JSONL** deixa de fora alguns endereços salvos com o chat: o webhook do espelhamento no Discord, o endereço do DeepLX, a chave do DeepL e o endereço do Intiface. A importação também nunca os traz. Se você usa esses dados, digite-os de novo no painel **Chat Settings** (configurações do chat) do chat importado.
 
+Um arquivo **JSONL** do chat inteiro também mantém a memória do chat: as memórias do Memory Recall de qualquer chat e, em um chat de Roleplay, os resumos das cenas, as recordações e as configurações do Advanced Memory. Um chat importado mantém tudo isso nesta instalação ou em outra. Os personagens dele são associados primeiro pelo id e depois pelo nome. O arquivo não traz vetores de busca, então a sua fonte de embeddings os recria em segundo plano depois da importação. O Advanced Memory lembra as cenas desde a primeira resposta, e as memórias do Memory Recall são recuperadas assim que os vetores delas ficam prontos. Uma exportação de intervalo deixa a memória de fora.
+
 ## Exportar um único chat
 
 1. Abra o chat.

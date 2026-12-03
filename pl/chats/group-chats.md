@@ -77,7 +77,7 @@ W trybie Roleplay przy **Individual** z kolejnością **Smart** lub **Manual** p
 
 ### Ręczne wywołanie odpowiedzi
 
-Użyj selektora **Trigger Response**, aby wybrać mówiącego. Na komputerze to przycisk obok **Send** (wyślij), z etykietą **Trigger character response**. Na telefonie znajdziesz go pod nagłówkiem **Trigger Response** w tacce narzędzi otwieranej z paska wiadomości. Aby wskazać mówiącego w tekście, wpisz `@` i imię postaci. Pojawi się lista autouzupełniania.
+Użyj selektora **Trigger Response**, aby wybrać mówiącego. Na komputerze i na telefonie to przycisk obok **Send** (wyślij), z etykietą **Trigger character response**. Aby wskazać mówiącego w tekście, wpisz `@` i imię postaci. Pojawi się lista autouzupełniania.
 
 <a id="more-individual-settings"></a>
 

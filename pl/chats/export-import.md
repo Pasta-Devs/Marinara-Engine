@@ -17,6 +17,8 @@ Pliki **Markdown** i **Story** pomijają wiadomości systemowe oraz wiadomości 
 
 Plik **JSONL** pomija kilka adresów zapisanych razem z czatem: webhook kopii czatu w serwisie Discord, adres DeepLX, klucz DeepL i adres Intiface. Import również nigdy ich nie przenosi. Jeśli z nich korzystasz, wpisz je ponownie w **Chat Settings** (ustawienia czatu) zaimportowanego czatu.
 
+Plik **JSONL** całego czatu zachowuje też pamięć czatu: wspomnienia Memory Recall z każdego czatu, a w czacie Roleplay także podsumowania scen, osobiste wspomnienia postaci i ustawienia Advanced Memory. Zaimportowany czat zachowuje je w tej instalacji albo w innej. Jego postacie są dopasowywane najpierw po identyfikatorze, a potem po imieniu. Plik nie zawiera wektorów wyszukiwania, więc po imporcie źródło embeddingów odbudowuje je w tle. Advanced Memory przywołuje swoje sceny od pierwszej odpowiedzi, a wspomnienia Memory Recall są przywoływane, gdy tylko ich wektory będą gotowe. Eksport zakresu pomija pamięć.
+
 ## Eksport pojedynczego czatu
 
 1. Otwórz czat.

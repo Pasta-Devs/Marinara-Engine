@@ -26,7 +26,7 @@ Clique sur **Next** (suivant) pour passer à la carte suivante. À la dernière 
 
 Sur un téléphone ou un autre écran étroit, chaque carte s'affiche centrée sous la barre supérieure. Il n'y a pas d'anneau pulsant. Les panneaux s'ouvrent quand même, en plein écran par-dessus l'application.
 
-## Référence : les 18 étapes
+## Référence : les 19 étapes
 
 | # | Titre de la carte | Ce qu'elle présente |
 | --- | --- | --- |
@@ -35,19 +35,20 @@ Sur un téléphone ou un autre écran étroit, chaque carte s'affiche centrée s
 | 3 | **Conversation Mode** | L'onglet de conversation, intitulé **CONVO**. |
 | 4 | **Roleplay Mode** | L'onglet de roleplay, intitulé **RP**. |
 | 5 | **Game Mode** | L'onglet de jeu, intitulé **GM**. |
-| 6 | **Characters** | Le bouton du panneau **Characters**, là où vivent tes personnages. |
-| 7 | **Personas** | Le bouton du panneau **Personas**, où tu définis qui tu es dans un chat. |
-| 8 | **Lorebooks** | Le bouton du panneau **Lorebooks**, qui regroupe des détails supplémentaires sur l'univers et les personnages. |
-| 9 | **Presets** | Le bouton du panneau **Presets**, qui règle la façon dont le prompt est construit. |
-| 10 | **Connexions** | Le bouton du panneau **Connexions**. Les connexions sont la première chose à configurer avant de discuter. |
-| 11 | **Agents** | Le bouton du panneau **Agents**. La carte t'oriente vers **Agent Organizer** (organisateur d'agents) pour installer des agents. |
-| 12 | **Settings** | Le bouton du panneau **Settings**. Ouvre **Settings** sur l'onglet **General**. |
-| 13 | **Home: Your Story Hub** | Revient à l'accueil. L'accueil sert à reprendre un chat, à en lancer un nouveau et à disposer les widgets. |
-| 14 | **Ask Me Where Things Are** | La barre de recherche en haut de l'accueil. Sur téléphone, la carte te dit de tirer vers le bas depuis la barre supérieure de l'application. |
-| 15 | **Guides and Home Controls** | Les marque-pages **Documentation**, **Tutorial**, **FAQ** et **Widgets**. |
-| 16 | **Migrating from SillyTavern?** | De nouveau le bouton **Settings**. Ouvre **Settings** sur l'onglet **Imports**. |
-| 17 | **You're All Set!** | Une dernière fois le bouton du panneau **Connections**. |
-| 18 | **One Last Thing: Guide Language** | Le marque-page **Documentation**. Une liste **Documentation Language** (langue de la documentation) définit la langue des guides intégrés. Les guides pas encore traduits s'affichent en anglais. |
+| 6 | **Floating Windows** | Le bouton **Float Chats** (faire flotter Chats) dans l'en-tête de **Chats**, sur ordinateur. **Chats** et les panneaux des étapes suivantes peuvent s'ouvrir dans leurs propres fenêtres, que tu peux déplacer, redimensionner, ancrer sur un bord de l'écran ou remettre dans la barre latérale. Sur téléphone, la carte indique que cela fonctionne sur ordinateur. |
+| 7 | **Characters** | Le bouton du panneau **Characters**, là où vivent tes personnages. |
+| 8 | **Personas** | Le bouton du panneau **Personas**, où tu définis qui tu es dans un chat. |
+| 9 | **Lorebooks** | Le bouton du panneau **Lorebooks**, qui regroupe des détails supplémentaires sur l'univers et les personnages. |
+| 10 | **Presets** | Le bouton du panneau **Presets**, qui règle la façon dont le prompt est construit. |
+| 11 | **Connexions** | Le bouton du panneau **Connexions**. Les connexions sont la première chose à configurer avant de discuter. |
+| 12 | **Agents** | Le bouton du panneau **Agents**. La carte t'oriente vers **Agent Organizer** (organisateur d'agents) pour installer des agents. |
+| 13 | **Settings** | Le bouton du panneau **Settings**. Ouvre **Settings** sur l'onglet **General**. |
+| 14 | **Home: Your Story Hub** | Revient à l'accueil. L'accueil sert à reprendre un chat, à en lancer un nouveau et à disposer les widgets. |
+| 15 | **Ask Me Where Things Are** | La barre de recherche en haut de l'accueil. Sur téléphone, la carte te dit de tirer vers le bas depuis la barre supérieure de l'application. |
+| 16 | **Guides and Home Controls** | Les marque-pages **Documentation**, **Tutorial**, **FAQ** et **Widgets**. |
+| 17 | **Migrating from SillyTavern?** | De nouveau le bouton **Settings**. Ouvre **Settings** sur l'onglet **Imports**. |
+| 18 | **You're All Set!** | Une dernière fois le bouton du panneau **Connections**. |
+| 19 | **One Last Thing: Guide Language** | Le marque-page **Documentation**. Une liste **Documentation Language** (langue de la documentation) définit la langue des guides intégrés. Les guides pas encore traduits s'affichent en anglais. |
 
 ## Guides associés
 

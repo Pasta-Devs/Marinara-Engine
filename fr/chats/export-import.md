@@ -17,6 +17,8 @@ Les fichiers **Markdown** et **Story** laissent de côté les messages système 
 
 Un fichier **JSONL** laisse de côté quelques adresses enregistrées avec le chat : le webhook du miroir Discord, l'adresse DeepLX, la clé DeepL et l'adresse Intiface. L'import ne les ramène jamais non plus. Saisis-les de nouveau dans **Chat Settings** (réglages du chat) du chat importé si tu t'en sers.
 
+Un fichier **JSONL** du chat entier garde aussi la mémoire du chat : les souvenirs Memory Recall de n'importe quel chat et, dans un chat Roleplay, les résumés de scènes, les souvenirs personnels et les réglages d'Advanced Memory. Un chat importé les garde sur cette installation comme sur une autre. Ses personnages sont associés d'abord par identifiant, puis par nom. Le fichier ne contient pas de vecteurs de recherche : ta source d'embeddings les reconstruit donc en arrière-plan après l'import. Advanced Memory se souvient de ses scènes dès la première réponse, et les souvenirs Memory Recall sont rappelés dès que leurs vecteurs sont construits. Un export de plage laisse la mémoire de côté.
+
 ## Exporter un seul chat
 
 1. Ouvre le chat.

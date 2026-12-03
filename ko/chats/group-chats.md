@@ -77,7 +77,7 @@ Roleplay의 **Individual** 모드에서 순서가 **Smart**나 **Manual**이면 
 
 ### 직접 답변 요청하기
 
-발언자를 고르려면 **Trigger Response** 선택기를 쓰세요. 컴퓨터에서는 **Send**(전송) 옆의 버튼이며, 라벨은 **Trigger character response**(캐릭터 응답 실행)입니다. 휴대폰에서는 메시지 입력란에서 여는 도구 트레이의 **Trigger Response** 아래에 있습니다. 텍스트로 발언자를 지정하려면 `@`를 입력하고 캐릭터 이름을 이어 적으세요. 자동 완성 목록이 나타납니다.
+발언자를 고르려면 **Trigger Response** 선택기를 쓰세요. 컴퓨터와 휴대폰 모두에서 **Send**(전송) 옆의 버튼이며, 라벨은 **Trigger character response**(캐릭터 응답 실행)입니다. 텍스트로 발언자를 지정하려면 `@`를 입력하고 캐릭터 이름을 이어 적으세요. 자동 완성 목록이 나타납니다.
 
 <a id="more-individual-settings"></a>
 

@@ -26,7 +26,7 @@ Kliknij **Next** (dalej), żeby przejść do następnej karty. Na ostatnim kroku
 
 Na telefonie i innych wąskich ekranach każda karta pojawia się na środku, pod górnym paskiem. Pulsująca obwódka się nie pojawia. Panele nadal się otwierają, jako nakładki na pełnym ekranie.
 
-## Zestawienie: 18 kroków
+## Zestawienie: 19 kroków
 
 | # | Tytuł karty | Co obejmuje |
 | --- | --- | --- |
@@ -35,19 +35,20 @@ Na telefonie i innych wąskich ekranach każda karta pojawia się na środku, po
 | 3 | **Conversation Mode** | Zakładka rozmowy, oznaczona **CONVO**. |
 | 4 | **Roleplay Mode** | Zakładka roleplay, oznaczona **RP**. |
 | 5 | **Game Mode** | Zakładka gry, oznaczona **GM**. |
-| 6 | **Postacie** | Przycisk panelu **Postacie**, w którym znajdują się twoje postacie. |
-| 7 | **Persony** | Przycisk panelu **Persony**, w którym określasz, kim jesteś w czacie. |
-| 8 | **Księgi wiedzy** | Przycisk panelu **Księgi wiedzy**, zawierającego dodatkowe informacje o świecie i postaciach. |
-| 9 | **Presety** | Przycisk panelu **Presety**, który kontroluje sposób budowania promptu. |
-| 10 | **Połączenia** | Przycisk panelu **Połączenia**. Połączenia to pierwsza rzecz do skonfigurowania przed rozpoczęciem czatu. |
-| 11 | **Agenci** | Przycisk panelu **Agenci**. Karta wskazuje **Agent Organizer** jako miejsce instalacji agentów. |
-| 12 | **Ustawienia** | Przycisk panelu **Ustawienia**. Otwiera **Ustawienia** na zakładce **Ogólne**. |
-| 13 | **Home: Your Story Hub** | Wraca do ekranu głównego. Na ekranie głównym można kontynuować czat, zacząć nowy i rozmieścić widgety. |
-| 14 | **Ask Me Where Things Are** | Pasek wyszukiwania u góry ekranu głównego. Na telefonie karta mówi, żeby przeciągnąć palcem w dół od górnego paska aplikacji. |
-| 15 | **Guides and Home Controls** | Skróty **Documentation** (dokumentacja), **Tutorial**, **FAQ** (najczęstsze pytania) i **Widgets** (widgety). |
-| 16 | **Migrating from SillyTavern?** | Ponownie przycisk **Settings**. Otwiera panel **Settings** na zakładce **Imports** (import). |
-| 17 | **You're All Set!** | Jeszcze raz przycisk panelu **Connections**. |
-| 18 | **One Last Thing: Guide Language** | Skrót **Documentation**. Lista **Documentation Language** (język dokumentacji) ustawia język przewodników w aplikacji. Przewodniki, które nie są jeszcze przetłumaczone, wyświetlają się po angielsku. |
+| 6 | **Floating Windows** | Przycisk **Float Chats** (pływające okno czatów) w nagłówku panelu **Czaty**, na komputerze. **Czaty** i panele z kolejnych kroków mogą otwierać się we własnych oknach. Takie okno możesz przesunąć, zmienić jego rozmiar, zadokować przy krawędzi ekranu albo odłożyć z powrotem na pasek boczny. Na telefonie karta informuje, że to działa na komputerze. |
+| 7 | **Postacie** | Przycisk panelu **Postacie**, w którym znajdują się twoje postacie. |
+| 8 | **Persony** | Przycisk panelu **Persony**, w którym określasz, kim jesteś w czacie. |
+| 9 | **Księgi wiedzy** | Przycisk panelu **Księgi wiedzy**, zawierającego dodatkowe informacje o świecie i postaciach. |
+| 10 | **Presety** | Przycisk panelu **Presety**, który kontroluje sposób budowania promptu. |
+| 11 | **Połączenia** | Przycisk panelu **Połączenia**. Połączenia to pierwsza rzecz do skonfigurowania przed rozpoczęciem czatu. |
+| 12 | **Agenci** | Przycisk panelu **Agenci**. Karta wskazuje **Agent Organizer** jako miejsce instalacji agentów. |
+| 13 | **Ustawienia** | Przycisk panelu **Ustawienia**. Otwiera **Ustawienia** na zakładce **Ogólne**. |
+| 14 | **Home: Your Story Hub** | Wraca do ekranu głównego. Na ekranie głównym można kontynuować czat, zacząć nowy i rozmieścić widgety. |
+| 15 | **Ask Me Where Things Are** | Pasek wyszukiwania u góry ekranu głównego. Na telefonie karta mówi, żeby przeciągnąć palcem w dół od górnego paska aplikacji. |
+| 16 | **Guides and Home Controls** | Skróty **Documentation** (dokumentacja), **Tutorial**, **FAQ** (najczęstsze pytania) i **Widgets** (widgety). |
+| 17 | **Migrating from SillyTavern?** | Ponownie przycisk **Settings**. Otwiera panel **Settings** na zakładce **Imports** (import). |
+| 18 | **You're All Set!** | Jeszcze raz przycisk panelu **Connections**. |
+| 19 | **One Last Thing: Guide Language** | Skrót **Documentation**. Lista **Documentation Language** (język dokumentacji) ustawia język przewodników w aplikacji. Przewodniki, które nie są jeszcze przetłumaczone, wyświetlają się po angielsku. |
 
 ## Powiązane przewodniki
 

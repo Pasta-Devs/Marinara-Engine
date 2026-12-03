@@ -26,7 +26,7 @@
 
 在手机或其他窄屏设备上，每张卡片都居中显示在顶栏下方。脉动光环不会出现。面板照样会打开，只是以全屏覆盖层的形式显示。
 
-## 参考：18 个步骤
+## 参考：19 个步骤
 
 | # | 卡片标题 | 讲解内容 |
 | --- | --- | --- |
@@ -35,19 +35,20 @@
 | 3 | **Conversation Mode** | Conversation(对话模式) 选项卡，标签显示为 **CONVO**。 |
 | 4 | **Roleplay Mode** | Roleplay(角色扮演) 选项卡，标签显示为 **RP**。 |
 | 5 | **Game Mode** | Game Mode(游戏模式) 选项卡，标签显示为 **GM**。 |
-| 6 | **Characters** | **Characters**(角色) 面板按钮，角色都放在这里。 |
-| 7 | **Personas** | **Personas**(用户角色) 面板按钮，在这里定义你在聊天里的身份。 |
-| 8 | **Lorebooks** | **Lorebooks**(世界书) 面板按钮，里面存放额外的世界设定和角色细节。 |
-| 9 | **Presets** | **Presets**(预设) 面板按钮，它决定提示词怎么拼装。 |
-| 10 | **Connections** | **Connections** 面板按钮。开始聊天前，第一件要设置的就是连接。 |
-| 11 | **Agents** | **Agents**(智能体) 面板按钮。卡片会指引你到 **Agent Organizer**(智能体管理器) 安装智能体。 |
-| 12 | **Settings** | **Settings**(设置) 面板按钮。打开 **Settings** 的 **General** 选项卡。 |
-| 13 | **Home: Your Story Hub** | 回到主页。主页是你继续聊天、开始新聊天和摆放小组件的地方。 |
-| 14 | **Ask Me Where Things Are** | 主页顶部的搜索栏。在手机上，卡片会提示你从应用的顶栏往下拉。 |
-| 15 | **Guides and Home Controls** | **Documentation**(文档)、**Tutorial**、**FAQ**(常见问题) 和 **Widgets**(小组件) 书签。 |
-| 16 | **Migrating from SillyTavern?** | 又轮到 **Settings** 按钮。打开 **Settings** 的 **Imports**(导入) 选项卡。 |
-| 17 | **You're All Set!** | 再一次轮到 **Connections** 面板按钮。 |
-| 18 | **One Last Thing: Guide Language** | **Documentation** 书签。**Documentation Language**(文档语言) 列表用来设置应用内指南的语言。还没翻译的指南会以英文显示。 |
+| 6 | **Floating Windows** | 在电脑上，**Chats** 标题栏里的 **Float Chats**(让 Chats 浮动) 按钮。**Chats** 和后面几步介绍的面板都可以在自己的窗口里打开，你可以移动窗口、调整大小、把它停靠在屏幕边缘，或者放回侧边栏。在手机上，卡片会说明这个功能在电脑上才能用。 |
+| 7 | **Characters** | **Characters**(角色) 面板按钮，角色都放在这里。 |
+| 8 | **Personas** | **Personas**(用户角色) 面板按钮，在这里定义你在聊天里的身份。 |
+| 9 | **Lorebooks** | **Lorebooks**(世界书) 面板按钮，里面存放额外的世界设定和角色细节。 |
+| 10 | **Presets** | **Presets**(预设) 面板按钮，它决定提示词怎么拼装。 |
+| 11 | **Connections** | **Connections** 面板按钮。开始聊天前，第一件要设置的就是连接。 |
+| 12 | **Agents** | **Agents**(智能体) 面板按钮。卡片会指引你到 **Agent Organizer**(智能体管理器) 安装智能体。 |
+| 13 | **Settings** | **Settings**(设置) 面板按钮。打开 **Settings** 的 **General** 选项卡。 |
+| 14 | **Home: Your Story Hub** | 回到主页。主页是你继续聊天、开始新聊天和摆放小组件的地方。 |
+| 15 | **Ask Me Where Things Are** | 主页顶部的搜索栏。在手机上，卡片会提示你从应用的顶栏往下拉。 |
+| 16 | **Guides and Home Controls** | **Documentation**(文档)、**Tutorial**、**FAQ**(常见问题) 和 **Widgets**(小组件) 书签。 |
+| 17 | **Migrating from SillyTavern?** | 又轮到 **Settings** 按钮。打开 **Settings** 的 **Imports**(导入) 选项卡。 |
+| 18 | **You're All Set!** | 再一次轮到 **Connections** 面板按钮。 |
+| 19 | **One Last Thing: Guide Language** | **Documentation** 书签。**Documentation Language**(文档语言) 列表用来设置应用内指南的语言。还没翻译的指南会以英文显示。 |
 
 ## 相关指南
 

@@ -67,7 +67,7 @@ El panel tiene seis pestañas. Cada pestaña tiene sus propias secciones.
 
 Settings, **Characters**, **Personas**, **Lorebooks** y **Presets** pueden flotar cada uno en su propia ventana. Todos funcionan igual; aquí Settings sirve de ejemplo.
 
-Settings se abre en la barra lateral. Para darle más espacio, haz clic en **Float Settings** (Hacer flotar la configuración) en su cabecera, el botón de imagen en imagen. El botón aparece cuando la ventana de la app mide al menos 1.024 píxeles de ancho y la app no está en su diseño para teléfono. La primera vez, Settings se acopla donde estaba la barra lateral; arrastra su cabecera para sacarlo como ventana.
+Settings se abre en la barra lateral. Para darle más espacio, haz clic en **Float Settings** (Hacer flotar la configuración) en su cabecera, el botón de imagen en imagen. El botón aparece cuando la ventana de la app mide al menos 1.024 píxeles de ancho y la app no está en su diseño para teléfono. Settings se abre en su propia ventana, cerca del centro de la pantalla la primera vez y después donde lo moviste por última vez. Durante unos segundos, su cabecera dice **Drag and drop it** (Arrástralo y suéltalo).
 
 También puedes sacar Settings directamente de la barra lateral: tira con firmeza de su cabecera. Al principio se resiste, y luego se separa en una ventana bajo el puntero. Si lo sueltas antes de que se separe, vuelve a su sitio. ¿Lo separaste sin querer? Llévalo de vuelta al punto donde empezaste a tirar y suéltalo, o suéltalo en el borde de la barra lateral, y vuelve a la barra lateral.
 

@@ -77,7 +77,7 @@ En Roleplay, en mode **Individual** avec l'ordre **Smart** ou **Manual** (manuel
 
 ### Déclencher une réponse à la main
 
-Utilise le sélecteur **Trigger Response** pour choisir un intervenant. Sur ordinateur, c'est un bouton à côté de **Send** (envoyer), avec l'étiquette **Trigger character response** (déclencher la réponse d'un personnage). Sur téléphone, il se trouve sous **Trigger Response**, dans le tiroir d'outils que tu ouvres depuis la barre de message. Pour nommer un intervenant par écrit, tape `@` suivi du nom du personnage. Une liste d'autocomplétion apparaît.
+Utilise le sélecteur **Trigger Response** pour choisir un intervenant. C'est un bouton à côté de **Send** (envoyer), avec l'étiquette **Trigger character response** (déclencher la réponse d'un personnage), sur ordinateur comme sur téléphone. Pour nommer un intervenant par écrit, tape `@` suivi du nom du personnage. Une liste d'autocomplétion apparaît.
 
 <a id="more-individual-settings"></a>
 

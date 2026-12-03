@@ -17,6 +17,8 @@ Speichere einen Chat als Datei, gib ihn als lesbare Geschichte weiter oder lade 
 
 Eine **JSONL**-Datei lässt ein paar Adressen weg, die mit dem Chat gespeichert sind: den Webhook des Discord-Mirrors, die DeepLX-Adresse, den DeepL-Key und die Intiface-Adresse. Auch ein Import bringt sie nie mit. Trag sie in den **Chat Settings** (Chat-Einstellungen) des importierten Chats neu ein, wenn du sie nutzt.
 
+Eine **JSONL**-Datei des ganzen Chats behält außerdem das Gedächtnis des Chats: die Erinnerungen von Memory Recall in jedem Chat und in einem Roleplay-Chat die Szenenzusammenfassungen, Charaktererinnerungen und Einstellungen von Advanced Memory. Ein importierter Chat behält sie in dieser Installation oder in einer anderen. Seine Charaktere werden zuerst über die ID zugeordnet, dann über den Namen. Die Datei enthält keine Suchvektoren, deshalb baut deine Embedding-Quelle sie nach dem Import im Hintergrund neu auf. Advanced Memory ruft seine Szenen ab der ersten Antwort ab, und Erinnerungen von Memory Recall werden abgerufen, sobald ihre Vektoren fertig sind. Ein Bereichsexport lässt das Gedächtnis weg.
+
 ## Einen einzelnen Chat exportieren
 
 1. Öffne den Chat.

@@ -202,7 +202,7 @@ Uma chamada ao modelo que falha mantém a memória válida anterior e mostra um 
 
 Se o histórico recuperado mudar uma cena coberta por uma correção manual, desative essa memória para manter o texto dela como referência, ou exclua-a, e depois prepare de novo. **Fix** (corrigir) pula essa cena e a coloca na lista, em vez de parar.
 
-Uma ramificação criada a partir de um chat preparado, por exemplo com **Branch from here** (ramificar a partir daqui), mantém o Advanced Memory. Uma ramificação criada dentro de uma cena reabre essa cena: o resumo antigo dela é descartado, e um novo é escrito quando ela termina. Um chat importado como uma nova ramificação é preparado normalmente.
+Uma ramificação criada a partir de um chat preparado, por exemplo com **Branch from here** (ramificar a partir daqui), mantém o Advanced Memory. Uma ramificação criada dentro de uma cena reabre essa cena: o resumo antigo dela é descartado, e um novo é escrito quando ela termina. Um chat de Roleplay importado de um arquivo **JSONL** do Marinara com o chat inteiro também mantém o Advanced Memory. Os outros chats importados são preparados normalmente. Veja [Exportar e importar chats](../chats/export-import.md).
 
 <a id="fixing-memory-problems"></a>
 

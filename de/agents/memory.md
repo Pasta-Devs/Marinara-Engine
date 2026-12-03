@@ -202,7 +202,7 @@ Ein fehlgeschlagener Modellaufruf behält das bisherige gültige Gedächtnis und
 
 Ändert wiederhergestellter Verlauf eine Szene, die eine manuelle Korrektur abdeckt, schalte diese Erinnerung aus, um ihren Text als Referenz zu behalten, oder lösche sie, und bereite den Verlauf dann erneut vor. **Fix** (Beheben) überspringt eine solche Szene und listet sie auf, statt anzuhalten.
 
-Eine Verzweigung, die aus einem vorbereiteten Chat entsteht, etwa mit **Branch from here** (ab hier verzweigen), behält ihr Advanced Memory. Eine Verzweigung mitten in einer Szene öffnet diese Szene wieder: Ihre alte Zusammenfassung wird verworfen, und eine neue wird geschrieben, wenn die Szene endet. Ein als neue Verzweigung importierter Chat wird wie gewohnt vorbereitet.
+Eine Verzweigung, die aus einem vorbereiteten Chat entsteht, etwa mit **Branch from here** (ab hier verzweigen), behält ihr Advanced Memory. Eine Verzweigung mitten in einer Szene öffnet diese Szene wieder: Ihre alte Zusammenfassung wird verworfen, und eine neue wird geschrieben, wenn die Szene endet. Ein Roleplay-Chat, der aus einer Marinara-**JSONL**-Datei des ganzen Chats importiert wurde, behält sein Advanced Memory ebenfalls. Andere importierte Chats werden wie gewohnt vorbereitet. Siehe [Chats exportieren und importieren](../chats/export-import.md).
 
 <a id="fixing-memory-problems"></a>
 

@@ -26,7 +26,7 @@ Haz clic en **Next** (Siguiente) para pasar a la siguiente tarjeta. En el últim
 
 En un teléfono u otra pantalla estrecha, cada tarjeta se muestra centrada debajo de la barra superior. No aparece el anillo que pulsa. Los paneles se siguen abriendo, como superposiciones a pantalla completa.
 
-## Referencia: los 18 pasos
+## Referencia: los 19 pasos
 
 | # | Título de la tarjeta | Qué cubre |
 | --- | --- | --- |
@@ -35,19 +35,20 @@ En un teléfono u otra pantalla estrecha, cada tarjeta se muestra centrada debaj
 | 3 | **Conversation Mode** | La pestaña de conversación, etiquetada como **CONVO**. |
 | 4 | **Roleplay Mode** | La pestaña de roleplay, etiquetada como **RP**. |
 | 5 | **Game Mode** | La pestaña de juego, etiquetada como **GM**. |
-| 6 | **Characters** | El botón del panel **Characters**, donde viven tus personajes. |
-| 7 | **Personas** | El botón del panel **Personas**, donde defines quién eres en un chat. |
-| 8 | **Lorebooks** | El botón del panel **Lorebooks** (lorebooks, o libros de trasfondo), que guarda detalles adicionales del mundo y de los personajes. |
-| 9 | **Presets** | El botón del panel **Presets** (presets, o ajustes guardados), que controla cómo se construye el prompt (las instrucciones enviadas a la IA). |
-| 10 | **Connections** | El botón del panel **Connections**. Las conexiones son lo primero que hay que configurar antes de chatear. |
-| 11 | **Agents** | El botón del panel **Agents**. La tarjeta te indica **Agent Organizer** (Organizador de agentes) para instalar agentes. |
-| 12 | **Settings** | El botón del panel **Settings**. Abre **Settings** en la pestaña **General**. |
-| 13 | **Home: Your Story Hub** (Inicio: tu centro de historias) | Vuelve a la pantalla de inicio. La pantalla de inicio es donde continúas un chat, empiezas uno nuevo y organizas los widgets. |
-| 14 | **Ask Me Where Things Are** (Pregúntame dónde están las cosas) | La barra de búsqueda de la parte superior de la pantalla de inicio. En un teléfono, la tarjeta te indica que deslices hacia abajo desde la barra superior de la app. |
-| 15 | **Guides and Home Controls** (Guías y controles de inicio) | Los marcadores **Documentation** (Documentación), **Tutorial**, **FAQ** y **Widgets**. |
-| 16 | **Migrating from SillyTavern?** (¿Migrando desde SillyTavern?) | De nuevo el botón **Settings**. Abre **Settings** en la pestaña **Imports** (Importaciones). |
-| 17 | **You're All Set!** (¡Todo listo!) | El botón del panel **Connections** una vez más. |
-| 18 | **One Last Thing: Guide Language** (Una última cosa: el idioma de las guías) | El marcador **Documentation**. Una lista **Documentation Language** (Idioma de la documentación) establece el idioma de las guías de la app. Las guías que todavía no están traducidas se muestran en inglés. |
+| 6 | **Floating Windows** (Ventanas flotantes) | El botón **Float Chats** (Hacer flotar los chats) en la cabecera de **Chats**, en una computadora. **Chats** y los paneles de los pasos siguientes pueden abrirse en sus propias ventanas, que puedes mover, cambiar de tamaño, acoplar a un borde de la pantalla o devolver a la barra lateral. En un teléfono, la tarjeta indica que esto funciona en una computadora. |
+| 7 | **Characters** | El botón del panel **Characters**, donde viven tus personajes. |
+| 8 | **Personas** | El botón del panel **Personas**, donde defines quién eres en un chat. |
+| 9 | **Lorebooks** | El botón del panel **Lorebooks** (lorebooks, o libros de trasfondo), que guarda detalles adicionales del mundo y de los personajes. |
+| 10 | **Presets** | El botón del panel **Presets** (presets, o ajustes guardados), que controla cómo se construye el prompt (las instrucciones enviadas a la IA). |
+| 11 | **Connections** | El botón del panel **Connections**. Las conexiones son lo primero que hay que configurar antes de chatear. |
+| 12 | **Agents** | El botón del panel **Agents**. La tarjeta te indica **Agent Organizer** (Organizador de agentes) para instalar agentes. |
+| 13 | **Settings** | El botón del panel **Settings**. Abre **Settings** en la pestaña **General**. |
+| 14 | **Home: Your Story Hub** (Inicio: tu centro de historias) | Vuelve a la pantalla de inicio. La pantalla de inicio es donde continúas un chat, empiezas uno nuevo y organizas los widgets. |
+| 15 | **Ask Me Where Things Are** (Pregúntame dónde están las cosas) | La barra de búsqueda de la parte superior de la pantalla de inicio. En un teléfono, la tarjeta te indica que deslices hacia abajo desde la barra superior de la app. |
+| 16 | **Guides and Home Controls** (Guías y controles de inicio) | Los marcadores **Documentation** (Documentación), **Tutorial**, **FAQ** y **Widgets**. |
+| 17 | **Migrating from SillyTavern?** (¿Migrando desde SillyTavern?) | De nuevo el botón **Settings**. Abre **Settings** en la pestaña **Imports** (Importaciones). |
+| 18 | **You're All Set!** (¡Todo listo!) | El botón del panel **Connections** una vez más. |
+| 19 | **One Last Thing: Guide Language** (Una última cosa: el idioma de las guías) | El marcador **Documentation**. Una lista **Documentation Language** (Idioma de la documentación) establece el idioma de las guías de la app. Las guías que todavía no están traducidas se muestran en inglés. |
 
 ## Guías relacionadas
 

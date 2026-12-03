@@ -26,7 +26,7 @@
 
 휴대폰이나 그 밖의 좁은 화면에서는 각 카드가 상단 바 아래 가운데에 표시됩니다. 깜빡이는 고리는 나타나지 않습니다. 패널은 그대로 열리며, 전체 화면 오버레이로 표시됩니다.
 
-## 참고: 18단계
+## 참고: 19단계
 
 | # | 카드 제목 | 다루는 내용 |
 | --- | --- | --- |
@@ -35,19 +35,20 @@
 | 3 | **Conversation Mode**(대화 모드) | **CONVO**라고 표시된 Conversation 탭입니다. |
 | 4 | **Roleplay Mode**(롤플레이 모드) | **RP**라고 표시된 Roleplay 탭입니다. |
 | 5 | **Game Mode**(게임 모드) | **GM**이라고 표시된 Game Mode 탭입니다. |
-| 6 | **Characters**(캐릭터) | 캐릭터가 모여 있는 **Characters** 패널 버튼입니다. |
-| 7 | **Personas**(페르소나) | 채팅에서 내가 누구인지 정하는 **Personas** 패널 버튼입니다. |
-| 8 | **Lorebooks**(로어북) | 세계와 캐릭터의 추가 설정을 담아 두는 **Lorebooks** 패널 버튼입니다. |
-| 9 | **Presets**(프리셋) | 프롬프트를 어떻게 구성할지 정하는 **Presets** 패널 버튼입니다. |
-| 10 | **Connections** | **Connections** 패널 버튼입니다. 채팅을 시작하기 전에 가장 먼저 설정할 것이 연결입니다. |
-| 11 | **Agents**(에이전트) | **Agents** 패널 버튼입니다. 카드는 에이전트를 설치할 수 있는 **Agent Organizer**를 안내합니다. |
-| 12 | **Settings** | **Settings** 패널 버튼입니다. **General** 탭이 선택된 상태로 **Settings**를 엽니다. |
-| 13 | **Home: Your Story Hub**(홈: 이야기의 중심) | 홈으로 돌아갑니다. 홈은 채팅을 이어 가고, 새 채팅을 시작하고, 위젯을 배치하는 곳입니다. |
-| 14 | **Ask Me Where Things Are**(위치가 궁금하면 저에게 물어보세요) | 홈 맨 위의 검색 바입니다. 휴대폰에서는 카드가 앱의 상단 바에서 아래로 당기라고 안내합니다. |
-| 15 | **Guides and Home Controls**(가이드와 홈 설정) | **Documentation**(문서), **Tutorial**, **FAQ**, **Widgets**(위젯) 북마크입니다. |
-| 16 | **Migrating from SillyTavern?**(SillyTavern에서 이전하시나요?) | 다시 **Settings** 버튼입니다. **Imports**(가져오기) 탭이 선택된 상태로 **Settings**를 엽니다. |
-| 17 | **You're All Set!**(모든 준비가 끝났습니다!) | 한 번 더 **Connections** 패널 버튼입니다. |
-| 18 | **One Last Thing: Guide Language**(마지막으로: 가이드 언어) | **Documentation** 북마크입니다. **Documentation Language**(문서 언어) 목록에서 앱 안 가이드의 언어를 정합니다. 아직 번역되지 않은 가이드는 영어로 표시됩니다. |
+| 6 | **Floating Windows**(떠 있는 창) | 컴퓨터에서 **Chats** 머리글에 있는 **Float Chats**(Chats를 떠 있는 창으로 열기) 버튼입니다. **Chats**와 다음 단계의 패널은 각자 자기 창으로 열 수 있으며, 이 창은 옮기거나 크기를 바꾸거나 화면 가장자리에 고정하거나 사이드바로 되돌릴 수 있습니다. 휴대폰에서는 이 기능을 컴퓨터에서 쓸 수 있다고 카드가 안내합니다. |
+| 7 | **Characters**(캐릭터) | 캐릭터가 모여 있는 **Characters** 패널 버튼입니다. |
+| 8 | **Personas**(페르소나) | 채팅에서 내가 누구인지 정하는 **Personas** 패널 버튼입니다. |
+| 9 | **Lorebooks**(로어북) | 세계와 캐릭터의 추가 설정을 담아 두는 **Lorebooks** 패널 버튼입니다. |
+| 10 | **Presets**(프리셋) | 프롬프트를 어떻게 구성할지 정하는 **Presets** 패널 버튼입니다. |
+| 11 | **Connections** | **Connections** 패널 버튼입니다. 채팅을 시작하기 전에 가장 먼저 설정할 것이 연결입니다. |
+| 12 | **Agents**(에이전트) | **Agents** 패널 버튼입니다. 카드는 에이전트를 설치할 수 있는 **Agent Organizer**를 안내합니다. |
+| 13 | **Settings** | **Settings** 패널 버튼입니다. **General** 탭이 선택된 상태로 **Settings**를 엽니다. |
+| 14 | **Home: Your Story Hub**(홈: 이야기의 중심) | 홈으로 돌아갑니다. 홈은 채팅을 이어 가고, 새 채팅을 시작하고, 위젯을 배치하는 곳입니다. |
+| 15 | **Ask Me Where Things Are**(위치가 궁금하면 저에게 물어보세요) | 홈 맨 위의 검색 바입니다. 휴대폰에서는 카드가 앱의 상단 바에서 아래로 당기라고 안내합니다. |
+| 16 | **Guides and Home Controls**(가이드와 홈 설정) | **Documentation**(문서), **Tutorial**, **FAQ**, **Widgets**(위젯) 북마크입니다. |
+| 17 | **Migrating from SillyTavern?**(SillyTavern에서 이전하시나요?) | 다시 **Settings** 버튼입니다. **Imports**(가져오기) 탭이 선택된 상태로 **Settings**를 엽니다. |
+| 18 | **You're All Set!**(모든 준비가 끝났습니다!) | 한 번 더 **Connections** 패널 버튼입니다. |
+| 19 | **One Last Thing: Guide Language**(마지막으로: 가이드 언어) | **Documentation** 북마크입니다. **Documentation Language**(문서 언어) 목록에서 앱 안 가이드의 언어를 정합니다. 아직 번역되지 않은 가이드는 영어로 표시됩니다. |
 
 ## 관련 가이드
 

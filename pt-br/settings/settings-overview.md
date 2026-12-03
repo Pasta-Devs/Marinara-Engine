@@ -67,7 +67,7 @@ O painel tem seis abas. Cada aba tem as suas próprias seções.
 
 Settings, **Characters**, **Personas**, **Lorebooks** e **Presets** podem flutuar, cada um em uma janela própria. Todos funcionam do mesmo jeito; aqui Settings serve de exemplo.
 
-Settings abre na barra lateral. Para dar mais espaço a ele, clique em **Float Settings** (deixar as Configurações flutuando) no cabeçalho dele, o botão de picture-in-picture. O botão aparece quando a janela do aplicativo tem pelo menos 1.024 pixels de largura e o aplicativo não está no layout de celular. Na primeira vez, Settings se encaixa onde estava a barra lateral; arraste o cabeçalho dele para puxá-lo como uma janela.
+Settings abre na barra lateral. Para dar mais espaço a ele, clique em **Float Settings** (deixar as Configurações flutuando) no cabeçalho dele, o botão de picture-in-picture. O botão aparece quando a janela do aplicativo tem pelo menos 1.024 pixels de largura e o aplicativo não está no layout de celular. Settings abre em uma janela própria, perto do meio da tela na primeira vez e, depois, onde você o moveu por último. Por alguns segundos, o cabeçalho dele mostra **Drag and drop it** (arraste e solte).
 
 Você também pode puxar Settings direto da barra lateral: arraste o cabeçalho com firmeza. No começo ele resiste e depois se destaca em uma janela sob o ponteiro. Se você soltar antes de ele se destacar, ele volta ao lugar. Destacou sem querer? Leve-o de volta ao ponto onde começou a puxar e solte, ou solte-o na borda da barra lateral, e ele volta para a barra lateral.
 
