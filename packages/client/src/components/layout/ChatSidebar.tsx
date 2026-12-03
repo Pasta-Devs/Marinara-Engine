@@ -59,7 +59,7 @@ import { openDeletedChatsPage } from "../overhaul/library-navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePullToRefresh } from "../../hooks/use-pull-to-refresh";
 import { openActivityOverview, openGlobalSearch, searchAllChatsOffer } from "../../lib/chat-insights";
-import { normalizeChatTags } from "../../lib/chat-tags";
+import { chatRowTagsText, normalizeChatTags } from "../../lib/chat-tags";
 import {
   chatKeys,
   conversationStatusKeys,
@@ -297,12 +297,13 @@ function normalizeChatCharacterIds(value: unknown): string[] {
     : [];
 }
 
-function getNextUnnamedFolderName(existingFolders: Array<{ name: string }>): string {
+/** "New folder", or "New folder 2" and on when that is taken (it was "unnamed", QC panel 4 #44). */
+function getNextUnnamedFolderName(existingFolders: Array<{ name: string }>, base: string): string {
   const names = new Set(existingFolders.map((folder) => folder.name.trim().toLowerCase()).filter(Boolean));
-  if (!names.has("unnamed")) return "unnamed";
+  if (!names.has(base.toLowerCase())) return base;
   let index = 2;
-  while (names.has(`unnamed ${index}`)) index += 1;
-  return `unnamed ${index}`;
+  while (names.has(`${base} ${index}`.toLowerCase())) index += 1;
+  return `${base} ${index}`;
 }
 
 const MODE_CONFIG: Record<
@@ -1104,10 +1105,10 @@ export const ChatSidebar = memo(function ChatSidebar() {
   const [namingFolderId, setNamingFolderId] = useState<string | null>(null);
   const handleCreateFolder = useCallback(() => {
     createFolderMut.mutate(
-      { name: getNextUnnamedFolderName(modeFolders), mode: activeTab },
+      { name: getNextUnnamedFolderName(modeFolders, localize("New folder")), mode: activeTab },
       { onSuccess: (folder) => setNamingFolderId(folder?.id ?? null) },
     );
-  }, [activeTab, createFolderMut, modeFolders]);
+  }, [activeTab, createFolderMut, localize, modeFolders]);
 
   const handleToggleCollapse = useCallback(
     (folder: ChatFolder) => {
@@ -1523,6 +1524,9 @@ export const ChatSidebar = memo(function ChatSidebar() {
               : "multiplayer.sidebar.disconnected",
         )
       : null;
+    // Tags on the row (QC panel 4 #44, owner's call): muted, at most two then "+n", not on phones (filter by tag there).
+    const rowTags = overhaulMobile ? [] : getChatTags(chat);
+    const rowTagsText = chatRowTagsText(rowTags);
     // What the row shows besides its name, read as the row button's description (QC panel 3 AX15).
     const rowDescription = [
       isChatPinned(chat) ? localizeUi("ui.layout.chatsidebar.pinned") : null,
@@ -1532,6 +1536,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
         ? `${rowPreviewWho ? `${rowPreviewWho} ` : ""}${rowPreview.text}`
         : null,
       !liveInTimeSlot ? relativeTime : null,
+      rowTags.length ? rowTags.join(", ") : null,
       unreadCount > 0 && !isActive ? localizeUi("ui.layout.chatsidebar.unreadCount", { count: unreadCount }) : null,
     ]
       .filter(Boolean)
@@ -2037,6 +2042,15 @@ export const ChatSidebar = memo(function ChatSidebar() {
                   {rowPreview.text}
                 </span>
               )}
+              {rowTagsText && taggingChatId !== chat.id ? (
+                <span
+                  aria-hidden="true"
+                  data-mari-part="chat-row-tags"
+                  className="block truncate text-[0.625rem] leading-tight text-[var(--muted-foreground)]"
+                >
+                  {rowTagsText}
+                </span>
+              ) : null}
             </div>
 
             {/* Branch count badge. With recorded lineage it is also the toggle for the tree: the badge
@@ -2269,6 +2283,15 @@ export const ChatSidebar = memo(function ChatSidebar() {
                 <CheckSquare size="0.8125rem" />
               </button>
               <button
+                type="button"
+                onClick={openDeletedChatsPage}
+                className="ov-icon-btn ov-icon-btn--sm"
+                title={localizeUi("chat.trash.title")}
+                aria-label={localizeUi("chat.trash.title")}
+              >
+                <ArchiveRestore size="0.8125rem" />
+              </button>
+              <button
                 onClick={handleNewChatFromTab}
                 disabled={createChat.isPending}
                 className="ov-new-pill"
@@ -2292,15 +2315,6 @@ export const ChatSidebar = memo(function ChatSidebar() {
               aria-label={localize("Close chats")}
             >
               <X size="0.875rem" />
-              <button
-                type="button"
-                onClick={openDeletedChatsPage}
-                className="ov-icon-btn ov-icon-btn--sm"
-                title={localizeUi("chat.trash.title")}
-                aria-label={localizeUi("chat.trash.title")}
-              >
-                <ArchiveRestore size="0.8125rem" />
-              </button>
             </button>
           )}
         </div>
@@ -2623,6 +2637,18 @@ export const ChatSidebar = memo(function ChatSidebar() {
                     <TextSearch size={18} />
                     {localizeUi("chatInsights.search.open")}
                   </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setOvmListMenuOpen(false);
+                      setSidebarOpen(false);
+                      openDeletedChatsPage();
+                    }}
+                  >
+                    <ArchiveRestore size={18} />
+                    {localizeUi("chat.trash.title")}
+                  </button>
                 </div>
               ) : null}
             </div>
@@ -2647,18 +2673,6 @@ export const ChatSidebar = memo(function ChatSidebar() {
                   ? localizeUi("ui.layout.chatsidebar.tagValue1", { value1: activeTag })
                   : localizeUi("ui.layout.chatsidebar.tagsValue1", { value1: allTags.length })}
               </span>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setOvmListMenuOpen(false);
-                      setSidebarOpen(false);
-                      openDeletedChatsPage();
-                    }}
-                  >
-                    <ArchiveRestore size={18} />
-                    {localizeUi("chat.trash.title")}
-                  </button>
               {tagsExpanded ? (
                 <ChevronUp size="0.625rem" className="shrink-0" />
               ) : (
@@ -3263,6 +3277,8 @@ function FolderRow({
                   setRenameValue(folder.name);
                 }
               }}
+              // The name starts selected, so typing replaces "New folder" instead of adding to it (QC panel 4 #44).
+              onFocus={(e) => e.currentTarget.select()}
               onBlur={(e) => {
                 e.stopPropagation();
                 onRename(folder.id, renameValue);
