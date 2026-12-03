@@ -25,4 +25,14 @@ assert.match(
   /:root\[data-marinara-touch-device="true"\] \.ov-deleted-chats__actions > \.ov-icon-btn:not\(#ovm-x\) \{\s*width: 2\.75rem;\s*height: 2\.75rem;/u,
   "Delete now is a 44 px target on touch",
 );
+assert.match(
+  css,
+  /@media \(max-width: 34rem\) \{[\s\S]{0,700}:root\[data-overhaul="mobile"\] \.ov-deleted-chats__actions > \.ov-btn:not\(#ovm-x\) \{[^}]*font-size: 0;/u,
+  "phones show Restore as its arrow so the name has room",
+);
+assert.match(
+  css,
+  /td\.ov-deleted-chats__actions:not\(#ovm-x\) \{\s*padding-left: 0\.25rem;\s*padding-right: 0\.375rem;/u,
+  "the buttons' cell keeps little padding on a phone",
+);
 console.log("deleted chats on a phone: ok");

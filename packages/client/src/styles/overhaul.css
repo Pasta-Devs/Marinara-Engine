@@ -21030,6 +21030,25 @@ button.ov-conn-card__name:hover b {
 :root[data-overhaul="mobile"] .ov-deleted-chats__actions > .ov-icon-btn:not(#ovm-x) {
   display: inline-grid;
 }
+/* Phones: Restore shows only its arrow (its name stays "Restore <chat>"), and the buttons' cell keeps little padding
+   of its own, so the chat's name gets the room. */
+@media (max-width: 34rem) {
+  :root[data-overhaul="mobile"] .ov-table.ov-deleted-chats__table td.ov-deleted-chats__actions:not(#ovm-x) {
+    padding-left: 0.25rem;
+    padding-right: 0.375rem;
+  }
+  :root[dir="rtl"][data-overhaul="mobile"] .ov-table.ov-deleted-chats__table td.ov-deleted-chats__actions:not(#ovm-x) {
+    padding-left: 0.375rem;
+    padding-right: 0.25rem;
+  }
+  :root[data-overhaul="mobile"] .ov-deleted-chats__actions > .ov-btn:not(#ovm-x) {
+    width: 2.75rem;
+    justify-content: center;
+    gap: 0;
+    padding: 0;
+    font-size: 0;
+  }
+}
 /* Touch screens: Delete now is a 44 px target like Restore beside it. */
 :root[data-marinara-touch-device="true"] .ov-deleted-chats__actions > .ov-icon-btn:not(#ovm-x) {
   width: 2.75rem;
