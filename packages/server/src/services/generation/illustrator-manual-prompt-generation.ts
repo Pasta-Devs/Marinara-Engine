@@ -17,7 +17,7 @@ import {
   agentRequestOptions,
   appendAgentHistoryMessages,
   buildAgentCurrentLocationBlock,
-  buildAgentReferenceContextBlock,
+  buildAgentReferenceSections,
   buildCommittedTrackerStateContext,
   buildGameImageInstructionsBlock,
   buildIllustratorCharacterPromptInstructionBlock,
@@ -246,10 +246,17 @@ export function buildManualIllustratorPromptMessages(args: {
     : null;
   // Game Mode's image rules replace the style profile's block in a Game chat, as for the automatic Illustrator.
   const gameImageStylePrompt = gameImageStylePromptFor(args.context);
-  // The automatic Illustrator's system order: role, cards, the instructions, then the scene blocks (`buildAgentExtras`).
+  const reference = buildAgentReferenceSections(args.context, contextSources);
+  // This turn's data, which the automatic Illustrator also reads after its instructions and cards.
+  const turnContext = [
+    currentGameState ? ["<current_game_state>", currentGameState, "</current_game_state>"].join("\n") : "",
+    buildAgentCurrentLocationBlock(args.context, contextSources),
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  // The automatic agents' order (#10162): role, the instructions and fixed rules, the cards, then the rest.
   const systemPrompt = [
     MANUAL_ILLUSTRATION_ROLE,
-    buildLoreBlock(args.context, contextSources),
     promptModeInstruction
       ? [
           "<selected_illustrator_prompt_mode>",
@@ -259,12 +266,14 @@ export function buildManualIllustratorPromptMessages(args: {
         ].join("\n")
       : "No selected Illustrator prompt mode supplied; use one coherent scene illustration.",
     MANUAL_ILLUSTRATION_SYSTEM_PROMPT,
-    currentGameState ? ["<current_game_state>", currentGameState, "</current_game_state>"].join("\n") : "",
-    buildAgentCurrentLocationBlock(args.context, contextSources),
     gameImageStylePrompt ? "" : buildIllustratorImageStyleInstructionBlock(args.styleInstruction),
-    buildIllustratorCharacterPromptInstructionBlock(args.characterPromptInstruction),
     gameImageStylePrompt ? buildGameImageInstructionsBlock(gameImageStylePrompt) : "",
-    buildAgentReferenceContextBlock(args.context, contextSources),
+    buildLoreBlock(args.context, contextSources),
+    buildIllustratorCharacterPromptInstructionBlock(args.characterPromptInstruction),
+    reference.summary,
+    reference.lorebook,
+    reference.authorNotes,
+    turnContext,
   ]
     .filter(Boolean)
     .join("\n\n");
