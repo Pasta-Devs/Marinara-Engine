@@ -6449,7 +6449,9 @@
   :root[data-overhaul="mobile"] .ov-edhead--one .ov-edhead__bar--inline:not(#ovm-x) {
     gap: 0.25rem;
   }
-  :root[data-overhaul="mobile"] .ov-edhead--one :is([data-ov-chat-trigger], .ov-savebtn):not(#ovm-x) {
+  :root[data-overhaul="mobile"]
+    .ov-edhead--one
+    :is([data-ov-chat-trigger], .ov-savebtn):not(#ovm-x):not(#ovm-y):not(#ovm-z) {
     width: 2.75rem;
     min-width: 2.75rem;
     height: 2.75rem;
@@ -6483,7 +6485,7 @@
     > .ov-rail__portrait:not(#ov-x):not(#ov-y) {
     width: 3.5rem;
     height: auto;
-    grid-row: 1 / span 3;
+    grid-row: 1 / span 2;
     border: 0;
     background: none;
   }
@@ -6503,6 +6505,45 @@
     display: none;
   }
   :root[data-overhaul="mobile"] .ov-ed [data-card-section-subtitle][data-has-help] {
+    display: none;
+  }
+  /* Tags take one line that scrolls sideways; the padding keeps each ×'s 44px tap area inside the scroller. */
+  :root[data-overhaul="mobile"]
+    .ov-edpage[data-phone-compact]
+    .ov-ed
+    > .ov-rail
+    .ov-rail__tags:not(#ovm-x):not(#ovm-y) {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    margin-top: -0.375rem;
+    margin-bottom: -0.375rem;
+    padding-top: 0.375rem;
+    padding-bottom: 0.375rem;
+  }
+  :root[data-overhaul="mobile"] .ov-edpage[data-phone-compact] .ov-ed > .ov-rail .ov-rail__tags > * {
+    flex-shrink: 0;
+  }
+  /* The byline repeats Details' Creator and Version, and an empty comment's hint keeps to one line. */
+  :root[data-overhaul="mobile"] .ov-edpage[data-phone-compact] .ov-ed > .ov-rail > .ov-rail__byline {
+    display: none;
+  }
+  :root[data-overhaul="mobile"]
+    .ov-edpage[data-phone-compact]
+    .ov-ed
+    > .ov-rail
+    > .ov-rail__subtitle:placeholder-shown {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  /* A tab's own heading ("Card") repeats the tab just above it. */
+  :root[data-overhaul="mobile"]
+    .ov-edpage[data-phone-compact]
+    .mari-editor-content-inner
+    > section
+    > div
+    > div.mb-4:first-child:has(> div > [data-card-field-heading], > [data-card-field-heading]) {
     display: none;
   }
 }
