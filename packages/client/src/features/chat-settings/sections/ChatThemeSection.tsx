@@ -99,6 +99,7 @@ export function ChatThemeSection({ chat, style }: { chat: Chat; style?: CSSPrope
           <label className="flex items-center gap-2 text-[0.6875rem] text-[var(--muted-foreground)]">
             <input
               type="checkbox"
+              className="mari-checkbox h-4 w-4 shrink-0"
               checked={characterWide}
               onChange={(event) => toggleCharacterWide(event.target.checked)}
             />

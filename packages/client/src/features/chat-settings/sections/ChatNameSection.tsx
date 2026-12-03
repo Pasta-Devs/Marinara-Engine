@@ -74,7 +74,7 @@ export function ChatNameSection({ chatId, chatName, onRename, chat }: ChatNameSe
           title={localizeUi("ui.chatSettings.chatnamesection.copyChatId")}
           aria-label={localizeUi("ui.chatSettings.chatnamesection.copyChatId")}
         >
-          <span className="shrink-0 text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+          <span className="shrink-0 text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.chatSettings.chatnamesection.chatId")}
           </span>
           <code className="min-w-0 flex-1 truncate text-[0.6875rem] text-[var(--foreground)]" title={chatId}>

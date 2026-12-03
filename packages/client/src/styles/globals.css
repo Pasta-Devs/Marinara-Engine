@@ -2743,6 +2743,61 @@
   }
 }
 
+/* One drawn checkbox (panel 4 #18): the browser's own box was pink when ticked and a grey native square when not.
+   Unticked: a ring at 3:1 or better against the page (the switches' off colour in the light styles); ticked: the
+   accent with a check. The size stays with the element's own h-/w- classes. --mari-checkbox-on recolours the ticked
+   box (SettingsCheckbox's danger tone uses the destructive colour). */
+.mari-checkbox {
+  position: relative;
+  display: inline-grid;
+  flex-shrink: 0;
+  place-content: center;
+  border: 1.5px solid var(--ov-switch-off, color-mix(in srgb, var(--foreground) 50%, transparent));
+  border-radius: 0.25rem;
+  background: var(--background);
+  -webkit-appearance: none;
+  appearance: none;
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease;
+}
+.mari-checkbox:is(:checked, :indeterminate) {
+  border-color: var(--mari-checkbox-on, var(--primary));
+  background: var(--mari-checkbox-on, var(--primary));
+}
+.mari-checkbox:checked::after {
+  content: "";
+  width: 0.5em;
+  height: 0.28em;
+  margin-top: -0.12em;
+  border-bottom: 2px solid var(--primary-foreground, #fff);
+  border-left: 2px solid var(--primary-foreground, #fff);
+  font-size: 0.875rem;
+  transform: rotate(-45deg);
+}
+.mari-checkbox:indeterminate::after {
+  content: "";
+  width: 0.5em;
+  height: 0;
+  border-top: 2px solid var(--primary-foreground, #fff);
+  font-size: 0.875rem;
+}
+.mari-checkbox:disabled {
+  opacity: 0.5;
+}
+@media (forced-colors: active) {
+  .mari-checkbox {
+    border-color: CanvasText;
+  }
+  .mari-checkbox:is(:checked, :indeterminate) {
+    border-color: Highlight;
+    background: Highlight;
+  }
+  .mari-checkbox:is(:checked, :indeterminate)::after {
+    border-color: HighlightText;
+  }
+}
+
 /* The composer's Emoji / Kaomoji / GIF tabs keep each name on one line at large text sizes; the row scrolls sideways
    when the names no longer fit, instead of breaking "Kaomoji" mid-word (panel 4 #52). */
 [data-conversation-media-picker] [role="tablist"].mari-chrome-segmented {
@@ -10115,8 +10170,8 @@ html[data-mari-ios-webkit][data-mari-software-keyboard-open] .mari-window.ov-cs-
 }
 [dir="rtl"] .ov-switch span {
   left: auto;
-  right: 0.1875rem;
+  right: 0.125rem;
 }
 [dir="rtl"] .ov-switch.is-on span {
-  transform: translateX(-0.875rem);
+  transform: translateX(-1rem);
 }

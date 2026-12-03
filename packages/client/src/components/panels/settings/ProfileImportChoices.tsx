@@ -150,7 +150,7 @@ function KindCheckbox({
       checked={checked}
       disabled={disabled}
       onChange={(event) => onChange(event.target.checked)}
-      className="h-4 w-4 shrink-0 accent-[var(--primary)]"
+      className="mari-checkbox h-4 w-4 shrink-0"
     />
   );
 }
@@ -290,7 +290,7 @@ const ProfileImportKindRow = memo(function ProfileImportKindRow({
                     else next.delete(item.id);
                     setPicked(next);
                   }}
-                  className="h-4 w-4 shrink-0 accent-[var(--primary)]"
+                  className="mari-checkbox h-4 w-4 shrink-0"
                 />
                 <span className="ov-stcat__itemname">
                   {item.name || localizeUi("ui.panels.importsettings.profileChoose.unnamed")}

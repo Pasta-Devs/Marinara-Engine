@@ -38,5 +38,5 @@ assert.match(
   /\[dir="rtl"\] :is\(\.translate-x-3, \.translate-x-3\\\.5, \.translate-x-4\)[\s\S]*?translate: calc\(var\(--tw-translate-x\) \* -1\)/u,
   "switch knobs move left when on, right to left",
 );
-assert.match(globals, /\[dir="rtl"\] \.ov-switch\.is-on span \{\s*transform: translateX\(-0\.875rem\);/u);
+assert.match(globals, /\[dir="rtl"\] \.ov-switch\.is-on span \{\s*transform: translateX\(-1rem\);/u);
 console.log("touch paint and RTL stylesheet regressions passed");

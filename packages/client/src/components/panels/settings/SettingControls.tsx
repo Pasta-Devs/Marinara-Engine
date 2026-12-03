@@ -699,7 +699,7 @@ export function SettingsCheckbox({
       onChange={(e) => onChange(e.target.checked)}
       className={cn(
         "h-3.5 w-3.5 shrink-0 rounded border-[var(--border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]",
-        tone === "danger" ? "accent-[var(--destructive)]" : "accent-[var(--primary)]",
+        tone === "danger" && "[--mari-checkbox-on:var(--destructive)]",
         align === "start" && "mt-0.5",
       )}
     />

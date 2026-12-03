@@ -32,7 +32,7 @@ assert.match(css, /\.ov-vw:not\(\.has-item\) \{\s*--ov-vw-list-width: clamp\(17r
 const topBar = source("components/overhaul/OverhaulTopBar.tsx");
 assert.match(topBar, /className="ov-topbar__chat" data-chat-settings-slot=""/u);
 assert.match(topBar, /disabled\s+title=\{localize\("Open a chat to use Chat settings"\)\}/u);
-assert.match(topBar, /<small data-chat-settings-summary="" aria-hidden="true" \/>/u);
+assert.match(topBar, /<small data-chat-settings-summary="">\{localize\("No chat open"\)\}<\/small>/u);
 assert.match(topBar, /ov-topbar__chat-spacer/u);
 assert.match(css, /\.ov-topbar__chat \[data-chat-settings-summary\] \{\s*display: inline-block;\s*width: 12rem;/u);
 assert.match(
@@ -136,3 +136,31 @@ assert.match(
   source("styles/theme-tokens.css"),
   /var\(--mari-chat-surface-paint, var\(--mari-rp-bubble-bg, var\(--background\)\)\)/u,
 );
+
+// #18 round 2: one drawn checkbox, one switch size, one segmented control and one number field in Settings and
+// Chat settings; field labels in sentence case; the summaries' empty line is a box, not a pill.
+assert.match(source("components/ui/Checkbox.tsx"), /cn\("mari-checkbox h-4 w-4 /u);
+assert.doesNotMatch(source("components/ui/Checkbox.tsx"), /accent-/u);
+assert.match(globals, /\.mari-checkbox \{[^}]*appearance: none;/u);
+assert.match(globals, /\.mari-checkbox:is\(:checked, :indeterminate\) \{[^}]*var\(--mari-checkbox-on, var\(--primary\)\)/u);
+for (const file of [
+  "components/panels/settings/ProfileImportChoices.tsx",
+  "components/panels/settings/ThemeImportPreview.tsx",
+  "features/chat-settings/sections/ChatThemeSection.tsx",
+]) {
+  assert.match(source(file), /mari-checkbox/u, file);
+}
+assert.match(css, /\.ov-switch \{[^}]*width: 2\.25rem;/u);
+assert.match(css, /\[data-ov-settings-sections\] \.omnibar-settings-menu__segmented \{/u);
+assert.match(source("components/ui/DraftNumberInput.tsx"), /data-number-field=""/u);
+assert.match(css, /:is\(\[data-ov-settings-sections\], \.ov-cs\) :is\(\[data-number-field\], input\[type="number"\]\) \{[^}]*text-align: right;/u);
+assert.match(source("components/chat/ChatSummaryPanel.tsx"), /data-summary-empty=""/u);
+assert.match(css, /button\.border-dashed\[data-summary-empty\] \{/u);
+assert.equal(en["ui.chat.summarypopover.summaryScope"], "Summary scope");
+for (const file of [
+  "features/chat-settings/sections/ChatTagsEditor.tsx",
+  "features/chat-settings/sections/ChatNameSection.tsx",
+  "features/chat-settings/agents/AgentPromptTemplateSelect.tsx",
+]) {
+  assert.doesNotMatch(source(file), /\buppercase\b/u, file);
+}
