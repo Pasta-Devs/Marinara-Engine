@@ -5972,6 +5972,8 @@
   "game.ruleset.startingGear.tooHeavyFree": "Weighs {{weight}}, more than the {{room}} {{who}} can still carry: with Free edit it goes in anyway, and {{who}} is over their limit.",
   "game.ruleset.startingGear.weighs": "Weighs {{weight}}.",
   "game.ruleset.startingGear.weight": "Weighs {{weight}}; {{who}} can carry {{room}} more.",
+  "game.scene.noPicture.generate": "Generate a background",
+  "game.scene.noPicture.title": "No scene picture yet",
   "game.setup.cancelled": "World setup stopped. Your choices are kept, so you can create the world again.",
   "game.setup.repair.field.plotTwists": "plot twists",
   "game.setup.repair.field.startingNpcName": "a name for starting character {{index}}",

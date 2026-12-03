@@ -994,3 +994,15 @@
     )
   );
 }
+
+/* A game with no scene picture yet: a quiet backdrop in the theme's own colours instead of a black screen
+   (panel 4, #14). Themes can restyle it by this class. */
+.mari-game-surface--no-bg {
+  background:
+    radial-gradient(
+      circle at 50% 30%,
+      color-mix(in srgb, var(--ov-mode-game, #d9a441) 14%, transparent),
+      transparent 60%
+    ),
+    var(--background);
+}

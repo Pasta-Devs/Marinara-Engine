@@ -10508,7 +10508,9 @@ function GameSurfaceComponent({
             toast.error(
               plainKey
                 ? localizeUi(plainKey)
-                : localizeUi("ui.game.gamesurfacecomponent.value1UseTheCombatButtonToRetry", { value1: asSentence(message) }),
+                : localizeUi("ui.game.gamesurfacecomponent.value1UseTheCombatButtonToRetry", {
+                    value1: asSentence(message),
+                  }),
             );
           }
         })
@@ -14388,11 +14390,25 @@ function GameSurfaceComponent({
       surface
     );
 
+  const storyboardBackdrop = replayActive ? null : renderStoryboardBackgroundVisual();
+  // No scene picture yet: a themed backdrop and a quiet prompt to make one, instead of a black screen (panel 4, #14).
+  const sceneHasNoPicture =
+    !displayedBackground && !storyboardBackdrop && !(experienceSurfaceActive && experienceDrawsOwnView);
+  const showNoPictureNotice =
+    sceneHasNoPicture &&
+    !scenePreparing &&
+    !introCinematicActive &&
+    !overworldShown &&
+    !dungeonShown &&
+    !boardFightOnScreen &&
+    !replayActive;
+
   return ovWrap(
     <ExperienceMapPackProviders creatures={mapPackCreatures} peopleSprites={mapPackPeopleSprites}>
       <div
         className={cn(
-          "relative flex h-full overflow-hidden bg-black mari-card-css",
+          "relative flex h-full overflow-hidden mari-card-css",
+          sceneHasNoPicture ? "mari-game-surface--no-bg" : "bg-black",
           (isStreaming || scenePreparing || sceneAnalysis.isPending || agentsProcessing) &&
             "mari-generation-render-paused",
         )}
@@ -14413,7 +14429,7 @@ function GameSurfaceComponent({
               if (!playing) setActiveDirections((current) => (current.length ? [] : current));
             }}
           >
-            {!replayActive && renderStoryboardBackgroundVisual()}
+            {storyboardBackdrop}
 
             {/* Underlay mount — the part of the surface that belongs BEHIND the narration, such as a
               standing sprite. The main layer is stacked above it, where a sprite would cover the box. */}
@@ -14467,6 +14483,34 @@ function GameSurfaceComponent({
                   introCinematicActive ? "pointer-events-none opacity-0" : "opacity-100"
                 }`}
               >
+                {showNoPictureNotice ? (
+                  <div
+                    className="pointer-events-none absolute inset-x-0 top-0 flex h-[55%] items-center justify-center px-4"
+                    data-game-skip-bg-nav="true"
+                  >
+                    <div className="pointer-events-auto flex flex-col items-center gap-2 text-center">
+                      <p className="text-sm text-[var(--muted-foreground)]">
+                        {localizeUi("game.scene.noPicture.title")}
+                      </p>
+                      {gameBackgroundGenerationEnabled ? (
+                        <button
+                          type="button"
+                          onClick={() => void handleManualSceneBackground()}
+                          disabled={manualBackgroundGenerating}
+                          className="mari-chat-style-control inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)]/80 px-3 py-1.5 text-xs font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--accent)] disabled:opacity-60 [@media(pointer:coarse)]:min-h-11"
+                        >
+                          {manualBackgroundGenerating ? (
+                            <Spinner size="sm" />
+                          ) : (
+                            <ImagePlus size={14} aria-hidden="true" />
+                          )}
+                          {localizeUi("game.scene.noPicture.generate")}
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : null}
+
                 {/* Top-right action controls */}
                 <div
                   data-tour="game-controls"
