@@ -248,7 +248,9 @@ A reference image is an existing picture you send with your prompt, so the new i
 | Venice.ai, Z.AI                                 | Not supported for text-to-image                                       |
 | Together AI, Pollinations, Stable Horde, fal.ai | Not supported                                                         |
 
-NovelAI precise reference works on V4.5 and V5 models, such as `nai-diffusion-4-5-full` or `nai-diffusion-5-full`. On an older model, Marinara renders without the references and logs a warning on the server. V5 has no style fidelity, so it ignores **Style fidelity (V4.5 only)**. Each reference costs NovelAI's own price, 5 Anlas per picture.
+NovelAI precise reference works on V4.5 and V5 models, such as `nai-diffusion-4-5-full` or `nai-diffusion-5-full`. On an older model, Marinara renders without the references and logs a warning on the server. V5 has no style fidelity, so it ignores **Style fidelity (V4.5 only)**. Each reference costs NovelAI's own price, 5 Anlas per picture, on every image.
+
+To cap that cost, set **Reference pictures per image** in the connection's NovelAI settings. Left empty, there is no limit. The style reference counts toward it. When a chat picture (Illustrator, selfies, Regenerate) has more references than the limit, Marinara drops lorebook pictures first, then the Maps location, then outfit pictures, and keeps the characters' own pictures longest. Other features sending to that connection, such as Game mode and agent packages, keep their first pictures. A limit of 0 sends no references at all.
 
 ## Queue media generation requests
 
