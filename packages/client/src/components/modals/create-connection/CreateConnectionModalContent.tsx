@@ -591,12 +591,21 @@ export function CreateConnectionModalContent({
   const finishAdded = async (account: Target) => {
     setFinishing(true);
     const count = await countModels(account.connectionId);
-    const label = name.trim() || twinName || presetName || serviceName(service ?? provider!);
-    toast.success(
-      count === null
-        ? t("connections.add.added", { name: label })
-        : t("connections.add.addedCount", { name: label, count }),
-    );
+    // An account the user picked with "Use it" was already there, so the toast does not say "added".
+    if (account.existingName) {
+      toast.success(
+        count === null
+          ? t("connections.add.alreadyConnected", { name: account.existingName })
+          : t("connections.add.alreadyConnectedCount", { name: account.existingName, count }),
+      );
+    } else {
+      const label = name.trim() || twinName || presetName || serviceName(service ?? provider!);
+      toast.success(
+        count === null
+          ? t("connections.add.added", { name: label })
+          : t("connections.add.addedCount", { name: label, count }),
+      );
+    }
     flashConnectionCard(account.accountId);
     resetFields();
     onClose();
@@ -943,7 +952,9 @@ export function CreateConnectionModalContent({
     const linked = allRows.filter((row) => row.accountId === accountId);
     const row = starAnchorOf(linked) ?? linked[0];
     if (!row) return;
-    openUseFor({ accountId, connectionId: row.id, fresh: false });
+    const existingName =
+      accounts?.find((account) => account.id === accountId)?.name || serviceName(service ?? provider!);
+    openUseFor({ accountId, connectionId: row.id, fresh: false, existingName });
   };
   const addAnotherAccount = (existingName: string) => {
     setAddAnother(true);

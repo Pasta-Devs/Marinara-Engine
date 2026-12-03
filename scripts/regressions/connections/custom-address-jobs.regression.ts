@@ -27,7 +27,8 @@ const storedItems = new Map<string, string>();
 const { SERVICE_GROUPS, SPEECH_SOURCE, VIDEO_SOURCE_VENDOR, kindsOf } =
   await import("../../../packages/client/src/components/modals/create-connection/shared.js");
 const { typesOf } = await import("../../../packages/client/src/components/modals/create-connection/ServiceListStep.js");
-const { usesOf } = await import("../../../packages/client/src/components/modals/create-connection/UseForStep.js");
+const { usesOf, offersTypedRow } =
+  await import("../../../packages/client/src/components/modals/create-connection/UseForStep.js");
 const { mediaSources } = await import("../../../packages/client/src/lib/media-source.js");
 
 // ── The menu lists it on every tab, and each tab's job reaches the "use it for" step ──
@@ -62,6 +63,25 @@ const en = JSON.parse(
   readFileSync(new URL("../../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
 ) as Record<string, string>;
 assert.equal(en["connections.add.voiceIdLabel"], "Voice");
+
+// ── QC panel 4 fix round, Low 7: an address picked from the Voice, Video or Decision tab gets no empty Images row, and
+// "Use it" on an account the user already has does not toast "added" ──
+const customKinds = ["chat", "image", "video", "audio", "decision"];
+for (const job of ["voice", "video", "decision"])
+  assert.equal(offersTypedRow("image", customKinds, "custom", job), false, `no empty Images row from the ${job} tab`);
+assert.equal(offersTypedRow("image", customKinds, "custom", null), true, "from Text or Image it keeps its Images row");
+assert.equal(offersTypedRow("image", customKinds, "openai", "voice"), true, "a vendor's own image row stays");
+assert.equal(offersTypedRow("audio", customKinds, "custom", "voice"), true, "the Voice tab's own row stays");
+assert.match(en["connections.add.alreadyConnectedCount_other"] ?? "", /already connected/);
+const modalSource = readFileSync(
+  new URL(
+    "../../../packages/client/src/components/modals/create-connection/CreateConnectionModalContent.tsx",
+    import.meta.url,
+  ),
+  "utf8",
+);
+assert.match(modalSource, /openUseFor\(\{ accountId, connectionId: row\.id, fresh: false, existingName \}\)/);
+assert.match(modalSource, /if \(account\.existingName\)[\s\S]{0,200}connections\.add\.alreadyConnected/);
 
 // ── Video: the Videos API at the address, on this computer ──
 const { generateVideo, openAiVideoSeconds, openAiVideoSize, buildOpenAiVideosUrl, normalizeVideoService } =

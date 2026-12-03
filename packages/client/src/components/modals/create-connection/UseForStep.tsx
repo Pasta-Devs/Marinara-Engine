@@ -130,6 +130,24 @@ interface UseForStepProps {
 }
 
 /** Step 3 of a new account: "Found in <account> — use it for:", one row per job it can do. */
+/**
+ * A server with no model list (or a failed one) still gets a row per chat, image and video job: the user types its
+ * ID. An OpenAI-compatible address offers its video, voice and decision rows only when the menu's tab asked for that
+ * job, so a chat server set up from Text is not handed three empty rows. Asked from the Video, Voice or Decision tab
+ * it gets no empty Images row either (QC panel 4 fix round, Low 7); an image model in its list is still offered.
+ */
+export function offersTypedRow(kind: UseKind, kinds: readonly UseKind[], service: ServiceId, job?: JobKey | null) {
+  const askedOtherMedia = job === "video" || job === "voice" || job === "decision";
+  return (
+    kinds.includes(kind) &&
+    (kind === "chat" ||
+      (kind === "image" && (service !== "custom" || !askedOtherMedia)) ||
+      (kind === "video" && (service !== "custom" || job === "video")) ||
+      (kind === "audio" && job === "voice") ||
+      (kind === "decision" && job === "decision"))
+  );
+}
+
 export function UseForStep({
   target,
   service,
@@ -174,16 +192,7 @@ export function UseForStep({
         job,
       )
     : [];
-  // A server with no model list (or a failed one) still gets a row per chat, image and video job: the user types its
-  // ID. An OpenAI-compatible address offers its video, voice and decision rows only when the menu's tab asked for that
-  // job, so a chat server set up from Text is not handed three empty rows.
-  const typedRow = (kind: UseKind) =>
-    kinds.includes(kind) &&
-    (kind === "chat" ||
-      kind === "image" ||
-      (kind === "video" && (service !== "custom" || job === "video")) ||
-      (kind === "audio" && job === "voice") ||
-      (kind === "decision" && job === "decision"));
+  const typedRow = (kind: UseKind) => offersTypedRow(kind, kinds, service, job);
   if (account && !catalog.isLoading)
     for (const kind of ["chat", "image", "video", "audio", "decision"] as const)
       if (typedRow(kind) && !offered.some((use) => use.kind === kind))

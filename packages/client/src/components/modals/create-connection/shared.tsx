@@ -301,6 +301,8 @@ export type Target = {
   placeholderId?: string;
   ownedPlaceholderIds?: string[];
   accountBaseUrl?: string;
+  /** The account was already there ("Use it" on "You already have …"): nothing new was added. */
+  existingName?: string;
 };
 /** The key's end the server adds to an automatic name next to another Connection of the same service. */
 export const KEY_TAIL = / · …\S{4}$/u;
