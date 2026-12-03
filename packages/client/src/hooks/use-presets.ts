@@ -5,8 +5,7 @@ import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tansta
 import { toast } from "sonner";
 import { api } from "../lib/api-client";
 import { libraryFolderKeys } from "./use-library-folders";
-import { chatKeys } from "./use-chats";
-import { chatPresetKeys } from "./use-chat-presets";
+import { chatKeys, chatPresetKeys } from "../lib/chat-keys";
 import { translate } from "../localization/i18n";
 import { remapChatWizardDefaultsChoices } from "../lib/chat-wizard-defaults";
 import { useUIStore } from "../stores/ui.store";
