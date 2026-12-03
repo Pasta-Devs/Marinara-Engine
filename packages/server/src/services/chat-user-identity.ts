@@ -19,6 +19,7 @@ import {
   chatPlayerCardId,
   withoutUnreadableOnboarding,
 } from "@marinara-engine/shared";
+import { cardPromptText } from "./prompt/card-text.js";
 import type { createCharactersStorage } from "./storage/characters.storage.js";
 
 type CharactersStorage = ReturnType<typeof createCharactersStorage>;
@@ -72,6 +73,26 @@ export type ChatUserIdentity = {
   characterSheetImageId: string | null;
   useCharacterSheetAsReference: boolean;
 };
+
+/**
+ * The persona's prompt fields for macros and wardrobe lines, from the chat's resolved identity. One builder for every
+ * route, so Peek Prompt, dry run and generation can't drift apart (#10239).
+ */
+export function personaPromptFields(identity: ChatUserIdentity, options: { includeWardrobe?: boolean } = {}) {
+  const includeWardrobe = options.includeWardrobe !== false;
+  return {
+    phoneticName: identity.phoneticName,
+    example: cardPromptText(identity.mesExample),
+    personality: cardPromptText(identity.personality),
+    scenario: cardPromptText(identity.scenario),
+    backstory: cardPromptText(identity.backstory),
+    appearance: cardPromptText(identity.appearance),
+    publicFace: cardPromptText(identity.publicFace),
+    outfit: identity.outfit,
+    currentWardrobe: includeWardrobe ? identity.currentWardrobe.join("\n") : "",
+    wardrobeTriggers: includeWardrobe ? JSON.stringify(identity.wardrobeTriggers) : "",
+  };
+}
 
 function stringValue(value: unknown): string {
   return typeof value === "string" ? value : "";

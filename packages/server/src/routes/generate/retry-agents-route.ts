@@ -108,7 +108,7 @@ import { createAgentsStorage } from "../../services/storage/agents.storage.js";
 import { loadPriorBeholderState } from "../../services/agents/beholder-state.js";
 import { getCustomAgentImportPolicy } from "../../services/agents/custom-agent-import-policy.service.js";
 import { createCharactersStorage } from "../../services/storage/characters.storage.js";
-import { resolveChatUserIdentity } from "../../services/chat-user-identity.js";
+import { personaPromptFields, resolveChatUserIdentity } from "../../services/chat-user-identity.js";
 import { createChatsStorage } from "../../services/storage/chats.storage.js";
 import { createConnectionsStorage } from "../../services/storage/connections.storage.js";
 import {
@@ -407,12 +407,15 @@ type PersonaContext = {
   personaDescription: string;
   personaFields: {
     example?: string;
+    phoneticName?: string;
     personality?: string;
     scenario?: string;
     backstory?: string;
     appearance?: string;
     publicFace?: string;
     outfit?: string;
+    currentWardrobe?: string;
+    wardrobeTriggers?: string;
   };
   /** Image-prompt appearance override (#7053); empty when the user has none. */
   imageAppearanceOverride: string;
@@ -985,15 +988,7 @@ async function resolvePersonaContext(
   const personaAvatarPath = typeof persona.avatarPath === "string" ? persona.avatarPath : null;
   imageAppearanceOverride = persona.imageAppearanceOverride ?? "";
   imageNegativeTags = persona.imageNegativeTags ?? "";
-  personaFields = {
-    example: cardPromptText(persona.mesExample),
-    personality: cardPromptText(persona.personality),
-    scenario: cardPromptText(persona.scenario),
-    backstory: cardPromptText(persona.backstory),
-    appearance: cardPromptText(persona.appearance),
-    publicFace: cardPromptText(persona.publicFace),
-    outfit: persona.outfit,
-  };
+  personaFields = personaPromptFields(persona);
 
   if (persona.personaStats) {
     try {

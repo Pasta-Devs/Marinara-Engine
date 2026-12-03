@@ -290,6 +290,55 @@ try {
       }
     }
   }
+  // Peek Prompt shows the persona's outfit as generation sends it (#10239): `{{personaOutfit}}` and the persona's
+  // `<current_wardrobe>` line. It used to build the persona's fields by hand and leave the wardrobe out.
+  const dressed = await app.inject({
+    method: "POST",
+    url: "/api/characters/personas",
+    payload: {
+      name: "Dressed Persona",
+      description: "A dressed persona.",
+      wardrobe: { items: [{ id: "coat", name: "Coat", mode: "outfit", prose: "PEEK_PERSONA_COAT" }] },
+    },
+  });
+  assert.equal(dressed.statusCode, 200, dressed.body);
+  const dressedId = dressed.json().id as string;
+  const outfitPreset = await presets.create({ name: "Persona outfit preview", wrapFormat: "xml" });
+  assert.ok(outfitPreset);
+  await presets.createSection({
+    presetId: outfitPreset.id,
+    name: "Outfit",
+    identifier: "outfit",
+    content: "PEEK_OUTFIT_SECTION [{{personaOutfit}}]",
+    role: "system",
+    enabled: true,
+    isMarker: false,
+    order: 0,
+  });
+  const outfitChat = await chats.create({
+    name: "Persona outfit preview",
+    mode: "roleplay",
+    characterIds: [subject.id],
+    personaId: dressedId,
+    promptPresetId: outfitPreset.id,
+  });
+  assert.ok(outfitChat);
+  await chats.patchMetadata(outfitChat.id, {
+    enableAgents: false,
+    enableTools: false,
+    enableMemoryRecall: false,
+    wardrobe: { [`persona:${dressedId}`]: { outfitId: "coat" } },
+  });
+  await chats.createMessage({ chatId: outfitChat.id, role: "user", content: "Hello." });
+  const outfitPeek = await app.inject({ method: "POST", url: `/api/chats/${outfitChat.id}/peek-prompt`, payload: {} });
+  assert.equal(outfitPeek.statusCode, 200, outfitPeek.body);
+  const outfitText = JSON.stringify(outfitPeek.json().messages);
+  assert.match(outfitText, /PEEK_OUTFIT_SECTION \[Outfit \(Coat\): PEEK_PERSONA_COAT\]/u, "{{personaOutfit}} resolves");
+  assert.match(
+    outfitText,
+    /<current_wardrobe>[^]*Dressed Persona[^]*PEEK_PERSONA_COAT/u,
+    "the persona's wardrobe line",
+  );
   console.info("Persona dialogue survives persistence, selected identity, macros, and the assembled persona marker.");
 } finally {
   await app.close();

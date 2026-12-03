@@ -31,7 +31,7 @@ import { resolveLorebookScopeExclusions } from "../services/lorebook/game-lorebo
 import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { createCharactersStorage } from "../services/storage/characters.storage.js";
-import { resolveChatUserIdentity } from "../services/chat-user-identity.js";
+import { personaPromptFields, resolveChatUserIdentity } from "../services/chat-user-identity.js";
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
 import AdmZip from "adm-zip";
 import { DATA_DIR } from "../utils/data-dir.js";
@@ -506,11 +506,15 @@ export async function promptsRoutes(app: FastifyInstance) {
     let personaDescription = "";
     let personaFields: {
       example?: string;
+      phoneticName?: string;
       personality?: string;
       scenario?: string;
       backstory?: string;
       appearance?: string;
+      publicFace?: string;
       outfit?: string;
+      currentWardrobe?: string;
+      wardrobeTriggers?: string;
     } = {};
     // Get active persona
     const activePersona = await resolveChatUserIdentity(charStorage, chat);
@@ -526,14 +530,7 @@ export async function promptsRoutes(app: FastifyInstance) {
       }
       personaName = activePersona.name;
       personaDescription = cardPromptText(activePersona.description);
-      personaFields = {
-        example: cardPromptText(activePersona.mesExample),
-        personality: cardPromptText(activePersona.personality),
-        scenario: cardPromptText(activePersona.scenario),
-        backstory: cardPromptText(activePersona.backstory),
-        appearance: cardPromptText(activePersona.appearance),
-        outfit: activePersona.outfit,
-      };
+      personaFields = personaPromptFields(activePersona);
     }
 
     const [sections, groups, choiceBlocks] = await Promise.all([

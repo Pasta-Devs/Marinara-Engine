@@ -4,7 +4,7 @@
 import { readPeekPromptParts, type PeekPromptPart } from "../services/prompt/peek-injected-parts.js";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
-import { parseLorebookWriterOrder, partialInput } from "@marinara-engine/shared";
+import { activeWardrobeOutfitText, parseLorebookWriterOrder, partialInput } from "@marinara-engine/shared";
 import { chatResourceRequestOptions } from "./chat-request-validation.js";
 import { logger } from "../lib/logger.js";
 import { sleep } from "../utils/sleep.js";
@@ -131,7 +131,7 @@ import { createMessageTrashStorage, MessageTrashPinnedLimitError } from "../serv
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
 import { createChatPresetsStorage } from "../services/storage/chat-presets.storage.js";
 import { createCharactersStorage } from "../services/storage/characters.storage.js";
-import { resolveChatUserIdentity } from "../services/chat-user-identity.js";
+import { personaPromptFields, resolveChatUserIdentity } from "../services/chat-user-identity.js";
 import { withAvatarFileLifecycleLock } from "../services/image/avatar-file-lifecycle.js";
 import { isFeatureEnabled } from "../services/features/feature-settings.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
@@ -4149,14 +4149,7 @@ export async function chatsRoutes(app: FastifyInstance) {
             personaName = identity.name;
             personaDescription = cardPromptText(identity.description);
 
-            personaFields = {
-              example: cardPromptText(identity.mesExample),
-              personality: cardPromptText(identity.personality),
-              scenario: cardPromptText(identity.scenario),
-              backstory: cardPromptText(identity.backstory),
-              appearance: cardPromptText(identity.appearance),
-              publicFace: cardPromptText(identity.publicFace),
-            };
+            personaFields = personaPromptFields(identity);
           }
 
           const personaStats = (() => {
@@ -4636,6 +4629,7 @@ export async function chatsRoutes(app: FastifyInstance) {
                   publicFace: cardPromptText(charData.extensions?.publicFace),
                   example: cardPromptText(charData.mes_example),
                   systemPrompt: cardPromptText(charData.system_prompt),
+                  outfit: activeWardrobeOutfitText(charData),
                 },
               };
               const resolveCharacterMacros = (value: string) => resolveMacros(value, characterMacroContext);
@@ -5317,6 +5311,8 @@ export async function chatsRoutes(app: FastifyInstance) {
       collectExportJournalNpcNames(metadata, charNameMap),
     );
     const persona = await buildPersonaSnapshotForChat(app, chat);
+    // The snapshot has no wardrobe, so {{personaOutfit}} reads from the identity the same way generation does.
+    const exportIdentity = await resolveChatUserIdentity(createCharactersStorage(app.db), chat);
     // A game's world travels as its snapshot (worldgen W11), so the imported game plays in the same world.
     const worldSnapshotText = chat.mode === "game" ? await createGameWorldSnapshotsStorage(app.db).raw(chat.id) : null;
     // A stored snapshot that does not read is left out, so the rest of the chat still exports.
@@ -5339,12 +5335,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       characterIds: exportCharacterIds,
       personaName: persona?.name ?? "User",
       personaDescription: cardPromptText(persona?.description),
-      personaFields: {
-        personality: cardPromptText(persona?.personality),
-        scenario: cardPromptText(persona?.scenario),
-        backstory: cardPromptText(persona?.backstory),
-        appearance: cardPromptText(persona?.appearance),
-      },
+      personaFields: exportIdentity ? personaPromptFields(exportIdentity) : undefined,
       groupScenarioOverrideText:
         typeof metadata.groupScenarioText === "string" && metadata.groupScenarioText.trim()
           ? metadata.groupScenarioText.trim()

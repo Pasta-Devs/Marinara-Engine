@@ -135,7 +135,7 @@ import {
   impersonatePublicFaceText,
   recordCardText,
 } from "../../services/prompt/card-text.js";
-import { resolveChatUserIdentity } from "../../services/chat-user-identity.js";
+import { personaPromptFields, resolveChatUserIdentity } from "../../services/chat-user-identity.js";
 import { wrapContent } from "../../services/prompt/format-engine.js";
 import {
   yieldToEventLoop,
@@ -1118,18 +1118,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         lorebookIdentityCharacterId = identity.source === "character" ? identity.id : null;
         personaName = identity.name;
         personaDescription = cardPromptText(identity.description);
-        personaFields = {
-          example: cardPromptText(identity.mesExample),
-          personality: cardPromptText(identity.personality),
-          scenario: cardPromptText(identity.scenario),
-          backstory: cardPromptText(identity.backstory),
-          appearance: cardPromptText(identity.appearance),
-          publicFace: cardPromptText(identity.publicFace),
-          outfit: identity.outfit,
-          // Extension prompt parts that leave the persona out leave its worn items out too.
-          currentWardrobe: promptParts?.includePersona === false ? "" : identity.currentWardrobe.join("\n"),
-          wardrobeTriggers: promptParts?.includePersona === false ? "" : JSON.stringify(identity.wardrobeTriggers),
-        };
+        // Extension prompt parts that leave the persona out leave its worn items out too.
+        personaFields = personaPromptFields(identity, { includeWardrobe: promptParts?.includePersona !== false });
       }
     } catch {
       /* non-critical */
