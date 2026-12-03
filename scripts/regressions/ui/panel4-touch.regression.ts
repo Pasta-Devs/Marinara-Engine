@@ -175,5 +175,10 @@ assert.match(
   /if \(tabTop\.current\.tab !== tab\.id\) \{/u,
   "a new tab keeps the strip in place: the place is read before the swap shortens the page",
 );
+// A tablet scrolls the page around `.ov-settings__scroll`: the place is kept, and a jump lands under the strip, there.
+const settingsPage = client("components/overhaul/SettingsPage.tsx");
+assert.match(settingsPage, /function settingsPageScroller\(scrollEl: HTMLElement\): HTMLElement \{/u);
+assert.match(settingsPage, /const scroller = settingsPageScroller\(scrollEl\);\s*const top = tabTop\.current\.top;/u);
+assert.match(settingsPage, /:scope > \.ov-settings__scroll > \.ov-settings__tabs/u, "a tablet jump allows for the strip");
 
 console.log("panel 4 touch regressions passed");

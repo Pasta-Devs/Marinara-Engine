@@ -69,6 +69,21 @@ function scrollingAncestor(target: HTMLElement): HTMLElement | null {
   return target.closest<HTMLElement>(".ov-settings__scroll");
 }
 
+/** The box that scrolls the page: `.ov-settings__scroll` on a computer; on a tablet the page around it scrolls and
+ *  it only grows with its content, so a place kept in it was lost on every tab change. */
+function settingsPageScroller(scrollEl: HTMLElement): HTMLElement {
+  const page = scrollEl.parentElement;
+  if (page?.matches(".ov-settings") && /^(auto|scroll)$/u.test(getComputedStyle(page).overflowY)) return page;
+  return scrollEl;
+}
+
+/** How far down the page the header ends, where the tab strip starts: the tablet page adds its own top padding. */
+function headEnd(scrollEl: HTMLElement, head: HTMLElement | null): number {
+  if (!head) return 0;
+  const scroller = settingsPageScroller(scrollEl);
+  return head.getBoundingClientRect().bottom - scroller.getBoundingClientRect().top + scroller.scrollTop;
+}
+
 function scrollToSection(id: SettingsSectionId, attempt = 0, controlId?: string | null, focus = false) {
   window.requestAnimationFrame(() => {
     const target =
@@ -85,7 +100,10 @@ function scrollToSection(id: SettingsSectionId, attempt = 0, controlId?: string 
       return;
     }
     // The tab strip pinned at the top of the list covers that much of it: land below it.
-    const pinnedTabs = scroller.querySelector<HTMLElement>(":scope > .ov-settings__tabs");
+    // On a tablet the scroller is the page around `.ov-settings__scroll`, so the strip is not its direct child.
+    const pinnedTabs = scroller.querySelector<HTMLElement>(
+      ":scope > .ov-settings__tabs, :scope > .ov-settings__scroll > .ov-settings__tabs",
+    );
     const pinned = pinnedTabs ? pinnedTabs.offsetHeight : 0;
     // Held to what the list can scroll: WebKit drops a smooth scroll asked to go past the end (TB-7 on an iPad).
     const targetTop = () =>
@@ -688,18 +706,19 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
   if (tabTop.current.tab !== tab.id) {
     tabTop.current = {
       tab: tab.id,
-      top: scrollEl ? Math.min(scrollEl.scrollTop, headRef.current?.offsetHeight ?? 0) : 0,
+      top: scrollEl ? Math.min(settingsPageScroller(scrollEl).scrollTop, headEnd(scrollEl, headRef.current)) : 0,
     };
   }
   useEffect(() => {
     if (!scrollEl) return;
+    const scroller = settingsPageScroller(scrollEl);
     const top = tabTop.current.top;
     let frame = 0;
     let tries = 0;
     const apply = () => {
-      scrollEl.scrollTo({ top });
+      scroller.scrollTo({ top });
       // The tab's sections can arrive a frame or two later; until then the page may be too short to hold the place.
-      if (Math.abs(scrollEl.scrollTop - top) > 1 && ++tries < 30) frame = requestAnimationFrame(apply);
+      if (Math.abs(scroller.scrollTop - top) > 1 && ++tries < 30) frame = requestAnimationFrame(apply);
     };
     apply();
     return () => cancelAnimationFrame(frame);
