@@ -850,12 +850,14 @@ export async function conversationRoutes(app: FastifyInstance) {
           conversationStatus: status,
           conversationSchedule: fullSchedule,
         };
-        // update() reads, then writes: on the queue, so a card save can't land in between and be lost.
-        await withCharacterUpdateQueue(charId, () =>
-          chars.update(charId, { extensions } as Partial<CharacterData>, undefined, {
+        // update() reads, then writes: on the queue, so a card save can't land in between and be lost. A request
+        // cancelled while it waited there saves nothing.
+        await withCharacterUpdateQueue(charId, () => {
+          signal.throwIfAborted();
+          return chars.update(charId, { extensions } as Partial<CharacterData>, undefined, {
             skipVersionSnapshot: true,
-          }),
-        );
+          });
+        });
 
         results[charId] = { status: "generated", schedule: fullSchedule };
       } catch (err) {
