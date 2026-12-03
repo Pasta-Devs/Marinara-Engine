@@ -178,6 +178,44 @@ try {
   const plainText = (await assembleFor(plain)).map((message) => message.content).join("\n");
   assert.doesNotMatch(plainText, /current_wardrobe/, "a chat with nothing worn gets no note");
 
+  // #10170: a card's soft default outfit is worn in a chat that picks none, through the real storage projection,
+  // and adds no note.
+  const wren = await request("POST", "/api/characters", {
+    data: characterDataSchema.parse({
+      name: "Wren",
+      extensions: {
+        appearance: "Short and freckled.",
+        wardrobe: {
+          items: [
+            { id: "casual", name: "Casual", mode: "outfit", prose: "A grey jumper.", default: true },
+            { id: "gala", name: "Gala", mode: "outfit", prose: "A green gown." },
+          ],
+        },
+      },
+    }),
+  });
+  const wrenChat = await request("POST", "/api/chats", { name: "Wren", mode: "roleplay", characterIds: [wren.id] });
+  const wrenData = (await storage.getById(wren.id, wrenChat.id))!.data;
+  const wrenCard = typeof wrenData === "string" ? JSON.parse(wrenData) : wrenData;
+  assert.equal(wrenCard.extensions.appearance, "Short and freckled.\n\nOutfit (Casual): A grey jumper.");
+  const { collectCurrentWardrobeEntries } =
+    await import("../../../packages/server/src/services/prompt/macro-context.js");
+  assert.deepEqual(
+    await collectCurrentWardrobeEntries(await getDB(), [wren.id], { chatId: wrenChat.id } as never, "xml"),
+    [],
+    "the default outfit adds no <current_wardrobe> note",
+  );
+  await request("PATCH", `/api/chats/${wrenChat.id}/metadata`, {
+    [CHAT_WARDROBE_METADATA_KEY]: setChatWardrobePick({}, "character", wren.id, "outfit", "gala")[
+      CHAT_WARDROBE_METADATA_KEY
+    ],
+  });
+  assert.equal(
+    (await collectCurrentWardrobeEntries(await getDB(), [wren.id], { chatId: wrenChat.id } as never, "xml")).length,
+    1,
+    "a picked outfit still gets it",
+  );
+
   // The prompt preview (dry run) carries the note too: Roleplay through the preset assembler, Conversation and Game
   // with a selected preset outside it, and extension prompt parts honor their persona/character switches.
   const { createConnectionsStorage } =
