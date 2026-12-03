@@ -8,6 +8,7 @@ import {
   cardEntityBelongsToChat,
   normalizeWardrobeItems,
   readChatWardrobePick,
+  WARDROBE_OUTFIT_OFF,
   setChatWardrobePick,
   type Chat,
   type WardrobeEntityKind,
@@ -55,6 +56,9 @@ function characterEntity(character: { id: string; data: unknown }): Entity {
  * one outfit. Unlike Card Field Alternatives the pick is saved on the chat, not the card. Precedent:
  * CardFieldAlternativesSection (layout, Select, persona row label).
  */
+/** The Outfit menu's "None" while the card has a default outfit (#10170); never an item id in the menu. */
+const OUTFIT_OFF_VALUE = "\u0000none";
+
 export function WardrobeSection({
   chat,
   characters,
@@ -97,7 +101,13 @@ export function WardrobeSection({
 
   const choose = (entity: Entity, slot: "form" | "outfit", itemId: string) => {
     const metadata = qc.getQueryData<Chat>(chatKeys.detail(chat.id))?.metadata ?? chat.metadata;
-    const next = setChatWardrobePick(metadata, entity.kind, entity.id, slot, itemId || null);
+    const next = setChatWardrobePick(
+      metadata,
+      entity.kind,
+      entity.id,
+      slot,
+      itemId === OUTFIT_OFF_VALUE ? WARDROBE_OUTFIT_OFF : itemId || null,
+    );
     updateMetadata.mutate(
       { id: chat.id, [CHAT_WARDROBE_METADATA_KEY]: next[CHAT_WARDROBE_METADATA_KEY] ?? null },
       { onError: () => toast.error(t("ui.chatSettings.wardrobe.saveFailed", { name: entity.name })) },
@@ -136,7 +146,14 @@ export function WardrobeSection({
                 ? [{ slot: "form" as const, items: forms, saved: pick?.formId ?? "", empty: "original" }]
                 : []),
               ...(outfits.length > 0
-                ? [{ slot: "outfit" as const, items: outfits, saved: pick?.outfitId ?? "", empty: "none" }]
+                ? [
+                    {
+                      slot: "outfit" as const,
+                      items: outfits,
+                      saved: pick?.outfitOff ? OUTFIT_OFF_VALUE : (pick?.outfitId ?? ""),
+                      empty: "none",
+                    },
+                  ]
                 : []),
             ];
             return (
@@ -146,7 +163,7 @@ export function WardrobeSection({
                   const slotLabel = t(`ui.chatSettings.wardrobe.${slot}`);
                   // With no outfit picked, the card's default outfit (#10170) is what the chat wears.
                   const fallback = slot === "outfit" ? items.find((item) => item.default === true) : undefined;
-                  const worn = items.find((item) => item.id === saved) ?? fallback;
+                  const worn = items.find((item) => item.id === saved) ?? (saved ? undefined : fallback);
                   const description = worn?.description?.trim();
                   const wornTitle = worn
                     ? worn.name ||
@@ -165,7 +182,11 @@ export function WardrobeSection({
                         <span className="w-24 shrink-0 truncate text-[var(--muted-foreground)]">{slotLabel}</span>
                         <Select
                           // A pick whose item was deleted from the card reads as nothing picked.
-                          value={items.some((item) => item.id === saved) ? saved : ""}
+                          value={
+                            items.some((item) => item.id === saved) || (fallback && saved === OUTFIT_OFF_VALUE)
+                              ? saved
+                              : ""
+                          }
                           options={[
                             {
                               value: "",
@@ -179,6 +200,10 @@ export function WardrobeSection({
                                   })
                                 : t(`ui.chatSettings.wardrobe.${empty}`),
                             },
+                            // With a default, "None" is its own choice: no outfit at all, the card as written.
+                            ...(fallback
+                              ? [{ value: OUTFIT_OFF_VALUE, label: t("ui.chatSettings.wardrobe.none") }]
+                              : []),
                             ...items.map((item, index) => ({
                               value: item.id,
                               label:

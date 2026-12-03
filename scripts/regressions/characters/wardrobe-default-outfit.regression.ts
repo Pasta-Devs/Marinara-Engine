@@ -11,6 +11,9 @@ import {
   currentWardrobeLines,
   defaultWardrobeOutfit,
   normalizeWardrobeItems,
+  readChatWardrobePick,
+  setChatWardrobePick,
+  WARDROBE_OUTFIT_OFF,
   resolveActiveWardrobe,
   wardrobeOutfitChoices,
 } from "../../../packages/shared/src/index.js";
@@ -99,12 +102,31 @@ assert.equal(
   (picked.extensions as Record<string, unknown>).appearance,
   "Tall, dark hair.\n\nOutfit (Swimsuit): A black one-piece.",
 );
-assert.deepEqual(currentWardrobeLines("Raven", picked), [
-  "Raven now wears Swimsuit: A black one-piece. This replaces the clothing in Raven's appearance.",
-]);
+assert.deepEqual(currentWardrobeLines("Raven", picked), ["Raven is wearing Outfit (Swimsuit): A black one-piece."]);
 assert.equal(wardrobeOutfitChoices(picked, 80).wornOutfitIsDefault, false);
 // Picking the default explicitly is a real pick: the user chose it, so it is reminded like any other.
 assert.equal(currentWardrobeLines("Raven", applyCardWardrobe(card, { outfitId: "casual" })).length, 1);
+
+// An explicit "None" takes the default off too: the card as written (Ylli, 2026-12-03).
+const off = setChatWardrobePick({}, "character", "raven", "outfit", WARDROBE_OUTFIT_OFF);
+const offPick = readChatWardrobePick(off, "character", "raven");
+assert.deepEqual(offPick, { outfitOff: true }, "an off-only pick is kept");
+assert.equal(resolveActiveWardrobe(card.extensions.wardrobe, offPick).outfit, null);
+assert.equal((applyCardWardrobe(card, offPick).extensions as Record<string, unknown>).appearance, "Tall, dark hair.");
+// Picking an outfit, or clearing the slot, ends "off"; a Form pick keeps it.
+assert.deepEqual(
+  readChatWardrobePick(setChatWardrobePick(off, "character", "raven", "outfit", "swim"), "character", "raven"),
+  { outfitId: "swim" },
+);
+assert.equal(
+  readChatWardrobePick(setChatWardrobePick(off, "character", "raven", "outfit", null), "character", "raven"),
+  null,
+  "clearing goes back to the default",
+);
+assert.deepEqual(
+  readChatWardrobePick(setChatWardrobePick(off, "character", "raven", "form", "wolf"), "character", "raven"),
+  { outfitOff: true, formId: "wolf" },
+);
 
 // A card without a default projects as before: untouched with no pick.
 const plain = { name: "Crow", extensions: { appearance: "Black feathers.", wardrobe: { items: [items[2]!] } } };

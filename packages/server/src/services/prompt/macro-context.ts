@@ -53,6 +53,7 @@ import {
 import { logger } from "../../lib/logger.js";
 import {
   activeWardrobeOutfitText,
+  CURRENT_WARDROBE_HEADER,
   currentWardrobeLines,
   readPersonaFields,
   type PersonaFields as StoredPersonaFields,
@@ -1456,7 +1457,9 @@ export async function collectCurrentWardrobeEntries(
   for (const line of (persona?.currentWardrobe ?? "").split("\n")) {
     if (line.trim()) lines.add(resolveMacros(line, personaCtx).trim());
   }
-  const content = wrapContent(sanitizePromptLeaf([...lines].join("\n"), wrapFormat), "current wardrobe", wrapFormat);
+  // The replace rule once for everyone, not after each line (Ylli, #10170).
+  const body = lines.size > 0 ? [CURRENT_WARDROBE_HEADER, ...lines].join("\n") : "";
+  const content = wrapContent(sanitizePromptLeaf(body, wrapFormat), "current wardrobe", wrapFormat);
   return content ? [{ content, role: "system", depth: 0 }] : [];
 }
 

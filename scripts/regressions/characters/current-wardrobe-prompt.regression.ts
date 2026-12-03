@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { currentWardrobeLines } from "../../../packages/shared/src/index.js";
+import { CURRENT_WARDROBE_HEADER, currentWardrobeLines } from "../../../packages/shared/src/index.js";
 
 // #10097: the narrator gets a <current_wardrobe> note after the chat history, so a worn outfit or Form isn't lost under
 // an older Appearance line that still describes the default clothing.
@@ -13,15 +13,12 @@ assert.deepEqual(
       outfit: { id: "o", name: "White Raven", prose: "A white hooded cloak" },
     }),
   ),
-  [
-    "Raven's current form: Possessed",
-    "Raven now wears White Raven: A white hooded cloak. This replaces the clothing in Raven's appearance.",
-  ],
+  ["Raven's current form: Possessed", "Raven is wearing Outfit (White Raven): A white hooded cloak."],
   "a Form by name, an Outfit with its prose",
 );
 assert.deepEqual(
   currentWardrobeLines("Raven", projected({ form: null, outfit: { id: "o", name: "White Raven", prose: "" } })),
-  ["Raven now wears White Raven. This replaces the clothing in Raven's appearance."],
+  ["Raven is wearing Outfit (White Raven)."],
   "an Outfit without prose still names itself",
 );
 
@@ -156,18 +153,24 @@ try {
     `the note comes after the chat history: ${JSON.stringify(messages)}`,
   );
   assert.match(last.content, /Raven's current form: Possessed/);
-  assert.match(
-    last.content,
-    /Raven now wears White Raven: A white hooded cloak and leotard\. This replaces the clothing in Raven's appearance\./,
+  assert.equal(
+    last.content.split(CURRENT_WARDROBE_HEADER).length - 1,
+    1,
+    "the replace rule is said once for everyone (#10170)",
   );
+  assert.ok(
+    last.content.indexOf(CURRENT_WARDROBE_HEADER) < last.content.indexOf("Raven's current form"),
+    "before the lines",
+  );
+  assert.match(last.content, /Raven is wearing Outfit \(White Raven\): A white hooded cloak and leotard\./);
   assert.match(
     last.content,
-    /Fel now wears Suit: Fel's grey suit, Cheerful\./,
+    /Fel is wearing Outfit \(Suit\): Fel's grey suit, Cheerful\./,
     "the persona's outfit too, resolved with its own fields",
   );
   assert.match(
     last.content,
-    /Crow now wears Coat: Crow's long black coat, Brooding\./,
+    /Crow is wearing Outfit \(Coat\): Crow's long black coat, Brooding\./,
     "the rest of the cast too, with {{char}} and field macros resolved as that card",
   );
   const before = messages.findIndex((message) => message.content.includes("Hello."));
@@ -273,22 +276,22 @@ try {
   for (const mode of ["roleplay", "conversation", "game"] as const) {
     const { text, notes } = await preview(mode);
     assert.equal(notes, 1, `${mode} preview has the note once: ${text.slice(0, 2000)}`);
-    for (const who of ["Raven now wears", "Crow now wears", "Fel now wears"]) {
+    for (const who of ["Raven is wearing", "Crow is wearing", "Fel is wearing"]) {
       assert.ok(text.includes(who), `${mode} preview names ${who}`);
     }
   }
   // An Individual reply previewed for Raven still shows what Crow and the persona wear.
   const individualTurn = await preview("roleplay", undefined, true);
   assert.equal(individualTurn.notes, 1, "the Individual preview has the note once");
-  for (const who of ["Raven now wears", "Crow now wears", "Fel now wears"]) {
+  for (const who of ["Raven is wearing", "Crow is wearing", "Fel is wearing"]) {
     assert.ok(individualTurn.text.includes(who), `the Individual preview names ${who}`);
   }
   const noCharacters = await preview("roleplay", { includeCharacters: false });
-  assert.ok(!noCharacters.text.includes("Raven now wears") && !noCharacters.text.includes("Crow now wears"));
-  assert.ok(noCharacters.text.includes("Fel now wears"), "without characters the persona's outfit stays");
+  assert.ok(!noCharacters.text.includes("Raven is wearing") && !noCharacters.text.includes("Crow is wearing"));
+  assert.ok(noCharacters.text.includes("Fel is wearing"), "without characters the persona's outfit stays");
   const noPersona = await preview("roleplay", { includePersona: false });
-  assert.ok(!noPersona.text.includes("Fel now wears"), "without the persona its outfit is left out");
-  assert.ok(noPersona.text.includes("Crow now wears"), "without the persona the cast's outfits stay");
+  assert.ok(!noPersona.text.includes("Fel is wearing"), "without the persona its outfit is left out");
+  assert.ok(noPersona.text.includes("Crow is wearing"), "without the persona the cast's outfits stay");
 } finally {
   await app.close();
 }

@@ -1360,13 +1360,12 @@ try {
           "null always clears",
         );
 
-        // #10170: the soft default is what no pick wears, so it is never saved as a pick.
+        // #10170: the soft default is what no pick wears, so it is never saved as a pick; "off" is explicit.
         const wrenPick = async () => readChatWardrobePick(await picksOf(tracker.chatId), "character", wren.id);
         const before = wardrobeEvents.length;
         await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: "Casual" }]), deps);
         assert.equal(await wrenPick(), null, "naming the default while nothing is picked changes nothing");
-        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: null }]), deps);
-        assert.equal(wardrobeEvents.length, before, "taking off the default sends no toast");
+        assert.equal(wardrobeEvents.length, before, "and sends no toast");
         await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: "Gala" }]), deps);
         assert.deepEqual(await wrenPick(), { outfitId: "wren-gala" });
         await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: "Casual" }]), deps);
@@ -1376,10 +1375,16 @@ try {
           [["outfit", "Casual", "Gala"]],
           "the toast names the default the character is back in",
         );
-        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: "Gala" }]), deps);
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: null }]), deps);
+        assert.deepEqual(await wrenPick(), { outfitOff: true }, "taking off the default takes it off for real");
+        assert.deepEqual(
+          wardrobeEvents.at(-1)?.map((event) => [event.itemName, event.previousName]),
+          [[null, "Casual"]],
+        );
         await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: "none" }]), deps);
-        assert.equal(await wrenPick(), null, "taking a picked outfit off falls back to the default");
-        assert.equal(wardrobeEvents.at(-1)?.[0]?.itemName, "Casual");
+        assert.deepEqual(await wrenPick(), { outfitOff: true });
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: "Casual" }]), deps);
+        assert.equal(await wrenPick(), null, "naming the default ends off");
       },
     },
     {

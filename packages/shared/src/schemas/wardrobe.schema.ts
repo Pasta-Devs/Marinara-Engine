@@ -75,6 +75,11 @@ export type Wardrobe = z.infer<typeof wardrobeSchema>;
 export const wardrobePickSchema = z.object({
   formId: z.string().trim().min(1).optional(),
   outfitId: z.string().trim().min(1).optional(),
+  /**
+   * No outfit, not even the card's default (#10170): the card's Appearance as written. Only meaningful without
+   * `outfitId`; lenient, a bad value drops it.
+   */
+  outfitOff: z.literal(true).optional().catch(undefined),
 });
 
 export type WardrobePick = z.infer<typeof wardrobePickSchema>;
