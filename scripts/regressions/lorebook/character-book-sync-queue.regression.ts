@@ -92,6 +92,33 @@ try {
       db.update = original;
     }
   }
+  /**
+   * Resolves once the next request lists the chats to lock (withAllChatMetadataQueues' first read): by then the import
+   * route has read the card and is about to wait for the chat metadata queues. A checkpoint, not a sleep, so the race
+   * below really runs between the route's read and its locks.
+   */
+  function reachesChatQueues(): Promise<void> {
+    const original = db.select;
+    return new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        db.select = original;
+        reject(new Error("the request never listed the chats to lock"));
+      }, 5_000);
+      db.select = ((...args: unknown[]) => {
+        const builder = (original as (...a: unknown[]) => any).apply(db, args);
+        const from = builder.from.bind(builder);
+        builder.from = (table: unknown) => {
+          if (table === schema.chats) {
+            db.select = original;
+            clearTimeout(timer);
+            resolve();
+          }
+          return from(table);
+        };
+        return builder;
+      }) as typeof db.select;
+    });
+  }
   const tagWrite = (id: string, tag: string) => () => characters.updateExtensions(id, { wardrobeTags: [tag] });
 
   // 1. embedLorebookIntoCharacter
@@ -218,8 +245,9 @@ try {
     });
     let reimport: Promise<{ statusCode: number; body: string }> | undefined;
     const locked = withChatMetadataPatchQueue(chat.id, async () => {
+      const reached = reachesChatQueues();
       reimport = app.inject({ method: "POST", url: `/api/characters/${card.id}/embedded-lorebook/import` });
-      await pause();
+      await reached;
       await characters.updateExtensions(card.id, { wardrobeTags: ["cape"] });
       return "done" as const;
     });
@@ -246,8 +274,9 @@ try {
     const chat = (await createChatsStorage(db).create({ name: "Held", mode: "roleplay", characterIds: [card.id] }))!;
     let reimport: Promise<{ statusCode: number; body: string; json: () => any }> | undefined;
     await withChatMetadataPatchQueue(chat.id, async () => {
+      const reached = reachesChatQueues();
       reimport = app.inject({ method: "POST", url: `/api/characters/${card.id}/embedded-lorebook/import` });
-      await pause();
+      await reached;
       const current = await cardOf(card.id);
       await withCharacterUpdateQueue(card.id, () =>
         characters.update(

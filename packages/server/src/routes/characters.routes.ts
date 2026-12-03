@@ -3090,6 +3090,9 @@ export async function charactersRoutes(app: FastifyInstance) {
           ? (importMetadata.embeddedLorebook as Record<string, unknown>)
           : {};
 
+      const pointerAsRead =
+        typeof embeddedLorebookMetadata.lorebookId === "string" ? embeddedLorebookMetadata.lorebookId : null;
+
       let result: Awaited<ReturnType<typeof importSTLorebook>>;
       try {
         result = await importSTLorebook(
@@ -3100,8 +3103,7 @@ export async function charactersRoutes(app: FastifyInstance) {
             characterId: req.params.id,
             allowLocalImagePaths: true,
             namePrefix: String(charData.name ?? "Character"),
-            existingLorebookId:
-              typeof embeddedLorebookMetadata.lorebookId === "string" ? embeddedLorebookMetadata.lorebookId : null,
+            existingLorebookId: pointerAsRead,
             aroundTransaction: (run) => withCharacterUpdateQueue(req.params.id, run),
             beforeCommit: async (tx, result) => {
               // Under the card queue (see above): the card as it is now, which no queued save can change before commit.
@@ -3109,7 +3111,6 @@ export async function charactersRoutes(app: FastifyInstance) {
               const fresh = await txCharacters.getById(req.params.id);
               if (!fresh) throw new Error("Character no longer exists");
               const freshData = JSON.parse(fresh.data) as Record<string, unknown>;
-              if (JSON.stringify(freshData.character_book ?? null) !== bookAsRead) throw new CardBookChangedError();
               const freshExtensions =
                 freshData.extensions && typeof freshData.extensions === "object"
                   ? ({ ...(freshData.extensions as Record<string, unknown>) } as Record<string, unknown>)
@@ -3122,6 +3123,12 @@ export async function charactersRoutes(app: FastifyInstance) {
                 freshImportMetadata.embeddedLorebook && typeof freshImportMetadata.embeddedLorebook === "object"
                   ? (freshImportMetadata.embeddedLorebook as Record<string, unknown>)
                   : {};
+              // The book and the pointer as the route read them: a different lorebook with the same content would pass
+              // a book-only check, and the import would point the card back at the lorebook it read.
+              const freshPointer = typeof freshEmbedded.lorebookId === "string" ? freshEmbedded.lorebookId : null;
+              if (JSON.stringify(freshData.character_book ?? null) !== bookAsRead || freshPointer !== pointerAsRead) {
+                throw new CardBookChangedError();
+              }
               freshExtensions.importMetadata = {
                 ...freshImportMetadata,
                 embeddedLorebook: { ...freshEmbedded, hasEmbeddedLorebook: true, lorebookId: result.lorebookId },
