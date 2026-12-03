@@ -651,3 +651,14 @@ Precedents from the sync of `agents/hierarchical-maps.md`, `chats/chat-settings.
 - Residuals: the **Search settings…** gloss borrows the app's Settings search wording; "Buscar ajustes…" may fit better once `chat.settings.find.placeholder` has a value. `chat.settings.quickAccess.*` and `tts.narratorSource.*` have no `ui/es.json` value yet either. `development/frontend.md` says **navegador de Inicio**, while `agents/noodle.md` and `development/optional-agent-packages.md` say **navegador de Home**.
 
 These are translation choices, not a new native-reader review.
+
+## Weighted Shuffle (2026-12-03, #10150)
+
+- *weight* is **el peso**; the input is **el campo** (`los campos de peso`). A model's *chance* is **la probabilidad**, its *share* **la proporción**.
+- **Weighted Shuffle** is glossed (Aleatorio ponderado), after **Shuffle** (Aleatorio); lowercase (aleatorio ponderado) in the `features.md` table, like its neighbours. The switch heading is `### Aleatorio ponderado`; the guide heading is `### Elegir algunos modelos más a menudo`.
+- **Skipped** is a status string: bold English, no gloss, like **Off** and **Needs key**.
+- *Waiting for review* is **pendiente de revisión**; *untick* is **desmarcar**; *on average* is **en promedio** (neutral, not `de media`); an out-of-range value *moves to the nearest limit*, **se ajusta al límite más cercano**.
+- `ui/es.json` has no `settings.features.weightedShuffle.*` or `connections.switcher.shuffle*` value yet, so the **Weighted Shuffle** gloss is coined; recheck it when the UI pack ships those keys.
+- Both new headings carry English anchors: `<a id="weighted-shuffle"></a>` in `configuration/features.md` and `<a id="pick-some-models-more-often"></a>` in `connections/organizing-connections.md`, which `features.md` links.
+
+These are translation choices, checked by one review agent per script family, not a new native-reader review.

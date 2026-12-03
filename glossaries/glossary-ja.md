@@ -804,3 +804,14 @@ Precedents from the sync of `agents/hierarchical-maps.md`, `chats/chat-settings.
 - Residual: **Talk to Party** and **Talk to GM** keep the `game/getting-started.md` wording, while `ui/ja.json` says パーティーに話しかける / GMに話しかける. **Built-in model (TTS)**(内蔵モデル) drops the UI's 内蔵モデル(TTS); (TTS用の内蔵モデル), after **Built-in model (utility)**(補助用の内蔵モデル), is the alternative for a consistency pass.
 
 These are translation choices, not a new native-reader review.
+
+## Weighted Shuffle (2026-12-03, #10150)
+
+- *weight* is **重み** (重みを付ける, 重みが大きい); the input is **入力欄**. A *share* is **割合**, the figure **パーセンテージ**.
+- **Weighted Shuffle** is glossed(重み付きシャッフル), after **Shuffle**(シャッフル); the switch heading is `### 重み付きシャッフル` and the guide heading `### 一部のモデルを選ばれやすくする`. The new `###` glosses **Model for this chat** and **Shuffle** again, per the once-per-section rule.
+- **Skipped** is a status string: bold English, no gloss.
+- *Waiting for review* is **確認待ち** (`ui/ja.json` renders review as 確認); *untick* is **チェックを外す**; an out-of-range value moves to **範囲内で最も近い値**. Ranges up to 1000 keep the English `1000`, with no comma.
+- `ui/ja.json` has no `settings.features.weightedShuffle.*` or `connections.switcher.shuffle*` value yet, so the **Weighted Shuffle** gloss is coined; recheck it when the UI pack ships those keys.
+- Both new headings carry English anchors: `<a id="weighted-shuffle"></a>` in `configuration/features.md` and `<a id="pick-some-models-more-often"></a>` in `connections/organizing-connections.md`, which `features.md` links.
+
+These are translation choices, checked by one review agent per script family, not a new native-reader review.

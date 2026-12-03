@@ -1250,3 +1250,14 @@ Precedents from the sync of `agents/hierarchical-maps.md`, `chats/chat-settings.
 - Residuals left as found: `ui/de.json` says „Integriertes Modell“ for **Built-in model**; `agents/hierarchical-maps.md:234` still bolds the German **Privates Modellgedächtnis** (§3.1) beside the table's **Private model memory**. `chat.settings.find.placeholder`, `chat.settings.quickAccess.*` and `tts.narratorSource.*` have no `ui/de.json` value yet, so recheck those glosses when the UI pack ships them.
 
 These are translation choices, not a new native-reader review.
+
+## Weighted Shuffle (2026-12-03, #10150)
+
+- *weight* is **das Gewicht** (pl. *Gewichte*); the input is **das Gewichtsfeld**. A *share* is **der Anteil**, the shown figure **der Prozentwert**; *of every 7* is **von je 7**.
+- **Weighted Shuffle** is glossed (gewichtete Zufallsauswahl), after **Shuffle** (Zufallsauswahl); the switch heading is `### Gewichtete Zufallsauswahl` and the guide heading `### Manche Modelle öfter wählen lassen`.
+- **Skipped** is a status string (§3.3): bold English, no gloss.
+- An API key in connection docs is **der Key**, never bare *Schlüssel*. *Waiting for review* is „auf eine Prüfung warten“; *untick* is „das Häkchen entfernen“.
+- `ui/de.json` has no `settings.features.weightedShuffle.*` or `connections.switcher.shuffle*` value yet, so the **Weighted Shuffle** gloss is coined; recheck it when the UI pack ships those keys.
+- Both new headings carry English anchors: `<a id="weighted-shuffle"></a>` in `configuration/features.md` and `<a id="pick-some-models-more-often"></a>` in `connections/organizing-connections.md`, which `features.md` links.
+
+These are translation choices, checked by one review agent per script family, not a new native-reader review.

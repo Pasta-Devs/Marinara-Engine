@@ -91,6 +91,20 @@ Shuffle permet à un chat de choisir un modèle différent chaque fois qu'il éc
 
 Chaque réponse pioche alors un modèle au hasard parmi ceux que tu as ajoutés à Shuffle.
 
+<a id="pick-some-models-more-often"></a>
+
+### Choisir certains modèles plus souvent
+
+Tous les modèles de Shuffle ont les mêmes chances d'être choisis, sauf si tu leur donnes des poids. Utilise des poids quand un modèle doit écrire la plupart des réponses et que les autres doivent apporter de la variété.
+
+1. Ouvre **Settings → Advanced → Features** (Paramètres → Avancé → Fonctionnalités) et active **Weighted Shuffle** (mélange pondéré).
+2. Dans un chat, ouvre **Model for this chat** et choisis **Shuffle**.
+3. Saisis un poids dans le champ à côté de chaque modèle de Shuffle, puis appuie sur <kbd>Enter</kbd> ou clique en dehors du champ.
+
+La probabilité qu'un modèle soit choisi est son poids divisé par la somme de tous les poids. Avec les poids 1, 4 et 2, les trois modèles écrivent en moyenne 1, 4 et 2 réponses sur 7. Le pourcentage à côté de chaque champ indique cette part. Un modèle en attente de vérification, ou dont le compte est désactivé ou a besoin d'une clé, affiche **Skipped** au lieu d'un pourcentage, car Shuffle ne le choisit pas. Passe le pointeur sur **Skipped** pour voir pourquoi.
+
+Un nouveau modèle commence à 1. Un poids peut être n'importe quel nombre de 0,001 à 1 000. Un nombre hors de cette plage est ramené à la limite la plus proche : 0 devient donc 0,001. Une part inférieure à 0,1 % s'affiche sous la forme `<0.1%`. Pour retirer un modèle de Shuffle, décoche-le. Quand tu désactives **Weighted Shuffle**, les poids sont conservés mais ne sont pas utilisés, et tous les modèles ont de nouveau les mêmes chances d'être choisis.
+
 Si le modèle choisi pour une réponse échoue et que **Main** a un modèle **If it fails** (en cas d'échec), c'est ce modèle qui écrit la réponse. Un avis nomme le modèle qui a échoué et une courte raison, comme "key rejected", "rate limited" ou "not found", avec le code d'erreur quand le service en a envoyé un. La réponse garde une petite étiquette **Fallback** (secours). Touche-la, ou pointe dessus, pour revoir la même ligne.
 
 Un choix dans **Model for this chat** ne change que ce chat. Pour changer le modèle des nouveaux chats, définis **Main** dans le récapitulatif **Jobs**.

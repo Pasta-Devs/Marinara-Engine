@@ -15,6 +15,7 @@ Les changements s'appliquent immédiatement, sans redémarrage du serveur ni rec
 | **Lorebook activation stats** (statistiques d'activation du lorebook) | `usageAndActivationStats` | Désactivé | aucune |
 | **Recover deleted chat messages** (récupérer les messages de chat supprimés) | `messageTrash` | Désactivé | aucune |
 | **Activer Vecteurs pour les nouveaux lorebooks** | `newLorebookVectors` | Désactivé | `LOREBOOK_NEW_BOOK_VECTORS` |
+| **Weighted Shuffle** (mélange pondéré) | `weightedShuffle` | Désactivé | aucune |
 
 Recherche `features` dans les réglages pour ouvrir cette section.
 
@@ -81,6 +82,16 @@ Activé : un nouveau lorebook démarre avec **Vecteurs** activé, pour que ses e
 Désactivé : un nouveau lorebook démarre avec **Vecteurs** désactivé. Les mots-clés fonctionnent toujours, et tu peux activer **Vecteurs** dans le lorebook plus tard.
 
 Ce réglage ne décide que de la valeur de départ des lorebooks créés sans valeur propre : **Créer un lorebook** (qui affiche l'interrupteur pour que tu puisses le changer pour ce lorebook), les imports dont le fichier n'a pas de réglage propre, et les lorebooks créés par Game Mode ou Lorebook Keeper. Les lorebooks existants gardent leur propre réglage. Les lorebooks créés par Professor Mari démarrent déjà avec **Vecteurs** activé.
+
+<a id="weighted-shuffle"></a>
+
+### Mélange pondéré
+
+Clé : `weightedShuffle`. Aucune variable d'environnement.
+
+Activé : chaque modèle de Shuffle (le mélange de modèles) a un poids, et un modèle au poids plus élevé est choisi plus souvent. Les champs de poids s'affichent à côté des modèles dans la liste Shuffle du sélecteur de modèle d'un chat. Voir [Choisir certains modèles plus souvent](../connections/organizing-connections.md#pick-some-models-more-often).
+
+Désactivé : tous les modèles de Shuffle ont les mêmes chances d'être choisis, comme avant. Les poids enregistrés sont conservés.
 
 <a id="precedence"></a>
 

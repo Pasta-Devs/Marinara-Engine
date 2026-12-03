@@ -91,6 +91,20 @@ O Shuffle faz o chat escolher um modelo diferente a cada resposta que escreve. U
 
 A partir daí, cada resposta sorteia um modelo do seu conjunto do Shuffle.
 
+<a id="pick-some-models-more-often"></a>
+
+### Como sortear alguns modelos com mais frequência
+
+Todos os modelos do conjunto têm a mesma chance, a menos que você dê pesos a eles. Use pesos quando um modelo deve escrever a maioria das respostas e os outros devem trazer variedade.
+
+1. Abra **Settings → Advanced → Features** (Configurações → Avançado → Recursos) e ligue **Weighted Shuffle** (Shuffle com pesos).
+2. Em um chat, abra **Model for this chat** e escolha **Shuffle**.
+3. Digite um peso na caixa ao lado de cada modelo do conjunto e depois pressione <kbd>Enter</kbd> ou clique fora da caixa.
+
+A chance de um modelo é o peso dele dividido pelo total de todos os pesos. Com pesos 1, 4 e 2, os três modelos escrevem, em média, 1, 4 e 2 de cada 7 respostas. A porcentagem ao lado de cada caixa mostra essa parcela. Um modelo aguardando revisão, ou cuja conta está desligada ou precisa de uma chave, mostra **Skipped** no lugar da porcentagem, porque o Shuffle não o sorteia. Aponte para **Skipped** para ver o motivo.
+
+Um modelo novo começa com 1. Um peso pode ser qualquer número de 0,001 a 1.000. Um número fora dessa faixa muda para o limite mais próximo, então 0 vira 0,001. Uma parcela abaixo de 0,1% aparece como `<0.1%`. Para tirar um modelo do conjunto, desmarque-o. Quando você desliga **Weighted Shuffle**, os pesos são mantidos, mas não são usados, e todos os modelos voltam a ter a mesma chance.
+
 Se o modelo sorteado para uma resposta falhar e o **Main** (principal) tiver um modelo em **If it fails** (se falhar), esse modelo escreve a resposta no lugar dele. Um aviso mostra o modelo que falhou e um motivo curto, como "key rejected", "rate limited" ou "not found", com o código de erro quando o serviço envia um. A resposta fica com um pequeno rótulo **Fallback** (reserva). Toque nele, ou aponte para ele, para ver a mesma linha de novo.
 
 Uma escolha em **Model for this chat** muda só aquele chat. Para mudar o modelo dos chats novos, defina o **Main** no resumo **Jobs**.

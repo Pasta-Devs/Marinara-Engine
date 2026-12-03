@@ -15,6 +15,7 @@
 | **Lorebook activation stats**(로어북 활성화 통계) | `usageAndActivationStats` | 꺼짐 | 없음 |
 | **Recover deleted chat messages**(삭제된 채팅 메시지 복구) | `messageTrash` | 꺼짐 | 없음 |
 | **Vectors on for new lorebooks**(새 로어북의 벡터 켜기) | `newLorebookVectors` | 꺼짐 | `LOREBOOK_NEW_BOOK_VECTORS` |
+| **Weighted Shuffle**(가중치 셔플) | `weightedShuffle` | 꺼짐 | 없음 |
 
 설정에서 `features`를 검색하면 해당 섹션으로 이동합니다.
 
@@ -81,6 +82,16 @@ API는 `GET`과 `PUT /api/app-settings/features`입니다. `PUT`은 전체 객�
 꺼짐: 새 로어북은 **Vectors**가 꺼진 상태로 시작합니다. 키워드는 계속 작동하며, 나중에 로어북에서 **Vectors**를 켤 수 있습니다.
 
 이 설정은 시작값이 없는 상태로 만드는 로어북에만 기본값을 정합니다. **Create lorebook**(로어북 만들기)(스위치가 표시되어 해당 로어북의 값을 바꿀 수 있음), 파일에 자체 설정이 없는 가져오기, Game Mode나 Lorebook Keeper가 만드는 로어북이 해당됩니다. 기존 로어북은 자체 설정을 유지합니다. Professor Mari가 만드는 로어북은 이미 **Vectors**가 켜진 상태로 시작합니다.
+
+<a id="weighted-shuffle"></a>
+
+### 가중치 셔플
+
+설정 키: `weightedShuffle`. 환경 변수는 없습니다.
+
+켜짐: Shuffle 풀의 각 모델에 가중치가 있으며, 가중치가 높은 모델일수록 더 자주 선택됩니다. 가중치 입력란은 채팅 모델 선택 창의 Shuffle 목록에서 각 모델 옆에 표시됩니다. [일부 모델을 더 자주 고르기](../connections/organizing-connections.md#pick-some-models-more-often)를 참고하세요.
+
+꺼짐: 풀의 모든 모델이 이전처럼 같은 확률로 선택됩니다. 저장된 가중치는 유지됩니다.
 
 <a id="precedence"></a>
 

@@ -849,3 +849,14 @@ These are translation choices, not a new native-reader review.
 
 - The `omnibar.float.*` keys have shipped, so the 2026-11-28 "run bare" note for **Float Prof. Mari** and **Dock Prof. Mari back** is reversed: they take the byte-exact `ui/ko.json` glosses (Mari 교수님을 떠 있는 창으로 열기), (Mari 교수님을 원래 위치로 돌려놓기), as **Ask Professor Mari**(Mari 교수님에게 묻기) and the Search and Professor Mari settings gloss already do. 화면 속 화면 버튼 describes the picture-in-picture icon and stays as the separate parenthesis after the label.
 - The #10041 panels follow that pattern, coined: **Float Settings**(Settings를 떠 있는 창으로 열기), and likewise for Characters, Personas, Lorebooks and Presets; **Dock Settings back into the sidebar**(Settings를 사이드바로 되돌리기). *Float* is 띄우다 / 떠 있는 창, *dock* 고정, *reduced motion* 모션 줄이기 (as in `appearance/appearance-settings.md`).
+
+## Weighted Shuffle (2026-12-03, #10150)
+
+- *weight* is **가중치** (가중치를 주다, 가중치가 높은); the input is **입력란**. A *share* is **비율**, the figure **백분율**.
+- **Weighted Shuffle** is glossed(가중치 셔플) and takes 을 by its reading (셔플, ㄹ); **Skipped** takes 가 / 에 (스킵트). The switch heading is `### 가중치 셔플` and the guide heading `### 일부 모델을 더 자주 고르기`.
+- **Skipped** is a status string: bold English, no gloss.
+- *Waiting for review* is **검토를 기다리는**; *untick* is **체크를 해제하다**; *the nearest limit* is **가장 가까운 한계값**. Ranges up to 1000 keep the English `1000` (§4: a thousands comma only where the English has one).
+- `ui/ko.json` has no `settings.features.weightedShuffle.*` or `connections.switcher.shuffle*` value yet, so the **Weighted Shuffle** gloss is coined; recheck it when the UI pack ships those keys.
+- Both new headings carry English anchors: `<a id="weighted-shuffle"></a>` in `configuration/features.md` and `<a id="pick-some-models-more-often"></a>` in `connections/organizing-connections.md`, which `features.md` links.
+
+These are translation choices, checked by one review agent per script family, not a new native-reader review.

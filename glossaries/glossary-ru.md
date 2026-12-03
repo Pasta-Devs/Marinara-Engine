@@ -916,3 +916,14 @@ These are translation choices, not a new native-reader review.
 ## Floating panels (2026-12-01, #10041)
 
 - Coined on the Prof. Mari pattern: **Float Settings** (сделать панель Settings плавающей), likewise for Characters, Personas, Lorebooks and Presets; **Dock Settings back into the sidebar** (вернуть Settings в боковую панель). *Reduced motion* is **уменьшение анимации**, as in `appearance/appearance-settings.md` and `agents/avatars.md`, never уменьшение движения.
+
+## Weighted Shuffle (2026-12-03, #10150)
+
+- *weight* is **вес** (*веса, весов*); the input is **поле веса**. A *share* is **доля**; a model's *chance* is **шанс**.
+- **Weighted Shuffle** is glossed (взвешенное перемешивание), after **Shuffle** (перемешивание); the switch heading is `### Взвешенное перемешивание` and the guide heading `### Как выбирать некоторые модели чаще`.
+- **Skipped** is a status string (Pattern B): bold English, no gloss; the sentence explains it after a colon.
+- *Waiting for review* is **ожидает проверки**, consistent with **Needs review** (требует проверки); *untick* is **снять флажок**; *add variety* is **вносить разнообразие**.
+- `ui/ru.json` has no `settings.features.weightedShuffle.*` or `connections.switcher.shuffle*` value yet, so the **Weighted Shuffle** gloss is coined; recheck it when the UI pack ships those keys.
+- Both new headings carry English anchors: `<a id="weighted-shuffle"></a>` in `configuration/features.md` and `<a id="pick-some-models-more-often"></a>` in `connections/organizing-connections.md`, which `features.md` links.
+
+These are translation choices, checked by one review agent per script family, not a new native-reader review.

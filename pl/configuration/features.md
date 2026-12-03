@@ -15,6 +15,7 @@ Zmiany obowiązują od razu, bez restartu serwera ani odświeżania strony.
 | **Lorebook activation stats** (statystyki aktywacji lorebooków) | `usageAndActivationStats` | Wyłączony | brak |
 | **Recover deleted chat messages** (odzyskiwanie usuniętych wiadomości czatu) | `messageTrash` | Wyłączony | brak |
 | **Wektory włączone dla nowych lorebooków** | `newLorebookVectors` | Wyłączony | `LOREBOOK_NEW_BOOK_VECTORS` |
+| **Weighted Shuffle** (losowanie ważone) | `weightedShuffle` | Wyłączony | brak |
 
 Wyszukanie `features` w ustawieniach prowadzi do tej sekcji.
 
@@ -72,8 +73,6 @@ Włączony: usunięte wiadomości czatu trafiają do zakładki **Trash** (kosz) 
 
 Wyłączony: usunięte wiadomości znikają od razu.
 
-<a id="precedence"></a>
-
 ### Wektory włączone dla nowych lorebooków
 
 Klucz: `newLorebookVectors`. Zmienna środowiskowa: `LOREBOOK_NEW_BOOK_VECTORS`.
@@ -83,6 +82,18 @@ Włączony: nowy lorebook ma włączoną opcję **Wektory**, więc jego wpisy mo
 Wyłączony: nowy lorebook ma wyłączoną opcję **Wektory**. Słowa kluczowe nadal działają, a opcję **Wektory** możesz włączyć w lorebooku później.
 
 Decyduje tylko o wartości początkowej lorebooków tworzonych bez niej: przez **Utwórz lorebook** (gdzie przełącznik jest widoczny, więc możesz go zmienić dla tego lorebooka), import plików bez własnego ustawienia oraz tworzenie przez tryb Game Mode lub agenta Lorebook Keeper. Istniejące lorebooki zachowują własne ustawienie. Lorebooki tworzone przez asystentkę Professor Mari już mają na początku włączoną opcję **Wektory**.
+
+<a id="weighted-shuffle"></a>
+
+### Losowanie ważone
+
+Klucz: `weightedShuffle`. Bez zmiennej środowiskowej.
+
+Włączony: każdy model w puli Shuffle ma wagę, a model z wyższą wagą jest losowany częściej. Pola wag widać obok modeli na liście Shuffle w selektorze modeli czatu. Zobacz [Częstsze losowanie niektórych modeli](../connections/organizing-connections.md#pick-some-models-more-often).
+
+Wyłączony: jak wcześniej każdy model w puli ma taką samą szansę. Zapisane wagi zostają zachowane.
+
+<a id="precedence"></a>
 
 ## Pierwszeństwo
 

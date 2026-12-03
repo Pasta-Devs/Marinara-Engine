@@ -15,6 +15,7 @@ Manche Serververhaltensweisen sind optional. Du aktivierst sie unter **Settings 
 | **Lorebook activation stats** (Lorebook-Aktivierungsstatistik) | `usageAndActivationStats` | Aus | keine |
 | **Recover deleted chat messages** (gelöschte Chat-Nachrichten wiederherstellen) | `messageTrash` | Aus | keine |
 | **Vektoren für neue Lorebooks einschalten** | `newLorebookVectors` | Aus | `LOREBOOK_NEW_BOOK_VECTORS` |
+| **Weighted Shuffle** (gewichtete Zufallsauswahl) | `weightedShuffle` | Aus | keine |
 
 Die Einstellungssuche nach `features` führt zu diesem Bereich.
 
@@ -81,6 +82,16 @@ An: Ein neues Lorebook startet mit eingeschalteten **Vektoren**, damit seine Ein
 Aus: Ein neues Lorebook startet mit ausgeschalteten **Vektoren**. Schlüsselwörter funktionieren weiterhin, und du kannst **Vektoren** später im Lorebook einschalten.
 
 Dies bestimmt nur den Anfangswert für Lorebooks, die ohne einen solchen erstellt werden: **Lorebook erstellen** (zeigt den Schalter, damit du ihn für dieses Buch ändern kannst), Importe ohne eigene Einstellung in der Datei und Bücher, die Game Mode oder der Lorebook Keeper anlegt. Bestehende Lorebooks behalten ihre eigene Einstellung. Von Professor Mari erstellte Lorebooks starten bereits mit eingeschalteten **Vektoren**.
+
+<a id="weighted-shuffle"></a>
+
+### Gewichtete Zufallsauswahl
+
+Einstellungsschlüssel: `weightedShuffle`. Keine Umgebungsvariable.
+
+An: Jedes Modell im Shuffle-Pool hat ein Gewicht, und ein Modell mit höherem Gewicht wird öfter gewählt. Die Gewichtsfelder stehen neben den Modellen in der Shuffle-Liste der Modellauswahl eines Chats. Siehe [Manche Modelle öfter wählen lassen](../connections/organizing-connections.md#pick-some-models-more-often).
+
+Aus: Wie bisher hat jedes Modell im Pool dieselbe Chance. Gespeicherte Gewichte bleiben erhalten.
 
 <a id="precedence"></a>
 

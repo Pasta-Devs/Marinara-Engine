@@ -91,6 +91,20 @@ Mit Shuffle wählt ein Chat jedes Mal ein anderes Modell, wenn er eine Antwort s
 
 Jede Antwort greift dann auf ein zufälliges Modell aus deinem Shuffle-Pool zurück.
 
+<a id="pick-some-models-more-often"></a>
+
+### Manche Modelle öfter wählen lassen
+
+Jedes Modell im Pool hat dieselbe Chance, solange du den Modellen keine Gewichte gibst. Gewichte lohnen sich, wenn ein Modell die meisten Antworten schreiben soll und die anderen für Abwechslung sorgen sollen.
+
+1. Öffne **Settings → Advanced → Features** (Einstellungen → Erweitert → Funktionen) und schalte **Weighted Shuffle** (gewichtete Zufallsauswahl) ein.
+2. Öffne in einem Chat **Model for this chat** und wähl **Shuffle**.
+3. Gib in das Feld neben jedem Modell im Pool ein Gewicht ein und drück dann <kbd>Enter</kbd> oder klick außerhalb des Felds.
+
+Die Chance eines Modells ist sein Gewicht geteilt durch die Summe aller Gewichte. Bei den Gewichten 1, 4 und 2 schreiben die drei Modelle im Schnitt 1, 4 und 2 von je 7 Antworten. Der Prozentwert neben jedem Feld zeigt diesen Anteil. Ein Modell, das auf eine Prüfung wartet oder dessen Konto aus ist oder einen Key braucht, zeigt statt eines Prozentwerts **Skipped**, weil Shuffle es nicht wählt. Zeig auf **Skipped**, um den Grund zu sehen.
+
+Ein neues Modell startet mit dem Gewicht 1. Ein Gewicht kann jede Zahl von 0,001 bis 1.000 sein. Eine Zahl außerhalb dieses Bereichs wird auf die nächste Grenze gesetzt, aus 0 wird also 0,001. Ein Anteil unter 0,1 % erscheint als `<0.1%`. Um ein Modell aus dem Pool zu nehmen, entferne sein Häkchen. Schaltest du **Weighted Shuffle** aus, bleiben die Gewichte erhalten, werden aber nicht verwendet, und alle Modelle haben wieder dieselbe Chance.
+
 Scheitert das Modell, das für eine Antwort gezogen wurde, und hat **Main** ein Modell unter **If it fails** (falls es fehlschlägt), schreibt stattdessen dieses Modell die Antwort. Ein Hinweis nennt das gescheiterte Modell und einen kurzen Grund wie „key rejected“, „rate limited“ oder „not found“, dazu den Fehlercode, wenn der Dienst einen mitgeschickt hat. Die Antwort behält eine kleine Markierung **Fallback**. Tipp darauf oder zeig darauf, um dieselbe Zeile erneut zu sehen.
 
 Eine Auswahl in **Model for this chat** ändert nur diesen Chat. Um das Modell für neue Chats zu ändern, leg **Main** in der Übersicht **Jobs** fest.

@@ -933,3 +933,14 @@ These are translation choices, not a new native-reader review.
 ## Floating panels (2026-12-01, #10041)
 
 - Coined on the Prof. Mari pattern: **Float Settings**(让 Settings 浮动), likewise for Characters, Personas, Lorebooks and Presets; **Dock Settings back into the sidebar**(把 Settings 放回侧边栏). *Reduced motion* is 减少动态效果, as in `appearance/appearance-settings.md`.
+
+## Weighted Shuffle (2026-12-03, #10150)
+
+- *weight* is **权重**; the input is **输入框**. A model's chance in the formula is **概率**; *the same chance* stays **机会都相同**. A *share* is **份额**, the figure **百分比**.
+- **Weighted Shuffle** is glossed(加权随机轮换), extending **Shuffle**(随机轮换), although `connections.switcher.shuffle` ships 随机. The switch heading is `### 加权随机轮换` and the guide heading `### 让部分模型更常被选中`.
+- **Skipped** is a status string (§5.2.d): bold English, no gloss.
+- *Waiting for review* is **等待审查**; *untick* is **取消勾选**; *the nearest limit* is **最接近的边界值**; "or" between two predicates is **或**, not 、. Ranges up to 1000 keep the English `1000`.
+- `ui/zh-Hans.json` has no `settings.features.weightedShuffle.*` or `connections.switcher.shuffle*` value yet, so the **Weighted Shuffle** gloss is coined; recheck it when the UI pack ships those keys.
+- Both new headings carry English anchors: `<a id="weighted-shuffle"></a>` in `configuration/features.md` and `<a id="pick-some-models-more-often"></a>` in `connections/organizing-connections.md`, which `features.md` links.
+
+These are translation choices, checked by one review agent per script family, not a new native-reader review.

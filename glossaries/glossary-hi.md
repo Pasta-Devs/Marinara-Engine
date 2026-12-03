@@ -977,3 +977,14 @@ These are translation choices, not a new native-reader review.
 ## Floating panels (2026-12-01, #10041)
 
 - Coined on the Prof. Mari pattern (the pack keeps फ़्लोट rather than `ui/hi.json`'s तैरती विंडो): **Float Settings** (Settings को फ़्लोट करें), likewise for Characters, Personas, Lorebooks and Presets; **Dock Settings back into the sidebar** (Settings को वापस साइडबार में डॉक करें). *Reduced motion* is मोशन कम करने की सेटिंग, as in `appearance/appearance-settings.md`.
+
+## Weighted Shuffle (2026-12-03, #10150)
+
+- *weight* is **वज़न** (masculine: *वज़न बने रहते हैं*), after `prompts/macros.md`; *total weight* is **कुल वज़न**. The input is **बॉक्स** (*वज़न के बॉक्स*). A model's *chance* is **मौका** (*बराबर मौका*); `prompts/macros.md` says **संभावना** for the same mechanism, which a later sweep may unify. A *share* is **हिस्सा**, the figure **प्रतिशत**.
+- **Weighted Shuffle** is glossed (वज़न वाला Shuffle): Shuffle stays Latin inside glosses (role-name rule). The switch heading is `### वज़न वाला Shuffle`; the guide heading is `### कुछ मॉडल को ज़्यादा बार चुनवाना`.
+- **Skipped** is a status string (Pattern B): bold English, no gloss (*उसके लिए … **Skipped** दिखता है*).
+- *Waiting for review* is **रिव्यू का इंतज़ार**; *needs a key* is **अकाउंट को कुंजी चाहिए** (`chats/chat-settings.md`); *untick* is **टिक हटा दें**; *hover* is **पॉइंटर ले जाएँ**; *the nearest limit* is **सबसे पास वाली सीमा**.
+- `ui/hi.json` has no `settings.features.weightedShuffle.*` or `connections.switcher.shuffle*` value yet, so the **Weighted Shuffle** gloss is coined; recheck it when the UI pack ships those keys.
+- Both new headings carry English anchors: `<a id="weighted-shuffle"></a>` in `configuration/features.md` and `<a id="pick-some-models-more-often"></a>` in `connections/organizing-connections.md`, which `features.md` links.
+
+These are translation choices, checked by one review agent per script family, not a new native-reader review.
