@@ -145,32 +145,32 @@ try {
     assert.equal(embeddedPointer(data), null, "remove-from-card drops the pointer");
   }
 
-  // 5. POST /:id/embedded-lorebook/import: a card save that lands after the route's first read (here: as the import's
-  //    transaction starts) survives, because the pointer is written onto the card as it is inside the transaction.
+  // 5. POST /:id/embedded-lorebook/import: a queued card save that starts as the import's transaction opens (after
+  //    the route's first read) must not overwrite the import's pointer. The route holds the card's queue around the
+  //    import, so the save waits and lands on top of it. Unqueued, the save reads the card before the transaction's
+  //    write, waits for the transaction, then writes its stale copy back.
   {
     const card = await makeCard("Import", {
       character_book: { name: "Card lore", entries: [{ keys: ["fact"], content: "Card fact", enabled: true }] },
     });
     const originalTransaction = db.transaction;
-    let fired = false;
-    db.transaction = (async (fn: never) => {
-      if (!fired) {
-        fired = true;
-        await characters.updateExtensions(card.id, { wardrobeTags: ["gloves"] });
-      }
+    let save: Promise<unknown> | undefined;
+    db.transaction = ((fn: never) => {
+      save ??= characters.updateExtensions(card.id, { wardrobeTags: ["gloves"] });
       return originalTransaction(fn);
     }) as typeof db.transaction;
     let response;
     try {
       response = await app.inject({ method: "POST", url: `/api/characters/${card.id}/embedded-lorebook/import` });
+      await save;
     } finally {
       db.transaction = originalTransaction;
     }
-    assert.ok(fired, "the import ran a transaction");
+    assert.ok(save, "the import ran a transaction");
     assert.equal(response.statusCode, 200, response.body);
     const data = await cardOf(card.id);
     assert.deepEqual(data.extensions.wardrobeTags, ["gloves"], "the card save survives the import");
-    assert.equal(embeddedPointer(data), response.json().lorebookId, "the import sets the pointer");
+    assert.equal(embeddedPointer(data), response.json().lorebookId, "the import's pointer survives the card save");
   }
 
   // 6. A sync inside a lorebook transaction must not wait on the card queue: its holder's own write waits for the
