@@ -34,3 +34,25 @@ export function chatPlayerFields(card: { id: string; library?: string | null } |
     ? { personaId: card.id, personaCharacterId: null }
     : { personaId: null, personaCharacterId: card.id };
 }
+
+/**
+ * Whether a lorebook is linked to one of a chat's cards (its cast and its player) by either link list (#10015, D5). A
+ * card keeps its lorebooks when it moves to the other library: a book linked while it was a persona still belongs to
+ * it as a character, and the other way round. Card ids are unique across both libraries, so a card that never moved
+ * matches exactly the books it matched before.
+ */
+export function lorebookLinkedToCards(
+  book: {
+    characterId?: string | null;
+    characterIds?: readonly string[] | null;
+    personaId?: string | null;
+    personaIds?: readonly string[] | null;
+  },
+  cardIds: readonly (string | null | undefined)[],
+): boolean {
+  const ids = new Set(cardIds.filter((id): id is string => !!id));
+  if (ids.size === 0) return false;
+  return [book.characterId, book.personaId, ...(book.characterIds ?? []), ...(book.personaIds ?? [])].some(
+    (id) => !!id && ids.has(id),
+  );
+}

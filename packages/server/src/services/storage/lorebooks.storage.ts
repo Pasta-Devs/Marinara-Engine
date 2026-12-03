@@ -41,6 +41,7 @@ import {
 import {
   collectEffectivelyDisabledFolderIds,
   collectFolderSubtreeIds,
+  lorebookLinkedToCards,
   MAX_LOREBOOK_ENTRY_IMAGES,
   parseLorebookDecisionActivation,
 } from "@marinara-engine/shared";
@@ -1016,12 +1017,8 @@ export function createLorebooksStorage(db: DB) {
           if (b.isGlobal) return true;
           // Explicitly added to this chat.
           if (activeLorebookMatchesFilters(b, filters)) return true;
-          // Belongs to one of the active characters
-          if ((b.characterIds ?? []).some((id) => filters.characterIds?.includes(id))) return true;
-          if (b.characterId && filters.characterIds?.includes(b.characterId)) return true;
-          // Belongs to the active persona
-          if (filters.personaId && (b.personaIds ?? []).includes(filters.personaId)) return true;
-          if (b.personaId && b.personaId === filters.personaId) return true;
+          // Belongs to one of the active characters or the player, by either link list (#10015, D5)
+          if (lorebookLinkedToCards(b, [...(filters.characterIds ?? []), filters.personaId])) return true;
           // Belongs to this chat
           if (b.chatId && b.chatId === filters.chatId) return true;
           return false;

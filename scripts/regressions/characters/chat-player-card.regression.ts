@@ -6,7 +6,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { cardEntityBelongsToChat, chatPlayerCardId } from "../../../packages/shared/src/index.js";
+import {
+  cardEntityBelongsToChat,
+  chatPlayerCardId,
+  lorebookLinkedToCards,
+  readChatWardrobePick,
+  setChatWardrobePick,
+} from "../../../packages/shared/src/index.js";
 
 // The id, either field.
 assert.equal(chatPlayerCardId({ personaId: "p", personaCharacterId: null }), "p");
@@ -24,6 +30,29 @@ assert.equal(
 assert.equal(cardEntityBelongsToChat({ personaId: "p", personaCharacterId: "c" }, "persona", "p"), false);
 assert.equal(cardEntityBelongsToChat({ personaId: "p", personaCharacterId: "c" }, "character", "p"), false);
 
+// A card keeps its lorebooks in either role: links match by id, whichever list holds it (#10015, D5, slice 3).
+assert.equal(lorebookLinkedToCards({ personaIds: ["p"] }, ["c", "p"]), true, "a moved persona's books, as cast");
+assert.equal(lorebookLinkedToCards({ characterId: "c" }, [null, "c"]), true, "a moved character's book, as player");
+assert.equal(lorebookLinkedToCards({ personaId: "p", characterIds: ["c"] }, ["x", null]), false);
+assert.equal(lorebookLinkedToCards({ personaId: null, characterId: null }, [null, undefined]), false);
+
+// A card's wardrobe pick follows it to the other library; a write moves it to the card's current kind.
+const worn = { wardrobe: { "persona:p": { outfitId: "coat" } } };
+assert.deepEqual(readChatWardrobePick(worn, "character", "p"), { outfitId: "coat" }, "the pick from before the move");
+assert.deepEqual(
+  readChatWardrobePick(
+    { wardrobe: { "persona:p": { outfitId: "coat" }, "character:p": { formId: "wolf" } } },
+    "character",
+    "p",
+  ),
+  { formId: "wolf" },
+  "the card's own kind wins",
+);
+assert.deepEqual(setChatWardrobePick(worn, "character", "p", "form", "wolf"), {
+  wardrobe: { "character:p": { outfitId: "coat", formId: "wolf" } },
+});
+assert.deepEqual(setChatWardrobePick(worn, "character", "p", "outfit", null), {}, "clearing doesn't bring it back");
+
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-chat-player-card-"));
 const envKeys = ["DATA_DIR", "FILE_STORAGE_DIR", "MARINARA_FILE_STORAGE_DIR", "NODE_ENV", "MARINARA_LITE"] as const;
 const previousEnv = envKeys.map((key) => [key, process.env[key]] as const);
@@ -36,11 +65,20 @@ try {
   process.env.NODE_ENV = "test";
   process.env.MARINARA_LITE = "true";
 
-  const [{ buildApp }, { getDB }, { createCharactersStorage }, { resolveChatUserIdentity }] = await Promise.all([
+  const [
+    { buildApp },
+    { getDB },
+    { createCharactersStorage },
+    { resolveChatUserIdentity },
+    { createChatsStorage },
+    { filterRelevantLorebooks, loadLorebookIncludes },
+  ] = await Promise.all([
     import("../../../packages/server/src/app.js"),
     import("../../../packages/server/src/db/connection.js"),
     import("../../../packages/server/src/services/storage/characters.storage.js"),
     import("../../../packages/server/src/services/chat-user-identity.js"),
+    import("../../../packages/server/src/services/storage/chats.storage.js"),
+    import("../../../packages/server/src/services/lorebook/index.js"),
   ]);
   app = await buildApp();
   await app.ready();
@@ -188,6 +226,43 @@ try {
   // History reassign accepts the chat's player in either library.
   const reassigned = await send("POST", `/api/chats/${personaChat.id}/messages/reassign-persona`, { scope: "all" });
   assert.equal(reassigned.statusCode, 200, reassigned.body);
+
+  // Lorebooks: a book linked to Pia as a persona still belongs to her chat once she plays from Characters.
+  const piaBook = await post("/api/lorebooks", { name: "Pia's book", personaIds: [persona.id] });
+  const boBook = await post("/api/lorebooks", { name: "Bo's book", characterIds: [character.id] });
+  const otherBook = await post("/api/lorebooks", { name: "Nobody's book" });
+  const includes = async (chatId: string) => (await loadLorebookIncludes(await getDB(), chatId)).currentBookIds;
+  assert.ok((await includes(personaChat.id)).includes(piaBook.id), "a moved persona keeps her books");
+  assert.ok((await includes(playAsChat.id)).includes(boBook.id), "a played character keeps his books");
+  assert.ok(!(await includes(personaChat.id)).includes(otherBook.id));
+  // Generation hands a player from Characters over as cast (`characterIds`), the moved persona included.
+  const scoped = (filters: object) =>
+    filterRelevantLorebooks([piaBook, boBook, otherBook], filters).map((book: { id: string }) => book.id);
+  assert.deepEqual(scoped({ chatId: personaChat.id, characterIds: [persona.id], personaId: null }), [piaBook.id]);
+  assert.deepEqual(scoped({ chatId: playAsChat.id, characterIds: [], personaId: character.id }), [boBook.id]);
+  assert.ok(!(await includes(personaChat.id)).includes(boBook.id));
+
+  // Attribution: messages sent before and after a move are one group, and reassign moves them all.
+  const chats = createChatsStorage(await getDB());
+  for (const source of ["persona", "character", "character"]) {
+    await chats.createMessage({
+      chatId: personaChat.id,
+      role: "user",
+      characterId: null,
+      content: `as ${source}`,
+      extra: { personaSnapshot: { personaId: persona.id, source, name: "Pia" } },
+    });
+  }
+  const summary = (await send("GET", `/api/chats/${personaChat.id}/messages/persona-attributions`, {})).json();
+  assert.equal(summary.identities.length, 1, JSON.stringify(summary.identities));
+  assert.equal(summary.identities[0].count, 3);
+  const reassignedScoped = await send("POST", `/api/chats/${personaChat.id}/messages/reassign-persona`, {
+    scope: "persona",
+    sourcePersonaId: persona.id,
+    sourcePersonaSource: "persona",
+  });
+  assert.equal(reassignedScoped.statusCode, 200, reassignedScoped.body);
+  assert.equal(reassignedScoped.json().updatedCount, 3, "an old client's source doesn't split the card's messages");
 
   console.log("chat player card regression passed");
 } finally {

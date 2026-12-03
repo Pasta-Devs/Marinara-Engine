@@ -3338,7 +3338,9 @@ export function createChatsStorage(db: DB) {
         const source = snapshot?.source === "character" ? ("character" as const) : ("persona" as const);
         const name = typeof snapshot?.name === "string" && snapshot.name.trim() ? snapshot.name.trim() : "You";
         const avatarUrl = typeof snapshot?.avatarUrl === "string" ? snapshot.avatarUrl : null;
-        const key = `${source}:${personaId}`;
+        // By card id alone: a card moved to the other library (#10015, D5) is one group, whichever library each
+        // message was sent from.
+        const key = personaId;
 
         const existing = identityMap.get(key);
         if (existing) {
@@ -3370,6 +3372,7 @@ export function createChatsStorage(db: DB) {
       filter: {
         scope: "unassigned" | "persona" | "all";
         sourcePersonaId?: string;
+        /** Accepted from older clients, unused: a card id names one card in either library (#10015, D5). */
         sourcePersonaSource?: "persona" | "character";
       },
       targetSnapshot: Record<string, unknown> | null,
@@ -3389,12 +3392,10 @@ export function createChatsStorage(db: DB) {
           | null
           | undefined;
         const personaId = typeof snapshot?.personaId === "string" ? snapshot.personaId.trim() : "";
-        const source = snapshot?.source === "character" ? "character" : "persona";
 
         if (filter.scope === "unassigned") return !personaId;
-        if (filter.scope === "persona") {
-          return personaId === filter.sourcePersonaId && source === (filter.sourcePersonaSource ?? "persona");
-        }
+        // By card id alone, like the summary's groups: a moved card's messages carry both sources (#10015, D5).
+        if (filter.scope === "persona") return personaId === filter.sourcePersonaId;
         return filter.scope === "all";
       };
       const matchingIds: string[] = [];
