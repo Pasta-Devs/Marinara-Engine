@@ -19136,7 +19136,7 @@ input.ov-edhead__title:not(#ov-x) {
 :root[data-overhaul][data-marinara-touch-device="true"] .ov-tag[data-ov-tag] > button:not(#ov-hit)::after {
   content: "";
   position: absolute;
-  inset: -0.75rem -0.5rem;
+  inset: min(0px, calc((100% - 2.75rem) / 2));
 }
 /* Help "?" buttons (12 px). */
 :root[data-marinara-touch-device="true"] button.cursor-help:not(#ov-hit) {
