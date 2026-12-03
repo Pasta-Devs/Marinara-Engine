@@ -18,10 +18,10 @@ assert.match(mode(true), /<span class="ov-tab__mode-code" aria-hidden="true">/u,
 assert.doesNotMatch(mode("spoken"), /ov-tab__mode-code/u, "the phone title shows the symbol without the code");
 assert.match(
   mode("spoken"),
-  /<span class="sr-only">ui\.overhaul\.tab\.kindGame<\/span>/u,
+  /<span class="sr-only">ui\.overhaul\.tab\.modeGame<\/span>/u,
   "...and still names the mode",
 );
-assert.match(mode(true), /<span class="sr-only">ui\.overhaul\.tab\.kindGame<\/span>/u);
+assert.match(mode(true), /<span class="sr-only">ui\.overhaul\.tab\.modeGame<\/span>/u);
 assert.doesNotMatch(mode(false), /sr-only|ov-tab__mode-code/u, "a phone tab card names the mode itself");
 
 // Home's mode row: icons dropped when they cut the labels, wrapped with icons back when even bare labels are cut.
