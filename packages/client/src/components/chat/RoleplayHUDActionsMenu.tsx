@@ -24,12 +24,12 @@ import { showConfirmDialog } from "../../lib/app-dialogs";
 import { cn } from "../../lib/utils";
 import { EmptySection } from "../../features/tracker-panel/components/controls/SectionControls";
 import { TRACKER_TEXT_ROW } from "../../features/tracker-panel/lib/tracker-panel.constants";
+import { hudActionClass, hudActionsFooterClass } from "./hud-action-style";
 
 const TRACKER_ACTIVITY_OUTPUT_CLASS = cn(
   TRACKER_TEXT_ROW,
   "rounded-sm border-[var(--border)]/28 bg-[var(--tracker-panel-card-background)] p-1",
 );
-const TRACKER_ACTIVITY_ACTION_CLASS = cn(TRACKER_TEXT_ROW, "min-h-7 gap-1 px-1 py-1 font-medium");
 
 interface ThoughtBubble {
   agentId: string;
@@ -62,6 +62,8 @@ interface RoleplayHUDActionsMenuProps {
   onClose: () => void;
   showInjectionsTab?: boolean;
   trackerPanel?: boolean;
+  /** Chat settings: Stop agents, Clear Trackers, Re-run and Retry show as the drawer's standard buttons, not menu rows. */
+  actionButtons?: boolean;
 }
 
 export function RoleplayHUDActionsMenu({
@@ -86,8 +88,10 @@ export function RoleplayHUDActionsMenu({
   onClose,
   showInjectionsTab,
   trackerPanel = false,
+  actionButtons = false,
 }: RoleplayHUDActionsMenuProps) {
   const { t: localizeUi } = useUiTranslation();
+  const actionLook = { trackerPanel, actionButtons };
   const memoryAction = useAdvancedMemoryAction(chatId);
   const taskProgress = useAgentStore((state) => state.taskProgress);
   const reportedAgentTypes = useMemo(
@@ -376,12 +380,7 @@ export function RoleplayHUDActionsMenu({
       )}
 
       {showFooterActions && (
-        <div
-          className={cn(
-            "divide-y divide-[var(--border)] border-t border-[var(--border)]",
-            trackerPanel && "mx-1 divide-[var(--border)]/28 border-[var(--border)]/30",
-          )}
-        >
+        <div className={hudActionsFooterClass(actionLook)} data-hud-actions={actionButtons ? "buttons" : "rows"}>
           {showStopAgentsAction && (
             <button
               onClick={async () => {
@@ -394,9 +393,9 @@ export function RoleplayHUDActionsMenu({
                 }
               }}
               disabled={stoppingAgents}
-              className={cn(
+              className={hudActionClass(
                 "flex w-full items-center gap-2 px-3 py-2 text-[0.625rem] font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)]/45 hover:text-[var(--foreground)] disabled:opacity-50",
-                trackerPanel && TRACKER_ACTIVITY_ACTION_CLASS,
+                actionLook,
               )}
             >
               <Square size="0.6875rem" fill="currentColor" />
@@ -406,7 +405,7 @@ export function RoleplayHUDActionsMenu({
             </button>
           )}
           {showRetryFailedAction && displayedFailures.length > 0 && (
-            <div className="space-y-1.5 px-3 py-2">
+            <div className={cn("space-y-1.5", actionButtons ? "basis-full" : "px-3 py-2")}>
               <div className="flex items-center gap-1.5 text-[0.5625rem] font-semibold uppercase tracking-wide text-amber-300/90">
                 <AlertTriangle size="0.625rem" />
                 {localizeUi("ui.chat.roleplayhudactionsmenu.failedAgents")}
@@ -441,9 +440,9 @@ export function RoleplayHUDActionsMenu({
                 clearGameState();
                 onClose();
               }}
-              className={cn(
+              className={hudActionClass(
                 "flex w-full items-center gap-2 px-3 py-2 text-[0.625rem] text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)]/45 hover:text-[var(--foreground)]",
-                trackerPanel && TRACKER_ACTIVITY_ACTION_CLASS,
+                actionLook,
               )}
             >
               <Trash2 size="0.75rem" className="text-current" />
@@ -457,9 +456,9 @@ export function RoleplayHUDActionsMenu({
                 onClose();
               }}
               disabled={isGenerationBusy}
-              className={cn(
+              className={hudActionClass(
                 "flex w-full items-center gap-2 px-3 py-2 text-[0.625rem] font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)]/45 hover:text-[var(--foreground)] disabled:opacity-50",
-                trackerPanel && TRACKER_ACTIVITY_ACTION_CLASS,
+                actionLook,
               )}
             >
               <RefreshCw size="0.6875rem" className={isGenerationBusy ? "animate-spin" : ""} />
@@ -477,9 +476,9 @@ export function RoleplayHUDActionsMenu({
                 onClose();
               }}
               disabled={isGenerationBusy}
-              className={cn(
+              className={hudActionClass(
                 "flex w-full items-center gap-2 px-3 py-2 text-[0.625rem] font-medium text-[var(--marinara-app-accent-static)] transition-colors hover:bg-[var(--marinara-app-accent-static)]/10 disabled:opacity-50",
-                trackerPanel && TRACKER_ACTIVITY_ACTION_CLASS,
+                actionLook,
               )}
             >
               <AlertTriangle size="0.6875rem" className={isGenerationBusy ? "animate-pulse" : ""} />

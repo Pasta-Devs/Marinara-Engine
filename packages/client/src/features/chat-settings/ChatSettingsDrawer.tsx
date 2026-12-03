@@ -200,7 +200,7 @@ import { ExpressionSpriteSettings } from "./agents/ExpressionSpriteSettings";
 import { AvatarLayoutSettings, type AvatarLayoutControls } from "../../components/chat/AvatarLayoutSettings";
 import { AgentPromptTemplateSelect } from "./agents/AgentPromptTemplateSelect";
 import { AgentLorebookAttachment } from "./agents/AgentLorebookAttachment";
-import { SettingsSwitch } from "../../components/panels/settings/SettingControls";
+import { SETTINGS_BUTTON_CLASS, SettingsSwitch } from "../../components/panels/settings/SettingControls";
 import { InlineStoryChoices } from "../../components/presets/ChoiceSelectionModal";
 import { useAdvancedMemoryStatus } from "../../hooks/use-advanced-memory";
 import { RoleplayMessagePreview } from "../../components/chat/ChatMessage";
@@ -3777,6 +3777,7 @@ export function ChatSettingsDrawer({
                     <Suspense fallback={null}>
                       <AgentActivitySection
                         chatId={chat.id}
+                        actionButtons
                         className="overflow-hidden rounded-lg border border-[var(--border)]"
                       />
                     </Suspense>
@@ -3844,7 +3845,7 @@ export function ChatSettingsDrawer({
                       <button
                         type="button"
                         onClick={openDownloadAgents}
-                        className="mari-chrome-control mari-chrome-control--primary mx-auto mt-3 px-4 py-2 text-xs"
+                        className={cn(SETTINGS_BUTTON_CLASS, "mx-auto mt-3")}
                       >
                         <Sparkles size="0.8125rem" />
                         {localizeUi("ui.agents.agentcatalogview.downloadAgents")}

@@ -66,7 +66,7 @@ import type { MusicProvider } from "../../../components/chat/AgentAddSetupFields
 import { NeedsModelChip } from "../../../components/connections/NeedsModelChip";
 import { RoleplayCommandsSettings } from "./RoleplayCommandsSettings";
 import { ChatSettingsSection as Section } from "../ChatSettingsSection";
-import { SettingsSwitch } from "../../../components/panels/settings/SettingControls";
+import { SETTINGS_BUTTON_CLASS, SettingsSwitch } from "../../../components/panels/settings/SettingControls";
 import { Suspense } from "react";
 import { cn } from "../../../lib/utils";
 import { filterAudioGenerationConnections } from "../../../lib/connection-filters";
@@ -378,11 +378,7 @@ export function RoleplayAgentsSection({
             {isGame ? localizeUi("ui.chat.chatsettingsdrawer.game") : localizeUi("ui.chat.chatsettingsdrawer.roleplay")}
             .
           </p>
-          <button
-            type="button"
-            onClick={openDownloadAgents}
-            className="mari-chrome-control mari-chrome-control--primary mx-auto mt-3 px-4 py-2 text-xs"
-          >
+          <button type="button" onClick={openDownloadAgents} className={cn(SETTINGS_BUTTON_CLASS, "mx-auto mt-3")}>
             <Sparkles size="0.8125rem" />
             {localizeUi("ui.agents.agentcatalogview.downloadAgents")}
           </button>

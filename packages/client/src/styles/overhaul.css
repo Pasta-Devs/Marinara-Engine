@@ -7255,9 +7255,9 @@ input.ov-edhead__title:focus {
   padding: 0 0.5rem !important;
   font-size: 0.6875rem !important;
 }
-/* One secondary button look in the drawer, as in Settings: full text colour, the accent kept for a section's one
-   primary action (Agent Organizer with no agents yet). "Access memories for this chat" read as a pink link beside
-   white "Add character" (QC panel 3, p9-07). */
+/* One button look in the drawer, as in Settings: a full-text-colour outlined pill. "Access memories for this chat" read
+   as a pink link beside white "Add character" (QC panel 3, p9-07); Agent Organizer, Background and Clear Trackers use
+   it too (panel 4, owner call). */
 .ov-cs.ov-cs
   .mari-drawer__body
   .mari-chrome-control:not(.mari-chrome-control--primary):not(.mari-chrome-control--selected):not(
@@ -7454,25 +7454,19 @@ input.ov-edhead__title:focus {
   padding: 0.25rem 0 !important;
   text-align: left !important;
 }
-/* Background: thumbnail row with Browse / Clear as text links beside it (v1 "Change  Reset"). */
+/* Background: the thumbnail takes the row's width. Its buttons (Browse library, Make version, Add place) are the
+   drawer's standard pills like every other section, not accent text links (panel 4, owner call); Browse library is
+   the picker's primary elsewhere, so it is evened out here only. */
 .ov-cs.ov-cs [data-chat-settings-section$="background"] .mari-drawer__body .flex-col > button:first-child {
   flex: 1 1 10rem !important;
   padding: 0 !important;
 }
-.ov-cs.ov-cs [data-chat-settings-section$="background"] .mari-drawer__body .mari-chrome-control {
-  padding: 0 0.25rem !important;
-  border: 0 !important;
-  background: none !important;
-  color: var(--primary) !important;
+.ov-cs.ov-cs [data-chat-settings-section$="background"] .mari-drawer__body .mari-chrome-control--primary {
+  color: var(--ov-text);
 }
-.ov-cs.ov-cs [data-chat-settings-section$="background"] .mari-drawer__body .mari-chrome-control svg {
-  display: none;
-}
-/* A link that can't be used yet ("Make version", "Upload a version") reads grey, not as a live accent link (QC panel
-   4 #8). */
+/* A button that can't be used yet ("Make version", "Upload a version") reads grey (QC panel 4 #8). */
 .ov-cs.ov-cs [data-chat-settings-section$="background"] .mari-drawer__body .mari-chrome-control:disabled {
   color: var(--muted-foreground) !important;
-  text-decoration: none !important;
 }
 
 /* ─── Library viewers: Regex scripts, Connections, Agents (mockups, 2026-11-04) ─── */
