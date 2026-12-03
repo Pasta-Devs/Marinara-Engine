@@ -222,7 +222,7 @@ const botBrowser = source("components/bot-browser/BotBrowserView.tsx");
 const trackerSettings = source("components/panels/settings/TrackerCardColorSettings.tsx");
 const portraitSave = source("features/tracker-panel/hooks/use-persona-portrait-save.ts");
 const hooks = source("hooks/use-characters.ts");
-const saveScope = balanced(editor, "const handleSave = useCallback(", "Persona save", "=> {");
+const saveScope = balanced(editor, "const saveRequest = useCallback(", "Persona save", "=> {");
 const conversion = between(
   characterEditor,
   "const authored = independentCardFields(personaFromCard(formData))",

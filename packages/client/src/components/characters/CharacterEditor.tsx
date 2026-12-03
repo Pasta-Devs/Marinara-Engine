@@ -1056,6 +1056,7 @@ export function CharacterEditor() {
     setFormData(structuredClone(loaded));
     setCharacterComment((rawCharacter as ParsedCharacter | undefined)?.comment ?? "");
     setDirtyState(false);
+    setNewTag("");
     setRevertEpoch((epoch) => epoch + 1);
   }, [rawCharacter, setFormData, setDirtyState]);
   const saveState = useEditorSaveState({
