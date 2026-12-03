@@ -19,6 +19,7 @@ const { assemblePrompt, getPresetGenerationParameters } =
   await import("../../packages/server/src/services/prompt/assembler.js");
 const { registerParameterPreviewRoute } =
   await import("../../packages/server/src/routes/generate/parameter-preview-route.js");
+const { promptsRoutes } = await import("../../packages/server/src/routes/prompts.routes.js");
 const { resolveGenerationParameters } =
   await import("../../packages/server/src/services/generation/provider-generation-runtime.js");
 const { promptPresets, apiConnections, chats } = await import("../../packages/server/src/db/schema/index.js");
@@ -26,6 +27,8 @@ const { eq } = await import("../../packages/server/src/db/file-query.js");
 const db = await createFileNativeDB();
 const app = Fastify();
 app.decorate("db", db);
+await app.register(promptsRoutes, { prefix: "/api/prompts" });
+await registerParameterPreviewRoute(app);
 
 const legacyParameters = {
   ...DEFAULT_GENERATION_PARAMS,
@@ -54,6 +57,17 @@ try {
     {},
     "stock updates cannot assign controls",
   );
+
+  // The stock preset is editable, but an edit through the editor still saves no generation parameters.
+  const patched = await app.inject({
+    method: "PATCH",
+    url: `/api/prompts/${stock.id}`,
+    payload: { parameters: { temperature: 0.2 } },
+  });
+  assert.equal(patched.statusCode, 200, patched.body);
+  assert.deepEqual(JSON.parse(patched.json().parameters), {}, "editing the stock preset assigns no controls");
+  const stockFull = await app.inject({ method: "GET", url: `/api/prompts/${stock.id}/full` });
+  assert.equal(stockFull.json().stockCustomized, false, "ignored parameters do not count as an edit");
 
   // Model a profile seeded before snapshots existed, without using the new storage guard.
   await db
@@ -195,7 +209,6 @@ try {
       updatedAt: new Date().toISOString(),
     });
   }
-  await registerParameterPreviewRoute(app);
   for (const mode of ["roleplay", "conversation", "game"]) {
     const response = await app.inject({
       method: "POST",

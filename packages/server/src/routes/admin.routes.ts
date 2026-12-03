@@ -13,9 +13,12 @@ import {
   PROFESSOR_MARI_ID,
   SPEECH_TO_TEXT_SETTINGS_KEY,
   TTS_SETTINGS_KEY,
+  type RestoredStockPreset,
 } from "@marinara-engine/shared";
 import { DATA_DIR } from "../utils/data-dir.js";
 import * as schema from "../db/schema/index.js";
+import { isStockPresetCustomized } from "../db/seed.js";
+import { restoreStockPreset } from "./prompts.routes.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import {
   ADMIN_EXPUNGE_RATE_LIMIT,
@@ -88,6 +91,8 @@ export type ExpungeJobStatus = {
   result: {
     tablesCleared: Record<string, number>;
     filesDeleted: Record<string, number>;
+    /** Set when clearing presets restored the built-in one and moved stored selections to new option text. */
+    restoredStockPreset?: Pick<RestoredStockPreset, "id" | "choiceRemaps">;
   } | null;
 };
 
@@ -243,6 +248,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const db = app.db;
     const tablesCleared: Record<string, number> = {};
     const filesDeleted: Record<string, number> = {};
+    let restoredStockPreset: NonNullable<ExpungeJobStatus["result"]>["restoredStockPreset"];
     const steps: ExpungeStep[] = [...ALL_EXPUNGE_SCOPES.filter((scope) => job.scopes.includes(scope)), "finishing"];
     job.stepCount = steps.length;
     const beginStep = (step: ExpungeStep, total = 0) => {
@@ -474,6 +480,11 @@ export async function adminRoutes(app: FastifyInstance) {
           .set({ isDefault: "true" })
           .where(eq(schema.promptPresets.id, stockPresetId));
       }
+      // The built-in preset stays, back at its defaults if it was edited.
+      if (stockPresetId && (await isStockPresetCustomized(db, stockPresetId))) {
+        const { choiceRemaps } = await restoreStockPreset(db, stockPresetId);
+        if (choiceRemaps.length) restoredStockPreset = { id: stockPresetId, choiceRemaps };
+      }
       await runDelete("library_folders:presets", () =>
         db.delete(schema.libraryFolders).where(eq(schema.libraryFolders.scope, "presets")).run(),
       );
@@ -545,7 +556,7 @@ export async function adminRoutes(app: FastifyInstance) {
 
     beginStep("finishing");
     await db._fileStore.flush();
-    job.result = { tablesCleared, filesDeleted };
+    job.result = { tablesCleared, filesDeleted, restoredStockPreset };
   };
 
   const startExpunge = async (requestedScopes: ExpungeScope[], reply: FastifyReply, background: boolean) => {

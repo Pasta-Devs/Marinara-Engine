@@ -23,7 +23,7 @@ import {
   trimMessagePagesToNewest,
 } from "../../packages/client/src/lib/message-page-cache";
 
-// ── Query-key matching (must mirror chatKeys.messages in use-chats.ts) ──
+// ── Query-key matching (must mirror chatKeys.messages in lib/chat-keys.ts) ──
 
 assert.equal(chatIdOfMessagesQueryKey(["chats", "messages", "chat-1"]), "chat-1");
 assert.equal(chatIdOfMessagesQueryKey(["chats", "list"]), null, "other chat keys never match");

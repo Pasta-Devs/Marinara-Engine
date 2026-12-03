@@ -84,7 +84,20 @@ A preset can carry a story style, violence level and content boundaries into Gam
 
 When you pick the preset for a game, in the setup wizard or in **Chat Settings → Prompt Preset**, the game takes the preset's story style and violence. The preset's boundaries are added to the ones the game already has, so none of the game's own boundaries are removed. Later edits to the preset do not change games that already picked it. The setting is kept when you duplicate, export or import the preset.
 
-The built-in **Marinara's Universal Preset** supplies prompt text but no generation parameters. Its older saved sampling, reasoning, formatting and token settings are ignored, and your account settings, chat overrides and app defaults apply instead. Make an editable copy to customize it.
+## Edit Marinara's Universal Preset
+
+**Marinara's Universal Preset** is the built-in preset, marked **Built-in** in the **Presets** panel. Open it and edit it like any other preset. Your edits stay when you update Marinara.
+
+To undo your edits, put the built-in version back:
+
+1. Open the preset. Once it differs from the built-in version, a circular-arrow icon (tooltip **Restore defaults**) shows in the top bar.
+2. Click it, then click **Restore defaults** to confirm. Your saved and unsaved edits to the preset are replaced.
+
+Deleting the preset from the **Presets** panel also restores its defaults instead of removing it, so chats that use it keep it.
+
+When an update brings a new version of the preset, Marinara applies it only if you have not edited the preset. If you have, your edits stay, and **Restore defaults** brings in the new version.
+
+The preset supplies prompt text but no generation parameters, so its **Parameters** tab has no settings. Its older saved sampling, reasoning, formatting and token settings are ignored, and your account settings, chat overrides and app defaults apply instead.
 
 ## Sections and markers
 
