@@ -8699,7 +8699,7 @@
   "ui.agents.agenteditor.connectSpotifyAccount": "Connect Spotify Account",
   "ui.agents.agenteditor.connectYourSpotifyAccountToLetThisAgentControl": "Connect your Spotify account to let this agent control playback.",
   "ui.agents.agenteditor.contextSize": "Context Size",
-  "ui.agents.agenteditor.contextSource.activatedLorebookEntries.description": "Include lorebook entries activated for the current turn. Before chat keeps them with the cards; After chat puts them next to the latest message, which caches better but can crowd out the scene for a small model.",
+  "ui.agents.agenteditor.contextSource.activatedLorebookEntries.description": "Include lorebook entries activated this turn. After chat caches better; Before chat keeps a small model on the scene.",
   "ui.agents.agenteditor.contextSource.activatedLorebookEntries.label": "Activated lorebook entries",
   "ui.agents.agenteditor.contextSource.authorNotes.description": "Include the chat's current author notes.",
   "ui.agents.agenteditor.contextSource.authorNotes.label": "Author notes",

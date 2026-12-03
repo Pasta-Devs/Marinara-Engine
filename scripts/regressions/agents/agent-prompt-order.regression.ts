@@ -198,6 +198,22 @@ const cases: RegressionCase[] = [
       const fallback = await at(undefined);
       assert.match(fallback.messages[fallback.index + 1]!.content, /HIST_1/u, "default depth 4");
 
+      // Tracker snapshots after each reply don't count: depth 1 lands before the last reply, not between the
+      // reply and its tracker block.
+      const tracked = await capture(
+        customAgent({ previousOutput: false }),
+        context("now", {
+          authorNotesDepth: 1,
+          recentMessages: [
+            { role: "user", content: "HIST_1" },
+            { role: "assistant", content: "HIST_2", gameState: gameState("snap") } as any,
+          ],
+        }),
+      );
+      const noteAt = tracked.findIndex((message) => message.content.includes("AUTHOR_NOTE_TEXT"));
+      assert.match(tracked[noteAt + 1]!.content, /HIST_2/u, "depth 1 sits before the last reply");
+      assert.match(tracked[noteAt + 2]!.content, /LOCATION_snap/u, "and its tracker block still follows it");
+
       const messages = [{ role: "system" as const, content: "S" }];
       insertAgentAuthorNotes(messages, "", 0);
       assert.equal(messages.length, 1, "no notes, no message");

@@ -2936,7 +2936,9 @@ export function appendAgentHistoryMessages(
               content: `${lastAfterHistory.content}\n\n${trackerContext}`,
             };
           } else {
-            messages.push({ role: "user", content: trackerContext });
+            const trackerOnly: ChatMessage = { role: "user", content: trackerContext };
+            TRACKER_ONLY_HISTORY_MESSAGES.add(trackerOnly);
+            messages.push(trackerOnly);
           }
         }
       }
@@ -3392,16 +3394,26 @@ export function normalizeAuthorNotesDepth(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 4;
 }
 
+/** Tracker state added as its own user message after a reply: it belongs to that reply, not a chat message. */
+const TRACKER_ONLY_HISTORY_MESSAGES = new WeakSet<ChatMessage>();
+
 /**
- * Puts the `<author_notes>` block into an agent's history at the chat's depth, counted in the agent's own
- * (often shorter) history, as the main prompt does (#10162). Deeper than the history: its first turn. 0: after
- * the history, before this turn's data and the latest reply.
+ * Puts the `<author_notes>` block into an agent's history at the chat's depth, counted in chat messages of the
+ * agent's own (often shorter) history, as the main prompt does (#10162). A reply's tracker block stays with its
+ * reply, so it doesn't count. Deeper than the history: its first turn. 0: after the history, before this turn's
+ * data and the latest reply.
  */
 export function insertAgentAuthorNotes(messages: ChatMessage[], block: string | undefined, depth: unknown): void {
   if (!block?.trim()) return;
   const leading = messages.findIndex((message) => message.role !== "system");
   const historyStart = leading === -1 ? messages.length : leading;
-  const index = Math.max(historyStart, messages.length - normalizeAuthorNotesDepth(depth));
+  const target = normalizeAuthorNotesDepth(depth);
+  let index = messages.length;
+  let counted = 0;
+  while (counted < target && index > historyStart) {
+    index -= 1;
+    if (!TRACKER_ONLY_HISTORY_MESSAGES.has(messages[index]!)) counted += 1;
+  }
   messages.splice(index, 0, { role: "system", content: block, contextKind: "prompt" });
 }
 
