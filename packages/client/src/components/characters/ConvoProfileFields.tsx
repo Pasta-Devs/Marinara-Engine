@@ -346,23 +346,23 @@ export function WeeklySchedulePanel({ schedule, onEdit }: { schedule?: WeekSched
   return (
     <div className="mari-editor-card">
       <span className="mari-editor-label inline-flex items-center gap-1">
-            <CalendarClock className="h-3.5 w-3.5" />
-            {localizeUi("ui.characters.convoprofilefields.weeklySchedule")}
-            <HelpTooltip
-              wide
-              text={localizeUi("ui.characters.convoprofilefields.thisCharacterSDailyRoutineItDrivesPresenceReply")}
-            />
-          </span>
-          <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{scheduleSummary(schedule)}</p>
-          <button
-            type="button"
+        <CalendarClock className="h-3.5 w-3.5" />
+        {localizeUi("ui.characters.convoprofilefields.weeklySchedule")}
+        <HelpTooltip
+          wide
+          text={localizeUi("ui.characters.convoprofilefields.thisCharacterSDailyRoutineItDrivesPresenceReply")}
+        />
+      </span>
+      <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{scheduleSummary(schedule)}</p>
+      <button
+        type="button"
         onClick={onEdit}
         className="self-start rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-1.5 text-xs font-medium transition-colors hover:border-[var(--primary)]/40"
-          >
-            {schedule
-              ? localizeUi("ui.characters.convoprofilefields.editSchedule")
-              : localizeUi("ui.chat.chatsettingsdrawer.createSchedule")}
-          </button>
-        </div>
+      >
+        {schedule
+          ? localizeUi("ui.characters.convoprofilefields.editSchedule")
+          : localizeUi("ui.chat.chatsettingsdrawer.createSchedule")}
+      </button>
+    </div>
   );
 }

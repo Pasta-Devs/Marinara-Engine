@@ -2377,7 +2377,12 @@ export function PersonaEditor() {
             avatarMutationBusy={mutationBusy}
           />
         </section>
-        <PersonaCardTab formData={formData} updateField={updateField} avatarUrl={avatarPreview} />
+        <PersonaCardTab
+          formData={formData}
+          updateField={updateField}
+          avatarUrl={avatarPreview}
+          wardrobeJumps={wardrobeJumps.wardrobe}
+        />
         <section data-editor-section="images">
           {personaId && (
             <CardImagesTab
@@ -3709,7 +3714,7 @@ function PersonaMetadataTab({
           previewText={`${localizeUi("ui.personas.personacolorstab.iTurnAroundAndRaiseMyHand")} ${localizeUi("ui.personas.personacolorstab.ldquoGeneralKenobiRdquo")}`}
           nameColor={formData.nameColor}
           dialogueColor={formData.dialogueColor}
-      />
+        />
       </fieldset>
 
       <div className="mari-editor-grid mari-editor-grid--fields">
@@ -3803,83 +3808,83 @@ function PersonaDetailsTab({
     <div className="mari-editor-grid">
       <div className="mari-editor-stack">
         <div className="mari-editor-card">
-      {personaId && (
+          {personaId && (
             <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
-            {localizeUi("ui.personas.personametadatatab.personaId")}
-          </span>
-          <code className="min-w-0 flex-1 break-all rounded-lg bg-[var(--background)] px-2 py-1 text-[0.6875rem] text-[var(--foreground)]">
-            {personaId}
-          </code>
-          <button
-            type="button"
-            onClick={() => {
-              void navigator.clipboard?.writeText(personaId);
-              toast.success(localizeUi("ui.personas.personametadatatab.personaIdCopied"));
-            }}
-            className="mari-editor-action inline-flex h-8 px-2 text-[0.6875rem]"
-            title={localizeUi("ui.personas.personametadatatab.copyPersonaId")}
-          >
-            <Copy size="0.75rem" />
-            {localizeUi("lorebook.editor.batch.copy")}
-          </button>
-        </div>
-      )}
+              <span className="text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                {localizeUi("ui.personas.personametadatatab.personaId")}
+              </span>
+              <code className="min-w-0 flex-1 break-all rounded-lg bg-[var(--background)] px-2 py-1 text-[0.6875rem] text-[var(--foreground)]">
+                {personaId}
+              </code>
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(personaId);
+                  toast.success(localizeUi("ui.personas.personametadatatab.personaIdCopied"));
+                }}
+                className="mari-editor-action inline-flex h-8 px-2 text-[0.6875rem]"
+                title={localizeUi("ui.personas.personametadatatab.copyPersonaId")}
+              >
+                <Copy size="0.75rem" />
+                {localizeUi("lorebook.editor.batch.copy")}
+              </button>
+            </div>
+          )}
 
-      <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
               <span className="mari-editor-label inline-flex items-center gap-1">
-              {localizeUi("ui.personas.personametadatatab.version")}{" "}
-              <HelpTooltip
-                text={localizeUi(
-                  "ui.personas.personametadatatab.versionNumberForTrackingChangesToThisPersonaDefinition",
-                )}
+                {localizeUi("ui.personas.personametadatatab.version")}{" "}
+                <HelpTooltip
+                  text={localizeUi(
+                    "ui.personas.personametadatatab.versionNumberForTrackingChangesToThisPersonaDefinition",
+                  )}
+                />
+              </span>
+              <SettingsSwitch
+                checked={formData.versioningEnabled}
+                onChange={(enabled) => {
+                  updateField("versioningEnabled", enabled);
+                  if (enabled && !formData.personaVersion.trim()) {
+                    updateField("personaVersion", "1.0");
+                  }
+                }}
+                label={localizeUi("ui.cardversionhistory.automaticVersioning")}
+                labelPosition="end"
+                title={localizeUi("ui.cardversionhistory.automaticVersioningDescription")}
+                className="min-h-11 gap-2 rounded-md px-1 py-0"
+                labelClassName="text-xs font-medium text-[var(--muted-foreground)]"
               />
-            </span>
-            <SettingsSwitch
-              checked={formData.versioningEnabled}
-              onChange={(enabled) => {
-                updateField("versioningEnabled", enabled);
-                if (enabled && !formData.personaVersion.trim()) {
-                  updateField("personaVersion", "1.0");
-                }
-              }}
-              label={localizeUi("ui.cardversionhistory.automaticVersioning")}
-              labelPosition="end"
-              title={localizeUi("ui.cardversionhistory.automaticVersioningDescription")}
-              className="min-h-11 gap-2 rounded-md px-1 py-0"
-              labelClassName="text-xs font-medium text-[var(--muted-foreground)]"
+            </div>
+            <input
+              value={formData.personaVersion}
+              onChange={(e) => updateField("personaVersion", e.target.value)}
+              disabled={!formData.versioningEnabled}
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm outline-none focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20 disabled:cursor-not-allowed disabled:opacity-50"
+              placeholder="1.0"
             />
           </div>
-          <input
-            value={formData.personaVersion}
-            onChange={(e) => updateField("personaVersion", e.target.value)}
-            disabled={!formData.versioningEnabled}
-            className="w-full rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm outline-none focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20 disabled:cursor-not-allowed disabled:opacity-50"
-            placeholder="1.0"
-          />
         </div>
-      </div>
         <div className="mari-editor-card" data-mari-field="creatorNotes">
           <span className="mari-editor-label inline-flex items-center gap-1">
-          {localizeUi("ui.personas.personametadatatab.creatorNotes")}{" "}
-          <HelpTooltip
-            text={localizeUi("ui.personas.personametadatatab.privateNotesAboutThisPersonaTipsForUseKnown")}
-          />
-        </span>
-        <MariFieldReview field="creatorNotes">
-          <MacroTextarea
-            value={formData.creatorNotes}
-            onChange={(value) => updateField("creatorNotes", value)}
-            rows={4}
-            title={localizeUi("ui.personas.personametadatatab.creatorNotes")}
-            showMarkdownPreview
-            className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
-            placeholder={localizeUi("ui.personas.personametadatatab.notesAboutThisPersonaIntendedUseTipsForBest")}
-          />
-        </MariFieldReview>
+            {localizeUi("ui.personas.personametadatatab.creatorNotes")}{" "}
+            <HelpTooltip
+              text={localizeUi("ui.personas.personametadatatab.privateNotesAboutThisPersonaTipsForUseKnown")}
+            />
+          </span>
+          <MariFieldReview field="creatorNotes">
+            <MacroTextarea
+              value={formData.creatorNotes}
+              onChange={(value) => updateField("creatorNotes", value)}
+              rows={4}
+              title={localizeUi("ui.personas.personametadatatab.creatorNotes")}
+              showMarkdownPreview
+              className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
+              placeholder={localizeUi("ui.personas.personametadatatab.notesAboutThisPersonaIntendedUseTipsForBest")}
+            />
+          </MariFieldReview>
+        </div>
       </div>
-    </div>
       <PersonaVersionHistoryPanel
         personaId={personaId}
         currentData={formData}
@@ -4487,10 +4492,12 @@ function PersonaCardTab({
   formData,
   updateField,
   avatarUrl,
+  wardrobeJumps,
 }: {
   formData: PersonaFormData;
   updateField: <K extends keyof PersonaFormData>(key: K, value: PersonaFormData[K]) => void;
   avatarUrl: string | null;
+  wardrobeJumps: CardWardrobeJumps;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const personaId = useUIStore((state) => state.personaDetailId);
@@ -4582,27 +4589,27 @@ function PersonaCardTab({
     },
   ];
   return (
-      <CardFieldsTab
-        variant="persona"
-        entityId={personaId}
-        name={formData.name}
-        values={formData}
-        onFieldChange={(key, value) => updateField(key, value)}
-        fields={fields}
-        imageAppearance={{
-          enabled: formData.imageAppearanceEnabled,
-          onToggle: (enabled) => updateField("imageAppearanceEnabled", enabled),
-          value: formData.imageAppearance,
-          onChange: (value) => updateField("imageAppearance", value),
-          negative: formData.imageNegativeTags,
-          onNegativeChange: (value) => updateField("imageNegativeTags", value),
-          mariField: "imageAppearance",
-        }}
-        alternatives={formData.cardFieldAlternatives}
-        wardrobe={formData.wardrobe.items}
-        onWardrobeChange={(items) => updateField("wardrobe", { items })}
-        wardrobeJumps={wardrobeJumps}
-        onAlternativesChange={(next) => updateField("cardFieldAlternatives", next)}
+    <CardFieldsTab
+      variant="persona"
+      entityId={personaId}
+      name={formData.name}
+      values={formData}
+      onFieldChange={(key, value) => updateField(key, value)}
+      fields={fields}
+      imageAppearance={{
+        enabled: formData.imageAppearanceEnabled,
+        onToggle: (enabled) => updateField("imageAppearanceEnabled", enabled),
+        value: formData.imageAppearance,
+        onChange: (value) => updateField("imageAppearance", value),
+        negative: formData.imageNegativeTags,
+        onNegativeChange: (value) => updateField("imageNegativeTags", value),
+        mariField: "imageAppearance",
+      }}
+      alternatives={formData.cardFieldAlternatives}
+      wardrobe={formData.wardrobe.items}
+      onWardrobeChange={(items) => updateField("wardrobe", { items })}
+      wardrobeJumps={wardrobeJumps}
+      onAlternativesChange={(next) => updateField("cardFieldAlternatives", next)}
     >
       {(renderFields) => (
         <>
@@ -4611,7 +4618,7 @@ function PersonaCardTab({
               {renderFields("summary")}
               <div className="mari-editor-grid">
                 {renderFields("description", "personality", "backstory", "scenario")}
-    </div>
+              </div>
               {renderFields("publicFace")}
             </div>
           </section>

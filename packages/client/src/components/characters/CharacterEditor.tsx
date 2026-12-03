@@ -94,7 +94,7 @@ import { useConnections } from "../../hooks/use-connections";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { RulesetSheetsSection } from "../rulesets/RulesetSheetsSection";
 import { CharacterCombatIconSection } from "./GameModeIconSection";
-import { showConfirmDialog, showPromptDialog } from "../../lib/app-dialogs";
+import { showChoiceDialog, showConfirmDialog, showPromptDialog } from "../../lib/app-dialogs";
 import { estimateCharacterCardTokens, formatEstimatedTokens } from "../../lib/character-token-count";
 import { formatCardVersionTimestamp, getCardVersionTitle } from "../../lib/card-version-history";
 import { dataImageUrlToFile } from "../../lib/data-image-file";
@@ -301,7 +301,7 @@ const TABS = [
   },
   {
     id: "onboarding",
-    label: "Starting questions",
+    label: "Player Setup",
     icon: CircleHelp,
     group: "How they talk",
     keywordsKey: "editor.keywords.cardQuestions",
@@ -1062,6 +1062,54 @@ export function CharacterEditor() {
     revert: revertForm,
   });
 
+  const cardUpdate = useCharacterCardUpdate({
+    characterId,
+    name: formData?.name ?? "",
+    botBrowserSource: formData?.extensions.botBrowserSource,
+    dirty,
+  });
+
+  /**
+   * A PNG avatar can carry a character card. Using it only as a picture is the default; updating the card from it
+   * is an explicit choice that opens the same update as ⋯ → Update from card file… (#10056). Resolves "image",
+   * "card", or null when the question is dismissed (nothing is uploaded then).
+   */
+  const askAboutEmbeddedCard = async (file: File): Promise<"image" | "card" | null> => {
+    if (!formData || !(file.type === "image/png" || file.name.toLowerCase().endsWith(".png"))) return "image";
+    let card: Awaited<ReturnType<typeof parsePngCharacterCard>>;
+    try {
+      card = await parsePngCharacterCard(file);
+    } catch {
+      return "image"; // Ordinary PNG avatars carry no card.
+    }
+    const changes = listEmbeddedCardChanges(formData, card.json);
+    if (changes.length === 0) return "image";
+    const cardData = readCharacterCardData(card.json);
+    // Same precedence as the merge: `name` when the card has it, else a legacy card's `char_name`.
+    const embeddedName = Object.hasOwn(cardData, "name") ? cardData.name : cardData.char_name;
+    const message = localizeUi("editor.avatar.cardChoice.message", {
+      name:
+        typeof embeddedName === "string" && embeddedName.trim()
+          ? embeddedName
+          : localizeUi("editor.avatar.cardChoice.unnamed"),
+      fields: new Intl.ListFormat(i18n.resolvedLanguage ?? i18n.language, { type: "conjunction" }).format(
+        changes.map((field) => localizeUi(`editor.avatar.cardChoice.field.${field}`)),
+      ),
+    });
+    // The card update refuses to run over unsaved edits, so with edits pending it isn't offered at all.
+    const hasEdits = dirtyRef.current;
+    const choice = await showChoiceDialog({
+      title: localizeUi("editor.avatar.cardChoice.title"),
+      message: hasEdits ? `${message} ${localizeUi("editor.avatar.cardChoice.saveFirst")}` : message,
+      choices: [
+        // Tinted chrome like the delete confirm's button, not the bright filled primary.
+        { key: "image", label: localizeUi("editor.avatar.cardChoice.imageOnly"), tone: "accent" as const },
+        ...(hasEdits ? [] : [{ key: "card", label: localizeUi("editor.avatar.cardChoice.updateCard") }]),
+      ],
+    });
+    return choice === "image" || choice === "card" ? choice : null;
+  };
+
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -1715,14 +1763,15 @@ export function CharacterEditor() {
             />
           </section>
           {/* Renders the "card", "appearance" and "greetings" sections: one Prof. Mari draft covers them all. */}
-            <CharacterCardTab
-              formData={formData}
-              updateField={updateField}
-              updateExtension={updateExtension}
-              updateExtensionVerbatim={updateExtensionVerbatim}
-              updateFormData={updateFormData}
+          <CharacterCardTab
+            formData={formData}
+            updateField={updateField}
+            updateExtension={updateExtension}
+            updateExtensionVerbatim={updateExtensionVerbatim}
+            updateFormData={updateFormData}
             colors={<ColorsTab formData={formData} updateExtension={updateExtension} avatarUrl={avatarPreview} />}
-            />
+            wardrobeJumps={wardrobeJumps.wardrobe}
+          />
           <section data-editor-section="onboarding">
             <OnboardingTab formData={formData} updateExtension={updateExtension} />
           </section>
@@ -1907,6 +1956,7 @@ function CharacterCardTab({
   updateExtensionVerbatim,
   updateFormData,
   colors,
+  wardrobeJumps,
 }: {
   formData: CharacterData;
   updateField: <K extends keyof CharacterData>(key: K, value: CharacterData[K]) => void;
@@ -1916,6 +1966,7 @@ function CharacterCardTab({
   updateFormData: (update: (data: CharacterData) => CharacterData) => void;
   /** The color controls, shown beside the appearance text. */
   colors: ReactNode;
+  wardrobeJumps: CardWardrobeJumps;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const characterId = useUIStore((state) => state.characterDetailId);
@@ -2088,28 +2139,31 @@ function CharacterCardTab({
   ];
 
   return (
-      <CardFieldsTab
-        variant="character"
-        entityId={characterId}
-        name={formData.name}
-        values={values}
-        onFieldChange={updateCardField}
-        fields={fields}
-        imageAppearance={{
-          enabled: formData.extensions.imageAppearanceEnabled === true,
-          onToggle: (enabled) => updateExtension("imageAppearanceEnabled", enabled),
-          value: String(formData.extensions.imageAppearance ?? ""),
-          onChange: (value) => updateExtension("imageAppearance", value),
-          negative: String(formData.extensions.imageNegativeTags ?? ""),
-          onNegativeChange: (value) => updateExtension("imageNegativeTags", value),
-        }}
-        alternatives={alternatives}
-        onAlternativesChange={(next) => updateExtension("cardFieldAlternatives", next)}
-        renderFooter={chipsFor}
-        onTextareaRef={(key, element) => {
-          fieldRefs.current[key] = element;
-        }}
-        onFieldFocus={setActiveField}
+    <CardFieldsTab
+      variant="character"
+      entityId={characterId}
+      name={formData.name}
+      values={values}
+      onFieldChange={updateCardField}
+      fields={fields}
+      imageAppearance={{
+        enabled: formData.extensions.imageAppearanceEnabled === true,
+        onToggle: (enabled) => updateExtension("imageAppearanceEnabled", enabled),
+        value: String(formData.extensions.imageAppearance ?? ""),
+        onChange: (value) => updateExtension("imageAppearance", value),
+        negative: String(formData.extensions.imageNegativeTags ?? ""),
+        onNegativeChange: (value) => updateExtension("imageNegativeTags", value),
+      }}
+      alternatives={alternatives}
+      onAlternativesChange={(next) => updateExtension("cardFieldAlternatives", next)}
+      wardrobe={wardrobe}
+      onWardrobeChange={(items) => updateExtension("wardrobe", { items })}
+      wardrobeJumps={wardrobeJumps}
+      renderFooter={chipsFor}
+      onTextareaRef={(key, element) => {
+        fieldRefs.current[key] = element;
+      }}
+      onFieldFocus={setActiveField}
     >
       {(renderFields) => (
         <>
@@ -2118,7 +2172,7 @@ function CharacterCardTab({
               {renderFields("summary")}
               <div className="mari-editor-grid">
                 {renderFields("description", "personality", "backstory", "scenario")}
-    </div>
+              </div>
               {renderFields("publicFace")}
             </div>
           </section>
@@ -2408,190 +2462,190 @@ function OnboardingTab({
           </div>
           <div className="mari-editor-grid mt-4">
             <div className="mari-editor-stack">
-            <EditorSectionAnchor id="character-onboarding-card-questions">
-              <p className="mb-2 text-xs text-[var(--muted-foreground)]">
-                {localizeUi("ui.characters.onboarding.cardQuestionsHelp")}
-              </p>
-              <PresetVariablesEditor
-                variant="onboarding-card"
-                variables={onboarding.cardVariables}
-                issues={cardVariableIssues}
-                maxCount={MAX_CARD_VARIABLES}
-                onCreate={() =>
-                  setCardVariables((variables) =>
-                    variables.length >= MAX_CARD_VARIABLES
-                      ? variables
-                      : [...variables, createOnboardingVariable(variables, latestRef.current.variables)],
-                  )
-                }
-                onUpdate={(variableId, patch) =>
-                  setCardVariables((variables) =>
-                    variables.map((variable) => (variable.id === variableId ? { ...variable, ...patch } : variable)),
-                  )
-                }
-                onDelete={(variableId) =>
-                  setCardVariables((variables) => variables.filter((variable) => variable.id !== variableId))
-                }
-                onReorder={(variableIds) =>
-                  setCardVariables((variables) => {
-                    const pool = new Map(variables.map((variable) => [variable.id, variable]));
-                    const ordered = variableIds.flatMap((id) => {
-                      const variable = pool.get(id);
-                      pool.delete(id);
-                      return variable ? [variable] : [];
-                    });
-                    return [...ordered, ...pool.values()];
-                  })
-                }
-              />
-            </EditorSectionAnchor>
-            <EditorSectionAnchor id="character-onboarding-questions">
-              <PresetVariablesEditor
-                variant="onboarding"
-                variables={onboarding.variables}
-                issues={variableIssues}
-                maxCount={ONBOARDING_MAX_QUESTIONS}
-                onCreate={() =>
-                  setVariables((variables) =>
-                    variables.length >= ONBOARDING_MAX_QUESTIONS
-                      ? variables
-                      : [...variables, createOnboardingVariable(variables, latestRef.current.cardVariables)],
-                  )
-                }
-                onUpdate={(variableId, patch) =>
-                  setVariables((variables) =>
-                    variables.map((variable) => (variable.id === variableId ? { ...variable, ...patch } : variable)),
-                  )
-                }
-                onDelete={(variableId) =>
-                  setVariables((variables) => variables.filter((variable) => variable.id !== variableId))
-                }
-                onReorder={(variableIds) =>
-                  // Each question is taken once, so a reorder can never grow the list.
-                  setVariables((variables) => {
-                    const pool = new Map(variables.map((variable) => [variable.id, variable]));
-                    const ordered = variableIds.flatMap((id) => {
-                      const variable = pool.get(id);
-                      pool.delete(id);
-                      return variable ? [variable] : [];
-                    });
-                    return [...ordered, ...pool.values()];
-                  })
-                }
-              />
-              {greetingPersonaUses.size > 0 && (
-                <p role="status" className="mt-1.5 flex items-start gap-1 text-[0.625rem] text-[var(--foreground)]">
-                  <AlertTriangle
-                    size="0.625rem"
-                    className="mt-0.5 shrink-0 text-[var(--marinara-app-accent-static)]"
-                    aria-hidden
-                  />
-                  <span>
-                    {localizeUi("ui.characters.onboarding.personaQuestionInGreeting", {
-                      value1: [...greetingPersonaUses].map((name) => `{{${name}}}`).join(", "),
-                    })}
-                  </span>
+              <EditorSectionAnchor id="character-onboarding-card-questions">
+                <p className="mb-2 text-xs text-[var(--muted-foreground)]">
+                  {localizeUi("ui.characters.onboarding.cardQuestionsHelp")}
                 </p>
-              )}
-            </EditorSectionAnchor>
+                <PresetVariablesEditor
+                  variant="onboarding-card"
+                  variables={onboarding.cardVariables}
+                  issues={cardVariableIssues}
+                  maxCount={MAX_CARD_VARIABLES}
+                  onCreate={() =>
+                    setCardVariables((variables) =>
+                      variables.length >= MAX_CARD_VARIABLES
+                        ? variables
+                        : [...variables, createOnboardingVariable(variables, latestRef.current.variables)],
+                    )
+                  }
+                  onUpdate={(variableId, patch) =>
+                    setCardVariables((variables) =>
+                      variables.map((variable) => (variable.id === variableId ? { ...variable, ...patch } : variable)),
+                    )
+                  }
+                  onDelete={(variableId) =>
+                    setCardVariables((variables) => variables.filter((variable) => variable.id !== variableId))
+                  }
+                  onReorder={(variableIds) =>
+                    setCardVariables((variables) => {
+                      const pool = new Map(variables.map((variable) => [variable.id, variable]));
+                      const ordered = variableIds.flatMap((id) => {
+                        const variable = pool.get(id);
+                        pool.delete(id);
+                        return variable ? [variable] : [];
+                      });
+                      return [...ordered, ...pool.values()];
+                    })
+                  }
+                />
+              </EditorSectionAnchor>
+              <EditorSectionAnchor id="character-onboarding-questions">
+                <PresetVariablesEditor
+                  variant="onboarding"
+                  variables={onboarding.variables}
+                  issues={variableIssues}
+                  maxCount={ONBOARDING_MAX_QUESTIONS}
+                  onCreate={() =>
+                    setVariables((variables) =>
+                      variables.length >= ONBOARDING_MAX_QUESTIONS
+                        ? variables
+                        : [...variables, createOnboardingVariable(variables, latestRef.current.cardVariables)],
+                    )
+                  }
+                  onUpdate={(variableId, patch) =>
+                    setVariables((variables) =>
+                      variables.map((variable) => (variable.id === variableId ? { ...variable, ...patch } : variable)),
+                    )
+                  }
+                  onDelete={(variableId) =>
+                    setVariables((variables) => variables.filter((variable) => variable.id !== variableId))
+                  }
+                  onReorder={(variableIds) =>
+                    // Each question is taken once, so a reorder can never grow the list.
+                    setVariables((variables) => {
+                      const pool = new Map(variables.map((variable) => [variable.id, variable]));
+                      const ordered = variableIds.flatMap((id) => {
+                        const variable = pool.get(id);
+                        pool.delete(id);
+                        return variable ? [variable] : [];
+                      });
+                      return [...ordered, ...pool.values()];
+                    })
+                  }
+                />
+                {greetingPersonaUses.size > 0 && (
+                  <p role="status" className="mt-1.5 flex items-start gap-1 text-[0.625rem] text-[var(--foreground)]">
+                    <AlertTriangle
+                      size="0.625rem"
+                      className="mt-0.5 shrink-0 text-[var(--marinara-app-accent-static)]"
+                      aria-hidden
+                    />
+                    <span>
+                      {localizeUi("ui.characters.onboarding.personaQuestionInGreeting", {
+                        value1: [...greetingPersonaUses].map((name) => `{{${name}}}`).join(", "),
+                      })}
+                    </span>
+                  </p>
+                )}
+              </EditorSectionAnchor>
             </div>
             <div className="mari-editor-stack">
-            <EditorSectionAnchor id="character-onboarding-template">
-              <SectionHeader
-                title={localizeUi("ui.characters.onboarding.personaTemplate")}
-                subtitle={localizeUi("ui.characters.onboarding.personaTemplateHelp")}
-              />
-            </EditorSectionAnchor>
-            {ONBOARDING_PERSONA_FIELDS.map((field) => {
-              const copy = ONBOARDING_FIELD_COPY[field];
-              return (
-                <div key={field}>
-                  <TextareaTab
-                    title={localizeUi(copy.title)}
-                    subtitle={localizeUi(copy.subtitle)}
-                    value={onboarding[field]}
-                    onChange={(value) => update({ [field]: value })}
-                    placeholder={localizeUi(copy.placeholder)}
-                    rows={copy.rows}
-                    textareaRef={(element) => {
-                      fieldRefs.current[field] = element;
-                    }}
-                    onFocus={() => setActiveField(field)}
-                    footer={
-                      activeField === field && variableNames.length > 0 ? (
-                        <div className="flex flex-col gap-1">
-                          <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-                            {localizeUi("ui.panels.promptoverrideseditorbody.availableVariables")}
-                          </span>
-                          <div className="flex flex-wrap gap-1.5">
-                            {variableNames.map((name) => (
-                              <VariableChip key={name} name={name} onInsert={(chip) => insertVariable(field, chip)} />
-                            ))}
+              <EditorSectionAnchor id="character-onboarding-template">
+                <SectionHeader
+                  title={localizeUi("ui.characters.onboarding.personaTemplate")}
+                  subtitle={localizeUi("ui.characters.onboarding.personaTemplateHelp")}
+                />
+              </EditorSectionAnchor>
+              {ONBOARDING_PERSONA_FIELDS.map((field) => {
+                const copy = ONBOARDING_FIELD_COPY[field];
+                return (
+                  <div key={field}>
+                    <TextareaTab
+                      title={localizeUi(copy.title)}
+                      subtitle={localizeUi(copy.subtitle)}
+                      value={onboarding[field]}
+                      onChange={(value) => update({ [field]: value })}
+                      placeholder={localizeUi(copy.placeholder)}
+                      rows={copy.rows}
+                      textareaRef={(element) => {
+                        fieldRefs.current[field] = element;
+                      }}
+                      onFocus={() => setActiveField(field)}
+                      footer={
+                        activeField === field && variableNames.length > 0 ? (
+                          <div className="flex flex-col gap-1">
+                            <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
+                              {localizeUi("ui.panels.promptoverrideseditorbody.availableVariables")}
+                            </span>
+                            <div className="flex flex-wrap gap-1.5">
+                              {variableNames.map((name) => (
+                                <VariableChip key={name} name={name} onInsert={(chip) => insertVariable(field, chip)} />
+                              ))}
+                            </div>
                           </div>
-                        </div>
-                      ) : undefined
-                    }
-                  />
-                  {plainIfFields.has(field) && (
-                    <p
-                      role="status"
-                      className="mt-1.5 flex flex-wrap items-center gap-1 text-[0.625rem] text-[var(--foreground)]"
-                    >
-                      <AlertTriangle
-                        size="0.625rem"
-                        className="shrink-0 text-[var(--marinara-app-accent-static)]"
-                        aria-hidden
-                      />
-                      {localizeUi("ui.characters.onboarding.plainIfBefore")}{" "}
-                      <code className={codeClass}>{"{{#if …}}"}</code>{" "}
-                      {localizeUi("ui.characters.onboarding.plainIfAfter")}
-                    </p>
-                  )}
-                  {unknownNames[field] && (
-                    <p
-                      role="status"
-                      className="mt-1.5 flex flex-wrap items-center gap-1 text-[0.625rem] text-[var(--foreground)]"
-                    >
-                      <AlertTriangle
-                        size="0.625rem"
-                        className="shrink-0 text-[var(--marinara-app-accent-static)]"
-                        aria-hidden
-                      />
-                      {localizeUi("ui.characters.onboarding.unknownNames", {
-                        value1: unknownNames[field].join(", "),
-                      })}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-            <EditorSectionAnchor id="character-onboarding-preview">
-              <div className="mari-editor-panel space-y-2 p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold">
-                    {localizeUi("ui.panels.promptoverrideseditorbody.renderedPreview")}
-                  </span>
-                  <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                    {localizeUi("ui.panels.promptoverrideseditorbody.exampleValues")}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5 text-[0.625rem] text-[var(--muted-foreground)]">
-                  <span>{localizeUi("ui.characters.onboarding.questionsAsked")}</span>
-                  {preview.asked.map((variable) => (
-                    <span key={variable.id} className="mari-editor-chip px-1.5 py-0.5">
-                      {previewQuestions.get(variable.id) ||
-                        (variable.variableName === ONBOARDING_PLAYER_VARIABLE
-                          ? localizeUi("ui.characters.onboarding.nameQuestion")
-                          : variable.variableName)}
+                        ) : undefined
+                      }
+                    />
+                    {plainIfFields.has(field) && (
+                      <p
+                        role="status"
+                        className="mt-1.5 flex flex-wrap items-center gap-1 text-[0.625rem] text-[var(--foreground)]"
+                      >
+                        <AlertTriangle
+                          size="0.625rem"
+                          className="shrink-0 text-[var(--marinara-app-accent-static)]"
+                          aria-hidden
+                        />
+                        {localizeUi("ui.characters.onboarding.plainIfBefore")}{" "}
+                        <code className={codeClass}>{"{{#if …}}"}</code>{" "}
+                        {localizeUi("ui.characters.onboarding.plainIfAfter")}
+                      </p>
+                    )}
+                    {unknownNames[field] && (
+                      <p
+                        role="status"
+                        className="mt-1.5 flex flex-wrap items-center gap-1 text-[0.625rem] text-[var(--foreground)]"
+                      >
+                        <AlertTriangle
+                          size="0.625rem"
+                          className="shrink-0 text-[var(--marinara-app-accent-static)]"
+                          aria-hidden
+                        />
+                        {localizeUi("ui.characters.onboarding.unknownNames", {
+                          value1: unknownNames[field].join(", "),
+                        })}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+              <EditorSectionAnchor id="character-onboarding-preview">
+                <div className="mari-editor-panel space-y-2 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold">
+                      {localizeUi("ui.panels.promptoverrideseditorbody.renderedPreview")}
                     </span>
-                  ))}
+                    <span className="text-[0.625rem] text-[var(--muted-foreground)]">
+                      {localizeUi("ui.panels.promptoverrideseditorbody.exampleValues")}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 text-[0.625rem] text-[var(--muted-foreground)]">
+                    <span>{localizeUi("ui.characters.onboarding.questionsAsked")}</span>
+                    {preview.asked.map((variable) => (
+                      <span key={variable.id} className="mari-editor-chip px-1.5 py-0.5">
+                        {previewQuestions.get(variable.id) ||
+                          (variable.variableName === ONBOARDING_PLAYER_VARIABLE
+                            ? localizeUi("ui.characters.onboarding.nameQuestion")
+                            : variable.variableName)}
+                      </span>
+                    ))}
+                  </div>
+                  <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-md bg-[var(--secondary)]/70 p-2 font-mono text-[0.6875rem] leading-relaxed text-[var(--foreground)]">
+                    {previewText || localizeUi("ui.panels.promptoverrideseditorbody.nothingToPreview")}
+                  </pre>
                 </div>
-                <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-md bg-[var(--secondary)]/70 p-2 font-mono text-[0.6875rem] leading-relaxed text-[var(--foreground)]">
-                  {previewText || localizeUi("ui.panels.promptoverrideseditorbody.nothingToPreview")}
-                </pre>
-              </div>
-            </EditorSectionAnchor>
-          </div>
+              </EditorSectionAnchor>
+            </div>
           </div>
         </>
       )}
@@ -2869,23 +2923,24 @@ function MetadataTab({
       <CardPictureBand
         key={characterId}
         help={t("editor.avatar.character.help")}
+        hint={t("editor.avatar.character.cardHint")}
         name={formData.name}
         avatarUrl={avatarPreview}
-            crop={savedCrop}
+        crop={savedCrop}
         onCropChange={(next) => updateExtension("avatarCrop", next)}
-          uploading={avatarUploading}
-          generationAvailable={imageGenerationAvailable}
-          onUpload={onSelectAvatar}
-          onGenerate={onGenerateAvatar}
-          onEdit={onEditAvatar}
-          editing={avatarEditPreparing}
-          onOpenGallery={onOpenGallery}
+        uploading={avatarUploading}
+        generationAvailable={imageGenerationAvailable}
+        onUpload={onSelectAvatar}
+        onGenerate={onGenerateAvatar}
+        onEdit={onEditAvatar}
+        editing={avatarEditPreparing}
+        onOpenGallery={onOpenGallery}
         onRemove={onRemoveAvatar}
         removing={removingAvatar}
         previewText={formData.first_mes}
         nameColor={formData.extensions.nameColor}
         dialogueColor={formData.extensions.dialogueColor}
-        />
+      />
       <div className="mari-editor-grid mari-editor-grid--fields">
         <CardIdentityFields
           kind="character"
@@ -2921,49 +2976,49 @@ function MetadataTab({
       </div>
 
       <div className="mari-editor-grid">
-            <NameAliasesSection
-              kind="character"
-              aliases={
-                Array.isArray(formData.extensions.nameAliases)
-                  ? formData.extensions.nameAliases.filter((alias): alias is string => typeof alias === "string")
-                  : []
-              }
-              onChange={(next) => updateExtension("nameAliases", next)}
-              nameColor={(formData.extensions.nameColor as string | undefined) || undefined}
-            />
+        <NameAliasesSection
+          kind="character"
+          aliases={
+            Array.isArray(formData.extensions.nameAliases)
+              ? formData.extensions.nameAliases.filter((alias): alias is string => typeof alias === "string")
+              : []
+          }
+          onChange={(next) => updateExtension("nameAliases", next)}
+          nameColor={(formData.extensions.nameColor as string | undefined) || undefined}
+        />
         <div className="mari-editor-labeled" data-mari-field="tags">
-        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
             <span className="mari-editor-label inline-flex items-center gap-1">
-            {localizeUi("ui.characters.metadatatab.tags")}{" "}
-            <HelpTooltip
-              text={localizeUi("ui.characters.metadatatab.labelsForOrganizingCharactersUseTagsLikeFantasySci")}
-            />
-          </span>
-          {formData.tags.length > 0 && (
-            <button
-              type="button"
-              onClick={removeAllTags}
-                className="text-xs font-medium text-[var(--primary)] hover:underline"
-            >
-              {localizeUi("ui.characters.metadatatab.removeAll")}
-            </button>
-          )}
-        </div>
-          <div ref={tagSuggestionsContainerRef} className="mari-editor-chipbox">
-          {formData.tags.map((tag) => (
-            <span key={tag} className="mari-chrome-control mari-chrome-control--compact group/tag">
-              <Tag size="0.625rem" />
-              {tag}
+              {localizeUi("ui.characters.metadatatab.tags")}{" "}
+              <HelpTooltip
+                text={localizeUi("ui.characters.metadatatab.labelsForOrganizingCharactersUseTagsLikeFantasySci")}
+              />
+            </span>
+            {formData.tags.length > 0 && (
               <button
                 type="button"
-                onClick={() => removeTag(tag)}
-                className="ml-0.5 rounded-full p-0.5 transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
-                title={localizeUi("ui.characters.metadatatab.removeTagValue1", { value1: tag })}
+                onClick={removeAllTags}
+                className="text-xs font-medium text-[var(--primary)] hover:underline"
               >
-                <X size="0.625rem" />
+                {localizeUi("ui.characters.metadatatab.removeAll")}
               </button>
-            </span>
-          ))}
+            )}
+          </div>
+          <div ref={tagSuggestionsContainerRef} className="mari-editor-chipbox">
+            {formData.tags.map((tag) => (
+              <span key={tag} className="mari-chrome-control mari-chrome-control--compact group/tag">
+                <Tag size="0.625rem" />
+                {tag}
+                <button
+                  type="button"
+                  onClick={() => removeTag(tag)}
+                  className="ml-0.5 rounded-full p-0.5 transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
+                  title={localizeUi("ui.characters.metadatatab.removeTagValue1", { value1: tag })}
+                >
+                  <X size="0.625rem" />
+                </button>
+              </span>
+            ))}
             <input
               value={newTag}
               onFocus={() => {
@@ -3060,13 +3115,13 @@ function MetadataTab({
               </div>
             )}
             {newTag.trim() && (
-          <button
-            type="button"
-            onClick={() => addTag()}
+              <button
+                type="button"
+                onClick={() => addTag()}
                 className="mari-chrome-control mari-chrome-control--compact mari-chrome-control--selected"
-          >
-            {localizeUi("ui.characters.metadatatab.add")}
-          </button>
+              >
+                {localizeUi("ui.characters.metadatatab.add")}
+              </button>
             )}
           </div>
           <p className="mari-editor-hint">{localizeUi("editor.hints.tags")}</p>
@@ -3171,23 +3226,23 @@ function DetailsTab({
         </div>
         <div className="mari-editor-card" data-mari-field="creator_notes">
           <span className="mari-editor-label inline-flex items-center gap-1">
-          {localizeUi("ui.characters.metadatatab.creatorNotes")}{" "}
-          <HelpTooltip text={localizeUi("ui.characters.metadatatab.privateNotesAboutThisCharacterTipsForUseKnown")} />
-        </span>
-        <MariFieldReview field="creator_notes">
-          <MacroTextarea
-            value={formData.creator_notes}
-            onChange={(value) => updateField("creator_notes", value)}
-            rows={4}
-            title={localizeUi("ui.characters.metadatatab.creatorNotes")}
-            showMarkdownPreview
-            selfCharacterId={characterId}
-            className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
-            placeholder={localizeUi("ui.characters.metadatatab.notesAboutThisCharacterIntendedUseTipsForBest")}
-          />
-        </MariFieldReview>
+            {localizeUi("ui.characters.metadatatab.creatorNotes")}{" "}
+            <HelpTooltip text={localizeUi("ui.characters.metadatatab.privateNotesAboutThisCharacterTipsForUseKnown")} />
+          </span>
+          <MariFieldReview field="creator_notes">
+            <MacroTextarea
+              value={formData.creator_notes}
+              onChange={(value) => updateField("creator_notes", value)}
+              rows={4}
+              title={localizeUi("ui.characters.metadatatab.creatorNotes")}
+              showMarkdownPreview
+              selfCharacterId={characterId}
+              className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
+              placeholder={localizeUi("ui.characters.metadatatab.notesAboutThisCharacterIntendedUseTipsForBest")}
+            />
+          </MariFieldReview>
+        </div>
       </div>
-    </div>
       <CharacterVersionHistoryPanel
         characterId={characterId}
         currentData={formData}
@@ -3803,38 +3858,38 @@ function DialogueTab({
 
       <div className="mari-editor-grid">
         <div className="mari-editor-stack">
-      <TextareaTab
-        title={localizeUi("ui.characters.dialoguetab.firstMessage")}
-        subtitle={localizeUi("ui.characters.dialoguetab.greetingsRoleplayOnly")}
-        helpText={localizeUi("ui.characters.dialoguetab.theCharacterSOpeningMessageWhenANewChat")}
-        mariField="first_mes"
-        value={formData.first_mes}
-        onChange={(value) => updateField("first_mes", value)}
-        textareaRef={(element) => {
-          greetingFieldRefs.current.first = element;
-        }}
-        onFocus={() => setActiveGreeting("first")}
-        rows={6}
-        placeholder={
-          localizeUi("ui.characters.dialoguetab.whatIsTheCharacterSFirstMessageWhenA") +
-          " " +
-          localizeUi("ui.cardFields.seedPlaceholder")
-        }
-        actions={
-          <CharacterGreetingWand
-            entityId={selfCharacterId}
-            card={card}
+          <TextareaTab
+            title={localizeUi("ui.characters.dialoguetab.firstMessage")}
+            subtitle={localizeUi("ui.characters.dialoguetab.greetingsRoleplayOnly")}
+            helpText={localizeUi("ui.characters.dialoguetab.theCharacterSOpeningMessageWhenANewChat")}
+            mariField="first_mes"
             value={formData.first_mes}
-            onApply={(text) => updateField("first_mes", text)}
-            label={localizeUi("ui.characters.dialoguetab.firstMessage")}
-          />
-        }
-        footer={
-              activeGreeting === "first" && (
-              <GreetingVariableChips
-                names={greetingChipNames}
-                onInsert={(name) => insertGreetingVariable("first", name)}
+            onChange={(value) => updateField("first_mes", value)}
+            textareaRef={(element) => {
+              greetingFieldRefs.current.first = element;
+            }}
+            onFocus={() => setActiveGreeting("first")}
+            rows={6}
+            placeholder={
+              localizeUi("ui.characters.dialoguetab.whatIsTheCharacterSFirstMessageWhenA") +
+              " " +
+              localizeUi("ui.cardFields.seedPlaceholder")
+            }
+            actions={
+              <CharacterGreetingWand
+                entityId={selfCharacterId}
+                card={card}
+                value={formData.first_mes}
+                onApply={(text) => updateField("first_mes", text)}
+                label={localizeUi("ui.characters.dialoguetab.firstMessage")}
               />
+            }
+            footer={
+              activeGreeting === "first" && (
+                <GreetingVariableChips
+                  names={greetingChipNames}
+                  onInsert={(name) => insertGreetingVariable("first", name)}
+                />
               )
             }
           />
@@ -3861,186 +3916,186 @@ function DialogueTab({
         {/* Every new chat offers these as swipes of the first message. */}
         <div className="mari-editor-card" data-mari-field="alternate_greetings">
           <h3 className="mari-editor-card-title flex items-center gap-1">
-                {localizeUi("ui.characters.dialoguetab.alternateGreetings")}
-                {formData.alternate_greetings.length})
-                <HelpTooltip
-                  text={localizeUi("ui.characters.dialoguetab.alternativeFirstMessagesForVarietyWhenStartingANew")}
-                />
+            {localizeUi("ui.characters.dialoguetab.alternateGreetings")}
+            {formData.alternate_greetings.length})
+            <HelpTooltip
+              text={localizeUi("ui.characters.dialoguetab.alternativeFirstMessagesForVarietyWhenStartingANew")}
+            />
           </h3>
-              {greetingList && (
-                <GreetingListFilter
-                  query={greetingQuery}
-                  onQuery={setGreetingQuery}
-                  tags={greetingTagOptions}
-                  picked={greetingFilter}
-                  onPicked={setGreetingFilter}
-                  shown={formData.alternate_greetings.filter((_, index) => greetingShown(index)).length}
-                  total={formData.alternate_greetings.length}
+          {greetingList && (
+            <GreetingListFilter
+              query={greetingQuery}
+              onQuery={setGreetingQuery}
+              tags={greetingTagOptions}
+              picked={greetingFilter}
+              onPicked={setGreetingFilter}
+              shown={formData.alternate_greetings.filter((_, index) => greetingShown(index)).length}
+              total={formData.alternate_greetings.length}
+            />
+          )}
+          {formData.alternate_greetings.map((g, i) => {
+            const greetingKey = greetingKeysRef.current[i] ?? String(i);
+            const tagsOn = cardTagged || taggedGreetingKeys.has(greetingKey);
+            if (greetingList && greetingKey !== openGreeting) {
+              return greetingShown(i) ? (
+                <GreetingRow
+                  key={greetingKey}
+                  number={i + 2}
+                  text={g}
+                  allowTags={tagsOn}
+                  onOpen={() => {
+                    setOpenGreeting(greetingKey);
+                    setRawGreeting(false);
+                  }}
                 />
-              )}
-              {formData.alternate_greetings.map((g, i) => {
-                const greetingKey = greetingKeysRef.current[i] ?? String(i);
-                const tagsOn = cardTagged || taggedGreetingKeys.has(greetingKey);
-                if (greetingList && greetingKey !== openGreeting) {
-                  return greetingShown(i) ? (
-                    <GreetingRow
-                      key={greetingKey}
-                      number={i + 2}
-                      text={g}
-                      allowTags={tagsOn}
-                      onOpen={() => {
-                        setOpenGreeting(greetingKey);
-                        setRawGreeting(false);
-                      }}
-                    />
-                  ) : null;
-                }
-                const header = greetingHeaders[i]!;
-                const fields = greetingList && !rawGreeting;
-                const greetingText = fields ? header.rest : g;
-                return (
-                  <section
-                    key={greetingKeysRef.current[i] ?? i}
-                    aria-label={localizeUi("ui.characters.dialoguetab.alternateGreetingValue1", { value1: i + 1 })}
-                    className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/40 p-3"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h4 className="text-xs font-semibold">
-                        {localizeUi("ui.characters.dialoguetab.greeting")}
-                        {/* First Message is greeting #1. */}
-                        {i + 2}
-                      </h4>
-                      <div className="flex shrink-0 items-center gap-1">
-                        {greetingList && (
-                          <button
-                            type="button"
-                            onClick={() => setRawGreeting(!rawGreeting)}
-                            aria-pressed={rawGreeting}
-                            className={greetingActionButtonClassName}
-                            aria-label={localizeUi("ui.characters.dialoguetab.greetingRawText")}
-                            title={localizeUi("ui.characters.dialoguetab.greetingRawText")}
-                          >
-                            <Code2 size="0.875rem" aria-hidden />
-                          </button>
-                        )}
-                        {greetingList && (
-                          <button
-                            type="button"
-                            onClick={() => setOpenGreeting(null)}
-                            className={greetingActionButtonClassName}
-                            aria-label={localizeUi("ui.characters.dialoguetab.closeGreeting")}
-                            title={localizeUi("ui.characters.dialoguetab.closeGreeting")}
-                          >
-                            <ChevronUp size="0.875rem" aria-hidden />
-                          </button>
-                        )}
-                        <CharacterGreetingWand
-                          entityId={selfCharacterId}
-                          card={card}
-                          value={g}
-                          onApply={(text) => updateGreeting(i, text)}
-                          label={localizeUi("ui.characters.dialoguetab.alternateGreetingValue1", { value1: i + 1 })}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => moveGreeting(i, -1)}
-                          disabled={i === 0}
-                          className={greetingActionButtonClassName}
-                          aria-label={localizeUi("ui.characters.dialoguetab.moveAlternateGreetingValue1Up", {
-                            value1: i + 1,
-                          })}
-                          title={localizeUi("ui.characters.dialoguetab.moveUp")}
-                        >
-                          <ArrowUp size="0.875rem" aria-hidden />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => moveGreeting(i, 1)}
-                          disabled={i === formData.alternate_greetings.length - 1}
-                          className={greetingActionButtonClassName}
-                          aria-label={localizeUi("ui.characters.dialoguetab.moveAlternateGreetingValue1Down", {
-                            value1: i + 1,
-                          })}
-                          title={localizeUi("ui.characters.dialoguetab.moveDown")}
-                        >
-                          <ArrowDown size="0.875rem" aria-hidden />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => removeGreeting(i)}
-                          className={greetingActionButtonClassName}
-                          aria-label={localizeUi("ui.characters.dialoguetab.removeAlternateGreetingValue1", {
-                            value1: i + 1,
-                          })}
-                          title={localizeUi("ui.characters.dialoguetab.removeGreeting")}
-                        >
-                          <Trash2 size="0.875rem" aria-hidden />
-                        </button>
-                      </div>
-                    </div>
-                    {fields && (
-                      <GreetingHeaderFields
-                        id={greetingKey}
-                        title={header.title}
-                        titlePlaceholder={parseGreeting(g).title}
-                        tags={header.tags}
-                        tagOptions={greetingTagOptions}
-                        onChange={(tags, title) => {
-                          if (tags.length) setTaggedGreetingKeys((keys) => new Set(keys).add(greetingKey));
-                          updateGreeting(i, setGreetingHeader(g, tags, title, tagsOn));
-                        }}
-                      />
-                    )}
-                    <MacroTextarea
-                      ariaLabel={localizeUi("ui.characters.dialoguetab.alternateGreetingValue1", { value1: i + 1 })}
-                      showTokenCount
-                      value={greetingText}
-                      onChange={(value) =>
-                        updateGreeting(
-                          i,
-                          fields
-                            ? // A title line needs its line break before any text can follow it.
-                              header.tagText +
-                                header.titleText +
-                                (value && header.titleText && !header.titleText.endsWith("\n") ? "\n" : "") +
-                                value
-                            : value,
-                        )
-                      }
-                      textareaRef={(element) => {
-                        const key = greetingKeysRef.current[i];
-                        if (key) greetingFieldRefs.current[key] = element;
-                      }}
-                      onFocus={() => setActiveGreeting(greetingKeysRef.current[i] ?? null)}
-                      rows={5}
-                      title={localizeUi("ui.characters.dialoguetab.alternateGreetingValue1", { value1: i + 1 })}
-                      showMarkdownPreview
-                      selfCharacterId={selfCharacterId}
-                      className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm leading-relaxed outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
-                      placeholder={
-                        localizeUi("ui.characters.dialoguetab.greetingValue1", { value1: i + 2 }) +
-                        " " +
-                        localizeUi("ui.cardFields.seedPlaceholder")
-                      }
-                    />
-                    {activeGreeting === greetingKeysRef.current[i] && (
-                      <GreetingVariableChips
-                        names={greetingChipNames}
-                        onInsert={(name) => insertGreetingVariable(greetingKeysRef.current[i] ?? "", name)}
-                      />
-                    )}
-                  </section>
-                );
-              })}
-              <button
-                type="button"
-                onClick={addGreeting}
-                className="mari-editor-action inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-2 text-xs"
+              ) : null;
+            }
+            const header = greetingHeaders[i]!;
+            const fields = greetingList && !rawGreeting;
+            const greetingText = fields ? header.rest : g;
+            return (
+              <section
+                key={greetingKeysRef.current[i] ?? i}
+                aria-label={localizeUi("ui.characters.dialoguetab.alternateGreetingValue1", { value1: i + 1 })}
+                className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/40 p-3"
               >
-                <Plus size="0.875rem" aria-hidden />
-                {localizeUi("ui.characters.dialoguetab.addAlternateGreeting")}
-              </button>
-            </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="text-xs font-semibold">
+                    {localizeUi("ui.characters.dialoguetab.greeting")}
+                    {/* First Message is greeting #1. */}
+                    {i + 2}
+                  </h4>
+                  <div className="flex shrink-0 items-center gap-1">
+                    {greetingList && (
+                      <button
+                        type="button"
+                        onClick={() => setRawGreeting(!rawGreeting)}
+                        aria-pressed={rawGreeting}
+                        className={greetingActionButtonClassName}
+                        aria-label={localizeUi("ui.characters.dialoguetab.greetingRawText")}
+                        title={localizeUi("ui.characters.dialoguetab.greetingRawText")}
+                      >
+                        <Code2 size="0.875rem" aria-hidden />
+                      </button>
+                    )}
+                    {greetingList && (
+                      <button
+                        type="button"
+                        onClick={() => setOpenGreeting(null)}
+                        className={greetingActionButtonClassName}
+                        aria-label={localizeUi("ui.characters.dialoguetab.closeGreeting")}
+                        title={localizeUi("ui.characters.dialoguetab.closeGreeting")}
+                      >
+                        <ChevronUp size="0.875rem" aria-hidden />
+                      </button>
+                    )}
+                    <CharacterGreetingWand
+                      entityId={selfCharacterId}
+                      card={card}
+                      value={g}
+                      onApply={(text) => updateGreeting(i, text)}
+                      label={localizeUi("ui.characters.dialoguetab.alternateGreetingValue1", { value1: i + 1 })}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => moveGreeting(i, -1)}
+                      disabled={i === 0}
+                      className={greetingActionButtonClassName}
+                      aria-label={localizeUi("ui.characters.dialoguetab.moveAlternateGreetingValue1Up", {
+                        value1: i + 1,
+                      })}
+                      title={localizeUi("ui.characters.dialoguetab.moveUp")}
+                    >
+                      <ArrowUp size="0.875rem" aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveGreeting(i, 1)}
+                      disabled={i === formData.alternate_greetings.length - 1}
+                      className={greetingActionButtonClassName}
+                      aria-label={localizeUi("ui.characters.dialoguetab.moveAlternateGreetingValue1Down", {
+                        value1: i + 1,
+                      })}
+                      title={localizeUi("ui.characters.dialoguetab.moveDown")}
+                    >
+                      <ArrowDown size="0.875rem" aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeGreeting(i)}
+                      className={greetingActionButtonClassName}
+                      aria-label={localizeUi("ui.characters.dialoguetab.removeAlternateGreetingValue1", {
+                        value1: i + 1,
+                      })}
+                      title={localizeUi("ui.characters.dialoguetab.removeGreeting")}
+                    >
+                      <Trash2 size="0.875rem" aria-hidden />
+                    </button>
+                  </div>
+                </div>
+                {fields && (
+                  <GreetingHeaderFields
+                    id={greetingKey}
+                    title={header.title}
+                    titlePlaceholder={parseGreeting(g).title}
+                    tags={header.tags}
+                    tagOptions={greetingTagOptions}
+                    onChange={(tags, title) => {
+                      if (tags.length) setTaggedGreetingKeys((keys) => new Set(keys).add(greetingKey));
+                      updateGreeting(i, setGreetingHeader(g, tags, title, tagsOn));
+                    }}
+                  />
+                )}
+                <MacroTextarea
+                  ariaLabel={localizeUi("ui.characters.dialoguetab.alternateGreetingValue1", { value1: i + 1 })}
+                  showTokenCount
+                  value={greetingText}
+                  onChange={(value) =>
+                    updateGreeting(
+                      i,
+                      fields
+                        ? // A title line needs its line break before any text can follow it.
+                          header.tagText +
+                            header.titleText +
+                            (value && header.titleText && !header.titleText.endsWith("\n") ? "\n" : "") +
+                            value
+                        : value,
+                    )
+                  }
+                  textareaRef={(element) => {
+                    const key = greetingKeysRef.current[i];
+                    if (key) greetingFieldRefs.current[key] = element;
+                  }}
+                  onFocus={() => setActiveGreeting(greetingKeysRef.current[i] ?? null)}
+                  rows={5}
+                  title={localizeUi("ui.characters.dialoguetab.alternateGreetingValue1", { value1: i + 1 })}
+                  showMarkdownPreview
+                  selfCharacterId={selfCharacterId}
+                  className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm leading-relaxed outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
+                  placeholder={
+                    localizeUi("ui.characters.dialoguetab.greetingValue1", { value1: i + 2 }) +
+                    " " +
+                    localizeUi("ui.cardFields.seedPlaceholder")
+                  }
+                />
+                {activeGreeting === greetingKeysRef.current[i] && (
+                  <GreetingVariableChips
+                    names={greetingChipNames}
+                    onInsert={(name) => insertGreetingVariable(greetingKeysRef.current[i] ?? "", name)}
+                  />
+                )}
+              </section>
+            );
+          })}
+          <button
+            type="button"
+            onClick={addGreeting}
+            className="mari-editor-action inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-2 text-xs"
+          >
+            <Plus size="0.875rem" aria-hidden />
+            {localizeUi("ui.characters.dialoguetab.addAlternateGreeting")}
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -4065,100 +4120,100 @@ function AdvancedTab({
       <div className="mari-editor-stack">
         <div className="mari-editor-card" data-mari-field="system_prompt">
           <h3 className="mari-editor-card-title inline-flex items-center gap-1">
-          {localizeUi("ui.characters.advancedtab.systemPrompt")}{" "}
-          <HelpTooltip
-            text={localizeUi("ui.characters.advancedtab.characterSpecificInstructionsInsertedByThePromptPresetS")}
-          />
+            {localizeUi("ui.characters.advancedtab.systemPrompt")}{" "}
+            <HelpTooltip
+              text={localizeUi("ui.characters.advancedtab.characterSpecificInstructionsInsertedByThePromptPresetS")}
+            />
           </h3>
-        <MariFieldReview field="system_prompt">
-          <MacroTextarea
-            showTokenCount
-            value={formData.system_prompt}
-            onChange={(value) => updateField("system_prompt", value)}
-            rows={6}
-            title={localizeUi("ui.characters.advancedtab.systemPrompt")}
-            showMarkdownPreview
-            selfCharacterId={characterId}
-            className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-4 text-sm outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
-            placeholder={localizeUi(
-              "ui.characters.advancedtab.characterSpecificInstructionsInsertedThroughCharsysinfoOrTheCharacter",
-            )}
-          />
-        </MariFieldReview>
-      </div>
+          <MariFieldReview field="system_prompt">
+            <MacroTextarea
+              showTokenCount
+              value={formData.system_prompt}
+              onChange={(value) => updateField("system_prompt", value)}
+              rows={6}
+              title={localizeUi("ui.characters.advancedtab.systemPrompt")}
+              showMarkdownPreview
+              selfCharacterId={characterId}
+              className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-4 text-sm outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
+              placeholder={localizeUi(
+                "ui.characters.advancedtab.characterSpecificInstructionsInsertedThroughCharsysinfoOrTheCharacter",
+              )}
+            />
+          </MariFieldReview>
+        </div>
 
         <div className="mari-editor-card" data-mari-field="post_history_instructions">
           <h3 className="mari-editor-card-title inline-flex items-center gap-1">
-          {localizeUi("ui.characters.advancedtab.postHistoryInstructions")}{" "}
-          <HelpTooltip text={localizeUi("ui.characters.advancedtab.textInsertedAfterTheChatHistoryRightBeforeThe")} />
+            {localizeUi("ui.characters.advancedtab.postHistoryInstructions")}{" "}
+            <HelpTooltip text={localizeUi("ui.characters.advancedtab.textInsertedAfterTheChatHistoryRightBeforeThe")} />
           </h3>
-        <MariFieldReview field="post_history_instructions">
-          <MacroTextarea
-            showTokenCount
-            value={formData.post_history_instructions}
-            onChange={(value) => updateField("post_history_instructions", value)}
-            rows={4}
-            title={localizeUi("ui.characters.advancedtab.postHistoryInstructions")}
-            showMarkdownPreview
-            selfCharacterId={characterId}
-            className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-4 text-sm outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
-            placeholder={localizeUi("ui.characters.advancedtab.textInsertedAfterTheChatHistoryButBeforeGeneration")}
-          />
-        </MariFieldReview>
-      </div>
+          <MariFieldReview field="post_history_instructions">
+            <MacroTextarea
+              showTokenCount
+              value={formData.post_history_instructions}
+              onChange={(value) => updateField("post_history_instructions", value)}
+              rows={4}
+              title={localizeUi("ui.characters.advancedtab.postHistoryInstructions")}
+              showMarkdownPreview
+              selfCharacterId={characterId}
+              className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-4 text-sm outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
+              placeholder={localizeUi("ui.characters.advancedtab.textInsertedAfterTheChatHistoryButBeforeGeneration")}
+            />
+          </MariFieldReview>
+        </div>
 
-      {/* Depth Prompt */}
+        {/* Depth Prompt */}
         <div className="mari-editor-card" data-mari-field="extensions.depth_prompt">
           <h3 className="mari-editor-card-title inline-flex items-center gap-1">
-          {localizeUi("ui.characters.advancedtab.depthPrompt")}{" "}
-          <HelpTooltip text={localizeUi("ui.characters.advancedtab.injectsTextAtASpecificPositionInTheChat")} />
+            {localizeUi("ui.characters.advancedtab.depthPrompt")}{" "}
+            <HelpTooltip text={localizeUi("ui.characters.advancedtab.injectsTextAtASpecificPositionInTheChat")} />
           </h3>
-        <MacroTextarea
-          showTokenCount
-          value={depthPrompt.prompt}
-          tokenCountAlign="start"
-          onChange={(value) => updateExtension("depth_prompt", { ...depthPrompt, prompt: value })}
-          rows={4}
-          title={localizeUi("ui.characters.advancedtab.depthPrompt")}
-          showMarkdownPreview
-          selfCharacterId={characterId}
-          className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm outline-none focus:border-[var(--primary)]/40"
-          placeholder={localizeUi("ui.characters.advancedtab.promptInjectedAtASpecificDepthInTheChat")}
-          tokenCountFooter={
-            <div className="flex flex-wrap items-center gap-4">
-              <label className="flex items-center gap-2 text-xs">
+          <MacroTextarea
+            showTokenCount
+            value={depthPrompt.prompt}
+            tokenCountAlign="start"
+            onChange={(value) => updateExtension("depth_prompt", { ...depthPrompt, prompt: value })}
+            rows={4}
+            title={localizeUi("ui.characters.advancedtab.depthPrompt")}
+            showMarkdownPreview
+            selfCharacterId={characterId}
+            className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm outline-none focus:border-[var(--primary)]/40"
+            placeholder={localizeUi("ui.characters.advancedtab.promptInjectedAtASpecificDepthInTheChat")}
+            tokenCountFooter={
+              <div className="flex flex-wrap items-center gap-4">
+                <label className="flex items-center gap-2 text-xs">
                   <span className="text-[var(--muted-foreground)]">
                     {localizeUi("ui.characters.advancedtab.depth")}
                   </span>
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={depthPrompt.depth}
-                  onChange={(e) =>
-                    updateExtension("depth_prompt", { ...depthPrompt, depth: parseInt(e.target.value) || 0 })
-                  }
-                  className="w-16 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-center text-xs outline-none"
-                />
-              </label>
-              <div className="flex items-center gap-2 text-xs">
-                <span className="text-[var(--muted-foreground)]">{localizeUi("ui.characters.advancedtab.role")}</span>
-                <Select
-                  label={localizeUi("ui.characters.advancedtab.role")}
-                  value={depthPrompt.role}
-                  onChange={(next) => updateExtension("depth_prompt", { ...depthPrompt, role: next })}
-                  className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs outline-none"
-                  options={[
-                    { value: "system", label: localizeUi("ui.characters.advancedtab.system") },
-                    { value: "user", label: localizeUi("ui.characters.advancedtab.user") },
-                    { value: "assistant", label: localizeUi("ui.characters.advancedtab.assistant") },
-                  ]}
-                />
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={depthPrompt.depth}
+                    onChange={(e) =>
+                      updateExtension("depth_prompt", { ...depthPrompt, depth: parseInt(e.target.value) || 0 })
+                    }
+                    className="w-16 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-center text-xs outline-none"
+                  />
+                </label>
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="text-[var(--muted-foreground)]">{localizeUi("ui.characters.advancedtab.role")}</span>
+                  <Select
+                    label={localizeUi("ui.characters.advancedtab.role")}
+                    value={depthPrompt.role}
+                    onChange={(next) => updateExtension("depth_prompt", { ...depthPrompt, role: next })}
+                    className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs outline-none"
+                    options={[
+                      { value: "system", label: localizeUi("ui.characters.advancedtab.system") },
+                      { value: "user", label: localizeUi("ui.characters.advancedtab.user") },
+                      { value: "assistant", label: localizeUi("ui.characters.advancedtab.assistant") },
+                    ]}
+                  />
+                </div>
               </div>
-            </div>
-          }
-        />
-      </div>
+            }
+          />
+        </div>
       </div>
       <CharacterRegexSection characterId={characterId} characterName={formData.name} />
     </div>
@@ -6774,56 +6829,56 @@ function StatsTab({
 
       <div className="mari-editor-grid">
         <div className="mari-editor-stack">
-      {stats.enabled && (
-        <CardRpgFields
-          attributes={stats.attributes}
-          pools={pools}
-          hp={stats.hp}
-          onChange={update}
-          poolNameMode="draft"
-          onDraftChange={onDraftChange}
-          labels={{
-            pools: localizeUi("ui.characters.statstab.pools"),
-            attributes: localizeUi("ui.characters.statstab.attributes"),
-            add: localizeUi("ui.characters.metadatatab.add"),
-            name: localizeUi("ui.characters.metadatatab.name"),
-            poolFallback: localizeUi("ui.characters.statstab.pool"),
-            removePoolFallback: localizeUi("ui.characters.statstab.pool_51a4b13"),
-            poolAria: {
-              color: (value1) => localizeUi("ui.characters.statstab.value1Color", { value1 }),
-              value: (value1) => localizeUi("ui.characters.statstab.value1Value", { value1 }),
-              max: (value1) => localizeUi("ui.characters.statstab.value1Max", { value1 }),
-              remove: (value1) => localizeUi("ui.characters.statstab.removeValue1", { value1 }),
-            },
-          }}
-          poolIcons={{
-            render: (pool, index) => (
-              <StatIconPicker
-                value={resolveStatIconAssignment(
-                  trackerCardAppearance.statIcons ?? [],
-                  pool.name,
-                  getStatNameOccurrence(pools, index),
-                )}
-                statName={pool.name}
-                onSelect={(icon) =>
-                  updateStatIcons(
-                    setStatIconAssignment(
+          {stats.enabled && (
+            <CardRpgFields
+              attributes={stats.attributes}
+              pools={pools}
+              hp={stats.hp}
+              onChange={update}
+              poolNameMode="draft"
+              onDraftChange={onDraftChange}
+              labels={{
+                pools: localizeUi("ui.characters.statstab.pools"),
+                attributes: localizeUi("ui.characters.statstab.attributes"),
+                add: localizeUi("ui.characters.metadatatab.add"),
+                name: localizeUi("ui.characters.metadatatab.name"),
+                poolFallback: localizeUi("ui.characters.statstab.pool"),
+                removePoolFallback: localizeUi("ui.characters.statstab.pool_51a4b13"),
+                poolAria: {
+                  color: (value1) => localizeUi("ui.characters.statstab.value1Color", { value1 }),
+                  value: (value1) => localizeUi("ui.characters.statstab.value1Value", { value1 }),
+                  max: (value1) => localizeUi("ui.characters.statstab.value1Max", { value1 }),
+                  remove: (value1) => localizeUi("ui.characters.statstab.removeValue1", { value1 }),
+                },
+              }}
+              poolIcons={{
+                render: (pool, index) => (
+                  <StatIconPicker
+                    value={resolveStatIconAssignment(
                       trackerCardAppearance.statIcons ?? [],
                       pool.name,
                       getStatNameOccurrence(pools, index),
-                      icon ?? undefined,
-                    ),
-                  )
-                }
-              />
-            ),
-            onRemap: (previousPools, nextPools, mapIndex) =>
-              updateStatIcons(
-                remapStatIconAssignments(trackerCardAppearance.statIcons ?? [], previousPools, nextPools, mapIndex),
-              ),
-          }}
-        />
-      )}
+                    )}
+                    statName={pool.name}
+                    onSelect={(icon) =>
+                      updateStatIcons(
+                        setStatIconAssignment(
+                          trackerCardAppearance.statIcons ?? [],
+                          pool.name,
+                          getStatNameOccurrence(pools, index),
+                          icon ?? undefined,
+                        ),
+                      )
+                    }
+                  />
+                ),
+                onRemap: (previousPools, nextPools, mapIndex) =>
+                  updateStatIcons(
+                    remapStatIconAssignments(trackerCardAppearance.statIcons ?? [], previousPools, nextPools, mapIndex),
+                  ),
+              }}
+            />
+          )}
 
           <CharacterCombatIconSection
             characterId={characterId}
@@ -6842,78 +6897,78 @@ function StatsTab({
         </div>
         <div className="mari-editor-stack">
           <div className="mari-editor-card">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
                 <h3 className="mari-editor-card-title">{localizeUi("ui.characters.statstab.trackerCustomFields")}</h3>
-            <p className="mt-0.5 text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]">
-              {localizeUi("ui.characters.statstab.trackerCustomFieldsDescription")}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() =>
+                <p className="mt-0.5 text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]">
+                  {localizeUi("ui.characters.statstab.trackerCustomFieldsDescription")}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
                   updateExtension("trackerCustomFieldDefaults", [
                     ...trackerCustomFieldDefaults,
                     { name: "", value: "" },
                   ])
-            }
-            className="mari-chrome-accent-surface mari-accent-animated flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[0.6875rem] font-medium transition-colors"
-          >
-            <Plus size="0.75rem" />
-            {localizeUi("ui.characters.metadatatab.add")}
-          </button>
-        </div>
-
-        {trackerCustomFieldDefaults.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-[var(--border)] px-3 py-4 text-center text-xs text-[var(--muted-foreground)]">
-            {localizeUi("ui.characters.statstab.noTrackerCustomFields")}
-          </p>
-        ) : (
-          <div className="space-y-2">
-            {trackerCustomFieldDefaults.map((field, index) => (
-              <div
-                key={index}
-                className="grid gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto] sm:items-center"
+                }
+                className="mari-chrome-accent-surface mari-accent-animated flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[0.6875rem] font-medium transition-colors"
               >
-                <input
-                  value={field.name}
-                  onChange={(event) => updateTrackerCustomFieldDefault(index, { name: event.target.value })}
-                  className="min-w-0 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs font-medium"
-                  placeholder={localizeUi("ui.characters.statstab.trackerFieldName")}
-                  aria-label={localizeUi("ui.characters.statstab.trackerFieldName")}
-                />
-                <input
-                  value={field.value}
-                  onChange={(event) => updateTrackerCustomFieldDefault(index, { value: event.target.value })}
-                  className="min-w-0 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs"
-                  placeholder={localizeUi("ui.characters.statstab.initialValue")}
-                  aria-label={localizeUi("ui.characters.statstab.initialValue")}
-                />
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateExtension(
-                      "trackerCustomFieldDefaults",
-                      trackerCustomFieldDefaults.filter((_, fieldIndex) => fieldIndex !== index),
-                    )
-                  }
-                  className="rounded-lg p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
-                  title={localizeUi("ui.characters.statstab.removeTrackerField")}
-                  aria-label={localizeUi("ui.characters.statstab.removeTrackerField")}
-                >
-                  <X size="0.75rem" />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+                <Plus size="0.75rem" />
+                {localizeUi("ui.characters.metadatatab.add")}
+              </button>
+            </div>
 
-      <RulesetSheetsSection
-        sheets={formData.extensions.rulesetSheets as Record<string, unknown> | undefined}
-        onChange={(sheets) => updateExtension("rulesetSheets", sheets)}
-      />
-    </div>
+            {trackerCustomFieldDefaults.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-[var(--border)] px-3 py-4 text-center text-xs text-[var(--muted-foreground)]">
+                {localizeUi("ui.characters.statstab.noTrackerCustomFields")}
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {trackerCustomFieldDefaults.map((field, index) => (
+                  <div
+                    key={index}
+                    className="grid gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto] sm:items-center"
+                  >
+                    <input
+                      value={field.name}
+                      onChange={(event) => updateTrackerCustomFieldDefault(index, { name: event.target.value })}
+                      className="min-w-0 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs font-medium"
+                      placeholder={localizeUi("ui.characters.statstab.trackerFieldName")}
+                      aria-label={localizeUi("ui.characters.statstab.trackerFieldName")}
+                    />
+                    <input
+                      value={field.value}
+                      onChange={(event) => updateTrackerCustomFieldDefault(index, { value: event.target.value })}
+                      className="min-w-0 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs"
+                      placeholder={localizeUi("ui.characters.statstab.initialValue")}
+                      aria-label={localizeUi("ui.characters.statstab.initialValue")}
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateExtension(
+                          "trackerCustomFieldDefaults",
+                          trackerCustomFieldDefaults.filter((_, fieldIndex) => fieldIndex !== index),
+                        )
+                      }
+                      className="rounded-lg p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
+                      title={localizeUi("ui.characters.statstab.removeTrackerField")}
+                      aria-label={localizeUi("ui.characters.statstab.removeTrackerField")}
+                    >
+                      <X size="0.75rem" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <RulesetSheetsSection
+            sheets={formData.extensions.rulesetSheets as Record<string, unknown> | undefined}
+            onChange={(sheets) => updateExtension("rulesetSheets", sheets)}
+          />
+        </div>
       </div>
     </div>
   );
@@ -7136,111 +7191,111 @@ function LorebookTab({
 
       {(hasEmbeddedLorebook || entries.length > 0) && (
         <div className="mari-editor-stack">
-      {hasEmbeddedLorebook && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2.5">
-          <button
-            type="button"
-            onClick={handleImportEmbeddedLorebook}
-            disabled={!characterId || importing || removing}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all",
-              importing || removing || !characterId
-                ? "cursor-not-allowed bg-[var(--accent)] text-[var(--muted-foreground)]"
-                : "bg-[var(--primary)]/15 text-[var(--primary)] hover:bg-[var(--primary)]/25",
-            )}
-          >
-            {importing ? <Spinner size="sm" /> : <Library size="0.75rem" />}
-            {linkedLorebookId
-              ? localizeUi("ui.characters.lorebooktab.reimportEmbeddedLorebook")
-              : localizeUi("ui.characters.lorebooktab.importEmbeddedLorebook")}
-          </button>
-          {linkedLorebookId && (
-            <button
-              type="button"
-              onClick={() => openLorebookDetail(linkedLorebookId)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)]/15 px-3 py-1.5 text-xs font-medium text-[var(--primary)] transition-all hover:bg-[var(--primary)]/25"
-            >
-              <Library size="0.75rem" />
-              {localizeUi("ui.characters.lorebooktab.editEmbeddedLorebook")}
-            </button>
-          )}
-          {linkedLorebookId && linkedLorebookQuery.data && (
-            <SettingsSwitch
-              label={localizeUi("ui.characters.lorebooktab.showInLorebookLibrary")}
-              description={localizeUi("ui.characters.lorebooktab.hiddenLorebooksRemainEmbeddedAndEditable")}
-              checked={!linkedLorebookQuery.data.hiddenFromLibrary}
-              disabled={updateLorebook.isPending}
-              onChange={(visible) => {
-                updateLorebook.mutate(
-                  { id: linkedLorebookId, hiddenFromLibrary: !visible },
-                  {
-                    onError: (error) =>
-                      toast.error(
-                        error instanceof Error
-                          ? error.message
-                          : localizeUi("ui.characters.lorebooktab.failedToUpdateLorebookVisibility"),
-                      ),
-                  },
-                );
-              }}
-              labelPosition="start"
-              className="w-full justify-between rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 sm:w-auto sm:min-w-72"
-              labelClassName="text-xs"
-            />
-          )}
-          <button
-            type="button"
-            onClick={handleRemoveFromCard}
-            disabled={!characterId || removing || importing || embedding}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--secondary)] px-3 py-1.5 text-xs font-medium text-[var(--muted-foreground)] ring-1 ring-[var(--border)] transition-all hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-50"
-            title={
-              embedding
-                ? localizeUi("ui.characters.lorebooktab.waitForTheEmbeddedLorebookUpdateToFinish")
-                : localizeUi("ui.characters.lorebooktab.removeTheEmbeddedLorebookDataCharacterBookFromThe")
-            }
-          >
-            {removing || embedding ? <Spinner size="sm" /> : <Trash2 size="0.75rem" />}
-            {localizeUi("ui.characters.lorebooktab.removeFromCard")}
-          </button>
-          <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
-            {linkedLorebookId
-              ? localizeUi("ui.characters.lorebooktab.editOpensTheLorebookEditorChangesSyncBackInto")
-              : localizeUi("ui.characters.lorebooktab.importBakesThisEmbeddedLorebookIntoMarinaraAsAn")}
-          </span>
-        </div>
-      )}
-
-      {entries.length > 0 && (
-        <div className="space-y-2">
-          {entries.map((entry, i) => (
-            <div key={entry.id ?? i} className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium">{entry.name || `Entry #${i + 1}`}</p>
-                  <p className="mt-0.5 text-[0.625rem] text-[var(--muted-foreground)]">
-                    {localizeUi("ui.characters.lorebooktab.keys")} {entry.keys.join(", ")}{" "}
-                    {entry.secondary_keys.length > 0 && `· Secondary: ${entry.secondary_keys.join(", ")}`}
-                  </p>
-                </div>
-                <span
-                  className={cn(
-                    "shrink-0 rounded-full px-2 py-0.5 text-[0.625rem] font-medium",
-                    entry.enabled
-                      ? "bg-emerald-500/15 text-emerald-500"
-                      : "bg-[var(--muted-foreground)]/15 text-[var(--muted-foreground)]",
-                  )}
+          {hasEmbeddedLorebook && (
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2.5">
+              <button
+                type="button"
+                onClick={handleImportEmbeddedLorebook}
+                disabled={!characterId || importing || removing}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all",
+                  importing || removing || !characterId
+                    ? "cursor-not-allowed bg-[var(--accent)] text-[var(--muted-foreground)]"
+                    : "bg-[var(--primary)]/15 text-[var(--primary)] hover:bg-[var(--primary)]/25",
+                )}
+              >
+                {importing ? <Spinner size="sm" /> : <Library size="0.75rem" />}
+                {linkedLorebookId
+                  ? localizeUi("ui.characters.lorebooktab.reimportEmbeddedLorebook")
+                  : localizeUi("ui.characters.lorebooktab.importEmbeddedLorebook")}
+              </button>
+              {linkedLorebookId && (
+                <button
+                  type="button"
+                  onClick={() => openLorebookDetail(linkedLorebookId)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)]/15 px-3 py-1.5 text-xs font-medium text-[var(--primary)] transition-all hover:bg-[var(--primary)]/25"
                 >
-                  {entry.enabled
-                    ? localizeUi("ui.characters.lorebooktab.active")
-                    : localizeUi("ui.characters.lorebooktab.disabled")}
-                </span>
-              </div>
-              <p className="mt-2 text-xs text-[var(--muted-foreground)] line-clamp-3">{entry.content}</p>
+                  <Library size="0.75rem" />
+                  {localizeUi("ui.characters.lorebooktab.editEmbeddedLorebook")}
+                </button>
+              )}
+              {linkedLorebookId && linkedLorebookQuery.data && (
+                <SettingsSwitch
+                  label={localizeUi("ui.characters.lorebooktab.showInLorebookLibrary")}
+                  description={localizeUi("ui.characters.lorebooktab.hiddenLorebooksRemainEmbeddedAndEditable")}
+                  checked={!linkedLorebookQuery.data.hiddenFromLibrary}
+                  disabled={updateLorebook.isPending}
+                  onChange={(visible) => {
+                    updateLorebook.mutate(
+                      { id: linkedLorebookId, hiddenFromLibrary: !visible },
+                      {
+                        onError: (error) =>
+                          toast.error(
+                            error instanceof Error
+                              ? error.message
+                              : localizeUi("ui.characters.lorebooktab.failedToUpdateLorebookVisibility"),
+                          ),
+                      },
+                    );
+                  }}
+                  labelPosition="start"
+                  className="w-full justify-between rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 sm:w-auto sm:min-w-72"
+                  labelClassName="text-xs"
+                />
+              )}
+              <button
+                type="button"
+                onClick={handleRemoveFromCard}
+                disabled={!characterId || removing || importing || embedding}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--secondary)] px-3 py-1.5 text-xs font-medium text-[var(--muted-foreground)] ring-1 ring-[var(--border)] transition-all hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-50"
+                title={
+                  embedding
+                    ? localizeUi("ui.characters.lorebooktab.waitForTheEmbeddedLorebookUpdateToFinish")
+                    : localizeUi("ui.characters.lorebooktab.removeTheEmbeddedLorebookDataCharacterBookFromThe")
+                }
+              >
+                {removing || embedding ? <Spinner size="sm" /> : <Trash2 size="0.75rem" />}
+                {localizeUi("ui.characters.lorebooktab.removeFromCard")}
+              </button>
+              <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
+                {linkedLorebookId
+                  ? localizeUi("ui.characters.lorebooktab.editOpensTheLorebookEditorChangesSyncBackInto")
+                  : localizeUi("ui.characters.lorebooktab.importBakesThisEmbeddedLorebookIntoMarinaraAsAn")}
+              </span>
             </div>
-          ))}
+          )}
+
+          {entries.length > 0 && (
+            <div className="space-y-2">
+              {entries.map((entry, i) => (
+                <div key={entry.id ?? i} className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium">{entry.name || `Entry #${i + 1}`}</p>
+                      <p className="mt-0.5 text-[0.625rem] text-[var(--muted-foreground)]">
+                        {localizeUi("ui.characters.lorebooktab.keys")} {entry.keys.join(", ")}{" "}
+                        {entry.secondary_keys.length > 0 && `· Secondary: ${entry.secondary_keys.join(", ")}`}
+                      </p>
+                    </div>
+                    <span
+                      className={cn(
+                        "shrink-0 rounded-full px-2 py-0.5 text-[0.625rem] font-medium",
+                        entry.enabled
+                          ? "bg-emerald-500/15 text-emerald-500"
+                          : "bg-[var(--muted-foreground)]/15 text-[var(--muted-foreground)]",
+                      )}
+                    >
+                      {entry.enabled
+                        ? localizeUi("ui.characters.lorebooktab.active")
+                        : localizeUi("ui.characters.lorebooktab.disabled")}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-xs text-[var(--muted-foreground)] line-clamp-3">{entry.content}</p>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
-      )}
-    </div>
       )}
     </div>
   );

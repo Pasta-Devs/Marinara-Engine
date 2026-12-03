@@ -4504,7 +4504,7 @@ test("Character and Persona avatar actions stay separated and visually balanced"
           for (const itemBox of itemBoxes) {
             expect(itemBox.left).toBeGreaterThanOrEqual(navigationBox.x);
             expect(itemBox.right).toBeLessThanOrEqual(navigationBox.x + navigationBox.width + 0.5);
-        }
+          }
         }
         for (const itemBox of itemBoxes) expect(itemBox.labelFits).toBe(true);
         await expect(header.evaluate((element) => element.scrollWidth <= element.clientWidth)).resolves.toBe(true);
@@ -4552,66 +4552,66 @@ test("Character and Persona avatar actions stay separated and visually balanced"
       await expect(byline).toBeHidden();
       await expect(editor.locator(".mari-editor-avatar-tile")).toBeHidden();
     } else {
-    const [titleLineBox, titleInputBox, bylineBox] = await Promise.all([
-      titleLine.boundingBox(),
-      titleInput.boundingBox(),
-      byline.boundingBox(),
-    ]);
-    expect(titleLineBox).not.toBeNull();
-    expect(titleInputBox).not.toBeNull();
-    expect(bylineBox).not.toBeNull();
-    if (titleLineBox && titleInputBox && bylineBox) {
-      expect(titleInputBox.width).toBeGreaterThanOrEqual(48);
-      expect(titleInputBox.x + titleInputBox.width).toBeLessThanOrEqual(bylineBox.x + 1);
-      expect(bylineBox.x + bylineBox.width).toBeLessThanOrEqual(titleLineBox.x + titleLineBox.width + 1);
-      expect(Math.abs(titleInputBox.y + titleInputBox.height - (bylineBox.y + bylineBox.height))).toBeLessThanOrEqual(
-        3,
-      );
-      if ((page.viewportSize()?.width ?? 768) >= 768) {
-        expect(bylineBox.x - (titleInputBox.x + titleInputBox.width)).toBeLessThanOrEqual(10);
-        const actionsBox = await actions.boundingBox();
-        expect(actionsBox).not.toBeNull();
-        if (actionsBox) expect(bylineBox.x + bylineBox.width).toBeLessThanOrEqual(actionsBox.x);
-        const creatorFits = await byline
-          .locator(".mari-editor-byline-creator")
-          .evaluate((element) => element.scrollWidth <= element.clientWidth);
-        expect(creatorFits).toBe(true);
+      const [titleLineBox, titleInputBox, bylineBox] = await Promise.all([
+        titleLine.boundingBox(),
+        titleInput.boundingBox(),
+        byline.boundingBox(),
+      ]);
+      expect(titleLineBox).not.toBeNull();
+      expect(titleInputBox).not.toBeNull();
+      expect(bylineBox).not.toBeNull();
+      if (titleLineBox && titleInputBox && bylineBox) {
+        expect(titleInputBox.width).toBeGreaterThanOrEqual(48);
+        expect(titleInputBox.x + titleInputBox.width).toBeLessThanOrEqual(bylineBox.x + 1);
+        expect(bylineBox.x + bylineBox.width).toBeLessThanOrEqual(titleLineBox.x + titleLineBox.width + 1);
+        expect(Math.abs(titleInputBox.y + titleInputBox.height - (bylineBox.y + bylineBox.height))).toBeLessThanOrEqual(
+          3,
+        );
+        if ((page.viewportSize()?.width ?? 768) >= 768) {
+          expect(bylineBox.x - (titleInputBox.x + titleInputBox.width)).toBeLessThanOrEqual(10);
+          const actionsBox = await actions.boundingBox();
+          expect(actionsBox).not.toBeNull();
+          if (actionsBox) expect(bylineBox.x + bylineBox.width).toBeLessThanOrEqual(actionsBox.x);
+          const creatorFits = await byline
+            .locator(".mari-editor-byline-creator")
+            .evaluate((element) => element.scrollWidth <= element.clientWidth);
+          expect(creatorFits).toBe(true);
+        }
       }
-    }
 
-    const tile = editor.locator(".mari-editor-avatar-tile");
-    const generateButton = tile.getByRole("button", { name: "Generate avatar with AI" });
-    const cameraIcon = tile.locator("div.absolute.inset-0 svg");
-    await expect(generateButton).toBeVisible();
-    await expect(cameraIcon).toHaveCount(1);
+      const tile = editor.locator(".mari-editor-avatar-tile");
+      const generateButton = tile.getByRole("button", { name: "Generate avatar with AI" });
+      const cameraIcon = tile.locator("div.absolute.inset-0 svg");
+      await expect(generateButton).toBeVisible();
+      await expect(cameraIcon).toHaveCount(1);
 
-    const [tileBox, generateBox, cameraBox] = await Promise.all([
-      tile.boundingBox(),
-      generateButton.boundingBox(),
-      cameraIcon.boundingBox(),
-    ]);
-    expect(tileBox).not.toBeNull();
-    expect(generateBox).not.toBeNull();
-    expect(cameraBox).not.toBeNull();
-    if (!tileBox || !generateBox || !cameraBox) return;
+      const [tileBox, generateBox, cameraBox] = await Promise.all([
+        tile.boundingBox(),
+        generateButton.boundingBox(),
+        cameraIcon.boundingBox(),
+      ]);
+      expect(tileBox).not.toBeNull();
+      expect(generateBox).not.toBeNull();
+      expect(cameraBox).not.toBeNull();
+      if (!tileBox || !generateBox || !cameraBox) return;
 
-    expect(generateBox.width).toBeGreaterThanOrEqual(7.5);
-    expect(generateBox.width).toBeLessThanOrEqual(9);
-    expect(generateBox.height).toBeGreaterThanOrEqual(7.5);
-    expect(generateBox.height).toBeLessThanOrEqual(9);
+      expect(generateBox.width).toBeGreaterThanOrEqual(7.5);
+      expect(generateBox.width).toBeLessThanOrEqual(9);
+      expect(generateBox.height).toBeGreaterThanOrEqual(7.5);
+      expect(generateBox.height).toBeLessThanOrEqual(9);
       const minimumGenerateInset = 2.5;
-    expect(generateBox.x).toBeGreaterThanOrEqual(tileBox.x + minimumGenerateInset);
-    expect(generateBox.y).toBeGreaterThanOrEqual(tileBox.y + minimumGenerateInset);
-    expect(generateBox.x + generateBox.width).toBeLessThanOrEqual(tileBox.x + tileBox.width - minimumGenerateInset);
-    expect(generateBox.y + generateBox.height).toBeLessThanOrEqual(tileBox.y + tileBox.height - minimumGenerateInset);
-    expect(Math.abs(cameraBox.x + cameraBox.width / 2 - (tileBox.x + tileBox.width / 2))).toBeLessThanOrEqual(1);
-    expect(Math.abs(cameraBox.y + cameraBox.height / 2 - (tileBox.y + tileBox.height / 2))).toBeLessThanOrEqual(1);
-    const overlapsCamera =
-      generateBox.x < cameraBox.x + cameraBox.width &&
-      generateBox.x + generateBox.width > cameraBox.x &&
-      generateBox.y < cameraBox.y + cameraBox.height &&
-      generateBox.y + generateBox.height > cameraBox.y;
-    expect(overlapsCamera).toBe(false);
+      expect(generateBox.x).toBeGreaterThanOrEqual(tileBox.x + minimumGenerateInset);
+      expect(generateBox.y).toBeGreaterThanOrEqual(tileBox.y + minimumGenerateInset);
+      expect(generateBox.x + generateBox.width).toBeLessThanOrEqual(tileBox.x + tileBox.width - minimumGenerateInset);
+      expect(generateBox.y + generateBox.height).toBeLessThanOrEqual(tileBox.y + tileBox.height - minimumGenerateInset);
+      expect(Math.abs(cameraBox.x + cameraBox.width / 2 - (tileBox.x + tileBox.width / 2))).toBeLessThanOrEqual(1);
+      expect(Math.abs(cameraBox.y + cameraBox.height / 2 - (tileBox.y + tileBox.height / 2))).toBeLessThanOrEqual(1);
+      const overlapsCamera =
+        generateBox.x < cameraBox.x + cameraBox.width &&
+        generateBox.x + generateBox.width > cameraBox.x &&
+        generateBox.y < cameraBox.y + cameraBox.height &&
+        generateBox.y + generateBox.height > cameraBox.y;
+      expect(overlapsCamera).toBe(false);
     }
 
     await openEditorSection(page, "Basics");

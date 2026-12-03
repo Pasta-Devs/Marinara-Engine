@@ -105,7 +105,6 @@ export function CardWardrobe({
   return (
     <div className="mari-editor-panel space-y-3 p-3">
       <CardProseSectionHeader
-        variant={variant}
         title={t("ui.cards.wardrobe.title")}
         subtitle={t("ui.cards.wardrobe.subtitle")}
         helpText={t("ui.cards.wardrobe.help")}

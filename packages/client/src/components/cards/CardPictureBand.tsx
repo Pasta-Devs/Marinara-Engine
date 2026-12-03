@@ -14,6 +14,7 @@ const ACTION_CLASS =
 
 export function CardPictureBand({
   help,
+  hint,
   name,
   avatarUrl,
   crop,
@@ -32,6 +33,8 @@ export function CardPictureBand({
   dialogueColor,
 }: {
   help: string;
+  /** A line under the actions, e.g. what uploading a character-card PNG does. */
+  hint?: string;
   name: string;
   avatarUrl: string | null;
   crop: AvatarCrop | null;
@@ -123,6 +126,7 @@ export function CardPictureBand({
           )}
         </div>
         <p className="mari-editor-hint">{t("editor.hints.picture")}</p>
+        {hint && <p className="mari-editor-hint">{hint}</p>}
       </div>
       <div className="mari-editor-band-divider" aria-hidden="true" />
       <div className="mari-editor-band-preview">
