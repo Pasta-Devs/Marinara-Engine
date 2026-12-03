@@ -18,7 +18,7 @@ import {
   DEFAULT_NOVELAI_DEFAULTS,
   normalizeImageGenerationProfile,
 } from "../../../packages/shared/src/constants/image-generation-defaults.js";
-import { outfitOnlyWardrobePaths } from "../../../packages/shared/src/utils/wardrobe.js";
+import { wardrobePictureMarks } from "../../../packages/shared/src/utils/wardrobe.js";
 import { wardrobeItemSchema } from "../../../packages/shared/src/schemas/wardrobe.schema.js";
 
 // The caption table, as NovelAI's own client sends it (network tab, 2026-12-03).
@@ -152,8 +152,8 @@ assert.equal(readType(undefined), "character&style");
       },
     },
   };
-  assert.deepEqual(outfitOnlyWardrobePaths(card), [pic(1)]);
-  assert.deepEqual(outfitOnlyWardrobePaths({}), []);
+  assert.deepEqual(wardrobePictureMarks(card), { formPaths: [pic(3)], outfitOnlyPaths: [pic(1)] });
+  assert.deepEqual(wardrobePictureMarks({}), { formPaths: [], outfitOnlyPaths: [] });
 }
 
 console.log("novelai-prompt-outfit regression passed");

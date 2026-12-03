@@ -349,11 +349,20 @@ export function wardrobeOutfitChoices(
   return { outfits, wornOutfitId, wornOutfitIsDefault, forms, wornFormId: worn("form", forms) };
 }
 
-/** The card's Outfit pictures marked "Only the outfit" (#10229), by path, so a re-read picture keeps its mark. */
-export function outfitOnlyWardrobePaths(data: unknown): string[] {
-  return normalizeWardrobeItems(record(record(data).extensions).wardrobe).flatMap((item) =>
-    item.mode === "outfit" ? (item.images ?? []).filter((image) => image.outfitOnly).map((image) => image.path) : [],
-  );
+/**
+ * What each of a card's wardrobe pictures is, by path (#10229), so a picture re-read by path alone (Regenerate) keeps
+ * its NovelAI role: a transformation's picture, or an Outfit picture marked "Only the outfit".
+ */
+export function wardrobePictureMarks(data: unknown): { formPaths: string[]; outfitOnlyPaths: string[] } {
+  const formPaths: string[] = [];
+  const outfitOnlyPaths: string[] = [];
+  for (const item of normalizeWardrobeItems(record(record(data).extensions).wardrobe)) {
+    for (const image of item.images ?? []) {
+      if (item.mode === "transformation") formPaths.push(image.path);
+      else if (image.outfitOnly) outfitOnlyPaths.push(image.path);
+    }
+  }
+  return { formPaths, outfitOnlyPaths };
 }
 
 /** The `{{outfit}}` text for a projected card: the worn outfit's line, or "". */

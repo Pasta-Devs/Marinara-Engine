@@ -5,7 +5,7 @@ import {
   readImageAppearanceOverride,
   stripMacroComments,
   type ImagePromptMode,
-  outfitOnlyWardrobePaths,
+  wardrobePictureMarks,
 } from "@marinara-engine/shared";
 import { readPreferredFullBodySpriteBase64 } from "../game/sprite.service.js";
 import { readAvatarBase64 } from "../game/game-asset-generation.js";
@@ -650,8 +650,14 @@ export async function readRecordedReferencePictures(
   const replacedIds = args.wardrobeReplacedIds ?? [];
   const wardrobePaths = args.wardrobeImagePaths ?? [];
   const formPaths = new Map(replacedIds.map((id, index) => [id, wardrobePaths[index]] as const));
-  // Wardrobe pictures are recorded by path only; the owners' cards say which are "Only the outfit" (#10229).
+  // Wardrobe pictures are recorded by path only; the owners' cards say which are a Form's or "Only the outfit" (#10229).
+  const markedFormPaths = new Set<string>();
   const outfitOnlyPaths = new Set<string>();
+  const readMarks = (data: unknown) => {
+    const marks = wardrobePictureMarks(parseRecord(data));
+    for (const path of marks.formPaths) markedFormPaths.add(path);
+    for (const path of marks.outfitOnlyPaths) outfitOnlyPaths.add(path);
+  };
   // A Form picture keeps its owner's place, so the prompt's order still matches; a missing file sends nothing there.
   const pushForm = async (id: string) => {
     const path = formPaths.get(id);
@@ -660,7 +666,7 @@ export async function readRecordedReferencePictures(
   };
   for (const characterId of args.characterIds) {
     const row = await args.charactersStore.getById(characterId).catch(() => null);
-    if (row) for (const path of outfitOnlyWardrobePaths(parseRecord(row.data))) outfitOnlyPaths.add(path);
+    if (row) readMarks(row.data);
     if (formPaths.has(characterId)) {
       await pushForm(characterId);
       continue;
@@ -676,11 +682,13 @@ export async function readRecordedReferencePictures(
     });
     if (image) images.push({ image: image.base64, name: source.name, kind: "cast" });
   }
+  const persona = args.personaId
+    ? await args.charactersStore.getPersona(args.personaId, args.chatId).catch(() => null)
+    : null;
+  if (persona) readMarks(persona.data);
   if (args.personaId && formPaths.has(args.personaId)) {
     await pushForm(args.personaId);
   } else if (args.personaId) {
-    const persona = await args.charactersStore.getPersona(args.personaId, args.chatId).catch(() => null);
-    if (persona) for (const path of outfitOnlyWardrobePaths(parseRecord(persona.data))) outfitOnlyPaths.add(path);
     // The recorded picture comes first, so a sheet enabled (or avatar added) since does not change
     // the re-roll; the usual order applies when it is gone or unknown. A sprite-sourced persona
     // never falls back to the avatar, matching Game mode's lookup.
@@ -710,7 +718,7 @@ export async function readRecordedReferencePictures(
       images.push({
         image: base64,
         name: "wardrobe",
-        kind: "outfit",
+        kind: markedFormPaths.has(path) ? "form" : "outfit",
         wardrobePath: path,
         ...(outfitOnlyPaths.has(path) ? { outfitOnly: true as const } : {}),
       });
