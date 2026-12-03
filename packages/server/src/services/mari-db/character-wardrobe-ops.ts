@@ -215,6 +215,11 @@ export function buildWardrobeUpdate(
 
   for (const selector of removes) {
     const index = find(selector);
+    // A removed item's claim goes with it, so an item added under the same id doesn't inherit it.
+    const removedId = entries[index]!.item!.id;
+    for (let claim = defaultClaims.indexOf(removedId); claim >= 0; claim = defaultClaims.indexOf(removedId)) {
+      defaultClaims.splice(claim, 1);
+    }
     entries.splice(index, 1);
     counts.removed++;
   }

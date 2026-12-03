@@ -194,6 +194,21 @@ try {
       ["wolf"],
       "only the surviving claim is the default",
     );
+    // The removed claim's id reused by an add in the same call: the new item doesn't inherit the claim.
+    await update("miyu", { add: [{ id: "spare", name: "Spare", mode: "outfit" }] });
+    const reused = await update("miyu", {
+      update: [{ id: "spare", default: true }],
+      remove: ["spare"],
+      add: [{ id: "spare", name: "Spare again", mode: "outfit" }],
+    });
+    assert.equal(reused.ok, true, `id reuse succeeds: ${reused.error ?? ""}`);
+    after = await items("miyu");
+    assert.deepEqual(
+      after.filter((item) => item.default === true).map((item) => item.id),
+      ["wolf"],
+      "the earlier default stays; the re-added item has no claim",
+    );
+    await update("miyu", { remove: ["spare"] });
     await update("miyu", {
       update: [
         { id: "wolf", mode: "transformation" },
