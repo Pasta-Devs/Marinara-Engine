@@ -98,6 +98,14 @@ export function getAvatarCropStyle(crop?: AvatarCrop | null): CSSProperties {
   };
 }
 
+/** Library card art (grid, list thumbnails, folder peeks, the ultrawide detail): a picture with no crop keeps its top,
+ *  where many 2:3 cards carry the name, and loses a little more at the bottom in the 3:4 box. A crop still wins
+ *  (panel 4 #35). */
+export function getCardArtStyle(crop?: AvatarCrop | null): CSSProperties {
+  const style = getAvatarCropStyle(crop);
+  return Object.keys(style).length ? style : { objectPosition: "50% 0" };
+}
+
 /** Inline style for the name-color border over one merged Narrator avatar. The border is its own
  *  overlay because a crop may transform or pan the `<img>`, and it outlines whatever box it is
  *  given, following that box's corner radius. With a `share`, the box is the whole frame and only
