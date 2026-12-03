@@ -1,6 +1,6 @@
 import { mkdir, unlink } from "fs/promises";
 import { join } from "path";
-import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
+import { isDebugAgentsEnabled, isImageLocalUrlsEnabled } from "../../config/runtime-config.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { newId } from "../../utils/id-generator.js";
 import { debugJson, logger, logDebugOverride } from "../../lib/logger.js";
@@ -72,6 +72,9 @@ const XAI_POLL_INTERVAL_MS = readPositiveIntervalEnv("XAI_VIDEO_POLL_INTERVAL_MS
 const OPENROUTER_POLL_INTERVAL_MS = readPositiveIntervalEnv("OPENROUTER_VIDEO_POLL_INTERVAL_MS", 10_000);
 const NANOGPT_POLL_INTERVAL_MS = readPositiveIntervalEnv("NANOGPT_VIDEO_POLL_INTERVAL_MS", 5_000);
 const SEEDANCE_POLL_INTERVAL_MS = readPositiveIntervalEnv("SEEDANCE_VIDEO_POLL_INTERVAL_MS", 10_000);
+const OPENAI_VIDEO_POLL_INTERVAL_MS = readPositiveIntervalEnv("OPENAI_VIDEO_POLL_INTERVAL_MS", 5_000);
+/** OpenAI's Videos API (Sora) takes 4, 8 or 12 seconds; compatible servers follow the same shape. */
+const OPENAI_VIDEO_SECONDS = [4, 8, 12] as const;
 
 type GoogleVeoImageEncoding = "inlineData" | "bytesBase64Encoded";
 type GoogleVeoResolution = "720p" | "1080p";
@@ -196,6 +199,11 @@ async function generatePrimaryVideo(
       generateSeedanceVideo(baseUrl, apiKey, { ...request, signal }),
     );
   }
+  if (resolvedService === "openai_video") {
+    return await withVideoGenerationDeadline(request.signal, VIDEO_GEN_TIMEOUT, (signal) =>
+      generateOpenAiCompatibleVideo(baseUrl, apiKey, { ...request, signal }),
+    );
+  }
   if (resolvedService === "comfyui") {
     return await withVideoGenerationDeadline(request.signal, VIDEO_GEN_TIMEOUT, (signal) =>
       generateComfyUiVideo(baseUrl, { ...request, signal }, apiKey),
@@ -248,6 +256,9 @@ export function resolveVideoRequestDuration(
   }
   if (resolvedService === "atlas") {
     return Math.min(60, durationSeconds);
+  }
+  if (resolvedService === "openai_video") {
+    return openAiVideoSeconds(durationSeconds);
   }
   return durationSeconds;
 }
@@ -305,6 +316,9 @@ export function normalizeVideoService(value: string): string {
   }
   if (normalized === "swarmui" || normalized === "swarm-ui") {
     return "swarmui";
+  }
+  if (normalized === "openai_video" || normalized === "openai-video" || normalized === "sora") {
+    return "openai_video";
   }
   return normalized;
 }
@@ -1063,6 +1077,140 @@ async function generateXaiVideo(
       logger.debug("[video-gen/xai] continuing after unknown status: %s", status);
     }
   }
+}
+
+/** The nearest length the Videos API accepts (4, 8 or 12 seconds). */
+export function openAiVideoSeconds(durationSeconds: number): number {
+  const wanted = Math.max(1, Math.trunc(durationSeconds));
+  return OPENAI_VIDEO_SECONDS.find((seconds) => wanted <= seconds) ?? OPENAI_VIDEO_SECONDS.at(-1)!;
+}
+
+/** The Videos API's frame size for an aspect ratio: portrait for 9:16, landscape otherwise. */
+export function openAiVideoSize(aspectRatio: string | undefined, resolution: string | undefined): string {
+  const portrait = aspectRatio === "9:16";
+  const large = resolution === "1080p";
+  return portrait ? (large ? "1024x1792" : "720x1280") : large ? "1792x1024" : "1280x720";
+}
+
+export function buildOpenAiVideosUrl(baseUrl: string, path: string): string {
+  const raw = baseUrl.trim().replace(/\/+$/, "");
+  if (!raw) throw new Error("This OpenAI-compatible video connection has no address");
+  const url = new URL(raw);
+  const root = url.pathname.replace(/\/+$/, "").replace(/\/videos(?:\/.*)?$/i, "");
+  url.pathname = `${root}/${path.replace(/^\/+/, "")}`;
+  url.search = "";
+  url.hash = "";
+  return url.toString();
+}
+
+/**
+ * An OpenAI-compatible address that serves the Videos API (Sora's shape): POST /videos starts a job, GET
+ * /videos/{id} reports its status, and GET /videos/{id}/content returns the MP4. The address is the user's own, so a
+ * server on this computer answers like a custom chat or image address does.
+ */
+async function generateOpenAiCompatibleVideo(
+  baseUrl: string,
+  apiKey: string,
+  request: VideoGenerationRequest,
+): Promise<VideoGenerationResult> {
+  const startUrl = buildOpenAiVideosUrl(baseUrl, "videos");
+  const policy = {
+    allowLocal: isImageLocalUrlsEnabled(),
+    allowLoopback: true,
+    allowedProtocols: ["https:", "http:"],
+    flagName: "IMAGE_LOCAL_URLS_ENABLED",
+  };
+  const auth: Record<string, string> = apiKey.trim() ? { Authorization: `Bearer ${apiKey.trim()}` } : {};
+  const fields: Record<string, string> = {
+    prompt: request.prompt,
+    seconds: String(openAiVideoSeconds(request.durationSeconds)),
+    size: openAiVideoSize(request.aspectRatio, request.resolution),
+  };
+  if (request.model?.trim()) fields.model = request.model.trim();
+  // A first frame goes as the input_reference file, which the API takes only as multipart form data.
+  const reference = request.referenceImage
+    ? buildMultipartFormDataBody({
+        fields,
+        file: {
+          fieldName: "input_reference",
+          filename: `reference${imageExtension(request.referenceImage.mimeType)}`,
+          contentType: request.referenceImage.mimeType,
+          data: Buffer.from(stripDataUrl(request.referenceImage.base64), "base64"),
+        },
+      })
+    : null;
+  logDebugOverride(
+    request.debugMode === true || isDebugAgentsEnabled(),
+    "[video-gen/openai-compatible] final request payload:\n%s",
+    debugJson({ ...fields, input_reference: reference ? "[redacted reference image]" : undefined }),
+  );
+  const started = await safeFetch(startUrl, {
+    method: "POST",
+    headers: reference
+      ? { ...reference.headers, Accept: "application/json", ...auth }
+      : { "Content-Type": "application/json", Accept: "application/json", ...auth },
+    body: reference ? reference.body : JSON.stringify(fields),
+    signal: request.signal,
+    policy,
+    maxResponseBytes: 2 * 1024 * 1024,
+    decodeCompressedResponse: true,
+  });
+  const startText = await started.text();
+  if (!started.ok) {
+    throw new Error(`The video server returned ${started.status}: ${formatProviderError(startText)}`);
+  }
+  let startRecord: Record<string, unknown>;
+  try {
+    startRecord = asRecord(JSON.parse(startText) as unknown);
+  } catch {
+    throw new Error(`The video server returned non-JSON response: ${startText.slice(0, 300)}`);
+  }
+  const jobId = readString(startRecord.id);
+  if (!jobId) throw new Error("The video server's reply did not include a job id");
+  const pollUrl = buildOpenAiVideosUrl(baseUrl, `videos/${encodeURIComponent(jobId)}`);
+  let record = startRecord;
+  while (true) {
+    const status = readString(record.status)?.toLowerCase();
+    if (status === "completed" || status === "succeeded") break;
+    if (status === "failed" || status === "cancelled" || status === "expired") {
+      const error = asRecord(record.error);
+      const message = readString(error.message) ?? readString(record.error);
+      throw new Error(`Video generation ${status}${message ? `: ${message}` : ""}`);
+    }
+    await delayWithSignal(OPENAI_VIDEO_POLL_INTERVAL_MS, request.signal);
+    const polled = await safeFetch(pollUrl, {
+      method: "GET",
+      headers: { Accept: "application/json", ...auth },
+      signal: request.signal,
+      policy,
+      maxResponseBytes: 2 * 1024 * 1024,
+      decodeCompressedResponse: true,
+    });
+    const pollText = await polled.text();
+    if (!polled.ok) {
+      throw new Error(`Video polling returned ${polled.status}: ${formatProviderError(pollText)}`);
+    }
+    try {
+      record = asRecord(JSON.parse(pollText) as unknown);
+    } catch {
+      throw new Error(`Video polling returned non-JSON response: ${pollText.slice(0, 300)}`);
+    }
+  }
+  const content = await safeFetch(buildOpenAiVideosUrl(baseUrl, `videos/${encodeURIComponent(jobId)}/content`), {
+    method: "GET",
+    headers: { Accept: "video/mp4,video/*;q=0.9,*/*;q=0.1", ...auth },
+    signal: request.signal,
+    policy,
+    maxResponseBytes: MAX_VIDEO_RESPONSE_BYTES,
+    decodeCompressedResponse: true,
+  });
+  if (!content.ok) {
+    const text = await content.text().catch(() => "");
+    throw new Error(`Failed to download the video (${content.status}): ${formatProviderError(text)}`);
+  }
+  const buffer = Buffer.from(await content.arrayBuffer());
+  if (!isMp4Buffer(buffer)) throw new Error("The video server returned a non-MP4 video payload");
+  return { base64: buffer.toString("base64"), mimeType: "video/mp4", ext: "mp4" };
 }
 
 async function generateOpenRouterVideo(

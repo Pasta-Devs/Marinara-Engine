@@ -1,4 +1,4 @@
-import { useEffect, useState, type MutableRefObject } from "react";
+import { useEffect, useId, useState, type MutableRefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -14,6 +14,7 @@ import {
   useCreateConnection,
   useDeleteConnection,
   useTestConnection,
+  useUpdateConnection,
 } from "../../../hooks/use-connections";
 import { decisionConnectionTestMessage } from "../../../lib/decision-test-message";
 import { usePickModel } from "../../../hooks/use-connection-accounts";
@@ -23,8 +24,11 @@ import type { ConnectionRowData } from "../../connections/ConnectionRow";
 import { catalogMatchesKind, JOB, jobLabelKey, matchesKind, type JobKey } from "../../../lib/connection-jobs";
 import { isDecisionCatalogModel, type RemoteConnectionModel } from "../../../lib/connection-model-selection";
 import { mediaRowFor } from "../../../lib/media-source";
+import { Select } from "../../ui/Select";
 import {
   errorText,
+  inputClass,
+  isSpeechModel,
   kindsOf,
   NATIVE_DECISION_SOURCE,
   mediaBackendOf,
@@ -45,7 +49,19 @@ const JOB_OF: Partial<Record<UseKind, JobKey>> = {
   audio: "voice",
   decision: "decision",
 };
-type Use = { kind: UseKind; job: JobKey; model: string; name?: string; rowId?: string; typed?: true };
+type ModelOption = { id: string; name: string };
+/** `options`: every catalog model that fits the row, when there is more than one to choose from. */
+type Use = {
+  kind: UseKind;
+  job: JobKey;
+  model: string;
+  name?: string;
+  rowId?: string;
+  typed?: true;
+  options?: ModelOption[];
+};
+const optionsOf = (models: readonly { id: string; name: string }[]): Pick<Use, "options"> =>
+  models.length > 1 ? { options: models.map((model) => ({ id: model.id, name: model.name })) } : {};
 
 /**
  * What a new account can do, one row per model type it offers: a saved row of that type, else the
@@ -75,7 +91,7 @@ export function usesOf(
         decisions.find((model) => model.subscriptionIncluded && model.id === "typesafe/jev-latest") ??
         decisions.find((model) => model.subscriptionIncluded) ??
         decisions[0];
-      if (best) return [{ kind, job, model: best.id, name: best.name }];
+      if (best) return [{ kind, job, model: best.id, name: best.name, ...optionsOf(decisions) }];
       // Gemini has no log-probabilities to fall back on: without a decision model of its own it offers none.
       if (!speaksOpenAIChat(provider)) return [];
     }
@@ -87,7 +103,7 @@ export function usesOf(
         ? logprobs
         : models.filter((model) => catalogMatchesKind(model.id, model, kind));
     const best = (asText && fits.find((model) => recommended.includes(model.id))) || fits[0];
-    return best ? [{ kind, job, model: best.id, name: best.name }] : [];
+    return best ? [{ kind, job, model: best.id, name: best.name, ...optionsOf(fits) }] : [];
   });
 }
 
@@ -136,14 +152,20 @@ export function UseForStep({
   const createRow = useCreateConnection();
   const deleteRow = useDeleteConnection();
   const testRow = useTestConnection();
+  const updateRow = useUpdateConnection();
+  const listId = useId();
   const [ticked, setTicked] = useState<Set<JobKey> | null>(null);
   const [busy, setBusy] = useState(false);
   const [typed, setTyped] = useState<Partial<Record<JobKey, string>>>({});
   const [errors, setErrors] = useState<Partial<Record<JobKey, string>>>({});
+  // A model picked from a row's list in place of the one it offered first (QC panel 4 #30).
+  const [chosen, setChosen] = useState<Partial<Record<JobKey, string>>>({});
+  // The voice an OpenAI-compatible speech row speaks with; empty keeps the source's default (alloy).
+  const [voiceName, setVoiceName] = useState("");
   const account = accounts?.find((item) => item.id === target.accountId);
 
   const kinds = kindsOf(service).map((kind) => (kind === "voice" ? "audio" : kind)) as UseKind[];
-  const uses = account
+  const offered = account
     ? usesOf(
         (Object.keys(JOB_OF) as UseKind[]).filter((kind) => kinds.includes(kind)),
         account.provider,
@@ -152,11 +174,28 @@ export function UseForStep({
         job,
       )
     : [];
-  // A server with no model list (or a failed one) still gets a row per chat, image and video job: the user types its ID.
+  // A server with no model list (or a failed one) still gets a row per chat, image and video job: the user types its
+  // ID. An OpenAI-compatible address offers its video, voice and decision rows only when the menu's tab asked for that
+  // job, so a chat server set up from Text is not handed three empty rows.
+  const typedRow = (kind: UseKind) =>
+    kinds.includes(kind) &&
+    (kind === "chat" ||
+      kind === "image" ||
+      (kind === "video" && (service !== "custom" || job === "video")) ||
+      (kind === "audio" && job === "voice") ||
+      (kind === "decision" && job === "decision"));
   if (account && !catalog.isLoading)
-    for (const kind of ["chat", "image", "video"] as const)
-      if (kinds.includes(kind) && !uses.some((use) => use.kind === kind))
-        uses.push({ kind, job: JOB_OF[kind]!, model: (typed[JOB_OF[kind]!] ?? "").trim(), typed: true });
+    for (const kind of ["chat", "image", "video", "audio", "decision"] as const)
+      if (typedRow(kind) && !offered.some((use) => use.kind === kind))
+        offered.push({ kind, job: JOB_OF[kind]!, model: (typed[JOB_OF[kind]!] ?? "").trim(), typed: true });
+  const uses = offered.map((use): Use => {
+    const pick = chosen[use.job];
+    const option = pick ? use.options?.find((candidate) => candidate.id === pick) : undefined;
+    return option ? { ...use, model: option.id, name: option.name } : use;
+  });
+  const catalogIds = (catalog.data?.models ?? []).map((model) => model.id);
+  const speechIds = catalogIds.filter((id) => isSpeechModel({ id }));
+  const suggestionsFor = (use: Use) => (use.kind === "audio" && speechIds.length ? speechIds : catalogIds);
   const loading = catalog.isLoading && !uses.length;
   const currentOf = (use: Use) =>
     use.kind === "decision" ? (decisionOptions.data?.selected ?? null) : (modelFor(JOB[use.job])?.value ?? null);
@@ -224,7 +263,7 @@ export function UseForStep({
       );
     }
     const backend = mediaBackendOf(service);
-    return mediaRowFor(
+    const id = await mediaRowFor(
       use.kind,
       account,
       use.model,
@@ -233,6 +272,9 @@ export function UseForStep({
       (data) => createRow.mutateAsync(data),
       backend && (use.kind === "image" || use.kind === "video") && backend[use.kind] ? backend.source : undefined,
     );
+    if (id && use.kind === "audio" && voiceName.trim())
+      await updateRow.mutateAsync({ id, audioVoice: voiceName.trim() });
+    return id;
   };
 
   /** Sets the given jobs; Done passes the ticked ones, closing passes Main alone when it is empty. */
@@ -363,24 +405,55 @@ export function UseForStep({
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="text-sm font-medium">{t(jobLabelKey(JOB[use.job]))}</span>
                   {use.typed && (
-                    <input
-                      value={typed[use.job] ?? ""}
-                      onChange={(event) => setTyped({ ...typed, [use.job]: event.target.value })}
+                    <>
+                      <input
+                        value={typed[use.job] ?? ""}
+                        onChange={(event) => setTyped({ ...typed, [use.job]: event.target.value })}
+                        disabled={busy}
+                        aria-label={t("connections.add.modelIdLabel")}
+                        placeholder={t("connections.add.modelIdLabel")}
+                        // The server's own list, to pick from when its name does not say what the model does.
+                        list={suggestionsFor(use).length ? `${listId}-${use.job}` : undefined}
+                        className="h-9 w-full rounded-lg border border-[var(--border)] bg-transparent px-2.5 text-base sm:text-sm"
+                      />
+                      {suggestionsFor(use).length > 0 && (
+                        <datalist id={`${listId}-${use.job}`}>
+                          {suggestionsFor(use).map((id) => (
+                            <option key={id} value={id} />
+                          ))}
+                        </datalist>
+                      )}
+                    </>
+                  )}
+                  {use.options && !use.typed && (
+                    <Select
+                      label={t(jobLabelKey(JOB[use.job]))}
+                      value={use.model}
+                      options={use.options.map((option) => ({ value: option.id, label: option.name || option.id }))}
+                      onChange={(next) => setChosen({ ...chosen, [use.job]: next })}
                       disabled={busy}
-                      aria-label={t("connections.add.modelIdLabel")}
-                      placeholder={t("connections.add.modelIdLabel")}
+                      className={inputClass}
+                    />
+                  )}
+                  {use.kind === "audio" && service === "custom" && (
+                    <input
+                      value={voiceName}
+                      onChange={(event) => setVoiceName(event.target.value)}
+                      disabled={busy}
+                      aria-label={t("connections.add.voiceIdLabel")}
+                      placeholder={t("connections.add.voiceIdPlaceholder")}
                       className="h-9 w-full rounded-lg border border-[var(--border)] bg-transparent px-2.5 text-base sm:text-sm"
                     />
                   )}
                   <span className="text-xs text-[var(--muted-foreground)] [overflow-wrap:anywhere]">
                     {current ? (
                       <>
-                        {!use.typed && <>{use.name ?? use.model} · </>}
+                        {!use.typed && !use.options && <>{use.name ?? use.model} · </>}
                         {t("connections.add.nowUses", { model: labelOf(current, use) })}
                       </>
                     ) : use.typed && !use.model ? (
                       t("connections.add.typeToUse")
-                    ) : (
+                    ) : use.options ? null : (
                       t("connections.add.willUse", { model: use.name ?? use.model })
                     )}
                   </span>

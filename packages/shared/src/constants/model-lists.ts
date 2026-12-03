@@ -1145,6 +1145,13 @@ export const VIDEO_GENERATION_SOURCES: VideoGenSource[] = [
     requiresApiKey: true,
   },
   {
+    id: "openai_video",
+    name: "OpenAI-compatible video",
+    description: "An OpenAI-compatible address that serves the Videos API (Sora's /videos).",
+    defaultBaseUrl: "https://api.openai.com/v1",
+    requiresApiKey: false,
+  },
+  {
     id: "comfyui",
     name: "ComfyUI",
     description: "Local API-format workflows for WAN and other video models.",
@@ -1499,6 +1506,8 @@ export function inferVideoSource(model: string, baseUrl: string): string {
   } catch {
     // Keep inference best-effort for incomplete custom URLs while they are edited.
   }
+  // An OpenAI-compatible address's Videos API (Sora's shape) is only ever named, never guessed from an address.
+  if (m === "openai_video") return "openai_video";
   if (m === "swarmui" || u.includes(":7801") || u.includes("swarmui")) return "swarmui";
   if (m === "comfyui" || u.includes(":8188") || u.includes("comfyui")) return "comfyui";
   if (m === "atlas" || isProviderHost(hostname, "atlascloud.ai")) return "atlas";

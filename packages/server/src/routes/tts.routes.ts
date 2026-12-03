@@ -769,6 +769,11 @@ function allowLocalTtsUrl(cfg: TTSConfig) {
   return cfg.source === "pockettts" || isTtsLocalUrlsEnabled();
 }
 
+/** An OpenAI-compatible speech address on this computer answers like a custom chat address does. */
+function allowLoopbackTtsUrl(cfg: TTSConfig) {
+  return cfg.source === "openai";
+}
+
 function elevenLabsApiRoot(baseUrl: string) {
   return baseUrl.replace(/\/v\d+$/, "");
 }
@@ -1314,6 +1319,7 @@ async function fetchProviderVoices(cfg: TTSConfig): Promise<TTSVoicesResponse> {
     signal: AbortSignal.timeout(10_000),
     policy: {
       allowLocal: allowLocalTtsUrl(cfg),
+      allowLoopback: allowLoopbackTtsUrl(cfg),
       allowedProtocols: ["https:", "http:"],
       flagName: "TTS_LOCAL_URLS_ENABLED",
     },
@@ -1790,6 +1796,7 @@ export async function ttsRoutes(app: FastifyInstance) {
         agentOptions: { headersTimeout: cfg.requestTimeoutMs, bodyTimeout: cfg.requestTimeoutMs },
         policy: {
           allowLocal: allowLocalTtsUrl(cfg),
+          allowLoopback: allowLoopbackTtsUrl(cfg),
           allowedProtocols: ["https:", "http:"],
           flagName: "TTS_LOCAL_URLS_ENABLED",
         },

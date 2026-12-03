@@ -27,7 +27,7 @@ assert.match(
 assert.match(access, /failure === "key"[\s\S]*?add-connection-key/);
 assert.doesNotMatch(backup, /Profile connection records must include a non-empty model ID/);
 assert.match(connections, /Object\.hasOwn\(body, "model"\)[\s\S]*?non-empty model ID/);
-assert.match(services, /custom: \["chat", "image", "local"\]/);
+assert.match(services, /custom: \["chat", "image", "video", "local"\]/);
 assert.match(models, /props\.service === "custom"[\s\S]*?kind === "image"/);
 assert.match(presence, /This chat has no character\. Add a character before sending a message\./);
 
