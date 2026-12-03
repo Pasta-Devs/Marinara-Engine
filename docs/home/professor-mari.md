@@ -7,7 +7,7 @@ Professor Mari is the built-in assistant on the Home screen. She explains the ap
 1. Go to the Home screen. It shows when no chat is open.
 2. Click **Ask Professor Mari** in the **Professor Mari** widget, or click the **Professor** tab.
 
-Her window opens. You can also reach her from any screen: type in Search and pick **Ask Prof. Mari**, press <kbd>Ctrl</kbd>+<kbd>J</kbd> (<kbd>⌘</kbd>+<kbd>J</kbd> on a Mac), or pull down from the top bar on a phone. Her header reads **Ready to help** when she is idle and **Working on it...** while she works.
+Her window opens. You can also reach her from any screen: type in Search and pick **Ask Prof. Mari**, press <kbd>Ctrl</kbd>+<kbd>J</kbd> (<kbd>⌘</kbd>+<kbd>J</kbd> on a Mac), or pull down from the top bar (on a computer, drag down from an empty spot of the bar). Her header reads **Ready to help** when she is idle and **Working on it...** while she works.
 
 Type your message in plain language and press <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a new line. If you turn off **Enter sends to Professor Mari** in her settings, <kbd>Enter</kbd> adds a new line and <kbd>Ctrl</kbd>+<kbd>Enter</kbd> or the Send button sends. The toggle is saved per device, so you can turn it off on your phone and keep it on at your computer. Your first message unlocks the **Hello World** achievement.
 
@@ -23,7 +23,7 @@ Her window opens in the middle of the screen, over a dimmed app. To keep using t
 - She floats over docked panels. Drop her at an edge where a panel is docked, and she keeps the edge and the panel moves in beside her. While she hovers that edge, the panel slides in a little to show it.
 - Next to an editor, dropping her at the left edge docks her as the editor companion. Pull her header firmly to tear her back out into a floating window: she holds on at first, and springs back if you let go too early. Torn off by mistake? Bring her back to where you started pulling and let go, and she returns to where she was.
 - She reopens floating, where you left her.
-- Press <kbd>Esc</kbd> inside her window, or click **X**, to close her. Click **Dock Prof. Mari back** (the same button) to return to the centred window.
+- Press <kbd>Esc</kbd> inside her window, or click **X**, to close her. On a computer she folds into her portrait and rises back into the top bar, the way a pull-down brings her out (centred too, with **X** or a click beside her). Click **Dock Prof. Mari back** (the same button) to return to the centred window.
 - Opening Search (<kbd>Ctrl</kbd>+<kbd>J</kbd> inside her, or **Back to Search**) shows the usual centred Search. Going back to her puts her where she floated.
 
 ## Make a character with Mari
