@@ -790,12 +790,28 @@ const LocalChatArea = memo(function LocalChatArea({
   }, []);
   // The drawer scrolls to its section when the section changes. A repeat request while it is open must still
   // scroll there, wherever the list was left, so reset the section and set it again on the next frame (#10222).
-  const requestSettingsSectionAgain = useCallback((section: ChatSettingsInitialSection) => {
-    setSettingsInitialSection(null);
-    window.requestAnimationFrame(() => setSettingsInitialSection(section));
+  // A newer request cancels a frame still pending, so an older section never lands after it.
+  const settingsSectionFrameRef = useRef<number | null>(null);
+  const cancelSettingsSectionFrame = useCallback(() => {
+    if (settingsSectionFrameRef.current === null) return;
+    window.cancelAnimationFrame(settingsSectionFrameRef.current);
+    settingsSectionFrameRef.current = null;
   }, []);
+  useEffect(() => cancelSettingsSectionFrame, [cancelSettingsSectionFrame]);
+  const requestSettingsSectionAgain = useCallback(
+    (section: ChatSettingsInitialSection) => {
+      cancelSettingsSectionFrame();
+      setSettingsInitialSection(null);
+      settingsSectionFrameRef.current = window.requestAnimationFrame(() => {
+        settingsSectionFrameRef.current = null;
+        setSettingsInitialSection(section);
+      });
+    },
+    [cancelSettingsSectionFrame],
+  );
   const handleOpenSettingsPanel = useCallback(
     (event?: ReactMouseEvent<HTMLElement>, options?: OpenSettingsOptions) => {
+      cancelSettingsSectionFrame();
       void preloadChatSettingsDrawer();
       const windows = useFloatingWindowStore.getState();
       const wasOpen = !!windows.open[CHAT_SETTINGS_WINDOW_ID];
@@ -807,7 +823,7 @@ const LocalChatArea = memo(function LocalChatArea({
       if (nextOpen) windows.openWindow(CHAT_SETTINGS_WINDOW_ID, event?.currentTarget ?? null);
       else windows.dismissWindow(CHAT_SETTINGS_WINDOW_ID, { force: true });
     },
-    [readFloatingPanelAnchor, requestSettingsSectionAgain],
+    [cancelSettingsSectionFrame, readFloatingPanelAnchor, requestSettingsSectionAgain],
   );
   // Other chat panels and toolbar actions dismiss Chat Settings unless it is pinned; `force` (its own
   // close button) always closes it.
