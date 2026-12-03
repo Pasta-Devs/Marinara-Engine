@@ -8,6 +8,7 @@ import {
   characterDataSchema,
   characterTrackerLockKey,
   readChatWardrobePick,
+  setChatWardrobePick,
   BACKGROUND_CHOICE_NOTE_KEY,
   LOCATION_BACKGROUND_PIN_SHOWN_KEY,
   type AgentResult,
@@ -386,7 +387,22 @@ const crow = await createCharactersStorage(db).create(
     },
   }) as never,
 );
-const wardrobeCards = [...ravenCards, { id: crow.id, name: "Crow" }];
+// #10170: a card with a soft default outfit. Naming it, or taking the outfit off, clears the pick.
+const wren = await createCharactersStorage(db).create(
+  characterDataSchema.parse({
+    name: "Wren",
+    extensions: {
+      wardrobe: {
+        items: [
+          { id: "wren-casual", name: "Casual", mode: "outfit", prose: "A grey jumper.", default: true },
+          { id: "wren-gala", name: "Gala", mode: "outfit", prose: "A green gown." },
+          { id: "off", name: "Robe", mode: "outfit", prose: "A bathrobe." },
+        ],
+      },
+    },
+  }) as never,
+);
+const wardrobeCards = [...ravenCards, { id: crow.id, name: "Crow" }, { id: wren.id, name: "Wren" }];
 const picksOf = async (chatId: string) => (await chatsStore.getById(chatId))?.metadata;
 const outfitsOn = { changeOutfitsFromStory: true };
 const wardrobeResult = (wardrobe: unknown, presentCharacters?: unknown) =>
@@ -1344,6 +1360,53 @@ try {
           readChatWardrobePick(await picksOf(tracker.chatId), "character", crow.id),
           null,
           "null always clears",
+        );
+
+        // #10170: the soft default is what no pick wears, so it is never saved as a pick; "off" is explicit.
+        const wrenPick = async () => readChatWardrobePick(await picksOf(tracker.chatId), "character", wren.id);
+        const before = wardrobeEvents.length;
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: "Casual" }]), deps);
+        assert.equal(await wrenPick(), null, "naming the default while nothing is picked changes nothing");
+        assert.equal(wardrobeEvents.length, before, "and sends no toast");
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: "Gala" }]), deps);
+        assert.deepEqual(await wrenPick(), { outfitId: "wren-gala" });
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: "Casual" }]), deps);
+        assert.equal(await wrenPick(), null, "back into the default clears the pick instead of saving it");
+        assert.deepEqual(
+          wardrobeEvents.at(-1)?.map((event) => [event.slot, event.itemName, event.previousName]),
+          [["outfit", "Casual", "Gala"]],
+          "the toast names the default the character is back in",
+        );
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: null }]), deps);
+        assert.deepEqual(await wrenPick(), { outfitOff: true }, "taking off the default takes it off for real");
+        assert.deepEqual(
+          wardrobeEvents.at(-1)?.map((event) => [event.itemName, event.previousName]),
+          [[null, "Casual"]],
+        );
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: "none" }]), deps);
+        assert.deepEqual(await wrenPick(), { outfitOff: true });
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: "Casual" }]), deps);
+        assert.equal(await wrenPick(), null, "naming the default ends off");
+        // An item whose id is "off" is an outfit like any other, not the off state.
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: "Robe" }]), deps);
+        assert.deepEqual(await wrenPick(), { outfitId: "off" });
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: null }]), deps);
+        assert.deepEqual(await wrenPick(), { outfitOff: true }, "taking the Robe off is not a no-op");
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: "Robe" }]), deps);
+        assert.deepEqual(await wrenPick(), { outfitId: "off" }, "putting the Robe on from off is not a no-op");
+        assert.deepEqual(
+          wardrobeEvents.at(-1)?.map((event) => [event.itemName, event.previousName]),
+          [["Robe", null]],
+        );
+        // A pick of a deleted outfit wears the default, so taking it off reports the default as the previous one.
+        await chatsStore.patchMetadata(
+          tracker.chatId,
+          setChatWardrobePick({}, "character", wren.id, "outfit", "wren-deleted") as Record<string, unknown>,
+        );
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: null }]), deps);
+        assert.deepEqual(
+          wardrobeEvents.at(-1)?.map((event) => [event.itemName, event.previousName]),
+          [[null, "Casual"]],
         );
       },
     },

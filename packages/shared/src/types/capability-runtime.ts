@@ -745,6 +745,8 @@ export interface CapabilityWardrobeItem {
   pictures: { index: number; label?: string }[];
   /** Capability API 1.841. The item's tags, empty when none. Older Engines leave it out. */
   tags?: string[];
+  /** Capability API 1.842. The card's default outfit, worn while a chat picks none; absent on every other item. */
+  default?: true;
 }
 
 /** Capability API 1.839. Character and persona wardrobes; chat picks need chat permissions. */
@@ -758,11 +760,19 @@ export interface CapabilityWardrobeHost {
   ): Promise<{
     outfit: CapabilityWardrobeItem | null;
     form: CapabilityWardrobeItem | null;
+    /** Capability API 1.842. `outfit` is the card's default, worn because the chat picked none. */
+    outfitIsDefault?: true;
+    /** Capability API 1.842. The chat took the outfit off, default included: the card as written. */
+    outfitOff?: true;
   }>;
-  /** Requires `chat-write`. Undefined leaves a slot alone; null clears it. */
+  /**
+   * Requires `chat-write`. Undefined leaves a slot alone; null clears it, which puts the card's default outfit back
+   * on (1.842). Capability API 1.842: `outfitOff: true` takes the outfit off, default included; don't pass an
+   * `outfitId` with it.
+   */
   setActive(
     ownerId: string,
-    options: { chatId: string; outfitId?: string | null; formId?: string | null },
+    options: { chatId: string; outfitId?: string | null; formId?: string | null; outfitOff?: true },
   ): Promise<void>;
   /**
    * Capability API 1.841. Replace one item's tags on the card, nothing else, and resolve the tags as stored (trimmed,

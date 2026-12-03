@@ -47,20 +47,30 @@ function trimTagSeparators(part: string): string {
 /**
  * The card's wardrobe items. Lenient per item: one malformed entry (an import from another
  * frontend, a hand edit) drops alone instead of taking the whole wardrobe with it.
+ * Only the first outfit marked `default` keeps the mark (#10170); a transformation never has it.
  */
 export function normalizeWardrobeItems(value: unknown): WardrobeItem[] {
   const items = record(value).items;
   if (!Array.isArray(items)) return [];
   const seen = new Set<string>();
   const result: WardrobeItem[] = [];
+  let hasDefault = false;
   for (const raw of items) {
     const parsed = wardrobeItemSchema.safeParse(raw);
     if (!parsed.success || seen.has(parsed.data.id)) continue;
     seen.add(parsed.data.id);
-    result.push(parsed.data);
+    const item = parsed.data;
+    if (item.default === true && item.mode === "outfit" && !hasDefault) hasDefault = true;
+    else delete item.default;
+    result.push(item);
     if (result.length >= WARDROBE_ITEMS_MAX) break;
   }
   return result;
+}
+
+/** The card's soft default outfit (#10170), or null. */
+export function defaultWardrobeOutfit(wardrobe: unknown): WardrobeItem | null {
+  return normalizeWardrobeItems(wardrobe).find((item) => item.default === true) ?? null;
 }
 
 export function wardrobePickKey(kind: WardrobeEntityKind, entityId: string): string {
@@ -75,20 +85,27 @@ export function readChatWardrobePick(
 ): WardrobePick | null {
   const picks = record(record(chatMetadata)[CHAT_WARDROBE_METADATA_KEY]);
   const parsed = wardrobePickSchema.safeParse(picks[wardrobePickKey(kind, entityId)]);
-  if (!parsed.success || (!parsed.data.formId && !parsed.data.outfitId)) return null;
-  return parsed.data;
+  if (!parsed.success) return null;
+  // Only the keys that hold a value.
+  const { formId, outfitId, outfitOff } = parsed.data;
+  if (!formId && !outfitId && !outfitOff) return null;
+  return { ...(formId ? { formId } : {}), ...(outfitId ? { outfitId } : {}), ...(outfitOff ? { outfitOff } : {}) };
 }
 
+/** The value `setChatWardrobePick` takes for "no outfit, not even the default" (#10170). Never an item id. */
+export const WARDROBE_OUTFIT_OFF = { off: true } as const;
+
 /**
- * The chat metadata with one slot changed (`null` clears it). Returns a new object; an entity
- * with both slots cleared leaves the map, and an empty map leaves the metadata.
+ * The chat metadata with one slot changed (`null` clears it, back to the card's default outfit if it has one;
+ * `WARDROBE_OUTFIT_OFF` takes the outfit off, default included). Returns a new object; an entity with both slots
+ * cleared leaves the map, and an empty map leaves the metadata.
  */
 export function setChatWardrobePick(
   chatMetadata: unknown,
   kind: WardrobeEntityKind,
   entityId: string,
   slot: "form" | "outfit",
-  itemId: string | null,
+  itemId: string | null | typeof WARDROBE_OUTFIT_OFF,
 ): Record<string, unknown> {
   const metadata = { ...record(chatMetadata) };
   const picks = { ...record(metadata[CHAT_WARDROBE_METADATA_KEY]) };
@@ -96,9 +113,12 @@ export function setChatWardrobePick(
   const current = wardrobePickSchema.safeParse(picks[key]);
   const next: WardrobePick = { ...(current.success ? current.data : {}) };
   const field = slot === "form" ? "formId" : "outfitId";
-  if (itemId) next[field] = itemId;
+  if (slot === "outfit") delete next.outfitOff;
+  if (typeof itemId === "string" && itemId) next[field] = itemId;
   else delete next[field];
-  if (next.formId || next.outfitId) picks[key] = next;
+  if (slot === "outfit" && itemId === WARDROBE_OUTFIT_OFF) next.outfitOff = true;
+  if (!next.outfitOff) delete next.outfitOff;
+  if (next.formId || next.outfitId || next.outfitOff) picks[key] = next;
   else delete picks[key];
   if (Object.keys(picks).length > 0) metadata[CHAT_WARDROBE_METADATA_KEY] = picks;
   else delete metadata[CHAT_WARDROBE_METADATA_KEY];
@@ -109,14 +129,21 @@ export function setChatWardrobePick(
 export interface ActiveWardrobe {
   form: WardrobeItem | null;
   outfit: WardrobeItem | null;
+  /** The outfit is the card's soft default (#10170), worn because the chat picked none (or a deleted one). */
+  outfitIsDefault?: boolean;
 }
 
 export function resolveActiveWardrobe(wardrobe: unknown, pick: WardrobePick | null | undefined): ActiveWardrobe {
-  if (!pick) return { form: null, outfit: null };
   const items = normalizeWardrobeItems(wardrobe);
   const find = (id: string | undefined, mode: WardrobeItem["mode"]) =>
     (id && items.find((item) => item.id === id && item.mode === mode)) || null;
-  return { form: find(pick.formId, "transformation"), outfit: find(pick.outfitId, "outfit") };
+  const form = find(pick?.formId, "transformation");
+  const picked = find(pick?.outfitId, "outfit");
+  if (picked) return { form, outfit: picked };
+  // Taken off in this chat: the card as written, the default too.
+  if (pick?.outfitOff) return { form, outfit: null };
+  const fallback = items.find((item) => item.default === true) ?? null;
+  return fallback ? { form, outfit: fallback, outfitIsDefault: true } : { form, outfit: null };
 }
 
 /**
@@ -158,6 +185,9 @@ function itemTagsOn(item: WardrobeItem): boolean {
  *   Appearance is sent as image tags, the outfit's ticked tags (else its prose) are appended;
  *   when it is sent as prose, the outfit line is already in it. Its ticked negatives are merged.
  *
+ * - With no outfit picked, the card's default outfit (#10170) applies the same way, marked `default` in
+ *   `wardrobeActive` so `currentWardrobeLines` leaves it out.
+ *
  * `extensions.wardrobeActive` records the resolved items for later consumers (`{{outfit}}`,
  * sprite folders). The authored card is never mutated.
  */
@@ -165,9 +195,9 @@ export function applyCardWardrobe<T extends Record<string, unknown>>(
   data: T,
   pick: WardrobePick | null | undefined,
 ): T {
-  if (!pick) return data;
   const extensions = record(data.extensions);
-  const { form, outfit } = resolveActiveWardrobe(extensions.wardrobe, pick);
+  if (!pick && !record(extensions.wardrobe).items) return data;
+  const { form, outfit, outfitIsDefault } = resolveActiveWardrobe(extensions.wardrobe, pick);
   if (!form && !outfit) return data;
   const spriteLink = wardrobeSpriteLink({ form, outfit });
 
@@ -228,6 +258,7 @@ export function applyCardWardrobe<T extends Record<string, unknown>>(
             name: outfit.name,
             prose: outfitText,
             tags: outfitTags,
+            ...(outfitIsDefault ? { default: true } : {}),
             ...(outfit.images ? { images: outfit.images } : {}),
           }
         : null,
@@ -257,6 +288,8 @@ export function wardrobeOutfitChoices(
 ): {
   outfits: WardrobeOutfitChoice[];
   wornOutfitId: string | null;
+  /** The worn outfit is the card's soft default (#10170), not a pick. */
+  wornOutfitIsDefault: boolean;
   forms: WardrobeOutfitChoice[];
   wornFormId: string | null;
 } {
@@ -280,7 +313,10 @@ export function wardrobeOutfitChoices(
   };
   const outfits = choices("outfit");
   const forms = choices("transformation");
-  return { outfits, wornOutfitId: worn("outfit", outfits), forms, wornFormId: worn("form", forms) };
+  const wornOutfitId = worn("outfit", outfits);
+  const wornOutfitIsDefault =
+    wornOutfitId !== null && record(record(extensions.wardrobeActive).outfit).default === true;
+  return { outfits, wornOutfitId, wornOutfitIsDefault, forms, wornFormId: worn("form", forms) };
 }
 
 /** The `{{outfit}}` text for a projected card: the worn outfit's line, or "". */
@@ -324,7 +360,9 @@ export function activeWardrobeReferenceImages(data: unknown): WardrobeReferenceI
 /**
  * The `<current_wardrobe>` lines for a card projected by `applyCardWardrobe` (#10097), placed after the chat history
  * so the narrator doesn't lose what this chat has someone wear under older text. A Form by name only (its look is in
- * Appearance), an Outfit with its prose, which replaces the clothing Appearance describes. Empty when nothing is worn.
+ * Appearance), an Outfit with its prose (`Raven is wearing the "Cloak" outfit: …`); `CURRENT_WARDROBE_HEADER` says once
+ * that it replaces the clothing Appearance describes. Empty when nothing is worn,
+ * and the card's default outfit (#10170) adds nothing: it is the usual look, not a rule.
  */
 export function currentWardrobeLines(name: string, data: unknown): string[] {
   const active = record(record(record(data).extensions).wardrobeActive);
@@ -335,13 +373,19 @@ export function currentWardrobeLines(name: string, data: unknown): string[] {
   const outfit = record(active.outfit);
   const outfitName = text(outfit.name);
   const prose = text(outfit.prose);
-  if (outfitName || prose) {
+  // The soft default (#10170) is the usual look, already in Appearance: no reminder to keep wearing it.
+  if (outfit.default !== true && (outfitName || prose)) {
     const sentence = (value: string) => (/[.!?…]$/u.test(value) ? value : `${value}.`);
-    const worn = prose ? `${outfitName ? `${outfitName}: ` : ""}${prose}` : outfitName;
-    lines.push(`${who} now wears ${sentence(worn)} This replaces the clothing in ${who}'s appearance.`);
+    // Ylli, 2026-12-03: a sentence, the name quoted, not an `Outfit (Name)` label.
+    const label = outfitName ? `the "${outfitName}" outfit` : "an outfit";
+    lines.push(`${who} is wearing ${prose ? `${label}: ${sentence(prose)}` : `${label}.`}`);
   }
   return lines;
 }
+
+/** The first line of `<current_wardrobe>`, said once for everyone listed (#10170). */
+export const CURRENT_WARDROBE_HEADER =
+  "What these characters wear in this chat now. An outfit replaces the clothing in that character's appearance.";
 
 /** The sprite folder the worn Form or Outfit links, or null: the Form's wins and is locked (#10076). */
 export function wardrobeSpriteLink(active: ActiveWardrobe): WardrobeSpriteLink | null {

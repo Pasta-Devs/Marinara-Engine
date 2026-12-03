@@ -54,6 +54,7 @@ export type CharacterPromptInfo = {
   /** The card's Outfits and Forms and the worn ones' ids, for a tracker that changes them (#10134, #10153). */
   wardrobeOutfits?: WardrobeOutfitChoice[];
   wardrobeOutfitId?: string | null;
+  wardrobeOutfitIsDefault?: boolean;
   wardrobeForms?: WardrobeOutfitChoice[];
   wardrobeFormId?: string | null;
   /** Negative image tags (#10009), under the same checkmark as the override. Image path only. */
@@ -196,6 +197,7 @@ export async function loadCharacterPromptInfo({
       wardrobeSpriteFolderIds: wardrobeLinkedSpriteFolderIds(charData),
       wardrobeOutfits: outfitChoices.outfits,
       wardrobeOutfitId: outfitChoices.wornOutfitId,
+      wardrobeOutfitIsDefault: outfitChoices.wornOutfitIsDefault,
       wardrobeForms: outfitChoices.forms,
       wardrobeFormId: outfitChoices.wornFormId,
       imageNegativeTags: readImageNegativeTags(charData.extensions) ?? undefined,

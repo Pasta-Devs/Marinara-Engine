@@ -1856,6 +1856,21 @@ On a connection with **Enable prompt caching** off the option changes nothing, s
 
 Older Engines ignore the option, so a package can always pass it. Declare 1.815 when the package relies on it.
 
+### Capability API 1.842: the default outfit
+
+A card can mark one outfit as its default: what a chat wears while it picks no outfit. It works like a picked outfit in the prompt and for images and sprites, but adds no post-history reminder.
+
+- `wardrobe.list(ownerId)` marks that item with `default: true`. Other items, and older Engines, leave the field out.
+- `wardrobe.active(ownerId, { chatId })` returns the default as `outfit` when the chat picked none, with `outfitIsDefault: true`. When the chat took the outfit off, default included, `outfit` is `null` and `outfitOff: true`.
+- `wardrobe.setActive(ownerId, { chatId, outfitId: null })` clears the pick, which puts the default back on. `setActive(ownerId, { chatId, outfitOff: true })` takes the outfit off, default included. Passing both `outfitOff` and an `outfitId` throws. Older Engines ignore `outfitOff`, so check `capabilityApi` first when it matters.
+
+```ts
+const { wardrobe } = context.api.runtime;
+const now = await wardrobe?.active(villagerId, { chatId });
+// Swimming: take everything off, even the usual clothes, until the scene puts something on.
+if (now?.outfit) await wardrobe?.setActive(villagerId, { chatId, outfitOff: true });
+```
+
 ### Capability API 1.841: wardrobe tags
 
 Wardrobe items can carry tags, like `date`, `formal` or `sportswear`. Users add them in the card editor to label outfits, and they are never sent to a model, so a package can pick or sort outfits by tag without a model call.

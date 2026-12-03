@@ -7,7 +7,7 @@
  * Tags (#10142) copy the character Metadata tab's Tags field (WardrobeItemTags).
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronRight, Plus, Trash2 } from "lucide-react";
+import { ChevronRight, Plus, Star, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   WARDROBE_ITEM_DESCRIPTION_MAX,
@@ -202,6 +202,15 @@ function WardrobeItemField({
   if (nameDraft.trim().slice(0, WARDROBE_ITEM_NAME_MAX).trim() !== item.name) setNameDraft(item.name);
   const update = (patch: Partial<WardrobeItem>) =>
     props.onChange(props.items.map((entry) => (entry.id === item.id ? { ...entry, ...patch } : entry)));
+  // One default outfit per card (#10170): marking this one unmarks the rest.
+  const isDefault = outfit && item.default === true;
+  const toggleDefault = () =>
+    props.onChange(
+      props.items.map((entry) => {
+        const { default: _default, ...rest } = entry;
+        return entry.id === item.id && !isDefault ? { ...rest, default: true } : rest;
+      }),
+    );
   const changeName = (name: string) => {
     setNameDraft(name);
     update({ name: name.trim() });
@@ -293,6 +302,23 @@ function WardrobeItemField({
             {t(outfit ? "ui.cards.wardrobe.modeOutfit" : "ui.cards.wardrobe.modeTransformation")}
           </span>
         </div>
+        {outfit && (
+          // Precedent: the presets list's default star (PresetsPanel), at the editor's tap-target size, coloured from the
+          // theme's --warning token instead of its fixed yellow.
+          <button
+            type="button"
+            onClick={toggleDefault}
+            aria-pressed={isDefault}
+            aria-label={t("ui.cards.wardrobe.defaultLabel", { name: title })}
+            title={t(isDefault ? "ui.cards.wardrobe.defaultOn" : "ui.cards.wardrobe.defaultMake")}
+            className={cn(
+              "mari-editor-action inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg",
+              isDefault && "text-[var(--warning)]",
+            )}
+          >
+            <Star size="0.875rem" className={isDefault ? "fill-current" : ""} aria-hidden />
+          </button>
+        )}
         <button
           type="button"
           onClick={() => void remove()}
@@ -311,7 +337,8 @@ function WardrobeItemField({
               variant="pill"
               label={t("ui.cards.wardrobe.modeLabel", { name: title })}
               value={item.mode}
-              onChange={(mode) => update({ mode })}
+              // A transformation can't be the default outfit.
+              onChange={(mode) => update(mode === "outfit" ? { mode } : { mode, default: undefined })}
               items={[
                 { id: "outfit", label: t("ui.cards.wardrobe.modeOutfit") },
                 { id: "transformation", label: t("ui.cards.wardrobe.modeTransformation") },
@@ -320,6 +347,9 @@ function WardrobeItemField({
             <p className="text-xs text-[var(--muted-foreground)]">
               {t(outfit ? "ui.cards.wardrobe.modeOutfitHint" : "ui.cards.wardrobe.modeTransformationHint")}
             </p>
+            {isDefault && (
+              <p className="text-xs text-[var(--muted-foreground)]">{t("ui.cards.wardrobe.defaultHint")}</p>
+            )}
           </div>
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 text-xs">

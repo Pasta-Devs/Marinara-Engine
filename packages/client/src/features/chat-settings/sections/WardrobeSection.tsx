@@ -8,6 +8,7 @@ import {
   cardEntityBelongsToChat,
   normalizeWardrobeItems,
   readChatWardrobePick,
+  WARDROBE_OUTFIT_OFF,
   setChatWardrobePick,
   type Chat,
   type WardrobeEntityKind,
@@ -55,6 +56,13 @@ function characterEntity(character: { id: string; data: unknown }): Entity {
  * one outfit. Unlike Card Field Alternatives the pick is saved on the chat, not the card. Precedent:
  * CardFieldAlternativesSection (layout, Select, persona row label).
  */
+/**
+ * Menu values (#10170): "" for no pick, OUTFIT_OFF_VALUE for "None" while the card has a default outfit, and
+ * `item:<id>` for an item, so no stored id, whatever it holds, can be read as a command.
+ */
+const OUTFIT_OFF_VALUE = "off";
+const itemValue = (id: string) => `item:${id}`;
+
 export function WardrobeSection({
   chat,
   characters,
@@ -95,9 +103,15 @@ export function WardrobeSection({
 
   if (entities.length === 0) return null;
 
-  const choose = (entity: Entity, slot: "form" | "outfit", itemId: string) => {
+  const choose = (entity: Entity, slot: "form" | "outfit", value: string) => {
     const metadata = qc.getQueryData<Chat>(chatKeys.detail(chat.id))?.metadata ?? chat.metadata;
-    const next = setChatWardrobePick(metadata, entity.kind, entity.id, slot, itemId || null);
+    const next = setChatWardrobePick(
+      metadata,
+      entity.kind,
+      entity.id,
+      slot,
+      value === OUTFIT_OFF_VALUE ? WARDROBE_OUTFIT_OFF : value.startsWith("item:") ? value.slice(5) : null,
+    );
     updateMetadata.mutate(
       { id: chat.id, [CHAT_WARDROBE_METADATA_KEY]: next[CHAT_WARDROBE_METADATA_KEY] ?? null },
       { onError: () => toast.error(t("ui.chatSettings.wardrobe.saveFailed", { name: entity.name })) },
@@ -133,10 +147,24 @@ export function WardrobeSection({
             const outfits = entity.items.filter((item) => item.mode === "outfit");
             const slots = [
               ...(forms.length > 0
-                ? [{ slot: "form" as const, items: forms, saved: pick?.formId ?? "", empty: "original" }]
+                ? [
+                    {
+                      slot: "form" as const,
+                      items: forms,
+                      saved: pick?.formId ? itemValue(pick.formId) : "",
+                      empty: "original",
+                    },
+                  ]
                 : []),
               ...(outfits.length > 0
-                ? [{ slot: "outfit" as const, items: outfits, saved: pick?.outfitId ?? "", empty: "none" }]
+                ? [
+                    {
+                      slot: "outfit" as const,
+                      items: outfits,
+                      saved: pick?.outfitOff ? OUTFIT_OFF_VALUE : pick?.outfitId ? itemValue(pick.outfitId) : "",
+                      empty: "none",
+                    },
+                  ]
                 : []),
             ];
             return (
@@ -144,7 +172,12 @@ export function WardrobeSection({
                 <p className="mari-chrome-text-strong truncate text-xs font-semibold">{entity.name}</p>
                 {slots.map(({ slot, items, saved, empty }) => {
                   const slotLabel = t(`ui.chatSettings.wardrobe.${slot}`);
-                  const worn = items.find((item) => item.id === saved);
+                  // With no outfit picked, or a pick of a deleted one, the card's default outfit (#10170) is what the chat wears;
+                  // None wears nothing.
+                  const fallback = slot === "outfit" ? items.find((item) => item.default === true) : undefined;
+                  const worn =
+                    items.find((item) => itemValue(item.id) === saved) ??
+                    (saved === OUTFIT_OFF_VALUE ? undefined : fallback);
                   const description = worn?.description?.trim();
                   const wornTitle = worn
                     ? worn.name ||
@@ -163,11 +196,31 @@ export function WardrobeSection({
                         <span className="w-24 shrink-0 truncate text-[var(--muted-foreground)]">{slotLabel}</span>
                         <Select
                           // A pick whose item was deleted from the card reads as nothing picked.
-                          value={items.some((item) => item.id === saved) ? saved : ""}
+                          value={
+                            items.some((item) => itemValue(item.id) === saved) ||
+                            (fallback && saved === OUTFIT_OFF_VALUE)
+                              ? saved
+                              : ""
+                          }
                           options={[
-                            { value: "", label: t(`ui.chatSettings.wardrobe.${empty}`) },
+                            {
+                              value: "",
+                              label: fallback
+                                ? t("ui.chatSettings.wardrobe.defaultOutfit", {
+                                    name:
+                                      fallback.name ||
+                                      t("ui.cards.wardrobe.defaultOutfitName", {
+                                        index: items.indexOf(fallback) + 1,
+                                      }),
+                                  })
+                                : t(`ui.chatSettings.wardrobe.${empty}`),
+                            },
+                            // With a default, "None" is its own choice: no outfit at all, the card as written.
+                            ...(fallback
+                              ? [{ value: OUTFIT_OFF_VALUE, label: t("ui.chatSettings.wardrobe.none") }]
+                              : []),
                             ...items.map((item, index) => ({
-                              value: item.id,
+                              value: itemValue(item.id),
                               label:
                                 item.name ||
                                 t(

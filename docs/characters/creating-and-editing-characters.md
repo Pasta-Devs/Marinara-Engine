@@ -224,7 +224,7 @@ The **Wardrobe** sits right under **Appearance** on the **Card** tab. It holds l
 
 An item without prose still counts: the AI keeps the card's Appearance and reads `Current form: name` or `Current outfit: name` after it, so a look that is only a name and a sprite folder isn't lost.
 
-Nothing changes until a chat picks one, so normal play stays the same.
+Nothing changes until a chat picks one, so normal play stays the same. The one exception is a **default outfit**, below.
 
 1. Click **Add outfit** or **Add transformation**.
 2. Optional: click its title, such as **Outfit 1**, and type a name such as `Pyjamas`. Names are up to 60 characters.
@@ -234,11 +234,14 @@ Nothing changes until a chat picks one, so normal play stays the same.
 6. Optional: pick a sprite folder under **Sprites**, such as a `Pyjamas` folder. Make folders on the **Images** tab, under **Sprites**.
 7. Optional: open **Reference images** and click **Add image** to add up to four pictures of the look, with a caption each.
 8. Optional: under **Tags**, type labels such as `date, sportswear` and press Enter or click **Add**. The list under the field suggests tags from the card's other items.
-9. Click **Save**.
+9. Optional, outfits only: click the star next to the delete button to make it the card's **default outfit**. Only one outfit can be the default; starring another moves it.
+10. Click **Save**.
 
-To choose what a character wears in a chat, open **Chat Settings** and expand **Wardrobe**. Each character and the persona with wardrobe items gets an **Outfit** menu, and a **Form** menu when the card has a transformation. Pick **None** to take the outfit off, or **Original** to drop the transformation. Each menu clears only its own pick, so the card is back as written once both are cleared. The choice is saved to the chat, not the card, and applies from the next reply.
+**The default outfit** is what the character wears in a chat that picks no outfit, such as their usual clothes. It works like a picked outfit: the AI reads it after Appearance, and its image tags, sprite folder and reference images apply. It is quiet, though: a picked outfit is also repeated to the AI after the chat history so the narrator doesn't lose it, and the default is not, so the story can change clothes freely. Picking another outfit in a chat replaces it; picking **Default (name)** again brings it back. **None** takes the outfit off completely, default included, so the chat reads the card's Appearance as written.
 
-The Character Tracker can change the outfit and form for you. Turn on **Change outfits and forms from the story** in its **Wardrobe** settings. When a reply has a character change clothes or transform, the tracker picks the matching outfit or form from that character's wardrobe, and a short note tells you what changed. It can also take an outfit off, for clothing no outfit describes (a bathrobe after a shower): the character then wears what the tracker writes in their **Outfit** field. Ending a transformation brings back their original form. It never changes the persona. A name that matches no item keeps the pick as it is. Lock a character's **Outfit** field in the tracker to keep their outfit, or their **Appearance** field to keep their form. The narrator sees the new outfit from the next reply on. A swipe or a regenerated reply does not undo the change; pick the outfit again in **Wardrobe** if you want it back.
+To choose what a character wears in a chat, open **Chat Settings** and expand **Wardrobe**. Each character and the persona with wardrobe items gets an **Outfit** menu, and a **Form** menu when the card has a transformation. Pick **None** to take the outfit off, or **Original** to drop the transformation. When the card has a default outfit, the menu also has **Default (name)**, which is what a chat wears until you pick something else. Each menu clears only its own pick, so the card is back as written once both are cleared. The choice is saved to the chat, not the card, and applies from the next reply.
+
+The Character Tracker can change the outfit and form for you. Turn on **Change outfits and forms from the story** in its **Wardrobe** settings. When a reply has a character change clothes or transform, the tracker picks the matching outfit or form from that character's wardrobe, and a short note tells you what changed. It can also take an outfit off, for clothing no outfit describes (a bathrobe after a shower): the character then wears what the tracker writes in their **Outfit** field, without the default outfit too. Naming the default outfit puts it back on quietly. Ending a transformation brings back their original form. It never changes the persona. A name that matches no item keeps the pick as it is. Lock a character's **Outfit** field in the tracker to keep their outfit, or their **Appearance** field to keep their form. The narrator sees the new outfit from the next reply on. A swipe or a regenerated reply does not undo the change; pick the outfit again in **Wardrobe** if you want it back.
 
 How image prompts use it:
 

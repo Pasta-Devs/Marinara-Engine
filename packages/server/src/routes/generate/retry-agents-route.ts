@@ -1226,6 +1226,7 @@ async function buildRetryAgentContext(args: {
       wardrobeSpriteFolderIds: wardrobeLinkedSpriteFolderIds(charData),
       wardrobeOutfits: outfitChoices.outfits,
       wardrobeOutfitId: outfitChoices.wornOutfitId,
+      wardrobeOutfitIsDefault: outfitChoices.wornOutfitIsDefault,
       wardrobeForms: outfitChoices.forms,
       wardrobeFormId: outfitChoices.wornFormId,
       publicFace: cardPromptText(extensions.publicFace) || undefined,

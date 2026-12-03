@@ -7,6 +7,7 @@ import {
   readChatWardrobePick,
   resolveActiveWardrobe,
   setChatWardrobePick,
+  WARDROBE_OUTFIT_OFF,
   type CapabilityWardrobeHost,
   type CapabilityWardrobeItem,
   type WardrobeItem,
@@ -23,7 +24,7 @@ import { createCapabilityPersistenceHost } from "./capability-persistence.servic
 
 /**
  * Capability API 1.839. Card reads need no permission; chat reads and writes use the persistence host. 1.841 adds
- * item tags and `setTags`, the one card write, with `character-write`.
+ * item tags and `setTags`, the one card write, with `character-write`. 1.842 adds the default outfit (#10170).
  */
 export function createCapabilityWardrobeHost(db: DB, permissions: readonly string[]): CapabilityWardrobeHost {
   const characters = createCharactersStorage(db);
@@ -54,6 +55,7 @@ export function createCapabilityWardrobeHost(db: DB, permissions: readonly strin
       ...(image.caption ? { label: image.caption } : {}),
     })),
     tags: item.tags ?? [],
+    ...(item.default === true ? { default: true as const } : {}),
   });
   return Object.freeze({
     async list(ownerId: string) {
@@ -73,14 +75,16 @@ export function createCapabilityWardrobeHost(db: DB, permissions: readonly strin
     async active(ownerId: string, { chatId }: { chatId: string }) {
       const chat = await persistence.getChat(chatId);
       const card = await owner(ownerId);
-      const active = resolveActiveWardrobe(
-        card?.wardrobe,
-        chat && card ? readChatWardrobePick(chat.metadata, card.kind, ownerId) : null,
-      );
+      // No chat, nothing worn: not even the default outfit (1.842), which only a chat wears.
+      if (!chat || !card) return { outfit: null, form: null };
+      const pick = readChatWardrobePick(chat.metadata, card.kind, ownerId);
+      const active = resolveActiveWardrobe(card.wardrobe, pick);
       const { folders } = listSpriteCatalog(ownerId);
       return {
         outfit: active.outfit ? describe(active.outfit, folders) : null,
         form: active.form ? describe(active.form, folders) : null,
+        ...(active.outfitIsDefault ? { outfitIsDefault: true as const } : {}),
+        ...(pick?.outfitOff ? { outfitOff: true as const } : {}),
       };
     },
     async setActive(ownerId: string, options: Parameters<CapabilityWardrobeHost["setActive"]>[1]) {
@@ -97,9 +101,16 @@ export function createCapabilityWardrobeHost(db: DB, permissions: readonly strin
           throw new Error(`[capability] wardrobe.setActive: ${field} must name an existing ${mode} item`);
         }
       }
+      if (options.outfitOff !== undefined && options.outfitOff !== true) {
+        throw new Error("[capability] wardrobe.setActive: outfitOff must be true when given");
+      }
+      if (options.outfitOff && typeof options.outfitId === "string") {
+        throw new Error("[capability] wardrobe.setActive: pass outfitOff or an outfitId, not both");
+      }
       await persistence.patchChatMetadata!(options.chatId, (metadata) => {
         let next = metadata;
-        if (options.outfitId !== undefined)
+        if (options.outfitOff) next = setChatWardrobePick(next, card.kind, ownerId, "outfit", WARDROBE_OUTFIT_OFF);
+        else if (options.outfitId !== undefined)
           next = setChatWardrobePick(next, card.kind, ownerId, "outfit", options.outfitId);
         if (options.formId !== undefined) next = setChatWardrobePick(next, card.kind, ownerId, "form", options.formId);
         // patchChatMetadata merges keys: undefined explicitly removes the last cleared pick's map.
