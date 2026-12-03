@@ -148,6 +148,7 @@ import {
   resolveGameSetupImport,
 } from "../../lib/game-setup-share";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
+import { openAddConnection } from "../../lib/add-connection";
 import {
   filterAudioGenerationConnections,
   matchesAudioGenerationConnectionId,
@@ -3295,8 +3296,16 @@ export function GameSetupWizard({
                           className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1.5 text-xs text-[var(--foreground)]"
                         />
                         {audioConnections.length === 0 && (
-                          <p className="mt-1 text-[0.55rem] text-amber-700 dark:text-amber-400/80">
+                          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[0.55rem] text-amber-700 dark:text-amber-400/80">
                             {localizeUi("connections.audioGeneration.setupEmpty")}
+                            {/* Add account opens over the wizard on its Music filter, like the import button above. */}
+                            <button
+                              type="button"
+                              onClick={() => openAddConnection({ kind: "music" })}
+                              className="font-medium text-[var(--primary)] hover:underline focus-visible:underline focus-visible:outline-none max-sm:min-h-11"
+                            >
+                              {localizeUi("connections.add.title")}
+                            </button>
                           </p>
                         )}
                       </div>

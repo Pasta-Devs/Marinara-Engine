@@ -62,6 +62,7 @@ const context = {
   openUseFor: () => {},
   provider: "custom",
   accountFields: () => ({}),
+  firstRowSource: {},
   name: "",
   isMedia: false,
   createAccount: {

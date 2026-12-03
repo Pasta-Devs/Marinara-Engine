@@ -1,7 +1,9 @@
-import { Film, Image as ImageIcon, MessageSquare } from "lucide-react";
+import { Film, Image as ImageIcon, MessageSquare, Music } from "lucide-react";
 import {
   AUDIO_SOURCE_OPTIONS,
   DECISION_SOURCE_BASE_URLS,
+  GENERATIVE_AUDIO_DEFAULTS,
+  GENERATIVE_AUDIO_SOURCES,
   IMAGE_GENERATION_SOURCES,
   IMAGE_SOURCE_VENDOR,
   NATIVE_DECISION_SOURCES,
@@ -12,6 +14,7 @@ import {
   type APIProvider,
   type ConnectionTestErrorCode,
   type DecisionSource,
+  type GenerativeAudioSource,
 } from "@marinara-engine/shared";
 import { ProviderIcon } from "../../connections/ProviderIcon";
 import { JOB } from "../../../lib/connection-jobs";
@@ -20,7 +23,7 @@ import type { DeviceItem } from "../../../hooks/use-device-setup";
 
 /** "On this device" (decision 32): built-in parts set up with their own controls, listed here so people find them. */
 export type DeviceService = "local_model" | "tts" | "stt";
-export type MediaServiceId = `media:${string}` | `audio:${string}` | `decision:${string}`;
+export type MediaServiceId = `media:${string}` | `audio:${string}` | `decision:${string}` | `music:${string}`;
 export type ServiceId = APIProvider | DeviceService | MediaServiceId | HostedServiceId | typeof DECISION_BUILTIN;
 /** The experimental built-in decision model: its tile under "Other" opens its own installer. */
 export const DECISION_BUILTIN = "decision_builtin";
@@ -46,7 +49,7 @@ export const hostedServiceOf = (service: ServiceId | null): HostedService | null
 export const DEVICE_ITEMS: Record<DeviceService, DeviceItem> = { local_model: "local-model", tts: "tts", stt: "stt" };
 export const isDevice = (service: ServiceId | null): service is DeviceService => !!service && service in DEVICE_ITEMS;
 export const isLinkApiUrl = (url: string) => /^https?:\/\/(?:[^/]*\.)?linkapi\.ai(?:[:/]|$)/iu.test(url.trim());
-export type Kind = "chat" | "image" | "video" | "voice" | "decision" | "local";
+export type Kind = "chat" | "image" | "video" | "voice" | "decision" | "music" | "local";
 export type AddableKind = "chat" | "image" | "video" | "decision" | "voice";
 export type ModelPick = { connectionId: string; modelId: string; kind: AddableKind };
 
@@ -59,10 +62,10 @@ export type MediaBackend = {
   requiresApiKey: boolean;
   image: boolean;
   video: boolean;
-  /** A voice or decision source: its Model is an audio or decision row under the Connection. */
-  job?: "voice" | "decision";
+  /** A voice, decision or music source: its Model is an audio, decision or Music & Sound Effects row. */
+  job?: "voice" | "decision" | "music";
 };
-/** Voice and decision sources with no chat service of their own; OpenAI, xAI, OpenRouter… set up through theirs. */
+/** Voice, decision and music sources with no chat service of their own; OpenAI, xAI, OpenRouter… set up through theirs. */
 export const JOB_BACKENDS: MediaBackend[] = [
   ...AUDIO_SOURCE_OPTIONS.filter((source) => source.id === "elevenlabs" || source.id === "pockettts").map((source) => ({
     id: `audio:${source.id}` as const,
@@ -95,8 +98,32 @@ export const JOB_BACKENDS: MediaBackend[] = [
     video: false,
     job: "decision",
   },
+  // Music & Sound Effects (#10194). A compatible server (no name: serviceName names it) asks for its address.
+  ...GENERATIVE_AUDIO_SOURCES.map((source) => ({
+    id: `music:${source}` as const,
+    source,
+    name: source === "elevenlabs" ? "ElevenLabs" : source === "sunoapi" ? "SunoAPI" : "",
+    defaultBaseUrl: GENERATIVE_AUDIO_DEFAULTS[source].baseUrl,
+    requiresApiKey: true,
+    image: false,
+    video: false,
+    job: "music" as const,
+  })),
 ];
-export const JOB_PROVIDER = { voice: "audio", decision: "decision" } as const;
+export const JOB_PROVIDER = { voice: "audio", decision: "decision", music: "audio_generation" } as const;
+/**
+ * The Music & Sound Effects Model a music service's account starts with: music and sound effects on, and the first
+ * one the default. SunoAPI's music waits for its callback URL, which its editor asks for.
+ */
+export const musicRowFields = (source: GenerativeAudioSource, first: boolean) => ({
+  provider: JOB_PROVIDER.music,
+  audioGenerationSource: source,
+  model: GENERATIVE_AUDIO_DEFAULTS[source].model,
+  audioSoundEffectsModel: GENERATIVE_AUDIO_DEFAULTS[source].soundEffectsModel || null,
+  audioMusic: source !== "sunoapi",
+  audioSoundEffects: true,
+  ...(first ? { defaultForAgents: true } : {}),
+});
 
 /** Image sources that share a chat service's key or login; Codex images come with the ChatGPT plan. */
 export const IMAGE_VENDOR: Record<string, string> = { ...IMAGE_SOURCE_VENDOR, codex_chatgpt: "openai_chatgpt" };
@@ -226,6 +253,7 @@ export const SEARCH_ALIASES: Partial<Record<ServiceId, string>> = {
   openai_chatgpt: "codex",
   aihorde: "stable horde kobold kudos",
   local_model: "local built-in built in sidecar llama gguf offline free device no account",
+  ...Object.fromEntries(GENERATIVE_AUDIO_SOURCES.map((source) => [`music:${source}`, "music sound effects sfx"])),
 };
 export const KIND_ICONS = {
   chat: MessageSquare,
@@ -233,9 +261,10 @@ export const KIND_ICONS = {
   video: Film,
   voice: JOB.voice.icon,
   decision: JOB.decision.icon,
+  music: Music,
 } as const;
 export type ChipKind = keyof typeof KIND_ICONS;
-export const CHIP_KINDS: ChipKind[] = ["chat", "image", "video", "voice", "decision"];
+export const CHIP_KINDS: ChipKind[] = ["chat", "image", "video", "voice", "decision", "music"];
 export const MODEL_CHIP_KINDS = new Set<ChipKind>(["chat", "image", "video"]);
 /** Vendors and plans with an offline model list, in the order "A specific model…" picks from. */
 export const MODEL_SERVICES: APIProvider[] = [
@@ -356,6 +385,7 @@ export const MEDIA_KEY_URLS: Record<string, string> = {
   blockentropy: "https://blockentropy.ai/",
   seedance: "https://seedance2.ai/",
   elevenlabs: "https://elevenlabs.io/app/settings/api-keys",
+  sunoapi: "https://sunoapi.org/",
 };
 
 /** A plain reason for a failed test; the raw message stays visible below it. */

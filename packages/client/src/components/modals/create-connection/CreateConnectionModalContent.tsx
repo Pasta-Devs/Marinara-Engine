@@ -12,6 +12,7 @@ import {
   AUDIO_SOURCE_OPTIONS,
   type DecisionSource,
   type ChatMode,
+  type GenerativeAudioSource,
 } from "@marinara-engine/shared";
 import { Modal } from "../../ui/Modal";
 import {
@@ -46,7 +47,7 @@ import { ModelsStep } from "./ModelsStep";
 import { UseForStep } from "./UseForStep";
 import { ServiceListStep } from "./ServiceListStep";
 import { starAnchorOf } from "../../../hooks/use-model-star";
-import { isConnectionFlagTrue } from "../../../lib/connection-filters";
+import { filterAudioGenerationConnections, isConnectionFlagTrue } from "../../../lib/connection-filters";
 import { cn } from "../../../lib/utils";
 import {
   DECISION_BUILTIN,
@@ -66,6 +67,7 @@ import {
   kindsOf,
   NATIVE_DECISION_SOURCE,
   mediaBackendOf,
+  musicRowFields,
   ServiceTile,
   type AddableKind,
   type ChipKind,
@@ -201,7 +203,8 @@ export function CreateConnectionModalContent({
   const def = provider ? PROVIDERS[provider] : null;
   const keyless = !!provider && (isLocalAuthProvider(provider) || (!!selectedMedia && !selectedMedia.requiresApiKey));
   // LinkAPI, AI Horde and BeaverNet ride the custom provider, but they are online services with a key, not a local server.
-  const isLocal = (provider === "custom" && !hostedServiceOf(service)) || service === "decision:custom";
+  const isLocal =
+    (provider === "custom" && !hostedServiceOf(service)) || service === "decision:custom" || service === "music:custom";
   const isMedia = !!provider && !isChatProvider(provider);
   // Mirrors savingRef so the buttons stay disabled until a failed check has also cleaned up.
   const [saving, setSaving] = useState(false);
@@ -255,7 +258,7 @@ export function CreateConnectionModalContent({
     const media = mediaBackendOf(key);
     const hosted = hostedServiceOf(key);
     return media
-      ? media.name || t("connections.add.decisionServer")
+      ? media.name || t(media.job === "music" ? "connections.add.musicServer" : "connections.add.decisionServer")
       : isDevice(key)
         ? t(`connections.add.device.${key}`)
         : hosted
@@ -518,11 +521,16 @@ export function CreateConnectionModalContent({
     maxRequestsPerMinute: maxRpm ? Math.min(600, Math.max(1, Math.trunc(Number(maxRpm)))) : null,
     maxParallelJobs: maxJobs ? Math.min(16, Math.max(1, Math.trunc(Number(maxJobs)))) : null,
   });
+  // A Music & Sound Effects Model whose service changes leaves its account (the key is the old service's), so a
+  // music account's first Model starts on its service.
+  const firstRowSource =
+    selectedMedia?.job === "music" ? { audioGenerationSource: selectedMedia.source as GenerativeAudioSource } : {};
 
   /** The window closes on the place the user came from; the toast says what arrived. */
   const finishAdded = async (account: Target) => {
     setFinishing(true);
-    const count = await countModels(account.connectionId);
+    // A Music & Sound Effects account has no model list to count.
+    const count = selectedMedia?.job === "music" ? null : await countModels(account.connectionId);
     const label = name.trim() || presetName || serviceName(service ?? provider!);
     toast.success(
       count === null
@@ -610,6 +618,7 @@ export function CreateConnectionModalContent({
             apiKey: "",
             baseUrl: current.accountBaseUrl || withHttpScheme(baseUrl.trim()),
             accountId: current.accountId,
+            ...firstRowSource,
           })) as { id?: string };
           if (!recreated.id) throw new Error("Could not restore the account model");
           current = {
@@ -633,6 +642,7 @@ export function CreateConnectionModalContent({
         const created = await createAccount.mutateAsync({
           provider,
           ...accountFields(),
+          ...firstRowSource,
           // The Claude plan test sends one real request, so it needs a model; the first pick replaces it.
           ...(provider === "claude_subscription" ? { model: MODEL_LISTS.claude_subscription[0]?.id } : {}),
         });
@@ -657,21 +667,34 @@ export function CreateConnectionModalContent({
           baseUrl: current.accountBaseUrl || selectedMedia.defaultBaseUrl,
           ...(job === "decision"
             ? { provider: JOB_PROVIDER.decision, decisionSource: source as DecisionSource }
-            : job === "voice"
-              ? {
-                  provider: JOB_PROVIDER.voice,
-                  audioSource: source,
-                  ...(preset
-                    ? {
-                        model: preset.defaultModel,
-                        ...(preset.defaultVoice ? { audioVoice: preset.defaultVoice } : {}),
-                      }
-                    : {}),
-                }
-              : selectedMedia.image
-                ? { provider: "image_generation", imageGenerationSource: source, imageService: source }
-                : { provider: "video_generation", videoGenerationSource: source, videoService: source }),
+            : job === "music"
+              ? musicRowFields(
+                  source as GenerativeAudioSource,
+                  // The first one is what "Use the default Music & Sound Effects account" finds.
+                  !filterAudioGenerationConnections(allRows).some((row) =>
+                    ["defaultForAgents", "fallbackForAgents"].some((flag) =>
+                      isConnectionFlagTrue((row as Record<string, unknown>)[flag]),
+                    ),
+                  ),
+                )
+              : job === "voice"
+                ? {
+                    provider: JOB_PROVIDER.voice,
+                    audioSource: source,
+                    ...(preset
+                      ? {
+                          model: preset.defaultModel,
+                          ...(preset.defaultVoice ? { audioVoice: preset.defaultVoice } : {}),
+                        }
+                      : {}),
+                  }
+                : selectedMedia.image
+                  ? { provider: "image_generation", imageGenerationSource: source, imageService: source }
+                  : { provider: "video_generation", videoGenerationSource: source, videoService: source }),
         });
+        // ElevenLabs needs only its key. SunoAPI's music callback URL and a server's endpoint paths are set in its editor.
+        if (job === "music")
+          return source === "elevenlabs" ? finishAdded(current) : editInstead(current.accountId, current.connectionId);
         if (!forJob?.assign && !newChatMode) return openUseFor(current);
         assignJob(current.connectionId, selectedMedia.name);
         await finishAdded(current);
