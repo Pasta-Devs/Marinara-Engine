@@ -663,7 +663,7 @@ export function GameInput({
           aria-label={localizeUi("chat.input.attachFiles")}
           className={cn(
             // 40 px on touch screens, with a 44 px tall hit area (phone panel p8-06).
-            "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all active:scale-90 ov-hit-y [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10",
+            "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all active:scale-90 ov-hit-y touch:h-10 touch:w-10",
             attachments.length
               ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20 hover:bg-foreground/15"
               : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
@@ -720,7 +720,7 @@ export function GameInput({
             ref={addressButtonRef}
             onClick={() => setAddressMenuOpen((open) => !open)}
             className={cn(
-              "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all active:scale-90 ov-hit-y [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10",
+              "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all active:scale-90 ov-hit-y touch:h-10 touch:w-10",
               addressMode === "party"
                 ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20 hover:bg-foreground/15"
                 : addressMode === "gm"
@@ -805,7 +805,7 @@ export function GameInput({
           aria-label={diceTitle}
           aria-expanded={showDice}
           className={cn(
-            "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all active:scale-90 ov-hit-y [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10",
+            "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all active:scale-90 ov-hit-y touch:h-10 touch:w-10",
             showDice
               ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20 hover:bg-foreground/15"
               : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
@@ -824,7 +824,7 @@ export function GameInput({
             ref={emojiButtonRef}
             onClick={() => setEmojiOpen((v) => !v)}
             className={cn(
-              "flex h-8 w-8 items-center justify-center rounded-full transition-colors ov-hit-y [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10",
+              "flex h-8 w-8 items-center justify-center rounded-full transition-colors ov-hit-y touch:h-10 touch:w-10",
               emojiOpen
                 ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20"
                 : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
@@ -850,7 +850,7 @@ export function GameInput({
             onClick={() => void handleTranslateDraft()}
             disabled={disabled || !text.trim() || isTranslatingDraft}
             className={cn(
-              "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all duration-200 active:scale-90 ov-hit-y [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10",
+              "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all duration-200 active:scale-90 ov-hit-y touch:h-10 touch:w-10",
               !disabled && text.trim() && !isTranslatingDraft
                 ? "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70"
                 : "text-foreground/25",
@@ -884,7 +884,7 @@ export function GameInput({
               !queuedDice)
           }
           className={cn(
-            "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all duration-200 active:scale-90 ov-hit-y [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10",
+            "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all duration-200 active:scale-90 ov-hit-y touch:h-10 touch:w-10",
             (text.trim() ||
               attachments.length > 0 ||
               (pendingMoveLabel && addressMode === "scene") ||

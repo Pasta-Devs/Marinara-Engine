@@ -81,7 +81,7 @@ export function AgentAction({
   const { installedById, busyId, pending, install, open } = useOrganizer();
   const { t: localizeUi } = useUiTranslation();
   const installed = installedById.get(entry.manifest.id);
-  const sizing = size === "lg" ? "h-10 px-5 text-sm" : "h-8 px-3 text-xs [@media(pointer:coarse)]:h-11";
+  const sizing = size === "lg" ? "h-10 px-5 text-sm" : "h-8 px-3 text-xs touch:h-11";
   const stop = (event: MouseEvent) => event.stopPropagation();
   if (busyId === entry.manifest.id) {
     return (
@@ -147,7 +147,7 @@ export function MenuButton({ entry, className }: { entry: OrganizerEntry; classN
       type="button"
       className={cn(
         SECONDARY_ACTION,
-        "h-8 w-8 shrink-0 p-0 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11",
+        "h-8 w-8 shrink-0 p-0 touch:h-11 touch:w-11",
         className,
       )}
       aria-label={localizeUi("ui.agents.organizer.moreFor", { name: entry.manifest.name })}

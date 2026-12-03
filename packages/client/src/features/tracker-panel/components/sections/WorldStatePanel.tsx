@@ -275,7 +275,7 @@ function WorldCustomFieldPlate({
   return (
     <div
       className={cn(
-        "@container relative min-h-[2.25rem] min-w-0 transition-colors duration-200 [@media(pointer:coarse)]:min-h-11",
+        "@container relative min-h-[2.25rem] min-w-0 transition-colors duration-200 touch:min-h-11",
         className,
       )}
       title={name}
@@ -284,7 +284,7 @@ function WorldCustomFieldPlate({
         className={cn(
           "relative z-[1] grid h-full items-center gap-1 px-1 py-0.5 text-left @min-[380px]:px-1.5",
           "grid-cols-[1.5rem_minmax(2.6rem,0.42fr)_minmax(0,1fr)] @min-[380px]:grid-cols-[1.7rem_minmax(3rem,0.4fr)_minmax(0,1fr)]",
-          deleteMode && "pr-7 [@media(pointer:coarse)]:pr-12",
+          deleteMode && "pr-7 touch:pr-12",
         )}
       >
         <div className="relative flex h-full min-h-[2rem] w-full items-center justify-center overflow-hidden bg-[color-mix(in_srgb,var(--background)_18%,transparent)]">
@@ -340,7 +340,7 @@ function WorldCustomFieldPlate({
           }}
           title={localizeUi("ui.trackerPanel.charactertrackercard.removeValue1", { value1: name })}
           aria-label={localizeUi("ui.trackerPanel.charactertrackercard.removeValue1", { value1: name })}
-          className="absolute right-1 top-1/2 z-[4] flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--background)]/85 text-[var(--destructive)] shadow-sm ring-1 ring-[var(--border)]/70 backdrop-blur-sm transition-all hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-[var(--border)] active:scale-90 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
+          className="absolute right-1 top-1/2 z-[4] flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--background)]/85 text-[var(--destructive)] shadow-sm ring-1 ring-[var(--border)]/70 backdrop-blur-sm transition-all hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-[var(--border)] active:scale-90 touch:h-11 touch:w-11"
         >
           <X size="0.625rem" />
         </button>

@@ -140,16 +140,16 @@ export function WorldRenderedEdit({
       {(lockMode || locked) && (
         <span
           className={cn(
-            "pointer-events-none absolute top-1/2 z-[12] flex h-3.5 w-3.5 -translate-y-1/2 items-center justify-center rounded-[2px] bg-[var(--background)]/58 shadow-[0_0_6px_color-mix(in_srgb,var(--foreground)_10%,transparent)] ring-1 ring-[var(--border)] transition-opacity duration-150 [@media(pointer:coarse)]:h-4 [@media(pointer:coarse)]:w-4",
+            "pointer-events-none absolute top-1/2 z-[12] flex h-3.5 w-3.5 -translate-y-1/2 items-center justify-center rounded-[2px] bg-[var(--background)]/58 shadow-[0_0_6px_color-mix(in_srgb,var(--foreground)_10%,transparent)] ring-1 ring-[var(--border)] transition-opacity duration-150 touch:h-4 touch:w-4",
             controlsSide === "left" ? "left-0.5" : "right-0.5",
             locked ? "text-[var(--foreground)] opacity-90" : "text-[var(--muted-foreground)] opacity-50",
           )}
           aria-hidden="true"
         >
           {locked ? (
-            <Lock className="h-2.5 w-2.5 [@media(pointer:coarse)]:h-3 [@media(pointer:coarse)]:w-3" />
+            <Lock className="h-2.5 w-2.5 touch:h-3 touch:w-3" />
           ) : (
-            <Unlock className="h-2.5 w-2.5 [@media(pointer:coarse)]:h-3 [@media(pointer:coarse)]:w-3" />
+            <Unlock className="h-2.5 w-2.5 touch:h-3 touch:w-3" />
           )}
         </span>
       )}

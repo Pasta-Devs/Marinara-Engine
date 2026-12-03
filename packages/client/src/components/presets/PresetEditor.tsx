@@ -2657,7 +2657,7 @@ function SectionsTab({
           <button
             type="button"
             onClick={() => handleAddSection()}
-            className="flex min-h-9 w-full [@media(pointer:coarse)]:min-h-11 items-center gap-2 rounded-lg px-3 py-1.5 text-xs text-[var(--marinara-editor-text)] hover:bg-[var(--marinara-editor-control-bg-hover)]"
+            className="flex min-h-9 w-full touch:min-h-11 items-center gap-2 rounded-lg px-3 py-1.5 text-xs text-[var(--marinara-editor-text)] hover:bg-[var(--marinara-editor-control-bg-hover)]"
           >
             <MessageSquare size="0.8125rem" /> {localizeUi("ui.presets.sectionstab.promptBlock")}
           </button>
@@ -2672,7 +2672,7 @@ function SectionsTab({
                 type="button"
                 key={type}
                 onClick={() => handleAddSection({ isMarker: true, markerType: type })}
-                className="flex min-h-9 w-full [@media(pointer:coarse)]:min-h-11 items-center gap-2 rounded-lg px-3 py-1.5 text-xs text-[var(--marinara-editor-text)] hover:bg-[var(--marinara-editor-control-bg-hover)]"
+                className="flex min-h-9 w-full touch:min-h-11 items-center gap-2 rounded-lg px-3 py-1.5 text-xs text-[var(--marinara-editor-text)] hover:bg-[var(--marinara-editor-control-bg-hover)]"
               >
                 <Layers size="0.8125rem" className="mari-chrome-accent-icon mari-accent-animated" /> {markerLabel(type)}
               </button>
@@ -2688,7 +2688,7 @@ function SectionsTab({
                   type="button"
                   key={agent.id}
                   onClick={() => handleAddSection({ agentType: agent.type, agentName: agent.name })}
-                  className="flex min-h-9 w-full [@media(pointer:coarse)]:min-h-11 items-center justify-start gap-2 rounded-lg px-3 py-1.5 text-left text-xs text-[var(--marinara-editor-text)] hover:bg-[var(--marinara-editor-control-bg-hover)]"
+                  className="flex min-h-9 w-full touch:min-h-11 items-center justify-start gap-2 rounded-lg px-3 py-1.5 text-left text-xs text-[var(--marinara-editor-text)] hover:bg-[var(--marinara-editor-control-bg-hover)]"
                 >
                   <Sparkles size="0.8125rem" className="mari-chrome-accent-icon mari-accent-animated" /> {agent.name}{" "}
                   {localizeUi("ui.presets.sectionstab.agent")}

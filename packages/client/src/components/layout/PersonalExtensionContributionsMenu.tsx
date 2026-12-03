@@ -13,7 +13,7 @@ import { cn } from "../../lib/utils";
 import { PersonalExtensionContributionIcon } from "../extensions/PersonalExtensionContributionIcon";
 
 const TOPBAR_CONTRIBUTION_CLASS =
-  "mari-topbar-action relative flex h-8 w-8 items-center justify-center rounded-lg p-0 text-[var(--muted-foreground)] transition-all hover:bg-[var(--accent)] hover:text-[var(--foreground)] active:scale-95 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9";
+  "mari-topbar-action relative flex h-8 w-8 items-center justify-center rounded-lg p-0 text-[var(--muted-foreground)] transition-all hover:bg-[var(--accent)] hover:text-[var(--foreground)] active:scale-95 touch:h-9 touch:w-9";
 
 function ContributionAttribution({ contribution }: { contribution: PersonalExtensionHostContribution }) {
   const { t } = useTranslation();
@@ -207,7 +207,7 @@ export function PersonalExtensionContributionsMenu() {
         aria-label={t("extensions.contributions.openMenu")}
         title={t("extensions.contributions.title")}
         className={cn(
-          "mari-topbar-action relative flex h-8 w-8 items-center justify-center rounded-lg p-0 transition-all active:scale-95 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9",
+          "mari-topbar-action relative flex h-8 w-8 items-center justify-center rounded-lg p-0 transition-all active:scale-95 touch:h-9 touch:w-9",
           open
             ? "bg-[var(--accent)] text-[var(--foreground)]"
             : "text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]",

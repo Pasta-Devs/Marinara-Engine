@@ -234,7 +234,7 @@ export function ImageReferenceRow({
                   onChange={(event) => setRole(index, event.target.value as ImageReferenceRole)}
                   aria-label={localizeUi("ui.ui.imagereferencepicker.jobLabel", { number: index + 1 })}
                   className={cn(
-                    "mari-chrome-field block h-7 min-h-0 w-full appearance-none truncate rounded-md py-0 pl-1.5 pr-5 text-[0.6875rem] max-sm:text-[13px] [@media(pointer:coarse)]:h-11",
+                    "mari-chrome-field block h-7 min-h-0 w-full appearance-none truncate rounded-md py-0 pl-1.5 pr-5 text-[0.6875rem] max-sm:text-[13px] touch:h-11",
                     notSent && "opacity-50",
                   )}
                 >
@@ -299,7 +299,7 @@ export function ImageReferenceRow({
             type="button"
             disabled={disabled}
             onClick={() => onChange(sentImageReferences(references, limit))}
-            className="inline-flex min-h-7 shrink-0 items-center rounded-md bg-[var(--secondary)] px-2.5 text-[0.6875rem] font-medium text-[var(--foreground)] ring-1 ring-[var(--border)] disabled:opacity-50 max-sm:text-[13px] [@media(pointer:coarse)]:min-h-11"
+            className="inline-flex min-h-7 shrink-0 items-center rounded-md bg-[var(--secondary)] px-2.5 text-[0.6875rem] font-medium text-[var(--foreground)] ring-1 ring-[var(--border)] disabled:opacity-50 max-sm:text-[13px] touch:min-h-11"
           >
             {localizeUi("ui.ui.imagereferencepicker.removeExtras")}
           </button>
@@ -466,7 +466,7 @@ export function ImageReferenceChooser({
             onClick={onBack}
             aria-label={localizeUi("ui.ui.imagereferencepicker.back")}
             title={localizeUi("ui.ui.imagereferencepicker.back")}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--muted-foreground)] transition-colors [@media(hover:hover)]:hover:text-[var(--foreground)] [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--muted-foreground)] transition-colors [@media(hover:hover)]:hover:text-[var(--foreground)] touch:h-11 touch:w-11"
           >
             <ArrowLeft size="1rem" />
           </button>
@@ -488,7 +488,7 @@ export function ImageReferenceChooser({
             title={tab.title}
             onClick={() => onTabChange(tab.id)}
             className={cn(
-              "min-h-8 min-w-0 flex-1 truncate rounded-md px-2 text-xs transition-colors max-sm:text-[13px] [@media(pointer:coarse)]:min-h-11",
+              "min-h-8 min-w-0 flex-1 truncate rounded-md px-2 text-xs transition-colors max-sm:text-[13px] touch:min-h-11",
               activeTab === tab.id
                 ? "bg-[var(--background)] font-medium text-[var(--foreground)] shadow-sm"
                 : "text-[var(--muted-foreground)] [@media(hover:hover)]:hover:text-[var(--foreground)]",
@@ -507,7 +507,7 @@ export function ImageReferenceChooser({
           <button
             type="button"
             onClick={onChooseFiles}
-            className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[var(--secondary)] px-3 text-xs font-medium text-[var(--foreground)] ring-1 ring-[var(--border)] max-sm:text-[13px] [@media(pointer:coarse)]:min-h-11"
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[var(--secondary)] px-3 text-xs font-medium text-[var(--foreground)] ring-1 ring-[var(--border)] max-sm:text-[13px] touch:min-h-11"
           >
             <Upload size="0.875rem" />
             {localizeUi("ui.ui.imagereferencepicker.chooseFiles")}

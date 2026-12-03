@@ -72,14 +72,14 @@ export function SearchInput({
     <div
       className={cn(
         "mari-chrome-field mari-search-field group flex min-w-0 items-center text-foreground/55 focus-within:border-[var(--marinara-chat-chrome-input-border-focus)] focus-within:shadow-[0_0_0_0.125rem_var(--marinara-chat-chrome-focus-ring)]",
-        compact ? "min-h-9 md:min-h-8" : "min-h-11 md:min-h-9 [@media(pointer:coarse)]:min-h-11",
+        compact ? "min-h-9 md:min-h-8" : "min-h-11 md:min-h-9 touch:min-h-11",
         className,
       )}
     >
       <label
         className={cn(
           "flex min-w-0 flex-1 items-center gap-2 self-stretch ps-2.5 pe-2.5",
-          compact ? "min-h-9 md:min-h-8" : "min-h-11 md:min-h-9 [@media(pointer:coarse)]:min-h-11",
+          compact ? "min-h-9 md:min-h-8" : "min-h-11 md:min-h-9 touch:min-h-11",
         )}
       >
         {busy ? <Spinner size="sm" /> : <Search size="0.875rem" className="shrink-0" aria-hidden />}
@@ -136,7 +136,7 @@ export function SearchInput({
           title={t("connections.list.clearSearch")}
           className={cn(
             "-ms-2.5 flex shrink-0 items-center justify-center rounded-lg hover:text-foreground",
-            compact ? "h-8 w-8" : "h-11 w-11 md:h-9 md:w-9 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11",
+            compact ? "h-8 w-8" : "h-11 w-11 md:h-9 md:w-9 touch:h-11 touch:w-11",
             FOCUS,
           )}
         >

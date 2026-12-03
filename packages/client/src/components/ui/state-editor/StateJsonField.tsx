@@ -59,7 +59,7 @@ export function StateJsonField({
   // Touch devices bump textareas to 1rem (no iOS zoom, see globals.css); the gutter follows so the
   // numbers stay on their lines.
   const typeClass = cn(
-    "font-mono leading-relaxed [@media(pointer:coarse)]:text-base",
+    "font-mono leading-relaxed touch:text-base",
     compact ? "text-[0.625rem]" : "text-xs",
   );
 

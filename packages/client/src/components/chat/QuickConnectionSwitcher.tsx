@@ -198,7 +198,7 @@ export function QuickConnectionSwitcher({
                     : "ui.chat.quickconnectionswitcher.useRandomConnectionFromPool",
                 )}
                 className={cn(
-                  "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg outline-none transition-colors hover:bg-foreground/10 focus-visible:ring-1 focus-visible:ring-foreground/25 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11",
+                  "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg outline-none transition-colors hover:bg-foreground/10 focus-visible:ring-1 focus-visible:ring-foreground/25 touch:h-11 touch:w-11",
                   isRandom
                     ? "text-[var(--marinara-chat-chrome-accent)]"
                     : "text-foreground/55 hover:text-foreground/80",
@@ -210,7 +210,7 @@ export function QuickConnectionSwitcher({
                 type="button"
                 onClick={close}
                 aria-label={localizeUi("common.close")}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-foreground/55 outline-none transition-colors hover:bg-foreground/10 hover:text-foreground/80 focus-visible:ring-1 focus-visible:ring-foreground/25 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-foreground/55 outline-none transition-colors hover:bg-foreground/10 hover:text-foreground/80 focus-visible:ring-1 focus-visible:ring-foreground/25 touch:h-11 touch:w-11"
               >
                 <X size="1rem" aria-hidden />
               </button>
@@ -251,7 +251,7 @@ export function QuickConnectionSwitcher({
         aria-label={localizeUi("chat.settings.connectionModel.buttonLabel", { model: chipName })}
         title={chipName}
         className={cn(
-          "flex h-8 w-8 items-center justify-center rounded-xl transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/25 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11",
+          "flex h-8 w-8 items-center justify-center rounded-xl transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/25 touch:h-11 touch:w-11",
           open
             ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20"
             : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",

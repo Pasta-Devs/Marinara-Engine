@@ -496,7 +496,7 @@ export function FeaturedCharacterTrackerCard({
                   onClick={() => removeCustomField(name)}
                   title={localizeUi("ui.trackerPanel.charactertrackercard.removeValue1", { value1: name })}
                   aria-label={localizeUi("ui.trackerPanel.charactertrackercard.removeValue1", { value1: name })}
-                  className="flex h-5 w-5 items-center justify-center justify-self-end rounded text-[var(--destructive)] transition-all hover:bg-[var(--destructive)]/10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--border)] active:scale-90 [@media(pointer:coarse)]:h-6 [@media(pointer:coarse)]:w-6"
+                  className="flex h-5 w-5 items-center justify-center justify-self-end rounded text-[var(--destructive)] transition-all hover:bg-[var(--destructive)]/10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--border)] active:scale-90 touch:h-6 touch:w-6"
                 >
                   <X size="0.625rem" />
                 </button>

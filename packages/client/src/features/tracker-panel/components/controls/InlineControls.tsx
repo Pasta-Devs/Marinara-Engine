@@ -239,7 +239,7 @@ export function InlineEdit({
         multilinePreviewLineCount ? "items-start overflow-hidden" : "items-center",
         locked &&
           "bg-[color-mix(in_srgb,var(--foreground)_8%,transparent)] text-[var(--foreground)] ring-1 ring-[color-mix(in_srgb,var(--foreground)_30%,transparent)]",
-        lockToggleActive && "cursor-pointer [@media(pointer:coarse)]:min-h-[1.75rem]",
+        lockToggleActive && "cursor-pointer touch:min-h-[1.75rem]",
         className,
       )}
       style={style}
@@ -423,7 +423,7 @@ export function InlineNumber({
             ? "bg-[color-mix(in_srgb,var(--foreground)_8%,transparent)] ring-1 ring-[color-mix(in_srgb,var(--foreground)_30%,transparent)]"
             : "opacity-90 ring-transparent hover:ring-[var(--border)]/60",
           className,
-          "[@media(pointer:coarse)]:min-h-[1.75rem]",
+          "touch:min-h-[1.75rem]",
         )}
       >
         <span>{numericValue}</span>
