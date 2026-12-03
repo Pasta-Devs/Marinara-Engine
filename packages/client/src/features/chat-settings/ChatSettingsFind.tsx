@@ -381,8 +381,14 @@ function showNote(after: HTMLElement, text: string, action?: { label: string; ru
  * Scrolls to what was found, marks it for a moment and moves the keyboard there: its control, else the first control
  * in it (a select beside a plain label), else its window. Focus only moves while the user has not moved on.
  */
-function markFound(element: HTMLElement, focusTarget: HTMLElement | null, mayFocus: boolean) {
-  element.scrollIntoView({ block: "center", behavior: scrollBehavior() });
+function markFound(
+  element: HTMLElement,
+  focusTarget: HTMLElement | null,
+  mayFocus: boolean,
+  block: ScrollLogicalPosition = "center",
+) {
+  // A section opens at its top, so what is in it reads from the start; a single control stays centred (panel 4 #52).
+  element.scrollIntoView({ block, behavior: scrollBehavior() });
   if (mayFocus) {
     const target =
       focusTarget ??
@@ -457,7 +463,7 @@ export async function jumpToChatSettings(
   const gone = () =>
     stale() || root.getClientRects().length === 0 || sectionToggle?.getAttribute("aria-expanded") === "false";
   if (!setting) {
-    markFound(header ?? root, sectionToggle, mayFocus());
+    markFound(header ?? root, sectionToggle, mayFocus(), "start");
     return;
   }
 
@@ -484,7 +490,7 @@ export async function jumpToChatSettings(
   // The setting belongs to an agent this chat has not added: say which, and offer to add it (or get it first).
   const missingAgent = setting.card && scope === (body ?? root) ? findMissingAgent(sectionId, setting.card) : null;
   if (missingAgent) {
-    markFound(header ?? root, sectionToggle, mayFocus());
+    markFound(header ?? root, sectionToggle, mayFocus(), "start");
     const chatId = useChatStore.getState().activeChatId;
     showNote(
       header ?? root,
@@ -515,7 +521,7 @@ export async function jumpToChatSettings(
     showNote(row, t("chat.settings.find.turnOn", { switch: setting.shownBy, setting: setting.label }));
     return;
   }
-  markFound(header ?? root, sectionToggle, mayFocus());
+  markFound(header ?? root, sectionToggle, mayFocus(), "start");
   showNote(header ?? root, t("chat.settings.find.notShown", { setting: setting.label }));
 }
 

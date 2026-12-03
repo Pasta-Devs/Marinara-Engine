@@ -84,7 +84,8 @@ export function PersonaSection({
         {/* Currently selected persona */}
         {chat.personaId || chat.personaCharacterId ? (
           <>
-            <div className="flex items-center gap-2.5 rounded-lg bg-[var(--primary)]/10 px-2.5 py-2">
+            {/* The same row edges and button spacing as a Characters row, so the two edit pencils line up (panel 4 #47). */}
+            <div className="flex items-center gap-2 rounded-lg bg-[var(--primary)]/10 px-2 py-2">
               <button
                 type="button"
                 onClick={() => setShowPersonaPicker((open) => !open)}
@@ -139,7 +140,7 @@ export function PersonaSection({
                   );
                 })()}
               </button>
-              <div className="ml-auto flex shrink-0 items-center gap-1">
+              <div className="ml-auto flex shrink-0 items-center gap-2">
                 <button
                   type="button"
                   onClick={() =>

@@ -2093,6 +2093,7 @@ export function ChatRoleplaySurface({
           ambientVisualsPaused && "mari-generation-render-paused",
         )}
         data-chat-mode="roleplay"
+        data-chat-background={shownChatBackground ? "" : undefined}
         data-roleplay-presentation={visualNovel ? "visual-novel" : "classic"}
         data-chat-position={sideChatPosition}
         data-roleplay-custom-width={roleplayChatWidthPercent !== null || undefined}

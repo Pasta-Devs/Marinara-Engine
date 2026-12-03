@@ -514,6 +514,10 @@
    ───────────────────────────────────────────── */
 [data-theme="light"] {
   color-scheme: light;
+  /* Every switch's off track (Settings, Library rows, Chat settings) at 3:1 or better against the page in the light
+     styles; the track and the thumb's ring were about 1.5-2:1 (panel 4 #46, WCAG 1.4.11). Dark styles keep each
+     switch's own off colour. A theme can set it. */
+  --ov-switch-off: color-mix(in srgb, var(--foreground) 52%, var(--background));
   /* Dark text thinned over a near-white panel lands at 4.4:1 at 58%; 66% clears 4.5:1 for the 10-12px muted
      lines (Home widget descriptions, "24m ago") (QC Nov 22 K18). */
   --marinara-chat-chrome-panel-muted: var(
@@ -2739,8 +2743,23 @@
   }
 }
 
+/* The composer's Emoji / Kaomoji / GIF tabs keep each name on one line at large text sizes; the row scrolls sideways
+   when the names no longer fit, instead of breaking "Kaomoji" mid-word (panel 4 #52). */
+[data-conversation-media-picker] [role="tablist"].mari-chrome-segmented {
+  grid-template-columns: none !important;
+  grid-auto-columns: minmax(max-content, 1fr);
+  grid-auto-flow: column;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+[data-conversation-media-picker] [role="tablist"] > [role="tab"] > span {
+  overflow-wrap: normal;
+  word-break: normal;
+  white-space: nowrap;
+}
+
 .mari-chat-option-switch {
-  background: var(--marinara-chat-option-switch-off);
+  background: var(--ov-switch-off, var(--marinara-chat-option-switch-off));
 }
 
 .mari-chat-option-switch--active {

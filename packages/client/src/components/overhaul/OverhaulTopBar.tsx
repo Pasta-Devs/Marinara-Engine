@@ -1099,20 +1099,40 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
         </button>
         <div className="ov-topbar__right">
           <MariTopbarStatus state={mariEdgeGlow} />
-          {chatOnScreen && activeChat ? (
-            <button
-              type="button"
-              className={cn("ov-text-btn", chatSettingsOn && "is-on")}
-              aria-expanded={chatSettingsOn}
-              data-window-opener={CHAT_SETTINGS_WINDOW_ID}
-              onClick={(event) => toggleChatSettings(event.currentTarget)}
-            >
-              <Settings2 size={15} aria-hidden="true" />
-              <span>{localize("Chat settings")}</span>
-              <ChatSettingsSummary chat={activeChat} fallback={modeLabel} />
-            </button>
-          ) : null}
-          {chatOnScreen && activeChat?.mode === "game" ? <GamePaneToggle /> : null}
+          {/* Chat settings keeps one width on every tab, so moving between a chat, AIO and Home never resizes
+              the tab strip: the "Mode · model" line has a fixed box (it truncates inside it), the game pane button
+              has a held place, and with no chat on screen the button stays, switched off (owner, Dec 3). */}
+          <div className="ov-topbar__chat" data-chat-settings-slot="">
+            {chatOnScreen && activeChat ? (
+              <button
+                type="button"
+                className={cn("ov-text-btn", chatSettingsOn && "is-on")}
+                aria-expanded={chatSettingsOn}
+                data-window-opener={CHAT_SETTINGS_WINDOW_ID}
+                onClick={(event) => toggleChatSettings(event.currentTarget)}
+              >
+                <Settings2 size={15} aria-hidden="true" />
+                <span>{localize("Chat settings")}</span>
+                <ChatSettingsSummary chat={activeChat} fallback={modeLabel} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="ov-text-btn"
+                disabled
+                title={localize("Open a chat to use Chat settings")}
+              >
+                <Settings2 size={15} aria-hidden="true" />
+                <span>{localize("Chat settings")}</span>
+                <small data-chat-settings-summary="" aria-hidden="true" />
+              </button>
+            )}
+            {chatOnScreen && activeChat?.mode === "game" ? (
+              <GamePaneToggle />
+            ) : (
+              <span className="ov-icon-btn ov-topbar__chat-spacer" aria-hidden="true" />
+            )}
+          </div>
           <span className="ov-vsep" aria-hidden="true" />
           <PersonalExtensionTopbarButtons />
           <PersonalExtensionContributionsMenu />

@@ -5,10 +5,11 @@
 // Appearance; "Default look" turns custom themes off for this chat. A chat with one character
 // can make its pick that character's default, so its other chats get it too.
 // ──────────────────────────────────────────────
-import { ChevronDown, Palette } from "lucide-react";
+import { Palette } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import type { Chat } from "@marinara-engine/shared";
+import { Select } from "../../../components/ui/Select";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 import { useThemes } from "../../../hooks/use-themes";
 import { useUpdateChatMetadata } from "../../../hooks/use-chats";
@@ -70,31 +71,22 @@ export function ChatThemeSection({ chat, style }: { chat: Chat; style?: CSSPrope
       )}
     >
       <div className="flex flex-col gap-2">
-        <div className="relative min-w-0">
-          <select
-            value={missing ? FOLLOW : value}
-            onChange={(event) => choose(event.target.value)}
-            aria-label={t("theming.chat.label", "Theme")}
-            className="mari-preset-native-select w-full appearance-none truncate rounded-lg bg-[var(--secondary)] px-3 py-2 pr-8 text-xs text-[var(--foreground)] outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]/40"
-          >
-            <option value={FOLLOW}>
-              {appTheme
+        <Select
+          label={t("theming.chat.label", "Theme")}
+          value={missing ? FOLLOW : value}
+          onChange={choose}
+          options={[
+            {
+              value: FOLLOW,
+              label: appTheme
                 ? t("theming.chat.followNamed", "Follow the app ({{name}})", { name: appTheme.name })
-                : t("theming.chat.follow", "Follow the app")}
-            </option>
-            <option value={DEFAULT}>{t("theming.chat.default", "Default look (no custom theme)")}</option>
-            {themes.map((theme) => (
-              <option key={theme.id} value={theme.id}>
-                {theme.name}
-              </option>
-            ))}
-          </select>
-          <ChevronDown
-            aria-hidden
-            size="0.75rem"
-            className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]"
-          />
-        </div>
+                : t("theming.chat.follow", "Follow the app"),
+            },
+            { value: DEFAULT, label: t("theming.chat.default", "Default look (no custom theme)") },
+            ...themes.map((theme) => ({ value: theme.id, label: theme.name })),
+          ]}
+          className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)]"
+        />
         <p className="text-[0.6875rem] text-[var(--muted-foreground)]" data-chat-theme-source>
           {own !== undefined
             ? t("theming.chat.sourceChat", "This chat's own pick.")

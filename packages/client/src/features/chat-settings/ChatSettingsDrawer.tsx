@@ -218,6 +218,7 @@ import { useDefaultPreset, usePresetFull, usePresets } from "../../hooks/use-pre
 import { useConnections } from "../../hooks/use-connections";
 import { NeedsModelChip, agentModelNeed } from "../../components/connections/NeedsModelChip";
 import { ConnectionSelect } from "../../components/connections/ConnectionSelect";
+import { Select } from "../../components/ui/Select";
 import { useChatOffersLocalModel } from "../../components/connections/ConnectionSwitcherBody";
 import {
   isCapabilityPackageAvailable,
@@ -1981,11 +1982,12 @@ export function ChatSettingsDrawer({
               : "ui.chat.chatsettingsdrawer.illustratorDecisionChecksNoModel",
           )}
         </span>
-        <select
+        <Select
+          label={localizeUi("ui.chat.chatsettingsdrawer.illustratorDecisionChecks")}
           value={value}
           disabled={!hasDecisionModel && value === "off"}
-          onChange={(e) => {
-            const picked = e.target.value.split("+");
+          onChange={(next) => {
+            const picked = next.split("+");
             updateMetaInOrder.mutate({
               id: chat.id,
               illustratorDecisionLocationCheck: picked.includes("location"),
@@ -1993,14 +1995,9 @@ export function ChatSettingsDrawer({
               illustratorDecisionTimeCheck: picked.includes("time"),
             });
           }}
-          className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50 disabled:opacity-60"
-        >
-          {options.map((option) => (
-            <option key={option} value={option}>
-              {optionLabel(option)}
-            </option>
-          ))}
-        </select>
+          options={options.map((option) => ({ value: option, label: optionLabel(option) }))}
+          className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] disabled:opacity-60"
+        />
       </label>
     );
   };
@@ -2381,16 +2378,19 @@ export function ChatSettingsDrawer({
           <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.chat.chatsettingsdrawer.customMusicSource")}
           </span>
-          <select
+          <Select
+            label={localizeUi("ui.chat.chatsettingsdrawer.customMusicSource")}
             value={customMusicSource}
-            onChange={(event) =>
-              void updateCustomMusicLibrary({ customMusicSource: event.target.value as CustomMusicSource })
-            }
-            className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)]"
-          >
-            <option value="game-assets">{localizeUi("game.toolbar.assets")}</option>
-            <option value="folder">{localizeUi("ui.chat.musicdjsetupfields.folderOnThisDevice")}</option>
-          </select>
+            onChange={(next) => void updateCustomMusicLibrary({ customMusicSource: next })}
+            options={[
+              { value: "game-assets" as CustomMusicSource, label: localizeUi("game.toolbar.assets") },
+              {
+                value: "folder" as CustomMusicSource,
+                label: localizeUi("ui.chat.musicdjsetupfields.folderOnThisDevice"),
+              },
+            ]}
+            className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] disabled:opacity-60"
+          />
         </label>
       )}
 
@@ -2706,24 +2706,24 @@ export function ChatSettingsDrawer({
                     <span className="mt-1 text-[0.625rem] font-medium text-[var(--foreground)]">
                       {localizeUi("ui.chat.chatsettingsdrawer.imageStyle")}
                     </span>
-                    <select
-                      aria-label={localizeUi("ui.chat.chatsettingsdrawer.imageStyle")}
+                    <Select
+                      label={localizeUi("ui.chat.chatsettingsdrawer.imageStyle")}
                       value={agentImageStyleProfileId}
-                      onChange={(event) => updateCustomAgentImageStyle(agent.id, event.target.value)}
-                      className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50"
-                    >
-                      <option value="">{localizeUi("ui.chat.chatsettingsdrawer.chatDefault")}</option>
-                      {agentImageStyleProfileMissing && (
-                        <option value={agentImageStyleProfileId}>
-                          {localizeUi("ui.chat.chatsettingsdrawer.missingStyleProfile")}
-                        </option>
-                      )}
-                      {imageStyleProfiles.profiles.map((profile) => (
-                        <option key={profile.id} value={profile.id}>
-                          {profile.name}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(next) => updateCustomAgentImageStyle(agent.id, next)}
+                      options={[
+                        { value: "", label: localizeUi("ui.chat.chatsettingsdrawer.chatDefault") },
+                        ...(agentImageStyleProfileMissing
+                          ? [
+                              {
+                                value: agentImageStyleProfileId,
+                                label: localizeUi("ui.chat.chatsettingsdrawer.missingStyleProfile"),
+                              },
+                            ]
+                          : []),
+                        ...imageStyleProfiles.profiles.map((profile) => ({ value: profile.id, label: profile.name })),
+                      ]}
+                      className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] disabled:opacity-60"
+                    />
                     <AgentDefaultStatus
                       overridden={agentImageStyleProfileId.length > 0 && !agentImageStyleProfileMissing}
                       onReset={() => updateCustomAgentImageStyle(agent.id, "")}
@@ -2961,21 +2961,24 @@ export function ChatSettingsDrawer({
           <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.chat.chatsettingsdrawer.avatarDisplay")}
           </span>
-          <select
+          <Select
+            label={localizeUi("ui.chat.chatsettingsdrawer.avatarDisplay")}
             value={typeof metadata.roleplayAvatarStyle === "string" ? metadata.roleplayAvatarStyle : ""}
-            onChange={(event) => updateMeta.mutate({ id: chat.id, roleplayAvatarStyle: event.target.value || null })}
-          >
-            <option value="">
-              {localizeUi("ui.chat.chatsettingsdrawer.avatarDisplayDefault", {
-                style: localizeUi(`ui.chat.chatsettingsdrawer.avatarStyle.${globalAvatarStyle}`),
-              })}
-            </option>
-            {ROLEPLAY_AVATAR_STYLES.map((style) => (
-              <option key={style} value={style}>
-                {localizeUi(`ui.chat.chatsettingsdrawer.avatarStyle.${style}`)}
-              </option>
-            ))}
-          </select>
+            onChange={(next) => updateMeta.mutate({ id: chat.id, roleplayAvatarStyle: next || null })}
+            options={[
+              {
+                value: "",
+                label: localizeUi("ui.chat.chatsettingsdrawer.avatarDisplayDefault", {
+                  style: localizeUi(`ui.chat.chatsettingsdrawer.avatarStyle.${globalAvatarStyle}`),
+                }),
+              },
+              ...ROLEPLAY_AVATAR_STYLES.map((style) => ({
+                value: style as string,
+                label: localizeUi(`ui.chat.chatsettingsdrawer.avatarStyle.${style}`),
+              })),
+            ]}
+            className="min-w-0 max-w-[60%] rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)]"
+          />
         </label>
       ) : null,
     hostedRoom,
@@ -4512,22 +4515,21 @@ export function ChatSettingsDrawer({
                                 <span className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
                                   {localizeUi("ui.chat.chatsettingsdrawer.illustratorMakesHelp")}
                                 </span>
-                                <select
+                                <Select
+                                  label={localizeUi("ui.chat.chatsettingsdrawer.illustratorMakes")}
                                   value={normalizeIllustratorVideoMode(metadata.illustratorVideoMode)}
-                                  onChange={(e) =>
+                                  onChange={(next) =>
                                     updateMeta.mutate({
                                       id: chat.id,
-                                      illustratorVideoMode: normalizeIllustratorVideoMode(e.target.value),
+                                      illustratorVideoMode: normalizeIllustratorVideoMode(next),
                                     })
                                   }
-                                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50"
-                                >
-                                  {ILLUSTRATOR_VIDEO_MODES.map((mode) => (
-                                    <option key={mode} value={mode}>
-                                      {localizeUi(`ui.chat.chatsettingsdrawer.illustratorVideoMode.${mode}`)}
-                                    </option>
-                                  ))}
-                                </select>
+                                  options={ILLUSTRATOR_VIDEO_MODES.map((mode) => ({
+                                    value: mode,
+                                    label: localizeUi(`ui.chat.chatsettingsdrawer.illustratorVideoMode.${mode}`),
+                                  }))}
+                                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] disabled:opacity-60"
+                                />
                               </label>
                               {normalizeIllustratorVideoMode(metadata.illustratorVideoMode) !== "pictures" &&
                                 renderIllustratorVideoRunInterval()}
@@ -4538,30 +4540,29 @@ export function ChatSettingsDrawer({
                                 <span className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
                                   {localizeUi("ui.chat.chatsettingsdrawer.roleplayVideoFirstFrameHelp")}
                                 </span>
-                                <select
+                                <Select
+                                  label={localizeUi("ui.chat.chatsettingsdrawer.videoFirstFrame")}
                                   value={normalizeVideoFirstFrame(
                                     metadata.sceneVideoFirstFrame,
                                     ROLEPLAY_DEFAULT_VIDEO_FIRST_FRAME,
                                   )}
-                                  onChange={(e) =>
+                                  onChange={(next) =>
                                     updateMeta.mutate({
                                       id: chat.id,
-                                      sceneVideoFirstFrame: normalizeVideoFirstFrame(e.target.value),
+                                      sceneVideoFirstFrame: normalizeVideoFirstFrame(next),
                                     })
                                   }
-                                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50"
-                                >
-                                  {VIDEO_FIRST_FRAMES.map((mode) => (
-                                    <option key={mode} value={mode}>
-                                      {/* Send Avatar References for videos gives Prompt only the avatar to start from. */}
-                                      {localizeUi(
-                                        mode === "prompt_only" && metadata.illustratorVideoUseAvatarReferences === true
-                                          ? "ui.chat.chatsettingsdrawer.videoFirstFrame.prompt_only_avatar"
-                                          : `ui.chat.chatsettingsdrawer.roleplayVideoFirstFrame.${mode}`,
-                                      )}
-                                    </option>
-                                  ))}
-                                </select>
+                                  options={VIDEO_FIRST_FRAMES.map((mode) => ({
+                                    value: mode,
+                                    // Send Avatar References for videos gives Prompt only the avatar to start from.
+                                    label: localizeUi(
+                                      mode === "prompt_only" && metadata.illustratorVideoUseAvatarReferences === true
+                                        ? "ui.chat.chatsettingsdrawer.videoFirstFrame.prompt_only_avatar"
+                                        : `ui.chat.chatsettingsdrawer.roleplayVideoFirstFrame.${mode}`,
+                                    ),
+                                  }))}
+                                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] disabled:opacity-60"
+                                />
                               </label>
                               {renderIllustratorImageStyleSelect({
                                 description:

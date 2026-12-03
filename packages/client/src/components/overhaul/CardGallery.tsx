@@ -684,9 +684,15 @@ export function CardGallery({
 
   // Labelled on phones too: a bare globe among the header icons was missed (new-user panel PH-10, CA-1).
   const browseButton = onBrowse ? (
-    <button type="button" className="ov-btn ov-gallery__browse" onClick={onBrowse}>
+    <button
+      type="button"
+      className="ov-btn ov-gallery__browse"
+      onClick={onBrowse}
+      aria-label={localizeUi("ui.overhaul.text.browseOnline")}
+      title={localizeUi("ui.overhaul.text.browseOnline")}
+    >
       <Globe size={14} aria-hidden="true" />
-      {localizeUi("ui.overhaul.text.browseOnline")}
+      <span className="ov-gallery__btn-label">{localizeUi("ui.overhaul.text.browseOnline")}</span>
     </button>
   ) : null;
 
@@ -939,9 +945,15 @@ export function CardGallery({
           <KitSelectButton selection={selection} />
           <UwShowPanel pageKey={uwPageKey} />
           {mobile ? null : browseButton}
-          <button type="button" className="ov-btn" onClick={onImport}>
+          <button
+            type="button"
+            className="ov-btn"
+            onClick={onImport}
+            aria-label={localize("Import")}
+            title={localize("Import")}
+          >
             <Download size={14} aria-hidden="true" />
-            {localize("Import")}
+            <span className="ov-gallery__btn-label">{localize("Import")}</span>
           </button>
           {/* Phones and the split side: Browse sits after Import, so the first buttons line up with the
             other Library pages (folder, select, import). */}

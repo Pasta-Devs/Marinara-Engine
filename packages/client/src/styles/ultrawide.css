@@ -435,6 +435,16 @@ button.uw-row:focus-visible {
   .uw-panel .uw-col-wide {
     display: none;
   }
+  /* A Conversation chat keeps Home's width, centred (panel 4 #2). The background, veil and scroll area
+     stay full width; only the header, rows, dividers and the message box are capped. Roleplay is unchanged. */
+  .mari-chat-area[data-chat-mode="conversation"] > .mari-messages-scroll > :not(.sr-only),
+  .mari-chat-area[data-chat-mode="conversation"] [data-composer="conversation"] {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: var(--mari-convo-column, var(--ov-page-max, 82rem));
+    margin-left: auto;
+    margin-right: auto;
+  }
 }
 
 /* ─── ultra: a wider panel; tables get the widest one ─── */

@@ -61,5 +61,7 @@ export function PromptViewerPage() {
       unmountPromptViewer();
     };
   }, []);
-  return <div ref={hostRef} className="ov-prompt-viewer" data-component="PromptViewer" />;
+  // A solid sheet, painted like the theme's Library tables (as Docs is): a see-through theme's backdrop (MARI to the
+  // Moon's graph paper) made Sources, the prompt and the editor hard to read (owner, Dec 3).
+  return <div ref={hostRef} className="ov-prompt-viewer ov-table-wrap" data-component="PromptViewer" />;
 }

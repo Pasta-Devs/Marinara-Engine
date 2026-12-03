@@ -1427,6 +1427,10 @@
   background: transparent;
   color: var(--ov-muted);
 }
+/* The light styles' line colour all but vanished on the New tile (panel 4 #46). */
+:root[data-theme="light"] .ov-card__art--new {
+  border-color: color-mix(in srgb, var(--foreground) 30%, transparent);
+}
 .ov-card__ph {
   color: rgb(255 255 255 / 0.7);
 }
@@ -1692,7 +1696,8 @@
   width: 2.125rem;
   height: 1.25rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--foreground) 18%, transparent);
+  /* --ov-switch-off: one off-track colour for every switch (globals.css; 3:1 in the light styles). */
+  background: var(--ov-switch-off, color-mix(in srgb, var(--foreground) 18%, transparent));
   transition: background 0.15s ease;
 }
 .ov-switch span {
@@ -3894,6 +3899,17 @@
   max-width: var(--ov-page-max);
   margin: 0 auto;
 }
+/* On a computer Home starts where the Library pages do: the same 2rem inset, the title at their size and the widgets
+   flush with the title (panel 4 #47). Phones and upright tablets keep their own Home. */
+:root[data-overhaul]:not([data-overhaul="mobile"]) [data-component="HomeBrowserHub.HomePage"] > .relative {
+  padding: 1.5rem 2rem;
+}
+:root[data-overhaul]:not([data-overhaul="mobile"]) .mari-home-hero {
+  padding: var(--mari-home-hero-padding, 0 0 1rem) !important;
+}
+:root[data-overhaul]:not([data-overhaul="mobile"]) .mari-home-hero h1 {
+  font-size: 2.25rem !important;
+}
 /* Recent chats as a dense list. */
 .ov-recent {
   display: grid;
@@ -4566,6 +4582,12 @@
   .ov-flash.ov-flash--out {
     --ov-flash-mix: 0% !important;
     transition: --ov-flash-mix 0.6s ease-in !important;
+  }
+  /* A single setting (not a whole section) gets its ring a little outside the row, with rounded corners, so the
+     light doesn't hug the text and control edge to edge (panel 4 #52). */
+  [id^="settings-control-"].ov-flash.ov-flash {
+    border-radius: 0.375rem;
+    outline-offset: 3px !important;
   }
   @media (prefers-reduced-motion: reduce) {
     .ov-flash.ov-flash,
@@ -5816,6 +5838,15 @@ input.ov-edhead__title:focus {
 }
 .ov-rpf.ov-rpf--below.ov-rpf--generate.is-pinned {
   pointer-events: auto;
+}
+/* Over a chat background picture the swipe counter and its arrows get a small backing, so "1 / 1" stays readable
+   on a busy or light picture (panel 4 #46). Plain chats don't change. */
+:is(:root[data-mari-app-backdrop] [data-chat-mode="roleplay"], [data-chat-mode="roleplay"][data-chat-background])
+  .ov-rpf.ov-rpf--below
+  :is(.ov-rpf__swipes, .ov-rpf__meta) {
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
 }
 /* The bar under a reply hangs below the message's box, so the pointer can reach its lower part without being
    over the message. Its buttons answer the pointer while hidden (the bar is only as wide as its buttons), so
@@ -14330,6 +14361,29 @@ input.ov-edhead__title:not(#ov-x) {
 .ov-topbar[data-tabs-full] [data-chat-settings-summary] {
   display: none;
 }
+/* Chat settings' place holds one width on every tab (OverhaulTopBar), so the tabs never re-truncate when only the
+   open tab changes: the "Mode · model" line is a fixed box, and the game pane button has a held place. */
+.ov-topbar__chat {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+}
+.ov-topbar__chat [data-chat-settings-summary] {
+  display: inline-block;
+  width: 12rem;
+}
+.ov-topbar__chat-spacer {
+  visibility: hidden;
+}
+.ov-topbar__chat > .ov-text-btn:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.ov-topbar__chat > .ov-text-btn:disabled:hover {
+  color: var(--ov-muted);
+  background: none;
+}
 /* Chat names win over the "Mode · model" summary (audit T2): it steps aside before tabs get squeezed. */
 @container ov-topbar (max-width: 75rem) {
   .ov-topbar__right .ov-text-btn small {
@@ -15143,6 +15197,28 @@ input.ov-edhead__title:not(#ov-x) {
   :root:not([data-overhaul="mobile"]) .ov-vw:not(.has-item) .ov-vw__top {
     padding-left: 0;
     padding-right: 0;
+  }
+  /* The list rail grows with the centred page (about 24rem) instead of a 17rem strip beside an empty detail area
+     (panel 4 #3). A width the user dragged is an inline style on .ov-vw, so it still wins. */
+  :root:not([data-overhaul="mobile"]) .ov-vw:not(.has-item) {
+    --ov-vw-list-width: clamp(17rem, 30%, 26rem);
+  }
+}
+/* Viewer landings (Settings profiles, Regex scripts, Custom tools, Extensions) are not scrollers, so their header
+   reserves the same scrollbar gutter as the gallery pages: + New ends at the same right edge on every Library page
+   (panel 4 #19). The header holds only buttons, so clipping it hides nothing. Like the gallery pages, no rule under
+   the header either. */
+:root:not([data-overhaul="mobile"]) .ov-vw:not(.has-item) .ov-vw__top {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+  border-bottom: 0;
+}
+/* A Library page a little too narrow for its whole header (a tablet held sideways): Browse online and Import keep
+   their icon and name (aria-label, title) but drop their text, so the title, switches and + New stay on one row
+   (panel 4 #19). Narrower still, the title takes its own line and the labels come back. */
+@container mari-main (min-width: 44.01rem) and (max-width: 52rem) {
+  :root:not([data-overhaul="mobile"]) .ov-gallery__head > .ov-btn > .ov-gallery__btn-label {
+    display: none;
   }
 }
 /* Desktop Library toolbars: the search gives way before anything wraps. It starts from 9rem and grows to its

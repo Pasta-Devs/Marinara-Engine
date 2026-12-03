@@ -10,12 +10,13 @@ import { Accessibility } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useUIStore } from "../../../stores/ui.store";
 import { HelpTooltip } from "../../ui/HelpTooltip";
+import { Select } from "../../ui/Select";
 import { SettingsSection, ToggleSetting } from "./SettingControls";
 
 const LINE_HEIGHTS = [1, 1.6, 1.8, 2] as const;
 const LETTER_SPACINGS = [0, 0.03, 0.06, 0.1] as const;
-const SELECT_CLASS =
-  "rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]";
+// The app's Select, with the same field look as Settings' other dropdowns (panel 4 #18: native selects beside it).
+const SELECT_CLASS = "w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs ring-1 ring-[var(--border)]";
 
 export function AccessibilitySettings({ anchorId }: { anchorId: string }) {
   const { t } = useTranslation();
@@ -62,7 +63,7 @@ export function AccessibilitySettings({ anchorId }: { anchorId: string }) {
       anchorId={anchorId}
     >
       <div className="flex flex-col gap-3">
-        <label className="flex scroll-mt-3 flex-col gap-1">
+        <div className="flex scroll-mt-3 flex-col gap-1">
           <span className="inline-flex items-center gap-1 text-xs font-medium">
             {t("theming.a11y.lineSpacing", "Line spacing")}
             <HelpTooltip
@@ -72,40 +73,30 @@ export function AccessibilitySettings({ anchorId }: { anchorId: string }) {
               )}
             />
           </span>
-          <select
-            aria-label={t("theming.a11y.lineSpacing", "Line spacing")}
+          <Select
+            label={t("theming.a11y.lineSpacing", "Line spacing")}
             id="settings-control-a11y-line-spacing"
             value={String(lineHeight)}
-            onChange={(event) => setLineHeight(Number(event.target.value))}
+            onChange={(value) => setLineHeight(Number(value))}
+            options={LINE_HEIGHTS.map((value) => ({ value: String(value), label: lineLabel(value) }))}
             className={SELECT_CLASS}
-          >
-            {LINE_HEIGHTS.map((value) => (
-              <option key={value} value={String(value)}>
-                {lineLabel(value)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex scroll-mt-3 flex-col gap-1">
+          />
+        </div>
+        <div className="flex scroll-mt-3 flex-col gap-1">
           <span className="inline-flex items-center gap-1 text-xs font-medium">
             {t("theming.a11y.letterSpacing", "Letter spacing")}
             <HelpTooltip text={t("theming.a11y.letterSpacingHelp", "Space between letters, everywhere in the app.")} />
           </span>
-          <select
-            aria-label={t("theming.a11y.letterSpacing", "Letter spacing")}
+          <Select
+            label={t("theming.a11y.letterSpacing", "Letter spacing")}
             id="settings-control-a11y-letter-spacing"
             value={String(letterSpacing)}
-            onChange={(event) => setLetterSpacing(Number(event.target.value))}
+            onChange={(value) => setLetterSpacing(Number(value))}
+            options={LETTER_SPACINGS.map((value) => ({ value: String(value), label: letterLabel(value) }))}
             className={SELECT_CLASS}
-          >
-            {LETTER_SPACINGS.map((value) => (
-              <option key={value} value={String(value)}>
-                {letterLabel(value)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex scroll-mt-3 flex-col gap-1">
+          />
+        </div>
+        <div className="flex scroll-mt-3 flex-col gap-1">
           <span className="inline-flex items-center gap-1 text-xs font-medium">
             {t("theming.a11y.contrast", "High contrast")}
             <HelpTooltip
@@ -115,18 +106,19 @@ export function AccessibilitySettings({ anchorId }: { anchorId: string }) {
               )}
             />
           </span>
-          <select
-            aria-label={t("theming.a11y.contrast", "High contrast")}
+          <Select
+            label={t("theming.a11y.contrast", "High contrast")}
             id="settings-control-a11y-contrast"
             value={contrast}
-            onChange={(event) => setContrast(event.target.value as typeof contrast)}
+            onChange={(value) => setContrast(value)}
+            options={[
+              { value: "system" as const, label: t("theming.a11y.contrastSystem", "Follow system") },
+              { value: "on" as const, label: t("theming.a11y.contrastOn", "On") },
+              { value: "off" as const, label: t("theming.a11y.contrastOff", "Off") },
+            ]}
             className={SELECT_CLASS}
-          >
-            <option value="system">{t("theming.a11y.contrastSystem", "Follow system")}</option>
-            <option value="on">{t("theming.a11y.contrastOn", "On")}</option>
-            <option value="off">{t("theming.a11y.contrastOff", "Off")}</option>
-          </select>
-        </label>
+          />
+        </div>
         <ToggleSetting
           anchorId="settings-control-a11y-focus"
           label={t("theming.a11y.focus", "Strong focus rings")}

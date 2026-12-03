@@ -774,14 +774,14 @@ export function SettingsSwitchTrack({ checked, className }: { checked: boolean; 
       data-checked={checked ? "" : undefined}
       className={cn(
         "inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors",
-        checked ? "bg-[var(--primary)]/70 mari-accent-animated" : "bg-[var(--border)]",
+        checked ? "bg-[var(--primary)]/70 mari-accent-animated" : "bg-[var(--ov-switch-off,var(--border))]",
         className,
       )}
     >
       <span
         data-settings-switch-thumb
         className={cn(
-          "pointer-events-none block h-4 w-4 shrink-0 rounded-full bg-[var(--background)] shadow-sm ring-1 ring-[var(--border)] transition-transform",
+          "pointer-events-none block h-4 w-4 shrink-0 rounded-full bg-[var(--background)] shadow-sm ring-1 ring-[var(--ov-switch-off,var(--border))] transition-transform",
           checked && "translate-x-4",
           // Dark off: a near-black knob on the plum track read as a hole (theme nitpick audit DM14).
           !checked && "dark:bg-[color-mix(in_srgb,var(--foreground)_70%,var(--background))]",

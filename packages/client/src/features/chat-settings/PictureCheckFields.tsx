@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { AgentSettingsToggle } from "../../components/chat/AgentSettingsControls";
+import { Select } from "../../components/ui/Select";
 import { VisionDecisionHint } from "../../components/ui/VisionDecisionHint";
 import { useUpdateChatMetadata } from "../../hooks/use-chats";
 import { useDecisionReadsPictures } from "../../hooks/use-decision-model";
@@ -45,20 +46,19 @@ export function PictureCheckFields({
       <span className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
         {localizeUi("ui.chat.pictureCheck.help")}
       </span>
-      <select
-        aria-label={localizeUi("ui.chat.pictureCheck.label")}
+      <Select
+        label={localizeUi("ui.chat.pictureCheck.label")}
         value={mode}
         // Greyed out without a model that reads pictures; a stored choice can still be turned off.
         disabled={!readsPictures && mode === "off"}
-        onChange={(e) => updateMeta.mutate({ id: chatId, pictureCheck: normalizeMode(e.target.value) })}
-        className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50 disabled:opacity-50"
-      >
-        {MODES.map((option) => (
-          <option key={option} value={option} disabled={!readsPictures && option !== "off"}>
-            {localizeUi(`ui.chat.pictureCheck.mode.${option}`)}
-          </option>
-        ))}
-      </select>
+        onChange={(next) => updateMeta.mutate({ id: chatId, pictureCheck: normalizeMode(next) })}
+        options={MODES.map((option) => ({
+          value: option,
+          label: localizeUi(`ui.chat.pictureCheck.mode.${option}`),
+          disabledReason: !readsPictures && option !== "off" ? localizeUi("ui.decision.visionRequired") : undefined,
+        }))}
+        className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] disabled:opacity-50"
+      />
       {illustrator && (
         <>
           <VisionSwitch
