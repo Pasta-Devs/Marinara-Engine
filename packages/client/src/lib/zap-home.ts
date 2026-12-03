@@ -123,20 +123,14 @@ export function zapSidebarHome(panel: string, close: () => void) {
   zap.finished.then(done, done);
 }
 
-/**
- * For what goes at once when it closes (the sidebar, Prof. Mari): a picture of `element`, a copy where it shows now,
- * zaps into `button` over the page while `close` takes the real one away. `rect` is where the picture starts
- * (default: where the element is drawn); `prepare` styles the copy before it shows.
- */
-export function zapPictureInto(
+/** A copy of `element` where it shows now (`from`), only to look at: nothing finds it, focuses it or reads it out. */
+function pictureOf(
   element: HTMLElement,
-  button: HTMLElement,
-  close: () => void,
-  { layer, rect, prepare }: { layer: HTMLElement; rect?: DOMRect; prepare?: (picture: HTMLElement) => void },
-): Animation {
-  const from = rect ?? element.getBoundingClientRect();
+  from: DOMRect,
+  layer: HTMLElement,
+  { prepare, zIndex = "60" }: { prepare?: (picture: HTMLElement) => void; zIndex?: string } = {},
+): HTMLElement {
   const picture = element.cloneNode(true) as HTMLElement;
-  // A copy only to look at: nothing finds it, focuses it or reads it out.
   for (const node of [picture, ...picture.querySelectorAll<HTMLElement>("[data-component], [data-tour], [id]")]) {
     node.removeAttribute("data-component");
     node.removeAttribute("data-tour");
@@ -155,13 +149,29 @@ export function zapPictureInto(
     width: `${from.width}px`,
     height: `${from.height}px`,
     margin: "0",
-    zIndex: "60",
+    zIndex,
     pointerEvents: "none",
     transition: "none",
     transform: "none",
     transformOrigin: "50% 50%",
   });
   layer.appendChild(picture);
+  return picture;
+}
+
+/**
+ * For what goes at once when it closes (the sidebar): a picture of `element` zaps into `button` over the page while
+ * `close` takes the real one away. `rect` is where the picture starts (default: where the element is drawn);
+ * `prepare` styles the copy before it shows.
+ */
+export function zapPictureInto(
+  element: HTMLElement,
+  button: HTMLElement,
+  close: () => void,
+  { layer, rect, prepare }: { layer: HTMLElement; rect?: DOMRect; prepare?: (picture: HTMLElement) => void },
+): Animation {
+  const from = rect ?? element.getBoundingClientRect();
+  const picture = pictureOf(element, from, layer, { prepare });
   close();
   const zap = zapInto(picture, button, {
     box: { left: from.left, top: from.top, width: from.width, height: from.height },
@@ -171,4 +181,77 @@ export function zapPictureInto(
   const remove = () => picture.remove();
   zap.finished.then(remove, remove);
   return zap;
+}
+
+/** Prof. Mari folds into her portrait's circle this long, then rises into the top bar this long. */
+const MARI_FOLD_MS = 240;
+const MARI_RISE_MS = 220;
+/** Her circle's radius: the pull's circle at full size (`.mari-pull-portrait`, 72 px). */
+const MARI_CIRCLE_R = 36;
+
+/**
+ * Prof. Mari closed by hand on a computer (#10240), in any of her shapes: the pull that brought her out, in reverse. A
+ * picture of her window folds into a circle at its middle while her portrait comes up in it, and the circle rises
+ * into the top bar's middle and is gone. `close` takes the real window away at once. Phones, reduced motion and no
+ * top bar on screen: `close` just runs.
+ */
+export function zapMariHome(dialog: HTMLElement, portrait: string, close: () => void) {
+  const bar = shownElement('[data-component="TopBar"]');
+  if (!bar || !dialog.offsetWidth || !isPanelFloatAvailable() || zapReducedMotion()) {
+    close();
+    return;
+  }
+  const from = dialog.getBoundingClientRect();
+  const layer = document.body;
+  const zIndex = "var(--mari-layer-omnibar)";
+  const picture = pictureOf(dialog, from, layer, { zIndex });
+  close();
+  const x = from.width / 2;
+  const y = from.height / 2;
+  const reach = Math.hypot(x, y);
+  const fold = picture.animate(
+    [
+      { clipPath: `circle(${reach}px at ${x}px ${y}px)`, opacity: 1 },
+      { clipPath: `circle(${MARI_CIRCLE_R}px at ${x}px ${y}px)`, opacity: 1, offset: 0.75 },
+      { clipPath: `circle(${MARI_CIRCLE_R}px at ${x}px ${y}px)`, opacity: 0 },
+    ],
+    { duration: MARI_FOLD_MS, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" },
+  );
+  // Her portrait, in the circle the window folds into, as on the pull.
+  const circle = document.createElement("div");
+  circle.className = "mari-zap-home-circle";
+  circle.setAttribute("aria-hidden", "true");
+  const image = document.createElement("img");
+  image.src = portrait;
+  image.alt = "";
+  image.draggable = false;
+  circle.appendChild(image);
+  const cx = from.left + x;
+  const cy = from.top + y;
+  Object.assign(circle.style, {
+    left: `${cx - MARI_CIRCLE_R}px`,
+    top: `${cy - MARI_CIRCLE_R}px`,
+    width: `${2 * MARI_CIRCLE_R}px`,
+    height: `${2 * MARI_CIRCLE_R}px`,
+    zIndex,
+  });
+  layer.appendChild(circle);
+  const home = bar.getBoundingClientRect();
+  const dx = home.left + home.width / 2 - cx;
+  const dy = home.top + home.height / 2 - cy;
+  // Whole until it reaches the bar, then gone into it.
+  const folded = MARI_FOLD_MS / (MARI_FOLD_MS + MARI_RISE_MS);
+  const rise = circle.animate(
+    [
+      { transform: "scale(1.6)", opacity: 0, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+      { transform: "scale(1)", opacity: 1, offset: folded, easing: "cubic-bezier(0.55, 0, 0.75, 0.2)" },
+      { transform: `translate(${dx * 0.85}px, ${dy * 0.85}px) scale(0.5)`, opacity: 1, offset: 0.9 },
+      { transform: `translate(${dx}px, ${dy}px) scale(0.3)`, opacity: 0 },
+    ],
+    { duration: MARI_FOLD_MS + MARI_RISE_MS, fill: "forwards" },
+  );
+  const removePicture = () => picture.remove();
+  fold.finished.then(removePicture, removePicture);
+  const removeCircle = () => circle.remove();
+  rise.finished.then(removeCircle, removeCircle);
 }
