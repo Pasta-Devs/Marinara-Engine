@@ -18,7 +18,7 @@ import { api, ApiError, isRequestTimeoutError, requestTimeoutSignal } from "../l
 import { EXPORT_FAILED_TOAST_ID } from "../lib/file-download";
 import { translate } from "../localization/i18n";
 import { useChatStore } from "../stores/chat.store";
-import { readChatMetadata } from "../lib/chat-wizard-defaults";
+import { readChatMetadata, remapChatWizardDefaultsChoices } from "../lib/chat-wizard-defaults";
 import { useAgentStore } from "../stores/agent.store";
 import { useGameStateStore } from "../stores/game-state.store";
 import { useEncounterStore } from "../stores/encounter.store";
@@ -64,6 +64,7 @@ import type {
   ChatPersonaAttributionsSummary,
   ReassignMessagePersonaInput,
   PeekPromptMessage,
+  RestoredStockPreset,
 } from "@marinara-engine/shared";
 
 import { useRollingBackfillStore } from "../stores/backfill.store";
@@ -2191,6 +2192,7 @@ export type ExpungeJobStatus = {
   startedAt: string;
   finishedAt: string | null;
   error: string | null;
+  result?: { restoredStockPreset?: Pick<RestoredStockPreset, "id" | "choiceRemaps"> } | null;
 };
 
 export type ExpungeStatus = {
@@ -2225,7 +2227,15 @@ export function useExpungeStatus() {
     runningJobIdsSeen.delete(job.id);
     setFinished(job);
     if (job.state === "done") {
-      void resetClientAfterExpunge(qc).then(() => qc.setQueryData(expungeStatusKey, { job, interrupted: null }));
+      void resetClientAfterExpunge(qc).then(() => {
+        qc.setQueryData(expungeStatusKey, { job, interrupted: null });
+        // Clearing presets restored the built-in one, which moved the selections stored for it to new option text.
+        const restored = job.result?.restoredStockPreset;
+        const remapped =
+          restored &&
+          remapChatWizardDefaultsChoices(useUIStore.getState().chatWizardDefaults, restored.id, restored.choiceRemaps);
+        if (remapped) useUIStore.setState({ chatWizardDefaults: remapped });
+      });
     }
   }, [job, qc]);
   if (job?.state === "running") runningJobIdsSeen.add(job.id);

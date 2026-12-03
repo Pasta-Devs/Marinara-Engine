@@ -3,6 +3,7 @@ import {
   agentLorebookAttachmentsSchema,
   normalizeAdvancedMemorySettings,
   type Chat,
+  type PresetChoiceRemaps,
 } from "@marinara-engine/shared";
 import { getChatCharacterIds } from "./chat-macros";
 
@@ -91,4 +92,38 @@ export function wizardDefaultsMetadataPatch(current: ChatWizardDefaults, target:
     };
   }
   return patch;
+}
+
+/**
+ * Restoring the built-in preset's defaults moved the saved chat setup defaults on the server to its rewritten option
+ * text. Returns this tab's copy moved the same way, or null when nothing moved; the settings sync would otherwise
+ * save the old text back over the server's.
+ */
+export function remapChatWizardDefaultsChoices(
+  all: Partial<Record<ChatWizardMode, ChatWizardDefaults>>,
+  presetId: string,
+  choiceRemaps: PresetChoiceRemaps,
+): Partial<Record<ChatWizardMode, ChatWizardDefaults>> | null {
+  const remaps = new Map(choiceRemaps.map(([variableName, values]) => [variableName, new Map(values)]));
+  let changed = false;
+  const remap = (variableName: string, item: unknown) => {
+    const next = typeof item === "string" && item ? remaps.get(variableName)?.get(item) : undefined;
+    if (next === undefined) return item;
+    changed = true;
+    return next;
+  };
+  const remapped = Object.fromEntries(
+    Object.entries(all).map(([mode, defaults]) => {
+      const choices = defaults?.promptPresetId === presetId ? defaults.metadata.presetChoices : null;
+      if (!choices || typeof choices !== "object") return [mode, defaults];
+      const presetChoices = Object.fromEntries(
+        Object.entries(choices).map(([variableName, picked]) => [
+          variableName,
+          Array.isArray(picked) ? picked.map((item) => remap(variableName, item)) : remap(variableName, picked),
+        ]),
+      );
+      return [mode, { ...defaults, metadata: { ...defaults.metadata, presetChoices } }];
+    }),
+  );
+  return changed ? remapped : null;
 }
