@@ -35,11 +35,12 @@ export function readLorebookRuntimeState(meta: Record<string, unknown>): Loreboo
   };
 }
 
-// Entry states are flat records of numbers, booleans and nulls, read back from JSON.
+// Entry states are flat records of numbers, booleans and nulls, read back from JSON. A missing field and an explicit
+// null differ: a missing `ephemeral` falls back to the entry's own count, a null one does not.
 function sameState(a: unknown, b: unknown): boolean {
   if (!isRecord(a) || !isRecord(b)) return (a ?? null) === (b ?? null);
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
-  return [...keys].every((key) => (a[key] ?? null) === (b[key] ?? null));
+  return [...keys].every((key) => Object.hasOwn(a, key) === Object.hasOwn(b, key) && a[key] === b[key]);
 }
 
 function diffMap<T>(before: Record<string, T>, after: Record<string, T>): Record<string, Change<T>> {

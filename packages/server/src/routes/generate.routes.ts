@@ -1472,6 +1472,27 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       impersonateDraft: input.impersonateDraft,
     });
     const persistLorebookState = lorebookTurn.persist;
+    // A reroll's swipe is saved: put its timing in place. When that cannot happen, the swipe drops its record: the chat
+    // still holds other timing, and a record never applied would make every later swipe switch miss. Without one, it
+    // behaves like a reply saved before records were kept.
+    const commitRerollLorebookTiming = async (
+      messageId: string,
+      swipeIndex: number,
+      record: Awaited<ReturnType<typeof lorebookTurn.record>>,
+    ) => {
+      if (!input.regenerateMessageId || !record) return;
+      let outcome: Awaited<ReturnType<typeof lorebookTurn.commit>>;
+      try {
+        outcome = await lorebookTurn.commit(record, { messageId, swipeIndex });
+      } catch (error) {
+        logger.error(error, "[lorebook] Could not put a reroll's timing in place");
+        outcome = "stale";
+      }
+      if (outcome !== "stale") return;
+      await chats
+        .updateMessageExtraForSwipe(messageId, swipeIndex, { lorebookTimingChanges: null })
+        .catch((error) => logger.error(error, "[lorebook] Could not clear a reroll's timing record"));
+    };
     const spatialRequestError = validateSpatialGenerationRequest({
       mode: requestChatMode,
       origin: resolveSpatialGenerationOrigin(input),
@@ -11638,6 +11659,18 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               });
               // #9999: as for a saved reply, the anchor's new swipe is the regenerated reply's from here on.
               await regeneratedSwipeSaved(anchoredMsg, anchoredMsg?.activeSwipeIndex);
+              // The anchor is the reply: it keeps the lorebook timing record a saved reply keeps (#10188).
+              if (anchoredMsg?.id) {
+                const anchorSwipeIndex =
+                  typeof anchoredMsg.activeSwipeIndex === "number" ? anchoredMsg.activeSwipeIndex : 0;
+                const anchorTimingChanges = await lorebookTurn.record();
+                if (anchorTimingChanges) {
+                  await chats.updateMessageExtraForSwipe(anchoredMsg.id, anchorSwipeIndex, {
+                    lorebookTimingChanges: anchorTimingChanges,
+                  });
+                  await commitRerollLorebookTiming(anchoredMsg.id, anchorSwipeIndex, anchorTimingChanges);
+                }
+              }
               if (sceneRequest && anchoredMsg?.id) {
                 sendSseEvent(reply, { type: "message_saved", data: anchoredMsg });
               }
@@ -12629,22 +12662,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             // sound cues are, without reading the row again (#10011).
             savedMsg = refreshedMsg ?? savedMsg;
             // The reroll's swipe is saved and shown: its timing takes the place of the swipe it replaced.
-            if (input.regenerateMessageId && lorebookTimingChanges) {
-              try {
-                await lorebookTurn.commit(lorebookTimingChanges);
-              } catch (error) {
-                logger.error(error, "[lorebook] Could not put a reroll's timing in place");
-                // The chat still holds the replaced swipe's timing: a record this swipe never applied would make every
-                // later swipe switch miss. Without one, it behaves like a reply saved before records were kept.
-                await chats
-                  .updateMessageExtraForSwipe(savedMsg.id, savedSwipeIndex ?? savedMsg.activeSwipeIndex ?? 0, {
-                    lorebookTimingChanges: null,
-                  })
-                  .catch((clearError) =>
-                    logger.error(clearError, "[lorebook] Could not clear a reroll's timing record"),
-                  );
-              }
-            }
+            await commitRerollLorebookTiming(
+              savedMsg.id,
+              savedSwipeIndex ?? savedMsg.activeSwipeIndex ?? 0,
+              lorebookTimingChanges,
+            );
             sendSseEvent(reply, {
               type: "message_saved",
               data: heldForRewrite(savedMsg),

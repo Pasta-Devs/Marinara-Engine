@@ -449,8 +449,9 @@ export function createMessageTrashStorage(db: DB) {
         }
         // The restore route holds this chat's metadata queue for the whole restore.
         await chatsStorage.replayVariableChanges(chatId, [], variableChanges, { metadataQueueHeld: true });
-        await chatsStorage.replayLorebookTimingChanges(chatId, [], lorebookTimingChanges, { metadataQueueHeld: true });
+        // Agent lore comes back first, so its entries exist when their timing is replayed.
         await restoreTrashedLore(chatId, restoredSnapshots);
+        await chatsStorage.replayLorebookTimingChanges(chatId, [], lorebookTimingChanges, { metadataQueueHeld: true });
       }
       if (result.restoredMessageIds.length === 0 && restoreFailed) throw firstRestoreError;
       return result;

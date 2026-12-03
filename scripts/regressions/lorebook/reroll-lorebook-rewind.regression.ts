@@ -26,6 +26,8 @@ const { createMessageTrashStorage } =
   await import("../../../packages/server/src/services/storage/message-trash.storage.js");
 const { createLorebookTurn } =
   await import("../../../packages/server/src/services/generation/lorebook-generation-runtime.js");
+const { diffLorebookRuntimeState, undoLorebookTimingChanges } =
+  await import("../../../packages/shared/src/utils/lorebook-timing-changes.js");
 
 let failNext = false;
 const provider = createServer(async (request, response) => {
@@ -201,6 +203,13 @@ try {
   });
   assert.deepEqual(await turn.record(), {}, "The first reply after a scan records it, even when nothing changed");
   assert.equal(await turn.record(), undefined, "A later reply of the same generation records nothing");
+
+  // A missing ephemeral count falls back to the entry's own, an explicit null does not: the record keeps them apart.
+  const unset = { entryTimingStates: {}, entryStateOverrides: { e: { enabled: true } } };
+  const nulled = { entryTimingStates: {}, entryStateOverrides: { e: { enabled: true, ephemeral: null } } };
+  const nullChange = diffLorebookRuntimeState(unset, nulled);
+  assert.deepEqual(nullChange, { overrides: { e: [{ enabled: true }, { enabled: true, ephemeral: null }] } });
+  assert.deepEqual(undoLorebookTimingChanges(nulled, [nullChange]), unset, "Undo brings the missing count back");
 } finally {
   provider.closeAllConnections();
   await new Promise<void>((done) => provider.close(() => done()));

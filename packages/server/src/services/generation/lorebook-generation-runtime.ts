@@ -300,10 +300,19 @@ export function createLorebookTurn(args: {
       // A reply gets a record even when its scan changed nothing: `{}` is not a missing one.
       return scanned ? since : undefined;
     },
-    /** A reroll's swipe is saved: put its timing in place of the reply's shown swipe's. */
-    async commit(record: LorebookTimingChanges | undefined) {
-      if (!rewound?.scanned || !record) return;
+    /**
+     * A reroll's swipe is saved: put its timing in place of the replaced swipe's. `stale` when another swipe is shown
+     * by now (picked while the reroll finished): its timing is already in place, and this swipe's record never was.
+     */
+    async commit(
+      record: LorebookTimingChanges | undefined,
+      saved: { messageId: string; swipeIndex: number },
+    ): Promise<"applied" | "nothing" | "stale"> {
+      if (!rewound?.scanned || !record) return "nothing";
+      const shown = await args.chats.getMessage(saved.messageId);
+      if (shown?.activeSwipeIndex !== saved.swipeIndex) return "stale";
       await args.chats.replayLorebookTimingChanges(args.chatId, [(await loadSource()).record], [record]);
+      return "applied";
     },
   };
 }
