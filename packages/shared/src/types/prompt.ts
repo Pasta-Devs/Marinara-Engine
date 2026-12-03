@@ -14,6 +14,15 @@ export function isStockMarinaraUniversalPreset(preset: { systemKey?: unknown }):
 }
 
 /**
+ * What restoring the built-in preset's defaults moved stored selections to: per variable, each option's old text
+ * and the text it now has (the option kept its id). Empty when no option text changed.
+ */
+export type PresetChoiceRemaps = Array<[variableName: string, Array<[from: string, to: string]>]>;
+
+/** The built-in preset as Restore defaults (or deleting it) left it. */
+export type RestoredStockPreset = PromptPreset & { choiceRemaps: PresetChoiceRemaps };
+
+/**
  * Peek prompt only, never sent: where a block injected at a depth (the Author's Note, a World Info @depth entry)
  * sits inside a final message that post-processing merged it into.
  */

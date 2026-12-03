@@ -89,11 +89,14 @@ async function removePromptImageIfUnreferenced(
   }
 }
 
-/** Puts the bundled version back in the built-in preset, keeping its id and default star, and drops its picture. */
+/**
+ * Puts the bundled version back in the built-in preset, keeping its id and default star, and drops its picture.
+ * Answers the restored preset and the stored selections it moved to new option text (a RestoredStockPreset).
+ */
 export async function restoreStockPreset(db: DB, preset: { id: string; imagePath: string | null }) {
-  const restored = await restoreStockPresetDefaults(db, preset.id);
+  const { preset: restored, choiceRemaps } = await restoreStockPresetDefaults(db, preset.id);
   await removePromptImageIfUnreferenced(createPromptsStorage(db), preset.imagePath);
-  return restored;
+  return { ...restored, choiceRemaps };
 }
 
 function safeAsciiDownloadName(value: string): string {

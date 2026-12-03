@@ -22,6 +22,7 @@ import {
   parseGamePresetStorySettings,
   resolveScopedRegexMode,
   type ChatPresetSettings,
+  type PresetChoiceRemaps,
 } from "@marinara-engine/shared";
 import { readFileSync } from "fs";
 import { fileURLToPath } from "url";
@@ -328,62 +329,60 @@ function remapPresetChoices(value: unknown, remaps: ChoiceValueRemaps) {
 /**
  * Chats, settings profiles and saved chat setup defaults store a preset choice as the option's text, and a
  * value that matches no option falls back to the first one. Keep every selection made for this preset on the
- * option it chose when an update rewrote that option's text. One transaction, so a stop partway leaves every
- * selection on its old text for the next run to remap.
+ * option it chose when an update rewrote that option's text. Runs in the transaction restoreStockPresetDefaults
+ * opens inside every chat's metadata queue, so a stop partway leaves every selection on its old text for the next
+ * run to remap.
  */
-async function remapStoredPresetChoices(db: DB, presetId: string, remaps: ChoiceValueRemaps) {
+async function remapStoredPresetChoices(tx: DB, presetId: string, remaps: ChoiceValueRemaps) {
   if (remaps.size === 0) return;
 
   // ponytail: one row write per remapped chat, and each write scans the chats table, so the first startup after such
   // an update takes about 2 s with 3,000 remapped chats and 20 s with 9,000. A bulk row rewrite in the file store
   // would make it linear.
-  const { chatCount, profileCount, setupDefaultsCount } = await withAllChatMetadataQueues(db, async (tx) => {
-    let chatCount = 0;
-    const presetChats = await tx
-      .select({ id: chats.id, metadata: chats.metadata })
-      .from(chats)
-      .where(eq(chats.promptPresetId, presetId));
-    for (const chat of presetChats) {
-      // The stored row as it is, so sealed secrets stay sealed; presetChoices carries no write ordinal.
-      const metadata = parseJsonField<Record<string, unknown>>(chat.metadata, {});
-      const presetChoices = remapPresetChoices(metadata?.presetChoices, remaps);
+  let chatCount = 0;
+  const presetChats = await tx
+    .select({ id: chats.id, metadata: chats.metadata })
+    .from(chats)
+    .where(eq(chats.promptPresetId, presetId));
+  for (const chat of presetChats) {
+    // The stored row as it is, so sealed secrets stay sealed; presetChoices carries no write ordinal.
+    const metadata = parseJsonField<Record<string, unknown>>(chat.metadata, {});
+    const presetChoices = remapPresetChoices(metadata?.presetChoices, remaps);
+    if (!presetChoices) continue;
+    await tx
+      .update(chats)
+      .set({ metadata: JSON.stringify({ ...metadata, presetChoices }) })
+      .where(eq(chats.id, chat.id));
+    chatCount++;
+  }
+
+  let profileCount = 0;
+  for (const profile of await tx.select().from(chatPresets)) {
+    const settings = parseJsonField<ChatPresetSettings>(profile.settings, {});
+    if (settings.presetVariables?.presetId !== presetId) continue;
+    const choices = remapPresetChoices(settings.presetVariables.choices, remaps);
+    if (!choices) continue;
+    await tx
+      .update(chatPresets)
+      .set({ settings: JSON.stringify({ ...settings, presetVariables: { presetId, choices } }) })
+      .where(eq(chatPresets.id, profile.id));
+    profileCount++;
+  }
+
+  // Saved chat setup defaults (the synced UI settings) are applied to every new chat of their mode.
+  const appSettings = createAppSettingsStorage(tx);
+  const ui = parseJsonField<unknown>(await appSettings.get("ui"), null);
+  let setupDefaultsCount = 0;
+  if (isRecord(ui) && isRecord(ui.chatWizardDefaults)) {
+    for (const defaults of Object.values(ui.chatWizardDefaults)) {
+      if (!isRecord(defaults) || defaults.promptPresetId !== presetId || !isRecord(defaults.metadata)) continue;
+      const presetChoices = remapPresetChoices(defaults.metadata.presetChoices, remaps);
       if (!presetChoices) continue;
-      await tx
-        .update(chats)
-        .set({ metadata: JSON.stringify({ ...metadata, presetChoices }) })
-        .where(eq(chats.id, chat.id));
-      chatCount++;
+      defaults.metadata.presetChoices = presetChoices;
+      setupDefaultsCount++;
     }
-
-    let profileCount = 0;
-    for (const profile of await tx.select().from(chatPresets)) {
-      const settings = parseJsonField<ChatPresetSettings>(profile.settings, {});
-      if (settings.presetVariables?.presetId !== presetId) continue;
-      const choices = remapPresetChoices(settings.presetVariables.choices, remaps);
-      if (!choices) continue;
-      await tx
-        .update(chatPresets)
-        .set({ settings: JSON.stringify({ ...settings, presetVariables: { presetId, choices } }) })
-        .where(eq(chatPresets.id, profile.id));
-      profileCount++;
-    }
-
-    // Saved chat setup defaults (the synced UI settings) are applied to every new chat of their mode.
-    const appSettings = createAppSettingsStorage(tx);
-    const ui = parseJsonField<unknown>(await appSettings.get("ui"), null);
-    let setupDefaultsCount = 0;
-    if (isRecord(ui) && isRecord(ui.chatWizardDefaults)) {
-      for (const defaults of Object.values(ui.chatWizardDefaults)) {
-        if (!isRecord(defaults) || defaults.promptPresetId !== presetId || !isRecord(defaults.metadata)) continue;
-        const presetChoices = remapPresetChoices(defaults.metadata.presetChoices, remaps);
-        if (!presetChoices) continue;
-        defaults.metadata.presetChoices = presetChoices;
-        setupDefaultsCount++;
-      }
-    }
-    if (setupDefaultsCount) await appSettings.set("ui", JSON.stringify(ui));
-    return { chatCount, profileCount, setupDefaultsCount };
-  });
+  }
+  if (setupDefaultsCount) await appSettings.set("ui", JSON.stringify(ui));
 
   logger.info(
     "[seed] Kept preset choices on the updated Marinara universal preset options in %d chats, %d settings profiles and %d saved chat setup defaults",
@@ -393,22 +392,18 @@ async function remapStoredPresetChoices(db: DB, presetId: string, remaps: Choice
   );
 }
 
+/** Returns the option text it moved stored selections from and to. */
 async function applyBundledPresetToExisting(
-  db: DB,
+  tx: DB,
   storage: ReturnType<typeof createPromptsStorage>,
   presetId: string,
   envelope: BundledPresetEnvelope,
 ) {
   const bundled = envelope.data;
   const preset = bundled.preset;
-  // First, while the old choice blocks still exist: if a startup stops after this, the next run reads the same old
-  // blocks, and a selection already on the new text matches no old text (unless a new text reuses another
-  // option's old text in the same variable).
-  await remapStoredPresetChoices(
-    db,
-    presetId,
-    choiceValueRemaps(await storage.listChoiceBlocksForPreset(presetId), bundled.choiceBlocks ?? []),
-  );
+  // First, while the old choice blocks still exist.
+  const remaps = choiceValueRemaps(await storage.listChoiceBlocksForPreset(presetId), bundled.choiceBlocks ?? []);
+  await remapStoredPresetChoices(tx, presetId, remaps);
 
   await storage.update(presetId, {
     name: String(preset.name ?? MARINARA_UNIVERSAL_PRESET_NAME),
@@ -426,9 +421,9 @@ async function applyBundledPresetToExisting(
     scopedRegexMode: resolveScopedRegexMode(preset.scopedRegexMode),
   });
 
-  await db.delete(choiceBlocks).where(eq(choiceBlocks.presetId, presetId));
-  await db.delete(promptSections).where(eq(promptSections.presetId, presetId));
-  await db.delete(promptGroups).where(eq(promptGroups.presetId, presetId));
+  await tx.delete(choiceBlocks).where(eq(choiceBlocks.presetId, presetId));
+  await tx.delete(promptSections).where(eq(promptSections.presetId, presetId));
+  await tx.delete(promptGroups).where(eq(promptGroups.presetId, presetId));
 
   const groupMap = new Map<string, string>();
   for (const group of bundled.groups ?? []) {
@@ -494,6 +489,7 @@ async function applyBundledPresetToExisting(
       .map((groupId) => groupMap.get(groupId))
       .filter((groupId): groupId is string => Boolean(groupId)),
   });
+  return remaps;
 }
 
 /** Whether the stock preset differs from the bundled version it was last measured against. */
@@ -509,18 +505,22 @@ export async function isStockPresetCustomized(db: DB, presetId: string): Promise
 /**
  * Puts the bundled Marinara's Universal Preset back in the stock row. The row keeps its id, so chats that
  * use it and its default star stay, and the seed records the version it now holds. One transaction, so an
- * edit sent meanwhile lands after the recorded hashes and still reads as an edit.
+ * edit sent meanwhile lands after the recorded hashes and still reads as an edit, and so a stop partway
+ * changes nothing. It also moves stored selections to rewritten option text, so it holds every chat's
+ * metadata queue, taken before the transaction as patchMetadata takes it (never inside, where a patch holding
+ * a queue and waiting on its write would wait on this transaction). `choiceRemaps` lists the moves, per
+ * variable, for the client to apply to the selections it holds.
  */
-export async function restoreStockPresetDefaults(db: DB, presetId: string) {
-  const bundled = readBundledDefaultPreset();
-  return db.transaction(async (tx) => {
+export async function restoreStockPresetDefaults(db: DB, presetId: string, bundled = readBundledDefaultPreset()) {
+  return withAllChatMetadataQueues(db, async (tx) => {
     const storage = createPromptsStorage(tx);
     const appSettings = createAppSettingsStorage(tx);
-    await applyBundledPresetToExisting(tx, storage, presetId, bundled.envelope);
+    const remaps = await applyBundledPresetToExisting(tx, storage, presetId, bundled.envelope);
     await appSettings.set(MARINARA_PRESET_SEED_HASH_KEY, bundled.hash);
     const snapshotHash = await computePresetSnapshotHash(storage, presetId);
     if (snapshotHash) await appSettings.set(MARINARA_PRESET_SNAPSHOT_KEY, snapshotHash);
-    return storage.getById(presetId);
+    const choiceRemaps: PresetChoiceRemaps = [...remaps].map(([variableName, values]) => [variableName, [...values]]);
+    return { preset: await storage.getById(presetId), choiceRemaps };
   });
 }
 
@@ -613,7 +613,7 @@ export async function seedDefaultPreset(db: DB, bundled = readBundledDefaultPres
 
     // A new bundled version replaces the preset only while it has no edits.
     if ((await computePresetSnapshotHash(storage, existingMarinaraPreset.id)) === appliedSnapshotHash) {
-      await restoreStockPresetDefaults(db, existingMarinaraPreset.id);
+      await restoreStockPresetDefaults(db, existingMarinaraPreset.id, bundled);
       logger.info("[seed] Updated bundled Marinara universal preset to %s", bundled.hash.slice(0, 12));
       return;
     }

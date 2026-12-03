@@ -138,11 +138,19 @@ try {
   assert.ok(userPreset);
   assert.equal((await call("POST", `/${userPreset.id}/restore-defaults`)).statusCode, 409, "only stock restores");
 
-  // An edit sent while a restore runs lands after it, and still reads as an edit rather than as the defaults.
-  await Promise.all([
-    restoreStockPresetDefaults(db, original.id),
-    storage.update(original.id, { description: "Typed during restore" }),
-  ]);
+  // An edit sent while a restore's transaction runs lands after it, and still reads as an edit rather than as the
+  // defaults.
+  const transaction = db.transaction;
+  let typed: Promise<unknown> | undefined;
+  db.transaction = (fn) => {
+    db.transaction = transaction;
+    const restoring = transaction(fn);
+    typed = storage.update(original.id, { description: "Typed during restore" });
+    return restoring;
+  };
+  await restoreStockPresetDefaults(db, original.id);
+  assert.ok(typed, "the restore ran in a transaction");
+  await typed;
   const editedDuringRestore = await full();
   assert.equal(editedDuringRestore.preset.description, "Typed during restore", "the edit lands after the restore");
   assert.equal(editedDuringRestore.stockCustomized, true, "the edit is not recorded as the stock defaults");
@@ -364,6 +372,39 @@ try {
     },
     "saved chat setup defaults keep the options they chose, only for the stock preset",
   );
+
+  // Restore defaults moves a selection of an option whose text the user edited back to the option's bundled text, while
+  // a chat metadata patch races it. The restore holds every chat's metadata queue for that, taken before its
+  // transaction: a patch holding a queue and waiting on its write would otherwise wait on the transaction.
+  const guidelines = (await storage.listChoiceBlocksForPreset(stock.id)).find(
+    (block) => block.variableName === "guidelines",
+  );
+  assert.ok(guidelines);
+  const options = (
+    typeof guidelines.options === "string" ? JSON.parse(guidelines.options) : guidelines.options
+  ) as Option[];
+  const sfw = after("guidelines", "SFW");
+  await storage.updateChoiceBlock(guidelines.id, {
+    options: options.map((option) => (option.value === sfw ? { ...option, value: "My own SFW text" } : option)),
+  });
+  await chatsStorage.patchMetadata(chosenChat, { presetChoices: { guidelines: "My own SFW text" } });
+  const deadlock = setTimeout(() => assert.fail("Restore defaults and a chat metadata patch deadlocked"), 10_000);
+  const [restoredWithRemap] = await Promise.all([
+    restoreStockPresetDefaults(db, stock.id),
+    chatsStorage.patchMetadata(chosenChat, { raced: true }),
+  ]);
+  clearTimeout(deadlock);
+  const racedMetadata = JSON.parse((await chatsStorage.getById(chosenChat))!.metadata as string);
+  assert.deepEqual(racedMetadata.presetChoices, { guidelines: sfw }, "the restore moves the edited text's selection");
+  assert.equal(racedMetadata.raced, true, "the racing patch is kept");
+  assert.deepEqual(
+    restoredWithRemap.choiceRemaps,
+    [["guidelines", [["My own SFW text", sfw]]]],
+    "the restore answers the moves for the client",
+  );
+  const unchangedRestore = await call("POST", `/${stock.id}/restore-defaults`);
+  assert.equal(unchangedRestore.statusCode, 200, unchangedRestore.body);
+  assert.deepEqual(unchangedRestore.json().choiceRemaps, [], "restoring an unedited preset moves nothing");
 } finally {
   await app.close();
   await db._fileStore.close();

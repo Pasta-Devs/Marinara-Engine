@@ -14,7 +14,7 @@ const previousLiteMode = process.env.MARINARA_LITE;
 let app: {
   close(): Promise<void>;
   ready(): Promise<unknown>;
-  inject(options: Record<string, unknown>): Promise<{ statusCode: number }>;
+  inject(options: Record<string, unknown>): Promise<{ statusCode: number; json(): any }>;
 } | null = null;
 
 try {
@@ -144,12 +144,29 @@ try {
     imagePath: "/api/prompts/images/file/built-in-picture.png",
   });
   await presets.updateSection(stockBeforeScopedExpunge.sections[0]!.id, { content: "Edited built-in section" });
+  const [choiceBlock] = stockBeforeScopedExpunge.choiceBlocks;
+  assert.ok(choiceBlock);
+  const [firstOption, ...otherOptions] = JSON.parse(String(choiceBlock.options)) as Array<{
+    id: string;
+    label: string;
+    value: string;
+  }>;
+  assert.ok(firstOption);
+  await presets.updateChoiceBlock(choiceBlock.id, {
+    options: [{ ...firstOption, value: "Edited option" }, ...otherOptions],
+  });
   const editedStockResponse = await app.inject({
     method: "POST",
     url: "/api/admin/expunge",
     payload: { confirm: true, scopes: ["presets"] },
   });
   assert.equal(editedStockResponse.statusCode, 200);
+  const status = await app.inject({ method: "GET", url: "/api/admin/expunge/status" });
+  assert.deepEqual(
+    status.json().job.result.restoredStockPreset,
+    { id: stockId, choiceRemaps: [[choiceBlock.variableName, [["Edited option", firstOption.value]]]] },
+    "the clear tells the client which stored selections the restore moved",
+  );
   const stockAfterEditedExpunge = await stockSnapshot();
   assert.equal(stockAfterEditedExpunge.preset.id, stockId, "the built-in preset keeps its id");
   assert.equal(stockAfterEditedExpunge.preset.isDefault, "true");
