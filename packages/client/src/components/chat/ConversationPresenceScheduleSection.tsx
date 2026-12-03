@@ -143,11 +143,13 @@ export function ConversationPresenceScheduleSection({
   );
   const nextBlock = upcomingBlocks[0];
   const extraBlocks = upcomingBlocks.slice(1);
+  // Green only once a schedule exists: "on, but nothing made yet" is not ready (QC panel 4 #27).
+  const scheduleActive = schedulesEnabled && !!schedule;
   const badge = localizeUi(
     schedulesEnabled
       ? schedule
         ? "chat.presence.schedule.activeBadge"
-        : "chat.presence.schedule.readyBadge"
+        : "chat.presence.schedule.pendingBadge"
       : "chat.presence.schedule.offBadge",
   );
   const summaryKey = getSummaryKey(schedulesEnabled, hasGeneratedSchedules, schedule);
@@ -167,7 +169,7 @@ export function ConversationPresenceScheduleSection({
             <span
               className={cn(
                 "rounded-full px-1.5 py-0.5 text-[0.5625rem] font-medium ring-1",
-                schedulesEnabled
+                scheduleActive
                   ? "bg-[color-mix(in_srgb,var(--mari-status-online)_10%,transparent)] text-[var(--mari-status-online)] ring-[color-mix(in_srgb,var(--mari-status-online)_25%,transparent)]"
                   : "bg-[var(--foreground)]/6 text-[var(--muted-foreground)] ring-[var(--border)]",
               )}
@@ -184,9 +186,12 @@ export function ConversationPresenceScheduleSection({
           <button
             type="button"
             onClick={() => openEditor()}
-            className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[var(--foreground)]/8 px-2 py-1 text-[0.625rem] font-medium text-[var(--foreground)]/78 ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--foreground)]/12 hover:text-[var(--foreground)]"
+            className="ov-hit-y inline-flex shrink-0 items-center gap-1 rounded-md bg-[var(--foreground)]/8 px-2 py-1 text-[0.625rem] font-medium text-[var(--foreground)]/78 ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--foreground)]/12 hover:text-[var(--foreground)] touch:min-h-11"
           >
-            <Pencil size="0.6875rem" /> {localizeUi("ui.noodle.noodlepostcard.edit")}
+            <Pencil size="0.6875rem" />{" "}
+            {localizeUi(
+              schedulesEnabled && !schedule ? "chat.presence.schedule.makeSchedule" : "ui.noodle.noodlepostcard.edit",
+            )}
           </button>
         )}
       </div>

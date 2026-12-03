@@ -19120,7 +19120,16 @@ input.ov-edhead__title:not(#ov-x) {
   inset: min(0px, calc((100% - 2.75rem) / 2));
 }
 /* Mobile QC m3 M9: the small buttons left under a fingertip. They keep their look; the hit area grows. */
-/* A tag's × in the character and persona editors (10 px). */
+/* A tag's × in the character and persona editors (10 px): a 44x44 hit area. The chip gets more room on its right so
+   the area sits mostly over the chip's own end (QC panel 4 #10). */
+:root[data-overhaul][data-marinara-touch-device="true"] .ov-tag[data-ov-tag]:has(> button):not(#ov-hit) {
+  padding-right: 1.25rem;
+  overflow: visible;
+}
+:root[dir="rtl"][data-overhaul][data-marinara-touch-device="true"] .ov-tag[data-ov-tag]:has(> button):not(#ov-hit) {
+  padding-right: 0.5625rem;
+  padding-left: 1.25rem;
+}
 :root[data-overhaul][data-marinara-touch-device="true"] .ov-tag[data-ov-tag] > button:not(#ov-hit) {
   position: relative;
 }

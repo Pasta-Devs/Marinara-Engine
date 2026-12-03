@@ -514,7 +514,7 @@ export function GameInput({
           ref={dicePickerRef}
           data-chat-input-popup="dice"
           className={cn(
-            "mari-chat-style-surface flex flex-wrap items-center gap-1.5 border-b border-foreground/10 py-2 [--mari-chat-existing-bg:transparent]",
+            "mari-chat-style-surface flex flex-wrap items-center gap-1.5 touch:gap-2 border-b border-foreground/10 py-2 [--mari-chat-existing-bg:transparent]",
             inline ? "px-0" : "px-4",
           )}
         >
@@ -523,16 +523,16 @@ export function GameInput({
               type="button"
               key={d}
               onClick={() => handleDiceRoll(d)}
-              className="mari-chat-style-control mari-chat-dice-control rounded bg-foreground/10 px-2 py-1 text-xs font-mono text-foreground/70 transition-colors hover:bg-foreground/15"
+              className="mari-chat-style-control mari-chat-dice-control ov-hit-y rounded bg-foreground/10 px-2 py-1 text-xs font-mono text-foreground/70 transition-colors hover:bg-foreground/15 touch:min-h-11 touch:px-3"
             >
               🎲 {d}
             </button>
           ))}
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 touch:gap-2">
             {/* Native inputs cannot paint the cut-corner control pseudo-element. */}
             <span
               data-chat-dice-input
-              className="mari-chat-style-control mari-chat-dice-control inline-flex h-[26px] w-16 rounded bg-foreground/10 text-xs font-mono text-foreground/70 ring-1 ring-foreground/10 focus-within:ring-foreground/20 [--mari-chat-input-bg:transparent]"
+              className="mari-chat-style-control mari-chat-dice-control inline-flex h-[26px] w-16 rounded touch:h-11 touch:w-20 bg-foreground/10 text-xs font-mono text-foreground/70 ring-1 ring-foreground/10 focus-within:ring-foreground/20 [--mari-chat-input-bg:transparent]"
             >
               <input
                 type="text"
@@ -556,7 +556,9 @@ export function GameInput({
                   setCustomDice("");
                 }
               }}
-              className="mari-chat-style-control mari-chat-dice-control flex h-[26px] items-center rounded bg-foreground/10 px-1.5 text-foreground/70 hover:bg-foreground/15"
+              className="mari-chat-style-control mari-chat-dice-control flex h-[26px] items-center justify-center rounded bg-foreground/10 px-1.5 text-foreground/70 hover:bg-foreground/15 touch:h-11 touch:min-w-11"
+              aria-label={t("game.input.rollCustom")}
+              title={t("game.input.rollCustom")}
             >
               <Send size={14} />
             </button>
@@ -599,7 +601,7 @@ export function GameInput({
             <button
               type="button"
               onClick={() => setQueuedDice(null)}
-              className="shrink-0 text-foreground/45 transition-colors hover:text-foreground/80 ov-hit-y"
+              className="inline-flex shrink-0 items-center justify-center text-foreground/45 transition-colors hover:text-foreground/80 ov-hit-y touch:-mr-2.5 touch:min-w-11"
               title={t("game.input.clearQueuedRoll")}
               aria-label={t("game.input.clearQueuedRoll")}
             >
@@ -618,9 +620,11 @@ export function GameInput({
             </span>
             {onClearPendingMove && (
               <button
+                type="button"
                 onClick={onClearPendingMove}
-                className="shrink-0 text-foreground/45 transition-colors hover:text-foreground/80"
+                className="inline-flex shrink-0 items-center justify-center text-foreground/45 transition-colors hover:text-foreground/80 ov-hit-y touch:-mr-2.5 touch:min-w-11"
                 title={localizeUi("ui.game.gameinput.clearDestination")}
+                aria-label={localizeUi("ui.game.gameinput.clearDestination")}
               >
                 ✕
               </button>
