@@ -1945,6 +1945,8 @@ export interface UIState {
   setMariPaneVisible: (visible: boolean) => void;
   setMariPageVisible: (visible: boolean) => void;
   setVisualTheme: (v: VisualTheme) => void;
+  /** Close the omnibar for a top-bar place (Library, Home, All tabs), keeping what was typed to Mari. */
+  closeOmnibarKeepingDraft: () => void;
   setConvoGradientField: (scheme: "dark" | "light", field: "from" | "to", value: string) => void;
   resetAppearanceSettings: () => void;
   setConvoNotificationSound: (v: boolean) => void;
@@ -3767,6 +3769,9 @@ export const useUIStore = create<UIState>()(
               executeStateNavigation(
                 controlId
                   ? { kind: "settings", tab: "general", controlId }
+        closeOmnibarKeepingDraft: () => {
+          if (get().omnibarOpen) set({ omnibarOpen: false, omnibarSettings: null });
+        },
                   : { kind: "settings", tab: "general", sectionId: "omnibar" },
               ),
             );

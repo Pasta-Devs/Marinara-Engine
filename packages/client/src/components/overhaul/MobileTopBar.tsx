@@ -48,6 +48,8 @@ import { pressMobileLibraryButton } from "./library-navigation";
 /** Leave the Chats list or a mobile side panel before showing something else in the main area. */
 function closeMobilePanels() {
   const ui = useUIStore.getState();
+  // Professor Mari's full-screen sheet too, keeping her thread and what was typed (QC panel 4 #23c).
+  ui.closeOmnibarKeepingDraft();
   ui.setSidebarOpen(false);
   if (ui.rightPanelOpen) ui.closeRightPanel();
   // The Chats / Library page too: swiping to another tab left it open over the new tab (Nov 14).
@@ -443,7 +445,10 @@ export function OverhaulMobileTopBar() {
           className={cn("ovm-icon-btn", allTabsOpen && "is-on")}
           aria-label={localize("All tabs")}
           title={localize("All tabs")}
-          onClick={() => useOverhaulStore.getState().setAllTabsOpen(!allTabsOpen)}
+          onClick={() => {
+            useUIStore.getState().closeOmnibarKeepingDraft();
+            useOverhaulStore.getState().setAllTabsOpen(!allTabsOpen);
+          }}
           data-tour="tab-strip"
         >
           <span className="ovm-tabs-icon" aria-hidden="true">

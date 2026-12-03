@@ -168,8 +168,12 @@ export function pressLibraryButton() {
 export function pressMobileLibraryButton() {
   const ui = useUIStore.getState();
   if (ui.sidebarOpen) ui.setSidebarOpen(false);
+  // Professor Mari's sheet covers the whole phone: the Library opened under her (QC panel 4 #23c). She closes, her
+  // thread and what you typed stay, and the Library shows.
+  const omnibarWasOpen = ui.omnibarOpen;
+  ui.closeOmnibarKeepingDraft();
   const overhaul = useOverhaulStore.getState();
-  if (overhaul.mobileSidePageOpen && overhaul.sidePane === "library") {
+  if (!omnibarWasOpen && overhaul.mobileSidePageOpen && overhaul.sidePane === "library") {
     overhaul.setMobileSidePageOpen(false);
     return;
   }
