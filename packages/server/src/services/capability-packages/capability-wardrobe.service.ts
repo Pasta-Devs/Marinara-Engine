@@ -22,7 +22,7 @@ import { readLorebookImageDataUrl } from "../lorebook/lorebook-images.js";
 import { createCapabilityPersistenceHost } from "./capability-persistence.service.js";
 
 /**
- * Capability API 1.839. Card reads need no permission; chat reads and writes use the persistence host. 1.840 adds
+ * Capability API 1.839. Card reads need no permission; chat reads and writes use the persistence host. 1.841 adds
  * item tags and `setTags`, the one card write, with `character-write`.
  */
 export function createCapabilityWardrobeHost(db: DB, permissions: readonly string[]): CapabilityWardrobeHost {

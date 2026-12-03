@@ -1563,12 +1563,12 @@ const capabilityPackageManifestBaseSchema = z
 //        Engine that cannot read these refuses the whole ruleset file, so a package that ships either
 //        declares 1.813. No permission.
 // 1.814: a language model message's `cacheBreakpoint`: the prompt up to and including it is cached on providers
-//        that take cache breakpoints (Anthropic), whatever the connection's caching switch says, for the connection's
-//        cache time; and a completion's usage reports `cachedPromptTokens` and `cacheWritePromptTokens`. A soft seam:
-//        older Engines ignore the field. No permission.
-// 1.815: a language model call's `cacheTtl` ("5m" or "1h"): how long its marked prefix stays cached on Anthropic,
-//        whatever the connection's cache time says; left out, the connection's applies. A soft seam: older Engines
-//        ignore the option. No permission.
+//        that take cache breakpoints (Anthropic) when the connection's prompt caching is on (1.840), in place of the
+//        connection's own breakpoints; and a completion's usage reports `cachedPromptTokens` and
+//        `cacheWritePromptTokens`. A soft seam: older Engines ignore the field. No permission.
+// 1.815: a language model call's `cacheTtl` ("5m" or "1h"): how long its prompt stays cached on Anthropic when the
+//        connection's 1-hour cache is off (1.840); with it on, an hour. A soft seam: older Engines ignore the
+//        option. No permission.
 // 1.816: an image request's `animation` ({ frameCount?, frameDurationMs? }): one looping GIF, drawn from the
 //        prompt alone, from GPT Image 2.6 on an OpenAI connection; refused before any paid call when the
 //        connection can't make one or a picture is sent (the avatar-generation route answers 400 code
@@ -1657,9 +1657,15 @@ const capabilityPackageManifestBaseSchema = z
 //        (Marinara-Agents #2555). No permission.
 // 1.839: runtime.wardrobe reads card wardrobes and chat picks, and changes picks with chat-write; sprites.resolve
 //        accepts wardrobeItem to use its linked sprite folder, with a Form's folder locked (#10119).
-// 1.840: wardrobe items carry `tags` in runtime.wardrobe.list, and runtime.wardrobe.setTags changes one item's tags
+// 1.840: a `runtime.languageModels` call follows its connection's prompt caching like any other call on it (#10159):
+//        off, no caching is asked for and `cacheBreakpoint` marks are ignored; on, every call is cached, at its marks
+//        where the provider takes them, else where the connection caches (OpenRouter included). The connection's
+//        1-hour cache wins over `cacheTtl`. Claude (Subscription) still caches on its own and takes that cache time on
+//        every call, "5m" included. An older Engine caches only marked calls, whatever the switch says, and gives
+//        Claude (Subscription) the connection's hour only on marked calls. No permission.
+// 1.841: wardrobe items carry `tags` in runtime.wardrobe.list, and runtime.wardrobe.setTags changes one item's tags
 //        with character-write (#10142).
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 840 } as const);
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 841 } as const);
 
 const capabilityApiVersionSchema = z
   .object({

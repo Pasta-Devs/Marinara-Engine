@@ -7,6 +7,7 @@ import type { AgentResult, AgentResultType } from "@marinara-engine/shared";
 import { applyBackgroundResult } from "./background.js";
 import { applyCharacterTrackerResult } from "./character-tracker.js";
 import { applyCyoaChoicesResult } from "./cyoa-choices.js";
+import { applyLorebookResult } from "./lorebook.js";
 import {
   applyCustomTrackerResult,
   applyInventoryTrackerResult,
@@ -23,6 +24,7 @@ export type {
   BackgroundEffectTarget,
   CharacterTrackerTarget,
   AgentResultEffectOrigin,
+  LorebookEffectTarget,
   SpriteEffectTarget,
   TrackerEffectTarget,
   TrackerSnapshotRow,
@@ -49,7 +51,7 @@ export const AGENT_RESULT_EFFECT_COVERAGE: Record<AgentResultType, "shared" | "n
   context_injection: "not_shared_yet",
   continuity_check: "not_shared_yet",
   director_event: "not_shared_yet",
-  lorebook_update: "not_shared_yet",
+  lorebook_update: "shared",
   character_card_update: "not_shared_yet",
   character_card_create: "not_shared_yet",
   background_change: "shared",
@@ -84,6 +86,7 @@ const SHARED_AGENT_RESULT_EFFECTS: Partial<Record<AgentResultType, AgentResultEf
   quest_update: applyQuestResult,
   sprite_change: applySpriteExpressionsResult,
   background_change: applyBackgroundResult,
+  lorebook_update: applyLorebookResult,
 };
 
 export const SHARED_AGENT_RESULT_EFFECT_TYPES = Object.keys(SHARED_AGENT_RESULT_EFFECTS) as AgentResultType[];

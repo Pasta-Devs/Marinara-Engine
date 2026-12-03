@@ -437,6 +437,8 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
     // accept temperature etc. but the Agent SDK doesn't expose those knobs
     // directly, so we skip them and rely on the SDK defaults.
     const isAdaptiveOnly = isClaudeAdaptiveOnlyNoSamplingModel(options.model);
+    // The connection's 1-hour cache wins over a time a package call asked for; with neither, the account's default.
+    const promptCacheTtl = options.anthropicExtendedCacheTtl ? "1h" : options.promptCacheTtl;
 
     // Outbound-context strip strategy: this provider is a text-chat surface
     // (roleplay / character DM), not an agent runner. The SDK's default
@@ -498,7 +500,7 @@ export class ClaudeSubscriptionProvider extends BaseLLMProvider {
       // unconfigured connections keep the requested model.
       settings: {
         fastMode: this.fastMode,
-        ...(options.anthropicExtendedCacheTtl ? { promptCacheTtl: "1h" as const } : {}),
+        ...(promptCacheTtl ? { promptCacheTtl } : {}),
       },
     };
     if (systemPrompt !== undefined) sdkOptions.systemPrompt = systemPrompt;
