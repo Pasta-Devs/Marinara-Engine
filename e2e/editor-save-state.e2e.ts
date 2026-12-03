@@ -39,6 +39,9 @@ test("editor save states: clean, unsaved, reverted, failed and retried", async (
     await title.fill(name + " edited");
     await expect(status).toHaveAttribute("data-state", "dirty");
     await expect(save).toBeEnabled();
+    // A tag typed but not yet added is a draft too; Revert clears it.
+    const tagBox = page.getByPlaceholder("Add tag...");
+    await tagBox.fill("villain");
     await revert.click();
     const confirm = page.getByRole("dialog").filter({ hasText: "Discard your changes?" });
     // The confirmation owns the keyboard: Ctrl+S must not save behind it.
@@ -49,6 +52,7 @@ test("editor save states: clean, unsaved, reverted, failed and retried", async (
     await page.keyboard.press("Control+s");
     await confirm.getByRole("button", { name: "Discard changes", exact: true }).click();
     await expect(title).toHaveValue(name);
+    await expect(tagBox).toHaveValue("");
     await expect(status).toHaveAttribute("data-state", "clean");
     await expect(status).toBeEmpty();
     await expect(save).toBeDisabled();

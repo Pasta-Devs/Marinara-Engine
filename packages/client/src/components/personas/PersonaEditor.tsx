@@ -2047,12 +2047,15 @@ export function PersonaEditor() {
     return outcome === "edited" ? undefined : outcome === "saved";
   };
   const takenOverRef = useRef<{ personaId: string; values: Record<string, string> } | null>(null);
+  // Remounts the metadata section on Revert so its local Tags box draft is cleared too.
+  const [revertEpoch, setRevertEpoch] = useState(0);
   const revertForm = useCallback(() => {
     const base = baselineFormRef.current;
     if (!base || mutationKindRef.current) return;
     takenOverRef.current = null;
     fieldVersionsRef.current.clear();
     commitFormData(structuredClone(base));
+    setRevertEpoch((epoch) => epoch + 1);
   }, [commitFormData]);
   const saveState = useEditorSaveState({
     itemId: personaId,
@@ -2376,6 +2379,7 @@ export function PersonaEditor() {
       >
         <section data-editor-section="metadata">
           <PersonaMetadataTab
+            key={revertEpoch}
             formData={formData}
             updateField={updateField}
             avatarPreview={avatarPreview}
