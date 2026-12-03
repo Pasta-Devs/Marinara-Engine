@@ -33,6 +33,8 @@ let anchors: Array<{ download: string; target: string }> = [];
 let pickerNames: string[] = [];
 let bridgeFiles: string[][] = [];
 let revokeDelays: number[] = [];
+let probingTimer = false;
+let probeRevoked = false;
 
 function install({ device, share, picker, bridgeFails }: Scenario) {
   shares = [];
@@ -60,10 +62,23 @@ function install({ device, share, picker, bridgeFails }: Scenario) {
     isSecureContext: Boolean(share || picker),
     localStorage: { getItem: () => null },
     btoa: (value: string) => Buffer.from(value, "binary").toString("base64"),
+    // Only the timers that revoke the download URL are recorded: other timers (the toast's page-change watcher
+    // stops itself after the toast's time) are not revokes. Each callback is run once, just after it is scheduled,
+    // with its revokes captured, so the delay it was given is what is recorded.
     setTimeout: (callback: () => void, delay: number) => {
-      revokeDelays.push(delay);
+      queueMicrotask(() => {
+        probingTimer = true;
+        probeRevoked = false;
+        try {
+          callback();
+        } finally {
+          probingTimer = false;
+        }
+        if (probeRevoked) revokeDelays.push(delay);
+      });
       return 0;
     },
+    clearTimeout: () => undefined,
   };
   if (picker) {
     windowStub.showSaveFilePicker = async (options: { suggestedName: string }) => {
@@ -103,7 +118,8 @@ function install({ device, share, picker, bridgeFails }: Scenario) {
   });
   URL.createObjectURL = () => "blob:export";
   URL.revokeObjectURL = () => {
-    revokeDelays.push(0);
+    if (probingTimer) probeRevoked = true;
+    else revokeDelays.push(0);
   };
   globalThis.fetch = (async () =>
     new Response('{"name":"Marinara"}', {
