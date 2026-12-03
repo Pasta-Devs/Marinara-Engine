@@ -25,6 +25,7 @@ import { listSpriteCatalog } from "../services/sprites/sprite-catalog.js";
 import { resolveChatUserIdentity } from "../services/chat-user-identity.js";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { createCharactersStorage } from "../services/storage/characters.storage.js";
+import { readWornFormReferenceImage } from "../services/lorebook/wardrobe-images.js";
 import { createCharacterGalleryStorage } from "../services/storage/character-gallery.storage.js";
 import { createPersonaGalleryStorage } from "../services/storage/persona-gallery.storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
@@ -1820,30 +1821,34 @@ export async function galleryRoutes(app: FastifyInstance) {
           if (!row) continue;
           candidates.push({
             name: readTrimmedString(parseJsonRecord(row.data).name) ?? "",
-            read: () =>
-              readPreferredCharacterReferenceImage({
+            // A worn Form's picture starts the clip instead of the avatar (#10239).
+            read: async () =>
+              (await readWornFormReferenceImage(row.data)) ??
+              (await readPreferredCharacterReferenceImage({
                 characterId: id,
                 avatarPath: row.avatarPath ?? null,
                 characterGallery: createCharacterGalleryStorage(app.db),
-              }),
+              })),
           });
         }
-        const persona =
+        const personaRow =
           chat.personaId && personaIds.includes(chat.personaId)
-            ? await characters.getPersona(chat.personaId, chat.id).then(personaFieldsOrNull)
+            ? await characters.getPersona(chat.personaId, chat.id)
             : null;
+        const persona = personaFieldsOrNull(personaRow);
         const people = [
           ...candidates,
           ...(persona
             ? [
                 {
                   name: persona.name,
-                  read: () =>
-                    readPreferredPersonaReferenceImage({
+                  read: async () =>
+                    (await readWornFormReferenceImage(personaRow?.data)) ??
+                    (await readPreferredPersonaReferenceImage({
                       personaId: persona.id,
                       avatarPath: persona.avatarPath ?? null,
                       personaGallery,
-                    }),
+                    })),
                 },
               ]
             : []),

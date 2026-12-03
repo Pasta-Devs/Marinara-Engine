@@ -20,6 +20,7 @@ import {
 } from "../image/illustrator-references.js";
 import { claimAutomaticVideoRun } from "./agent-cadence.js";
 import { CONVERSATION_VIDEO, loadPrompt } from "../prompt-overrides/index.js";
+import { readWornFormReferenceImage } from "../lorebook/wardrobe-images.js";
 import { createCharacterGalleryStorage } from "../storage/character-gallery.storage.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
@@ -430,11 +431,18 @@ async function planFirstFrame(
 async function readAvatarFrame(
   args: Parameters<typeof generateConversationVideo>[0] & { characterName: string; avatarPath: string | null },
 ): Promise<ReadyFrame & { kind: "avatar" }> {
-  const avatar = await readPreferredCharacterReferenceImage({
-    characterId: args.characterId,
-    avatarPath: args.avatarPath,
-    characterGallery: createCharacterGalleryStorage(args.db),
-  });
+  // A worn Form's picture starts the clip instead of the avatar (#10239).
+  const worn = await createCharactersStorage(args.db)
+    .getById(args.characterId, args.chatId)
+    .then((row) => readWornFormReferenceImage(row?.data))
+    .catch(() => null);
+  const avatar =
+    worn ??
+    (await readPreferredCharacterReferenceImage({
+      characterId: args.characterId,
+      avatarPath: args.avatarPath,
+      characterGallery: createCharacterGalleryStorage(args.db),
+    }));
   const reference = avatar ? await toVideoReferenceImage(avatar.base64).catch(() => null) : null;
   if (!reference) {
     throw new ChatVideoError(

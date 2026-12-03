@@ -48,6 +48,8 @@ export const REGRESSION_TIMEOUTS_MS = new Map([
   ['scripts/regressions/game-ruleset/game-ruleset-locales.regression.ts', 120_000],
   // A TypeScript program over the client's persona hooks proves the mutation types: about 25 s alone, past 30 s busy.
   ['scripts/regressions/characters/persona-client-contract.regression.ts', 60_000],
+  // Every /video first-frame, provider and failure path through a real chat and gallery: about 30 s alone.
+  ['scripts/regressions/roleplay/roleplay-video-command.regression.ts', 90_000],
 ]);
 
 export function regressionTimeoutMs(relativePath) {
