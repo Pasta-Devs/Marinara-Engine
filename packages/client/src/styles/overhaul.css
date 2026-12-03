@@ -1427,6 +1427,10 @@
   background: transparent;
   color: var(--ov-muted);
 }
+/* The light styles' line colour all but vanished on the New tile (panel 4 #46). */
+:root[data-theme="light"] .ov-card__art--new {
+  border-color: color-mix(in srgb, var(--foreground) 30%, transparent);
+}
 .ov-card__ph {
   color: rgb(255 255 255 / 0.7);
 }
@@ -1692,7 +1696,8 @@
   width: 2.125rem;
   height: 1.25rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--foreground) 18%, transparent);
+  /* --ov-switch-off: one off-track colour for every switch (globals.css; 3:1 in the light styles). */
+  background: var(--ov-switch-off, color-mix(in srgb, var(--foreground) 18%, transparent));
   transition: background 0.15s ease;
 }
 .ov-switch span {
@@ -5827,6 +5832,15 @@ input.ov-edhead__title:focus {
 }
 .ov-rpf.ov-rpf--below.ov-rpf--generate.is-pinned {
   pointer-events: auto;
+}
+/* Over a chat background picture the swipe counter and its arrows get a small backing, so "1 / 1" stays readable
+   on a busy or light picture (panel 4 #46). Plain chats don't change. */
+:is(:root[data-mari-app-backdrop] [data-chat-mode="roleplay"], [data-chat-mode="roleplay"][data-chat-background])
+  .ov-rpf.ov-rpf--below
+  :is(.ov-rpf__swipes, .ov-rpf__meta) {
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
 }
 /* The bar under a reply hangs below the message's box, so the pointer can reach its lower part without being
    over the message. Its buttons answer the pointer while hidden (the bar is only as wide as its buttons), so

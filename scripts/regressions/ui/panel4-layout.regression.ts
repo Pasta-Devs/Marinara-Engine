@@ -71,3 +71,14 @@ assert.match(
 const personaRow = source("features/chat-settings/sections/PersonaSection.tsx");
 assert.match(personaRow, /flex items-center gap-2 rounded-lg bg-\[var\(--primary\)\]\/10 px-2 py-2/u);
 assert.match(personaRow, /ml-auto flex shrink-0 items-center gap-2"/u);
+
+// #46: light-style off switches share one 3:1 token; the swipe counter gets a backing over a chat picture; the New
+// tile has a visible edge in light styles.
+const globals = source("styles/globals.css");
+assert.match(globals, /\[data-theme="light"\] \{\s*color-scheme: light;[^}]*--ov-switch-off: color-mix\(in srgb, var\(--foreground\) 52%, var\(--background\)\);/u);
+assert.match(globals, /\.mari-chat-option-switch \{\s*background: var\(--ov-switch-off, var\(--marinara-chat-option-switch-off\)\);/u);
+assert.match(css, /\.ov-switch \{[^}]*background: var\(--ov-switch-off, /u);
+assert.match(source("components/panels/settings/SettingControls.tsx"), /: "bg-\[var\(--ov-switch-off,var\(--border\)\)\]"/u);
+assert.match(source("components/chat/ChatRoleplaySurface.tsx"), /data-chat-background=\{shownChatBackground \? "" : undefined\}/u);
+assert.match(css, /\[data-chat-mode="roleplay"\]\[data-chat-background\]\)\s*\.ov-rpf\.ov-rpf--below\s*:is\(\.ov-rpf__swipes, \.ov-rpf__meta\) \{/u);
+assert.match(css, /:root\[data-theme="light"\] \.ov-card__art--new \{\s*border-color: color-mix\(in srgb, var\(--foreground\) 30%, transparent\);/u);
