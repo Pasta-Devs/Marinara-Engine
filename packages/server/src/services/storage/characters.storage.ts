@@ -17,6 +17,7 @@ import {
 } from "../personas/persona-card-storage.js";
 import { cardFromPersonaSnapshot } from "../../db/persona-library-migration.js";
 import type { DB } from "../../db/connection.js";
+import type { PersonaFlatWriteFields } from "@marinara-engine/shared";
 import {
   characters,
   chats,
@@ -186,43 +187,7 @@ type CharacterListRow = {
 /** Flat serialized persona view; on disk the authored fields live in `personas.data`. */
 export type { PersonaStorageRow };
 /** Serialized Persona fields accepted by the normal create and update paths. */
-export type PersonaStorageWriteFields = Pick<
-  PersonaStorageRow,
-  | "name"
-  | "comment"
-  | "creator"
-  | "personaVersion"
-  | "versioningEnabled"
-  | "creatorNotes"
-  | "phoneticName"
-  | "cardFieldAlternatives"
-  | "summary"
-  | "mes_example"
-  | "description"
-  | "personality"
-  | "scenario"
-  | "backstory"
-  | "appearance"
-  | "publicFace"
-  | "imageAppearanceEnabled"
-  | "imageAppearance"
-  | "imageNegativeTags"
-  | "wardrobe"
-  | "characterSheetImageId"
-  | "useCharacterSheetAsReference"
-  | "avatarCrop"
-  | "nameColor"
-  | "dialogueColor"
-  | "boxColor"
-  | "trackerCardColors"
-  | "personaStats"
-  | "tags"
-  | "savedStatusOptions"
-  | "nameAliases"
-  | "convoDisplayName"
-  | "aboutMe"
-  | "convoBehavior"
->;
+export type PersonaStorageWriteFields = PersonaFlatWriteFields;
 /** Lists and name lookups default to the character library; by-id reads never filter. */
 const DEFAULT_LIBRARY: CardLibrary = "character";
 type CharacterListPageOptions = {
