@@ -392,24 +392,24 @@ export function PresetEditor() {
   }, [closePresetDetail, data?.preset, deletePreset, localizeUi, presetDetailId]);
 
   // The built-in preset takes its bundled version back in place; unsaved edits go with it. Typing while it
-  // restores keeps that draft, unsaved, as when Prof. Mari's change lands.
+  // restores keeps that draft, unsaved, as when Prof. Mari's change lands. Saves wait from the confirmation on.
   const handleRestoreDefaults = useCallback(async () => {
     if (!presetDetailId) return;
-    if (
-      !(await showConfirmDialog({
-        title: localizeUi("presets.builtIn.restoreDefaults"),
-        message: localizeUi("presets.builtIn.restoreConfirm", {
-          name: (data?.preset as { name?: string } | undefined)?.name || localizeUi("chat.toolbar.preset"),
-        }),
-        confirmLabel: localizeUi("presets.builtIn.restoreDefaults"),
-        tone: "destructive",
-      }))
-    ) {
-      return;
-    }
     setRestoring(true);
-    const revision = editRevisionRef.current;
     try {
+      if (
+        !(await showConfirmDialog({
+          title: localizeUi("presets.builtIn.restoreDefaults"),
+          message: localizeUi("presets.builtIn.restoreConfirm", {
+            name: (data?.preset as { name?: string } | undefined)?.name || localizeUi("chat.toolbar.preset"),
+          }),
+          confirmLabel: localizeUi("presets.builtIn.restoreDefaults"),
+          tone: "destructive",
+        }))
+      ) {
+        return;
+      }
+      const revision = editRevisionRef.current;
       await restorePresetDefaults.mutateAsync(presetDetailId);
       const fresh = await refetchPreset();
       if (useUIStore.getState().presetDetailId !== presetDetailId) return;
@@ -649,6 +649,7 @@ export function PresetEditor() {
                   : localizeUi("ui.presets.preseteditor.exportPreset")
               }
               onClick={handleExportPreset}
+              disabled={restoring}
             />
             {isStockPreset ? (
               data.stockCustomized && (
