@@ -6,13 +6,11 @@ import { advanceStarredProfileDraft } from "../lib/chat-setup-draft";
 import { useChatStore } from "../stores/chat.store";
 import { api } from "../lib/api-client";
 import { CHAT_PRESET_APPLY_MUTATION_KEY, chatPresetApplyFilters } from "../lib/chat-preset-apply";
+import { chatPresetKeys } from "../lib/chat-keys";
 import { captureChatMetadataVersion, chatKeys, guardServerChatSnapshot, syncCachedChat } from "./use-chats";
 import type { Chat, ChatMode, ChatPreset, ChatPresetSettings } from "@marinara-engine/shared";
 
-export const chatPresetKeys = {
-  all: ["chat-presets"] as const,
-  list: (mode?: ChatMode | null) => [...chatPresetKeys.all, "list", mode ?? "all"] as const,
-};
+export { chatPresetKeys } from "../lib/chat-keys";
 
 export function useChatPresets(mode?: ChatMode | null) {
   return useQuery({

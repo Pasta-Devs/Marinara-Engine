@@ -515,6 +515,92 @@ try {
     assert.equal(otherOwner.statusCode, 404, "another card's id doesn't reach the picture");
   }
 
+  // 17. D4c: a cast card moved to Personas stays one of its chats' cards on the server. `listIncluding` adds the
+  //     named ids from the other library; Game party removal finds the member; a conversation memory reaches it;
+  //     the illustrator still knows its other names.
+  {
+    const [{ createChatsStorage }, { handleConversationSideEffectCommand }, { resolveIllustratorCharacterReferences }] =
+      await Promise.all([
+        import("../../../packages/server/src/services/storage/chats.storage.js"),
+        import("../../../packages/server/src/services/generation/conversation-side-effect-command-runtime.js"),
+        import("../../../packages/server/src/services/image/illustrator-references.js"),
+      ]);
+    const chatsStorage = createChatsStorage(db);
+    const ranger = await storage.create(
+      characterDataSchema.parse({ name: "Ranger Moss", extensions: { nameAliases: ["Lantern Keeper"] } }),
+    );
+    const bard = await storage.create(characterDataSchema.parse({ name: "Bard Fen" }));
+    // Another library card with the same name, not in the chat: the cast card must win the memory.
+    const rangerTwin = await storage.create(characterDataSchema.parse({ name: "Ranger Moss" }));
+    assert.ok(ranger && bard && rangerTwin);
+    assert.equal((await move(ranger.id, "persona")).statusCode, 200);
+
+    const included = await storage.listIncluding([ranger.id, "no-such-card"]);
+    assert.ok(
+      included.some((row) => row.id === ranger.id),
+      "listIncluding adds a named card from the other library",
+    );
+    assert.ok(
+      included.some((row) => row.id === bard.id),
+      "and keeps the library's own cards",
+    );
+    assert.equal(included.filter((row) => row.id === bard.id).length, 1, "a listed card is not added twice");
+
+    const created = await app!.inject({
+      method: "POST",
+      url: "/api/chats",
+      payload: { name: "Moss party", mode: "conversation", characterIds: [ranger.id, bard.id] },
+    });
+    assert.ok(created.statusCode < 300, created.body);
+    const chatId = created.json().id as string;
+
+    const handled = await handleConversationSideEffectCommand({
+      command: { type: "memory", target: "Ranger Moss", summary: "shared the last apple" },
+      characterId: bard.id,
+      chatId,
+      chars: storage,
+      chats: chatsStorage,
+    });
+    assert.equal(handled, true);
+    const rangerData = JSON.parse((await storage.getById(ranger.id))!.data as string) as {
+      extensions?: { characterMemories?: Array<{ summary: string }> };
+    };
+    assert.deepEqual(
+      rangerData.extensions?.characterMemories?.map((memory) => memory.summary),
+      ["shared the last apple"],
+      "the memory reaches a cast card moved to Personas",
+    );
+    const twinData = JSON.parse((await storage.getById(rangerTwin.id))!.data as string) as {
+      extensions?: { characterMemories?: unknown[] };
+    };
+    assert.equal(twinData.extensions?.characterMemories, undefined, "not the same-name card outside the chat");
+
+    const references = await resolveIllustratorCharacterReferences({
+      charactersStore: storage,
+      chatCharacters: [{ id: ranger.id, name: "Ranger Moss" }],
+      requestedNames: ["Lantern Keeper"],
+      promptText: "",
+      includeReferenceImages: false,
+    });
+    assert.ok(
+      references.characterIds.includes(ranger.id),
+      "the illustrator matches a moved cast card by its other names",
+    );
+
+    await chatsStorage.update(chatId, { mode: "game" } as never);
+    await chatsStorage.patchMetadata(chatId, () => ({
+      gameSetupConfig: { partyCharacterIds: [ranger.id] },
+      gamePartyCharacterIds: [ranger.id],
+    }));
+    const removed = await app!.inject({
+      method: "POST",
+      url: "/api/game/party/remove",
+      payload: { chatId, characterName: "Ranger Moss" },
+    });
+    assert.equal(removed.statusCode, 200, `a party member moved to Personas can be removed: ${removed.body}`);
+    assert.equal(removed.json().characterName, "Ranger Moss");
+  }
+
   console.info("Card library move regression passed.");
 } finally {
   try {

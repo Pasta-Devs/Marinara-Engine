@@ -426,6 +426,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     activeChatId,
   );
   const { characterNameById, personaById, connectionById, data } = useOmnibarEntityRows({
+    activeChat,
     chats: chats.data,
     characters: characters.data,
     personas: personas.data,

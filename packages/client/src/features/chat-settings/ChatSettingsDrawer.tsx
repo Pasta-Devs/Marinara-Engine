@@ -1,3 +1,5 @@
+import { withChatPersona, mergeCardsById } from "../../lib/chat-cards";
+import { useCardsByIds } from "../../hooks/use-chat-cards";
 import { ChatButtonLayoutSettings } from "./ChatButtonLayoutSettings";
 // ──────────────────────────────────────────────
 // Chat: Settings Drawer — per-chat configuration
@@ -92,6 +94,7 @@ import {
   parseGamePresetStorySettings,
   applyGamePresetStorySettings,
   resolveGameViolenceLevel,
+  isStockMarinaraUniversalPreset,
 } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
 import { showConfirmDialog } from "../../lib/app-dialogs";
@@ -256,9 +259,6 @@ interface ChatSettingsDrawerProps {
   onOpenScheduleEditor?: (characterId: string, options?: { initialDay?: string | null }) => void;
 }
 
-const MARINARA_UNIVERSAL_PRESET_NAME = "Marinara's Universal Preset";
-const MARINARA_UNIVERSAL_PRESET_AUTHOR = "Marinara";
-
 // Opening Chat settings read every card's onboarding JSON again; cache it per card object (the
 // query cache keeps a card's identity until it changes), checked against the same data string.
 const cardOnboardingCache = new WeakMap<object, { data: string; value: ReturnType<typeof readCardOnboarding> }>();
@@ -319,7 +319,7 @@ export function ChatSettingsDrawer({
   const setTrackerPanelEnabled = useUIStore((s) => s.setTrackerPanelEnabled);
   const resetView = useFloatingWindowStore((s) => s.resetView);
 
-  const { data: allCharacters } = useCharacters({ includeBuiltIn: true });
+  const { data: libraryCharacters } = useCharacters({ includeBuiltIn: true });
   const { data: lorebooks } = useLorebooks();
   const { data: presets } = usePresets();
   const { data: defaultPromptPreset } = useDefaultPreset();
@@ -366,12 +366,9 @@ export function ChatSettingsDrawer({
   const { data: currentPromptPresetFull } = usePresetFull(isRoleplayMode ? (chat.promptPresetId ?? null) : null);
   const promptPresetOptionsLoaded = Array.isArray(presets);
   const promptPresetOptions = useMemo(() => (presets ?? []) as PromptPreset[], [presets]);
+  // Found by its key: the built-in preset can be renamed.
   const marinaraUniversalPromptPreset = useMemo(
-    () =>
-      promptPresetOptions.find(
-        (preset) =>
-          preset.name === MARINARA_UNIVERSAL_PRESET_NAME && preset.author === MARINARA_UNIVERSAL_PRESET_AUTHOR,
-      ) ?? null,
+    () => promptPresetOptions.find(isStockMarinaraUniversalPreset) ?? null,
     [promptPresetOptions],
   );
   const fallbackPromptPreset = useMemo(() => {
@@ -429,21 +426,18 @@ export function ChatSettingsDrawer({
   const { data: allPersonas } = usePersonas();
   const { data: agentConfigs } = useAgentConfigs();
   const { data: allChats } = useChats({ refetchOnMount: false });
-  // The chat's own persona is looked up by id below; after its card moved to Characters (#10015) it is no longer in
-  // the persona list, so it is read on its own and added for this chat's lookups (pickers use `allPersonas`).
-  const movedPersonaId =
-    allPersonas && chat.personaId && !allPersonas.some((persona) => persona.id === chat.personaId)
-      ? chat.personaId
-      : null;
-  const { data: movedPersona } = usePersona(movedPersonaId, { inChat: true });
-  const personas = useMemo(
-    () => (movedPersona ? [...(allPersonas ?? []), movedPersona] : (allPersonas ?? [])),
-    [allPersonas, movedPersona],
-  );
+  const { data: chatPersona } = usePersona(chat.personaId ?? null, { inChat: true });
+  const personas = useMemo(() => withChatPersona(allPersonas, chatPersona), [allPersonas, chatPersona]);
 
   const chatCharIds: string[] = useMemo(
     () => getChatCharacterIds({ characterIds: chat.characterIds }),
     [chat.characterIds],
+  );
+
+  const chatCards = useCardsByIds(chatCharIds, open);
+  const allCharacters = useMemo(
+    () => mergeCardsById(libraryCharacters as Array<{ id: string; data: unknown }> | undefined, chatCards),
+    [libraryCharacters, chatCards],
   );
 
   // Creator-notes card CSS: the current per-chat mode (default "chat"), and
@@ -790,7 +784,7 @@ export function ChatSettingsDrawer({
     [onboardingCardQuestionTargets],
   );
 
-  const chatCharacterCount = allCharacters == null ? chatCharIds.length : chatCharacters.length;
+  const chatCharacterCount = libraryCharacters == null ? chatCharIds.length : chatCharacters.length;
 
   // Memoize character name parsing — avoids repeated JSON.parse per render
   const charInfoMap = useMemo(() => {
@@ -1129,12 +1123,6 @@ export function ChatSettingsDrawer({
       );
     },
     [chat.id, isRoleplayMode, updateChat],
-  );
-  const assignEditablePresetCopy = useCallback(
-    (presetId: string) => {
-      updateChat.mutate({ id: chat.id, promptPresetId: presetId });
-    },
-    [chat.id, updateChat],
   );
 
   const setConnection = (connectionId: string | null) => {
@@ -1874,7 +1862,6 @@ export function ChatSettingsDrawer({
                     <QuickPresetSectionsEditor
                       presetId={chat.promptPresetId}
                       parentChatHasLorebook={activeLorebooks.length > 0}
-                      onEditableCopyCreated={assignEditablePresetCopy}
                     />
                   </Suspense>
                 ) : null

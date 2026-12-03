@@ -52,7 +52,7 @@ Opening a persona replaces the chat area with the full-page Persona Editor. The 
 - The avatar tile. Click it to upload a picture. With an image-generation connection set up, a wand button generates one too.
 - The name field and a comment field, for a short label such as `Modern AU version`.
 - **Save**, which is off until you change something.
-- The **…** (**More actions**) menu, with **Ask Professor Mari**, **Export persona**, **Add persona as character**, **Duplicate persona** and **Delete persona**.
+- The **…** (**More actions**) menu, with **Ask Professor Mari**, **Export persona**, **Move to Characters**, **Add persona as character**, **Duplicate persona** and **Delete persona**.
 
 Leaving the editor saves your changes first. If saving fails, the editor stays open with your draft.
 
@@ -133,6 +133,17 @@ A bulk export downloads one zip with one file per persona.
 To duplicate, click **Duplicate** on a row or **Duplicate persona** in the editor's **…** menu. The copy is named "{original name} (Copy)" and keeps all card fields, colors, stats and convo fields. No chat changes its persona.
 
 To delete, click **Delete** on a row or **Delete persona** in the editor, then confirm. You cannot undo it. To delete many, click **Select**, tick the personas, and use **Delete** in the selection bar. If a deletion fails, those personas stay selected so you can try again.
+
+## Move a card between Characters and Personas
+
+**Move to Characters** in the Persona Editor's **…** menu, and **Move to Personas** in the Character Editor's, file the same card in the other library. Nothing is copied: the card keeps its chats, gallery, versions, lorebooks and voice, and the editor stays open on it.
+
+- Unsaved changes are saved first. If saving fails, the card stays where it is.
+- Folders belong to one library, so the card leaves its folders.
+- A message offers **Undo** for a few seconds. It moves the card back, into the folders it left.
+- Professor Mari stays a character.
+
+To keep the card and make an independent copy in the other library instead, use **Add persona as character** or **Import character as persona**.
 
 ## Add a persona as a character
 

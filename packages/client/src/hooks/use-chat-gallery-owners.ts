@@ -2,11 +2,13 @@
 // Hook: the characters and persona of a chat whose galleries the chat can use
 // (assign a chat picture to them; show their background pictures).
 // ──────────────────────────────────────────────
+import { useCardsByIds } from "./use-chat-cards";
+import { mergeCardsById, withChatPersona } from "../lib/chat-cards";
 import { useMemo } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { galleryBackgroundPins, type AvatarCrop, type LocationBackgroundPin } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
-import { characterKeys, useCharacterListRows, usePersonas } from "./use-characters";
+import { characterKeys, useCharacterListRows, usePersona, usePersonas } from "./use-characters";
 import { getChatCharacterIds } from "../lib/chat-macros";
 import type { GalleryAssignTarget } from "./use-gallery";
 
@@ -25,12 +27,12 @@ function cardFields(data: unknown): { name: string; avatarCrop: AvatarCrop | nul
   }
 }
 
-type CharacterRow = { id: string; data: unknown; avatarPath?: string | null };
+type CharacterRow = { library?: "character" | "persona"; id: string; data: unknown; avatarPath?: string | null };
 
 function characterOwner(character: CharacterRow): BackgroundOwner {
   const { name, avatarCrop } = cardFields(character.data);
   return {
-    type: "character",
+    type: character.library ?? "character",
     id: character.id,
     name: name || "Character",
     avatarPath: character.avatarPath ?? null,
@@ -48,27 +50,28 @@ export function useChatGalleryOwners(
   const { data: allPersonas } = usePersonas(!!chat?.personaId);
   const characterIdsKey = JSON.stringify(getChatCharacterIds(chat ?? null));
   const personaId = chat?.personaId ?? null;
+  const chatCards = useCardsByIds(getChatCharacterIds(chat ?? null), !!chat);
+  const { data: chatPersona } = usePersona(personaId, { inChat: true });
+  const personaCards = useCardsByIds(personaId ? [personaId] : [], !!chat);
+  const personaLibrary = personaCards[0]?.library;
   return useMemo(() => {
     const characterIds = JSON.parse(characterIdsKey) as string[];
-    const byId = new Map(((allCharacters ?? []) as CharacterRow[]).map((character) => [character.id, character]));
+    const byId = new Map(
+      // The by-id card first: it carries the current library, which a cached catalog row may lack.
+      mergeCardsById<CharacterRow>(chatCards, allCharacters ?? []).map((character) => [character.id, character]),
+    );
     const owners: BackgroundOwner[] = [];
     for (const id of characterIds) {
       const character = byId.get(id);
       if (character) owners.push(characterOwner(character));
     }
-    const persona = personaId
-      ? (
-          (allPersonas ?? []) as Array<{
-            id: string;
-            name?: string;
-            avatarPath?: string | null;
-            avatarCrop?: AvatarCrop | null;
-          }>
-        ).find((item) => item.id === personaId)
-      : undefined;
-    if (persona) {
+    const persona = withChatPersona(allPersonas, chatPersona).find((item) => item.id === personaId);
+    // Wait for the card's library: a persona moved to Characters keeps its gallery on the character route.
+    // In the persona list means filed under Personas, even if the by-id lookup failed.
+    const ownerLibrary = personaLibrary ?? (allPersonas?.some((item) => item.id === personaId) ? "persona" : undefined);
+    if (persona && ownerLibrary) {
       owners.push({
-        type: "persona",
+        type: ownerLibrary,
         id: persona.id,
         name: persona.name?.trim() || "Persona",
         avatarPath: persona.avatarPath ?? null,
@@ -76,7 +79,7 @@ export function useChatGalleryOwners(
       });
     }
     return owners;
-  }, [allCharacters, allPersonas, characterIdsKey, personaId]);
+  }, [allCharacters, allPersonas, chatCards, chatPersona, characterIdsKey, personaId, personaLibrary]);
 }
 
 export type OwnerBackground = {

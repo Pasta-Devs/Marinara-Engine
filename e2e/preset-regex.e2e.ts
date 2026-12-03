@@ -366,12 +366,15 @@ test("regex library folders pause chat display and bulk toggles keep each script
       ["true", experimental!.order, true],
       ["true", outside!.order, false],
     ]);
+    // The server saves before the page fetches the list again and enables the bulk buttons, so wait for the rows.
+    await expect(folder.getByText("Paused by folder", { exact: true })).toHaveCount(2);
     await bulk.getByRole("button", { name: "Disable selected", exact: true }).click();
     await expect.poll(scriptState).toEqual([
       ["false", format!.order, true],
       ["false", experimental!.order, true],
       ["true", outside!.order, false],
     ]);
+    await expect(folder.getByText("Paused by folder", { exact: true })).toHaveCount(0);
     const rejected = await request.put("/api/regex-scripts/enabled", {
       data: { scriptIds: [format!.id, "missing-script-id"], enabled: true },
     });
@@ -485,11 +488,14 @@ test("function library folders pause offered tools and bulk toggles keep each fu
       [true, true],
       [true, true],
     ]);
+    // The server saves before the page fetches the list again and enables the bulk buttons, so wait for the rows.
+    await expect(folder.getByText("Paused by folder", { exact: true })).toHaveCount(2);
     await bulk.getByRole("button", { name: "Disable selected", exact: true }).click();
     await expect.poll(toolState).toEqual([
       [false, true],
       [false, true],
     ]);
+    await expect(folder.getByText("Paused by folder", { exact: true })).toHaveCount(0);
     const rejected = await request.put("/api/custom-tools/enabled", {
       data: { toolIds: [alpha!.id, "missing-tool-id"], enabled: true },
     });

@@ -576,6 +576,8 @@ export const PROFESSOR_MARI_APP_DATA_ACTIONS = [
   "character.update",
   "character.onboarding.get",
   "character.onboarding.update",
+  "character.wardrobe.get",
+  "character.wardrobe.update",
   "character.rulesetSheet.get",
   "character.rulesetSheet.update",
   "character.mrpg.get",
@@ -587,6 +589,8 @@ export const PROFESSOR_MARI_APP_DATA_ACTIONS = [
   "persona.search",
   "persona.create",
   "persona.update",
+  "persona.wardrobe.get",
+  "persona.wardrobe.update",
   "persona.rulesetSheet.get",
   "persona.rulesetSheet.update",
   "persona.mrpg.get",
@@ -915,6 +919,11 @@ export const WORKSPACE_TOOL_DEFINITIONS: WorkspaceToolDefinition[] = [
           type: "object",
           description:
             "For character.onboarding.update, prefer this over resending a list. variables and cardVariables each accept add (question objects), update (partial question objects matched by id first, else variableName), remove (ids or variableNames), and after (existing question id or variableName to insert the add batch after). Add appends by default. Omitted fields stay. Sent options replace that question's options. Requires a stored block. Send either the whole list or questionOps for a given list. Read builtin-onboarding.",
+        },
+        itemOps: {
+          type: "object",
+          description:
+            "For character.wardrobe.update: change single Wardrobe items without resending the rest. add (whole items; id is made from the name when left out), update (partial items matched by id, else by name; omitted fields stay, null clears one, a sent tags/triggerTags/images list replaces that list), remove (ids or names), after (id or name to insert the add batch after; add appends by default). default: true on one outfit takes it off the others. Items you don't name stay exactly as stored. Read builtin-characters.",
         },
         onboarding: {
           type: "object",

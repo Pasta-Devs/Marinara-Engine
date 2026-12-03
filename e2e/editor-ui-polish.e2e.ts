@@ -527,28 +527,43 @@ test("greeting image conversion reuses its saved mapping after reverting and sav
   }
 });
 
-test("stock preset copy action stays centered", async ({ page, request }, info) => {
-  const response = await request.get("/api/prompts");
-  const presets = (await response.json()) as { id: string; name: string }[];
-  const stock = presets.find((preset) => /Marinara.*Universal/u.test(preset.name));
+test("the built-in preset opens in the editor and restores its defaults", async ({ page, request }, info) => {
+  const presets = (await (await request.get("/api/prompts")).json()) as { id: string; systemKey?: string }[];
+  const stock = presets.find((preset) => preset.systemKey === "marinara-universal-preset");
   expect(stock).toBeTruthy();
-  await prepare(page);
-  const editor = await open(page, "preset", stock!.id);
-  const button = editor.getByRole("button", { name: "Create editable copy", exact: true });
-  await expect(button).toBeVisible();
-  const align = await button.evaluate((element) => {
-    const button = element.getBoundingClientRect();
-    const row = element.parentElement!.getBoundingClientRect();
-    const controls = Array.from(element.parentElement!.children).map((child) => child.getBoundingClientRect());
-    return {
-      buttonCenter: button.x + button.width / 2,
-      rowCenter: row.x + row.width / 2,
-      wrapped: Math.abs(controls[0]!.y - button.y) > 2,
-    };
-  });
-  if (align.wrapped) expect(Math.abs(align.buttonCenter - align.rowCenter)).toBeLessThanOrEqual(1);
-  await expect(button).toHaveCSS("margin-right", "0px");
-  await page.screenshot({ path: info.outputPath("stock-preset-copy.png"), animations: "disabled" });
+  const url = `/api/prompts/${stock!.id}`;
+  try {
+    const reset = await request.post(`${url}/restore-defaults`);
+    expect(reset.ok(), await reset.text()).toBeTruthy();
+    const bundled = (await reset.json()) as { description: string };
+    const edit = await request.patch(url, { data: { description: "Edited built-in preset" } });
+    expect(edit.ok(), await edit.text()).toBeTruthy();
+    await prepare(page);
+    const editor = await open(page, "preset", stock!.id);
+    await openEditorSection(page, "Parameters");
+    await expect(
+      editor.getByText("The built-in preset leaves generation settings to each model and chat."),
+    ).toBeVisible();
+    // The editor's other actions sit in its More menu.
+    const more = editor.locator("[data-card-editor-more]");
+    const restore = page.getByRole("menuitem", { name: "Restore defaults", exact: true });
+    await more.click();
+    await expect(page.getByRole("menuitem", { name: "Export preset", exact: true })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Delete preset", exact: true })).toHaveCount(0);
+    await expect(restore).toBeVisible();
+    await page.screenshot({ path: info.outputPath("built-in-preset-editor.png"), animations: "disabled" });
+    await restore.click();
+    const dialog = page.getByRole("dialog", { name: "Restore defaults", exact: true });
+    await dialog.getByRole("button", { name: "Restore defaults", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await more.click();
+    await expect(page.getByRole("menuitem", { name: "Export preset", exact: true })).toBeVisible();
+    await expect(restore).toHaveCount(0);
+    const restored = (await (await request.get(url)).json()) as { description: string };
+    expect(restored.description).toBe(bundled.description);
+  } finally {
+    await request.post(`${url}/restore-defaults`);
+  }
 });
 
 for (const peer of ["privateNetwork", "internet"] as const) {

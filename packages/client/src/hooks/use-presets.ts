@@ -5,7 +5,17 @@ import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tansta
 import { toast } from "sonner";
 import { api } from "../lib/api-client";
 import { libraryFolderKeys } from "./use-library-folders";
-import type { PromptPreset, PromptGroup, PromptSection, ChoiceBlock } from "@marinara-engine/shared";
+import { chatKeys, chatPresetKeys } from "../lib/chat-keys";
+import { translate } from "../localization/i18n";
+import { remapChatWizardDefaultsChoices } from "../lib/chat-wizard-defaults";
+import { useUIStore } from "../stores/ui.store";
+import type {
+  PromptPreset,
+  PromptGroup,
+  PromptSection,
+  ChoiceBlock,
+  RestoredStockPreset,
+} from "@marinara-engine/shared";
 
 // ── Query Keys ──
 
@@ -66,6 +76,8 @@ export function usePresetFull(id: string | null) {
         sections: PromptSection[];
         groups: PromptGroup[];
         choiceBlocks: ChoiceBlock[];
+        /** Set for the built-in preset only: true once it differs from its bundled version. */
+        stockCustomized?: boolean;
       }>(`/prompts/${id}/full`),
     enabled: !!id,
     staleTime: 5 * 60_000,
@@ -112,12 +124,43 @@ export function useUploadPresetImage() {
   });
 }
 
+/**
+ * Restoring the built-in preset moved the selections stored for it to its rewritten option text on the server.
+ * Refetch the chats and settings profiles that hold them, and move this tab's saved chat setup defaults too.
+ */
+function adoptRestoredPresetChoices(qc: QueryClient, restored: RestoredStockPreset | undefined) {
+  if (!restored?.choiceRemaps?.length) return;
+  qc.invalidateQueries({ queryKey: chatKeys.list() });
+  qc.invalidateQueries({ queryKey: [...chatKeys.all, "detail"] });
+  qc.invalidateQueries({ queryKey: chatPresetKeys.all });
+  const { chatWizardDefaults } = useUIStore.getState();
+  const remapped = remapChatWizardDefaultsChoices(chatWizardDefaults, restored.id, restored.choiceRemaps);
+  if (remapped) useUIStore.setState({ chatWizardDefaults: remapped });
+}
+
 export function useDeletePreset() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => api.delete(`/prompts/${id}`),
-    onSuccess: () => {
+    // Deleting the built-in preset restores it and answers it; any other answers nothing.
+    mutationFn: (id: string) => api.delete<RestoredStockPreset | undefined>(`/prompts/${id}`),
+    onSuccess: (restored) => {
       invalidatePresetCaches(qc, presetKeys.all, libraryFolderKeys.list("presets"));
+      adoptRestoredPresetChoices(qc, restored);
+    },
+  });
+}
+
+/** Puts the bundled version back in the built-in preset. Its sections, groups and choices all change. */
+export function useRestorePresetDefaults() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.post<RestoredStockPreset>(`/prompts/${id}/restore-defaults`),
+    onSuccess: (restored) => {
+      invalidatePresetCaches(qc, presetKeys.all);
+      adoptRestoredPresetChoices(qc, restored);
+    },
+    onError: (error) => {
+      toast.error(mutationErrorMessage(error, translate("presets.builtIn.restoreFailed")));
     },
   });
 }

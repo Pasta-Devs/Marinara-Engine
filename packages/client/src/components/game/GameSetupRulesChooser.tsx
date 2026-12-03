@@ -3,6 +3,8 @@
 // where the persona and the party are picked, shows GameSetupRulesetSheetStatus: which members
 // already have a sheet for the chosen ruleset. A member without one starts the game on a blank
 // sheet, never on invented numbers.
+import { withChatPersona, mergeCardsById } from "../../lib/chat-cards";
+import { useCardsByIds } from "../../hooks/use-chat-cards";
 import { useMemo } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import {
@@ -11,7 +13,7 @@ import {
   type GameCombatStyle,
   type InstalledRuleset,
 } from "@marinara-engine/shared";
-import { useCharacters, usePersonas } from "../../hooks/use-characters";
+import { useCharacters, usePersona, usePersonas } from "../../hooks/use-characters";
 import { useRulesetDefinitionText } from "../../hooks/use-ruleset-text";
 import { rulesetLayerChoices, type RulesetLayerChoice } from "../../lib/ruleset-layers";
 import { rulesetRulesSummary } from "../../lib/ruleset-resolution";
@@ -47,8 +49,16 @@ export function GameSetupRulesetSheetStatus({
   personaId: string | null;
 }) {
   const { t } = useUiTranslation();
-  const { data: characters } = useCharacters(true);
-  const { data: personas } = usePersonas();
+  const { data: libraryCharacters } = useCharacters(true);
+  const { data: libraryPersonas } = usePersonas();
+
+  const chatCards = useCardsByIds(partyCharacterIds);
+  const { data: chatPersona } = usePersona(personaId, { inChat: true });
+  const characters = useMemo(
+    () => mergeCardsById(libraryCharacters as Array<{ id: string; data?: unknown }> | undefined, chatCards),
+    [libraryCharacters, chatCards],
+  );
+  const personas = useMemo(() => withChatPersona(libraryPersonas, chatPersona), [libraryPersonas, chatPersona]);
 
   const members = useMemo(() => {
     const rulesetId = ruleset.definition.id;

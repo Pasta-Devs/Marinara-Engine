@@ -33,6 +33,7 @@ The header holds the parts you use most:
 - The **…** (**More actions**) menu, which holds:
   - **Ask Professor Mari**, which asks Professor Mari about this card.
   - **Export character**. See [Importing and Exporting Character Cards](import-export.md).
+  - **Move to Personas**, which files this same card under your personas. See [Move a card between Characters and Personas](personas.md#move-a-card-between-characters-and-personas).
   - **Import character as persona**, which copies this card into a new persona. See [Personas](personas.md).
   - **Duplicate character**.
   - **Delete character**.

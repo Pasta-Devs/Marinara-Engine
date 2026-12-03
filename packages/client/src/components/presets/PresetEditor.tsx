@@ -18,7 +18,6 @@ import {
   useCallback,
   useEffect,
   useEffectEvent,
-  useLayoutEffect,
   useMemo,
   useRef,
   type ChangeEvent,
@@ -35,7 +34,7 @@ import {
   usePresetFull,
   useUpdatePreset,
   useDeletePreset,
-  useDuplicatePreset,
+  useRestorePresetDefaults,
   useCreateSection,
   useUpdateSection,
   useDeleteSection,
@@ -51,7 +50,6 @@ import {
 } from "../../hooks/use-presets";
 import {
   ArrowDown,
-  ArrowLeft,
   ArrowUp,
   Upload,
   Trash2,
@@ -76,6 +74,7 @@ import {
   AlertTriangle,
   Copy,
   Camera,
+  RotateCcw,
   MessageCircleQuestion,
   Regex,
   Pencil,
@@ -118,7 +117,6 @@ import { EditorShell } from "../ui/EditorShell";
 import { EditorRevertButton, EditorSaveFailedBanner, EditorSaveStatus } from "../ui/EditorSaveState";
 import { useEditorSaveState } from "../../hooks/use-editor-save-state";
 import { GameStoryBoundariesFields } from "../game/GameStoryBoundariesFields";
-import { Spinner } from "../ui/Spinner";
 
 // ── Tab definitions ──
 const TABS = [
@@ -261,14 +259,13 @@ export function PresetEditor() {
   const presetDetailId = useUIStore((s) => s.presetDetailId);
   const presetDetailInitialTab = useUIStore((s) => s.presetDetailInitialTab) as TabId | null;
   const closePresetDetail = useUIStore((s) => s.closePresetDetail);
-  const openPresetDetail = useUIStore((s) => s.openPresetDetail);
   const activeChatId = useChatStore((s) => s.activeChatId);
 
   const { data, isLoading, refetch: refetchPreset } = usePresetFull(presetDetailId);
   const { data: activeChat } = useChat(activeChatId);
   const updatePreset = useUpdatePreset();
   const deletePreset = useDeletePreset();
-  const { mutateAsync: duplicatePreset } = useDuplicatePreset();
+  const restorePresetDefaults = useRestorePresetDefaults();
   const createSection = useCreateSection();
   const updateSection = useUpdateSection();
   const deleteSection = useDeleteSection();
@@ -298,8 +295,11 @@ export function PresetEditor() {
     setEditorDirty(dirty);
   }, [dirty, setEditorDirty]);
 
-  const [stockCopyError, setStockCopyError] = useState<string | null>(null);
-  const [stockCopyPending, setStockCopyPending] = useState(false);
+  // Covers Restore defaults from its confirmation to its reload: saves wait and the sections lock.
+  const [restoring, setRestoring] = useState(false);
+  // The sections a restore replaced but couldn't reload: their ids are gone, so they stay locked until new ones load.
+  const [replacedSections, setReplacedSections] = useState<typeof data>();
+  const sectionsLocked = restoring || (!!replacedSections && replacedSections === data);
 
   // Local editable state
   const [localName, setLocalName] = useState("");
@@ -349,37 +349,12 @@ export function PresetEditor() {
     adoptPreset(data.preset);
   }, [data, presetDetailId, adoptPreset]);
 
-  useEffect(() => {
-    setStockCopyError(null);
-    setStockCopyPending(false);
-  }, [presetDetailId]);
-
   const handleClose = useCallback(() => {
     closePresetDetail();
   }, [closePresetDetail]);
 
-  const handleCreateStockCopy = useCallback(async () => {
-    if (!presetDetailId || stockCopyPending) return;
-    setStockCopyPending(true);
-    setStockCopyError(null);
-    try {
-      const copy = await duplicatePreset(presetDetailId);
-      if (useUIStore.getState().presetDetailId !== presetDetailId) return;
-      if (!copy?.id) throw new Error(localizeUi("ui.presets.preseteditor.couldNotCreateEditableCopy"));
-      toast.success(localizeUi("ui.presets.preseteditor.createdEditableCopy"));
-      openPresetDetail(copy.id, { initialTab: presetDetailInitialTab ?? undefined });
-    } catch (error) {
-      if (useUIStore.getState().presetDetailId !== presetDetailId) return;
-      setStockCopyError(
-        error instanceof Error ? error.message : localizeUi("ui.presets.preseteditor.couldNotCreateEditableCopy"),
-      );
-    } finally {
-      if (useUIStore.getState().presetDetailId === presetDetailId) setStockCopyPending(false);
-    }
-  }, [duplicatePreset, localizeUi, openPresetDetail, presetDetailId, presetDetailInitialTab, stockCopyPending]);
-
   const handleSave = useCallback(async () => {
-    if (!presetDetailId) return false;
+    if (!presetDetailId || restoring) return false;
     const revision = editRevisionRef.current;
     const form: PresetFormFields = {
       name: localName,
@@ -408,6 +383,7 @@ export function PresetEditor() {
     localGameStorySettings,
     localParameters,
     localScopedRegexMode,
+    restoring,
     updatePreset,
   ]);
 
@@ -428,7 +404,48 @@ export function PresetEditor() {
     deletePreset.mutate(presetDetailId, { onSuccess: () => leaveWithoutSaving(closePresetDetail) });
   }, [closePresetDetail, data?.preset, deletePreset, localizeUi, presetDetailId]);
 
-  useEditorLeaveSave(`presetDetailId:${presetDetailId}`, dirty, handleSave, updatePreset.isPending);
+  // The built-in preset takes its bundled version back in place; unsaved edits go with it. The confirmation takes
+  // focus, so a section's pending autosave goes out before the restore. From then on saves wait, and the sections,
+  // groups and choices, rows the restore recreates, are locked until the restored ones show. Typing in the preset's
+  // own fields meanwhile keeps that draft, unsaved, as when Prof. Mari's change lands.
+  const handleRestoreDefaults = useCallback(async () => {
+    if (!presetDetailId) return;
+    setRestoring(true);
+    try {
+      if (
+        !(await showConfirmDialog({
+          title: localizeUi("presets.builtIn.restoreDefaults"),
+          message: localizeUi("presets.builtIn.restoreConfirm", {
+            name: (data?.preset as { name?: string } | undefined)?.name || localizeUi("chat.toolbar.preset"),
+          }),
+          confirmLabel: localizeUi("presets.builtIn.restoreDefaults"),
+          tone: "destructive",
+        }))
+      ) {
+        return;
+      }
+      const revision = editRevisionRef.current;
+      const restored = await restorePresetDefaults.mutateAsync(presetDetailId);
+      const reloaded = await refetchPreset();
+      if (useUIStore.getState().presetDetailId !== presetDetailId) return;
+      // The fields come from the restore's answer, so they are right even when reloading the sections failed.
+      if (editRevisionRef.current === revision) {
+        dirtyRef.current = false;
+        setDirty(false);
+        adoptPreset(restored);
+      }
+      if (reloaded.isError) {
+        setReplacedSections(reloaded.data);
+        toast.error(localizeUi("presets.builtIn.reloadFailed"));
+      } else toast.success(localizeUi("presets.builtIn.restored"));
+    } catch {
+      // The mutation shows the error. The draft stays and can be saved again.
+    } finally {
+      setRestoring(false);
+    }
+  }, [adoptPreset, data?.preset, localizeUi, presetDetailId, refetchPreset, restorePresetDefaults]);
+
+  useEditorLeaveSave(`presetDetailId:${presetDetailId}`, dirty, handleSave, updatePreset.isPending || restoring);
   const markDirty = useCallback(() => {
     editRevisionRef.current += 1;
     setDirty(true);
@@ -492,10 +509,9 @@ export function PresetEditor() {
   const saveState = useEditorSaveState({
     itemId: presetDetailId,
     dirty,
-    saving: updatePreset.isPending,
+    saving: updatePreset.isPending || restoring,
     save: saveForState,
     revert: revertForm,
-    enabled: !(data?.preset && isStockMarinaraUniversalPreset(data.preset)),
   });
   const { requestSave } = saveState;
   const handleExportPreset = useCallback(async () => {
@@ -643,43 +659,7 @@ export function PresetEditor() {
     );
   }
 
-  if (isStockMarinaraUniversalPreset(data.preset)) {
-    return (
-      <div className="mari-editor-shell flex flex-1 items-center justify-center p-6">
-        <div className="mari-editor-panel flex max-w-md flex-col items-center gap-3 p-5 text-center">
-          <FileText size="1.5rem" className="text-[var(--primary)]" />
-          <h2 className="text-base font-semibold">{data.preset.name}</h2>
-          {data.preset.description ? (
-            <p className="text-sm text-[var(--marinara-editor-muted)]">{data.preset.description}</p>
-          ) : null}
-          <p className="text-sm text-[var(--marinara-editor-muted)]">
-            {localizeUi("ui.presets.preseteditor.stockPresetReadOnly")}
-          </p>
-          {stockCopyError ? <p className="text-sm text-[var(--destructive)]">{stockCopyError}</p> : null}
-          <div className="flex flex-wrap justify-center gap-2">
-            <button type="button" onClick={closePresetDetail} className="mari-editor-action inline-flex px-3 py-2">
-              <ArrowLeft size="0.875rem" />
-              {localizeUi("ui.presets.preseteditor.backToPresets")}
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleCreateStockCopy()}
-              disabled={stockCopyPending}
-              className="mari-editor-action mari-editor-action--primary inline-flex px-3 py-2 disabled:opacity-50"
-            >
-              {stockCopyPending ? <Spinner size="sm" /> : <Copy size="0.875rem" />}
-              {localizeUi(
-                stockCopyPending
-                  ? "ui.presets.preseteditor.creatingEditableCopy"
-                  : "ui.presets.preseteditor.createEditableCopy",
-              )}
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
+  const isStockPreset = isStockMarinaraUniversalPreset(data.preset);
   const presetArtwork = resolvePresetArtwork(data.preset);
 
   return (
@@ -692,7 +672,7 @@ export function PresetEditor() {
         getSectionHead={(id) => {
           const help = {
             overview: localizeUi("presets.editor.help.overview"),
-            parameters: localizeUi("generationParameters.preset.hint"),
+            parameters: isStockPreset ? undefined : localizeUi("generationParameters.preset.hint"),
             prompts: localizeUi("presets.editor.help.prompts"),
             regex: localizeUi("presets.editor.help.regex"),
             sections: undefined,
@@ -749,7 +729,7 @@ export function PresetEditor() {
             <EditorSaveButton
               label={localizeUi("ui.noodle.noodlehome.save")}
               onClick={() => void saveState.requestSave()}
-              disabled={!saveState.canSave}
+              disabled={!saveState.canSave || restoring}
             />
             <EditorMoreMenu
               items={[
@@ -767,19 +747,36 @@ export function PresetEditor() {
                       },
                     }),
                 },
-                {
-                  label: dirty
-                    ? localizeUi("ui.presets.preseteditor.saveCurrentEditsBeforeExporting")
-                    : localizeUi("ui.presets.preseteditor.exportPreset"),
-                  icon: <Upload size="0.75rem" />,
-                  onSelect: () => void handleExportPreset(),
-                },
-                {
-                  label: localizeUi("ui.panels.presetspanel.deletePreset"),
-                  icon: <Trash2 size="0.75rem" />,
-                  destructive: true,
-                  onSelect: () => void handleDelete(),
-                },
+                ...(restoring
+                  ? []
+                  : [
+                      {
+                        label: dirty
+                          ? localizeUi("ui.presets.preseteditor.saveCurrentEditsBeforeExporting")
+                          : localizeUi("ui.presets.preseteditor.exportPreset"),
+                        icon: <Upload size="0.75rem" />,
+                        onSelect: () => void handleExportPreset(),
+                      },
+                    ]),
+                ...(isStockPreset && data.stockCustomized && !restoring && !updatePreset.isPending
+                  ? [
+                      {
+                        label: localizeUi("presets.builtIn.restoreDefaults"),
+                        icon: <RotateCcw size="0.75rem" />,
+                        onSelect: () => void handleRestoreDefaults(),
+                      },
+                    ]
+                  : []),
+                ...(!isStockPreset
+                  ? [
+                      {
+                        label: localizeUi("ui.panels.presetspanel.deletePreset"),
+                        icon: <Trash2 size="0.75rem" />,
+                        destructive: true,
+                        onSelect: () => void handleDelete(),
+                      },
+                    ]
+                  : []),
               ]}
             />
           </>
@@ -814,7 +811,7 @@ export function PresetEditor() {
             />
           </MariFieldReviewProvider>
         </section>
-        <section data-editor-section="sections">
+        <section data-editor-section="sections" inert={sectionsLocked}>
           <SectionsTab
             presetId={presetDetailId}
             sections={orderedSections}
@@ -858,20 +855,24 @@ export function PresetEditor() {
           </MariFieldReviewProvider>
         </section>
         <section data-editor-section="parameters">
-          <div className="mari-editor-card mari-editor-card--columns">
-            <GenerationParametersFields
-              value={getEditableGenerationParameters(
-                pickEditableGenerationParameters(DEFAULT_GENERATION_PARAMS),
-                localParameters,
-              )}
-              showServiceTier
-              showTokenLimits={false}
-              onChange={(next) => {
-                setLocalParameters((previous) => ({ ...previous, ...next }));
-                markDirty();
-              }}
-            />
-          </div>
+          {isStockPreset ? (
+            <p className="text-xs text-[var(--muted-foreground)]">{localizeUi("presets.builtIn.parametersNote")}</p>
+          ) : (
+            <div className="mari-editor-card mari-editor-card--columns">
+              <GenerationParametersFields
+                value={getEditableGenerationParameters(
+                  pickEditableGenerationParameters(DEFAULT_GENERATION_PARAMS),
+                  localParameters,
+                )}
+                showServiceTier
+                showTokenLimits={false}
+                onChange={(next) => {
+                  setLocalParameters((previous) => ({ ...previous, ...next }));
+                  markDirty();
+                }}
+              />
+            </div>
+          )}
         </section>
         <section data-editor-section="regex">
           <PresetRegexTab
@@ -987,15 +988,12 @@ function PresetRegexTab({
 export function QuickPresetSectionsEditor({
   presetId,
   parentChatHasLorebook = false,
-  onEditableCopyCreated,
 }: {
   presetId: string;
   parentChatHasLorebook?: boolean;
-  onEditableCopyCreated: (presetId: string) => void;
 }) {
   const { t } = useTranslation();
   const { data, isLoading } = usePresetFull(presetId);
-  const { mutateAsync: duplicatePreset } = useDuplicatePreset();
   const createSection = useCreateSection();
   const updateSection = useUpdateSection();
   const deleteSection = useDeleteSection();
@@ -1007,39 +1005,6 @@ export function QuickPresetSectionsEditor({
   const updateVariable = useUpdateVariable();
   const deleteVariable = useDeleteVariable();
   const reorderVariables = useReorderVariables();
-  const [quickCopyError, setQuickCopyError] = useState<string | null>(null);
-  const [quickCopyPending, setQuickCopyPending] = useState(false);
-  const currentPresetIdRef = useRef(presetId);
-
-  useLayoutEffect(() => {
-    currentPresetIdRef.current = presetId;
-  }, [presetId]);
-
-  useEffect(() => {
-    setQuickCopyError(null);
-    setQuickCopyPending(false);
-  }, [presetId]);
-
-  const handleCreateQuickCopy = useCallback(async () => {
-    if (quickCopyPending) return;
-    const initiatingPresetId = presetId;
-    setQuickCopyPending(true);
-    setQuickCopyError(null);
-    try {
-      const copy = await duplicatePreset(initiatingPresetId);
-      if (currentPresetIdRef.current !== initiatingPresetId) return;
-      if (!copy?.id) throw new Error(t("ui.presets.preseteditor.couldNotCreateEditableCopy"));
-      toast.success(t("ui.presets.preseteditor.createdEditableCopy"));
-      onEditableCopyCreated(copy.id);
-    } catch (error) {
-      if (currentPresetIdRef.current !== initiatingPresetId) return;
-      setQuickCopyError(
-        error instanceof Error ? error.message : t("ui.presets.preseteditor.couldNotCreateEditableCopy"),
-      );
-    } finally {
-      if (currentPresetIdRef.current === initiatingPresetId) setQuickCopyPending(false);
-    }
-  }, [duplicatePreset, onEditableCopyCreated, presetId, quickCopyPending, t]);
 
   const sectionOrder = useMemo<string[]>(() => {
     const rawOrder = data?.preset?.sectionOrder;
@@ -1084,28 +1049,6 @@ export function QuickPresetSectionsEditor({
     return (
       <div className="mari-editor-empty flex min-h-24 items-center justify-center px-3 py-6 text-xs">
         {t("chat.settings.promptPreset.quickEdit.missing")}
-      </div>
-    );
-  }
-
-  if (isStockMarinaraUniversalPreset(data.preset)) {
-    return (
-      <div className="mari-editor-empty flex min-h-24 flex-col items-center justify-center gap-2 px-3 py-6 text-center text-xs">
-        <span>{t("ui.presets.preseteditor.stockPresetReadOnly")}</span>
-        {quickCopyError ? <span className="text-[var(--destructive)]">{quickCopyError}</span> : null}
-        <button
-          type="button"
-          onClick={() => void handleCreateQuickCopy()}
-          disabled={quickCopyPending}
-          className="mari-editor-action mari-editor-action--primary inline-flex px-3 py-2 disabled:opacity-50"
-        >
-          {quickCopyPending ? <Spinner size="sm" /> : <Copy size="0.875rem" />}
-          {t(
-            quickCopyPending
-              ? "ui.presets.preseteditor.creatingEditableCopy"
-              : "ui.presets.preseteditor.createEditableCopy",
-          )}
-        </button>
       </div>
     );
   }

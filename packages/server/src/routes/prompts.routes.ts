@@ -2,7 +2,7 @@
 // Routes: Prompts (Presets, Groups, Sections, Choices)
 // ──────────────────────────────────────────────
 import { applyChatModelOverride, readChatModelOverride } from "../services/generation/connection-resolution.js";
-import type { FastifyInstance, FastifyReply } from "fastify";
+import type { FastifyInstance } from "fastify";
 import { mkdir, readFile, unlink, writeFile } from "fs/promises";
 import { extname, join } from "path";
 import {
@@ -22,6 +22,7 @@ import {
 } from "@marinara-engine/shared";
 import type { ExportEnvelope } from "@marinara-engine/shared";
 import { createPromptsStorage } from "../services/storage/prompts.storage.js";
+import type { DB } from "../db/connection.js";
 import { assemblePrompt, normalizeChatMacroVariables, type AssemblerInput } from "../services/prompt/index.js";
 import { parsePresetParameters } from "../services/prompt/assembler.js";
 import { resolveReasoningMacroValue } from "../services/generation/provider-generation-runtime.js";
@@ -38,23 +39,10 @@ import { extensionFromImageMime, isAllowedImageBuffer, resolveInside } from "../
 import { logger } from "../lib/logger.js";
 import { forwardPromptPreview } from "./generate/prompt-preview.js";
 import { notFound } from "../utils/not-found.js";
+import { isStockPresetCustomized, restoreStockPresetDefaults } from "../db/seed.js";
 
 const PROMPT_IMAGES_DIR = join(DATA_DIR, "prompts", "images");
 const PROMPT_IMAGE_URL_PREFIX = "/api/prompts/images/file/";
-const STOCK_PRESET_READ_ONLY_ERROR =
-  "The stock Marinara Universal preset is read-only. Open it to create an editable copy.";
-
-async function rejectStockPresetMutation(
-  storage: ReturnType<typeof createPromptsStorage>,
-  presetId: string,
-  reply: FastifyReply,
-): Promise<boolean> {
-  const preset = await storage.getById(presetId);
-  if (!preset || !isStockMarinaraUniversalPreset(preset)) return false;
-  reply.status(409).send({ error: STOCK_PRESET_READ_ONLY_ERROR });
-  return true;
-}
-
 function parseImageUpload(image: string): { buffer: Buffer; hintedExt: string } {
   let base64 = image;
   let hintedExt = "png";
@@ -99,6 +87,16 @@ async function removePromptImageIfUnreferenced(
       logger.warn(error, "Could not remove unreferenced preset image %s", filepath);
     }
   }
+}
+
+/**
+ * Puts the bundled version back in the built-in preset, keeping its id and default star, and drops its picture.
+ * Answers the restored preset and the stored selections it moved to new option text (a RestoredStockPreset).
+ */
+export async function restoreStockPreset(db: DB, presetId: string) {
+  const { preset: restored, choiceRemaps, discardedImagePath } = await restoreStockPresetDefaults(db, presetId);
+  await removePromptImageIfUnreferenced(createPromptsStorage(db), discardedImagePath);
+  return { ...restored, choiceRemaps };
 }
 
 function safeAsciiDownloadName(value: string): string {
@@ -184,7 +182,11 @@ export async function promptsRoutes(app: FastifyInstance) {
       storage.listGroups(req.params.id),
       storage.listChoiceBlocksForPreset(req.params.id),
     ]);
-    return { preset, sections, groups, choiceBlocks };
+    // Only the built-in preset has defaults; the editor offers Restore defaults once it differs from them.
+    const stockCustomized = isStockMarinaraUniversalPreset(preset)
+      ? await isStockPresetCustomized(app.db, preset.id)
+      : undefined;
+    return { preset, sections, groups, choiceBlocks, stockCustomized };
   });
 
   app.post("/", async (req) => {
@@ -199,8 +201,7 @@ export async function promptsRoutes(app: FastifyInstance) {
     );
   });
 
-  app.patch<{ Params: { id: string } }>("/:id", async (req, reply) => {
-    if (await rejectStockPresetMutation(storage, req.params.id, reply)) return;
+  app.patch<{ Params: { id: string } }>("/:id", async (req) => {
     const input = updatePromptPresetSchema.parse(req.body);
     return storage.update(req.params.id, input);
   });
@@ -208,10 +209,6 @@ export async function promptsRoutes(app: FastifyInstance) {
   app.post<{ Params: { id: string } }>("/:id/image", async (req, reply) => {
     const preset = await storage.getById(req.params.id);
     if (!preset) return notFound(reply, "Preset not found");
-    if (isStockMarinaraUniversalPreset(preset)) {
-      return reply.status(409).send({ error: STOCK_PRESET_READ_ONLY_ERROR });
-    }
-
     const body = req.body as { image?: string };
     if (!body.image) return reply.status(400).send({ error: "No image data provided" });
 
@@ -236,11 +233,19 @@ export async function promptsRoutes(app: FastifyInstance) {
     return updated;
   });
 
+  app.post<{ Params: { id: string } }>("/:id/restore-defaults", async (req, reply) => {
+    const preset = await storage.getById(req.params.id);
+    if (!preset) return notFound(reply, "Preset not found");
+    if (!isStockMarinaraUniversalPreset(preset)) {
+      return reply.status(409).send({ error: "Only the built-in preset has defaults to restore." });
+    }
+    return restoreStockPreset(app.db, preset.id);
+  });
+
   app.delete<{ Params: { id: string } }>("/:id", async (req, reply) => {
     const preset = await storage.getById(req.params.id);
-    if (preset && isStockMarinaraUniversalPreset(preset)) {
-      return reply.status(409).send({ error: STOCK_PRESET_READ_ONLY_ERROR });
-    }
+    // Deleting the built-in preset restores its defaults, so the chats that use it keep it.
+    if (preset && isStockMarinaraUniversalPreset(preset)) return restoreStockPreset(app.db, preset.id);
     await storage.remove(req.params.id);
     await removePromptImageIfUnreferenced(storage, preset?.imagePath ?? null);
     return reply.status(204).send();
@@ -316,8 +321,7 @@ export async function promptsRoutes(app: FastifyInstance) {
     return storage.listGroups(req.params.id);
   });
 
-  app.post<{ Params: { id: string } }>("/:id/groups", async (req, reply) => {
-    if (await rejectStockPresetMutation(storage, req.params.id, reply)) return;
+  app.post<{ Params: { id: string } }>("/:id/groups", async (req) => {
     const input = createPromptGroupSchema.parse({
       ...(req.body as Record<string, unknown>),
       presetId: req.params.id,
@@ -330,7 +334,6 @@ export async function promptsRoutes(app: FastifyInstance) {
     if (!group || group.presetId !== req.params.presetId) {
       return notFound(reply, "Prompt group not found");
     }
-    if (await rejectStockPresetMutation(storage, group.presetId, reply)) return;
     const input = updatePromptGroupSchema.parse(req.body);
     return storage.updateGroup(group.id, input);
   });
@@ -340,13 +343,11 @@ export async function promptsRoutes(app: FastifyInstance) {
     if (!group || group.presetId !== req.params.presetId) {
       return notFound(reply, "Prompt group not found");
     }
-    if (await rejectStockPresetMutation(storage, group.presetId, reply)) return;
     await storage.removeGroup(group.id);
     return reply.status(204).send();
   });
 
   app.put<{ Params: { id: string } }>("/:id/groups/reorder", async (req, reply) => {
-    if (await rejectStockPresetMutation(storage, req.params.id, reply)) return;
     const { groupIds } = req.body as { groupIds: string[] };
     const ownedGroupIds = new Set((await storage.listGroups(req.params.id)).map((group) => group.id));
     if (groupIds.some((groupId) => !ownedGroupIds.has(groupId))) {
@@ -364,8 +365,7 @@ export async function promptsRoutes(app: FastifyInstance) {
     return storage.listSections(req.params.id);
   });
 
-  app.post<{ Params: { id: string } }>("/:id/sections", async (req, reply) => {
-    if (await rejectStockPresetMutation(storage, req.params.id, reply)) return;
+  app.post<{ Params: { id: string } }>("/:id/sections", async (req) => {
     const input = createPromptSectionSchema.parse({
       ...(req.body as Record<string, unknown>),
       presetId: req.params.id,
@@ -380,7 +380,6 @@ export async function promptsRoutes(app: FastifyInstance) {
       if (!section || section.presetId !== req.params.presetId) {
         return notFound(reply, "Prompt section not found");
       }
-      if (await rejectStockPresetMutation(storage, section.presetId, reply)) return;
       const input = updatePromptSectionSchema.parse(req.body);
       return storage.updateSection(section.id, input);
     },
@@ -393,14 +392,12 @@ export async function promptsRoutes(app: FastifyInstance) {
       if (!section || section.presetId !== req.params.presetId) {
         return notFound(reply, "Prompt section not found");
       }
-      if (await rejectStockPresetMutation(storage, section.presetId, reply)) return;
       await storage.removeSection(section.id);
       return reply.status(204).send();
     },
   );
 
   app.put<{ Params: { id: string } }>("/:id/sections/reorder", async (req, reply) => {
-    if (await rejectStockPresetMutation(storage, req.params.id, reply)) return;
     const { sectionIds } = req.body as { sectionIds: string[] };
     const ownedSectionIds = new Set((await storage.listSections(req.params.id)).map((section) => section.id));
     if (sectionIds.some((sectionId) => !ownedSectionIds.has(sectionId))) {
@@ -418,8 +415,7 @@ export async function promptsRoutes(app: FastifyInstance) {
     return storage.listChoiceBlocksForPreset(req.params.presetId);
   });
 
-  app.post<{ Params: { presetId: string } }>("/:presetId/variables", async (req, reply) => {
-    if (await rejectStockPresetMutation(storage, req.params.presetId, reply)) return;
+  app.post<{ Params: { presetId: string } }>("/:presetId/variables", async (req) => {
     const input = createChoiceBlockSchema.parse({
       ...(req.body as Record<string, unknown>),
       presetId: req.params.presetId,
@@ -434,7 +430,6 @@ export async function promptsRoutes(app: FastifyInstance) {
       if (!variable || variable.presetId !== req.params.presetId) {
         return notFound(reply, "Preset variable not found");
       }
-      if (await rejectStockPresetMutation(storage, variable.presetId, reply)) return;
       const input = updateChoiceBlockSchema.parse(req.body);
       return storage.updateChoiceBlock(variable.id, input);
     },
@@ -447,14 +442,12 @@ export async function promptsRoutes(app: FastifyInstance) {
       if (!variable || variable.presetId !== req.params.presetId) {
         return notFound(reply, "Preset variable not found");
       }
-      if (await rejectStockPresetMutation(storage, variable.presetId, reply)) return;
       await storage.removeChoiceBlock(variable.id);
       return reply.status(204).send();
     },
   );
 
-  app.put<{ Params: { presetId: string } }>("/:presetId/variables/reorder", async (req, reply) => {
-    if (await rejectStockPresetMutation(storage, req.params.presetId, reply)) return;
+  app.put<{ Params: { presetId: string } }>("/:presetId/variables/reorder", async (req) => {
     const { variableIds } = req.body as { variableIds: string[] };
     await storage.reorderVariables(req.params.presetId, variableIds);
     return { success: true };
