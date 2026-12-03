@@ -255,7 +255,7 @@ try {
     assert.equal(dailyTurn(slept, 1260 + 24 * 60).outcomes[0]!.ok, true, "a day on");
 
     // The player is told in plain words.
-    const sheetView = read("../../packages/client/src/components/game/GameRulesetSheet.tsx");
+    const sheetView = read("../../packages/client/src/lib/game-sheet-refusals.ts");
     assert.match(sheetView, /"rested-already": "game\.ruleset\.sheet\.refusal\.restedAlready"/);
     assert.ok(english["game.ruleset.sheet.refusal.restedAlready"]);
   }

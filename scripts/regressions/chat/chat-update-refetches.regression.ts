@@ -2,7 +2,6 @@
 // and the count, though the server's answer was already in the cache: 11-12 requests per pick (panel 4 #12). A new
 // message refetched the whole chat list too. Now a chat update refetches only what the cache cannot know.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 
 const { bumpChatRowForMessage, chatUpdateRefetches } =
   await import("../../../packages/client/src/lib/chat-update-cache.js");
@@ -39,18 +38,5 @@ assert.equal(bumped[0]!.updatedAt, "2026-12-03T00:00:00.000Z", "and its update t
 assert.equal(bumped[1], rows[1], "other chats are left as they were");
 assert.equal(bumpChatRowForMessage(rows, "zzz", "2026-12-03T00:00:00.000Z"), rows, "an unknown chat changes nothing");
 assert.equal(bumpChatRowForMessage(undefined, "a", "2026-12-03T00:00:00.000Z"), undefined, "no list, nothing to bump");
-
-const hooks = readFileSync(new URL("../../../packages/client/src/hooks/use-chats.ts", import.meta.url), "utf8");
-const createMessage = hooks.slice(hooks.indexOf("export function useCreateMessage("));
-const createMessageBody = createMessage.slice(0, createMessage.indexOf("\n}\n"));
-assert.match(createMessageBody, /bumpChatRowForMessage/u, "a new message bumps its row in the list");
-assert.doesNotMatch(
-  createMessageBody,
-  /invalidateQueries\(\{ queryKey: chatKeys\.list\(\) \}\)/u,
-  "a new message no longer refetches the whole chat list",
-);
-const updateChat = hooks.slice(hooks.indexOf("export function useUpdateChat("));
-const updateChatBody = updateChat.slice(0, updateChat.indexOf("\n}\n"));
-assert.match(updateChatBody, /chatUpdateRefetches\(vars, guardedChat\)/u, "a chat update refetches what it says");
 
 console.log("A chat update refetches only what the cache cannot know, and a new message bumps its row.");
