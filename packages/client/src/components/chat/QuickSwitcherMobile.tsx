@@ -39,6 +39,16 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
   const playerId = chatPlayerCardId(chat);
   const characters = useMemo(() => (rawCharacters ?? []) as CharacterIdentityChoice[], [rawCharacters]);
   const playerCharacter = playerId ? characters.find((character) => character.id === playerId) : undefined;
+  // Known: a played character, or a card the loaded character list holds, is a character; one the loaded list lacks is
+  // a persona. Unknown while the list loads or is unavailable: the id goes to both lists, which keeps the picker's
+  // loading state and a persona's check, as before #10015 D5.
+  const playerLibrary: "character" | "persona" | "unknown" = !playerId
+    ? "unknown"
+    : chat?.personaCharacterId || playerCharacter
+      ? "character"
+      : rawCharacters === undefined
+        ? "unknown"
+        : "persona";
   const chatMode = (chat as unknown as { mode?: string } | null | undefined)?.mode;
   const isRandom = activeConnectionId === "random";
 
@@ -159,8 +169,10 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
             {tab === "personas" && (
               <CharacterPickerList
                 kind="persona"
-                personaIds={playerId ? [playerId] : []}
-                characterIds={playerId ? [playerId] : []}
+                // Marked in the list it lives in: a player id passed as a character opens "Play as a character"
+                // even with that setting off.
+                personaIds={playerId && playerLibrary !== "character" ? [playerId] : []}
+                characterIds={playerId && playerLibrary !== "persona" ? [playerId] : []}
                 onPickNone={() => handleSwitchPersona(null)}
                 onPickPersona={handleSwitchPersona}
                 onPickCharacter={handleSwitchCharacter}
