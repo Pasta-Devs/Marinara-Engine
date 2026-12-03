@@ -3,6 +3,7 @@
  * you see where it went. The button can move on the way (a dock or the sidebar gives its room back to the top bar),
  * so the flight is re-aimed at it every frame.
  */
+import { isPanelFloatAvailable } from "../stores/ui.store";
 
 /** How long a zap takes. */
 export const ZAP_MS = 260;
@@ -68,6 +69,60 @@ export function zapInto(element: HTMLElement, button: HTMLElement, start: ZapSta
   return zap;
 }
 
+/** The sidebar's panel, its box without the slide's translate (it may still be sliding open). */
+function restingRect(element: HTMLElement): DOMRect {
+  const rect = element.getBoundingClientRect();
+  const transform = getComputedStyle(element).transform;
+  const matrix = transform && transform !== "none" ? new DOMMatrixReadOnly(transform) : null;
+  return new DOMRect(
+    rect.left - (matrix?.e ?? 0),
+    rect.top - (matrix?.f ?? 0),
+    element.offsetWidth,
+    element.offsetHeight,
+  );
+}
+
+/** A panel's top-bar button, for any panel in the sidebar (not only those that float): Chats' is the sidebar toggle. */
+const sidebarButtonSelector = (panel: string) =>
+  panel === "chats"
+    ? '[data-component="TopBar"] [data-tour="sidebar-toggle"]'
+    : `[data-component="TopBar"] [data-tour="panel-${panel}"]`;
+
+/**
+ * The sidebar showing `panel` (or "chats", the chat list), closed by hand on a computer (its X, its top-bar button,
+ * Escape): a picture of it zaps into its top-bar button while `close` shuts the sidebar, which closes in the zap's
+ * time (`data-zap-home`, globals.css). Anywhere else (a phone's sheet, reduced motion, no button on screen) `close`
+ * just runs.
+ */
+export function zapSidebarHome(panel: string, close: () => void) {
+  const element = document.querySelector<HTMLElement>('[data-component="SidebarSlotPanel"]');
+  const slot = element?.parentElement;
+  const shell = element?.closest<HTMLElement>('[data-component="AppShell"]');
+  const button = shownElement(sidebarButtonSelector(panel));
+  if (
+    !element ||
+    !slot ||
+    !shell ||
+    !button ||
+    !element.offsetWidth ||
+    !isPanelFloatAvailable() ||
+    zapReducedMotion()
+  ) {
+    close();
+    return;
+  }
+  slot.dataset.zapHome = "";
+  const zap = zapPictureInto(element, button, close, {
+    layer: shell,
+    rect: restingRect(element),
+    // Its width comes from the slot's variable, which the copy leaves behind.
+    prepare: (picture) =>
+      picture.style.setProperty("--mari-right-panel-width", slot.style.getPropertyValue("--mari-right-panel-width")),
+  });
+  const done = () => delete slot.dataset.zapHome;
+  zap.finished.then(done, done);
+}
+
 /**
  * For what goes at once when it closes (the sidebar, Prof. Mari): a picture of `element`, a copy where it shows now,
  * zaps into `button` over the page while `close` takes the real one away. `rect` is where the picture starts
@@ -88,6 +143,7 @@ export function zapPictureInto(
     node.removeAttribute("id");
   }
   picture.setAttribute("aria-hidden", "true");
+  picture.setAttribute("data-zap-picture", "");
   picture.inert = true;
   prepare?.(picture);
   Object.assign(picture.style, {

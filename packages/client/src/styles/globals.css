@@ -5979,6 +5979,17 @@ strong {
   }
 }
 
+/* #10240: closed by hand, the sidebar shuts in the time its picture zaps into the panel's top-bar button
+   (lib/zap-home.ts). */
+@media (prefers-reduced-motion: no-preference) {
+  .mari-shell-panel-slot[data-zap-home] {
+    transition: width 260ms cubic-bezier(0.45, 0, 0.2, 1);
+  }
+  .mari-shell-panel-slot[data-zap-home] > .mari-shell-panel-motion {
+    transition: transform 260ms cubic-bezier(0.45, 0, 0.2, 1);
+  }
+}
+
 /* A top-bar icon stretched by a pull reaches below the bar: the bar rises over the page under it (the home tab's
    browser chrome sits at z 40) until the icon has sprung back or torn off. */
 .mari-topbar:has([data-snap-float-pulling]) {

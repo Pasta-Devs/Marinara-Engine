@@ -5,6 +5,7 @@ import { Activity, Suspense, useRef, useState } from "react";
 import { X, PictureInPicture2 } from "lucide-react";
 import { isFloatPanel, useUIStore } from "../../stores/ui.store";
 import { floatFromSidebar, sidebarPullFor, usePanelFloatAvailable } from "./PanelFloatHost";
+import { zapSidebarHome } from "../../lib/zap-home";
 import {
   FALLBACK_PANEL_CONFIG,
   PANEL_CONFIG,
@@ -31,7 +32,9 @@ export function RightPanel() {
   const panel = useUIStore((s) => s.rightPanel);
   const panelOpen = useUIStore((s) => s.rightPanelOpen);
   const [mountedPanels] = useState(() => new Set<string>());
-  const close = useUIStore((s) => s.closeRightPanel);
+  const closeRightPanel = useUIStore((s) => s.closeRightPanel);
+  // #10240: closed by hand (its X, Escape), it zaps into its top-bar button.
+  const close = () => zapSidebarHome(panel, closeRightPanel);
   // #10004: on a computer a panel can float instead; while it does, it renders there and not here.
   const floatAvailable = usePanelFloatAvailable();
   const panelFloats = useUIStore((s) => s.panelFloats);
