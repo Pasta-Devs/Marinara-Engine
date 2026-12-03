@@ -57,7 +57,8 @@ export function useChatGalleryOwners(
   return useMemo(() => {
     const characterIds = JSON.parse(characterIdsKey) as string[];
     const byId = new Map(
-      mergeCardsById<CharacterRow>(allCharacters, chatCards).map((character) => [character.id, character]),
+      // The by-id card first: it carries the current library, which a cached catalog row may lack.
+      mergeCardsById<CharacterRow>(chatCards, allCharacters ?? []).map((character) => [character.id, character]),
     );
     const owners: BackgroundOwner[] = [];
     for (const id of characterIds) {
@@ -66,9 +67,11 @@ export function useChatGalleryOwners(
     }
     const persona = withChatPersona(allPersonas, chatPersona).find((item) => item.id === personaId);
     // Wait for the card's library: a persona moved to Characters keeps its gallery on the character route.
-    if (persona && personaLibrary) {
+    // In the persona list means filed under Personas, even if the by-id lookup failed.
+    const ownerLibrary = personaLibrary ?? (allPersonas?.some((item) => item.id === personaId) ? "persona" : undefined);
+    if (persona && ownerLibrary) {
       owners.push({
-        type: personaLibrary,
+        type: ownerLibrary,
         id: persona.id,
         name: persona.name?.trim() || "Persona",
         avatarPath: persona.avatarPath ?? null,
