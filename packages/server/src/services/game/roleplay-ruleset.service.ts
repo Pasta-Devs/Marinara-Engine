@@ -52,7 +52,7 @@ interface RoleplaySheetSource {
  *  (their card leads the sheets), then its characters. The persona wins a name it shares with one. */
 async function loadRoleplaySheetSources(
   db: DB,
-  chat: { characterIds: unknown; personaId: string | null },
+  chat: { id?: string; characterIds: unknown; personaId: string | null },
   rulesetId: string,
 ): Promise<RoleplaySheetSource[]> {
   const characters = createCharactersStorage(db);
@@ -80,7 +80,7 @@ async function loadRoleplaySheetSources(
   }
   let player: RoleplaySheetSource | undefined;
   if (chat.personaId) {
-    const persona = await characters.getPersona(chat.personaId).then(personaFieldsOrNull);
+    const persona = await characters.getPersona(chat.personaId, chat.id).then(personaFieldsOrNull);
     if (persona?.name?.trim()) {
       const stats = parseJsonOrNull(persona.personaStats) as { rulesetSheets?: Record<string, unknown> } | null;
       player = { name: persona.name, stored: stats?.rulesetSheets?.[rulesetId] };
@@ -166,7 +166,7 @@ export async function pinRoleplayRuleset(
   const definition = registered.definition;
   const sources = await loadRoleplaySheetSources(
     db,
-    { characterIds: chat.characterIds, personaId: chat.personaId ?? null },
+    { id: chat.id, characterIds: chat.characterIds, personaId: chat.personaId ?? null },
     definition.id,
   );
 

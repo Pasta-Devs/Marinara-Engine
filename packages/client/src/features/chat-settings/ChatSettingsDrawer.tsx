@@ -106,7 +106,7 @@ import { AgentSuiteModal } from "./agents/AgentSuiteModal";
 import { RoleplayMessagePreview } from "../../components/chat/ChatMessage";
 import { resolveChatContextBudget } from "../../lib/professor-mari-context-budget";
 import { CHAT_SETTINGS_SURFACES } from "./chat-settings-surfaces";
-import { useCharacters, usePersonas } from "../../hooks/use-characters";
+import { useCharacters, usePersona, usePersonas } from "../../hooks/use-characters";
 import { useLorebooks } from "../../hooks/use-lorebooks";
 import { useDefaultPreset, usePresetFull, usePresets } from "../../hooks/use-presets";
 import { useConnections } from "../../hooks/use-connections";
@@ -429,7 +429,17 @@ export function ChatSettingsDrawer({
   const { data: allPersonas } = usePersonas();
   const { data: agentConfigs } = useAgentConfigs();
   const { data: allChats } = useChats({ refetchOnMount: false });
-  const personas = useMemo(() => allPersonas ?? [], [allPersonas]);
+  // The chat's own persona is looked up by id below; after its card moved to Characters (#10015) it is no longer in
+  // the persona list, so it is read on its own and added for this chat's lookups (pickers use `allPersonas`).
+  const movedPersonaId =
+    allPersonas && chat.personaId && !allPersonas.some((persona) => persona.id === chat.personaId)
+      ? chat.personaId
+      : null;
+  const { data: movedPersona } = usePersona(movedPersonaId, { inChat: true });
+  const personas = useMemo(
+    () => (movedPersona ? [...(allPersonas ?? []), movedPersona] : (allPersonas ?? [])),
+    [allPersonas, movedPersona],
+  );
 
   const chatCharIds: string[] = useMemo(
     () => getChatCharacterIds({ characterIds: chat.characterIds }),
@@ -1972,6 +1982,15 @@ export function ChatSettingsDrawer({
           {/* Characters — only show added ones + add button */}
           {!isGame && <CharactersSection {...charactersSectionProps} />}
 
+          {/* Wardrobe (#10061) — hidden when no card in this chat has one; right under the cast it dresses */}
+          <WardrobeSection
+            chat={chat}
+            characters={characters}
+            personas={personas}
+            requestClose={requestClose}
+            rememberSettingsReturn={rememberSettingsReturn}
+          />
+
           {/* Ruleset — a Roleplay chat played by a Game Mode ruleset */}
           {isRoleplayMode && !metadata.multiplayer && (
             <Section
@@ -1986,9 +2005,6 @@ export function ChatSettingsDrawer({
 
           {/* Card field alternatives — hidden when no card in this chat has any */}
           <CardFieldAlternativesSection chat={chat} characters={characters} personas={personas} />
-
-          {/* Wardrobe (#10061) — hidden when no card in this chat has one */}
-          <WardrobeSection chat={chat} characters={characters} personas={personas} />
 
           {/* Every existing and new multi-character chat gets this section. Missing mode metadata means Grouped. */}
           <GroupChatSection

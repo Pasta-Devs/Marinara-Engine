@@ -1,6 +1,5 @@
 import {
   DEFAULT_GENERATION_PARAMS,
-  getAgentCardContextMode,
   getAgentContextSources,
   type AgentContext,
   type AgentResult,
@@ -12,20 +11,29 @@ import {
   buildIllustratorAppearanceSources,
   NOVELAI_V5_MAX_CHARACTER_PROMPTS,
 } from "../image/character-prompts.js";
-import { debugJson, logger } from "../../lib/logger.js";
+import { debugJson } from "../../lib/logger.js";
 import { messageTextWithImagesForLog } from "../../lib/log-redaction.js";
 import {
   agentRequestOptions,
   appendAgentHistoryMessages,
   buildAgentCurrentLocationBlock,
-  buildAgentReferenceContextBlock,
+  buildAgentReferenceSections,
+  insertAgentAuthorNotes,
+  buildCommittedTrackerStateContext,
   buildGameImageInstructionsBlock,
+  buildIllustratorCharacterPromptInstructionBlock,
   buildIllustratorImageStyleInstructionBlock,
+  buildLoreBlock,
+  fallbackAgentOf,
+  formatAgentReplyForPrompt,
   gameImageStylePromptFor,
   gateAgentTemperature,
+  jsonAgentResponseFormatOverride,
   normalizeAgentContextSize,
+  prepareAgentProviderMessages,
   renderAgentPromptTemplate,
   resolveAgentCallMaxTokens,
+  runAgentModelCall,
 } from "../agents/agent-executor.js";
 import type { ResolvedAgent } from "../agents/agent-pipeline.js";
 import {
@@ -34,7 +42,8 @@ import {
   trackerSectionsForAgentTypes,
   type TrackerContextSections,
 } from "../agents/agent-tracker-context.js";
-import { measureContextBudget, type ChatCompletionResult, type ChatMessage } from "../llm/base-provider.js";
+import { measureContextBudget, type ChatMessage } from "../llm/base-provider.js";
+import { runWithFallbackAgents } from "./fallback-notification.js";
 import { normalizeAgentMaxTokens, normalizeMaxContext } from "./generation-parameters.js";
 import { appendImagePromptInstructions, formatOptionalVideoOffer } from "./image-prompt-instructions.js";
 import {
@@ -46,8 +55,13 @@ import { isRecord } from "../../utils/large-json.js";
 import { selectIllustratorNamedCast } from "../image/illustrator-references.js";
 
 const DEFAULT_MANUAL_ILLUSTRATION_MAX_TOKENS = 1_800;
-const MANUAL_ILLUSTRATION_SYSTEM_PROMPT = [
+// Opens the system prompt, like the automatic agents' <role>, so the writer knows its job before the cards.
+const MANUAL_ILLUSTRATION_ROLE = [
+  "<role>",
   "You are the Illustrator prompt writer for a manual Gallery illustration request.",
+  "</role>",
+].join("\n");
+const MANUAL_ILLUSTRATION_SYSTEM_PROMPT = [
   "For this manual request, ignore automatic-generation conditions, cadence, and response schemas in the selected prompt above. Preserve its visual instructions and use the manual response schema below.",
   "The user already pressed Illustration. Do not decide whether to generate an image, do not discuss that decision, and do not return shouldGenerate or generateBackground fields.",
   "Write one detailed, provider-ready prompt for an image model that depicts the most visually important current scene established by the supplied conversation.",
@@ -142,81 +156,21 @@ export function parseManualIllustratorPromptPlan(value: unknown): ManualIllustra
   };
 }
 
-function appendContextField(parts: string[], label: string, value: string | undefined, maxLength: number): void {
-  const text = value?.trim();
-  if (text) parts.push(`${label}: ${text.slice(0, maxLength)}`);
-}
-
-function escapeContextAttribute(value: string): string {
-  return value
-    .trim()
-    .slice(0, 120)
-    .replace(/&/gu, "&amp;")
-    .replace(/"/gu, "&quot;")
-    .replace(/'/gu, "&apos;")
-    .replace(/</gu, "&lt;")
-    .replace(/>/gu, "&gt;");
-}
-
-/** Follows the Illustrator's Characters and Persona sources, as an automatic run does (#9426). */
-function buildCharacterPersonaContext(
-  context: AgentContext,
-  sources: CustomAgentContextSources,
-  trackerSections: TrackerContextSections,
-): string {
-  const parts: string[] = ["<visual_identity_context>"];
-  const charactersMode = getAgentCardContextMode(sources, "characters");
-  if (charactersMode !== "off" && context.characters.length > 0) {
-    parts.push("<characters>");
-    for (const character of context.characters) {
-      parts.push(`<character name="${escapeContextAttribute(character.name)}">`);
-      if (charactersMode === "publicFace") {
-        appendContextField(parts, "Public Face", character.publicFace, 2_000);
-        parts.push("</character>");
-        continue;
-      }
-      appendContextField(parts, "Description", character.description, 2_000);
-      appendContextField(parts, "Appearance", character.appearance, 1_500);
-      appendContextField(parts, "Personality", character.personality, 1_000);
-      appendContextField(parts, "Backstory", character.backstory, 1_000);
-      appendContextField(parts, "Scenario", character.scenario, 1_000);
-      parts.push("</character>");
-    }
-    parts.push("</characters>");
-  }
-  const personaMode = getAgentCardContextMode(sources, "persona");
-  if (personaMode === "publicFace" && context.persona) {
-    parts.push("<user_persona>");
-    appendContextField(parts, "Name", context.persona.name, 120);
-    appendContextField(parts, "Public Face", context.persona.publicFace, 2_000);
-    parts.push("</user_persona>");
-  } else if (personaMode === "full" && context.persona) {
-    parts.push("<user_persona>");
-    appendContextField(parts, "Name", context.persona.name, 120);
-    appendContextField(parts, "Description", context.persona.description, 2_000);
-    appendContextField(parts, "Appearance", context.persona.appearance, 1_500);
-    appendContextField(parts, "Personality", context.persona.personality, 1_000);
-    appendContextField(parts, "Backstory", context.persona.backstory, 1_000);
-    appendContextField(parts, "Scenario", context.persona.scenario, 1_000);
-    parts.push("</user_persona>");
-  }
-  // Follows the Tracker Data source and its sections, compacted like every agent copy (#9745):
-  // never the stored row with its ids, avatar paths, crops and manual overrides.
-  const trackerState = sources.trackerData ? buildCurrentGameStateJson(context.gameState, trackerSections) : null;
-  if (trackerState) {
-    parts.push("<current_tracker_state>");
-    parts.push(trackerState);
-    parts.push("</current_tracker_state>");
-  }
-  parts.push("</visual_identity_context>");
-  return parts.join("\n");
-}
-
 /**
- * Longer than an agent's history cap: the manual writer gets no separate copy of the latest
- * reply, so its history is the whole scene it draws from.
+ * The newest message, when it is the assistant's, is the reply the writer draws from. Like the automatic
+ * Illustrator's `<assistant_response>`, it leaves the history and sits next to the request. The button's
+ * history ends with that reply; `[illustrate]` / `[video]` add theirs with `withCommandSourceReply`.
  */
-const MANUAL_HISTORY_MESSAGE_MAX_CHARS = 4_000;
+function splitNewestAssistantReply(context: AgentContext): {
+  history: AgentContext;
+  reply: AgentContext["recentMessages"][number] | null;
+  replyText: string;
+} {
+  const newest = context.recentMessages.at(-1);
+  const replyText = newest?.role === "assistant" ? formatAgentReplyForPrompt(newest) : "";
+  if (!newest || !replyText) return { history: context, reply: null, replyText: "" };
+  return { history: { ...context, recentMessages: context.recentMessages.slice(0, -1) }, reply: newest, replyText };
+}
 
 /**
  * NovelAI caption rules for a manual prompt writer, followed by the card and persona
@@ -287,15 +241,25 @@ export function buildManualIllustratorPromptMessages(args: {
   // Characters, persona, the current location, lorebook entries, summary and author notes follow
   // the Illustrator's Context Sources, exactly as in an automatic Illustrator run (#8246, #8251, #9426).
   const contextSources = args.contextSources ?? getAgentContextSources({ settings: {} });
-  const currentLocation = buildAgentCurrentLocationBlock(args.context, contextSources);
-  const referenceContext = buildAgentReferenceContextBlock(args.context, contextSources);
   const trackerSections = args.trackerSections ?? trackerSectionsForAgentTypes(["illustrator"]);
-  // The automatic Illustrator's style rules: Game Mode's image rules in a Game chat, else the style profile's block.
+  const currentGameState = contextSources.trackerData
+    ? buildCurrentGameStateJson(args.context.gameState, trackerSections)
+    : null;
+  // Game Mode's image rules replace the style profile's block in a Game chat, as for the automatic Illustrator.
   const gameImageStylePrompt = gameImageStylePromptFor(args.context);
-  const styleBlock = gameImageStylePrompt
-    ? buildGameImageInstructionsBlock(gameImageStylePrompt)
-    : buildIllustratorImageStyleInstructionBlock(args.styleInstruction);
+  const reference = buildAgentReferenceSections(args.context, contextSources);
+  // This turn's data goes after the history, before the reply, as for the automatic agents (#10162).
+  const lorebookAfterChat = contextSources.activatedLorebookEntriesAfterChat === true;
+  const turnContext = [
+    lorebookAfterChat ? reference.lorebook : "",
+    currentGameState ? ["<current_game_state>", currentGameState, "</current_game_state>"].join("\n") : "",
+    buildAgentCurrentLocationBlock(args.context, contextSources),
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  // The automatic agents' order (#10162): role, the instructions and fixed rules, the cards, then the rest.
   const systemPrompt = [
+    MANUAL_ILLUSTRATION_ROLE,
     promptModeInstruction
       ? [
           "<selected_illustrator_prompt_mode>",
@@ -305,12 +269,15 @@ export function buildManualIllustratorPromptMessages(args: {
         ].join("\n")
       : "No selected Illustrator prompt mode supplied; use one coherent scene illustration.",
     MANUAL_ILLUSTRATION_SYSTEM_PROMPT,
-    ...(styleBlock ? [styleBlock] : []),
-    args.characterPromptInstruction?.trim() ?? "",
-    buildCharacterPersonaContext(args.context, contextSources, trackerSections),
-    ...(currentLocation ? [currentLocation] : []),
-    ...(referenceContext ? [referenceContext] : []),
-  ].join("\n\n");
+    gameImageStylePrompt ? "" : buildIllustratorImageStyleInstructionBlock(args.styleInstruction),
+    gameImageStylePrompt ? buildGameImageInstructionsBlock(gameImageStylePrompt) : "",
+    buildLoreBlock(args.context, contextSources),
+    buildIllustratorCharacterPromptInstructionBlock(args.characterPromptInstruction),
+    reference.summary,
+    lorebookAfterChat ? "" : reference.lorebook,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
   const messages: ChatMessage[] = [
     {
       role: "system",
@@ -319,16 +286,27 @@ export function buildManualIllustratorPromptMessages(args: {
     },
   ];
   // The automatic Illustrator's history: HTML stripped, group speakers named, committed tracker state.
-  appendAgentHistoryMessages(messages, args.context, {
-    contextSize: normalizeAgentContextSize(args.contextSize),
+  // Its window is the messages before the reply, like an automatic run, which reads history before the reply exists.
+  const { history, reply, replyText } = splitNewestAssistantReply(args.context);
+  appendAgentHistoryMessages(messages, history, {
+    // Chat History off sends no earlier turns, as for the automatic Illustrator; the reply still goes below.
+    contextSize: contextSources.chatHistory ? normalizeAgentContextSize(args.contextSize) : 0,
     includeTrackerData: contextSources.trackerData,
     trackerSections,
-    maxChars: MANUAL_HISTORY_MESSAGE_MAX_CHARS,
   });
+  insertAgentAuthorNotes(messages, reference.authorNotes, args.context.authorNotesDepth);
+  // The reply's own committed tracker state follows it once, as its history turn would have carried it.
+  const replyTrackerState =
+    reply && contextSources.trackerData && reply.gameState
+      ? buildCommittedTrackerStateContext(reply, trackerSections, {})
+      : null;
   // The image connection's instructions sit next to the request, as in the automatic
   // Illustrator call, so the writer follows them instead of losing them above the chat (#7357).
   const instruction = appendImagePromptInstructions(
     [
+      ...(turnContext ? [turnContext, ""] : []),
+      ...(replyText ? ["<assistant_response>", replyText, "</assistant_response>"] : []),
+      ...(replyTrackerState ? [replyTrackerState] : []),
       "<manual_gallery_illustration_request>",
       "Write the image-model prompt now for the current scene. The Illustration button has already selected the output type.",
       ...(args.request ? [`Depict this explicit request: ${args.request}`] : []),
@@ -363,24 +341,28 @@ export async function writeManualIllustratorPromptPlan(args: {
     args.context,
     { escapeValues: true },
   );
-  const builtMessages = buildManualIllustratorPromptMessages({
-    context: args.context,
-    contextSize: args.illustratorAgent.settings.contextSize,
-    selectedPromptTemplate,
-    styleInstruction: args.styleInstruction,
-    characterPromptInstruction: args.characterPromptInstruction,
-    imagePromptInstructions: args.imagePromptInstructions,
-    request: args.request,
-    videoOffer: args.videoOffer,
-    contextSources: getAgentContextSources(args.illustratorAgent),
-    trackerSections: resolveAgentTrackerSections(args.illustratorAgent),
-  });
+  const agent = args.illustratorAgent;
+  // Conditional macros flattened as for every agent call (`runAgent`).
+  const builtMessages = prepareAgentProviderMessages(
+    buildManualIllustratorPromptMessages({
+      context: args.context,
+      contextSize: agent.settings.contextSize,
+      selectedPromptTemplate,
+      styleInstruction: args.styleInstruction,
+      characterPromptInstruction: args.characterPromptInstruction,
+      imagePromptInstructions: args.imagePromptInstructions,
+      request: args.request,
+      videoOffer: args.videoOffer,
+      contextSources: getAgentContextSources(agent),
+      trackerSections: resolveAgentTrackerSections(agent),
+    }),
+  );
   // Writer reference pictures (V-102 Fallback A): the image connection drops them, so the writer sees them.
   const { messages, provider: writerProvider } = withWriterReferencePictures(
     builtMessages,
-    args.illustratorAgent.provider,
+    agent.provider,
     args.context.memory,
-    writerVisionKey(args.illustratorAgent.connectionId, args.illustratorAgent.model),
+    writerVisionKey(agent.connectionId, agent.model),
     "[illustrate]",
   );
   args.debugLog?.(
@@ -390,14 +372,16 @@ export async function writeManualIllustratorPromptPlan(args: {
       .join("\n\n"),
   );
 
-  const maxContext =
-    normalizeMaxContext(args.illustratorAgent.provider.maxContextValue) ?? DEFAULT_GENERATION_PARAMS.maxContext;
-  const callPromptWriter = async (requestMessages: ChatMessage[]): Promise<ChatCompletionResult> => {
+  const maxContext = normalizeMaxContext(agent.provider.maxContextValue) ?? DEFAULT_GENERATION_PARAMS.maxContext;
+  // The prompt writer keeps its own temperature; the connection decides whether one is sent (#7131).
+  const temperature = gateAgentTemperature(agent, 0.55);
+  // Measured per attempt: the repair retry carries the invalid reply too, so it must fit again.
+  const callOptions = (requestMessages: ChatMessage[]) => {
     // Thinking room only takes what the window leaves free; the writer's own budget must still fit (#7131).
     const maxTokens = resolveAgentCallMaxTokens(
-      args.illustratorAgent.provider,
-      args.illustratorAgent,
-      normalizeAgentMaxTokens(args.illustratorAgent.settings.maxTokens, DEFAULT_MANUAL_ILLUSTRATION_MAX_TOKENS),
+      agent.provider,
+      agent,
+      normalizeAgentMaxTokens(agent.settings.maxTokens, DEFAULT_MANUAL_ILLUSTRATION_MAX_TOKENS),
       { messages: requestMessages, maxContext },
     );
     if (!measureContextBudget(requestMessages, { maxContext, maxTokens }).fits) {
@@ -405,44 +389,60 @@ export async function writeManualIllustratorPromptPlan(args: {
         "Manual Illustrator request exceeds the connection context limit. Shorten the selected prompt, reduce the Illustrator context size or Context Sources, or increase the connection context limit.",
       );
     }
-    return writerProvider.chatComplete(requestMessages, {
-      model: args.illustratorAgent.model,
-      // The prompt writer keeps its own temperature; the connection decides whether one is sent (#7131).
-      temperature: gateAgentTemperature(args.illustratorAgent, 0.55),
+    return {
+      model: agent.model,
+      temperature,
       maxTokens,
       maxContext,
       preserveContext: true,
-      enableCaching: args.illustratorAgent.enableCaching,
-      anthropicExtendedCacheTtl: args.illustratorAgent.anthropicExtendedCacheTtl,
-      cachingAtDepth: args.illustratorAgent.cachingAtDepth,
-      ...agentRequestOptions(args.illustratorAgent, true),
-      signal: args.signal,
-    });
+      enableCaching: agent.enableCaching,
+      anthropicExtendedCacheTtl: agent.anthropicExtendedCacheTtl,
+      cachingAtDepth: agent.cachingAtDepth,
+      ...agentRequestOptions(agent, true),
+      ...jsonAgentResponseFormatOverride(agent, agent.model),
+    };
   };
 
-  let response = await callPromptWriter(messages);
-  let tokensUsed = response.usage?.totalTokens ?? 0;
-  let raw = response.content ?? "";
-  let plan = parseManualIllustratorPromptPlan(raw);
-  if (!plan && !args.signal?.aborted) {
-    logger.warn("[illustrator-manual] Prompt writer returned invalid JSON; retrying once");
-    response = await callPromptWriter([
-      ...messages,
-      { role: "assistant", content: raw.slice(0, 7_000), contextKind: "history" },
-      {
-        role: "user",
-        content:
-          'Return the requested JSON object now. "prompt" must be a non-empty string. Do not include shouldGenerate or generateBackground.',
-        contextKind: "prompt",
+  // The agent call core: agent_debug events, progress and the inactivity timeout, and a connection
+  // fallback notice that names the Illustrator (#10017). It streams for progress but keeps no streamed
+  // text (keepalive-only tokens), so a primary that fails after a partial reply can still fall back.
+  const call = await runWithFallbackAgents([fallbackAgentOf(agent)], () =>
+    runAgentModelCall({
+      config: agent,
+      context: args.context,
+      provider: writerProvider,
+      model: agent.model,
+      messages,
+      temperature,
+      callOptions,
+      stream: args.context.streaming !== false,
+      collectStreamedText: false,
+      signal: args.signal,
+      startTime: Date.now(),
+      evaluate: (raw) => {
+        const plan = parseManualIllustratorPromptPlan(raw);
+        return {
+          value: plan,
+          retryMessages: plan
+            ? null
+            : [
+                ...messages,
+                { role: "assistant", content: raw.slice(0, 7_000), contextKind: "history" },
+                {
+                  role: "user",
+                  content:
+                    'Return the requested JSON object now. "prompt" must be a non-empty string. Do not include shouldGenerate or generateBackground.',
+                  contextKind: "prompt",
+                },
+              ],
+        };
       },
-    ]);
-    tokensUsed += response.usage?.totalTokens ?? 0;
-    raw = response.content ?? "";
-    plan = parseManualIllustratorPromptPlan(raw);
-  }
+    }),
+  );
+  const plan = call.value;
   if (!plan) throw new Error("Illustrator returned an invalid manual illustration prompt.");
   args.debugLog?.("[debug/illustrator/manual-illustration-prompt] plan:\n%s", debugJson(plan));
-  return { plan, tokensUsed };
+  return { plan, tokensUsed: call.totalTokens };
 }
 
 /**

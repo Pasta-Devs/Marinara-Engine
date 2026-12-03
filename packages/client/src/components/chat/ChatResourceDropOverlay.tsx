@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { BACKGROUND_CHOICE_NOTE_KEY, isAgentConfigDeleted, type Chat, type Lorebook } from "@marinara-engine/shared";
 import { useUpdateChat, useUpdateChatMetadata } from "../../hooks/use-chats";
-import { fetchAllCharacterPages, usePersona } from "../../hooks/use-characters";
+import { fetchAllCharacterPages, fetchPersonaList, usePersona } from "../../hooks/use-characters";
 import { useLorebooks } from "../../hooks/use-lorebooks";
 import { usePresets } from "../../hooks/use-presets";
 import { useConnections } from "../../hooks/use-connections";
@@ -207,9 +207,9 @@ async function readAvailableResourceIds(
   const rows =
     kind === "character"
       ? ((await fetchAllCharacterPages()) as ResourceRegistryRow[])
-      : await api.get<ResourceRegistryRow[]>(
-          kind === "persona" ? "/characters/personas/list" : kind === "lorebook" ? "/lorebooks" : "/backgrounds",
-        );
+      : kind === "persona"
+        ? ((await fetchPersonaList()) as ResourceRegistryRow[])
+        : await api.get<ResourceRegistryRow[]>(kind === "lorebook" ? "/lorebooks" : "/backgrounds");
   const field = kind === "background" ? "url" : "id";
   return {
     ids: new Set(rows.map((row) => row[field]).filter((id): id is string => typeof id === "string" && id.length > 0)),
@@ -225,7 +225,7 @@ export function ChatResourceDropOverlay({ chat }: { chat: Chat }) {
   const { t } = useTranslation();
   const updateChat = useUpdateChat();
   const updateMetadata = useUpdateChatMetadata();
-  const { data: currentPersona } = usePersona(chat.personaId);
+  const { data: currentPersona } = usePersona(chat.personaId, { inChat: true });
   const { data: presets = [], refetch: refetchPresets } = usePresets();
   const { data: connections = [], refetch: refetchConnections } = useConnections();
   const { data: lorebooks = [] } = useLorebooks(undefined, { includeHidden: true });

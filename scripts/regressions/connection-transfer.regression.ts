@@ -100,6 +100,25 @@ for (const file of [
 }
 assert.deepEqual(getConnectionImportPlan({ version: 1, connections: [{ name: "No provider" }] }).models, [null]);
 
+// A Model's Weighted Shuffle weight travels (#9675); a missing or invalid one imports as 1.
+const weightedExport = JSON.parse(
+  JSON.stringify(createConnectionExportEnvelope([{ ...rows[2], randomWeight: 2.5 }], [])),
+);
+assert.equal(weightedExport.connections[0].randomWeight, 2.5, "export carries the weight");
+assert.equal(getConnectionImportPlan(weightedExport).models[0]?.connection.randomWeight, 2.5, "import keeps it");
+for (const randomWeight of [undefined, 0, -3, "abc"]) {
+  assert.equal(
+    getConnectionImportPlan({ connections: [{ ...oldModel, randomWeight }] }).models[0]?.connection.randomWeight,
+    1,
+    `an imported weight of ${String(randomWeight)} becomes 1`,
+  );
+}
+assert.equal(
+  getConnectionImportPlan({ connections: [{ ...oldModel, randomWeight: 0.0005 }] }).models[0]?.connection.randomWeight,
+  0.001,
+  "an imported weight under the minimum is raised to it, so the create request is not refused",
+);
+
 // Defaults travel as row flags and refill only jobs with no Model yet.
 const flagged = getConnectionImportPlan({
   connections: [

@@ -55,7 +55,8 @@ function hasCacheBreakpoints(messages: ChatMessage[]): boolean {
 
 /**
  * The system field: one string, or text blocks when one of them caches. With marked messages, the marked blocks cache
- * whatever the connection's switch says; without, the last block caches when the connection caches.
+ * whatever `enableCaching` says; without, the last block caches when the connection caches. `runtime.languageModels`
+ * removes a package's marks first when its connection's caching is off (1.840).
  */
 function anthropicSystemField(systemMessages: ChatMessage[], options: ChatOptions, marked: boolean) {
   if (systemMessages.length === 0) return undefined;
@@ -556,7 +557,8 @@ export class AnthropicProvider extends BaseLLMProvider {
       options.model,
       options.enableThinking || impliesProxyThinking(options.model),
     );
-    // Marked messages replace the connection's own breakpoints, and cache even with its switch off.
+    // Marked messages replace the connection's own breakpoints and cache even with its switch off;
+    // runtime.languageModels removes them first when the connection's caching is off (1.840).
     const marked = hasCacheBreakpoints([...systemMessages, ...chatMessages]);
     const enableCaching = (options.enableCaching ?? false) && !marked;
     const cacheControl = buildAnthropicCacheControl(options);
@@ -879,7 +881,8 @@ export class AnthropicProvider extends BaseLLMProvider {
     // on it — see trimTrailingAssistantWhitespace / issue #2679).
     const mergedMessages = trimTrailingAssistantWhitespace(this.mergeConsecutiveMessages(chatMessages));
 
-    // Marked messages replace the connection's own breakpoints, and cache even with its switch off.
+    // Marked messages replace the connection's own breakpoints and cache even with its switch off;
+    // runtime.languageModels removes them first when the connection's caching is off (1.840).
     const marked = hasCacheBreakpoints([...systemMessages, ...chatMessages]);
     const enableCaching = (options.enableCaching ?? false) && !marked;
     const cachingAtDepth = normalizeCachingAtDepth(options.cachingAtDepth);

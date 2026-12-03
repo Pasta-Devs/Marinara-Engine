@@ -1225,7 +1225,7 @@ const LocalChatArea = memo(function LocalChatArea({
   const chatCharacterIdsRaw = chat?.characterIds;
   const chatCharIds = useMemo(() => getChatCharacterIds({ characterIds: chatCharacterIdsRaw }), [chatCharacterIdsRaw]);
   const chatPersonaId = chat?.personaId ?? null;
-  const { data: chatPersona, isLoading: chatPersonaLoading } = usePersona(chatPersonaId);
+  const { data: chatPersona, isLoading: chatPersonaLoading } = usePersona(chatPersonaId, { inChat: true });
 
   const activeCharacterQueries = useQueries({
     queries: chatCharIds.map((id) => ({

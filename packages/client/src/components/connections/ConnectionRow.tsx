@@ -26,6 +26,7 @@ import {
   type CachedCatalogFacts,
 } from "../../hooks/use-connections";
 import { useUIStore } from "../../stores/ui.store";
+import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { api } from "../../lib/api-client";
 import { isConnectionFlagTrue } from "../../lib/connection-filters";
@@ -154,7 +155,11 @@ export function ConnectionRow({
   const duplicateConnection = useDuplicateConnection();
   const deleteConnection = useDeleteConnection();
   const updateConnection = useUpdateConnection();
-  const openConnectionDetail = useUIStore((s) => s.openConnectionDetail);
+  // Rows show only in the Connections panel: a model opened from its floating window steps it aside (#10124).
+  const openConnectionDetail = useAsideOpener(
+    "connections",
+    useUIStore((s) => s.openConnectionDetail),
+  );
   const [menu, setMenu] = useState<MenuAt | null>(null);
   // A pick closes the ⋯ menu, so "Use for…" opens a second menu at its place.
   const [subMenu, setSubMenu] = useState<{ at: MenuAt; items: ContextMenuItem[] } | null>(null);

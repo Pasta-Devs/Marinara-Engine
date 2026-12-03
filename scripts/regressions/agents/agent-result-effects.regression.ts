@@ -5,17 +5,24 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   AGENT_RESULT_TYPE_VALUES,
+  characterDataSchema,
+  characterTrackerLockKey,
+  readChatWardrobePick,
+  setChatWardrobePick,
   BACKGROUND_CHOICE_NOTE_KEY,
   LOCATION_BACKGROUND_PIN_SHOWN_KEY,
   type AgentResult,
+  type LorebookEntry,
 } from "../../../packages/shared/src/index.js";
 import type {
   AgentResultEffectDeps,
   BackgroundEffectTarget,
+  LorebookEffectTarget,
   SpriteEffectTarget,
   TrackerSnapshotRow,
   WorldStateTarget,
 } from "../../../packages/server/src/services/generation/agent-result-effects/index.js";
+import type { TrackerWardrobeChangeEvent } from "../../../packages/server/src/services/generation/agent-result-effects/tracker-wardrobe.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
 // The tracker effects write a real game-state snapshot and the chat's journal, so they run against a throwaway data dir.
@@ -33,10 +40,15 @@ const { compactGameStateForAgentContext } =
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createGameStateStorage } = await import("../../../packages/server/src/services/storage/game-state.storage.js");
+const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
+// The server reads the built-in agent list from the built shared package, so the keeper is registered there.
+const { replaceBuiltInAgentDefinitions } = await import("../../../packages/shared/dist/index.js");
+const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 
 const db = await createFileNativeDB();
 const chatsStore = createChatsStorage(db);
 const gameStates = createGameStateStorage(db);
+const lorebooksStore = createLorebooksStorage(db);
 
 type Write = { id: string; swipeIndex: number; partial: Record<string, unknown> };
 
@@ -79,8 +91,10 @@ function fakeDeps(
     world?: Partial<WorldStateTarget>;
     sprites?: Partial<SpriteEffectTarget>;
     background?: Partial<BackgroundEffectTarget>;
+    lorebook?: Partial<LorebookEffectTarget>;
     cards?: Array<Record<string, unknown>>;
     history?: Array<Record<string, unknown>>;
+    agentSettings?: Record<string, unknown> | null;
   } = {},
 ) {
   const writes: Write[] = [];
@@ -88,10 +102,13 @@ function fakeDeps(
   const backgroundWrites: Array<Record<string, unknown>> = [];
   const shownBackgrounds: string[] = [];
   const finalPicks: string[] = [];
+  const lorebookStatuses: string[] = [];
+  const reembedded: string[] = [];
   const patches: Array<Record<string, unknown>> = [];
   const portraitCalls: string[] = [];
   const mapUpdates: unknown[] = [];
   const metadataWrites = { count: 0 };
+  const wardrobeEvents: TrackerWardrobeChangeEvent[][] = [];
   let backgroundSaved: (characters: Array<Record<string, unknown>>) => void = () => {};
   const backgroundSave = new Promise<Array<Record<string, unknown>>>((resolve) => (backgroundSaved = resolve));
   const chatId = options.chatId ?? "chat-1";
@@ -127,6 +144,8 @@ function fakeDeps(
         history: options.history ?? [],
         gameNpcs: [],
         settings: options.portraitSettings ?? null,
+        agentSettings: () => options.agentSettings ?? null,
+        emitWardrobeChanged: (changes) => wardrobeEvents.push(changes),
         loadBaseline: async () =>
           (await gameStates.getByChatAndMessage(chatId, "msg-1", 0)) as unknown as TrackerSnapshotRow | null,
         save: (presentCharacters) => gameStates.updateByMessage("msg-1", 0, chatId, { presentCharacters } as never),
@@ -180,6 +199,18 @@ function fakeDeps(
       emitFinalPick: (_result, chosen) => finalPicks.push(chosen),
       ...options.background,
     },
+    lorebook: {
+      lorebooksStore,
+      findAgent: () => null,
+      agentContext: { writableLorebookIds: null, memory: {}, characters: [] },
+      chatName: "Lore chat",
+      sourceMessageRefs: () => [{ id: "msg-1", swipeIndex: 2 }],
+      revectorizeEntry: async (entry) => {
+        reembedded.push(entry.content);
+      },
+      onStatus: (_agentId, status) => lorebookStatuses.push(status),
+      ...options.lorebook,
+    },
     ...overrides,
   };
   return {
@@ -189,13 +220,33 @@ function fakeDeps(
     backgroundWrites,
     shownBackgrounds,
     finalPicks,
+    lorebookStatuses,
+    reembedded,
     patches,
     portraitCalls,
     backgroundSave,
     mapUpdates,
     metadataWrites,
+    wardrobeEvents,
   };
 }
+
+function lorebookResult(agentId: string, agentType: string, data: Record<string, unknown>): AgentResult {
+  return { agentId, agentType, type: "lorebook_update", data, tokensUsed: 0, durationMs: 0, success: true };
+}
+
+// The built-in keeper needs no permission; the real list comes from the capability packages at startup.
+replaceBuiltInAgentDefinitions([
+  {
+    id: "lorebook-keeper",
+    name: "Lorebook Keeper",
+    description: "Local regression fixture",
+    category: "writer",
+    phase: "post_processing",
+    enabledByDefault: false,
+    defaultPromptTemplate: "LOREBOOK_KEEPER_FIXTURE",
+  },
+]);
 
 /** A chat whose msg-1 row holds the given world fields (and locks), for the World State cases. */
 async function worldChat(fields: Record<string, string>, fieldLocks?: Record<string, boolean>) {
@@ -296,6 +347,75 @@ const characterResult = result({
   },
 });
 const portraitsOn = { autoGenerateAvatars: true, imageConnectionId: "conn-image" };
+
+// #10134: a card with two outfits, a Form, and two outfits sharing a name, for the tracker's outfit changes.
+const raven = await createCharactersStorage(db).create(
+  characterDataSchema.parse({
+    name: "Raven",
+    extensions: {
+      nameAliases: ["Rae"],
+      wardrobe: {
+        items: [
+          { id: "casual", name: "Casual", mode: "outfit", prose: "Jeans and a hoodie." },
+          { id: "swim", name: "Swimsuit", mode: "outfit", prose: "A black one-piece." },
+          { id: "wolf", name: "Wolf", mode: "transformation", prose: "A grey wolf." },
+          { id: "coat-1", name: "Coat", mode: "outfit", prose: "A long coat." },
+          { id: "coat-2", name: "coat", mode: "outfit", prose: "A short coat." },
+          { id: "tie-literal", name: "Tie &amp; Tails", mode: "outfit", prose: "A name with a literal entity." },
+          { id: "tie", name: "Tie & Tails", mode: "outfit", prose: "A tailcoat." },
+          { id: "cape", name: "Rae's Cape", mode: "outfit", prose: "A red cape." },
+          { id: "hat-literal", name: "Hat &amp; Gloves", mode: "outfit", prose: "A literal entity again." },
+          { id: "hat-1", name: "Hat & Gloves", mode: "outfit", prose: "A wide hat." },
+          { id: "hat-2", name: "hat & gloves", mode: "outfit", prose: "A small hat." },
+        ],
+      },
+    },
+  }) as never,
+);
+const ravenCards = [{ id: raven.id, name: "Raven", nameAliases: ["Rae"] }];
+// #10153: a card with an outfit literally named "None", which wins over the "none" keyword.
+const crow = await createCharactersStorage(db).create(
+  characterDataSchema.parse({
+    name: "Crow",
+    extensions: {
+      wardrobe: {
+        items: [
+          { id: "crow-none", name: "None", mode: "outfit", prose: "Bare feathers." },
+          { id: "crow-coat", name: "Coat", mode: "outfit", prose: "A black coat." },
+        ],
+      },
+    },
+  }) as never,
+);
+// #10170: a card with a soft default outfit. Naming it, or taking the outfit off, clears the pick.
+const wren = await createCharactersStorage(db).create(
+  characterDataSchema.parse({
+    name: "Wren",
+    extensions: {
+      wardrobe: {
+        items: [
+          { id: "wren-casual", name: "Casual", mode: "outfit", prose: "A grey jumper.", default: true },
+          { id: "wren-gala", name: "Gala", mode: "outfit", prose: "A green gown." },
+          { id: "off", name: "Robe", mode: "outfit", prose: "A bathrobe." },
+        ],
+      },
+    },
+  }) as never,
+);
+const wardrobeCards = [...ravenCards, { id: crow.id, name: "Crow" }, { id: wren.id, name: "Wren" }];
+const picksOf = async (chatId: string) => (await chatsStore.getById(chatId))?.metadata;
+const outfitsOn = { changeOutfitsFromStory: true };
+const wardrobeResult = (wardrobe: unknown, presentCharacters?: unknown) =>
+  result({
+    agentId: "agent-characters",
+    agentType: "character-tracker",
+    type: "character_tracker_update",
+    data: { ...(presentCharacters === undefined ? {} : { presentCharacters }), wardrobe },
+  });
+const ravenPick = async (chatId: string) => {
+  const chat = await chatsStore.getById(chatId);
+  return readChatWardrobePick(chat?.metadata, "character", raven.id);
+};
 const presentCharactersOf = async (tracker: Awaited<ReturnType<typeof trackerChat>>) => {
   const raw = (await tracker.snapshot()).presentCharacters;
   return (typeof raw === "string" ? JSON.parse(raw) : raw) as Array<Record<string, unknown>>;
@@ -1145,6 +1265,215 @@ try {
       },
     },
     {
+      name: "the tracker sets a named outfit; Forms, NPCs, unknown and shared names change nothing (#10134)",
+      run: async () => {
+        const tracker = await trackerChat();
+        const { deps, wardrobeEvents } = fakeDeps(
+          {},
+          { chatId: tracker.chatId, cards: ravenCards, agentSettings: outfitsOn },
+        );
+        const rows = [{ characterId: raven.id, name: "Raven", outfit: "black swimsuit" }];
+        await applyAgentResultEffect(
+          wardrobeResult(
+            [
+              { character: "Raven", outfit: "wolf" },
+              { character: "Ghost", outfit: "Swimsuit" },
+              { character: "Raven", outfit: "Ballgown" },
+              { character: "Raven", outfit: "COAT" },
+            ],
+            rows,
+          ),
+          deps,
+        );
+        assert.equal(await ravenPick(tracker.chatId), null, "a Form, an NPC, no match and two matches set nothing");
+        assert.deepEqual(wardrobeEvents, []);
+
+        await applyAgentResultEffect(wardrobeResult([{ character: "rae", outfit: " swimsuit " }], rows), deps);
+        assert.deepEqual(await ravenPick(tracker.chatId), { outfitId: "swim" }, "an Other name and loose case match");
+        assert.deepEqual(wardrobeEvents, [
+          [{ characterId: raven.id, characterName: "Raven", slot: "outfit", itemName: "Swimsuit", previousName: null }],
+        ]);
+
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", outfit: "Swimsuit" }], rows), deps);
+        assert.equal(wardrobeEvents.length, 1, "the outfit already worn sends no second toast");
+
+        // A reply that only changes clothes may come without character rows.
+        await applyAgentResultEffect(wardrobeResult([{ character: raven.id, outfit: "Casual" }]), deps);
+        assert.deepEqual(await ravenPick(tracker.chatId), { outfitId: "casual" }, "a wardrobe-only result, by card id");
+      },
+    },
+    {
+      name: "the tracker sets and ends a Form, and takes an outfit off with null or none (#10153)",
+      run: async () => {
+        const tracker = await trackerChat();
+        const { deps, wardrobeEvents } = fakeDeps(
+          {},
+          { chatId: tracker.chatId, cards: wardrobeCards, agentSettings: outfitsOn },
+        );
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", outfit: "Swimsuit", form: "WOLF" }]), deps);
+        assert.deepEqual(
+          await ravenPick(tracker.chatId),
+          { outfitId: "swim", formId: "wolf" },
+          "both slots in one entry",
+        );
+        assert.deepEqual(
+          wardrobeEvents.at(-1)?.map((event) => [event.slot, event.itemName]),
+          [
+            ["outfit", "Swimsuit"],
+            ["form", "Wolf"],
+          ],
+        );
+
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", form: "Swimsuit" }]), deps);
+        assert.equal((await ravenPick(tracker.chatId))?.formId, "wolf", "an outfit name is no Form");
+
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", outfit: null }]), deps);
+        assert.deepEqual(
+          await ravenPick(tracker.chatId),
+          { formId: "wolf" },
+          "null takes the outfit off, the Form stays",
+        );
+        assert.deepEqual(wardrobeEvents.at(-1), [
+          { characterId: raven.id, characterName: "Raven", slot: "outfit", itemName: null, previousName: "Swimsuit" },
+        ]);
+
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", outfit: "None" }]), deps);
+        assert.equal(wardrobeEvents.length, 2, "taking off what isn't worn sends no toast");
+
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", form: "none" }]), deps);
+        assert.equal(await ravenPick(tracker.chatId), null, '"none" ends the Form');
+        const metadata = await picksOf(tracker.chatId);
+        assert.deepEqual(
+          (typeof metadata === "string" ? JSON.parse(metadata) : metadata)?.wardrobe,
+          {},
+          "the last pick taken off leaves an empty map",
+        );
+
+        await applyAgentResultEffect(wardrobeResult([{ character: "Crow", outfit: "none" }]), deps);
+        assert.deepEqual(
+          readChatWardrobePick(await picksOf(tracker.chatId), "character", crow.id),
+          { outfitId: "crow-none" },
+          'an outfit named "None" wins over the keyword',
+        );
+        await applyAgentResultEffect(wardrobeResult([{ character: "Crow", outfit: null }]), deps);
+        assert.equal(
+          readChatWardrobePick(await picksOf(tracker.chatId), "character", crow.id),
+          null,
+          "null always clears",
+        );
+
+        // #10170: the soft default is what no pick wears, so it is never saved as a pick; "off" is explicit.
+        const wrenPick = async () => readChatWardrobePick(await picksOf(tracker.chatId), "character", wren.id);
+        const before = wardrobeEvents.length;
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: "Casual" }]), deps);
+        assert.equal(await wrenPick(), null, "naming the default while nothing is picked changes nothing");
+        assert.equal(wardrobeEvents.length, before, "and sends no toast");
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: "Gala" }]), deps);
+        assert.deepEqual(await wrenPick(), { outfitId: "wren-gala" });
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: "Casual" }]), deps);
+        assert.equal(await wrenPick(), null, "back into the default clears the pick instead of saving it");
+        assert.deepEqual(
+          wardrobeEvents.at(-1)?.map((event) => [event.slot, event.itemName, event.previousName]),
+          [["outfit", "Casual", "Gala"]],
+          "the toast names the default the character is back in",
+        );
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: null }]), deps);
+        assert.deepEqual(await wrenPick(), { outfitOff: true }, "taking off the default takes it off for real");
+        assert.deepEqual(
+          wardrobeEvents.at(-1)?.map((event) => [event.itemName, event.previousName]),
+          [[null, "Casual"]],
+        );
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: "none" }]), deps);
+        assert.deepEqual(await wrenPick(), { outfitOff: true });
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: "Casual" }]), deps);
+        assert.equal(await wrenPick(), null, "naming the default ends off");
+        // An item whose id is "off" is an outfit like any other, not the off state.
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: "Robe" }]), deps);
+        assert.deepEqual(await wrenPick(), { outfitId: "off" });
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: null }]), deps);
+        assert.deepEqual(await wrenPick(), { outfitOff: true }, "taking the Robe off is not a no-op");
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: "Robe" }]), deps);
+        assert.deepEqual(await wrenPick(), { outfitId: "off" }, "putting the Robe on from off is not a no-op");
+        assert.deepEqual(
+          wardrobeEvents.at(-1)?.map((event) => [event.itemName, event.previousName]),
+          [["Robe", null]],
+        );
+        // A pick of a deleted outfit wears the default, so taking it off reports the default as the previous one.
+        await chatsStore.patchMetadata(
+          tracker.chatId,
+          setChatWardrobePick({}, "character", wren.id, "outfit", "wren-deleted") as Record<string, unknown>,
+        );
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: null }]), deps);
+        assert.deepEqual(
+          wardrobeEvents.at(-1)?.map((event) => [event.itemName, event.previousName]),
+          [[null, "Casual"]],
+        );
+      },
+    },
+    {
+      name: "a locked Appearance field keeps the Form, a locked Outfit field only the outfit (#10153)",
+      run: async () => {
+        const tracker = await trackerChat();
+        const row = { characterId: raven.id, name: "Raven" };
+        await gameStates.updateByMessage("msg-1", 0, tracker.chatId, {
+          presentCharacters: [row],
+          fieldLocks: { [characterTrackerLockKey(row, 0, "appearance")]: true },
+        } as never);
+        const { deps } = fakeDeps({}, { chatId: tracker.chatId, cards: ravenCards, agentSettings: outfitsOn });
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", outfit: "Casual", form: "Wolf" }]), deps);
+        assert.deepEqual(
+          await ravenPick(tracker.chatId),
+          { outfitId: "casual" },
+          "the Form is locked, the outfit isn't",
+        );
+      },
+    },
+    {
+      name: "the setting off, or a locked Outfit field, keeps the chat's outfit (#10134)",
+      run: async () => {
+        const tracker = await trackerChat();
+        const off = fakeDeps({}, { chatId: tracker.chatId, cards: ravenCards, agentSettings: null });
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", outfit: "Swimsuit" }]), off.deps);
+        assert.equal(await ravenPick(tracker.chatId), null, "off by default");
+
+        const row = { characterId: raven.id, name: "Raven" };
+        await gameStates.updateByMessage("msg-1", 0, tracker.chatId, {
+          presentCharacters: [row],
+          fieldLocks: { [characterTrackerLockKey(row, 0, "outfit")]: true },
+        } as never);
+        const on = fakeDeps({}, { chatId: tracker.chatId, cards: ravenCards, agentSettings: outfitsOn });
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", outfit: "Swimsuit" }]), on.deps);
+        assert.equal(await ravenPick(tracker.chatId), null, "a locked Outfit field blocks the change");
+        assert.deepEqual(on.wardrobeEvents, []);
+
+        // A locked NPC row the card took over keeps its lock for a wardrobe-only result too (#9556 handover).
+        const npc = { characterId: "npc-raven", name: "Raven" };
+        await gameStates.updateByMessage("msg-1", 0, tracker.chatId, {
+          presentCharacters: [npc],
+          fieldLocks: { [characterTrackerLockKey(npc, 0, "outfit")]: true },
+        } as never);
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", outfit: "Swimsuit" }]), on.deps);
+        assert.equal(await ravenPick(tracker.chatId), null, "the NPC row's Outfit lock moves to the card");
+      },
+    },
+    {
+      name: "an escaped outfit name sets the outfit, unless the name as written is another outfit (#10134)",
+      run: async () => {
+        const tracker = await trackerChat();
+        const { deps } = fakeDeps({}, { chatId: tracker.chatId, cards: ravenCards, agentSettings: outfitsOn });
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", outfit: "Tie &amp; Tails" }]), deps);
+        assert.equal(await ravenPick(tracker.chatId), null, "raw and unescaped names find different outfits");
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", outfit: "Hat &amp; Gloves" }]), deps);
+        assert.equal(
+          await ravenPick(tracker.chatId),
+          null,
+          "an ambiguous unescaped name does not fall back to the raw one",
+        );
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", outfit: "Rae&apos;s Cape" }]), deps);
+        assert.deepEqual(await ravenPick(tracker.chatId), { outfitId: "cape" }, "an echoed entity still matches");
+      },
+    },
+    {
       name: "the Background agent's pick is kept with a choice note, the same way from generate and from retry",
       run: async () => {
         for (const origin of ["generate", "retry"] as const) {
@@ -1290,6 +1619,134 @@ try {
         const failing = fakeDeps({}, { fail: true });
         assert.equal(await applyAgentResultEffect(backgroundResult("forest.png"), failing.deps), true);
         assert.deepEqual(failing.finalPicks, []);
+      },
+    },
+    {
+      name: "the Lorebook Keeper writes into its target book, anchored to the turn, and re-embeds an updated entry",
+      run: async () => {
+        const book = await lorebooksStore.create({ name: "Keeper book", enabled: true } as never);
+        const bookId = (book as { id: string }).id;
+        await lorebooksStore.createEntry({
+          lorebookId: bookId,
+          name: "Harbor",
+          content: "A quiet harbor.",
+          keys: ["harbor"],
+        } as never);
+        const run = fakeDeps(
+          {},
+          {
+            lorebook: {
+              agentContext: {
+                writableLorebookIds: [bookId],
+                memory: { _lorebookKeeperTargetLorebookId: bookId },
+                characters: [],
+              },
+            },
+          },
+        );
+        const result = lorebookResult("lorebook-keeper", "lorebook-keeper", {
+          updates: [
+            { entryName: "Lighthouse", content: "A lighthouse on the cliff.", keys: ["lighthouse"] },
+            { entryName: "Harbor", content: "The harbor burned down.", keys: ["harbor"] },
+          ],
+        });
+        assert.equal(await applyAgentResultEffect(result, run.deps), true);
+        const entries = (await lorebooksStore.listEntries(bookId)) as unknown as LorebookEntry[];
+        const lighthouse = entries.find((entry) => entry.name === "Lighthouse");
+        assert.equal(lighthouse?.content, "A lighthouse on the cliff.");
+        assert.equal(lighthouse?.sourceAgentId, "lorebook-keeper");
+        assert.deepEqual(lighthouse?.sourceMessageRefs, [{ id: "msg-1", swipeIndex: 2 }]);
+        assert.match(entries.find((entry) => entry.name === "Harbor")?.content ?? "", /burned down/);
+        // Only the updated entry lost its embedding with its old content.
+        assert.equal(run.reembedded.length, 1);
+        assert.match(run.reembedded[0]!, /burned down/);
+        assert.deepEqual(run.lorebookStatuses, ["applied"]);
+      },
+    },
+    {
+      name: "a lorebook write waiting for approval is left for the approval commit",
+      run: async () => {
+        const run = fakeDeps();
+        const before = (await lorebooksStore.list()).length;
+        await applyAgentResultEffect(
+          lorebookResult("lorebook-keeper", "lorebook-keeper", {
+            requiresApproval: true,
+            approval: { kind: "lorebook_update", text: "Lighthouse" },
+          }),
+          run.deps,
+        );
+        assert.equal((await lorebooksStore.list()).length, before);
+        assert.deepEqual(run.lorebookStatuses, ["pending_approval"]);
+      },
+    },
+    {
+      name: "a custom agent needs a lorebook permission, and writes into its own first writable book",
+      run: async () => {
+        const book = await lorebooksStore.create({ name: "Custom book", enabled: true } as never);
+        const bookId = (book as { id: string }).id;
+        const updates = { updates: [{ entryName: "Comet", content: "A comet crossed the sky." }] };
+        const denied = fakeDeps(
+          {},
+          { lorebook: { findAgent: () => ({ id: "custom-1", isCustomAgent: true, settings: {} }) as never } },
+        );
+        await applyAgentResultEffect(lorebookResult("custom-1", "custom-lore", updates), denied.deps);
+        assert.deepEqual(denied.lorebookStatuses, ["failed"]);
+        assert.deepEqual(await lorebooksStore.listEntries(bookId), []);
+
+        const allowed = fakeDeps(
+          {},
+          {
+            lorebook: {
+              findAgent: () =>
+                ({
+                  id: "custom-1",
+                  isCustomAgent: true,
+                  settings: { customCapabilities: { edit_lorebooks: true }, writableLorebookIds: [bookId] },
+                }) as never,
+            },
+          },
+        );
+        await applyAgentResultEffect(lorebookResult("custom-1", "custom-lore", updates), allowed.deps);
+        const entries = (await lorebooksStore.listEntries(bookId)) as unknown as LorebookEntry[];
+        assert.deepEqual(
+          entries.map((entry) => [entry.name, entry.sourceAgentId]),
+          [["Comet", "custom-1"]],
+        );
+        assert.deepEqual(allowed.lorebookStatuses, ["applied"]);
+      },
+    },
+    {
+      name: "a cancelled retry writes no lorebook entry and passes the abort on; a storage failure reports failed",
+      run: async () => {
+        const controller = new AbortController();
+        controller.abort();
+        const cancelled = fakeDeps(
+          { origin: "retry", signal: controller.signal },
+          { lorebook: { signal: controller.signal } },
+        );
+        const before = (await lorebooksStore.list()).length;
+        const updates = { updates: [{ entryName: "Storm", content: "A storm rolls in.", targetLorebook: "World" }] };
+        await assert.rejects(
+          applyAgentResultEffect(lorebookResult("lorebook-keeper", "lorebook-keeper", updates), cancelled.deps),
+          { name: "AbortError" },
+        );
+        assert.equal((await lorebooksStore.list()).length, before);
+        assert.deepEqual(cancelled.lorebookStatuses, []);
+
+        const failingStore = new Proxy(lorebooksStore, {
+          get: (store, key) =>
+            typeof (store as Record<PropertyKey, unknown>)[key] === "function"
+              ? async () => {
+                  throw new Error("disk full");
+                }
+              : (store as Record<PropertyKey, unknown>)[key],
+        });
+        const failing = fakeDeps({}, { lorebook: { lorebooksStore: failingStore } });
+        assert.equal(
+          await applyAgentResultEffect(lorebookResult("lorebook-keeper", "lorebook-keeper", updates), failing.deps),
+          true,
+        );
+        assert.deepEqual(failing.lorebookStatuses, ["failed"]);
       },
     },
     {

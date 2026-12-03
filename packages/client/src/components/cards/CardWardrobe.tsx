@@ -4,11 +4,13 @@
  * in CardFieldAlternatives.tsx (section shell, name input, delete confirm) and the Sprites tab's
  * pill Tabs for the two-way mode switch. Which item a chat wears is picked in chat settings.
  * Reference pictures (#10096) use the lorebook entry panel (ReferenceImagesPanel) and its picture store.
+ * Tags (#10142) copy the character Metadata tab's Tags field (WardrobeItemTags).
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronRight, Plus, Trash2 } from "lucide-react";
+import { ChevronRight, Plus, Star, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
+  WARDROBE_ITEM_DESCRIPTION_MAX,
   WARDROBE_ITEM_NAME_MAX,
   WARDROBE_ITEMS_MAX,
   MAX_LOREBOOK_ENTRY_IMAGES,
@@ -16,6 +18,7 @@ import {
   type WardrobeItem,
   type SpriteFolder,
   type WardrobeMode,
+  wardrobeTriggerSubset,
 } from "@marinara-engine/shared";
 
 import { useSpriteCatalog } from "../../hooks/use-characters";
@@ -25,6 +28,7 @@ import { cn, generateClientId } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { MacroTextarea } from "../ui/MacroTextarea";
 import { ReferenceImagesPanel } from "../ui/ReferenceImagesPanel";
+import { HelpTooltip } from "../ui/HelpTooltip";
 import { Select } from "../ui/Select";
 import { Tabs } from "../ui/Tabs";
 import {
@@ -36,6 +40,7 @@ import {
   type AppearanceTab,
 } from "./AppearanceImageTags";
 import { CardProseSectionHeader, type CardProseVariant } from "./CardProse";
+import { WardrobeItemTagChips, WardrobeItemTags } from "./WardrobeItemTags";
 
 type Props = {
   variant: CardProseVariant;
@@ -82,6 +87,14 @@ export function CardWardrobe({
   const catalog = useSpriteCatalog(entityId);
   const allSpriteFolders = catalog.data?.folders ?? [];
   const spriteFolders = allSpriteFolders.filter((folder) => (folder.category ?? "expressions") === "expressions");
+  // Every tag on the card with how many items carry it, most used first: the suggestions for each item's tag field.
+  const tagCounts = new Map<string, [tag: string, count: number]>();
+  for (const tag of items.flatMap((item) => item.tags ?? [])) {
+    const entry = tagCounts.get(tag.toLocaleLowerCase());
+    if (entry) entry[1] += 1;
+    else tagCounts.set(tag.toLocaleLowerCase(), [tag, 1]);
+  }
+  const tagSuggestions = [...tagCounts.values()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const add = (mode: WardrobeMode) => {
     if (full) return;
     const id = generateClientId();
@@ -108,6 +121,7 @@ export function CardWardrobe({
             item={item}
             spriteFolders={spriteFolders}
             allSpriteFolders={allSpriteFolders}
+            tagSuggestions={tagSuggestions}
             onOpenSpriteFolder={onOpenSpriteFolder}
             index={items.filter((entry) => entry.mode === item.mode).indexOf(item) + 1}
             open={openIds.has(item.id)}
@@ -150,6 +164,7 @@ function WardrobeItemField({
   item,
   spriteFolders,
   allSpriteFolders,
+  tagSuggestions,
   index,
   open,
   onOpenChange,
@@ -158,6 +173,7 @@ function WardrobeItemField({
   item: WardrobeItem;
   spriteFolders: SpriteFolder[];
   allSpriteFolders: SpriteFolder[];
+  tagSuggestions: [tag: string, count: number][];
   index: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -187,6 +203,15 @@ function WardrobeItemField({
   if (nameDraft.trim().slice(0, WARDROBE_ITEM_NAME_MAX).trim() !== item.name) setNameDraft(item.name);
   const update = (patch: Partial<WardrobeItem>) =>
     props.onChange(props.items.map((entry) => (entry.id === item.id ? { ...entry, ...patch } : entry)));
+  // One default outfit per card (#10170): marking this one unmarks the rest.
+  const isDefault = outfit && item.default === true;
+  const toggleDefault = () =>
+    props.onChange(
+      props.items.map((entry) => {
+        const { default: _default, ...rest } = entry;
+        return entry.id === item.id && !isDefault ? { ...rest, default: true } : rest;
+      }),
+    );
   const changeName = (name: string) => {
     setNameDraft(name);
     update({ name: name.trim() });
@@ -278,6 +303,23 @@ function WardrobeItemField({
             {t(outfit ? "ui.cards.wardrobe.modeOutfit" : "ui.cards.wardrobe.modeTransformation")}
           </span>
         </div>
+        {outfit && (
+          // Precedent: the presets list's default star (PresetsPanel), at the editor's tap-target size, coloured from the
+          // theme's --warning token instead of its fixed yellow.
+          <button
+            type="button"
+            onClick={toggleDefault}
+            aria-pressed={isDefault}
+            aria-label={t("ui.cards.wardrobe.defaultLabel", { name: title })}
+            title={t(isDefault ? "ui.cards.wardrobe.defaultOn" : "ui.cards.wardrobe.defaultMake")}
+            className={cn(
+              "mari-editor-action inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg",
+              isDefault && "text-[var(--warning)]",
+            )}
+          >
+            <Star size="0.875rem" className={isDefault ? "fill-current" : ""} aria-hidden />
+          </button>
+        )}
         <button
           type="button"
           onClick={() => void remove()}
@@ -288,6 +330,7 @@ function WardrobeItemField({
           <Trash2 size="0.875rem" aria-hidden />
         </button>
       </div>
+      {!open && <WardrobeItemTagChips tags={item.tags ?? []} triggerTags={outfit ? item.triggerTags : undefined} />}
       {open && (
         <>
           <div className="space-y-1.5 [--primary:var(--marinara-editor-accent)]">
@@ -295,7 +338,10 @@ function WardrobeItemField({
               variant="pill"
               label={t("ui.cards.wardrobe.modeLabel", { name: title })}
               value={item.mode}
-              onChange={(mode) => update({ mode })}
+              // A transformation is never the default outfit and takes no keywords.
+              onChange={(mode) =>
+                update(mode === "outfit" ? { mode } : { mode, default: undefined, triggerTags: undefined })
+              }
               items={[
                 { id: "outfit", label: t("ui.cards.wardrobe.modeOutfit") },
                 { id: "transformation", label: t("ui.cards.wardrobe.modeTransformation") },
@@ -304,40 +350,59 @@ function WardrobeItemField({
             <p className="text-xs text-[var(--muted-foreground)]">
               {t(outfit ? "ui.cards.wardrobe.modeOutfitHint" : "ui.cards.wardrobe.modeTransformationHint")}
             </p>
+            {isDefault && (
+              <p className="text-xs text-[var(--muted-foreground)]">{t("ui.cards.wardrobe.defaultHint")}</p>
+            )}
           </div>
-          {spriteOptions.length > 1 && (
-            // Precedent: the Select rows of Chat Settings › Wardrobe (WardrobeSection).
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2 text-xs">
-                <span className="w-20 shrink-0 truncate text-[var(--muted-foreground)]">
-                  {t("ui.cards.wardrobe.sprites")}
-                </span>
-                <Select
-                  value={linkedFolderId ?? ""}
-                  options={spriteOptions}
-                  onChange={(value) => update({ spriteFolderId: value || undefined })}
-                  label={t("ui.cards.wardrobe.spritesLabel", { name: title })}
-                  className="mari-preset-native-select min-w-0 flex-1 truncate rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow focus:ring-[var(--primary)]/40"
-                />
-              </div>
-              <p className="text-xs text-[var(--muted-foreground)]">
-                {t("ui.cards.wardrobe.spritesHint")}
-                {linkedFolder && props.onOpenSpriteFolder && (
-                  <>
-                    {" "}
-                    {/* Precedent: the Images tab's link to Appearance (CardImagesTab onOpenAppearance). */}
-                    <button
-                      type="button"
-                      onClick={() => props.onOpenSpriteFolder?.(linkedFolder.id)}
-                      className="rounded font-medium text-[var(--foreground)] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-                    >
-                      {t("ui.cards.wardrobe.spritesShowFolder", { name: linkedFolder.name })}
-                    </button>
-                  </>
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-xs">
+              <span className="w-20 shrink-0 truncate text-[var(--muted-foreground)]">
+                {t("ui.cards.wardrobe.description")}
+              </span>
+              <input
+                value={item.description ?? ""}
+                onChange={(event) => update({ description: event.target.value || undefined })}
+                maxLength={WARDROBE_ITEM_DESCRIPTION_MAX}
+                placeholder={t(
+                  outfit
+                    ? "ui.cards.wardrobe.descriptionPlaceholderOutfit"
+                    : "ui.cards.wardrobe.descriptionPlaceholderTransformation",
                 )}
-              </p>
+                aria-label={t("ui.cards.wardrobe.descriptionLabel", { name: title })}
+                className="min-w-0 flex-1 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow placeholder:text-[var(--muted-foreground)]/60 focus:ring-[var(--primary)]/40"
+              />
             </div>
-          )}
+            <p className="text-xs text-[var(--muted-foreground)]">{t("ui.cards.wardrobe.descriptionHint")}</p>
+          </div>
+          {/* Shown with no folder yet too, so the option can be found; its help says where folders are made.
+              Precedent: the Select rows of Chat Settings › Wardrobe (WardrobeSection). */}
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-xs">
+              <span className="flex w-20 shrink-0 items-center gap-1 text-[var(--muted-foreground)]">
+                <span className="truncate">{t("ui.cards.wardrobe.sprites")}</span>
+                <HelpTooltip text={t("ui.cards.wardrobe.spritesHint")} wide />
+              </span>
+              <Select
+                value={linkedFolderId ?? ""}
+                options={spriteOptions}
+                onChange={(value) => update({ spriteFolderId: value || undefined })}
+                label={t("ui.cards.wardrobe.spritesLabel", { name: title })}
+                className="mari-preset-native-select min-w-0 flex-1 truncate rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow focus:ring-[var(--primary)]/40"
+              />
+            </div>
+            {linkedFolder && props.onOpenSpriteFolder && (
+              <p className="text-xs text-[var(--muted-foreground)]">
+                {/* Precedent: the Images tab's link to Appearance (CardImagesTab onOpenAppearance). */}
+                <button
+                  type="button"
+                  onClick={() => props.onOpenSpriteFolder?.(linkedFolder.id)}
+                  className="rounded font-medium text-[var(--foreground)] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                >
+                  {t("ui.cards.wardrobe.spritesShowFolder", { name: linkedFolder.name })}
+                </button>
+              </p>
+            )}
+          </div>
           <AppearanceTabs tab={tab} onTabChange={setTab} state={imageTags} />
           <MacroTextarea
             key={showImageTags ? "image-tags" : "prose"}
@@ -385,6 +450,26 @@ function WardrobeItemField({
                 ),
               );
             }}
+          />
+          <WardrobeItemTags
+            tags={item.tags ?? []}
+            suggestions={tagSuggestions}
+            itemName={title}
+            onChange={(tags) => {
+              // Removing a tag removes its keyword too (#10176).
+              const triggerTags = wardrobeTriggerSubset(tags, item.triggerTags);
+              update({
+                tags: tags.length ? tags : undefined,
+                triggerTags: triggerTags.length ? triggerTags : undefined,
+              });
+            }}
+            {...(outfit
+              ? {
+                  triggerTags: item.triggerTags ?? [],
+                  onTriggerChange: (triggerTags: string[]) =>
+                    update({ triggerTags: triggerTags.length ? triggerTags : undefined }),
+                }
+              : {})}
           />
         </>
       )}

@@ -895,11 +895,17 @@ async function dotCentre(png: Buffer) {
 
 // ── Routes and the job guard ──
 {
+  // The saves check that the owner's card exists in the owner type's library (#10015, D4a).
+  const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+  const { createCharactersStorage } =
+    await import("../../../packages/server/src/services/storage/characters.storage.js");
+  const routeDb = await getDB();
+  const ownerCard = await createCharactersStorage(routeDb).create(characterDataSchema.parse({ name: "Route owner" }));
   const app = Fastify();
-  app.decorate("db", {});
+  app.decorate("db", routeDb);
   await app.register(avatarGenerationRoutes, { prefix: "/api/avatar-generation" });
   await app.ready();
-  const owner = { ownerType: "character", ownerId: "V1StGXR8_Z5jdHi6B-myT" };
+  const owner = { ownerType: "character", ownerId: ownerCard!.id };
   const post = (url: string, payload: unknown) =>
     app.inject({ method: "POST", url: `/api/avatar-generation${url}`, payload });
   assert.equal(
@@ -995,7 +1001,14 @@ async function dotCentre(png: Buffer) {
       (error: unknown) => error instanceof AvatarGenerationError && error.statusCode === 503,
     );
   }
+  // A save for a card filed in the other library answers 404 and writes nothing.
+  const wrongLibrary = await post("/pngtuber-variants/save", {
+    owner: { ownerType: "persona", ownerId: ownerCard!.id },
+    images: [{ ...keptHappy, sourceHash: "0".repeat(64) }],
+  });
+  assert.equal(wrongLibrary.statusCode, 404, wrongLibrary.body);
   await app.close();
+  await closeDB();
 
   let release!: () => void;
   const first = withAvatarGenerationJob(owner, "pngtuber", () => new Promise<void>((resolve) => (release = resolve)));

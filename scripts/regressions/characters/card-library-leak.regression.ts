@@ -101,6 +101,37 @@ try {
   );
   assert.deepEqual(ids(await get("/api/characters/groups/list")), [characterGroup!.id]);
 
+  // D4a: the same list routes read the persona library when asked, and refuse an unknown library.
+  assert.deepEqual(ids((await get("/api/characters?limit=50&library=persona")).items), [personaCardId]);
+  assert.deepEqual(ids((await get("/api/characters?limit=50&library=character")).items).sort(), characterIds);
+  assert.deepEqual(ids((await get("/api/characters/catalog?limit=50")).items).sort(), characterIds);
+  assert.deepEqual(ids((await get("/api/characters/catalog?limit=50&library=persona")).items), [personaCardId]);
+  assert.deepEqual(
+    ids((await get("/api/characters/catalog?limit=50&library=persona&search=lantern")).items),
+    [personaCardId],
+    "the persona catalog searches persona cards",
+  );
+  assert.deepEqual(
+    ids((await get("/api/characters/catalog?limit=50&library=persona&folder=" + personaGroupId)).items),
+    [personaCardId],
+    "persona folders filter the persona catalog",
+  );
+  assert.deepEqual(
+    ids((await get("/api/characters/catalog?limit=50&folder=" + personaGroupId)).items),
+    [],
+    "a persona folder holds nothing in the character catalog",
+  );
+  assert.deepEqual(ids(await get("/api/characters/groups/list?library=persona")), [personaGroupId]);
+  for (const url of [
+    "/api/characters?library=everyone",
+    "/api/characters/catalog?library=",
+    "/api/characters/catalog/tags?library=Persona",
+    "/api/characters/groups/list?library=all",
+  ]) {
+    const response = await app!.inject({ method: "GET", url });
+    assert.equal(response.statusCode, 400, `${url} is refused`);
+  }
+
   // By-id reads never filter: a reference keeps resolving whichever library the card is in.
   assert.equal((await storage.getById(personaCardId))?.library, "persona");
   assert.deepEqual(ids(await storage.getByIds([personaCardId, character.id])), [personaCardId, character.id]);

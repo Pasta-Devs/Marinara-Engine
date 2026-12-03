@@ -88,6 +88,8 @@ try {
     description: "A yellow rain coat.",
     spriteFolder: "Rain sprites",
     pictures: [{ index: 0, label: "Rain coat front" }],
+    tags: [],
+    triggerTags: [],
   });
   assert.equal(listed[1]?.kind, "form");
   assert.equal(listed[2]?.spriteFolder, null, "a deleted folder is not exposed as a name");
@@ -122,6 +124,44 @@ try {
   const active = await host.active(character.id, { chatId: chat.id });
   assert.equal(active.outfit, null);
   assert.equal(active.form?.id, "wolf", "undefined leaves the other slot alone");
+  // 1.842 (#10170): the default outfit, worn while the chat picks none; outfitOff takes it off.
+  const dressed = (await characters.create(
+    characterDataSchema.parse({
+      name: "Wren",
+      extensions: {
+        wardrobe: {
+          items: [
+            { id: "casual", name: "Casual", mode: "outfit", prose: "A grey jumper.", default: true },
+            { id: "gala", name: "Gala", mode: "outfit", prose: "A green gown." },
+          ],
+        },
+      },
+    }),
+  ))!;
+  assert.deepEqual(
+    (await host.list(dressed.id)).map((item) => [item.id, item.default]),
+    [
+      ["casual", true],
+      ["gala", undefined],
+    ],
+  );
+  let worn = await host.active(dressed.id, { chatId: chat.id });
+  assert.deepEqual([worn.outfit?.id, worn.outfitIsDefault, worn.outfitOff], ["casual", true, undefined]);
+  assert.deepEqual(await host.active(dressed.id, { chatId: randomUUID() }), { outfit: null, form: null });
+  await host.setActive(dressed.id, { chatId: chat.id, outfitOff: true });
+  worn = await host.active(dressed.id, { chatId: chat.id });
+  assert.deepEqual([worn.outfit, worn.outfitIsDefault, worn.outfitOff], [null, undefined, true]);
+  await host.setActive(dressed.id, { chatId: chat.id, outfitId: "gala" });
+  worn = await host.active(dressed.id, { chatId: chat.id });
+  assert.deepEqual([worn.outfit?.id, worn.outfitIsDefault, worn.outfitOff], ["gala", undefined, undefined]);
+  await host.setActive(dressed.id, { chatId: chat.id, outfitId: null });
+  assert.equal((await host.active(dressed.id, { chatId: chat.id })).outfit?.id, "casual", "null puts the default back");
+  await assert.rejects(host.setActive(dressed.id, { chatId: chat.id, outfitId: "gala", outfitOff: true }), /not both/u);
+  await assert.rejects(
+    host.setActive(dressed.id, { chatId: chat.id, outfitOff: false as unknown as true }),
+    /must be true/u,
+  );
+
   await host.setActive(persona.id, { chatId: chat.id, outfitId: "rain" });
   const withPersona = (await persistence.getChat(chat.id))!;
   assert.equal(readChatWardrobePick(withPersona.metadata, "persona", persona.id)?.outfitId, "rain");

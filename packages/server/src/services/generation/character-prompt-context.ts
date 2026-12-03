@@ -2,6 +2,9 @@ import {
   activeWardrobeOutfitTags,
   activeWardrobeSpriteLink,
   wardrobeLinkedSpriteFolderIds,
+  wardrobeOutfitChoices,
+  TRACKER_WARDROBE_DESCRIPTION_MAX,
+  type WardrobeOutfitChoice,
   type WardrobeSpriteLink,
   activeWardrobeOutfitText,
   formatRpgStatsForPrompt,
@@ -48,6 +51,12 @@ export type CharacterPromptInfo = {
   wardrobeSpriteLink?: WardrobeSpriteLink | null;
   /** Every sprite folder the wardrobe links, worn or not (#10095): unworn ones stay out of a plain roll. */
   wardrobeSpriteFolderIds?: string[];
+  /** The card's Outfits and Forms and the worn ones' ids, for a tracker that changes them (#10134, #10153). */
+  wardrobeOutfits?: WardrobeOutfitChoice[];
+  wardrobeOutfitId?: string | null;
+  wardrobeOutfitIsDefault?: boolean;
+  wardrobeForms?: WardrobeOutfitChoice[];
+  wardrobeFormId?: string | null;
   /** Negative image tags (#10009), under the same checkmark as the override. Image path only. */
   imageNegativeTags?: string;
   mesExample: string;
@@ -168,6 +177,7 @@ export async function loadCharacterPromptInfo({
     }
     scenario = cardPromptText(scenario);
     const description = cardPromptText(charData.description);
+    const outfitChoices = wardrobeOutfitChoices(charData, TRACKER_WARDROBE_DESCRIPTION_MAX);
     charInfo.push({
       id: cid,
       name: charData.name ?? "Unknown",
@@ -185,6 +195,11 @@ export async function loadCharacterPromptInfo({
       wardrobeOutfitTags: activeWardrobeOutfitTags(charData),
       wardrobeSpriteLink: activeWardrobeSpriteLink(charData),
       wardrobeSpriteFolderIds: wardrobeLinkedSpriteFolderIds(charData),
+      wardrobeOutfits: outfitChoices.outfits,
+      wardrobeOutfitId: outfitChoices.wornOutfitId,
+      wardrobeOutfitIsDefault: outfitChoices.wornOutfitIsDefault,
+      wardrobeForms: outfitChoices.forms,
+      wardrobeFormId: outfitChoices.wornFormId,
       imageNegativeTags: readImageNegativeTags(charData.extensions) ?? undefined,
       mesExample: cardPromptText(charData.mes_example),
       firstMes: cardPromptText(charData.first_mes),

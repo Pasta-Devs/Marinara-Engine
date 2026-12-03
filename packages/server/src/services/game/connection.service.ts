@@ -1,6 +1,7 @@
 import { localAuthProviderBaseUrl } from "@marinara-engine/shared";
 import { readChatModelOverride, resolveChatConnectionOrFallback } from "../generation/connection-resolution.js";
 import type { createConnectionsStorage } from "../storage/connections.storage.js";
+import { pickFromRandomPool } from "../connections/random-pool.js";
 
 /** The chat whose Model is the default: its id, or the chat row (then its per-chat catalog pick applies). */
 export type GameChatModel = string | null | { connectionId?: string | null; metadata?: unknown };
@@ -22,7 +23,7 @@ export async function resolveGameConnection(
   if (id === "random") {
     const pool = await connections.listRandomPool();
     if (!pool.length) throw new Error("No connections marked for the random pool");
-    id = pool[Math.floor(Math.random() * pool.length)].id;
+    id = pickFromRandomPool(pool).id;
   }
   // A chat set to "Use default" has no Model of its own and answers through Main.
   if (!id) {

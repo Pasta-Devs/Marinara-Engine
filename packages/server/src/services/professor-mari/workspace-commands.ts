@@ -35,6 +35,7 @@ import {
   quarantineNewRootSecrets,
   snapshotSensitiveWorkspaceFiles,
   spawnWorkspaceSandboxedShell,
+  workspaceShellRefusal,
   type SensitiveScanResult,
   type SensitiveWorkspaceSnapshot,
 } from "./workspace-shell-sandbox.js";
@@ -919,11 +920,17 @@ export class WorkspaceCommands {
     }
     // #6984: the sandbox keeps build output read-only; refuse the common write shapes loudly first.
     if (bashCommandWritesBuildOutput(command)) throw new Error(BUILD_OUTPUT_WRITE_REFUSAL);
+    // #10138: with no sandbox (Termux reports "android") refuse before the scan below. It walks the whole
+    // workspace without watching Stop, so on a phone the refusal could take minutes and Stop waited for it.
+    const shellSandbox = getWorkspaceShellSandboxStatus();
+    if (!shellSandbox.available) throw new Error(workspaceShellRefusal(shellSandbox.reason));
     // #5786: the deny list is spawn-time-only, so a command can create a NEW
     // sensitive-by-name file no rule covers. Fingerprint the sensitive set
     // before the run; whatever changed unreviewed afterwards is reverted and
     // staged for approval - the net under the pre-execution heuristics above.
     const sensitiveSnapshot = await snapshotSensitiveWorkspaceFiles(this.workspaceRoot);
+    // A Stop during that scan starts nothing: no command has run yet, so there is no aftermath to check.
+    signal.throwIfAborted();
     const sandboxed = await spawnWorkspaceSandboxedShell({
       command: codeCheck ? "pnpm check" : command,
       workspaceRoot: this.workspaceRoot,

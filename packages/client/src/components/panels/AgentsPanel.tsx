@@ -160,6 +160,7 @@ import { requestChatSettingsSectionOpen } from "../../lib/chat-floating-ui-event
 import { confirmEditorLeave } from "../../lib/editor-leave";
 import { useUpdateChatMetadata } from "../../hooks/use-chats";
 import { useConnections } from "../../hooks/use-connections";
+import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { parseChatMetadata } from "../../lib/chat-display";
 import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
@@ -308,8 +309,15 @@ export function AgentsPanel() {
   const updateAgentFolder = useUpdateLibraryFolder("agents");
   const deleteAgentFolder = useDeleteLibraryFolder("agents");
   const moveAgentItem = useMoveLibraryItem("agents");
-  const openAgentDetail = useUIStore((s) => s.openAgentDetail);
-  const openAgentCatalog = useUIStore((s) => s.openAgentCatalog);
+  // Opened from a floating Agents window, the window steps into the sidebar while the editor or catalog is open (#10141).
+  const openAgentDetail = useAsideOpener(
+    "agents",
+    useUIStore((s) => s.openAgentDetail),
+  );
+  const openAgentCatalog = useAsideOpener(
+    "agents",
+    useUIStore((s) => s.openAgentCatalog),
+  );
   const sort = useUIStore((s) => s.agentPanelSort);
   const setSort = useUIStore((s) => s.setAgentPanelSort);
   const [agentSearch, setAgentSearch] = useState("");
@@ -1441,7 +1449,6 @@ export function AgentsPanel() {
         multiple
         className="hidden"
         onChange={handleImportAgentFolder}
-        // @ts-expect-error — webkitdirectory is a non-standard but widely-supported attribute
         webkitdirectory=""
       />
       <input

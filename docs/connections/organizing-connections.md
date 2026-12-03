@@ -73,6 +73,16 @@ When you move a model, its name, picture, jobs, and chats move with it, and serv
 
 On a computer, you can drag a model row onto a chat to use that model in the chat.
 
+### A model's settings window (computer)
+
+On a computer, a model's settings open in a floating window, not over a dimmed screen. The rest of Marinara stays usable while it is open.
+
+- Drag the window by its header and resize it at its edges. Drop it on the left or right edge of the screen to dock it there, or on the top edge to fill the screen. It opens where you left it, for every model.
+- Open a model from a floating **Connections** window, and that window moves into the sidebar while the settings are open. The list stays there, so you can switch models.
+- Click another model in the list to show its settings instead. If you have unsaved changes, Marinara asks first: **Keep editing**, **Discard**, or **Save & close**.
+- When the window is wide, the settings sit in two columns, so there is less to scroll.
+- **Escape** or the **×** closes it, as before. If the **Connections** window moved into the sidebar, it flies back into its window, open where you had it, and the sidebar shows what it showed before. On a phone, a model's settings still open as a sheet.
+
 ## Folders
 
 Folders group your models, for example **RP** and **Work**. Choose **Group by folder** in **More actions** to show them. A model sits in one folder.
@@ -90,6 +100,18 @@ Shuffle lets a chat pick a different model each time it writes a reply. Use it t
 2. In a chat, open **Model for this chat** from the chat input, or **Chat Settings → Connection → Model**, and choose **Shuffle**.
 
 Each reply then picks a random model from your Shuffle pool.
+
+### Pick some models more often
+
+Every model in the pool has the same chance unless you give the models weights. Use weights when one model should write most replies and the others should add variety.
+
+1. Open **Settings → Advanced → Features** and turn on **Weighted Shuffle**.
+2. In a chat, open **Model for this chat** and choose **Shuffle**.
+3. Type a weight in the box next to each model in the pool, then press <kbd>Enter</kbd> or click outside the box.
+
+A model's chance is its weight divided by the total of all the weights. With weights 1, 4 and 2, the three models write on average 1, 4 and 2 of every 7 replies. The percentage next to each box shows that share. A model that is waiting for review, or whose account is off or needs a key, shows **Skipped** instead of a percentage, because Shuffle does not pick it. Point at **Skipped** to see why.
+
+A new model starts at 1. A weight can be any number from 0.001 to 1000. A number outside that range changes to the nearest one, so 0 becomes 0.001. A share under 0.1% shows as `<0.1%`. To take a model out of the pool, untick it. When you turn **Weighted Shuffle** off, the weights are kept but not used, and every model has the same chance again.
 
 If the model a reply picked fails and **Main** has an **If it fails** model, that model writes the reply instead. A notice names the model that failed and a short reason, such as "key rejected", "rate limited", or "not found", with the error code when the service sent one. The reply keeps a small **Fallback** label. Tap it, or point at it, to see the same line again.
 

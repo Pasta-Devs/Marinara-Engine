@@ -14,6 +14,9 @@ const EDITOR_IDS = [
 type EditorIds = Partial<Record<(typeof EDITOR_IDS)[number], string | null>>;
 type LeaveHandler = { key: string; request: (proceed: () => void) => boolean };
 let handler: LeaveHandler | null = null;
+/** How many moves the gate has held, and what runs once the last one goes ahead (afterHeldEditorLeave). */
+let heldCount = 0;
+let lastHeld: { after: (() => void) | null } | null = null;
 
 export function editorLeaveKey(state: EditorIds): string | null {
   const field = EDITOR_IDS.find((id) => state[id]);
@@ -58,5 +61,27 @@ export function leaveWithoutSaving(proceed: () => void) {
 export function deferEditorLeave(state: EditorIds, patch: EditorIds, proceed: () => void): boolean {
   if (!handler || editorLeaveKey(state) !== handler.key) return false;
   if (editorLeaveKey({ ...state, ...patch }) === handler.key) return false;
-  return handler.request(proceed);
+  const slot: { after: (() => void) | null } = { after: null };
+  const held = handler.request(() => {
+    proceed();
+    slot.after?.();
+  });
+  if (held) {
+    heldCount += 1;
+    lastHeld = slot;
+  }
+  return held;
+}
+
+/** How many moves the gate has held so far: compared around a call, it tells whether that call's move was held. */
+export function heldEditorLeaves(): number {
+  return heldCount;
+}
+
+/**
+ * Runs `next` right after the move the gate held last goes ahead (Discard, Save & close), never if it is dropped
+ * (Keep editing) or replaced by another held move (#10147: a window steps aside only once its editor opens).
+ */
+export function afterHeldEditorLeave(next: () => void) {
+  if (lastHeld) lastHeld.after = next;
 }

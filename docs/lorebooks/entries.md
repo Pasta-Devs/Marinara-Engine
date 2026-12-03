@@ -118,7 +118,7 @@ The **Timing** fields control behavior over several messages. All four start uns
 | **Delay** | It cannot fire until this many messages into the chat. | A twist at 20 stays hidden at first. |
 | **Ephemeral** | It turns itself off after this many activations. 0 means no limit. | An intro note at 1 fires once. |
 
-**Sticky**, **Cooldown** and **Delay** count messages. **Ephemeral** counts activations.
+**Sticky**, **Cooldown** and **Delay** count messages. **Ephemeral** counts activations. Regenerating a reply (a new swipe) counts toward none of them: the chat keeps the timing from the reply's first generation.
 
 ## Decision activation
 

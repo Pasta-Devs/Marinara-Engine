@@ -13,6 +13,7 @@ A change applies straight away. You do not need to restart the server or reload 
 | **Lorebook activation stats**     | `usageAndActivationStats`  | Off     | none                              |
 | **Recover deleted chat messages** | `messageTrash`             | Off     | none                              |
 | **Vectors on for new lorebooks**  | `newLorebookVectors`       | Off     | `LOREBOOK_NEW_BOOK_VECTORS`       |
+| **Weighted Shuffle**              | `weightedShuffle`          | Off     | none                              |
 
 Searching settings for `features` takes you to the section.
 
@@ -67,6 +68,14 @@ On: a new lorebook starts with **Vectors** on, so its entries can be vectorized 
 Off: a new lorebook starts with **Vectors** off. Keywords still work, and you can turn on **Vectors** in the lorebook later.
 
 It decides only the starting value for lorebooks created without one: **Create lorebook** (which shows the switch, so you can change it for that book), imports whose file has no setting of its own, and books made by Game Mode or the Lorebook Keeper. Existing lorebooks keep their own setting. Lorebooks Professor Mari creates already start with **Vectors** on.
+
+### Weighted Shuffle
+
+Setting key: `weightedShuffle`. No environment variable.
+
+On: each model in the Shuffle pool has a weight, and a model with a higher weight is picked more often. The weight boxes show next to the models in the Shuffle list of a chat's model picker. See [Pick some models more often](../connections/organizing-connections.md#pick-some-models-more-often).
+
+Off: every model in the pool has the same chance, as before. Saved weights are kept.
 
 ## Precedence
 

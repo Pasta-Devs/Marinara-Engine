@@ -82,7 +82,11 @@ async function withGameChat(
     });
     expect(opening.ok(), await opening.text()).toBeTruthy();
     await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-    await page.route("**/api/characters/personas/list", personaList);
+    // The persona list is the persona library's card list (#10015 D4b), read in pages.
+    await page.route(
+      (url) => url.pathname === "/api/characters" && url.searchParams.get("library") === "persona",
+      personaList,
+    );
     await seedUIState(page, {
       hasCompletedOnboarding: true,
       sidebarOpen: false,

@@ -851,6 +851,11 @@ export interface UIState {
   /** A side dock's width in CSS px, once resized there; null is the default. This device only. */
   mariFloatDockWidth: number | null;
   /**
+   * The connection editor's floating window on a computer (#10124): one place for every connection, like Prof. Mari's.
+   * Null rect until first moved or resized. This device only.
+   */
+  connectionEditorFloat: ConnectionEditorFloat;
+  /**
    * Floating windows docked at a side right now, by id (Prof. Mari is "mari"), so the app shell makes room
    * (#9818, #10004). Each window publishes its own dock while it shows docked. Not persisted.
    */
@@ -950,6 +955,9 @@ export interface UIState {
   mariRevealField: { entityId: string; path: string; scroll?: boolean } | null;
   /** The editor field a running Prof. Mari step is writing, for its working glow. Transient. */
   mariWorkingField: { entityId: string; path: string } | null;
+  /** Chat Settings › Wardrobe asks the card editor that opens next to unfold this item (#10155). Transient. */
+  wardrobeRevealItem: { entityId: string; itemId: string } | null;
+  revealWardrobeItem: (item: { entityId: string; itemId: string } | null) => void;
   /** Her text so far while she writes character fields: character id → editor field id → text. Transient. */
   mariFieldStream: Record<string, Record<string, string>> | null;
   /** Her change to a character as the editor shows it in the fields: waiting for Keep, or kept
@@ -1508,6 +1516,8 @@ export interface UIState {
   setMariFloating: (floating: boolean) => void;
   setMariFloatPlace: (rect: MariFloatRect | null, zone: MariFloatZone | null) => void;
   setMariFloatDockWidth: (width: number | null) => void;
+  setConnectionEditorFloatPlace: (rect: FloatRect | null, zone: SnapZone | null) => void;
+  setConnectionEditorFloatDockWidth: (width: number | null) => void;
   /** Publishes (or clears, with null) where window `id` is docked, for AppShell to make room (#10004). */
   setFloatDock: (id: string, dock: FloatDock | null) => void;
   setTopbarNeed: (width: number) => void;
@@ -1528,8 +1538,8 @@ export interface UIState {
    */
   stepPanelAside: (id: AsidePanelId) => void;
   /**
-   * #10122: the editor closed. The panel goes back onto its button as a closed floating window, and the sidebar shows
-   * what it showed before, unless it was changed meanwhile.
+   * #10122: the editor closed. The panel goes back to its floating window, open where it was if it was still in the
+   * sidebar (#10141), and the sidebar shows what it showed before, unless it was changed meanwhile.
    */
   returnPanelAside: () => void;
   /** Settings' setPanelPresentation. */
@@ -2262,6 +2272,29 @@ export const FLOAT_PANEL_IDS = [
 ] as const satisfies readonly (Panel | "chats")[];
 export type FloatPanelId = (typeof FLOAT_PANEL_IDS)[number];
 
+/** The connection editor's floating place (#10124): a snap float's place, saved on this device. */
+export interface ConnectionEditorFloat {
+  rect: FloatRect | null;
+  zone: SnapZone | null;
+  dockWidth: number | null;
+}
+
+const NO_CONNECTION_EDITOR_FLOAT: ConnectionEditorFloat = { rect: null, zone: null, dockWidth: null };
+
+/** A saved place as it was stored, or no place: anything malformed opens where a first window does. */
+export function normalizeConnectionEditorFloat(value: unknown): ConnectionEditorFloat {
+  if (!value || typeof value !== "object") return NO_CONNECTION_EDITOR_FLOAT;
+  const saved = value as Partial<Record<keyof ConnectionEditorFloat, unknown>>;
+  return {
+    rect: normalizeFloatRect(saved.rect),
+    zone: isSnapZone(saved.zone) ? saved.zone : null,
+    dockWidth:
+      typeof saved.dockWidth === "number" && Number.isFinite(saved.dockWidth) && saved.dockWidth > 0
+        ? Math.round(saved.dockWidth)
+        : null,
+  };
+}
+
 export function isFloatPanel(panel: unknown): panel is FloatPanelId {
   return (FLOAT_PANEL_IDS as readonly unknown[]).includes(panel);
 }
@@ -2311,8 +2344,11 @@ export function selectPanelFloatOpen(state: Pick<UIState, "panelFloatOpen">, id:
   return state.panelFloatOpen[id] === true;
 }
 
-/** The library panels whose windows step aside while an editor opened from them is open (#10122). */
-export type AsidePanelId = "characters" | "personas" | "lorebooks" | "presets";
+/**
+ * The panels whose windows step aside while an editor opened from them is open: the libraries (#10122), Connections
+ * for a model's editor (#10124) and Agents for an agent's editor or the agent catalog (#10141).
+ */
+export type AsidePanelId = "characters" | "personas" | "lorebooks" | "presets" | "connections" | "agents";
 
 export interface PanelAside {
   id: AsidePanelId;
@@ -2476,22 +2512,26 @@ function normalizePanelFloats(persisted: Record<string, unknown>): Partial<Recor
 }
 
 /**
- * #10122: the store as returnPanelAside leaves it. The panel that stepped aside goes back to a closed floating window
- * (its place kept), and the sidebar shows what it showed before, unless it was changed meanwhile.
+ * #10122: the store as returnPanelAside leaves it. The panel that stepped aside goes back to its floating window at its
+ * place, open again while it was still in the sidebar (#10141), and the sidebar shows what it showed before, unless it
+ * was changed meanwhile.
  */
 function asideReturned(s: UIState): Partial<UIState> {
   const aside = s.panelAside;
   if (!aside) return {};
   // Floated again meanwhile (its Float button or a pull): it is already a window.
   if (selectPanelFloat(s, aside.id).presentation !== "sidebar") return { panelAside: null };
+  // Still on the list, it comes back where you had it, open (Ylli, #10141: no closing it for you). Put away meanwhile
+  // (another panel, Chats or a closed sidebar in its place), it stays a closed window: you put it away yourself.
+  const inSidebar = selectPanelInSidebar(s, aside.id);
   const back = {
     ...patchPanelFloat(s, aside.id, { presentation: "float" }),
-    panelFloatOpen: { ...s.panelFloatOpen, [aside.id]: false },
+    panelFloatOpen: { ...s.panelFloatOpen, [aside.id]: inSidebar },
     panelAside: null,
   };
-  // The sidebar shows something else now (another panel, Chats, closed): it stays as it is. Still on the list, even
-  // after a switch away and back, the sidebar is cleaned up: it shows what it showed before, or closes (Ylli, #10122).
-  if (!selectPanelInSidebar(s, aside.id)) return back;
+  // The sidebar shows something else now: it stays as it is. Still on the list, even after a switch away and back,
+  // the sidebar is cleaned up: it shows what it showed before, or closes (Ylli, #10122).
+  if (!inSidebar) return back;
   const { before } = aside;
   // What it showed may float by now; then the sidebar closes instead of showing it twice.
   const panelBack =
@@ -2589,6 +2629,7 @@ export function pickPersistedUIState(current: UIState) {
     mariFloatRect: state.mariFloatRect,
     mariFloatZone: state.mariFloatZone,
     mariFloatDockWidth: state.mariFloatDockWidth,
+    connectionEditorFloat: state.connectionEditorFloat,
     panelFloats: state.panelFloats,
     mariCompanionDocked: state.mariCompanionDocked,
     mariCompanionWidthRem: state.mariCompanionWidthRem,
@@ -2844,6 +2885,8 @@ export const useUIStore = create<UIState>()(
         mariFieldDraft: null,
         mariRevealField: null,
         mariWorkingField: null,
+        wardrobeRevealItem: null,
+        revealWardrobeItem: (item) => set({ wardrobeRevealItem: item }),
         mariFieldStream: null,
         mariFieldReview: null,
         mariEditorSave: null,
@@ -2883,6 +2926,7 @@ export const useUIStore = create<UIState>()(
         mariFloatRect: null,
         mariFloatZone: null,
         mariFloatDockWidth: null,
+        connectionEditorFloat: NO_CONNECTION_EDITOR_FLOAT,
         floatDocks: {},
         topbarNeed: 0,
         panelFloats: {},
@@ -3369,6 +3413,15 @@ export const useUIStore = create<UIState>()(
         setMariFloatPlace: (rect, zone) => set({ mariFloatRect: rect, mariFloatZone: zone }),
         setMariFloatDockWidth: (width) =>
           set({ mariFloatDockWidth: typeof width === "number" && Number.isFinite(width) ? Math.round(width) : null }),
+        setConnectionEditorFloatPlace: (rect, zone) =>
+          set((s) => ({ connectionEditorFloat: { ...s.connectionEditorFloat, rect, zone } })),
+        setConnectionEditorFloatDockWidth: (width) =>
+          set((s) => ({
+            connectionEditorFloat: {
+              ...s.connectionEditorFloat,
+              dockWidth: typeof width === "number" && Number.isFinite(width) ? Math.round(width) : null,
+            },
+          })),
         setPanelPresentation: (id, presentation, rect) =>
           set((s) => {
             const place = selectPanelFloat(s, id);
@@ -4074,6 +4127,7 @@ export const useUIStore = create<UIState>()(
             mariFloatRect: null,
             mariFloatZone: null,
             mariFloatDockWidth: null,
+            connectionEditorFloat: NO_CONNECTION_EDITOR_FLOAT,
             panelFloats: {},
             // A library aside would put its window back after the reset (CodeRabbit, #10123).
             panelAside: null,
@@ -4968,6 +5022,7 @@ export const useUIStore = create<UIState>()(
             typeof persisted.mariFloatDockWidth === "number" && Number.isFinite(persisted.mariFloatDockWidth)
               ? persisted.mariFloatDockWidth
               : null,
+          connectionEditorFloat: normalizeConnectionEditorFloat(persisted.connectionEditorFloat),
           floatDocks: {},
           panelFloats: savedPanelFloats,
           panelFloatOpen: {},

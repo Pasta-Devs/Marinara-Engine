@@ -502,7 +502,7 @@ export function CharacterEditor() {
     (useUIStore.getState().characterDetailInitialTab as TabId | null) ?? "metadata",
     setActiveTab,
   );
-  const wardrobeJumps = useWardrobeSpriteJumps(scrollToSection, scrollToElement);
+  const wardrobeJumps = useWardrobeSpriteJumps(scrollToSection, scrollToElement, characterId);
   // Report the focused field to the omnibar so "make this warmer" knows the target; show Prof. Mari's fields.
   // The content (and its scroll root) only renders when this holds; see the loading return below.
   const editorReady = !isLoading && !!formData;

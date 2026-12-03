@@ -47,6 +47,7 @@ Which sections you see depends on the chat mode. The **Impersonate** section is 
 - **Advanced Parameters**: Overrides generation settings such as temperature for this chat. See [Generation Parameters](../prompts/generation-parameters.md).
 - **Persona**: Who you play. See [Choosing Your Persona in a Chat](../characters/choosing-your-persona.md). (Conversation, Roleplay.)
 - **Characters**: The characters in the chat. (Conversation, Roleplay.)
+- **Wardrobe**: The outfit and Form each character and your persona wear in this chat. Each item's menu shows its description. With no outfit picked, a card's default outfit is worn and the menu reads **Default (name)**; **None** takes it off. The expand button next to a worn item shows it in full, and **Edit in card** opens the card at that item. See [Dress a character with the wardrobe](../characters/creating-and-editing-characters.md#dress-a-character-with-the-wardrobe). (Shown only when a card in the chat has a wardrobe.)
 - **Ruleset**: Plays the chat by a tabletop ruleset, with dice checks and character sheets. See [Roleplay: Playing by a Ruleset](../roleplay/rulesets.md). (Roleplay.)
 - **Party**: Replaces **Persona** and **Characters** in one place. (Game.)
 - **Group Chat**: Who speaks in a group. See [Group Chats](group-chats.md). (Chats with more than one character.)

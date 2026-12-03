@@ -1,11 +1,11 @@
 import { useCallback, useEffect } from "react";
-import { panelButtonSelector } from "../components/layout/PanelFloatHost";
+import { afterHeldEditorLeave, heldEditorLeaves } from "../lib/editor-leave";
 import { selectPanelAsideDone, selectPanelInSidebar, useUIStore, type AsidePanelId } from "../stores/ui.store";
 
 /** Stepping aside, the list flies from its window into the sidebar this long. */
 const FLY_IN_MS = 300;
-/** Its editor closed, the list is zapped from the sidebar into its top-bar button this long. */
-const ZAP_MS = 260;
+/** Its editor closed, the list flies from the sidebar back into its window this long. */
+const FLY_OUT_MS = 300;
 
 const reducedMotion = () =>
   typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -70,107 +70,97 @@ function flyIntoSidebar(from: DOMRect) {
 }
 
 /**
- * The list in the sidebar shrinks into its top-bar button, speeding up as it goes, and the button glows and wiggles
- * like a home beacon. `go` puts it away at once, so the sidebar shuts (or shows what it showed before) while a
- * picture of the list flies home, not after it: zapping the list itself left a hole until it was gone, and only then
- * did the page slide shut. Reduced motion, or nothing to see: `go` alone.
+ * #10141: its editor closed, the list leaves the sidebar the way it came: its window starts as the list's shape where
+ * the list showed and flies back to its own place, open, instead of the window's usual entrance. `go` puts it back at
+ * once, so the sidebar shuts (or shows what it showed before) in the flight's time. Reduced motion, or nothing to see:
+ * `go` alone.
  */
-function zapHome(id: AsidePanelId, go: () => void) {
+function flyOutOfSidebar(id: AsidePanelId, go: () => void) {
   const element = sidebarPanel();
   const slot = element?.parentElement;
-  const shell = element?.closest<HTMLElement>('[data-component="AppShell"]');
-  const button = document.querySelector<HTMLElement>(panelButtonSelector(id));
-  if (!element || !slot || !shell || !button || reducedMotion() || !element.offsetWidth) {
+  if (!element || !slot || reducedMotion() || !element.offsetWidth) {
     go();
     return;
   }
   const from = element.getBoundingClientRect();
-  // Toward the button where it is now: the top bar grows into the sidebar's room while it closes, so the button
-  // moves on the way and the picture follows it each frame, or it lands where the button was.
-  const towardButton = (): Keyframe[] => {
-    const home = button.getBoundingClientRect();
-    const dx = home.left + home.width / 2 - (from.left + from.width / 2);
-    const dy = home.top + home.height / 2 - (from.top + from.height / 2);
-    return [
-      { transform: "translate(0, 0) scale(1)", opacity: 1, borderRadius: "0px" },
-      { transform: `translate(${dx}px, ${dy}px) scale(0.06)`, opacity: 0, borderRadius: "48px" },
-    ];
-  };
-  // The picture: a copy of the list where it shows, over the page and the top bar, that nothing can reach.
-  const picture = element.cloneNode(true) as HTMLElement;
-  picture.removeAttribute("data-component");
-  picture.setAttribute("aria-hidden", "true");
-  picture.inert = true;
-  picture.style.setProperty("--mari-right-panel-width", slot.style.getPropertyValue("--mari-right-panel-width"));
-  Object.assign(picture.style, {
-    position: "fixed",
-    left: `${from.left}px`,
-    top: `${from.top}px`,
-    right: "auto",
-    bottom: "auto",
-    width: `${from.width}px`,
-    height: `${from.height}px`,
-    margin: "0",
-    zIndex: "60",
-    pointerEvents: "none",
-    transition: "none",
-  });
-  shell.appendChild(picture);
-  // The sidebar closes in the zap's time, not the later, gentler close of a panel that left for a window (globals.css).
-  slot.dataset.asideZap = "";
+  // The sidebar closes in the flight's time, not the later, gentler close of a panel that left for a window
+  // (globals.css), which left a copy of the list sliding away under the flight.
+  slot.dataset.asideReturn = "";
   go();
-  button.dataset.homeBeacon = "near";
-  const zap = picture.animate(towardButton(), {
-    duration: ZAP_MS,
-    easing: "cubic-bezier(0.55, 0, 0.75, 0.2)",
-    fill: "forwards",
+  const cleanUp = () => delete slot.dataset.asideReturn;
+  // After the commit that opened the window, before its first paint.
+  requestAnimationFrame(() => {
+    const panel = document.querySelector<HTMLElement>(`[data-panel-float="${id}"] .mari-snap-float__panel`);
+    if (!panel) return cleanUp();
+    // Its box from the vars it is placed by (an entrance's scale would skew a drawn rect), scaled around its own
+    // origin (top centre).
+    const style = getComputedStyle(panel);
+    const to = {
+      left: parseFloat(style.left),
+      top: parseFloat(style.top),
+      width: parseFloat(style.width),
+      height: parseFloat(style.height),
+    };
+    if (![to.left, to.top, to.width, to.height].every(Number.isFinite) || !to.width || !to.height) return cleanUp();
+    const [ox = to.width / 2, oy = 0] = style.transformOrigin.split(" ").map(parseFloat);
+    const sx = from.width / to.width;
+    const sy = from.height / to.height;
+    const dx = from.left - to.left - ox * (1 - sx);
+    const dy = from.top - to.top - oy * (1 - sy);
+    // This flight is its entrance: the window's own (a fade and scale from its place) is dropped.
+    for (const animation of panel.getAnimations()) animation.cancel();
+    const flight = panel.animate(
+      [{ transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` }, { transform: "translate(0, 0) scale(1)" }],
+      { duration: FLY_OUT_MS, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+    );
+    flight.finished.then(cleanUp, cleanUp);
   });
-  let following = requestAnimationFrame(function follow() {
-    (zap.effect as KeyframeEffect | null)?.setKeyframes(towardButton());
-    following = requestAnimationFrame(follow);
-  });
-  const done = () => {
-    cancelAnimationFrame(following);
-    picture.remove();
-    delete slot.dataset.asideZap;
-    window.setTimeout(() => {
-      if (button.dataset.homeBeacon === "near") delete button.dataset.homeBeacon;
-    }, 420);
-  };
-  zap.finished.then(done, done);
 }
 
 /**
- * #10122: an editor opener for a library panel. An item opened from the panel while its window floats free or full
- * screen opens its editor, and the window steps into the sidebar so the editor is not hidden under it; the store
- * decides whether it steps aside (not from a dock or the sidebar).
+ * #10122: an editor opener for a library panel (or Connections, #10124). An item opened from the panel while its
+ * window floats free or full screen opens its editor, and the window steps into the sidebar so the editor is not
+ * hidden under it; the store decides whether it steps aside (not from a dock or the sidebar). An editor with unsaved
+ * changes may hold the move (its leave warning): the window then steps aside only once the move goes ahead, and stays
+ * as it is if you keep editing (#10147, CodeRabbit).
  */
 export function useAsideOpener<A extends unknown[]>(id: AsidePanelId, open: (...args: A) => void) {
   return useCallback(
     (...args: A) => {
       const from = windowRect(id);
+      const held = heldEditorLeaves();
       open(...args);
-      useUIStore.getState().stepPanelAside(id);
-      const now = useUIStore.getState();
-      if (from && now.panelAside?.id === id && selectPanelInSidebar(now, id)) flyIntoSidebar(from);
+      if (heldEditorLeaves() !== held) afterHeldEditorLeave(() => stepAside(id, windowRect(id)));
+      else stepAside(id, from);
     },
     [id, open],
   );
 }
 
-/** #10122: once the editor a library window stepped aside for has closed, the panel is zapped back onto its button. */
+/** The editor opened: the window steps aside, flying from `from`, where it showed, into the sidebar. */
+function stepAside(id: AsidePanelId, from: DOMRect | null) {
+  useUIStore.getState().stepPanelAside(id);
+  const now = useUIStore.getState();
+  if (from && now.panelAside?.id === id && selectPanelInSidebar(now, id)) flyIntoSidebar(from);
+}
+
+/**
+ * #10122: once the editor a window stepped aside for has closed, the panel goes back to its window: open, flying out of
+ * the sidebar, while it was still there (#10141).
+ */
 export function usePanelAsideReturn() {
   useEffect(
     () =>
       useUIStore.subscribe((state) => {
         if (!selectPanelAsideDone(state)) return;
         const { id } = state.panelAside!;
-        // Out of the sidebar meanwhile (another panel, Chats, closed): nothing to zap; the sidebar stays as it is.
+        // Out of the sidebar meanwhile (another panel, Chats, closed): a closed window, nothing to fly; the sidebar stays
+        // as it is.
         if (!selectPanelInSidebar(state, id)) {
           state.returnPanelAside();
           return;
         }
-        zapHome(id, () => useUIStore.getState().returnPanelAside());
+        flyOutOfSidebar(id, () => useUIStore.getState().returnPanelAside());
       }),
     [],
   );

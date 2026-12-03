@@ -172,7 +172,6 @@ import {
 } from "../services/spatial-context/projection.js";
 import { createSpatialContextStorage } from "../services/storage/spatial-context.storage.js";
 import { restoreBranchHudLists, trimJournalForBranch } from "../services/game/branch-state.js";
-import { removeGameInventoryTelling, switchGameInventoryTelling } from "../services/game/game-inventory.service.js";
 import { applyAllSegmentEdits, applyMessageSegmentEdits } from "../services/game/segment-edits.js";
 import { loadRulesetRegistry, resolveGameRuleset } from "../services/game/ruleset-registry.service.js";
 import { addGamePartyCards, syncGamePartyIds } from "../services/game/game-party-cards.js";
@@ -4829,28 +4828,6 @@ export async function chatsRoutes(app: FastifyInstance) {
     },
   );
 
-  /** A deleted swipe leaves a game's record of that turn's tellings (#6774) counted as the message's
-   *  swipes are. The swipe is gone either way, so a failure here drops the record rather than leave
-   *  it pointing at the wrong tellings. */
-  const forgetInventoryTelling = async (
-    chatId: string,
-    messageId: string,
-    removed: number,
-    wasShown: boolean,
-    shown: number,
-  ) => {
-    try {
-      await removeGameInventoryTelling(app.db, chatId, messageId, removed, wasShown, shown);
-    } catch (err) {
-      logger.error(err, "[chats] Could not update the inventory for swipe %d of %s", removed, messageId);
-      // Without the record a later telling adds on top instead of starting the turn again, which
-      // is how every turn behaved before it; stale indexes could show the wrong telling's stacks.
-      await storage
-        .patchMetadata(chatId, { gameInventoryTurn: null })
-        .catch((clearErr) => logger.error(clearErr, "[chats] Could not drop the inventory record of %s", messageId));
-    }
-  };
-
   /**
    * #9999: deleting swipe `from` of a message renumbers the swipes after it, so agents still working for that swipe or
    * a later one would write their lore under a number that is gone or now names another swipe. They are cancelled,
@@ -4931,18 +4908,11 @@ export async function chatsRoutes(app: FastifyInstance) {
         if (!(await cancelAgentRunsFromSwipe(req.params.chatId, req.params.messageId, index))) {
           return generationRunning(reply);
         }
+        // Storage moves every per-swipe record with the swipes, the game's inventory tellings included.
         const updated = await storage.removeSwipe(req.params.messageId, index);
         if (!updated) {
           return notFound(reply, "Message not found");
         }
-
-        await forgetInventoryTelling(
-          req.params.chatId,
-          req.params.messageId,
-          index,
-          (previous?.activeSwipeIndex ?? 0) === index,
-          updated.activeSwipeIndex ?? 0,
-        );
         return updated;
       });
     },
@@ -4972,14 +4942,9 @@ export async function chatsRoutes(app: FastifyInstance) {
         if (!(await cancelAgentRunsFromSwipe(req.params.chatId, req.params.messageId, keepIndex === 0 ? 1 : 0))) {
           return generationRunning(reply);
         }
-        let shown = message.activeSwipeIndex ?? 0;
         for (const swipe of [...swipes].sort((a: any, b: any) => b.index - a.index)) {
           if (swipe.index === keepIndex) continue;
-          const updated = await storage.removeSwipe(req.params.messageId, swipe.index);
-          if (!updated) continue;
-          const wasShown = shown === swipe.index;
-          shown = updated.activeSwipeIndex ?? 0;
-          await forgetInventoryTelling(req.params.chatId, req.params.messageId, swipe.index, wasShown, shown);
+          await storage.removeSwipe(req.params.messageId, swipe.index);
         }
         return storage.getMessage(req.params.messageId);
       });
@@ -4989,46 +4954,16 @@ export async function chatsRoutes(app: FastifyInstance) {
   // Set active swipe
   app.put<{ Params: { chatId: string; messageId: string } }>(
     "/:chatId/messages/:messageId/active-swipe",
-    async (req) => {
+    async (req, reply) => {
       const { index } = req.body as { index: number };
       return withChatSwipeSelectionQueue(req.params.chatId, async () => {
-        const previous = await storage.getMessage(req.params.messageId);
-        const updated = await storage.setActiveSwipe(req.params.messageId, index);
-        // A Game Mode inventory follows the telling that is shown, as long as nothing changed it since
-        // the telling left it (#6774). Only a game that remembers a turn has anything to switch.
-        if (updated && previous && (previous.activeSwipeIndex ?? 0) !== index) {
-          try {
-            const chat = await storage.getById(req.params.chatId);
-            let meta: Record<string, unknown> = {};
-            try {
-              meta = typeof chat?.metadata === "string" ? JSON.parse(chat.metadata) : (chat?.metadata ?? {});
-            } catch {
-              meta = {};
-            }
-            // Null when the stacks changed since that telling: then they are left as the player has
-            // them, on purpose. Only a failure to read or save lands in the catch.
-            if (readGameInventoryTurn(meta.gameInventoryTurn)?.messageId === req.params.messageId) {
-              await switchGameInventoryTelling(
-                app.db,
-                req.params.chatId,
-                req.params.messageId,
-                previous.activeSwipeIndex ?? 0,
-                index,
-              );
-            }
-          } catch (err) {
-            // The inventory could not follow, so the telling is put back rather than shown without it,
-            // unless the player has picked another one since, which is theirs to keep.
-            logger.error(err, "[chats] Could not switch the inventory to swipe %d of %s", index, req.params.messageId);
-            const now = await storage.getMessage(req.params.messageId).catch(() => null);
-            if ((now?.activeSwipeIndex ?? 0) === index) {
-              await storage.setActiveSwipe(req.params.messageId, previous.activeSwipeIndex ?? 0).catch((restoreErr) => {
-                logger.error(restoreErr, "[chats] Could not put swipe %s back", req.params.messageId);
-              });
-            }
-            throw err;
-          }
+        // The chat's queue only covers the message when it is this chat's.
+        const message = await storage.getMessage(req.params.messageId);
+        if (!message || message.chatId !== req.params.chatId) {
+          return notFound(reply, "Message not found");
         }
+        // Storage switches what follows the shown swipe, the game's inventory included (#6774).
+        const updated = await storage.setActiveSwipe(req.params.messageId, index);
         return updated;
       });
     },

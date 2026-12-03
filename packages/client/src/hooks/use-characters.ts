@@ -11,13 +11,16 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { api } from "../lib/api-client";
+import { api, ApiError } from "../lib/api-client";
 import { isSpriteImageFile } from "../lib/sprite-folder-import";
 import { chatKeys } from "./use-chats";
 import { applyGroupEdits, type CachedGroup, type GroupEdit } from "../lib/character-group-cache";
 import {
+  personaViewOfCard,
   spriteCatalogSchema,
   normalizeSpriteExpressionLabel,
+  type CardLibrary,
+  type Character,
   type CharacterSpriteCatalog,
 } from "@marinara-engine/shared";
 import type { ChatGalleryIndex } from "../lib/card-asset-links";
@@ -283,6 +286,8 @@ export function fetchAllCharacterPages<T = Record<string, unknown>>(
     includeBuiltIn?: boolean;
     search?: string;
     sort?: string;
+    /** Which card library to list; the route defaults to the character library. */
+    library?: CardLibrary;
   } = {},
 ) {
   const includeBuiltIn = options.includeBuiltIn === true;
@@ -300,6 +305,7 @@ export function fetchAllCharacterPages<T = Record<string, unknown>>(
     if (includeBuiltIn) params.set("includeBuiltIn", "true");
     if (search) params.set("search", search);
     if (sort) params.set("sort", sort);
+    if (options.library) params.set("library", options.library);
     return api.get<PaginatedList<T>>(`/characters?${params.toString()}`);
   }).then((rows) => {
     const seen = new Set<unknown>();
@@ -389,6 +395,8 @@ export function useUpdateCharacter() {
       qc.invalidateQueries({ queryKey: characterKeys.summariesRoot() });
       qc.invalidateQueries({ queryKey: characterKeys.detail(updatedId) });
       qc.invalidateQueries({ queryKey: characterKeys.versions(updatedId) });
+      // A chat may play this card as its persona after a move to Characters (#10015).
+      qc.invalidateQueries({ queryKey: personaCacheKeys.inChat(updatedId), exact: true });
     },
   });
 }
@@ -1439,9 +1447,29 @@ function invalidatePersonaVersions(qc: QueryClient, id: string) {
   return qc.invalidateQueries({ queryKey: characterKeys.personaVersions(id), exact: true });
 }
 
+/**
+ * Every persona, read as cards from the persona library (#10015 D4b) and shown as the flat `Persona` the
+ * persona routes answer (`personaViewOfCard` is the same projection the server uses). Same order as before:
+ * most recently updated first.
+ */
+export async function fetchPersonaList(): Promise<Persona[]> {
+  const cards = await fetchAllCharacterPages<Character>({ library: "persona" });
+  return cards.map(personaViewOfCard);
+}
+
+/**
+ * One persona card as the flat `Persona`. A card filed in the character library answers 404, as the persona route
+ * did, unless `inChat`: a chat's own persona stays its player after the card moved to Characters (#10015).
+ */
+export async function fetchPersona(id: string, options: { inChat?: boolean } = {}): Promise<Persona> {
+  const card = await api.get<Character>(`/characters/${encodeURIComponent(id)}`);
+  if (card.library !== "persona" && !options.inChat) throw new ApiError(404, "Persona not found");
+  return personaViewOfCard(card);
+}
+
 const personaListQuery = {
   queryKey: characterKeys.personas,
-  queryFn: () => api.get<Persona[]>("/characters/personas/list"),
+  queryFn: fetchPersonaList,
   staleTime: 5 * 60_000,
 };
 
@@ -1499,10 +1527,12 @@ export function fetchAllPersonaPages(options: { search?: string; sort?: string }
   });
 }
 
-export function usePersona(id: string | null) {
+/** `inChat`: the id is a chat's own persona (`chat.personaId`), found in either library. Editors leave it off. */
+export function usePersona(id: string | null, options: { inChat?: boolean } = {}) {
+  const inChat = options.inChat === true;
   return useQuery({
-    queryKey: characterKeys.personaDetail(id ?? ""),
-    queryFn: () => api.get<Persona>(`/characters/personas/${id}`),
+    queryKey: inChat ? personaCacheKeys.inChat(id ?? "") : characterKeys.personaDetail(id ?? ""),
+    queryFn: () => fetchPersona(id!, { inChat }),
     enabled: !!id,
     retry: false,
     staleTime: 5 * 60_000,

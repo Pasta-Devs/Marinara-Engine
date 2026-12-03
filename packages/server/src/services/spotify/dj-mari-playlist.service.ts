@@ -461,7 +461,7 @@ async function resolveMostRecentPersona(
 ): Promise<PersonaRow | null> {
   for (const chat of chats) {
     if (!chat.personaId) continue;
-    const persona = await charactersStorage.getPersona(chat.personaId);
+    const persona = await charactersStorage.getPersona(chat.personaId, chat.id);
     if (persona) return persona;
   }
 

@@ -24,7 +24,7 @@ import type { CharacterBook, CharacterBookEntry } from "@marinara-engine/shared"
 import { parseLorebookDecisionActivation } from "@marinara-engine/shared";
 import { characters } from "../../db/schema/index.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
-import { createCharactersStorage } from "../storage/characters.storage.js";
+import { createCharactersStorage, withCharacterUpdateQueue } from "../storage/characters.storage.js";
 import { logger } from "../../lib/logger.js";
 
 type LoreEntryRow = Record<string, unknown>;
@@ -168,6 +168,16 @@ export function toCharacterBook(lorebook: LorebookRow, entries: LoreEntryRow[]):
   };
 }
 
+/**
+ * Run a card read-modify-write on the card's update queue (#10173), so a card save that lands between the read and
+ * the write isn't overwritten. Inside a storage transaction it runs directly: other writes already wait for the
+ * transaction there, and waiting on the queue could deadlock against a queued writer whose own write waits on this
+ * transaction. Lock order: chat metadata queues, then card queue, then transaction.
+ */
+function onCardQueue<T>(db: DB, characterId: string, update: () => Promise<T>): Promise<T> {
+  return db._fileStore.inTransaction() ? update() : withCharacterUpdateQueue(characterId, update);
+}
+
 function parseCharacterData(data: unknown): Record<string, unknown> {
   try {
     const parsed = typeof data === "string" ? JSON.parse(data) : data;
@@ -264,40 +274,42 @@ export async function embedLorebookIntoCharacter(
   if (!lorebook) throw new Error("Lorebook not found");
 
   const charactersStorage = createCharactersStorage(db);
-  const character = await charactersStorage.getById(characterId);
-  if (!character) throw new Error("Character not found");
+  return onCardQueue(db, characterId, async () => {
+    const character = await charactersStorage.getById(characterId);
+    if (!character) throw new Error("Character not found");
 
-  const currentData = parseCharacterData(character.data);
-  const refreshed = getEmbeddedLorebookId(currentData) === lorebookId;
+    const currentData = parseCharacterData(character.data);
+    const refreshed = getEmbeddedLorebookId(currentData) === lorebookId;
 
-  const entries = (await lorebookStorage.listEntries(lorebookId)) as LoreEntryRow[];
-  const nextBook = toCharacterBook(lorebook, entries);
+    const entries = (await lorebookStorage.listEntries(lorebookId)) as LoreEntryRow[];
+    const nextBook = toCharacterBook(lorebook, entries);
 
-  // Read-modify-write the extensions subtree (the storage layer only shallow-
-  // merges CharacterData), preserving sibling importMetadata/extension keys.
-  const extensions =
-    currentData.extensions && typeof currentData.extensions === "object"
-      ? ({ ...(currentData.extensions as Record<string, unknown>) } as Record<string, unknown>)
-      : {};
-  const importMetadata =
-    extensions.importMetadata && typeof extensions.importMetadata === "object"
-      ? ({ ...(extensions.importMetadata as Record<string, unknown>) } as Record<string, unknown>)
-      : {};
-  const existingEmbedded =
-    importMetadata.embeddedLorebook && typeof importMetadata.embeddedLorebook === "object"
-      ? (importMetadata.embeddedLorebook as Record<string, unknown>)
-      : {};
-  importMetadata.embeddedLorebook = { ...existingEmbedded, hasEmbeddedLorebook: true, lorebookId };
-  extensions.importMetadata = importMetadata;
+    // Read-modify-write the extensions subtree (the storage layer only shallow-
+    // merges CharacterData), preserving sibling importMetadata/extension keys.
+    const extensions =
+      currentData.extensions && typeof currentData.extensions === "object"
+        ? ({ ...(currentData.extensions as Record<string, unknown>) } as Record<string, unknown>)
+        : {};
+    const importMetadata =
+      extensions.importMetadata && typeof extensions.importMetadata === "object"
+        ? ({ ...(extensions.importMetadata as Record<string, unknown>) } as Record<string, unknown>)
+        : {};
+    const existingEmbedded =
+      importMetadata.embeddedLorebook && typeof importMetadata.embeddedLorebook === "object"
+        ? (importMetadata.embeddedLorebook as Record<string, unknown>)
+        : {};
+    importMetadata.embeddedLorebook = { ...existingEmbedded, hasEmbeddedLorebook: true, lorebookId };
+    extensions.importMetadata = importMetadata;
 
-  await charactersStorage.update(
-    characterId,
-    { character_book: nextBook, extensions: extensions as never },
-    undefined,
-    { skipVersionSnapshot: true },
-  );
+    await charactersStorage.update(
+      characterId,
+      { character_book: nextBook, extensions: extensions as never },
+      undefined,
+      { skipVersionSnapshot: true },
+    );
 
-  return { entriesEmbedded: nextBook.entries.length, refreshed, characterBook: nextBook };
+    return { entriesEmbedded: nextBook.entries.length, refreshed, characterBook: nextBook };
+  });
 }
 
 /**
@@ -339,20 +351,22 @@ export async function syncCharacterBookFromLorebook(
     if (!characterId) return { status: "skipped" };
 
     const charactersStorage = createCharactersStorage(db);
-    const character = await charactersStorage.getById(characterId);
-    if (!character) return { status: "skipped" };
+    return await onCardQueue(db, characterId, async (): Promise<CharacterBookSyncOutcome> => {
+      const character = await charactersStorage.getById(characterId);
+      if (!character) return { status: "skipped" };
 
-    const currentData = parseCharacterData(character.data);
-    if (getEmbeddedLorebookId(currentData) !== lorebookId) return { status: "skipped" };
+      const currentData = parseCharacterData(character.data);
+      if (getEmbeddedLorebookId(currentData) !== lorebookId) return { status: "skipped" };
 
-    const entries = (await lorebookStorage.listEntries(lorebookId)) as LoreEntryRow[];
-    const nextBook = toCharacterBook(lorebook, entries);
+      const entries = (await lorebookStorage.listEntries(lorebookId)) as LoreEntryRow[];
+      const nextBook = toCharacterBook(lorebook, entries);
 
-    const updated = await charactersStorage.update(characterId, { character_book: nextBook }, undefined, {
-      skipVersionSnapshot: true,
+      const updated = await charactersStorage.update(characterId, { character_book: nextBook }, undefined, {
+        skipVersionSnapshot: true,
+      });
+      if (!updated) throw new Error("Embedded character no longer exists");
+      return { status: "synced", characterId, expectedBook: nextBook };
     });
-    if (!updated) throw new Error("Embedded character no longer exists");
-    return { status: "synced", characterId, expectedBook: nextBook };
   } catch (err) {
     logger.error(err, "Failed to sync character_book from lorebook %s", lorebookId);
     // Interactive mutations and transactional imports must not report success over
@@ -378,34 +392,36 @@ export async function syncCharacterBookFromLorebook(
 export async function clearCharacterEmbeddedLorebook(db: DB, characterId: string, lorebookId: string): Promise<void> {
   try {
     const charactersStorage = createCharactersStorage(db);
-    const character = await charactersStorage.getById(characterId);
-    if (!character) return;
+    await onCardQueue(db, characterId, async () => {
+      const character = await charactersStorage.getById(characterId);
+      if (!character) return;
 
-    const currentData = parseCharacterData(character.data);
-    if (getEmbeddedLorebookId(currentData) !== lorebookId) return;
+      const currentData = parseCharacterData(character.data);
+      if (getEmbeddedLorebookId(currentData) !== lorebookId) return;
 
-    const extensions =
-      currentData.extensions && typeof currentData.extensions === "object"
-        ? ({ ...(currentData.extensions as Record<string, unknown>) } as Record<string, unknown>)
-        : {};
-    const importMetadata =
-      extensions.importMetadata && typeof extensions.importMetadata === "object"
-        ? ({ ...(extensions.importMetadata as Record<string, unknown>) } as Record<string, unknown>)
-        : null;
-    if (importMetadata && "embeddedLorebook" in importMetadata) {
-      delete importMetadata.embeddedLorebook;
-      extensions.importMetadata = importMetadata;
-    }
+      const extensions =
+        currentData.extensions && typeof currentData.extensions === "object"
+          ? ({ ...(currentData.extensions as Record<string, unknown>) } as Record<string, unknown>)
+          : {};
+      const importMetadata =
+        extensions.importMetadata && typeof extensions.importMetadata === "object"
+          ? ({ ...(extensions.importMetadata as Record<string, unknown>) } as Record<string, unknown>)
+          : null;
+      if (importMetadata && "embeddedLorebook" in importMetadata) {
+        delete importMetadata.embeddedLorebook;
+        extensions.importMetadata = importMetadata;
+      }
 
-    await charactersStorage.update(
-      characterId,
-      {
-        character_book: null,
-        extensions: extensions as never,
-      },
-      undefined,
-      { skipVersionSnapshot: true, mergeExtensions: false },
-    );
+      await charactersStorage.update(
+        characterId,
+        {
+          character_book: null,
+          extensions: extensions as never,
+        },
+        undefined,
+        { skipVersionSnapshot: true, mergeExtensions: false },
+      );
+    });
   } catch (err) {
     logger.error(err, "Failed to clear embedded lorebook for character %s", characterId);
   }
@@ -423,26 +439,28 @@ export async function clearCharacterEmbeddedLorebook(db: DB, characterId: string
  */
 export async function clearEmbeddedLorebookFromCharacter(db: DB, characterId: string): Promise<boolean> {
   const charactersStorage = createCharactersStorage(db);
-  const character = await charactersStorage.getById(characterId);
-  if (!character) return false;
+  return onCardQueue(db, characterId, async () => {
+    const character = await charactersStorage.getById(characterId);
+    if (!character) return false;
 
-  const currentData = parseCharacterData(character.data);
-  const extensions =
-    currentData.extensions && typeof currentData.extensions === "object"
-      ? ({ ...(currentData.extensions as Record<string, unknown>) } as Record<string, unknown>)
-      : {};
-  const importMetadata =
-    extensions.importMetadata && typeof extensions.importMetadata === "object"
-      ? ({ ...(extensions.importMetadata as Record<string, unknown>) } as Record<string, unknown>)
-      : null;
-  if (importMetadata && "embeddedLorebook" in importMetadata) {
-    delete importMetadata.embeddedLorebook;
-    extensions.importMetadata = importMetadata;
-  }
+    const currentData = parseCharacterData(character.data);
+    const extensions =
+      currentData.extensions && typeof currentData.extensions === "object"
+        ? ({ ...(currentData.extensions as Record<string, unknown>) } as Record<string, unknown>)
+        : {};
+    const importMetadata =
+      extensions.importMetadata && typeof extensions.importMetadata === "object"
+        ? ({ ...(extensions.importMetadata as Record<string, unknown>) } as Record<string, unknown>)
+        : null;
+    if (importMetadata && "embeddedLorebook" in importMetadata) {
+      delete importMetadata.embeddedLorebook;
+      extensions.importMetadata = importMetadata;
+    }
 
-  await charactersStorage.update(characterId, { character_book: null, extensions: extensions as never }, undefined, {
-    skipVersionSnapshot: true,
-    mergeExtensions: false,
+    await charactersStorage.update(characterId, { character_book: null, extensions: extensions as never }, undefined, {
+      skipVersionSnapshot: true,
+      mergeExtensions: false,
+    });
+    return true;
   });
-  return true;
 }

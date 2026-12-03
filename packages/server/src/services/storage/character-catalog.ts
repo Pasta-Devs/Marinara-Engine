@@ -8,6 +8,7 @@ import {
   normalizeTextForMatch,
   parseCardTagSearchTerms,
   PROFESSOR_MARI_ID,
+  type CardLibrary,
   type CharacterData,
   type CharacterCatalogEntry,
   type CharacterCatalogPage,
@@ -17,12 +18,15 @@ import type { DB } from "../../db/connection.js";
 import { characterGroups, characters } from "../../db/schema/index.js";
 
 type CachedCharacterCatalogEntry = CharacterCatalogEntry & {
+  library: CardLibrary;
   searchText: string;
   cardSpec: string;
   cardSpecVersion: string;
 };
 
 type CatalogOptions = {
+  /** Which card library to list; defaults to "character". */
+  library?: CardLibrary;
   includeBuiltIn?: boolean;
   search?: string;
   sort?: string;
@@ -112,6 +116,7 @@ function entry(row: typeof characters.$inferSelect): CachedCharacterCatalogEntry
     ) ?? "";
   return {
     id: row.id,
+    library: row.library === "persona" ? "persona" : "character",
     name: typeof data.name === "string" && data.name.trim() ? data.name.trim() : "Unknown",
     nameAliases,
     comment: row.comment ?? "",
@@ -142,6 +147,7 @@ function entry(row: typeof characters.$inferSelect): CachedCharacterCatalogEntry
 /** Preserve list metadata while excluding the large prose fields from the all-rows response. */
 export function toCharacterCatalogSummary(item: CachedCharacterCatalogEntry): CharacterCatalogSummaryEntry {
   const {
+    library: _library,
     searchText: _searchText,
     explicitSummary: _explicitSummary,
     description: _description,
@@ -181,8 +187,8 @@ export function createCharacterCatalog(db: DB) {
     if (cached?.generation === generation) return { entries: cached.entries, generation };
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const before = db._fileStore.getTableWriteGeneration("characters");
-      // The character library only: persona cards share the table since storage format 12 (#10015).
-      const rows = (await db.select().from(characters)).filter((row) => row.library !== "persona");
+      // Both card libraries share the table since storage format 12 (#10015); list() and tags() pick one.
+      const rows = await db.select().from(characters);
       const after = db._fileStore.getTableWriteGeneration("characters");
       if (before === after) {
         const entries = rows.map(entry);
@@ -200,7 +206,8 @@ export function createCharacterCatalog(db: DB) {
       Omit<CharacterCatalogPage, "items"> & { items: CharacterCatalogEntry[] | CharacterCatalogSummaryEntry[] }
     > {
       const catalog = await getEntries();
-      let entries = catalog.entries;
+      const library = options.library ?? "character";
+      let entries = catalog.entries.filter((item) => item.library === library);
       if (!options.includeBuiltIn) entries = entries.filter((item) => item.id !== PROFESSOR_MARI_ID);
       const query = normalizeTextForMatch(options.search);
       if (query) {
@@ -231,7 +238,7 @@ export function createCharacterCatalog(db: DB) {
 
       const folderOf = new Map<string, string[]>();
       for (const group of await db.select().from(characterGroups)) {
-        if (group.library === "persona") continue;
+        if ((group.library === "persona" ? "persona" : "character") !== library) continue;
         for (const id of parseIdList(group.characterIds)) folderOf.set(id, [...(folderOf.get(id) ?? []), group.id]);
       }
       // Favourite sort lifts folders that hold a favourite, also when their members are not loaded.
@@ -257,7 +264,13 @@ export function createCharacterCatalog(db: DB) {
           : page
               .slice(0, limit)
               .map(
-                ({ searchText: _searchText, cardSpec: _cardSpec, cardSpecVersion: _cardSpecVersion, ...full }) => full,
+                ({
+                  library: _library,
+                  searchText: _searchText,
+                  cardSpec: _cardSpec,
+                  cardSpecVersion: _cardSpecVersion,
+                  ...full
+                }) => full,
               );
       return {
         items,
@@ -271,11 +284,12 @@ export function createCharacterCatalog(db: DB) {
       };
     },
     /** Every tag in the library, for filter chips that must not depend on loaded pages. */
-    async tags(includeBuiltIn: boolean): Promise<string[]> {
+    async tags(includeBuiltIn: boolean, library: CardLibrary = "character"): Promise<string[]> {
       const { entries } = await getEntries();
       const tags = new Set<string>();
       for (const item of entries)
-        if (includeBuiltIn || item.id !== PROFESSOR_MARI_ID) for (const tag of item.tags) tags.add(tag);
+        if (item.library === library && (includeBuiltIn || item.id !== PROFESSOR_MARI_ID))
+          for (const tag of item.tags) tags.add(tag);
       return [...tags].sort((a, b) => a.localeCompare(b));
     },
   };

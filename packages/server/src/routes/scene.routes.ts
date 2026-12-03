@@ -17,7 +17,7 @@ import { createChatPresetsStorage } from "../services/storage/chat-presets.stora
 import { parseExtra } from "../services/generation/prompt-attachments.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { resolveGameConnection } from "../services/game/connection.service.js";
-import { createCharactersStorage } from "../services/storage/characters.storage.js";
+import { createCharactersStorage, withCharacterUpdateQueue } from "../services/storage/characters.storage.js";
 import { createPromptsStorage } from "../services/storage/prompts.storage.js";
 import { resolveChatUserIdentity } from "../services/chat-user-identity.js";
 import { createLLMProvider } from "../services/llm/provider-registry.js";
@@ -446,7 +446,7 @@ export async function sceneRoutes(app: FastifyInstance) {
     if (
       personaId !== undefined &&
       personaId !== null &&
-      (typeof personaId !== "string" || !(await chars.getPersona(personaId)))
+      (typeof personaId !== "string" || !(await chars.getPersona(personaId, origin.chat?.id)))
     ) {
       return { error: "The selected scene persona no longer exists" } as const;
     }
@@ -833,26 +833,26 @@ export async function sceneRoutes(app: FastifyInstance) {
     // 2. Store as a permanent memory on each participating character
     for (const charId of characterIds) {
       try {
-        const charRow = await chars.getById(charId);
-        if (!charRow) continue;
-        const charData = typeof charRow.data === "string" ? JSON.parse(charRow.data) : charRow.data;
-        const extensions = { ...(charData.extensions ?? {}) };
-        const existingMemories = extensions.characterMemories;
-        const memories: Array<{ from: string; fromCharId: string; summary: string; createdAt: string }> = Array.isArray(
-          existingMemories,
-        )
-          ? [...existingMemories]
-          : [];
+        // Read and write on the card's update queue, so a card save that lands in between isn't overwritten.
+        await withCharacterUpdateQueue(charId, async () => {
+          const charRow = await chars.getById(charId);
+          if (!charRow) return;
+          const charData = typeof charRow.data === "string" ? JSON.parse(charRow.data) : charRow.data;
+          const extensions = { ...(charData.extensions ?? {}) };
+          const existingMemories = extensions.characterMemories;
+          const memories: Array<{ from: string; fromCharId: string; summary: string; createdAt: string }> =
+            Array.isArray(existingMemories) ? [...existingMemories] : [];
 
-        memories.push({
-          from: personaName,
-          fromCharId: "scene",
-          summary: `[Scene on ${dateStr}] ${summary}`,
-          createdAt: now.toISOString(),
+          memories.push({
+            from: personaName,
+            fromCharId: "scene",
+            summary: `[Scene on ${dateStr}] ${summary}`,
+            createdAt: now.toISOString(),
+          });
+
+          extensions.characterMemories = memories;
+          await chars.update(charId, { extensions } as any, undefined, { skipVersionSnapshot: true });
         });
-
-        extensions.characterMemories = memories;
-        await chars.update(charId, { extensions } as any, undefined, { skipVersionSnapshot: true });
       } catch (error) {
         logger.warn({ err: error, sceneChatId, charId }, "[scene] Failed to store scene summary memory");
       }

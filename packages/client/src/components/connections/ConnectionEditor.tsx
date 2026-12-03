@@ -12,13 +12,26 @@ import {
 import { isConnectionFlagFalse, isLanguageGenerationConnection } from "../../lib/connection-filters";
 import { useConnectionAccounts } from "../../hooks/use-connection-accounts";
 import { ConnectionEditorLoading } from "./ConnectionEditorLoading";
+import { ConnectionEditorShell } from "./ConnectionEditorFloat";
+import { usePanelFloatAvailable } from "../layout/PanelFloatHost";
+import { leaveWithoutSaving, registerEditorLeaveHandler } from "../../lib/editor-leave";
 import { ConnectionSelect } from "./ConnectionSelect";
 import { useEffectiveGenerationParameters } from "../../hooks/use-effective-generation-parameters";
 // ──────────────────────────────────────────────
 // Full-Page Connection Editor
 // Click a connection → opens this editor (like presets/characters)
 // ──────────────────────────────────────────────
-import { useState, useCallback, useEffect, useId, useMemo, useRef, type ChangeEvent, type ReactNode } from "react";
+import {
+  useState,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type ChangeEvent,
+  type ReactNode,
+} from "react";
 import { useUIStore } from "../../stores/ui.store";
 import {
   useConnection,
@@ -76,7 +89,6 @@ import { AtlasCloudModelOptions } from "./AtlasCloudModelOptions";
 import { ServiceRow } from "./ServiceRow";
 import { confirmModelDelete, useUseFor, type ConnectionRowData } from "./ConnectionRow";
 import { menuAt, type MenuAt } from "./ModelRow";
-import { Modal } from "../ui/Modal";
 import { ContextMenu } from "../ui/ContextMenu";
 import { useModelStar } from "../../hooks/use-model-star";
 import { ConnectionModelPicker } from "./ConnectionModelPicker";
@@ -381,6 +393,11 @@ function markEditor(editors: Set<string>, key: string, on: boolean, publish: (an
   publish(editors.size > 0);
 }
 
+/** Prof. Mari's window is open and what was just pressed is inside it (her model menu). */
+function focusInsideMari() {
+  return useUIStore.getState().omnibarOpen && !!document.activeElement?.closest('[data-component="GlobalOmnibar"]');
+}
+
 export function ConnectionEditor({
   connectionId,
   onSaved,
@@ -393,7 +410,24 @@ export function ConnectionEditor({
   const storedConnectionDetailId = useUIStore((s) => s.connectionDetailId);
   const connectionDetailId = connectionId ?? storedConnectionDetailId;
   const closeConnectionDetail = useUIStore((s) => s.closeConnectionDetail);
-  const closeEditor = closeConnectionDetail;
+  // Its own ways out (Done, Discard, Save & close, delete, unstar) are already decided: they pass its leave gate.
+  const closeEditor = useCallback(() => leaveWithoutSaving(closeConnectionDetail), [closeConnectionDetail]);
+  // A delete or unstar that finishes after another connection was picked in the list (the window has no backdrop)
+  // closes nothing: only the connection it was for.
+  const closeEditorFor = useCallback(
+    (id: string | null) => {
+      if (useUIStore.getState().connectionDetailId === id) closeEditor();
+    },
+    [closeEditor],
+  );
+  // #10124: on a computer it is a floating window, not a dialog. A connection opened from Prof. Mari's model menu
+  // shows as the dialog: her window is on a layer above every app window, so a window would open beneath her. Asked
+  // again for every connection opened, so one picked from her menu while the window is open shows above her too.
+  const floatAvailable = usePanelFloatAvailable();
+  const [overMari, setOverMari] = useState(() => ({ id: connectionDetailId, over: focusInsideMari() }));
+  if (overMari.id !== connectionDetailId) setOverMari({ id: connectionDetailId, over: focusInsideMari() });
+  const openedOverMari = overMari.over;
+  const floats = floatAvailable && !openedOverMari && !part && !connectionId;
 
   const { data: conn, isLoading } = useConnection(connectionDetailId);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -447,6 +481,39 @@ export function ConnectionEditor({
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedFlash, setSavedFlash] = useState(false);
+  // #10124: with no backdrop, anything can leave it: another connection picked in the list, a chat, a search result.
+  // With unsaved changes the store holds that move (editor-leave) and the warning asks first; Discard or Save & close
+  // then makes it.
+  const pendingLeaveRef = useRef<(() => void) | null>(null);
+  const leaveDirtyRef = useRef(dirty);
+  useLayoutEffect(() => {
+    leaveDirtyRef.current = dirty;
+  });
+  useLayoutEffect(() => {
+    if (part || connectionId || !connectionDetailId) return;
+    return registerEditorLeaveHandler({
+      key: `connectionDetailId:${connectionDetailId}`,
+      request: (proceed) => {
+        if (!leaveDirtyRef.current) return false;
+        pendingLeaveRef.current = proceed;
+        setShowUnsavedWarning(true);
+        return true;
+      },
+    });
+  }, [part, connectionId, connectionDetailId]);
+  // Switched to another connection in the same window: nothing of the last one's warning or flash carries over.
+  useEffect(() => {
+    pendingLeaveRef.current = null;
+    setShowUnsavedWarning(false);
+    setSavedFlash(false);
+  }, [connectionDetailId]);
+  /** Discard or Save & close: the move the warning held, or closing the editor. */
+  const leaveAfterWarning = () => {
+    const proceed = pendingLeaveRef.current;
+    pendingLeaveRef.current = null;
+    setShowUnsavedWarning(false);
+    leaveWithoutSaving(proceed ?? closeConnectionDetail);
+  };
   // The window's own body is what scrolls, so the keyboard check reaches it, not just the content inside it.
   // The unsaved and save-error banners sit at the top of the scrolling body; bring them into view when they appear.
   useEffect(() => {
@@ -1008,6 +1075,7 @@ export function ConnectionEditor({
 
   const handleClose = useCallback(() => {
     if (dirty) {
+      pendingLeaveRef.current = null;
       setShowUnsavedWarning(true);
       return;
     }
@@ -1244,6 +1312,9 @@ export function ConnectionEditor({
         });
       }
       await updateConnection.mutateAsync(payload as { id: string } & Record<string, unknown>);
+      // Another connection picked while it saved (the floating window has no backdrop): the server save stands, but
+      // the editor now shows that one, so nothing here may touch its fields or mark it saved.
+      if (useUIStore.getState().connectionDetailId !== connectionDetailId) return;
       if (isLocalAuthProvider && localBaseUrl) {
         setLocalBaseUrl("");
       } else if (baseUrlValidation.value !== localBaseUrl.trim()) {
@@ -1269,7 +1340,8 @@ export function ConnectionEditor({
       setTimeout(() => setSavedFlash(false), 1500);
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to save connection";
-      setSaveError(message);
+      // Its error belongs to its own connection, not one picked while it saved.
+      if (useUIStore.getState().connectionDetailId === connectionDetailId) setSaveError(message);
       throw err instanceof Error ? err : new Error(message);
     }
   }, [
@@ -1358,8 +1430,8 @@ export function ConnectionEditor({
     ) {
       return;
     }
-    deleteConnection.mutate(connectionDetailId, { onSuccess: () => closeConnectionDetail() });
-  }, [closeConnectionDetail, conn?.name, connectionDetailId, deleteConnection, localizeUi]);
+    deleteConnection.mutate(connectionDetailId, { onSuccess: () => closeEditorFor(connectionDetailId) });
+  }, [closeEditorFor, conn?.name, connectionDetailId, deleteConnection, localizeUi]);
 
   const handleExportConnection = useCallback(async () => {
     if (!conn) return;
@@ -1984,15 +2056,29 @@ export function ConnectionEditor({
 
   if (!connectionDetailId) return null;
 
-  if (isLoading) return <ConnectionEditorLoading />;
+  if (isLoading)
+    return floats ? (
+      <ConnectionEditorShell floats open title={localName || localModel} onClose={closeEditor}>
+        <ConnectionEditorLoading />
+      </ConnectionEditorShell>
+    ) : (
+      <ConnectionEditorLoading />
+    );
 
   if (!conn) {
-    return (
+    const notFound = (
       <div className="mari-editor-shell flex flex-1 items-center justify-center">
         <p className="mari-editor-empty px-4 py-3 text-sm">
           {localizeUi("ui.connections.connectioneditor.connectionNotFound")}
         </p>
       </div>
+    );
+    return floats ? (
+      <ConnectionEditorShell floats open title={localName || localModel} onClose={closeEditor}>
+        {notFound}
+      </ConnectionEditorShell>
+    ) : (
+      notFound
     );
   }
 
@@ -2634,10 +2720,13 @@ export function ConnectionEditor({
     }
   };
   const done = async () => {
-    if (!dirty || (await save())) closeEditor();
+    // Closes the connection it saved, not one picked while it saved.
+    const savingFor = connectionDetailId;
+    if (!dirty || (await save())) closeEditorFor(savingFor);
   };
   return (
-    <Modal
+    <ConnectionEditorShell
+      floats={floats}
       open
       onClose={handleClose}
       title={localName || localModel}
@@ -2686,7 +2775,7 @@ export function ConnectionEditor({
                     true,
                   )
                   .then(
-                    (removed) => removed === true && closeEditor(),
+                    (removed) => removed === true && closeEditorFor(connectionDetailId),
                     () => {},
                   );
               }}
@@ -2746,18 +2835,24 @@ export function ConnectionEditor({
       <div ref={contentRef} className="mari-connection-scope flex flex-col gap-6">
         {/* Unsaved warning */}
         {showUnsavedWarning && (
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-amber-500/10 px-4 py-2 text-xs text-amber-400">
+          <div
+            data-editor-banner=""
+            className="flex flex-wrap items-center justify-between gap-2 bg-amber-500/10 px-4 py-2 text-xs text-amber-400"
+          >
             <span>{localizeUi("ui.connections.connectioneditor.youHaveUnsavedChanges")}</span>
             <div className="flex gap-2">
               <button
-                onClick={() => setShowUnsavedWarning(false)}
+                onClick={() => {
+                  pendingLeaveRef.current = null;
+                  setShowUnsavedWarning(false);
+                }}
                 disabled={editorBusy}
                 className="mari-editor-action mari-editor-action--compact inline-flex rounded-lg px-3 py-1 disabled:opacity-50"
               >
                 {localizeUi("ui.connections.connectioneditor.keepEditing")}
               </button>
               <button
-                onClick={closeEditor}
+                onClick={leaveAfterWarning}
                 disabled={editorBusy}
                 className="mari-editor-action mari-editor-action--accent mari-editor-action--compact inline-flex rounded-lg px-3 py-1 disabled:opacity-50"
               >
@@ -2765,12 +2860,16 @@ export function ConnectionEditor({
               </button>
               <button
                 onClick={async () => {
+                  const savingFor = connectionDetailId;
                   try {
                     await handleSave();
-                    closeEditor();
                   } catch {
                     // Keep the editor open so the user can fix the failed save.
+                    return;
                   }
+                  // Another connection picked while it saved stays open, with its own warning state.
+                  if (useUIStore.getState().connectionDetailId !== savingFor) return;
+                  leaveAfterWarning();
                 }}
                 disabled={editorBusy}
                 className="mari-editor-action mari-editor-action--primary mari-editor-action--compact inline-flex rounded-lg px-3 py-1 disabled:opacity-50"
@@ -2782,7 +2881,10 @@ export function ConnectionEditor({
         )}
         {/* Save error banner */}
         {saveError && (
-          <div className="flex items-center gap-2 bg-[var(--destructive)]/10 px-4 py-2 text-xs text-[var(--destructive)]">
+          <div
+            data-editor-banner=""
+            className="flex items-center gap-2 bg-[var(--destructive)]/10 px-4 py-2 text-xs text-[var(--destructive)]"
+          >
             <AlertCircle size="0.8125rem" />
             <span className="flex-1">{saveError}</span>
             <button
@@ -4340,7 +4442,7 @@ export function ConnectionEditor({
 
         {testSection}
       </div>
-    </Modal>
+    </ConnectionEditorShell>
   );
 }
 

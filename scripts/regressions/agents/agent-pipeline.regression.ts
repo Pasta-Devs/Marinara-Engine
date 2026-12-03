@@ -280,12 +280,15 @@ Use HTML sparingly and diegetically. Do not replace normal prose/dialogue unless
         enabledCapture.provider as any,
         "regression-model",
       );
+      // Recalled per turn, so it comes after the history with this turn's data, not in the system prompt (#10162).
       const enabledSystem = enabledCapture.calls[0]?.[0]?.content ?? "";
-      assert.match(enabledSystem, /<vector_context>/u);
-      assert.match(enabledSystem, /<semantic_lorebook_matches>/u);
-      assert.match(enabledSystem, /The hidden laboratory is beneath the abandoned opera house\./u);
-      assert.match(enabledSystem, /<recalled_chat_memories>/u);
-      assert.match(enabledSystem, /Mari previously found a silver key/u);
+      const enabledTurn = enabledCapture.calls[0]?.at(-1)?.content ?? "";
+      assert.doesNotMatch(enabledSystem, /hidden laboratory|silver key/u);
+      assert.match(enabledTurn, /<vector_context>/u);
+      assert.match(enabledTurn, /<semantic_lorebook_matches>/u);
+      assert.match(enabledTurn, /The hidden laboratory is beneath the abandoned opera house\./u);
+      assert.match(enabledTurn, /<recalled_chat_memories>/u);
+      assert.match(enabledTurn, /Mari previously found a silver key/u);
 
       const disabledCapture = makeCapturingProvider("Ordinary context received.");
       const disabledConfig = makeRegressionAgentConfig({
@@ -306,10 +309,10 @@ Use HTML sparingly and diegetically. Do not replace normal prose/dialogue unless
         disabledCapture.provider as any,
         "regression-model",
       );
-      const disabledSystem = disabledCapture.calls[0]?.[0]?.content ?? "";
-      assert.doesNotMatch(disabledSystem, /<vector_context>/u);
-      assert.doesNotMatch(disabledSystem, /hidden laboratory/u);
-      assert.doesNotMatch(disabledSystem, /silver key/u);
+      const disabledRequest = (disabledCapture.calls[0] ?? []).map((message) => message.content).join("\n");
+      assert.doesNotMatch(disabledRequest, /<vector_context>/u);
+      assert.doesNotMatch(disabledRequest, /hidden laboratory/u);
+      assert.doesNotMatch(disabledRequest, /silver key/u);
     },
   },
   {

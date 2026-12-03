@@ -2,6 +2,7 @@ import { currentRoomGeneration } from "../multiplayer/generation-policy.js";
 import { normalizeTextForMatch } from "@marinara-engine/shared";
 
 import { logger } from "../../lib/logger.js";
+import { withCharacterUpdateQueue } from "../storage/characters.storage.js";
 import { stripConversationPromptTimestamps } from "../conversation/transcript-sanitize.js";
 import {
   type CharacterCommand,
@@ -131,20 +132,27 @@ async function handleMemoryCommand(
   }
 
   const targetData = parseRecord(targetChar.data) ?? {};
-  const extensions = { ...(parseRecord(targetData.extensions) ?? {}) };
-  const memories = Array.isArray(extensions.characterMemories)
-    ? ([...extensions.characterMemories] as CharacterMemory[])
-    : [];
+  // Re-read and write on the card's update queue: the list above can be stale, and a card save that lands
+  // between this read and the write would otherwise be overwritten.
+  await withCharacterUpdateQueue(targetChar.id, async () => {
+    const latest = await args.chars.getById(targetChar.id);
+    if (!latest) return;
+    const latestData = parseRecord(latest.data) ?? {};
+    const extensions = { ...(parseRecord(latestData.extensions) ?? {}) };
+    const memories = Array.isArray(extensions.characterMemories)
+      ? ([...extensions.characterMemories] as CharacterMemory[])
+      : [];
 
-  memories.push({
-    from: srcCharName,
-    fromCharId: args.characterId ?? "",
-    summary: command.summary,
-    createdAt: new Date().toISOString(),
+    memories.push({
+      from: srcCharName,
+      fromCharId: args.characterId ?? "",
+      summary: command.summary,
+      createdAt: new Date().toISOString(),
+    });
+
+    extensions.characterMemories = memories;
+    await args.chars.update(targetChar.id, { extensions });
   });
-
-  extensions.characterMemories = memories;
-  await args.chars.update(targetChar.id, { extensions });
 
   const targetDisplayName =
     typeof targetData.name === "string" && targetData.name.trim() ? targetData.name : targetChar.id;

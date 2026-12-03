@@ -1335,7 +1335,7 @@ export function PersonaEditor() {
     personaInitialTab ?? "metadata",
     setActiveTab,
   );
-  const wardrobeJumps = useWardrobeSpriteJumps(scrollToSection, scrollToElement);
+  const wardrobeJumps = useWardrobeSpriteJumps(scrollToSection, scrollToElement, personaId);
   const [baselineForm, setBaselineFormState] = useState<PersonaFormData | null>(null);
   const baselineFormRef = useRef<PersonaFormData | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -2813,7 +2813,6 @@ function PersonaSpritesTab({
           type="file"
           accept="image/*"
           multiple
-          // @ts-expect-error — webkitdirectory is non-standard but widely supported
           webkitdirectory=""
           className="hidden"
           onChange={handleFolderUpload}

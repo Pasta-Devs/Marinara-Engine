@@ -27,6 +27,7 @@ export * from "./types/connection.js";
 export * from "./types/connection-picker.js";
 export * from "./utils/openai-image.js";
 export * from "./utils/readable-json.js";
+export * from "./utils/shuffle-weights.js";
 export * from "./types/agent.js";
 export * from "./types/game-state.js";
 export * from "./types/combat-encounter.js";
@@ -179,6 +180,7 @@ export * from "./constants/settings-registry.js";
 export * from "./features/agents/agent-manifest.types.js";
 export * from "./features/agents/storyboard-agent-settings.js";
 export * from "./features/agents/tracker-portrait-rewrite-settings.js";
+export * from "./features/agents/tracker-wardrobe-settings.js";
 export * from "./features/agents/writer-reference-settings.js";
 export {
   BUILT_IN_AGENT_MANIFESTS,
@@ -283,6 +285,7 @@ export * from "./utils/merged-avatar-roster.js";
 export * from "./utils/avatar-crop.js";
 export * from "./utils/avatar-humanoid-bones.js";
 export * from "./utils/persona-normalization.js";
+export * from "./utils/persona-flat-view.js";
 export * from "./utils/noodle-mentions.js";
 export * from "./utils/noodle-polls.js";
 export * from "./utils/noodle-post-images.js";

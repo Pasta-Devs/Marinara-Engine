@@ -173,7 +173,10 @@ test("Saved nameless custom tracker rows do not crash Roleplay on open or reload
     // reports it as a page error, so the reload waits for the save to finish (nightly run 46933093325).
     await waitForPageFetchesToSettle(page);
     await page.reload();
-    await openTracker();
+    // A computer's Trackers window is pinned, and the wait above let the chat save it open, so the reload opens it
+    // again by itself and shows no button. Phone sheets never reopen on load.
+    if (isMobile) await openTracker();
+    else await expect(page.locator('.mari-window[data-window="trackers"]')).toBeVisible();
     await expect(page.getByRole("button", { name: "Health", exact: true })).toBeVisible();
     expect(errors).toEqual([]);
     await page.screenshot({ path: info.outputPath("saved-blank-tracker.png") });
