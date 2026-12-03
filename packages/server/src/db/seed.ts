@@ -377,17 +377,20 @@ export async function isStockPresetCustomized(db: DB, presetId: string): Promise
 
 /**
  * Puts the bundled Marinara's Universal Preset back in the stock row. The row keeps its id, so chats that
- * use it and its default star stay, and the seed records the version it now holds.
+ * use it and its default star stay, and the seed records the version it now holds. One transaction, so an
+ * edit sent meanwhile lands after the recorded hashes and still reads as an edit.
  */
 export async function restoreStockPresetDefaults(db: DB, presetId: string) {
-  const storage = createPromptsStorage(db);
-  const appSettings = createAppSettingsStorage(db);
   const bundled = readBundledDefaultPreset();
-  await applyBundledPresetToExisting(db, storage, presetId, bundled.envelope);
-  await appSettings.set(MARINARA_PRESET_SEED_HASH_KEY, bundled.hash);
-  const snapshotHash = await computePresetSnapshotHash(storage, presetId);
-  if (snapshotHash) await appSettings.set(MARINARA_PRESET_SNAPSHOT_KEY, snapshotHash);
-  return storage.getById(presetId);
+  return db.transaction(async (tx) => {
+    const storage = createPromptsStorage(tx);
+    const appSettings = createAppSettingsStorage(tx);
+    await applyBundledPresetToExisting(tx, storage, presetId, bundled.envelope);
+    await appSettings.set(MARINARA_PRESET_SEED_HASH_KEY, bundled.hash);
+    const snapshotHash = await computePresetSnapshotHash(storage, presetId);
+    if (snapshotHash) await appSettings.set(MARINARA_PRESET_SNAPSHOT_KEY, snapshotHash);
+    return storage.getById(presetId);
+  });
 }
 
 // ─────────────────────────────────────────────

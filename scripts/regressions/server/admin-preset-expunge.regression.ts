@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isStockMarinaraUniversalPreset } from "../../../packages/shared/src/types/prompt.js";
@@ -136,7 +136,13 @@ try {
 
   // The built-in preset is editable; clearing presets puts its bundled version back.
   const stockId = stockBeforeScopedExpunge.preset.id;
-  await presets.update(stockId, { description: "Edited built-in preset" });
+  const stockImageFile = join(dataDir, "prompts", "images", "built-in-picture.png");
+  mkdirSync(join(dataDir, "prompts", "images"), { recursive: true });
+  writeFileSync(stockImageFile, "picture");
+  await presets.update(stockId, {
+    description: "Edited built-in preset",
+    imagePath: "/api/prompts/images/file/built-in-picture.png",
+  });
   await presets.updateSection(stockBeforeScopedExpunge.sections[0]!.id, { content: "Edited built-in section" });
   const editedStockResponse = await app.inject({
     method: "POST",
@@ -153,6 +159,8 @@ try {
     stockBeforeScopedExpunge.sections.map((section) => section.content).sort(),
     "clearing presets restores the built-in preset's sections",
   );
+  assert.equal(stockAfterEditedExpunge.preset.imagePath, null);
+  assert.equal(existsSync(stockImageFile), false, "clearing presets removes the built-in preset's uploaded picture");
 
   const clearAllEditablePresetId = await createEditableFixture("clear_all", false);
   const presetFolders = await folders.list("presets");

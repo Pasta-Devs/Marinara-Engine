@@ -269,6 +269,8 @@ export function PresetEditor() {
   }, [dirty, setEditorDirty]);
 
   const [showSaved, setShowSaved] = useState(false);
+  // Covers Restore defaults from the request until the restored form is shown; saves wait for it.
+  const [restoring, setRestoring] = useState(false);
 
   // Local editable state
   const [localName, setLocalName] = useState("");
@@ -317,7 +319,7 @@ export function PresetEditor() {
   }, [closePresetDetail]);
 
   const handleSave = useCallback(async () => {
-    if (!presetDetailId) return false;
+    if (!presetDetailId || restoring) return false;
     const revision = editRevisionRef.current;
     const form: PresetFormFields = {
       name: localName,
@@ -348,6 +350,7 @@ export function PresetEditor() {
     localGameStorySettings,
     localParameters,
     localScopedRegexMode,
+    restoring,
     updatePreset,
   ]);
 
@@ -388,7 +391,8 @@ export function PresetEditor() {
     deletePreset.mutate(presetDetailId, { onSuccess: () => leaveWithoutSaving(closePresetDetail) });
   }, [closePresetDetail, data?.preset, deletePreset, localizeUi, presetDetailId]);
 
-  // The built-in preset takes its bundled version back in place; unsaved edits go with it.
+  // The built-in preset takes its bundled version back in place; unsaved edits go with it. Typing while it
+  // restores keeps that draft, unsaved, as when Prof. Mari's change lands.
   const handleRestoreDefaults = useCallback(async () => {
     if (!presetDetailId) return;
     if (
@@ -403,21 +407,26 @@ export function PresetEditor() {
     ) {
       return;
     }
+    setRestoring(true);
+    const revision = editRevisionRef.current;
     try {
       await restorePresetDefaults.mutateAsync(presetDetailId);
+      const fresh = await refetchPreset();
+      if (useUIStore.getState().presetDetailId !== presetDetailId) return;
+      if (fresh.data && editRevisionRef.current === revision) {
+        dirtyRef.current = false;
+        setDirty(false);
+        adoptPreset(fresh.data.preset);
+      }
+      toast.success(localizeUi("presets.builtIn.restored"));
     } catch {
-      return; // The mutation shows the error.
+      // The mutation shows the error. The draft stays and can be saved again.
+    } finally {
+      setRestoring(false);
     }
-    if (useUIStore.getState().presetDetailId !== presetDetailId) return;
-    editRevisionRef.current += 1;
-    dirtyRef.current = false;
-    setDirty(false);
-    const fresh = await refetchPreset();
-    if (fresh.data && useUIStore.getState().presetDetailId === presetDetailId) adoptPreset(fresh.data.preset);
-    toast.success(localizeUi("presets.builtIn.restored"));
   }, [adoptPreset, data?.preset, localizeUi, presetDetailId, refetchPreset, restorePresetDefaults]);
 
-  useEditorLeaveSave(`presetDetailId:${presetDetailId}`, dirty, handleSave, updatePreset.isPending);
+  useEditorLeaveSave(`presetDetailId:${presetDetailId}`, dirty, handleSave, updatePreset.isPending || restoring);
   const markDirty = useCallback(() => {
     editRevisionRef.current += 1;
     setDirty(true);
@@ -630,7 +639,7 @@ export function PresetEditor() {
             <EditorSaveButton
               label={localizeUi("ui.noodle.noodlehome.save")}
               onClick={handleSave}
-              disabled={updatePreset.isPending}
+              disabled={updatePreset.isPending || restoring}
             />
             <EditorHeaderAction
               icon={<Upload size="0.9375rem" />}
@@ -647,7 +656,7 @@ export function PresetEditor() {
                   icon={<RotateCcw size="0.9375rem" />}
                   label={localizeUi("presets.builtIn.restoreDefaults")}
                   onClick={() => void handleRestoreDefaults()}
-                  disabled={restorePresetDefaults.isPending}
+                  disabled={restoring || updatePreset.isPending}
                 />
               )
             ) : (

@@ -10,7 +10,7 @@ const Fastify = createRequire(new URL("../../packages/server/package.json", impo
 const dir = mkdtempSync(join(tmpdir(), "marinara-stock-preset-"));
 process.env.DATA_DIR = dir;
 process.env.FILE_STORAGE_DIR = join(dir, "storage");
-const { seedDefaultPreset } = await import("../../packages/server/src/db/seed.js");
+const { restoreStockPresetDefaults, seedDefaultPreset } = await import("../../packages/server/src/db/seed.js");
 const { createFileNativeDB } = await import("../../packages/server/src/db/file-backed-store.js");
 const { createAppSettingsStorage } = await import("../../packages/server/src/services/storage/app-settings.storage.js");
 const { createPromptsStorage } = await import("../../packages/server/src/services/storage/prompts.storage.js");
@@ -134,6 +134,15 @@ try {
   const userPreset = await storage.create({ name: "My preset" });
   assert.ok(userPreset);
   assert.equal((await call("POST", `/${userPreset.id}/restore-defaults`)).statusCode, 409, "only stock restores");
+
+  // An edit sent while a restore runs lands after it, and still reads as an edit rather than as the defaults.
+  await Promise.all([
+    restoreStockPresetDefaults(db, original.id),
+    storage.update(original.id, { description: "Typed during restore" }),
+  ]);
+  const editedDuringRestore = await full();
+  assert.equal(editedDuringRestore.preset.description, "Typed during restore", "the edit lands after the restore");
+  assert.equal(editedDuringRestore.stockCustomized, true, "the edit is not recorded as the stock defaults");
 
   // A picture counts as an edit, and deleting the stock preset restores it instead of removing it.
   const upload = await call("POST", `/${original.id}/image`, { image: ONE_PIXEL_PNG });

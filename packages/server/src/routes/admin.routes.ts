@@ -16,7 +16,8 @@ import {
 } from "@marinara-engine/shared";
 import { DATA_DIR } from "../utils/data-dir.js";
 import * as schema from "../db/schema/index.js";
-import { isStockPresetCustomized, restoreStockPresetDefaults } from "../db/seed.js";
+import { isStockPresetCustomized } from "../db/seed.js";
+import { restoreStockPreset } from "./prompts.routes.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import {
   ADMIN_EXPUNGE_RATE_LIMIT,
@@ -442,7 +443,7 @@ export async function adminRoutes(app: FastifyInstance) {
       )[0];
       const stockPreset = (
         await db
-          .select({ id: schema.promptPresets.id })
+          .select({ id: schema.promptPresets.id, imagePath: schema.promptPresets.imagePath })
           .from(schema.promptPresets)
           .where(eq(schema.promptPresets.systemKey, MARINARA_UNIVERSAL_PRESET_SYSTEM_KEY))
           .limit(1)
@@ -476,8 +477,8 @@ export async function adminRoutes(app: FastifyInstance) {
           .where(eq(schema.promptPresets.id, stockPresetId));
       }
       // The built-in preset stays, back at its defaults if it was edited.
-      if (stockPresetId && (await isStockPresetCustomized(db, stockPresetId))) {
-        await restoreStockPresetDefaults(db, stockPresetId);
+      if (stockPreset && (await isStockPresetCustomized(db, stockPreset.id))) {
+        await restoreStockPreset(db, stockPreset);
       }
       await runDelete("library_folders:presets", () =>
         db.delete(schema.libraryFolders).where(eq(schema.libraryFolders.scope, "presets")).run(),

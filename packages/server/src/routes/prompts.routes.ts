@@ -22,6 +22,7 @@ import {
 } from "@marinara-engine/shared";
 import type { ExportEnvelope } from "@marinara-engine/shared";
 import { createPromptsStorage } from "../services/storage/prompts.storage.js";
+import type { DB } from "../db/connection.js";
 import { assemblePrompt, normalizeChatMacroVariables, type AssemblerInput } from "../services/prompt/index.js";
 import { parsePresetParameters } from "../services/prompt/assembler.js";
 import { resolveReasoningMacroValue } from "../services/generation/provider-generation-runtime.js";
@@ -86,6 +87,13 @@ async function removePromptImageIfUnreferenced(
       logger.warn(error, "Could not remove unreferenced preset image %s", filepath);
     }
   }
+}
+
+/** Puts the bundled version back in the built-in preset, keeping its id and default star, and drops its picture. */
+export async function restoreStockPreset(db: DB, preset: { id: string; imagePath: string | null }) {
+  const restored = await restoreStockPresetDefaults(db, preset.id);
+  await removePromptImageIfUnreferenced(createPromptsStorage(db), preset.imagePath);
+  return restored;
 }
 
 function safeAsciiDownloadName(value: string): string {
@@ -222,26 +230,19 @@ export async function promptsRoutes(app: FastifyInstance) {
     return updated;
   });
 
-  /** Puts the bundled version back in the built-in preset, keeping its id and default star. */
-  async function restoreStockPreset(preset: { id: string; imagePath: string | null }) {
-    const restored = await restoreStockPresetDefaults(app.db, preset.id);
-    await removePromptImageIfUnreferenced(storage, preset.imagePath);
-    return restored;
-  }
-
   app.post<{ Params: { id: string } }>("/:id/restore-defaults", async (req, reply) => {
     const preset = await storage.getById(req.params.id);
     if (!preset) return notFound(reply, "Preset not found");
     if (!isStockMarinaraUniversalPreset(preset)) {
       return reply.status(409).send({ error: "Only the built-in preset has defaults to restore." });
     }
-    return restoreStockPreset(preset);
+    return restoreStockPreset(app.db, preset);
   });
 
   app.delete<{ Params: { id: string } }>("/:id", async (req, reply) => {
     const preset = await storage.getById(req.params.id);
     // Deleting the built-in preset restores its defaults, so the chats that use it keep it.
-    if (preset && isStockMarinaraUniversalPreset(preset)) return restoreStockPreset(preset);
+    if (preset && isStockMarinaraUniversalPreset(preset)) return restoreStockPreset(app.db, preset);
     await storage.remove(req.params.id);
     await removePromptImageIfUnreferenced(storage, preset?.imagePath ?? null);
     return reply.status(204).send();
