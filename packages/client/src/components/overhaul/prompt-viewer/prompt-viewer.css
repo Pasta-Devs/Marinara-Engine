@@ -2769,6 +2769,17 @@
   flex-direction: column;
   container: kaio / inline-size;
 }
+/* The page is one opaque sheet. It is also a .ov-table-wrap, so a theme that paints its Library tables as paper,
+   plates or frames paints AIO the same way (as Docs); otherwise the card colour over the page colour, which stays
+   solid even where --card is see-through. The table frame's own box (border, corners, scroll) is undone. */
+.ov-prompt-viewer.ov-table-wrap {
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background-color: var(--background);
+  background-image: linear-gradient(var(--card), var(--card));
+  container: kaio / inline-size;
+}
 .ov-prompt-viewer .kaio-overlay {
   position: relative;
   inset: auto;

@@ -93,3 +93,13 @@ for (const file of [
 ]) {
   assert.doesNotMatch(source(file), /<select\b/u, file);
 }
+
+// AIO opaque background: the page is one opaque sheet that themes paint like their Library tables (as Docs).
+assert.match(
+  source("components/overhaul/prompt-viewer/PromptViewerPage.tsx"),
+  /className="ov-prompt-viewer ov-table-wrap" data-component="PromptViewer"/u,
+);
+assert.match(
+  source("components/overhaul/prompt-viewer/prompt-viewer.css"),
+  /\.ov-prompt-viewer\.ov-table-wrap \{[^}]*background-color: var\(--background\);\s*background-image: linear-gradient\(var\(--card\), var\(--card\)\);\s*container: kaio \/ inline-size;/u,
+);
