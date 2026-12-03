@@ -358,7 +358,7 @@ export function OvViewer({
           {listLabel}
           {listNote ? <small>{listNote}</small> : null}
         </p>
-        <div className="ov-vw__list" role="listbox" aria-label={listLabel}>
+        <nav className="ov-vw__list" aria-label={listLabel}>
           {total === 0 && !landing ? <p className="ov-vw__empty">{emptyList}</p> : null}
           {total === 0 && landing && search ? <p className="ov-vw__empty">{localize("No matches.")}</p> : null}
           {visible.map((group) => {
@@ -437,9 +437,6 @@ export function OvViewer({
                       return (
                         <div
                           key={row.id}
-                          role="option"
-                          tabIndex={0}
-                          aria-selected={selecting ? checked : row.id === selectedId}
                           className={cn(
                             "ov-vw__row",
                             !selecting && row.id === selectedId && "is-on",
@@ -447,22 +444,23 @@ export function OvViewer({
                             row.dim && "is-dim",
                           )}
                           {...(rowMenu && kit?.rowDrag ? kit.rowDrag(row.id, folder?.dropId ?? null) : {})}
-                          onClick={pick}
                           onContextMenu={
                             rowMenu && kit
                               ? (event) => kit.menu.openFromEvent(event, rowMenu.title, rowMenu.actions)
                               : undefined
                           }
-                          onKeyDown={(event) => {
-                            if (event.key === "Enter" || event.key === " ") {
-                              event.preventDefault();
-                              pick();
-                            }
-                          }}
+                        >
+                          {/* One real button picks the row; the switch, star and ⋯ sit beside it, never inside it. */}
+                          <button
+                            type="button"
+                            className="ov-vw__rowpick"
+                            aria-current={!selecting && row.id === selectedId ? "true" : undefined}
+                            aria-pressed={selecting ? checked : undefined}
+                            onClick={pick}
                         >
                           {selecting ? (
                             <span className="ov-vw__lead">
-                              <KitCheck checked={checked} label={row.name} />
+                                <KitCheck checked={checked} label={row.name} decorative />
                             </span>
                           ) : row.lead ? (
                             <span className="ov-vw__lead">{row.lead}</span>
@@ -471,10 +469,12 @@ export function OvViewer({
                             <span className="ov-vw__name">{row.name}</span>
                             {row.sub ? <small className={cn(row.monoSub && "is-mono")}>{row.sub}</small> : null}
                           </span>
+                          </button>
                           {row.trail ? <span className="ov-vw__trail">{row.trail}</span> : null}
                           {rowMenu && kit ? (
                             <KitMoreButton
-                              label={rowMenu.title}
+                              label={localize("More actions for {{value1}}").replace("{{value1}}", rowMenu.title)}
+                              title={localize("More actions")}
                               onOpen={(event) =>
                                 kit.menu.openFromEvent(event, rowMenu.title, rowMenu.actions, "button")
                               }
@@ -486,7 +486,7 @@ export function OvViewer({
               </section>
             );
           })}
-        </div>
+        </nav>
         {kit ? <KitBulkBar selection={kit.selection} actions={kit.bulkActions} /> : null}
         {kit?.menu.node}
       </aside>
@@ -573,7 +573,10 @@ export function OvRegexViewer({ children }: { children: ReactNode }) {
           on={enabled}
           held={enabled && !!script.pausedByFolder}
           title={enabled && script.pausedByFolder ? translate("regex.library.pausedByFolder") : undefined}
-          label={localize(enabled ? "Disable regex" : "Enable regex")}
+          label={localize(enabled ? "Disable regex {{value1}}" : "Enable regex {{value1}}").replace(
+            "{{value1}}",
+            script.name || localize("Untitled script"),
+          )}
           onChange={(next) => updateRegex.mutate({ id: script.id, enabled: next })}
         />
       ),
@@ -756,7 +759,7 @@ export function OvToolsViewer({ children }: { children: ReactNode }) {
           trail: (
             <Toggle
               on={enabled}
-              label={localize(enabled ? "Turn off" : "Turn on")}
+              label={localize(enabled ? "Turn off {{value1}}" : "Turn on {{value1}}").replace("{{value1}}", tool.name)}
               onChange={(next) => updateTool.mutate({ id: tool.id, enabled: next })}
             />
           ),

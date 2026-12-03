@@ -539,6 +539,7 @@ export function GameInput({
                 value={customDice}
                 onChange={(e) => setCustomDice(e.target.value)}
                 placeholder={localizeUi("ui.game.gameinput.text3d82")}
+                aria-label={t("game.input.customRollLabel")}
                 className="h-full w-full min-w-0 rounded-[inherit] bg-transparent px-1.5 outline-none placeholder:text-foreground/35"
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && customDice.trim()) {
@@ -556,9 +557,11 @@ export function GameInput({
                   setCustomDice("");
                 }
               }}
+              aria-label={t("game.input.rollCustom")}
+              title={t("game.input.rollCustom")}
               className="mari-chat-style-control mari-chat-dice-control flex h-[26px] items-center rounded bg-foreground/10 px-1.5 text-foreground/70 hover:bg-foreground/15"
             >
-              <Send size={14} />
+              <Send size={14} aria-hidden="true" />
             </button>
           </div>
         </div>

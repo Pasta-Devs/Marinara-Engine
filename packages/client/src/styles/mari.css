@@ -495,6 +495,10 @@ html[data-marinara-effects-paused="true"] .mari-workspace-glow-band::after {
     opacity: 0.8;
   }
 }
+/* The same still look with the app's own Reduce motion (its kill rule only stops the motion; QC panel 4 #39). */
+:root[data-marinara-reduced-effects="true"] [data-mari-field][data-mari-pulse]::before {
+  opacity: 0.8;
+}
 
 @keyframes mari-pill-waver {
   from {
@@ -2626,6 +2630,31 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   }
 }
 
+/* A touch tablet's header has room for the names but no hover to show the tooltips: each tool's name sits under its
+   icon, small, as on the phone (QC panel 4 #42). */
+@media (pointer: coarse) {
+  @container mari-header (min-width: 25rem) and (max-width: 45.99rem) {
+    .mari-window-header__tool:not(#mari-hdr) {
+      width: auto;
+      min-width: 2.25rem;
+      height: auto;
+      min-height: 2.5rem;
+      flex-direction: column;
+      gap: 0.125rem;
+      padding: 0.25rem 0.375rem;
+      border-radius: 0.625rem;
+    }
+
+    .mari-window-header__label {
+      display: block;
+      font-size: 0.5625rem;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+    }
+  }
+}
+
 .mari-window-header__tool:not(#mari-hdr)[aria-expanded="true"] {
   border-color: var(--marinara-chat-chrome-button-border-active);
   background: var(--marinara-chat-chrome-button-bg-active);
@@ -2686,6 +2715,11 @@ html[data-marinara-effects-paused="true"] .mari-status-shimmer[data-active="true
     color: var(--muted-foreground);
   }
 }
+:root[data-marinara-reduced-effects="true"] .mari-status-shimmer[data-active="true"] {
+  animation: none;
+  background: none;
+  color: var(--muted-foreground);
+}
 
 .mari-omnibar-header-slot .mari-omnibar-header-destinations {
   display: flex;
@@ -2706,6 +2740,30 @@ html[data-marinara-effects-paused="true"] .mari-status-shimmer[data-active="true
 
 .mari-omnibar-header-slot .mari-omnibar-header-destinations .mari-omnibar-header-destination-label-short {
   display: none;
+}
+
+/* Her destinations in a narrow side panel: the full names while they fit, then the short ones, then the icons alone
+   (with their counts), never a name cut to "Cl" (QC panel 4 #42). Phones keep their stacked labels below. */
+.mari-omnibar-header-slot.mari-omnibar-header-row {
+  container: mari-destinations / inline-size;
+}
+
+@media (min-width: 30.01rem) {
+  @container mari-destinations (width < 28rem) {
+    .mari-omnibar-header-slot .mari-omnibar-header-destinations .mari-omnibar-header-destination-label-full {
+      display: none;
+    }
+
+    .mari-omnibar-header-slot .mari-omnibar-header-destinations .mari-omnibar-header-destination-label-short {
+      display: inline;
+    }
+  }
+
+  @container mari-destinations (width < 20rem) {
+    .mari-omnibar-header-slot .mari-omnibar-header-destinations .mari-omnibar-header-destination-label-short {
+      display: none;
+    }
+  }
 }
 
 /* A phone shows icon + a short visible label stacked underneath; the full label stays for aria/title. The four share the free width and the count sits on the icon's corner, so none of them clips
@@ -4821,6 +4879,10 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
     animation: none;
     stroke-dashoffset: 0;
   }
+}
+:root[data-marinara-reduced-effects="true"] .mari-work-timeline__done-mark circle,
+:root[data-marinara-reduced-effects="true"] .mari-work-timeline__done-mark path {
+  stroke-dashoffset: 0;
 }
 
 .mari-reasoning-panel__ticker {

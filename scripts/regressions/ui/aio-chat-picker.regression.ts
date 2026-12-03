@@ -7,6 +7,7 @@ import {
   chatPickerOptions,
   followedChatId,
 } from "../../../packages/client/src/components/overhaul/prompt-viewer/prompt-viewer-console.js";
+import { followedOpenChat } from "../../../packages/client/src/components/overhaul/prompt-viewer/followed-chat.js";
 
 const chats = [
   { id: "old", name: "Old run", mode: "roleplay", lastMessageAt: "2026-11-01T10:00:00Z" },
@@ -27,6 +28,12 @@ assert.deepEqual(
 assert.equal(options[0].name, "Open chat (Quick question)", "the follow row names the open chat");
 assert.equal(options[2].name, "Quick question · Conversation", "each chat shows its mode");
 assert.equal(options[3].name, "Untitled chat · Game");
-assert.equal(chatPickerOptions(chats, null)[0].name, "Open chat (none open)");
+assert.equal(chatPickerOptions(chats, null)[0].name, "No chat open");
+// QC panel 4 #34: after Home no chat is on screen, but the chat tab you were on last is what it follows.
+assert.equal(chatPickerOptions(chats, "dm", true)[0].name, "Last chat you had open (Quick question)");
+assert.equal(followedOpenChat("dm", ["old"], ["old"]).id, "dm", "the open chat wins");
+assert.deepEqual(followedOpenChat(null, ["old", "dm"], ["dm", "old", "gone"]), { id: "old", viaTab: true });
+assert.deepEqual(followedOpenChat(null, ["old", "dm"], []), { id: "dm", viaTab: true }, "else the last chat tab");
+assert.deepEqual(followedOpenChat(null, [], ["gone"]), { id: null, viaTab: false }, "no chat tabs: none");
 
 console.log("AIO chat picker: ok");

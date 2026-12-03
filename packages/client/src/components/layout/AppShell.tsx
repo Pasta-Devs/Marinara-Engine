@@ -2,6 +2,7 @@
 // Layout: Main App Shell (Discord-like three-column)
 // ──────────────────────────────────────────────
 import { useKeepFocusOnPage } from "../../hooks/use-keep-focus-on-page";
+import { prefersReducedMotion } from "../../lib/reduced-motion";
 import { useDeviceWalkthroughDue } from "../../hooks/use-device-walkthrough-due";
 import { useCenterPageOpen } from "../../hooks/use-chat-theme";
 import { useQueryClient } from "@tanstack/react-query";
@@ -1139,7 +1140,7 @@ export function AppShell({
       return;
     }
     // Matches the globals.css rule that turns the slide off (reduced motion): nothing to wait for.
-    const noSlide = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const noSlide = prefersReducedMotion();
     if (!chatUiInsetPublishedRef.current || noSlide) return publish();
     // A root style write restyles the whole app. Publish once a sidebar has slid or a resize drag has
     // paused, not in the frame that starts the slide or on every drag move. Only floating chat UI reads it.

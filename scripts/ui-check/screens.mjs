@@ -850,7 +850,7 @@ export function screenList(ids) {
       run: open.library("rulesets"),
       walkTabs: false,
       then: openAsset({
-        item: '.ov-vw__row[role=option]:has-text("Gravewatch")',
+        item: '.ov-vw__rowpick:has-text("Gravewatch")',
         opened: '[data-component="RulesetSummary"]',
       }),
     },

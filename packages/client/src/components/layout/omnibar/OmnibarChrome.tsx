@@ -310,10 +310,12 @@ export function OmnibarFooter({
   // New layout: ⌘J opens her full chat page; ⌘↵ and her head open the small window.
   const overhaul = useOverhaulStore((state) => state.enabled);
   return (
-    <footer className="flex min-h-10 shrink-0 items-center justify-between gap-3 border-t border-[var(--border)] px-3 text-[0.6875rem] text-[var(--muted-foreground)]">
+    // Each hint stays on one line; when they don't all fit, the line breaks between hints, never inside one
+    // ("Arrow keys / move": QC panel 4 #51).
+    <footer className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-t border-[var(--border)] px-3 py-1 text-[0.6875rem] text-[var(--muted-foreground)]">
       {/* The conditional hints group to the left so the two permanent
                 hints keep their positions as rows gain and lose shortcuts. */}
-      <span className="mari-kbd-hint hidden items-center gap-4 sm:flex">
+      <span className="mari-kbd-hint hidden flex-wrap items-center gap-x-4 gap-y-0.5 whitespace-nowrap sm:flex">
         <span>{t("commandCenter.keyboard.move", "Arrow keys move")}</span>
         {inlineSuffix ? (
           <span>{t("commandCenter.keyboard.complete", "⇥ Complete")}</span>
@@ -337,7 +339,7 @@ export function OmnibarFooter({
           </span>
         ) : null}
       </span>
-      <span className="flex min-w-0 items-center gap-3">
+      <span className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-0.5 whitespace-nowrap">
         <span className="mari-kbd-hint hidden sm:inline">
           {overhaul
             ? t("commandCenter.keyboard.openMariChat", "{{mod}}+J Open Professor Mari chat", {

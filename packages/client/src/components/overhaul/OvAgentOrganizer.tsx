@@ -23,6 +23,7 @@ import { toast } from "sonner";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import type { CapabilityStoreKit } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
+import { tabPlaceKey, useTabPlace } from "../../lib/tab-place";
 import { translate } from "../../localization/i18n";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { EditorCrumbs } from "./EditorRail";
@@ -266,7 +267,8 @@ function Row({ entry, settings }: { entry: OrganizerEntry; settings: boolean }) 
       tabIndex={0}
       onClick={() => openEntry(entry)}
       onKeyDown={(event) => {
-        if (event.key === "Enter") openEntry(entry);
+        // Enter on Get or Update inside the row belongs to that button.
+        if (event.target === event.currentTarget && event.key === "Enter") openEntry(entry);
       }}
       onContextMenu={(event) => {
         event.preventDefault();
@@ -295,21 +297,15 @@ function Card({ entry, settings }: { entry: OrganizerEntry; settings: boolean })
   const openEntry = useOpenEntry(settings);
   const shown = useShownEntry(entry);
   return (
-    <div
-      className="ov-org-card"
-      data-ov-org-row
-      role="button"
-      tabIndex={0}
-      onClick={() => openEntry(entry)}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") openEntry(entry);
-      }}
-    >
+    // The card is not a button itself (Get sits inside it): its name is, and a click anywhere on it opens it too.
+    <div className="ov-org-card" data-ov-org-row onClick={() => openEntry(entry)}>
       <StoreBanner entry={entry} sizes="(min-width: 1024px) 30vw, 50vw" className="ov-org-card__art" />
       <div className="ov-org-card__foot">
         <AgentIcon entry={entry} className="ov-org__icon ov-org__icon--lg" />
         <span className="ov-org-card__text">
-          <b>{shown.name}</b>
+          <button type="button" className="ov-org-card__open">
+            <b>{shown.name}</b>
+          </button>
           <span>{taglineOf(entry, shown.description)}</span>
         </span>
         <OvAgentAction entry={entry} />
@@ -410,6 +406,8 @@ export interface OvAgentOrganizerProps {
   onInstallKit: (kit: Kit) => void;
 }
 
+const AGENTS_PLACE_KEY = tabPlaceKey("library", "agents");
+
 export function OvAgentOrganizer(props: OvAgentOrganizerProps) {
   const { all, entries, updates, query, setQuery, modeFilter, setModeFilter, page, agentEntry } = props;
   const localize = useLocalizedUiText();
@@ -420,10 +418,14 @@ export function OvAgentOrganizer(props: OvAgentOrganizerProps) {
   const ovMobile = useOverhaulMobile();
   const openAgentDetail = useUIStore((s) => s.openAgentDetail);
   // This is the Library's Agents page, so it opens on what the user has.
-  const [tab, setTab] = useState<Tab>(
+  // Kept for the Agents page while the window is open, so Back or the "Agents" crumb from an agent's page returns to
+  // the Available list it was opened from, not Installed (QC panel 4 #22).
+  const [tab, setTab] = useTabPlace<Tab>(AGENTS_PLACE_KEY, "tab", () =>
     page.kind === "updates" ? "updates" : page.kind === "section" ? "available" : "installed",
   );
-  const [section, setSection] = useState<OrganizerSectionId | "all">(page.kind === "section" ? page.id : "all");
+  const [section, setSection] = useTabPlace<OrganizerSectionId | "all">(AGENTS_PLACE_KEY, "section", () =>
+    page.kind === "section" ? page.id : "all",
+  );
   const [sort, setSort] = useState<SortKey>("section");
   const [gallery, setGalleryState] = useState(readGallery);
   const setGallery = (next: boolean) => {
@@ -852,7 +854,7 @@ function OwnRows({ rows, tools }: { rows: readonly OvAgentRow[]; tools: OwnTools
             onClick={() => activate(row)}
             onContextMenu={actions ? (event) => tools.menu.openFromEvent(event, row.name, actions) : undefined}
             onKeyDown={(event) => {
-              if (event.key === "Enter") activate(row);
+              if (event.target === event.currentTarget && event.key === "Enter") activate(row);
             }}
           >
             <td>
@@ -871,7 +873,8 @@ function OwnRows({ rows, tools }: { rows: readonly OvAgentRow[]; tools: OwnTools
               </button>
               {actions ? (
                 <KitMoreButton
-                  label={localize("More actions")}
+                  label={localize("More actions for {{value1}}").replace("{{value1}}", row.name)}
+                  title={localize("More actions")}
                   onOpen={(event) => tools.menu.openFromEvent(event, row.name, actions, "button")}
                 />
               ) : null}
@@ -896,13 +899,8 @@ function OwnCard({ row, tools }: { row: OvAgentRow; tools: OwnTools }) {
     <div
       className={cn("ov-org-card", checked && "is-selected")}
       data-ov-org-row
-      role="button"
-      tabIndex={0}
       onClick={activate}
       onContextMenu={actions ? (event) => tools.menu.openFromEvent(event, row.name, actions) : undefined}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") activate();
-      }}
     >
       <div className="ov-org-card__art ov-org-card__art--own" style={{ background: swatch(row.id) }}>
         {tools.selection.on && actions ? (
@@ -913,7 +911,8 @@ function OwnCard({ row, tools }: { row: OvAgentRow; tools: OwnTools }) {
         {actions ? (
           <KitMoreButton
             className="ov-card__more"
-            label={localize("More actions")}
+            label={localize("More actions for {{value1}}").replace("{{value1}}", row.name)}
+            title={localize("More actions")}
             onOpen={(event) => tools.menu.openFromEvent(event, row.name, actions, "button")}
           />
         ) : null}

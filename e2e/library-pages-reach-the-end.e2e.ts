@@ -113,7 +113,7 @@ test.describe("Library pages reach their last row", () => {
 
       // Connections: open the viewer, then every account, model and built-in model page beside the list.
       await page.locator("main.mari-main").getByText("Built-in model (decisions)", { exact: true }).first().click();
-      const rows = page.locator(".ov-vw__list [role='option'], .ov-vw__list .ov-vw__gopen");
+      const rows = page.locator(".ov-vw__list .ov-vw__rowpick, .ov-vw__list .ov-vw__gopen");
       await expect(rows.first()).toBeVisible();
       const count = await rows.count();
       expect(count).toBeGreaterThan(5);

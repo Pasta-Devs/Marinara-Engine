@@ -188,10 +188,13 @@ export function useKitMenu() {
 /** The "⋯" button at the end of a row or on a card. */
 export function KitMoreButton({
   label,
+  title,
   onOpen,
   className,
 }: {
   label: string;
+  /** Tooltip, when it should be shorter than the spoken name ("More actions" for "More actions for Default"). */
+  title?: string;
   onOpen: (event: MouseEvent<HTMLButtonElement>) => void;
   className?: string;
 }) {
@@ -200,7 +203,7 @@ export function KitMoreButton({
       type="button"
       className={cn("ov-kit-more", className)}
       aria-label={label}
-      title={label}
+      title={title ?? label}
       aria-haspopup="menu"
       onClick={(event) => {
         event.stopPropagation();
@@ -361,9 +364,21 @@ export function moveInCardGrid(event: ReactKeyboardEvent<HTMLElement>) {
   next.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
-export function KitCheck({ checked, label }: { checked: boolean; label: string }) {
+export function KitCheck({
+  checked,
+  label,
+  decorative,
+}: {
+  checked: boolean;
+  label: string;
+  /** The look only: the button around it carries the state (aria-pressed), so it is hidden from screen readers. */
+  decorative?: boolean;
+}) {
   return (
-    <span className={cn("ov-kit-check", checked && "is-on")} role="checkbox" aria-checked={checked} aria-label={label}>
+    <span
+      className={cn("ov-kit-check", checked && "is-on")}
+      {...(decorative ? { "aria-hidden": true } : { role: "checkbox", "aria-checked": checked, "aria-label": label })}
+    >
       {checked ? <CheckSquare size={16} aria-hidden="true" /> : <Square size={16} aria-hidden="true" />}
     </span>
   );

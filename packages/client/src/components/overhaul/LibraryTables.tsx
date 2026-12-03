@@ -400,8 +400,10 @@ function ListPage<T extends { id: string }>({
       onClick={(event) => activate(row, event)}
       onFocus={pickOnKeyboardFocus(row)}
       onKeyDown={(event) => {
+        // Only keys on the row itself: Enter on its ⋯ or a Get button inside belongs to that button.
+        if (event.target !== event.currentTarget) return;
         if (event.key === "Enter") activate(row);
-        else if (uwOn && event.target === event.currentTarget) stepRow(event);
+        else if (uwOn) stepRow(event);
       }}
       {...rowProps(row, folderId)}
     >
@@ -415,7 +417,8 @@ function ListPage<T extends { id: string }>({
       {kit ? (
         <td className="ov-table__more">
           <KitMoreButton
-            label={localize("More actions")}
+            label={localize("More actions for {{value1}}").replace("{{value1}}", kit.rowTitle(row))}
+            title={localize("More actions")}
             onOpen={(event) => kit.menu.openFromEvent(event, kit.rowTitle(row), kit.rowActions(row), "button")}
           />
         </td>
@@ -432,7 +435,8 @@ function ListPage<T extends { id: string }>({
       more: kit ? (
         <KitMoreButton
           className="ov-card__more"
-          label={localize("More actions")}
+          label={localize("More actions for {{value1}}").replace("{{value1}}", kit.rowTitle(row))}
+          title={localize("More actions")}
           onOpen={(event) => kit.menu.openFromEvent(event, kit.rowTitle(row), kit.rowActions(row), "button")}
         />
       ) : null,
@@ -966,7 +970,7 @@ function LorebookSetsPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
                       className={cn(open && "is-selected")}
                       onClick={toggle}
                       onKeyDown={(event) => {
-                        if (event.key === "Enter") toggle();
+                        if (event.target === event.currentTarget && event.key === "Enter") toggle();
                       }}
                     >
                       <td className="ov-table__name">

@@ -833,6 +833,9 @@ export function SettingsSwitch({
   const localizedLabel = localizeStringNode(label, localize);
   const localizedDescription = localizeStringNode(description, localize);
   const localizedTitle = title ? localize(title) : undefined;
+  // A rich label (a styled <span>, like RGB Mode's) is not a string, so the switch points at it by id instead.
+  const labelId = `${inputId}-label`;
+  const richLabel = !!localizedLabel && typeof localizedLabel !== "string";
   const switchControl = (
     <Switch
       id={inputId}
@@ -841,14 +844,15 @@ export function SettingsSwitch({
       disabled={disabled}
       title={localizedTitle}
       // The visible label names it through <label for> too, but WebKit left these switches nameless for VoiceOver
-      // (QC panel 3 p4-17, p8-12): a plain-text label is also its aria-label.
+      // (QC panel 3 p4-17, p8-12): a plain-text label is also its aria-label, and a rich one its aria-labelledby.
       aria-label={
         typeof localizedLabel === "string" && localizedLabel
           ? localizedLabel
-          : !label && ariaLabel
+          : ariaLabel
             ? localize(ariaLabel)
             : undefined
       }
+      aria-labelledby={richLabel && !ariaLabel ? labelId : undefined}
       className={switchClassName}
     />
   );
@@ -867,14 +871,22 @@ export function SettingsSwitch({
           <LabelWithHelp
             label={localizedLabel}
             wrap={(text) => (
-              <label htmlFor={inputId} className={cn("min-w-0", disabled ? "cursor-not-allowed" : "cursor-pointer")}>
+              <label
+                id={richLabel ? labelId : undefined}
+                htmlFor={inputId}
+                className={cn("min-w-0", disabled ? "cursor-not-allowed" : "cursor-pointer")}
+              >
                 {text}
               </label>
             )}
             help={<HelpTooltip text={localize(help)} className="ml-1.5 align-[-0.125em]" />}
           />
         ) : (
-          <label htmlFor={inputId} className={cn("min-w-0", disabled ? "cursor-not-allowed" : "cursor-pointer")}>
+          <label
+            id={richLabel ? labelId : undefined}
+            htmlFor={inputId}
+            className={cn("min-w-0", disabled ? "cursor-not-allowed" : "cursor-pointer")}
+          >
             {localizedLabel}
           </label>
         )}

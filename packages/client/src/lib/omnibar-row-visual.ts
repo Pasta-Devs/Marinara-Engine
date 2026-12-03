@@ -58,7 +58,10 @@ const ROW_ICONS: Record<string, LucideIcon> = { "try:search": Search, "try:comma
 type VisualRow = OmnibarResult & { command?: { icon?: CommandIcon; kind: CommandKind } };
 
 /** The plain entity row (`character:<id>`, `chat:<id>`, …) a row is about, if any. */
-export function omnibarRecordRowId(result: Pick<OmnibarResult, "id" | "category" | "action">): string | undefined {
+export function omnibarRecordRowId(
+  result: Pick<OmnibarResult, "id" | "category" | "action" | "pictureRowId">,
+): string | undefined {
+  if (result.pictureRowId !== undefined) return result.pictureRowId ?? undefined;
   const action = result.action;
   switch (action?.kind) {
     case "add-to-chat":

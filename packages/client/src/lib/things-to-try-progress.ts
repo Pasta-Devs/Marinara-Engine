@@ -1,7 +1,8 @@
 /**
- * "Things to try" progress kept in this browser: tasks seen done (by the server, by the app, or ticked
- * by hand), tasks skipped, and Explorer achievements already sent. Once a task is seen done it stays
- * done here, so deleting the chat that showed it doesn't untick it.
+ * "Things to try" progress: tasks seen done (by the server, by the app, or ticked by hand), tasks skipped, and Explorer
+ * achievements already sent. Once a task is seen done it stays done, so deleting the chat that showed it doesn't untick
+ * it. Kept in this browser and on the server, merged, so every device shows the same count and the same next steps
+ * (QC panel 4 #43: 7 of 10 on the computer, 4 of 10 on the tablet).
  */
 import type { DiscoveryTrailId } from "@marinara-engine/shared";
 import { markFeatureTipSeen, type FeatureTipId } from "./feature-tips";
@@ -146,4 +147,97 @@ export function hotTrail(state: ThingsToTryState, now = Date.now()): DiscoveryTr
     if (task && (!best || at > best.at)) best = { trail: task.trail, at };
   }
   return best?.trail ?? null;
+}
+
+// ── The same progress on every device ──
+
+/** Where the server keeps it (the per-user app settings). */
+export const THINGS_TO_TRY_SETTINGS_PATH = "/app-settings/things_to_try_progress";
+const SYNC_DEBOUNCE_MS = 2000;
+
+function earliest(a: Record<string, number>, b: Record<string, number>): Record<string, number> {
+  const out = { ...a };
+  for (const [id, at] of Object.entries(b)) {
+    if (typeof at !== "number") continue;
+    out[id] = out[id] === undefined ? at : Math.min(out[id]!, at);
+  }
+  return out;
+}
+
+/**
+ * Two devices' progress as one: everything done or skipped on either, at the earlier time; a hand tick only where the
+ * task is done; started once either has started (a merge never resets it).
+ */
+export function mergeThingsToTry(local: ThingsToTryState, remote: ThingsToTryState): ThingsToTryState {
+  const done = earliest(local.done, remote.done);
+  const ticked = Object.fromEntries(
+    Object.entries(earliest(local.ticked, remote.ticked)).filter(([id]) => done[id] !== undefined),
+  );
+  return {
+    done,
+    ticked,
+    skipped: earliest(local.skipped, remote.skipped),
+    explorer: earliest(local.explorer, remote.explorer),
+    started: local.started || remote.started,
+  };
+}
+
+/** The server's copy as a state; anything unreadable is an empty one. */
+export function parseThingsToTry(value: string | null | undefined): ThingsToTryState {
+  try {
+    const parsed = JSON.parse(value ?? "null") as Partial<ThingsToTryState> | null;
+    if (!parsed || typeof parsed !== "object") return { ...EMPTY };
+    return {
+      done: record(parsed.done),
+      ticked: record(parsed.ticked),
+      skipped: record(parsed.skipped),
+      explorer: record(parsed.explorer),
+      started: parsed.started === true,
+    };
+  } catch {
+    return { ...EMPTY };
+  }
+}
+
+const sameState = (a: ThingsToTryState, b: ThingsToTryState) => JSON.stringify(a) === JSON.stringify(b);
+
+let syncStarted = false;
+
+/**
+ * Once per window: merges the server's progress into this browser's, then sends this browser's back about two seconds
+ * after each change. This browser's copy stays the offline cache.
+ */
+export function startThingsToTrySync(server: {
+  get: () => Promise<{ value: string | null } | null | undefined>;
+  put: (value: string) => Promise<unknown>;
+}) {
+  if (syncStarted || typeof window === "undefined") return;
+  syncStarted = true;
+  let timer = 0;
+  let loaded = false;
+  const push = () => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      void server.put(JSON.stringify(readThingsToTry())).catch(() => {
+        /* offline: the next change or load sends it */
+      });
+    }, SYNC_DEBOUNCE_MS);
+  };
+  window.addEventListener(THINGS_TO_TRY_CHANGED_EVENT, () => {
+    if (loaded) push();
+  });
+  void server
+    .get()
+    .then((response) => {
+      const remote = parseThingsToTry(response?.value);
+      const local = readThingsToTry();
+      const merged = mergeThingsToTry(local, remote);
+      loaded = true;
+      if (!sameState(merged, local)) write(merged);
+      if (!sameState(merged, remote)) push();
+    })
+    .catch(() => {
+      // The server was not reached: keep this browser's progress and try again next load.
+      loaded = true;
+    });
 }

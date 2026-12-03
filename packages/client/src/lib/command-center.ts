@@ -665,7 +665,12 @@ function findTopHit<T extends CommandCenterPresentableResult>(
   const word = (result: T) => name(result).includes(` ${typed}`);
   // The open chat's own rows (its tools, "This chat's settings", verb rows) may be the Top hit too, when their title
   // names the typed text; a switch or choice never is, since the Top hit is what Enter opens.
-  const own = ranked.filter((result) => CHAT_OWN_GROUPS.includes(groupOf(result)) && result.control === undefined);
+  // A feature's action on the open chat ("Peek at this chat's prompt") is one of its own rows too, though it is listed
+  // under Feature: "prompt" in a chat is its Peek, not Media's Prompt Overrides (QC panel 4 #21).
+  const opensChatTool = (result: T) => (result as { action?: { kind?: unknown } }).action?.kind === "open-chat-tool";
+  const own = ranked.filter(
+    (result) => (CHAT_OWN_GROUPS.includes(groupOf(result)) || opensChatTool(result)) && result.control === undefined,
+  );
   // A title that starts with the text beats one where only a later word does:
   // "persona" leads with Persona library, not Show Characters in Persona Pickers.
   // An exact title beats a longer title it only starts: "settings" is Settings, not Settings profiles
@@ -693,12 +698,22 @@ function findTopHit<T extends CommandCenterPresentableResult>(
   if (!candidate) return null;
   // ST-11: an exact title is lifted above a Feature row too (see presentCommandCenterResults).
   if (name(candidate) === typed && ranked.some((result) => groupOf(result) === "features")) return candidate;
-  const firstShown = COMMAND_CENTER_SEARCH_GROUP_ORDER.filter((id) => !NEVER_TOP_HIT.has(id))
-    .map((id) => ranked.find((result) => groupOf(result) === id))
-    .find(Boolean);
-  // The open chat's own rows render above every category, so with them listed the best match is not first yet.
-  const chatOwnListed = ranked.some((result) => CHAT_OWN_GROUPS.includes(groupOf(result)));
-  return firstShown === candidate && !chatOwnListed ? null : candidate;
+  // Only when nothing renders above it is the candidate already the first row. Every group counts here, the ones it
+  // is never taken from too: a Feature row above "Quick question for Harlan" for "quick" (QC panel 4 #21) left the
+  // chat third with no Top hit, and the open chat's own rows render above every category.
+  const candidateGroup = groupOf(candidate);
+  const above = COMMAND_CENTER_SEARCH_GROUP_ORDER.slice(
+    0,
+    Math.max(0, COMMAND_CENTER_SEARCH_GROUP_ORDER.indexOf(candidateGroup)),
+  );
+  const listed = (id: CommandCenterResultGroupId) => ranked.some((result) => groupOf(result) === id);
+  // A Feature row still leads a title that only has the word later on: "checkpoint" is Branches, not the chat
+  // "Seraphina - checkpoint 1" (ST-11). A title that starts with it does go above (QC panel 4 #21).
+  if (!prefix(candidate) && listed("features") && above.includes("features")) return null;
+  const anythingAbove = above.some(listed);
+  const firstOfItsGroup = ranked.find((result) => groupOf(result) === candidateGroup) === candidate;
+  const ownRow = CHAT_OWN_GROUPS.includes(candidateGroup);
+  return !anythingAbove && firstOfItsGroup && !ownRow ? null : candidate;
 }
 
 export function presentCommandCenterResults<T extends CommandCenterPresentableResult>(

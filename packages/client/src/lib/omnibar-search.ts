@@ -51,6 +51,8 @@ export type OmnibarAction =
     }
   | { kind: "refine-query"; query: string }
   | { kind: "personal-extension"; commandId: string }
+  /** Split view is open: show only the main side's page (QC panel 4 #20). */
+  | { kind: "close-split" }
   | { kind: "open-docs"; path?: string }
   | { kind: "open-faq"; itemId: string }
   | { kind: "open-global-search"; query: string }
@@ -108,6 +110,11 @@ export type OmnibarResult = {
   meta?: string;
   /** The row this one belongs to: a hit line under its chat row. */
   parentId?: string;
+  /**
+   * The record whose picture this row shows, when it is not the one its action names: a message hit shows its
+   * speaker, not the chat's cast. Null shows the row's type icon (your own message: never a character's face).
+   */
+  pictureRowId?: string | null;
   /** A chat's last activity (ms), so equal matches list the newer chat first. */
   recency?: number;
   /** Line 2 of a Continue or Recent chat row, which otherwise shows its cast. */
@@ -608,7 +615,8 @@ function scoreContainedText(query: string, values: readonly string[]) {
   return values.reduce((best, value) => {
     const normalized = normalizeCandidate(value);
     if (normalized.length < 2 || normalized.length >= query.length) return best;
-    return query.includes(normalized) ? Math.max(best, 150 + normalized.length) : best;
+    // Whole words only: "wrenquick" does not contain the chat "Wren" (QC panel 4 #21), "talk to wren" does.
+    return ` ${query} `.includes(` ${normalized} `) ? Math.max(best, 150 + normalized.length) : best;
   }, -1);
 }
 

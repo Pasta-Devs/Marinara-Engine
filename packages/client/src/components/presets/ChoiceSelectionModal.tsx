@@ -500,6 +500,20 @@ export const InlineStoryChoices = forwardRef<
         const pickedOption =
           typeof picked === "string" ? v.options.find((option) => option.value === picked) : undefined;
         const pickedHintKey = pickedOption ? plain?.options?.[pickedOption.label]?.hintKey : undefined;
+        // Before a pick, every option's meaning shows, so the choice is not made blind (QC panel 4 #25):
+        // "SFW: Romance is fine; … NSFW: Explicit content, adults only."
+        const allOptionHints = plain?.options
+          ? v.options
+              .map((option) => {
+                const hintKey = plain.options?.[option.label]?.hintKey;
+                if (!hintKey) return null;
+                const labelKey = plain.options?.[option.label]?.labelKey;
+                const name = labelKey ? localizeUi(labelKey) : readableChoiceText(option.label, localizeUi);
+                return `${name}: ${localizeUi(hintKey)}`;
+              })
+              .filter(Boolean)
+              .join(" ")
+          : "";
         const optionText = (text: string) => {
           const plainOption = plain?.options?.[text];
           return plainOption?.labelKey ? localizeUi(plainOption.labelKey) : readableChoiceText(text, localizeUi);
@@ -521,18 +535,25 @@ export const InlineStoryChoices = forwardRef<
               }
               hint={
                 waiting
-                  ? localizeUi(
-                      saveOnChange
-                        ? "chat.settings.promptPreset.storyChoices.notPicked"
-                        : "chat.setupPage.choiceRequired",
-                    )
-                  : pickedHintKey
-                    ? localizeUi(pickedHintKey)
-                    : v.multiSelect
-                      ? localizeUi("ui.presets.choiceselectionmodal.multiSelect")
-                      : v.randomPick
-                        ? localizeUi("ui.presets.choiceselectionmodal.randomPick")
-                        : undefined
+                  ? [
+                      localizeUi(
+                        saveOnChange
+                          ? "chat.settings.promptPreset.storyChoices.notPicked"
+                          : "chat.setupPage.choiceRequired",
+                      ),
+                      allOptionHints,
+                    ]
+                      .filter(Boolean)
+                      .join(". ")
+                  : !pickedOption && allOptionHints
+                    ? allOptionHints
+                    : pickedHintKey
+                      ? localizeUi(pickedHintKey)
+                      : v.multiSelect
+                        ? localizeUi("ui.presets.choiceselectionmodal.multiSelect")
+                        : v.randomPick
+                          ? localizeUi("ui.presets.choiceselectionmodal.randomPick")
+                          : undefined
               }
               top={!asDropdown}
             >

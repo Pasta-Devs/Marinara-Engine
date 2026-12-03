@@ -411,6 +411,14 @@ export const ChatSidebar = memo(function ChatSidebar() {
   const deleteChatGroup = useDeleteChatGroup();
   const bulkExportChats = useBulkExportChats();
   const activeChatId = useActiveChatIdAfterSwitch();
+  // The row lit as "on screen" follows the main side: with Professor Mari, the Docs, a Library page or an app in
+  // front of the chat (Ctrl+J from a chat), no chat is lit (QC panel 4 #20). The chat itself stays open behind it.
+  const mainShowsOtherPage = useOverhaulStore(
+    (s) =>
+      s.enabled &&
+      !!(s.activeMari || s.activeDocsTab || s.activeSchedules || s.activePromptViewer || s.activeApp || s.libraryPage),
+  );
+  const shownChatId = mainShowsOtherPage ? null : activeChatId;
   const setActiveChatId = useChatStore((s) => s.setActiveChatId);
   const unreadCounts = useChatStore((s) => s.unreadCounts);
   const hydrateUnread = useChatStore((s) => s.hydrateUnread);
@@ -1335,7 +1343,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
           relativeTime={
             row.chat.lastMessageAt ? formatRelativeContact(row.chat.lastMessageAt, presenceNow.getTime()) : null
           }
-          isActive={activeChatId === row.chat.id}
+          isActive={shownChatId === row.chat.id}
           isSelected={selectedChatIds.has(row.chat.id)}
           multiSelectMode={multiSelectMode}
           unread={unreadCounts.get(row.chat.id) ?? 0}
@@ -1452,8 +1460,8 @@ export const ChatSidebar = memo(function ChatSidebar() {
       (searchQuery.trim().length > 0 || (chat.groupId != null && expandedBranchGroups.has(chat.groupId)));
     // Collapsed, the group row stands in for whichever branch is active. Expanded, exactly one row
     // may look current — otherwise every sibling lights up at once.
-    const isGroupActive = !isExpanded && chat.groupId != null && chat.groupId === activeGroupId;
-    const isActive = activeChatId === chat.id || isGroupActive;
+    const isGroupActive = !isExpanded && shownChatId != null && chat.groupId != null && chat.groupId === activeGroupId;
+    const isActive = shownChatId === chat.id || isGroupActive;
     const isSelected = selectedChatIds.has(chat.id);
     const charIds = normalizeChatCharacterIds((chat as { characterIds?: unknown }).characterIds);
     const conversationStatusByCharacter = getConversationPresenceState(

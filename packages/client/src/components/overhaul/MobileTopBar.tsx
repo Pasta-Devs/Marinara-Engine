@@ -249,7 +249,7 @@ function AllTabsViewer({ chats, current }: { chats: Chat[]; current: OverhaulTab
         <button
           type="button"
           className={cn("ovm-round", currentKey === "prompt-viewer:main" && "is-on")}
-          aria-label={localize("AIO")}
+          aria-label={localize("AIO prompt viewer")}
           title={localize("AIO")}
           onClick={() => {
             setOpen(false);
@@ -400,7 +400,7 @@ export function OverhaulMobileTopBar() {
               <span className="sr-only">, </span>
               <span className="ovm-title__text">
                 <TabLabel tab={current} chats={chats} />
-                <span className="sr-only">, </span>
+                {/* The summary brings its own ", " for screen readers, only when it has a model to read. */}
                 <ChatSettingsSummary chat={activeChat} fallback={modeLabel} modelOnly />
               </span>
             </>

@@ -353,6 +353,10 @@ html.mari-pull-no-select * {
   opacity: 0 !important;
   transition: opacity 220ms ease-out !important;
 }
+/* The app's Reduce motion: no fade either (its kill rule loses to the !important above; QC panel 4 #39). */
+:root[data-marinara-reduced-effects="true"] .mari-pull-fadeout {
+  transition: none !important;
+}
 
 /* While the circle docks in the opened dialog, what it lands on stays hidden. */
 html[data-mari-pull-landing] [data-mari-pull-target],

@@ -33,12 +33,18 @@ export function ChatTabMode({ mode, code }: { mode: string | undefined; code: bo
               {t(CHAT_MODE_CODE_KEYS[known]!)}
             </span>
           ) : null}
-          <span className="sr-only">{t(CHAT_MODE_KIND_KEYS[known]!)}</span>
+          <span className="sr-only">{t(CHAT_MODE_SPOKEN_KEYS[known]!)}</span>
         </>
       ) : null}
     </span>
   );
 }
+// Spoken first in a title ("Conversation, Wren"), so capitalised; the kind keys above stay lower case for "Wren · roleplay".
+const CHAT_MODE_SPOKEN_KEYS: Partial<Record<string, string>> = {
+  conversation: "ui.overhaul.tab.modeConversation",
+  roleplay: "ui.overhaul.tab.modeRoleplay",
+  game: "ui.overhaul.tab.modeGame",
+};
 const CHAT_MODE_CODE_KEYS: Partial<Record<string, string>> = {
   conversation: "ui.overhaul.tab.codeConversation",
   roleplay: "ui.overhaul.tab.codeRoleplay",

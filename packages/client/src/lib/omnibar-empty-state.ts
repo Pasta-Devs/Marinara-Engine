@@ -189,6 +189,7 @@ const COMMAND_ACTIONS = new Set<NonNullable<OmnibarResult["action"]>["kind"]>([
   "start-character-chat",
   "create-named",
   "personal-extension",
+  "close-split",
 ]);
 
 /** Whether a typed pick did something (a command) rather than found something (a search). */

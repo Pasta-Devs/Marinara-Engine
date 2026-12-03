@@ -7,6 +7,7 @@
 // screen edge are left to the browser's own back/forward gesture.
 // ──────────────────────────────────────────────
 import { useRef, type PointerEvent as ReactPointerEvent, type MouseEvent as ReactMouseEvent } from "react";
+import { prefersReducedMotion } from "../../lib/reduced-motion";
 
 export type SwipeDirection = "left" | "right";
 
@@ -21,9 +22,8 @@ export const SWIPE_EDGE_PX = 20;
 /** Horizontal wins only when it is this much larger than the vertical travel. */
 export const SWIPE_AXIS_RATIO = 1.5;
 
-export function prefersReducedMotion() {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
+// The app's own Reduce motion counts as well as the system's (QC panel 4 #39).
+export { prefersReducedMotion };
 
 type Drag = {
   pointerId: number;

@@ -788,6 +788,7 @@ export function MariComposer({
             aria-activedescendant={pickerOpen ? referenceUi?.activeOptionId : undefined}
             rows={1}
             placeholder={phone ? t("home.professorMari.placeholderPhone") : t("home.professorMari.placeholder")}
+            aria-label={t("home.professorMari.composerLabel")}
             className="mari-workspace-composer__text mari-workspace-composer__input"
           />
         </div>

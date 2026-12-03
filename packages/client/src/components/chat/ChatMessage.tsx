@@ -937,8 +937,11 @@ const EditTextarea = memo(function EditTextarea({
   saving,
   onSave,
   onCancel,
+  speakerName,
 }: {
   messageId: string;
+  /** Whose message this is: the box is named "Edit message from <name>". */
+  speakerName: string;
   initialContent: string;
   fontSize: string | number | undefined;
   quoteFormat: QuoteFormat;
@@ -1041,6 +1044,7 @@ const EditTextarea = memo(function EditTextarea({
       <textarea
         ref={ref}
         data-chat-message-editor="true"
+        aria-label={localizeUi("chat.message.editLabel", { name: speakerName })}
         defaultValue={keptText ?? formatTextQuotes(initialContent, quoteFormat)}
         readOnly={saving}
         aria-busy={saving}
@@ -4150,6 +4154,7 @@ export const ChatMessage = memo(function ChatMessage({
   ) : editing ? (
     <EditTextarea
       messageId={message.id}
+      speakerName={displayName}
       initialContent={message.content}
       fontSize={chatFontSize}
       quoteFormat={quoteFormat}
@@ -4657,6 +4662,7 @@ export const ChatMessage = memo(function ChatMessage({
         {editing ? (
           <EditTextarea
             messageId={message.id}
+            speakerName={displayName}
             initialContent={message.content}
             fontSize={chatFontSize}
             quoteFormat={quoteFormat}
@@ -5705,6 +5711,7 @@ export const ChatMessage = memo(function ChatMessage({
             ) : editing ? (
               <EditTextarea
                 messageId={message.id}
+                speakerName={displayName}
                 initialContent={message.content}
                 fontSize={chatFontSize}
                 quoteFormat={quoteFormat}

@@ -16,6 +16,7 @@ import {
   type CreaturePackCreature,
 } from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
+import { prefersReducedMotion } from "../../lib/reduced-motion";
 
 /** The creature pack chosen in the library, or none (none chosen, none stored, or one that does not read). */
 export function useCreaturePack(): CreaturePack | null {
@@ -169,7 +170,7 @@ function useFlyStep(on: boolean): 0 | 1 | 2 | null {
   const [tick, setTick] = useState(0);
   useEffect(() => {
     if (!on) return;
-    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    if (prefersReducedMotion()) return;
     const timer = window.setInterval(() => setTick((value) => (value + 1) % CREATURE_FLY_STEPS.length), 180);
     return () => window.clearInterval(timer);
   }, [on]);
