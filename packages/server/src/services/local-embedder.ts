@@ -16,6 +16,7 @@ import { createRequire } from "module";
 import { dirname, join } from "path";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { logger } from "../lib/logger.js";
+import { ONNX_SESSION_OPTIONS } from "../lib/onnx-session-options.js";
 
 const MODEL_ID = "Xenova/all-MiniLM-L6-v2";
 const CACHE_DIR = join(DATA_DIR, "models");
@@ -83,6 +84,7 @@ async function getPipeline(): Promise<any> {
 
       const p = await createPipeline("feature-extraction", MODEL_ID, {
         dtype: "q8", // quantized for speed + small size
+        session_options: ONNX_SESSION_OPTIONS,
       });
 
       const elapsed = Date.now() - start;

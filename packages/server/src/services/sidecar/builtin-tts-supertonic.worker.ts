@@ -9,6 +9,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parentPort, workerData } from "node:worker_threads";
+import { ONNX_SESSION_OPTIONS } from "../../lib/onnx-session-options.js";
 
 interface SupertonicWorkerData {
   /** The model's folder: onnx/ and voice_styles/. */
@@ -117,7 +118,7 @@ try {
     ttl: { chunk_compress_factor: number; latent_dim: number };
   };
   const indexer = JSON.parse(readFileSync(join(modelDir, "onnx", "unicode_indexer.json"), "utf-8")) as number[];
-  const options = { executionProviders: ["cpu"], graphOptimizationLevel: "all" } as const;
+  const options = { ...ONNX_SESSION_OPTIONS, executionProviders: ["cpu"], graphOptimizationLevel: "all" } as const;
   const open = (name: string) => ort.InferenceSession.create(join(modelDir, "onnx", `${name}.onnx`), options);
   const [durationPredictor, textEncoder, vectorEstimator, vocoder] = await Promise.all([
     open("duration_predictor"),

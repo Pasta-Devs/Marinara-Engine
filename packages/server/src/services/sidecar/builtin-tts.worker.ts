@@ -16,6 +16,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parentPort, workerData } from "node:worker_threads";
 import { BUILTIN_TTS_ESPEAK_LANGUAGE } from "@marinara-engine/shared";
+import { ONNX_SESSION_OPTIONS } from "../../lib/onnx-session-options.js";
 import { JapaneseG2P, type JaTokenizer } from "./tts-g2p/ja.js";
 import { ChineseG2P } from "./tts-g2p/zh.js";
 import { prepareKokoroText } from "./tts-g2p/kokoro-text.js";
@@ -185,7 +186,11 @@ try {
   // one has the revision as a third part.
   const modelDir = join(modelsDir, modelId);
   const [model, tokenizer] = await Promise.all([
-    StyleTextToSpeech2Model.from_pretrained(modelDir, { dtype: "q8", local_files_only: true }),
+    StyleTextToSpeech2Model.from_pretrained(modelDir, {
+      dtype: "q8",
+      local_files_only: true,
+      session_options: ONNX_SESSION_OPTIONS,
+    }),
     AutoTokenizer.from_pretrained(modelDir, { local_files_only: true }),
   ]);
   type Tokenized = { input_ids: { dims: number[] } };

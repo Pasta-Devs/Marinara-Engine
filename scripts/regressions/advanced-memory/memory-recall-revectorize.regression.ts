@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { logger } from "../../../packages/server/src/lib/logger.js";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { availableParallelism, tmpdir } from "node:os";
 import { join } from "node:path";
 import { eq } from "../../../packages/server/src/db/file-query.js";
 import { createFileNativeDB } from "../../../packages/server/src/db/file-backed-store.js";
@@ -13,6 +14,8 @@ import {
   rebuildMemoryChunks,
 } from "../../../packages/server/src/services/memory-recall.js";
 import { createConnectionsStorage } from "../../../packages/server/src/services/storage/connections.storage.js";
+import { localEmbed } from "../../../packages/server/src/services/local-embedder.js";
+import { DATA_DIR } from "../../../packages/server/src/utils/data-dir.js";
 
 const dir = mkdtempSync(join(tmpdir(), "marinara-memory-revectorize-"));
 process.env.FILE_STORAGE_DIR = dir;
@@ -427,6 +430,61 @@ try {
 } finally {
   await db._fileStore.close();
   rmSync(dir, { recursive: true, force: true });
+}
+
+// #10197: by default ONNX Runtime pins a spinning thread to every core, so the embeddings made after each reply held
+// all six cores of a Rock Pi until it stopped responding. The local embedder asks for at most half the cores, with
+// idle threads asleep. A stand-in model (unless one is already downloaded) and a stub session: no network, no
+// inference.
+{
+  type SessionOptions = {
+    intraOpNumThreads?: number;
+    extra?: { session?: { intra_op?: { allow_spinning?: string } } };
+  };
+  const ort = createRequire(new URL("../../../packages/server/package.json", import.meta.url))("onnxruntime-node");
+  const modelDir = join(DATA_DIR, "models", "Xenova", "all-MiniLM-L6-v2");
+  const standIn = !existsSync(modelDir);
+  if (standIn) {
+    const model = { type: "WordLevel", vocab: { "[UNK]": 0 }, unk_token: "[UNK]" };
+    const tokenizer = {
+      model,
+      normalizer: null,
+      pre_tokenizer: null,
+      post_processor: null,
+      decoder: null,
+      added_tokens: [],
+    };
+    const files = {
+      "config.json": { model_type: "bert" },
+      "tokenizer_config.json": { tokenizer_class: "BertTokenizer" },
+      "tokenizer.json": tokenizer,
+    };
+    mkdirSync(join(modelDir, "onnx"), { recursive: true });
+    for (const [name, json] of Object.entries(files)) writeFileSync(join(modelDir, name), JSON.stringify(json));
+    writeFileSync(join(modelDir, "onnx", "model_quantized.onnx"), "");
+  }
+  const create = ort.InferenceSession.create;
+  const sessions: SessionOptions[] = [];
+  ort.InferenceSession.create = async (_model: unknown, options: SessionOptions) => {
+    sessions.push(options);
+    throw new Error("stub session");
+  };
+  const priorWarn = logger.warn;
+  logger.warn = (() => undefined) as typeof logger.warn;
+  try {
+    assert.equal(await localEmbed(["memory chunk"]), null, "the stub session never embeds");
+    assert.equal(sessions.length, 1, "the local embedder opens one ONNX Runtime session");
+    const threads = sessions[0]!.intraOpNumThreads ?? 0;
+    assert.ok(
+      threads >= 1 && threads <= Math.max(1, Math.floor(availableParallelism() / 2)),
+      `the local embedder uses at most half the cores (asked for ${threads || "all"} of ${availableParallelism()})`,
+    );
+    assert.equal(sessions[0]!.extra?.session?.intra_op?.allow_spinning, "0", "idle ONNX threads sleep, not spin");
+  } finally {
+    ort.InferenceSession.create = create;
+    logger.warn = priorWarn;
+    if (standIn) rmSync(modelDir, { recursive: true, force: true });
+  }
 }
 
 console.log("Memory Recall re-vectorization regression checks passed.");

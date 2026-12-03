@@ -12,6 +12,7 @@ import {
   type SidecarSpeechStatusResponse,
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
+import { ONNX_SESSION_OPTIONS } from "../../lib/onnx-session-options.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 
 const MODELS_DIR = join(DATA_DIR, "models");
@@ -385,6 +386,7 @@ class SidecarSpeechService {
         dtype: "q8",
         local_files_only: options.localFilesOnly,
         progress_callback: options.progress as never,
+        session_options: ONNX_SESSION_OPTIONS,
       })) as AsrPipeline;
       logger.info("[sidecar-speech] Loaded %s in %dms", model.repoId, Date.now() - startedAt);
       this.pipeline = loaded;
