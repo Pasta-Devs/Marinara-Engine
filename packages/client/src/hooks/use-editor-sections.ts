@@ -13,7 +13,9 @@ function scrollerFor(root: HTMLElement): HTMLElement {
 /** WebKit keeps whole-pixel scroll offsets and drops a fraction (9017.73 lands on 9017, leaving the target up to
  *  1px low), so round to the nearest pixel ourselves. */
 function topWithin(scroller: HTMLElement, target: HTMLElement) {
-  return Math.round(scroller.scrollTop + target.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 16);
+  return Math.round(
+    scroller.scrollTop + target.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 16,
+  );
 }
 
 /** The editor's existing topbar is a table of contents for one scrollable form. */
@@ -48,14 +50,32 @@ export function useEditorSections<T extends string>(
       const root = contentRef.current;
       // Ids can come from packages (Capability API `openCharacter(id, { tab })`), so escape them.
       const id = CSS.escape(section);
-      const target =
+      const find = () =>
         root?.querySelector<HTMLElement>(`[data-editor-section="${id}"]`) ??
         root?.querySelector<HTMLElement>(`[data-editor-subsection="${id}"]`) ??
         root?.querySelector<HTMLElement>(`#${id}`);
-      if (!target) return;
-      const tab = target.closest<HTMLElement>("[data-editor-section]")?.dataset.editorSection;
-      if (tab) onSectionChange(tab as T);
-      scrollToElement(target, smooth);
+      const go = (target: HTMLElement) => {
+        const tab = target.closest<HTMLElement>("[data-editor-section]")?.dataset.editorSection;
+        if (tab) onSectionChange(tab as T);
+        scrollToElement(target, smooth);
+      };
+      const target = find();
+      if (target) return go(target);
+      // A sub-section inside a section that has not loaded yet (Sprites inside Images): go to that section, which
+      // loads as it nears the view, then on to the sub-section once it is there.
+      const holder = root?.querySelector<HTMLElement>(`[data-editor-holds~="${id}"]`);
+      if (!holder) return;
+      go(holder);
+      let tries = 0;
+      const retry = () => {
+        const found = find();
+        if (found) {
+          if (navigationTargetRef.current === holder) go(found);
+          return;
+        }
+        if (++tries < 40 && navigationTargetRef.current === holder) window.setTimeout(retry, 50);
+      };
+      window.setTimeout(retry, 50);
     },
     [onSectionChange, scrollToElement],
   );
