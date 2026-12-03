@@ -137,6 +137,13 @@ try {
     assert.equal(after.find((item) => item.id === "cafe-date")!.default, undefined, "only one default");
     assert.equal(after.find((item) => item.id === "hoodie")!.images !== undefined, true, "an update keeps pictures");
 
+    // Dropping a tag also drops its stored keyword, and the notice says so (CodeRabbit on #10214).
+    const untagged = await update("miyu", { update: [{ id: "hoodie", tags: ["loungewear"] }] });
+    assert.equal(untagged.ok, true, `tag change succeeds: ${untagged.error ?? ""}`);
+    const untagNotices = (untagged.validation?.notices ?? []).map((notice) => notice.message).join("\n");
+    assert.match(untagNotices, /triggerTags home are dropped/, "a stored keyword that loses its tag is named");
+    assert.equal((await items("miyu"))[0]!.triggerTags, undefined);
+
     // Moving it back while the same call edits the hoodie (the old default) keeps it on the café date.
     const back = await update("miyu", {
       update: [

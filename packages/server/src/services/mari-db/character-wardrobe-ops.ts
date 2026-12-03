@@ -200,7 +200,8 @@ export function buildWardrobeUpdate(
     // null clears an optional field (description, tags, spriteFolderId, …).
     for (const [key, value] of Object.entries(fields)) if (value === null) delete merged[key];
     const item = storedForm(parseItem(merged, `the update to ${label(current.item!)}`));
-    notices.push(...itemNotices(fields, item));
+    // Keywords are checked as merged, so a stored keyword whose tag this update removes is reported too.
+    notices.push(...itemNotices({ ...fields, triggerTags: merged.triggerTags }, item));
     entries[index] = { raw: item, item };
     markDefault(index, fields, item);
     counts.updated++;
