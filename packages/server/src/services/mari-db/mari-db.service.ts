@@ -58,7 +58,9 @@ import { createPromptsStorage } from "../storage/prompts.storage.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
 import { runLorebookTestScan, type LorebookTestBlockReason } from "../lorebook/test-scan.js";
 import { loadLorebookIncludes } from "../lorebook/index.js";
-import { buildGenerationPromptPresetCandidates } from "../../routes/generate/prompt-preset-selection.js";
+import { findGenerationPromptPreset, previewGenerationParameters } from "../generation/parameter-preview.js";
+import { summarizeAgentModels } from "../generation/agent-model-summary.js";
+import { createLocalSidecarGenerationConnection } from "../generation/local-sidecar-generation-connection.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
 import {
   clearCharacterEmbeddedLorebook,
@@ -120,6 +122,10 @@ import {
   lorebookDecisionModeSchema,
   parseLorebookDecisionActivation,
   BUILT_IN_AGENT_MANIFESTS,
+  BUILT_IN_AGENTS,
+  LOCAL_SIDECAR_CONNECTION_ID,
+  type AgentModelSummary,
+  type AgentModelSummaryConnection,
   compareCapabilityPackageVersions,
   type CapabilityPackageVersionNote,
   type InstalledCapabilityPackage,
@@ -3274,6 +3280,43 @@ export function summarizeMergedAgentRow(manifest: BuiltInAgentManifest | undefin
   };
 }
 
+/** #10220: the id an agent's model summary is keyed by, as the Agents list opens it: type for built-ins, saved id otherwise. */
+function agentModelKey(type: unknown, id: unknown): string {
+  return BUILT_IN_AGENTS.some((agent) => agent.id === type) ? String(type) : String(id ?? "");
+}
+
+/** #10220: an agent's model as the Agents list shows it (#10017), named without connection ids to keep `agent.list` small. */
+function compactAgentModel(summary: AgentModelSummary): Row {
+  if (!summary.route) return { notApplicable: summary.notApplicable };
+  const { source, primary, unavailable, fallback, maxOutputTokens, outputCap, contextMessages } = summary.route;
+  const named = (connection: AgentModelSummaryConnection | null | undefined) =>
+    connection ? { name: connection.name, model: connection.model } : null;
+  return {
+    source,
+    primary: named(primary),
+    ...(unavailable ? { unavailable } : {}),
+    fallback: named(fallback),
+    maxOutputTokens,
+    outputCap,
+    contextMessages,
+  };
+}
+
+/**
+ * The Model a chat replies with when nothing fails over: its own, else the Main default, with the chat's catalog pick
+ * applied. `chat.diagnose` and `chat.effective` read it; null for Shuffle and for a chat with neither.
+ */
+async function readChatConnection(db: DB, chat: { connectionId?: string | null; metadata?: unknown }) {
+  const connections = createConnectionsStorage(db);
+  const stored =
+    chat.connectionId === LOCAL_SIDECAR_CONNECTION_ID
+      ? createLocalSidecarGenerationConnection()
+      : chat.connectionId
+        ? await connections.getById(chat.connectionId)
+        : await connections.getDefault();
+  return stored ? applyChatModelOverride(stored, readChatModelOverride(chat)) : null;
+}
+
 const CATALOG_DETAIL_RELEASE_NOTES_LIMIT = 3;
 const CATALOG_DETAIL_RELEASE_NOTES_TIMEOUT_MS = 1_500;
 
@@ -6268,6 +6311,19 @@ export class MariDbService {
     }
   }
 
+  /** #10220: each agent's model from the Agents list's resolver (`GET /agents/model-summary`), read in `chatId` when given. */
+  private async agentModelsByKey(chatId: string | undefined): Promise<Map<string, Row>> {
+    const chat = chatId ? await createChatsStorage(this.db).getById(chatId) : null;
+    if (chatId && !chat) throw missingRecord("chat", chatId, "chat.list");
+    const summaries = await summarizeAgentModels({
+      connections: createConnectionsStorage(this.db),
+      configuredAgents: await createAgentsStorage(this.db).list(),
+      chatMetadata: chat ? parseJsonRecord(chat.metadata) : undefined,
+      chatConnectionId: chat?.connectionId && chat.connectionId !== "random" ? chat.connectionId : null,
+    });
+    return new Map(summaries.map((summary) => [summary.agentId, compactAgentModel(summary)]));
+  }
+
   private async executeAgentAction(
     sub: string,
     args: Row,
@@ -6293,7 +6349,12 @@ export class MariDbService {
           )
           .filter((summary) => !search || JSON.stringify(summary).toLowerCase().includes(search))
           .sort((a, b) => String(a.name ?? "").localeCompare(String(b.name ?? "")));
-        return { ok: true, mode: "read", command: context.command, output: summaries.slice(0, limit) };
+        const models = await this.agentModelsByKey(firstString(args, ["chatId", "chat_id"]));
+        const output = summaries.slice(0, limit).map((summary) => {
+          const model = models.get(agentModelKey(summary.type, summary.id));
+          return model ? { ...summary, model } : summary;
+        });
+        return { ok: true, mode: "read", command: context.command, output };
       }
       case "get": {
         const id = firstString(args, ["id", "agentId", "agentConfigId"]);
@@ -6303,11 +6364,17 @@ export class MariDbService {
         }
         const agentsStorage = createAgentsStorage(this.db);
         const row = (id ? await agentsStorage.getById(id) : null) ?? (await agentsStorage.getByType(type ?? id!));
+        if (!row) return { ok: false, mode: "read", command: context.command, output: null };
+        const models = await this.agentModelsByKey(firstString(args, ["chatId", "chat_id"]));
+        const effectiveModel = models.get(agentModelKey(row.type, row.id));
         return {
-          ok: Boolean(row),
+          ok: true,
           mode: "read",
           command: context.command,
-          output: row ? parseRow("agent_configs", row as unknown as Row) : null,
+          output: {
+            ...parseRow("agent_configs", row as unknown as Row),
+            ...(effectiveModel ? { effectiveModel } : {}),
+          },
         };
       }
       case "runs": {
@@ -9033,6 +9100,8 @@ export class MariDbService {
     if (sub === "updatemessage") return this.executeChatUpdateMessage(args, context);
     // R3: the reply checkup for Professor Mari — numbers and names only, never message text.
     if (sub === "diagnose") return this.executeChatDiagnose(args, context);
+    // #10220: where the chat's connection, preset and generation parameters come from.
+    if (sub === "effective") return this.executeChatEffective(args, context);
     // #7289: nanoid ids start with "--" about 1 in 4096, so values must never read as flags:
     // flag values ride `--flag=value` and positionals go after the `--` end-of-options marker.
     const argv = [sub];
@@ -9285,22 +9354,15 @@ export class MariDbService {
         "Token Budget": (row as unknown as Lorebook).tokenBudget,
       }));
 
-    const connectionsStorage = createConnectionsStorage(this.db);
-    const storedConnection = chat.connectionId
-      ? await connectionsStorage.getById(chat.connectionId)
-      : await connectionsStorage.getDefault();
-    const connection = storedConnection ? applyChatModelOverride(storedConnection, readChatModelOverride(chat)) : null;
-    const presetCandidates = buildGenerationPromptPresetCandidates({
+    const connection = await readChatConnection(this.db, chat);
+    const found = await findGenerationPromptPreset(createPromptsStorage(this.db), {
       chatMode: chat.mode,
       chatPromptPresetId: chat.promptPresetId,
       connectionPromptPresetId: connection?.promptPresetId ?? null,
     });
-    const promptsStorage = createPromptsStorage(this.db);
     let preset: { name: string; sends: string[] } | null = null;
-    for (const candidate of presetCandidates) {
-      const row = await promptsStorage.getById(candidate.id);
-      if (!row) continue;
-      const parameters = parseJsonMaybe(row.parameters);
+    if (found) {
+      const parameters = parseJsonMaybe(found.preset.parameters);
       const enabledParameters =
         parameters && typeof parameters === "object" && !Array.isArray(parameters)
           ? ((parameters as Row).enabledParameters as Record<string, boolean> | undefined)
@@ -9308,8 +9370,7 @@ export class MariDbService {
       const sends = GENERATION_PARAMETER_SEND_KEYS.filter((key) => enabledParameters?.[key] !== false).map(
         (key) => GENERATION_PARAMETER_LABELS[key],
       );
-      preset = { name: row.name, sends };
-      break;
+      preset = { name: found.preset.name, sends };
     }
 
     return {
@@ -9347,6 +9408,76 @@ export class MariDbService {
         preset,
       },
     };
+  }
+
+  /**
+   * #10220: the chat's connection, preset and generation parameters, each with the layer it comes from. The parameters
+   * are the Effective line's (`POST /generate/parameters`) and the connection is the reply checkup's, so her answer
+   * matches the screen. A read: it stages and writes nothing.
+   */
+  private async executeChatEffective(
+    args: Row,
+    context: { command: string; sessionId: string; cwd?: string },
+  ): Promise<MariDbCommandResult> {
+    const chatId = requiredString(args, ["chatId", "chat_id", "id"], "chat id");
+    const chat = await createChatsStorage(this.db).getById(chatId);
+    if (!chat) {
+      return {
+        ok: false,
+        mode: "read",
+        command: context.command,
+        error: missingRecord("chat", chatId, "chat.list").message,
+      };
+    }
+    const read = (output: Row): MariDbCommandResult => ({
+      ok: true,
+      mode: "read",
+      command: context.command,
+      output: { chatId, chatName: chat.name, mode: chat.mode, ...output },
+    });
+    const presets = createPromptsStorage(this.db);
+    const presetOf = (found: Awaited<ReturnType<typeof findGenerationPromptPreset>>) =>
+      found ? { id: found.preset.id, name: found.preset.name, source: found.source } : null;
+    const chatOnlyPreset = async () =>
+      presetOf(
+        await findGenerationPromptPreset(presets, { chatMode: chat.mode, chatPromptPresetId: chat.promptPresetId }),
+      );
+    if (chat.connectionId === "random") {
+      return read({
+        connection: { source: "shuffle" },
+        preset: await chatOnlyPreset(),
+        parameters: null,
+        note: "Shuffle picks a connection for each reply, so the connection, its parameters and, in roleplay, a preset set on that connection are not fixed.",
+      });
+    }
+    const connection = await readChatConnection(this.db, chat);
+    if (!connection) {
+      return read({
+        connection: null,
+        preset: await chatOnlyPreset(),
+        parameters: null,
+        note: chat.connectionId
+          ? `The chat's connection ${JSON.stringify(chat.connectionId)} no longer exists.`
+          : "The chat has no connection and no default connection is set.",
+      });
+    }
+    const previewed = await previewGenerationParameters(this.db, { connectionId: connection.id, chatId });
+    return read({
+      connection: {
+        id: connection.id,
+        name: connection.name,
+        provider: connection.provider,
+        model: connection.model,
+        source: chat.connectionId ? "chat" : "default",
+        // The chat's own model pick runs on its connection's key.
+        ...(readChatModelOverride(chat) ? { modelSource: "chat" } : {}),
+      },
+      // The preset the parameters were read with, so a "preset" source names it. Only the built-in model, which has
+      // no saved row (and no preset of its own), goes unpreviewed.
+      preset: previewed.preview ? presetOf(previewed.preset) : await chatOnlyPreset(),
+      parameters: previewed.preview?.parameters ?? null,
+      ...(previewed.preview ? {} : { note: "Parameters are not previewed for the built-in model." }),
+    });
   }
 
   private async executeThemeCommand(
