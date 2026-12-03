@@ -1454,9 +1454,13 @@ const cases: RegressionCase[] = [
       const system = calls[0]?.[0]?.content ?? "";
       assert.match(system, /Configured RPG pools: HP: 90\/100/u);
       assert.match(system, /Configured RPG attributes: INT: 18/u);
-      assert.match(system, /<character_tracker_history>/u);
-      assert.match(system, /this list does not mean everyone is present now/u);
-      assert.match(system, /"value":72/u);
+      // Card configuration is reference data (system prompt); the tracker history is this turn's data, after the
+      // chat history in the final turn (#10162).
+      const finalTurn = calls[0]?.at(-1)?.content ?? "";
+      assert.doesNotMatch(system, /<character_tracker_history>/u);
+      assert.match(finalTurn, /<character_tracker_history>/u);
+      assert.match(finalTurn, /this list does not mean everyone is present now/u);
+      assert.match(finalTurn, /"value":72/u);
     },
   },
 ];

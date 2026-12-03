@@ -122,8 +122,10 @@ import {
   normalizeAgentPhaseForType,
   normalizeCustomAgentCapabilities,
   getAgentCardContextMode,
+  getAgentLorebookContextMode,
   getAgentContextSources,
   setAgentCardContextMode,
+  setAgentLorebookContextMode,
   AGENT_TRACKER_DATA_SECTIONS,
   AGENT_TRACKER_DATA_SECTIONS_SETTING,
   BUILT_IN_TRACKER_AGENT_TYPES,
@@ -138,6 +140,7 @@ import {
   type HomeAgentWidgetDefinition,
   CUSTOM_AGENT_CONTEXT_SOURCE_IDS,
   type AgentCardContextMode,
+  type AgentLorebookContextMode,
   type AgentCardContextSource,
   type AgentPhase,
   type AgentPromptTemplateOption,
@@ -384,7 +387,10 @@ const CUSTOM_AGENT_CAPABILITY_META: Array<{
 ];
 
 const CUSTOM_AGENT_CONTEXT_SOURCE_META: Array<{
-  id: Exclude<CustomAgentContextSource, "charactersPublicFace" | "personaPublicFace">;
+  id: Exclude<
+    CustomAgentContextSource,
+    "charactersPublicFace" | "personaPublicFace" | "activatedLorebookEntriesAfterChat"
+  >;
   label: string;
   description: string;
   requiredCapability?: CustomAgentCapability;
@@ -440,9 +446,12 @@ const CUSTOM_AGENT_CONTEXT_SOURCE_META: Array<{
 if (import.meta.env.DEV) {
   const sourceIds = CUSTOM_AGENT_CONTEXT_SOURCE_META.map((source) => source.id);
   const uniqueSourceIds = new Set(sourceIds);
-  // The Public Face keys belong to the Characters and Persona rows' three-way choice.
+  // The Public Face and After chat keys belong to the Characters, Persona and lorebook rows' three-way choices.
   const hasEverySource = CUSTOM_AGENT_CONTEXT_SOURCE_IDS.filter(
-    (source) => source !== "charactersPublicFace" && source !== "personaPublicFace",
+    (source) =>
+      source !== "charactersPublicFace" &&
+      source !== "personaPublicFace" &&
+      source !== "activatedLorebookEntriesAfterChat",
   ).every((source) => uniqueSourceIds.has(source as (typeof sourceIds)[number]));
   if (!hasEverySource || uniqueSourceIds.size !== sourceIds.length) {
     throw new Error("Custom agent context source metadata must contain every source exactly once.");
@@ -2954,13 +2963,43 @@ export function AgentEditor() {
                   if (source.id === "characters" || source.id === "persona") {
                     const cardSource: AgentCardContextSource = source.id;
                     return (
-                      <AgentCardSourceRow
+                      <AgentSourceChoiceRow<AgentCardContextMode>
                         key={source.id}
                         label={localizeUi(source.label)}
                         description={localizeUi(source.description)}
                         value={getAgentCardContextMode(localContextSources, cardSource)}
+                        options={[
+                          { value: "off", label: localizeUi("ui.agents.agenteditor.cardSourceMode.off") },
+                          { value: "full", label: localizeUi("ui.agents.agenteditor.cardSourceMode.full") },
+                          { value: "publicFace", label: localizeUi("ui.agents.agenteditor.cardSourceMode.publicFace") },
+                        ]}
                         onChange={(mode) => {
                           setLocalContextSources((current) => setAgentCardContextMode(current, cardSource, mode));
+                          markDirty();
+                        }}
+                      />
+                    );
+                  }
+                  if (source.id === "activatedLorebookEntries") {
+                    return (
+                      <AgentSourceChoiceRow<AgentLorebookContextMode>
+                        key={source.id}
+                        label={localizeUi(source.label)}
+                        description={localizeUi(source.description)}
+                        value={getAgentLorebookContextMode(localContextSources)}
+                        options={[
+                          { value: "off", label: localizeUi("ui.agents.agenteditor.lorebookSourceMode.off") },
+                          {
+                            value: "beforeChat",
+                            label: localizeUi("ui.agents.agenteditor.lorebookSourceMode.beforeChat"),
+                          },
+                          {
+                            value: "afterChat",
+                            label: localizeUi("ui.agents.agenteditor.lorebookSourceMode.afterChat"),
+                          },
+                        ]}
+                        onChange={(mode) => {
+                          setLocalContextSources((current) => setAgentLorebookContextMode(current, mode));
                           markDirty();
                         }}
                       />
@@ -5534,24 +5573,28 @@ function EditorSwitchRow({
   );
 }
 
-/** The Characters and Persona context sources: Off, Full card or Public Face (#9426). */
-function AgentCardSourceRow({
+/**
+ * A context source with a three-way choice whose first option is off: Characters and Persona (Off, Full card,
+ * Public Face, #9426) and Activated lorebook entries (Off, Before chat, After chat, #10162).
+ */
+function AgentSourceChoiceRow<T extends string>({
   label,
   description,
   value,
+  options,
   onChange,
 }: {
   label: string;
   description: string;
-  value: AgentCardContextMode;
-  onChange: (mode: AgentCardContextMode) => void;
+  value: T;
+  options: Array<{ value: T; label: string }>;
+  onChange: (mode: T) => void;
 }) {
-  const { t: localizeUi } = useUiTranslation();
   return (
     <div
       className={cn(
         "flex w-full flex-col gap-2 rounded-xl p-3 text-left text-xs ring-1",
-        value === "off"
+        value === options[0]?.value
           ? "bg-[var(--secondary)]/55 text-[var(--muted-foreground)] ring-[var(--border)]"
           : "bg-[var(--primary)]/10 text-[var(--foreground)] ring-[var(--primary)]/40",
       )}
@@ -5563,16 +5606,7 @@ function AgentCardSourceRow({
           {description}
         </span>
       </div>
-      <CommandCenterSegmentedChoice<AgentCardContextMode>
-        value={value}
-        label={label}
-        onValueChange={onChange}
-        options={[
-          { value: "off", label: localizeUi("ui.agents.agenteditor.cardSourceMode.off") },
-          { value: "full", label: localizeUi("ui.agents.agenteditor.cardSourceMode.full") },
-          { value: "publicFace", label: localizeUi("ui.agents.agenteditor.cardSourceMode.publicFace") },
-        ]}
-      />
+      <CommandCenterSegmentedChoice<T> value={value} label={label} onValueChange={onChange} options={options} />
     </div>
   );
 }
