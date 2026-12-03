@@ -528,11 +528,11 @@ function findMostUsedCharacter(chats: ChatRow[], characters: ReturnType<typeof p
 async function buildDjMariContext(db: DB, credentials: SpotifyCredentialsResult) {
   const chatsStorage = createChatsStorage(db);
   const charactersStorage = createCharactersStorage(db);
-  const [chats, characterRows, likedSongs] = await Promise.all([
-    chatsStorage.list(),
-    charactersStorage.list(),
-    fetchLikedSongExamples(credentials),
-  ]);
+  const [chats, likedSongs] = await Promise.all([chatsStorage.list(), fetchLikedSongExamples(credentials)]);
+  // The library plus every chat's cast, so a cast card moved to Personas keeps its name here (#10015, D4c).
+  const characterRows = await charactersStorage.listIncluding(
+    chats.flatMap((chat) => parseStringArray(chat.characterIds)),
+  );
   const characters = characterRows.map(parseCharacter);
   const characterNames = new Map(characters.map((character) => [character.id, character.name]));
   const personaRow = await resolveMostRecentPersona(chats, charactersStorage);

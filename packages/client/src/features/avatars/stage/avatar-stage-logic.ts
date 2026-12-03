@@ -218,17 +218,21 @@ export function resolveAvatarImage(
  *  character card ("play as a character") is that character. */
 export function chatAvatarParticipants(
   characterIds: readonly string[],
-  characterMap: ReadonlyMap<string, { name: string }>,
-  persona?: { id?: string; source?: "persona" | "character"; name: string } | null,
+  characterMap: ReadonlyMap<string, { name: string; library?: "character" | "persona" }>,
+  persona?: { id?: string; source?: "persona" | "character"; library?: "character" | "persona"; name: string } | null,
 ): AvatarParticipant[] {
   const participants: AvatarParticipant[] = [];
   for (const id of characterIds) {
     const character = characterMap.get(id);
-    if (character) participants.push({ owner: { ownerType: "character", ownerId: id }, name: character.name });
+    if (character)
+      participants.push({ owner: { ownerType: character.library ?? "character", ownerId: id }, name: character.name });
   }
   if (persona?.id) {
     participants.push({
-      owner: { ownerType: persona.source === "character" ? "character" : "persona", ownerId: persona.id },
+      owner: {
+        ownerType: persona.library ?? (persona.source === "character" ? "character" : "persona"),
+        ownerId: persona.id,
+      },
       name: persona.name,
     });
   }

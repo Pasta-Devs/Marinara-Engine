@@ -10,7 +10,7 @@ import { estimateTextTokens, type Chat, type Message } from "@marinara-engine/sh
 import { api } from "../../lib/api-client";
 import { cn } from "../../lib/utils";
 import { useChats } from "../../hooks/use-chats";
-import { useCharacterListRows } from "../../hooks/use-characters";
+import { useCharacterListRows, useCharacterSummaries } from "../../hooks/use-characters";
 import { useAddMariWorkspaceContext } from "../../hooks/use-mari-workspace-context";
 import { Modal } from "../ui/Modal";
 import { Spinner } from "../ui/Spinner";
@@ -69,6 +69,12 @@ export function MariChatHistoryPicker({ open, onClose, workspaceChatId }: Props)
   // Names only, from the light rows her window already holds: the full list downloaded every card's text while her
   // window was open, even with this picker closed (#10139).
   const { data: characters } = useCharacterListRows();
+  // Only the cast the light rows lack (a card moved to Personas, #10015), so usually no request at all.
+  const missingCastIds = useMemo(() => {
+    const listed = new Set((characters ?? []).map((character) => character.id));
+    return (chats ?? []).flatMap((chat) => chat.characterIds ?? []).filter((id) => !listed.has(id));
+  }, [chats, characters]);
+  const { data: chatCards } = useCharacterSummaries(missingCastIds, open && !!characters);
   const addContext = useAddMariWorkspaceContext();
 
   const [search, setSearch] = useState("");
@@ -106,8 +112,11 @@ export function MariChatHistoryPicker({ open, onClose, workspaceChatId }: Props)
       const name = character.data.name?.trim();
       if (name) map.set(character.id, name);
     }
+    for (const card of chatCards ?? []) {
+      if (!map.has(card.id)) map.set(card.id, card.name);
+    }
     return map;
-  }, [characters]);
+  }, [characters, chatCards]);
 
   const chatCharacterNames = useCallback(
     (chat: Chat): string =>

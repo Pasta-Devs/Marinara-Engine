@@ -1,3 +1,5 @@
+import { withChatPersona, mergeCardsById } from "../../lib/chat-cards";
+import { useCardsByIds } from "../../hooks/use-chat-cards";
 import { ChatButtonLayoutSettings } from "./ChatButtonLayoutSettings";
 // ──────────────────────────────────────────────
 // Chat: Settings Drawer — per-chat configuration
@@ -317,7 +319,7 @@ export function ChatSettingsDrawer({
   const setTrackerPanelEnabled = useUIStore((s) => s.setTrackerPanelEnabled);
   const resetView = useFloatingWindowStore((s) => s.resetView);
 
-  const { data: allCharacters } = useCharacters({ includeBuiltIn: true });
+  const { data: libraryCharacters } = useCharacters({ includeBuiltIn: true });
   const { data: lorebooks } = useLorebooks();
   const { data: presets } = usePresets();
   const { data: defaultPromptPreset } = useDefaultPreset();
@@ -424,21 +426,18 @@ export function ChatSettingsDrawer({
   const { data: allPersonas } = usePersonas();
   const { data: agentConfigs } = useAgentConfigs();
   const { data: allChats } = useChats({ refetchOnMount: false });
-  // The chat's own persona is looked up by id below; after its card moved to Characters (#10015) it is no longer in
-  // the persona list, so it is read on its own and added for this chat's lookups (pickers use `allPersonas`).
-  const movedPersonaId =
-    allPersonas && chat.personaId && !allPersonas.some((persona) => persona.id === chat.personaId)
-      ? chat.personaId
-      : null;
-  const { data: movedPersona } = usePersona(movedPersonaId, { inChat: true });
-  const personas = useMemo(
-    () => (movedPersona ? [...(allPersonas ?? []), movedPersona] : (allPersonas ?? [])),
-    [allPersonas, movedPersona],
-  );
+  const { data: chatPersona } = usePersona(chat.personaId ?? null, { inChat: true });
+  const personas = useMemo(() => withChatPersona(allPersonas, chatPersona), [allPersonas, chatPersona]);
 
   const chatCharIds: string[] = useMemo(
     () => getChatCharacterIds({ characterIds: chat.characterIds }),
     [chat.characterIds],
+  );
+
+  const chatCards = useCardsByIds(chatCharIds, open);
+  const allCharacters = useMemo(
+    () => mergeCardsById(libraryCharacters as Array<{ id: string; data: unknown }> | undefined, chatCards),
+    [libraryCharacters, chatCards],
   );
 
   // Creator-notes card CSS: the current per-chat mode (default "chat"), and
@@ -785,7 +784,7 @@ export function ChatSettingsDrawer({
     [onboardingCardQuestionTargets],
   );
 
-  const chatCharacterCount = allCharacters == null ? chatCharIds.length : chatCharacters.length;
+  const chatCharacterCount = libraryCharacters == null ? chatCharIds.length : chatCharacters.length;
 
   // Memoize character name parsing — avoids repeated JSON.parse per render
   const charInfoMap = useMemo(() => {

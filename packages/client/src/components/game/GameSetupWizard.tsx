@@ -1,3 +1,4 @@
+import { withChatPersona } from "../../lib/chat-cards";
 import { GameStoryBoundariesFields } from "./GameStoryBoundariesFields";
 import {
   audioConnectionSupportsGeneration,
@@ -104,7 +105,7 @@ import { NeedsModelChip } from "../connections/NeedsModelChip";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { CharacterSelect } from "../characters/CharacterSelect";
 import { useDefaultPreset, usePresets } from "../../hooks/use-presets";
-import { useCharacterGroups, usePersonas } from "../../hooks/use-characters";
+import { useCharacterGroups, usePersona, usePersonas } from "../../hooks/use-characters";
 import { GameRulesetUpdate } from "./GameRulesetUpdate";
 import { GameSetupRulesChooser, GameSetupRulesetSheetStatus } from "./GameSetupRulesChooser";
 import { getCombatStyle, isBuiltInCombatStyle, listCombatStyles, resolveCombatStyle } from "./combat-styles";
@@ -804,6 +805,7 @@ export function GameSetupWizard({
   const { data: promptPresetsList, isLoading: promptPresetsLoading } = usePresets();
   const { data: defaultPreset } = useDefaultPreset();
   const { data: personasList, isLoading: personasLoading } = usePersonas();
+  const { data: selectedPersona } = usePersona(personaId, { inChat: true });
   const { data: characterGroupsList } = useCharacterGroups();
   const { data: lorebooksList, isLoading: lorebooksLoading } = useLorebooks();
   const { data: installedAgentManifests = [], isLoading: installedAgentsLoading } = useCapabilityAgentRegistry();
@@ -995,7 +997,7 @@ export function GameSetupWizard({
         : selectedPromptPreset?.gamePrompt?.trim() || DEFAULT_GAME_SYSTEM_PROMPT,
     [gamePresentation, selectedPromptPreset?.gamePrompt],
   );
-  const personas = useMemo(() => personasList ?? [], [personasList]);
+  const personas = useMemo(() => withChatPersona(personasList, selectedPersona), [personasList, selectedPersona]);
   const characterFolders = useMemo(
     () =>
       ((characterGroupsList ?? []) as CharacterGroup[]).map((group) => ({

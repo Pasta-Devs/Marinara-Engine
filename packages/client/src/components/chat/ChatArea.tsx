@@ -1,3 +1,5 @@
+import { useCardsByIds } from "../../hooks/use-chat-cards";
+import { mergeCardsById } from "../../lib/chat-cards";
 import { notifyRoleplayTTSParagraph, withRoleplayTTSParagraphs } from "../../lib/roleplay-vn-tts";
 import {
   holdRoleplaySounds,
@@ -402,7 +404,13 @@ type IllustratorPromptReviewRequest = {
   resultData: Record<string, unknown>;
 };
 
-type CharacterRow = { id: string; data: unknown; avatarPath: string | null; comment?: string | null };
+type CharacterRow = {
+  library?: "character" | "persona";
+  id: string;
+  data: unknown;
+  avatarPath: string | null;
+  comment?: string | null;
+};
 type CharacterMapValue = NonNullable<ReturnType<CharacterMap["get"]>>;
 
 function isCharacterRow(value: unknown): value is CharacterRow {
@@ -421,6 +429,7 @@ function toCharacterMapValue(char: CharacterRow): CharacterMapValue {
     const data = parsed && typeof parsed === "object" ? (parsed as Record<string, any>) : {};
     const extensions = data.extensions && typeof data.extensions === "object" ? data.extensions : {};
     return {
+      library: char.library,
       name: data.name ?? "Unknown",
       convoDisplayName: extensions.convoDisplayName || undefined,
       phoneticName: extensions.phoneticName || undefined,
@@ -440,7 +449,7 @@ function toCharacterMapValue(char: CharacterRow): CharacterMapValue {
       nameAliases: extensions.nameAliases || undefined,
     };
   } catch {
-    return { name: "Unknown", avatarUrl: char.avatarPath ?? null };
+    return { library: char.library, name: "Unknown", avatarUrl: char.avatarPath ?? null };
   }
 }
 
@@ -452,6 +461,7 @@ function toCharacterMapValue(char: CharacterRow): CharacterMapValue {
 // a missed field would make a real change invisible to consumers.
 function areCharacterMapValuesEqual(a: CharacterMapValue, b: CharacterMapValue): boolean {
   return (
+    a.library === b.library &&
     a.name === b.name &&
     a.convoDisplayName === b.convoDisplayName &&
     a.phoneticName === b.phoneticName &&
@@ -1258,6 +1268,29 @@ const LocalChatArea = memo(function LocalChatArea({
   // Build character lookup map from the active chat's characters only. Library
   // panels can load the whole catalog; the chat surface should not.
   const characterMapRef = useRef<CharacterMap>(new Map());
+  const gameCardIds = useMemo(() => {
+    if (!isGameChat) return [];
+    const metadata = parseChatMetadata(chat?.metadata);
+    const config = metadata.gameSetupConfig as { partyCharacterIds?: unknown; gmCharacterId?: unknown } | undefined;
+    const partyIds = metadata.gamePartyCharacterIds ?? config?.partyCharacterIds;
+    return Array.from(
+      new Set([
+        ...chatCharIds,
+        ...(Array.isArray(partyIds)
+          ? partyIds.filter((id): id is string => typeof id === "string" && !!id.trim())
+          : []),
+        ...(typeof config?.gmCharacterId === "string" ? [config.gmCharacterId] : []),
+      ]),
+    );
+  }, [chat?.metadata, chatCharIds, isGameChat]);
+  const gameChatCards = useCardsByIds(gameCardIds, !!chat?.id && chat.id === activeChatId && isGameChat);
+  const gameCards = useMemo(
+    () => mergeCardsById(gameLibraryCharacters as CharacterRow[] | undefined, gameChatCards),
+    [gameLibraryCharacters, gameChatCards],
+  );
+  const personaCards = useCardsByIds(chatPersonaId ? [chatPersonaId] : []);
+  const personaCard = personaCards[0];
+
   const characterMap: CharacterMap = useMemo(() => {
     const map: CharacterMap = new Map();
     for (const char of chatCharacterRows) {
@@ -1360,9 +1393,9 @@ const LocalChatArea = memo(function LocalChatArea({
   }));
 
   const gameCharacters = useMemo(() => {
-    if (!isGameChat || !gameLibraryCharacters) return [];
+    if (!isGameChat || !gameCards) return [];
     return (
-      gameLibraryCharacters as Array<{ id: string; data: string; comment?: string | null; avatarPath: string | null }>
+      gameCards as Array<{ id: string; data: string; comment?: string | null; avatarPath: string | null }>
     ).flatMap((c) => {
       if (c.id === PROFESSOR_MARI_ID) return [];
       try {
@@ -1389,7 +1422,7 @@ const LocalChatArea = memo(function LocalChatArea({
         return [{ id: c.id, name: "Unknown" }];
       }
     });
-  }, [gameLibraryCharacters, isGameChat]);
+  }, [gameCards, isGameChat]);
 
   // Chat persona info (for user message styling: name, avatar, colors)
   const personaInfo = useMemo(() => {
@@ -1410,6 +1443,7 @@ const LocalChatArea = memo(function LocalChatArea({
           return {
             id: row.id,
             source: "character" as const,
+            library: row.library,
             name: typeof data?.name === "string" && data.name.trim() ? data.name : "Unknown",
             convoDisplayName: typeof extensions.convoDisplayName === "string" ? extensions.convoDisplayName : undefined,
             phoneticName: typeof extensions.phoneticName === "string" ? extensions.phoneticName : undefined,
@@ -1442,6 +1476,7 @@ const LocalChatArea = memo(function LocalChatArea({
     return {
       id: persona.id,
       source: "persona" as const,
+      library: personaCard?.library,
       name: persona.name,
       convoDisplayName: persona.convoDisplayName || undefined,
       phoneticName: persona.phoneticName || undefined,
@@ -1458,7 +1493,7 @@ const LocalChatArea = memo(function LocalChatArea({
       dialogueColor: persona.dialogueColor || undefined,
       boxColor: persona.boxColor || undefined,
     };
-  }, [chat, chatPersona, identityCharacterRow]);
+  }, [chat, chatPersona, identityCharacterRow, personaCard?.library]);
 
   // What each sprite owner wears in this chat (#10076), so the overlay shows that folder's sprites even before
   // the Expression Engine runs (and while a reply loads). Same rule as the server's Expression Engine list.

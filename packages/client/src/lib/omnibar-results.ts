@@ -286,7 +286,7 @@ export type OmnibarContextResultsInput = {
   openLorebookId: string | null | undefined;
   openPersonaId: string | null | undefined;
   openPresetId: string | null | undefined;
-  personaById: ReadonlyMap<string, Persona>;
+  personaById: ReadonlyMap<string, Pick<Persona, "id" | "name">>;
   personas: readonly unknown[] | undefined;
   presets: readonly unknown[] | undefined;
   surface: OmnibarSurface;

@@ -805,6 +805,17 @@ export function createCharactersStorage(db: DB) {
         .orderBy(desc(characters.updatedAt));
     },
 
+    /**
+     * One library's cards plus the named ids from either library (#10015, D4c). A chat's cast keeps a card
+     * that was moved to the other library, so lookups over a chat's cards pass its ids here.
+     */
+    async listIncluding(ids: readonly string[], options: { library?: CardLibrary } = {}) {
+      const rows = await this.list(options);
+      const listed = new Set(rows.map((row) => row.id));
+      const extra = await this.getByIds(ids.filter((id) => !listed.has(id)));
+      return [...rows, ...extra];
+    },
+
     async listPage(options: CharacterListPageOptions) {
       const clauses = [eq(characters.library, options.library ?? DEFAULT_LIBRARY)];
       if (!options.includeBuiltIn) clauses.push(ne(characters.id, PROFESSOR_MARI_ID));

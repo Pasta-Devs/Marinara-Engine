@@ -700,6 +700,19 @@ export async function readRecordedReferenceImages(args: {
   return images;
 }
 
+/** The library rows plus the chat's own cards the library does not list (moved to Personas, #10015 D4c). */
+async function listWithChatCards(
+  store: { list: () => Promise<CharacterRowLike[]>; getByIds?: (ids: string[]) => Promise<CharacterRowLike[]> },
+  chatIds: ReadonlySet<string>,
+): Promise<CharacterRowLike[]> {
+  const rows = await store.list().catch(() => []);
+  if (!store.getByIds) return rows;
+  const listed = new Set(rows.map((row) => row.id));
+  const missing = [...chatIds].filter((id) => !listed.has(id));
+  if (missing.length === 0) return rows;
+  return [...rows, ...(await store.getByIds(missing).catch(() => []))];
+}
+
 /** The library rows with the chat's own characters swapped for their chat-scoped rows (a failed read keeps the row). */
 async function projectChatRows(
   rows: CharacterRowLike[],
@@ -715,7 +728,11 @@ async function projectChatRows(
 }
 
 export async function resolveIllustratorCharacterReferences(args: {
-  charactersStore: { list: () => Promise<CharacterRowLike[]> };
+  /** `getByIds` adds the chat's own cards from the other library (#10015, D4c); optional for test stores. */
+  charactersStore: {
+    list: () => Promise<CharacterRowLike[]>;
+    getByIds?: (ids: string[]) => Promise<CharacterRowLike[]>;
+  };
   chatScope?: {
     chatId: string;
     characterIds: readonly string[];
@@ -755,7 +772,7 @@ export async function resolveIllustratorCharacterReferences(args: {
           chatScope.getById(id, chatScope.chatId).catch(() => null),
         ),
       )
-    : await projectChatRows(await charactersStore.list().catch(() => []), chatIds, args.chatProjection);
+    : await projectChatRows(await listWithChatCards(charactersStore, chatIds), chatIds, args.chatProjection);
   const allSources = allRows
     .map((row, index) => (row ? characterRowToSource(row, index + args.chatCharacters.length) : null))
     .filter((source): source is CharacterReferenceSource => Boolean(source));

@@ -1,3 +1,5 @@
+import { mergeCardsById } from "../../../lib/chat-cards";
+import { useCardsByIds } from "../../../hooks/use-chat-cards";
 import { useMemo } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Regex } from "lucide-react";
@@ -29,7 +31,12 @@ export function ScopedRegexSection({
 }: ScopedRegexSectionProps) {
   const { t: localizeUi } = useUiTranslation();
   const updateMeta = useUpdateChatMetadata();
-  const { data: allCharacters } = useCharacters({ includeBuiltIn: true });
+  const { data: libraryCharacters } = useCharacters({ includeBuiltIn: true });
+  const chatCards = useCardsByIds(chatCharIds);
+  const allCharacters = useMemo(
+    () => mergeCardsById(libraryCharacters as Array<{ id: string; data: unknown }> | undefined, chatCards),
+    [libraryCharacters, chatCards],
+  );
   const { data: regexScripts } = useRegexScripts();
   const updateRegexScript = useUpdateRegexScript();
   // Character-scoped regex scripts grouped by the chat's characters — drives the

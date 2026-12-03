@@ -1,3 +1,7 @@
+import type { Chat } from "@marinara-engine/shared";
+import { useCharacterSummaries } from "../../../hooks/use-characters";
+import { getChatCharacterIds } from "../../../lib/chat-macros";
+import { mergeCardsById } from "../../../lib/chat-cards";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { readNamedRow } from "./omnibar-result-view";
@@ -28,6 +32,7 @@ import type { useCharacters, usePersonas } from "../../../hooks/use-characters";
 import type { useAgentConfigs } from "../../../hooks/use-agents";
 
 type OmnibarEntityRowsInput = {
+  activeChat?: Chat | null;
   chats: ReturnType<typeof useChats>["data"];
   characters: ReturnType<typeof useCharacters>["data"];
   personas: ReturnType<typeof usePersonas>["data"];
@@ -42,6 +47,7 @@ type OmnibarEntityRowsInput = {
 
 /** The omnibar's own rows for every command, chat and library record, plus the name lookups they share. */
 export function useOmnibarEntityRows({
+  activeChat,
   chats,
   characters,
   personas,
@@ -83,20 +89,50 @@ export function useOmnibarEntityRows({
     [homeFeed.data?.recentChats],
   );
   const extensionCommands = usePersonalExtensionCommands();
+  const shownChats = useMemo(() => [...(chats ?? []), ...(activeChat ? [activeChat] : [])], [chats, activeChat]);
+  const chatPersonaIds = useMemo(
+    () => new Set(shownChats.flatMap((chat) => (chat.personaId ? [chat.personaId] : []))),
+    [shownChats],
+  );
+  const chatCastIds = useMemo(() => new Set(shownChats.flatMap((chat) => getChatCharacterIds(chat))), [shownChats]);
+  // Only the cards the loaded lists lack (a card moved to the other library, #10015), so usually no request at all.
+  const missingCardIds = useMemo(() => {
+    const listedCharacters = new Set((characters ?? []).map((item) => (item as { id: string }).id));
+    const listedPersonas = new Set((personas ?? []).map((item) => item.id));
+    return [
+      ...[...chatCastIds].filter((id) => !listedCharacters.has(id)),
+      ...[...chatPersonaIds].filter((id) => !listedPersonas.has(id)),
+    ];
+  }, [characters, personas, chatCastIds, chatPersonaIds]);
+  const { data: chatCardSummaries } = useCharacterSummaries(missingCardIds, !!characters && !!personas);
+  const chatCharacters = useMemo(
+    () =>
+      mergeCardsById(
+        characters as Array<{ id: string; data?: unknown; comment?: string | null }> | undefined,
+        (chatCardSummaries ?? [])
+          .filter((card) => chatCastIds.has(card.id))
+          .map((card) => ({
+            id: card.id,
+            avatarPath: card.avatarUrl,
+            data: { name: card.name, extensions: { avatarCrop: card.avatarCrop } },
+          })),
+      ),
+    [characters, chatCardSummaries, chatCastIds],
+  );
   const characterById = useMemo(
     () =>
       new Map(
-        (characters ?? []).flatMap((item) => {
+        chatCharacters.flatMap((item) => {
           const row = readNamedRow(item);
           return row ? [[row.id, item] as const] : [];
         }),
       ),
-    [characters],
+    [chatCharacters],
   );
   const characterNameById = useMemo(
     () =>
       new Map(
-        (characters ?? []).flatMap((item) => {
+        chatCharacters.flatMap((item) => {
           const row = readNamedRow(item);
           if (!row) return [];
           const record = item as Record<string, unknown>;
@@ -108,9 +144,18 @@ export function useOmnibarEntityRows({
           ];
         }),
       ),
-    [characters],
+    [chatCharacters],
   );
-  const personaById = useMemo(() => new Map((personas ?? []).map((item) => [item.id, item])), [personas]);
+  const personaById = useMemo(
+    () =>
+      new Map(
+        mergeCardsById<{ id: string; name: string }>(
+          personas,
+          (chatCardSummaries ?? []).filter((card) => chatPersonaIds.has(card.id)),
+        ).map((item) => [item.id, item]),
+      ),
+    [personas, chatCardSummaries, chatPersonaIds],
+  );
   const connectionById = useMemo(
     () =>
       new Map(

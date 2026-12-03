@@ -5,6 +5,8 @@
 // card's character questions, plus the persona questions when the player picked
 // "Create your persona". This hook owns that state and the questions window, so
 // the two wizards ask the same way.
+import { usePersona } from "../../hooks/use-characters";
+import { withChatPersona } from "../../lib/chat-cards";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { UserPlus } from "lucide-react";
@@ -35,7 +37,7 @@ export function useWizardOnboarding<TCharacter extends WizardCharacter>({
   chat,
   characters,
   chatCharIds,
-  personas,
+  personas: libraryPersonas,
   onAdvance,
   onFinished,
 }: {
@@ -52,6 +54,8 @@ export function useWizardOnboarding<TCharacter extends WizardCharacter>({
   onFinished?: WizardOnboardingFinished;
 }) {
   const { t: localizeUi } = useUiTranslation();
+  const { data: chatPersona } = usePersona(chat.personaId ?? null, { inChat: true });
+  const personas = useMemo(() => withChatPersona(libraryPersonas, chatPersona), [libraryPersonas, chatPersona]);
   const updateChat = useUpdateChat();
   const updateMeta = useUpdateChatMetadata();
   const [showOnboarding, setShowOnboarding] = useState(false);
