@@ -93,9 +93,9 @@ async function removePromptImageIfUnreferenced(
  * Puts the bundled version back in the built-in preset, keeping its id and default star, and drops its picture.
  * Answers the restored preset and the stored selections it moved to new option text (a RestoredStockPreset).
  */
-export async function restoreStockPreset(db: DB, preset: { id: string; imagePath: string | null }) {
-  const { preset: restored, choiceRemaps } = await restoreStockPresetDefaults(db, preset.id);
-  await removePromptImageIfUnreferenced(createPromptsStorage(db), preset.imagePath);
+export async function restoreStockPreset(db: DB, presetId: string) {
+  const { preset: restored, choiceRemaps, discardedImagePath } = await restoreStockPresetDefaults(db, presetId);
+  await removePromptImageIfUnreferenced(createPromptsStorage(db), discardedImagePath);
   return { ...restored, choiceRemaps };
 }
 
@@ -239,13 +239,13 @@ export async function promptsRoutes(app: FastifyInstance) {
     if (!isStockMarinaraUniversalPreset(preset)) {
       return reply.status(409).send({ error: "Only the built-in preset has defaults to restore." });
     }
-    return restoreStockPreset(app.db, preset);
+    return restoreStockPreset(app.db, preset.id);
   });
 
   app.delete<{ Params: { id: string } }>("/:id", async (req, reply) => {
     const preset = await storage.getById(req.params.id);
     // Deleting the built-in preset restores its defaults, so the chats that use it keep it.
-    if (preset && isStockMarinaraUniversalPreset(preset)) return restoreStockPreset(app.db, preset);
+    if (preset && isStockMarinaraUniversalPreset(preset)) return restoreStockPreset(app.db, preset.id);
     await storage.remove(req.params.id);
     await removePromptImageIfUnreferenced(storage, preset?.imagePath ?? null);
     return reply.status(204).send();

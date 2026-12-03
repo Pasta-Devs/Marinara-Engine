@@ -170,6 +170,30 @@ try {
   assert.equal(afterDelete.stockCustomized, false, "deleting restores the defaults");
   assert.equal(existsSync(imageFile), false, "the replaced picture file is removed");
 
+  // A picture uploaded after the route read the preset, but before the restore's transaction, is the one the restore
+  // clears, so it is the file the restore removes.
+  const firstUpload = await call("POST", `/${original.id}/image`, { image: ONE_PIXEL_PNG });
+  assert.equal(firstUpload.statusCode, 200, firstUpload.body);
+  let racedImageFile = "";
+  const restoreTransaction = db.transaction;
+  db.transaction = async (fn) => {
+    db.transaction = restoreTransaction;
+    const raced = await call("POST", `/${original.id}/image`, { image: ONE_PIXEL_PNG });
+    assert.equal(raced.statusCode, 200, raced.body);
+    racedImageFile = join(
+      dir,
+      "prompts",
+      "images",
+      (raced.json() as { imagePath: string }).imagePath.split("/").pop()!,
+    );
+    return restoreTransaction(fn);
+  };
+  const racedRestore = await call("POST", `/${original.id}/restore-defaults`);
+  assert.equal(racedRestore.statusCode, 200, racedRestore.body);
+  assert.ok(racedImageFile, "the upload ran before the restore's transaction");
+  assert.equal((await full()).preset.imagePath, null);
+  assert.equal(existsSync(racedImageFile), false, "the restore removes the picture uploaded just before it");
+
   const sectionIds = (state: FullPreset) => state.sections.map((section) => section.id).sort();
   await appSettings.set(SEED_HASH_KEY, "older-bundle");
   await seedDefaultPreset(db);

@@ -491,18 +491,20 @@ export async function isStockPresetCustomized(db: DB, presetId: string): Promise
  * changes nothing. It also moves stored selections to rewritten option text, so it holds every chat's
  * metadata queue, taken before the transaction as patchMetadata takes it (never inside, where a patch holding
  * a queue and waiting on its write would wait on this transaction). `choiceRemaps` lists the moves, per
- * variable, for the client to apply to the selections it holds.
+ * variable, for the client to apply to the selections it holds, and `discardedImagePath` the picture it cleared.
  */
 export async function restoreStockPresetDefaults(db: DB, presetId: string, bundled = readBundledDefaultPreset()) {
   return withAllChatMetadataQueues(db, async (tx) => {
     const storage = createPromptsStorage(tx);
     const appSettings = createAppSettingsStorage(tx);
+    // Read here, as other writes wait for the transaction: an upload just before it is the picture this drops.
+    const discardedImagePath = (await storage.getById(presetId))?.imagePath ?? null;
     const remaps = await applyBundledPresetToExisting(tx, storage, presetId, bundled.envelope);
     await appSettings.set(MARINARA_PRESET_SEED_HASH_KEY, bundled.hash);
     const snapshotHash = await computePresetSnapshotHash(storage, presetId);
     if (snapshotHash) await appSettings.set(MARINARA_PRESET_SNAPSHOT_KEY, snapshotHash);
     const choiceRemaps: PresetChoiceRemaps = [...remaps].map(([variableName, values]) => [variableName, [...values]]);
-    return { preset: await storage.getById(presetId), choiceRemaps };
+    return { preset: await storage.getById(presetId), choiceRemaps, discardedImagePath };
   });
 }
 

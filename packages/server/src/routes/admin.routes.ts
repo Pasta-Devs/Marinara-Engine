@@ -447,7 +447,7 @@ export async function adminRoutes(app: FastifyInstance) {
       )[0];
       const stockPreset = (
         await db
-          .select({ id: schema.promptPresets.id, imagePath: schema.promptPresets.imagePath })
+          .select({ id: schema.promptPresets.id })
           .from(schema.promptPresets)
           .where(eq(schema.promptPresets.systemKey, MARINARA_UNIVERSAL_PRESET_SYSTEM_KEY))
           .limit(1)
@@ -481,9 +481,9 @@ export async function adminRoutes(app: FastifyInstance) {
           .where(eq(schema.promptPresets.id, stockPresetId));
       }
       // The built-in preset stays, back at its defaults if it was edited.
-      if (stockPreset && (await isStockPresetCustomized(db, stockPreset.id))) {
-        const { choiceRemaps } = await restoreStockPreset(db, stockPreset);
-        if (choiceRemaps.length) restoredStockPreset = { id: stockPreset.id, choiceRemaps };
+      if (stockPresetId && (await isStockPresetCustomized(db, stockPresetId))) {
+        const { choiceRemaps } = await restoreStockPreset(db, stockPresetId);
+        if (choiceRemaps.length) restoredStockPreset = { id: stockPresetId, choiceRemaps };
       }
       await runDelete("library_folders:presets", () =>
         db.delete(schema.libraryFolders).where(eq(schema.libraryFolders.scope, "presets")).run(),
