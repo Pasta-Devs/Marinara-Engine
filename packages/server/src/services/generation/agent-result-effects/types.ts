@@ -3,6 +3,7 @@ import type { applyTrackerCharacterCardIdentity } from "../../../routes/generate
 import type { DB } from "../../../db/connection.js";
 import type { createChatsStorage } from "../../storage/chats.storage.js";
 import type { PinnedSceneBackground } from "../location-background-pins.js";
+import type { TrackerWardrobeChangeEvent } from "./tracker-wardrobe.js";
 
 export type AgentResultEffectOrigin = "generate" | "retry";
 
@@ -124,11 +125,11 @@ export interface CharacterTrackerTarget {
   settings: Record<string, unknown> | null;
   /**
    * The settings of the agent that returned this result: the built-in tracker or a custom agent with the tracker
-   * ability. "Change outfits from the story" is read from here (#10134).
+   * ability. "Change outfits and forms from the story" is read from here (#10134).
    */
   agentSettings: (result: AgentResult) => Record<string, unknown> | null;
-  /** Tells the client which Wardrobe outfits the tracker changed (a toast, and the chat reloads). */
-  emitWardrobeChanged: (changes: Array<{ characterId: string; characterName: string; outfitName: string }>) => void;
+  /** Tells the client which Wardrobe outfits and Forms the tracker changed (a toast, and the chat reloads). */
+  emitWardrobeChanged: (changes: TrackerWardrobeChangeEvent[]) => void;
   /** The snapshot the new character list merges onto. Reads only; `save` creates the row when needed. */
   loadBaseline: () => Promise<TrackerSnapshotRow | null>;
   /** `movedKeys` only when an NPC row was handed over to its card: the lock and hidden maps under the card id. */

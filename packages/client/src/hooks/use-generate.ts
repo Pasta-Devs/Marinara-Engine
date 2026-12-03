@@ -137,11 +137,28 @@ function showError(msg: string, options?: Pick<ExternalToast, "action" | "id" | 
  * reply" failures and shouldn't overwrite that row with the wrong message.
  */
 /** The Character Tracker changed a Wardrobe outfit (#10134); the chat reloads after the reply anyway. */
+/** One toast per outfit or Form the Character Tracker changed (#10134, #10153). */
+function wardrobeChangeText(change: Record<string, unknown>): string | null {
+  const name = change.characterName;
+  if (typeof name !== "string") return null;
+  const item = typeof change.itemName === "string" ? change.itemName : null;
+  const previous = typeof change.previousName === "string" ? change.previousName : null;
+  if (change.slot === "form") {
+    return item
+      ? translate("generation.wardrobe.formChanged", { name, form: item })
+      : translate("generation.wardrobe.formCleared", { name });
+  }
+  if (item) return translate("generation.wardrobe.changed", { name, outfit: item });
+  return previous
+    ? translate("generation.wardrobe.outfitRemoved", { name, outfit: previous })
+    : translate("generation.wardrobe.outfitCleared", { name });
+}
+
 function showWardrobeChanges(data: unknown) {
-  const changes = (data as { changes?: Array<{ characterName?: unknown; outfitName?: unknown }> } | null)?.changes;
+  const changes = (data as { changes?: unknown } | null)?.changes;
   for (const change of Array.isArray(changes) ? changes : []) {
-    if (typeof change.characterName !== "string" || typeof change.outfitName !== "string") continue;
-    toast.info(translate("generation.wardrobe.changed", { name: change.characterName, outfit: change.outfitName }));
+    const text = change && typeof change === "object" ? wardrobeChangeText(change as Record<string, unknown>) : null;
+    if (text) toast.info(text);
   }
 }
 

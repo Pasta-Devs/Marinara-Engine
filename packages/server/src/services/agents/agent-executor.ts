@@ -3240,9 +3240,11 @@ function agentChangesOutfits(config: Pick<AgentExecConfig, "type" | "settings">)
   );
 }
 
-/** The chat characters whose cards have Wardrobe outfits; nothing to offer without one. */
+/** The chat characters whose cards have Wardrobe outfits or Forms; nothing to offer without one. */
 function charactersWithOutfits(context: AgentContext) {
-  return context.characters.filter((char) => (char.wardrobeOutfits?.length ?? 0) > 0);
+  return context.characters.filter(
+    (char) => (char.wardrobeOutfits?.length ?? 0) > 0 || (char.wardrobeForms?.length ?? 0) > 0,
+  );
 }
 
 /** The instruction appended to a tracker's own prompt, or "" when it doesn't change outfits or no card has one. */
@@ -3251,19 +3253,29 @@ function trackerWardrobeInstruction(config: AgentExecConfig, context: AgentConte
   return resolveTrackerWardrobeSettings(config.settings).instruction;
 }
 
-/** Each chat character's Wardrobe outfits and the one this chat has on, for a tracker that changes outfits. */
+/** Each chat character's Wardrobe outfits and Forms and the ones this chat has on, for a tracker that changes them. */
 function buildWardrobeOptionsBlock(context: AgentContext): string {
   const characters = charactersWithOutfits(context);
   if (characters.length === 0) return "";
   const parts = [`<wardrobe_options>`];
+  const list = (choices: readonly { name: string; description: string }[]) => {
+    for (const choice of choices) {
+      parts.push(`- ${escapeXml(choice.name)}${choice.description ? `: ${escapeXml(choice.description)}` : ""}`);
+    }
+  };
   for (const char of characters) {
+    const name = escapeXml(char.name);
     const outfits = char.wardrobeOutfits ?? [];
-    const worn = outfits.find((outfit) => outfit.id === char.wardrobeOutfitId);
-    parts.push(
-      `${escapeXml(char.name)} wears: ${worn ? escapeXml(worn.name) : "none of these (the clothing in their card)"}`,
-    );
-    for (const outfit of outfits) {
-      parts.push(`- ${escapeXml(outfit.name)}${outfit.description ? `: ${escapeXml(outfit.description)}` : ""}`);
+    if (outfits.length > 0) {
+      const worn = outfits.find((outfit) => outfit.id === char.wardrobeOutfitId);
+      parts.push(`${name} wears: ${worn ? escapeXml(worn.name) : "none of these (the clothing in their card)"}`);
+      list(outfits);
+    }
+    const forms = char.wardrobeForms ?? [];
+    if (forms.length > 0) {
+      const current = forms.find((form) => form.id === char.wardrobeFormId);
+      parts.push(`${name}'s form: ${current ? escapeXml(current.name) : "none (their usual self)"}`);
+      list(forms);
     }
   }
   parts.push(`</wardrobe_options>`);
