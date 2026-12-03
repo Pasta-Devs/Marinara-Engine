@@ -13561,16 +13561,27 @@ test("Professor Mari opens a named character directly in its editor", async ({ p
   }
 });
 
-test("Professor Mari introduces Characters and Personas in topbar order without a Browser step", async ({ page }) => {
+test("Professor Mari introduces Characters and Personas in topbar order without a Browser step", async ({
+  page,
+}, testInfo) => {
   await prepareOnboardingReplay(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Welcome to Marinara Engine!", exact: true })).toBeVisible();
 
   const next = page.getByRole("button", { name: "Next", exact: true });
-  // The tour opens with Chats and its three modes, then the topbar panels (#9492).
-  for (const title of ["Chats", "Conversation Mode", "Roleplay Mode", "Game Mode"]) {
+  // The tour opens with Chats, its three modes and floating windows, then the topbar panels (#9492, #10224).
+  for (const title of ["Chats", "Conversation Mode", "Roleplay Mode", "Game Mode", "Floating Windows"]) {
     await next.click();
     await expect(page.locator("h3").filter({ hasText: new RegExp(`^${title}$`) })).toBeVisible();
+  }
+  // On a computer it points at Chats' Float button; a phone has none, so it says where floating is.
+  if (testInfo.project.name.includes("mobile")) {
+    await expect(page.locator('[data-component="OnboardingTutorial.Card"]')).toContainText("On a phone or tablet");
+  } else {
+    await expect(
+      page.locator('[data-component="OnboardingTutorial.Spotlight"][data-tour-target="sidebar-float"]'),
+    ).toBeVisible();
+    await expect(page.locator('[data-component="OnboardingTutorial.Card"]')).toContainText("this Float button");
   }
   await next.click();
   await expect(page.locator("h3").filter({ hasText: /^Characters$/ })).toBeVisible();
@@ -13587,12 +13598,13 @@ test("Professor Mari replaces the Noodle tour with highlighted Home guidance", a
   await expect(page.getByRole("heading", { name: "Welcome to Marinara Engine!", exact: true })).toBeVisible();
 
   const next = page.getByRole("button", { name: "Next", exact: true });
-  // Chats and its three modes come first since the one sidebar (#9492).
+  // Chats, its three modes and floating windows come first since the one sidebar (#9492, #10224).
   const stepsBeforeHome = [
     "Chats",
     "Conversation Mode",
     "Roleplay Mode",
     "Game Mode",
+    "Floating Windows",
     "Characters",
     "Personas",
     "Lorebooks",

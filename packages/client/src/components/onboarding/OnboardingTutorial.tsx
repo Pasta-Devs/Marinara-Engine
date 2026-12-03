@@ -108,6 +108,16 @@ const STEPS: TourStep[] = [
     sprite: { pose: "point-middle" },
   },
   {
+    // #10224: on a computer, Chats and the panels float in their own windows. The button is not on a phone or tablet.
+    target: "sidebar-float",
+    titleKey: "onboarding.floatPanels.title",
+    bodyKey: "onboarding.floatPanels.body",
+    phoneBodyKey: "onboarding.floatPanels.phoneBody",
+    side: "right",
+    openSidebar: true,
+    sprite: { pose: "point-middle" },
+  },
+  {
     target: "panel-characters",
     title: "Characters",
     body: "Characters are who your AI is going to play or speak as. Create them, edit their descriptions, dialogue examples, organize them into folders, or make them pretty (I can also create those for you).",
@@ -298,8 +308,9 @@ function isTopbarTourTarget(target: string | null): boolean {
   return target === "sidebar-toggle" || isPanelTourTarget(target);
 }
 
-function isChatModeTourTarget(target: string | null): boolean {
-  return target?.startsWith("chat-mode-") ?? false;
+/** Inside Chats in the sidebar: its mode tabs and its header's Float button (#10224). */
+function isInChatsTourTarget(target: string | null): boolean {
+  return target === "sidebar-float" || (target?.startsWith("chat-mode-") ?? false);
 }
 
 // ─── Tooltip position ─────────────────────────
@@ -312,14 +323,15 @@ interface TourSidebar {
 
 /**
  * Mari points toward what the step shows. Point-up unflipped points up-left and point-middle left. The top-bar buttons
- * are on the sidebar's side and the card hangs from them toward the chat; the mode tabs are inside the docked sidebar
- * and the card sits beside it. Without a docked sidebar (a tablet's sheet) each step keeps its own flip.
+ * are on the sidebar's side and the card hangs from them toward the chat; Chats' mode tabs and Float button are inside
+ * the docked sidebar and the card sits beside it. Without a docked sidebar (a tablet's sheet) each step keeps its own
+ * flip.
  */
 function spriteFlipFor(step: TourStep, sidebar: TourSidebar | null): boolean {
   const flip = step.sprite?.flip ?? false;
   if (!sidebar) return flip;
   if (isTopbarTourTarget(step.target)) return sidebar.side !== "left";
-  if (isChatModeTourTarget(step.target)) return sidebar.side === "right";
+  if (isInChatsTourTarget(step.target)) return sidebar.side === "right";
   return flip;
 }
 
@@ -377,8 +389,8 @@ function computeTooltipStyle(rect: Rect, step: TourStep, sidebar: TourSidebar | 
     };
   }
 
-  // The mode tabs are inside Chats: the card sits beside the docked sidebar, on the chat's side.
-  if (isChatModeTourTarget(step.target)) {
+  // The mode tabs and the Float button are inside Chats: the card sits beside the docked sidebar, on the chat's side.
+  if (isInChatsTourTarget(step.target)) {
     const top = Math.max(topOffset, rect.top);
     const besideSidebar = !sidebar
       ? rect.left + rect.width + GAP
