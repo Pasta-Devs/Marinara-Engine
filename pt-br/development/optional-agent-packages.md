@@ -1080,12 +1080,14 @@ Uma visualização `home-browser-tab` recebe `capabilityProps.browserFullscreen`
 
 Um pacote que escreve com `api.runtime.languageModels` pode marcar onde termina a parte do prompt que é igual em todas as chamadas: defina `cacheBreakpoint: true` em uma mensagem passada para `chatComplete`. O prompt até essa mensagem, inclusive, fica em cache, então as chamadas seguintes que começam com o mesmo texto pagam menos por ele. Coloque primeiro as instruções, as fichas de personagem e a história até aqui, mantenha esse conteúdo idêntico byte a byte de uma chamada para outra e coloque o que muda depois da mensagem marcada.
 
-- Anthropic: o Engine coloca um ponto de interrupção de cache em cada mensagem marcada, inclusive nas mensagens de sistema, mesmo quando o cache de prompt da conexão está desligado, e não acrescenta nenhum por conta própria. O cache dura 5 minutos, ou 1 hora quando a conexão pede o tempo de cache mais longo. Uma escrita no cache custa mais que o preço de entrada, uma única vez, e uma leitura custa uma fração dele; os valores exatos dependem do modelo, então veja os preços dos modelos da Anthropic. A Anthropic aceita no máximo quatro pontos de interrupção: com mais mensagens marcadas, valem as quatro últimas. Uma mensagem marcada sem texto marca, em vez disso, a mensagem anterior a ela. Um prefixo mais curto que o mínimo do modelo não fica em cache e custa o normal.
-- OpenAI, Gemini, xAI e DeepSeek guardam prefixos idênticos em cache por conta própria: o marcador não muda nada.
-- O OpenRouter e os endpoints personalizados compatíveis com OpenAI ainda não aceitam o marcador: a chamada sai como sairia sem ele, então um modelo Claude acessado por esse caminho não fica em cache.
-- Claude (Subscription): o Agent SDK guarda em cache por conta própria e o marcador não é enviado; vale o tempo de cache da conexão.
+A chamada segue a configuração **Enable prompt caching** (ativar o cache de prompt) da conexão, como qualquer outra chamada nessa conexão (1.840). Com ela desligada, o Engine não pede cache nenhum e ignora o marcador, embora os provedores que guardam em cache por conta própria, inclusive o Claude (Subscription), continuem fazendo isso. Com ela ligada:
 
-`usage` informa `cachedPromptTokens` (lidos do cache) e `cacheWritePromptTokens` (escritos nele) quando o provedor os informa. `promptTokens` continua contado do jeito do provedor. Na Anthropic e no Claude (Subscription), ele é só a entrada que não foi lida do cache nem escrita nele, então o prompt inteiro é `promptTokens + cachedPromptTokens + cacheWritePromptTokens`, e `promptTokens` cai para o trecho final sem cache assim que um pacote marca um prefixo. As rotas compatíveis com OpenAI (inclusive o OpenRouter) e o Gemini já contam os tokens em cache em `promptTokens`, então somá-los de novo conta esses tokens duas vezes. Uma chamada sem mensagem marcada não muda.
+- Anthropic: o Engine coloca um ponto de interrupção de cache em cada mensagem marcada, inclusive nas mensagens de sistema, e não acrescenta nenhum por conta própria. Uma chamada sem mensagem marcada fica em cache nos pontos em que a conexão guarda em cache: a última mensagem de sistema e a mensagem indicada por **Cache depth** (profundidade do cache). O cache dura 5 minutos, ou 1 hora (veja 1.815). Uma escrita no cache custa mais que o preço de entrada, uma única vez, e uma leitura custa uma fração dele; os valores exatos dependem do modelo, então veja os preços dos modelos da Anthropic. A Anthropic aceita no máximo quatro pontos de interrupção: com mais mensagens marcadas, valem as quatro últimas. Uma mensagem marcada sem texto marca, em vez disso, a mensagem anterior a ela. Um prefixo mais curto que o mínimo do modelo não fica em cache e custa o normal.
+- OpenAI, Gemini, xAI e DeepSeek guardam prefixos idênticos em cache por conta própria: o marcador não muda nada.
+- O OpenRouter não aceita o marcador: a chamada fica em cache nos pontos em que a conexão guarda em cache. Os endpoints personalizados compatíveis com OpenAI ignoram o marcador.
+- Claude (Subscription): o Agent SDK guarda em cache por conta própria e o marcador não é enviado.
+
+`usage` informa `cachedPromptTokens` (lidos do cache) e `cacheWritePromptTokens` (escritos nele) quando o provedor os informa. `promptTokens` continua contado do jeito do provedor. Na Anthropic e no Claude (Subscription), ele é só a entrada que não foi lida do cache nem escrita nele, então o prompt inteiro é `promptTokens + cachedPromptTokens + cacheWritePromptTokens`, e `promptTokens` cai para o trecho final sem cache assim que uma chamada fica em cache. As rotas compatíveis com OpenAI (inclusive o OpenRouter) e o Gemini já contam os tokens em cache em `promptTokens`, então somá-los de novo conta esses tokens duas vezes.
 
 Engines mais antigos ignoram o campo, então um pacote sempre pode defini-lo. Declare 1.814 quando o pacote depender do cache ou do uso do cache.
 
@@ -1100,13 +1102,23 @@ const result = await model.chatComplete([
 const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 ```
 
-<a id="capability-api-1815-choose-how-long-a-marked-prompt-stays-cached"></a>
+<a id="capability-api-1815-choose-how-long-a-package-prompt-stays-cached"></a>
 
-### Capability API 1.815: escolher por quanto tempo um prompt marcado fica em cache
+### Capability API 1.815: escolher por quanto tempo o prompt de um pacote fica em cache
 
-`chatComplete` aceita `cacheTtl: "5m" | "1h"`: por quanto tempo o prompt até as mensagens `cacheBreakpoint` da chamada (1.814) fica em cache na Anthropic. Se a opção for omitida, vale o tempo de cache da própria conexão, como antes. Peça `"1h"` quando o mesmo prefixo voltar com mais de cinco minutos de intervalo, por exemplo o contexto de uma história que cada cena reutiliza enquanto o jogador lê. Uma escrita de cache de 1 hora custa mais que uma de 5 minutos, então só compensa quando o prefixo é lido de novo dentro dessa hora. Uma chamada sem mensagem marcada ignora a opção, assim como os provedores que guardam em cache por conta própria (OpenAI, Gemini, xAI, DeepSeek) e o Claude (Subscription), em que vale o tempo de cache da conexão.
+`chatComplete` aceita `cacheTtl: "5m" | "1h"`: por quanto tempo o prompt da chamada fica em cache na Anthropic e no Claude acessado pelo OpenRouter. Quando a configuração **Extended token caching (1 hour)** (cache de tokens estendido: 1 hora) da conexão está ligada, o cache dura uma hora, seja qual for o pedido da chamada (1.840). Quando ela está desligada, `"1h"` pede uma hora, e `"5m"` ou omitir o valor dá 5 minutos. Peça `"1h"` quando o mesmo prefixo voltar com mais de cinco minutos de intervalo, por exemplo o contexto de uma história que cada cena reutiliza enquanto o jogador lê. Uma escrita de cache de 1 hora custa mais que uma de 5 minutos, então só compensa quando o prefixo é lido de novo dentro dessa hora.
+
+Em uma conexão com a configuração **Enable prompt caching** desligada, a opção não muda nada, já que nada fica em cache. Os provedores que guardam em cache por conta própria (OpenAI, Gemini, xAI, DeepSeek) a ignoram. O Claude (Subscription) guarda em cache de qualquer jeito: `"1h"` ou o cache de 1 hora da conexão pede uma hora ao Agent SDK, `"5m"` pede 5 minutos e, sem `cacheTtl`, vale o padrão do Claude para a conta, como nos chats dele.
 
 Engines mais antigos ignoram a opção, então um pacote sempre pode passá-la. Declare 1.815 quando o pacote depender dela.
+
+<a id="capability-api-1840-package-calls-follow-the-connections-prompt-caching"></a>
+
+### Capability API 1.840: as chamadas de pacote seguem o cache de prompt da conexão
+
+Uma chamada de `chatComplete` por `api.runtime.languageModels` segue as configurações **Enable prompt caching**, **Cache depth** e **Extended token caching (1 hour)** da conexão, como qualquer outra chamada nessa conexão. As seções 1.814 e 1.815 explicam o que cada configuração faz com uma chamada de pacote.
+
+Antes da 1.840, a Anthropic guardava em cache uma chamada marcada mesmo com o cache da conexão desligado, mas nunca uma sem marcação; o OpenRouter não recebia `cache_control` em uma chamada de pacote; o Claude (Subscription) só usava o cache de 1 hora da conexão nas chamadas marcadas e nunca usava `"5m"`; e `cacheTtl` prevalecia sobre o cache de 1 hora da conexão. Um pacote não precisa de nenhuma mudança. Declare 1.840 só quando ele depender desse comportamento.
 
 <a id="capability-api-1838-persona-records-carry-the-card"></a>
 

@@ -1255,36 +1255,18 @@ Il s'agit d'un plein écran dans l'application : les onglets, la barre d'adresse
 
 ### Capability API 1.814 : mettre en cache la partie stable du prompt d'un package
 
-Un package qui écrit avec `api.runtime.languageModels` peut marquer l'endroit où se termine la partie de son prompt
-qui reste identique à chaque appel : définis `cacheBreakpoint: true` sur un message passé à `chatComplete`. Le
-prompt jusqu'à ce message inclus est mis en cache, si bien que les appels suivants qui commencent par le même texte
-le paient moins cher. Place d'abord les instructions, les fiches de personnage et l'histoire jusqu'ici, garde-les
-identiques octet pour octet d'un appel à l'autre, et place ce qui change après le message marqué.
+Un package qui écrit avec `api.runtime.languageModels` peut marquer l'endroit où se termine la partie de son prompt qui reste identique à chaque appel : définis `cacheBreakpoint: true` sur un message passé à `chatComplete`. Le prompt jusqu'à ce message inclus est mis en cache, si bien que les appels suivants qui commencent par le même texte le paient moins cher. Place d'abord les instructions, les fiches de personnage et l'histoire jusqu'ici, garde-les identiques octet pour octet d'un appel à l'autre, et place ce qui change après le message marqué.
 
-- Anthropic : le moteur place un point d'arrêt de cache sur chaque message marqué, messages système compris, même
-  quand la mise en cache des prompts de la connexion est désactivée, et n'en ajoute aucun de lui-même. Le cache dure
-  5 minutes, ou 1 heure quand la connexion demande la durée de cache la plus longue. Une écriture dans le cache coûte
-  plus que le tarif d'entrée, une seule fois, et une lecture n'en coûte qu'une fraction ; les tarifs exacts dépendent
-  du modèle, consulte donc la tarification des modèles d'Anthropic. Anthropic accepte au plus quatre points d'arrêt :
-  s'il y a plus de messages marqués, ce sont les quatre derniers qui comptent. Un message marqué sans texte marque à
-  la place le message qui le précède. Un préfixe plus court que le minimum du modèle n'est pas mis en cache et coûte
-  le prix habituel.
+L'appel suit le réglage **Enable prompt caching** (activer la mise en cache des prompts) de sa connexion, comme tout autre appel sur cette connexion (1.840). Quand ce réglage est désactivé, le moteur ne demande aucune mise en cache et ignore le marqueur, mais les fournisseurs qui mettent en cache d'eux-mêmes, Claude (Subscription) compris, le font quand même. Quand il est activé :
+
+- Anthropic : le moteur place un point d'arrêt de cache sur chaque message marqué, messages système compris, et n'en ajoute aucun de lui-même. Un appel sans message marqué est mis en cache là où la connexion met en cache : le dernier message système et le message que désigne le réglage **Cache depth** (profondeur du cache). Le cache dure 5 minutes, ou 1 heure (voir 1.815). Une écriture dans le cache coûte plus que le tarif d'entrée, une seule fois, et une lecture n'en coûte qu'une fraction ; les tarifs exacts dépendent du modèle, consulte donc la tarification des modèles d'Anthropic. Anthropic accepte au plus quatre points d'arrêt : s'il y a plus de messages marqués, ce sont les quatre derniers qui comptent. Un message marqué sans texte marque à la place le message qui le précède. Un préfixe plus court que le minimum du modèle n'est pas mis en cache et coûte le prix habituel.
 - OpenAI, Gemini, xAI et DeepSeek mettent d'eux-mêmes en cache les préfixes identiques : le marqueur ne change rien.
-- OpenRouter et les endpoints personnalisés compatibles OpenAI ne prennent pas encore le marqueur en compte : l'appel
-  part comme s'il n'y en avait pas, si bien qu'un modèle Claude atteint par cette voie n'est pas mis en cache.
-- Claude (Subscription) : l'Agent SDK met en cache de lui-même et le marqueur n'est pas envoyé ; la durée de cache de
-  la connexion s'applique.
+- OpenRouter ne prend pas en compte le marqueur : l'appel est mis en cache là où la connexion met en cache. Les points d'accès personnalisés compatibles OpenAI l'ignorent.
+- Claude (Subscription) : l'Agent SDK met en cache de lui-même et le marqueur n'est pas envoyé.
 
-`usage` indique `cachedPromptTokens` (lus depuis le cache) et `cacheWritePromptTokens` (écrits dans le cache)
-quand le fournisseur les communique. `promptTokens` reste compté à la manière du fournisseur. Sur Anthropic et Claude
-(Subscription), il ne compte que l'entrée qui n'a été ni lue depuis le cache ni écrite dans celui-ci : le prompt entier
-vaut donc `promptTokens + cachedPromptTokens + cacheWritePromptTokens`, et `promptTokens` se réduit à la fin non mise
-en cache dès qu'un package marque un préfixe. Les routes compatibles OpenAI (OpenRouter compris) et Gemini comptent
-déjà les tokens mis en cache dans `promptTokens` : les ajouter de nouveau les compterait deux fois. Un appel sans
-message marqué reste inchangé.
+`usage` indique `cachedPromptTokens` (lus depuis le cache) et `cacheWritePromptTokens` (écrits dans le cache) quand le fournisseur les communique. `promptTokens` reste compté à la manière du fournisseur. Sur Anthropic et Claude (Subscription), il ne compte que l'entrée qui n'a été ni lue depuis le cache ni écrite dans celui-ci : le prompt entier vaut donc `promptTokens + cachedPromptTokens + cacheWritePromptTokens`, et `promptTokens` se réduit à la fin non mise en cache dès qu'un appel est mis en cache. Les routes compatibles OpenAI (OpenRouter compris) et Gemini comptent déjà les tokens mis en cache dans `promptTokens` : les ajouter de nouveau les compterait deux fois.
 
-Les anciens moteurs ignorent ce champ : un package peut donc toujours le définir. Déclare 1.814 quand le package
-dépend de la mise en cache ou des compteurs d'utilisation du cache.
+Les anciens moteurs ignorent ce champ : un package peut donc toujours le définir. Déclare 1.814 quand le package dépend de la mise en cache ou des compteurs d'utilisation du cache.
 
 ```ts
 const model = await api.runtime.languageModels.resolveForRequest({ connectionId });
@@ -1297,20 +1279,23 @@ const result = await model.chatComplete([
 const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 ```
 
-<a id="capability-api-1815-choose-how-long-a-marked-prompt-stays-cached"></a>
+<a id="capability-api-1815-choose-how-long-a-package-prompt-stays-cached"></a>
 
-### Capability API 1.815 : choisir combien de temps un prompt marqué reste en cache
+### Capability API 1.815 : choisir combien de temps le prompt d'un package reste en cache
 
-`chatComplete` accepte `cacheTtl: "5m" | "1h"` : la durée pendant laquelle le prompt, jusqu'aux messages
-`cacheBreakpoint` de l'appel (1.814), reste en cache sur Anthropic. Sans cette option, la durée de cache propre à la
-connexion s'applique, comme avant. Demande `"1h"` quand le même préfixe revient à plus de cinq minutes d'intervalle,
-par exemple le contexte d'une histoire que chaque scène réutilise pendant que le joueur lit. Une écriture dans un cache
-d'une heure coûte plus qu'une écriture dans un cache de 5 minutes : elle n'est donc rentable que si le préfixe est relu
-dans l'heure. Un appel sans message marqué ignore l'option, tout comme les fournisseurs qui mettent en cache d'eux-mêmes
-(OpenAI, Gemini, xAI, DeepSeek) et Claude (Subscription), où la durée de cache de la connexion s'applique.
+`chatComplete` accepte `cacheTtl: "5m" | "1h"` : la durée pendant laquelle le prompt de l'appel reste en cache sur Anthropic et sur Claude via OpenRouter. Quand le réglage **Extended token caching (1 hour)** (cache de tokens étendu, 1 heure) de la connexion est activé, le cache dure une heure, quoi que demande l'appel (1.840). Quand il est désactivé, `"1h"` demande une heure, et `"5m"` ou l'absence d'option donnent 5 minutes. Demande `"1h"` quand le même préfixe revient à plus de cinq minutes d'intervalle, par exemple le contexte d'une histoire que chaque scène réutilise pendant que le joueur lit. Une écriture dans un cache d'une heure coûte plus qu'une écriture dans un cache de 5 minutes : elle n'est donc rentable que si le préfixe est relu dans l'heure.
 
-Les anciens moteurs ignorent l'option : un package peut donc toujours la transmettre. Déclare 1.815 quand le package en
-dépend.
+Sur une connexion dont le réglage **Enable prompt caching** est désactivé, l'option ne change rien, puisque rien n'est mis en cache. Les fournisseurs qui mettent en cache d'eux-mêmes (OpenAI, Gemini, xAI, DeepSeek) l'ignorent. Claude (Subscription) met en cache dans tous les cas : `"1h"` ou le cache d'une heure de la connexion demande une heure à l'Agent SDK, `"5m"` demande 5 minutes, et sans `cacheTtl`, c'est la valeur par défaut de Claude pour le compte qui s'applique, comme dans ses chats.
+
+Les anciens moteurs ignorent l'option : un package peut donc toujours la transmettre. Déclare 1.815 quand le package en dépend.
+
+<a id="capability-api-1840-package-calls-follow-the-connections-prompt-caching"></a>
+
+### Capability API 1.840 : les appels de package suivent la mise en cache des prompts de la connexion
+
+Un appel `chatComplete` passé par `api.runtime.languageModels` suit les réglages **Enable prompt caching**, **Cache depth** et **Extended token caching (1 hour)** de sa connexion, comme tout autre appel sur cette connexion. Les sections 1.814 et 1.815 décrivent l'effet de chaque réglage sur un appel de package.
+
+Avant 1.840, Anthropic mettait en cache un appel marqué même quand la mise en cache de la connexion était désactivée, mais jamais un appel non marqué ; OpenRouter ne recevait aucun `cache_control` sur un appel de package ; Claude (Subscription) ne prenait le cache d'une heure de la connexion que sur les appels marqués, et jamais `"5m"` ; enfin, `cacheTtl` l'emportait sur le cache d'une heure de la connexion. Un package n'a rien à changer. Déclare 1.840 uniquement si le package dépend de ce comportement.
 
 <a id="capability-api-1838-persona-records-carry-the-card"></a>
 

@@ -1090,12 +1090,14 @@ Das ist Vollbild innerhalb der App: Tabs, Adressleiste und Lesezeichen von Home 
 
 Ein Paket, das mit `api.runtime.languageModels` schreibt, kann markieren, wo der Teil seines Prompts endet, der bei jedem Aufruf gleich ist: Setz `cacheBreakpoint: true` an einer Nachricht, die an `chatComplete` übergeben wird. Der Prompt bis einschließlich dieser Nachricht wird zwischengespeichert, sodass spätere Aufrufe, die mit demselben Text beginnen, weniger dafür bezahlen. Stell die Anweisungen, Charakterbögen und die bisherige Geschichte an den Anfang, halte sie von Aufruf zu Aufruf Byte für Byte gleich und setz alles, was sich ändert, hinter die markierte Nachricht.
 
-- Anthropic: Die Engine setzt an jede markierte Nachricht einen Cache-Breakpoint, Systemnachrichten eingeschlossen, auch wenn das Prompt-Caching der Verbindung aus ist, und fügt selbst keinen hinzu. Der Cache hält 5 Minuten; fordert die Verbindung die längere Cache-Zeit an, hält er 1 Stunde. Das Schreiben in den Cache kostet einmalig mehr als der Eingabepreis, das Lesen nur einen Bruchteil davon; die genauen Preise hängen vom Modell ab, siehe dazu die Modellpreise von Anthropic. Anthropic nimmt höchstens vier Breakpoints an: Bei mehr markierten Nachrichten zählen die letzten vier. Eine markierte Nachricht ohne Text markiert stattdessen die Nachricht davor. Ein Präfix, das kürzer ist als das Minimum des Modells, wird nicht zwischengespeichert und kostet wie üblich.
-- OpenAI, Gemini, xAI und DeepSeek speichern identische Präfixe von selbst zwischen: Die Markierung ändert nichts.
-- OpenRouter und eigene OpenAI-kompatible Endpunkte nehmen die Markierung noch nicht an: Der Aufruf wird so gesendet, als gäbe es sie nicht. Ein Claude-Modell, das du auf diesem Weg erreichst, wird also nicht zwischengespeichert.
-- Claude (Subscription): Das Agent SDK speichert von selbst zwischen, und die Markierung wird nicht gesendet; es gilt die Cache-Zeit der Verbindung.
+Der Aufruf richtet sich wie jeder andere Aufruf über seine Verbindung nach deren Schalter **Enable prompt caching** (Prompt-Caching aktivieren), siehe 1.840. Ist er aus, fordert die Engine kein Caching an und ignoriert die Markierung; Anbieter, die von selbst zwischenspeichern, Claude (Subscription) eingeschlossen, tun es trotzdem. Ist er eingeschaltet:
 
-`usage` meldet `cachedPromptTokens` (aus dem Cache gelesen) und `cacheWritePromptTokens` (in den Cache geschrieben), wenn der Anbieter diese Werte meldet. `promptTokens` wird weiterhin so gezählt, wie der Anbieter zählt. Bei Anthropic und Claude (Subscription) ist das nur die Eingabe, die weder aus dem Cache gelesen noch in ihn geschrieben wurde. Der ganze Prompt ist dort also `promptTokens + cachedPromptTokens + cacheWritePromptTokens`, und `promptTokens` sinkt auf den nicht zwischengespeicherten Rest am Ende, sobald ein Paket ein Präfix markiert. OpenAI-kompatible Routen (OpenRouter eingeschlossen) und Gemini zählen die zwischengespeicherten Tokens bereits in `promptTokens` mit; addierst du sie noch einmal, zählst du sie doppelt. Ein Aufruf ohne markierte Nachricht bleibt unverändert.
+- Anthropic: Die Engine setzt an jede markierte Nachricht einen Cache-Breakpoint, Systemnachrichten eingeschlossen, und fügt selbst keinen hinzu. Ein Aufruf ohne markierte Nachricht wird dort zwischengespeichert, wo die Verbindung zwischenspeichert: an der letzten Systemnachricht und an der Nachricht, die **Cache depth** (Cache-Tiefe) bestimmt. Der Cache hält 5 Minuten oder 1 Stunde (siehe 1.815). Das Schreiben in den Cache kostet einmalig mehr als der Eingabepreis, das Lesen nur einen Bruchteil davon; die genauen Preise hängen vom Modell ab, siehe dazu die Modellpreise von Anthropic. Anthropic nimmt höchstens vier Breakpoints an: Bei mehr markierten Nachrichten zählen die letzten vier. Eine markierte Nachricht ohne Text markiert stattdessen die Nachricht davor. Ein Präfix, das kürzer ist als das Minimum des Modells, wird nicht zwischengespeichert und kostet wie üblich.
+- OpenAI, Gemini, xAI und DeepSeek speichern identische Präfixe von selbst zwischen: Die Markierung ändert nichts.
+- OpenRouter nimmt die Markierung nicht an: Der Aufruf wird dort zwischengespeichert, wo die Verbindung zwischenspeichert. Eigene OpenAI-kompatible Endpunkte ignorieren sie.
+- Claude (Subscription): Das Agent SDK speichert von selbst zwischen, und die Markierung wird nicht gesendet.
+
+`usage` meldet `cachedPromptTokens` (aus dem Cache gelesen) und `cacheWritePromptTokens` (in den Cache geschrieben), wenn der Anbieter diese Werte meldet. `promptTokens` wird weiterhin so gezählt, wie der Anbieter zählt. Bei Anthropic und Claude (Subscription) ist das nur die Eingabe, die weder aus dem Cache gelesen noch in ihn geschrieben wurde. Der ganze Prompt ist dort also `promptTokens + cachedPromptTokens + cacheWritePromptTokens`, und `promptTokens` sinkt auf den nicht zwischengespeicherten Rest am Ende, sobald ein Aufruf zwischengespeichert wird. OpenAI-kompatible Routen (OpenRouter eingeschlossen) und Gemini zählen die zwischengespeicherten Tokens bereits in `promptTokens` mit; addierst du sie noch einmal, zählst du sie doppelt.
 
 Ältere Engines ignorieren das Feld, ein Paket kann es also immer setzen. Deklariere 1.814, wenn das Paket auf das Caching oder auf die Cache-Nutzung angewiesen ist.
 
@@ -1110,13 +1112,23 @@ const result = await model.chatComplete([
 const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 ```
 
-<a id="capability-api-1815-choose-how-long-a-marked-prompt-stays-cached"></a>
+<a id="capability-api-1815-choose-how-long-a-package-prompt-stays-cached"></a>
 
-### Capability API 1.815: festlegen, wie lange ein markierter Prompt zwischengespeichert bleibt
+### Capability API 1.815: festlegen, wie lange ein Paket-Prompt zwischengespeichert bleibt
 
-`chatComplete` nimmt `cacheTtl: "5m" | "1h"` an: wie lange der Prompt bis zu den `cacheBreakpoint`-Nachrichten des Aufrufs (1.814) bei Anthropic zwischengespeichert bleibt. Fehlt die Option, gilt wie bisher die eigene Cache-Zeit der Verbindung. Fordere `"1h"` an, wenn dasselbe Präfix in Abständen von mehr als fünf Minuten wiederkommt, etwa der Kontext einer Geschichte, den jede Szene wiederverwendet, während der Spieler liest. Das Schreiben in den 1-Stunden-Cache kostet mehr als in den 5-Minuten-Cache; es lohnt sich also nur, wenn das Präfix innerhalb dieser Stunde erneut gelesen wird. Ein Aufruf ohne markierte Nachricht ignoriert die Option, ebenso Anbieter, die von selbst zwischenspeichern (OpenAI, Gemini, xAI, DeepSeek), und Claude (Subscription), wo die Cache-Zeit der Verbindung gilt.
+`chatComplete` nimmt `cacheTtl: "5m" | "1h"` an: wie lange der Prompt des Aufrufs bei Anthropic und bei Claude über OpenRouter zwischengespeichert bleibt. Ist die Einstellung **Extended token caching (1 hour)** der Verbindung eingeschaltet, hält der Cache eine Stunde, ganz gleich, was der Aufruf anfordert (1.840). Ist sie aus, fordert `"1h"` eine Stunde an; mit `"5m"` oder ohne die Option sind es 5 Minuten. Fordere `"1h"` an, wenn dasselbe Präfix in Abständen von mehr als fünf Minuten wiederkommt, etwa der Kontext einer Geschichte, den jede Szene wiederverwendet, während der Spieler liest. Das Schreiben in den 1-Stunden-Cache kostet mehr als in den 5-Minuten-Cache; es lohnt sich also nur, wenn das Präfix innerhalb dieser Stunde erneut gelesen wird.
+
+Auf einer Verbindung, bei der **Enable prompt caching** aus ist, ändert die Option nichts, da nichts zwischengespeichert wird. Anbieter, die von selbst zwischenspeichern (OpenAI, Gemini, xAI, DeepSeek), ignorieren sie. Claude (Subscription) speichert so oder so zwischen: `"1h"` oder der 1-Stunden-Cache der Verbindung fordert beim Agent SDK eine Stunde an, `"5m"` fordert 5 Minuten an, und ohne `cacheTtl` gilt wie in seinen Chats Claudes Standard für das Konto.
 
 Ältere Engines ignorieren die Option, ein Paket kann sie also immer übergeben. Deklariere 1.815, wenn das Paket darauf angewiesen ist.
+
+<a id="capability-api-1840-package-calls-follow-the-connections-prompt-caching"></a>
+
+### Capability API 1.840: Paketaufrufe folgen dem Prompt-Caching der Verbindung
+
+Ein `chatComplete`-Aufruf über `api.runtime.languageModels` richtet sich wie jeder andere Aufruf über seine Verbindung nach deren Einstellungen **Enable prompt caching**, **Cache depth** und **Extended token caching (1 hour)**. Die Abschnitte 1.814 und 1.815 beschreiben, was jede dieser Einstellungen bei einem Paketaufruf bewirkt.
+
+Vor 1.840 speicherte Anthropic einen markierten Aufruf auch bei ausgeschaltetem Caching der Verbindung zwischen, einen unmarkierten aber nie; OpenRouter bekam bei einem Paketaufruf kein `cache_control`; Claude (Subscription) übernahm den 1-Stunden-Cache der Verbindung nur bei markierten Aufrufen und `"5m"` nie; und `cacheTtl` hatte Vorrang vor dem 1-Stunden-Cache der Verbindung. Ein Paket muss nichts ändern. Deklariere 1.840 nur, wenn es auf dieses Verhalten angewiesen ist.
 
 <a id="capability-api-1838-persona-records-carry-the-card"></a>
 

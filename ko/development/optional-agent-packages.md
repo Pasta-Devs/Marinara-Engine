@@ -1082,12 +1082,14 @@ export async function activate({ api }) {
 
 `api.runtime.languageModels`로 텍스트를 생성하는 패키지는 프롬프트에서 매 호출마다 같은 부분이 어디서 끝나는지 표시할 수 있습니다. `chatComplete`에 넘기는 메시지에 `cacheBreakpoint: true`를 설정하세요. 그 메시지를 포함해 그 메시지까지의 프롬프트가 캐시되므로, 같은 텍스트로 시작하는 이후 호출은 그 부분에 드는 비용이 줄어듭니다. 지침, 캐릭터 시트, 지금까지의 이야기를 앞에 두고 호출할 때마다 바이트 단위까지 똑같이 유지하세요. 바뀌는 내용은 표시한 메시지 뒤에 두세요.
 
-- Anthropic: 연결의 프롬프트 캐싱이 꺼져 있어도 Engine은 표시된 각 메시지(시스템 메시지 포함)에 캐시 중단점을 두며, 자체 중단점은 추가하지 않습니다. 캐시는 5분 동안 유지되며, 연결이 더 긴 캐시 시간을 요청하면 1시간 동안 유지됩니다. 캐시 쓰기는 입력 가격보다 비싸지만 한 번만 청구되고, 읽기는 입력 가격의 일부만 듭니다. 정확한 요율은 모델마다 다르므로 Anthropic의 모델 가격 정보를 확인하세요. Anthropic은 중단점을 최대 4개까지 받습니다. 표시된 메시지가 더 많으면 마지막 4개가 적용됩니다. 텍스트가 없는 메시지를 표시하면 그 앞 메시지가 대신 표시됩니다. 모델이 정한 최소 길이보다 짧은 앞부분은 캐시되지 않으며 평소처럼 비용이 듭니다.
-- OpenAI, Gemini, xAI, DeepSeek는 동일한 앞부분을 자체적으로 캐시하므로 표시해도 달라지는 것이 없습니다.
-- OpenRouter와 사용자 지정 OpenAI 호환 엔드포인트는 아직 표시를 받지 않습니다. 호출은 표시가 없을 때와 똑같이 전송되므로, 이 경로로 사용하는 Claude 모델은 캐시되지 않습니다.
-- Claude (Subscription): Agent SDK가 자체적으로 캐시하며 표시는 전송되지 않습니다. 연결의 캐시 시간이 적용됩니다.
+이 호출은 연결의 다른 호출과 마찬가지로 그 연결의 **Enable prompt caching**(프롬프트 캐싱 활성화)을 따릅니다(1.840). 이 설정이 꺼져 있으면 Engine은 캐싱을 요청하지 않고 표시를 무시합니다. 다만 Claude (Subscription)를 비롯해 자체적으로 캐시하는 제공자는 그래도 캐시합니다. 켜져 있으면 다음과 같습니다.
 
-제공자가 보고하면 `usage`는 `cachedPromptTokens`(캐시에서 읽은 토큰)와 `cacheWritePromptTokens`(캐시에 쓴 토큰)를 보고합니다. `promptTokens`는 계속 제공자 방식으로 셉니다. Anthropic과 Claude (Subscription)에서는 캐시에서 읽지도 캐시에 쓰지도 않은 입력만 해당하므로, 전체 프롬프트는 `promptTokens + cachedPromptTokens + cacheWritePromptTokens`이고, 패키지가 앞부분을 표시하면 `promptTokens`는 캐시되지 않은 뒷부분으로 줄어듭니다. OpenAI 호환 경로(OpenRouter 포함)와 Gemini는 캐시된 토큰을 이미 `promptTokens`에 포함해 세므로, 다시 더하면 두 번 세게 됩니다. 표시된 메시지가 없는 호출은 바뀌지 않습니다.
+- Anthropic: Engine은 표시된 각 메시지(시스템 메시지 포함)에 캐시 중단점을 두며, 자체 중단점은 추가하지 않습니다. 표시된 메시지가 없는 호출은 연결이 캐시하는 위치, 즉 마지막 시스템 메시지와 **Cache depth**(캐시 깊이) 위치의 메시지에서 캐시됩니다. 캐시는 5분 또는 1시간 동안 유지됩니다(1.815 참고). 캐시 쓰기는 입력 가격보다 비싸지만 한 번만 청구되고, 읽기는 입력 가격의 일부만 듭니다. 정확한 요율은 모델마다 다르므로 Anthropic의 모델 가격 정보를 확인하세요. Anthropic은 중단점을 최대 4개까지 받습니다. 표시된 메시지가 더 많으면 마지막 4개가 적용됩니다. 텍스트가 없는 메시지를 표시하면 그 앞 메시지가 대신 표시됩니다. 모델이 정한 최소 길이보다 짧은 앞부분은 캐시되지 않으며 평소처럼 비용이 듭니다.
+- OpenAI, Gemini, xAI, DeepSeek는 동일한 앞부분을 자체적으로 캐시하므로 표시해도 달라지는 것이 없습니다.
+- OpenRouter는 표시를 받지 않으며, 호출은 연결이 캐시하는 위치에서 캐시됩니다. 사용자 지정 OpenAI 호환 엔드포인트는 표시를 무시합니다.
+- Claude (Subscription): Agent SDK가 자체적으로 캐시하며 표시는 전송되지 않습니다.
+
+제공자가 보고하면 `usage`는 `cachedPromptTokens`(캐시에서 읽은 토큰)와 `cacheWritePromptTokens`(캐시에 쓴 토큰)를 보고합니다. `promptTokens`는 계속 제공자 방식으로 셉니다. Anthropic과 Claude (Subscription)에서는 캐시에서 읽지도 캐시에 쓰지도 않은 입력만 해당하므로, 전체 프롬프트는 `promptTokens + cachedPromptTokens + cacheWritePromptTokens`이고, 호출이 캐시되면 `promptTokens`는 캐시되지 않은 뒷부분으로 줄어듭니다. OpenAI 호환 경로(OpenRouter 포함)와 Gemini는 캐시된 토큰을 이미 `promptTokens`에 포함해 세므로, 다시 더하면 두 번 세게 됩니다.
 
 이전 Engine은 이 필드를 무시하므로 패키지는 언제든 이 필드를 설정할 수 있습니다. 패키지가 캐싱이나 캐시 사용량에 의존한다면 1.814를 선언하세요.
 
@@ -1102,13 +1104,23 @@ const result = await model.chatComplete([
 const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 ```
 
-<a id="capability-api-1815-choose-how-long-a-marked-prompt-stays-cached"></a>
+<a id="capability-api-1815-choose-how-long-a-package-prompt-stays-cached"></a>
 
-### Capability API 1.815: 표시한 프롬프트의 캐시 유지 시간 고르기
+### Capability API 1.815: 패키지 프롬프트의 캐시 유지 시간 고르기
 
-`chatComplete`는 `cacheTtl: "5m" | "1h"`를 받습니다. 호출의 `cacheBreakpoint` 메시지(1.814)까지의 프롬프트가 Anthropic에서 얼마나 오래 캐시에 남는지 정합니다. 생략하면 이전처럼 연결 자체의 캐시 시간이 적용됩니다. 같은 앞부분이 5분보다 긴 간격을 두고 다시 쓰일 때는 `"1h"`를 요청하세요. 예를 들어 플레이어가 읽는 동안 장면마다 재사용하는 이야기의 컨텍스트가 그렇습니다. 1시간 캐시 쓰기는 5분 캐시 쓰기보다 비싸므로, 그 1시간 안에 앞부분을 다시 읽을 때만 이득입니다. 표시된 메시지가 없는 호출은 이 옵션을 무시합니다. 자체적으로 캐시하는 제공자(OpenAI, Gemini, xAI, DeepSeek)와 연결의 캐시 시간이 적용되는 Claude (Subscription)도 마찬가지입니다.
+`chatComplete`는 `cacheTtl: "5m" | "1h"`를 받습니다. Anthropic과, OpenRouter를 통해 사용하는 Claude에서 호출의 프롬프트가 얼마나 오래 캐시에 남는지 정합니다. 연결의 **Extended token caching (1 hour)**(확장 토큰 캐싱, 1시간)가 켜져 있으면 호출이 무엇을 요청하든 캐시는 1시간 동안 유지됩니다(1.840). 꺼져 있으면 `"1h"`는 1시간을 요청하고, `"5m"`을 넘기거나 생략하면 5분 동안 유지됩니다. 같은 앞부분이 5분보다 긴 간격을 두고 다시 쓰일 때는 `"1h"`를 요청하세요. 예를 들어 플레이어가 읽는 동안 장면마다 재사용하는 이야기의 컨텍스트가 그렇습니다. 1시간 캐시 쓰기는 5분 캐시 쓰기보다 비싸므로, 그 1시간 안에 앞부분을 다시 읽을 때만 이득입니다.
+
+**Enable prompt caching**이 꺼진 연결에서는 아무것도 캐시되지 않으므로 이 옵션은 아무것도 바꾸지 않습니다. 자체적으로 캐시하는 제공자(OpenAI, Gemini, xAI, DeepSeek)는 이 옵션을 무시합니다. Claude (Subscription)는 프롬프트 캐싱이 켜져 있든 꺼져 있든 캐시합니다. `"1h"`나 연결의 1시간 캐시는 Agent SDK에 1시간을 요청하고, `"5m"`은 5분을 요청하며, `cacheTtl`이 없으면 이 연결의 채팅에서처럼 해당 계정의 Claude 기본값이 적용됩니다.
 
 이전 Engine은 이 옵션을 무시하므로 패키지는 언제든 이 옵션을 넘길 수 있습니다. 패키지가 이 옵션에 의존한다면 1.815를 선언하세요.
+
+<a id="capability-api-1840-package-calls-follow-the-connections-prompt-caching"></a>
+
+### Capability API 1.840: 연결의 프롬프트 캐싱을 따르는 패키지 호출
+
+`api.runtime.languageModels`를 통한 `chatComplete` 호출은 연결의 다른 호출과 마찬가지로 그 연결의 **Enable prompt caching**, **Cache depth**, **Extended token caching (1 hour)**를 따릅니다. 각 설정이 패키지 호출에 어떤 영향을 주는지는 1.814와 1.815 섹션에서 설명합니다.
+
+1.840 이전에는 연결의 캐싱이 꺼져 있어도 Anthropic이 표시된 호출을 캐시했지만, 표시되지 않은 호출은 전혀 캐시하지 않았습니다. OpenRouter는 패키지 호출에서 `cache_control`을 받지 못했고, Claude (Subscription)는 표시된 호출에서만 연결의 1시간 캐시를 따랐으며 `"5m"`은 전혀 받지 않았습니다. 또 `cacheTtl`이 연결의 1시간 캐시보다 우선했습니다. 패키지는 아무것도 바꿀 필요가 없습니다. 이 동작에 의존할 때만 1.840을 선언하세요.
 
 <a id="capability-api-1838-persona-records-carry-the-card"></a>
 
