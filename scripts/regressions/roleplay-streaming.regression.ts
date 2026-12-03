@@ -477,10 +477,6 @@ const agentSettingsRenderersSource = readSourceText(
   new URL("../../packages/client/src/features/chat-settings/agents/agent-settings-renderers.tsx", import.meta.url),
   "utf8",
 );
-const reducedAmbientEffectsHookSource = readSourceText(
-  new URL("../../packages/client/src/hooks/use-reduced-ambient-effects.ts", import.meta.url),
-  "utf8",
-);
 // Slice 82: the send loop and the settle helper moved into components/chat/mari/.
 const professorMariRunSource = readSourceText(
   new URL("../../packages/client/src/components/chat/mari/use-mari-workspace-run.ts", import.meta.url),
@@ -515,7 +511,26 @@ assert.match(
   /cat\.key === "tracker" && renderAgentPromptTemplateSelect\(agent\.id\)/u,
   "active Roleplay tracker agents should expose their saved prompt templates",
 );
-assert.match(reducedAmbientEffectsHookSource, /manualPreference \|\| systemPreference/u);
+// Ambient effects turn down for their own switch, for Accessibility's Reduce motion (#38), or for the system's setting.
+{
+  const { ambientEffectsReduced, a11yReduceMotionFromPersisted } =
+    await import("../../packages/client/src/lib/reduced-motion.js");
+  for (const manual of [false, true]) {
+    for (const a11y of [false, true]) {
+      for (const system of [false, true]) {
+        assert.equal(
+          ambientEffectsReduced(manual, a11y, system),
+          manual || a11y || system,
+          `${manual}/${a11y}/${system}`,
+        );
+      }
+    }
+  }
+  // A store saved before Reduce motion had its own switch keeps full reduced motion where the old shared one was on.
+  assert.equal(a11yReduceMotionFromPersisted({ reduceAmbientEffects: true }), true);
+  assert.equal(a11yReduceMotionFromPersisted({ reduceAmbientEffects: false }), false);
+  assert.equal(a11yReduceMotionFromPersisted({ reduceAmbientEffects: true, a11yReduceMotion: false }), false);
+}
 assert.match(uiStoreSource, /version: UI_PERSISTENCE.version/u);
 assert.ok(UI_PERSISTENCE.version >= 99, "the Roleplay persistence migration must remain applied");
 assert.match(globalStylesSource, /data-marinara-reduced-effects/u);
