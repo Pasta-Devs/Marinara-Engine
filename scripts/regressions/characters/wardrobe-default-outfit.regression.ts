@@ -128,24 +128,24 @@ assert.deepEqual(
   { outfitOff: true, formId: "wolf" },
 );
 
-// No item id can hold a NUL, so the menu's and the tracker's NUL-prefixed values never match one.
+// Any id is kept, even one holding a NUL (CodeRabbit on #10172): the menu encodes item ids and the tracker's off
+// state is a Symbol, so nothing has to be dropped to keep them apart.
 assert.deepEqual(
   normalizeWardrobeItems({
     items: [
-      { id: "\u0000none", name: "Sneaky", mode: "outfit", prose: "" },
+      { id: "\u0000none", name: "Odd", mode: "outfit", prose: "" },
       { id: "ok", name: "Fine", mode: "outfit", prose: "" },
     ],
   }).map((item) => item.id),
-  ["ok"],
+  ["\u0000none", "ok"],
 );
-// Nor can a stored pick: a NUL-holding id drops alone, so the tracker's off state never matches a dangling pick.
 assert.deepEqual(
   readChatWardrobePick(
     { wardrobe: { "character:raven": { outfitId: "\u0000off", formId: "wolf" } } },
     "character",
     "raven",
   ),
-  { formId: "wolf" },
+  { formId: "wolf", outfitId: "\u0000off" },
 );
 
 // A card without a default projects as before: untouched with no pick.

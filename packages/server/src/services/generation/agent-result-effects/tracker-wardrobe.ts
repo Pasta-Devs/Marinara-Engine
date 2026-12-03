@@ -27,8 +27,8 @@ import type { AgentResultEffectDeps } from "./types.js";
 type Card = { id: string; name: string; nameAliases?: readonly string[] | null };
 type Slot = "outfit" | "form";
 
-/** The outfit-off state in pick comparisons; no item id can hold a NUL, so "off" stays an ordinary id. */
-const OFF_STATE = "\u0000off";
+/** The outfit-off state in pick comparisons (#10170): a Symbol, so no item id, "off" included, can equal it. */
+const OFF_STATE = Symbol("outfit off");
 /** What changed for one character: `itemName` null means the outfit came off, or the Form ended. */
 export type TrackerWardrobeChangeEvent = {
   characterId: string;
@@ -196,9 +196,15 @@ export async function applyTrackerWardrobeChanges(
             : ((slot === "outfit" ? pick?.outfitId : pick?.formId) ?? null);
         const nextId = item === "off" ? OFF_STATE : (item?.id ?? null);
         if (currentId === nextId) continue;
-        next = setChatWardrobePick(next, "character", card.id, slot, item === "off" ? WARDROBE_OUTFIT_OFF : nextId);
+        next = setChatWardrobePick(
+          next,
+          "character",
+          card.id,
+          slot,
+          item === "off" ? WARDROBE_OUTFIT_OFF : (item?.id ?? null),
+        );
         // A pick of a deleted item wears the default too, so it is named like no pick.
-        const nameOf = (id: string | null) =>
+        const nameOf = (id: string | typeof OFF_STATE | null) =>
           id === OFF_STATE ? null : id ? (names.get(id) ?? fallbackName) : fallbackName;
         changed.push({
           characterId: card.id,

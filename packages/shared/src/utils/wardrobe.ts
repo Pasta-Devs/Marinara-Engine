@@ -86,7 +86,7 @@ export function readChatWardrobePick(
   const picks = record(record(chatMetadata)[CHAT_WARDROBE_METADATA_KEY]);
   const parsed = wardrobePickSchema.safeParse(picks[wardrobePickKey(kind, entityId)]);
   if (!parsed.success) return null;
-  // A dropped id (a NUL-holding one, #10170) leaves no key behind.
+  // Only the keys that hold a value.
   const { formId, outfitId, outfitOff } = parsed.data;
   if (!formId && !outfitId && !outfitOff) return null;
   return { ...(formId ? { formId } : {}), ...(outfitId ? { outfitId } : {}), ...(outfitOff ? { outfitOff } : {}) };

@@ -56,8 +56,12 @@ function characterEntity(character: { id: string; data: unknown }): Entity {
  * one outfit. Unlike Card Field Alternatives the pick is saved on the chat, not the card. Precedent:
  * CardFieldAlternativesSection (layout, Select, persona row label).
  */
-/** The Outfit menu's "None" while the card has a default outfit (#10170); never an item id in the menu. */
-const OUTFIT_OFF_VALUE = "\u0000none";
+/**
+ * Menu values (#10170): "" for no pick, OUTFIT_OFF_VALUE for "None" while the card has a default outfit, and
+ * `item:<id>` for an item, so no stored id, whatever it holds, can be read as a command.
+ */
+const OUTFIT_OFF_VALUE = "off";
+const itemValue = (id: string) => `item:${id}`;
 
 export function WardrobeSection({
   chat,
@@ -99,14 +103,14 @@ export function WardrobeSection({
 
   if (entities.length === 0) return null;
 
-  const choose = (entity: Entity, slot: "form" | "outfit", itemId: string) => {
+  const choose = (entity: Entity, slot: "form" | "outfit", value: string) => {
     const metadata = qc.getQueryData<Chat>(chatKeys.detail(chat.id))?.metadata ?? chat.metadata;
     const next = setChatWardrobePick(
       metadata,
       entity.kind,
       entity.id,
       slot,
-      itemId === OUTFIT_OFF_VALUE ? WARDROBE_OUTFIT_OFF : itemId || null,
+      value === OUTFIT_OFF_VALUE ? WARDROBE_OUTFIT_OFF : value.startsWith("item:") ? value.slice(5) : null,
     );
     updateMetadata.mutate(
       { id: chat.id, [CHAT_WARDROBE_METADATA_KEY]: next[CHAT_WARDROBE_METADATA_KEY] ?? null },
@@ -143,14 +147,21 @@ export function WardrobeSection({
             const outfits = entity.items.filter((item) => item.mode === "outfit");
             const slots = [
               ...(forms.length > 0
-                ? [{ slot: "form" as const, items: forms, saved: pick?.formId ?? "", empty: "original" }]
+                ? [
+                    {
+                      slot: "form" as const,
+                      items: forms,
+                      saved: pick?.formId ? itemValue(pick.formId) : "",
+                      empty: "original",
+                    },
+                  ]
                 : []),
               ...(outfits.length > 0
                 ? [
                     {
                       slot: "outfit" as const,
                       items: outfits,
-                      saved: pick?.outfitOff ? OUTFIT_OFF_VALUE : (pick?.outfitId ?? ""),
+                      saved: pick?.outfitOff ? OUTFIT_OFF_VALUE : pick?.outfitId ? itemValue(pick.outfitId) : "",
                       empty: "none",
                     },
                   ]
@@ -165,7 +176,8 @@ export function WardrobeSection({
                   // None wears nothing.
                   const fallback = slot === "outfit" ? items.find((item) => item.default === true) : undefined;
                   const worn =
-                    items.find((item) => item.id === saved) ?? (saved === OUTFIT_OFF_VALUE ? undefined : fallback);
+                    items.find((item) => itemValue(item.id) === saved) ??
+                    (saved === OUTFIT_OFF_VALUE ? undefined : fallback);
                   const description = worn?.description?.trim();
                   const wornTitle = worn
                     ? worn.name ||
@@ -185,7 +197,8 @@ export function WardrobeSection({
                         <Select
                           // A pick whose item was deleted from the card reads as nothing picked.
                           value={
-                            items.some((item) => item.id === saved) || (fallback && saved === OUTFIT_OFF_VALUE)
+                            items.some((item) => itemValue(item.id) === saved) ||
+                            (fallback && saved === OUTFIT_OFF_VALUE)
                               ? saved
                               : ""
                           }
@@ -207,7 +220,7 @@ export function WardrobeSection({
                               ? [{ value: OUTFIT_OFF_VALUE, label: t("ui.chatSettings.wardrobe.none") }]
                               : []),
                             ...items.map((item, index) => ({
-                              value: item.id,
+                              value: itemValue(item.id),
                               label:
                                 item.name ||
                                 t(
