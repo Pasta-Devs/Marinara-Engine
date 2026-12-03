@@ -3092,18 +3092,31 @@ export async function charactersRoutes(app: FastifyInstance) {
         existingLorebookId:
           typeof embeddedLorebookMetadata.lorebookId === "string" ? embeddedLorebookMetadata.lorebookId : null,
         beforeCommit: async (tx, result) => {
-          extensions.importMetadata = {
-            ...importMetadata,
-            embeddedLorebook: {
-              ...embeddedLorebookMetadata,
-              hasEmbeddedLorebook: true,
-              lorebookId: result.lorebookId,
-            },
+          // Set the pointer on the card as it is now (#10173): the copy read at the top of this route can be stale by
+          // the time the import commits. No character update queue here: this runs inside the import's transaction,
+          // where other writes already wait for it, and waiting on the queue could deadlock against them.
+          const txCharacters = createCharactersStorage(tx);
+          const fresh = await txCharacters.getById(req.params.id);
+          if (!fresh) throw new Error("Character no longer exists");
+          const freshData = JSON.parse(fresh.data) as Record<string, unknown>;
+          const freshExtensions =
+            freshData.extensions && typeof freshData.extensions === "object"
+              ? ({ ...(freshData.extensions as Record<string, unknown>) } as Record<string, unknown>)
+              : {};
+          const freshImportMetadata =
+            freshExtensions.importMetadata && typeof freshExtensions.importMetadata === "object"
+              ? (freshExtensions.importMetadata as Record<string, unknown>)
+              : {};
+          const freshEmbedded =
+            freshImportMetadata.embeddedLorebook && typeof freshImportMetadata.embeddedLorebook === "object"
+              ? (freshImportMetadata.embeddedLorebook as Record<string, unknown>)
+              : {};
+          freshExtensions.importMetadata = {
+            ...freshImportMetadata,
+            embeddedLorebook: { ...freshEmbedded, hasEmbeddedLorebook: true, lorebookId: result.lorebookId },
           };
 
-          const updated = await createCharactersStorage(tx).update(req.params.id, {
-            extensions: extensions as any,
-          });
+          const updated = await txCharacters.update(req.params.id, { extensions: freshExtensions as any });
 
           if (!updated) throw new Error("Character no longer exists");
           await syncCharacterBookFromLorebook(tx, result.lorebookId, { throwOnError: true });
