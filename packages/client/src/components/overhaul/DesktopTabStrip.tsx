@@ -208,11 +208,23 @@ export function DesktopTabStrip({
       const bar = strip.closest<HTMLElement>(".ov-topbar");
       const summary = bar?.querySelector<HTMLElement>("[data-chat-settings-summary]");
       bar?.removeAttribute("data-tabs-full");
+      // Each tab at its own full width (title not cut), read in one pass with shrinking switched off.
+      const natural = () => {
+        const before = elements.map((element) => element.style.flexShrink);
+        elements.forEach((element) => (element.style.flexShrink = "0"));
+        const widths = elements.map((element) => element.offsetWidth);
+        elements.forEach((element, index) => (element.style.flexShrink = before[index]!));
+        return widths;
+      };
       let sizes = narrowest();
       let room = roomNow();
       const fits = () => countFitting(sizes, gap, room + moreRoom) >= elements.length;
       let full = !fits();
-      if (full && bar && summary && summary.offsetWidth > 0) {
+      // The "Mode · model" line goes before any tab title is cut, so that is judged on the tabs' full widths; only
+      // the overflow menu waits until even the narrowest tabs don't fit (QC panel 4 #51: tabs squeezed to a few
+      // letters beside a whole summary line).
+      const cut = countFitting(natural(), gap, room + moreRoom) < elements.length;
+      if (cut && bar && summary && summary.offsetWidth > 0) {
         bar.setAttribute("data-tabs-full", "");
         room = roomNow();
         full = !fits();
@@ -754,24 +766,6 @@ export function DesktopTabStrip({
           <Home size={14} aria-hidden="true" className="ov-tab__icon" />
           <span className="ov-tab__label">{localize("Home")}</span>
         </button>
-        {/* A Library page, Settings or Extensions gets no tab of its own (pin one by dragging its row here), so it is
-            named here while it is on screen: the strip read "Home", or lit nothing, on those pages (QC panel Dec 1,
-            p1-15). */}
-        {current?.kind === "library" && !tabs.some((tab) => overhaulTabKey(tab) === currentKey) ? (
-          // A preview tab, as in a code editor: italic, gone when you move on, kept by a double-click (QC p6-16, p1-10).
-          <span
-            className="ov-tab ov-tab--preview is-on"
-            aria-current="page"
-            data-current-page-tab=""
-            title={localize("Shown while it's open. Double-click to keep it as a tab.")}
-            onDoubleClick={() => store().touchTab(current)}
-          >
-            <span className="ov-tab__main pr-2.5">
-              <TabIcon tab={current} chats={chats} />
-              <TabLabel tab={current} chats={chats} />
-            </span>
-          </span>
-        ) : null}
         {items.map((item) => {
           const hidden = clipped.has(item.itemKey);
           if (item.type === "tab") {
@@ -845,6 +839,24 @@ export function DesktopTabStrip({
             </div>
           );
         })}
+        {/* A Library page, Settings or Extensions gets no tab of its own (pin one by dragging its row here), so it is
+            named here while it is on screen: the strip read "Home", or lit nothing, on those pages (QC panel Dec 1,
+            p1-15). It comes after the tabs, so opening one never moves them or their Alt+Shift numbers (QC panel 4 #22). */}
+        {current?.kind === "library" && !tabs.some((tab) => overhaulTabKey(tab) === currentKey) ? (
+          // A preview tab, as in a code editor: italic, gone when you move on, kept by a double-click (QC p6-16, p1-10).
+          <span
+            className="ov-tab ov-tab--preview is-on"
+            aria-current="page"
+            data-current-page-tab=""
+            title={localize("Shown while it's open. Double-click to keep it as a tab.")}
+            onDoubleClick={() => store().touchTab(current)}
+          >
+            <span className="ov-tab__main pr-2.5">
+              <TabIcon tab={current} chats={chats} />
+              <TabLabel tab={current} chats={chats} />
+            </span>
+          </span>
+        ) : null}
       </nav>
       {overflowCount > 0 ? (
         <div ref={moreRef} className="ov-tabs-more" data-ov-tabmenu>

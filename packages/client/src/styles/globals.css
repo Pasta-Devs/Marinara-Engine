@@ -9750,6 +9750,12 @@ html[data-marinara-reduced-effects="true"] .mari-window {
 :nth-last-child(-n + 6) > [data-message-id] {
   content-visibility: visible;
 }
+/* ↑ ↓ Home End move focus between messages (lib/message-keys.ts): the focused one shows a ring (QC panel 4 #22). */
+[data-chat-scroll] [data-message-id]:focus-visible {
+  border-radius: 0.75rem;
+  outline: 2px solid var(--marinara-chat-chrome-accent, var(--ring));
+  outline-offset: 2px;
+}
 
 /* iPad: Safari slides the page up for the keyboard and the app shell follows what it shows. The docked
    Chat settings drawer is fixed to the page, so while you type in the chat (focus outside the drawer) it

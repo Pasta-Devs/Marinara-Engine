@@ -34,7 +34,7 @@ import { useChatStore } from "../../../stores/chat.store";
 import { useUIStore } from "../../../stores/ui.store";
 import { chatResourceBlockedKey } from "../../chat/ChatResourceDropOverlay";
 import { jumpToChatSettings } from "../../../features/chat-settings/ChatSettingsFind";
-import { isOverhaulMobile } from "../../../stores/overhaul.store";
+import { isOverhaulMobile, useOverhaulStore } from "../../../stores/overhaul.store";
 import { CHAT_RESOURCE_KIND } from "./omnibar-dialog-rules";
 import { getOmnibarResourceId } from "./omnibar-result-view";
 
@@ -247,6 +247,12 @@ export function createOmnibarResultActions({
         return;
       case "detach-from-chat":
         if (detachFromChat(action.resource, action.resourceId, action.label)) recordUse(result.id);
+        return;
+      case "close-split":
+        // The same as the split bar's ×: the main side's page stays (split-view.ts closeSplit).
+        useOverhaulStore.getState().setSplit(null);
+        recordUse(result.id);
+        onClose();
         return;
       case "personal-extension":
         if (activatePersonalExtensionCommand(action.commandId)) {

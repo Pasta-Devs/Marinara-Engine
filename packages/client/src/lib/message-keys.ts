@@ -2,7 +2,7 @@
 // Chat keys: move between messages, regenerate the last reply (QC panel 3 p6-06)
 //
 // With focus on a message or one of its buttons (not while typing), ↑ and ↓ move to the previous or next message,
-// and Home and End to the first and the latest one loaded. Alt+R (⌥R on a Mac) regenerates the last reply; on a Mac it
+// and Home and End to the first and the latest one loaded. Home on the first loaded message loads the earlier ones. Alt+R (⌥R on a Mac) regenerates the last reply; on a Mac it
 // waits until you leave a text box, since ⌥R types "®" there.
 // Listed in Settings › Shortcuts (keyboard-shortcuts.ts).
 // ──────────────────────────────────────────────
@@ -66,4 +66,32 @@ export function moveMessageFocus(target: EventTarget | null, step: MessageStep):
   root.focus({ preventScroll: true });
   root.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
   return true;
+}
+
+/** Home on the first loaded message, with older ones still on the server: load those instead (QC panel 4 #51). */
+export function homeLoadsEarlier(index: number, step: MessageStep, hasOlder: boolean): boolean {
+  return step === "first" && index === 0 && hasOlder;
+}
+
+/**
+ * The chat scroller when `target` is on its first loaded message (focus on it or on one of its buttons), else null:
+ * where a second Home asks for the earlier messages.
+ */
+export function firstMessageScroller(target: EventTarget | null): HTMLElement | null {
+  if (!(target instanceof HTMLElement) || isTypingTarget(target) || target.closest(OWN_ARROWS)) return null;
+  const current = target.closest<HTMLElement>("[data-message-id]");
+  const scroller = target.closest<HTMLElement>("[data-chat-scroll]");
+  if (!current || !scroller) return null;
+  const roots = messageRoots(scroller);
+  const index = roots.findIndex((root) => root === current || root.contains(current));
+  return index === 0 ? scroller : null;
+}
+
+/** Focuses the first loaded message in `scroller` (after earlier ones arrived). */
+export function focusFirstMessage(scroller: Element): void {
+  const root = messageRoots(scroller)[0];
+  if (!root) return;
+  if (!root.hasAttribute("tabindex")) root.setAttribute("tabindex", "-1");
+  root.focus({ preventScroll: true });
+  root.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
 }

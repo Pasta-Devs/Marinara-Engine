@@ -98,6 +98,8 @@ export const KEYBOARD_SHORTCUT_GROUPS: readonly KeyboardShortcutGroup[] = [
       },
       // DesktopTabStrip (the browser keeps it in a normal tab; an installed app and Firefox pass it on)
       { keys: [["Mod", "Shift", "T"]], labelKey: "shortcuts.navigation.reopenTab", overhaulOnly: true },
+      // SplitView.tsx: top bar, main side, second side (Shift+F6 goes back)
+      { keys: [["F6"], ["Shift", "F6"]], labelKey: "shortcuts.navigation.splitRegions", overhaulOnly: true },
     ],
   },
   {

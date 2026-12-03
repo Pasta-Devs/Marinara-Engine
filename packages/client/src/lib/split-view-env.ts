@@ -170,3 +170,21 @@ if (SPLIT_PANE && typeof Storage !== "undefined") {
     /* storage blocked: nothing is saved anyway */
   }
 }
+
+// ── F6 between the parts of a split window ──
+// F6 moves focus top bar → main side → second side and round again; Shift+F6 goes back (QC panel 4 #20).
+
+export type SplitRegion = "top" | "main" | "second";
+const SPLIT_REGIONS: readonly SplitRegion[] = ["top", "main", "second"];
+
+/** F6 or Shift+F6 with no other modifier: the way it moves (1 forward, -1 back), else 0. */
+export function splitRegionStep(event: Pick<KeyboardEvent, "key" | "altKey" | "ctrlKey" | "metaKey" | "shiftKey">) {
+  if (event.key !== "F6" || event.altKey || event.ctrlKey || event.metaKey) return 0;
+  return event.shiftKey ? -1 : 1;
+}
+
+/** The region after `from`, going `step` round the three. */
+export function nextSplitRegion(from: SplitRegion, step: 1 | -1): SplitRegion {
+  const index = SPLIT_REGIONS.indexOf(from);
+  return SPLIT_REGIONS[(index + step + SPLIT_REGIONS.length) % SPLIT_REGIONS.length]!;
+}

@@ -101,6 +101,7 @@ import {
   buildOmnibarVerbSuggestions,
   buildOmnibarIntentShortcuts,
   buildOmnibarNewChatCommands,
+  buildOmnibarSplitCommands,
   buildOmnibarRemovalSuggestions,
   buildOmnibarSearchResults,
   typedChatToolResults,
@@ -815,6 +816,12 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     () => (deferredQuery.trim() ? buildOmnibarNewChatCommands({ query: deferredQuery, t }) : []),
     [deferredQuery, t],
   );
+  // Split view open: "Close split view" (QC panel 4 #20).
+  const splitOpen = useOverhaulStore((state) => state.split !== null);
+  const splitCommands = useMemo<OmnibarResult[]>(
+    () => buildOmnibarSplitCommands({ query: deferredQuery, splitOpen, t }),
+    [deferredQuery, splitOpen, t],
+  );
   const rawResults = useMemo(
     () =>
       // A scope with nothing typed after it ("char:") is a request to browse that
@@ -826,6 +833,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
               ...(setupTryRow ? [setupTryRow] : []),
               ...intentShortcuts,
               ...newChatCommands,
+              ...splitCommands,
               ...slashResults,
               ...verbSuggestions,
               ...addSuggestions,
@@ -871,6 +879,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       intentShortcuts,
       lastAppError,
       newChatCommands,
+      splitCommands,
       recentChatResults,
       continueResults,
       nowResult,
@@ -2104,6 +2113,8 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
         return t("commandCenter.enter.search", "Search");
       case "personal-extension":
         return t("commandCenter.enter.run", "Run");
+      case "close-split":
+        return t("commandCenter.split.enter", "Close");
       case "open-lorebook-entry":
         return t("commandCenter.edit", "Edit");
       case "create-named":

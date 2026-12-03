@@ -1267,6 +1267,39 @@ const NEW_CHAT_COMMANDS: readonly {
   },
 ];
 
+const CLOSE_SPLIT_WORDS = ["close split view", "close split", "split view", "unsplit", "exit split view", "one page"];
+
+/** "Close split view", while a split is open: findable by typing "split", "close split" or "unsplit". */
+export function buildOmnibarSplitCommands({
+  query,
+  splitOpen,
+  t,
+}: {
+  query: string;
+  splitOpen: boolean;
+  t: OmnibarTranslate;
+}): OmnibarResult[] {
+  const typed = normalizeTextForMatch(query);
+  if (!splitOpen || typed.length < 3) return [];
+  const words = CLOSE_SPLIT_WORDS.map(normalizeTextForMatch);
+  const score = words.includes(typed) ? 600 : words.some((word) => matchesAtWordStart(word, typed)) ? 250 : 0;
+  if (!score) return [];
+  return [
+    {
+      id: "split:close",
+      action: { kind: "close-split" },
+      title: t("commandCenter.split.close", "Close split view"),
+      description: t("commandCenter.split.closeDescription", "Show only the main page."),
+      aliases: CLOSE_SPLIT_WORDS,
+      category: "navigation",
+      group: "current-work",
+      score,
+      kind: "action",
+      icon: "command",
+    },
+  ];
+}
+
 export function buildOmnibarNewChatCommands({ query, t }: { query: string; t: OmnibarTranslate }): OmnibarResult[] {
   const normalizedQuery = normalizeTextForMatch(query.trim());
   if (!normalizedQuery) return [];

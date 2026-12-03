@@ -23,6 +23,7 @@ import { toast } from "sonner";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import type { CapabilityStoreKit } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
+import { tabPlaceKey, useTabPlace } from "../../lib/tab-place";
 import { translate } from "../../localization/i18n";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { EditorCrumbs } from "./EditorRail";
@@ -405,6 +406,8 @@ export interface OvAgentOrganizerProps {
   onInstallKit: (kit: Kit) => void;
 }
 
+const AGENTS_PLACE_KEY = tabPlaceKey("library", "agents");
+
 export function OvAgentOrganizer(props: OvAgentOrganizerProps) {
   const { all, entries, updates, query, setQuery, modeFilter, setModeFilter, page, agentEntry } = props;
   const localize = useLocalizedUiText();
@@ -415,10 +418,14 @@ export function OvAgentOrganizer(props: OvAgentOrganizerProps) {
   const ovMobile = useOverhaulMobile();
   const openAgentDetail = useUIStore((s) => s.openAgentDetail);
   // This is the Library's Agents page, so it opens on what the user has.
-  const [tab, setTab] = useState<Tab>(
+  // Kept for the Agents page while the window is open, so Back or the "Agents" crumb from an agent's page returns to
+  // the Available list it was opened from, not Installed (QC panel 4 #22).
+  const [tab, setTab] = useTabPlace<Tab>(AGENTS_PLACE_KEY, "tab", () =>
     page.kind === "updates" ? "updates" : page.kind === "section" ? "available" : "installed",
   );
-  const [section, setSection] = useState<OrganizerSectionId | "all">(page.kind === "section" ? page.id : "all");
+  const [section, setSection] = useTabPlace<OrganizerSectionId | "all">(AGENTS_PLACE_KEY, "section", () =>
+    page.kind === "section" ? page.id : "all",
+  );
   const [sort, setSort] = useState<SortKey>("section");
   const [gallery, setGalleryState] = useState(readGallery);
   const setGallery = (next: boolean) => {

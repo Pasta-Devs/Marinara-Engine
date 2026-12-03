@@ -11,7 +11,14 @@ import { toggleChatSettings } from "../../lib/chat-settings-close";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeftRight, Columns2, Home, Maximize2, Settings2, X } from "lucide-react";
-import { SPLIT_PANE, SPLIT_PANE_MAIN, type SplitPage } from "../../lib/split-view-env";
+import {
+  SPLIT_PANE,
+  SPLIT_PANE_MAIN,
+  nextSplitRegion,
+  splitRegionStep,
+  type SplitPage,
+  type SplitRegion,
+} from "../../lib/split-view-env";
 import { SERVER_SAVED_EVENT, type ServerSavedDetail } from "../../lib/api-client";
 import { EVERYTHING, familyOfPath, noteUnknownFamily, queryRootsFor, type SyncFamily } from "./split-sync";
 import { queryClient } from "../../lib/query-client";
@@ -67,7 +74,11 @@ type SplitMessage =
    * From the main side's frame: whether it must stay for now (unsaved edits, a reply streaming, Chat settings open),
    * and whether Chat settings is open in it.
    */
-  | { type: "ov-split"; busy: boolean; chatSettingsOpen: boolean };
+  | { type: "ov-split"; busy: boolean; chatSettingsOpen: boolean }
+  /** From the main window to a frame: F6 landed on that side, so focus its bar. */
+  | { type: "ov-split"; action: "focus-bar" }
+  /** From a frame: F6 (1) or Shift+F6 (-1) was pressed in it, so the main window moves focus on. */
+  | { type: "ov-split"; focus: 1 | -1 };
 
 const origin = () => window.location.origin;
 
@@ -148,6 +159,51 @@ let secondFrameWindow: Window | null = null;
 let mainFrameWindow: Window | null = null;
 const postTo = (target: Window | null, message: SplitMessage) => target?.postMessage(message, origin());
 
+// ── F6: top bar, main side, second side ──
+// The two sides are frames with their own focus, so Tab alone never jumped from one to the other. F6 and Shift+F6 go
+// round the three parts; inside a frame the key is passed up, and a side gets focus on its bar's first button.
+
+/** The second side's frame element, while it is there. */
+let secondFrameElement: HTMLIFrameElement | null = null;
+
+function firstControl(root: Element | null): HTMLElement | null {
+  return (
+    root?.querySelector<HTMLElement>(
+      'button:not([disabled]), a[href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])',
+    ) ?? null
+  );
+}
+
+function splitRegionOf(active: Element | null): SplitRegion {
+  if (active && active === secondFrameElement) return "second";
+  const main = document.getElementById("mari-main");
+  return active && main?.contains(active) ? "main" : "top";
+}
+
+function focusSplitRegion(region: SplitRegion) {
+  if (region === "second") {
+    if (!secondFrameElement) return;
+    secondFrameElement.focus();
+    postTo(secondFrameElement.contentWindow, { type: "ov-split", action: "focus-bar" });
+    return;
+  }
+  if (region === "main") {
+    const frame = document.querySelector<HTMLIFrameElement>(".ov-split-main__frame");
+    if (frame && mainFrameWindow) {
+      frame.focus();
+      postTo(mainFrameWindow, { type: "ov-split", action: "focus-bar" });
+      return;
+    }
+    const main = document.getElementById("mari-main");
+    const heading = main?.querySelector<HTMLElement>("h1") ?? main;
+    if (!heading) return;
+    if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
+    heading.focus({ preventScroll: true });
+    return;
+  }
+  firstControl(document.querySelector(".ov-topbar"))?.focus();
+}
+
 /**
  * The divider and the second side's frame. Rendered by AppShell beside the main page. `hidden`: the split
  * doesn't fit for now; the frame stays loaded, out of the way at its last width, and comes back as it was.
@@ -170,6 +226,22 @@ export function SplitSide({ split, size, hidden = false }: { split: OverhaulSpli
 
   // Only the side clicked last plays sound. Grabbing the divider isn't a click on the main side.
   // Closing the split gives the main window its sound back.
+  // F6 / Shift+F6 in the main window (a frame passes its own up, below).
+  useEffect(() => {
+    secondFrameElement = frameRef.current;
+    const onKey = (event: KeyboardEvent) => {
+      const step = splitRegionStep(event);
+      if (!step) return;
+      event.preventDefault();
+      focusSplitRegion(nextSplitRegion(splitRegionOf(document.activeElement), step));
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      secondFrameElement = null;
+    };
+  }, []);
+
   useEffect(() => {
     secondFrameWindow = frameRef.current?.contentWindow ?? null;
     const stop = claimSoundOnPress(
@@ -216,6 +288,7 @@ export function SplitSide({ split, size, hidden = false }: { split: OverhaulSpli
         postTo(mainFrameWindow, { type: "ov-split", sound: "mine" });
         return;
       }
+      if ("focus" in data) return focusSplitRegion(nextSplitRegion("second", data.focus));
       if ("busy" in data) return;
       const store = useOverhaulStore.getState();
       const current = store.split;
@@ -430,6 +503,7 @@ export function SplitMainFrame({ shown }: { shown: boolean }) {
         postTo(secondFrameWindow, { type: "ov-split", sound: "mine" });
         return;
       }
+      if ("focus" in data) return focusSplitRegion(nextSplitRegion("main", data.focus));
       if ("busy" in data) {
         useSplitMainFrameStore.setState({ busy: data.busy, chatSettingsOpen: data.chatSettingsOpen });
         return;
@@ -647,6 +721,10 @@ export function startSplitPane() {
       void preloadChatSettingsDrawer();
       toggleChatSettings(null);
     }
+    if (data?.type === "ov-split" && "action" in data && data.action === "focus-bar") {
+      const bar = document.querySelector("[data-split-bar]");
+      (firstControl(bar) ?? firstControl(document.getElementById("mari-main")))?.focus();
+    }
     // The other side was clicked: it has the sound now ("yours": this side has it again).
     if (data?.type === "ov-split" && "sound" in data) setSplitSideQuiet(data.sound !== "yours");
   });
@@ -667,6 +745,17 @@ export function startSplitPane() {
     useFloatingWindowStore.subscribe(report);
     report();
   }
+  // F6 here: the main window moves focus to the next part of the split.
+  window.addEventListener(
+    "keydown",
+    (event) => {
+      const step = splitRegionStep(event);
+      if (!step) return;
+      event.preventDefault();
+      window.parent.postMessage({ type: "ov-split", focus: step } satisfies SplitMessage, origin());
+    },
+    true,
+  );
   // This side was clicked: take the sound (it starts quiet, see split-sound-gate).
   claimSoundOnPress(() =>
     window.parent.postMessage({ type: "ov-split", sound: "mine" } satisfies SplitMessage, origin()),
@@ -775,18 +864,16 @@ export function SplitPaneBar({ phone = false }: { phone?: boolean }) {
       >
         <ArrowLeftRight size={14} />
       </button>
-      {/* On the main side, closing the split already leaves only this page. */}
-      {SPLIT_PANE_MAIN ? null : (
-        <button
-          type="button"
-          className="ov-icon-btn ov-icon-btn--sm"
-          title={localize("Show only this page")}
-          aria-label={localize("Show only this page")}
-          onClick={() => send("only")}
-        >
-          <Maximize2 size={14} />
-        </button>
-      )}
+      {/* Both sides' bars show the same buttons (QC panel 4 #20); on the main side "only" closes the split. */}
+      <button
+        type="button"
+        className="ov-icon-btn ov-icon-btn--sm"
+        title={localize("Show only this page")}
+        aria-label={localize("Show only this page")}
+        onClick={() => send("only")}
+      >
+        <Maximize2 size={14} />
+      </button>
       <button
         type="button"
         className="ov-icon-btn ov-icon-btn--sm"

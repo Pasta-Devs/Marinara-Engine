@@ -179,7 +179,14 @@ import {
   CHAT_SUMMARY_OPEN_REQUEST_EVENT,
   requestChatRegenerate,
 } from "../../lib/chat-floating-ui-events";
-import { isRegenerateKey, messageKeyStep, moveMessageFocus } from "../../lib/message-keys";
+import {
+  firstMessageScroller,
+  focusFirstMessage,
+  homeLoadsEarlier,
+  isRegenerateKey,
+  messageKeyStep,
+  moveMessageFocus,
+} from "../../lib/message-keys";
 import { isApplePlatform } from "../../lib/command-center";
 import { shortcutKeyTypesText } from "../../lib/keyboard-shortcuts";
 import {
@@ -3664,6 +3671,8 @@ const LocalChatArea = memo(function LocalChatArea({
     latestMessagesForEdit,
   ]);
 
+  // Set further down, once the older-page loader exists: Home on the first loaded message calls it.
+  const loadEarlierRef = useRef<((scroller: HTMLElement) => void) | null>(null);
   // QC panel 3 p6-06: ↑ ↓ Home End move between messages while one has focus, and Alt+R regenerates the last reply
   // (lib/message-keys.ts; listed in Settings › Shortcuts). Game Mode retries a turn its own way.
   useEffect(() => {
@@ -3682,7 +3691,15 @@ const LocalChatArea = memo(function LocalChatArea({
         return;
       }
       const step = messageKeyStep(event);
-      if (step && moveMessageFocus(event.target, step)) event.preventDefault();
+      if (!step) return;
+      // Home on the first loaded message loads the earlier ones, then focuses the new first one.
+      const firstScroller = step === "first" ? firstMessageScroller(event.target) : null;
+      if (firstScroller && homeLoadsEarlier(0, step, !!loadEarlierRef.current)) {
+        event.preventDefault();
+        loadEarlierRef.current?.(firstScroller);
+        return;
+      }
+      if (moveMessageFocus(event.target, step)) event.preventDefault();
     };
     // Capture: ahead of the ↑ edit-last-message key, which would otherwise take ↑ on a message.
     window.addEventListener("keydown", onKey, true);
@@ -4395,6 +4412,23 @@ const LocalChatArea = memo(function LocalChatArea({
     }
     fetchNextPage();
   }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
+
+  // Home on the first loaded message (the key handler above): load one older page, then focus its first message.
+  const focusFirstAfterLoadRef = useRef<HTMLElement | null>(null);
+  loadEarlierRef.current =
+    hasNextPage && !isFetchingNextPage
+      ? (scroller: HTMLElement) => {
+          focusFirstAfterLoadRef.current = scroller;
+          handleLoadMore();
+        }
+      : null;
+  useEffect(() => {
+    const scroller = focusFirstAfterLoadRef.current;
+    if (!scroller || isFetchingNextPage) return;
+    focusFirstAfterLoadRef.current = null;
+    const frame = requestAnimationFrame(() => focusFirstMessage(scroller));
+    return () => cancelAnimationFrame(frame);
+  }, [pageCount, isFetchingNextPage]);
 
   // ── /goto command: paginate older pages until target message is loaded, then scroll to it
   useEffect(() => {

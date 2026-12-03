@@ -30,6 +30,9 @@ export function focusLeftBehind(active: Element | null, main: HTMLElement | null
   if (!active || active === document.body || !active.isConnected || !main) return true;
   if (active === main) return true;
   if (!main.contains(active)) return true;
+  // A heading holds focus only because the old page's button or message box went away with it (the rescue in
+  // use-keep-focus-on-page.ts): switching to a chat tab by keyboard still lands in its message box (QC panel 4 #51).
+  if (active.matches("h1, h2, [role='heading']")) return true;
   return !!active.closest(PAGE_CHROME);
 }
 

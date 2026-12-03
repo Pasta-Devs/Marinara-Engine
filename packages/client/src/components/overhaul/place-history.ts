@@ -36,11 +36,25 @@ export const usePlaceHistory = create<PlaceHistoryState>(() => ({
   canForward: false,
 }));
 
-/** True when `place` can still be shown: Home, a Library section, an open Docs tab, or a tab that is still open. */
+/**
+ * The place to remember for the page on screen. An agent's page shares the Agents Library tab, but it is a step of its
+ * own in the history: Back from it returns to the Agents list (with the filter it had), not past it (QC panel 4 #22).
+ */
+export function historyPlaceNow(): Place {
+  const place = currentTabNow();
+  const agentId = useUIStore.getState().agentDetailId;
+  if (place?.kind === "library" && place.id === "agents" && agentId) return { kind: "agent", id: agentId };
+  return place;
+}
+
+/**
+ * True when `place` can still be shown: Home, a Library section or an agent's page in it, an open Docs tab, or a tab
+ * that is still open.
+ */
 export function placeStillThere(place: Place): boolean {
   if (!place) return true;
   const overhaul = useOverhaulStore.getState();
-  if (place.kind === "library") return true;
+  if (place.kind === "library" || place.kind === "agent") return true;
   if (place.kind === "docs") return place.id in overhaul.docsTabs;
   const key = overhaulTabKey(place);
   return overhaul.tabs.some((tab) => overhaulTabKey(tab) === key);
@@ -108,7 +122,7 @@ export function watchPlaceHistory(): () => void {
     queueMicrotask(() => {
       queued = false;
       if (!useOverhaulStore.getState().enabled) return;
-      const place = currentTabNow();
+      const place = historyPlaceNow();
       const key = placeKey(place);
       const { entries, index } = usePlaceHistory.getState();
       if (travelling !== null) {
