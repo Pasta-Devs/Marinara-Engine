@@ -1663,7 +1663,9 @@ const capabilityPackageManifestBaseSchema = z
 //        1-hour cache wins over `cacheTtl`. Claude (Subscription) still caches on its own and takes that cache time on
 //        every call, "5m" included. An older Engine caches only marked calls, whatever the switch says, and gives
 //        Claude (Subscription) the connection's hour only on marked calls. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 840 } as const);
+// 1.841: wardrobe items carry `tags` in runtime.wardrobe.list, and runtime.wardrobe.setTags changes one item's tags
+//        with character-write (#10142).
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 841 } as const);
 
 const capabilityApiVersionSchema = z
   .object({

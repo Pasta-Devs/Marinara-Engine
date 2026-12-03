@@ -743,6 +743,8 @@ export interface CapabilityWardrobeItem {
   spriteFolder: string | null;
   /** The item's reference pictures; read one with `readPicture(ownerId, id, index)`. */
   pictures: { index: number; label?: string }[];
+  /** Capability API 1.841. The item's tags, empty when none. Older Engines leave it out. */
+  tags?: string[];
 }
 
 /** Capability API 1.839. Character and persona wardrobes; chat picks need chat permissions. */
@@ -762,6 +764,12 @@ export interface CapabilityWardrobeHost {
     ownerId: string,
     options: { chatId: string; outfitId?: string | null; formId?: string | null },
   ): Promise<void>;
+  /**
+   * Capability API 1.841. Replace one item's tags on the card, nothing else, and resolve the tags as stored (trimmed,
+   * deduplicated ignoring case, at most 20 of 40 characters). `[]` clears them. Queued behind the Engine's own saves
+   * of that card; no card version is taken. Requires `character-write`. Throws for an unknown owner or item.
+   */
+  setTags?(ownerId: string, itemId: string, tags: string[]): Promise<string[]>;
 }
 
 export interface CapabilityRuntimeHost {
