@@ -5033,6 +5033,13 @@ html[data-marinara-home-covered="true"] .mari-home-browser-star {
   will-change: auto;
 }
 
+/* The app's own stars sit outside Home, so the rules above miss them. Under the omnibar as a modal (her window, or
+   search; GlobalOmnibar sets the flag) they hold still: on a computer each twinkle under its dimmed, blurred backdrop
+   ran that full-screen blur again, a whole core in software rendering (#10139). */
+html[data-marinara-omnibar-modal="true"] :is(.y2k-star, .y2k-star-md, .y2k-star-lg) {
+  animation-play-state: paused;
+}
+
 html[data-marinara-reduced-effects="true"] .mari-home-widget,
 html[data-marinara-effects-paused="true"] .mari-home-widget {
   --mari-home-widget-hover-filter: none;
