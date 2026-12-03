@@ -63,8 +63,12 @@ export function WardrobeSection({
   rememberSettingsReturn,
 }: WardrobeSectionProps) {
   const { t } = useTranslation();
-  // The worn item the pencil shows in full (#10155); editing it happens in the card.
-  const [viewing, setViewing] = useState<{ entity: Entity; item: WardrobeItem; title: string } | null>(null);
+  // The worn item the pencil shows in full (#10155); editing it happens in the card. It belongs to the chat it was
+  // opened in, so switching chats under it closes it.
+  const [opened, setViewing] = useState<{ chatId: string; entity: Entity; item: WardrobeItem; title: string } | null>(
+    null,
+  );
+  const viewing = opened?.chatId === chat.id ? opened : null;
   // Each pick sends the whole map. Serialized keeps the requests in order; building the map from the cache,
   // which already holds the previous pick's optimistic update, keeps Outfit-then-Form from dropping the Outfit.
   const qc = useQueryClient();
@@ -182,7 +186,7 @@ export function WardrobeSection({
                         {worn && (
                           <button
                             type="button"
-                            onClick={() => setViewing({ entity, item: worn, title: wornTitle })}
+                            onClick={() => setViewing({ chatId: chat.id, entity, item: worn, title: wornTitle })}
                             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
                             title={t("ui.chatSettings.wardrobe.viewItem", { item: wornTitle })}
                             aria-label={t("ui.chatSettings.wardrobe.viewItem", { item: wornTitle })}
