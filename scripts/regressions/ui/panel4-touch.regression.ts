@@ -199,5 +199,11 @@ assert.match(
   read("packages/client/src/styles/globals.css"),
   /\.mari-window\[data-opaque-bg\] \{\s*-webkit-backdrop-filter: none;\s*backdrop-filter: none;/u,
 );
+// Fix round 2, Low 8: phone Chat settings keeps its small buttons at its labels' size (Memory Recall's "Access memories").
+const mobileCss = client("styles/overhaul-mobile.css");
+assert.match(
+  mobileCss,
+  /:root\[data-overhaul="mobile"\] \.ov-cs \.mari-drawer__body \.mari-chrome-control--small:not\(#ovm-x\) \{\s*font-size: max\(0\.6875rem, var\(--mari-min-ui-text, 0px\)\) !important;/u,
+);
 
 console.log("panel 4 touch regressions passed");

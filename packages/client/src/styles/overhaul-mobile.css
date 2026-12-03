@@ -3046,6 +3046,11 @@
   min-height: 2.5rem !important;
   font-size: 0.875rem !important;
 }
+/* Chat settings keeps its small buttons at the size of the text beside them ("Access memories for this chat" in
+   Memory Recall was 14.9px among 11.7px labels on a phone); they keep the 2.5rem touch height. */
+:root[data-overhaul="mobile"] .ov-cs .mari-drawer__body .mari-chrome-control--small:not(#ovm-x) {
+  font-size: max(0.6875rem, var(--mari-min-ui-text, 0px)) !important;
+}
 /* Editor headers (Agent, Character, Connection, Lorebook): full-size buttons. */
 :root[data-overhaul="mobile"] :is(.ov-edbtn, .ov-btn):not(#ovm-x) {
   min-height: 2.5rem;
