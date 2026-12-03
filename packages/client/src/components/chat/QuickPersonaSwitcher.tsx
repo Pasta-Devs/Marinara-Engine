@@ -1,8 +1,9 @@
 // ──────────────────────────────────────────────
 // Quick Persona Switcher — the chat input's avatar button; it opens CharacterSelect
 // ──────────────────────────────────────────────
+import { withChatPersona } from "../../lib/chat-cards";
 import { useState, useRef, useMemo } from "react";
-import { useCharacterListRows, usePersonas } from "../../hooks/use-characters";
+import { useCharacterListRows, usePersona, usePersonas } from "../../hooks/use-characters";
 import { useUpdateChat, useChat } from "../../hooks/use-chats";
 import { useChatStore } from "../../stores/chat.store";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
@@ -30,7 +31,11 @@ export function QuickPersonaSwitcher({ className }: { className?: string }) {
   );
   const { data: chat } = useChat(activeChatId);
   const updateChat = useUpdateChat();
-  const personas = (rawPersonas ?? []) as Persona[];
+  const { data: chatPersona } = usePersona(chat?.personaId ?? null, { inChat: true });
+  const personas = useMemo(
+    () => withChatPersona(rawPersonas as Persona[] | undefined, chatPersona),
+    [rawPersonas, chatPersona],
+  );
 
   const activePersonaId = chat?.personaId ?? null;
   const activeCharacterId = chat?.personaCharacterId ?? null;

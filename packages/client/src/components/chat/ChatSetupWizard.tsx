@@ -1,6 +1,9 @@
 // ──────────────────────────────────────────────
 // Chat Setup Wizard — step-by-step new chat configuration
 // ──────────────────────────────────────────────
+import { getChatCharacterIds } from "../../lib/chat-macros";
+import { withChatPersona, mergeCardsById } from "../../lib/chat-cards";
+import { useCardsByIds } from "../../hooks/use-chat-cards";
 import { useState, useMemo, useCallback, useEffect, useId, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
@@ -29,7 +32,7 @@ import { advanceChatSetupDraft } from "../../lib/chat-setup-draft";
 import { useDiscardNewChatSetup } from "../../hooks/use-discard-new-chat-setup";
 import { useConnections, useModelParameterCapabilities } from "../../hooks/use-connections";
 import { usePresets, usePresetFull, useDefaultPreset } from "../../hooks/use-presets";
-import { useCharacters, usePersonas } from "../../hooks/use-characters";
+import { useCharacters, usePersona, usePersonas } from "../../hooks/use-characters";
 import { useLorebooks } from "../../hooks/use-lorebooks";
 import {
   useUpdateChat,
@@ -888,7 +891,20 @@ function ConversationQuickSetup({
   const { data: presets } = usePresets();
   const { data: defaultPreset } = useDefaultPreset();
   const [selectedPromptPresetId, setSelectedPromptPresetId] = useState<string | null>(chat.promptPresetId ?? null);
-  const { data: allCharacters } = useCharacters();
+  const { data: libraryCharacters } = useCharacters();
+  const chatCards = useCardsByIds([
+    ...getChatCharacterIds(chat),
+    ...(chat.personaCharacterId ? [chat.personaCharacterId] : []),
+  ]);
+  const allCharacters = useMemo(
+    () =>
+      mergeCardsById(
+        libraryCharacters as
+          Array<{ id: string; data: unknown; comment?: string | null; avatarPath: string | null }> | undefined,
+        chatCards,
+      ),
+    [libraryCharacters, chatCards],
+  );
   const { data: installedAgentManifests = [], isLoading: installedAgentsLoading } = useCapabilityAgentRegistry();
   const updateChat = useUpdateChat();
   const updateMeta = useUpdateChatMetadata();
@@ -1068,7 +1084,8 @@ function ConversationQuickSetup({
   // Card questions, asked when leaving the Persona & Characters step, as in Roleplay.
   // There is no greeting to fill: a DM starts empty.
   const { data: allPersonas } = usePersonas();
-  const personas = useMemo(() => allPersonas ?? [], [allPersonas]);
+  const { data: chatPersona } = usePersona(chat.personaId ?? null, { inChat: true });
+  const personas = useMemo(() => withChatPersona(allPersonas, chatPersona), [allPersonas, chatPersona]);
   const {
     onboardingCharacter,
     setOnboardingCharacterId,
@@ -1859,7 +1876,20 @@ function RoleplaySetupWizard({
   const sidecarUseAsMainDefault = useSidecarStore((state) => state.config.useAsMainDefault && state.modelDownloaded);
   const { data: defaultPreset } = useDefaultPreset();
   const { data: allPersonas } = usePersonas();
-  const { data: allCharacters } = useCharacters();
+  const { data: libraryCharacters } = useCharacters();
+  const chatCards = useCardsByIds([
+    ...getChatCharacterIds(chat),
+    ...(chat.personaCharacterId ? [chat.personaCharacterId] : []),
+  ]);
+  const allCharacters = useMemo(
+    () =>
+      mergeCardsById(
+        libraryCharacters as
+          Array<{ id: string; data: unknown; comment?: string | null; avatarPath: string | null }> | undefined,
+        chatCards,
+      ),
+    [libraryCharacters, chatCards],
+  );
   const { data: lorebooks } = useLorebooks();
   const { data: agentConfigs, isLoading: agentConfigsLoading } = useAgentConfigs();
   const { data: installedAgentManifests = [], isLoading: installedAgentsLoading } = useCapabilityAgentRegistry();
@@ -1873,7 +1903,8 @@ function RoleplaySetupWizard({
   const shortcutPreset = chatPresetList.find((preset) => preset.id === shortcutPresetId) ?? null;
   const applyChatPreset = useApplyChatPreset();
 
-  const personas = useMemo(() => allPersonas ?? [], [allPersonas]);
+  const { data: chatPersona } = usePersona(chat.personaId ?? null, { inChat: true });
+  const personas = useMemo(() => withChatPersona(allPersonas, chatPersona), [allPersonas, chatPersona]);
   const shortcutProfilePersonaId = useMemo(() => {
     if (shortcutPersonaPicked) return null;
     const personaId = chatPresetList.find((preset) => preset.id === shortcutPresetId)?.settings.personaId;
