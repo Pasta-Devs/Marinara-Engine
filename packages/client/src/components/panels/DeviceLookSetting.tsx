@@ -16,6 +16,7 @@ import {
 import { api } from "../../lib/api-client";
 import { themeKeys } from "../../hooks/use-themes";
 import { HelpTooltip } from "../ui/HelpTooltip";
+import { Select } from "../ui/Select";
 
 export function DeviceLookSetting({ anchorId }: { anchorId?: string }) {
   const { t } = useTranslation();
@@ -58,20 +59,21 @@ export function DeviceLookSetting({ anchorId }: { anchorId?: string }) {
 
   return (
     <div id={anchorId} className="flex scroll-mt-3 flex-col gap-1" data-component="DeviceLookSetting">
-      <label className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1">
         <span className="text-xs font-medium inline-flex items-center gap-1">
           {t("settings.deviceLook.label")} <HelpTooltip text={t("settings.deviceLook.help")} />
         </span>
-        <select
-          aria-label={t("settings.deviceLook.label")}
+        <Select
+          label={t("settings.deviceLook.label")}
           value={enabled ? "device" : "shared"}
-          onChange={(e) => choose(e.target.value === "device")}
-          className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
-        >
-          <option value="shared">{t("settings.deviceLook.shared")}</option>
-          <option value="device">{t("settings.deviceLook.device")}</option>
-        </select>
-      </label>
+          onChange={(value) => choose(value === "device")}
+          options={[
+            { value: "shared", label: t("settings.deviceLook.shared") },
+            { value: "device", label: t("settings.deviceLook.device") },
+          ]}
+          className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs ring-1 ring-[var(--border)]"
+        />
+      </div>
       {enabled ? (
         <button
           type="button"

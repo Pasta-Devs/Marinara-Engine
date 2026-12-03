@@ -82,3 +82,14 @@ assert.match(source("components/panels/settings/SettingControls.tsx"), /: "bg-\[
 assert.match(source("components/chat/ChatRoleplaySurface.tsx"), /data-chat-background=\{shownChatBackground \? "" : undefined\}/u);
 assert.match(css, /\[data-chat-mode="roleplay"\]\[data-chat-background\]\)\s*\.ov-rpf\.ov-rpf--below\s*:is\(\.ov-rpf__swipes, \.ov-rpf__meta\) \{/u);
 assert.match(css, /:root\[data-theme="light"\] \.ov-card__art--new \{\s*border-color: color-mix\(in srgb, var\(--foreground\) 30%, transparent\);/u);
+
+// #18: Settings uses the app's Select, not a native <select> (Colour scheme, Font, Made for, Look on this device,
+// the Accessibility dropdowns, an extension's Runtime).
+for (const file of [
+  "components/panels/SettingsPanel.tsx",
+  "components/panels/settings/AccessibilitySettings.tsx",
+  "components/panels/DeviceLookSetting.tsx",
+  "components/panels/settings/PersonalExtensionsSettings.tsx",
+]) {
+  assert.doesNotMatch(source(file), /<select\b/u, file);
+}

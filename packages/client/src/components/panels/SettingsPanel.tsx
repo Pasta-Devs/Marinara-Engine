@@ -4219,33 +4219,35 @@ function AppearanceSettings({
 
               <DeviceLookSetting anchorId={getSettingsControlAnchorId("device-look")} />
 
-              <label id={getSettingsControlAnchorId("theme-mode")} className="flex scroll-mt-3 flex-col gap-1">
+              <div id={getSettingsControlAnchorId("theme-mode")} className="flex scroll-mt-3 flex-col gap-1">
                 <span className="text-xs font-medium inline-flex items-center gap-1">
                   {localizeUi("ui.panels.appearancesettings.colorScheme")}{" "}
                   <HelpTooltip
                     text={localizeUi("ui.panels.appearancesettings.switchBetweenDarkAndLightModeDarkModeIs")}
                   />
                 </span>
-                <select
-                  aria-label={localizeUi("ui.panels.appearancesettings.colorScheme")}
+                <Select
+                  label={localizeUi("ui.panels.appearancesettings.colorScheme")}
                   value={themeAuto === "off" ? theme : themeAuto}
-                  onChange={(e) => {
-                    const value = e.target.value;
+                  onChange={(value) => {
                     if (value === "system" || value === "time") setThemeAuto(value);
-                    else setTheme(value as "dark" | "light");
+                    else setTheme(value);
                   }}
-                  className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
-                >
-                  <option value="dark">{localizeUi("ui.panels.appearancesettings.dark")}</option>
-                  <option value="light">{localizeUi("ui.panels.appearancesettings.light")}</option>
-                  <option value="system">
-                    {localizeUi("theming.scheme.system", { defaultValue: "Follow system" })}
-                  </option>
-                  <option value="time">
-                    {localizeUi("theming.scheme.time", { defaultValue: "Follow time of day" })}
-                  </option>
-                </select>
-              </label>
+                  options={[
+                    { value: "dark" as const, label: localizeUi("ui.panels.appearancesettings.dark") },
+                    { value: "light" as const, label: localizeUi("ui.panels.appearancesettings.light") },
+                    {
+                      value: "system" as const,
+                      label: localizeUi("theming.scheme.system", { defaultValue: "Follow system" }),
+                    },
+                    {
+                      value: "time" as const,
+                      label: localizeUi("theming.scheme.time", { defaultValue: "Follow time of day" }),
+                    },
+                  ]}
+                  className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs ring-1 ring-[var(--border)]"
+                />
+              </div>
               <ThemeSchemeNote theme={appearanceCustomTheme} />
               {themeAuto === "time" ? (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs" data-theme-day-hours>
@@ -4365,43 +4367,42 @@ function AppearanceSettings({
             {...getSettingsSectionAnchorProps("text-scale")}
           >
             <div className="flex flex-col gap-3">
-              <label id={getSettingsControlAnchorId("font-family")} className="flex scroll-mt-3 flex-col gap-1">
+              <div id={getSettingsControlAnchorId("font-family")} className="flex scroll-mt-3 flex-col gap-1">
                 <span className="text-xs font-medium inline-flex items-center gap-1">
                   {localizeUi("ui.panels.appearancesettings.font")}{" "}
                   <HelpTooltip
                     text={localizeUi("ui.panels.appearancesettings.chooseTheFontUsedAcrossTheAppDefaultInter")}
                   />
                 </span>
-                <select
-                  aria-label={localizeUi("ui.panels.appearancesettings.font")}
+                <Select
+                  label={localizeUi("ui.panels.appearancesettings.font")}
                   value={fontFamily}
-                  onChange={(e) => setFontFamily(e.target.value)}
-                  className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
-                >
-                  <option value="">{localizeUi("ui.panels.appearancesettings.defaultInter")}</option>
-                  {customFontOptions.map((f) => (
-                    <option key={f.family} value={f.family}>
-                      {f.family}
-                    </option>
-                  ))}
-                  {themeFontOptions.map((font) => (
-                    <option key={`theme:${font.family}`} value={font.family}>
-                      {localizeUi("theming.fonts.fromTheme", {
+                  onChange={setFontFamily}
+                  options={[
+                    { value: "", label: localizeUi("ui.panels.appearancesettings.defaultInter") },
+                    ...customFontOptions.map((f) => ({ value: f.family, label: f.family })),
+                    ...themeFontOptions.map((font) => ({
+                      value: font.family,
+                      label: localizeUi("theming.fonts.fromTheme", {
                         family: font.family,
                         theme: font.theme,
                         defaultValue: "{{family}} · from {{theme}}",
-                      })}
-                    </option>
-                  ))}
-                  {missingFontFamily ? (
-                    <option value={missingFontFamily}>
-                      {localizeUi("theming.fonts.missing", {
-                        family: missingFontFamily,
-                        defaultValue: "{{family}} (not installed)",
-                      })}
-                    </option>
-                  ) : null}
-                </select>
+                      }),
+                    })),
+                    ...(missingFontFamily
+                      ? [
+                          {
+                            value: missingFontFamily,
+                            label: localizeUi("theming.fonts.missing", {
+                              family: missingFontFamily,
+                              defaultValue: "{{family}} (not installed)",
+                            }),
+                          },
+                        ]
+                      : []),
+                  ]}
+                  className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs ring-1 ring-[var(--border)]"
+                />
                 {(!customFonts || customFonts.length === 0) && (
                   <p className="text-[0.625rem] text-[var(--muted-foreground)]">
                     {localizeUi("ui.panels.appearancesettings.dropFontFilesTtfOtfWoffWoff2IntoThe")}{" "}
@@ -4424,7 +4425,7 @@ function AppearanceSettings({
                   <FolderOpen size="0.75rem" />
                   {localizeUi("ui.panels.appearancesettings.openFontsFolder")}
                 </button>
-              </label>
+              </div>
 
               <div className="flex flex-col gap-1.5">
                 <span className="text-xs font-medium inline-flex items-center gap-1">
@@ -6946,17 +6947,18 @@ function ThemePackageDetails({
           onChange={(e) => set({ version: e.target.value || undefined })}
         />
         <span>{t("theming.editor.madeFor", "Made for")}</span>
-        <select
-          className={field}
-          aria-label={t("theming.editor.madeFor", "Made for")}
+        <Select
+          className={cn(field, "w-full")}
+          label={t("theming.editor.madeFor", "Made for")}
           value={meta.colorScheme ?? ""}
-          onChange={(e) => set({ colorScheme: (e.target.value || undefined) as ThemeMeta["colorScheme"] })}
-        >
-          <option value="">{t("theming.editor.madeForUnset", "Not set")}</option>
-          <option value="dark">{t("theming.editor.madeForDark", "Dark")}</option>
-          <option value="light">{t("theming.editor.madeForLight", "Light")}</option>
-          <option value="both">{t("theming.editor.madeForBoth", "Dark and Light")}</option>
-        </select>
+          onChange={(value) => set({ colorScheme: (value || undefined) as ThemeMeta["colorScheme"] })}
+          options={[
+            { value: "", label: t("theming.editor.madeForUnset", "Not set") },
+            { value: "dark", label: t("theming.editor.madeForDark", "Dark") },
+            { value: "light", label: t("theming.editor.madeForLight", "Light") },
+            { value: "both", label: t("theming.editor.madeForBoth", "Dark and Light") },
+          ]}
+        />
         <span className="self-start pt-1">{t("theming.editor.description", "Description")}</span>
         <textarea
           className={cn(field, "min-h-12 resize-y")}

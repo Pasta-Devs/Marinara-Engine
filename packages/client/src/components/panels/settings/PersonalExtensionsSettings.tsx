@@ -357,24 +357,26 @@ export function PersonalExtensionEditorBody({
             className="min-h-10 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 text-xs text-[var(--foreground)] outline-none focus:border-[var(--primary)]/60"
           />
         </label>
-        <label className="flex flex-col gap-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-          {localizeUi("ui.panels.extensionsettings.runtime")}
-          <select
-            value={draft.runtime}
+        <div className="flex flex-col gap-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
+          <span>{localizeUi("ui.panels.extensionsettings.runtime")}</span>
+          <Select
+            label={localizeUi("ui.panels.extensionsettings.runtime")}
+            value={draft.runtime === "server" ? "server" : "client"}
             disabled={!editable}
-            onChange={(event) =>
+            onChange={(runtime) =>
               setDraft((value) => ({
                 ...value,
-                runtime: event.target.value === "server" ? "server" : "client",
-                ...(event.target.value === "server" ? { capabilities: [] } : {}),
+                runtime,
+                ...(runtime === "server" ? { capabilities: [] } : {}),
               }))
             }
-            className="min-h-10 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 text-xs text-[var(--foreground)] outline-none focus:border-[var(--primary)]/60"
-          >
-            <option value="client">{localizeUi("settings.notifications.browser")}</option>
-            <option value="server">{localizeUi("ui.panels.extensionsettings.server")}</option>
-          </select>
-        </label>
+            options={[
+              { value: "client" as const, label: localizeUi("settings.notifications.browser") },
+              { value: "server" as const, label: localizeUi("ui.panels.extensionsettings.server") },
+            ]}
+            className="min-h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 text-xs text-[var(--foreground)]"
+          />
+        </div>
       </div>
 
       <label className="flex flex-col gap-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
