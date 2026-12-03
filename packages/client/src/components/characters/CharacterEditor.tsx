@@ -166,6 +166,7 @@ import {
   Check,
   Volume2,
   Sparkles,
+  ImagePlus,
   ChevronUp,
 } from "lucide-react";
 import { PresetVariablesEditor } from "../presets/PresetVariablesEditor";
@@ -275,7 +276,8 @@ import {
 } from "../../lib/stat-icon-assignments";
 import { useQuoteFormatter } from "../../hooks/use-quote-formatter";
 import { LorebookAssignmentSection } from "../lorebooks/LorebookAssignmentSection";
-import { isOverhaulLook, useOverhaulLook, useOverhaulStore } from "../../stores/overhaul.store";
+import { isOverhaulLook, useOverhaulLook, useOverhaulMobile, useOverhaulStore } from "../../stores/overhaul.store";
+import { useMatchMedia } from "../../hooks/use-match-media";
 import { GameModeSheet } from "../overhaul/GameModeSheet";
 import { ClassicCardSection } from "../overhaul/ClassicCardSection";
 import { AddFieldChips, EditorRail } from "../overhaul/EditorRail";
@@ -685,6 +687,8 @@ export function CharacterEditor() {
   );
   const [newTag, setNewTag] = useState("");
   const overhaulActive = useOverhaulLook();
+  const overhaulMobile = useOverhaulMobile();
+  const narrowEditor = useMatchMedia("(max-width: 767px)");
   // Sections and fields you added to the page stay there while you are in another tab (lib/tab-place).
   const placeKey = tabPlaceKey("character", characterId);
   const [overhaulAddedSections, setOverhaulAddedSections] = useTabPlace<string[]>(
@@ -1710,8 +1714,42 @@ export function CharacterEditor() {
     setOverhaulAddedSections((prev) => (prev.includes(id) ? prev : [...prev, id]));
     window.setTimeout(() => scrollToSection(id as TabId), 60);
   };
+  // Phones: the picture's Crop / Replace / Generate move to ⋯ and Professor Mari's two helpers to one button in the
+  // header row, so the first field shows without scrolling (QC panel 4 #23a). Tablets upright keep the rail as it is.
+  const phoneEditor = overhaulMobile && narrowEditor;
+  const phonePictureMenu = phoneEditor
+    ? [
+        ...(avatarPreview
+          ? [
+              {
+                label: localizeUi("ui.overhaul.cropPicture"),
+                icon: <Crop size={14} />,
+                onSelect: () =>
+                  document
+                    .getElementById("ov-avatar-crop")
+                    ?.scrollIntoView({ behavior: scrollBehavior(), block: "center" }),
+              },
+            ]
+          : []),
+        {
+          label: localizeUi(avatarPreview ? "ui.overhaul.replacePicture" : "ui.overhaul.addPicture"),
+          icon: <ImagePlus size={14} />,
+          onSelect: () => fileInputRef.current?.click(),
+        },
+        ...(imageGenerationAvailable
+          ? [
+              {
+                label: localizeUi("ui.overhaul.generatePicture"),
+                icon: <Sparkles size={14} />,
+                onSelect: () => setAvatarGeneratorOpen(true),
+              },
+            ]
+          : []),
+      ]
+    : [];
   const overhaulHead = overhaulActive ? (
     <OvEditorHead
+      phoneOneRow={phoneEditor}
       section="characters"
       sectionLabel="Characters"
       onBack={() => openLibrarySection("characters")}
@@ -1720,15 +1758,30 @@ export function CharacterEditor() {
       titlePlaceholder={localizeUi("ui.characters.charactereditor.characterName")}
       actions={
         characterId ? (
+          <>
           <CharacterChatButton
             characterId={characterId}
             characterName={formData.name}
             saveFirst={dirty ? handleSave : undefined}
           />
+            {phoneEditor ? (
+              <MariContextChip
+                single
+                entryPoint="character-editor"
+                surface="character-editor"
+                resource={{ kind: "character", id: characterId, label: formData.name }}
+                field={mariChipField?.field ?? "description"}
+                value={mariChipField?.value ?? formData.description ?? ""}
+                subject={formData.name}
+                className="ov-edbtn ov-edbtn--icon ov-mari-assist"
+              />
+            ) : null}
+          </>
         ) : null
       }
       save={{ dirty, onSave: handleSave, disabled: saveDisabled }}
       menu={[
+        ...phonePictureMenu,
         {
           label: favoriteLabel,
           icon: formData.extensions.fav ? <Star size={14} fill="currentColor" /> : <StarOff size={14} />,
@@ -1964,7 +2017,7 @@ export function CharacterEditor() {
           hideHeader={overhaulActive}
           wrapBody={(body) =>
             overhaulActive ? (
-              <div className="ov-edpage">
+              <div className="ov-edpage" data-phone-compact={phoneEditor ? "" : undefined}>
                 {overhaulHead}
                 <div className="ov-ed">
                   {overhaulRail}

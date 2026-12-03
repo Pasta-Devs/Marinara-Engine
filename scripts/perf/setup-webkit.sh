@@ -25,9 +25,11 @@
 #   node scripts/perf/webkit-qc.mjs taps --device tablet --tap '[aria-label="Library"]' --tap ... [appUrl]
 # or import { openDevice } from "./webkit-qc.mjs" in your own script.
 #
-# Limits: CSS media queries (hover/pointer) can't be faked from a page, so CSS-only touch rules (for example
-# the held-still Home stars) behave like a mouse device. Paint goes through software GL, so "smooth" and long
-# frames read higher than on a real iPad; compare before/after runs, not absolute numbers.
+# Limits: CSS media queries (hover/pointer) can't be faked from a page, so the proxy rewrites (pointer: coarse),
+# (hover: none) and their opposites in the CSS and JS it serves to phone/tablet sessions; the app's touch CSS
+# applies as on a real iPhone or iPad. Measure tap sizes with page.hitBox() / the `hits` command (hit-testing
+# finds ::after tap areas that getBoundingClientRect() misses). Paint goes through software GL, so "smooth" and
+# long frames read higher than on a real iPad; compare before/after runs, not absolute numbers.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

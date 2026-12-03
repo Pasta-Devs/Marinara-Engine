@@ -8,6 +8,8 @@
 //       print tap timings.
 //   node scripts/perf/webkit-qc.mjs taps [appUrl] --device phone|tablet --tap <target> [--tap ...] [--shot file]
 //       <target> is a CSS selector, or text=Some label for a button/link/tab containing that text.
+//   node scripts/perf/webkit-qc.mjs hits [appUrl] --device phone|tablet [--tap <target> ...] --target <target> [--target ...]
+//       after the taps, print each target's tap area (hit-tested, ::after hit areas included) next to its drawn box.
 //   node scripts/perf/webkit-qc.mjs proxy <appUrl> [--port 7899]       (started by setup-webkit.sh)
 //
 // In your own script:
@@ -24,6 +26,7 @@ import { connect } from "node:net";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { brotliDecompressSync, gunzipSync, inflateSync } from "node:zlib";
 
 const DRIVER = `http://127.0.0.1:${process.env.WEBKIT_QC_DRIVER_PORT ?? 4444}`;
 const PROXY_PORT = Number(process.env.WEBKIT_QC_PROXY_PORT ?? 7899);
@@ -78,6 +81,35 @@ function shimSource(device) {
 })();`;
 }
 
+// WebKitGTK evaluates stylesheet media queries against Xvfb's mouse, and the shim above only reaches JS matchMedia.
+// So the proxy also rewrites the touch media features in served CSS, and in JS modules (Vite's dev server injects
+// CSS as JS strings; matchMedia strings in the bundle get the same answer the shim gives). Without this, none of
+// the app's (pointer: coarse) / (hover: none) rules apply on the WebKit phone and tablet.
+export function rewriteTouchMedia(text) {
+  const T = "(min-width:0px)";
+  const F = "(max-width:0px)";
+  return text
+    .replace(/\(\s*(?:any-)?hover\s*:\s*none\s*\)/gi, T)
+    .replace(/\(\s*(?:any-)?hover\s*:\s*hover\s*\)/gi, F)
+    .replace(/\(\s*(?:any-)?hover\s*\)/gi, F)
+    .replace(/\(\s*(?:any-)?pointer\s*:\s*coarse\s*\)/gi, T)
+    .replace(/\(\s*(?:any-)?pointer\s*:\s*fine\s*\)/gi, F);
+}
+
+function decode(body, encoding) {
+  switch ((encoding ?? "").trim().toLowerCase()) {
+    case "gzip":
+    case "x-gzip":
+      return gunzipSync(body);
+    case "br":
+      return brotliDecompressSync(body);
+    case "deflate":
+      return inflateSync(body);
+    default:
+      return body;
+  }
+}
+
 const SHIM_TAGS = {
   phone: '<script src="/__webkit-qc/shim.js?device=phone"></script>',
   tablet: '<script src="/__webkit-qc/shim.js?device=tablet"></script>',
@@ -106,8 +138,12 @@ export function startProxy(appUrl, port = PROXY_PORT) {
     };
     const wantsHtml = req.method === "GET" && /text\/html/.test(req.headers.accept ?? "");
     const headers = { ...req.headers, host: target.host };
-    if (wantsHtml) {
+    if (req.method === "GET" && device !== "none") {
+      // Plain bodies, so HTML can get the shim and CSS / JS the touch media rewrite (loopback: no need to compress).
       delete headers["accept-encoding"];
+    }
+    if (wantsHtml || (req.method === "GET" && device !== "none" && !url.pathname.startsWith("/api/"))) {
+      // A 304 would keep a copy cached before the shim or the rewrite (an older proxy, or a "none" session).
       delete headers["if-none-match"];
       delete headers["if-modified-since"];
     }
@@ -128,6 +164,28 @@ export function startProxy(appUrl, port = PROXY_PORT) {
         // A reset or cut-off answer from the app still gets a reply (or a closed socket), never a hung request.
         up.on("error", fail);
         up.on("aborted", () => fail(new Error("the app closed the response early")));
+        const type = up.headers["content-type"] ?? "";
+        if (device !== "none" && req.method === "GET" && /text\/css|javascript/.test(type)) {
+          const chunks = [];
+          up.on("data", (chunk) => chunks.push(chunk));
+          up.on("end", () => {
+            if (res.writableEnded) return;
+            let body;
+            try {
+              body = rewriteTouchMedia(decode(Buffer.concat(chunks), up.headers["content-encoding"]).toString("utf8"));
+            } catch (error) {
+              return fail(error);
+            }
+            delete outHeaders["content-length"];
+            delete outHeaders["content-encoding"];
+            delete outHeaders.etag;
+            // The same URL is served unchanged to a "none" session: keep the caches apart.
+            outHeaders.vary = [outHeaders.vary, "Cookie"].filter(Boolean).join(", ");
+            res.writeHead(up.statusCode, outHeaders);
+            res.end(body);
+          });
+          return;
+        }
         if (!wantsHtml || !/text\/html/.test(up.headers["content-type"] ?? "") || device === "none") {
           res.writeHead(up.statusCode, outHeaders);
           return up.pipe(res);
@@ -138,7 +196,7 @@ export function startProxy(appUrl, port = PROXY_PORT) {
           if (res.writableEnded) return;
           // Fixed strings only: nothing from the request reaches the page.
           const tag = SHIM_TAGS[device] ?? "";
-          const html = Buffer.concat(chunks)
+          const html = decode(Buffer.concat(chunks), up.headers["content-encoding"])
             .toString("utf8")
             .replace(/<head[^>]*>/i, (head) => head + tag);
           delete outHeaders["content-length"];
@@ -375,6 +433,35 @@ export function makePage({ sessionId, device, driver = DRIVER, touch = false }) 
         };
       });
     },
+    /**
+     * The area a finger can actually hit, which getBoundingClientRect() misses when the app grows a small control's
+     * tap area with an invisible ::after. Hit-tests a 4 px grid around the control (elementFromPoint) and returns
+     * the box where the control or something inside it wins, next to its drawn box: { hit: {width, height}, drawn }.
+     */
+    async hitBox(target, { reach = 40, step = 4 } = {}) {
+      const id = await this.find(target);
+      return run(
+        `const el = arguments[0], reach = arguments[1], step = arguments[2];
+        el.scrollIntoView({ block: "center", inline: "nearest" });
+        const r = el.getBoundingClientRect();
+        let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+        for (let y = r.top - reach; y <= r.bottom + reach; y += step) {
+          for (let x = r.left - reach; x <= r.right + reach; x += step) {
+            if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
+            const hit = document.elementFromPoint(x, y);
+            if (!hit || !el.contains(hit)) continue;
+            left = Math.min(left, x); top = Math.min(top, y);
+            right = Math.max(right, x + step); bottom = Math.max(bottom, y + step);
+          }
+        }
+        const round = (n) => Math.round(n);
+        return {
+          hit: right > left ? { width: round(right - left), height: round(bottom - top) } : { width: 0, height: 0 },
+          drawn: { width: round(r.width), height: round(r.height) },
+        };`,
+        [{ [ELEMENT]: id }, reach, step],
+      );
+    },
     async screenshot(file) {
       const png = await call("GET", `${s}/screenshot`);
       mkdirSync(dirname(file), { recursive: true });
@@ -467,6 +554,7 @@ async function main() {
       const key = arg.slice(2);
       const value = rest[++i];
       if (key === "tap") options.tap.push(value);
+      else if (key === "target") (options.target ??= []).push(value);
       else options[key] = value;
     } else positional.push(arg);
   }
@@ -492,7 +580,25 @@ async function main() {
     }
     return;
   }
-  console.log("Usage: node scripts/perf/webkit-qc.mjs smoke|taps|proxy [appUrl] ... (see the top of this file)");
+  if (command === "hits") {
+    const device = options.device ?? "phone";
+    const page = await openDevice(device, { appUrl });
+    try {
+      await sleep(1000);
+      for (const target of options.tap) await page.tap(target);
+      for (const target of options.target ?? []) {
+        const { hit, drawn } = await page.hitBox(target);
+        const small = hit.width < 44 || hit.height < 44 ? "  < 44" : "";
+        console.log(`${target}: tap area ${hit.width}x${hit.height} (drawn ${drawn.width}x${drawn.height})${small}`);
+      }
+      console.log(`${device} tap timings (tap -> shown · smooth · longest frame · loads):`);
+      console.log(formatTimings(await page.settled()));
+    } finally {
+      await page.close();
+    }
+    return;
+  }
+  console.log("Usage: node scripts/perf/webkit-qc.mjs smoke|taps|hits|proxy [appUrl] ... (see the top of this file)");
   process.exitCode = 2;
 }
 

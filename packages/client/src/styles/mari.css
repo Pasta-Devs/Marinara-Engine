@@ -541,12 +541,10 @@ html[data-marinara-effects-paused="true"] .mari-topbar-status::before {
   }
 }
 
-@media (pointer: coarse) {
-  .mari-topbar-status::after {
+:root[data-marinara-touch-device="true"] .mari-topbar-status::after {
     position: absolute;
     inset: -0.5rem -0.125rem;
     content: "";
-  }
 }
 
 /* While she works the pull drop's rim wavers with the edge line. */
@@ -1069,10 +1067,8 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   }
 }
 
-@media (pointer: coarse) {
-  .mari-row {
+:root[data-marinara-touch-device="true"] .mari-row {
     min-height: 2.75rem;
-  }
 }
 
 @keyframes mari-list-in {
@@ -1231,18 +1227,16 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   outline-offset: 2px;
 }
 
-@media (pointer: coarse) {
-  .mari-pending-queue__send,
-  .mari-pending-queue__remove {
+:root[data-marinara-touch-device="true"] .mari-pending-queue__send,
+:root[data-marinara-touch-device="true"] .mari-pending-queue__remove {
     position: relative;
-  }
+}
 
-  .mari-pending-queue__send::after,
-  .mari-pending-queue__remove::after {
+:root[data-marinara-touch-device="true"] .mari-pending-queue__send::after,
+:root[data-marinara-touch-device="true"] .mari-pending-queue__remove::after {
     position: absolute;
     inset: -0.5rem -0.25rem;
     content: "";
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1603,13 +1597,11 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   opacity: 0.45;
 }
 
-@media (pointer: coarse) {
-  .mari-btn::after,
-  .mari-link::after {
+:root[data-marinara-touch-device="true"] .mari-btn::after,
+:root[data-marinara-touch-device="true"] .mari-link::after {
     position: absolute;
     inset: -0.45rem -0.125rem;
     content: "";
-  }
 }
 
 /* R42: a risky prompt. One neutral hairline, a small icon tile, the reason, then a quiet secondary and
@@ -2044,12 +2036,10 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   -webkit-line-clamp: 2;
 }
 
-@media (pointer: coarse) {
-  .mari-send-failed__text::after {
+:root[data-marinara-touch-device="true"] .mari-send-failed__text::after {
     position: absolute;
     inset: -0.45rem -0.125rem;
     content: "";
-  }
 }
 
 .mari-send-failed .mari-link {
@@ -2126,10 +2116,8 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   color: var(--muted-foreground);
 }
 
-@media (pointer: coarse) {
-  .mari-run-error__actions .mari-btn {
+:root[data-marinara-touch-device="true"] .mari-run-error__actions .mari-btn {
     min-height: 2.75rem;
-  }
 }
 
 /* An answered failure (a later run, or dismissed): one quiet line where its card was. */
@@ -2813,10 +2801,8 @@ html[data-marinara-effects-paused="true"] .mari-status-shimmer[data-active="true
   padding-inline: 0;
 }
 
-@media (pointer: coarse) {
-  .mari-omnibar-header-slot .mari-omnibar-header-destinations button.mari-omnibar-header-new-chat {
+:root[data-marinara-touch-device="true"] .mari-omnibar-header-slot .mari-omnibar-header-destinations button.mari-omnibar-header-new-chat {
     flex: 0 0 2.75rem;
-  }
 }
 
 .mari-omnibar-header-slot .mari-omnibar-header-destinations button[data-destination="chats"] {
@@ -4438,14 +4424,13 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   height: 1.5rem;
 }
 
-@media (pointer: coarse) {
-  .mari-field-review__bar .mari-btn,
-  .mari-field-review-line .mari-btn,
-  .mari-field-review__bar .mari-link {
+:root[data-marinara-touch-device="true"] .mari-field-review__bar .mari-btn,
+:root[data-marinara-touch-device="true"] .mari-field-review-line .mari-btn,
+:root[data-marinara-touch-device="true"] .mari-field-review__bar .mari-link {
     min-height: 2.75rem;
-    padding-inline: 0.9rem;
+  padding-left: 0.9rem;
+  padding-right: 0.9rem;
     font-size: 0.875rem;
-  }
 }
 
 .mari-receipt__entry-name {
@@ -5055,12 +5040,10 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
 }
 
 /* Drawn at 20px, hit at 44px on touch. */
-@media (pointer: coarse) {
-  button.mari-workspace-question-dock__toggle::after {
+:root[data-marinara-touch-device="true"] button.mari-workspace-question-dock__toggle::after {
     position: absolute;
     inset: -0.75rem;
     content: "";
-  }
 }
 
 .mari-workspace-question-dock[data-collapsed] .mari-workspace-question-dock__prompt {
@@ -5771,40 +5754,38 @@ html[data-marinara-accent-animation] .mari-message-action {
   transition-property: background-color;
 }
 
-@media (pointer: coarse) {
-  /* 44x44 touch target: grows mostly into the chip's own padding (left), only 0.125rem
+/* 44x44 touch target: grows mostly into the chip's own padding (left), only 0.125rem
      (half the 0.25rem chip gap) to the right, so it never reaches the next chip's hit area. */
-  .mari-workspace-context-chip__remove::after {
+:root[data-marinara-touch-device="true"] .mari-workspace-context-chip__remove::after {
     position: absolute;
     inset: -0.875rem -0.125rem -0.875rem -1.625rem;
     content: "";
-  }
+}
 
-  /* UX-16: the 22px copy / edit / delete icons under a message, hit 44px high; across, only half the
+/* UX-16: the 22px copy / edit / delete icons under a message, hit 44px high; across, only half the
      0.375rem gap, so neighbours never overlap. */
-  .mari-message-action {
+:root[data-marinara-touch-device="true"] .mari-message-action {
     position: relative;
-  }
+}
 
-  .mari-message-action::after {
+:root[data-marinara-touch-device="true"] .mari-message-action::after {
     position: absolute;
     inset: -0.6875rem -0.1875rem;
     content: "";
-  }
+}
 
-  /* Drawn at 34px, hit at 44px: the controls grow past their edge, not in size. */
-  .mari-composer-icon::after,
-  .mari-composer-menu__trigger::after,
-  .mari-workspace-composer__send::after,
-  .mari-workspace-composer__stop::after {
+/* Drawn at 34px, hit at 44px: the controls grow past their edge, not in size. */
+:root[data-marinara-touch-device="true"] .mari-composer-icon::after,
+:root[data-marinara-touch-device="true"] .mari-composer-menu__trigger::after,
+:root[data-marinara-touch-device="true"] .mari-workspace-composer__send::after,
+:root[data-marinara-touch-device="true"] .mari-workspace-composer__stop::after {
     position: absolute;
     inset: -0.3125rem -0.125rem;
     content: "";
-  }
+}
 
-  .mari-composer-menu__popover .mari-row {
+:root[data-marinara-touch-device="true"] .mari-composer-menu__popover .mari-row {
     min-height: 2.75rem;
-  }
 }
 
 [data-component="GlobalOmnibar"]:not([data-pane="mari"]) .mari-workspace-portrait img,

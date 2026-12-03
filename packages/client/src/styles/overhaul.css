@@ -2116,6 +2116,18 @@
   gap: 1rem;
   border-bottom: 1px solid var(--ov-line);
 }
+/* Title, search and chips scroll away with the sections; only the tab strip stays pinned (QC panel 4 #31: at 26px
+   text the fixed header took 540 of 900px). The search results open over it. */
+.ov-settings__scroll > .ov-settings__tabs {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--background);
+}
+.ov-settings__scroll > .ov-settings__head {
+  position: relative;
+  z-index: 25;
+}
 .ov-settings__tabs [role="tablist"] {
   display: flex;
   min-width: 0;
@@ -19315,14 +19327,23 @@ input.ov-edhead__title:not(#ov-x) {
   inset: min(0px, calc((100% - 2.75rem) / 2));
 }
 /* Mobile QC m3 M9: the small buttons left under a fingertip. They keep their look; the hit area grows. */
-/* A tag's × in the character and persona editors (10 px). */
+/* A tag's × in the character and persona editors (10 px): a 44x44 hit area. The chip gets more room on its right so
+   the area sits mostly over the chip's own end (QC panel 4 #10). */
+:root[data-overhaul][data-marinara-touch-device="true"] .ov-tag[data-ov-tag]:has(> button):not(#ov-hit) {
+  padding-right: 1.25rem;
+  overflow: visible;
+}
+:root[dir="rtl"][data-overhaul][data-marinara-touch-device="true"] .ov-tag[data-ov-tag]:has(> button):not(#ov-hit) {
+  padding-right: 0.5625rem;
+  padding-left: 1.25rem;
+}
 :root[data-overhaul][data-marinara-touch-device="true"] .ov-tag[data-ov-tag] > button:not(#ov-hit) {
   position: relative;
 }
 :root[data-overhaul][data-marinara-touch-device="true"] .ov-tag[data-ov-tag] > button:not(#ov-hit)::after {
   content: "";
   position: absolute;
-  inset: -0.75rem -0.5rem;
+  inset: min(0px, calc((100% - 2.75rem) / 2));
 }
 /* Help "?" buttons (12 px). */
 :root[data-marinara-touch-device="true"] button.cursor-help:not(#ov-hit) {

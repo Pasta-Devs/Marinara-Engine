@@ -332,7 +332,7 @@ export function ConnectionSelect({
         <button
           {...trigger}
           className={cn(
-            "flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 text-left text-xs transition-colors hover:bg-[var(--sidebar-accent)]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] md:min-h-9 [@media(pointer:coarse)]:min-h-11",
+            "flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 text-left text-xs transition-colors hover:bg-[var(--sidebar-accent)]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] md:min-h-9 touch:min-h-11",
             className,
           )}
         >
@@ -353,7 +353,7 @@ export function ConnectionSelect({
         <button
           {...trigger}
           className={cn(
-            "mari-chrome-field flex h-9 w-full min-w-0 items-center gap-1.5 px-2 py-0 text-left text-[0.6875rem] max-sm:text-[13px] max-md:min-h-11 [@media(pointer:coarse)]:min-h-11",
+            "mari-chrome-field flex h-9 w-full min-w-0 items-center gap-1.5 px-2 py-0 text-left text-[0.6875rem] max-sm:text-[13px] max-md:min-h-11 touch:min-h-11",
             className,
           )}
         >

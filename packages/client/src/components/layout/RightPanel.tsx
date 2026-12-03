@@ -164,8 +164,8 @@ function StandardRightPanel() {
               ariaLabel={localizeUi("navigation.sidebarHelp.button", { sidebar: localize(config.title) })}
               side="bottom"
               wide
-              className="shrink-0 [@media(pointer:coarse)]:-ml-3"
-              buttonClassName="justify-center [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9"
+              className="shrink-0 touch:-ml-3"
+              buttonClassName="justify-center touch:h-9 touch:w-9"
             />
           )}
         </div>
@@ -176,7 +176,7 @@ function StandardRightPanel() {
           <button
             onClick={close}
             aria-label={localizeUi("ui.layout.rightpanel.closePanel")}
-            className="mari-chrome-control mari-chrome-control--small mari-accent-animated shrink-0 p-1.5 active:scale-90 max-md:h-9 max-md:w-9 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9"
+            className="mari-chrome-control mari-chrome-control--small mari-accent-animated shrink-0 p-1.5 active:scale-90 max-md:h-9 max-md:w-9 touch:h-9 touch:w-9"
           >
             <X size="0.875rem" />
           </button>

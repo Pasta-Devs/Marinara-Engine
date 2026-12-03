@@ -21,6 +21,11 @@ interface MariContextChipProps {
   value: string;
   subject?: string;
   className?: string;
+  /**
+   * One button instead of two (a phone's editor header): it opens Mari with the field's suggestion when there is
+   * one, else with an empty box.
+   */
+  single?: boolean;
 }
 
 /**
@@ -36,6 +41,7 @@ export function MariContextChip({
   value,
   subject,
   className,
+  single = false,
 }: MariContextChipProps) {
   const { t } = useTranslation();
   const suggestion = useMemo(
@@ -66,6 +72,22 @@ export function MariContextChip({
   const chipClass =
     className ??
     "inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--muted)]/40 px-2.5 py-1 text-xs font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--muted)] hover:text-[var(--foreground)]";
+
+  if (single) {
+    const label = suggestionLabel ? `${genericLabel}: ${suggestionLabel}` : genericLabel;
+    return (
+      <button
+        type="button"
+        onClick={() => open(Boolean(suggestionLabel))}
+        className={chipClass}
+        title={label}
+        aria-label={label}
+        data-mari-single=""
+      >
+        <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      </button>
+    );
+  }
 
   return (
     <>

@@ -156,14 +156,74 @@ function canShareFile(file: File): boolean {
   return typeof navigator.share === "function" && navigator.canShare?.({ files: [file] }) === true;
 }
 
+/** What decides the page on screen: the chat, an editor, a Library page, the Docs, Mari's page or another app page. */
+export function fileSavePlaceKey(place: {
+  activeChatId: string | null;
+  ui: Record<string, unknown>;
+  overhaul: Record<string, unknown>;
+}): string {
+  const { ui, overhaul } = place;
+  return JSON.stringify([
+    place.activeChatId,
+    ui.characterDetailId,
+    ui.personaDetailId,
+    ui.lorebookDetailId,
+    ui.presetDetailId,
+    ui.connectionDetailId,
+    ui.agentDetailId,
+    ui.agentCatalogOpen,
+    ui.regexDetailId,
+    ui.toolDetailId,
+    ui.profileDetailId,
+    ui.characterLibraryOpen,
+    overhaul.libraryPage,
+    overhaul.activeDocsTab,
+    overhaul.activeMari,
+    overhaul.activeSchedules,
+    overhaul.activePromptViewer,
+    overhaul.activeApp,
+  ]);
+}
+
+/** Close the toast `id` once the page on screen changes (or after `ms`): it belongs to the page that made it. */
+async function dismissOnPlaceChange(id: string, ms: number): Promise<void> {
+  const [{ useChatStore }, { useUIStore }, { useOverhaulStore }] = await Promise.all([
+    import("../stores/chat.store"),
+    import("../stores/ui.store"),
+    import("../stores/overhaul.store"),
+  ]);
+  const key = () =>
+    fileSavePlaceKey({
+      activeChatId: useChatStore.getState().activeChatId,
+      ui: useUIStore.getState() as unknown as Record<string, unknown>,
+      overhaul: useOverhaulStore.getState() as unknown as Record<string, unknown>,
+    });
+  const start = key();
+  const check = () => {
+    if (key() === start) return;
+    toast.dismiss(id);
+    stop();
+  };
+  const unsubscribers = [useChatStore.subscribe(check), useUIStore.subscribe(check), useOverhaulStore.subscribe(check)];
+  const timer = window.setTimeout(() => stop(), ms + 1000);
+  function stop() {
+    window.clearTimeout(timer);
+    unsubscribers.forEach((unsubscribe) => unsubscribe());
+  }
+}
+
 /** Offer a fresh tap: iOS only opens the share sheet or a download from a recent user gesture. */
 async function offerIosFileSave(file: File): Promise<void> {
   const { translate } = await import("../localization/i18n");
+  const id = `file-save:${file.name}`;
+  // It stays while you are on the page that made the export, and goes on the first page change: it covered the chat
+  // you went to next (QC panel 4 #40). Bound to the page, it can wait longer for the tap.
+  const duration = 60_000;
+  void dismissOnPlaceChange(id, duration);
   toast(translate("ui.app.fileSave.ready"), {
-    id: `file-save:${file.name}`,
+    id,
     description: file.name,
-    // Long enough to tap Save, but it no longer follows every later page around (QC panel 3, p3-22).
-    duration: 30_000,
+    duration,
     action: {
       label: translate("ui.app.fileSave.save"),
       onClick: () => {

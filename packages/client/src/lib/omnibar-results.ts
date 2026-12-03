@@ -346,7 +346,8 @@ export type OmnibarContinueResultInput = {
 };
 
 /** Registry controls that are the same switch as another one with a toggle row (shown once, as that row). */
-const SAME_SWITCH_CONTROL_IDS: Readonly<Record<string, string>> = { "reduce-ambient-effects": "a11y-reduce-motion" };
+// Reduce ambient effects and Accessibility › Reduce motion were one switch until QC panel 4 (#38); none share now.
+const SAME_SWITCH_CONTROL_IDS: Readonly<Record<string, string>> = {};
 
 export function buildOmnibarControlResults({
   localize,
@@ -370,10 +371,10 @@ export function buildOmnibarControlResults({
     [
       "reduceAmbientEffects",
       "commandCenter.controls.reducedEffects",
-      "Reduce motion",
+      "Reduce ambient effects",
       reduceAmbientEffects,
       setters.setReduceAmbientEffects,
-      "a11y-reduce-motion",
+      "reduce-ambient-effects",
     ],
     [
       "musicPlayerEnabled",

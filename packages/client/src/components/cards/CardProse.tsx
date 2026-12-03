@@ -67,7 +67,16 @@ export function CardProseSectionHeader({
       ) : (
         heading
       )}
-      {subtitle && <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">{subtitle}</p>}
+      {/* On a phone the line hides when the ? beside the heading says it (QC panel 4 #23a). */}
+      {subtitle && (
+        <p
+          className="mt-0.5 text-xs text-[var(--muted-foreground)]"
+          data-card-section-subtitle=""
+          data-has-help={helpText ? "" : undefined}
+        >
+          {subtitle}
+        </p>
+      )}
     </div>
   );
 }

@@ -4278,15 +4278,15 @@ export function GameNarration({
   const NARRATION_COUNT_BADGE =
     "absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--foreground)] px-0.5 text-[0.55rem] font-bold text-[var(--background)] ring-1 ring-[var(--background)]/20 [-webkit-text-fill-color:currentColor] dark:bg-white/90 dark:text-black dark:ring-black/20";
   const ACTIVE_SEGMENT_ACTION_BTN =
-    "mari-chat-style-control mari-game-active-action relative inline-flex items-center justify-center rounded p-1 [@media(pointer:coarse)]:p-2 [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11 [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:inset-x-0 [@media(pointer:coarse)]:after:-inset-y-1.5 [@media(pointer:coarse)]:after:content-[''] text-[var(--muted-foreground)]/40 transition-colors hover:bg-[var(--muted)]/30 hover:text-[var(--muted-foreground)] dark:text-white/20 dark:hover:bg-white/10 dark:hover:text-white/60 [@media(pointer:coarse)]:text-[var(--muted-foreground)] dark:[@media(pointer:coarse)]:text-white/60";
+    "mari-chat-style-control mari-game-active-action relative inline-flex items-center justify-center rounded p-1 touch:p-2 touch:min-h-11 touch:min-w-11 touch:after:absolute touch:after:inset-x-0 touch:after:-inset-y-1.5 touch:after:content-[''] text-[var(--muted-foreground)]/40 transition-colors hover:bg-[var(--muted)]/30 hover:text-[var(--muted-foreground)] dark:text-white/20 dark:hover:bg-white/10 dark:hover:text-white/60 touch:text-[var(--muted-foreground)] dark:touch:text-white/60";
   /**
    * The active segment's Branch / Copy / Translate row. A mouse gets the small corner row, with the text kept clear of
    * it. On touch or a phone the row sits under the box instead: 44 px buttons would not fit the 64 px kept clear, and
    * keeping it clear down the whole box made phone narration wrap at about 240 of 320 px (panel 4, #14).
    */
   const ACTIVE_SEGMENT_ACTIONS_ROW =
-    "absolute right-1.5 top-1.5 z-10 flex items-center gap-0.5 max-sm:static max-sm:mt-1 max-sm:justify-end max-sm:gap-2 [@media(pointer:coarse)]:static [@media(pointer:coarse)]:mt-1 [@media(pointer:coarse)]:justify-end [@media(pointer:coarse)]:gap-2";
-  const ACTIVE_SEGMENT_ACTIONS_CLEARANCE = "pr-16 max-sm:pr-3 [@media(pointer:coarse)]:pr-3";
+    "absolute right-1.5 top-1.5 z-10 flex items-center gap-0.5 max-sm:static max-sm:mt-1 max-sm:justify-end max-sm:gap-2 touch:static touch:mt-1 touch:justify-end touch:gap-2";
+  const ACTIVE_SEGMENT_ACTIONS_CLEARANCE = "pr-16 max-sm:pr-3 touch:pr-3";
   const LOG_SEGMENT_ACTION_BTN =
     "mari-chat-style-control mari-game-log-action rounded p-1 text-[var(--foreground)]/45 opacity-100 transition-all hover:bg-[var(--muted)]/35 hover:text-[var(--foreground)]/70 md:opacity-0 md:group-hover/logseg:opacity-100 dark:text-white/45 dark:hover:bg-white/10 dark:hover:text-white/70";
   const LOG_DELETE_ACTION_BTN =

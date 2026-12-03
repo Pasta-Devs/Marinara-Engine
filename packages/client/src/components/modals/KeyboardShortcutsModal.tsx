@@ -29,7 +29,7 @@ export function KeyboardShortcutsModal({ open, onClose }: { open: boolean; onClo
         <div className="grid gap-4 md:grid-cols-2">
           {shortcutGroupsFor(overhaul).map((group) => (
             <section key={group.id} className="min-w-0">
-              <h3 className="mb-1.5 text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)] [@media(pointer:coarse)]:text-[0.6875rem]">
+              <h3 className="mb-1.5 text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)] touch:text-[0.6875rem]">
                 {t(group.titleKey)}
               </h3>
               <dl className="divide-y divide-[var(--border)]/50 rounded-lg ring-1 ring-[var(--border)]/70">
@@ -52,7 +52,7 @@ export function KeyboardShortcutsModal({ open, onClose }: { open: boolean; onClo
                         {shortcutKeysFor(shortcut, apple).map((combo, comboIndex) => (
                           <Fragment key={combo.join("+")}>
                             {comboIndex > 0 && (
-                              <span className="text-[0.625rem] text-[var(--muted-foreground)] [@media(pointer:coarse)]:text-[0.6875rem] max-sm:!text-[13px]">
+                              <span className="text-[0.625rem] text-[var(--muted-foreground)] touch:text-[0.6875rem] max-sm:!text-[13px]">
                                 {t(shortcut.sequence ? "shortcuts.then" : "shortcuts.or")}
                               </span>
                             )}
@@ -60,7 +60,7 @@ export function KeyboardShortcutsModal({ open, onClose }: { open: boolean; onClo
                               {combo.map((key) => (
                                 <kbd
                                   key={key}
-                                  className="min-w-5 rounded border border-[var(--border)] bg-[var(--secondary)]/60 px-1.5 py-0.5 text-center font-sans text-[0.625rem] text-[var(--foreground)] [@media(pointer:coarse)]:text-[0.6875rem]"
+                                  className="min-w-5 rounded border border-[var(--border)] bg-[var(--secondary)]/60 px-1.5 py-0.5 text-center font-sans text-[0.625rem] text-[var(--foreground)] touch:text-[0.6875rem]"
                                 >
                                   {shortcutKeyLabel(key, t, apple)}
                                 </kbd>

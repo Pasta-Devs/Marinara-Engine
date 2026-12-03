@@ -31,6 +31,8 @@ import { startGuideQuest } from "../../stores/guide-card.store";
 import { useDeviceWalkthroughDue } from "../../hooks/use-device-walkthrough-due";
 import { claimFirstRunSlot, releaseFirstRunSlot, useChatCovered, useDeviceTourPutOff } from "../../lib/first-run-queue";
 import { openLibrarySection } from "../overhaul/library-navigation";
+import { useHasKeyboard } from "../../lib/hardware-keyboard";
+import { isPageSizedTourTarget, phoneTourCardBand } from "../../lib/tour-phone-placement";
 
 // ─── Step definitions ─────────────────────────
 
@@ -78,6 +80,10 @@ interface TourStep {
   phoneSettingsSection?: SettingsSectionId;
   /** New layout on phones: show the sidebar page on its Library view instead of opening `openPanel`'s page */
   phoneLibraryPage?: boolean;
+  /** Phones: when the target fills the screen, light only these (the rows the text names) and keep the card off them */
+  phoneFocusTargets?: string[];
+  /** The phone body for a phone with a keyboard attached (it may mention shortcuts); wins over phoneBodyKey */
+  phoneKeyboardBodyKey?: string;
 }
 
 function resolveTourStepTitle(step: TourStep, localizeUi: (key: string) => string, localize: (text: string) => string) {
@@ -253,6 +259,7 @@ const OVERHAUL_STEPS: TourStep[] = [
     titleKey: "onboarding.overhaul.library.title",
     bodyKey: "onboarding.overhaul.library.body",
     phoneBodyKey: "onboarding.overhaul.library.phoneBody",
+    phoneFocusTargets: ["library-row-characters", "library-row-personas", "library-row-connections"],
     side: "left",
     besideTarget: true,
     openPanel: "characters",
@@ -266,6 +273,7 @@ const OVERHAUL_STEPS: TourStep[] = [
     titleKey: "onboarding.overhaul.chats.title",
     bodyKey: "onboarding.overhaul.chats.body",
     phoneBodyKey: "onboarding.overhaul.chats.phoneBody",
+    phoneFocusTargets: ["sidebar-toggle", "chat-modes"],
     side: "left",
     besideTarget: true,
     openSidebar: true,
@@ -313,6 +321,7 @@ const OVERHAUL_STEPS: TourStep[] = [
     titleKey: "onboarding.overhaul.search.title",
     bodyKey: "onboarding.overhaul.search.body",
     phoneBodyKey: "onboarding.overhaul.search.phoneBody",
+    phoneKeyboardBodyKey: "onboarding.overhaul.search.phoneBodyKeyboard",
     side: "bottom",
     besideTarget: true,
     openHome: true,
@@ -693,7 +702,10 @@ function TourCardContent({
   device,
   kind,
   sprite: spriteOverride,
+  hideSprite = false,
 }: {
+  /** Phones, when the card sits beside what it explains: no sprite, so the card stays off the named rows */
+  hideSprite?: boolean;
   kind: TourKind;
   device: WalkthroughDevice;
   /** The step's sprite turned toward its target (see aimSprite) */
@@ -712,19 +724,23 @@ function TourCardContent({
   const { poses } = useMariAppearancePack();
   // UX-06: the phone shell (landscape too) has no search field to point at; the same step tells the user about the pull-down.
   const mobileShell = useMatchMedia(useMobileShellMediaQuery());
+  // A phone without a keyboard has no shortcut to mention (QC panel 4 #41).
+  const hasKeyboard = useHasKeyboard();
   const bodyKey =
     currentStep.tabletBodyKey && device === "tablet"
       ? currentStep.tabletBodyKey
       : currentStep.touchBodyKey && device !== "desktop"
         ? currentStep.touchBodyKey
         : currentStep.phoneBodyKey && mobileShell
-          ? currentStep.phoneBodyKey
+          ? currentStep.phoneKeyboardBodyKey && hasKeyboard
+            ? currentStep.phoneKeyboardBodyKey
+            : currentStep.phoneBodyKey
           : currentStep.bodyKey;
   const localizedBody = bodyKey
     ? localizeUi(bodyKey, { mod: formatShortcutKey("Mod") })
     : localize(currentStep.body ?? "");
   const localizedTitle = resolveTourStepTitle(currentStep, localizeUi, localize);
-  const sprite = spriteOverride ?? currentStep.sprite;
+  const sprite = hideSprite ? undefined : (spriteOverride ?? currentStep.sprite);
   return (
     <>
       {/* Professor Mari sprite */}
@@ -897,6 +913,15 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
 
   const [step, setStep] = useState(0);
   const [spotlightRects, setSpotlightRects] = useState<SpotlightRect[]>([]);
+  // Opening a chat or Search (a shortcut, a link, Back) pauses the tour; it comes back where it was once you are on
+  // Home again, instead of floating over the chat (QC panel 4 #41). A chat already open when it started doesn't count.
+  const activeChatId = useChatStore((s) => s.activeChatId);
+  const omnibarOpen = useUIStore((s) => s.omnibarOpen);
+  const startChatRef = useRef(activeChatId);
+  useEffect(() => {
+    if (activeChatId === null) startChatRef.current = null;
+  }, [activeChatId]);
+  const paused = omnibarOpen || (activeChatId !== null && activeChatId !== startChatRef.current);
   const [isMobileViewport, setIsMobileViewport] = useState(() => getViewportWidth() < MOBILE_BREAKPOINT);
   const rafRef = useRef<number>(0);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -1093,7 +1118,11 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
       }
       return;
     }
-    let nextRects = [currentStep.target, ...(currentStep.highlightTargets ?? [])]
+    let nextRects = [
+      currentStep.target,
+      ...(currentStep.highlightTargets ?? []),
+      ...(isMobileViewport ? (currentStep.phoneFocusTargets ?? []) : []),
+    ]
       .map(getTargetRect)
       .filter((rect): rect is SpotlightRect => rect !== null);
     // A step that opens a page first finds its control a few frames later. Keep the last highlight (and
@@ -1109,7 +1138,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
       setSpotlightRects(nextRects);
     }
     rafRef.current = requestAnimationFrame(updateRect);
-  }, [currentStep?.highlightTargets, currentStep?.target]);
+  }, [currentStep?.highlightTargets, currentStep?.phoneFocusTargets, currentStep?.target, isMobileViewport]);
 
   useEffect(() => {
     updateRect();
@@ -1192,16 +1221,55 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
     !!currentStep.target &&
     !targetRect &&
     !!lastTooltipStyleRef.current;
+  // Phones: the card sat centred over the rows its text names (QC panel 4 #41). Beside-target steps now light those
+  // rows (only the named ones when the target is a whole page) and the card takes the tallest free band, spriteless.
+  const phoneLit = useMemo(() => {
+    if (!isMobileViewport || !currentStep.besideTarget || currentStep.centerCard || !targetRect) return null;
+    const viewportHeight = getViewportHeight();
+    const focus = currentStep.phoneFocusTargets ?? [];
+    const lit = isPageSizedTourTarget(targetRect.height, viewportHeight)
+      ? spotlightRects.filter((rect) => focus.includes(rect.target))
+      : spotlightRects.filter(
+          (rect) => !focus.includes(rect.target) && !isPageSizedTourTarget(rect.height, viewportHeight),
+        );
+    return lit.length > 0 ? lit : null;
+  }, [currentStep, isMobileViewport, spotlightRects, targetRect]);
+  const phoneBand = phoneLit
+    ? phoneTourCardBand(
+        phoneLit.map((rect) => ({ top: rect.top, bottom: rect.top + rect.height })),
+        getTopbarBottom() + 4,
+        getViewportHeight() - 8,
+      )
+    : null;
+  // Under about 12rem the text would scroll in a slit: stay centred, as before.
+  const phonePlaced = phoneBand !== null && phoneBand.maxHeight >= 190;
   const isCentered =
-    isMobileViewport || currentStep.centerCard || !currentStep.target || (!targetRect && !waitingForTarget);
-  const tooltipStyle = targetRect ? computeTooltipStyle(targetRect, currentStep) : lastTooltipStyleRef.current;
+    (isMobileViewport && !phonePlaced) ||
+    currentStep.centerCard ||
+    !currentStep.target ||
+    (!targetRect && !waitingForTarget);
+  const tooltipStyle: React.CSSProperties | null =
+    phonePlaced && phoneBand
+      ? {
+          position: "fixed",
+          top: phoneBand.top,
+          left: 16,
+          width: getViewportWidth() - 32,
+          maxHeight: `${phoneBand.maxHeight}px`,
+          overflowY: "auto",
+          overflowX: "hidden",
+          overscrollBehavior: "contain",
+        }
+      : targetRect
+        ? computeTooltipStyle(targetRect, currentStep)
+        : lastTooltipStyleRef.current;
   if (!isCentered && targetRect) lastTooltipStyleRef.current = tooltipStyle;
   if (isCentered) lastTooltipStyleRef.current = null;
 
   // A11Y4: the card takes focus (its Next button) on every step, Tab stays in it (the page behind is dimmed),
   // and Escape ends the tour from anywhere, as Skip does. A window opened above the tour keeps its own Escape.
   useOverlayFocus(cardRef, {
-    active: !holdingForTarget,
+    active: !holdingForTarget && !paused,
     initialFocus: "[data-tour-primary]",
     focusKey: `${step}:${isCentered}`,
     onEscape: () => {
@@ -1267,16 +1335,62 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
     </div>
   ) : undefined;
 
-  if (!spritesReady) return null;
+  // The tour is modal on every device: the page behind is dimmed on every step and can't be tapped or focused
+  // (the card is on body, outside #root). A window opened from the tour (Docs) sits above it and stays usable.
+  const blocking = spritesReady && !paused && !modal;
+  useEffect(() => {
+    if (!blocking) return;
+    const root = document.getElementById("root");
+    if (!root) return;
+    root.inert = true;
+    return () => {
+      root.inert = false;
+    };
+  }, [blocking]);
+
+  if (!spritesReady || paused) return null;
+
+  const focusOnly = currentStep.phoneFocusTargets ?? [];
+  const shownSpotlights =
+    phonePlaced && phoneLit ? phoneLit : spotlightRects.filter((rect) => !focusOnly.includes(rect.target));
+  const showSpotlights = !isMobileViewport || currentStep.besideTarget;
+  // The dim layer: holes where the step's lit controls are (the main one; on a phone, every row it names).
+  const holes =
+    showSpotlights && currentStep.besideTarget
+      ? (phonePlaced ? shownSpotlights : shownSpotlights.slice(0, 1)).map((rect) => clampSpotlightToViewport(rect, 3))
+      : [];
 
   // On body, not inside the app shell: the phone's Chats page is a body-level sheet above the whole
   // shell, and the tour card has to sit above it (steps 2 and 3 open it).
   return createPortal(
     <div className="mari-chrome-token-scope pointer-events-none fixed inset-0 z-[9999]">
+      <svg
+        aria-hidden="true"
+        data-component="OnboardingTutorial.Backdrop"
+        className="pointer-events-auto fixed inset-0 h-full w-full"
+      >
+        <defs>
+          <mask id="onboarding-tour-holes">
+            <rect x="0" y="0" width="100%" height="100%" fill="white" />
+            {holes.map((hole, index) => (
+              <rect
+                key={index}
+                x={hole.left}
+                y={hole.top}
+                width={hole.width}
+                height={hole.height}
+                rx="12"
+                fill="black"
+              />
+            ))}
+          </mask>
+        </defs>
+        <rect x="0" y="0" width="100%" height="100%" fill="rgb(0 0 0 / 0.42)" mask="url(#onboarding-tour-holes)" />
+      </svg>
       {/* Pulsing highlight rings around the current target elements */}
       {/* Phones too: the card sits centered there, but the control it talks about still lights up. */}
-      {(!isMobileViewport || currentStep.besideTarget) &&
-        spotlightRects.map((rect, index) => (
+      {showSpotlights &&
+        shownSpotlights.map((rect) => (
           <div
             key={rect.target}
             data-component="OnboardingTutorial.Spotlight"
@@ -1289,15 +1403,12 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
             style={{
               // New-layout steps hug the control (a wide pad reached into neighbours and theme art).
               ...clampSpotlightToViewport(rect, currentStep.besideTarget ? 3 : PAD),
-              // New-layout steps: a solid accent outline, and the rest of the screen dimmed around the main target.
+              // New-layout steps: a solid accent outline (the backdrop above dims the rest of the screen).
               ...(currentStep.besideTarget
                 ? {
                     outline: "2px solid var(--primary)",
                     outlineOffset: -2,
-                    boxShadow:
-                      index === 0
-                        ? "0 0 18px 2px color-mix(in srgb, var(--primary) 45%, transparent), 0 0 0 200vmax rgb(0 0 0 / 0.42)"
-                        : "0 0 18px 2px color-mix(in srgb, var(--primary) 45%, transparent)",
+                    boxShadow: "0 0 18px 2px color-mix(in srgb, var(--primary) 45%, transparent)",
                   }
                 : {
                     boxShadow:
@@ -1379,6 +1490,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
             device={device}
             kind={kind}
             sprite={aimedSprite}
+            hideSprite={phonePlaced}
           />
         </motion.div>
       )}

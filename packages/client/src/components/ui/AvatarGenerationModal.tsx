@@ -883,7 +883,7 @@ export function AvatarGenerationModal({
                         onChange={(event) => switchGalleryKind(event.target.value as GalleryCreateKind)}
                         disabled={generating || saving}
                         data-gallery-create-kind=""
-                        className="mari-chrome-field h-9 w-full appearance-none rounded-lg py-0 pl-3 pr-8 text-xs max-sm:min-h-11 max-sm:text-[13px] [@media(pointer:coarse)]:min-h-11"
+                        className="mari-chrome-field h-9 w-full appearance-none rounded-lg py-0 pl-3 pr-8 text-xs max-sm:min-h-11 max-sm:text-[13px] touch:min-h-11"
                       >
                         {GALLERY_CREATE_KINDS.map((kind) => (
                           <option key={kind} value={kind}>
@@ -973,7 +973,7 @@ export function AvatarGenerationModal({
                         setStickerNames((prev) => ({ ...prev, [mode]: value }));
                       }}
                       disabled={generating || saving}
-                      className="mari-chrome-field h-9 w-full rounded-lg px-3 py-0 text-xs max-sm:min-h-11 max-sm:text-base [@media(pointer:coarse)]:min-h-11"
+                      className="mari-chrome-field h-9 w-full rounded-lg px-3 py-0 text-xs max-sm:min-h-11 max-sm:text-base touch:min-h-11"
                       placeholder={defaultSheetNames(mode, sheetDrawnEach)}
                     />
                   </label>

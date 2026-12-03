@@ -12,8 +12,7 @@ import { Link, CircleUser, UserRound } from "lucide-react";
 import { Modal } from "../ui/Modal";
 import { useCharacterListRows, usePersonas } from "../../hooks/use-characters";
 import { useUIStore } from "../../stores/ui.store";
-import { avatarInitial } from "../../lib/avatar-initial";
-import { personaPaint } from "../../lib/persona-paint";
+import { PersonaChipAvatar } from "./PersonaChipAvatar";
 import { useUpdateChat, useChat } from "../../hooks/use-chats";
 import { useChatStore } from "../../stores/chat.store";
 import { cn } from "../../lib/utils";
@@ -48,11 +47,18 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
   const activeCharacter = activeCharacterId ? characters.find((character) => character.id === activeCharacterId) : null;
   const activePersona =
     !activeCharacter && activePersonaId
-      ? ((personas ?? []) as Array<{ id: string; name: string; nameColor?: string }>).find(
-          (persona) => persona.id === activePersonaId,
-        )
+      ? (
+          (personas ?? []) as Array<{
+            id: string;
+            name: string;
+            nameColor?: string;
+            avatarPath?: string | null;
+            avatarCrop?: Parameters<typeof PersonaChipAvatar>[0]["avatarCrop"];
+          }>
+        ).find((persona) => persona.id === activePersonaId)
       : undefined;
-  const activeName = activeCharacter ? parseCharacterDisplayData(activeCharacter).name : activePersona?.name;
+  const activeCharacterDisplay = activeCharacter ? parseCharacterDisplayData(activeCharacter) : null;
+  const activeName = activeCharacterDisplay ? activeCharacterDisplay.name : activePersona?.name;
   const chatMode = (chat as unknown as { mode?: string } | null | undefined)?.mode;
   const offersLocalModel = useChatOffersLocalModel(chatMode === "game");
   const isRandom = activeConnectionId === "random";
@@ -118,16 +124,14 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
         <span className="relative flex h-[1.875rem] w-[1.875rem] items-center justify-center">
           {contextBudget && <ContextBudgetGauge percentage={contextBudget.percentage} />}
           {activeName ? (
-            <span
-              className={cn(
-                "flex h-6 w-6 items-center justify-center rounded-full text-[0.6875rem] font-semibold",
-                activePersona ? "text-white" : "bg-foreground/10 text-foreground/60",
-              )}
-              // A persona: its own colour, as in its messages and Chat settings (lib/persona-paint.ts).
-              style={activePersona ? { background: personaPaint(activePersona) } : undefined}
-            >
-              {avatarInitial(activeName)}
-            </span>
+            // The picture, as the computer's persona button shows it; the initial on the persona's colour only
+            // without one (QC panel 4 #36).
+            <PersonaChipAvatar
+              name={activeName}
+              persona={activePersona}
+              avatarPath={activePersona?.avatarPath ?? activeCharacter?.avatarPath}
+              avatarCrop={activePersona ? activePersona.avatarCrop : activeCharacterDisplay?.avatarCrop}
+            />
           ) : (
             <UserRound size="1rem" />
           )}

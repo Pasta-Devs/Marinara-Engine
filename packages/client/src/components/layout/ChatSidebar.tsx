@@ -2090,7 +2090,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
                 // On touch the pseudo-element widens the tap target to ~44px without growing the pill.
                 className={cn(
                   "mari-chrome-muted-badge relative flex shrink-0 items-center gap-0.5 px-1.5 py-0.5 text-[0.625rem] transition-colors hover:border-[var(--marinara-chat-chrome-button-border-active)]",
-                  "after:absolute after:inset-0 after:content-[''] max-md:after:-inset-x-1 max-md:after:-inset-y-3 [@media(pointer:coarse)]:after:-inset-x-1 [@media(pointer:coarse)]:after:-inset-y-3",
+                  "after:absolute after:inset-0 after:content-[''] max-md:after:-inset-x-1 max-md:after:-inset-y-3 touch:after:-inset-x-1 touch:after:-inset-y-3",
                   isExpanded && "border-[var(--marinara-chat-chrome-button-border-active)]",
                 )}
               >
@@ -2252,8 +2252,8 @@ export const ChatSidebar = memo(function ChatSidebar() {
               ariaLabel={t("navigation.sidebarHelp.button", { sidebar: localize("Chats") })}
               side="bottom"
               wide
-              className="shrink-0 [@media(pointer:coarse)]:-ml-3"
-              buttonClassName="justify-center [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9"
+              className="shrink-0 touch:-ml-3"
+              buttonClassName="justify-center touch:h-9 touch:w-9"
             />
           )}
         </div>
@@ -2327,7 +2327,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
             <button
               onClick={() => setSidebarOpen(false)}
               className={cn(
-                "mari-chrome-control mari-chrome-control--small mari-accent-animated p-1.5 active:scale-90 md:hidden max-md:h-9 max-md:w-9 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9",
+                "mari-chrome-control mari-chrome-control--small mari-accent-animated p-1.5 active:scale-90 md:hidden max-md:h-9 max-md:w-9 touch:h-9 touch:w-9",
                 overhaulActive && "!hidden",
               )}
               title={localize("Close")}
@@ -3072,7 +3072,7 @@ function BranchRow({
       title={name}
       onClick={handleClick}
       className={cn(
-        "group relative isolate flex min-w-0 cursor-pointer items-center gap-2 rounded-md py-1.5 pr-3 pl-2 transition-colors max-md:min-h-11 [@media(pointer:coarse)]:min-h-11",
+        "group relative isolate flex min-w-0 cursor-pointer items-center gap-2 rounded-md py-1.5 pr-3 pl-2 transition-colors max-md:min-h-11 touch:min-h-11",
         multiSelectMode && isSelected
           ? "mari-chrome-accent-surface mari-accent-animated"
           : isActive

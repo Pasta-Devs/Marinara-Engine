@@ -527,7 +527,7 @@ function ModelPickerSlot({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-8 items-center rounded-lg px-2.5 text-xs font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--accent)] max-md:min-h-11 [@media(pointer:coarse)]:min-h-11"
+            className="inline-flex min-h-8 items-center rounded-lg px-2.5 text-xs font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--accent)] max-md:min-h-11 touch:min-h-11"
           >
             {t("connections.editor.done")}
           </button>
@@ -546,7 +546,7 @@ function ModelPickerSlot({
       opaque
       panelClassName="connection-picker-dialog mari-connection-scope h-[min(36rem,calc(var(--mari-visual-viewport-height,100dvh)-1.5rem))]"
       // Touch keeps a 44px close; with a mouse the title bar stays slim (overhaul.css).
-      closeButtonClassName="max-md:!min-h-11 max-md:!min-w-11 [@media(pointer:coarse)]:!min-h-11 [@media(pointer:coarse)]:!min-w-11"
+      closeButtonClassName="max-md:!min-h-11 max-md:!min-w-11 touch:!min-h-11 touch:!min-w-11"
       restoreFocusRef={restoreFocusRef}
       contentClassName="flex flex-col !overflow-hidden !p-0"
     >

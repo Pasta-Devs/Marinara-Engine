@@ -21,6 +21,8 @@ import { isKeyboardContextMenu } from "../../hooks/use-menu-keyboard";
 import { useOverlayFocus } from "../../hooks/use-overlay-focus";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
 import { loadOverhaulStyles, overhaulStylesReady } from "../../lib/overhaul-styles";
+import { markHoldTipSeen } from "../../lib/walkthroughs";
+import { useOverhaulStore } from "../../stores/overhaul.store";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 // Close to the system long-press: a thumb resting before a scroll must not open the sheet (panel IR9).
@@ -256,6 +258,15 @@ function MessageSheet({
   // The spot is used once: the next sheet starts from its own press.
   useEffect(() => {
     lastPressPoint = null;
+  }, []);
+  // While it is open the sheet covers the chat, so first-run tips wait. However it was opened (a hold or the ⋯
+  // button), you have found the message actions: the "Hold a message" tip has done its job (QC panel 4 #11).
+  useEffect(() => {
+    const { changeMessageSheetOpen } = useOverhaulStore.getState();
+    changeMessageSheetOpen(1);
+    markHoldTipSeen();
+    window.dispatchEvent(new Event(MESSAGE_HOLD_EVENT));
+    return () => changeMessageSheetOpen(-1);
   }, []);
   const [popoverPos, setPopoverPos] = useState<{ left: number; top: number } | null>(null);
   useLayoutEffect(() => {

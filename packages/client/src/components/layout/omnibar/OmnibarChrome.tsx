@@ -22,7 +22,7 @@ import { useOverhaulStore } from "../../../stores/overhaul.store";
 
 // UX-16: chips are drawn at 34px; on touch the hit area grows into the strip's padding to 44px.
 const CHIP_TOUCH_HIT =
-  "relative [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:inset-x-0 [@media(pointer:coarse)]:after:-inset-y-[0.3125rem] [@media(pointer:coarse)]:after:content-['']";
+  "relative touch:after:absolute touch:after:inset-x-0 touch:after:-inset-y-[0.3125rem] touch:after:content-['']";
 
 /** Slice 79b: Mari's head in the search header is the door to her. */
 export function OmnibarMariDoor({

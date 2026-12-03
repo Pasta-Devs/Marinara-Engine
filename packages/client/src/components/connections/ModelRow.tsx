@@ -194,7 +194,7 @@ export function ModelRow({
         aria-label={t("connections.error.show", { label: status.label })}
         title={detail}
         className={cn(
-          "flex min-h-11 max-w-[45%] shrink-0 items-center rounded-lg px-1 md:min-h-9 [@media(pointer:coarse)]:min-h-11",
+          "flex min-h-11 max-w-[45%] shrink-0 items-center rounded-lg px-1 md:min-h-9 touch:min-h-11",
           FOCUS,
         )}
       >

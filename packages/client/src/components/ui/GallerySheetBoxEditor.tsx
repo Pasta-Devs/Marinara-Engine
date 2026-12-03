@@ -235,7 +235,7 @@ export function GallerySheetBoxEditor({
               <span
                 key={corner.key}
                 onPointerDown={(event) => onCornerPointerDown(event, corner.x, corner.y)}
-                className="absolute flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center max-sm:h-10 max-sm:w-10 [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10"
+                className="absolute flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center max-sm:h-10 max-sm:w-10 touch:h-10 touch:w-10"
                 style={{ left: `${corner.x * 100}%`, top: `${corner.y * 100}%`, cursor: corner.cursor }}
               >
                 <span className="h-3 w-3 rounded-sm bg-[var(--primary)] ring-2 ring-white/90" />

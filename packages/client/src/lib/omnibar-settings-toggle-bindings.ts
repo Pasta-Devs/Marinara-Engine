@@ -51,6 +51,10 @@ export const OMNIBAR_SETTINGS_TOGGLE_BINDINGS: Readonly<Record<string, OmnibarSe
     get: (state) => state.chatHelpButtonHidden,
     set: (value) => useUIStore.getState().setChatHelpButtonHidden(value),
   },
+  "a11y-reduce-motion": {
+    get: (state) => state.a11yReduceMotion,
+    set: (value) => useUIStore.getState().setA11yReduceMotion(value),
+  },
   achievements: {
     get: (state) => state.achievementsEnabled,
     set: (value) => useUIStore.getState().setAchievementsEnabled(value),

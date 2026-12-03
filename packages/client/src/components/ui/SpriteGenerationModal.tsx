@@ -2386,7 +2386,7 @@ export function SpriteGenerationModal({
           type="button"
           onClick={handleClose}
           disabled={saving}
-          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:opacity-50 max-md:min-h-11 [@media(pointer:coarse)]:min-h-11"
+          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:opacity-50 max-md:min-h-11 touch:min-h-11"
         >
           <ArrowLeft size={14} aria-hidden />
           {localizeUi("common.back")}

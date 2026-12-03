@@ -95,7 +95,7 @@ import { useSettingsSync } from "./hooks/use-settings-sync";
 import { useStorageMigrationNotice } from "./hooks/use-storage-migration-notice";
 import { useSeasonalTheme } from "./hooks/use-seasonal-theme";
 import { useCustomNotificationSoundStatus } from "./hooks/use-custom-notification-sound";
-import { useReducedAmbientEffects } from "./hooks/use-reduced-ambient-effects";
+import { useReducedAmbientEffects, useReducedMotionSetting } from "./hooks/use-reduced-ambient-effects";
 import { installLongTaskWarner } from "./lib/perf-diagnostics";
 import { getStoreBackLayers, watchLibraryHubReturn } from "./lib/back-layers";
 import { initBackNavigation, syncBackNavigation } from "./lib/back-navigation";
@@ -608,6 +608,8 @@ export function App() {
   const appAccentRgbMode = useUIStore((s) => s.appAccentRgbMode);
   const customCursorEnabled = useUIStore((s) => s.customCursorEnabled);
   const reduceAmbientEffects = useReducedAmbientEffects();
+  // Accessibility › Reduce motion (transitions and animations); Effects › Reduce ambient effects alone leaves them.
+  const reduceMotion = useReducedMotionSetting();
   // In a fight on a board colour is information (whose turn, what may be aimed at), so the accent
   // holds still while one is on screen rather than drifting as if something changed.
   const fightOnScreen = useCombatScreenStore((state) => state.round !== null || state.tacticalShowing);
@@ -756,7 +758,7 @@ export function App() {
         strongFocus: a11yStrongFocus,
         highContrast: more,
         colorBlindSafe: a11yColorBlindSafe,
-        reduceMotion: reduceAmbientEffects,
+        reduceMotion,
         backdropStrength: a11yBackdropStrength,
         scheme: a11yScheme === "light" ? "light" : "dark",
       });
@@ -773,7 +775,7 @@ export function App() {
     a11yColorBlindSafe,
     a11yBackdropStrength,
     a11yScheme,
-    reduceAmbientEffects,
+    reduceMotion,
   ]);
 
   // [#3104 diagnostic] warn on long main-thread tasks (see lib/perf-diagnostics.ts)

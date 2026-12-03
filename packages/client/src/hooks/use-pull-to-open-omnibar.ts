@@ -647,7 +647,7 @@ export function usePullToOpenOmnibar({
       g.morph = null;
       g.gaze = null;
       g.fingerX = x;
-      g.calm = useUIStore.getState().reduceAmbientEffects;
+      g.calm = useUIStore.getState().reduceAmbientEffects || useUIStore.getState().a11yReduceMotion;
       g.follow = null;
       if (reduceMotion) {
         setLabelOnly(true);
