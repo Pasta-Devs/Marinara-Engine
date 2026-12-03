@@ -377,9 +377,7 @@ export function KitCheck({
   return (
     <span
       className={cn("ov-kit-check", checked && "is-on")}
-      {...(decorative
-        ? { "aria-hidden": true }
-        : { role: "checkbox", "aria-checked": checked, "aria-label": label })}
+      {...(decorative ? { "aria-hidden": true } : { role: "checkbox", "aria-checked": checked, "aria-label": label })}
     >
       {checked ? <CheckSquare size={16} aria-hidden="true" /> : <Square size={16} aria-hidden="true" />}
     </span>

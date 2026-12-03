@@ -9,6 +9,8 @@ import type { OmnibarTranslate } from "./omnibar-entity-rows";
 import type { OmnibarResult } from "./omnibar-search";
 
 const MAX_FEATURES = 2;
+/** matchFeatures scores: 260 and up named the word; below it the query only starts a feature word (230). */
+const TYPING_PREFIX_ONLY_BELOW = 260;
 export const FEATURE_ROW_SCORE = 900;
 
 function stepRow(step: FeatureStep, activeChatId: string | null): Partial<OmnibarResult> | null {
@@ -79,7 +81,9 @@ export function buildOmnibarFeatureResults({
             icon: "documentation" as const,
           }),
     });
-    if (matchIndex > 0) return;
+    // A feature found only while the word is still being typed ("quick" for "quick reply", score 230) is a guess:
+    // its row is enough, without its actions taking more rows above what the user meant (QC panel 4 #21).
+    if (matchIndex > 0 || match.score < TYPING_PREFIX_ONLY_BELOW) return;
     const actions: readonly FeatureAction[] = pageAction
       ? [
           ...feature.actions.filter((action) => action !== pageAction),

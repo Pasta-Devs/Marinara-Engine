@@ -97,6 +97,11 @@ export function matchesAtWordStart(text: string, query: string): boolean {
   return new RegExp(`(?:^|[^\\p{L}\\p{N}])${escapeRegExp(query.trim())}`, "iu").test(text);
 }
 
+/** The query as a whole word of the text: "wren" in "Wren's room", not in "wrench". */
+export function matchesWholeWord(text: string, query: string): boolean {
+  return new RegExp(`(?:^|[^\\p{L}\\p{N}])${escapeRegExp(query.trim())}(?![\\p{L}\\p{N}])`, "iu").test(text);
+}
+
 /** Shorter names ("Theme", "Tea") turn up in ordinary prose, so only distinctive ones count. */
 const MIN_MENTIONED_NAME_LENGTH = 6;
 
@@ -909,16 +914,21 @@ export function buildOmnibarSearchResults({
       )
       // A short single word matches inside other words ("eli" in "reliable"), so
       // it needs a word start in the passage; longer queries keep the search's own ranking.
+      // In the passage it must be the whole word: "wren" is not "wrench" (QC panel 4 #51). A title word may still
+      // just start with it, so "lore" finds the Lorebooks page.
       .filter(
         (result) =>
           normalizedQuery.length >= 5 ||
           /\s/.test(normalizedQuery) ||
-          matchesAtWordStart(`${result.title} ${result.snippet}`, normalizedQuery),
+          matchesAtWordStart(result.title, normalizedQuery) ||
+          matchesWholeWord(result.snippet, normalizedQuery),
       )
       .map((result) => ({
         ...result,
-        // The matched passage is the reason this page is listed, so it is the row's line 2.
-        description: result.snippet,
+        // The matched passage is the reason this page is listed, so it is the row's line 2; a passage that is only
+        // the title again says nothing new and is left out.
+        description:
+          normalizeTextForMatch(result.snippet) === normalizeTextForMatch(result.title) ? undefined : result.snippet,
         category: "docs" as const,
         action: { kind: "open-docs", path: result.path } as const,
         preview: () => ({
@@ -1034,6 +1044,8 @@ export function buildOmnibarGlobalMessageResults({
         id: `message:${hit.chatId}:${hit.messageNumber}`,
         parentId: chatRowId,
         action: { kind: "goto-message", chatId: hit.chatId, messageNumber: hit.messageNumber },
+        // The speaker's portrait; your own line shows the message icon, never the chat's character (QC panel 4 #51).
+        pictureRowId: hit.characterId ? `character:${hit.characterId}` : hit.role === "user" ? null : undefined,
         title: hit.speaker ?? t("home.recentChats.you", "You"),
         description: omnibarExcerptAroundMatch(hit.snippet, query),
         meta: formatRelativeContact(hit.createdAt) ?? undefined,

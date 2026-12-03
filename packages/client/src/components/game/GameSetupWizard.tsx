@@ -2448,7 +2448,10 @@ export function GameSetupWizard({
 
           {/* Setting */}
           <div>
-            <label htmlFor={`${sheetFieldId}-setting`} className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
+            <label
+              htmlFor={`${sheetFieldId}-setting`}
+              className="mb-1.5 block text-xs font-medium text-[var(--foreground)]"
+            >
               {localizeUi("ui.game.gamesetupwizard.setting")}
             </label>
             <input
@@ -2546,7 +2549,10 @@ export function GameSetupWizard({
 
           {/* Difficulty — single-select */}
           <div>
-            <label id={`${sheetFieldId}-difficulty`} className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
+            <label
+              id={`${sheetFieldId}-difficulty`}
+              className="mb-1.5 block text-xs font-medium text-[var(--foreground)]"
+            >
               {localizeUi("ui.game.gamesetupwizard.difficulty")}
             </label>
             <div role="group" aria-labelledby={`${sheetFieldId}-difficulty`} className="flex gap-1.5">
@@ -2870,7 +2876,10 @@ export function GameSetupWizard({
                 <span className="text-[var(--muted-foreground)]">{localizeUi("game.setup.translation.help")}</span>
               </label>
             )}
-            <label htmlFor={`${sheetFieldId}-language`} className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
+            <label
+              htmlFor={`${sheetFieldId}-language`}
+              className="mb-1.5 block text-xs font-medium text-[var(--foreground)]"
+            >
               {localizeUi("settings.application.language.label")}
             </label>
             <input
@@ -3073,7 +3082,10 @@ export function GameSetupWizard({
         <>
           {/* Game Features */}
           <div>
-            <label id={`${sheetFieldId}-features`} className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
+            <label
+              id={`${sheetFieldId}-features`}
+              className="mb-1.5 block text-xs font-medium text-[var(--foreground)]"
+            >
               {localizeUi("ui.game.gamesetupwizard.gameFeatures")}
             </label>
             <div role="group" aria-labelledby={`${sheetFieldId}-features`} className="space-y-2">
@@ -3708,7 +3720,10 @@ export function GameSetupWizard({
         <>
           {/* Player Goals */}
           <div>
-            <label htmlFor={`${sheetFieldId}-goals`} className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
+            <label
+              htmlFor={`${sheetFieldId}-goals`}
+              className="mb-1.5 block text-xs font-medium text-[var(--foreground)]"
+            >
               {localizeUi("ui.game.gamesetupwizard.playerGoals")}
             </label>
             <textarea
@@ -3745,7 +3760,10 @@ export function GameSetupWizard({
 
           {/* Preferences */}
           <div>
-            <label htmlFor={`${sheetFieldId}-preferences`} className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
+            <label
+              htmlFor={`${sheetFieldId}-preferences`}
+              className="mb-1.5 block text-xs font-medium text-[var(--foreground)]"
+            >
               {localizeUi("ui.game.gamesetupwizard.additionalPreferencesOptional")}
             </label>
             <textarea
@@ -4412,7 +4430,10 @@ export function GameSetupWizard({
           </div>
 
           <div>
-            <label htmlFor={`${sheetFieldId}-instructions`} className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-[var(--foreground)]">
+            <label
+              htmlFor={`${sheetFieldId}-instructions`}
+              className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-[var(--foreground)]"
+            >
               <Feather size={12} />
               {localizeUi("ui.game.gamesetupwizard.extraInstructions")}
             </label>
