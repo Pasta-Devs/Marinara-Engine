@@ -1275,30 +1275,25 @@ function nanoGPTImagesUrl(baseUrl: string): string {
   }
 }
 
+/** The address as typed, with `/images/<endpoint>` on its path (`/v1/images/<endpoint>` on a bare origin) and its query kept. */
 function openAIImagesUrl(baseUrl: string, endpoint: "generations" | "edits"): string {
-  const trimmed = baseUrl.replace(/\/+$/, "");
   const targetPath = `/images/${endpoint}`;
   try {
-    const parsed = new URL(trimmed);
-    const path = parsed.pathname.replace(/\/+$/, "");
+    const parsed = new URL(baseUrl);
+    let path = parsed.pathname.replace(/\/+$/, "");
+    const host = parsed.hostname;
+    // NanoGPT's account address ends in /api/v1 or /api, but its OpenAI-style images API is at /v1
+    // (/api/v1/images is a different API). Every other host keeps the path as typed.
+    if (host === "nano-gpt.com" || host.endsWith(".nano-gpt.com")) path = path.replace(/\/api(?:\/v1)?$/, "/v1");
     if (/\/images\/(?:generations|edits|variations)$/i.test(path)) {
       parsed.pathname = path.replace(/\/images\/(?:generations|edits|variations)$/i, targetPath);
-    } else if (path === "" || path === "/") {
-      parsed.pathname = `/v1${targetPath}`;
-    } else if (path.endsWith("/api/v1")) {
-      parsed.pathname = `${path.slice(0, -"/api/v1".length)}/v1${targetPath}`;
-    } else if (path.endsWith("/api")) {
-      parsed.pathname = `${path.slice(0, -"/api".length)}/v1${targetPath}`;
-    } else if (path.endsWith("/v1")) {
-      parsed.pathname = `${path}${targetPath}`;
     } else {
-      parsed.pathname = `${path}${targetPath}`;
+      parsed.pathname = `${path || "/v1"}${targetPath}`;
     }
-    parsed.search = "";
     parsed.hash = "";
     return parsed.toString();
   } catch {
-    return `${trimmed}${targetPath}`;
+    return `${baseUrl.replace(/\/+$/, "")}${targetPath}`;
   }
 }
 

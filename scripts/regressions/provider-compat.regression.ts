@@ -2707,6 +2707,25 @@ assert.notEqual(
   imageAdmissionKey("https://other.example.com/v1", "openai"),
   "different OpenAI hosts must keep separate admission keys",
 );
+// #10192: an OpenAI-style image address is used as typed. Only its last part may be an images endpoint.
+for (const [typed, sent, reason] of [
+  ["https://images.example.com/api/v1", "https://images.example.com/api/v1/images/generations", "an /api/v1 path"],
+  ["https://images.example.com/api/", "https://images.example.com/api/images/generations", "an /api path"],
+  ["https://images.example.com", "https://images.example.com/v1/images/generations", "a bare origin"],
+  [
+    "https://images.example.com/api/v1/images/edits",
+    "https://images.example.com/api/v1/images/generations",
+    "a full endpoint URL",
+  ],
+  [
+    "https://images.example.com/openai/deployments/art?api-version=2025-04-01#top",
+    "https://images.example.com/openai/deployments/art/images/generations?api-version=2025-04-01",
+    "a query string, without the fragment",
+  ],
+  ["https://nano-gpt.com/api/v1", "https://nano-gpt.com/v1/images/generations", "NanoGPT's /api/v1 account path"],
+] as const) {
+  assert.equal(imageAdmissionKey(typed, "openai"), sent, `OpenAI image address with ${reason}`);
+}
 assert.equal(
   imageAdmissionKey("http://127.0.0.1:8188", "comfyui"),
   "http://127.0.0.1:8188",

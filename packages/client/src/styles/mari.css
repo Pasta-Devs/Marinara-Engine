@@ -298,6 +298,13 @@ html[data-marinara-effects-paused="true"] .mari-workspace-glow-band::after {
   animation: mari-edge-waver 6s ease-in-out infinite alternate;
 }
 
+/* The omnibar as a modal (her window, or search; GlobalOmnibar sets the flag) covers the bar on a phone and dims and
+   blurs it on a computer, so the line holds still under it: its waver repainted the page beneath her window 60 times
+   a second while she worked (#10139). Her companion and floating windows leave the bar in view, and there it moves. */
+html[data-marinara-omnibar-modal="true"] .mari-topbar-edge-glow[data-state="working"] {
+  animation-play-state: paused;
+}
+
 .mari-topbar-edge-glow[data-state="approval"] {
   opacity: 0.6;
 }

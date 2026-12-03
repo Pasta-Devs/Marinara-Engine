@@ -1094,6 +1094,17 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       { duration: 200, easing: "ease-out" },
     );
   }, [nonModal, float.active, float.drawn, float.dragging, reduceMotion]);
+  // #10139: while she or search is a modal, the app's ambient loops under the backdrop hold still (styles/mari.css,
+  // styles/globals.css). A flag on <html>, not body:has(): a :not() inside :has() re-styled the whole page on every
+  // keystroke.
+  useEffect(() => {
+    if (nonModal) return;
+    const root = document.documentElement;
+    root.dataset.marinaraOmnibarModal = "true";
+    return () => {
+      delete root.dataset.marinaraOmnibarModal;
+    };
+  }, [nonModal]);
   // K6: fire once per open, the first time the results pane actually paints
   // (opening straight into Mari's pane has no results list to time).
   useLayoutEffect(() => {
