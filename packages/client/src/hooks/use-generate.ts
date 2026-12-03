@@ -1868,7 +1868,9 @@ export function useGenerate() {
         const speed = useUIStore.getState().streamingSpeed;
         return getStreamingCharsPerSecond(
           speed,
-          reducedMotionMedia?.matches === true || useUIStore.getState().reduceAmbientEffects,
+          reducedMotionMedia?.matches === true ||
+            useUIStore.getState().reduceAmbientEffects ||
+            useUIStore.getState().a11yReduceMotion,
         );
       };
 

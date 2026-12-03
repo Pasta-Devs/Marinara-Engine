@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { useUIStore } from "../stores/ui.store";
+import { ambientEffectsReduced } from "../lib/reduced-motion";
 
 let reducedMotionQuery: MediaQueryList | null = null;
 const reducedMotionListeners = new Set<() => void>();
@@ -33,9 +34,18 @@ function getSystemPreference(): boolean {
   return getReducedMotionQuery()?.matches === true;
 }
 
+/** Particles, rotating previews, text reveal: off by their own switch, by Reduce motion, or by the system. */
 export function useReducedAmbientEffects(): boolean {
   const manualPreference = useUIStore((state) => state.reduceAmbientEffects);
+  const a11yReduceMotion = useUIStore((state) => state.a11yReduceMotion);
   const systemPreference = useSyncExternalStore(subscribeToReducedMotion, getSystemPreference, () => false);
 
-  return manualPreference || systemPreference;
+  return ambientEffectsReduced(manualPreference, a11yReduceMotion, systemPreference);
+}
+
+/** Transitions and animations everywhere (Accessibility › Reduce motion, or the system's setting). */
+export function useReducedMotionSetting(): boolean {
+  const a11yReduceMotion = useUIStore((state) => state.a11yReduceMotion);
+  const systemPreference = useSyncExternalStore(subscribeToReducedMotion, getSystemPreference, () => false);
+  return a11yReduceMotion || systemPreference;
 }

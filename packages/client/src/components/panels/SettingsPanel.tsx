@@ -3705,6 +3705,8 @@ function AppearanceSettings({
   const setCustomCursorEnabled = useUIStore((s) => s.setCustomCursorEnabled);
   const reduceAmbientEffects = useUIStore((s) => s.reduceAmbientEffects);
   const setReduceAmbientEffects = useUIStore((s) => s.setReduceAmbientEffects);
+  // Accessibility › Reduce motion turns ambient effects down too, so this switch shows on and locked meanwhile.
+  const a11yReduceMotion = useUIStore((s) => s.a11yReduceMotion);
   const diceRollsAsText = useUIStore((s) => s.diceRollsAsText);
   const setDiceRollsAsText = useUIStore((s) => s.setDiceRollsAsText);
   const defaultAppBackgroundColor = getDefaultAppBackgroundColor(theme);
@@ -4327,9 +4329,9 @@ function AppearanceSettings({
               )}
 
               <ToggleSetting
+                scope="device"
                 anchorId={getSettingsControlAnchorId("accent-pulse")}
                 label={localizeUi("settings.controls.accentPulse.label")}
-                scope="device"
                 checked={appAccentPulseMode}
                 onChange={handleAppAccentPulseModeChange}
                 help={
@@ -4477,9 +4479,9 @@ function AppearanceSettings({
                   <HelpTooltip
                     text={localizeUi("ui.panels.appearancesettings.adjustsTheBaseFontSizeAcrossTheWholeApp")}
                   />
+                  <DeviceScopeTag />
                 </span>
                 <Select
-                  <DeviceScopeTag />
                   value={String(fontSize)}
                   options={[
                     { value: "12", label: localizeUi("settings.appearance.displaySize.tiny") },
@@ -4504,9 +4506,9 @@ function AppearanceSettings({
                   <HelpTooltip
                     text={localizeUi("ui.panels.appearancesettings.adjustsTheFontSizeOfChatMessagesOnThis")}
                   />
+                  <DeviceScopeTag />
                 </span>
                 <div className="flex items-center gap-3">
-                  <DeviceScopeTag />
                   <input
                     aria-label={localizeUi("ui.panels.appearancesettings.chatFontSize")}
                     type="range"
@@ -4733,13 +4735,21 @@ function AppearanceSettings({
                   {localizeUi("ui.panels.appearancesettings.agentToBeEnabledSoWeatherDataIsExtracted")}
                 </p>
               </div>
-              <ToggleSetting
-                anchorId={getSettingsControlAnchorId("reduce-ambient-effects")}
-                label={localizeUi("settings.controls.reduceAmbientEffects.label")}
-                checked={reduceAmbientEffects}
-                onChange={setReduceAmbientEffects}
-                help={localizeUi("settings.controls.reduceAmbientEffects.help")}
-              />
+              <div>
+                <ToggleSetting
+                  anchorId={getSettingsControlAnchorId("reduce-ambient-effects")}
+                  label={localizeUi("settings.controls.reduceAmbientEffects.label")}
+                  checked={reduceAmbientEffects || a11yReduceMotion}
+                  onChange={setReduceAmbientEffects}
+                  disabled={a11yReduceMotion}
+                  help={localizeUi("settings.controls.reduceAmbientEffects.help")}
+                />
+                {a11yReduceMotion ? (
+                  <p className="pl-6 text-[0.625rem] text-[var(--muted-foreground)]">
+                    {localizeUi("settings.controls.reduceAmbientEffects.lockedByReduceMotion")}
+                  </p>
+                ) : null}
+              </div>
               <ToggleSetting
                 anchorId={getSettingsControlAnchorId("dice-rolls-as-text")}
                 label={localizeUi("settings.controls.diceRollsAsText.label")}

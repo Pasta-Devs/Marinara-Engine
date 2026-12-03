@@ -2852,18 +2852,21 @@ assert.ok(!("mariDetailId" in mariSession));
     OMNIBAR_SETTINGS_TOGGLE_BINDINGS[boundId].set = originalSet;
   }
 
-  // A setting with a hand-built toggle row shows once. Reduce motion is one switch listed under Effects and
-  // Accessibility: one row that flips, with the Accessibility crumb and both entries' search words.
-  const reduceMotionRows = controlResults.filter((row) => row.title === "Reduce motion");
+  // A setting with a hand-built toggle row shows once. Since QC panel 4 (#38) Effects › Reduce ambient effects and
+  // Accessibility › Reduce motion are two settings with two names: one row each, each one a switch.
+  const ambientRows = controlResults.filter((row) => row.title === "Reduce ambient effects");
   assert.deepEqual(
-    reduceMotionRows.map((row) => row.id),
+    ambientRows.map((row) => row.id),
     ["control:reduceAmbientEffects"],
-    "Reduce motion is one omnibar row",
+    "Reduce ambient effects is one omnibar row",
   );
-  assert.equal(reduceMotionRows[0]?.control?.type, "toggle");
+  assert.equal(ambientRows[0]?.control?.type, "toggle");
+  assert.ok(ambientRows[0]?.aliases?.includes("particles"), "the Effects entry's words find it");
+  const reduceMotionRows = controlResults.filter((row) => row.title === "Reduce motion");
+  assert.equal(reduceMotionRows.length, 1, "Reduce motion is one omnibar row");
+  assert.ok(reduceMotionRows[0]?.id.endsWith(":a11y-reduce-motion"), "the Accessibility setting's own row");
+  assert.equal(reduceMotionRows[0]?.control?.type, "toggle", "Reduce motion flips from the omnibar too");
   assert.match(String(reduceMotionRows[0]?.description), /Accessibility/u);
-  assert.ok(reduceMotionRows[0]?.aliases?.includes("particles"), "the Effects entry's words find it");
-  assert.ok(reduceMotionRows[0]?.aliases?.includes("vestibular"), "the Accessibility entry's words find it");
   for (const controlId of ["music-player", "speech-to-text", "show-token-usage"]) {
     assert.ok(
       !controlResults.some((row) => row.id.endsWith(`:${controlId}`)),

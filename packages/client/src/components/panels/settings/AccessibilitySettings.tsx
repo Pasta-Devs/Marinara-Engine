@@ -29,8 +29,8 @@ export function AccessibilitySettings({ anchorId }: { anchorId: string }) {
   const setContrast = useUIStore((s) => s.setA11yContrast);
   const colorBlindSafe = useUIStore((s) => s.a11yColorBlindSafe);
   const setColorBlindSafe = useUIStore((s) => s.setA11yColorBlindSafe);
-  const reduceMotion = useUIStore((s) => s.reduceAmbientEffects);
-  const setReduceMotion = useUIStore((s) => s.setReduceAmbientEffects);
+  const reduceMotion = useUIStore((s) => s.a11yReduceMotion);
+  const setReduceMotion = useUIStore((s) => s.setA11yReduceMotion);
   const backdropStrength = useUIStore((s) => s.a11yBackdropStrength);
   const setBackdropStrength = useUIStore((s) => s.setA11yBackdropStrength);
 

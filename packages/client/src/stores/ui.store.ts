@@ -61,6 +61,7 @@ import {
 } from "../lib/ui-style-overrides";
 import type { ChatWizardDefaults, ChatWizardMode } from "../lib/chat-wizard-defaults";
 import type { MariFieldReview } from "../lib/mari-editor-fields";
+import { a11yReduceMotionFromPersisted } from "../lib/reduced-motion";
 import {
   readSeasonalPreview,
   seasonalThemeFor,
@@ -996,7 +997,10 @@ export interface UIState {
   appAccentPulseMode: boolean;
   appAccentRgbMode: boolean;
   customCursorEnabled: boolean;
+  /** Effects › Reduce ambient effects: particles, rotating previews, text reveal, accent animation. */
   reduceAmbientEffects: boolean;
+  /** Accessibility › Reduce motion: transitions and animations everywhere; it turns ambient effects down too. */
+  a11yReduceMotion: boolean;
   /** Dice rolls show as a short line of text instead of animated dice (Settings → Appearance → App). */
   diceRollsAsText: boolean;
   /** User restyling of curated interface regions (Settings → Appearance); persisted and synced. */
@@ -1685,6 +1689,7 @@ export interface UIState {
   setAppAccentRgbMode: (enabled: boolean) => void;
   setCustomCursorEnabled: (enabled: boolean) => void;
   setReduceAmbientEffects: (enabled: boolean) => void;
+  setA11yReduceMotion: (enabled: boolean) => void;
   setDiceRollsAsText: (enabled: boolean) => void;
   setMariPanelSortMode: (mode: MariPanelSortMode) => void;
   setOmnibarAsideEnabled: (enabled: boolean) => void;
@@ -1940,13 +1945,13 @@ export interface UIState {
   setCenterCompact: (v: boolean) => void;
   requestChatModeShortcut: (mode: ChatModeShortcut) => void;
   setOmnibarOpen: (open: boolean) => void;
+  /** Close the omnibar for a top-bar place (Library, Home, All tabs), keeping what was typed to Mari. */
+  closeOmnibarKeepingDraft: () => void;
   openOmnibarSettings: (controlId?: string | null) => void;
   closeOmnibarSettings: () => void;
   setMariPaneVisible: (visible: boolean) => void;
   setMariPageVisible: (visible: boolean) => void;
   setVisualTheme: (v: VisualTheme) => void;
-  /** Close the omnibar for a top-bar place (Library, Home, All tabs), keeping what was typed to Mari. */
-  closeOmnibarKeepingDraft: () => void;
   setConvoGradientField: (scheme: "dark" | "light", field: "from" | "to", value: string) => void;
   resetAppearanceSettings: () => void;
   setConvoNotificationSound: (v: boolean) => void;
@@ -2259,6 +2264,7 @@ export function pickSyncedSettings(state: UIState) {
     a11yColorBlindSafe: state.a11yColorBlindSafe,
     a11yBackdropStrength: state.a11yBackdropStrength,
     reduceAmbientEffects: state.reduceAmbientEffects,
+    a11yReduceMotion: state.a11yReduceMotion,
     diceRollsAsText: state.diceRollsAsText,
     uiStyleOverrides: state.uiStyleOverrides,
     uiStylePresets: state.uiStylePresets,
@@ -2564,6 +2570,7 @@ export function pickPersistedUIState(state: UIState) {
     appAccentRgbMode: state.appAccentRgbMode,
     customCursorEnabled: state.customCursorEnabled,
     reduceAmbientEffects: state.reduceAmbientEffects,
+    a11yReduceMotion: state.a11yReduceMotion,
     diceRollsAsText: state.diceRollsAsText,
     uiStyleOverrides: state.uiStyleOverrides,
     uiStylePresets: state.uiStylePresets,
@@ -2878,6 +2885,7 @@ export const useUIStore = create<UIState>()(
         appAccentRgbMode: false,
         customCursorEnabled: true,
         reduceAmbientEffects: false,
+        a11yReduceMotion: false,
         diceRollsAsText: false,
         uiStyleOverrides: {},
         uiStylePresets: [],
@@ -3431,6 +3439,7 @@ export const useUIStore = create<UIState>()(
         setAppAccentRgbMode: (enabled) => set({ appAccentRgbMode: enabled }),
         setCustomCursorEnabled: (enabled) => set({ customCursorEnabled: enabled }),
         setReduceAmbientEffects: (enabled) => set({ reduceAmbientEffects: enabled }),
+        setA11yReduceMotion: (enabled) => set({ a11yReduceMotion: enabled }),
         setDiceRollsAsText: (enabled) => set({ diceRollsAsText: enabled }),
         setMariPanelSortMode: (mode) => set({ mariPanelSortMode: mode }),
         setOmnibarAsideEnabled: (enabled) => set({ omnibarAsideEnabled: enabled }),
@@ -3760,6 +3769,9 @@ export const useUIStore = create<UIState>()(
           if (open && !get().omnibarOpen && get().debugMode) markOmnibarOpenStart();
           set(open ? { omnibarOpen: true } : { omnibarOpen: false, omnibarSettings: null, mariFieldDraft: null });
         },
+        closeOmnibarKeepingDraft: () => {
+          if (get().omnibarOpen) set({ omnibarOpen: false, omnibarSettings: null });
+        },
         openOmnibarSettings: (controlId = null) => {
           // New layout: Search and Professor Mari settings are rows in Settings › General, so every way in
           // (the omnibar's gear, a search result, Mari's link) closes the omnibar and goes there instead.
@@ -3769,9 +3781,6 @@ export const useUIStore = create<UIState>()(
               executeStateNavigation(
                 controlId
                   ? { kind: "settings", tab: "general", controlId }
-        closeOmnibarKeepingDraft: () => {
-          if (get().omnibarOpen) set({ omnibarOpen: false, omnibarSettings: null });
-        },
                   : { kind: "settings", tab: "general", sectionId: "omnibar" },
               ),
             );
@@ -4076,6 +4085,7 @@ export const useUIStore = create<UIState>()(
             appAccentRgbMode: false,
             customCursorEnabled: true,
             reduceAmbientEffects: false,
+            a11yReduceMotion: false,
             diceRollsAsText: false,
             uiStyleOverrides: {},
             uiStylePreview: null,
@@ -5035,6 +5045,7 @@ export const useUIStore = create<UIState>()(
         return {
           ...currentState,
           ...persisted,
+          a11yReduceMotion: a11yReduceMotionFromPersisted(persisted),
           mariWindowHeightRem: normalizeMariWindowHeightRem(persisted.mariWindowHeightRem),
           mariWindowWidthRem: normalizeMariWindowWidthRem(persisted.mariWindowWidthRem),
           mariCompanionDocked: persisted.mariCompanionDocked !== false,

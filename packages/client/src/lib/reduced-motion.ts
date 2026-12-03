@@ -18,3 +18,17 @@ export function prefersReducedMotion(): boolean {
 export function scrollBehavior(wanted: ScrollBehavior = "smooth"): ScrollBehavior {
   return wanted === "smooth" && prefersReducedMotion() ? "auto" : wanted;
 }
+
+/**
+ * Accessibility › Reduce motion as saved. Until QC panel 4 (#38) it was the same switch as Effects › Reduce ambient
+ * effects, so a store saved before then (no a11yReduceMotion yet) keeps full reduced motion where that one was on.
+ */
+export function a11yReduceMotionFromPersisted(persisted: Record<string, unknown>): boolean {
+  if (typeof persisted.a11yReduceMotion === "boolean") return persisted.a11yReduceMotion;
+  return persisted.reduceAmbientEffects === true;
+}
+
+/** Ambient effects are turned down by their own switch, by Reduce motion, or by the system's reduced motion. */
+export function ambientEffectsReduced(manual: boolean, a11yReduceMotion: boolean, system: boolean): boolean {
+  return manual || a11yReduceMotion || system;
+}
