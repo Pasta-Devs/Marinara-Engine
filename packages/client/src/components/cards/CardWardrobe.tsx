@@ -9,6 +9,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronRight, Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
+  WARDROBE_ITEM_DESCRIPTION_MAX,
   WARDROBE_ITEM_NAME_MAX,
   WARDROBE_ITEMS_MAX,
   MAX_LOREBOOK_ENTRY_IMAGES,
@@ -304,6 +305,26 @@ function WardrobeItemField({
             <p className="text-xs text-[var(--muted-foreground)]">
               {t(outfit ? "ui.cards.wardrobe.modeOutfitHint" : "ui.cards.wardrobe.modeTransformationHint")}
             </p>
+          </div>
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-xs">
+              <span className="w-20 shrink-0 truncate text-[var(--muted-foreground)]">
+                {t("ui.cards.wardrobe.description")}
+              </span>
+              <input
+                value={item.description ?? ""}
+                onChange={(event) => update({ description: event.target.value || undefined })}
+                maxLength={WARDROBE_ITEM_DESCRIPTION_MAX}
+                placeholder={t(
+                  outfit
+                    ? "ui.cards.wardrobe.descriptionPlaceholderOutfit"
+                    : "ui.cards.wardrobe.descriptionPlaceholderTransformation",
+                )}
+                aria-label={t("ui.cards.wardrobe.descriptionLabel", { name: title })}
+                className="min-w-0 flex-1 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow placeholder:text-[var(--muted-foreground)]/60 focus:ring-[var(--primary)]/40"
+              />
+            </div>
+            <p className="text-xs text-[var(--muted-foreground)]">{t("ui.cards.wardrobe.descriptionHint")}</p>
           </div>
           {spriteOptions.length > 1 && (
             // Precedent: the Select rows of Chat Settings › Wardrobe (WardrobeSection).

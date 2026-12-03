@@ -2,9 +2,19 @@ import { z } from "zod";
 import { lorebookEntryImageSchema, MAX_LOREBOOK_ENTRY_IMAGES } from "./lorebook.schema.js";
 
 export const WARDROBE_ITEM_NAME_MAX = 60;
+/** One line for pickers and the Character Tracker's `<wardrobe_options>` (#10155). */
+export const WARDROBE_ITEM_DESCRIPTION_MAX = 120;
 export const WARDROBE_ITEMS_MAX = 100;
 export const WARDROBE_MODES = ["outfit", "transformation"] as const;
 export type WardrobeMode = (typeof WARDROBE_MODES)[number];
+
+/** Cuts at the cap without leaving half an emoji: a cut that would end on a high surrogate stops one unit earlier. */
+function cutDescription(value: string): string {
+  if (value.length <= WARDROBE_ITEM_DESCRIPTION_MAX) return value;
+  const last = value.charCodeAt(WARDROBE_ITEM_DESCRIPTION_MAX - 1);
+  const end = last >= 0xd800 && last < 0xdc00 ? WARDROBE_ITEM_DESCRIPTION_MAX - 1 : WARDROBE_ITEM_DESCRIPTION_MAX;
+  return value.slice(0, end);
+}
 
 /**
  * One wardrobe entry on a character or persona card (`extensions.wardrobe.items`, #10061).
@@ -17,6 +27,14 @@ export const wardrobeItemSchema = z.object({
   name: z.string().transform((name) => name.trim().slice(0, WARDROBE_ITEM_NAME_MAX).trim()),
   mode: z.enum(WARDROBE_MODES),
   prose: z.string().default(""),
+  /**
+   * A one-line summary (#10155), shown in Chat Settings and sent to the Character Tracker instead of the prose. Never
+   * part of the story prompt. Lenient: cut, not rejected; not trimmed, so typing a space in the editor keeps it.
+   */
+  description: z.preprocess(
+    (value) => (typeof value === "string" && value ? cutDescription(value) : undefined),
+    z.string().optional(),
+  ),
   imageTags: z.string().optional(),
   imageNegativeTags: z.string().optional(),
   imageTagsEnabled: z.boolean().optional(),
