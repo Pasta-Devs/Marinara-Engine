@@ -4583,6 +4583,12 @@
     --ov-flash-mix: 0% !important;
     transition: --ov-flash-mix 0.6s ease-in !important;
   }
+  /* A single setting (not a whole section) gets its ring a little outside the row, with rounded corners, so the
+     light doesn't hug the text and control edge to edge (panel 4 #52). */
+  [id^="settings-control-"].ov-flash.ov-flash {
+    border-radius: 0.375rem;
+    outline-offset: 3px !important;
+  }
   @media (prefers-reduced-motion: reduce) {
     .ov-flash.ov-flash,
     .ov-flash.ov-flash--out {

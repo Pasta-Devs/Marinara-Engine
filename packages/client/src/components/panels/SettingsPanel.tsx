@@ -656,21 +656,22 @@ const CHAT_LIST_BACKGROUND_OPTIONS: Array<{ id: ChatListBackgroundMode; label: s
   { id: "off", label: "Off", desc: "No banners. Chat rows keep the plain sidebar background." },
 ];
 
+// What each style looks like, said plainly and translated (panel 4 #52: Default was captioned "Y2K / retro").
 const VISUAL_STYLE_OPTIONS = [
   {
     id: "default" as VisualTheme,
     label: "Default (Marinara)",
-    desc: "Y2K / retro aesthetic with glow effects",
+    descKey: "ui.panels.appearancesettings.visualStyleDesc.default",
   },
   {
     id: "sillytavern" as VisualTheme,
     label: "SillyTavern",
-    desc: "Classic SillyTavern look — clean & minimal",
+    descKey: "ui.panels.appearancesettings.visualStyleDesc.sillytavern",
   },
   {
     id: "stage" as VisualTheme,
     label: "Stage",
-    desc: "Plum, brass and crimson",
+    descKey: "ui.panels.appearancesettings.visualStyleDesc.stage",
   },
 ] as const;
 
@@ -4190,7 +4191,7 @@ function AppearanceSettings({
                       className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs ring-1 ring-[var(--border)]"
                     />
                     <span className="text-xs text-[var(--muted-foreground)]">
-                      {VISUAL_STYLE_OPTIONS.find((opt) => opt.id === visualTheme)?.desc}
+                      {localizeUi(VISUAL_STYLE_OPTIONS.find((opt) => opt.id === visualTheme)?.descKey ?? VISUAL_STYLE_OPTIONS[0].descKey)}
                     </span>
                   </>
                 ) : (
@@ -4204,7 +4205,9 @@ function AppearanceSettings({
                         className={SETTINGS_CHOICE_CARD_CLASS}
                       >
                         <span className="font-semibold">{opt.label}</span>
-                        <span className="text-[0.625rem] text-[var(--muted-foreground)] leading-tight">{opt.desc}</span>
+                        <span className="text-[0.625rem] text-[var(--muted-foreground)] leading-tight">
+                          {localizeUi(opt.descKey)}
+                        </span>
                       </button>
                     ))}
                   </div>

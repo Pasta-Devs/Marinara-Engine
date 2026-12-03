@@ -117,3 +117,16 @@ assert.match(
   source("components/panels/SettingsPanel.tsx"),
   /\{enterToSendRP \? <Check size="0\.75rem" aria-hidden="true" \/> : null\}/u,
 );
+
+// #52: plain, translated style descriptions; Chat settings search opens a section at its top; the composer's media
+// tabs keep each name on one line; a found setting's ring sits off the row.
+const settingsPanel = source("components/panels/SettingsPanel.tsx");
+assert.doesNotMatch(settingsPanel, /Y2K \/ retro aesthetic/u);
+assert.match(settingsPanel, /descKey: "ui\.panels\.appearancesettings\.visualStyleDesc\.default"/u);
+const en = JSON.parse(source("localization/locales/en.json")) as Record<string, string>;
+assert.equal(en["ui.panels.appearancesettings.visualStyleDesc.default"], "Plum and pink, with a starry backdrop");
+assert.doesNotMatch(en["ui.panels.appearancesettings.chooseHowTheEntireAppLooksMarinaraUsesA"]!, /Y2K/u);
+const find = source("features/chat-settings/ChatSettingsFind.tsx");
+assert.equal(find.match(/markFound\(header \?\? root, sectionToggle, mayFocus\(\), "start"\)/gu)?.length, 3);
+assert.match(globals, /\[data-conversation-media-picker\] \[role="tablist"\] > \[role="tab"\] > span \{[^}]*white-space: nowrap;/u);
+assert.match(css, /\[id\^="settings-control-"\]\.ov-flash\.ov-flash \{\s*border-radius: 0\.375rem;\s*outline-offset: 3px !important;/u);

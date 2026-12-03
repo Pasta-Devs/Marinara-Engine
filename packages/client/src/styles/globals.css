@@ -2743,6 +2743,21 @@
   }
 }
 
+/* The composer's Emoji / Kaomoji / GIF tabs keep each name on one line at large text sizes; the row scrolls sideways
+   when the names no longer fit, instead of breaking "Kaomoji" mid-word (panel 4 #52). */
+[data-conversation-media-picker] [role="tablist"].mari-chrome-segmented {
+  grid-template-columns: none !important;
+  grid-auto-columns: minmax(max-content, 1fr);
+  grid-auto-flow: column;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+[data-conversation-media-picker] [role="tablist"] > [role="tab"] > span {
+  overflow-wrap: normal;
+  word-break: normal;
+  white-space: nowrap;
+}
+
 .mari-chat-option-switch {
   background: var(--ov-switch-off, var(--marinara-chat-option-switch-off));
 }
