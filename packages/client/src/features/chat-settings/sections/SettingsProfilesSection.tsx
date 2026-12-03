@@ -4,7 +4,6 @@ import { Download, Pencil, Plus, Save, Star, Trash2, Upload } from "lucide-react
 import { toast } from "sonner";
 import {
   chatFollowsChatPreset,
-  chatPlayerCardId,
   type Chat,
   type ChatMode,
   type ChatPreset,
@@ -175,12 +174,13 @@ export function SettingsProfilesSection({
       profileBuilder === "new"
         ? {
             ...snapshotCurrentPresetSettings(),
-            // The player card from either library; applying files it by library (#10015, D5).
-            ...(chatPlayerCardId(chat) ? { personaId: chatPlayerCardId(chat)! } : {}),
+            // The chat's persona only: playing a character from a profile isn't a feature yet. A persona moved to
+            // Characters keeps its id here, and applying files it by its library (#10015, D5).
+            ...(chat.personaId ? { personaId: chat.personaId } : {}),
             ...(activeLorebookIds.length ? { lorebookIds: [...activeLorebookIds] } : {}),
           }
         : {},
-    [profileBuilder, snapshotCurrentPresetSettings, chat, activeLorebookIds],
+    [profileBuilder, snapshotCurrentPresetSettings, chat.personaId, activeLorebookIds],
   );
 
   const handleDeletePreset = async () => {

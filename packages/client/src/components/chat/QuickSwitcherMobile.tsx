@@ -159,8 +159,10 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
             {tab === "personas" && (
               <CharacterPickerList
                 kind="persona"
-                personaIds={playerId ? [playerId] : []}
-                characterIds={playerId ? [playerId] : []}
+                // Marked in the list it lives in: a player id passed as a character opens "Play as a character"
+                // even with that setting off.
+                personaIds={playerId && !playerCharacter ? [playerId] : []}
+                characterIds={playerCharacter ? [playerCharacter.id] : []}
                 onPickNone={() => handleSwitchPersona(null)}
                 onPickPersona={handleSwitchPersona}
                 onPickCharacter={handleSwitchCharacter}
