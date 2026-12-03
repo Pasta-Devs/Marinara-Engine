@@ -3058,33 +3058,32 @@ export async function charactersRoutes(app: FastifyInstance) {
   });
 
   app.post<{ Params: { id: string } }>("/:id/embedded-lorebook/import", async (req, reply) => {
-    const char = await storage.getById(req.params.id);
-    if (!char) return notFound(reply, "Character not found");
+    // The card's update queue is held from the card read through the whole import (#10173), so a queued card save
+    // can't change the card book between the read and the import, nor interleave with the card writes inside the
+    // import's transaction. Queue first, then transaction: the reverse could deadlock.
+    const outcome = await withCharacterUpdateQueue(req.params.id, async () => {
+      const char = await storage.getById(req.params.id);
+      if (!char) return { kind: "missing" as const };
 
-    const charData = JSON.parse(char.data) as Record<string, unknown>;
-    const book = charData.character_book as { entries?: unknown[] } | null | undefined;
-    const entries = Array.isArray(book?.entries) ? book.entries : [];
-    if (entries.length === 0) {
-      return reply.status(400).send({ error: "Character does not have an embedded lorebook" });
-    }
+      const charData = JSON.parse(char.data) as Record<string, unknown>;
+      const book = charData.character_book as { entries?: unknown[] } | null | undefined;
+      const entries = Array.isArray(book?.entries) ? book.entries : [];
+      if (entries.length === 0) return { kind: "noBook" as const };
 
-    const extensions =
-      charData.extensions && typeof charData.extensions === "object"
-        ? ({ ...(charData.extensions as Record<string, unknown>) } as Record<string, unknown>)
-        : {};
-    const importMetadata =
-      extensions.importMetadata && typeof extensions.importMetadata === "object"
-        ? ({ ...(extensions.importMetadata as Record<string, unknown>) } as Record<string, unknown>)
-        : {};
-    const embeddedLorebookMetadata =
-      importMetadata.embeddedLorebook && typeof importMetadata.embeddedLorebook === "object"
-        ? ({ ...(importMetadata.embeddedLorebook as Record<string, unknown>) } as Record<string, unknown>)
-        : {};
+      const extensions =
+        charData.extensions && typeof charData.extensions === "object"
+          ? (charData.extensions as Record<string, unknown>)
+          : {};
+      const importMetadata =
+        extensions.importMetadata && typeof extensions.importMetadata === "object"
+          ? (extensions.importMetadata as Record<string, unknown>)
+          : {};
+      const embeddedLorebookMetadata =
+        importMetadata.embeddedLorebook && typeof importMetadata.embeddedLorebook === "object"
+          ? (importMetadata.embeddedLorebook as Record<string, unknown>)
+          : {};
 
-    // The card's update queue is held around the whole import (#10173), so the card writes inside its transaction
-    // can't interleave with a queued card save. Queue first, then transaction: the reverse could deadlock.
-    const result = await withCharacterUpdateQueue(req.params.id, () =>
-      importSTLorebook(
+      const imported = await importSTLorebook(
         // The card book's own settings (description, scan depth, token budget, recursion) come along.
         { ...book, name: String(charData.name ?? "Character Lorebook"), entries },
         app.db,
@@ -3095,8 +3094,8 @@ export async function charactersRoutes(app: FastifyInstance) {
           existingLorebookId:
             typeof embeddedLorebookMetadata.lorebookId === "string" ? embeddedLorebookMetadata.lorebookId : null,
           beforeCommit: async (tx, result) => {
-            // Set the pointer on the card as it is now: the copy read at the top of this route can be stale by the time
-            // the import commits. The card's queue is already held around the import (see above).
+            // Set the pointer on the card as it is now, inside the import's transaction. The card's queue is already
+            // held around the import (see above), so no queue here.
             const txCharacters = createCharactersStorage(tx);
             const fresh = await txCharacters.getById(req.params.id);
             if (!fresh) throw new Error("Character no longer exists");
@@ -3124,8 +3123,15 @@ export async function charactersRoutes(app: FastifyInstance) {
             await syncCharacterBookFromLorebook(tx, result.lorebookId, { throwOnError: true });
           },
         },
-      ),
-    );
+      );
+      return { kind: "ok" as const, result: imported };
+    });
+
+    if (outcome.kind === "missing") return notFound(reply, "Character not found");
+    if (outcome.kind === "noBook") {
+      return reply.status(400).send({ error: "Character does not have an embedded lorebook" });
+    }
+    const { result } = outcome;
 
     return {
       success: true,
