@@ -12,6 +12,7 @@ import {
   type ScheduleUpdateCommand,
 } from "../conversation/character-commands.js";
 import { logger } from "../../lib/logger.js";
+import { withCharacterUpdateQueue } from "../storage/characters.storage.js";
 import { getEnabledConversationSchedules } from "./conversation-context-utils.js";
 
 type ChatsStore = {
@@ -151,11 +152,11 @@ async function applyCharacterStatusCommand(
     createdAt: now.toISOString(),
     expiresAt: new Date(now.getTime() + minutes * 60_000).toISOString(),
   };
-  const saved = await args.characters.update(
-    characterId,
-    { extensions: { conversationStatusOverride: override } },
-    undefined,
-    { skipVersionSnapshot: true },
+  // update() reads, then writes: on the queue, so a card save can't land in between and be lost.
+  const saved = await withCharacterUpdateQueue(characterId, () =>
+    args.characters.update(characterId, { extensions: { conversationStatusOverride: override } }, undefined, {
+      skipVersionSnapshot: true,
+    }),
   );
   if (!saved) return true;
   // Refresh this chat's cached copy so the client shows the change right away.
