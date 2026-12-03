@@ -2,6 +2,7 @@
 // Modal: Import Character (JSON / PNG)
 // ──────────────────────────────────────────────
 import { useEffect, useState, useRef } from "react";
+import { toast } from "sonner";
 import { createDecisionImportTracker } from "../../lib/decision-import-notice";
 import { Modal } from "../ui/Modal";
 import { ImportRounds } from "../../lib/import-rounds";
@@ -490,8 +491,37 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
   const finishRound = (rows: ImportResultRow[]) => {
     setResults(roundsRef.current.finish(rows));
     setStatus("done");
+    setResultsShown((count) => count + 1);
     if (roundsRef.current.queuedCount > 0) setDrainQueue((count) => count + 1);
+    // A phone's sheet shows the result at its very end, under every option: also say it where it is seen, with a
+    // way straight to the card (QC panel 4 #23b).
+    const imported = rows.filter((row) => row.success && !row.skipped && row.characterId);
+    if (imported.length === 1 && window.matchMedia("(max-width: 639px)").matches) {
+      const [row] = imported;
+      toast.success(localizeUi("ui.modals.importcharactermodal.importedToast", { name: row!.name ?? row!.filename }), {
+        action: {
+          label: localizeUi("ui.modals.importcharactermodal.openImported"),
+          onClick: () => {
+            reset();
+            onClose();
+            useUIStore.getState().openCharacterDetail(row!.characterId!);
+          },
+        },
+      });
+    }
   };
+
+  // When a round's result appears, it scrolls into view and the summary line takes focus, so a screen reader reads
+  // it and a phone shows it instead of leaving it below the options (QC panel 4 #23b).
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const [resultsShown, setResultsShown] = useState(0);
+  useEffect(() => {
+    if (resultsShown === 0) return;
+    const summary = resultsRef.current;
+    if (!summary) return;
+    summary.scrollIntoView({ block: "nearest" });
+    summary.focus({ preventScroll: true });
+  }, [resultsShown]);
 
   // Runs from a fresh render, so the queued files use the window's current options.
   useEffect(() => {
@@ -1078,7 +1108,11 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
         {status === "done" && results.length > 0 && (
           <div className="flex flex-col gap-2">
             <div
-              className={`flex items-center gap-2 rounded-lg p-3 text-xs ${
+              ref={resultsRef}
+              tabIndex={-1}
+              role="status"
+              data-import-summary=""
+              className={`flex scroll-mb-4 items-center gap-2 rounded-lg p-3 text-xs outline-none ${
                 results.some((result) => result.success)
                   ? "bg-emerald-500/10 text-emerald-400"
                   : "bg-[var(--destructive)]/10 text-[var(--destructive)]"
