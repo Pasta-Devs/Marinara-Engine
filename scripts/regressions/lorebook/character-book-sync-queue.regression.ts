@@ -93,27 +93,35 @@ try {
     }
   }
   /**
-   * Resolves once the next request lists the chats to lock (withAllChatMetadataQueues' first read): by then the import
-   * route has read the card and is about to wait for the chat metadata queues. A checkpoint, not a sleep, so the race
-   * below really runs between the route's read and its locks.
+   * Resolves once the next request has joined the chat metadata queues: withAllChatMetadataQueues lists the chats to
+   * lock, and once that read resolves it joins their queues synchronously (withPatchQueues), so a macrotask after the
+   * read the request is waiting on them. By then the import route has read the card. A checkpoint, not a sleep, so the
+   * races below really run between the route's read and its locks, with the request already at the held chat queue.
    */
   function reachesChatQueues(): Promise<void> {
     const original = db.select;
     return new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => {
         db.select = original;
-        reject(new Error("the request never listed the chats to lock"));
+        reject(new Error("the request never joined the chat metadata queues"));
       }, 5_000);
       db.select = ((...args: unknown[]) => {
         const builder = (original as (...a: unknown[]) => any).apply(db, args);
         const from = builder.from.bind(builder);
         builder.from = (table: unknown) => {
-          if (table === schema.chats) {
-            db.select = original;
-            clearTimeout(timer);
-            resolve();
-          }
-          return from(table);
+          const query = from(table);
+          if (table !== schema.chats) return query;
+          db.select = original;
+          const then = query.then.bind(query);
+          query.then = (onFulfilled?: (value: unknown) => unknown, onRejected?: (reason: unknown) => unknown) =>
+            then((value: unknown) => {
+              setImmediate(() => {
+                clearTimeout(timer);
+                resolve();
+              });
+              return onFulfilled ? onFulfilled(value) : value;
+            }, onRejected);
+          return query;
         };
         return builder;
       }) as typeof db.select;
