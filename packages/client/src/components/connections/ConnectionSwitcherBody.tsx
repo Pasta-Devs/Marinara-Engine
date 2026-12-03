@@ -30,6 +30,9 @@ import { toast } from "sonner";
 import {
   LOCAL_SIDECAR_CONNECTION_ID,
   PROVIDERS,
+  SHUFFLE_WEIGHT_MAX,
+  SHUFFLE_WEIGHT_MIN,
+  shuffleWeightOf,
   isChatProvider,
   type APIProvider,
   rankModelMatch,
@@ -62,6 +65,7 @@ import {
 import { useSidecarStore } from "../../stores/sidecar.store";
 import { useUIStore } from "../../stores/ui.store";
 import { useConnectionFolders } from "../../hooks/use-connection-folders";
+import { useFeatureEnabled } from "../../hooks/use-feature-settings";
 import {
   filterLanguageGenerationConnections,
   isConnectionFlagTrue,
@@ -83,6 +87,7 @@ import type { ConnectionModelRow } from "../../lib/connection-groups";
 import { modelRoleLabels } from "./ModelRow";
 import { ListFrame, ListHeading, ListStatus } from "./ListFrame";
 import { SearchInput } from "../ui/SearchInput";
+import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { ModelRow, ModelTile } from "./ModelRow";
 import { openAddConnection } from "../../lib/add-connection";
 import { SubscriptionUsageWidget } from "./SubscriptionUsageWidget";
@@ -103,6 +108,7 @@ type SwitcherRow = {
   createdAt?: string | null;
   sortOrder?: number;
   useForRandom?: boolean | string | null;
+  randomWeight?: number | string | null;
   isDefault?: boolean | string | null;
   defaultForAgents?: unknown;
   fallbackForMain?: unknown;
@@ -217,6 +223,21 @@ const runsKey = (choice: ChatModelChoice, rows: readonly SwitcherRow[]) => {
   const row = rows.find((candidate) => candidate.id === choice.connectionId);
   return `${row?.accountId ?? choice.connectionId}\n${choice.model ?? row?.model ?? ""}`;
 };
+
+/** A pool model's share of the picks, as a percent: whole numbers, one decimal under 1%, "<0.1" below 0.1%. */
+const sharePercent = (weight: number, total: number) => {
+  const percent = total > 0 ? (weight / total) * 100 : 0;
+  if (percent > 0 && percent < 0.1) return "<0.1";
+  return percent < 1 ? percent.toFixed(1) : String(Math.round(percent));
+};
+
+/**
+ * The Weighted Shuffle weight box. It sits over the gap the row's button leaves between the share and the checkbox:
+ * right-9 is the button's px-3 + checkbox + gap-2, on the left in right-to-left layouts. Touch screens get a bigger
+ * box; the global coarse-pointer input rule already gives it 16px text, so iOS Safari does not zoom in.
+ */
+const SHUFFLE_WEIGHT_BOX_CLASS =
+  "absolute right-9 top-1/2 h-6 w-12 -translate-y-1/2 rounded border border-foreground/20 bg-transparent px-1.5 text-right text-xs tabular-nums outline-none focus-visible:border-foreground/40 focus-visible:ring-1 focus-visible:ring-foreground/25 [[dir=rtl]_&]:left-9 [[dir=rtl]_&]:right-auto [@media(pointer:coarse)]:h-8 [@media(pointer:coarse)]:w-14";
 
 export const ROW_CLASS =
   "relative flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs outline-none transition-colors hover:bg-foreground/10 focus-visible:bg-foreground/10 focus-visible:ring-1 focus-visible:ring-foreground/25 disabled:cursor-wait max-md:min-h-11 [@media(pointer:coarse)]:min-h-11";
@@ -569,6 +590,7 @@ export function ConnectionSwitcherBody({
   const byFolder = useUIStore((state) => state.connectionsGroupBy) === "folder";
   const { data: folders } = useConnectionFolders();
   const updateConnection = useUpdateConnection();
+  const weightedShuffle = useFeatureEnabled("weightedShuffle");
   const updateAccount = useUpdateConnectionAccount();
   const modelStar = useModelStar();
   const hiddenIds = useHiddenModelIds();
@@ -1430,36 +1452,100 @@ export function ConnectionSwitcherBody({
     </div>
   );
 
-  // Shuffle on: the list becomes the pool, as before.
+  // Shuffle on: the list becomes the pool, as before. With Weighted Shuffle on, each model in the pool also gets
+  // a weight box between its name and its checkbox, and its share of the pool. The server skips a pool model that
+  // waits for review or whose account is off, under review or without a key (listRandomPool), so only the models
+  // it can pick count toward the shares; the others say why they are skipped.
+  const accountStates = new Map(accounts?.map((account) => [account.id, account.state]));
+  const skipReason = (row: SwitcherRow): "review" | "off" | "needs_key" | null => {
+    if (isConnectionFlagTrue(row.profileImportReviewRequired)) return "review";
+    const state = accountStates.get(row.accountId ?? "");
+    return state && state !== "ok" ? state : null;
+  };
+  const pickable = (row: SwitcherRow) => isConnectionFlagTrue(row.useForRandom) && !skipReason(row);
+  const poolTotalWeight = weightedShuffle
+    ? rows.reduce((total, row) => total + (pickable(row) ? shuffleWeightOf(row.randomWeight) : 0), 0)
+    : 0;
   const poolList = (
     <>
       {[...rows]
         .sort((a, b) => rowLabel(a).localeCompare(rowLabel(b)))
         .map((row) => {
           const inPool = isConnectionFlagTrue(row.useForRandom);
+          const weight = shuffleWeightOf(row.randomWeight);
+          const weighted = weightedShuffle && inPool;
           return (
-            <button
-              type="button"
-              key={row.id}
-              onClick={() => updateConnection.mutate({ id: row.id, useForRandom: !inPool })}
-              aria-pressed={inPool}
-              className={ROW_CLASS}
-              title={t(
-                inPool
-                  ? "ui.chat.quickconnectionswitcher.inRandomPoolClickToRemove"
-                  : "ui.chat.quickconnectionswitcher.clickToAddToRandomPool",
-              )}
-            >
-              <span className="flex-1 truncate">{rowLabel(row)}</span>
-              <span
-                className={cn(
-                  "flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors",
-                  inPool ? "border-foreground/35 bg-foreground/10 text-foreground/75" : "border-foreground/20",
+            <div key={row.id} className="relative">
+              <button
+                type="button"
+                onClick={() => updateConnection.mutate({ id: row.id, useForRandom: !inPool })}
+                aria-pressed={inPool}
+                className={ROW_CLASS}
+                title={t(
+                  inPool
+                    ? "ui.chat.quickconnectionswitcher.inRandomPoolClickToRemove"
+                    : "ui.chat.quickconnectionswitcher.clickToAddToRandomPool",
                 )}
               >
-                {inPool && <Check size="0.625rem" strokeWidth={3} />}
-              </span>
-            </button>
+                <span className="flex-1 truncate">{rowLabel(row)}</span>
+                {weighted && (
+                  <>
+                    {pickable(row) ? (
+                      <span className="shrink-0 tabular-nums text-[0.6875rem] text-[var(--muted-foreground)]">
+                        {t("connections.switcher.shuffleShare", { percent: sharePercent(weight, poolTotalWeight) })}
+                      </span>
+                    ) : (
+                      <span
+                        className="shrink-0 text-[0.6875rem] text-[var(--muted-foreground)]"
+                        title={t(
+                          skipReason(row) === "off"
+                            ? "connections.switcher.shuffleSkippedAccountOff"
+                            : skipReason(row) === "needs_key"
+                              ? "connections.switcher.shuffleSkippedNeedsKey"
+                              : "connections.switcher.shuffleSkippedReview",
+                        )}
+                      >
+                        {t("connections.switcher.shuffleSkipped")}
+                      </span>
+                    )}
+                    {/* Room for the weight box, which sits over this gap as the button's sibling. It covers the
+                        row's full height (over the button's py-2) and ignores clicks, so a tap just above or below
+                        the box does not take the model out of the pool. */}
+                    <span
+                      aria-hidden
+                      className="-my-2 w-12 shrink-0 self-stretch [@media(pointer:coarse)]:w-14"
+                      onClick={(event) => event.stopPropagation()}
+                    />
+                  </>
+                )}
+                <span
+                  className={cn(
+                    "flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors",
+                    inPool ? "border-foreground/35 bg-foreground/10 text-foreground/75" : "border-foreground/20",
+                  )}
+                >
+                  {inPool && <Check size="0.625rem" strokeWidth={3} />}
+                </span>
+              </button>
+              {weighted && (
+                <DraftNumberInput
+                  value={weight}
+                  integer={false}
+                  min={SHUFFLE_WEIGHT_MIN}
+                  max={SHUFFLE_WEIGHT_MAX}
+                  selectOnFocus
+                  ariaLabel={t("connections.switcher.shuffleWeight", { name: rowLabel(row) })}
+                  title={t("connections.switcher.shuffleWeightHint")}
+                  className={SHUFFLE_WEIGHT_BOX_CLASS}
+                  onCommit={(randomWeight) => {
+                    // An unchanged weight needs no save, unless a save is still in flight: until its refetch
+                    // lands, `weight` is the value from before it, and skipping would let that save win.
+                    if (randomWeight === weight && !updateConnection.isPending) return;
+                    updateConnection.mutate({ id: row.id, randomWeight });
+                  }}
+                />
+              )}
+            </div>
           );
         })}
     </>

@@ -115,6 +115,7 @@ export type CreateConnectionPayload = {
   isDefault?: boolean;
   fallbackForMain?: boolean;
   useForRandom?: boolean;
+  randomWeight?: number;
   defaultForAgents?: boolean;
   fallbackForAgents?: boolean;
   enableCaching?: boolean;

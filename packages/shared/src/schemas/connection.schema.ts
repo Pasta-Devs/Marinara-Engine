@@ -12,6 +12,7 @@ import {
 import { DECISION_CONNECTION_TIMEOUT_BOUNDS_MS } from "../types/decision.js";
 import { TTS_REQUEST_TIMEOUT_MS } from "../types/tts.js";
 import { MAX_IMAGE_PROMPT_INSTRUCTIONS_LENGTH } from "../constants/defaults.js";
+import { SHUFFLE_WEIGHT_MAX, SHUFFLE_WEIGHT_MIN } from "../utils/shuffle-weights.js";
 
 export const apiProviderSchema = z.enum([
   "openai",
@@ -147,6 +148,8 @@ export const createConnectionSchema = z.object({
   isDefault: z.boolean().default(false),
   fallbackForMain: z.boolean().default(false),
   useForRandom: z.boolean().default(false),
+  /** How often Weighted Shuffle picks this model, relative to the rest of the pool. */
+  randomWeight: z.number().min(SHUFFLE_WEIGHT_MIN).max(SHUFFLE_WEIGHT_MAX).default(1),
   defaultForAgents: z.boolean().default(false),
   fallbackForAgents: z.boolean().default(false),
   /** Prompt caching. Unset, a new Model takes its service's default: on for OpenRouter, off elsewhere. */

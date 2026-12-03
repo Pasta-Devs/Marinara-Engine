@@ -38,6 +38,7 @@ try {
     "providerRetry",
     "stableLorebookGroupPicks",
     "usageAndActivationStats",
+    "weightedShuffle",
   ]);
   for (const name of FEATURE_SWITCH_NAMES) assert.equal(FEATURE_SWITCH_DEFAULTS[name], false, `${name} defaults off`);
 

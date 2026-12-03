@@ -23,6 +23,7 @@ import { unwrapConnectionAdmissionProvider } from "../generation/connection-admi
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { resolveCapabilityChatOptions } from "../generation/agent-generation-parameters.js";
+import { pickFromRandomPool } from "../connections/random-pool.js";
 
 type SavedConnectionParameters = Omit<Parameters<typeof resolveCapabilityChatOptions>[0], "model">;
 
@@ -100,7 +101,7 @@ export function createCapabilityLanguageModelHost(db: DB): CapabilityLanguageMod
   const resolveRandomConnectionId = async () => {
     const pool = await connections.listRandomPool();
     if (pool.length === 0) throw new Error("No language model connection is available in the random pool.");
-    return pool[Math.floor(Math.random() * pool.length)]!.id;
+    return pickFromRandomPool(pool)!.id;
   };
   const fromConnection = async (connectionId: string, model?: string) => {
     if (connectionId === LOCAL_SIDECAR_CONNECTION_ID) {

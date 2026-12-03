@@ -242,6 +242,7 @@ import { injectCapabilityContexts } from "../../services/generation/capability-p
 import { getCapabilityPromptContextPackageIds } from "../../services/capability-packages/capability-prompt-context.service.js";
 import { notFound } from "../../utils/not-found.js";
 import { isRecord } from "../../utils/large-json.js";
+import { pickFromRandomPool } from "../../services/connections/random-pool.js";
 
 type WrapFormat = "xml" | "markdown" | "none";
 type DryRunPromptMessage = {
@@ -638,7 +639,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     if (connId === "random") {
       const pool = await connections.listRandomPool();
       if (!pool.length) return reply.status(400).send({ error: "No connections are marked for the random pool" });
-      const picked = pool[Math.floor(Math.random() * pool.length)];
+      const picked = pickFromRandomPool(pool);
       connId = picked.id;
     }
 
@@ -658,7 +659,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       if (connId === "random") {
         const pool = await connections.listRandomPool();
         if (!pool.length) return reply.status(400).send({ error: "No connections are marked for the random pool" });
-        const picked = pool[Math.floor(Math.random() * pool.length)];
+        const picked = pickFromRandomPool(pool);
         connId = picked.id;
       }
       conn = connId ? await resolveDryRunConnection(connId) : null;
