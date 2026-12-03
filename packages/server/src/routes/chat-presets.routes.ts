@@ -5,6 +5,7 @@ import type { FastifyInstance } from "fastify";
 import { toSafeExportName } from "../utils/security.js";
 import {
   chatModeSchema,
+  chatPlayerFields,
   createChatPresetSchema,
   updateChatPresetSchema,
   chatPresetSettingsSchema,
@@ -171,12 +172,14 @@ export async function chatPresetsRoutes(app: FastifyInstance) {
     const connectionId =
       typeof body.connectionId === "string" ? body.connectionId : body.connectionId === null ? null : undefined;
     const keepPersona = body.keepPersona === true;
-    // The profile's persona switches who the user plays the way Chat Settings does. applyToChat skips a persona
-    // that no longer exists, so only an existing one is a change.
+    // The profile's persona switches who the user plays the way Chat Settings does. applyToChat skips a card that
+    // no longer exists (or, in a Game, one moved to Characters), so only a card it applies is a change. The card is
+    // filed by its library, like applyToChat does (#10015, D5).
     const personaId = keepPersona ? null : preset.settings.personaId;
+    const profileCard = personaId ? await createCharactersStorage(app.db).getById(personaId) : null;
     const announceIdentityChange =
-      personaId && (await createCharactersStorage(app.db).getPersona(personaId))
-        ? await prepareChatIdentityChange(app, chat, { personaId, personaCharacterId: null })
+      profileCard && (chat.mode !== "game" || profileCard.library === "persona")
+        ? await prepareChatIdentityChange(app, chat, chatPlayerFields(profileCard))
         : null;
     const updated = await storage.applyToChat(req.params.id, req.params.chatId, { connectionId, keepPersona });
     if (!updated) return notFound(reply, "Settings profile or chat not found");

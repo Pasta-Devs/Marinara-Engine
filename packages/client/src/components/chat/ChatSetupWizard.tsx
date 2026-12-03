@@ -102,6 +102,8 @@ import {
   type Message,
   type Persona,
   isConversationCommandToggleOn,
+  findChatPlayerCard,
+  chatPlayerCardId,
 } from "@marinara-engine/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -1084,8 +1086,17 @@ function ConversationQuickSetup({
   // Card questions, asked when leaving the Persona & Characters step, as in Roleplay.
   // There is no greeting to fill: a DM starts empty.
   const { data: allPersonas } = usePersonas();
-  const { data: chatPersona } = usePersona(chat.personaId ?? null, { inChat: true });
+  // The player card from either library, as the library it lives in now (#10015, D5). Only a player in Personas
+  // reads as this chat's persona, so a card moved to Characters isn't added back to that list.
+  const chatPlayerId = chatPlayerCardId(chat);
+  const { data: chatPersona } = usePersona(
+    chatPlayerId && allPersonas?.some((persona) => persona.id === chatPlayerId) ? chatPlayerId : null,
+    { inChat: true },
+  );
   const personas = useMemo(() => withChatPersona(allPersonas, chatPersona), [allPersonas, chatPersona]);
+  const listedPlayer = findChatPlayerCard(chat, allCharacters, personas);
+  const playerPersonaValue = listedPlayer?.library === "persona" ? listedPlayer.card.id : null;
+  const playerCharacterValue = listedPlayer?.library === "character" ? listedPlayer.card.id : null;
   const {
     onboardingCharacter,
     setOnboardingCharacterId,
@@ -1241,13 +1252,13 @@ function ConversationQuickSetup({
 
   const setPersona = useCallback(
     (personaId: string | null) => {
-      updateChat.mutate({ id: chat.id, personaId, personaCharacterId: null });
+      updateChat.mutate({ id: chat.id, playerCardId: personaId });
     },
     [chat.id, updateChat],
   );
   const setPersonaCharacter = useCallback(
-    (personaCharacterId: string | null) => {
-      updateChat.mutate({ id: chat.id, personaId: null, personaCharacterId });
+    (characterId: string | null) => {
+      updateChat.mutate({ id: chat.id, playerCardId: characterId });
     },
     [chat.id, updateChat],
   );
@@ -1538,8 +1549,8 @@ function ConversationQuickSetup({
       <div className="space-y-1.5">
         <label className={WIZARD_FIELD_LABEL}>{localizeUi("ui.chat.conversationquicksetup.yourPersona")}</label>
         <PersonaPicker
-          value={onboardingCharacter ? null : (chat.personaId ?? null)}
-          characterValue={onboardingCharacter ? null : (chat.personaCharacterId ?? null)}
+          value={onboardingCharacter ? null : playerPersonaValue}
+          characterValue={onboardingCharacter ? null : playerCharacterValue}
           onChange={(personaId) => {
             setOnboardingCharacterId(null);
             setPersona(personaId);
@@ -1908,13 +1919,23 @@ function RoleplaySetupWizard({
   const shortcutPreset = chatPresetList.find((preset) => preset.id === shortcutPresetId) ?? null;
   const applyChatPreset = useApplyChatPreset();
 
-  const { data: chatPersona } = usePersona(chat.personaId ?? null, { inChat: true });
+  // The player card from either library, as the library it lives in now (#10015, D5). Only a player in Personas
+  // reads as this chat's persona, so a card moved to Characters isn't added back to that list.
+  const chatPlayerId = chatPlayerCardId(chat);
+  const { data: chatPersona } = usePersona(
+    chatPlayerId && allPersonas?.some((persona) => persona.id === chatPlayerId) ? chatPlayerId : null,
+    { inChat: true },
+  );
   const personas = useMemo(() => withChatPersona(allPersonas, chatPersona), [allPersonas, chatPersona]);
-  const shortcutProfilePersonaId = useMemo(() => {
+  const listedPlayer = findChatPlayerCard(chat, allCharacters, personas);
+  const playerPersonaValue = listedPlayer?.library === "persona" ? listedPlayer.card.id : null;
+  const playerCharacterValue = listedPlayer?.library === "character" ? listedPlayer.card.id : null;
+  // The profile's player card from either library (a profile saved while playing a character names it too).
+  const shortcutProfilePlayer = useMemo(() => {
     if (shortcutPersonaPicked) return null;
     const personaId = chatPresetList.find((preset) => preset.id === shortcutPresetId)?.settings.personaId;
-    return personaId && personas.some((persona) => persona.id === personaId) ? personaId : null;
-  }, [shortcutPersonaPicked, chatPresetList, shortcutPresetId, personas]);
+    return personaId ? findChatPlayerCard({ personaId }, allCharacters, personas) : null;
+  }, [shortcutPersonaPicked, chatPresetList, shortcutPresetId, allCharacters, personas]);
   const characters = useMemo(
     () =>
       (allCharacters ?? []) as Array<{ id: string; data: string; comment?: string | null; avatarPath: string | null }>,
@@ -2141,11 +2162,10 @@ function RoleplaySetupWizard({
         (character): character is { id: string; data: string; comment?: string | null; avatarPath: string | null } =>
           Boolean(character),
       );
-    const selectedPersona = chat.personaId ? personas.find((persona) => persona.id === chat.personaId) : null;
+    const player = findChatPlayerCard(chat, characters, personas);
+    const selectedPersona = player?.library === "persona" ? player.card : null;
     const identityCharacter =
-      chat.personaCharacterId && !chatCharIds.includes(chat.personaCharacterId)
-        ? characters.find((character) => character.id === chat.personaCharacterId)
-        : null;
+      player?.library === "character" && !chatCharIds.includes(player.card.id) ? player.card : null;
     return [
       ...(identityCharacter
         ? [
@@ -2174,7 +2194,7 @@ function RoleplaySetupWizard({
           ]
         : []),
     ];
-  }, [chat.personaId, chat.personaCharacterId, chatCharIds, charName, charTitle, characters, personas]);
+  }, [chat, chatCharIds, charName, charTitle, characters, personas]);
 
   // Track whether the user has manually edited the chat name.
   // The Connection step's Name input flips this to true onBlur when the
@@ -2215,13 +2235,13 @@ function RoleplaySetupWizard({
 
   const setPersona = useCallback(
     (personaId: string | null) => {
-      updateChat.mutate({ id: chat.id, personaId, personaCharacterId: null });
+      updateChat.mutate({ id: chat.id, playerCardId: personaId });
     },
     [chat.id, updateChat],
   );
   const setPersonaCharacter = useCallback(
-    (personaCharacterId: string | null) => {
-      updateChat.mutate({ id: chat.id, personaId: null, personaCharacterId });
+    (characterId: string | null) => {
+      updateChat.mutate({ id: chat.id, playerCardId: characterId });
     },
     [chat.id, updateChat],
   );
@@ -2708,8 +2728,8 @@ function RoleplaySetupWizard({
   function renderPersona() {
     return (
       <PersonaPicker
-        value={onboardingCharacter ? null : (chat.personaId ?? null)}
-        characterValue={onboardingCharacter ? null : (chat.personaCharacterId ?? null)}
+        value={onboardingCharacter ? null : playerPersonaValue}
+        characterValue={onboardingCharacter ? null : playerCharacterValue}
         onChange={(personaId) => {
           setOnboardingCharacterId(null);
           setPersona(personaId);
@@ -3208,8 +3228,20 @@ function RoleplaySetupWizard({
       <div className="space-y-1.5">
         <label className={WIZARD_FIELD_LABEL}>{localizeUi("ui.characters.cardlibrarydetailcard.persona")}</label>
         <PersonaPicker
-          value={shortcutProfilePersonaId ?? chat.personaId ?? null}
-          characterValue={shortcutProfilePersonaId ? null : (chat.personaCharacterId ?? null)}
+          value={
+            shortcutProfilePlayer
+              ? shortcutProfilePlayer.library === "persona"
+                ? shortcutProfilePlayer.card.id
+                : null
+              : playerPersonaValue
+          }
+          characterValue={
+            shortcutProfilePlayer
+              ? shortcutProfilePlayer.library === "character"
+                ? shortcutProfilePlayer.card.id
+                : null
+              : playerCharacterValue
+          }
           // A persona picked here replaces "Create your persona", as in the step picker.
           onChange={(personaId) => {
             setOnboardingCharacterId(null);

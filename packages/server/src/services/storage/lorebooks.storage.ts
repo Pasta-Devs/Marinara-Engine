@@ -41,6 +41,7 @@ import {
 import {
   collectEffectivelyDisabledFolderIds,
   collectFolderSubtreeIds,
+  lorebookLinkedToCards,
   MAX_LOREBOOK_ENTRY_IMAGES,
   parseLorebookDecisionActivation,
 } from "@marinara-engine/shared";
@@ -601,26 +602,29 @@ export function createLorebooksStorage(db: DB) {
       if (options.active) {
         clauses.push(eq(lorebooks.enabled, "true"));
         const activeLorebookIds = new Set(options.active.lorebookIds);
-        if (options.active.characterIds.length > 0) {
+        // The chat's cast and player match a book by either link list, like lorebookLinkedToCards: a card moved
+        // to the other library keeps its books (#10015, D5). Card ids are unique, so an unmoved card matches as before.
+        const cardIds = [
+          ...new Set([...options.active.characterIds, options.active.personaId].filter((id): id is string => !!id)),
+        ];
+        if (cardIds.length > 0) {
           const linkedCharacters = await db
             .select({ lorebookId: lorebookCharacterLinks.lorebookId })
             .from(lorebookCharacterLinks)
-            .where(inArray(lorebookCharacterLinks.characterId, options.active.characterIds));
+            .where(inArray(lorebookCharacterLinks.characterId, cardIds));
           for (const link of linkedCharacters) activeLorebookIds.add(link.lorebookId);
-        }
-        if (options.active.personaId) {
           const linkedPersonas = await db
             .select({ lorebookId: lorebookPersonaLinks.lorebookId })
             .from(lorebookPersonaLinks)
-            .where(eq(lorebookPersonaLinks.personaId, options.active.personaId));
+            .where(inArray(lorebookPersonaLinks.personaId, cardIds));
           for (const link of linkedPersonas) activeLorebookIds.add(link.lorebookId);
         }
         const activeClauses = [eq(lorebooks.isGlobal, "true")];
         if (activeLorebookIds.size > 0) activeClauses.push(inArray(lorebooks.id, Array.from(activeLorebookIds)));
-        if (options.active.characterIds.length > 0) {
-          activeClauses.push(inArray(lorebooks.characterId, options.active.characterIds));
+        if (cardIds.length > 0) {
+          activeClauses.push(inArray(lorebooks.characterId, cardIds));
+          activeClauses.push(inArray(lorebooks.personaId, cardIds));
         }
-        if (options.active.personaId) activeClauses.push(eq(lorebooks.personaId, options.active.personaId));
         if (options.active.chatId) activeClauses.push(eq(lorebooks.chatId, options.active.chatId));
         clauses.push(or(...activeClauses));
       }
@@ -1016,12 +1020,8 @@ export function createLorebooksStorage(db: DB) {
           if (b.isGlobal) return true;
           // Explicitly added to this chat.
           if (activeLorebookMatchesFilters(b, filters)) return true;
-          // Belongs to one of the active characters
-          if ((b.characterIds ?? []).some((id) => filters.characterIds?.includes(id))) return true;
-          if (b.characterId && filters.characterIds?.includes(b.characterId)) return true;
-          // Belongs to the active persona
-          if (filters.personaId && (b.personaIds ?? []).includes(filters.personaId)) return true;
-          if (b.personaId && b.personaId === filters.personaId) return true;
+          // Belongs to one of the active characters or the player, by either link list (#10015, D5)
+          if (lorebookLinkedToCards(b, [...(filters.characterIds ?? []), filters.personaId])) return true;
           // Belongs to this chat
           if (b.chatId && b.chatId === filters.chatId) return true;
           return false;

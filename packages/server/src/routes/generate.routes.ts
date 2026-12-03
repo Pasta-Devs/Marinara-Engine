@@ -3129,20 +3129,20 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               name: characterInfoById.get(id)?.name ?? id,
               active: activeCharacterSet.has(id),
             })),
-            persona:
-              personaName !== "User"
-                ? {
-                    name: personaName,
-                    description: personaDescription,
-                    personality: personaFields.personality,
-                    backstory: personaFields.backstory,
-                    appearance: personaFields.appearance,
-                    outfit: personaFields.outfit,
-                    wardrobeOutfitTags: persona?.wardrobeOutfitTags ?? null,
-                    scenario: personaFields.scenario,
-                    publicFace: personaFields.publicFace,
-                  }
-                : null,
+            // A resolved player, not its name: a persona named "User" is still the player (#10015, D5).
+            persona: persona
+              ? {
+                  name: personaName,
+                  description: personaDescription,
+                  personality: personaFields.personality,
+                  backstory: personaFields.backstory,
+                  appearance: personaFields.appearance,
+                  outfit: personaFields.outfit,
+                  wardrobeOutfitTags: persona?.wardrobeOutfitTags ?? null,
+                  scenario: personaFields.scenario,
+                  publicFace: personaFields.publicFace,
+                }
+              : null,
             memory: {},
             lorebookIncludes: await loadLorebookIncludesFor(
               app.db,
@@ -6775,55 +6775,54 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             return profile ? [{ id, name: profile.name, active: characterIds.includes(id) }] : [];
           }),
           characterTrackerHistory: characterTrackerHistory as unknown as AgentContext["characterTrackerHistory"],
-          persona:
-            personaName !== "User"
-              ? {
-                  name: personaName,
-                  ...(persona?.nameAliases?.length ? { nameAliases: persona.nameAliases } : {}),
-                  description: resolvePersonaPromptText(personaDescription) ?? "",
-                  personality: resolvePersonaPromptText(personaFields.personality) || undefined,
-                  backstory: resolvePersonaPromptText(personaFields.backstory) || undefined,
-                  appearance: resolvePersonaPromptText(personaFields.appearance) || undefined,
-                  outfit: resolvePersonaPromptText(personaFields.outfit) || undefined,
-                  wardrobeOutfitTags: persona?.wardrobeOutfitTags ?? null,
-                  scenario: resolvePersonaPromptText(personaFields.scenario) || undefined,
-                  publicFace: resolvePersonaPromptText(personaFields.publicFace) || undefined,
-                  ...(persona?.personaStats
-                    ? (() => {
-                        let pStats: any;
-                        try {
-                          pStats =
-                            typeof persona.personaStats === "string"
-                              ? JSON.parse(persona.personaStats)
-                              : persona.personaStats;
-                        } catch {
-                          return {};
-                        }
-                        // Merge current values from gameState so the agent sees
-                        // live stats instead of the persona's default config.
-                        if (pStats?.bars && gameState?.personaStats && Array.isArray(gameState.personaStats)) {
-                          const currentByName = new Map(
-                            (gameState.personaStats as Array<{ name: string; value: number }>).map((s) => [
-                              s.name,
-                              s.value,
-                            ]),
-                          );
-                          pStats.bars = pStats.bars.map((bar: any) => ({
-                            ...bar,
-                            value: currentByName.has(bar.name) ? currentByName.get(bar.name) : bar.value,
-                          }));
-                        }
-                        // Only include enabled bars
-                        if (pStats && !pStats.enabled) delete pStats.bars;
-                        const result: Record<string, unknown> = { personaStats: pStats };
-                        if (pStats?.rpgStats?.enabled) {
-                          result.rpgStats = pStats.rpgStats;
-                        }
-                        return result;
-                      })()
-                    : {}),
-                }
-              : null,
+          persona: persona
+            ? {
+                name: personaName,
+                ...(persona?.nameAliases?.length ? { nameAliases: persona.nameAliases } : {}),
+                description: resolvePersonaPromptText(personaDescription) ?? "",
+                personality: resolvePersonaPromptText(personaFields.personality) || undefined,
+                backstory: resolvePersonaPromptText(personaFields.backstory) || undefined,
+                appearance: resolvePersonaPromptText(personaFields.appearance) || undefined,
+                outfit: resolvePersonaPromptText(personaFields.outfit) || undefined,
+                wardrobeOutfitTags: persona?.wardrobeOutfitTags ?? null,
+                scenario: resolvePersonaPromptText(personaFields.scenario) || undefined,
+                publicFace: resolvePersonaPromptText(personaFields.publicFace) || undefined,
+                ...(persona?.personaStats
+                  ? (() => {
+                      let pStats: any;
+                      try {
+                        pStats =
+                          typeof persona.personaStats === "string"
+                            ? JSON.parse(persona.personaStats)
+                            : persona.personaStats;
+                      } catch {
+                        return {};
+                      }
+                      // Merge current values from gameState so the agent sees
+                      // live stats instead of the persona's default config.
+                      if (pStats?.bars && gameState?.personaStats && Array.isArray(gameState.personaStats)) {
+                        const currentByName = new Map(
+                          (gameState.personaStats as Array<{ name: string; value: number }>).map((s) => [
+                            s.name,
+                            s.value,
+                          ]),
+                        );
+                        pStats.bars = pStats.bars.map((bar: any) => ({
+                          ...bar,
+                          value: currentByName.has(bar.name) ? currentByName.get(bar.name) : bar.value,
+                        }));
+                      }
+                      // Only include enabled bars
+                      if (pStats && !pStats.enabled) delete pStats.bars;
+                      const result: Record<string, unknown> = { personaStats: pStats };
+                      if (pStats?.rpgStats?.enabled) {
+                        result.rpgStats = pStats.rpgStats;
+                      }
+                      return result;
+                    })()
+                  : {}),
+              }
+            : null,
           memory: {},
           lorebookEntryCounts: promptMacroContext.lorebookEntryCounts,
           lorebookIncludes: promptMacroContext.lorebookIncludes,
@@ -11059,7 +11058,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               narration = keepDraftCosts(
                 draftForCosts,
                 narration,
-                personaName !== "User" ? personaName : null,
+                persona ? personaName : null,
                 chatMeta.gameRuleset != null,
               ).trim();
               fullResponse = [narration, ...records].join("\n");
