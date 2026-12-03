@@ -231,10 +231,11 @@ Nothing changes until a chat picks one, so normal play stays the same. The one e
 3. Optional: type a one-line **Description**, such as `white terry bathrobe`, up to 120 characters. It shows under the item's menu in **Chat Settings › Wardrobe**, and the Character Tracker reads it to pick the item. It never goes into the story.
 4. Write what it looks like on the **Prose** tab. Switch between **Outfit** and **Transformation** at any time.
 5. Optional: open **Image tags** and add tags and **Negative tags** for image prompts, as on Appearance.
-6. Optional: if the card has sprite folders, pick one under **Sprites**, such as a `Pyjamas` folder.
+6. Optional: pick a sprite folder under **Sprites**, such as a `Pyjamas` folder. Make folders on the **Images** tab, under **Sprites**.
 7. Optional: open **Reference images** and click **Add image** to add up to four pictures of the look, with a caption each.
-8. Optional, outfits only: click the star next to the delete button to make it the card's **default outfit**. Only one outfit can be the default; starring another moves it.
-9. Click **Save**.
+8. Optional: under **Tags**, type labels such as `date, sportswear` and press Enter or click **Add**. The list under the field suggests tags from the card's other items.
+9. Optional, outfits only: click the star next to the delete button to make it the card's **default outfit**. Only one outfit can be the default; starring another moves it.
+10. Click **Save**.
 
 **The default outfit** is what the character wears in a chat that picks no outfit, such as their usual clothes. It works like a picked outfit: the AI reads it after Appearance, and its image tags, sprite folder and reference images apply. It is quiet, though: a picked outfit is also repeated to the AI after the chat history so the narrator doesn't lose it, and the default is not, so the story can change clothes freely. Picking another outfit in a chat replaces it; picking **Default (name)** again brings it back. **None** takes the outfit off completely, default included, so the chat reads the card's Appearance as written.
 
@@ -255,6 +256,8 @@ How the narrator uses it: in a chat where something is worn, the prompt ends wit
 While an item isn't worn, its folder stays out of the Expression Engine's plain picks: a plain `neutral` shows your unfiled `neutral`, not the outfit's `neutral_white`. The engine still sees those sprites and can pick one by its full name, and an expression only that folder has is still used. Folders no item links work as before. In **Images › Sprites**, a linked folder shows a badge such as **Outfit · White Raven**; click it to open that item in the Wardrobe. Back in the item, **Show White Raven in Sprites** under the folder picker opens the folder.
 
 How reference pictures use it: with **Send Avatar References** on, the Illustrator, selfies and clips (except a clip that starts from the avatar) send a worn outfit's pictures after the avatar or Character Sheet, and a worn transformation's first picture instead of them. For the Illustrator they follow **Reference pictures go to**, so its prompt writer can see them too (see [Illustrator](../media/illustrator-agent.md)); selfies always send them to the image model, like the avatar. Every character's own picture comes first; outfit pictures fill the places left. An image service that starts the picture from its first reference, such as Stability AI, gets only a transformation's first picture. A clip whose first frame is the avatar sends no wardrobe pictures: it starts from the avatar, or a sprite without one. Regenerating an image sends the same pictures again, as far as the connection you regenerate with takes them: one that starts from its first reference gets only the transformation pictures. Exported cards carry the pictures.
+
+How tags are used: they label items for you and for agents (they don't change the order), and are never sent to the AI or to image prompts. A folded item shows its tags under the name. An item takes up to 20 tags of up to 40 characters; a tag that only differs in case from one already there is dropped. Agent packages can list items with their tags and pick one by tag, such as an outfit tagged `date`, and can change an item's tags without touching the rest of the card. **Professor Mari** can read and write them too.
 
 Presets can place the outfit on its own with `{{outfit}}` and `{{personaOutfit}}`. They are empty when nothing is worn. Appearance already includes the outfit, so most presets need neither.
 

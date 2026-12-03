@@ -768,6 +768,21 @@ export function withCharacterUpdateQueue<T>(id: string, update: () => Promise<T>
   return next;
 }
 
+// The same for persona cards: the persona routes and the capability wardrobe host share it.
+const personaUpdateQueues = new Map<string, Promise<unknown>>();
+
+export function withPersonaUpdateQueue<T>(id: string, update: () => Promise<T>): Promise<T> {
+  const previous = personaUpdateQueues.get(id);
+  const next = previous ? previous.catch(() => undefined).then(update) : update();
+  personaUpdateQueues.set(id, next);
+  void next
+    .finally(() => {
+      if (personaUpdateQueues.get(id) === next) personaUpdateQueues.delete(id);
+    })
+    .catch(() => undefined);
+  return next;
+}
+
 export function createCharactersStorage(db: DB) {
   async function moveCardToLibraryLocked(id: string, library: CardLibrary) {
     const [current] = await db.select().from(characters).where(eq(characters.id, id));

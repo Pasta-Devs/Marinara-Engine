@@ -17,7 +17,8 @@ import {
   agentRequestOptions,
   appendAgentHistoryMessages,
   buildAgentCurrentLocationBlock,
-  buildAgentReferenceContextBlock,
+  buildAgentReferenceSections,
+  insertAgentAuthorNotes,
   buildCommittedTrackerStateContext,
   buildGameImageInstructionsBlock,
   buildIllustratorCharacterPromptInstructionBlock,
@@ -246,10 +247,19 @@ export function buildManualIllustratorPromptMessages(args: {
     : null;
   // Game Mode's image rules replace the style profile's block in a Game chat, as for the automatic Illustrator.
   const gameImageStylePrompt = gameImageStylePromptFor(args.context);
-  // The automatic Illustrator's system order: role, cards, the instructions, then the scene blocks (`buildAgentExtras`).
+  const reference = buildAgentReferenceSections(args.context, contextSources);
+  // This turn's data goes after the history, before the reply, as for the automatic agents (#10162).
+  const lorebookAfterChat = contextSources.activatedLorebookEntriesAfterChat === true;
+  const turnContext = [
+    lorebookAfterChat ? reference.lorebook : "",
+    currentGameState ? ["<current_game_state>", currentGameState, "</current_game_state>"].join("\n") : "",
+    buildAgentCurrentLocationBlock(args.context, contextSources),
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  // The automatic agents' order (#10162): role, the instructions and fixed rules, the cards, then the rest.
   const systemPrompt = [
     MANUAL_ILLUSTRATION_ROLE,
-    buildLoreBlock(args.context, contextSources),
     promptModeInstruction
       ? [
           "<selected_illustrator_prompt_mode>",
@@ -259,12 +269,12 @@ export function buildManualIllustratorPromptMessages(args: {
         ].join("\n")
       : "No selected Illustrator prompt mode supplied; use one coherent scene illustration.",
     MANUAL_ILLUSTRATION_SYSTEM_PROMPT,
-    currentGameState ? ["<current_game_state>", currentGameState, "</current_game_state>"].join("\n") : "",
-    buildAgentCurrentLocationBlock(args.context, contextSources),
     gameImageStylePrompt ? "" : buildIllustratorImageStyleInstructionBlock(args.styleInstruction),
-    buildIllustratorCharacterPromptInstructionBlock(args.characterPromptInstruction),
     gameImageStylePrompt ? buildGameImageInstructionsBlock(gameImageStylePrompt) : "",
-    buildAgentReferenceContextBlock(args.context, contextSources),
+    buildLoreBlock(args.context, contextSources),
+    buildIllustratorCharacterPromptInstructionBlock(args.characterPromptInstruction),
+    reference.summary,
+    lorebookAfterChat ? "" : reference.lorebook,
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -284,6 +294,7 @@ export function buildManualIllustratorPromptMessages(args: {
     includeTrackerData: contextSources.trackerData,
     trackerSections,
   });
+  insertAgentAuthorNotes(messages, reference.authorNotes, args.context.authorNotesDepth);
   // The reply's own committed tracker state follows it once, as its history turn would have carried it.
   const replyTrackerState =
     reply && contextSources.trackerData && reply.gameState
@@ -293,6 +304,7 @@ export function buildManualIllustratorPromptMessages(args: {
   // Illustrator call, so the writer follows them instead of losing them above the chat (#7357).
   const instruction = appendImagePromptInstructions(
     [
+      ...(turnContext ? [turnContext, ""] : []),
       ...(replyText ? ["<assistant_response>", replyText, "</assistant_response>"] : []),
       ...(replyTrackerState ? [replyTrackerState] : []),
       "<manual_gallery_illustration_request>",

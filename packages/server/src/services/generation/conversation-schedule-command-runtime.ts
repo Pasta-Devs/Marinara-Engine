@@ -12,6 +12,7 @@ import {
   type ScheduleUpdateCommand,
 } from "../conversation/character-commands.js";
 import { logger } from "../../lib/logger.js";
+import { withCharacterUpdateQueue } from "../storage/characters.storage.js";
 import { getEnabledConversationSchedules } from "./conversation-context-utils.js";
 
 type ChatsStore = {
@@ -24,6 +25,7 @@ type ChatsStore = {
 };
 
 type CharactersStore = {
+  getById(id: string): Promise<{ data: unknown } | null>;
   update(
     id: string,
     data: { extensions: { conversationStatusOverride: ConversationStatusOverride } },
@@ -130,12 +132,13 @@ async function applyCharacterStatusCommand(
     return true;
   }
 
-  let status = command.status;
-  if (!status) {
-    const meta = parseRecord((await args.chats.getById(args.chatId))?.metadata) ?? {};
-    const scheduleNow = toZonedWallClockDate(now, resolveConversationTimeZone(meta));
-    status = getEffectiveCurrentStatus(presence.schedules[characterId], current, now, "free time", scheduleNow).status;
-  }
+  // An activity-only command keeps the status in charge; it is resolved inside the queue below.
+  const scheduleNow = command.status
+    ? now
+    : toZonedWallClockDate(
+        now,
+        resolveConversationTimeZone(parseRecord((await args.chats.getById(args.chatId))?.metadata) ?? {}),
+      );
   const parsedMinutes = command.duration ? parseDuration(command.duration) : null;
   if (command.duration && parsedMinutes === null) {
     logger.warn(
@@ -145,19 +148,36 @@ async function applyCharacterStatusCommand(
     );
   }
   const minutes = Math.min(parsedMinutes ?? DEFAULT_STATUS_MINUTES, MAX_STATUS_MINUTES);
-  const override: ConversationStatusOverride = {
-    status,
-    activity: command.activity?.trim() || null,
-    createdAt: now.toISOString(),
-    expiresAt: new Date(now.getTime() + minutes * 60_000).toISOString(),
-  };
-  const saved = await args.characters.update(
-    characterId,
-    { extensions: { conversationStatusOverride: override } },
-    undefined,
-    { skipVersionSnapshot: true },
-  );
-  if (!saved) return true;
+  // Write on the card's queue, so a card save can't land between update()'s read and write and be lost. The card is
+  // read again in there: a manual status set since the presence read above still wins, and an activity-only command
+  // keeps whatever status is in charge now (a timed override saved meanwhile included).
+  const written = await withCharacterUpdateQueue(characterId, async () => {
+    const latest = parseRecord(parseRecord((await args.characters.getById(characterId))?.data)?.extensions)
+      ?.conversationStatusOverride as ConversationStatusOverride | undefined;
+    if (getActiveStatusOverride(latest, now) && !latest?.expiresAt) {
+      logger.info("[commands] Kept the manual status for %s and ignored its schedule_update", characterId);
+      return null;
+    }
+    const override: ConversationStatusOverride = {
+      status:
+        command.status ||
+        getEffectiveCurrentStatus(presence.schedules[characterId], latest ?? current, now, "free time", scheduleNow)
+          .status,
+      activity: command.activity?.trim() || null,
+      createdAt: now.toISOString(),
+      expiresAt: new Date(now.getTime() + minutes * 60_000).toISOString(),
+    };
+    const saved = await args.characters.update(
+      characterId,
+      { extensions: { conversationStatusOverride: override } },
+      undefined,
+      { skipVersionSnapshot: true },
+    );
+    return saved ? override : null;
+  });
+  if (!written) return true;
+  const override = written;
+  const status = override.status;
   // Refresh this chat's cached copy so the client shows the change right away.
   await args.chats.resolveConversationPresenceState(args.chatId);
 

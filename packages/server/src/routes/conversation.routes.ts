@@ -8,7 +8,7 @@ import { resolveSceneBusyCharacterIds } from "../services/generation/scene-conte
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { logger } from "../lib/logger.js";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
-import { createCharactersStorage } from "../services/storage/characters.storage.js";
+import { createCharactersStorage, withCharacterUpdateQueue } from "../services/storage/characters.storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { createLLMProvider } from "../services/llm/provider-registry.js";
 import { withConnectionFallbackProvider } from "../services/llm/connection-fallback-provider.js";
@@ -413,6 +413,29 @@ function buildScheduleContinuityContext(args: {
   }
 
   return sections.join("\n").slice(0, SCHEDULE_CONTINUITY_MAX_CHARS);
+}
+
+/**
+ * Write a card's live status keys on its update queue (#10160), so a card save that lands between the read and the
+ * write isn't overwritten. `seen` is the copy the caller already read: when it needs no write, the poll skips the
+ * queue. Inside, the card is read again and `needsWrite` decides on the fresh copy.
+ */
+async function syncCardStatus(
+  chars: ReturnType<typeof createCharactersStorage>,
+  charId: string,
+  seen: CharacterData | null,
+  patch: Record<string, unknown>,
+  needsWrite: (data: CharacterData) => boolean,
+): Promise<void> {
+  if (!seen || !needsWrite(seen)) return;
+  await withCharacterUpdateQueue(charId, async () => {
+    const row = await chars.getById(charId);
+    if (!row) return;
+    const data = JSON.parse(row.data as string) as CharacterData;
+    if (!needsWrite(data)) return;
+    const extensions = { ...(data.extensions ?? {}), ...patch };
+    await chars.update(charId, { extensions } as Partial<CharacterData>, undefined, { skipVersionSnapshot: true });
+  });
 }
 
 export async function conversationRoutes(app: FastifyInstance) {
@@ -828,8 +851,13 @@ export async function conversationRoutes(app: FastifyInstance) {
           conversationStatus: status,
           conversationSchedule: fullSchedule,
         };
-        await chars.update(charId, { extensions } as Partial<CharacterData>, undefined, {
-          skipVersionSnapshot: true,
+        // update() reads, then writes: on the queue, so a card save can't land in between and be lost. A request
+        // cancelled while it waited there saves nothing.
+        await withCharacterUpdateQueue(charId, () => {
+          signal.throwIfAborted();
+          return chars.update(charId, { extensions } as Partial<CharacterData>, undefined, {
+            skipVersionSnapshot: true,
+          });
         });
 
         results[charId] = { status: "generated", schedule: fullSchedule };
@@ -909,27 +937,18 @@ export async function conversationRoutes(app: FastifyInstance) {
           "",
           scheduleNow,
         );
-        if (charRow) {
-          const currentData = charData!;
-          const currentExtensions = (currentData.extensions as Record<string, unknown> | undefined) ?? {};
-          // The card's status is global. Only reset it when the character truly
-          // has no schedule — if it has one and this chat simply has schedules
-          // switched off, writing here would clear presence in every other chat.
-          const characterOwnsSchedule = !!readCharacterSchedule(currentData);
-          if (
-            !characterOwnsSchedule &&
-            (currentExtensions.conversationStatus !== status || currentExtensions.conversationActivity !== activity)
-          ) {
-            const extensions: Record<string, unknown> = {
-              ...currentExtensions,
-              conversationStatus: status,
-              conversationActivity: activity,
-            };
-            await chars.update(charId, { extensions } as Partial<CharacterData>, undefined, {
-              skipVersionSnapshot: true,
-            });
-          }
-        }
+        // The card's status is global. Only reset it when the character truly
+        // has no schedule — if it has one and this chat simply has schedules
+        // switched off, writing here would clear presence in every other chat.
+        await syncCardStatus(
+          chars,
+          charId,
+          charData,
+          { conversationStatus: status, conversationActivity: activity },
+          (data) =>
+            !readCharacterSchedule(data) &&
+            (data.extensions?.conversationStatus !== status || data.extensions?.conversationActivity !== activity),
+        );
         statuses[charId] = { status, activity, override, lastContact: lastContactMap[charId] };
         continue;
       }
@@ -945,21 +964,13 @@ export async function conversationRoutes(app: FastifyInstance) {
       }
 
       // Sync the character's conversationStatus in the database
-      if (charRow) {
-        if (
-          charData!.extensions?.conversationStatus !== status ||
-          charData!.extensions?.conversationActivity !== activity
-        ) {
-          const extensions = {
-            ...(charData!.extensions ?? {}),
-            conversationStatus: status,
-            conversationActivity: activity,
-          };
-          await chars.update(charId, { extensions } as Partial<CharacterData>, undefined, {
-            skipVersionSnapshot: true,
-          });
-        }
-      }
+      await syncCardStatus(
+        chars,
+        charId,
+        charData,
+        { conversationStatus: status, conversationActivity: activity },
+        (data) => data.extensions?.conversationStatus !== status || data.extensions?.conversationActivity !== activity,
+      );
 
       statuses[charId] = { status, activity, schedule, override, lastContact: lastContactMap[charId] };
     }
@@ -1046,12 +1057,13 @@ export async function conversationRoutes(app: FastifyInstance) {
       const { status } = getEffectiveCurrentStatus(schedule, statusOverrides[cid], nowInstant, "free time", promptNow);
       const charRow = await chars.getById(cid);
       if (!charRow) continue;
-      const charData = JSON.parse(charRow.data as string);
-      const currentStatus = charData.extensions?.conversationStatus;
-      if (currentStatus !== status) {
-        const extensions = { ...(charData.extensions ?? {}), conversationStatus: status };
-        await chars.update(cid, { extensions } as any, undefined, { skipVersionSnapshot: true });
-      }
+      await syncCardStatus(
+        chars,
+        cid,
+        JSON.parse(charRow.data as string) as CharacterData,
+        { conversationStatus: status },
+        (data) => data.extensions?.conversationStatus !== status,
+      );
     }
 
     // Initialize activity state from DB once per process (handles server

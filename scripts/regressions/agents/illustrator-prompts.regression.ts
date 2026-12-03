@@ -20,7 +20,7 @@ import {
 } from "../../../packages/server/src/services/generation/custom-agent-image-settings.js";
 import {
   buildAgentCurrentLocationBlock,
-  buildAgentReferenceContextBlock,
+  buildAgentReferenceSections,
   buildGameImageInstructionsBlock,
   buildIllustratorImageStyleInstructionBlock,
   executeAgent,
@@ -774,11 +774,13 @@ const cases: RegressionCase[] = [
       assert.match(manualIllustrationPrompt, /Mari steps inside out of the rain/u);
       assert.match(manualIllustrationPrompt, /Blue hair, red eyes, dark coat/u);
       assert.match(manualIllustrationPrompt, /Long auburn hair and a rain-soaked travel coat/u);
-      // The writer's role opens the system prompt, before the cards, like the automatic agents' <role>.
+      // The writer's role opens the system prompt and its instructions come before the cards (#10162).
+      const manualSystem = manualIllustrationMessages[0]!.content;
       assert.match(
-        manualIllustrationMessages[0]!.content,
-        /^<role>\nYou are the Illustrator prompt writer for a manual Gallery illustration request\.\n<\/role>\n\n<lore>/u,
+        manualSystem,
+        /^<role>\nYou are the Illustrator prompt writer for a manual Gallery illustration request\.\n<\/role>\n\n/u,
       );
+      assert.ok(manualSystem.indexOf("Return valid JSON only") < manualSystem.indexOf("<lore>"));
       // The shared <lore> block escapes names and ids for every agent.
       assert.match(
         manualIllustrationPrompt,
@@ -972,18 +974,18 @@ const cases: RegressionCase[] = [
           } as any,
           context: referenceContext,
         });
-        return capture.calls[0]![0]!.content;
+        // Author notes sit in the history at the chat's depth (#10162), so read the whole request.
+        return capture.calls[0]!.map((message) => message.content).join("\n");
       };
       const defaultReferencePrompt = await runReferenceWriter({});
       assert.match(defaultReferencePrompt, /<activated_lorebook_context>[\s\S]*LORE_SILVER_HARBOR_LANTERNS/u);
       assert.match(defaultReferencePrompt, /<chat_summary>\nSUMMARY_SHIPWRECK_ARC/u);
       assert.match(defaultReferencePrompt, /<author_notes>\nNOTES_KEEP_IT_RAINY/u);
-      assert.ok(
-        defaultReferencePrompt.includes(
-          buildAgentReferenceContextBlock(referenceContext, getAgentContextSources({ settings: {} })),
-        ),
-        "manual writer renders the same reference block as normal agent calls",
-      );
+      // The same blocks as normal agent calls, each where the agents' order puts it (#10162).
+      const referenceSections = buildAgentReferenceSections(referenceContext, getAgentContextSources({ settings: {} }));
+      for (const section of [referenceSections.summary, referenceSections.lorebook, referenceSections.authorNotes]) {
+        assert.ok(defaultReferencePrompt.includes(section), "manual writer renders the agents' reference blocks");
+      }
       const toggledReferencePrompt = await runReferenceWriter({
         contextSources: {
           ...getAgentContextSources({ settings: {} }),
@@ -1377,7 +1379,7 @@ const cases: RegressionCase[] = [
           } as any,
           context,
         });
-        return capture.calls[0]![0]!.content;
+        return capture.calls[0]!.map((message) => message.content).join("\n");
       };
       assert.ok((await runManualWriter()).includes(block), "manual writer gets the same location block");
       assert.doesNotMatch(
