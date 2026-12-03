@@ -107,7 +107,10 @@ export function ChatNotificationBubbles() {
   const totalCount = notifications.reduce((sum, n) => sum + n.count, 0);
 
   return (
-    <div className="pointer-events-none absolute right-3 top-1/2 z-30 flex -translate-y-1/2 flex-col items-end gap-3">
+    <div
+      data-chat-notification-bubbles=""
+      className="pointer-events-none absolute right-3 top-1/2 z-30 flex -translate-y-1/2 flex-col items-end gap-3"
+    >
       {/* ── Desktop: always show all bubbles ── */}
       <div className="hidden md:flex md:flex-col md:gap-3">
         <AnimatePresence mode="popLayout">
