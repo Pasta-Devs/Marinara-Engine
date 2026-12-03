@@ -5402,6 +5402,10 @@ export async function chatsRoutes(app: FastifyInstance) {
                 ...jsonlMetadata,
                 mode: chat.mode,
                 spatialContextHistory,
+                // The cast by id and name, so an import, here or on another install, links the same characters.
+                ...(chat.mode === "roleplay"
+                  ? { characters: charIds.map((id) => ({ id, name: charNameMap.get(id) ?? "" })) }
+                  : {}),
                 ...(advancedMemoryTransfer.length ? { advancedMemoryTransfer } : {}),
                 ...(worldSnapshot !== undefined ? { gameWorldSnapshot: worldSnapshot } : {}),
               },
