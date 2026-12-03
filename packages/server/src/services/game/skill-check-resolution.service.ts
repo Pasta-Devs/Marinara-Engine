@@ -425,7 +425,7 @@ async function findPlayerCharacterCardMatch(
 
   let personaName = "";
   try {
-    const persona = await createCharactersStorage(db).getPersona(personaId).then(personaFieldsOrNull);
+    const persona = await createCharactersStorage(db).getPersona(personaId, chatId).then(personaFieldsOrNull);
     personaName = readTrimmedString(persona?.name);
   } catch (err) {
     // An unreadable persona costs the check its identity lookup, never the turn.

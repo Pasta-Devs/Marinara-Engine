@@ -30,7 +30,7 @@ function parseJson(value: unknown): unknown {
 /** The party's Classic card picks by lookup name: the chat's characters and its persona. */
 export async function marinaraCardClassicByName(
   db: DB,
-  chat: { characterIds?: unknown; personaId?: string | null; metadata?: unknown } | null | undefined,
+  chat: { id?: string; characterIds?: unknown; personaId?: string | null; metadata?: unknown } | null | undefined,
   extraPersonaId?: string | null,
 ): Promise<Map<string, MarinaraCardClassic>> {
   const out = new Map<string, MarinaraCardClassic>();
@@ -58,7 +58,7 @@ export async function marinaraCardClassicByName(
   }
   const personaId = chat.personaId || extraPersonaId;
   if (personaId) {
-    const persona = await storage.getPersona(personaId).then(personaFieldsOrNull);
+    const persona = await storage.getPersona(personaId, chat.id).then(personaFieldsOrNull);
     const stats = parseJson(persona?.personaStats) as { classic?: unknown } | undefined;
     const classic = readMarinaraCardClassic(stats?.classic);
     if (classic && persona?.name) out.set(normalizeCharacterLookupName(persona.name), classic);
@@ -69,7 +69,7 @@ export async function marinaraCardClassicByName(
 /** The party's library Descriptions by lookup name (characters and persona), for reading temperaments. */
 export async function partyLibraryDescriptions(
   db: DB,
-  chat: { characterIds?: unknown; personaId?: string | null } | null | undefined,
+  chat: { id?: string; characterIds?: unknown; personaId?: string | null } | null | undefined,
 ): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   if (!chat) return out;
@@ -83,7 +83,7 @@ export async function partyLibraryDescriptions(
     if (text) out.set(normalizeCharacterLookupName(data.name), text);
   }
   if (chat.personaId) {
-    const persona = await storage.getPersona(chat.personaId).then(personaFieldsOrNull);
+    const persona = await storage.getPersona(chat.personaId, chat.id).then(personaFieldsOrNull);
     const text = [persona?.description, (persona as { personality?: unknown } | undefined)?.personality]
       .filter((one): one is string => typeof one === "string" && Boolean(one.trim()))
       .join("\n");

@@ -225,7 +225,7 @@ export function ChatResourceDropOverlay({ chat }: { chat: Chat }) {
   const { t } = useTranslation();
   const updateChat = useUpdateChat();
   const updateMetadata = useUpdateChatMetadata();
-  const { data: currentPersona } = usePersona(chat.personaId);
+  const { data: currentPersona } = usePersona(chat.personaId, { inChat: true });
   const { data: presets = [], refetch: refetchPresets } = usePresets();
   const { data: connections = [], refetch: refetchConnections } = useConnections();
   const { data: lorebooks = [] } = useLorebooks(undefined, { includeHidden: true });

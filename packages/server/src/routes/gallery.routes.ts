@@ -2694,6 +2694,7 @@ export async function galleryRoutes(app: FastifyInstance) {
           await readRecordedReferenceImages({
             characterIds: references.characterIds,
             personaId: references.personaId,
+            chatId,
             personaSource: references.personaSource,
             lorebookImagePaths,
             wardrobeImagePaths,

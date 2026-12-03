@@ -40,7 +40,7 @@ export function useConversationCustomEmojis(): { list: ConversationCustomEmoji[]
 
   const { data: globalEmojis } = useCustomEmojis();
   const { data: personaImages } = usePersonaGalleryImages(personaId);
-  const { data: persona } = usePersona(personaId);
+  const { data: persona } = usePersona(personaId, { inChat: true });
   const characterQueries = useQueries({
     queries: characterIds.map((id) => ({
       queryKey: characterKeys.detail(id),

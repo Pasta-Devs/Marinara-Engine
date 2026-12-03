@@ -419,6 +419,30 @@ try {
     }
   }
 
+  // 14. A Game read of the chat's player passes the chat id (pre-D4c), so a persona moved to Characters is still
+  //     the player there: the party's Descriptions (read for temperaments) keep it.
+  {
+    const { partyLibraryDescriptions } =
+      await import("../../../packages/server/src/services/game/marinara-card-classic.service.js");
+    const created = await app!.inject({
+      method: "POST",
+      url: "/api/characters/personas",
+      payload: { name: "Wanderer", description: "Walks at night." },
+    });
+    assert.ok(created.statusCode < 300, created.body);
+    const personaId = created.json().id as string;
+    const chatResponse = await app!.inject({
+      method: "POST",
+      url: "/api/chats",
+      payload: { name: "Night walk", mode: "game", personaId },
+    });
+    assert.ok(chatResponse.statusCode < 300, chatResponse.body);
+    const chat = chatResponse.json() as { id: string; characterIds: unknown; personaId: string | null };
+    assert.equal((await move(personaId, "character")).statusCode, 200);
+    const descriptions = await partyLibraryDescriptions(db, chat);
+    assert.equal(descriptions.get("wanderer"), "Walks at night.", "the moved persona is still the chat's player");
+  }
+
   console.info("Card library move regression passed.");
 } finally {
   try {
