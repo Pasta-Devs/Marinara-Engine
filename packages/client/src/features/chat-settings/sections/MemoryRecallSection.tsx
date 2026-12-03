@@ -1,13 +1,24 @@
 import { type Chat, type ChatMode, type GroupChatMode } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useUpdateChatMetadata } from "../../../hooks/use-chats";
-import { useId } from "react";
+import { lazy, Suspense, useId } from "react";
 import { SETTINGS_BUTTON_CLASS, SettingsSwitch } from "../../../components/panels/settings/SettingControls";
 import { cn } from "../../../lib/utils";
-import { AdvancedMemorySettings } from "../../../components/chat/AdvancedMemorySettings";
 import { Brain } from "lucide-react";
-import { AdvancedMemoryInspector } from "../../../components/chat/AdvancedMemoryInspector";
 import { ChatSettingsSection } from "../ChatSettingsSection";
+
+// Advanced Memory's settings are large and show only in this section's body: they load with it, not with Chat
+// settings (panel 4 #12).
+const AdvancedMemorySettings = lazy(() =>
+  import("../../../components/chat/AdvancedMemorySettings").then((module) => ({
+    default: module.AdvancedMemorySettings,
+  })),
+);
+const AdvancedMemoryInspector = lazy(() =>
+  import("../../../components/chat/AdvancedMemoryInspector").then((module) => ({
+    default: module.AdvancedMemoryInspector,
+  })),
+);
 
 interface MemoryRecallSectionProps {
   /** Its place in the list (CHAT_SETTINGS_ORDER.memoryRecall): with Memory, not after the last section. */
@@ -88,14 +99,16 @@ export function MemoryRecallSection({
           />
         )}
         {advancedMemoryAvailable && (
-          <AdvancedMemorySettings
-            chatId={chat.id}
-            metadataSettings={metadata.advancedMemory}
-            gameMode={isGame}
-            individual={!isGame && groupChatMode === "individual"}
-            characters={chatCharIds.map((id) => ({ id, name: charNameMap.get(id) ?? id }))}
-            hasHistory={!!chat.lastMessageAt}
-          />
+          <Suspense fallback={null}>
+            <AdvancedMemorySettings
+              chatId={chat.id}
+              metadataSettings={metadata.advancedMemory}
+              gameMode={isGame}
+              individual={!isGame && groupChatMode === "individual"}
+              characters={chatCharIds.map((id) => ({ id, name: charNameMap.get(id) ?? id }))}
+              hasHistory={!!chat.lastMessageAt}
+            />
+          </Suspense>
         )}
         <button
           type="button"
@@ -125,11 +138,13 @@ export function MemoryRecallSection({
           </span>
         )}
         {advancedMemoryEnabled && memoryView === "advanced" && (
-          <AdvancedMemoryInspector
-            chatId={chat.id}
-            individual={!isGame && groupChatMode === "individual"}
-            characters={chatCharIds.map((id) => ({ id, name: charNameMap.get(id) ?? id }))}
-          />
+          <Suspense fallback={null}>
+            <AdvancedMemoryInspector
+              chatId={chat.id}
+              individual={!isGame && groupChatMode === "individual"}
+              characters={chatCharIds.map((id) => ({ id, name: charNameMap.get(id) ?? id }))}
+            />
+          </Suspense>
         )}
       </div>
     );

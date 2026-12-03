@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { lazy, Suspense, useCallback, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Download, LibraryBig, Pencil, Plus, Save, Star, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -27,11 +27,15 @@ import { parseChatMetadata } from "../../../lib/chat-display";
 import { saveIntoProfileSettings } from "../../../lib/chat-preset-apply";
 import { cn } from "../../../lib/utils";
 import { HelpTooltip } from "../../../components/ui/HelpTooltip";
-import { ChatProfileBuilder } from "../../../components/chat/ChatProfileBuilder";
 import { ProfilePickerField } from "../../../components/chat/ProfilePickerField";
 import { useOverhaulLook } from "../../../stores/overhaul.store";
 import { openLibrarySection } from "../../../components/overhaul/library-navigation";
 import { useChatSettingsSubpage } from "../subpage";
+
+// The profile builder loads when it first opens, not with Chat settings (panel 4 #12).
+const ChatProfileBuilder = lazy(() =>
+  import("../../../components/chat/ChatProfileBuilder").then((module) => ({ default: module.ChatProfileBuilder })),
+);
 
 interface SettingsProfilesSectionProps {
   order: number;
@@ -86,6 +90,10 @@ export function SettingsProfilesSection({
   }, [presetList, appliedChatPreset]);
   const [renamingPreset, setRenamingPreset] = useState(false);
   const [renamePresetVal, setRenamePresetVal] = useState("");
+  const profileBuilderOpen = profileBuilder !== null && (!builderAsPage || builderPageOpen);
+  // Mounted from its first open on, so it can close as it opens.
+  const [profileBuilderLoaded, setProfileBuilderLoaded] = useState(profileBuilderOpen);
+  if (profileBuilderOpen && !profileBuilderLoaded) setProfileBuilderLoaded(true);
   const presetFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const snapshotCurrentPresetSettings = useCallback((): ChatPresetSettings => {
@@ -280,15 +288,19 @@ export function SettingsProfilesSection({
         className="hidden"
         onChange={handleImportFile}
       />
-      <ChatProfileBuilder
-        open={profileBuilder !== null && (!builderAsPage || builderPageOpen)}
-        asChatSettingsPage={builderAsPage}
-        onClose={closeBuilder}
-        mode={chatMode}
-        profile={profileBuilder === "new" ? null : profileBuilder}
-        initialSettings={newProfileSettings}
-        currentChatId={chat.id}
-      />
+      {profileBuilderLoaded && (
+        <Suspense fallback={null}>
+          <ChatProfileBuilder
+            open={profileBuilderOpen}
+            asChatSettingsPage={builderAsPage}
+            onClose={closeBuilder}
+            mode={chatMode}
+            profile={profileBuilder === "new" ? null : profileBuilder}
+            initialSettings={newProfileSettings}
+            currentChatId={chat.id}
+          />
+        </Suspense>
+      )}
       {/* Dropdown / rename input + help */}
       <div className="flex items-center gap-2">
         {renamingPreset ? (

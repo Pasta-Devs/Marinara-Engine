@@ -24,12 +24,10 @@ import { useTranslation, useTranslation as useUiTranslation } from "react-i18nex
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { toast } from "sonner";
 import { RoleplayCommandsSettings } from "./agents/RoleplayCommandsSettings";
-import { ChatBranchesPanel } from "./ChatBranchesPanel";
 import { ChatMessageSearch } from "./ChatMessageSearch";
 import { OvChatSettingsFind, OvChatSettingsQuickFooter, useRememberChatSettingsSections } from "./ChatSettingsFind";
 import { ChatWindowFavoriteButton } from "./ChatWindowFavoriteButton";
 import { listCombatStyles, resolveCombatStyle } from "../../components/game/combat-styles";
-import { AgentActivitySection } from "../../components/agents/AgentActivitySection";
 import { withAgentActivityStatus } from "../../components/agents/AgentActivityIcon";
 import {
   X,
@@ -69,7 +67,6 @@ import {
   Search,
   Dices,
 } from "lucide-react";
-import { RoleplayRulesetSettings } from "../../components/chat/RoleplayRuleset";
 import {
   NEUTRAL_PANEL_SCROLL_AREA,
   SHEET_BUTTON_PRIMARY,
@@ -103,9 +100,6 @@ import {
   MobileChatSettingsQuick,
   useMobileChatSettingsHeaderTitle,
 } from "./MobileChatSettingsNav";
-import { ActiveChatBackgroundPicker } from "../../components/panels/settings/BackgroundPicker";
-import { LocationBackgroundPins } from "./LocationBackgroundPins";
-import { MakeBackgroundVersion } from "./MakeBackgroundVersion";
 import { AdvancedParametersSection } from "./sections/AdvancedParametersSection";
 import { CardFieldAlternativesSection } from "./sections/CardFieldAlternativesSection";
 import { WardrobeSection } from "./sections/WardrobeSection";
@@ -206,8 +200,6 @@ import { AgentPromptTemplateSelect } from "./agents/AgentPromptTemplateSelect";
 import { AgentLorebookAttachment } from "./agents/AgentLorebookAttachment";
 import { SettingsSwitch } from "../../components/panels/settings/SettingControls";
 import { InlineStoryChoices } from "../../components/presets/ChoiceSelectionModal";
-import { CharacterOnboardingModal } from "../../components/characters/CharacterOnboardingModal";
-import { SummariesEditorModal } from "./SummariesEditorModal";
 import { useAdvancedMemoryStatus } from "../../hooks/use-advanced-memory";
 import { RoleplayMessagePreview } from "../../components/chat/ChatMessage";
 import { resolveChatContextBudget } from "../../lib/professor-mari-context-budget";
@@ -303,12 +295,11 @@ import {
   type MusicProvider,
 } from "../../components/chat/AgentAddSetupFields";
 import { takePendingChatResourcePanelRestore } from "../../lib/chat-resource-drag";
-import { MultiplayerPlayersSection, type MultiplayerGameStart } from "../multiplayer/MultiplayerHostControls";
+import type { MultiplayerGameStart } from "../multiplayer/MultiplayerHostControls";
 import { multiplayerGuestErrorLabelKey } from "../multiplayer/multiplayer-guest-labels";
 import { multiplayerActionError, useMultiplayerMutation } from "../../hooks/use-multiplayer";
 import { isKnowledgeAgentType } from "./agents/knowledge-agent-settings";
 import { renderRoleplayAgentMenuIcon } from "./agents/roleplay-agent-menu-icon";
-import { MemoryRecallMemoriesModal } from "./MemoryRecallMemoriesModal";
 import { KnowledgeAgentSettingsCard } from "./agents/KnowledgeAgentSettingsCard";
 import {
   DEFAULT_PROSE_GUARDIAN_BANNED_WORDS,
@@ -355,6 +346,50 @@ const ChatVariablesEditorModal = lazy(() =>
     default: module.ChatVariablesEditorModal,
   })),
 );
+// Chat settings' own code was near the 500 KB chunk limit and downloaded about 1 MB on its first open (panel 4 #12).
+// What only a section's body, one chat mode, or a window opened from it needs loads when it shows.
+const ChatBranchesPanel = lazy(() =>
+  import("./ChatBranchesPanel").then((module) => ({ default: module.ChatBranchesPanel })),
+);
+const AgentActivitySection = lazy(() =>
+  import("../../components/agents/AgentActivitySection").then((module) => ({ default: module.AgentActivitySection })),
+);
+const RoleplayRulesetSettings = lazy(() =>
+  import("../../components/chat/RoleplayRuleset").then((module) => ({ default: module.RoleplayRulesetSettings })),
+);
+const ActiveChatBackgroundPicker = lazy(() =>
+  import("../../components/panels/settings/BackgroundPicker").then((module) => ({
+    default: module.ActiveChatBackgroundPicker,
+  })),
+);
+const LocationBackgroundPins = lazy(() =>
+  import("./LocationBackgroundPins").then((module) => ({ default: module.LocationBackgroundPins })),
+);
+const MakeBackgroundVersion = lazy(() =>
+  import("./MakeBackgroundVersion").then((module) => ({ default: module.MakeBackgroundVersion })),
+);
+const CharacterOnboardingModal = lazy(() =>
+  import("../../components/characters/CharacterOnboardingModal").then((module) => ({
+    default: module.CharacterOnboardingModal,
+  })),
+);
+const SummariesEditorModal = lazy(() =>
+  import("./SummariesEditorModal").then((module) => ({ default: module.SummariesEditorModal })),
+);
+const MemoryRecallMemoriesModal = lazy(() =>
+  import("./MemoryRecallMemoriesModal").then((module) => ({ default: module.MemoryRecallMemoriesModal })),
+);
+// Multiplayer chats only.
+const MultiplayerPlayersSection = lazy(() =>
+  import("../multiplayer/MultiplayerHostControls").then((module) => ({ default: module.MultiplayerPlayersSection })),
+);
+
+/** True from the first time `on` is true: a window that loads when it first opens stays mounted to close. */
+function useOnceTrue(on: boolean) {
+  const [once, setOnce] = useState(on);
+  if (on && !once) setOnce(true);
+  return once || on;
+}
 
 const EMPTY_PRESET_CHOICES: Record<string, string | string[]> = {};
 const DRAWER_WINDOW_SCROLL_AREA = cn(NEUTRAL_PANEL_SCROLL_AREA, "@container");
@@ -1507,6 +1542,10 @@ export function ChatSettingsDrawer({
   // Phones and tablets upright: an editor page takes over the sheet's header (back, its name, close), so the page
   // shows one header, not the sheet's and its own (QC panel 3, Nov 22).
   const subpageInSheetHeader = overhaulMobile && mobileNavView !== "off" && !!activeSubpage;
+  const summariesEditorOpen = overhaulActive ? activeSubpage === "summaries" : showSummariesModal;
+  const summariesEditorLoaded = useOnceTrue(summariesEditorOpen);
+  const memoriesViewerOpen = overhaulActive ? activeSubpage === "memories" : memoryView === "standard";
+  const memoriesViewerLoaded = useOnceTrue(memoriesViewerOpen);
   const mobileHeaderTitle =
     subpageInSheetHeader && activeSubpage ? localizeUi(SUBPAGE_TITLE_KEYS[activeSubpage]) : mobileDrillTitle;
   const agentSuiteOpen = overhaulActive ? activeSubpage === "agent-suite" : showAgentSuiteModal;
@@ -3193,11 +3232,13 @@ export function ChatSettingsDrawer({
               {/* Settings profile bar — hidden in Game Mode. Scene chats keep it, but scene instructions stay chat-owned. */}
               <div ref={setControlDockHost} data-chat-control-dock style={{ order: CHAT_SETTINGS_ORDER.search + 1 }} />
               {metadata.multiplayer && (
-                <MultiplayerPlayersSection
-                  chatId={chat.id}
-                  forceOpen={initialSection === "multiplayer"}
-                  gameStart={multiplayerGameStart}
-                />
+                <Suspense fallback={null}>
+                  <MultiplayerPlayersSection
+                    chatId={chat.id}
+                    forceOpen={initialSection === "multiplayer"}
+                    gameStart={multiplayerGameStart}
+                  />
+                </Suspense>
               )}
               {modeSettingsSurfaces.showSettingsProfiles &&
                 (() => {
@@ -3327,12 +3368,14 @@ export function ChatSettingsDrawer({
                   count={branchCount}
                   help={localizeUi("chat.settings.branchesHelp")}
                 >
-                  <ChatBranchesPanel
-                    activeChatId={chat.id}
-                    activeChatName={chat.name}
-                    groupId={chat.groupId ?? null}
-                    allowRangeExport={!isGame}
-                  />
+                  <Suspense fallback={null}>
+                    <ChatBranchesPanel
+                      activeChatId={chat.id}
+                      activeChatName={chat.name}
+                      groupId={chat.groupId ?? null}
+                      allowRangeExport={!isGame}
+                    />
+                  </Suspense>
                 </Section>
               )}
 
@@ -3494,7 +3537,9 @@ export function ChatSettingsDrawer({
                   icon={<Dices size="0.875rem" />}
                   help={localizeUi("chat.settings.ruleset.help")}
                 >
-                  <RoleplayRulesetSettings chatId={chat.id} metadata={metadata} />
+                  <Suspense fallback={null}>
+                    <RoleplayRulesetSettings chatId={chat.id} metadata={metadata} />
+                  </Suspense>
                 </Section>
               )}
 
@@ -3713,10 +3758,12 @@ export function ChatSettingsDrawer({
                     icon={withAgentActivityStatus(chat.id, <Activity size="0.875rem" />)}
                     help={localizeUi("chat.settings.agentActivityHelp")}
                   >
-                    <AgentActivitySection
-                      chatId={chat.id}
-                      className="overflow-hidden rounded-lg border border-[var(--border)]"
-                    />
+                    <Suspense fallback={null}>
+                      <AgentActivitySection
+                        chatId={chat.id}
+                        className="overflow-hidden rounded-lg border border-[var(--border)]"
+                      />
+                    </Suspense>
                   </Section>
                 )}
 
@@ -5397,11 +5444,13 @@ export function ChatSettingsDrawer({
                   icon={<Wallpaper size="0.875rem" />}
                   help={localizeUi("chat.settings.backgroundHelp")}
                 >
-                  <ActiveChatBackgroundPicker game={isGame} />
-                  {isRoleplayMode && typeof metadata.background === "string" && metadata.background.trim() && (
-                    <MakeBackgroundVersion chatId={chat.id} background={metadata.background.trim()} />
-                  )}
-                  {isRoleplayMode && <LocationBackgroundPins chatId={chat.id} metadata={chat.metadata} />}
+                  <Suspense fallback={null}>
+                    <ActiveChatBackgroundPicker game={isGame} />
+                    {isRoleplayMode && typeof metadata.background === "string" && metadata.background.trim() && (
+                      <MakeBackgroundVersion chatId={chat.id} background={metadata.background.trim()} />
+                    )}
+                    {isRoleplayMode && <LocationBackgroundPins chatId={chat.id} metadata={chat.metadata} />}
+                  </Suspense>
                 </Section>
               )}
 
@@ -5550,59 +5599,67 @@ export function ChatSettingsDrawer({
           questions only: `cards` is empty on purpose, so opening this window in a
           running chat can never replace character-question answers with defaults. */}
       {onboardingTemplate && (
-        <CharacterOnboardingModal
-          // Re-keyed by the template so switching cards starts from fresh answers.
-          key={onboardingTemplate.character.id}
-          open
-          cards={[]}
-          participantNames={[onboardingTemplate.cardOnboarding.name || charName(onboardingTemplate.character)]}
-          persona={{
-            characterName: onboardingTemplate.cardOnboarding.name || charName(onboardingTemplate.character),
-            onboarding: onboardingTemplate.cardOnboarding.onboarding,
-          }}
-          withPersona
-          chatFloatingPanel
-          onBack={() => setOnboardingTemplateId(null)}
-          onCreated={handleOnboardingPersonaCreated}
-        />
+        <Suspense fallback={null}>
+          <CharacterOnboardingModal
+            // Re-keyed by the template so switching cards starts from fresh answers.
+            key={onboardingTemplate.character.id}
+            open
+            cards={[]}
+            participantNames={[onboardingTemplate.cardOnboarding.name || charName(onboardingTemplate.character)]}
+            persona={{
+              characterName: onboardingTemplate.cardOnboarding.name || charName(onboardingTemplate.character),
+              onboarding: onboardingTemplate.cardOnboarding.onboarding,
+            }}
+            withPersona
+            chatFloatingPanel
+            onBack={() => setOnboardingTemplateId(null)}
+            onCreated={handleOnboardingPersonaCreated}
+          />
+        </Suspense>
       )}
 
       {/* Re-answer ONE card's character questions from the Characters list
           (#7797). Isolated on purpose: the window asks only this card, so it can
           never overwrite another card's answers. */}
       {onboardingQuestionsTarget && (
-        <CharacterOnboardingModal
-          key={onboardingQuestionsTarget.character.id}
-          open
-          cards={[
-            {
-              characterId: onboardingQuestionsTarget.character.id,
-              name: onboardingQuestionsTarget.cardOnboarding.name || charName(onboardingQuestionsTarget.character),
-              onboarding: onboardingQuestionsTarget.cardOnboarding.onboarding,
-              cardFields: onboardingQuestionsTarget.cardOnboarding.cardFields,
-            },
-          ]}
-          participantNames={[
-            onboardingQuestionsTarget.cardOnboarding.name || charName(onboardingQuestionsTarget.character),
-          ]}
-          // The answers this chat already holds, so the window opens on them: an
-          // untouched question keeps its value instead of being reset to its first
-          // option by the save.
-          initialAnswers={chatMacroVariables}
-          withPersona={false}
-          chatFloatingPanel
-          onBack={handleOnboardingQuestionsBack}
-          onCreated={handleOnboardingAnswersSaved}
-        />
+        <Suspense fallback={null}>
+          <CharacterOnboardingModal
+            key={onboardingQuestionsTarget.character.id}
+            open
+            cards={[
+              {
+                characterId: onboardingQuestionsTarget.character.id,
+                name: onboardingQuestionsTarget.cardOnboarding.name || charName(onboardingQuestionsTarget.character),
+                onboarding: onboardingQuestionsTarget.cardOnboarding.onboarding,
+                cardFields: onboardingQuestionsTarget.cardOnboarding.cardFields,
+              },
+            ]}
+            participantNames={[
+              onboardingQuestionsTarget.cardOnboarding.name || charName(onboardingQuestionsTarget.character),
+            ]}
+            // The answers this chat already holds, so the window opens on them: an
+            // untouched question keeps its value instead of being reset to its first
+            // option by the save.
+            initialAnswers={chatMacroVariables}
+            withPersona={false}
+            chatFloatingPanel
+            onBack={handleOnboardingQuestionsBack}
+            onCreated={handleOnboardingAnswersSaved}
+          />
+        </Suspense>
       )}
 
-      {/* Automatic summarization editor (new layout: a page inside Chat settings) */}
-      <SummariesEditorModal
-        chat={chat}
-        asPage={overhaulActive}
-        open={overhaulActive ? activeSubpage === "summaries" : showSummariesModal}
-        onClose={() => openSummariesEditor(false)}
-      />
+      {/* Automatic summarization editor (new layout: a page inside Chat settings). Loads when it first opens. */}
+      {summariesEditorLoaded && (
+        <Suspense fallback={null}>
+          <SummariesEditorModal
+            chat={chat}
+            asPage={overhaulActive}
+            open={summariesEditorOpen}
+            onClose={() => openSummariesEditor(false)}
+          />
+        </Suspense>
+      )}
 
       {/* Agent Suite — stored agent data viewer/editor */}
       {agentSuiteLoaded && (
@@ -5618,14 +5675,18 @@ export function ChatSettingsDrawer({
         </Suspense>
       )}
 
-      {/* Memory recall chunk viewer */}
-      <MemoryRecallMemoriesModal
-        chatId={chat.id}
-        asPage={overhaulActive}
-        open={overhaulActive ? activeSubpage === "memories" : memoryView === "standard"}
-        onClose={() => (overhaulActive ? closeSubpage() : setMemoryViewState(null))}
-        chatFloatingPanel
-      />
+      {/* Memory recall chunk viewer. Loads when it first opens. */}
+      {memoriesViewerLoaded && (
+        <Suspense fallback={null}>
+          <MemoryRecallMemoriesModal
+            chatId={chat.id}
+            asPage={overhaulActive}
+            open={memoriesViewerOpen}
+            onClose={() => (overhaulActive ? closeSubpage() : setMemoryViewState(null))}
+            chatFloatingPanel
+          />
+        </Suspense>
+      )}
 
       {/* New layout: Chat Variables' State editor as a page (the classic layout opens it as a window). */}
       {overhaulActive && activeSubpage === "variables" && (

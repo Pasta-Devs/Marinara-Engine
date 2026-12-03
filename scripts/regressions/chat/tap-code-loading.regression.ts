@@ -2,6 +2,9 @@
 // the second preload tier, the setup sheet and the Game surface were never preloaded, the Game surface pulled its
 // character sheet, party sheet (with the ruleset sheet editor), inventory and weather as it opened, and the character
 // editor mounted sprites, gallery and sheet at once. These checks keep each of those off the tap.
+//
+// regression-layout: source-path code splitting is the behaviour under test: which modules a tap pulls in statically
+// and which load in the background or when they show is decided by the import statements themselves.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
@@ -72,5 +75,34 @@ assert.match(
 );
 const sections = read("hooks/use-editor-sections.ts");
 assert.match(sections, /\[data-editor-holds~=/u, "a jump to Sprites or Gallery still finds them while Images waits");
+
+const drawer = read("features/chat-settings/ChatSettingsDrawer.tsx");
+for (const name of [
+  "ChatBranchesPanel",
+  "AgentActivitySection",
+  "RoleplayRulesetSettings",
+  "ActiveChatBackgroundPicker",
+  "LocationBackgroundPins",
+  "MakeBackgroundVersion",
+  "CharacterOnboardingModal",
+  "SummariesEditorModal",
+  "MemoryRecallMemoriesModal",
+  "MultiplayerPlayersSection",
+]) {
+  assert.match(drawer, new RegExp(`const ${name} = lazy\\(`, "u"), `Chat settings loads ${name} when it shows`);
+  assert.doesNotMatch(
+    drawer,
+    new RegExp(`^import \\{[^}]*\\b${name}\\b[^}]*\\} from`, "mu"),
+    `Chat settings does not import ${name} statically`,
+  );
+}
+const memory = read("features/chat-settings/sections/MemoryRecallSection.tsx");
+assert.match(
+  memory,
+  /const AdvancedMemorySettings = lazy\(/u,
+  "Advanced Memory's settings load with Memory Recall's body",
+);
+const profiles = read("features/chat-settings/sections/SettingsProfilesSection.tsx");
+assert.match(profiles, /const ChatProfileBuilder = lazy\(/u, "the profile builder loads when it first opens");
 
 console.log("Chat settings, setup and Game code load before the tap, and on-demand panels load when they show.");
