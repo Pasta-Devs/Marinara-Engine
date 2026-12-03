@@ -250,6 +250,26 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "Music DJ and Knowledge Retrieval follow the agent's lorebook choice",
+    async run() {
+      for (const type of ["spotify", "knowledge-retrieval"]) {
+        const read = async (mode: Record<string, boolean> | null) => {
+          const settings = mode ? { contextSources: { ...ALL_SOURCES, ...mode } } : {};
+          const messages = await capture(makeRegressionAgentConfig({ type, name: type, settings }), context("now"));
+          return { system: messages[0]!.content, final: messages.at(-1)!.content };
+        };
+        const defaults = await read(null);
+        assert.match(defaults.system, /LOREBOOK_TEXT/u, `${type}: before chat by default`);
+        const after = await read({ activatedLorebookEntriesAfterChat: true });
+        assert.doesNotMatch(after.system, /LOREBOOK_TEXT/u, `${type}: after chat leaves the system prompt`);
+        assert.match(after.final, /LOREBOOK_TEXT/u, `${type}: after chat reaches the final turn`);
+        const off = await read({ activatedLorebookEntries: false });
+        assert.ok(!`${off.system}${off.final}`.includes("LOREBOOK_TEXT"), `${type}: off sends none`);
+        assert.match(off.system, /SUMMARY_TEXT/u, `${type}: the other sources stay on`);
+      }
+    },
+  },
+  {
     name: "no prompt starts with a lorebook block before its role",
     async run() {
       const triggered = {

@@ -165,6 +165,19 @@ export interface AgentExecConfig {
 
 const ALL_AGENT_CONTEXT_SOURCES = getAgentContextSources({ settings: {} });
 
+/**
+ * Knowledge Retrieval and Music DJ read every source, whatever the agent's settings say, except the Activated
+ * lorebook entries row the editor shows them: Off, Before chat or After chat is honoured there too (#10162).
+ */
+function allSourcesWithAgentLorebookChoice(config: Pick<AgentExecConfig, "isCustomAgent" | "settings">) {
+  const own = getAgentContextSources(config);
+  return {
+    ...ALL_AGENT_CONTEXT_SOURCES,
+    activatedLorebookEntries: own.activatedLorebookEntries,
+    activatedLorebookEntriesAfterChat: own.activatedLorebookEntriesAfterChat,
+  };
+}
+
 function getBatchContextSources(configs: Array<Pick<AgentExecConfig, "isCustomAgent" | "settings">>) {
   const combined: CustomAgentContextSources = {
     ...DEFAULT_CUSTOM_AGENT_CONTEXT_SOURCES,
@@ -2395,7 +2408,7 @@ function buildKnowledgeRetrievalAgentMessages(
   const extras = buildAgentExtras(
     context,
     [config.type],
-    ALL_AGENT_CONTEXT_SOURCES,
+    allSourcesWithAgentLorebookChoice(config),
     agentProducesImagePrompt(config),
     agentAttachesCardAppearance(config, context),
   );
@@ -2627,7 +2640,11 @@ function buildSpotifyAgentMessages(config: AgentExecConfig, template: string, co
   const musicProvider = getMusicProvider(config.settings);
   const providerLabel =
     musicProvider === "custom" ? "Custom local music" : musicProvider === "youtube" ? "YouTube" : "Spotify";
-  const extras = buildAgentExtras(context, [musicProvider === "custom" ? "custom-music" : musicProvider]);
+  const extras = buildAgentExtras(
+    context,
+    [musicProvider === "custom" ? "custom-music" : musicProvider],
+    allSourcesWithAgentLorebookChoice(config),
+  );
   const systemPrompt = joinAgentPromptBlocks([
     [`<role>`, `You are the Music DJ agent using ${providerLabel} for the current ${turnLabel} turn.`, `</role>`].join(
       "\n",
