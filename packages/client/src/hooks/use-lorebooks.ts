@@ -184,6 +184,16 @@ export function useCreateLorebook() {
   });
 }
 
+/** Whether a card's embedded book matches its Lorebooks copy (the editor's "in step" line, panel 4 #49). */
+export function useEmbeddedLorebookStatus(characterId: string | null | undefined, enabled = true) {
+  return useQuery({
+    queryKey: [...lorebookKeys.all, "embedded-status", characterId ?? ""] as const,
+    queryFn: () =>
+      api.get<{ lorebookId: string | null; inStep: boolean }>(`/characters/${characterId}/embedded-lorebook/status`),
+    enabled: enabled && !!characterId,
+  });
+}
+
 export function useEmbedLorebook() {
   const qc = useQueryClient();
   return useMutation({

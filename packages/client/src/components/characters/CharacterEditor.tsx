@@ -7763,6 +7763,13 @@ function LorebookTab({
   const linkedLorebookId =
     rawLinkedLorebookId && (linkedLorebookQuery.isLoading || linkedLorebookQuery.data) ? rawLinkedLorebookId : null;
   const hasEmbeddedLorebook = entries.length > 0 || embeddedLorebookMetadata.hasEmbeddedLorebook === true;
+  // The embedded book has its own row in the list above (linked to this character): its less common actions are in
+  // that row's ⋯ menu. Unlinked, they stay here so they can still be reached.
+  const linkedBook = linkedLorebookQuery.data as { characterIds?: string[]; characterId?: string | null } | undefined;
+  const embeddedRowShown =
+    !!linkedLorebookId &&
+    !!characterId &&
+    (linkedBook?.characterIds?.includes(characterId) === true || linkedBook?.characterId === characterId);
 
   const isRemoveBlockedByEmbedding = () => {
     if (embedding || isEmbeddingInFlight?.()) {
@@ -7859,21 +7866,33 @@ function LorebookTab({
         slotOccupied={hasEmbeddedLorebook}
         onEmbedded={(result) => onEmbedded?.(result.lorebookId, result.characterBook)}
         onEmbeddingChange={onEmbeddingChange}
+        embeddedActions={
+          embeddedRowShown
+            ? {
+                onOverwriteLibrary: () => void handleImportEmbeddedLorebook(),
+                onRemoveFromCard: () => void handleRemoveFromCard(),
+                busy: !characterId || importing || removing || embedding,
+              }
+            : undefined
+        }
       />
 
       {hasEmbeddedLorebook && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2.5">
-          <button
-            type="button"
-            onClick={handleImportEmbeddedLorebook}
-            disabled={!characterId || importing || removing}
-            className="mari-editor-action mari-editor-action--accent mari-row-control"
-          >
-            {importing ? <Spinner size="sm" /> : <Library size="0.75rem" />}
-            {linkedLorebookId
-              ? localizeUi("ui.characters.lorebooktab.reimportEmbeddedLorebook")
-              : localizeUi("ui.characters.lorebooktab.importEmbeddedLorebook")}
-          </button>
+          {/* A linked book's Overwrite library copy and Remove from card are in its row's ⋯ menu (panel 4 #49). */}
+          {embeddedRowShown ? null : (
+            <button
+              type="button"
+              onClick={handleImportEmbeddedLorebook}
+              disabled={!characterId || importing || removing}
+              className="mari-editor-action mari-editor-action--accent mari-row-control"
+            >
+              {importing ? <Spinner size="sm" /> : <Library size="0.75rem" />}
+              {linkedLorebookId
+                ? localizeUi("ui.characters.lorebooktab.reimportEmbeddedLorebook")
+                : localizeUi("ui.characters.lorebooktab.importEmbeddedLorebook")}
+            </button>
+          )}
           {linkedLorebookId && (
             <button
               type="button"
@@ -7885,7 +7904,7 @@ function LorebookTab({
             </button>
           )}
           {/* Which way each action copies (QC panel 3, p3-15). */}
-          {linkedLorebookId ? (
+          {embeddedRowShown ? (
             <p className="w-full text-[0.6875rem] text-[var(--muted-foreground)]">
               {localizeUi("ui.characters.lorebooktab.embeddedCopyHelp")}
             </p>
@@ -7914,20 +7933,22 @@ function LorebookTab({
               labelClassName="text-xs"
             />
           )}
-          <button
-            type="button"
-            onClick={handleRemoveFromCard}
-            disabled={!characterId || removing || importing || embedding}
-            className="mari-editor-action mari-row-control"
-            title={
-              embedding
-                ? localizeUi("ui.characters.lorebooktab.waitForTheEmbeddedLorebookUpdateToFinish")
-                : localizeUi("ui.characters.lorebooktab.removeTheEmbeddedLorebookDataCharacterBookFromThe")
-            }
-          >
-            {removing || embedding ? <Spinner size="sm" /> : <Trash2 size="0.75rem" />}
-            {localizeUi("ui.characters.lorebooktab.removeFromCard")}
-          </button>
+          {embeddedRowShown ? null : (
+            <button
+              type="button"
+              onClick={handleRemoveFromCard}
+              disabled={!characterId || removing || importing || embedding}
+              className="mari-editor-action mari-row-control"
+              title={
+                embedding
+                  ? localizeUi("ui.characters.lorebooktab.waitForTheEmbeddedLorebookUpdateToFinish")
+                  : localizeUi("ui.characters.lorebooktab.removeTheEmbeddedLorebookDataCharacterBookFromThe")
+              }
+            >
+              {removing || embedding ? <Spinner size="sm" /> : <Trash2 size="0.75rem" />}
+              {localizeUi("ui.characters.lorebooktab.removeFromCard")}
+            </button>
+          )}
           <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
             {entries.length > 0 &&
               `${localizeUi("chat.settings.inlineLorebook.entryCount", { count: entries.length })} · `}

@@ -362,6 +362,54 @@ export async function syncCharacterBookFromLorebook(
   }
 }
 
+/** What a reader of the card's book sees of an entry: the parts a copy could differ in. */
+function bookFingerprint(book: unknown): string {
+  const record = book && typeof book === "object" ? (book as Record<string, unknown>) : {};
+  const entries = Array.isArray(record.entries) ? record.entries : [];
+  return JSON.stringify({
+    name: asString(record.name),
+    description: asString(record.description),
+    entries: entries.map((raw) => {
+      const entry = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+      return [
+        asString(entry.name ?? entry.comment),
+        asString(entry.content),
+        asStringArray(entry.keys),
+        asStringArray(entry.secondary_keys),
+        entry.enabled !== false,
+        entry.constant === true,
+        String(entry.position ?? ""),
+        asNumber(entry.depth, 4),
+        asNumber(entry.insertion_order, 100),
+      ];
+    }),
+  });
+}
+
+/**
+ * Whether the card's embedded book matches its Lorebooks copy (panel 4 #49): the editor then shows one state line,
+ * "in step with Lorebooks", and offers "Update card from library" only when they differ. Null when the card has no
+ * embedded book from that lorebook.
+ */
+export async function embeddedBookInStep(
+  db: DB,
+  characterId: string,
+): Promise<{ lorebookId: string; inStep: boolean } | null> {
+  const character = await createCharactersStorage(db).getById(characterId);
+  if (!character) return null;
+  const data = parseCharacterData(character.data);
+  const lorebookId = getEmbeddedLorebookId(data);
+  if (!lorebookId || !data.character_book) return null;
+  const lorebookStorage = createLorebooksStorage(db);
+  const lorebook = (await lorebookStorage.getById(lorebookId)) as LorebookRow | null;
+  if (!lorebook) return null;
+  const entries = (await lorebookStorage.listEntries(lorebookId)) as LoreEntryRow[];
+  return {
+    lorebookId,
+    inStep: bookFingerprint(data.character_book) === bookFingerprint(toCharacterBook(lorebook, entries)),
+  };
+}
+
 /**
  * Clear the embedded-lorebook footprint from a character: drop
  * `data.character_book` and the
