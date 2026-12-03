@@ -1,11 +1,11 @@
 ---
 name: Characters and personas
-description: Read before creating or editing a character or persona card (its fields and aliases), or when a card write reports success but saved the wrong thing.
+description: Read before creating or editing a character or persona card (its fields and aliases, its Wardrobe outfits and Forms), or when a card write reports success but saved the wrong thing.
 ---
 
 # Characters and personas
 
-Purpose: create or change a character card or a persona — a field, the About Me, an avatar, a folder — and have it land where the app reads it. A character and a persona are the same card, read and written the same way; neither `app_data` nor a `verified` read-back warns you when a value went somewhere nothing displays.
+Purpose: create or change a character card or a persona — a field, the About Me, a Wardrobe item, an avatar, a folder — and have it land where the app reads it. A character and a persona are the same card, read and written the same way; a `verified` read-back alone does not prove a value went where the app displays it, so read `validation.notices` too.
 
 ## Actions
 
@@ -60,7 +60,14 @@ Write it when the user asks. Read the entity first, then write it in third perso
 - Write it with `character.update` or `persona.update`, `apply:true`, `patch.publicFace` → `data.extensions.publicFace`; read it with `character.get` / `persona.get`.
 - Clear with `""`, alone or beside other fields; `null` is dropped.
 
-## Avatars and folders
+## Wardrobe items
+
+Read the card first, then write each item in the card's own format: if `extensions.appearance` is a `- Hair:` list, the item is that list; if it is prose, the item is prose. Its image tags follow `extensions.imageAppearance` the same way.
+
+- A **transformation** (Form) replaces Appearance while a chat wears it, and its ticked image tags replace the card's. So it is a whole appearance, not the change alone: carry over everything the Form does not change (body, build, height, hair, eyes, colours, clothes, marks) and rewrite only what it changes. A small Form (a blush, a mess after a fumble, a mood) is still the full base look with that change worked in. Its `imageTags` likewise start from the card's tags with the changed ones swapped.
+- An **outfit** is added after whatever Appearance is active, so write only the clothes and what they show or hide; leave body, hair and eyes to the card. Its tags are clothing tags only.
+- Before the write, check a transformation's prose alone: read without the card's Appearance, it must still describe this character in full.
+
 
 **An avatar is not a card field**: creates and updates ignore it, and a patch `avatarPath` sits in the card JSON unread. `mari images generate --prompt <text>` makes an unassigned preview asset (show it with the result's `show` line; prompts, `--kind` and `--style` are in the images handbook); `mari images assign --asset <id> --target character-avatar --character <id> --apply` copies it into `DATA_DIR/avatars/` and writes `/api/avatars/file/<file>` onto the row (`--target persona-avatar --persona <id>` for a persona). Without `--apply` nothing is saved. Clear with `mari images delete --target character-avatar --character <id> [--delete-file] --apply`; without `--delete-file` the file stays.
 
