@@ -138,9 +138,19 @@ function pictureOf(
     node.removeAttribute("data-tour");
     node.removeAttribute("id");
   }
+  // Mari closed during her landing: what the landing hides would stay hidden in the copy.
+  picture.removeAttribute("data-mari-pull-landing");
   picture.setAttribute("aria-hidden", "true");
   picture.setAttribute("data-zap-picture", "");
   picture.inert = true;
+  // A copy starts scrolled to the top. Pair the scrolled lists now, while the two trees match node for node (the real
+  // one is still there until `close` runs), and scroll the copy's once it is in the page.
+  const scrolled: Array<[HTMLElement, number, number]> = [];
+  const copies = [picture, ...picture.querySelectorAll<HTMLElement>("*")];
+  [element, ...element.querySelectorAll<HTMLElement>("*")].forEach((source, index) => {
+    const copy = copies[index];
+    if (copy && (source.scrollTop || source.scrollLeft)) scrolled.push([copy, source.scrollTop, source.scrollLeft]);
+  });
   prepare?.(picture);
   Object.assign(picture.style, {
     position: "fixed",
@@ -158,16 +168,7 @@ function pictureOf(
     transformOrigin: "50% 50%",
   });
   layer.appendChild(picture);
-  // A copy starts scrolled to the top: put each scrolled list back where the real one was (the trees match node for
-  // node, and the real one is still there until `close` runs).
-  const sources = element.querySelectorAll<HTMLElement>("*");
-  const copies = picture.querySelectorAll<HTMLElement>("*");
-  sources.forEach((source, index) => {
-    const copy = copies[index];
-    if (!copy || (!source.scrollTop && !source.scrollLeft)) return;
-    copy.scrollTop = source.scrollTop;
-    copy.scrollLeft = source.scrollLeft;
-  });
+  for (const [copy, top, left] of scrolled) copy.scrollTo({ top, left, behavior: "instant" });
   return picture;
 }
 
