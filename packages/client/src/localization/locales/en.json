@@ -1334,6 +1334,7 @@
   "chat.settings.makeVersion.uploaded": "Saved your picture as this version and showed it.",
   "chat.settings.makeVersion.uploadedNotShown": "Saved your picture as this version. The chat now shows another background, so it was kept in your library.",
   "chat.settings.makeVersion.uploading": "Uploading…",
+  "chat.settings.makeVersion.uploadNeedsChoice": "Pick a weather or time of day to upload a version.",
   "chat.settings.makeVersion.uploadPickFirst": "Pick a weather or time of day first.",
   "chat.settings.makeVersion.weather.ash": "Falling ash",
   "chat.settings.makeVersion.weather.aurora": "Aurora",

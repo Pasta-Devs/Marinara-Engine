@@ -1896,6 +1896,27 @@ export function planChatBackgroundVersion(
 }
 
 /** The plain picture a weather or time of day version was made from, when it is still in the library. */
+/**
+ * A chat background as stored, reduced to the library file name the background routes work with (QC panel 4 #8):
+ * older data and imports can hold the picture's address ("/api/backgrounds/file/cabin.png?w=320") instead.
+ * Null when nothing is stored.
+ */
+export function normalizeChatBackgroundName(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  let name = value.trim();
+  const prefix = "/api/backgrounds/file/";
+  if (name.startsWith(prefix)) {
+    name = name.slice(prefix.length).split("?")[0] ?? "";
+    try {
+      name = decodeURIComponent(name);
+    } catch {
+      // Kept as stored.
+    }
+    name = name.trim();
+  }
+  return name || null;
+}
+
 export function chatBackgroundPlainPicture(filename: string): string | null {
   const gallery = galleryBackground(filename);
   if (gallery) return gallery.url;

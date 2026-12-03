@@ -106,6 +106,8 @@ import {
 import { ActiveChatBackgroundPicker } from "../../components/panels/settings/BackgroundPicker";
 import { LocationBackgroundPins } from "./LocationBackgroundPins";
 import { MakeBackgroundVersion } from "./MakeBackgroundVersion";
+import { useChatStore } from "../../stores/chat.store";
+import { chatBackgroundUrlToMetadata } from "../../lib/backgrounds";
 import { AdvancedParametersSection } from "./sections/AdvancedParametersSection";
 import { CardFieldAlternativesSection } from "./sections/CardFieldAlternativesSection";
 import { WardrobeSection } from "./sections/WardrobeSection";
@@ -660,6 +662,15 @@ export function ChatSettingsDrawer({
     () => (typeof chat.metadata === "string" ? JSON.parse(chat.metadata) : (chat.metadata ?? {})),
     [chat.metadata],
   );
+  // The background on screen, for the version block (QC panel 4 #8): a background picked here is saved to the chat a
+  // moment later, so the chat prop still has the old one (none) and the block stayed hidden until a reload.
+  const chatOnScreen = useChatStore((s) => s.activeChatId === chat.id);
+  const backgroundOnScreen = useUIStore((s) => s.chatBackground);
+  const versionBackground = (() => {
+    const shown = chatOnScreen ? chatBackgroundUrlToMetadata(backgroundOnScreen)?.trim() : "";
+    if (shown) return shown;
+    return typeof metadata.background === "string" ? metadata.background.trim() : "";
+  })();
   const defaultRoleplayDisplayStyle = useUIStore((s) => s.roleplayDisplayStyle);
   const roleplayDisplayStyle: "classic" | "visual-novel" =
     (metadata.roleplayDisplayStyle ?? defaultRoleplayDisplayStyle) === "visual-novel" ? "visual-novel" : "classic";
@@ -5386,8 +5397,8 @@ export function ChatSettingsDrawer({
                   help={localizeUi("chat.settings.backgroundHelp")}
                 >
                   <ActiveChatBackgroundPicker game={isGame} />
-                  {isRoleplayMode && typeof metadata.background === "string" && metadata.background.trim() && (
-                    <MakeBackgroundVersion chatId={chat.id} background={metadata.background.trim()} />
+                  {isRoleplayMode && versionBackground && (
+                    <MakeBackgroundVersion chatId={chat.id} background={versionBackground} />
                   )}
                   {isRoleplayMode && <LocationBackgroundPins chatId={chat.id} metadata={chat.metadata} />}
                 </Section>

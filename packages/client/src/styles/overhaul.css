@@ -7407,6 +7407,12 @@ input.ov-edhead__title:focus {
 .ov-cs.ov-cs [data-chat-settings-section$="background"] .mari-drawer__body .mari-chrome-control svg {
   display: none;
 }
+/* A link that can't be used yet ("Make version", "Upload a version") reads grey, not as a live accent link (QC panel
+   4 #8). */
+.ov-cs.ov-cs [data-chat-settings-section$="background"] .mari-drawer__body .mari-chrome-control:disabled {
+  color: var(--muted-foreground) !important;
+  text-decoration: none !important;
+}
 
 /* ─── Library viewers: Regex scripts, Connections, Agents (mockups, 2026-11-04) ─── */
 .ov-vw {
