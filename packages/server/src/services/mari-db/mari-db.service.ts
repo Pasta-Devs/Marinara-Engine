@@ -3309,6 +3309,9 @@ function compactAgentModel(summary: AgentModelSummary): Row {
   };
 }
 
+// #10220: a connection's model id has no length limit, so agent.list shortens each id it names to this many characters.
+const AGENT_LIST_MODEL_ID_MAX = 80;
+
 /**
  * #10220: `agent.list`'s one-line form of the same model (model ids, fallback, output limit), so a list of dozens of
  * agents stays within one tool output; `agent.get` carries every field, with connection names and context messages.
@@ -3316,16 +3319,24 @@ function compactAgentModel(summary: AgentModelSummary): Row {
 function agentModelLine(summary: AgentModelSummary): string {
   const { route } = summary;
   if (!route) return `none (${summary.notApplicable})`;
-  const id = (connection: AgentModelSummaryConnection) =>
-    connection.model || connection.name || connection.connectionId;
+  let shortened = false;
+  const id = (connection: AgentModelSummaryConnection) => {
+    const full = connection.model || connection.name || connection.connectionId;
+    if (full.length <= AGENT_LIST_MODEL_ID_MAX) return full;
+    shortened = true;
+    return truncateStr(full, AGENT_LIST_MODEL_ID_MAX);
+  };
   const model = route.primary ? id(route.primary) : route.unavailable ? "none" : "the chat's model";
-  if (route.unavailable) return `${route.source}: ${model}, skipped (${route.unavailable})`;
   const cap = route.outputCap !== null && route.outputCap < route.maxOutputTokens ? ` (cap ${route.outputCap})` : "";
-  return [
-    `${route.source}: ${model}`,
-    route.fallback ? `fallback: ${id(route.fallback)}` : "no fallback",
-    `${route.maxOutputTokens} max tokens${cap}`,
-  ].join(" · ");
+  const parts = route.unavailable
+    ? [`${route.source}: ${model}, skipped (${route.unavailable})`]
+    : [
+        `${route.source}: ${model}`,
+        route.fallback ? `fallback: ${id(route.fallback)}` : "no fallback",
+        `${route.maxOutputTokens} max tokens${cap}`,
+      ];
+  if (shortened) parts.push("model ids shortened, agent.get has them in full");
+  return parts.join(" · ");
 }
 
 /**
@@ -6357,7 +6368,6 @@ export class MariDbService {
   ): Promise<MariDbCommandResult> {
     switch (sub) {
       case "list": {
-        const limit = normalizeLimit(firstNumber(args, ["limit"]), 50, 1000);
         const search = firstString(args, ["search", "query"])?.toLowerCase();
         const configByType = new Map<string, Row>();
         for (const row of await this.rawRows("agent_configs")) {
@@ -6376,11 +6386,17 @@ export class MariDbService {
           .filter((summary) => !search || JSON.stringify(summary).toLowerCase().includes(search))
           .sort((a, b) => String(a.name ?? "").localeCompare(String(b.name ?? "")));
         const models = await this.agentModelsByKey(firstString(args, ["chatId", "chat_id"]));
-        const output = summaries.slice(0, limit).map((summary) => {
+        const rows = summaries.map((summary) => {
           const model = models.get(agentModelKey(summary.type, summary.id));
           return model ? { ...summary, model: agentModelLine(model) } : summary;
         });
-        return { ok: true, mode: "read", command: context.command, output };
+        // #10220: paged like the other lists (#9323), so a page of long rows stops short with a nextOffset.
+        return {
+          ok: true,
+          mode: "read",
+          command: context.command,
+          output: pageListRows(rows, firstNumber(args, ["offset"]), firstNumber(args, ["limit"])),
+        };
       }
       case "get": {
         const id = firstString(args, ["id", "agentId", "agentConfigId"]);
@@ -6390,15 +6406,17 @@ export class MariDbService {
         }
         const agentsStorage = createAgentsStorage(this.db);
         const row = (id ? await agentsStorage.getById(id) : null) ?? (await agentsStorage.getByType(type ?? id!));
-        if (!row) return { ok: false, mode: "read", command: context.command, output: null };
+        // #10220: a built-in agent never configured has no saved row; it reads as agent.list shows it (id null).
+        const manifest = row ? undefined : BUILT_IN_AGENT_MANIFESTS.find((agent) => agent.id === (type ?? id));
+        if (!row && !manifest) return { ok: false, mode: "read", command: context.command, output: null };
         const models = await this.agentModelsByKey(firstString(args, ["chatId", "chat_id"]));
-        const model = models.get(agentModelKey(row.type, row.id));
+        const model = models.get(row ? agentModelKey(row.type, row.id) : manifest!.id);
         return {
           ok: true,
           mode: "read",
           command: context.command,
           output: {
-            ...parseRow("agent_configs", row as unknown as Row),
+            ...(row ? parseRow("agent_configs", row as unknown as Row) : summarizeMergedAgentRow(manifest, undefined)),
             ...(model ? { effectiveModel: compactAgentModel(model) } : {}),
           },
         };

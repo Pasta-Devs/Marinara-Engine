@@ -382,7 +382,8 @@ try {
       const listModels = async (chatId?: string) => {
         const result = await mari.executeAction({ action: "agent.list", ...(chatId ? { chatId } : {}) });
         assert.equal(result.ok, true, JSON.stringify(result));
-        return new Map((result.output as Array<{ name: string; model?: unknown }>).map((row) => [row.name, row.model]));
+        const { items } = result.output as { items: Array<{ name: string; model?: unknown }> };
+        return new Map(items.map((row) => [row.name, row.model]));
       };
       const outside = await listModels();
       assert.equal(
@@ -424,12 +425,43 @@ try {
         "the stored row is unchanged",
       );
 
+      // A built-in agent never configured has no saved row: agent.get reads it as agent.list shows it, with its model,
+      // and saves nothing. An agent that is neither saved nor registered is still not found.
+      const workflowRead = await mari.executeAction({ action: "agent.get", type: "effective-workflow" });
+      assert.equal(workflowRead.ok, true, JSON.stringify(workflowRead));
+      assert.deepEqual(
+        (({ id, type, name, effectiveModel }) => ({ id, type, name, effectiveModel }))(
+          workflowRead.output as Record<string, unknown>,
+        ),
+        {
+          id: null,
+          type: "effective-workflow",
+          name: "Effective workflow",
+          effectiveModel: { notApplicable: "own-workflow" },
+        },
+      );
+      const illustratorRead = await mari.executeAction({ action: "agent.get", id: "illustrator", chatId: ownChat.id });
+      assert.equal(illustratorRead.ok, true, JSON.stringify(illustratorRead));
+      assert.deepEqual(
+        (illustratorRead.output as { effectiveModel?: { source?: unknown; primary?: unknown } }).effectiveModel
+          ?.primary,
+        { name: "effective-main name", model: "effective-main-model" },
+      );
+      assert.equal(await agents.getByType("effective-workflow"), null, "reading it saves no config");
+      assert.equal(await agents.getByType("illustrator"), null, "reading it saves no config");
+      const unknownAgent = await mari.executeAction({ action: "agent.get", type: "no-such-agent" });
+      assert.deepEqual({ ok: unknownAgent.ok, output: unknownAgent.output }, { ok: false, output: null });
+
       const wrongChat = await mari.executeAction({ action: "agent.list", chatId: "no-such-chat" });
       assert.equal(wrongChat.ok, false);
       assert.match(String(wrongChat.error), /No chat has the id "no-such-chat"/u);
 
-      // A full list (its default 50 rows) still fits in one tool output with room to spare, so no agent is cut off.
-      await addConnection("effective-size", { name: "Claude Sonnet 4.5", model: "anthropic/claude-sonnet-4.5" });
+      // A model id has no length limit. agent.list shortens each id it names and says so, and a page stops short of the
+      // tool output limit with a nextOffset, so every agent can be read in turn; agent.get keeps the ids whole.
+      const longModel = `org/${"long-model-id-".repeat(30)}`.slice(0, 400);
+      const longFallback = `backup/${"x".repeat(393)}`;
+      await addConnection("effective-size", { name: "Long model", model: longModel });
+      await db.update(apiConnections).set({ model: longFallback }).where(eq(apiConnections.id, "effective-backup"));
       for (let i = 0; i < 50; i++) {
         await agents.create({
           type: `effective-size-${i}`,
@@ -440,10 +472,39 @@ try {
           settings: { maxTokens: 2048, contextSize: 8, runInterval: 2, injectAsSection: true },
         });
       }
-      const fullList = await mari.executeAction({ action: "agent.list" });
-      assert.equal((fullList.output as unknown[]).length, 50);
-      const fullListSize = stringifyOutput(fullList.output).length;
-      assert.ok(fullListSize < COMMAND_OUTPUT_LIMIT - 1_000, `agent.list printed ${fullListSize} characters`);
+      const listed: Array<{ name: string; model?: unknown }> = [];
+      let pages = 0;
+      let total = 0;
+      for (let offset: number | null = 0; offset !== null; pages++) {
+        assert.ok(pages < 10, "agent.list pages end");
+        const page = await mari.executeAction({ action: "agent.list", offset });
+        assert.equal(page.ok, true, JSON.stringify(page));
+        const output = page.output as { items: typeof listed; total: number; nextOffset: number | null };
+        const pageSize = stringifyOutput(output).length;
+        assert.ok(pageSize < COMMAND_OUTPUT_LIMIT - 1_000, `agent.list printed ${pageSize} characters`);
+        listed.push(...output.items);
+        total = output.total;
+        offset = output.nextOffset;
+      }
+      assert.ok(pages > 1, "a page of long rows stops short and points at the next one");
+      assert.equal(listed.length, total, "following nextOffset reads every agent");
+      const sizeRows = listed.filter((row) => row.name.startsWith("Effective size agent"));
+      assert.equal(sizeRows.length, 50);
+      const sizeLine = String(sizeRows[0]!.model);
+      assert.ok(!sizeLine.includes(longModel) && !sizeLine.includes(longFallback), sizeLine);
+      assert.ok(sizeLine.startsWith(`agent: ${longModel.slice(0, 79)}…`), sizeLine);
+      assert.ok(sizeLine.includes(`fallback: ${longFallback.slice(0, 79)}…`), sizeLine);
+      assert.match(sizeLine, / · model ids shortened, agent\.get has them in full$/u);
+      const sizeRead = await mari.executeAction({ action: "agent.get", type: "effective-size-0" });
+      assert.deepEqual(
+        (({ primary, fallback }) => ({ primary, fallback }))(
+          (sizeRead.output as { effectiveModel: Record<string, unknown> }).effectiveModel,
+        ),
+        {
+          primary: { name: "Long model", model: longModel },
+          fallback: { name: "effective-backup name", model: longFallback },
+        },
+      );
     } finally {
       replaceBuiltInAgentDefinitions(previousManifests);
     }
