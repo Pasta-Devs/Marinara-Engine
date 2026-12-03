@@ -48,7 +48,7 @@ Marinara는 계정의 주소, 키, 모델과 **Request timeout (seconds)**(요�
 
 **Add account**(계정 추가) 창에서는 키나 주소만 묻습니다. 나중에 바꾸려면 **Connections**의 계정에서 **⋯**을 클릭한 뒤 **Edit account**(계정 편집)를 여세요. Audio 계정을 골랐다면 이 단계는 건너뛰세요. 해당 계정에서 이 값을 가져옵니다.
 
-1. **Address**(주소)를 확인하세요. 서비스마다 아래 표의 기본값을 채웁니다. 프록시나 직접 운영하는 서버에만 값을 바꾸세요.
+1. **Address**(주소)를 확인하세요. 서비스마다 아래 표의 기본값을 채웁니다. 프록시나 직접 운영하는 서버에만 값을 바꾸세요. **OpenAI-compatible**에서는 서버의 `/v1` 주소나 `/audio/speech`로 끝나는 전체 음성 URL을 주소로 쓸 수 있습니다.
 2. **API key**에 키를 붙여넣으세요. 기존 키를 유지하려면 가림 표시된 점을 그대로 두세요. 키를 지우려면 입력란을 비우세요.
 3. 모델을 고르거나 서비스가 지원하는 다른 모델 ID를 입력하세요.
 
@@ -64,6 +64,22 @@ Marinara는 계정의 주소, 키, 모델과 **Request timeout (seconds)**(요�
 ### PocketTTS
 
 PocketTTS는 Marinara에 내장되어 있지 않습니다. [공식 PocketTTS 서버](https://github.com/kyutai-labs/pocket-tts)를 따로 설치하고 `uvx pocket-tts serve`로 시작하세요. Marinara가 대신 다운로드하거나 관리하지 않습니다. 공식 서버는 `http://localhost:8000`을 사용합니다. 호스트나 포트를 바꾸지 않았다면 **Address**를 그대로 두세요. Marinara는 공식 multipart `/tts` API를 감지합니다. [OpenAI 호환 PocketTTS 래퍼](https://github.com/teddybear082/pocket-tts-openai_streaming_server)용 사용자 지정 URL도 계속 작동합니다.
+
+<a id="your-own-speech-server"></a>
+
+### 직접 운영하는 음성 서버
+
+Kokoro나 AllTalk처럼 OpenAI의 음성 형식을 받는 음성 서버를 직접 운영한다면 **Own speech server**(자체 음성 서버)를 쓰세요. Marinara가 서버를 설치하거나 시작해 주지는 않습니다.
+
+1. 상단 바에서 **Connections**, **Add**를 차례로 클릭하세요.
+2. 유형 칩에서 **Voice**를 클릭한 다음 **Own speech server**를 클릭하세요. 이 항목에는 **Self-hosted**(자체 호스팅) 태그가 붙어 있습니다.
+3. **Server address**(서버 주소)에 주소를 입력하세요. `http://localhost:8880/v1`처럼 서버의 `/v1` 주소를 쓰거나 `/audio/speech`로 끝나는 전체 음성 URL을 쓸 수 있습니다.
+4. 서버에 키가 필요하면 **API key (optional)**(API 키, 선택 사항)에 붙여넣으세요. **Connect**를 클릭하세요.
+5. **Found in … — use it for:** 아래의 **Voice**를 체크하고 **Done**을 클릭하세요.
+
+`/audio/speech`로 끝나는 주소는 입력한 그대로 음성 요청에 씁니다. 다른 주소에는 경로 끝에 `/audio/speech`가 붙습니다. `?api-version=2` 같은 쿼리 문자열은 모든 요청에 그대로 남습니다. 목소리 목록과 모델 목록도 같은 서버에서 가져옵니다.
+
+작동하지 않는 경우: "TTS provider unreachable"이라는 오류는 Marinara가 서버에 접속하지 못했다는 뜻입니다. 서버가 실행 중인지, **Server address**의 호스트와 포트가 맞는지 확인하세요.
 
 <a id="request-timeout"></a>
 
@@ -203,7 +219,7 @@ Marinara는 같은 줄을 두 번 생성하지 않도록 생성한 오디오를 
 - **목록에 목소리가 없음**: **Voice** 행에 모델과 올바른 키가 있는지 확인한 다음 **Refresh voices from provider**를 클릭하세요. 공식 PocketTTS 서버는 Marinara의 내장 목록을 씁니다. 호환 PocketTTS 래퍼의 경우 `<Base URL>/v1/voices`가 응답하는지 확인하세요.
 - **ElevenLabs가 말하지 않을 때**: "Select an ElevenLabs voice" 플레이스홀더가 아니라 실제 목소리를 고르세요. **Model**이 ID에 `ttv`가 들어간 목소리 디자인 모델이 아니라 음성 합성 모델인지 확인하세요.
 - **대사가 "No audio after 60 s"로 멈출 때**: 음성 서버에 시간이 더 필요합니다. 메시지가 알려 주는 곳에서 **Request timeout (seconds)**를 늘리세요. [요청 타임아웃](#request-timeout)을 참고하세요.
-- **로컬 주소의 자체 호스팅 서버가 차단될 때**: `.env`에서 `TTS_LOCAL_URLS_ENABLED`를 켜세요. 이 설정을 켜면 Marinara가 OpenAI-compatible 방식이나 ElevenLabs 방식 서버의 로컬 주소나 사설 주소에 접근할 수 있습니다. PocketTTS에는 필요 없습니다. [서버 설정 참고 문서](../CONFIGURATION.md)를 참고하세요.
+- **로컬 주소의 자체 호스팅 서버가 차단될 때**: `.env`에서 `TTS_LOCAL_URLS_ENABLED`를 켜세요. 이 설정을 켜면 Marinara가 ElevenLabs 방식 서버의 로컬 주소나 사설 주소에 접근할 수 있습니다. PocketTTS에도, **Own speech server** 같은 OpenAI-compatible 서버에도 필요 없습니다. [서버 설정 참고 문서](../CONFIGURATION.md)를 참고하세요.
 - **빠르게 시험하기**: **Voice settings**에서 **Preview**를 클릭해 현재 설정으로 짧은 예시를 들어 보세요.
 
 ## 참고: 음악, 효과음, Gacha Forge
@@ -214,13 +230,13 @@ Marinara는 같은 줄을 두 번 생성하지 않도록 생성한 오디오를 
 
 ### 호환 오디오 서버로 Game 음악과 효과음 생성하기
 
-1. **Connections**에서 **Music & Sound Effects**(음악 및 효과음) 계정을 **Edit model**(모델 편집)로 열고 **Custom compatible server**(사용자 지정 호환 서버)를 고르세요. **Add account** 창에는 이 계정 유형의 타일이 없습니다. 이런 계정은 업그레이드나 가져오기로 생깁니다([계정 안내](../connections/providers-reference.md#music--sound-effects) 참고).
-2. 음악이나 효과음 서버의 주소, 키, 모델을 입력하세요.
+1. **Connections → Add account**에서 **Music**, **Own music server**(자체 음악 서버)를 차례로 클릭하세요. **Server address**와 키를 입력한 다음 **Connect**를 클릭하세요. 계정의 모델 편집기가 열립니다. 기존 **Music & Sound Effects**(음악 및 효과음) 계정을 바꾸려면 대신 **Edit model**로 계정을 열고 **Custom compatible server**(사용자 지정 호환 서버)를 고르세요.
+2. 주소와 키를 확인하고 음악이나 효과음 서버의 모델을 입력하세요.
 3. **Generation API format**(생성 API 형식)을 설정하고 서버가 제공하는 엔드포인트 경로를 입력하세요. 경로를 비워 두면 해당 기능은 사용할 수 없습니다.
 4. **Music generation**(음악 생성), **Sound-effect generation**(효과음 생성), 또는 둘 다 켜세요.
 5. Game 설정이나 게임의 오디오 설정에서 이 계정을 고르세요. 읽어 주기 계정은 **Voice** 작업의 음성 설정에서 별도로 선택해 두세요.
 
-엔드포인트 경로는 계정의 Base URL 뒤에 붙습니다. `http://localhost:8002/v1`이라면 `chat/completions`를 써야 `/v1/chat/completions`에 닿습니다. 로컬 HTTP 엔드포인트는 다른 로컬 호환 오디오 요청과 마찬가지로 `.env`에 `TTS_LOCAL_URLS_ENABLED=true`가 필요합니다.
+엔드포인트 경로는 계정의 Base URL 뒤에 붙습니다. `http://localhost:8002/v1`이라면 `chat/completions`를 써야 `/v1/chat/completions`에 닿습니다. 로컬 HTTP 엔드포인트는 `.env`에 `TTS_LOCAL_URLS_ENABLED=true`가 필요합니다.
 
 지원하는 API 형식은 두 가지입니다.
 

@@ -2,6 +2,8 @@
 
 **Music DJ** diffuse une musique d'arrière-plan assortie à ta scène. Ce guide explique comment connecter Spotify, YouTube ou tes propres fichiers audio, utiliser le lecteur de musique, et profiter de la musique en Game Mode et en Conversation.
 
+Music DJ joue des morceaux qui existent déjà. Pour que Marinara compose de la nouvelle musique et des effets sonores, voir [Générer de la musique et des effets sonores](#generate-music-and-sound-effects).
+
 ## Ce qu'est Music DJ
 
 **Music DJ** est un agent téléchargeable facultatif. Un agent est un assistant qui tourne en arrière-plan d'un chat. Après chaque réponse, il peut lire l'ambiance de la scène et lancer une musique assortie.
@@ -163,6 +165,12 @@ En Conversation, tu ne peux pas ajouter Music DJ comme agent. Les personnages la
 2. Active **Music** ("Let characters play songs through the active Music Player").
 
 Un personnage peut alors nommer un morceau pour Spotify, ou décrire un titre pour YouTube, et Marinara le lance sur la source active. Cela fonctionne même si Music DJ n'est activé nulle part. Il suffit que Spotify soit connecté ou qu'une clé YouTube soit enregistrée. Si Spotify n'est pas connecté ou n'a pas l'autorisation de lecture, une commande de morceau Spotify ne fait rien et n'affiche aucune erreur.
+
+<a id="generate-music-and-sound-effects"></a>
+
+## Générer de la musique et des effets sonores
+
+Marinara peut aussi composer de la nouvelle musique instrumentale et des effets sonores, sans Music DJ. Game Mode et Gacha Forge créent les deux, et les **Sound Cues** (signaux sonores) de Roleplay créent des effets sonores. Il faut pour cela un compte **Music & Sound Effects** (musique et effets sonores) chez ElevenLabs, SunoAPI ou sur ton propre serveur compatible. Pour en ajouter un, ouvre **Connections → Add account** (Connexions → ajouter un compte) et clique sur **Music**. Voir [Ajouter un compte Music & Sound Effects](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account) et [Effets sonores et musique générés](../game/game-assets.md#generated-sound-effects-and-music).
 
 ## Dépannage
 

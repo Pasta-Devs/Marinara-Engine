@@ -16,7 +16,7 @@ A maioria dos serviços pede que você se cadastre, e alguns pedem que você adi
 
 1. Clique em **Connections** (Conexões) na barra superior. O painel abre à direita. Se você ainda não tem contas, ele pergunta **Where do your models come from?** (de onde vêm os seus modelos?) e mostra alguns serviços. Clique em um serviço (não em **Built-in model**). A janela **Add account** abre na etapa da chave. Vá para o passo 4.
 2. Clique em **Add** (adicionar). A janela **Add account** abre com uma lista única de serviços.
-3. Clique no serviço que você quer. Digite na caixa **Search providers** (buscar provedores) ou clique em **Text** (texto), **Image** (imagem), **Video** (vídeo) ou **Voice** (voz) para filtrar pelo tipo. Cada cartão mostra os tipos que o serviço oferece.
+3. Clique no serviço que você quer. Digite na caixa **Search providers** (buscar provedores) ou clique em **Text** (texto), **Image** (imagem), **Video** (vídeo), **Voice** (voz), **Decision** (decisão) ou **Music** (música) para filtrar pelo tipo. Cada cartão mostra os tipos que o serviço oferece.
 4. Clique em **API key** (chave de API) e cole a sua chave. Clique no botão de olho para conferir se você colou a chave inteira.
 5. Clique em **Connect** (conectar). Marinara testa a chave. Quando ela funciona, aparece **Connected** com o número de modelos encontrados.
 6. Em **Found in … — use it for:**, cada linha é uma tarefa, como **Main** ou **Images**. Marque as tarefas que devem usar o modelo encontrado pela Marinara. Se o serviço não listar modelos, digite o ID na linha. Clique em **Done**. Para manter a conta sem atribuir o modelo a uma tarefa, clique em **Skip**.
@@ -38,11 +38,25 @@ Se não funcionou:
 A etapa da chave também mostra estes campos. Deixe-os vazios, a não ser que você precise deles.
 
 - **Name (optional)** (nome, opcional): o nome mostrado no painel. Vazio, fica o nome do serviço. Uma segunda conta do mesmo serviço recebe os 4 últimos caracteres da chave, como `OpenAI · …a1b2`.
-- **Address** (endereço): para onde Marinara envia as requisições. Quando ele está vazio, Marinara usa o endereço do próprio serviço. Preencha só para um proxy, um gateway ou um servidor que você roda. Os serviços que fazem login no seu computador não mostram esse campo.
+- **Address** (endereço): para onde Marinara envia as requisições. Quando ele está vazio, Marinara usa o endereço do próprio serviço. Preencha só para um proxy, um gateway ou um servidor que você roda. Os serviços que fazem login no seu computador não mostram esse campo. Para um serviço que usa o formato de chat da OpenAI, um endereço completo terminado em `/chat/completions` também funciona. Marinara usa a parte antes dele em todas as requisições.
 - **Requests per minute** (requisições por minuto): reduz o ritmo do Marinara nesta conta. Vazio quer dizer sem limite. Os valores permitidos vão de 1 a 600.
 - **Parallel jobs** (tarefas em paralelo): quantas requisições rodam ao mesmo tempo. Vazio quer dizer sem limite, exceto para uma conta Custom no seu próprio computador ou na rede de casa (ou uma marcada como auto-hospedada), em que vazio quer dizer duas por vez. Os valores permitidos vão de 1 a 16. Em **Edit account** (editar conta), a mesma configuração se chama **Parallel requests** (requisições em paralelo). Quando as requisições esperam por uma vaga, elas seguem a ordem das tarefas: agentes que rodam antes da resposta, depois a resposta, depois agentes que rodam em paralelo ou após ela e, por fim, todo o resto. Com duas ou mais, a resposta sempre encontra uma vaga livre.
 
 Alguns serviços usam um login no seu computador no lugar da chave. Eles mostram a etiqueta **Sign in** (entrar) e não têm campo de chave. Veja [Conexões por assinatura do Claude, do ChatGPT e do Grok](subscription-clis.md). Para um servidor no seu próprio computador, veja [Conectar um modelo local ou auto-hospedado](local-self-hosted.md). Depois de um teste que falhou, aparece **Continue anyway** (continuar mesmo assim). Ele salva a conta sem um teste aprovado.
+
+<a id="adding-a-music--sound-effects-account"></a>
+
+### Como adicionar uma conta Music & Sound Effects
+
+Uma conta **Music & Sound Effects** (música e efeitos sonoros) compõe música e efeitos sonoros para o Game Mode, para os **Sound Cues** (sinais sonoros) do Roleplay e para agentes como o Gacha Forge. Ela é separada das contas de fala que leem as mensagens em voz alta.
+
+1. Em **Add account**, clique em **Music**. A lista mostra **ElevenLabs**, **SunoAPI** e **Own music server** (servidor de música próprio).
+2. Clique no seu serviço.
+3. Cole a chave de API dele. Para o **Own music server**, digite primeiro o **Server address** (endereço do servidor). A chave dele é opcional.
+4. Clique em **Connect**. Marinara salva a conta sem testar a chave. Os efeitos sonoros ficam ativados. A música fica ativada na **ElevenLabs** e no **Own music server**. A música da SunoAPI fica desativada até você adicionar a URL de callback dela no próximo passo. Com a **ElevenLabs**, a janela fecha e a conta está pronta.
+5. Com a **SunoAPI** ou o **Own music server**, o editor de modelo da conta abre. Na SunoAPI, preencha o campo **SunoAPI music callback URL** (URL de callback de música da SunoAPI) e ative **Music generation** (geração de música). No seu próprio servidor, escolha o **Generation API format** (formato da API de geração) e preencha os caminhos dos endpoints. Depois salve.
+
+A sua primeira conta Music & Sound Effects vira a padrão, que é a usada pela opção **Use the default Music & Sound Effects account** (usar a conta padrão de música e efeitos sonoros) da configuração de Game. Para conferir a chave, abra o modelo da conta com **Edit model** (editar modelo) e clique em **Generate test music** (gerar música de teste). Cada faixa de teste pode custar dinheiro no seu serviço. Para os detalhes de cada serviço, veja [Música e efeitos sonoros](providers-reference.md#music--sound-effects).
 
 ### Como começar um chat sem conta
 

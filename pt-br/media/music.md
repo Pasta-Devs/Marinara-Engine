@@ -2,6 +2,8 @@
 
 O **Music DJ** (DJ de música) toca música de fundo que combina com a sua cena. Este guia mostra como conectar o Spotify, o YouTube ou os seus próprios arquivos de áudio, usar o player de música e usar música no Game Mode e no Conversation.
 
+O Music DJ toca músicas que já existem. Para que Marinara componha música e efeitos sonoros novos, veja [Gere música e efeitos sonoros](#generate-music-and-sound-effects).
+
 ## O que é o Music DJ
 
 O **Music DJ** é um agente opcional para download. Um agente é um ajudante que roda em segundo plano em um chat. Depois de cada resposta, ele pode ler o clima da cena e tocar uma música que combine com ela.
@@ -163,6 +165,12 @@ No Conversation, não é possível adicionar o Music DJ como agente. Em vez diss
 2. Ative **Music** ("Let characters play songs through the active Music Player").
 
 A partir daí, um personagem pode citar uma música para o Spotify, ou descrever uma faixa para o YouTube, e Marinara a toca pela fonte ativa. Isso funciona mesmo com o Music DJ desativado em todos os lugares. Basta o Spotify estar conectado ou uma chave do YouTube estar salva. Se o Spotify não estiver conectado ou não tiver permissão de reprodução, um comando de música do Spotify não faz nada e não mostra erro.
+
+<a id="generate-music-and-sound-effects"></a>
+
+## Gere música e efeitos sonoros
+
+Marinara também pode compor música instrumental e efeitos sonoros novos, sem o Music DJ. O Game Mode e o Gacha Forge geram os dois, e os **Sound Cues** (sinais sonoros) do Roleplay geram efeitos sonoros. Para isso, é preciso uma conta **Music & Sound Effects** (música e efeitos sonoros) da ElevenLabs, da SunoAPI ou do seu próprio servidor compatível. Para adicionar uma, abra **Connections → Add account** (Conexões → adicionar conta) e clique em **Music**. Veja [Como adicionar uma conta Music & Sound Effects](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account) e [Efeitos sonoros e música gerados](../game/game-assets.md#generated-sound-effects-and-music).
 
 ## Solução de problemas
 

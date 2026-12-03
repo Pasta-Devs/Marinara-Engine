@@ -2,6 +2,8 @@
 
 **Music DJ** 会播放与场景相配的背景音乐。本指南介绍怎么连接 Spotify、YouTube 或你自己的音频文件，怎么使用音乐播放器，以及怎么在 Game Mode(游戏模式) 和 Conversation(对话模式) 里使用音乐。
 
+Music DJ 只播放已经存在的歌曲。想让 Marinara 创作新的音乐和音效，见[生成音乐和音效](#generate-music-and-sound-effects)。
+
 ## Music DJ 是什么
 
 **Music DJ** 是一个可选的可下载智能体。智能体是在聊天后台运行的帮手。每条回复之后，它可以读出场景的情绪，播放相配的音乐。
@@ -163,6 +165,12 @@ Game Mode 有自己来自 Game Assets 的背景音乐。想改用 Music DJ，就
 2. 打开 **Music**，它的说明是“Let characters play songs through the active Music Player”。
 
 之后角色就可以点名一首 Spotify 歌曲，或者为 YouTube 描述一段曲子，Marinara 会用当前来源播放。即使 Music DJ 在任何地方都没启用，这也能用，只需要连上 Spotify 或保存好 YouTube 密钥。如果 Spotify 没连上或没有播放权限，Spotify 点歌命令不会有任何反应，也不会报错。
+
+<a id="generate-music-and-sound-effects"></a>
+
+## 生成音乐和音效
+
+Marinara 还能创作新的纯器乐音乐和音效，不需要 Music DJ。Game Mode 和 Gacha Forge 两样都能生成，Roleplay 的 **Sound Cues**(音效提示) 生成音效。这需要一个来自 ElevenLabs、SunoAPI 或你自己的兼容服务器的 **Music & Sound Effects**(音乐与音效) 账号。要添加一个，打开 **Connections → Add account**(连接 → 添加账号)，点击 **Music**。见[添加音乐与音效账号](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account)和[生成音效与音乐](../game/game-assets.md#generated-sound-effects-and-music)。
 
 ## 故障排查
 

@@ -48,7 +48,7 @@ Marinaraはアカウントのアドレス、キー、モデル、**Request timeo
 
 **Add account**(アカウントの追加)ウィンドウで求められるのはキーかアドレスだけです。後で変更するには、**Connections**(接続)でアカウントの**⋯**をクリックし、**Edit account**(アカウントの編集)を開きます。Audioアカウントを選んだ場合は、この手順を飛ばしてください。設定値はアカウントから取得します。
 
-1. **Address**(アドレス)を確認します。サービスごとのデフォルト値は下の表のとおりです。プロキシか自分で動かすサーバーを使う場合だけ変更します。
+1. **Address**(アドレス)を確認します。サービスごとのデフォルト値は下の表のとおりです。プロキシか自分で動かすサーバーを使う場合だけ変更します。**OpenAI-compatible**(OpenAI互換)の場合、アドレスにはサーバーの`/v1`のアドレスか、`/audio/speech`で終わる音声用の完全なURLを指定できます。
 2. **API key**(APIキー)にキーを貼り付けます。既存のキーをそのまま使うときは、伏せ字の点を残しておきます。キーを削除するときは、欄を空にします。
 3. モデルを選ぶか、サービスが対応する別のモデルIDを入力します。
 
@@ -64,6 +64,22 @@ Marinaraはアカウントのアドレス、キー、モデル、**Request timeo
 ### PocketTTS
 
 PocketTTSはMarinaraに内蔵されていません。[公式PocketTTSサーバー](https://github.com/kyutai-labs/pocket-tts)を別途インストールし、`uvx pocket-tts serve`で起動してください。Marinaraがダウンロードや管理をすることはありません。公式サーバーは`http://localhost:8000`を使います。ホストやポートを変えていなければ、**Address**はこの値のままにします。Marinaraは公式のmultipart `/tts` APIを検出します。[OpenAI互換PocketTTSラッパー](https://github.com/teddybear082/pocket-tts-openai_streaming_server)用の独自URLも引き続き使えます。
+
+<a id="your-own-speech-server"></a>
+
+### 自分の音声サーバー
+
+KokoroやAllTalkなど、OpenAIの音声形式を受け付ける音声サーバーを自分で動かしている場合は、**Own speech server**(自分の音声サーバー)を使います。Marinaraがそのサーバーをインストールしたり起動したりすることはありません。
+
+1. 上部バーの**Connections**(接続)をクリックし、**Add**(追加)をクリックします。
+2. 種類のチップで**Voice**(音声)をクリックし、**Own speech server**をクリックします。このタイルには**Self-hosted**(セルフホスト)のタグが付いています。
+3. **Server address**(サーバーのアドレス)にアドレスを入力します。サーバーの`/v1`のアドレス(`http://localhost:8880/v1`など)か、`/audio/speech`で終わる音声用の完全なURLを使えます。
+4. サーバーにキーが必要な場合は、**API key (optional)**(APIキー、任意)に貼り付けます。**Connect**(接続)をクリックします。
+5. **Found in … — use it for:**で**Voice**にチェックを入れ、**Done**(完了)をクリックします。
+
+`/audio/speech`で終わるアドレスは、入力したとおりに読み上げに使います。それ以外のアドレスには、パスに`/audio/speech`を追加します。`?api-version=2`のようなクエリー文字列は、すべてのリクエストに残ります。声の一覧とモデルの一覧も、同じサーバーから取得します。
+
+うまくいかなかった場合: 「TTS provider unreachable」というエラーは、Marinaraがサーバーに到達できなかったことを示します。サーバーが動いていること、**Server address**のホストとポートが正しいことを確認してください。
 
 <a id="request-timeout"></a>
 
@@ -203,7 +219,7 @@ Marinaraは生成した音声をブラウザーに保存し、同じ行を2回�
 - **一覧に声がない**: **Voice**の行にモデルと有効なキーがあることを確認し、**Refresh voices from provider**をクリックしてください。公式PocketTTSサーバーでは、Marinara内蔵の一覧を使います。互換PocketTTSラッパーの場合は、`<Base URL>/v1/voices`が応答するか確かめてください。
 - **ElevenLabsが読み上げない**: プレースホルダーの「Select an ElevenLabs voice」ではなく、実際の声を選んでください。**Model**が読み上げモデルであり、IDに`ttv`を含む音声デザイン用モデルでないことも確認します。
 - **行が「No audio after 60 s」で止まる**: 音声サーバーにもっと時間が必要です。メッセージに示された場所で**Request timeout (seconds)**の値を大きくしてください。[リクエストのタイムアウト](#request-timeout)を参照してください。
-- **ローカルアドレスにある自前のサーバーがブロックされる**: `.env`で`TTS_LOCAL_URLS_ENABLED`をオンにします。これで、OpenAI-compatibleやElevenLabs形式のサーバーについて、Marinaraがローカルアドレスやプライベートアドレスへ接続できるようになります。PocketTTSにこの設定は不要です。[サーバー設定リファレンス](../CONFIGURATION.md)を参照してください。
+- **ローカルアドレスにある自前のサーバーがブロックされる**: `.env`で`TTS_LOCAL_URLS_ENABLED`をオンにします。これで、ElevenLabs形式のサーバーについて、Marinaraがローカルアドレスやプライベートアドレスへ接続できるようになります。PocketTTSと、**Own speech server**(自分の音声サーバー)などのOpenAI-compatibleのサーバーには、この設定は不要です。[サーバー設定リファレンス](../CONFIGURATION.md)を参照してください。
 - **すぐに試す**: **Voice settings**(音声の設定)で**Preview**(試聴)をクリックすると、現在の設定で短いサンプルを聞けます。
 
 ## リファレンス: 音楽、効果音、Gacha Forge
@@ -214,13 +230,13 @@ Marinaraは生成した音声をブラウザーに保存し、同じ行を2回�
 
 ### 互換オーディオサーバーでGameの音楽と効果音を生成する
 
-1. **Connections**(接続)で、**Music & Sound Effects**(音楽と効果音)のアカウントを**Edit model**(モデルの編集)で開き、**Custom compatible server**(カスタム互換サーバー)を選びます。**Add account**(アカウントの追加)ウィンドウには、この種類のアカウント用のタイルはありません。このアカウントは、アップグレードかインポートによって作られます([アカウントリファレンス](../connections/providers-reference.md#music--sound-effects)を参照)。
-2. 音楽や効果音のサーバーのアドレス、キー、モデルを入力します。
+1. **Connections → Add account**(接続 → アカウントの追加)で**Music**(音楽)をクリックし、**Own music server**(自分の音楽サーバー)をクリックします。**Server address**(サーバーのアドレス)とキーを入力して、**Connect**(接続)をクリックします。アカウントのモデルエディターが開きます。既存の**Music & Sound Effects**(音楽と効果音)のアカウントを変更する場合は、代わりに**Edit model**(モデルの編集)でそのアカウントを開き、**Custom compatible server**(カスタム互換サーバー)を選びます。
+2. アドレスとキーを確認し、音楽や効果音のサーバーのモデルを入力します。
 3. **Generation API format**を設定し、サーバーが提供するエンドポイントパスを入力します。パスが空の機能は使えません。
 4. **Music generation**(音楽生成)、**Sound-effect generation**(効果音生成)、またはその両方をオンにします。
 5. Gameのセットアップかゲームの音声設定で、このアカウントを選びます。読み上げ用のアカウントは、**Voice**(音声)の役割の設定で別に選んでおきます。
 
-エンドポイントのパスは、アカウントのBase URLに追加されます。`http://localhost:8002/v1`の場合は`chat/completions`を指定すると、`/v1/chat/completions`にアクセスします。ローカルのHTTPエンドポイントには、ほかのローカル互換オーディオリクエストと同じく、`.env`で`TTS_LOCAL_URLS_ENABLED=true`の設定が必要です。
+エンドポイントのパスは、アカウントのBase URLに追加されます。`http://localhost:8002/v1`の場合は`chat/completions`を指定すると、`/v1/chat/completions`にアクセスします。ローカルのHTTPエンドポイントには、`.env`で`TTS_LOCAL_URLS_ENABLED=true`の設定が必要です。
 
 対応するAPI形式は次の2種類です。
 

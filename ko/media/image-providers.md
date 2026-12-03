@@ -72,6 +72,8 @@ Roleplay 채팅에서는 `/illustrate` 명령어를 써도 됩니다. [슬래시
 - **SD Web UI**와 **Draw Things**: 소프트웨어를 프로그램 인터페이스가 켜진 상태로 실행하세요. Marinara는 Draw Things를 AUTOMATIC1111 서버처럼 다룹니다(이 앱은 macOS나 iOS에서 실행됩니다).
 - **Block Entropy**: Marinara에는 전용 처리 방식이 없어서 OpenAI 호환 요청을 보냅니다. 호환 여부는 확인되지 않았습니다. 본격적으로 쓰기 전에 **Test image**로 시험해 보세요.
 
+**OpenAI (DALL-E)**, **xAI / Grok Imagine**, **Together AI**, **OpenAI-compatible**(OpenAI 호환) 계정에는 서비스 문서에 나온 주소를 입력하세요. Marinara는 주소 끝에 `/images/generations`를 붙이고, 참조 이미지를 보낼 때는 `/images/edits`를 붙이며, `?api-version=…` 같은 쿼리는 그대로 유지합니다. `https://example.com`처럼 경로가 없는 주소에는 `/v1/images/generations`가 붙습니다. 이미 `/images/generations`나 `/images/edits`로 끝나는 주소는 그대로 쓰고, 필요하면 마지막 부분만 둘 중 알맞은 쪽으로 바꿉니다. 예외는 두 가지입니다. `https://nano-gpt.com/api/v1` 같은 NanoGPT 주소는 NanoGPT의 `/v1/images/generations`로 보내고, **OpenAI-compatible** 계정의 Gemini 이미지 모델은 대신 그 주소의 `/chat/completions`로 보냅니다.
+
 ## 별도 설정이 필요한 서비스
 
 ### GPT Image 2.6
@@ -92,7 +94,7 @@ GPT Image 2.6은 짧게 반복 재생되는 GIF도 만들 수 있습니다. Mari
 | 보내는 그림 | 없음. GIF는 프롬프트만으로 그립니다 |
 | 투명 배경 | 지원하지 않음 |
 
-OpenAI는 더 많은 프레임을 허용하지만 GIF 하나에 허용되는 픽셀 수는 공개하지 않으므로, Marinara는 작은 프레임 12개까지만 씁니다. **ChatGPT (Codex login)**, **OpenRouter Images**, **NanoGPT**, ToAPIs와 그 밖의 서비스는 GIF를 만들 수 없습니다. Marinara는 아무것도 보내기 전에 이런 요청을 거부하므로 비용이 전혀 들지 않습니다. **OpenAI-compatible**(OpenAI 호환) 계정에는 OpenAI와 같은 방식으로 요청을 보내 봅니다.
+OpenAI는 더 많은 프레임을 허용하지만 GIF 하나에 허용되는 픽셀 수는 공개하지 않으므로, Marinara는 작은 프레임 12개까지만 씁니다. **ChatGPT (Codex login)**, **OpenRouter Images**, **NanoGPT**, ToAPIs와 그 밖의 서비스는 GIF를 만들 수 없습니다. Marinara는 아무것도 보내기 전에 이런 요청을 거부하므로 비용이 전혀 들지 않습니다. **OpenAI-compatible** 계정에는 OpenAI와 같은 방식으로 요청을 보내 봅니다.
 
 실패한 GIF를 정지 이미지로 대신하는 일은 없습니다. 서비스가 정지 이미지로 응답하면 요청은 실패합니다. **Images** 작업의 **If it fails**(실패하면) 모델은 GIF를 만들 수 있을 때만 시도합니다.
 

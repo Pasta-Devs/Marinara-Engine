@@ -16,7 +16,7 @@
 
 1. 상단 바에서 **Connections**(연결)를 클릭하세요. 오른쪽에 패널이 열립니다. 아직 계정이 없으면 패널에 **Where do your models come from?**(모델을 어디서 가져오나요?)라는 질문과 몇 가지 서비스가 표시됩니다. **Built-in model**(내장 모델)이 아닌 서비스를 클릭하세요. **Add account** 창이 키 단계에서 열립니다. 4단계로 가세요.
 2. **Add**(추가)를 클릭하세요. **Add account** 창이 열리고 서비스 목록 하나가 표시됩니다.
-3. 원하는 서비스를 클릭하세요. **Search providers**(제공자 검색)에 입력해 찾거나 **Text**(텍스트), **Image**(이미지), **Video**(동영상), **Voice**(음성)를 클릭해 해당 유형을 만드는 서비스만 표시하세요. 각 타일에는 서비스가 제공하는 유형이 표시됩니다.
+3. 원하는 서비스를 클릭하세요. **Search providers**(제공자 검색)에 입력해 찾거나 **Text**(텍스트), **Image**(이미지), **Video**(동영상), **Voice**(음성), **Decision**(결정), **Music**(음악)을 클릭해 해당 유형을 만드는 서비스만 표시하세요. 각 타일에는 서비스가 제공하는 유형이 표시됩니다.
 4. **API key**(API 키)를 클릭하고 키를 붙여넣으세요. 눈 모양 버튼을 클릭해 키를 빠짐없이 붙여넣었는지 확인하세요.
 5. **Connect**(연결)를 클릭하세요. Marinara가 키를 테스트합니다. 키가 작동하면 **Connected**(연결됨)와 함께 찾은 모델 수가 표시됩니다.
 6. **Found in … — use it for:** 아래의 각 행은 **Main**이나 **Images** 같은 작업입니다. Marinara가 찾은 모델을 쓸 작업을 체크하세요. 서비스가 모델 목록을 제공하지 않으면 행에 모델 ID를 입력하세요. **Done**(완료)을 클릭하세요. 작업을 지정하지 않고 계정을 유지하려면 **Skip**을 클릭하세요.
@@ -38,11 +38,25 @@
 키 단계에는 다음 필드도 표시됩니다. 필요할 때만 입력하고, 그 외에는 비워 두세요.
 
 - **Name (optional)**(이름, 선택 사항): 패널에 표시되는 이름입니다. 비워 두면 서비스 이름을 씁니다. 같은 서비스의 두 번째 계정에는 `OpenAI · …a1b2`처럼 키의 마지막 4자가 붙습니다.
-- **Address**(주소): Marinara가 요청을 보내는 곳입니다. 비워 두면 Marinara가 서비스 자체 주소를 씁니다. 프록시, 게이트웨이, 직접 운영하는 서버를 쓸 때만 입력하세요. 내 컴퓨터에서 로그인하는 서비스에는 이 필드가 표시되지 않습니다.
+- **Address**(주소): Marinara가 요청을 보내는 곳입니다. 비워 두면 Marinara가 서비스 자체 주소를 씁니다. 프록시, 게이트웨이, 직접 운영하는 서버를 쓸 때만 입력하세요. 내 컴퓨터에서 로그인하는 서비스에는 이 필드가 표시되지 않습니다. OpenAI 채팅 형식을 쓰는 서비스라면 `/chat/completions`로 끝나는 전체 주소를 입력해도 됩니다. Marinara는 모든 요청에 그 앞부분을 씁니다.
 - **Requests per minute**(분당 요청 수): 이 계정에서 Marinara의 요청 속도를 늦춥니다. 비워 두면 제한이 없습니다. 1~600 사이의 값을 쓸 수 있습니다.
 - **Parallel jobs**(병렬 작업 수): 동시에 실행되는 요청 수입니다. 비워 두면 제한이 없습니다. 다만 내 컴퓨터나 홈 네트워크에 있는 Custom 계정(또는 자체 호스팅으로 표시된 계정)은 비워 두면 한 번에 2개씩 실행합니다. 1~16 사이의 값을 쓸 수 있습니다. **Edit account**(계정 편집)에서는 같은 설정이 **Parallel requests**(병렬 요청 수)라는 이름으로 표시됩니다. 실행할 자리가 날 때까지 기다리는 요청은 작업 순서에 따라 처리됩니다. 답변 전에 실행되는 에이전트, 답변, 답변과 동시에 또는 이후에 실행되는 에이전트, 나머지 작업 순입니다. 2개 이상으로 설정하면 답변이 실행될 자리는 항상 비어 있습니다.
 
 키 대신 내 컴퓨터의 로그인을 쓰는 서비스도 있습니다. 이런 서비스에는 **Sign in**(로그인) 태그가 붙고 키 입력란이 없습니다. [Claude, ChatGPT, Grok 구독 연결](subscription-clis.md)을 참고하세요. 내 컴퓨터의 서버라면 [로컬 모델 또는 자체 호스팅 모델 연결하기](local-self-hosted.md)를 참고하세요. 테스트가 실패하면 **Continue anyway**(그래도 계속)가 나타납니다. 이 버튼은 테스트를 통과하지 않은 채로 계정을 저장합니다.
+
+<a id="adding-a-music--sound-effects-account"></a>
+
+### Music & Sound Effects 계정 추가하기
+
+**Music & Sound Effects**(음악 및 효과음) 계정은 Game Mode(게임 모드), Roleplay(롤플레이)의 **Sound Cues**(사운드 큐), Gacha Forge 같은 에이전트에 쓸 음악을 작곡하고 효과음을 만듭니다. 메시지를 소리 내어 읽어 주는 음성 계정과는 별개입니다.
+
+1. **Add account**에서 **Music**을 클릭하세요. 목록에 **ElevenLabs**, **SunoAPI**, **Own music server**(자체 음악 서버)가 표시됩니다.
+2. 사용할 서비스를 클릭하세요.
+3. 그 서비스의 API 키를 붙여넣으세요. **Own music server**라면 먼저 **Server address**(서버 주소)를 입력하세요. 이 서버의 키는 선택 사항입니다.
+4. **Connect**를 클릭하세요. Marinara는 키를 테스트하지 않고 계정을 저장합니다. 효과음은 켜집니다. 음악은 **ElevenLabs**와 **Own music server**에서 켜집니다. SunoAPI 음악은 다음 단계에서 콜백 URL을 추가할 때까지 꺼져 있습니다. **ElevenLabs**라면 창이 닫히고 계정을 바로 쓸 수 있습니다.
+5. **SunoAPI**나 **Own music server**라면 계정의 모델 편집기가 열립니다. SunoAPI라면 **SunoAPI music callback URL**(SunoAPI 음악 콜백 URL)을 입력하고 **Music generation**(음악 생성)을 켜세요. 직접 운영하는 서버라면 **Generation API format**(생성 API 형식)을 고르고 엔드포인트 경로를 입력하세요. 그런 다음 저장하세요.
+
+처음 추가한 Music & Sound Effects 계정이 기본 계정이 되며, Game 설정의 **Use the default Music & Sound Effects account**(기본 음악 및 효과음 연결 사용)는 이 계정을 씁니다. 키를 확인하려면 **Edit model**(모델 편집)로 계정의 모델을 열고 **Generate test music**(테스트 음악 생성)을 클릭하세요. 테스트 트랙마다 서비스 요금이 발생할 수 있습니다. 서비스별 세부 사항은 [Music & Sound Effects](providers-reference.md#music--sound-effects)를 참고하세요.
 
 ### 계정 없이 채팅 시작하기
 
@@ -109,7 +123,7 @@
 - 목록이 길면 **Claude**, **GPT**, **DeepSeek** 같은 버튼으로 한 번에 한 모델 계열만 볼 수 있습니다. **All**(전체)을 클릭하면 다시 모든 모델이 표시됩니다. 검색 상자에는 이 버튼이 적용되지 않습니다.
 - **Follow Main**(메인 따르기)은 채팅에 따로 고른 모델을 지웁니다. **Shuffle**(셔플)은 매번 다른 모델을 고릅니다.
 
-여기서 고른 모델은 그 채팅에만 적용됩니다. 고른 뒤에 나오는 메시지에는 **Make it my Main model**(내 메인 모델로 설정)과 **Undo**(되돌리기)가 있습니다. Game Mode(게임 모드)에서는 이 필드의 라벨이 **Game Master model**(GM / 파티 모델)입니다.
+여기서 고른 모델은 그 채팅에만 적용됩니다. 고른 뒤에 나오는 메시지에는 **Make it my Main model**(내 메인 모델로 설정)과 **Undo**(되돌리기)가 있습니다. Game Mode에서는 이 필드의 라벨이 **Game Master model**(GM / 파티 모델)입니다.
 
 ## 자주 나는 오류
 

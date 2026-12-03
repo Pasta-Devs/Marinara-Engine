@@ -160,7 +160,9 @@ Marinara는 요청을 각 에셋의 카테고리, 폴더 이름, 파일 이름, 
 
 Game Mode는 **Music & Sound Effects**(음악 및 효과음) 계정으로 효과음과 음악을 생성할 수 있습니다. ElevenLabs, SunoAPI, 또는 사용자 지정 호환 서버를 고르세요. 새 소리나 트랙을 만들 때마다 그 서비스 계정을 사용합니다. 기본 제공 오디오는 생성 없이도 계속 쓸 수 있습니다.
 
-**시작하기 전에:** **Music & Sound Effects** 계정이 필요합니다. **Add account**(계정 추가) 창에는 이 계정용 타일이 없습니다. 이런 계정은 업그레이드나 가져오기로 생기며, 가져오기는 **Connections**의 **Import a backup**(백업 가져오기)으로 합니다. [제공자 설정과 제한](../connections/providers-reference.md#music--sound-effects)을 참고하세요.
+**시작하기 전에:** **Music & Sound Effects** 계정이 필요합니다. **Connections → Add account**(연결 → 계정 추가)에서 **Music**을 클릭한 다음 사용할 서비스를 클릭하세요. [Music & Sound Effects 계정 추가하기](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account)를 참고하세요. 이런 계정이 없으면 설정 마법사의 **Game Audio**(게임 오디오) 카드에 같은 창을 여는 **Add account** 버튼이 있습니다.
+
+나중에 계정을 바꾸는 방법은 다음과 같습니다.
 
 1. **Connections**에서 **Edit model**(모델 편집)로 계정의 모델을 여세요.
 2. 서비스를 고르고 키를 입력한 다음 음악 모델과 효과음 모델을 선택하세요. SunoAPI 음악에는 공개 HTTPS 콜백 URL도 필요합니다. 사용자 지정 서버에는 엔드포인트 경로가 필요합니다.
@@ -169,7 +171,7 @@ Game Mode는 **Music & Sound Effects**(음악 및 효과음) 계정으로 효과
 
 그다음 게임을 만들 때 켜세요.
 
-1. 설정 마법사의 **Features** 단계에서 **Game Audio**(게임 오디오) 카드를 찾으세요.
+1. 설정 마법사의 **Features** 단계에서 **Game Audio** 카드를 찾으세요.
 2. 계정 선택에서 내 계정을 고르거나 **Use the default Music & Sound Effects account**(기본 음악 및 효과음 연결 사용)를 그대로 두세요.
 3. **Sound effects**(효과음)와 **Music**을 켠 채로 두거나, 원하지 않는 쪽을 끄세요.
 

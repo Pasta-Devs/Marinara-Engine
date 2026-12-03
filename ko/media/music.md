@@ -2,6 +2,8 @@
 
 **Music DJ**는 장면에 어울리는 배경 음악을 재생합니다. 이 가이드에서는 Spotify, YouTube 또는 직접 가진 오디오 파일을 연결하고, 음악 플레이어를 쓰고, Game Mode(게임 모드)와 Conversation(대화)에서 음악을 쓰는 방법을 설명합니다.
 
+Music DJ는 이미 있는 곡을 재생합니다. Marinara가 새 음악과 효과음을 만들게 하려면 [음악과 효과음 생성하기](#generate-music-and-sound-effects)를 참고하세요.
+
 ## Music DJ란
 
 **Music DJ**는 선택해서 설치하는 다운로드 가능한 에이전트입니다. 에이전트는 채팅 뒤에서 실행되는 도우미입니다. 답변이 나올 때마다 장면의 분위기를 읽고 어울리는 음악을 재생할 수 있습니다.
@@ -163,6 +165,12 @@ Conversation에서는 Music DJ를 에이전트로 추가할 수 없습니다. �
 2. **Music**을 켜세요("Let characters play songs through the active Music Player").
 
 그러면 캐릭터가 Spotify용으로 곡 이름을 대거나 YouTube용으로 트랙을 설명할 때 Marinara가 현재 소스로 재생합니다. Music DJ를 어디에서도 켜지 않았어도 동작합니다. Spotify 연결이나 저장된 YouTube 키만 있으면 됩니다. Spotify가 연결되지 않았거나 재생 권한이 없으면 Spotify 곡 명령어는 아무 동작도 하지 않고 오류도 표시하지 않습니다.
+
+<a id="generate-music-and-sound-effects"></a>
+
+## 음악과 효과음 생성하기
+
+Marinara는 Music DJ 없이도 새 연주곡을 작곡하고 효과음을 만들 수 있습니다. Game Mode와 Gacha Forge는 둘 다 만들고, Roleplay의 **Sound Cues**(사운드 큐)는 효과음을 만듭니다. 이 기능에는 ElevenLabs, SunoAPI 또는 직접 운영하는 호환 서버의 **Music & Sound Effects**(음악 및 효과음) 계정이 필요합니다. 계정을 추가하려면 **Connections → Add account**(연결 → 계정 추가)를 열고 **Music**을 클릭하세요. [Music & Sound Effects 계정 추가하기](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account)와 [효과음과 음악 생성](../game/game-assets.md#generated-sound-effects-and-music)을 참고하세요.
 
 ## 문제 해결
 

@@ -164,7 +164,7 @@ DeepSeekには、**OpenAI**にDeepSeekのアドレスを指定するのではな
 
 ### OpenAI-compatible
 
-**OpenAI-compatible**は、Ollama、LM Studio、KoboldCppなど、OpenAIのリクエスト形式を受け付けるサーバーやプロキシに接続します。**Add account**(アカウントの追加)ウィンドウでは、**OpenAI-compatible address**(OpenAI互換のアドレス)として表示されます。ほとんどのローカルサーバーでは、キーは空のままでかまいません。アドレスは自分で入力します。[ローカルモデルやセルフホストモデルへの接続](local-self-hosted.md)を参照してください。Marinaraが自分で動かす小さなモデルについては、[内蔵モデルのセットアップ](local-model.md)を参照してください。
+**OpenAI-compatible**は、Ollama、LM Studio、KoboldCppなど、OpenAIのリクエスト形式を受け付けるサーバーやプロキシに接続します。**Add account**(アカウントの追加)ウィンドウでは、**OpenAI-compatible address**(OpenAI互換のアドレス)として表示されます。ほとんどのローカルサーバーでは、キーは空のままでかまいません。アドレスには、サーバーの`/v1`のアドレスか、`/chat/completions`で終わるチャット用の完全なアドレスを自分で入力します。[ローカルモデルやセルフホストモデルへの接続](local-self-hosted.md)を参照してください。Marinaraが自分で動かす小さなモデルについては、[内蔵モデルのセットアップ](local-model.md)を参照してください。
 
 ## 画像と動画
 
@@ -185,9 +185,11 @@ OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI、Googleの画像と動画�
 | ソース | 内容 |
 | --- | --- |
 | ElevenLabs | キャラクターの声とナレーション。 |
-| OpenAI-compatible | OpenAI、またはOpenAIの音声形式に合わせた任意のサーバー。 |
+| OpenAI-compatible | OpenAI、またはOpenAIの音声形式に合わせた任意のサーバー。アドレスには、`/audio/speech`で終わる音声用の完全なURLも使えます。 |
 | PocketTTS | 自分のコンピューターで動かす無料の音声サーバー。 |
 | xAI Voice | xAIの音声サービス。 |
+
+**Add**(追加)で種類のチップの**Voice**(音声)を選ぶと、**ElevenLabs**、**PocketTTS**、**Own speech server**(自分の音声サーバー)、コンピューターで動かせる場合は**Built-in model (TTS)**(内蔵モデル)、そしてキーで音声合成も使えるチャットサービス(OpenAI、xAI、NanoGPT)が表示されます。**Own speech server**は、KokoroやAllTalkのように自分で動かすOpenAI互換の音声サーバーで、**Server address**(サーバーのアドレス)と任意のキーを指定します。[自分の音声サーバー](../media/tts-setup.md#your-own-speech-server)を参照してください。
 
 ソースごとに、デフォルトのアドレスとモデルが入力されます。**Default voice**(デフォルトの声)は、キャラクターごとの声など、より細かい指定がないときに使われる声です。**Request timeout (seconds)**(リクエストのタイムアウト、秒単位)は、Marinaraが読み上げる1行を待つ時間です。音声サーバーが遅い場合は値を大きくしてください。
 
@@ -197,13 +199,13 @@ Marinaraがデフォルトで使う音声アカウントを選ぶには、**Jobs
 
 ## Music & Sound Effects
 
-この種類のアカウントは、読み上げとは別に、インストゥルメンタルの音楽と効果音を作ります。**Add account**(アカウントの追加)ウィンドウには、このアカウント用のタイルはありません。これらのアカウントは、アップグレード(下記を参照)かインポートによって作られます。編集は**Edit model**(モデルの編集)で行い、そこでサービスを選んで、**Music generation**(音楽生成)、**Sound-effect generation**(効果音生成)、またはその両方をオンにします。Gameのセットアップでは**Music & Sound Effects account**(音楽と効果音のアカウント)でアカウントを指定します。デフォルトの選択肢は**Use the default Music & Sound Effects account**(デフォルトの音楽と効果音のアカウントを使用)です。
+この種類のアカウントは、読み上げとは別に、インストゥルメンタルの音楽と効果音を作ります。追加するには、**Add account**(アカウントの追加)で**Music**(音楽)をクリックし、**ElevenLabs**、**SunoAPI**、**Own music server**(自分の音楽サーバー)のいずれかをクリックします。[Music & Sound Effectsのアカウントを追加する](connecting-to-a-provider.md#adding-a-music--sound-effects-account)を参照してください。アップグレード(下記を参照)やインポートで作られることもあります。編集は**Edit model**(モデルの編集)で行い、そこでサービスを選んで、**Music generation**(音楽生成)、**Sound-effect generation**(効果音生成)、またはその両方をオンにします。Gameのセットアップでは**Music & Sound Effects account**(音楽と効果音のアカウント)でアカウントを指定します。デフォルトの選択肢は**Use the default Music & Sound Effects account**(デフォルトの音楽と効果音のアカウントを使用)です。
 
 サービスは次のとおりです。
 
 - **ElevenLabs**: デフォルトのアドレスは`https://api.elevenlabs.io`です。ElevenLabsのキーが必要です。音楽と効果音には別々のモデル欄があります。
 - **SunoAPI**: デフォルトのアドレスは`https://apibox.erweima.ai`です。[sunoapi.org](https://sunoapi.org/)のキーが必要で、音楽をオンにする場合は公開HTTPSの**SunoAPI music callback URL**(SunoAPIの音楽コールバックURL)も必要です。これはSunoAPI独自のサービスで、Sunoのサブスクリプションへのサインインではありません。
-- **Custom compatible server**(カスタム互換サーバー): 自分のサーバーのアドレスです。音楽または効果音の明示的なエンドポイントパスと、対応するリクエスト形式が必要です。[互換オーディオの入出力仕様](../media/tts-setup.md#game-music-and-sound-effects-on-a-compatible-audio-server)を参照してください。
+- **Custom compatible server**(カスタム互換サーバー、**Add account**では**Own music server**): 自分のサーバーのアドレスです。音楽または効果音の明示的なエンドポイントパスと、対応するリクエスト形式が必要です。[互換オーディオの入出力仕様](../media/tts-setup.md#game-music-and-sound-effects-on-a-compatible-audio-server)を参照してください。
 
 注意点:
 

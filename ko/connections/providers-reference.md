@@ -165,7 +165,7 @@ DeepSeek에 연결할 때는 **OpenAI**에 DeepSeek의 주소를 지정하지 �
 
 ### OpenAI-compatible
 
-**OpenAI-compatible**은 Ollama, LM Studio, KoboldCpp처럼 OpenAI 요청 형식을 받는 서버나 프록시를 연결합니다. **Add account** 창에서는 **OpenAI-compatible address**(OpenAI 호환 주소)로 표시됩니다. 로컬 서버는 대부분 키를 비워 두어도 됩니다. 주소는 직접 입력합니다. [로컬 모델 또는 자체 호스팅 모델 연결하기](local-self-hosted.md)를 참고하세요. Marinara가 직접 실행하는 소형 모델은 [내장 모델 설정](local-model.md)을 참고하세요.
+**OpenAI-compatible**은 Ollama, LM Studio, KoboldCpp처럼 OpenAI 요청 형식을 받는 서버나 프록시를 연결합니다. **Add account** 창에서는 **OpenAI-compatible address**(OpenAI 호환 주소)로 표시됩니다. 로컬 서버는 대부분 키를 비워 두어도 됩니다. 주소는 직접 입력하며, 서버의 `/v1` 주소나 `/chat/completions`로 끝나는 전체 채팅 주소를 쓸 수 있습니다. [로컬 모델 또는 자체 호스팅 모델 연결하기](local-self-hosted.md)를 참고하세요. Marinara가 직접 실행하는 소형 모델은 [내장 모델 설정](local-model.md)을 참고하세요.
 
 ## 이미지와 동영상
 
@@ -186,9 +186,11 @@ OpenAI, OpenRouter, xAI, NanoGPT, Arli AI, Z.AI, Google의 이미지 및 동영�
 | 소스 | 설명 |
 | --- | --- |
 | ElevenLabs | 캐릭터 목소리와 내레이션을 제공합니다. |
-| OpenAI-compatible | OpenAI, 또는 OpenAI의 음성 형식을 그대로 따르는 서버입니다. |
+| OpenAI-compatible | OpenAI, 또는 OpenAI의 음성 형식을 그대로 따르는 서버입니다. `/audio/speech`로 끝나는 전체 음성 URL을 주소로 쓸 수도 있습니다. |
 | PocketTTS | 내 컴퓨터에서 직접 실행하는 무료 음성 서버입니다. |
 | xAI Voice | xAI의 음성 서비스입니다. |
+
+**Add**의 **Voice** 유형 칩에는 **ElevenLabs**, **PocketTTS**, **Own speech server**(자체 음성 서버), 내 컴퓨터에서 실행할 수 있을 때의 **Built-in model (TTS)**(내장 모델, TTS), 그리고 키로 음성도 이용할 수 있는 채팅 서비스인 OpenAI, xAI, NanoGPT가 표시됩니다. **Own speech server**는 Kokoro나 AllTalk처럼 직접 운영하는 OpenAI 호환 음성 서버로, **Server address**(서버 주소)와 선택 사항인 키를 씁니다. [직접 운영하는 음성 서버](../media/tts-setup.md#your-own-speech-server)를 참고하세요.
 
 소스마다 기본 주소와 모델이 채워집니다. **Default voice**(기본 음성)는 캐릭터별 음성처럼 더 구체적인 설정이 없을 때 쓰는 음성입니다. **Request timeout (seconds)**(요청 제한 시간, 초)는 Marinara가 음성 대사 한 줄을 기다리는 시간입니다. 음성 서버가 느리다면 값을 올리세요.
 
@@ -198,13 +200,13 @@ Marinara가 기본으로 쓸 음성 계정을 고르려면 **Jobs**(작업) 페�
 
 ## Music & Sound Effects
 
-이 계정 유형은 음성과 별개로 연주곡과 효과음을 만듭니다. **Add account** 창에는 이 유형의 타일이 없습니다. 이런 계정은 업그레이드(아래 참고)나 가져오기로 생깁니다. 계정은 **Edit model**(모델 편집)에서 편집하며, 여기서 서비스를 고르고 **Music generation**(음악 생성), **Sound-effect generation**(효과음 생성) 또는 둘 다 켭니다. Game 설정에서는 **Music & Sound Effects account**(음악 및 효과음 연결)에서 계정을 고르며, 기본 선택은 **Use the default Music & Sound Effects account**(기본 음악 및 효과음 연결 사용)입니다.
+이 계정 유형은 음성과 별개로 연주곡과 효과음을 만듭니다. 계정을 추가하려면 **Add account**에서 **Music**(음악)을 클릭한 다음 **ElevenLabs**, **SunoAPI**, **Own music server**(자체 음악 서버) 중 하나를 클릭하세요. [Music & Sound Effects 계정 추가하기](connecting-to-a-provider.md#adding-a-music--sound-effects-account)를 참고하세요. 업그레이드(아래 참고)나 가져오기로도 계정이 생길 수 있습니다. 계정은 **Edit model**(모델 편집)에서 편집하며, 여기서 서비스를 고르고 **Music generation**(음악 생성), **Sound-effect generation**(효과음 생성) 또는 둘 다 켭니다. Game 설정에서는 **Music & Sound Effects account**(음악 및 효과음 연결)에서 계정을 고르며, 기본 선택은 **Use the default Music & Sound Effects account**(기본 음악 및 효과음 연결 사용)입니다.
 
 서비스는 다음과 같습니다.
 
 - **ElevenLabs**: 기본 주소는 `https://api.elevenlabs.io`입니다. ElevenLabs 키가 필요합니다. 음악과 효과음의 모델 입력란이 따로 있습니다.
 - **SunoAPI**: 기본 주소는 `https://apibox.erweima.ai`입니다. [sunoapi.org](https://sunoapi.org/)의 키가 필요하며, 음악을 켜면 공개 HTTPS **SunoAPI music callback URL**(SunoAPI 음악 콜백 URL)도 필요합니다. Suno 구독 로그인이 아닌 SunoAPI 자체 서비스입니다.
-- **Custom compatible server**(사용자 지정 호환 서버): 내 서버의 주소입니다. 명시적인 음악 또는 효과음 엔드포인트 경로와 지원하는 요청 형식이 필요합니다. [호환 오디오 규약](../media/tts-setup.md#game-music-and-sound-effects-on-a-compatible-audio-server)을 참고하세요.
+- **Custom compatible server**(사용자 지정 호환 서버): **Add account**에서는 **Own music server**로 표시됩니다. 내 서버의 주소입니다. 명시적인 음악 또는 효과음 엔드포인트 경로와 지원하는 요청 형식이 필요합니다. [호환 오디오 규약](../media/tts-setup.md#game-music-and-sound-effects-on-a-compatible-audio-server)을 참고하세요.
 
 참고 사항:
 

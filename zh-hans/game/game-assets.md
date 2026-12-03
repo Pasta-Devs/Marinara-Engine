@@ -160,7 +160,9 @@ Marinara 会拿请求去和每个素材的分类、文件夹名、文件名和�
 
 Game Mode 可以通过 **Music & Sound Effects**(音乐与音效) 账号生成音效和音乐。可以选择 ElevenLabs、SunoAPI 或自定义兼容服务器。每段新音效或新曲目都会用到那个服务的账号。自带音频无需生成，始终可用。
 
-**开始之前：** 你需要一个 **Music & Sound Effects** 账号。**Add account**(添加账号) 窗口里没有它的按钮。这类账号来自升级或导入（**Connections** 里的 **Import a backup**(导入备份)）。见[服务商设置和限制](../connections/providers-reference.md#music--sound-effects)。
+**开始之前：** 你需要一个 **Music & Sound Effects** 账号。在 **Connections → Add account**(连接 → 添加账号) 里点击 **Music**，再点击你的服务。见[添加音乐与音效账号](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account)。如果还没有这类账号，设置向导里的 **Game Audio**(游戏音频) 卡片上会有一个 **Add account** 按钮，点击会打开同一个窗口。
+
+之后要修改这个账号：
 
 1. 在 **Connections** 里，用 **Edit model**(编辑模型) 打开这个账号的模型。
 2. 选择服务，填写密钥，再选择音乐和音效模型。SunoAPI 音乐还需要一个公开的 HTTPS 回调 URL。自定义服务器需要填写端点路径。
@@ -169,7 +171,7 @@ Game Mode 可以通过 **Music & Sound Effects**(音乐与音效) 账号生成�
 
 然后在创建游戏时开启它：
 
-1. 在设置向导的 **Features** 这一步，找到 **Game Audio**(游戏音频) 卡片。
+1. 在设置向导的 **Features** 这一步，找到 **Game Audio** 卡片。
 2. 在账号选项下选择你的账号，或者保留 **Use the default Music & Sound Effects account**(使用默认的音乐与音效账号)。
 3. 让 **Sound effects**(音效) 和 **Music**(音乐) 保持开启，或者关掉不想要的那一项。
 

@@ -10,7 +10,7 @@ Antes de começar, instale um servidor de modelo, inicie esse servidor e carregu
 
 1. Clique em **Connections** (Conexões) na barra superior e depois em **Add** (adicionar). A janela **Add account** (adicionar conta) abre.
 2. Em **Chat**, clique no seu servidor: **Ollama**, **LM Studio**, **KoboldCpp** ou **llama.cpp**. Esses cartões têm a etiqueta **Self-hosted** (auto-hospedado). Para qualquer outro servidor, clique em **OpenAI-compatible address** (endereço compatível com OpenAI).
-3. Confira **Server address** (endereço do servidor). Nos quatro servidores citados, ele já vem preenchido. Para outro servidor, digite o endereço dele. Veja a tabela abaixo.
+3. Confira **Server address** (endereço do servidor). Nos quatro servidores citados, ele já vem preenchido. Para outro servidor, digite o endereço dele. Veja a tabela abaixo. Um endereço completo de chat terminado em `/chat/completions` também funciona. Marinara usa a parte antes dele.
 4. Deixe **API key (optional)** (chave de API, opcional) vazio. A maioria dos servidores locais não precisa de chave. Para dar um nome à conta, digite um **Name (optional)** (nome, opcional).
 5. Clique em **Connect** (conectar). Marinara testa o endereço. **Connected** quer dizer que ele alcançou o servidor.
 6. O que acontece depois depende de você já ter um modelo Main. Se não tem, ou se abriu o Add em um chat novo, a janela mostra os modelos que o servidor informa. Escolha um, ou digite o ID de um modelo em **Search or enter model ID…** (buscar ou digitar o ID do modelo), e clique em **Done** (concluir). Se você já tem um modelo Main, a janela fecha e uma mensagem diz que a conta foi adicionada. Depois clique em **⋯** na conta e escolha **Add model** (adicionar modelo).
@@ -21,6 +21,8 @@ Se não funcionou:
 
 - **Marinara could not reach** o endereço. Confira se o servidor está rodando e se o endereço e a porta batem. **Continue anyway** (continuar mesmo assim) salva a conta sem um teste aprovado.
 - O endereço está em outro computador. Veja [Alcançar um servidor em outro computador](#reach-a-server-on-another-computer).
+
+Para um servidor de fala que você roda, como Kokoro ou AllTalk, veja [O seu próprio servidor de fala](../media/tts-setup.md#your-own-speech-server).
 
 ## Usar o modelo que estiver carregado no servidor
 

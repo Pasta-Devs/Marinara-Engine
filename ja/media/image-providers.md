@@ -72,6 +72,8 @@ Roleplayのチャットでは、`/illustrate`コマンドも使えます。[ス�
 - **SD Web UI**と**Draw Things**: ソフトウェアは、アプリケーションインターフェイスをオンにした状態で起動してください。MarinaraはDraw ThingsをAUTOMATIC1111のサーバーと同じように扱います(このアプリはmacOSまたはiOSで動きます)。
 - **Block Entropy**: MarinaraにはBlock Entropy専用の処理がないため、OpenAI互換のリクエストを送ります。互換性は確認されていません。本格的に使う前に**Test image**(画像をテスト)で試してください。
 
+**OpenAI (DALL-E)**、**xAI / Grok Imagine**、**Together AI**、**OpenAI-compatible**(OpenAI互換)のアカウントでは、サービスのドキュメントに書かれているアドレスを入力します。Marinaraは末尾に`/images/generations`を追加し、参照画像を送るときは`/images/edits`を追加します。`?api-version=…`のようなクエリーはそのまま残します。`https://example.com`のようにパスのないアドレスには、`/v1/images/generations`が付きます。すでに`/images/generations`か`/images/edits`で終わるアドレスはそのまま使い、必要に応じて末尾の部分をこの2つのあいだで切り替えます。例外が2つあります。`https://nano-gpt.com/api/v1`のようなNanoGPTのアドレスはNanoGPTの`/v1/images/generations`に送られ、**OpenAI-compatible**のアカウントで使うGeminiの画像モデルは、代わりにそのアドレスの`/chat/completions`に送られます。
+
 ## 特別な設定が必要なサービス
 
 ### GPT Image 2.6

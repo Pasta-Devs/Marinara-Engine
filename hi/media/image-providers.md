@@ -72,6 +72,8 @@ Marinara हर सेवा का पता आपके लिए खुद �
 - **SD Web UI** और **Draw Things**: सॉफ़्टवेयर को उसके ऐप्लिकेशन इंटरफ़ेस के साथ चालू करें। Marinara, Draw Things को AUTOMATIC1111 सर्वर की तरह मानता है (यह ऐप macOS या iOS पर चलता है)।
 - **Block Entropy**: Marinara में इसके लिए अलग हैंडलर नहीं है, इसलिए वह OpenAI के अनुकूल रिक्वेस्ट भेजता है। यह अनुकूलता पक्की नहीं है। इस पर भरोसा करने से पहले **Test image** से जाँच लें।
 
+**OpenAI (DALL-E)**, **xAI / Grok Imagine**, **Together AI** और **OpenAI-compatible** अकाउंट के लिए वही पता टाइप करें जो सेवा के दस्तावेज़ में दिया गया है। Marinara उसके आखिर में `/images/generations` जोड़ता है, या रेफ़रेंस इमेज भेजते समय `/images/edits`, और `?api-version=…` जैसी क्वेरी बनाए रखता है। बिना पाथ वाले पते, जैसे `https://example.com`, को `/v1/images/generations` मिलता है। जो पता पहले से `/images/generations` या `/images/edits` पर खत्म होता है, वह जैसा है वैसा ही इस्तेमाल होता है, और ज़रूरत के हिसाब से उसका आखिरी हिस्सा इन दोनों में से एक में बदल दिया जाता है। दो अपवाद हैं: `https://nano-gpt.com/api/v1` जैसा NanoGPT पता NanoGPT के `/v1/images/generations` पर जाता है, और **OpenAI-compatible** अकाउंट पर Gemini इमेज मॉडल इसकी जगह पते के `/chat/completions` पर जाता है।
+
 ## खास सेटअप वाली सेवाएँ
 
 ### GPT Image 2.6

@@ -160,7 +160,9 @@ Wenn es nicht funktioniert hat: Teste dein Embedding-Modell mit **Test embedding
 
 Der Game Mode kann Soundeffekte und Musik über ein Konto vom Typ **Music & Sound Effects** (Musik und Soundeffekte) generieren. Wähle ElevenLabs, SunoAPI oder einen eigenen kompatiblen Server. Jeder neue Sound oder Titel nutzt dieses Dienstkonto. Mitgeliefertes Audio bleibt ohne Generierung verfügbar.
 
-**Bevor du anfängst:** Du brauchst ein Konto vom Typ **Music & Sound Effects**. Im Fenster **Add account** (Konto hinzufügen) gibt es keine Kachel dafür. Solche Konten entstehen durch ein Upgrade oder einen Import, mit **Import a backup** (Backup importieren) in **Connections**. Siehe [Anbietereinrichtung und Grenzen](../connections/providers-reference.md#music--sound-effects).
+**Bevor du anfängst:** Du brauchst ein Konto vom Typ **Music & Sound Effects**. Klick in **Connections → Add account** (Verbindungen → Konto hinzufügen) auf **Music** (Musik) und dann auf deinen Dienst. Siehe [Ein Konto für Musik und Soundeffekte hinzufügen](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account). Hast du kein solches Konto, hat die Karte **Game Audio** im Einrichtungsassistenten eine Schaltfläche **Add account**, die dasselbe Fenster öffnet.
+
+So änderst du das Konto später:
 
 1. Öffne in **Connections** das Modell des Kontos mit **Edit model** (Modell bearbeiten).
 2. Wähle den Dienst, trag seinen Key ein und wähle die Modelle für Musik und Soundeffekte. SunoAPI-Musik braucht außerdem eine öffentliche HTTPS-Callback-URL. Ein eigener Server braucht seine Endpunktpfade.
@@ -171,7 +173,7 @@ Schalte die Funktion dann beim Anlegen eines Spiels ein:
 
 1. Such im Schritt **Features** des Einrichtungsassistenten die Karte **Game Audio**.
 2. Wähle in der Kontoauswahl dein Konto aus, oder behalte **Use the default Music & Sound Effects account** (Standardkonto für Musik und Soundeffekte verwenden).
-3. Lass **Sound effects** (Soundeffekte) und **Music** (Musik) eingeschaltet, oder schalte aus, was du nicht möchtest.
+3. Lass **Sound effects** (Soundeffekte) und **Music** eingeschaltet, oder schalte aus, was du nicht möchtest.
 
 Jeder Schalter setzt voraus, dass die passende Funktion im gewählten Konto eingeschaltet ist. Ein Audio-Konto nur für Sprachausgabe wird nicht zur Generierung verwendet.
 

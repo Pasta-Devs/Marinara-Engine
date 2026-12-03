@@ -160,7 +160,9 @@ Si no funcionó: prueba tu modelo de embeddings con **Test embedding** (Probar e
 
 Game Mode puede generar efectos de sonido y música mediante una cuenta **Music & Sound Effects** (Música y efectos de sonido). Elige ElevenLabs, SunoAPI o un servidor compatible personalizado. Cada sonido o pista nueva usa la cuenta de ese servicio. El audio incluido sigue disponible sin generación.
 
-**Antes de empezar:** necesitas una cuenta **Music & Sound Effects**. La ventana **Add account** (Añadir cuenta) no tiene ninguna ficha para ella. Estas cuentas provienen de una actualización o de una importación, con **Import a backup** (Importar una copia de seguridad) en **Connections** (Conexiones). Consulta la [configuración de proveedores y los límites](../connections/providers-reference.md#music--sound-effects).
+**Antes de empezar:** necesitas una cuenta **Music & Sound Effects**. En **Connections → Add account** (Conexiones → Añadir cuenta), haz clic en **Music** y luego en tu servicio. Consulta [Añadir una cuenta de música y efectos de sonido](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account). Si no tienes una cuenta así, la tarjeta **Game Audio** (Audio del juego) del asistente de configuración tiene un botón **Add account** que abre la misma ventana.
+
+Para cambiar la cuenta más adelante:
 
 1. En **Connections**, abre el modelo de la cuenta con **Edit model** (Editar modelo).
 2. Elige el servicio, introduce su clave y selecciona los modelos de música y de efectos de sonido. La música de SunoAPI también necesita una URL de callback HTTPS pública. Un servidor personalizado necesita sus rutas de endpoint.
@@ -169,7 +171,7 @@ Game Mode puede generar efectos de sonido y música mediante una cuenta **Music 
 
 Luego actívalo al crear un juego:
 
-1. En el paso **Features** del asistente de configuración, busca la tarjeta **Game Audio** (Audio del juego).
+1. En el paso **Features** del asistente de configuración, busca la tarjeta **Game Audio**.
 2. En la elección de cuenta, elige tu cuenta o deja **Use the default Music & Sound Effects account** (Usar la cuenta predeterminada de música y efectos de sonido).
 3. Deja **Sound effects** (Efectos de sonido) y **Music** (Música) activados, o desactiva el que no quieras.
 

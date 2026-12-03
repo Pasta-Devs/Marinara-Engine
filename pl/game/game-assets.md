@@ -160,7 +160,9 @@ Jeśli to nie zadziałało: przetestuj model embeddingów przyciskiem **Test emb
 
 Game Mode potrafi generować efekty dźwiękowe i muzykę przez konto **Music & Sound Effects** (muzyka i efekty dźwiękowe). Wybierz ElevenLabs, SunoAPI albo własny zgodny serwer. Każdy nowy dźwięk lub utwór korzysta z konta w tej usłudze. Wbudowane pliki audio są dostępne bez generowania.
 
-**Zanim zaczniesz:** potrzebujesz konta **Music & Sound Effects**. Okno **Add account** (dodanie konta) nie ma dla niego kafelka. Takie konta powstają przy aktualizacji albo przez import: **Import a backup** (import kopii zapasowej) w panelu **Connections**. Zobacz [konfigurację dostawców i limity](../connections/providers-reference.md#music--sound-effects).
+**Zanim zaczniesz:** potrzebujesz konta **Music & Sound Effects**. W **Connections → Add account** (połączenia, dodanie konta) kliknij **Music**, a potem swoją usługę. Zobacz [Dodawanie konta muzyki i efektów dźwiękowych](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account). Jeśli nie masz takiego konta, karta **Game Audio** (dźwięk w grze) w kreatorze konfiguracji ma przycisk **Add account**, który otwiera to samo okno.
+
+Żeby później zmienić konto:
 
 1. W panelu **Connections** otwórz model konta przyciskiem **Edit model** (edycja modelu).
 2. Wybierz usługę, wpisz jej klucz i wybierz modele muzyki oraz efektów dźwiękowych. Muzyka SunoAPI wymaga też publicznego adresu zwrotnego HTTPS. Własny serwer potrzebuje ścieżek endpointów.
@@ -169,7 +171,7 @@ Game Mode potrafi generować efekty dźwiękowe i muzykę przez konto **Music & 
 
 Potem włącz generowanie przy tworzeniu gry:
 
-1. W kroku **Features** kreatora konfiguracji znajdź kartę **Game Audio** (dźwięk w grze).
+1. W kroku **Features** kreatora konfiguracji znajdź kartę **Game Audio**.
 2. Przy wyborze konta wybierz swoje konto albo zostaw **Use the default Music & Sound Effects account** (użycie domyślnego konta muzyki i efektów dźwiękowych).
 3. Zostaw włączone **Sound effects** (efekty dźwiękowe) i **Music** (muzyka) albo wyłącz to, czego nie chcesz.
 

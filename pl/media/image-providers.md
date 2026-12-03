@@ -72,6 +72,8 @@ Uwagi o prostych usługach:
 - **SD Web UI** i **Draw Things**: uruchom program z włączonym interfejsem programistycznym. Marinara traktuje Draw Things jak serwer AUTOMATIC1111 (ta aplikacja działa w systemie macOS lub iOS).
 - **Block Entropy**: Marinara nie ma dla tej usługi dedykowanej obsługi, więc wysyła żądania w formacie zgodnym z OpenAI. Zgodność nie jest potwierdzona. Przetestuj usługę przyciskiem **Test image**, zanim zaczniesz na niej polegać.
 
+Przy kontach **OpenAI (DALL-E)**, **xAI / Grok Imagine**, **Together AI** i **OpenAI-compatible** (zgodne z OpenAI) wpisz adres podany w dokumentacji usługi. Marinara dopisuje na jego końcu `/images/generations`, a gdy wysyła obrazy referencyjne – `/images/edits`, i zachowuje parametry zapytania, takie jak `?api-version=…`. Adres bez ścieżki, taki jak `https://example.com`, dostaje `/v1/images/generations`. Adres, który już kończy się na `/images/generations` lub `/images/edits`, jest używany bez zmian, a w razie potrzeby Marinara zamienia jego ostatni człon na drugi z nich. Są dwa wyjątki: adres NanoGPT, taki jak `https://nano-gpt.com/api/v1`, prowadzi do ścieżki `/v1/images/generations` usługi NanoGPT, a żądania modelu obrazów Gemini na koncie **OpenAI-compatible** trafiają zamiast tego na ścieżkę `/chat/completions` pod tym adresem.
+
 ## Usługi wymagające specjalnej konfiguracji
 
 ### GPT Image 2.6
@@ -92,7 +94,7 @@ GPT Image 2.6 potrafi też utworzyć krótki zapętlony GIF. Marinara prosi o ni
 | Wysyłane obrazy | Brak. GIF powstaje wyłącznie na podstawie promptu |
 | Przezroczyste tło | Nie |
 
-OpenAI dopuszcza więcej klatek, ale nie podaje publicznie, ile pikseli może mieć jeden GIF, dlatego Marinara ogranicza się do 12 małych klatek. **ChatGPT (Codex login)**, **OpenRouter Images**, **NanoGPT**, ToAPIs i inne usługi nie potrafią tworzyć GIF-ów. Marinara odrzuca takie żądania, zanim cokolwiek wyśle, więc nic nie płacisz. Przy koncie **OpenAI-compatible** (zgodne z OpenAI) Marinara podejmuje próbę tak samo jak przy OpenAI.
+OpenAI dopuszcza więcej klatek, ale nie podaje publicznie, ile pikseli może mieć jeden GIF, dlatego Marinara ogranicza się do 12 małych klatek. **ChatGPT (Codex login)**, **OpenRouter Images**, **NanoGPT**, ToAPIs i inne usługi nie potrafią tworzyć GIF-ów. Marinara odrzuca takie żądania, zanim cokolwiek wyśle, więc nic nie płacisz. Przy koncie **OpenAI-compatible** Marinara podejmuje próbę tak samo jak przy OpenAI.
 
 Nieudany GIF nigdy nie jest zastępowany nieruchomym obrazem. Jeśli usługa odpowie nieruchomym obrazem, żądanie kończy się błędem. Marinara sięga po model **If it fails** (jeśli zawiedzie) zadania **Images** tylko wtedy, gdy ten model potrafi tworzyć GIF-y.
 

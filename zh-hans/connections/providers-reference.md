@@ -164,7 +164,7 @@ GLM 5.4 只在 GLM Coding Plan 里提供。要使用它，把账号的 **Address
 
 ### OpenAI-compatible
 
-**OpenAI-compatible** 用来连接接受 OpenAI 请求格式的服务器或代理，例如 Ollama、LM Studio 或 KoboldCpp。在 **Add account** 窗口里，它显示为 **OpenAI-compatible address**(OpenAI 兼容地址)。大多数本地服务器的密钥可以留空。地址由你自己填写。见[连接本地或自托管模型](local-self-hosted.md)。Marinara 自己运行的那个小模型，见[内置模型设置](local-model.md)。
+**OpenAI-compatible** 用来连接接受 OpenAI 请求格式的服务器或代理，例如 Ollama、LM Studio 或 KoboldCpp。在 **Add account** 窗口里，它显示为 **OpenAI-compatible address**(OpenAI 兼容地址)。大多数本地服务器的密钥可以留空。地址由你自己填写：可以是服务器的 `/v1` 地址，也可以是以 `/chat/completions` 结尾的完整聊天地址。见[连接本地或自托管模型](local-self-hosted.md)。Marinara 自己运行的那个小模型，见[内置模型设置](local-model.md)。
 
 ## 图像与视频
 
@@ -187,9 +187,11 @@ OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI 和 Google 的图像和视�
 | 来源 | 说明 |
 | --- | --- |
 | ElevenLabs | 角色声音和旁白。 |
-| OpenAI-compatible | OpenAI，或任何照搬 OpenAI 语音格式的服务器。 |
+| OpenAI-compatible | OpenAI，或任何照搬 OpenAI 语音格式的服务器。它的地址可以是以 `/audio/speech` 结尾的完整语音 URL。 |
 | PocketTTS | 一个在你自己电脑上运行的免费语音服务器。 |
 | xAI Voice | xAI 的语音服务。 |
+
+**Add** 中的 **Voice** 类型按钮会列出 **ElevenLabs**、**PocketTTS**、**Own speech server**(自有语音服务器)，你的电脑能运行时还会列出 **Built-in model (TTS)**(内置模型)，此外还有密钥同时可用于语音的聊天服务：OpenAI、xAI 和 NanoGPT。**Own speech server** 是你自己运行的 OpenAI 兼容语音服务器，例如 Kokoro 或 AllTalk，需要填写 **Server address**(服务器地址)，密钥可选。见[你自己的语音服务器](../media/tts-setup.md#your-own-speech-server)。
 
 每个来源都会填好默认的地址和模型。**Default voice**(默认声音) 是在没有设置更具体的声音（比如单个角色的声音）时使用的声音。**Request timeout (seconds)**(请求超时，单位为秒) 是 Marinara 等待一句语音的时长。语音服务器较慢时调高它。
 
@@ -199,13 +201,13 @@ OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI 和 Google 的图像和视�
 
 ## 音乐与音效
 
-这类账号用于生成纯器乐音乐和音效，与语音分开。**Add account** 窗口里没有它的按钮。这类账号来自升级（见下文）或导入。用 **Edit model**(编辑模型) 编辑它，在里面选择服务，并开启 **Music generation**(音乐生成)、**Sound-effect generation**(音效生成)，或同时开启两项。Game 设置会在 **Music & Sound Effects account**(音乐与音效账号) 里要求选一个，默认选项是 **Use the default Music & Sound Effects account**(使用默认的音乐与音效账号)。
+这类账号用于生成纯器乐音乐和音效，与语音分开。要添加一个，在 **Add account** 里点击 **Music**(音乐)，再点击 **ElevenLabs**、**SunoAPI** 或 **Own music server**(自有音乐服务器)。见[添加音乐与音效账号](connecting-to-a-provider.md#adding-a-music--sound-effects-account)。升级（见下文）或导入也能创建这类账号。用 **Edit model**(编辑模型) 编辑它，在里面选择服务，并开启 **Music generation**(音乐生成)、**Sound-effect generation**(音效生成)，或同时开启两项。Game 设置会在 **Music & Sound Effects account**(音乐与音效账号) 里要求选一个，默认选项是 **Use the default Music & Sound Effects account**(使用默认的音乐与音效账号)。
 
 可用的服务：
 
 - **ElevenLabs**：默认地址 `https://api.elevenlabs.io`。需要 ElevenLabs 密钥。音乐和音效有各自的模型字段。
 - **SunoAPI**：默认地址 `https://apibox.erweima.ai`。需要 [sunoapi.org](https://sunoapi.org/) 的密钥；开启音乐时，还需要一个公开的 HTTPS **SunoAPI music callback URL**(SunoAPI 音乐回调 URL)。这是 SunoAPI 自己的服务，不是用 Suno 订阅账号登录。
-- **Custom compatible server**(自定义兼容服务器)：你服务器的地址。需要明确的音乐或音效端点路径，以及受支持的请求格式。见[兼容音频协议](../media/tts-setup.md#game-music-and-sound-effects-on-a-compatible-audio-server)。
+- **Custom compatible server**(自定义兼容服务器)（在 **Add account** 里叫 **Own music server**）：你服务器的地址。需要明确的音乐或音效端点路径，以及受支持的请求格式。见[兼容音频协议](../media/tts-setup.md#game-music-and-sound-effects-on-a-compatible-audio-server)。
 
 注意：
 

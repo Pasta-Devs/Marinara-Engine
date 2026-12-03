@@ -10,7 +10,7 @@
 
 1. 点击顶栏的 **Connections**(连接)，再点击 **Add**(添加)。**Add account**(添加账号) 窗口随即打开。
 2. 在 **Chat**(聊天) 下面点击你的服务器：**Ollama**、**LM Studio**、**KoboldCpp** 或 **llama.cpp**。这些卡片带有 **Self-hosted**(自托管) 标签。其他服务器点击 **OpenAI-compatible address**(OpenAI 兼容地址)。
-3. 检查 **Server address**(服务器地址)。上面这四种服务器会自动填好。其他服务器要自己输入地址。见下表。
+3. 检查 **Server address**(服务器地址)。上面这四种服务器会自动填好。其他服务器要自己输入地址。见下表。填写以 `/chat/completions` 结尾的完整聊天地址也可以。Marinara 会使用它前面的部分。
 4. **API key (optional)**(API 密钥，可选) 留空。多数本地服务器不需要密钥。想给账号起个名字，就填 **Name (optional)**(名称，可选)。
 5. 点击 **Connect**(连接)。Marinara 会测试这个地址。显示 **Connected** 就说明连上了服务器。
 6. 接下来怎样，取决于你是否已经有 Main 模型。如果还没有，或者你是从新聊天里打开 Add 的，窗口会列出服务器上报的模型。选一个，或者在 **Search or enter model ID…**(搜索或输入模型 ID…) 里输入模型 ID，然后点击 **Done**(完成)。如果已经有 Main 模型，窗口会关闭，并弹出一条消息说明账号已添加。之后点击账号上的 **⋯**，选择 **Add model**(添加模型)。
@@ -21,6 +21,8 @@
 
 - **Marinara could not reach** 这个地址。检查服务器是否在运行，地址和端口是否一致。**Continue anyway**(仍然继续) 会在测试没通过的情况下保存账号。
 - 地址在另一台电脑上。见[连接另一台电脑上的服务器](#reach-a-server-on-another-computer)。
+
+如果是你自己运行的语音服务器，例如 Kokoro 或 AllTalk，见[你自己的语音服务器](../media/tts-setup.md#your-own-speech-server)。
 
 ## 使用服务器当前加载的模型
 

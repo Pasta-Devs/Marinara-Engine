@@ -4,8 +4,8 @@
   "files": [
     {
       "path": "CONFIGURATION.md",
-      "sha256": "d6f1d1604fb72833a2a5e7a7c81f79925949b10dd3ddd29867f19990c0d07eaa",
-      "bytes": 52338
+      "sha256": "97de7a6160ab2c28d4fc236c695b9f605c9079a14d4b087e0f0ffce7b8e6108c",
+      "bytes": 52425
     },
     {
       "path": "FAQ.md",
@@ -224,8 +224,8 @@
     },
     {
       "path": "connections/connecting-to-a-provider.md",
-      "sha256": "e5c9e8a48cb9199a190b4ebc188c47d87602bbf6060bbbaca16bd8344ea31e67",
-      "bytes": 15068
+      "sha256": "f16d3a9e22360efb4e05bb21b809b254116be5c7d71a121a4626d80868ae4775",
+      "bytes": 17303
     },
     {
       "path": "connections/decision-models.md",
@@ -239,8 +239,8 @@
     },
     {
       "path": "connections/local-self-hosted.md",
-      "sha256": "6c4e98a034d07eff664a3968fa3555d6a026663d67e64620e8217b71ed0450f5",
-      "bytes": 10168
+      "sha256": "9a2ff5440df198d7e018368e460a42670e2d38164b50419d326fab4dd004a976",
+      "bytes": 10436
     },
     {
       "path": "connections/organizing-connections.md",
@@ -249,8 +249,8 @@
     },
     {
       "path": "connections/providers-reference.md",
-      "sha256": "3cc892f121d24f8ad5a8b7e5175b71abda291acbe81b4f574c36ec5c8d4b29d7",
-      "bytes": 22483
+      "sha256": "10a11d0788458f22d44c8dbb8ffaf49b6926125425180e67c2b164235bb25ba1",
+      "bytes": 23495
     },
     {
       "path": "connections/subscription-clis.md",
@@ -504,8 +504,8 @@
     },
     {
       "path": "game/game-assets.md",
-      "sha256": "02589fe91a16ba752d0b84299474ba3f7fbf20dee812baa760e5a9ea0ce6b176",
-      "bytes": 16566
+      "sha256": "40acb8d8e2f33f63b2eee8ca6b5807e8404d9a65c5dea31a1246d6d347131728",
+      "bytes": 16652
     },
     {
       "path": "game/getting-started.md",
@@ -664,13 +664,13 @@
     },
     {
       "path": "media/image-providers.md",
-      "sha256": "69b7c95b9239ba89564c7071e419cefb1bfc8793e23f912788e0c8cff1822453",
-      "bytes": 26369
+      "sha256": "2ef1f49fd85be358abb42133591423d978f13553c03ee930b2b5a1b8daf7c230",
+      "bytes": 27180
     },
     {
       "path": "media/music.md",
-      "sha256": "2bba07963b9573217aa5401b78ae42bca796d45569daf1b6d10bfedd276195fe",
-      "bytes": 17124
+      "sha256": "bc9d12b61adeb04cd822bb08504ba4dfa9f5f62fbf8a30269686efeb3916c0f4",
+      "bytes": 18118
     },
     {
       "path": "media/scene-backgrounds.md",
@@ -689,8 +689,8 @@
     },
     {
       "path": "media/tts-setup.md",
-      "sha256": "cba4339d3e4152a674b7db53fd06b6b323f9dfd6c347b532acd2aece1871a8dd",
-      "bytes": 27183
+      "sha256": "7edfec94fcb792a6f84a9e569f34b9ad4b59faf4fe47cadd065b765d512333f8",
+      "bytes": 28788
     },
     {
       "path": "prompts/conditional-prompts.md",
