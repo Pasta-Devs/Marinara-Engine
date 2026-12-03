@@ -3794,7 +3794,7 @@ export function createChatsStorage(db: DB) {
           if (outgoingSwipe) {
             // The hide above undid a record only the swipe's row held; keep it there so showing it again redoes it.
             const swipeVariables = parseExtraRecord(outgoingSwipe.extra).macroVariableChanges;
-            if (msgExtra.macroVariableChanges === undefined && swipeVariables !== undefined)
+            if (msgExtra.macroVariableChanges == null && swipeVariables != null)
               msgExtra.macroVariableChanges = swipeVariables;
             await db
               .update(messageSwipes)

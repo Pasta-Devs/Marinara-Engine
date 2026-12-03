@@ -122,6 +122,14 @@ try {
   assert.equal(await mood(), undefined, "leaving the swipe takes its value back");
   await chats.setActiveSwipe(later.id, 0);
   assert.equal(await mood(), "happy", "showing the swipe again makes its change again");
+  // The same when the message row says null rather than nothing.
+  // (Patching the message row writes the shown swipe's row too, so the swipe's record is put back after it.)
+  await chats.updateMessageExtra(later.id, { macroVariableChanges: null });
+  await chats.updateSwipeExtra(later.id, 0, { macroVariableChanges: { mood: [null, "happy"] } });
+  await chats.setActiveSwipe(later.id, 1);
+  assert.equal(await mood(), undefined, "leaving the swipe takes its value back past a null on the message row");
+  await chats.setActiveSwipe(later.id, 0);
+  assert.equal(await mood(), "happy", "a null on the message row does not overwrite the swipe's own record");
 
   console.log("Swipe state: deleting a swipe moves every swipe-keyed row with it.");
 } finally {
