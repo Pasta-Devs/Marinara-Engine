@@ -34,16 +34,17 @@ const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { decryptApiKey } = await import("../../../packages/server/src/utils/crypto.js");
 const { errorHandler } = await import("../../../packages/server/src/middleware/error-handler.js");
-const { ttsRoutes } = await import("../../../packages/server/src/routes/tts.routes.js");
+const { openAiVoiceUrl, ttsRoutes } = await import("../../../packages/server/src/routes/tts.routes.js");
 const { connectionAccountsRoutes } = await import("../../../packages/server/src/routes/connection-accounts.routes.js");
 
 // A voice server with three addresses: the card's own source, and two OpenAI-compatible services.
-type ProviderRequest = { path: string; authorization: string; body: Record<string, unknown> | null };
+type ProviderRequest = { path: string; search: string; authorization: string; body: Record<string, unknown> | null };
 const providerRequests: ProviderRequest[] = [];
 const VOICE_LISTS: Record<string, string[]> = {
   "/legacy/v1/audio/voices": ["legacy-voice"],
   "/a/v1/audio/voices": ["alpha-1", "alpha-2"],
   "/b/v1/audio/voices": ["beta-1"],
+  "/c/v1/audio/voices": ["gamma-1"],
 };
 const readBody = async (request: IncomingMessage) => {
   let text = "";
@@ -51,8 +52,13 @@ const readBody = async (request: IncomingMessage) => {
   return text ? (JSON.parse(text) as Record<string, unknown>) : null;
 };
 const provider = createServer(async (request, response) => {
-  const path = new URL(request.url ?? "/", "http://localhost").pathname;
-  providerRequests.push({ path, authorization: request.headers.authorization ?? "", body: await readBody(request) });
+  const { pathname: path, search } = new URL(request.url ?? "/", "http://localhost");
+  providerRequests.push({
+    path,
+    search,
+    authorization: request.headers.authorization ?? "",
+    body: await readBody(request),
+  });
   const voices = VOICE_LISTS[path];
   if (voices) {
     response.writeHead(200, { "content-type": "application/json" });
@@ -387,6 +393,32 @@ try {
   assert.equal(preview.sent[0]!.body?.model, "legacy-model");
   assert.equal(preview.sent[0]!.body?.voice, "legacy-voice");
   assertNoKeys((await getRoute("/api/tts/config")).body, "GET /api/tts/config for the card's own source");
+
+  // ── #10193: the address may be the whole /audio/speech endpoint. Speech goes there as typed, the voice list asks
+  // the same server, and the query string stays on both. Any other address gets /audio/speech added to its path. ──
+  const fullEndpoint = await createAudioConnection({
+    name: "Kokoro",
+    baseUrl: `${origin}/c/v1/audio/speech/?api-version=2`,
+    apiKey: "key-c",
+  });
+  const urlOf = (request: ProviderRequest) => `${request.path}${request.search}`;
+  const viaFullEndpoint = await speak(fullEndpoint.id);
+  assert.equal(viaFullEndpoint.response.statusCode, 200, viaFullEndpoint.response.body);
+  assert.equal(urlOf(viaFullEndpoint.sent[0]!), "/c/v1/audio/speech?api-version=2");
+  const fullEndpointVoices = await getRoute(`/api/tts/voices?connectionId=${fullEndpoint.id}`);
+  assert.deepEqual(fullEndpointVoices.json().voices, ["gamma-1"], fullEndpointVoices.body);
+  assert.equal(urlOf(providerRequests.at(-1)!), "/c/v1/audio/voices?api-version=2");
+  const rootWithQuery = await createAudioConnection({
+    name: "AllTalk",
+    baseUrl: `${origin}/c/v1?api-version=3`,
+    apiKey: "key-c",
+  });
+  assert.equal(urlOf((await speak(rootWithQuery.id)).sent[0]!), "/c/v1/audio/speech?api-version=3");
+  // CodeQL js/polynomial-redos: a long run of slashes inside the address is trimmed in linear time.
+  const slashRun = `http://127.0.0.1${"/".repeat(100_000)}v1`;
+  const started = performance.now();
+  assert.equal(openAiVoiceUrl(`${slashRun}/?k=1`, "/audio/speech"), `${slashRun}/audio/speech?k=1`);
+  assert.ok(performance.now() - started < 1000, "a run of slashes is trimmed in linear time");
 } finally {
   await app.close();
   provider.closeAllConnections();

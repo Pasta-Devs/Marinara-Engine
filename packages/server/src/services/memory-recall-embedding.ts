@@ -3,9 +3,8 @@ import {
   DEFAULT_EMBEDDING_CONNECTION_SETTINGS_KEY,
   generationParametersSchema,
   LOCAL_SIDECAR_CONNECTION_ID,
-  PROVIDERS,
-  localAuthProviderBaseUrl,
 } from "@marinara-engine/shared";
+import { resolveBaseUrl } from "./generation/connection-base-url.js";
 import { decryptCustomHeaders } from "../utils/stored-secrets.js";
 import { createHash } from "node:crypto";
 import type { DB } from "../db/connection.js";
@@ -56,14 +55,6 @@ function parseMetadata(raw: unknown): Record<string, unknown> {
     }
   }
   return typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
-}
-
-function resolveBaseUrl(connection: { baseUrl: string | null; provider: string }): string {
-  if (connection.baseUrl) return connection.baseUrl.replace(/\/+$/, "");
-  const localAuthBaseUrl = localAuthProviderBaseUrl(connection.provider);
-  if (localAuthBaseUrl) return localAuthBaseUrl;
-  const providerDef = PROVIDERS[connection.provider as keyof typeof PROVIDERS];
-  return providerDef?.defaultBaseUrl ?? "";
 }
 
 function nonEmptyString(value: unknown): string | null {

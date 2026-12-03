@@ -1,5 +1,6 @@
 import {
   AUDIO_SOURCE_OPTIONS,
+  chatRequestBaseUrl,
   IMAGE_GENERATION_SOURCES,
   inferImageSource,
   inferVideoSource,
@@ -9,6 +10,7 @@ import type { CreateConnectionPayload } from "../hooks/use-connections";
 import {
   IMAGE_VENDOR,
   MEDIA_BACKENDS,
+  OWN_SPEECH_SERVER,
   SPEECH_SOURCE,
   VIDEO_SOURCE_VENDOR,
 } from "../components/modals/create-connection/shared";
@@ -94,15 +96,17 @@ export async function mediaRowFor(
   const sourceDef = (kind === "image" ? IMAGE_GENERATION_SOURCES : VIDEO_GENERATION_SOURCES).find(
     (candidate) => candidate.id === source,
   );
+  // A chat account's full "/chat/completions" address is not this row's address: it gets the part before it (#10193).
+  const accountBaseUrl = chatRequestBaseUrl(account.provider, account.baseUrl ?? "");
   const baseUrl =
     account.provider === "custom" ||
     account.provider === "linkapi" ||
-    MEDIA_BACKENDS.some((backend) => backend.source === source)
-      ? (account.baseUrl ?? "")
+    // The Own speech server's "openai" source names its protocol, not an account of its own.
+    MEDIA_BACKENDS.some((backend) => backend.source === source && backend.id !== OWN_SPEECH_SERVER)
+      ? accountBaseUrl
       : (sourceDef?.defaultBaseUrl ??
         AUDIO_SOURCE_OPTIONS.find((option) => option.id === source)?.defaultBaseUrl ??
-        account.baseUrl ??
-        "");
+        accountBaseUrl);
   const voice = AUDIO_SOURCE_OPTIONS.find((option) => option.id === source)?.defaultVoice;
   const created = (await createRow({
     name: name ?? model,

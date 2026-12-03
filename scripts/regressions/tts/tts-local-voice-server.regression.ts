@@ -1,6 +1,7 @@
 // #8921: GET /api/tts/config says whether the voice server runs locally, so Connections lists it On this device
 // with a page to turn it off. PocketTTS always does; any other source does at an address chat connections count as
 // local (isLocalInferenceBaseUrl): loopback, private network, LAN, Tailscale or a container host. Cloud voices do not.
+// #10193: speech and the voice list reach an OpenAI-compatible server there without TTS_LOCAL_URLS_ENABLED.
 //
 // Project imports are dynamic, after the env assignments, so nothing opens a real data folder.
 import assert from "node:assert/strict";
@@ -8,18 +9,21 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { mock } from "node:test";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-tts-local-voice-server-"));
 process.env.DATA_DIR = dataDir;
 process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
 process.env.MARINARA_ENV_FILE = join(dataDir, ".env");
+delete process.env.TTS_LOCAL_URLS_ENABLED;
 
 type TTSConfigResponse = import("../../../packages/shared/src/types/tts.js").TTSConfigResponse;
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { TTS_SETTINGS_KEY } = await import("../../../packages/shared/src/types/tts.js");
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
-const { createAppSettingsStorage } = await import("../../../packages/server/src/services/storage/app-settings.storage.js");
+const { createAppSettingsStorage } =
+  await import("../../../packages/server/src/services/storage/app-settings.storage.js");
 const { errorHandler } = await import("../../../packages/server/src/middleware/error-handler.js");
 const { ttsRoutes, ttsRunsLocally } = await import("../../../packages/server/src/routes/tts.routes.js");
 
@@ -88,6 +92,46 @@ try {
 
   await putConfig({ ...local, source: "pockettts", baseUrl: "" });
   assert.equal((await readConfig()).local, true, "PocketTTS is On this device");
+
+  // Maintainer decision, 2026-12-03: like PocketTTS, an OpenAI-compatible voice server on this machine or the LAN
+  // speaks and lists its voices with TTS_LOCAL_URLS_ENABLED off. An ElevenLabs-style address there still needs it.
+  // fetch stands in for both servers, so nothing leaves this machine.
+  const reached: string[] = [];
+  const fetchMock = mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
+    const url = new URL(input instanceof Request ? input.url : String(input));
+    reached.push(url.href);
+    return url.pathname.endsWith("/audio/voices")
+      ? new Response(JSON.stringify({ voices: [{ voice_id: "af_heart", name: "af_heart" }] }), {
+          headers: { "content-type": "application/json" },
+        })
+      : new Response(new Uint8Array([0xff, 0xfb, 0x90, 0x00]), { headers: { "content-type": "audio/mpeg" } });
+  });
+  const speak = () => app.inject({ method: "POST", url: "/api/tts/speak", payload: { text: "Hello there." } });
+  try {
+    for (const host of ["127.0.0.1", "192.168.1.20"]) {
+      await putConfig({ enabled: true, source: "openai", baseUrl: `http://${host}:8880/v1` });
+      const spoken = await speak();
+      assert.equal(spoken.statusCode, 200, `speech from a server at ${host}: ${spoken.body}`);
+      assert.equal(reached.at(-1), `http://${host}:8880/v1/audio/speech`);
+      const voices = await app.inject({ method: "GET", url: "/api/tts/voices" });
+      assert.deepEqual(voices.json().voices, ["af_heart"], `the voice list of a server at ${host}`);
+      assert.equal(reached.at(-1), `http://${host}:8880/v1/audio/voices`);
+    }
+    const asked = reached.length;
+    await putConfig({
+      enabled: true,
+      source: "elevenlabs",
+      baseUrl: "http://127.0.0.1:8880",
+      apiKey: "elevenlabs-key",
+      voice: "rachel",
+    });
+    const refused = await speak();
+    assert.equal(refused.statusCode, 502, refused.body);
+    assert.match(refused.json().error, /^Refused to fetch .* Set TTS_LOCAL_URLS_ENABLED=true/u);
+    assert.equal(reached.length, asked, "the ElevenLabs request was refused before it left");
+  } finally {
+    fetchMock.mock.restore();
+  }
 } finally {
   await app.close();
   await db._fileStore.close();

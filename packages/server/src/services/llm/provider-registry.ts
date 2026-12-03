@@ -1,6 +1,7 @@
 // ──────────────────────────────────────────────
 // LLM Provider — Registry & Factory
 // ──────────────────────────────────────────────
+import { chatRequestBaseUrl } from "@marinara-engine/shared";
 import { OpenAIProvider } from "./providers/openai.provider.js";
 import { OpenAIChatGPTProvider } from "./providers/openai-chatgpt.provider.js";
 import { AnthropicProvider } from "./providers/anthropic.provider.js";
@@ -64,8 +65,9 @@ export function createLLMProvider(
   // The on-device model is not an HTTP endpoint: it has its own provider and no key, gate or throttle.
   if (provider === "local_sidecar") return getLocalSidecarProvider();
   // Providers append paths like "/chat/completions". A saved base URL ending in "/" would send "//chat/completions",
-  // which llama.cpp answers with 404 (#9097). Not every caller resolves the URL through resolveBaseUrl, so trim here.
-  baseUrl = baseUrl.replace(/\/+$/, "");
+  // which llama.cpp answers with 404 (#9097), and a full "/chat/completions" address would repeat it (#10193).
+  // Not every caller resolves the URL through resolveBaseUrl, so trim here.
+  baseUrl = chatRequestBaseUrl(provider, baseUrl);
   let resolved: BaseLLMProvider;
   switch (provider) {
     case "decision":

@@ -14,8 +14,8 @@ import {
   LOCAL_PRESETS,
   SEARCH_ALIASES,
   SECONDARY_CLASS,
-  SELF_HOSTED,
   SERVICE_GROUPS,
+  isSelfHosted,
   kindsOf,
   ServiceTile,
   mediaBackendOf,
@@ -89,7 +89,7 @@ export function ServiceListStep({
     if (key === "openrouter" || key === "aihorde" || key === "beavernet") return t("connections.add.tag.free");
     if (key === "openai_chatgpt" || key === "claude_subscription" || key === "grok_subscription")
       return t("connections.add.tag.signIn");
-    if (media && SELF_HOSTED.has(media.source)) return t("connections.add.tag.selfHosted");
+    if (media && isSelfHosted(media)) return t("connections.add.tag.selfHosted");
     return null;
   };
   type Tile = {
