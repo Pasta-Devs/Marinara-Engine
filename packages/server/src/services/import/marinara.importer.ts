@@ -720,6 +720,18 @@ function parseNativePersonaInput(input: Record<string, unknown>) {
   return personaCreateInputSchema.parse(candidate);
 }
 
+/** A persona file's `wardrobe`: an object, or the JSON string older exports wrote. Anything else is no wardrobe. */
+function decodeExportedWardrobe(value: unknown): Record<string, unknown> | undefined {
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return undefined;
+    }
+  }
+  return isJsonRecord(value) ? (value as Record<string, unknown>) : undefined;
+}
+
 async function importPersona(data: unknown, db: DB) {
   const storage = createCharactersStorage(db);
   const galleryStorage = createPersonaGalleryStorage(db);
@@ -774,20 +786,34 @@ async function importPersona(data: unknown, db: DB) {
   const creatorNotes = firstString(d.creatorNotes, d.creator_notes);
   if (creatorNotes !== undefined) personaInput.creatorNotes = creatorNotes;
 
-  const parsed = parseNativePersonaInput(personaInput);
-  const { name, description, extra } = encodePersonaCreate(parsed);
+  // The wardrobe and its embedded pictures (#10239), like a character's (#10096): pictures go to the store before the
+  // persona is parsed, because the schema keeps only local paths. Older exports carry the wardrobe as a JSON string.
+  const wardrobeHolder = { extensions: { wardrobe: decodeExportedWardrobe(d.wardrobe) } };
+  const restoredWardrobeImages = await restoreWardrobeImages(wardrobeHolder);
+  if (wardrobeHolder.extensions.wardrobe !== undefined) personaInput.wardrobe = wardrobeHolder.extensions.wardrobe;
+
+  let parsed: ReturnType<typeof parseNativePersonaInput>;
+  let result: Awaited<ReturnType<typeof storage.createPersona>>;
   const useCharacterSheetAsReference =
     d.useCharacterSheetAsReference === true || d.useCharacterSheetAsReference === "true";
-  const result = await storage.createPersona(
-    personaWriteFromEncoded({
-      ...extra,
-      name,
-      description,
-      characterSheetImageId: null,
-      useCharacterSheetAsReference: "false",
-    }),
-    { timestampOverrides },
-  );
+  try {
+    parsed = parseNativePersonaInput(personaInput);
+    const { name, description, extra } = encodePersonaCreate(parsed);
+    result = await storage.createPersona(
+      personaWriteFromEncoded({
+        ...extra,
+        name,
+        description,
+        characterSheetImageId: null,
+        useCharacterSheetAsReference: "false",
+      }),
+      { timestampOverrides },
+    );
+  } catch (error) {
+    await discardRestoredWardrobeImages(restoredWardrobeImages);
+    throw error;
+  }
+  if (!result?.id) await discardRestoredWardrobeImages(restoredWardrobeImages);
   if (result?.id) {
     let avatar: SavedAvatar | null = null;
     try {

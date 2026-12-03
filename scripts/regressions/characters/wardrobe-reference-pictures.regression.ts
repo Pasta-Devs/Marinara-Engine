@@ -19,6 +19,7 @@ import {
 } from "../../../packages/server/src/services/lorebook/lorebook-images.js";
 import {
   embedCardReferenceImages,
+  embedExportedWardrobeImages,
   restoreWardrobeImages,
 } from "../../../packages/server/src/services/lorebook/wardrobe-images.js";
 import { getDataDir } from "../../../packages/server/src/config/runtime-config.js";
@@ -170,6 +171,51 @@ try {
   assert.equal(restored[0]!.caption, "front");
   assert.ok(existsSync(fileOf(restored[0]!.path)));
   assert.equal(items[1]!.images, undefined);
+
+  // A persona file carries its wardrobe the same way (#10239): embedded on export, restored on import. The export's
+  // flat row may hold the wardrobe as the storage column's JSON string.
+  const personaRow = await embedExportedWardrobeImages({
+    name: "Fel",
+    wardrobe: JSON.stringify({
+      items: [
+        { id: "gown", name: "Gown", mode: "outfit", prose: "A red gown.", images: [{ ...image, caption: "side" }] },
+      ],
+    }),
+  });
+  const personaExportImages = (personaRow.wardrobe as any).items[0].images as Array<Record<string, string>>;
+  assert.match(personaExportImages[0]!.dataUrl!, /^data:image\/png;base64,/, "the persona export embeds the picture");
+  assert.equal(personaExportImages[0]!.path, undefined, "no local path leaves with the persona");
+  const importedPersona = await importMarinara(
+    { type: "marinara_persona", version: 1, data: structuredClone(personaRow) },
+    db,
+  );
+  assert.equal(importedPersona.success, true, JSON.stringify(importedPersona));
+  const persona = await createCharactersStorage(db).getPersona(importedPersona.id!);
+  const personaItems = normalizeWardrobeItems((persona!.data as any).extensions.wardrobe);
+  assert.deepEqual(
+    personaItems.map((item) => [item.id, item.prose]),
+    [["gown", "A red gown."]],
+    "the persona's outfit is back",
+  );
+  assert.equal(personaItems[0]!.images![0]!.caption, "side");
+  assert.ok(existsSync(fileOf(personaItems[0]!.images![0]!.path)), "its picture is in this installation's store");
+
+  // An older persona export: the wardrobe as a JSON string, no pictures.
+  const olderPersona = await importMarinara(
+    {
+      type: "marinara_persona",
+      version: 1,
+      data: { name: "Old", wardrobe: JSON.stringify({ items: [{ id: "cloak", name: "Cloak", mode: "outfit" }] }) },
+    },
+    db,
+  );
+  assert.equal(olderPersona.success, true, JSON.stringify(olderPersona));
+  const older = await createCharactersStorage(db).getPersona(olderPersona.id!);
+  assert.deepEqual(
+    normalizeWardrobeItems((older!.data as any).extensions.wardrobe).map((item) => item.id),
+    ["cloak"],
+    "a string wardrobe from an older export imports too",
+  );
 
   // A foreign path or broken data loses that item's pictures alone.
   const foreign = {

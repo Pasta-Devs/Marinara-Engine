@@ -1,8 +1,5 @@
-import {
-  embedCharacterBookImages,
-  embedLorebookImages,
-  LOREBOOK_EXPORT_IMAGE_MAX_BYTES,
-} from "../services/lorebook/lorebook-images.js";
+import { embedLorebookImages, LOREBOOK_EXPORT_IMAGE_MAX_BYTES } from "../services/lorebook/lorebook-images.js";
+import { embedCardReferenceImages, embedExportedWardrobeImages } from "../services/lorebook/wardrobe-images.js";
 // ──────────────────────────────────────────────
 // Routes: Backup
 // ──────────────────────────────────────────────
@@ -583,7 +580,8 @@ async function buildCompatibleProfileZip(app: FastifyInstance) {
   const exportBudget = { remainingBytes: LOREBOOK_EXPORT_IMAGE_MAX_BYTES };
 
   for (const [index, character] of (Array.isArray(data.characters) ? data.characters : []).entries()) {
-    const embedded = await embedCharacterBookImages(
+    // The embedded lorebook's pictures and the wardrobe's (#10239), as a single card export carries them.
+    const embedded = await embedCardReferenceImages(
       typeof character.data === "string" ? JSON.parse(character.data) : character.data,
       exportBudget,
     );
@@ -608,8 +606,10 @@ async function buildCompatibleProfileZip(app: FastifyInstance) {
       avatarPath: _avatarPath,
       avatarBase64: _avatarBase64,
       isActive: _isActive,
-      ...personaData
+      ...flatPersona
     } = persona as Record<string, unknown>;
+    // The wardrobe as an object with its pictures embedded, like a persona's own export (#10239).
+    const personaData = await embedExportedWardrobeImages(flatPersona, exportBudget);
     zip.addFile(
       uniqueExportName(
         usedNames,

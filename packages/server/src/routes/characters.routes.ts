@@ -1,6 +1,6 @@
 import { repairEntityImageVariants } from "../services/image/entity-image-variants.js";
 import { LOREBOOK_EXPORT_IMAGE_MAX_BYTES } from "../services/lorebook/lorebook-images.js";
-import { embedCardReferenceImages } from "../services/lorebook/wardrobe-images.js";
+import { embedCardReferenceImages, embedExportedWardrobeImages } from "../services/lorebook/wardrobe-images.js";
 // ──────────────────────────────────────────────
 // Routes: Characters, Personas & Groups
 // ──────────────────────────────────────────────
@@ -1438,6 +1438,8 @@ function canonicalizePersonaForExport(stored: PersonaCardRow): {
   // (#7053): `row` is spread from the raw row above, so without this the export
   // carries "false" and the re-import fails schema validation.
   row.imageAppearanceEnabled = parsed.data.imageAppearanceEnabled ?? false;
+  // The wardrobe as an object, not the storage column's JSON string (#10239); the callers embed its pictures.
+  row.wardrobe = parsed.data.wardrobe ?? { items: [] };
   // Never restore raw rejected top-level paint over the repaired export copy.
   for (const field of topLevelPaintFields) if (!Object.hasOwn(parsed.data, field)) delete row[field];
   return { row, usesFallbackName };
@@ -4271,12 +4273,13 @@ export async function charactersRoutes(app: FastifyInstance) {
       if (!persona) return notFound(reply, "Persona not found");
       const compatible = req.query.format === "compatible";
       const canonical = canonicalizePersonaForExport(persona);
+      const row = await embedExportedWardrobeImages(canonical.row);
       reply.header(
         "Content-Disposition",
         `attachment; filename="${encodeURIComponent(toSafeExportName(canonical.usesFallbackName ? "" : String(canonical.row.name), "unnamed-persona"))}.${compatible ? "json" : "marinara.json"}"`,
       );
-      if (compatible) return reply.send(buildCompatiblePersonaExport(canonical.row));
-      const nativeExport = await buildNativePersonaExport(app.db, canonical.row, personaGallery);
+      if (compatible) return reply.send(buildCompatiblePersonaExport(row));
+      const nativeExport = await buildNativePersonaExport(app.db, row, personaGallery);
       return reply.type("application/json; charset=utf-8").send(toByteStream(streamNativeExport(nativeExport)));
     },
   );
@@ -4297,9 +4300,11 @@ export async function charactersRoutes(app: FastifyInstance) {
     }
 
     // Each file, and each image inside it, is read only as the ZIP is sent (#7115).
+    const exportBudget = { remainingBytes: LOREBOOK_EXPORT_IMAGE_MAX_BYTES };
     const files = (async function* () {
       for (const [index, persona] of personas.entries()) {
         const canonical = canonicalizePersonaForExport(persona);
+        canonical.row = await embedExportedWardrobeImages(canonical.row, exportBudget);
         yield {
           stem: toSafeExportName(
             canonical.usesFallbackName ? "" : String(canonical.row.name),
