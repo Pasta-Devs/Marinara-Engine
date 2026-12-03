@@ -174,14 +174,15 @@ export function buildWardrobeUpdate(
     }
     return entries.indexOf(matches[0]!);
   };
-  // `as`: markDefault assigns it from a closure, which TypeScript's narrowing can't see.
-  let newDefault = null as number | null;
+  // Ids that claimed the default, in order. The last one still on the card wins (CodeRabbit on #10214: a claim
+  // removed later in the same call must not leave two defaults).
+  const defaultClaims: string[] = [];
   // Only an item sent with default: true claims it; one that merely keeps a stored default doesn't take it back.
-  const markDefault = (index: number, sent: Row, item: WardrobeItem) => {
+  const markDefault = (sent: Row, item: WardrobeItem) => {
     if (sent.default !== true) return;
     if (item.mode !== "outfit")
       throw new Error(`Wardrobe not saved: ${label(item)} is a transformation; only an outfit can be the default.`);
-    newDefault = index;
+    defaultClaims.push(item.id);
   };
 
   for (const update of updates) {
@@ -208,14 +209,12 @@ export function buildWardrobeUpdate(
       Object.entries(isRecord(current.raw) ? current.raw : {}).filter(([key]) => !ITEM_KEYS.includes(key)),
     );
     entries[index] = { raw: { ...unknownStored, ...item }, item };
-    markDefault(index, fields, item);
+    markDefault(fields, item);
     counts.updated++;
   }
 
   for (const selector of removes) {
     const index = find(selector);
-    if (newDefault === index) newDefault = null;
-    else if (newDefault !== null && newDefault > index) newDefault--;
     entries.splice(index, 1);
     counts.removed++;
   }
@@ -239,12 +238,12 @@ export function buildWardrobeUpdate(
     counts.added++;
   }
   const at = itemOps.after === undefined ? entries.length : find(itemOps.after) + 1;
-  if (newDefault !== null && newDefault >= at) newDefault += added.length;
   entries.splice(at, 0, ...added);
-  added.forEach((entry, offset) => markDefault(at + offset, adds[offset] as Row, entry.item!));
+  added.forEach((entry, offset) => markDefault(adds[offset] as Row, entry.item!));
 
-  if (newDefault !== null) {
-    const keep = newDefault;
+  const keepId = [...defaultClaims].reverse().find((id) => readable().some((entry) => entry.item.id === id));
+  const keep = keepId === undefined ? -1 : entries.findIndex((entry) => entry.item?.id === keepId);
+  if (keep >= 0) {
     entries.forEach((entry, index) => {
       if (index === keep || !entry.item?.default || !isRecord(entry.raw)) return;
       const { default: _cleared, ...rest } = entry.raw;

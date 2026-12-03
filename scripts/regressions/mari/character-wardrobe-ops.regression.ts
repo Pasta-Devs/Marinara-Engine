@@ -175,6 +175,32 @@ try {
     assert.equal(after[0]!.spriteFolderId, undefined);
     assert.equal(after[0]!.futureKey, "kept as stored", "an edit keeps stored keys the schema doesn't know");
 
+    // Two claims, the later one removed in the same call: the earlier claim wins, alone (CodeRabbit on #10214).
+    await update("miyu", {
+      add: [{ id: "spare", name: "Spare", mode: "outfit" }],
+      update: [{ id: "cafe-date", default: true }],
+    });
+    const claims = await update("miyu", {
+      update: [
+        { id: "wolf", mode: "outfit", default: true },
+        { id: "spare", default: true },
+      ],
+      remove: ["spare"],
+    });
+    assert.equal(claims.ok, true, `two claims succeed: ${claims.error ?? ""}`);
+    after = await items("miyu");
+    assert.deepEqual(
+      after.filter((item) => item.default === true).map((item) => item.id),
+      ["wolf"],
+      "only the surviving claim is the default",
+    );
+    await update("miyu", {
+      update: [
+        { id: "wolf", mode: "transformation" },
+        { id: "cafe-date", default: true },
+      ],
+    });
+
     // An explicit name matches names only, never another item's id (CodeRabbit on #10214).
     await update("miyu", {
       add: [
