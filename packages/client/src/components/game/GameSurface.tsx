@@ -191,6 +191,7 @@ import { parseChatMetadata } from "../../lib/chat-display";
 import { lorebookKeys } from "../../hooks/use-lorebooks";
 import { api, ApiError, getJsonRepairRequest, type JsonRepairRequest } from "../../lib/api-client";
 import {
+  asSentence,
   combatSetupFailureKey,
   forgetCombatSetupFailure,
   isDroppedRequest,
@@ -10507,7 +10508,7 @@ function GameSurfaceComponent({
             toast.error(
               plainKey
                 ? localizeUi(plainKey)
-                : localizeUi("ui.game.gamesurfacecomponent.value1UseTheCombatButtonToRetry", { value1: message }),
+                : localizeUi("ui.game.gamesurfacecomponent.value1UseTheCombatButtonToRetry", { value1: asSentence(message) }),
             );
           }
         })
