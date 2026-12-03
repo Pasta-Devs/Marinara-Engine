@@ -84,11 +84,17 @@ function scrollToSection(id: SettingsSectionId, attempt = 0, controlId?: string 
       if (attempt < 20) window.setTimeout(() => scrollToSection(id, attempt + 1, controlId, focus), 100);
       return;
     }
+    // The tab strip pinned at the top of the list covers that much of it: land below it.
+    const pinnedTabs = scroller.querySelector<HTMLElement>(":scope > .ov-settings__tabs");
+    const pinned = pinnedTabs ? pinnedTabs.offsetHeight : 0;
     // Held to what the list can scroll: WebKit drops a smooth scroll asked to go past the end (TB-7 on an iPad).
     const targetTop = () =>
       Math.min(
         scroller.scrollHeight - scroller.clientHeight,
-        Math.max(0, target.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 8),
+        Math.max(
+          0,
+          target.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 8 - pinned,
+        ),
       );
     scroller.scrollTo({ top: targetTop(), behavior: scrollBehavior() });
     highlightJumpTarget(target, scroller);
@@ -673,10 +679,13 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
     OVERHAUL_SETTINGS_TABS[0]!;
   const sectionIds = tablet ? tab.sections.filter((id) => !HIDDEN_ON_DEVICE.has(id)) : tab.sections;
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
+  const headRef = useRef<HTMLElement | null>(null);
   const chips = useSectionChips(scrollEl, sectionIds);
-  // A new tab starts at its top.
+  // A new tab starts at its top: just under the pinned tab strip when the title has scrolled away, so the strip
+  // you tapped stays where it is.
   useEffect(() => {
-    scrollEl?.scrollTo({ top: 0 });
+    if (!scrollEl) return;
+    scrollEl.scrollTo({ top: Math.min(scrollEl.scrollTop, headRef.current?.offsetHeight ?? 0) });
   }, [scrollEl, tab.id]);
   useSettingsJumpTarget((sectionId, controlId) => scrollToSection(sectionId, 0, controlId, true), tabs);
 
@@ -694,95 +703,93 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
       data-ovm-android={tablet && IS_ANDROID ? "" : undefined}
       data-uw-preview={previewTab && !previewHidden ? "" : undefined}
     >
-      <header className="ov-settings__head">
-        {/* No subtitle: it listed the same sections as the tabs and chips below (audit C8). */}
-        <h1 data-mari-part="page-title">{localize("Settings")}</h1>
-        <div className="ov-settings__search" onKeyDown={onSettingsSearchKeyDown}>
-          <label className="ov-search">
-            <Search size={14} aria-hidden="true" />
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={localize("Search all settings")}
-              aria-label={localize("Search all settings")}
-            />
-          </label>
-          {/* Plain buttons, so no listbox role: it promised arrow keys the list never had (QC panel Dec 1, p7-06). */}
-          {query.trim() && !results.length ? (
-            <div className="ov-settings__results">
-              <SettingsNoMatch query={query} className="ov-settings__no-match" />
-            </div>
-          ) : null}
-          {results.length ? (
-            <div className="ov-settings__results">
-              {results.map((result) => (
-                <button
-                  key={`${result.tab.id}:${result.id}`}
-                  type="button"
-                  onClick={() => {
-                    setQuery("");
-                    if (result.page) {
-                      openLibrarySection(result.page);
-                      return;
-                    }
-                    setTab(result.tab.id);
-                    scrollToSection(result.id, 0, result.control?.id, true);
-                  }}
-                >
-                  <span>{localize(result.control?.label ?? sectionLabel(result.id))}</span>
-                  <small>{localize(result.control ? sectionLabel(result.id) : result.tab.label)}</small>
-                </button>
-              ))}
-              <SettingsNoMatch query={query} className="ov-settings__no-match" hasResults />
-            </div>
-          ) : null}
+      {/* Title, search, tabs and chips scroll with the sections, and only the tab strip stays pinned: at large text
+          the fixed header took 540 of 900px (QC panel 4 #31). */}
+      <div className="ov-settings__scroll" ref={setScrollEl}>
+        <header className="ov-settings__head" ref={headRef}>
+          {/* No subtitle: it listed the same sections as the tabs and chips below (audit C8). */}
+          <h1 data-mari-part="page-title">{localize("Settings")}</h1>
+          <div className="ov-settings__search" onKeyDown={onSettingsSearchKeyDown}>
+            <label className="ov-search">
+              <Search size={14} aria-hidden="true" />
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={localize("Search all settings")}
+                aria-label={localize("Search all settings")}
+              />
+            </label>
+            {/* Plain buttons, so no listbox role: it promised arrow keys the list never had (QC panel Dec 1, p7-06). */}
+            {query.trim() && !results.length ? (
+              <div className="ov-settings__results">
+                <SettingsNoMatch query={query} className="ov-settings__no-match" />
+              </div>
+            ) : null}
+            {results.length ? (
+              <div className="ov-settings__results">
+                {results.map((result) => (
+                  <button
+                    key={`${result.tab.id}:${result.id}`}
+                    type="button"
+                    onClick={() => {
+                      setQuery("");
+                      if (result.page) {
+                        openLibrarySection(result.page);
+                        return;
+                      }
+                      setTab(result.tab.id);
+                      scrollToSection(result.id, 0, result.control?.id, true);
+                    }}
+                  >
+                    <span>{localize(result.control?.label ?? sectionLabel(result.id))}</span>
+                    <small>{localize(result.control ? sectionLabel(result.id) : result.tab.label)}</small>
+                  </button>
+                ))}
+                <SettingsNoMatch query={query} className="ov-settings__no-match" hasResults />
+              </div>
+            ) : null}
+          </div>
+          {previewTab ? <UwShowPanel pageKey={SETTINGS_PREVIEW_PAGE_KEY} /> : null}
+        </header>
+        <div className="ov-settings__tabs">
+          {/* A11Y11: one Tab stop; arrows move focus and Enter or Space opens the tab (manual: a tab takes a moment). */}
+          <div
+            role="tablist"
+            aria-label={localize("Settings categories")}
+            onKeyDown={(event) => onRovingTabsKeyDown(event, "manual")}
+          >
+            {tabs.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                id={`ov-settings-tab-${item.id}`}
+                aria-controls="ov-settings-panel"
+                aria-selected={item.id === tab.id}
+                tabIndex={item.id === tab.id ? 0 : -1}
+                className={cn(item.id === tab.id && "is-on")}
+                onClick={() => setTab(item.id)}
+              >
+                {localize(item.label)}
+              </button>
+            ))}
+          </div>
         </div>
-        {previewTab ? <UwShowPanel pageKey={SETTINGS_PREVIEW_PAGE_KEY} /> : null}
-      </header>
-      <div className="ov-settings__tabs">
-        {/* A11Y11: one Tab stop; arrows move focus and Enter or Space opens the tab (manual: a tab takes a moment). */}
-        <div
-          role="tablist"
-          aria-label={localize("Settings categories")}
-          onKeyDown={(event) => onRovingTabsKeyDown(event, "manual")}
-        >
-          {tabs.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              id={`ov-settings-tab-${item.id}`}
-              aria-controls="ov-settings-panel"
-              aria-selected={item.id === tab.id}
-              tabIndex={item.id === tab.id ? 0 : -1}
-              className={cn(item.id === tab.id && "is-on")}
-              onClick={() => setTab(item.id)}
-            >
-              {localize(item.label)}
-            </button>
-          ))}
+        {/* Shown for a one-section tab too (Media), so the first section never jumps up 55px between tabs (QC p9-08). */}
+        {chips.length > 0 ? (
+          <div className="ov-settings__chips">
+            {chips.map((chip) => (
+              <button key={chip.id} type="button" className="ov-chip" onClick={() => scrollToSection(chip.id)}>
+                {chip.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <div id="ov-settings-panel" role="tabpanel" aria-labelledby={`ov-settings-tab-${tab.id}`}>
+          <Suspense fallback={<p className="ov-gallery__note">{localize("Loading…")}</p>}>
+            <OverhaulSettingsSections key={tab.id} sectionIds={sectionIds} />
+          </Suspense>
         </div>
-      </div>
-      {/* Shown for a one-section tab too (Media), so the first section never jumps up 55px between tabs (QC p9-08). */}
-      {chips.length > 0 ? (
-        <div className="ov-settings__chips">
-          {chips.map((chip) => (
-            <button key={chip.id} type="button" className="ov-chip" onClick={() => scrollToSection(chip.id)}>
-              {chip.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
-      <div
-        className="ov-settings__scroll"
-        ref={setScrollEl}
-        id="ov-settings-panel"
-        role="tabpanel"
-        aria-labelledby={`ov-settings-tab-${tab.id}`}
-      >
-        <Suspense fallback={<p className="ov-gallery__note">{localize("Loading…")}</p>}>
-          <OverhaulSettingsSections key={tab.id} sectionIds={sectionIds} />
-        </Suspense>
       </div>
       {previewTab ? (
         <Suspense fallback={null}>

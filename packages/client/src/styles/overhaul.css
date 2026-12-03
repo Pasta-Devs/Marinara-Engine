@@ -2110,6 +2110,18 @@
   gap: 1rem;
   border-bottom: 1px solid var(--ov-line);
 }
+/* Title, search and chips scroll away with the sections; only the tab strip stays pinned (QC panel 4 #31: at 26px
+   text the fixed header took 540 of 900px). The search results open over it. */
+.ov-settings__scroll > .ov-settings__tabs {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--background);
+}
+.ov-settings__scroll > .ov-settings__head {
+  position: relative;
+  z-index: 25;
+}
 .ov-settings__tabs [role="tablist"] {
   display: flex;
   min-width: 0;
