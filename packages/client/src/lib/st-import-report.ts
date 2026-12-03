@@ -205,6 +205,42 @@ function describeLorebookNotes(authorsNote: number, examples: number, t: Transla
 
 export type STPresetLeftOutValues = Partial<Record<"maxTokens" | "maxContext" | "repetitionPenalty", number>>;
 
+export type ConnectionSizesPatch = { maxTokensOverride?: number | null; maxContext?: number };
+
+/**
+ * The connection fields a preset's left-out sizes go to when the person applies them (QC panel 4, #6): its max
+ * response length becomes the Model's Max output override, its context size the Model's context size. Null when the
+ * file named neither. Nothing is applied on its own.
+ */
+export function presetSizesPatch(values: STPresetLeftOutValues | undefined): ConnectionSizesPatch | null {
+  const patch: ConnectionSizesPatch = {};
+  const whole = (value: number | undefined) =>
+    typeof value === "number" && Number.isFinite(value) && value >= 1 ? Math.floor(value) : undefined;
+  const maxTokens = whole(values?.maxTokens);
+  const maxContext = whole(values?.maxContext);
+  if (maxTokens !== undefined) patch.maxTokensOverride = maxTokens;
+  if (maxContext !== undefined) patch.maxContext = maxContext;
+  return Object.keys(patch).length > 0 ? patch : null;
+}
+
+/** What Undo puts back: the connection's own values for the fields the patch changed. */
+export function presetSizesUndoPatch(
+  patch: ConnectionSizesPatch,
+  connection: { maxTokensOverride?: unknown; maxContext?: unknown },
+): ConnectionSizesPatch {
+  const undo: ConnectionSizesPatch = {};
+  if ("maxTokensOverride" in patch) {
+    undo.maxTokensOverride =
+      typeof connection.maxTokensOverride === "number" && connection.maxTokensOverride >= 1
+        ? connection.maxTokensOverride
+        : null;
+  }
+  if ("maxContext" in patch && typeof connection.maxContext === "number" && connection.maxContext >= 1) {
+    undo.maxContext = connection.maxContext;
+  }
+  return undo;
+}
+
 function describeLeftOut(
   leftOut: STPresetLeftOut[] | undefined,
   values: STPresetLeftOutValues | undefined,

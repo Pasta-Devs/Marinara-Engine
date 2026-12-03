@@ -9,10 +9,17 @@ export type EffectiveGenerationParameters = Record<string, { value: unknown; sou
 /**
  * `applyChatModel`: read the settings for the model the open chat runs, so a model it only tries on this Connection
  * shows the plain settings it is sent with (Chat settings). Off on the model page, which shows the saved Model.
+ * `scope`: "connection" (the model page) reads the Model's own settings, never the open chat's (QC panel 4, #4).
  */
-export function useEffectiveGenerationParameters(connectionId: string | null, enabled = true, applyChatModel = false) {
+export function useEffectiveGenerationParameters(
+  connectionId: string | null,
+  enabled = true,
+  applyChatModel = false,
+  scope: "chat" | "connection" = "chat",
+) {
   const canPreview = enabled && !!connectionId && connectionId !== "random" && connectionId !== "__local_sidecar__";
-  const chat = useChatStore((state) => state.activeChat);
+  const activeChat = useChatStore((state) => state.activeChat);
+  const chat = scope === "chat" ? activeChat : null;
   const { data: connection } = useConnection(canPreview ? connectionId : null);
   const presetId = (chat?.mode === "roleplay" ? connection?.promptPresetId : null) || chat?.promptPresetId || null;
   const { data: preset } = usePresetFull(canPreview && typeof presetId === "string" ? presetId : null);
@@ -25,6 +32,7 @@ export function useEffectiveGenerationParameters(connectionId: string | null, en
       chat?.metadata,
       chat?.mode,
       applyChatModel,
+      scope,
       connection?.updatedAt,
       preset?.preset.updatedAt,
     ],

@@ -19,7 +19,20 @@ import {
   type ImportTagChoice,
 } from "./ImportTagChecks";
 import { Spinner } from "../ui/Spinner";
-import { describePresetImport, type STPresetImportResult } from "../../lib/st-import-report";
+import {
+  describePresetImport,
+  presetSizesPatch,
+  presetSizesUndoPatch,
+  type ConnectionSizesPatch,
+  type STPresetImportResult,
+} from "../../lib/st-import-report";
+import { useConnections, useUpdateConnection } from "../../hooks/use-connections";
+import {
+  filterLanguageGenerationConnections,
+  isConnectionFlagTrue,
+  type ConnectionProviderLike,
+} from "../../lib/connection-filters";
+import { Select } from "../ui/Select";
 
 interface Props {
   open: boolean;
@@ -33,7 +46,7 @@ export function ImportPresetModal({ open, onClose, importTags: initialImportTags
   const fileRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "done">("idle");
   const [results, setResults] = useState<
-    Array<{ filename: string; success: boolean; message: string; details?: string[] }>
+    Array<{ filename: string; success: boolean; message: string; details?: string[]; sizes?: ConnectionSizesPatch }>
   >([]);
   const [dragOver, setDragOver] = useState(false);
   const qc = useQueryClient();
@@ -45,7 +58,13 @@ export function ImportPresetModal({ open, onClose, importTags: initialImportTags
     setStatus("loading");
     setResults([]);
 
-    const nextResults: Array<{ filename: string; success: boolean; message: string }> = [];
+    const nextResults: Array<{
+      filename: string;
+      success: boolean;
+      message: string;
+      details?: string[];
+      sizes?: ConnectionSizesPatch;
+    }> = [];
 
     const decisionImports = createDecisionImportTracker();
 
@@ -96,7 +115,9 @@ export function ImportPresetModal({ open, onClose, importTags: initialImportTags
           },
         });
         if (data.success) decisionImports.note(file.name, json);
+        const sizes = data.success ? presetSizesPatch(data.leftOutValues) : null;
         nextResults.push({
+          ...(sizes ? { sizes } : {}),
           filename: file.name,
           success: data.success,
           message: data.success ? "Imported preset" : (data.error ?? "Import failed"),
@@ -240,6 +261,7 @@ export function ImportPresetModal({ open, onClose, importTags: initialImportTags
                         {line}
                       </div>
                     ))}
+                    {result.sizes ? <PresetSizesApply patch={result.sizes} /> : null}
                   </div>
                 </div>
               ))}
@@ -248,5 +270,92 @@ export function ImportPresetModal({ open, onClose, importTags: initialImportTags
         )}
       </div>
     </Modal>
+  );
+}
+
+type SizesConnection = ConnectionProviderLike & {
+  id?: unknown;
+  name?: unknown;
+  model?: unknown;
+  maxTokensOverride?: unknown;
+  maxContext?: unknown;
+};
+
+/**
+ * Presets hold no token limits, so the file's response and context sizes are offered for a Model here, inline: pick
+ * one (the Main model first) and Apply. Nothing is applied on its own, and Undo puts the Model's values back
+ * (QC panel 4, #6).
+ */
+function PresetSizesApply({ patch }: { patch: ConnectionSizesPatch }) {
+  const { t: localizeUi } = useUiTranslation();
+  const { data: connections } = useConnections();
+  const updateConnection = useUpdateConnection();
+  const models = filterLanguageGenerationConnections((connections ?? []) as SizesConnection[]).filter(
+    (connection): connection is SizesConnection & { id: string } => typeof connection.id === "string",
+  );
+  const main = models.find((connection) => isConnectionFlagTrue(connection.isDefault)) ?? models[0];
+  const [picked, setPicked] = useState<string | null>(null);
+  const [applied, setApplied] = useState<{ id: string; name: string; undo: ConnectionSizesPatch } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  if (models.length === 0) return null;
+  const targetId = picked ?? main?.id ?? null;
+  const nameOf = (connection: SizesConnection) =>
+    (typeof connection.name === "string" && connection.name.trim()) ||
+    (typeof connection.model === "string" && connection.model) ||
+    localizeUi("ui.import.streport.applySizes.unnamed");
+  const run = (id: string, fields: ConnectionSizesPatch, onDone: () => void) => {
+    setError(null);
+    updateConnection.mutate(
+      { id, ...fields },
+      {
+        onSuccess: onDone,
+        onError: (cause) => setError(cause instanceof Error ? cause.message : String(cause)),
+      },
+    );
+  };
+
+  if (applied) {
+    return (
+      <div className="mt-1.5 flex flex-wrap items-center gap-2" data-preset-sizes-applied="">
+        <span className="text-[var(--foreground)]">
+          {localizeUi("ui.import.streport.applySizes.done", { model: applied.name })}
+        </span>
+        <button
+          type="button"
+          className="font-medium text-[var(--primary)] underline-offset-2 hover:underline disabled:opacity-50"
+          disabled={updateConnection.isPending}
+          onClick={() => run(applied.id, applied.undo, () => setApplied(null))}
+        >
+          {localizeUi("ui.import.streport.applySizes.undo")}
+        </button>
+        {error ? <span className="w-full text-[var(--destructive)]">{error}</span> : null}
+      </div>
+    );
+  }
+  return (
+    <div className="mt-1.5 flex flex-col gap-1.5 sm:flex-row sm:items-center" data-preset-sizes-apply="">
+      <span className="shrink-0">{localizeUi("ui.import.streport.applySizes.label")}</span>
+      <Select
+        label={localizeUi("ui.import.streport.applySizes.model")}
+        className="mari-chrome-field h-11 min-w-0 flex-1 rounded-md px-2.5 text-xs md:h-8"
+        value={targetId}
+        onChange={(next) => setPicked(next)}
+        options={models.map((connection) => ({ value: connection.id, label: nameOf(connection) }))}
+      />
+      <button
+        type="button"
+        className={`${SHEET_BUTTON_SECONDARY} shrink-0`}
+        disabled={!targetId || updateConnection.isPending}
+        onClick={() => {
+          const target = models.find((connection) => connection.id === targetId);
+          if (!target) return;
+          const undo = presetSizesUndoPatch(patch, target);
+          run(target.id, patch, () => setApplied({ id: target.id, name: nameOf(target), undo }));
+        }}
+      >
+        {localizeUi("ui.import.streport.applySizes.apply")}
+      </button>
+      {error ? <span className="text-[var(--destructive)]">{error}</span> : null}
+    </div>
   );
 }

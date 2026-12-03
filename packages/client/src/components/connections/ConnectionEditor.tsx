@@ -1,5 +1,6 @@
 import { scrollBehavior } from "../../lib/reduced-motion";
 import { revealConnectionField, takeConnectionFieldFocus } from "../../lib/connection-field-focus";
+import { seedConnectionDefaults } from "../../lib/generation-parameter-overrides";
 import {
   DEFAULT_CONNECTION_MAX_CONTEXT,
   isAssumedConnectionMaxContext,
@@ -182,8 +183,6 @@ import {
   type VideoGenerationDefaultsProfile,
   type VideoReferenceUploadExpiry,
   type VideoResolution,
-  GENERATION_PARAMETER_SEND_KEYS,
-  type GenerationParameterSendMap,
 } from "@marinara-engine/shared";
 import { Spinner } from "../ui/Spinner";
 import { Select } from "../ui/Select";
@@ -470,6 +469,8 @@ export function ConnectionEditor({
   const parameterPreview = useEffectiveGenerationParameters(
     connectionDetailId,
     !!conn && isLanguageGenerationConnection(conn),
+    false,
+    "connection",
   );
   // It lends a key, so the choice is a Connection; the saved link stays one of its Model ids.
   const credentialSources = (source: DecisionSource) => {
@@ -4344,15 +4345,12 @@ export function ConnectionEditor({
                 checked={localDefaultParametersEnabled}
                 onChange={(checked) => {
                   setLocalDefaultParametersEnabled(checked);
-                  // A model with no saved defaults starts with every Send switch off ("each is off until you turn
-                  // it on"), so turning this on changes nothing that is sent until a setting is switched on.
+                  // A model with no saved defaults starts with each setting as it is sent now (its switch on at its
+                  // current value, or off), so turning this on changes nothing that is sent (QC panel 4, #4).
                   if (checked && !parseEditableGenerationParameters(conn?.defaultParameters)) {
-                    setLocalDefaultParameters((current) => ({
-                      ...current,
-                      enabledParameters: Object.fromEntries(
-                        GENERATION_PARAMETER_SEND_KEYS.map((key) => [key, false]),
-                      ) as GenerationParameterSendMap,
-                    }));
+                    setLocalDefaultParameters((current) =>
+                      seedConnectionDefaults(current, parameterPreview.data?.parameters),
+                    );
                   }
                   markDirty();
                 }}
@@ -4364,10 +4362,7 @@ export function ConnectionEditor({
                     {localizeUi(
                       parameterPreview.isError
                         ? "generationParameters.effective.unavailable"
-                        : parameterPreview.data?.chatName
-                          ? "generationParameters.effective.connectionChat"
-                          : "generationParameters.effective.connectionBaseline",
-                      { chat: parameterPreview.data?.chatName },
+                        : "generationParameters.effective.connectionBaseline",
                     )}
                   </p>
                   <MaxOutputContextWarning

@@ -24,6 +24,9 @@ import { applyChatModelOverride, readChatModelOverride } from "../../services/ge
 import { isLocalInferenceBaseUrl } from "../../middleware/ip-allowlist.js";
 import { localCustomEndpointSendsReasoningLevel } from "../../services/llm/providers/openai.provider.js";
 
+/** Where a value comes from when nothing forced it: these give way to the chat that turned its switch on. */
+const INHERITED_SOURCES = new Set(["defaults", "preset", "connection"]);
+
 const previewSchema = z.object({
   connectionId: z.string().min(1),
   chatId: z.string().min(1).optional(),
@@ -165,7 +168,11 @@ export async function registerParameterPreviewRoute(app: FastifyInstance) {
                 ? "provider"
                 : disabled
                   ? (sources[`send:${key}`] ?? (storedPresetParams?.enabledParameters ? "preset" : "defaults"))
-                  : (sources[key] ?? "defaults"),
+                  : // Sent because this chat turned its switch on: the chat is what sends it (QC panel 4, #4).
+                    // A forced or capped value (Game, scene, output cap) still names what forced it.
+                    sources[`send:${key}`] === "chat" && INHERITED_SOURCES.has(sources[key] ?? "defaults")
+                    ? "chat"
+                    : (sources[key] ?? "defaults"),
               enabled:
                 !disabled &&
                 !suppressed &&
