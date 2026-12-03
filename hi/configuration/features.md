@@ -15,6 +15,7 @@
 | **Lorebook activation stats** (लोरबुक सक्रियण के स्टैट) | `usageAndActivationStats` | बंद | कोई नहीं |
 | **Recover deleted chat messages** (डिलीट किए गए चैट संदेश वापस लाएँ) | `messageTrash` | बंद | कोई नहीं |
 | **Vectors on for new lorebooks** | `newLorebookVectors` | बंद | `LOREBOOK_NEW_BOOK_VECTORS` |
+| **Weighted Shuffle** (वज़न वाला Shuffle) | `weightedShuffle` | बंद | कोई नहीं |
 
 सेटिंग्स में `features` खोजने पर यह सेक्शन मिलता है।
 
@@ -81,6 +82,16 @@ API `GET` और `PUT /api/app-settings/features` है। `PUT` पूरा �
 बंद: नई लोरबुक में **Vectors** शुरू से बंद रहता है। कीवर्ड अब भी काम करते हैं, और आप बाद में लोरबुक में **Vectors** चालू कर सकते हैं।
 
 यह सिर्फ़ उन लोरबुक की शुरुआती वैल्यू तय करता है जिनकी अपनी वैल्यू नहीं दी गई: **Create lorebook** (लोरबुक बनाएँ) से बनी लोरबुक (जहाँ स्विच दिखता है ताकि आप उस लोरबुक के लिए उसे बदल सकें), ऐसी इंपोर्ट फ़ाइलें जिनकी अपनी सेटिंग नहीं है, और Game Mode या Lorebook Keeper की बनाई लोरबुक। मौजूदा लोरबुक की अपनी सेटिंग बनी रहती है। Professor Mari की बनाई लोरबुक में **Vectors** पहले से चालू रहता है।
+
+<a id="weighted-shuffle"></a>
+
+### वज़न वाला Shuffle
+
+सेटिंग कुंजी: `weightedShuffle`। कोई एनवायरनमेंट वेरिएबल नहीं।
+
+चालू: Shuffle पूल के हर मॉडल का एक वज़न होता है, और ज़्यादा वज़न वाला मॉडल ज़्यादा बार चुना जाता है। वज़न के बॉक्स किसी चैट के मॉडल पिकर की Shuffle लिस्ट में मॉडल के बगल में दिखते हैं। [कुछ मॉडल को ज़्यादा बार चुनवाना](../connections/organizing-connections.md#pick-some-models-more-often) देखें।
+
+बंद: पूल के हर मॉडल का मौका पहले की तरह बराबर होता है। सेव किए गए वज़न बने रहते हैं।
 
 <a id="precedence"></a>
 

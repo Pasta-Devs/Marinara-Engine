@@ -93,6 +93,20 @@ Funkcja Shuffle pozwala czatowi wybierać inny model przy każdej odpowiedzi. Pr
 
 Każda odpowiedź losuje wtedy model z twojej puli Shuffle.
 
+<a id="pick-some-models-more-often"></a>
+
+### Częstsze losowanie niektórych modeli
+
+Każdy model w puli ma taką samą szansę, dopóki nie nadasz modelom wag. Wagi przydają się, gdy jeden model ma pisać większość odpowiedzi, a pozostałe mają wnosić różnorodność.
+
+1. Otwórz **Settings → Advanced → Features** (ustawienia, zaawansowane, funkcje) i włącz **Weighted Shuffle** (losowanie ważone).
+2. W czacie otwórz okno **Model for this chat** i wybierz **Shuffle**.
+3. Wpisz wagę w polu obok każdego modelu w puli, a potem naciśnij <kbd>Enter</kbd> albo kliknij poza polem.
+
+Szansa modelu to jego waga podzielona przez sumę wszystkich wag. Przy wagach 1, 4 i 2 trzy modele piszą średnio 1, 4 i 2 z każdych 7 odpowiedzi. Procent obok każdego pola pokazuje ten udział. Model, który czeka na sprawdzenie albo którego konto jest wyłączone lub wymaga klucza, zamiast procentu pokazuje status **Skipped**, bo funkcja Shuffle go nie losuje. Najedź kursorem na **Skipped**, żeby zobaczyć powód.
+
+Nowy model zaczyna od wagi 1. Waga może być dowolną liczbą od 0,001 do 1 000. Liczba spoza tego zakresu zmienia się na najbliższą granicę, więc 0 staje się 0,001. Udział poniżej 0,1% wyświetla się jako `<0.1%`. Żeby usunąć model z puli, odznacz go. Po wyłączeniu przełącznika **Weighted Shuffle** wagi zostają zachowane, ale nie są używane, a wszystkie modele znów mają taką samą szansę.
+
 Jeśli model wylosowany dla odpowiedzi zawiedzie, a **Main** ma model **If it fails** (jeśli zawiedzie), odpowiedź pisze ten model. Powiadomienie podaje model, który zawiódł, i krótki powód, na przykład "key rejected", "rate limited" albo "not found", wraz z kodem błędu, jeśli usługa go przesłała. Odpowiedź zachowuje małą etykietę **Fallback** (połączenie zapasowe). Dotknij jej albo wskaż ją kursorem, żeby znów zobaczyć tę samą informację.
 
 Wybór w oknie **Model for this chat** zmienia tylko ten czat. Aby zmienić model dla nowych czatów, ustaw **Main** w podsumowaniu **Jobs**.

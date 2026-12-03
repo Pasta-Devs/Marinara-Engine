@@ -219,8 +219,8 @@
     },
     {
       "path": "configuration/features.md",
-      "sha256": "7a804e7e58e8384206bd1561c84eb18f6a304025da7586467a62186eba7829bc",
-      "bytes": 6639
+      "sha256": "3b1f520772c17cdeeb9a301d1d960cee3d9069822adac71512eaa16e92f9b54c",
+      "bytes": 7319
     },
     {
       "path": "connections/connecting-to-a-provider.md",
@@ -244,8 +244,8 @@
     },
     {
       "path": "connections/organizing-connections.md",
-      "sha256": "eb74aa1594e0b336aa7be8fbec137b72b798657bfbb384aa7033d50eb902a2b6",
-      "bytes": 11361
+      "sha256": "94dac58806af83acdcf166a6de1fa5eca54e913d0196634e9f9c58dc79914ff2",
+      "bytes": 13038
     },
     {
       "path": "connections/providers-reference.md",

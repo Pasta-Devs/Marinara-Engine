@@ -15,6 +15,7 @@
 | **Lorebook activation stats**(世界书激活统计) | `usageAndActivationStats` | 关闭 | 无 |
 | **Recover deleted chat messages**(恢复已删除的聊天消息) | `messageTrash` | 关闭 | 无 |
 | **Vectors on for new lorebooks**(新世界书默认开启向量) | `newLorebookVectors` | 关闭 | `LOREBOOK_NEW_BOOK_VECTORS` |
+| **Weighted Shuffle**(加权随机轮换) | `weightedShuffle` | 关闭 | 无 |
 
 在设置中搜索 `features` 可找到此部分。
 
@@ -77,6 +78,16 @@ API 是 `GET` 和 `PUT /api/app-settings/features`。`PUT` 替换整个对象，
 关闭：新世界书默认关闭 **Vectors**。关键词仍然有效，以后也可以在世界书里开启 **Vectors**。
 
 它只决定创建时没有指定该设置的世界书的初始值：通过 **Create lorebook**(创建世界书) 创建的世界书（这里会显示开关，可以为这本书单独修改）、导入文件没有自带设置的世界书，以及 Game Mode 或 Lorebook Keeper 创建的世界书。已有世界书保留各自的设置。Professor Mari 创建的世界书本来就默认开启 **Vectors**。
+
+<a id="weighted-shuffle"></a>
+
+### 加权随机轮换
+
+设置键：`weightedShuffle`。没有环境变量。
+
+开启：Shuffle 池里的每个模型都有一个权重，权重越高的模型越常被选中。权重输入框显示在聊天模型选择器的 Shuffle 列表里，就在各个模型旁边。见[让部分模型更常被选中](../connections/organizing-connections.md#pick-some-models-more-often)。
+
+关闭：池里每个模型的机会都相同，与之前一样。已保存的权重会保留。
 
 <a id="precedence"></a>
 

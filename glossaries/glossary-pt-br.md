@@ -852,3 +852,15 @@ Precedents from the sync of `agents/hierarchical-maps.md`, `chats/chat-settings.
 - Residuals: `ui/pt-BR.json` says "Modelo integrado" for **Built-in model** (`connections.add.device.builtIn`) but "Modelo embutido (TTS)" for the TTS source. `development/frontend.md` says **navegador de Início**, while `agents/noodle.md` says **navegador Home** and `development/optional-agent-packages.md` **navegador de Home**. `chat.settings.find.placeholder`, `chat.settings.quickAccess.*` and `tts.narratorSource.*` have no `ui/pt-BR.json` value yet; recheck these glosses when the UI pack ships them.
 
 These are translation choices, not a new native-reader review.
+
+## Weighted Shuffle (2026-12-03, #10150)
+
+- *weight* is **o peso**; the input is **a caixa** (`as caixas de peso`). A model's *chance* is **a chance**, its *share* **a parcela**; Shuffle *picks* is **sortear**.
+- **Weighted Shuffle** is glossed (Shuffle com pesos), keeping **o Shuffle** as the prose name; the switch heading is `### Shuffle com pesos` and the guide heading `### Como sortear alguns modelos com mais frequência`.
+- **Settings → Advanced → Features** is glossed (Configurações → Avançado → Recursos), matching `CONFIGURATION.md` and this file's own H1 (`Chaves de recursos`), not the unrelated `Funcionalidades`.
+- **Skipped** is a status string: bold English, no gloss.
+- *Waiting for review* is **aguardando revisão**; *untick* is **desmarcar**; *the nearest limit* is **o limite mais próximo**.
+- `ui/pt-BR.json` has no `settings.features.weightedShuffle.*` or `connections.switcher.shuffle*` value yet, so the **Weighted Shuffle** gloss is coined; recheck it when the UI pack ships those keys.
+- Both new headings carry English anchors: `<a id="weighted-shuffle"></a>` in `configuration/features.md` and `<a id="pick-some-models-more-often"></a>` in `connections/organizing-connections.md`, which `features.md` links.
+
+These are translation choices, checked by one review agent per script family, not a new native-reader review.

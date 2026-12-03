@@ -662,3 +662,14 @@ Precedents from the sync of `agents/hierarchical-maps.md`, `chats/chat-settings.
 - Residuals: `ui/fr.json` names the extractor *Extracteur des interlocuteurs du roleplay*, unlike the pack's gloss; `agents/hierarchical-maps.md:234` bolds the French **mémoire privée pour le modèle** beside the table's English label. `chat.settings.find.placeholder`, `chat.settings.quickAccess.*` and `tts.narratorSource.*` have no `ui/fr.json` value yet.
 
 These are translation choices, not a new native-reader review.
+
+## Weighted Shuffle (2026-12-03, #10150)
+
+- *weight* is **le poids**; the input is **le champ** (`les champs de poids`). A model's chance is **la probabilité qu'un modèle soit choisi**, and *the same chance* is **les mêmes chances d'être choisis** (bare *la même chance* reads as "the same luck"). A *share* is **une part**.
+- **Weighted Shuffle** is glossed (mélange pondéré), after **Shuffle** (mélange); the switch heading is `### Mélange pondéré` and the guide heading `### Choisir certains modèles plus souvent`. `configuration/features.md` glosses its first prose Shuffle as *Shuffle (le mélange de modèles)*, as `organizing-connections.md:3` does.
+- **Skipped** is a status string (§5.8): bold English, no gloss.
+- *Waiting for review* is **en attente de vérification**; *untick* is **décocher**; *the nearest limit* is **la limite la plus proche**. The path keeps (Paramètres → Avancé → Fonctionnalités), after `ui/fr.json`; `CONFIGURATION.md` and the `features.md` intro still say *Fonctions* (pre-existing split, left for a consistency pass).
+- `ui/fr.json` has no `settings.features.weightedShuffle.*` or `connections.switcher.shuffle*` value yet, so the **Weighted Shuffle** gloss is coined; recheck it when the UI pack ships those keys.
+- Both new headings carry English anchors: `<a id="weighted-shuffle"></a>` in `configuration/features.md` and `<a id="pick-some-models-more-often"></a>` in `connections/organizing-connections.md`, which `features.md` links.
+
+These are translation choices, checked by one review agent per script family, not a new native-reader review.

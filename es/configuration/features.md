@@ -15,6 +15,7 @@ Los cambios se aplican de inmediato. No hace falta reiniciar el servidor ni reca
 | **Lorebook activation stats** (estadísticas de activación del lorebook) | `usageAndActivationStats` | Desactivado | ninguna |
 | **Recover deleted chat messages** (recuperar mensajes de chat eliminados) | `messageTrash` | Desactivado | ninguna |
 | **Vectores activado para los lorebooks nuevos** | `newLorebookVectors` | Desactivado | `LOREBOOK_NEW_BOOK_VECTORS` |
+| **Weighted Shuffle** (aleatorio ponderado) | `weightedShuffle` | Desactivado | ninguna |
 
 Buscar `features` en los ajustes lleva a esta sección.
 
@@ -81,6 +82,16 @@ Activado: un lorebook nuevo empieza con **Vectores** activado, para que sus entr
 Desactivado: un lorebook nuevo empieza con **Vectores** desactivado. Las palabras clave siguen funcionando, y puedes activar **Vectores** en el lorebook más adelante.
 
 Solo decide el valor inicial de los lorebooks creados sin uno: **Crear lorebook**, que muestra el interruptor para que puedas cambiarlo para ese libro, las importaciones cuyo archivo no tiene un ajuste propio y los libros creados por Game Mode o Lorebook Keeper. Los lorebooks existentes conservan su propio ajuste. Los lorebooks que crea Professor Mari ya empiezan con **Vectores** activado.
+
+<a id="weighted-shuffle"></a>
+
+### Aleatorio ponderado
+
+Clave: `weightedShuffle`. Sin variable de entorno.
+
+Activado: cada modelo del grupo de Shuffle tiene un peso, y un modelo con un peso mayor se elige más a menudo. Los campos de peso aparecen junto a los modelos en la lista de Shuffle del selector de modelos de un chat. Consulta [Elegir algunos modelos más a menudo](../connections/organizing-connections.md#pick-some-models-more-often).
+
+Desactivado: todos los modelos del grupo tienen la misma probabilidad, como antes. Los pesos guardados se conservan.
 
 <a id="precedence"></a>
 

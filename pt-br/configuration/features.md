@@ -15,6 +15,7 @@ As alterações valem imediatamente, sem reiniciar o servidor nem recarregar a p
 | **Lorebook activation stats** (estatísticas de ativação de lorebook) | `usageAndActivationStats` | Desligada | nenhuma |
 | **Recover deleted chat messages** (recuperar mensagens de chat excluídas) | `messageTrash` | Desligada | nenhuma |
 | **Vetores ativados para novos lorebooks** | `newLorebookVectors` | Desligado | `LOREBOOK_NEW_BOOK_VECTORS` |
+| **Weighted Shuffle** (Shuffle com pesos) | `weightedShuffle` | Desligada | nenhuma |
 
 Pesquisar `features` nas configurações leva à seção.
 
@@ -81,6 +82,16 @@ Ligado: um novo lorebook começa com **Vetores** ativados, para que as entradas 
 Desligado: um novo lorebook começa com **Vetores** desativados. As palavras-chave continuam funcionando, e você pode ativar **Vetores** no lorebook depois.
 
 A opção decide apenas o valor inicial dos lorebooks criados sem um: **Criar lorebook** (que mostra o botão liga/desliga para você poder alterá-lo para aquele lorebook), importações cujo arquivo não tem configuração própria e lorebooks feitos pelo Game Mode ou pelo Lorebook Keeper. Os lorebooks existentes mantêm a própria configuração. Os lorebooks que a Professor Mari cria já começam com **Vetores** ativados.
+
+<a id="weighted-shuffle"></a>
+
+### Shuffle com pesos
+
+Identificador: `weightedShuffle`. Sem variável de ambiente.
+
+Ligada: cada modelo do conjunto do Shuffle tem um peso, e um modelo com peso maior é sorteado com mais frequência. As caixas de peso aparecem ao lado dos modelos na lista do Shuffle no seletor de modelo de um chat. Veja [Como sortear alguns modelos com mais frequência](../connections/organizing-connections.md#pick-some-models-more-often).
+
+Desligada: todos os modelos do conjunto têm a mesma chance, como antes. Os pesos salvos são mantidos.
 
 <a id="precedence"></a>
 

@@ -15,6 +15,7 @@
 | **Lorebook activation stats**(ロアブックの有効化統計) | `usageAndActivationStats` | オフ | なし |
 | **Recover deleted chat messages**(削除したチャットメッセージの復元) | `messageTrash` | オフ | なし |
 | **Vectors on for new lorebooks**(新しいロアブックのベクトルをオンにする) | `newLorebookVectors` | オフ | `LOREBOOK_NEW_BOOK_VECTORS` |
+| **Weighted Shuffle**(重み付きシャッフル) | `weightedShuffle` | オフ | なし |
 
 設定で`features`を検索するとこのセクションに移動します。
 
@@ -81,6 +82,16 @@ APIは`GET`と`PUT /api/app-settings/features`です。`PUT`はオブジェク�
 オフ: 新しいロアブックは**Vectors**がオフの状態で作成されます。キーワードは引き続き使え、後からそのロアブックで**Vectors**をオンにできます。
 
 この設定が決めるのは、初期値を持たずに作成されるロアブックの開始時の値だけです。対象は、**Create lorebook**(ロアブックを作成)(スイッチが表示され、その本に使う値を変更できます)、ファイルに独自の設定がないインポート、Game ModeやLorebook Keeperが作成する本です。既存のロアブックはそれぞれの設定を維持します。Professor Mariが作成するロアブックは、すでに**Vectors**がオンの状態で作成されます。
+
+<a id="weighted-shuffle"></a>
+
+### 重み付きシャッフル
+
+設定キー: `weightedShuffle`。環境変数はありません。
+
+オン: Shuffleのプールにある各モデルに重みが付き、重みが大きいモデルほど選ばれやすくなります。重みの入力欄は、チャットのモデル選択画面にあるShuffleの一覧で、各モデルの横に表示されます。[一部のモデルを選ばれやすくする](../connections/organizing-connections.md#pick-some-models-more-often)を参照してください。
+
+オフ: プールのどのモデルも、従来どおり同じ確率で選ばれます。保存した重みは残ります。
 
 <a id="precedence"></a>
 

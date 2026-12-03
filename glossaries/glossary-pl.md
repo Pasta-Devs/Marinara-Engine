@@ -1524,3 +1524,15 @@ Precedents from the sync of `agents/hierarchical-maps.md`, `chats/chat-settings.
 - Residuals: `ui/pl.json` says "Rozpoznawanie mówiących w trybie Roleplay" where the pack's gloss says **mówców**, and "Szukaj w ustawieniach" for `settings.common.search`. `chat.settings.find.placeholder`, `chat.settings.quickAccess.*` and `tts.narratorSource.*` have no `ui/pl.json` value yet; recheck these glosses when the UI pack ships them.
 
 These are translation choices, not a new native-reader review.
+
+## Weighted Shuffle (2026-12-03, #10150)
+
+- *weight* is **waga** (*wagi, wag, wagą*); the input is **pole wagi** (pl. *pola wag*). A *share* is **udział**; a model's *chance* is **szansa**.
+- **Weighted Shuffle** is glossed (losowanie ważone), after **Shuffle** (losowanie); the switch heading is `### Losowanie ważone` and the guide heading `### Częstsze losowanie niektórych modeli`. In the genitive the label takes the carrier **przełącznik** (*po wyłączeniu przełącznika **Weighted Shuffle***).
+- **Skipped** is a status string: bold English with the carrier **status** and no gloss (*pokazuje status **Skipped***).
+- *Hover* is **najedź kursorem na**; *untick* is **odznacz**; *waiting for review* is **czeka na sprawdzenie**; the model picker is **selektor modeli**.
+- Structure fix: `configuration/features.md` had `<a id="precedence"></a>` above the Vectors section instead of above `## Pierwszeństwo`, so `#precedence` opened the wrong section. The anchor now sits above `## Pierwszeństwo`, and the new section follows Vectors, as in English.
+- `ui/pl.json` has no `settings.features.weightedShuffle.*` or `connections.switcher.shuffle*` value yet, so the **Weighted Shuffle** gloss is coined; recheck it when the UI pack ships those keys.
+- Both new headings carry English anchors: `<a id="weighted-shuffle"></a>` in `configuration/features.md` and `<a id="pick-some-models-more-often"></a>` in `connections/organizing-connections.md`, which `features.md` links.
+
+These are translation choices, checked by one review agent per script family, not a new native-reader review.
