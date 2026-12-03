@@ -29,6 +29,12 @@ const { SERVICE_GROUPS, SPEECH_SOURCE, VIDEO_SOURCE_VENDOR, kindsOf } =
 const { typesOf } = await import("../../../packages/client/src/components/modals/create-connection/ServiceListStep.js");
 const { usesOf, offersTypedRow } =
   await import("../../../packages/client/src/components/modals/create-connection/UseForStep.js");
+const { SEARCH_ALIASES } = await import("../../../packages/client/src/components/modals/create-connection/shared.js");
+assert.match(
+  SEARCH_ALIASES.custom ?? "",
+  /\bproxy\b/,
+  'searching "proxy" in New connection finds OpenAI-compatible address',
+);
 const { mediaSources } = await import("../../../packages/client/src/lib/media-source.js");
 
 // ── The menu lists it on every tab, and each tab's job reaches the "use it for" step ──

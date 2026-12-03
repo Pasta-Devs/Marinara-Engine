@@ -211,7 +211,10 @@ export type ServiceGroupDefinition = {
 };
 export const SERVICE_GROUPS: ServiceGroupDefinition[] = [
   // AI Horde: the free way to chat with no account, next to OpenRouter's free models (NB-2).
-  { id: "popular", services: ["linkapi", "nanogpt", "openrouter", "aihorde", "openai", "anthropic", "google", "custom"] },
+  {
+    id: "popular",
+    services: ["linkapi", "nanogpt", "openrouter", "aihorde", "openai", "anthropic", "google", "custom"],
+  },
   { id: "plan", services: ["openai_chatgpt", "claude_subscription", "grok_subscription"] },
   {
     id: "local",
@@ -236,6 +239,8 @@ export const SEARCH_ALIASES: Partial<Record<ServiceId, string>> = {
   openai_chatgpt: "codex",
   aihorde: "stable horde kobold kudos",
   local_model: "local built-in built in sidecar llama gguf offline free device no account",
+  // A reverse proxy (oai-reverse-proxy and the like) is set up as an OpenAI-compatible address.
+  custom: "proxy reverse proxy endpoint url base url openai compatible self-hosted",
 };
 export const KIND_ICONS = {
   chat: MessageSquare,
