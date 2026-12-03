@@ -4117,6 +4117,16 @@ type GameLorebookKeeperRunResult =
   | { status: "failed"; lorebookId: string | null; error: string; rawJson?: string }
   | { status: "skipped"; reason: string };
 
+/** A Game chat's own cards: its cast and its stored party, which may hold cards from either library. */
+function gameChatCardIds(chat: { characterIds?: unknown }, meta: Record<string, unknown>): string[] {
+  const party = Array.isArray(meta.gamePartyCharacterIds)
+    ? (meta.gamePartyCharacterIds as unknown[]).filter(
+        (id): id is string => typeof id === "string" && id.trim().length > 0,
+      )
+    : [];
+  return Array.from(new Set([...parseChatCharacterIds(chat.characterIds), ...party]));
+}
+
 function parseChatCharacterIds(value: unknown): string[] {
   if (Array.isArray(value)) return value.filter((id): id is string => typeof id === "string" && id.trim().length > 0);
   if (typeof value !== "string" || !value.trim()) return [];
@@ -9991,7 +10001,9 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
 
     const requestedName = input.characterName.trim();
     const requestedLookup = normalizeCharacterLookupName(requestedName);
-    const allCharacters = await chars.list();
+    const chatCharacterIds = parseChatCharacterIds(chat.characterIds);
+    // The library plus the chat's own cards: a cast card moved to Personas is still recognised (#10015, D4c).
+    const allCharacters = await chars.listIncluding(chatCharacterIds);
     const parsedCharacters = allCharacters.flatMap((row) => {
       try {
         const data = (typeof row.data === "string" ? JSON.parse(row.data) : row.data) as Record<string, any>;
@@ -10003,15 +10015,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       }
     });
 
-    let chatCharacterIds: string[] = [];
-    try {
-      chatCharacterIds =
-        typeof chat.characterIds === "string"
-          ? ((JSON.parse(chat.characterIds) as string[]) ?? [])
-          : ((chat.characterIds as string[]) ?? []);
-    } catch {
-      chatCharacterIds = [];
-    }
     // An Experience's companions (1.347): one the party takes in joins with their sheet. While the
     // Experience has companions, only they (and the player's own library characters) may join.
     const companions = await gameCompanions(app.db, chat.id, meta);
@@ -10385,7 +10388,8 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       throw new Error("There are no party members to remove");
     }
 
-    const allCharacters = await chars.list();
+    // By id: a party member moved to the persona library is still in the party (#10015, D4c).
+    const allCharacters = await chars.getByIds(currentPartyIds);
     const charactersById = new Map(
       allCharacters.flatMap((row) => {
         try {
@@ -15708,7 +15712,8 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       const sessionNumber = currentGameSessionNumber(meta);
       if (input.forceIllustration === true || isIllustrationAllowed(meta, approxTurnNumber, sessionNumber)) {
         const charStore = createCharactersStorage(app.db);
-        const allChars = await charStore.list();
+        // The library plus the chat's own cards, so a party member moved to Personas keeps its references.
+        const allChars = await charStore.listIncluding(gameChatCardIds(chat, meta));
         const illustrationCharacterAssets = emptyIllustrationCharacterAssetMaps();
         const resolveAppearance = createIllustrationAppearanceResolver({
           db: app.db,
@@ -16159,7 +16164,8 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
           logger.info("[game/generate-assets] illustration skipped: cooldown active");
         } else {
           const charStore = createCharactersStorage(app.db);
-          const allChars = await charStore.list();
+          // The library plus the chat's own cards, so a party member moved to Personas keeps its references.
+          const allChars = await charStore.listIncluding(gameChatCardIds(chat, meta));
           const illustrationCharacterAssets = emptyIllustrationCharacterAssetMaps();
           const resolveAppearance = createIllustrationAppearanceResolver({
             db: app.db,
