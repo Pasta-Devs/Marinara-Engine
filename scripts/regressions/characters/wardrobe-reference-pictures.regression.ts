@@ -24,9 +24,14 @@ import {
 import { getDataDir } from "../../../packages/server/src/config/runtime-config.js";
 import {
   readRecordedReferenceImages,
+  readRecordedReferencePictures,
   recordedWardrobePathsFor,
   resolveIllustratorCharacterReferences,
 } from "../../../packages/server/src/services/image/illustrator-references.js";
+import {
+  fitReferencesToBudget,
+  wardrobeRecordOf,
+} from "../../../packages/server/src/services/image/reference-budget.js";
 import { saveLorebookImage } from "../../../packages/server/src/services/lorebook/lorebook-images.js";
 import { collectWriterReferencePictures } from "../../../packages/server/src/services/image/writer-reference-pictures.js";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
@@ -248,6 +253,24 @@ try {
   );
   assert.deepEqual(form.wardrobeImagePaths, [horns.path, wings.path, coat.path]);
   assert.deepEqual(form.wardrobeReplacedIds, ["raven"]);
+  // #10227: each picture is tagged for a reference budget, and the record rebuilds from what went out.
+  assert.deepEqual(
+    form.referencePictures.map((picture) => picture.kind),
+    ["requested", "form", "outfit"],
+  );
+  assert.deepEqual(
+    form.referencePictures.map((picture) => picture.image),
+    form.referenceImages,
+  );
+  assert.deepEqual(wardrobeRecordOf(form.referencePictures), {
+    wardrobeImagePaths: form.wardrobeImagePaths,
+    wardrobeReplacedIds: form.wardrobeReplacedIds,
+  });
+  assert.deepEqual(
+    wardrobeRecordOf(fitReferencesToBudget(form.referencePictures, 2)),
+    { wardrobeImagePaths: [horns.path, coat.path], wardrobeReplacedIds: ["raven"] },
+    "a Form's later picture goes before the Outfit, and leaves the record",
+  );
 
   const budget = await resolveFor({ outfitId: "coat" }, { maxReferences: 2, withKai: true });
   assert.deepEqual(budget.referenceNames, ["Raven", "Kai"], "main pictures first: an outfit never pushes a face out");
@@ -278,6 +301,10 @@ try {
   });
   assert.deepEqual(personaForm.referenceNames, ["Fel (form: Wolf)"], "personas wear Forms too");
   assert.deepEqual(personaForm.wardrobeReplacedIds, ["persona-fel"]);
+  assert.deepEqual(
+    personaForm.referencePictures.map(({ kind, replacesId }) => ({ kind, replacesId })),
+    [{ kind: "persona", replacesId: "persona-fel" }],
+  );
 
   // Regenerate: a replaced avatar stays out, the recorded pictures go again.
   const recorded = await readRecordedReferenceImages({
@@ -292,6 +319,23 @@ try {
     },
   });
   assert.equal(recorded.length, 3, "Kai's avatar plus the two recorded wardrobe pictures");
+  const recordedPictures = await readRecordedReferencePictures({
+    characterIds: ["raven", "kai"],
+    personaId: null,
+    wardrobeImagePaths: [horns.path, coat.path],
+    wardrobeReplacedIds: ["raven"],
+    lorebookImagePaths: [coat.path],
+    charactersStore: {
+      getById: async (id) =>
+        id === "kai" ? { id, data: { name: "Kai" }, avatarPath: "/api/avatars/file/wardrobe-kai.png" } : null,
+      getPersona: async () => null,
+    },
+  });
+  assert.deepEqual(
+    recordedPictures.map((picture) => picture.kind),
+    ["cast", "cast", "outfit", "lorebook"],
+    "Regenerate tags what it re-reads, so a budget can fit it again (#10227)",
+  );
 
   // A Form picture goes back into its owner's slot, so the saved prompt's order still matches (Codex review).
   const formBytes = Buffer.concat([png, Buffer.from("form")]);
