@@ -900,30 +900,30 @@ export function createChatsStorage(db: DB) {
   const readSwipes = (id: string) =>
     db.select().from(messageSwipes).where(eq(messageSwipes.messageId, id)).orderBy(messageSwipes.index);
 
-  // Deleting a reply puts back the chat variables it changed (#6923). The changes live on its
-  // swipes, so they are read before the rows go and undone once the message queues are released.
+  // Chat-variable changes a reply's shown swipe made, collected while its swipe leaves or returns to the screen and
+  // replayed once the message queues are released (#6923). Only the swipe on screen holds its values in place; a
+  // hidden swipe's changes were already undone.
   // ponytail: two deletes running at the same moment can undo in the wrong order and leave a deleted
   // reply's value. The UI deletes one at a time and bulk deletes undo in one sorted batch; if this ever
   // matters, hold the message and metadata queues together in one fixed order for delete and replay.
   type VariableChanges = { chatId: string; createdAt: string; index: number; changes: unknown };
-  async function readVariableChanges(rows: MessageRow[]): Promise<VariableChanges[]> {
-    if (rows.length === 0) return [];
-    const byId = new Map(rows.map((row) => [row.id, row]));
-    const swipes = await db
-      .select()
-      .from(messageSwipes)
-      .where(inArray(messageSwipes.messageId, [...byId.keys()]));
-    return swipes.flatMap((swipe) => {
-      const row = byId.get(swipe.messageId)!;
-      // Only the swipe on screen holds the values in place; a hidden swipe's changes were already undone.
-      if (swipe.index !== row.activeSwipeIndex) return [];
-      const changes = parseExtraRecord(swipe.extra).macroVariableChanges;
-      return changes ? [{ chatId: row.chatId, createdAt: row.createdAt, index: swipe.index, changes }] : [];
-    });
-  }
+  type VariableReplay = { undo: VariableChanges[]; redo: VariableChanges[] };
+  const newVariableReplay = (): VariableReplay => ({ undo: [], redo: [] });
   // Each undo then meets the values the next newer reply left.
   const newestFirst = (a: VariableChanges, b: VariableChanges) =>
     b.createdAt.localeCompare(a.createdAt) || b.index - a.index;
+  /** One replay per chat: every undo newest first, then the redos in the order they were shown. */
+  function variableReplaysByChat(replay: VariableReplay) {
+    const chatIds = new Set([...replay.undo, ...replay.redo].map((entry) => entry.chatId));
+    return [...chatIds].map((chatId) => ({
+      chatId,
+      undo: replay.undo
+        .filter((entry) => entry.chatId === chatId)
+        .sort(newestFirst)
+        .map((entry) => entry.changes),
+      redo: replay.redo.filter((entry) => entry.chatId === chatId).map((entry) => entry.changes),
+    }));
+  }
 
   /** `persona`: a character's or narrator's message, whose own whispers may go to the chat's persona. */
   async function userRoleplayPreparer(chatId: string, persona = false) {
@@ -1200,9 +1200,14 @@ export function createChatsStorage(db: DB) {
    * when it leaves the screen (switched away, a new swipe added, deleted, or its message deleted) and `shown` when it
    * comes back (switched to, or moved up after a delete). Every swipe operation walks this one list inside its
    * message queues and transaction, so a new kind of such state is added here once instead of in each operation.
-   * Rows keyed by swipe follow `SWIPE_KEYED_TABLES`; chat variables are replayed after the commit.
+   * Rows keyed by swipe follow `SWIPE_KEYED_TABLES` instead.
    */
-  type ShownSwipeContext = { locked: Set<string>; excluded?: ReadonlySet<string> };
+  type ShownSwipeContext = {
+    locked: Set<string>;
+    excluded?: ReadonlySet<string>;
+    /** Collects the chat-variable changes to replay once the message queues are released (`replayShownSwipeVariables`). */
+    variables?: VariableReplay;
+  };
   type ShownSwipeHandler = {
     name: string;
     /** `restore` true takes the shown swipe's change back, false makes it again. Returns the messages it changed. */
@@ -1236,6 +1241,21 @@ export function createChatsStorage(db: DB) {
           }
         }
         return changed;
+      },
+    },
+    {
+      // A reply takes the chat-variable changes it made with it when its swipe leaves the screen (#6923), and makes
+      // them again when it comes back. Only recorded here: the replay patches chat metadata, whose queue must not be
+      // taken inside the message queues. The message row's extra is the shown swipe's (switching copies it back).
+      // Adding a swipe passes no collector: the regenerate that adds one starts from the values before the reply and
+      // saves them itself (`chatMacroVariables` in generate.routes.ts), and a swipe added by hand keeps them as they are.
+      name: "chat variables",
+      async reconcile(owner, restore, { variables }) {
+        const changes = parseExtraRecord(owner.extra).macroVariableChanges;
+        if (!variables || !changes) return [];
+        const record = { chatId: owner.chatId, createdAt: owner.createdAt, index: owner.activeSwipeIndex, changes };
+        (restore ? variables.undo : variables.redo).push(record);
+        return [];
       },
     },
   ];
@@ -3502,28 +3522,23 @@ export function createChatsStorage(db: DB) {
       // mutation (#5599): an in-flight edit either completes before the
       // delete or starts after it and sees a consistent world, instead of
       // having its writes silently vanish mid-flight into a 404.
-      const { removedEntries, variableChanges } = await withInterruptionQueue([id], async (locked) => {
+      const variables = newVariableReplay();
+      const removedEntries = await withInterruptionQueue([id], async (locked) => {
         const existing = await this.getMessage(id);
-        await hideShownSwipe(existing, { locked });
+        await hideShownSwipe(existing, { locked, variables });
         if (existing) await deleteGameStateForMessages([id], [existing.chatId]);
-        const variableChanges = existing ? await readVariableChanges([existing]) : [];
         await db.delete(messages).where(eq(messages.id, id));
         if (existing) {
           const removed = await cascadeAgentLorebookEntriesForMessages([id]);
           await invalidateMemoryChunksFrom(db, existing.chatId, existing.createdAt);
           await refreshChatLastMessageAt(existing.chatId);
-          return { removedEntries: removed, variableChanges };
+          return removed;
         }
-        return { removedEntries: [], variableChanges };
+        return [];
       });
       forgetDeletedLorebookScanKeep([id]);
       if (removedEntries.length > 0) await this.pruneLorebookChatMetadata(async (_tx) => removedEntries);
-      const chatId = variableChanges[0]?.chatId;
-      if (chatId)
-        await this.replayVariableChanges(
-          chatId,
-          variableChanges.sort(newestFirst).map((e) => e.changes),
-        );
+      await this.replayShownSwipeVariables(variables);
     },
 
     /**
@@ -3547,11 +3562,17 @@ export function createChatsStorage(db: DB) {
       );
     },
 
+    /** Replay what the shown-swipe handlers collected, once the message queues are released. */
+    async replayShownSwipeVariables(replay: VariableReplay) {
+      for (const { chatId, undo, redo } of variableReplaysByChat(replay))
+        await this.replayVariableChanges(chatId, undo, redo);
+    },
+
     async removeMessages(ids: string[], chatId?: string, beforeDelete?: (rows: MessageRow[]) => Promise<void>) {
       if (ids.length === 0) return;
       const earliestByChat = new Map<string, string>();
       const removedEntryIds: string[] = [];
-      const variableChanges: VariableChanges[] = [];
+      const variables = newVariableReplay();
       const finishDeletion = async () => {
         forgetDeletedLorebookScanKeep(ids);
         if (removedEntryIds.length > 0) await this.pruneLorebookChatMetadata(async (_tx) => removedEntryIds);
@@ -3559,22 +3580,18 @@ export function createChatsStorage(db: DB) {
           await invalidateMemoryChunksFrom(db, affectedChatId, createdAt);
           await refreshChatLastMessageAt(affectedChatId);
         }
-        variableChanges.sort(newestFirst);
-        for (const affectedChatId of new Set(variableChanges.map((entry) => entry.chatId))) {
-          const records = variableChanges
-            .filter((entry) => entry.chatId === affectedChatId)
-            .map((entry) => entry.changes);
-          await this.replayVariableChanges(affectedChatId, records);
-        }
+        await this.replayShownSwipeVariables(variables);
       };
       const CHUNK = 500;
       try {
         for (let i = 0; i < ids.length; i += CHUNK) {
           const chunk = ids.slice(i, i + CHUNK);
+          let chunkVariables = newVariableReplay();
           // Per-chunk queue acquisition (#5599): each message's delete is
           // ordered against its in-flight edits; cross-chunk atomicity was
           // never promised by this bulk path.
           const removed = await withInterruptionQueue(chunk, async (locked) => {
+            chunkVariables = newVariableReplay();
             const condition = chatId
               ? and(inArray(messages.id, chunk), eq(messages.chatId, chatId))
               : inArray(messages.id, chunk);
@@ -3582,30 +3599,36 @@ export function createChatsStorage(db: DB) {
             // Recovery snapshots share the deletion's queues and transaction, so queued edits
             // are captured and a failed delete cannot leave a second copy in the trash.
             await beforeDelete?.(existingRows);
-            // Undo newest effects first when a whole interrupted exchange is removed.
+            // Undo newest effects first when a whole interrupted exchange is removed. Only rows whose shown swipe
+            // changed something are read again, so a long history delete stays one scan.
             const excludedAdvancementMessages = new Set<string>();
             for (const row of existingRows
-              .filter(
-                (row) =>
-                  parseExtraRecord(row.extra).rulesetAdvancement ||
-                  receipts(row.extra).some((receipt) => !receipt.restored),
-              )
+              .filter((row) => {
+                const extra = parseExtraRecord(row.extra);
+                return (
+                  extra.rulesetAdvancement ||
+                  extra.macroVariableChanges ||
+                  receipts(row.extra).some((receipt) => !receipt.restored)
+                );
+              })
               .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))) {
-              await hideShownSwipe(await readMessage(row.id), { locked, excluded: excludedAdvancementMessages });
+              await hideShownSwipe(await readMessage(row.id), {
+                locked,
+                excluded: excludedAdvancementMessages,
+                variables: chunkVariables,
+              });
               excludedAdvancementMessages.add(row.id);
             }
             await deleteGameStateForMessages(
               existingRows.map((row) => row.id),
               existingRows.map((row) => row.chatId),
             );
-            const chunkVariableChanges = await readVariableChanges(existingRows);
             await db.delete(messages).where(condition);
             // Cascade only the ids this scoped deletion actually removed — a
             // requested id excluded by the chatId filter (or nonexistent) keeps
             // its message, so its lore must keep its anchors too.
             return {
               rows: existingRows,
-              variableChanges: chunkVariableChanges,
               // ponytail: one lore scan per 500-message chunk keeps deletion atomic;
               // index source refs if large history deletions outgrow this path.
               entryIds: await cascadeAgentLorebookEntriesForMessages(existingRows.map((row) => row.id)),
@@ -3614,7 +3637,8 @@ export function createChatsStorage(db: DB) {
           // Forget a deleted kept message now, so saves made while later chunks run are not compared against it.
           forgetDeletedLorebookScanKeep(removed.rows.map((row) => row.id));
           removedEntryIds.push(...removed.entryIds);
-          variableChanges.push(...removed.variableChanges);
+          // Kept only once the chunk committed: a chunk that rolled back deleted nothing to undo.
+          variables.undo.push(...chunkVariables.undo);
           for (const row of removed.rows) {
             const current = earliestByChat.get(row.chatId);
             if (!current || row.createdAt < current) earliestByChat.set(row.chatId, row.createdAt);
@@ -3711,11 +3735,16 @@ export function createChatsStorage(db: DB) {
     },
 
     async setActiveSwipe(messageId: string, index: number) {
-      const switched = await withInterruptionQueue([messageId], async (locked) => {
+      let variables = newVariableReplay();
+      const message = await withInterruptionQueue([messageId], async (locked) => {
         const swipes = await this.getSwipes(messageId);
         const target = swipes.find((s: any) => s.index === index);
         if (!target) return null;
-        await hideShownSwipe(await readMessage(messageId), { locked });
+        const shown = await readMessage(messageId);
+        // Picking the swipe already shown changes nothing, so its variables are left as they are.
+        variables = newVariableReplay();
+        const context = { locked, variables: shown?.activeSwipeIndex !== index ? variables : undefined };
+        await hideShownSwipe(shown, context);
 
         // Before switching, save current message content and extra onto the outgoing swipe.
         const msg = await this.getMessage(messageId);
@@ -3743,25 +3772,17 @@ export function createChatsStorage(db: DB) {
         if (msg) {
           await invalidateMemoryChunksFrom(db, msg.chatId, msg.createdAt);
         }
-        await showShownSwipe(await readMessage(messageId), { locked });
-        // The chat variables follow the swipe that is shown.
-        const variables =
-          msg && msg.activeSwipeIndex !== index
-            ? {
-                chatId: msg.chatId,
-                undo: parseExtraRecord(msg.extra).macroVariableChanges,
-                redo: swipeExtra.macroVariableChanges,
-              }
-            : null;
-        return { message: await this.getMessage(messageId), variables };
+        await showShownSwipe(await readMessage(messageId), context);
+        return this.getMessage(messageId);
       });
-      const variables = switched?.variables;
-      if (variables) await this.replayVariableChanges(variables.chatId, [variables.undo], [variables.redo]);
-      return switched?.message ?? null;
+      if (message) await this.replayShownSwipeVariables(variables);
+      return message ?? null;
     },
 
     async removeSwipe(messageId: string, index: number) {
+      let variables = newVariableReplay();
       const removed = await withInterruptionQueue([messageId], async (locked) => {
+        variables = newVariableReplay();
         const msg = await this.getMessage(messageId);
         if (!msg) return null;
 
@@ -3773,7 +3794,7 @@ export function createChatsStorage(db: DB) {
         const currentExtra = parseExtraRecord(msg.extra);
 
         const activeSwipeRemoved = msg.activeSwipeIndex === index;
-        if (activeSwipeRemoved) await hideShownSwipe(msg, { locked });
+        if (activeSwipeRemoved) await hideShownSwipe(msg, { locked, variables });
         let nextActiveSwipeIndex = msg.activeSwipeIndex;
         let nextContent = msg.content;
         let nextExtra = currentExtra;
@@ -3852,14 +3873,9 @@ export function createChatsStorage(db: DB) {
           .where(eq(messages.id, messageId));
         if (activeSwipeRemoved) {
           await invalidateMemoryChunksFrom(db, msg.chatId, msg.createdAt);
-          await showShownSwipe(await readMessage(messageId), { locked });
+          await showShownSwipe(await readMessage(messageId), { locked, variables });
         }
-
-        // The chat variables follow the swipe that is shown.
-        const variables = activeSwipeRemoved
-          ? { chatId: msg.chatId, undo: currentExtra.macroVariableChanges, redo: nextExtra.macroVariableChanges }
-          : null;
-        return { message: await this.getMessage(messageId), variables, removedLore };
+        return { message: await this.getMessage(messageId), removedLore };
       });
       // The swipe is gone once the transaction commits: a failed metadata prune leaves only per-chat entry states for
       // entries that no longer exist (read past as missing), so it must not stop the variable replay or fail the delete.
@@ -3875,8 +3891,7 @@ export function createChatsStorage(db: DB) {
           );
         }
       }
-      const variables = removed?.variables;
-      if (variables) await this.replayVariableChanges(variables.chatId, [variables.undo], [variables.redo]);
+      if (removed) await this.replayShownSwipeVariables(variables);
       return removed?.message ?? null;
     },
 
