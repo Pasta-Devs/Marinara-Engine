@@ -90,6 +90,7 @@ export function OmnibarPullDrop({ visuals, edgeGlow }: { visuals: PullDropVisual
       data-armed={armed ? "true" : "false"}
       data-context={about ? "true" : "false"}
       data-mari-edge={edgeGlow ?? undefined}
+      data-retract={visuals.retract ?? undefined}
     >
       <div ref={(el) => void (els.shadow = el)} className="mari-pull-shadow" />
       <div ref={(el) => void (els.glass = el)} className="mari-pull-glass" />

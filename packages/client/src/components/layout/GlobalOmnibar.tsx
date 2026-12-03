@@ -2094,7 +2094,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   // top bar the way the pull brought her out. Search closes as before.
   const closeByHand = () => {
     const dialog = dialogRef.current;
-    if (mariSurface && dialog) zapMariHome(dialog, appearance.portraits.idle, onClose);
+    if (mariSurface && dialog) zapMariHome(dialog, onClose);
     else onClose();
   };
   // Companion mode is not a dialog: no focus trap, and Escape closes her only from inside her panel.

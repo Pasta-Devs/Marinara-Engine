@@ -79,6 +79,22 @@
   pointer-events: none;
 }
 
+/* #10240: the close in reverse. The circle waits hidden, then shows as her window folds into it (the pull hook
+   follows the fold). */
+.mari-pull-overlay[data-retract="hold"] {
+  opacity: 0;
+}
+
+.mari-pull-overlay[data-retract="show"] {
+  animation: mari-pull-retract-in 140ms ease-out both;
+}
+
+@keyframes mari-pull-retract-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .mari-pull-overlay[data-mari-edge] {
   --mari-pull-rim-color: var(--mari-edge);
   --mari-pull-rim-mid: var(--mari-edge-mid, var(--mari-edge));
@@ -325,26 +341,6 @@ html.mari-pull-no-select * {
 
 .mari-pull-chip svg {
   color: var(--primary);
-}
-
-/* #10240: Prof. Mari closed by hand folds into this circle with her portrait, which rises into the top bar
-   (lib/zap-home.ts zapMariHome): the pull's circle, in reverse. */
-.mari-zap-home-circle {
-  position: fixed;
-  overflow: hidden;
-  border-radius: 50%;
-  pointer-events: none;
-  background: var(--card);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--primary) 35%, transparent),
-    0 8px 24px rgb(0 0 0 / 0.35);
-}
-.mari-zap-home-circle > img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 12%;
-  image-rendering: pixelated;
 }
 
 .mari-pull-chip-portrait {

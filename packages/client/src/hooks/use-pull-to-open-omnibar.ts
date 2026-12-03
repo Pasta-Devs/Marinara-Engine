@@ -4,6 +4,7 @@ import {
   PULL_CIRCLE_MAX,
   PULL_CIRCLE_MIN,
   PULL_FINGER_GAP,
+  PULL_RETRACT_FOLD_MS,
   PULL_SIDE_FROM,
   PULL_TAG_GAP,
   createPullRecognizer,
@@ -20,7 +21,9 @@ import {
   pullTarget,
   setPullHandoff,
   setPullLanding,
+  setPullRetract,
   type PullGazeFrame,
+  type PullRetractFrom,
   type PullRecognizer,
   type PullTarget,
 } from "../lib/pull-to-open";
@@ -47,6 +50,34 @@ const DOCK: SpringSpec = [200, 27]; // the magnifier settles into the search fie
 const DIP: SpringSpec = [300, 18]; // the arm dip: down about 4 px, a hair back up, still
 const TILT: SpringSpec = [160, 14]; // her head leans with a sideways drag and rocks back once
 const MORPH: SpringSpec = [190, 24]; // M17: the circle becomes the present Mari (~0.4 s, a hint of overshoot)
+// The close in reverse (#10240), about a second in all, as long as the pull and its pop:
+const RETRACT_REACH: SpringSpec = [220, 29]; // the circle rises to where a pull lets go, the bar reaches down (~0.3 s)
+const RETRACT_REACH_MS = 320;
+const RETRACT_CATCH: SpringSpec = [170, 24]; // they meet and the sheet's waist fills out
+const RETRACT_HOLD_MS = 70;
+const RETRACT_SLURP: SpringSpec = [120, 22]; // the sheet draws her up into the bar, calm, no overshoot (~0.5 s)
+const RETRACT_SLURP_MS = 460;
+/** Into the slurp, the sheet starts to melt into the bar (`.mari-pull-fadeout`, 220 ms). */
+const RETRACT_MELT_AT_MS = 240;
+/** The circle is caught at this share of the threshold below the bar, about where a pull lets go of it. */
+const RETRACT_CATCH_SHARE = 0.75;
+/** Shares of her window's fold: the circle starts to show, and it starts to rise. */
+const RETRACT_SHOW_AT = 0.45;
+const RETRACT_RISE_AT = 0.85;
+
+export type PullRetractPhase = "hold" | "show";
+
+/** Resolves once `fold` has played `share` of its time, or has ended or been cancelled. */
+function foldReached(fold: Animation, share: number) {
+  return new Promise<void>((resolve) => {
+    const check = () => {
+      const time = Number(fold.currentTime ?? 0);
+      if (fold.playState === "finished" || fold.playState === "idle" || time >= share * PULL_RETRACT_FOLD_MS) resolve();
+      else requestAnimationFrame(check);
+    };
+    requestAnimationFrame(check);
+  });
+}
 /** Soft light from within; a very faint accent around the circle once armed. */
 const GLOW_REST = 0.02;
 const GLOW_PULL = 0.07;
@@ -182,6 +213,8 @@ export interface PullDropVisuals {
   labelOnly: boolean;
   target: PullTarget;
   armed: boolean;
+  /** #10240: the close in reverse. The overlay waits hidden (`hold`), then fades in as her window folds into the circle. */
+  retract: PullRetractPhase | null;
   els: PullDropElements;
 }
 
@@ -206,6 +239,7 @@ export function usePullToOpenOmnibar({
   const [labelOnly, setLabelOnly] = useState(false);
   const [target, setTarget] = useState<PullTarget>("search");
   const [armed, setArmed] = useState(false);
+  const [retractPhase, setRetractPhase] = useState<PullRetractPhase | null>(null);
   const els = useRef<PullDropElements>({}).current;
 
   const mv = useRef({
@@ -260,6 +294,8 @@ export function usePullToOpenOmnibar({
     calm: false,
     /** The lean her head is heading for. */
     lean: 0,
+    /** #10240: the close in reverse is drawing the circle back into the bar. */
+    retracting: false,
   }).current;
   const swallowClickRef = useRef(false);
 
@@ -471,6 +507,8 @@ export function usePullToOpenOmnibar({
 
   const hide = useCallback(() => {
     g.mode = "idle";
+    g.retracting = false;
+    setRetractPhase(null);
     // Whatever ended the gesture, no landing outlives it (a stuck flag would hold the covered-surface checks).
     setPullLanding(false);
     setShown(false);
@@ -500,6 +538,120 @@ export function usePullToOpenOmnibar({
       if (g.gesture === gesture && g.mode === "snap") hide();
     });
   }, [g, hide, mv, reduceMotion]);
+
+  // ── The close in reverse (zap home, #10240) ─────────────────────────────
+  /**
+   * Her window, closed by hand on a computer, folds into the circle at `from` (the dialog animates that); then the
+   * circle goes back the way the pull brought it out. It rises to about where a pull lets go of it while the bar
+   * reaches down for it (`detach`'s surface tension, backwards), the two meet in one sheet again, and the sheet draws
+   * her up into the bar and melts into it. False when a pull is under way, or there is no bar to go back into.
+   */
+  const retract = useCallback(
+    (from: PullRetractFrom) => {
+      if (reduceMotion || g.recognizer || g.mode === "pull") return false;
+      const bar = document.querySelector<HTMLElement>('[data-component="TopBar"]')?.getBoundingClientRect();
+      if (!bar || bar.height <= 0) return false;
+      g.gesture += 1;
+      const gesture = g.gesture;
+      // What a landing still held, as `lock` clears it.
+      const replaced = g.landing?.panel;
+      if (replaced) {
+        replaced.style.clipPath = "";
+        delete replaced.dataset.mariPullLanding;
+      }
+      setPullLanding(false);
+      for (const value of Object.values(mv)) value.stop();
+      g.mode = "snap";
+      g.retracting = true;
+      g.landing = null;
+      g.morph = null;
+      g.follow = null;
+      g.gaze = null;
+      g.side = "mari";
+      g.lean = 0;
+      g.calm = useUIStore.getState().reduceAmbientEffects;
+      g.width = window.innerWidth;
+      g.height = window.innerHeight;
+      g.threshold = pullOpenThreshold(g.height);
+      g.originY = bar.bottom;
+      g.detached = true;
+      const r = PULL_CIRCLE_MAX;
+      const cx = pullOnScreenX(from.x, r, g.width);
+      const startY = Math.max(from.y - g.originY, r * 2);
+      // A window higher up than where a pull lets go starts there already.
+      const catchY = Math.min(startY, Math.max(r * 2.5, g.threshold * RETRACT_CATCH_SHARE));
+      // The sheet the circle is caught by: as wide as a pull about to let go, but no curtain on a wide screen.
+      const base = Math.min(pullSheetBase(r, 0.7, g.width), g.width * 0.24);
+      const { waistY } = pullSheetPath({ cx, cy: catchY, rx: r, ry: r, base, sag: 0, pinch: 1 });
+      for (const key of ["tag", "pop", "pinch", "rem", "tail", "open", "morph", "tilt", "dip", "tint"] as const)
+        mv[key].jump(0);
+      mv.x.jump(cx);
+      mv.y.jump(startY);
+      mv.radius.jump(r);
+      mv.base.jump(base);
+      mv.side.jump(1);
+      mv.show.jump(1);
+      mv.glow.jump(GLOW_ARMED);
+      for (const el of [els.glass, els.rim, els.shadow, els.portrait, els.tag, els.morph])
+        el?.classList.remove("mari-pull-fadeout");
+      setTarget("mari");
+      setArmed(false);
+      setLabelOnly(false);
+      setRetractPhase("hold");
+      setShown(true);
+      schedulePaint();
+
+      const live = () => g.gesture === gesture && g.mode === "snap";
+      const settle = (motion: unknown, ms: number) => Promise.race([motion, wait(ms)]);
+      void (async () => {
+        // The circle shows as the window folds into it, then rises once the fold has nearly reached it.
+        await foldReached(from.fold, RETRACT_SHOW_AT);
+        if (!live()) return;
+        setRetractPhase("show");
+        await foldReached(from.fold, RETRACT_RISE_AT);
+        if (!live()) return;
+        // It rises, drawn out a little upwards, while the bar reaches down for it: the remnant on the bar and the
+        // circle's tail grow towards the waist where they meet.
+        g.remX = cx;
+        g.remB = base;
+        if (!g.calm) go(mv.pop, 0, POP, -3);
+        await settle(
+          Promise.all([
+            go(mv.y, catchY, RETRACT_REACH, 0),
+            go(mv.rem, waistY, RETRACT_REACH, 0),
+            go(mv.tail, Math.max(0, catchY - r - waistY), RETRACT_REACH, 0),
+          ]),
+          RETRACT_REACH_MS,
+        );
+        if (!live()) return;
+        // One sheet again, its waist still closed; it fills out ...
+        g.detached = false;
+        mv.rem.jump(0);
+        mv.tail.jump(0);
+        mv.y.jump(catchY);
+        mv.pinch.jump(1);
+        go(mv.pinch, 0, RETRACT_CATCH, 0);
+        await wait(RETRACT_HOLD_MS);
+        if (!live()) return;
+        // ... and draws her up into the bar, melting into it at the end.
+        go(mv.radius, PULL_CIRCLE_MIN * 0.6, RETRACT_SLURP);
+        go(mv.base, PULL_CIRCLE_MIN + 10, BASE);
+        go(mv.glow, 0, GLOW);
+        window.setTimeout(() => {
+          if (live()) go(mv.show, 0, SHOW);
+        }, 120);
+        window.setTimeout(() => {
+          if (live()) for (const el of [els.glass, els.rim, els.shadow]) el?.classList.add("mari-pull-fadeout");
+        }, RETRACT_MELT_AT_MS);
+        await settle(go(mv.y, 0, RETRACT_SLURP), RETRACT_SLURP_MS);
+        if (live()) hide();
+      })();
+      return true;
+    },
+    [els, g, hide, mv, reduceMotion, schedulePaint],
+  );
+
+  useEffect(() => setPullRetract(retract), [retract]);
 
   const land = useCallback(
     (side: PullTarget, velocity: number) => {
@@ -673,6 +825,12 @@ export function usePullToOpenOmnibar({
         return;
       }
       g.lean = 0;
+      // A pull during the close in reverse takes the circle over: its springs stop where they are.
+      if (g.retracting) {
+        g.retracting = false;
+        setRetractPhase(null);
+        for (const value of Object.values(mv)) value.stop();
+      }
       for (const key of ["show", "tag", "pop", "pinch", "rem", "tail", "open", "tint", "morph", "tilt", "dip"] as const)
         mv[key].set(0);
       // jump, not set: a set reads as a velocity to the first follow spring and flings the circle away.
@@ -890,7 +1048,7 @@ export function usePullToOpenOmnibar({
     };
   }, [g, onClickCapture, onPointerCancel, onPointerDown, onPointerMove, onPointerUp]);
 
-  const visuals: PullDropVisuals = { shown, labelOnly, target, armed, els };
+  const visuals: PullDropVisuals = { shown, labelOnly, target, armed, retract: retractPhase, els };
   return {
     handlers: {
       [PULL_ZONE_ATTRIBUTE]: "",

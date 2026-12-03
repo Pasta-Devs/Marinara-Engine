@@ -4,6 +4,7 @@
  * so the flight is re-aimed at it every frame.
  */
 import { isPanelFloatAvailable } from "../stores/ui.store";
+import { PULL_CIRCLE_MAX, PULL_RETRACT_FOLD_MS, retractPull } from "./pull-to-open";
 
 /** How long a zap takes. */
 export const ZAP_MS = 260;
@@ -183,75 +184,73 @@ export function zapPictureInto(
   return zap;
 }
 
-/** Prof. Mari folds into her portrait's circle this long, then rises into the top bar this long. */
-const MARI_FOLD_MS = 240;
-const MARI_RISE_MS = 220;
-/** Her circle's radius: the pull's circle at full size (`.mari-pull-portrait`, 72 px). */
-const MARI_CIRCLE_R = 36;
+/** Her window folds into the pull's circle, so the circle at the end of the fold is the one that goes back in. */
+const MARI_FOLD_EASE = "cubic-bezier(0.4, 0, 0.2, 1)";
 
 /**
  * Prof. Mari closed by hand on a computer (#10240), in any of her shapes: the pull that brought her out, in reverse. A
- * picture of her window folds into a circle at its middle while her portrait comes up in it, and the circle rises
- * into the top bar's middle and is gone. `close` takes the real window away at once. Phones, reduced motion and no
- * top bar on screen: `close` just runs.
+ * picture of her window folds into the pull's circle at its middle, and the pull in the top bar takes the circle back
+ * up into the bar (`retractPull`). A centred window's backdrop fades over the fold. `close` takes the real window
+ * away at once. Phones, reduced motion, a pull under way and no top bar on screen: `close` just runs.
  */
-export function zapMariHome(dialog: HTMLElement, portrait: string, close: () => void) {
-  const bar = shownElement('[data-component="TopBar"]');
-  if (!bar || !dialog.offsetWidth || !isPanelFloatAvailable() || zapReducedMotion()) {
+export function zapMariHome(dialog: HTMLElement, close: () => void) {
+  if (
+    !shownElement('[data-component="TopBar"]') ||
+    !dialog.offsetWidth ||
+    !isPanelFloatAvailable() ||
+    zapReducedMotion()
+  ) {
     close();
     return;
   }
   const from = dialog.getBoundingClientRect();
-  const layer = document.body;
-  const zIndex = "var(--mari-layer-omnibar)";
-  const picture = pictureOf(dialog, from, layer, { zIndex });
-  close();
   const x = from.width / 2;
   const y = from.height / 2;
+  const layer = document.body;
+  const zIndex = "var(--mari-layer-omnibar)";
+  // The centred window's backdrop, which would otherwise vanish in one frame.
+  const backdrop = dialog.parentElement ? getComputedStyle(dialog.parentElement) : null;
+  let shade: HTMLElement | null = null;
+  if (backdrop && backdrop.backgroundColor !== "rgba(0, 0, 0, 0)") {
+    shade = document.createElement("div");
+    shade.setAttribute("aria-hidden", "true");
+    Object.assign(shade.style, {
+      position: "fixed",
+      inset: "0",
+      zIndex,
+      pointerEvents: "none",
+      background: backdrop.backgroundColor,
+      backdropFilter: backdrop.backdropFilter,
+    });
+    layer.appendChild(shade);
+  }
+  const picture = pictureOf(dialog, from, layer, { zIndex });
   const reach = Math.hypot(x, y);
+  const circle = `circle(${PULL_CIRCLE_MAX}px at ${x}px ${y}px)`;
   const fold = picture.animate(
     [
       { clipPath: `circle(${reach}px at ${x}px ${y}px)`, opacity: 1 },
-      { clipPath: `circle(${MARI_CIRCLE_R}px at ${x}px ${y}px)`, opacity: 1, offset: 0.75 },
-      { clipPath: `circle(${MARI_CIRCLE_R}px at ${x}px ${y}px)`, opacity: 0 },
+      { clipPath: circle, opacity: 1, offset: 0.8 },
+      { clipPath: circle, opacity: 0 },
     ],
-    { duration: MARI_FOLD_MS, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" },
-  );
-  // Her portrait, in the circle the window folds into, as on the pull.
-  const circle = document.createElement("div");
-  circle.className = "mari-zap-home-circle";
-  circle.setAttribute("aria-hidden", "true");
-  const image = document.createElement("img");
-  image.src = portrait;
-  image.alt = "";
-  image.draggable = false;
-  circle.appendChild(image);
-  const cx = from.left + x;
-  const cy = from.top + y;
-  Object.assign(circle.style, {
-    left: `${cx - MARI_CIRCLE_R}px`,
-    top: `${cy - MARI_CIRCLE_R}px`,
-    width: `${2 * MARI_CIRCLE_R}px`,
-    height: `${2 * MARI_CIRCLE_R}px`,
-    zIndex,
-  });
-  layer.appendChild(circle);
-  const home = bar.getBoundingClientRect();
-  const dx = home.left + home.width / 2 - cx;
-  const dy = home.top + home.height / 2 - cy;
-  // Whole until it reaches the bar, then gone into it.
-  const folded = MARI_FOLD_MS / (MARI_FOLD_MS + MARI_RISE_MS);
-  const rise = circle.animate(
-    [
-      { transform: "scale(1.6)", opacity: 0, easing: "cubic-bezier(0.2, 0, 0, 1)" },
-      { transform: "scale(1)", opacity: 1, offset: folded, easing: "cubic-bezier(0.55, 0, 0.75, 0.2)" },
-      { transform: `translate(${dx * 0.85}px, ${dy * 0.85}px) scale(0.5)`, opacity: 1, offset: 0.9 },
-      { transform: `translate(${dx}px, ${dy}px) scale(0.3)`, opacity: 0 },
-    ],
-    { duration: MARI_FOLD_MS + MARI_RISE_MS, fill: "forwards" },
+    { duration: PULL_RETRACT_FOLD_MS, easing: MARI_FOLD_EASE, fill: "forwards" },
   );
   const removePicture = () => picture.remove();
   fold.finished.then(removePicture, removePicture);
-  const removeCircle = () => circle.remove();
-  rise.finished.then(removeCircle, removeCircle);
+  if (!retractPull({ x: from.left + x, y: from.top + y, fold })) {
+    fold.cancel();
+    shade?.remove();
+    close();
+    return;
+  }
+  close();
+  if (shade) {
+    const fade = shade.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: PULL_RETRACT_FOLD_MS,
+      easing: "ease-out",
+      fill: "forwards",
+    });
+    const removeShade = () => shade.remove();
+    fade.finished.then(removeShade, removeShade);
+  }
 }
