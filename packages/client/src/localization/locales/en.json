@@ -13477,6 +13477,8 @@
   "ui.connections.imagegenerationdefaultspanel.novelaiAutomaticValue": "Automatic ({{value}})",
   "ui.connections.imagegenerationdefaultspanel.novelaiBackgroundDataset": "Background dataset for backgrounds",
   "ui.connections.imagegenerationdefaultspanel.novelaiBackgroundDatasetHelp": "Starts background pictures (gallery, chat, Illustrator and game backgrounds) with NovelAI's \"background dataset\" tag on V4.5 and V5 models. That dataset leans photographic, so it may not match an anime-style chat.",
+  "ui.connections.imagegenerationdefaultspanel.novelaiCharacterReferenceWithoutStyle": "Character references without their art style",
+  "ui.connections.imagegenerationdefaultspanel.novelaiCharacterReferenceWithoutStyleHelp": "V5 only. Sends avatars and outfit pictures as NovelAI's Character reference instead of Character & Style, so your prompt's style tags lead and the pictures only carry who the character is and what they wear.",
   "ui.connections.imagegenerationdefaultspanel.novelaiGenerationSetup": "NovelAI generation setup",
   "ui.connections.imagegenerationdefaultspanel.novelaiStylePlatePreview": "NovelAI style plate preview",
   "ui.connections.imagegenerationdefaultspanel.novelaiV45StylePlate": "NovelAI style plate",

@@ -58,6 +58,7 @@ export const DEFAULT_NOVELAI_DEFAULTS: NovelAiDefaults = {
   styleReferenceImage: null,
   styleReferenceStrength: 0.6,
   styleReferenceFidelity: 0.5,
+  referenceType: "character&style",
   settingsVersion: 2,
 };
 
@@ -414,6 +415,7 @@ function normalizeNovelAiDefaults(rawDefaults: unknown): NovelAiDefaults {
       0,
       1,
     ),
+    referenceType: raw.referenceType === "character" ? "character" : DEFAULT_NOVELAI_DEFAULTS.referenceType,
     settingsVersion: 2,
   };
 }
