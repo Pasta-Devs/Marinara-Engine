@@ -106,6 +106,7 @@ async function returnToFolders(id: string, library: CardLibrary, folderIds: stri
 }
 
 const inFlight = new Set<string>();
+const UNDO_TOAST_MS = 10_000;
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -122,14 +123,11 @@ async function moveCard(qc: QueryClient, t: Translate, card: MoveCardRequest, re
     if (!(await flushEditorSave(editorKey(from, id)))) return false;
     const to = otherLibrary(from);
     // Folders belong to one library, so the server takes the card out of them; Undo puts it back.
-    const leftFolders = returnTo
-      ? []
-      : await api
-          .get<FolderRow[]>(folderListPath(from))
-          .then((rows) => foldersHolding(rows, id, from))
-          .catch(() => []);
+    let leftFolders: string[] = [];
     let moved: Character;
     try {
+      // Without this list, Undo could not put the card back, so a failed read stops the move too.
+      if (!returnTo) leftFolders = foldersHolding(await api.get<FolderRow[]>(folderListPath(from)), id, from);
       moved = await api.post<Character>(`/characters/${encodeURIComponent(id)}/move`, { library: to });
     } catch (error) {
       toast.error(error instanceof Error && error.message ? error.message : t("ui.cards.move.failed"));
@@ -154,6 +152,8 @@ async function moveCard(qc: QueryClient, t: Translate, card: MoveCardRequest, re
       return true;
     }
     toast.success(movedLabel, {
+      // Undo is the only way back into the folders the card left, and it stands in for a confirm: give it time.
+      duration: UNDO_TOAST_MS,
       action: {
         label: t("ui.cards.move.undo"),
         onClick: () => void moveCard(qc, t, { id, name, from: to }, leftFolders),

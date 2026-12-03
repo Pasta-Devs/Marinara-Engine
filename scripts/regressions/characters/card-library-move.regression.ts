@@ -530,7 +530,9 @@ try {
       characterDataSchema.parse({ name: "Ranger Moss", extensions: { nameAliases: ["Lantern Keeper"] } }),
     );
     const bard = await storage.create(characterDataSchema.parse({ name: "Bard Fen" }));
-    assert.ok(ranger && bard);
+    // Another library card with the same name, not in the chat: the cast card must win the memory.
+    const rangerTwin = await storage.create(characterDataSchema.parse({ name: "Ranger Moss" }));
+    assert.ok(ranger && bard && rangerTwin);
     assert.equal((await move(ranger.id, "persona")).statusCode, 200);
 
     const included = await storage.listIncluding([ranger.id, "no-such-card"]);
@@ -568,6 +570,10 @@ try {
       ["shared the last apple"],
       "the memory reaches a cast card moved to Personas",
     );
+    const twinData = JSON.parse((await storage.getById(rangerTwin.id))!.data as string) as {
+      extensions?: { characterMemories?: unknown[] };
+    };
+    assert.equal(twinData.extensions?.characterMemories, undefined, "not the same-name card outside the chat");
 
     const references = await resolveIllustratorCharacterReferences({
       charactersStore: storage,

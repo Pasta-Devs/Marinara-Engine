@@ -32,8 +32,15 @@ export function useEditorLeaveSave(key: string, dirty: boolean, save: () => Prom
         }
         if (!current.dirty) return true;
         pending = true;
+        latestNavigation = null;
         try {
           const saved = (await current.save()) !== false;
+          // A Back or another editor asked for while this save ran: it goes ahead now, as after a leave save.
+          if (saved && active && latestNavigation) {
+            const navigate: () => void = latestNavigation;
+            latestNavigation = null;
+            navigate();
+          }
           // Let React commit the clean state first, so a swap right after isn't held for a second save.
           if (saved) await new Promise((resolve) => setTimeout(resolve, 0));
           return saved;

@@ -135,11 +135,18 @@ async function handleMemoryCommand(
   }
 
   // The library plus this chat's cast, so a cast card moved to Personas can still receive the memory.
-  const allCharsList = await args.chars.list();
+  let allCharsList = await args.chars.list();
   if (args.chars.getByIds) {
     const listed = new Set(allCharsList.map((character) => character.id));
-    const castIds = parseIdList((await args.chats.getById(args.chatId))?.characterIds).filter((id) => !listed.has(id));
-    if (castIds.length > 0) allCharsList.push(...(await args.chars.getByIds(castIds)));
+    const castIds = parseIdList((await args.chats.getById(args.chatId))?.characterIds);
+    const unlisted = castIds.filter((id) => !listed.has(id));
+    if (unlisted.length > 0) allCharsList.push(...(await args.chars.getByIds(unlisted)));
+    // The chat's own cast first, so a same-name card elsewhere in the library never takes its memory.
+    const cast = new Set(castIds);
+    allCharsList = [
+      ...allCharsList.filter((character) => cast.has(character.id)),
+      ...allCharsList.filter((character) => !cast.has(character.id)),
+    ];
   }
   const targetChar = allCharsList.find((character) => {
     const data = parseRecord(character.data);
