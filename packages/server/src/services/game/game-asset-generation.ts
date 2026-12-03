@@ -1549,10 +1549,14 @@ function galleryBackground(value: string | null | undefined): GalleryBackground 
   if (!file || file !== basename(file) || file.startsWith(".") || file.includes("\\")) return null;
   const ext = extname(file).slice(1).toLowerCase();
   if (!GAME_BACKGROUND_EXT_SET.has(ext)) return null;
-  const path = join(DATA_DIR, "gallery", match[1] ? "personas" : "characters", match[2]!, file);
+  const folder = match[1] ? "personas" : "characters";
+  // A card moved between libraries (#10015) keeps the pictures saved before the move in the other library's folder.
+  const named = join(DATA_DIR, "gallery", folder, match[2]!, file);
+  const moved = join(DATA_DIR, "gallery", folder === "personas" ? "characters" : "personas", match[2]!, file);
+  const path = existsSync(named) || !existsSync(moved) ? named : moved;
   if (!isUsableGeneratedImagePath(path)) return null;
   // Named after the decoded file, so two spellings of one address (room.png, %72oom.png) share versions.
-  const identity = `${match[1] ? "personas" : "characters"}/${match[2]}/${file}`;
+  const identity = `${folder}/${match[2]}/${file}`;
   const stem = `gallery-${createHash("sha256").update(identity).digest("hex").slice(0, 12)}`;
   return { url, path, stem, ext };
 }

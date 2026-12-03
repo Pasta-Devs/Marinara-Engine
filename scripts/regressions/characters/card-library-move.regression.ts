@@ -342,6 +342,83 @@ try {
     assert.equal(personaFile.statusCode, 200, personaFile.body);
   }
 
+  // 13. Gallery pictures follow the card, not the route (pre-D4c). Pictures stay where they were saved, new
+  //     ones go to the folder of the card's library now, "Undo clean up" finds an original kept before the
+  //     move, and a delete leaves no gallery or video folder in either library.
+  {
+    const painter = await storage.create(characterDataSchema.parse({ name: "Painter" }));
+    assert.ok(painter);
+    const id = painter.id;
+    const png = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+      "base64",
+    );
+    const boundary = "----card-library-move-regression";
+    const upload = (url: string) =>
+      app!.inject({
+        method: "POST",
+        url,
+        headers: { "content-type": `multipart/form-data; boundary=${boundary}` },
+        payload: Buffer.concat([
+          Buffer.from(
+            `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="pic.png"\r\nContent-Type: image/png\r\n\r\n`,
+          ),
+          png,
+          Buffer.from(`\r\n--${boundary}--\r\n`),
+        ]),
+      });
+    const galleryDir = (library: string) => join(dataDir, "gallery", library, id);
+    const keptRecord = (library: string, imageId: string) =>
+      join(galleryDir(library), ".clean-up-originals", `${imageId}.json`);
+
+    const first = await upload(`/api/characters/${id}/gallery/upload`);
+    assert.equal(first.statusCode, 200, first.body);
+    const picture = first.json() as { id: string; filePath: string };
+    assert.ok(picture.filePath.startsWith(`characters/${id}/`), picture.filePath);
+    const cleaned = await upload(`/api/characters/${id}/gallery/${picture.id}/replace`);
+    assert.equal(cleaned.statusCode, 200, cleaned.body);
+    assert.ok(existsSync(keptRecord("characters", picture.id)), "the clean up kept the first picture");
+
+    plant(videoDir("character", id), "clip.mp4");
+    assert.equal((await move(id, "persona")).statusCode, 200);
+    assert.ok(existsSync(join(videoDir("persona", id), "clip.mp4")), "the video folder moved with the card");
+    plant(videoDir("character", id), "stray.mp4");
+
+    const later = await upload(`/api/characters/${id}/gallery/upload`);
+    assert.equal(later.statusCode, 200, later.body);
+    assert.ok(
+      (later.json() as { filePath: string }).filePath.startsWith(`personas/${id}/`),
+      "a new picture goes to the folder of the card's library, whichever route it came through",
+    );
+    const listed = await app!.inject({ method: "GET", url: `/api/characters/personas/${id}/gallery` });
+    assert.equal(listed.statusCode, 200, listed.body);
+    const row = (listed.json() as Array<{ id: string; hasCleanUpOriginal: boolean }>).find(
+      (image) => image.id === picture.id,
+    );
+    assert.equal(row?.hasCleanUpOriginal, true, "the gallery still offers Undo clean up after the move");
+
+    const again = await upload(`/api/characters/personas/${id}/gallery/${picture.id}/replace`);
+    assert.equal(again.statusCode, 200, again.body);
+    assert.equal(existsSync(keptRecord("personas", picture.id)), false, "a second clean up keeps no second original");
+
+    const undone = await app!.inject({
+      method: "POST",
+      url: `/api/characters/personas/${id}/gallery/${picture.id}/restore-original`,
+    });
+    assert.equal(undone.statusCode, 200, undone.body);
+    assert.ok((undone.json() as { filePath: string }).filePath.startsWith(`personas/${id}/`));
+    assert.equal(existsSync(keptRecord("characters", picture.id)), false, "the undo used up the kept original");
+
+    const removed = await app!.inject({ method: "DELETE", url: `/api/characters/personas/${id}` });
+    assert.equal(removed.statusCode, 204, removed.body);
+    for (const library of ["characters", "personas"]) {
+      assert.equal(existsSync(galleryDir(library)), false, `no ${library} gallery folder is left`);
+    }
+    for (const library of ["character", "persona"]) {
+      assert.equal(existsSync(videoDir(library, id)), false, `no ${library} video folder is left`);
+    }
+  }
+
   console.info("Card library move regression passed.");
 } finally {
   try {

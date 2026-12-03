@@ -94,9 +94,11 @@ export async function entityImageEditRoutes(app: FastifyInstance) {
 
   for (const kind of ["character", "persona"] as const) {
     const prefix = kind === "character" ? "/:id" : "/personas/:id";
-    const folder = kind === "character" ? "characters" : "personas";
     const gallery = kind === "character" ? characterGallery : personaGallery;
     const owner = (id: string) => (kind === "character" ? characters.getById(id) : characters.getPersona(id));
+    // The card's library, not the route, picks the folder: a card moved between libraries keeps one gallery (#10015).
+    const folderOf = async (id: string) =>
+      (await characters.getById(id))?.library === "persona" ? "personas" : "characters";
     const owns = (image: Awaited<ReturnType<typeof gallery.getById>>, id: string) =>
       !!image && ("characterId" in image ? image.characterId === id : image.personaId === id);
     const present = async (image: NonNullable<Awaited<ReturnType<typeof gallery.getById>>>, id: string) => ({
@@ -116,6 +118,7 @@ export async function entityImageEditRoutes(app: FastifyInstance) {
     app.post<{ Params: { id: string } }>(`${prefix}/avatar/edit-source`, rateLimit, async (req, reply) => {
       const entity = await owner(req.params.id);
       if (!entity) return reply.status(404).send({ error: "Image owner not found" });
+      const folder = await folderOf(entity.id);
       const dir = entityGalleryDirectory(folder, entity.id);
       const filename = /^\/api\/avatars\/file\/([A-Za-z0-9_.-]+)(?:\?.*)?$/.exec(entity.avatarPath ?? "")?.[1];
       if (!filename || filename === "." || filename === "..") {
@@ -221,6 +224,7 @@ export async function entityImageEditRoutes(app: FastifyInstance) {
         const entity = await owner(req.params.id);
         const original = await gallery.getById(req.params.imageId);
         if (!entity || !owns(original, entity.id)) return reply.status(404).send({ error: "Gallery image not found" });
+        const folder = await folderOf(entity.id);
         const dir = entityGalleryDirectory(folder, entity.id);
         const input = regenerateGalleryImageSchema.parse(req.body);
         const record = parseChatImageGenerationRecord(await resolveEntityImageGeneration(app.db, original!));
