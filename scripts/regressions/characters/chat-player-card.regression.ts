@@ -14,6 +14,7 @@ import {
   readChatWardrobePick,
   setChatWardrobePick,
 } from "../../../packages/shared/src/index.js";
+import { deriveActiveLorebookViews } from "../../../packages/client/src/lib/chat-lorebooks.js";
 
 // The id, either field.
 assert.equal(chatPlayerCardId({ personaId: "p", personaCharacterId: null }), "p");
@@ -60,6 +61,32 @@ assert.equal(lorebookLinkedToCards({ personaIds: ["p"] }, ["c", "p"]), true, "a 
 assert.equal(lorebookLinkedToCards({ characterId: "c" }, [null, "c"]), true, "a moved character's book, as player");
 assert.equal(lorebookLinkedToCards({ personaId: "p", characterIds: ["c"] }, ["x", null]), false);
 assert.equal(lorebookLinkedToCards({ personaId: null, characterId: null }, [null, undefined]), false);
+
+// Chat Settings says why a book is active by the same rule: the player's books read as "Persona" in either library.
+const reasons = (chat: {
+  id: string;
+  characterIds: string[];
+  personaId?: string | null;
+  personaCharacterId?: string | null;
+}) =>
+  Object.fromEntries(
+    deriveActiveLorebookViews({
+      activeLorebookIds: [],
+      excludedLorebookIds: [],
+      chat: { personaId: null, ...chat } as never,
+      lorebooks: [
+        { id: "pia-book", enabled: true, personaIds: ["p"] },
+        { id: "bo-book", enabled: true, characterIds: ["c"] },
+      ] as never,
+    }).map((view) => [view.id, view.activeReasons]),
+  );
+assert.deepEqual(reasons({ id: "a", characterIds: [], personaId: "p" }), { "pia-book": ["Persona"] });
+assert.deepEqual(
+  reasons({ id: "b", characterIds: [], personaCharacterId: "c" }),
+  { "bo-book": ["Persona"] },
+  "a played character's book",
+);
+assert.deepEqual(reasons({ id: "c", characterIds: ["p"] }), { "pia-book": ["Character"] }, "a persona in the cast");
 
 // A card's wardrobe pick follows it to the other library; a write moves it to the card's current kind.
 const worn = { wardrobe: { "persona:p": { outfitId: "coat" } } };

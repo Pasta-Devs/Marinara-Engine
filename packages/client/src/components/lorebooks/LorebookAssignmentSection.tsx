@@ -7,6 +7,7 @@ import {
   type Lorebook,
   type LorebookScope,
   type LorebookScopeMode,
+  chatPlayerCardId,
 } from "@marinara-engine/shared";
 import { useChats } from "../../hooks/use-chats";
 import { useEmbedLorebook, useLorebooks, useUpdateLorebook } from "../../hooks/use-lorebooks";
@@ -78,10 +79,10 @@ function getScopeLabel(scope: LorebookScope, chats: Chat[], ownerType: LorebookO
   return `All chats with ${getOwnerLabel(ownerType, ownerName)}`;
 }
 
-function matchesOwnerChat(chat: Chat, ownerType: LorebookOwnerType, ownerId: string | null) {
+function matchesOwnerChat(chat: Chat, ownerId: string | null) {
   if (!ownerId) return false;
-  if (ownerType === "character") return chat.characterIds.includes(ownerId);
-  return chat.personaId === ownerId;
+  // A book applies to its card as cast or as the player, by either link list (#10015, D5).
+  return chat.characterIds.includes(ownerId) || chatPlayerCardId(chat) === ownerId;
 }
 
 export function LorebookAssignmentSection({
@@ -127,9 +128,9 @@ export function LorebookAssignmentSection({
   const eligibleChats = useMemo(
     () =>
       (chats as Chat[])
-        .filter((chat) => matchesOwnerChat(chat, ownerType, ownerId))
+        .filter((chat) => matchesOwnerChat(chat, ownerId))
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
-    [chats, ownerId, ownerType],
+    [chats, ownerId],
   );
 
   const assignedLorebooks = useMemo(
