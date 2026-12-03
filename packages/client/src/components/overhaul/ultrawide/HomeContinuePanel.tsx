@@ -148,7 +148,10 @@ export function HomeContinuePanel() {
                 <li key={entry.chat.id}>
                   <button type="button" onClick={() => openChat(entry.chat.id)}>
                     <span className="uw-waiting__name">{stripChatDateSuffix(entry.chat.name)}</span>
-                    <span className="uw-waiting__meta">{when ? `${mode} · ${when}` : mode}</span>
+                    <span className="uw-waiting__meta">
+                      {mode}
+                      {when ? <> · {when}</> : null}
+                    </span>
                   </button>
                 </li>
               );

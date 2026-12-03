@@ -278,7 +278,7 @@ function TokensTab({ kind, data }: CardInspectorProps) {
             <i className="uw-ins__dot" data-uw-shade={index % 6} aria-hidden="true" />
             <span className="uw-ins__name">
               {localize(entry.label)}
-              {entry.count && entry.count > 1 ? ` (${entry.count})` : ""}
+              {entry.count && entry.count > 1 ? <> ({entry.count})</> : null}
             </span>
             <span className="uw-ins__num">~{entry.tokens.toLocaleString()}</span>
           </li>
