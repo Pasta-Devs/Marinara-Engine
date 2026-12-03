@@ -965,6 +965,7 @@ export async function resolveIllustratorCharacterReferences(args: {
       image: b64,
       name: form?.label ?? source.name,
       kind: requestedIds.has(source.id) ? "requested" : "cast",
+      ownerId: source.id,
       ...(form?.ownerId ? { wardrobePath: form.path, replacesId: form.ownerId } : {}),
     });
   }
@@ -996,6 +997,7 @@ export async function resolveIllustratorCharacterReferences(args: {
         image: personaImage,
         name: form?.label ?? args.persona.name,
         kind: "persona",
+        ...(args.persona.id ? { ownerId: args.persona.id } : {}),
         ...(form?.ownerId ? { wardrobePath: form.path, replacesId: form.ownerId } : {}),
       });
     }

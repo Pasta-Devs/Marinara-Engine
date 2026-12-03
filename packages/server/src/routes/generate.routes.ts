@@ -540,6 +540,7 @@ import {
 import {
   assembleReferencePictures,
   lorebookPictures,
+  recordedReferenceIds,
   referencePictureRoom,
 } from "../services/image/reference-budget.js";
 import { persistGeneratedImageToEntityGalleries } from "../services/image/generated-image-entity-gallery.js";
@@ -15844,8 +15845,16 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                               ? (imageResult.effectiveNegativePrompt ?? providerAwareImageFallback.negativePrompt ?? "")
                               : finalNegativePrompt,
                             characterPrompts: illustratorCharacterPrompts,
-                            referenceCharacterIds: useAvatarRefs ? referenceResolution.characterIds : [],
-                            referencePersonaId: useAvatarRefs ? referenceResolution.personaId : null,
+                            ...(useAvatarRefs
+                              ? recordedReferenceIds(
+                                  references,
+                                  {
+                                    characterIds: referenceResolution.characterIds,
+                                    personaId: referenceResolution.personaId,
+                                  },
+                                  referenceRoom,
+                                )
+                              : { referenceCharacterIds: [], referencePersonaId: null }),
                             locationImageId: references.locationKept
                               ? postReplySpatialProjection?.referenceImageId
                               : null,

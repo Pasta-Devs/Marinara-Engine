@@ -28,6 +28,8 @@ export interface ReferencePicture {
   replacesId?: string;
   /** A lorebook picture's stored path. */
   lorebookPath?: string;
+  /** The character or persona a main picture shows, so a record can name only those whose picture went out. */
+  ownerId?: string;
 }
 
 /** The most pictures a chat picture sends at all, as before the budget. */
@@ -99,6 +101,26 @@ export interface AssembledReferencePictures {
   lorebookLine: string | null;
   wardrobeImagePaths: string[];
   wardrobeReplacedIds: string[];
+  /** Characters whose main picture was kept, in order (persona left out). */
+  keptCharacterIds: string[];
+  /** Whether the persona's main picture was kept. */
+  personaKept: boolean;
+}
+
+/**
+ * The reference ids a generation record keeps (#10227). Without a budget, every selected id as before; with one,
+ * only those whose main picture went out, so Regenerate re-reads the same faces instead of the first in cast order.
+ */
+export function recordedReferenceIds(
+  references: Pick<AssembledReferencePictures, "keptCharacterIds" | "personaKept">,
+  selected: { characterIds: string[]; personaId: string | null },
+  room: number | null,
+): { referenceCharacterIds: string[]; referencePersonaId: string | null } {
+  if (room === null) return { referenceCharacterIds: selected.characterIds, referencePersonaId: selected.personaId };
+  return {
+    referenceCharacterIds: references.keptCharacterIds,
+    referencePersonaId: references.personaKept ? selected.personaId : null,
+  };
 }
 
 /**
@@ -133,6 +155,10 @@ export async function assembleReferencePictures(args: {
     lorebook: keptLorebook,
     lorebookLine: lorebookReferenceLine(keptLorebook.map((picture) => picture.name)),
     ...wardrobeRecordOf(cast),
+    keptCharacterIds: cast
+      .filter((picture) => (picture.kind === "requested" || picture.kind === "cast") && picture.ownerId)
+      .map((picture) => picture.ownerId!),
+    personaKept: cast.some((picture) => picture.kind === "persona"),
   };
 }
 

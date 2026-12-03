@@ -51,6 +51,7 @@ import { readLorebookReferenceImages, type LorebookImageEntry } from "./lorebook
 import {
   assembleReferencePictures,
   lorebookPictures,
+  recordedReferenceIds,
   referencePictureRoom,
   type ReferencePicture,
 } from "../image/reference-budget.js";
@@ -398,13 +399,14 @@ async function generateSelfie(
   // Activated entries' pictures fill what the cap leaves, when the connection takes them (#9698); a NovelAI
   // reference budget drops the least useful first (#10227). The picture check below still compares against the
   // character reference only.
+  const selfieReferenceRoom = referencePictureRoom(imageDefaults);
   const references = await assembleReferencePictures({
     location: null,
     cast: selfieCastPictures,
     readLorebook: imageConnectionTakesEntryPictures(imgConnFull)
       ? async (room) => lorebookPictures(await readLorebookReferenceImages(args.lorebookImageEntries, room))
       : null,
-    room: referencePictureRoom(imageDefaults),
+    room: selfieReferenceRoom,
   });
   if (references.cast.length > 0) {
     selfieReferenceImages = references.cast.map((picture) => picture.image);
@@ -539,7 +541,11 @@ async function generateSelfie(
           prompt: selfieSubmission.prompt,
           connectionId: imageResult.effectiveConnection?.connectionId ?? imgConnFull.id,
           negativePrompt: selfieSubmission.negativePrompt,
-          referenceCharacterIds: selfieReferenceCharacterIds,
+          referenceCharacterIds: recordedReferenceIds(
+            references,
+            { characterIds: selfieReferenceCharacterIds, personaId: null },
+            selfieReferenceRoom,
+          ).referenceCharacterIds,
           lorebookImagePaths: references.lorebookLine
             ? references.lorebook.map((picture) => picture.lorebookPath!)
             : undefined,

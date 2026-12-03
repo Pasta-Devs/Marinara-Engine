@@ -172,6 +172,7 @@ import {
 import {
   assembleReferencePictures,
   lorebookPictures,
+  recordedReferenceIds,
   referencePictureRoom,
 } from "../../services/image/reference-budget.js";
 import { persistGeneratedImageToEntityGalleries } from "../../services/image/generated-image-entity-gallery.js";
@@ -4507,8 +4508,13 @@ async function applyRetryResultEffects(args: {
                   connectionId: imageResult.effectiveConnection?.connectionId ?? imgConnFull.id,
                   negativePrompt: promptSubmission.negativePrompt,
                   characterPrompts: illustratorCharacterPrompts,
-                  referenceCharacterIds: useAvatarRefs ? referenceResolution.characterIds : [],
-                  referencePersonaId: useAvatarRefs ? referenceResolution.personaId : null,
+                  ...(useAvatarRefs
+                    ? recordedReferenceIds(
+                        references,
+                        { characterIds: referenceResolution.characterIds, personaId: referenceResolution.personaId },
+                        referenceRoom,
+                      )
+                    : { referenceCharacterIds: [], referencePersonaId: null }),
                   locationImageId: references.locationKept ? retryOwnerSpatialProjection?.referenceImageId : null,
                   lorebookImagePaths: references.lorebookLine
                     ? references.lorebook.map((picture) => picture.lorebookPath!)

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {
   assembleReferencePictures,
   fitReferencesToBudget,
+  recordedReferenceIds,
   referencePictureRoom,
   type ReferencePicture,
 } from "../../../packages/server/src/services/image/reference-budget.js";
@@ -103,4 +104,28 @@ const names = (pictures: readonly ReferencePicture[]) => pictures.map((entry) =>
   const none = await assembleReferencePictures({ location: null, cast: [], readLorebook: null, room: 0 });
   assert.deepEqual(none.images, []);
   assert.equal(none.castLine, null);
+}
+
+// The record names only the faces that went out under a budget, so Regenerate brings back the named character, not
+// whoever comes first in cast order (local CodeRabbit, #10228).
+{
+  const cast = [
+    picture("A", "cast", { ownerId: "a" }),
+    picture("B", "requested", { ownerId: "b" }),
+    picture("Fel", "persona", { ownerId: "fel" }),
+  ];
+  const selected = { characterIds: ["a", "b"], personaId: "fel" };
+  const budgeted = await assembleReferencePictures({ location: null, cast, room: 1 });
+  assert.deepEqual(budgeted.keptCharacterIds, ["b"]);
+  assert.equal(budgeted.personaKept, false);
+  assert.deepEqual(recordedReferenceIds(budgeted, selected, 1), {
+    referenceCharacterIds: ["b"],
+    referencePersonaId: null,
+  });
+  const open = await assembleReferencePictures({ location: null, cast, room: null });
+  assert.deepEqual(
+    recordedReferenceIds(open, selected, null),
+    { referenceCharacterIds: ["a", "b"], referencePersonaId: "fel" },
+    "without a budget the record is as before",
+  );
 }
