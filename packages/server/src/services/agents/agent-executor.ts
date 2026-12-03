@@ -1544,7 +1544,7 @@ export async function executeAgentBatch(
     // Build merged system prompt (includes the union of context requested by
     // every agent in the batch).
     const renderedTemplates = renderAgentTemplatesForOutput(configs, context, { escapeValues: true });
-    const systemPrompt = buildBatchSystemPrompt(configs, context, renderedTemplates);
+    const { systemPrompt, turnContext } = buildBatchSystemPrompt(configs, context, renderedTemplates);
     const batchContextSize = Math.max(
       0,
       ...configs.map((config) =>
@@ -1563,6 +1563,7 @@ export async function executeAgentBatch(
           includeTrackerData: batchContextSources.trackerData,
           trackerSections: trackerSectionsForAgents(configs),
           outputFormatBlock: buildAgentOutputFormatBlock(configs, context, renderedTemplates),
+          turnContext,
         },
       ),
     );
@@ -1731,7 +1732,7 @@ function buildBatchSystemPrompt(
   configs: AgentExecConfig[],
   context: AgentContext,
   renderedTemplates?: RenderedAgentTemplateMap,
-): string {
+): { systemPrompt: string; turnContext: string } {
   const parts: string[] = [];
   const contextSources = getBatchContextSources(configs);
   // Label lines only when the shared block will actually be in the prompt.
@@ -1779,17 +1780,19 @@ function buildBatchSystemPrompt(
     },
   );
 
-  return joinAgentPromptBlocks([
-    role,
-    parts.join("\n"),
-    extras.rules,
-    buildLoreBlock(context, contextSources),
-    extras.data,
-    extras.summary,
-    extras.lorebook,
-    extras.authorNotes,
-    extras.turn,
-  ]);
+  return {
+    systemPrompt: joinAgentPromptBlocks([
+      role,
+      parts.join("\n"),
+      extras.rules,
+      buildLoreBlock(context, contextSources),
+      extras.data,
+      extras.summary,
+      extras.lorebook,
+      extras.authorNotes,
+    ]),
+    turnContext: extras.turn,
+  };
 }
 
 /**
@@ -2342,7 +2345,6 @@ function buildStandardAgentMessages(config: AgentExecConfig, template: string, c
     extras.lorebook,
     buildCustomAgentTriggeredLorebookBlock(config, context),
     extras.authorNotes,
-    turnContext,
   ]);
 
   // Build multi-turn message array for this agent (sliced to its own contextSize)
@@ -2355,6 +2357,7 @@ function buildStandardAgentMessages(config: AgentExecConfig, template: string, c
     trackerSections: resolveAgentTrackerSections(config),
     preserveAssistantResponseMarkup: resultType === "text_rewrite",
     outputFormatBlock: buildAgentOutputFormatBlock([config], context, renderedTemplates),
+    turnContext,
     includeImagePromptInstructions:
       config.type === "illustrator" || customAgentHasCapability(config.settings, "trigger_image_generation"),
   });
@@ -2397,7 +2400,6 @@ function buildKnowledgeRetrievalAgentMessages(
     extras.lorebook,
     buildCustomAgentTriggeredLorebookBlock(config, context),
     extras.authorNotes,
-    extras.turn,
   ]);
   if (extraContext) {
     systemParts.push(``);
@@ -2415,6 +2417,10 @@ function buildKnowledgeRetrievalAgentMessages(
       userParts.push(`${speaker}: ${truncateAgentText(message.content, 2000)}`);
     }
     userParts.push(`</conversation_messages>`);
+    userParts.push(``);
+  }
+  if (extras.turn) {
+    userParts.push(extras.turn);
     userParts.push(``);
   }
 
@@ -2633,7 +2639,6 @@ function buildSpotifyAgentMessages(config: AgentExecConfig, template: string, co
     extras.lorebook,
     buildCustomAgentTriggeredLorebookBlock(config, context),
     extras.authorNotes,
-    extras.turn,
   ]);
 
   const latestUser = findLatestUserMessage(context);
@@ -2649,6 +2654,11 @@ function buildSpotifyAgentMessages(config: AgentExecConfig, template: string, co
       userParts.push(`${speaker}: ${truncateAgentText(message.content, 1200)}`);
     }
     userParts.push(`</recent_context>`);
+    userParts.push(``);
+  }
+
+  if (extras.turn) {
+    userParts.push(extras.turn);
     userParts.push(``);
   }
 
@@ -2914,11 +2924,11 @@ export function appendAgentHistoryMessages(
  *
  * Layout (matches the canonical agent prompt structure):
  *
- *   SYSTEM MESSAGE:
+ *   SYSTEM MESSAGE (#10162):
  *     <role> ... </role>
- *     <lore> lorebook entries, characters, persona </lore>
- *     <agents> agent instructions </agents>
- *     (plus any agent-specific context: sprites, backgrounds, source material, etc.)
+ *     <agents> agent instructions </agents> and fixed host rules
+ *     <lore> characters, persona </lore>
+ *     reference data, chat summary, lorebook entries, author notes
  *
  *   USER/ASSISTANT MESSAGES:
  *     Recent chat history as proper multi-turn messages
@@ -2926,7 +2936,8 @@ export function appendAgentHistoryMessages(
  *      last 3 assistant messages that have tracker snapshots)
  *
  *   FINAL USER MESSAGE:
- *     assistant_response (if post-processing) + "Now return..." + wrapped Output Format contract
+ *     this turn's data (current tracker state, location, …) + assistant_response (if post-processing)
+ *     + "Now return..." + wrapped Output Format contract
  */
 function buildAgentMessages(
   systemPrompt: string,
@@ -2942,6 +2953,8 @@ function buildAgentMessages(
     preserveAssistantResponseMarkup?: boolean;
     outputFormatBlock?: string;
     includeImagePromptInstructions?: boolean;
+    /** This turn's data (current tracker state, location, …): after the history, before the latest reply (#10162). */
+    turnContext?: string;
   } = {},
 ): ChatMessage[] {
   // ── 1. System message — already contains <role>, <lore>, <agents>, and extras ──
@@ -2957,6 +2970,10 @@ function buildAgentMessages(
 
   // ── 3. Final instruction (user message) ──
   const finalParts: string[] = [];
+
+  // This turn's data changes every turn, so it sits after the history: the prompt above it stays cacheable.
+  const turnContext = options.turnContext?.trim();
+  if (turnContext) finalParts.push(turnContext, "");
 
   if (context.mainResponse) {
     finalParts.push(`<assistant_response>`);

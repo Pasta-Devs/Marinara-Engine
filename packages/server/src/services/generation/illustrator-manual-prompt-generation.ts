@@ -247,7 +247,7 @@ export function buildManualIllustratorPromptMessages(args: {
   // Game Mode's image rules replace the style profile's block in a Game chat, as for the automatic Illustrator.
   const gameImageStylePrompt = gameImageStylePromptFor(args.context);
   const reference = buildAgentReferenceSections(args.context, contextSources);
-  // This turn's data, which the automatic Illustrator also reads after its instructions and cards.
+  // This turn's data goes after the history, before the reply, as for the automatic agents (#10162).
   const turnContext = [
     currentGameState ? ["<current_game_state>", currentGameState, "</current_game_state>"].join("\n") : "",
     buildAgentCurrentLocationBlock(args.context, contextSources),
@@ -273,7 +273,6 @@ export function buildManualIllustratorPromptMessages(args: {
     reference.summary,
     reference.lorebook,
     reference.authorNotes,
-    turnContext,
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -302,6 +301,7 @@ export function buildManualIllustratorPromptMessages(args: {
   // Illustrator call, so the writer follows them instead of losing them above the chat (#7357).
   const instruction = appendImagePromptInstructions(
     [
+      ...(turnContext ? [turnContext, ""] : []),
       ...(replyText ? ["<assistant_response>", replyText, "</assistant_response>"] : []),
       ...(replyTrackerState ? [replyTrackerState] : []),
       "<manual_gallery_illustration_request>",

@@ -1378,7 +1378,7 @@ const cases: RegressionCase[] = [
           } as any,
           context,
         });
-        return capture.calls[0]![0]!.content;
+        return capture.calls[0]!.map((message) => message.content).join("\n");
       };
       assert.ok((await runManualWriter()).includes(block), "manual writer gets the same location block");
       assert.doesNotMatch(
