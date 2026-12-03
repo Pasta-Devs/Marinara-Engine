@@ -148,6 +148,16 @@ export async function abortGenerationForChat(chatId: string, controller?: AbortC
   await api.post("/generate/abort", { chatId });
 }
 
+/** Drops a Conversation reply still waiting out its presence delay, so a reply asked for now can start. */
+export async function cancelDelayedReply(chatId: string): Promise<void> {
+  const state = useChatStore.getState();
+  state.abortControllers.get(chatId)?.abort();
+  state.setAbortController(chatId, null);
+  state.setPerChatDelayed(chatId, null);
+  state.setDelayedCharacterInfo(null);
+  await api.post("/generate/abort", { chatId }).catch(() => undefined);
+}
+
 const notificationAutoDismissTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
 type UnreadCountSources = { server: number; client: number };

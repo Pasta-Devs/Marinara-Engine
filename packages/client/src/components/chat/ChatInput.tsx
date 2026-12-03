@@ -8,7 +8,6 @@ import {
   StopCircle,
   X,
   Smile,
-  Users,
   UserCheck,
   PencilLine,
   Languages,
@@ -66,7 +65,7 @@ import {
 import { isPromptPreviewMacro, prepareUserInputMessage } from "../../lib/chat-macros";
 import { parseChatMetadata } from "../../lib/chat-display";
 import type { AvatarCrop } from "@marinara-engine/shared";
-import { cn, getAvatarCropStyle } from "../../lib/utils";
+import { cn } from "../../lib/utils";
 import { applyTextareaQuoteFormat } from "../../lib/textarea-quotes";
 import { translateDraftText } from "../../lib/draft-translation";
 import { prepareImageAttachment, readBlobAsDataUrl } from "../../lib/chat-attachment-images";
@@ -76,13 +75,13 @@ import { isGenerationSendBlocked, isIosWebKitBrowser } from "../../lib/generatio
 import { requestChatScrollToBottom } from "../../lib/chat-scroll-events";
 import { EmojiPicker } from "../ui/EmojiPicker";
 import { SpeechToTextButton } from "../ui/SpeechToTextButton";
-import { Popover } from "../ui/Popover";
 import { QuickConnectionSwitcher } from "./QuickConnectionSwitcher";
 import { QuickPersonaSwitcher } from "./QuickPersonaSwitcher";
 import { QuickSwitcherMobile } from "./QuickSwitcherMobile";
 import { SlashCommandFeedback } from "./SlashCommandFeedback";
 import { createSubmittedDraftHold, runHeldSlashCommand } from "./slash-draft-hold";
 import { MessageReplyPreview } from "./MessageReplyPreview";
+import { TriggerResponseButton, TriggerResponseMenu } from "./TriggerResponsePicker";
 import { QuickReplyMenu, type QuickReplyAction } from "./QuickReplyMenu";
 import { getChatInputShellClass } from "./chat-input-styles";
 import { MariSuggestionChips } from "./MariSuggestionChips";
@@ -356,10 +355,6 @@ export const ChatInput = memo(function ChatInput({
     }
     return t("chat.input.default");
   }, [activeCharacterNames, activeChatId, isMobileComposerViewport, mode, t]);
-  const queuedResponseOrder = useMemo(
-    () => new Map(responseQueue.map((characterId, index) => [characterId, index + 1])),
-    [responseQueue],
-  );
   const { generate } = useGenerate();
   const { applyToUserInput } = useApplyRegex();
   const enterToSend = useUIStore((s) => s.enterToSendRP);
@@ -2289,25 +2284,12 @@ export const ChatInput = memo(function ChatInput({
 
         {/* Character picker — shown in group chats for manual response triggering */}
         {showCharPicker && (
-          <button
+          <TriggerResponseButton
             ref={charPickerBtnRef}
-            onClick={() => setCharPickerOpen((v) => !v)}
-            className={cn(
-              "flex h-9 w-9 items-center justify-center rounded-full transition-colors sm:h-8 sm:w-8",
-              guideGenerations && hasInput
-                ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20 hover:bg-foreground/15"
-                : charPickerOpen
-                  ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20"
-                  : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
-            )}
-            title={
-              guideGenerations && hasInput
-                ? localizeUi("ui.chat.chatinput.triggerCharacterResponseGuided")
-                : localizeUi("ui.chat.chatinput.triggerCharacterResponse")
-            }
-          >
-            <Users size="1rem" />
-          </button>
+            open={charPickerOpen}
+            guided={guideGenerations && hasInput}
+            onToggle={() => setCharPickerOpen((v) => !v)}
+          />
         )}
 
         {showDraftTranslateButton && (
@@ -2397,63 +2379,15 @@ export const ChatInput = memo(function ChatInput({
 
       {/* Character picker dropdown (portal) */}
       {showCharPicker && (
-        <Popover
+        <TriggerResponseMenu
+          chatId={activeChatId}
           open={charPickerOpen}
           onClose={() => setCharPickerOpen(false)}
           anchorRef={charPickerBtnRef}
-          side="top"
-          align="end"
-          gap={4}
-          className="mari-chat-style-surface mari-chat-input-popup flex min-w-[220px] max-w-[280px] max-h-[320px] flex-col overflow-hidden rounded-xl border-foreground/10 shadow-2xl"
-        >
-          <div className="flex items-center justify-center border-b border-foreground/10 px-3 py-2 text-[0.6875rem] font-semibold">
-            {localizeUi("ui.chat.chatinput.triggerResponse")}
-          </div>
-          <div className="overflow-y-auto p-1">
-            {mode === "roleplay" && (groupResponseOrder === "smart" || groupResponseOrder === "manual") && (
-              <button
-                onClick={() => handleCharacterResponse()}
-                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left transition-all hover:bg-foreground/10"
-              >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center text-[var(--primary)]">
-                  <Users size="1rem" aria-hidden="true" />
-                </span>
-                <span className="text-sm">{localizeUi("ui.chat.chatinput.smartResponse")}</span>
-              </button>
-            )}
-            {activeChatCharacters!.map((char) => {
-              const queuedOrder = queuedResponseOrder.get(char.id);
-              return (
-                <button
-                  key={char.id}
-                  onClick={() => handleCharacterResponse(char.id)}
-                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left transition-all hover:bg-foreground/10"
-                >
-                  {char.avatarUrl ? (
-                    <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full">
-                      <img
-                        src={char.avatarUrl}
-                        alt={char.name}
-                        className="h-full w-full object-cover"
-                        style={getAvatarCropStyle(char.avatarCrop)}
-                      />
-                    </span>
-                  ) : (
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-[0.6875rem] font-semibold text-foreground/45">
-                      {(char.name || "?")[0].toUpperCase()}
-                    </div>
-                  )}
-                  <span className="min-w-0 flex-1 truncate text-xs">{char.name}</span>
-                  {queuedOrder && (
-                    <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-foreground/15 bg-foreground/10 px-1 text-[0.625rem] font-semibold text-foreground/70">
-                      {queuedOrder}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </Popover>
+          characters={activeChatCharacters!}
+          showSmart={mode === "roleplay" && (groupResponseOrder === "smart" || groupResponseOrder === "manual")}
+          onTrigger={(characterId) => void handleCharacterResponse(characterId)}
+        />
       )}
     </div>
   );

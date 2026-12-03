@@ -73,7 +73,7 @@ In Roleplay **Individual** mode with **Smart** or **Manual** order, the picker's
 
 ### Trigger a reply by hand
 
-Use the **Trigger Response** picker to choose a speaker. On a computer it is a button beside **Send**, labeled **Trigger character response**. On a phone it is under **Trigger Response** in the tools tray you open from the message bar. To name a speaker in text, type `@` and the character name. An autocomplete list appears.
+Use the **Trigger Response** picker to choose a speaker. It is a button beside **Send**, labeled **Trigger character response**, on a computer and on a phone. To name a speaker in text, type `@` and the character name. An autocomplete list appears.
 
 ### More Individual settings
 
