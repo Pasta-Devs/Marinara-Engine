@@ -117,6 +117,8 @@ export function EditorShell<T extends string>({
 
   const closeDrawer = () => {
     setDrawerOpen(false);
+    // A filter left behind can hide the current section, and the next opening would then have nothing to focus.
+    setQuery("");
     switcherRef.current?.focus();
   };
   const select = (id: T) => {
@@ -128,7 +130,7 @@ export function EditorShell<T extends string>({
   useEffect(() => {
     if (!drawerOpen) return;
     const panel = panelRef.current;
-    panel?.querySelector<HTMLElement>('[aria-current="page"]')?.focus();
+    (panel?.querySelector<HTMLElement>('[aria-current="page"]') ?? panel?.querySelector<HTMLElement>("input"))?.focus();
     // The editor can grow past the drawer's width while it is open; the panel is then an ordinary side panel.
     const observer = new ResizeObserver(() => {
       if (!switcherRef.current?.offsetParent) setDrawerOpen(false);
@@ -218,6 +220,8 @@ export function EditorShell<T extends string>({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => {
+                // Enter that confirms an IME composition is not a choice of section.
+                if (event.nativeEvent.isComposing || event.keyCode === 229) return;
                 if (event.key === "Enter" && needle && matches[0]) select(matches[0].id);
               }}
               aria-label={t("editor.sections.find")}

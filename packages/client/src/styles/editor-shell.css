@@ -688,7 +688,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mari-editor-section-panel {
+  .mari-editor-section-panel,
+  .mari-editor-section-panel[data-open="true"] {
     transition: none;
   }
 }

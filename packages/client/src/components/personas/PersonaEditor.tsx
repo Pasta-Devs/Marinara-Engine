@@ -113,7 +113,7 @@ import {
   independentCardFields,
   normalizeAvatarCrop,
 } from "@marinara-engine/shared";
-import { cn, generateClientId, getAvatarCropStyle } from "../../lib/utils";
+import { cn, copyToClipboard, generateClientId, getAvatarCropStyle } from "../../lib/utils";
 import { showConfirmDialog, showPromptDialog } from "../../lib/app-dialogs";
 import { formatCardVersionTimestamp, getCardVersionTitle } from "../../lib/card-version-history";
 import { dataImageUrlToFile } from "../../lib/data-image-file";
@@ -265,9 +265,6 @@ const TABS = [
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
-
-const PERSONA_METADATA_HELP =
-  "Use metadata for identity, sharing, and library organization. Name is injected as your persona name, creator/version help track authorship and revisions, tags make the persona searchable, and creator notes stay private.";
 
 const PERSONA_DESCRIPTION_HELP =
   "Your persona's general identity and role. This is sent in prompts so the AI knows who you are in the scene.";
@@ -1622,22 +1619,26 @@ export function PersonaEditor() {
     [formData?.name, handleGeneratedCharacterSheet, localizeUi, tagGalleryCreation, uploadCharacterSheet],
   );
 
-  /** Resolves true when the save landed and no later draft change is still unsaved. */
-  const handleSave = useCallback(async () => {
+  /**
+   * "saved": the save landed and no later draft change is unsaved. "edited": the request went through but the user
+   * typed during it. "failed": the request was refused, invalid or rejected.
+   */
+  const saveRequest = useCallback(async (): Promise<"saved" | "edited" | "failed"> => {
     const draft = formDataRef.current;
     const baseline = baselineFormRef.current;
-    if (!personaId || !draft || !baseline) return false;
+    if (!personaId || !draft || !baseline) return "failed";
     // Rejected locally: an empty name never reaches the network and the draft is kept.
     if (!draft.name.trim()) {
       toast.error(localizeUi("ui.personas.personaeditor.nameIsRequired"));
-      return false;
+      return "failed";
     }
 
     const submittedFields = personaFieldsDifferingFromBaseline(draft, baseline);
-    if (submittedFields.length === 0) return true;
+    if (submittedFields.length === 0) return "saved";
 
     const saveToken = beginMutation("save");
-    if (!saveToken) return false;
+    if (!saveToken) return "failed";
+    let requestSucceeded = false;
     const session = editorSessionRef.current;
     const savedPersonaId = personaId;
     // Ordering snapshot: which fields went out, and at which edit version. Text
@@ -1646,12 +1647,15 @@ export function PersonaEditor() {
     const submittedVersions = new Map(submittedFields.map((key) => [key, fieldVersionsRef.current.get(key) ?? 0]));
 
     try {
-      return await runSave(
-        () =>
-          updatePersona.mutateAsync({
+      const saved = await runSave(
+        async () => {
+          const reply = await updatePersona.mutateAsync({
             id: savedPersonaId,
             ...pickPersonaUpdateFields(draft, submittedFields),
-          }),
+          });
+          requestSucceeded = true;
+          return reply;
+        },
         (authoritativePersona) => {
           if (!isCurrentEditorSession(session)) return false;
           adoptAuthoritativePersona(authoritativePersona, { submittedVersions });
@@ -1669,6 +1673,8 @@ export function PersonaEditor() {
           );
         },
       );
+      if (saved) return "saved";
+      return requestSucceeded ? "edited" : "failed";
     } finally {
       finishMutation(saveToken);
     }
@@ -1683,6 +1689,9 @@ export function PersonaEditor() {
     runSave,
     updatePersona,
   ]);
+
+  /** Resolves true when the save landed and no later draft change is still unsaved. */
+  const handleSave = useCallback(async () => (await saveRequest()) === "saved", [saveRequest]);
 
   /**
    * Replace the Persona avatar from an already-read data URL. The caller owns the
@@ -2032,11 +2041,10 @@ export function PersonaEditor() {
   useEditorLeaveSave(`personaDetailId:${personaId}`, dirty, handleSave, mutationBusy);
 
   // handleSave also resolves false when the save went through but the user typed during it; only a refusal or a
-  // failed request is a "Not saved". A saved persona replaces the baseline, so an unchanged baseline marks the failure.
+  // failed request is a "Not saved", whatever the baseline became meanwhile.
   const saveForState = async () => {
-    const baselineBefore = baselineFormRef.current;
-    const saved = await handleSave();
-    return saved || baselineFormRef.current === baselineBefore ? saved : undefined;
+    const outcome = await saveRequest();
+    return outcome === "edited" ? undefined : outcome === "saved";
   };
   const takenOverRef = useRef<{ personaId: string; values: Record<string, string> } | null>(null);
   const revertForm = useCallback(() => {
@@ -2133,7 +2141,7 @@ export function PersonaEditor() {
   }
 
   const sectionHelp: Partial<Record<TabId, string>> = {
-    metadata: PERSONA_METADATA_HELP,
+    metadata: localizeUi("ui.cardFields.personaBasicsHelp"),
     card: localizeUi("ui.cardFields.personaCardHelp"),
     images: localizeUi("ui.cards.imagesTab.subtitlePersona"),
     lorebook: PERSONA_LOREBOOK_HELP,
@@ -2177,7 +2185,7 @@ export function PersonaEditor() {
             : "editor.status.notSet",
         );
       case "stats":
-        return switched(formData.personaStats?.enabled === true);
+        return switched(formData.personaStats?.enabled === true || formData.personaStats?.rpgStats?.enabled === true);
       case "details":
         return formData.personaVersion ? localizeUi("editor.status.version", { value: formData.personaVersion }) : null;
       default:
@@ -3777,6 +3785,7 @@ function PersonaMetadataTab({
               value={newTag}
               onChange={(e) => setNewTag(e.target.value)}
               onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                 if (e.key === "Enter") {
                   e.preventDefault();
                   addTag();
@@ -3830,9 +3839,10 @@ function PersonaDetailsTab({
               </code>
               <button
                 type="button"
-                onClick={() => {
-                  void navigator.clipboard?.writeText(personaId);
-                  toast.success(localizeUi("ui.personas.personametadatatab.personaIdCopied"));
+                onClick={async () => {
+                  const copied = await copyToClipboard(personaId);
+                  if (copied) toast.success(localizeUi("ui.personas.personametadatatab.personaIdCopied"));
+                  else toast.error(localizeUi("ui.personas.personametadatatab.couldNotCopyThePersonaId"));
                 }}
                 className="mari-editor-action inline-flex h-8 px-2 text-[0.6875rem]"
                 title={localizeUi("ui.personas.personametadatatab.copyPersonaId")}
@@ -3869,6 +3879,7 @@ function PersonaDetailsTab({
               />
             </div>
             <input
+              aria-label={localizeUi("ui.personas.personametadatatab.version")}
               value={formData.personaVersion}
               onChange={(e) => updateField("personaVersion", e.target.value)}
               disabled={!formData.versioningEnabled}

@@ -61,13 +61,14 @@ export function useEditorSaveState({ itemId, dirty, saving, save, revert, enable
     try {
       const saved = (await current.save()) ?? undefined;
       if (mounted.current) {
-        setFailed(saved === false);
+        // A result belongs to the item that started the save; another item may be open by now.
+        if (latest.current.itemId === current.itemId) setFailed(saved === false);
         if (saved === true) setSavedItem(current.itemId);
       }
       return saved;
     } catch {
       // The editor reports its own error; the hook only keeps the failure visible.
-      if (mounted.current) setFailed(true);
+      if (mounted.current && latest.current.itemId === current.itemId) setFailed(true);
       return false;
     } finally {
       inFlight.current = false;

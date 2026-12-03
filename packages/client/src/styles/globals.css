@@ -3419,19 +3419,19 @@ html[data-marinara-accent-animation] *::after {
 }
 
 /* The accent fills only the primary (Save) action; everything else stays neutral. */
-@supports (color: oklch(from red clamp(0, (0.62 - l) * 1000, 1) 0 0)) {
-  .mari-editor-action--primary {
-    --mari-editor-on-accent: oklch(from var(--marinara-editor-accent) clamp(0, (0.62 - l) * 1000, 1) 0 0);
-  }
-}
-
 .mari-editor-action--primary {
-  /* Near-black on a light accent, white on a dark one; browsers without relative colours keep the first. */
   --mari-editor-on-accent: var(--primary-foreground);
   padding-inline: 1rem;
   border-color: var(--marinara-editor-accent);
   background: var(--marinara-editor-accent);
   color: var(--mari-editor-on-accent);
+}
+
+/* Near-black on a light accent, white on a dark one; browsers without relative colours keep the rule above. */
+@supports (color: oklch(from red clamp(0, (0.62 - l) * 1000, 1) 0 0)) {
+  .mari-editor-action--primary {
+    --mari-editor-on-accent: oklch(from var(--marinara-editor-accent) clamp(0, (0.62 - l) * 1000, 1) 0 0);
+  }
 }
 
 .mari-editor-action--primary:hover {

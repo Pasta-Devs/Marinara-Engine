@@ -118,7 +118,7 @@ export function CardPictureBand({
               type="button"
               onClick={onRemove}
               disabled={removing}
-              className={`${ACTION_CLASS} text-[var(--destructive)]`}
+              className={`${ACTION_CLASS} mari-chrome-control--danger`}
             >
               {removing ? <Spinner size="sm" /> : <Trash2 size="0.875rem" />}
               {t(removing ? "ui.ui.avatarcropwidget.removing" : "settings.notifications.customSound.actions.remove")}

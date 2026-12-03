@@ -17,5 +17,9 @@ export async function openEditorSection(page: Page, name: string | RegExp, optio
   const matcher = typeof name === "string" ? new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) : name;
   const row = nav.getByRole("button", { name: matcher });
   await row.first().click();
-  await expect(row.first()).toHaveAttribute("aria-current", "page");
+  // The drawer hides its rows again once it closes (at once under reduced motion), so look past visibility.
+  await expect(nav.getByRole("button", { name: matcher, includeHidden: true }).first()).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 }

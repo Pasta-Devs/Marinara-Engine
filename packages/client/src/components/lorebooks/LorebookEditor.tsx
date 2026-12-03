@@ -494,9 +494,17 @@ export function LorebookEditor() {
     activeTab,
     setActiveTab,
   );
-  const [lorebookDirty, setLorebookDirty] = useState(false);
+  const [lorebookDirty, setLorebookDirtyState] = useState(false);
+  // Mirrors `lorebookDirty` the moment it changes, for callers that must know whether anything is still unsaved.
+  const lorebookDirtyRef = useRef(false);
+  const setLorebookDirty = useCallback((dirty: boolean) => {
+    lorebookDirtyRef.current = dirty;
+    setLorebookDirtyState(dirty);
+  }, []);
   const formRevisionRef = useRef(0);
   const saveInFlightRef = useRef<Promise<boolean> | null>(null);
+  // Set only when the PATCH itself fails; a save that landed but was overtaken by newer typing is not a failure.
+  const saveFailedRef = useRef(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [textImportOpen, setTextImportOpen] = useState(false);
   const setEditorDirty = useUIStore((s) => s.setEditorDirty);
@@ -599,6 +607,10 @@ export function LorebookEditor() {
   const [draggingEntryIdx, setDraggingEntryIdx] = useState<number | null>(null);
   const [entryDragReadyIdx, setEntryDragReadyIdx] = useState<number | null>(null);
   const [entryDropIdx, setEntryDropIdx] = useState<number | null>(null);
+  // A drag resolves by id at drop time, because the lists can refresh while the pointer moves: the dragged entry, and
+  // the row the pointer targeted (`rowId` null = the start, or with `after` the end, of the target container).
+  const [draggingEntryId, setDraggingEntryId] = useState<string | null>(null);
+  const [entryDropAnchor, setEntryDropAnchor] = useState<{ rowId: string | null; after: boolean } | null>(null);
   const [entrySelectionMode, setEntrySelectionMode] = useState(false);
   const [selectedEntryIds, setSelectedEntryIds] = useState<Set<string>>(new Set());
   const [entryTransferTargetId, setEntryTransferTargetId] = useState("");
@@ -732,31 +744,34 @@ export function LorebookEditor() {
 
   // The form as last loaded or saved (lorebookSavePatch).
   const loadedFormRef = useRef<LorebookFormFields | null>(null);
-  const adoptLorebook = useCallback((lorebook: Lorebook) => {
-    const form = lorebookFormFields(lorebook);
-    setFormName(form.name);
-    setFormDescription(form.description);
-    setFormCategory(form.category);
-    setFormEnabled(form.enabled);
-    setFormIsGlobal(form.isGlobal);
-    setFormScanDepth(form.scanDepth);
-    setFormTokenBudget(form.tokenBudget);
-    setFormEntryLimit(form.entryLimit);
-    setFormRecursive(form.recursiveScanning);
-    setFormMaxRecursionDepth(form.maxRecursionDepth);
-    setFormExcludeFromVectorization(form.excludeFromVectorization);
-    setFormVectorQueryDepth(form.vectorQueryDepth);
-    setFormVectorIncludeAssistant(form.vectorIncludeAssistant);
-    setFormVectorScoreThreshold(form.vectorScoreThreshold);
-    setFormVectorMaxResults(form.vectorMaxResults);
-    setFormCharacterIds(form.characterIds);
-    setFormPersonaIds(form.personaIds);
-    setFormTags(form.tags);
-    setFormImageCrop(form.imageCrop);
-    loadedFormRef.current = form;
-    setLorebookDirty(false);
-    loadedLorebookIdRef.current = lorebook.id;
-  }, []);
+  const adoptLorebook = useCallback(
+    (lorebook: Lorebook) => {
+      const form = lorebookFormFields(lorebook);
+      setFormName(form.name);
+      setFormDescription(form.description);
+      setFormCategory(form.category);
+      setFormEnabled(form.enabled);
+      setFormIsGlobal(form.isGlobal);
+      setFormScanDepth(form.scanDepth);
+      setFormTokenBudget(form.tokenBudget);
+      setFormEntryLimit(form.entryLimit);
+      setFormRecursive(form.recursiveScanning);
+      setFormMaxRecursionDepth(form.maxRecursionDepth);
+      setFormExcludeFromVectorization(form.excludeFromVectorization);
+      setFormVectorQueryDepth(form.vectorQueryDepth);
+      setFormVectorIncludeAssistant(form.vectorIncludeAssistant);
+      setFormVectorScoreThreshold(form.vectorScoreThreshold);
+      setFormVectorMaxResults(form.vectorMaxResults);
+      setFormCharacterIds(form.characterIds);
+      setFormPersonaIds(form.personaIds);
+      setFormTags(form.tags);
+      setFormImageCrop(form.imageCrop);
+      loadedFormRef.current = form;
+      setLorebookDirty(false);
+      loadedLorebookIdRef.current = lorebook.id;
+    },
+    [setLorebookDirty],
+  );
 
   // Load lorebook data into form
   useEffect(() => {
@@ -912,7 +927,9 @@ export function LorebookEditor() {
     return ids;
   }, [collapsedFolderIds, entriesByContainer, filteredEntries, folderForest, showFolderGrouping]);
 
-  const canReorderEntries = showFolderGrouping && entries.length > 1 && !reorderEntries.isPending;
+  // A lone entry can still move into (or out of) a folder, so it needs another container to drop into.
+  const canReorderEntries =
+    showFolderGrouping && (entries.length > 1 || folders.length > 0) && !reorderEntries.isPending;
   const canReorderFolders = showFolderGrouping && folders.length > 1 && !reorderFolders.isPending;
 
   // Keyword-test verdicts: for each entry, would the debounced preview text
@@ -935,7 +952,7 @@ export function LorebookEditor() {
   const markLorebookDirty = useCallback(() => {
     formRevisionRef.current += 1;
     setLorebookDirty(true);
-  }, []);
+  }, [setLorebookDirty]);
 
   const handleCopyLinks = () => {
     setLinkClipboard({ characterIds: [...formCharacterIds], personaIds: [...formPersonaIds] });
@@ -1217,8 +1234,10 @@ export function LorebookEditor() {
 
   const resetEntryDragState = useCallback(() => {
     setDraggingEntryIdx(null);
+    setDraggingEntryId(null);
     setEntryDragReadyIdx(null);
     setEntryDropIdx(null);
+    setEntryDropAnchor(null);
     setDragSourceContainer(undefined);
     setDropTargetContainer(undefined);
   }, []);
@@ -1246,6 +1265,7 @@ export function LorebookEditor() {
         return;
       }
       setDraggingEntryIdx(idxInContainer);
+      setDraggingEntryId(entryId);
       setDragSourceContainer(containerId);
       e.dataTransfer.effectAllowed = "move";
       e.dataTransfer.setData("text/plain", entryId);
@@ -1254,11 +1274,13 @@ export function LorebookEditor() {
   );
 
   const handleEntryDragOver = useCallback(
-    (containerId: string | null, idxInContainer: number, e: ReactDragEvent<HTMLDivElement>) => {
+    (containerId: string | null, idxInContainer: number, rowId: string, e: ReactDragEvent<HTMLDivElement>) => {
       if (!canReorderEntries || draggingEntryIdx === null) return;
       e.preventDefault();
       e.dataTransfer.dropEffect = "move";
-      setEntryDropIdx(calcEntryDropIdx(idxInContainer, e));
+      const slot = calcEntryDropIdx(idxInContainer, e);
+      setEntryDropIdx(slot);
+      setEntryDropAnchor({ rowId, after: slot > idxInContainer });
       setDropTargetContainer(containerId);
     },
     [calcEntryDropIdx, canReorderEntries, draggingEntryIdx],
@@ -1273,6 +1295,7 @@ export function LorebookEditor() {
         e.dataTransfer.dropEffect = "move";
         setDropTargetContainer(folderId);
         setEntryDropIdx(0);
+        setEntryDropAnchor({ rowId: null, after: false });
       }
     },
     [draggingEntryIdx],
@@ -1295,6 +1318,7 @@ export function LorebookEditor() {
       // If hovering empty folder body, drop at end.
       const containerEntries = entriesByContainer.get(folderId) ?? [];
       setEntryDropIdx(containerEntries.length);
+      setEntryDropAnchor({ rowId: null, after: true });
     },
     [canReorderEntries, draggingEntryIdx, entriesByContainer],
   );
@@ -1341,6 +1365,7 @@ export function LorebookEditor() {
       if (!container || rootEntries.length === 0) {
         setDropTargetContainer(null);
         setEntryDropIdx(rootEntries.length);
+        setEntryDropAnchor({ rowId: null, after: true });
         return;
       }
 
@@ -1352,6 +1377,7 @@ export function LorebookEditor() {
       if (e.clientY < firstRect.top) {
         setDropTargetContainer(null);
         setEntryDropIdx(0);
+        setEntryDropAnchor({ rowId: null, after: false });
         return;
       }
 
@@ -1359,6 +1385,7 @@ export function LorebookEditor() {
       if (e.clientY > lastRect.bottom) {
         setDropTargetContainer(null);
         setEntryDropIdx(rootEntries.length);
+        setEntryDropAnchor({ rowId: null, after: true });
       }
     },
     [canReorderEntries, draggingEntryIdx, entriesByContainer],
@@ -1367,25 +1394,35 @@ export function LorebookEditor() {
   const commitEntryDrop = useCallback(
     (e: ReactDragEvent<HTMLDivElement>) => {
       e.preventDefault();
-      const sourceIdx = draggingEntryIdx;
-      const targetIdx = entryDropIdx;
+      const movedId = draggingEntryId;
+      const anchor = entryDropAnchor;
       const sourceContainer = dragSourceContainer;
       const targetContainer = dropTargetContainer;
       resetEntryDragState();
       if (
         !lorebookId ||
         !canReorderEntries ||
-        sourceIdx === null ||
-        targetIdx === null ||
+        movedId === null ||
+        anchor === null ||
         sourceContainer === undefined ||
         targetContainer === undefined
       ) {
         return;
       }
 
+      // The lists can change while a drag is in flight (a refetch, a delete, a move elsewhere), so the dragged entry
+      // and the row it was dropped next to are found again by ID. If either has left its container, cancel.
       const sourceList = (entriesByContainer.get(sourceContainer) ?? []).slice();
+      const sourceIdx = sourceList.findIndex((entry) => entry.id === movedId);
       const moved = sourceList[sourceIdx];
       if (!moved) return;
+      const targetList = entriesByContainer.get(targetContainer) ?? [];
+      let targetIdx = anchor.after ? targetList.length : 0;
+      if (anchor.rowId !== null) {
+        const rowIdx = targetList.findIndex((entry) => entry.id === anchor.rowId);
+        if (rowIdx < 0) return;
+        targetIdx = rowIdx + (anchor.after ? 1 : 0);
+      }
 
       // Same-container reorder — preserves the existing reorder semantic.
       if (sourceContainer === targetContainer) {
@@ -1412,11 +1449,11 @@ export function LorebookEditor() {
     },
     [
       canReorderEntries,
-      draggingEntryIdx,
+      draggingEntryId,
       dragSourceContainer,
       dropTargetContainer,
       entriesByContainer,
-      entryDropIdx,
+      entryDropAnchor,
       lorebookId,
       reorderEntries,
       resetEntryDragState,
@@ -1738,6 +1775,7 @@ export function LorebookEditor() {
     if (!lorebookId) return Promise.resolve(false);
     if (saveInFlightRef.current) return saveInFlightRef.current;
     const formRevision = formRevisionRef.current;
+    saveFailedRef.current = false;
     setSaving(true);
     const savePromise = (async () => {
       try {
@@ -1769,6 +1807,7 @@ export function LorebookEditor() {
         toast.success(localizeUi("ui.lorebooks.lorebookeditor.lorebookSaved"));
         return true;
       } catch (error) {
+        saveFailedRef.current = true;
         toast.error(
           error instanceof Error ? error.message : localizeUi("ui.lorebooks.lorebookeditor.failedToSaveLorebook"),
         );
@@ -1803,6 +1842,7 @@ export function LorebookEditor() {
     formImageCrop,
     updateLorebook,
     localizeUi,
+    setLorebookDirty,
   ]);
 
   // The picture applies at once (like the persona editor's avatar); only its crop waits for Save.
@@ -1884,15 +1924,12 @@ export function LorebookEditor() {
     }
   }, [lorebookId, imageRemoving, updateLorebook, localizeUi]);
 
-  useEditorLeaveSave(`lorebookDetailId:${lorebookId}`, lorebookDirty, handleSaveLorebook, saving);
-
   // `handleSaveLorebook` also resolves false when there is no lorebook, or when it saved but the user typed during
-  // the save (it then replaced `loadedFormRef`). Neither is a failed save, so the status hook sees them as `void`.
+  // the save. Neither is a failed save, so the status hook sees them as `void`: only a failed PATCH reports false.
   const saveForState = async (): Promise<boolean | void> => {
     if (!lorebookId) return;
-    const loadedBefore = loadedFormRef.current;
     const saved = await handleSaveLorebook();
-    if (!saved && loadedFormRef.current !== loadedBefore) return;
+    if (!saved && !saveFailedRef.current) return;
     return saved;
   };
   const saveState = useEditorSaveState({
@@ -1904,6 +1941,18 @@ export function LorebookEditor() {
     enabled: !exportDialogOpen && !textImportOpen && entryTransferOperation === null && !imageGeneratorOpen,
   });
 
+  // The one save for leaving, Vectorize and Mari's Keep, so a failure stays visible in the header. `requestSave`
+  // resolves `undefined` when nothing is dirty or a save already runs: wait for that one, then it is safe to go on
+  // only when nothing is left unsaved.
+  const requestLorebookSave = saveState.requestSave;
+  const saveSafely = useCallback(async (): Promise<boolean> => {
+    const saved = await requestLorebookSave();
+    if (saved !== undefined) return saved;
+    await saveInFlightRef.current;
+    return !lorebookDirtyRef.current;
+  }, [requestLorebookSave]);
+  useEditorLeaveSave(`lorebookDetailId:${lorebookId}`, lorebookDirty, saveSafely, saving);
+
   // Prof. Mari and the lorebook's fields, as in the Character editor. An entry's fields anchor as
   // `entries.<entryId>.<key>` and belong to the entry's own record, so the entries are members here.
   const entryIds = useMemo(() => new Set(entries.map((entry) => entry.id)), [entries]);
@@ -1911,10 +1960,22 @@ export function LorebookEditor() {
   // A field of a closed entry: open the entry first (clears the search, unfolds its folders).
   const mariRevealPath = useUIStore((s) => s.mariRevealField?.path);
   const revealEntryId = mariRevealPath ? /^entries\.([^.]+)\./.exec(mariRevealPath)?.[1] : undefined;
-  const revealWaits = !!revealEntryId && entryIds.has(revealEntryId) && expandedEntryId !== revealEntryId;
+  // Even an entry that is already open can sit outside the windowed rows, so every request jumps once, and waits
+  // until the row is mounted (`scrollToEntryId` clears) before the field is looked up.
+  const [revealJumpedPath, setRevealJumpedPath] = useState<string | null>(null);
+  const revealTargetsEntry = !!revealEntryId && entryIds.has(revealEntryId);
+  const revealWaits =
+    revealTargetsEntry &&
+    (revealJumpedPath !== mariRevealPath || expandedEntryId !== revealEntryId || scrollToEntryId === revealEntryId);
   useEffect(() => {
-    if (revealWaits && revealEntryId) jumpToEntry(revealEntryId, false);
-  }, [revealWaits, revealEntryId, jumpToEntry]);
+    if (!mariRevealPath) {
+      setRevealJumpedPath(null);
+      return;
+    }
+    if (!revealTargetsEntry || !revealEntryId || revealJumpedPath === mariRevealPath) return;
+    jumpToEntry(revealEntryId, false);
+    setRevealJumpedPath(mariRevealPath);
+  }, [mariRevealPath, revealTargetsEntry, revealEntryId, revealJumpedPath, jumpToEntry]);
   const editorReady = !isLoading && !!lorebook;
   const { workingOffscreen, revealWorkingField } = useMariEditorFields(
     contentRef,
@@ -1988,8 +2049,7 @@ export function LorebookEditor() {
       const draft = entryDraftRef.current;
       const entryDirty = !!draft && Object.keys(draft.changed()).length > 0;
       if (!lorebookDirty && !entryDirty) return "clean";
-      if ((!lorebookDirty || (await handleSaveLorebook())) && (!entryDirty || !draft || (await draft.flush())))
-        return "saved";
+      if ((!lorebookDirty || (await saveSafely())) && (!entryDirty || !draft || (await draft.flush()))) return "saved";
       if (takenOver) takenOverRef.current = null;
       return "failed";
     },
@@ -2260,7 +2320,7 @@ export function LorebookEditor() {
                           return;
                         }
                         e.stopPropagation();
-                        handleEntryDragOver(folder.id, eIdx, e);
+                        handleEntryDragOver(folder.id, eIdx, entry.id, e);
                       }}
                       onDrop={(e) => {
                         e.stopPropagation();
@@ -2629,6 +2689,7 @@ export function LorebookEditor() {
                         >
                           {tag}
                           <button
+                            aria-label={localizeUi("ui.characters.metadatatab.removeTagValue1", { value1: tag })}
                             onClick={() => {
                               setFormTags(formTags.filter((t) => t !== tag));
                               markLorebookDirty();
@@ -2645,7 +2706,8 @@ export function LorebookEditor() {
                         value={newTag}
                         onChange={(e) => setNewTag(e.target.value)}
                         onKeyDown={(e) => {
-                          if (e.key === "Enter") {
+                          // Enter that confirms an IME candidate is not a request to add the tag.
+                          if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                             e.preventDefault();
                             handleAddTags();
                           }
@@ -2653,7 +2715,11 @@ export function LorebookEditor() {
                         placeholder={localizeUi("ui.lorebooks.lorebookeditor.addTag")}
                         className="mari-editor-field flex-1 px-3 py-2 text-xs"
                       />
-                      <button onClick={handleAddTags} className="mari-editor-action px-3 py-2">
+                      <button
+                        onClick={handleAddTags}
+                        aria-label={localizeUi("ui.lorebooks.lorebookeditor.addTag")}
+                        className="mari-editor-action px-3 py-2"
+                      >
                         <Plus size="0.75rem" />
                       </button>
                     </div>
@@ -2790,7 +2856,7 @@ export function LorebookEditor() {
                         </p>
                       </div>
                       <SettingsSwitch
-                        ariaLabel={formEnabled ? "Disable lorebook" : "Enable lorebook"}
+                        ariaLabel={localizeUi("ui.noodle.noodlehome.enabled")}
                         checked={formEnabled}
                         onChange={(checked) => {
                           setFormEnabled(checked);
@@ -2809,7 +2875,7 @@ export function LorebookEditor() {
                         </p>
                       </div>
                       <SettingsSwitch
-                        ariaLabel={formIsGlobal ? "Disable global lorebook" : "Enable global lorebook"}
+                        ariaLabel={localizeUi("ui.lorebooks.lorebookeditor.global")}
                         checked={formIsGlobal}
                         onChange={(checked) => {
                           setFormIsGlobal(checked);
@@ -2861,13 +2927,17 @@ export function LorebookEditor() {
                   <h3 className="mari-editor-card-title">{t("lorebook.editor.cards.scan")}</h3>
                   <div className="mari-editor-grid mari-editor-grid--fields">
                     <div>
-                      <label className="mari-editor-label mb-1.5 flex items-center gap-1">
+                      <label
+                        htmlFor="lorebook-editor-scan-depth"
+                        className="mari-editor-label mb-1.5 flex items-center gap-1"
+                      >
                         {localizeUi("ui.lorebooks.lorebookeditor.scanDepth")}{" "}
                         <HelpTooltip
                           text={localizeUi("ui.lorebooks.lorebookeditor.howManyRecentMessagesToScanForKeywordMatches")}
                         />
                       </label>
                       <input
+                        id="lorebook-editor-scan-depth"
                         type="number"
                         value={formScanDepth}
                         onChange={(e) => {
@@ -2879,13 +2949,17 @@ export function LorebookEditor() {
                       />
                     </div>
                     <div data-lorebook-field="token-budget">
-                      <label className="mari-editor-label mb-1.5 flex items-center gap-1">
+                      <label
+                        htmlFor="lorebook-editor-token-budget"
+                        className="mari-editor-label mb-1.5 flex items-center gap-1"
+                      >
                         {localizeUi("ui.lorebooks.lorebookeditor.tokenBudget")}{" "}
                         <HelpTooltip
                           text={localizeUi("ui.lorebooks.lorebookeditor.maximumNumberOfTokensThisLorebookCanInjectPer")}
                         />
                       </label>
                       <input
+                        id="lorebook-editor-token-budget"
                         type="number"
                         value={formTokenBudget}
                         onChange={(e) => {
@@ -2897,7 +2971,10 @@ export function LorebookEditor() {
                       />
                     </div>
                     <div>
-                      <label className="mari-editor-label mb-1.5 flex items-center gap-1">
+                      <label
+                        htmlFor="lorebook-editor-entry-limit"
+                        className="mari-editor-label mb-1.5 flex items-center gap-1"
+                      >
                         {localizeUi("ui.lorebooks.lorebookeditor.entryLimit")}{" "}
                         <HelpTooltip
                           text={localizeUi(
@@ -2906,6 +2983,7 @@ export function LorebookEditor() {
                         />
                       </label>
                       <input
+                        id="lorebook-editor-entry-limit"
                         type="number"
                         value={formEntryLimit}
                         onChange={(e) => {
@@ -2935,7 +3013,7 @@ export function LorebookEditor() {
                           />
                         </span>
                         <SettingsSwitch
-                          ariaLabel={formRecursive ? "Disable recursive scanning" : "Enable recursive scanning"}
+                          ariaLabel={localizeUi("ui.lorebooks.lorebookeditor.recursive")}
                           checked={formRecursive}
                           onChange={(checked) => {
                             setFormRecursive(checked);
@@ -2954,9 +3032,7 @@ export function LorebookEditor() {
                           />
                         </span>
                         <SettingsSwitch
-                          ariaLabel={
-                            formExcludeFromVectorization ? "Enable lorebook vectors" : "Disable lorebook vectors"
-                          }
+                          ariaLabel={localizeUi("ui.lorebooks.lorebookeditor.vectors")}
                           checked={!formExcludeFromVectorization}
                           onChange={(checked) => {
                             setFormExcludeFromVectorization(!checked);
@@ -2969,7 +3045,10 @@ export function LorebookEditor() {
 
                     {formRecursive && (
                       <div>
-                        <label className="mari-editor-label mb-1.5 flex items-center gap-1">
+                        <label
+                          htmlFor="lorebook-editor-max-depth"
+                          className="mari-editor-label mb-1.5 flex items-center gap-1"
+                        >
                           {localizeUi("ui.lorebooks.lorebookeditor.maxDepth")}{" "}
                           <HelpTooltip
                             text={localizeUi(
@@ -2978,6 +3057,7 @@ export function LorebookEditor() {
                           />
                         </label>
                         <input
+                          id="lorebook-editor-max-depth"
                           type="number"
                           value={formMaxRecursionDepth}
                           onChange={(e) => {
@@ -3003,7 +3083,7 @@ export function LorebookEditor() {
                   vectorScoreThreshold={formVectorScoreThreshold}
                   vectorMaxResults={formVectorMaxResults}
                   hasUnsavedChanges={lorebookDirty}
-                  onBeforeVectorize={handleSaveLorebook}
+                  onBeforeVectorize={saveSafely}
                   onVectorIncludeAssistantChange={(value) => {
                     setFormVectorIncludeAssistant(value);
                     markLorebookDirty();
@@ -3041,7 +3121,7 @@ export function LorebookEditor() {
                     <FlaskConical size="0.8125rem" className="mari-chrome-accent-icon mari-accent-animated shrink-0" />
                     <span className="flex-1">{localizeUi("ui.lorebooks.lorebookeditor.keywordTest")}</span>
                     {previewActive && (
-                      <span className="rounded-full bg-emerald-400/15 px-2 py-0.5 text-[0.625rem] font-medium text-emerald-300 ring-1 ring-emerald-400/25">
+                      <span className="rounded-full bg-[var(--marinara-editor-success)]/15 px-2 py-0.5 text-[0.625rem] font-medium text-[var(--marinara-editor-success)] ring-1 ring-[var(--marinara-editor-success)]/25">
                         {previewMatchCount} {localizeUi("ui.lorebooks.lorebookeditor.match")}
                         {previewMatchCount === 1 ? "" : localizeUi("ui.lorebooks.lorebookeditor.es")}
                       </span>
@@ -3109,7 +3189,7 @@ export function LorebookEditor() {
                             </p>
                           ) : otherPreviewError ? (
                             <div className="space-y-1">
-                              <p role="alert" className="text-xs text-[var(--destructive)]">
+                              <p role="alert" className="text-xs text-[var(--marinara-editor-danger)]">
                                 {localizeUi("lorebook.editor.keywordTest.otherLorebooksError")}
                               </p>
                               <button
@@ -3555,7 +3635,7 @@ export function LorebookEditor() {
                                   // Let folder drags fall through to the root list (un-nest).
                                   if (draggingFolderIdx !== null) return;
                                   e.stopPropagation();
-                                  handleEntryDragOver(null, idx, e);
+                                  handleEntryDragOver(null, idx, entry.id, e);
                                 }}
                                 onDrop={(e) => {
                                   if (draggingFolderIdx !== null) return;

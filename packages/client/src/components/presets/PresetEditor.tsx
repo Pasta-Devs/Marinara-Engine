@@ -521,7 +521,6 @@ export function PresetEditor() {
         title: localizeUi("ui.presets.preseteditor.saveBeforeExporting"),
         message: localizeUi("ui.presets.preseteditor.youHaveUnsavedPresetEditsSaveThemBeforeExporting"),
         confirmLabel: localizeUi("ui.presets.preseteditor.saveAndExport"),
-        cancelLabel: "Cancel",
       });
       if (!shouldSave) return;
       // Through the shared save state, so the header shows Saved or the failed banner like any other save.

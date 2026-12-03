@@ -368,12 +368,6 @@ const ONBOARDING_ISSUE_KEYS: Record<Exclude<OnboardingIssue["code"], "plainIf" |
   unknownOptionName: "ui.characters.onboarding.issueUnknownOptionName",
 };
 
-const CHARACTER_METADATA_HELP =
-  "Use metadata for identity, sharing, and library organization. The avatar identifies the character throughout Marinara, name is used as {{char}}, creator/version help track authorship and revisions, tags make the card searchable, talkativeness affects group chat response frequency, and creator notes stay private.";
-
-const CHARACTER_CARD_HELP =
-  "Write the fields that define how the model sees and plays the character. Description, personality, backstory, appearance, scenario, and dialogue are kept together here so you can treat the card as one writing document.";
-
 // The Onboarding tab's own help. It lives in the catalog rather than beside the
 // other CHARACTER_*_HELP constants: those are grandfathered English, and this one
 // is new text, so the localization rule applies to it. Converting the whole set
@@ -550,6 +544,10 @@ export function CharacterEditor() {
   const formatQuotes = useQuoteFormatter();
   const dirtyRef = useRef(false);
   const editRevisionRef = useRef(0);
+  // True once the latest save request went through (set when its reply is accepted).
+  const saveRequestSucceededRef = useRef(false);
+  // Bumped by Revert so tabs holding uncommitted input text start over from the restored form.
+  const [revertEpoch, setRevertEpoch] = useState(0);
   const setEditorDirty = useUIStore((s) => s.setEditorDirty);
   const lorebookEmbedInFlightRef = useRef(false);
   const [lorebookEmbedding, setLorebookEmbedding] = useState(false);
@@ -1018,6 +1016,7 @@ export function CharacterEditor() {
       (reply) => {
         // Use the persisted values, including server normalization of name and summary.
         loadedDataRef.current = readSavedCardData(reply) ?? data;
+        saveRequestSucceededRef.current = true;
         const current = editRevisionRef.current === revision;
         if (current) setDirtyState(false);
         return current;
@@ -1041,13 +1040,13 @@ export function CharacterEditor() {
   );
 
   // handleSave also resolves false when the save went through but the user typed during it; only a refusal or a
-  // failed request is a "Not saved". A saved card replaces loadedDataRef, so an unchanged baseline marks the failure.
+  // failed request is a "Not saved". saveCard's accepted reply says the request went through, whatever else
+  // replaced the baseline meanwhile.
   const saveForState = async () => {
-    const loadedBefore = loadedDataRef.current;
-    const revision = editRevisionRef.current;
+    saveRequestSucceededRef.current = false;
     const saved = await handleSave();
-    if (saved || editRevisionRef.current === revision || loadedDataRef.current === loadedBefore) return saved;
-    return undefined;
+    if (saved) return true;
+    return saveRequestSucceededRef.current ? undefined : false;
   };
   const revertForm = useCallback(() => {
     const loaded = loadedDataRef.current;
@@ -1057,6 +1056,7 @@ export function CharacterEditor() {
     setFormData(structuredClone(loaded));
     setCharacterComment((rawCharacter as ParsedCharacter | undefined)?.comment ?? "");
     setDirtyState(false);
+    setRevertEpoch((epoch) => epoch + 1);
   }, [rawCharacter, setFormData, setDirtyState]);
   const saveState = useEditorSaveState({
     itemId: characterId,
@@ -1443,8 +1443,8 @@ export function CharacterEditor() {
         : null;
 
   const sectionHelp: Partial<Record<TabId, string>> = {
-    metadata: CHARACTER_METADATA_HELP,
-    card: CHARACTER_CARD_HELP,
+    metadata: localizeUi("editor.help.character.basics"),
+    card: localizeUi("editor.help.character.story"),
     images: localizeUi("ui.cards.imagesTab.subtitle"),
     greetings: CHARACTER_DIALOGUE_HELP,
     onboarding: localizeUi("ui.characters.onboarding.tabHelp"),
@@ -1875,6 +1875,7 @@ export function CharacterEditor() {
           </section>
           <section data-editor-section="stats">
             <StatsTab
+              key={revertEpoch}
               formData={formData}
               updateExtension={updateExtension}
               onDraftChange={markDirty}
@@ -2903,6 +2904,7 @@ function MetadataTab({
   const [tagCatalogRequested, setTagCatalogRequested] = useState(false);
   const { data: allCharacters } = useAllCharacterCatalog(tagCatalogRequested);
   const tagListboxId = useId();
+  const talkativenessId = useId();
   const tagSuggestionsContainerRef = useRef<HTMLDivElement>(null);
   const tagSuggestionRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const existingTagCounts = useMemo(() => {
@@ -2965,14 +2967,15 @@ function MetadataTab({
             else if (key !== "phoneticName") updateField(key, value);
           }}
         />
-        <label className="mari-editor-labeled">
+        <div className="mari-editor-labeled">
           <span className="mari-editor-label inline-flex items-center gap-1">
-            {localizeUi("ui.characters.metadatatab.talkativeness")}{" "}
+            <label htmlFor={talkativenessId}>{localizeUi("ui.characters.metadatatab.talkativeness")}</label>{" "}
             <HelpTooltip text={localizeUi("ui.characters.metadatatab.howOftenThisCharacterSpeaksInGroupChats0")} />
           </span>
           <span className="flex min-h-10 items-center gap-2 text-xs text-[var(--muted-foreground)]">
             {localizeUi("editor.talkativeness.quiet")}
             <input
+              id={talkativenessId}
               type="range"
               min={0}
               max={1}
@@ -2987,7 +2990,7 @@ function MetadataTab({
             </span>
           </span>
           <span className="mari-editor-hint">{localizeUi("editor.hints.talkativeness")}</span>
-        </label>
+        </div>
       </div>
 
       <div className="mari-editor-grid">
@@ -3019,7 +3022,20 @@ function MetadataTab({
               </button>
             )}
           </div>
-          <div ref={tagSuggestionsContainerRef} className="mari-editor-chipbox">
+          <div
+            ref={tagSuggestionsContainerRef}
+            className="mari-editor-chipbox"
+            onBlur={(event) => {
+              // Focus moving between the input, Add and a suggestion keeps the list; leaving the box closes it.
+              if (
+                !(event.relatedTarget instanceof Node) ||
+                !tagSuggestionsContainerRef.current?.contains(event.relatedTarget)
+              ) {
+                setTagSuggestionsOpen(false);
+                setActiveTagSuggestionIndex(-1);
+              }
+            }}
+          >
             {formData.tags.map((tag) => (
               <span key={tag} className="mari-chrome-control mari-chrome-control--compact group/tag">
                 <Tag size="0.625rem" />
@@ -3040,15 +3056,6 @@ function MetadataTab({
                 setTagCatalogRequested(true);
                 setTagSuggestionsOpen(true);
                 setActiveTagSuggestionIndex(-1);
-              }}
-              onBlur={(event) => {
-                if (
-                  !(event.relatedTarget instanceof Node) ||
-                  !tagSuggestionsContainerRef.current?.contains(event.relatedTarget)
-                ) {
-                  setTagSuggestionsOpen(false);
-                  setActiveTagSuggestionIndex(-1);
-                }
               }}
               onChange={(event) => {
                 setNewTag(event.target.value);
@@ -7286,17 +7293,20 @@ function LorebookTab({
                 <div key={entry.id ?? i} className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium">{entry.name || `Entry #${i + 1}`}</p>
+                      <p className="text-sm font-medium">
+                        {entry.name || localizeUi("ui.characters.lorebooktab.entryNumber", { number: i + 1 })}
+                      </p>
                       <p className="mt-0.5 text-[0.625rem] text-[var(--muted-foreground)]">
                         {localizeUi("ui.characters.lorebooktab.keys")} {entry.keys.join(", ")}{" "}
-                        {entry.secondary_keys.length > 0 && `· Secondary: ${entry.secondary_keys.join(", ")}`}
+                        {entry.secondary_keys.length > 0 &&
+                          `· ${localizeUi("lorebook.editor.keywordTest.secondaryKeys", { keys: entry.secondary_keys.join(", ") })}`}
                       </p>
                     </div>
                     <span
                       className={cn(
                         "shrink-0 rounded-full px-2 py-0.5 text-[0.625rem] font-medium",
                         entry.enabled
-                          ? "bg-emerald-500/15 text-emerald-500"
+                          ? "bg-[var(--primary)]/15 text-[var(--primary)]"
                           : "bg-[var(--muted-foreground)]/15 text-[var(--muted-foreground)]",
                       )}
                     >

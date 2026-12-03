@@ -57,6 +57,7 @@ test("preset regex tab saves defaults, reuses the regex editor, and preserves ex
     await chooseOption(page, editor.getByRole("combobox", { name: "Scoped regex default", exact: true }), "Exclusive");
     await editor.getByRole("button", { name: "Save", exact: true }).click();
     await expect(editor.locator(".mari-editor-status")).toHaveAttribute("data-state", "saved");
+    await expect(editor.locator(".mari-editor-status")).toBeVisible();
     await expect
       .poll(async () => (await (await request.get(`/api/prompts/${preset.id}`)).json()).scopedRegexMode)
       .toBe("exclusive");

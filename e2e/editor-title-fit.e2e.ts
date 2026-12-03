@@ -42,6 +42,20 @@ test("character editor shows the whole name when it fits beside the byline", asy
       await expect(titleLine.locator(".mari-editor-byline")).toBeHidden();
       await expect(nameInput).toHaveCSS("text-overflow", "ellipsis");
       expect((await nameInput.boundingBox())!.width).toBeGreaterThanOrEqual(100);
+      await expect
+        .poll(() =>
+          page
+            .locator('.mari-editor-shell [data-editor-section="metadata"] input:not(.mari-editor-title-input)')
+            .evaluateAll(
+              (inputs, full) =>
+                inputs.some(
+                  (input) =>
+                    input instanceof HTMLInputElement && input.value === full && input.getClientRects().length > 0,
+                ),
+              name,
+            ),
+        )
+        .toBe(true);
       // The Onboarding section (#7308) and Ask Professor Mari (#7312) pushed the actions onto a row of their own.
       // The sections left the header (#9227): the header holds the actions, the section switcher sits under it.
       const header = page.locator(".mari-editor-shell .mari-editor-header");
@@ -66,7 +80,8 @@ test("character editor shows the whole name when it fits beside the byline", asy
         return { left: bounds.left, right: bounds.right, controls };
       });
       const rowCenters = row.controls.map((control) => control.center);
-      expect(row.controls.length).toBeGreaterThanOrEqual(3);
+      // Save, the favourite star and "…"; Revert only shows once something is unsaved.
+      expect(row.controls).toHaveLength(3);
       expect(Math.max(...rowCenters) - Math.min(...rowCenters), "every action shares one row").toBeLessThanOrEqual(1);
       for (const [index, control] of row.controls.entries()) {
         expect(control.left, "each control stays inside the header").toBeGreaterThanOrEqual(row.left);

@@ -71,16 +71,16 @@ async function create(request: APIRequestContext, kind: Kind, data: Record<strin
   return ((await response.json()) as { id: string }).id;
 }
 
-async function expectAccent(button: Locator) {
+async function expectAccent(button: Locator, token = "--marinara-editor-accent") {
   await expect(button).toBeVisible();
-  const colors = await button.evaluate((element) => {
+  const colors = await button.evaluate((element, name) => {
     const expected = document.createElement("span");
-    expected.style.color = "var(--marinara-editor-accent)";
+    expected.style.color = `var(${name})`;
     element.append(expected);
     const result = { actual: getComputedStyle(element).color, expected: getComputedStyle(expected).color };
     expected.remove();
     return result;
-  });
+  }, token);
   expect(colors.actual).toBe(colors.expected);
 }
 
@@ -245,14 +245,16 @@ for (const kind of ["character", "persona"] as const) {
       // Basics shows the picture band; the crop controls (Full, Reset) open with Adjust crop.
       await editor.getByRole("button", { name: "Adjust crop", exact: true }).click();
       const full = editor.getByRole("button", { name: "Full", exact: true });
-      // The band's Remove button has no title; its trash icon is intended, so only its words are checked.
+      // The band's Remove button has no title. In the band it is a destructive action with a trash icon, like the
+      // band's other actions, which each carry one icon.
       const remove = editor.locator('[data-editor-section="metadata"] .mari-editor-band-actions button').filter({
         hasText: "Remove",
       });
       await full.scrollIntoViewIfNeeded();
       await expect(full).toBeVisible();
       await expect(full.locator("svg")).toHaveCount(0);
-      await expect(remove).toBeVisible();
+      await expectAccent(remove, "--destructive");
+      await expect(remove.locator("svg")).toHaveCount(1);
       const geometry = await full.evaluate((element) => {
         const range = document.createRange();
         range.selectNodeContents(element);
@@ -316,7 +318,8 @@ test("persona avatar removal preserves unsaved fields and survives reload", asyn
     const editor = await open(page, "persona", id);
     const name = editor.locator(".mari-editor-title-input");
     // The picture band's Remove button has no title; it is the only destructive button in the band.
-    const removeButton = (scope: Locator) => scope.locator('.mari-editor-band-actions button[class*="destructive"]');
+    const removeButton = (scope: Locator) =>
+      scope.locator(".mari-editor-band-actions button.mari-chrome-control--danger");
     const remove = removeButton(editor);
     let releaseSave = () => {};
     const pendingSave = new Promise<void>((resolve) => {
@@ -401,7 +404,7 @@ test("persona avatar removal progress belongs to the active editor session", asy
       if (route.request().method() === "DELETE") await pendingRemoval;
       await route.continue();
     });
-    const remove = editor.locator('.mari-editor-band-actions button[class*="destructive"]');
+    const remove = editor.locator(".mari-editor-band-actions button.mari-chrome-control--danger");
     await remove.click();
     await page
       .getByRole("dialog")
@@ -428,7 +431,8 @@ test("persona avatar removal progress belongs to the active editor session", asy
           const fields = document.querySelectorAll<HTMLFieldSetElement>('[data-editor-section="metadata"] fieldset');
           resolve({
             disabled: [...fields].map((field) => field.disabled),
-            removeLabel: document.querySelector('.mari-editor-band-actions button[class*="destructive"]')?.textContent,
+            removeLabel: document.querySelector(".mari-editor-band-actions button.mari-chrome-control--danger")
+              ?.textContent,
           });
         });
       });
@@ -437,7 +441,7 @@ test("persona avatar removal progress belongs to the active editor session", asy
     expect(firstFrame.removeLabel).toBe("Remove");
     const nextEditor = await open(page, "persona", next);
     await expect(nextEditor.locator(".mari-editor-title-input")).toHaveValue("Next persona");
-    const nextRemove = nextEditor.locator('.mari-editor-band-actions button[class*="destructive"]');
+    const nextRemove = nextEditor.locator(".mari-editor-band-actions button.mari-chrome-control--danger");
     await expect(nextRemove).toHaveText("Remove");
     await expect(nextRemove).toBeEnabled();
     const nextAvatarFieldsets = nextEditor.locator('[data-editor-section="metadata"] fieldset');
