@@ -4306,7 +4306,8 @@ async function resolveGameLorebookKeeperPartyNames(
       );
   if (partyIds.length === 0) return [];
 
-  const characterRows = await createCharactersStorage(app.db).list();
+  // By id: a party member moved to the persona library keeps its name here (#10015, D4c).
+  const characterRows = await createCharactersStorage(app.db).getByIds(partyIds.filter((id) => !isPartyNpcId(id)));
   const characterNameById = new Map<string, string>();
   for (const row of characterRows as Array<{ id: string; data?: unknown }>) {
     const data = parseStoredJson<Record<string, unknown>>(row.data);
