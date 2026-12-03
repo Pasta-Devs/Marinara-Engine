@@ -48,7 +48,9 @@ assert.deepEqual(
 const allows = (provider: string, baseUrl: string, treatAsLocalEndpoint = "false") =>
   accountAllowsLoadedModel({ provider, baseUrl, treatAsLocalEndpoint });
 assert.equal(allows("custom", "http://localhost:5001/v1"), true);
-assert.equal(allows("custom", "http://192.168.1.50:11434/v1"), true);
+// Ollama's OpenAI endpoint needs a model name: its Connection offers no Default (QC panel 4 #30).
+assert.equal(allows("custom", "http://192.168.1.50:11434/v1"), false);
+assert.equal(allows("custom", "http://ollama.lan:8000/v1"), false);
 assert.equal(allows("openai", "http://127.0.0.1:1234/v1"), true);
 assert.equal(allows("custom", "https://api.example.com/v1"), false);
 assert.equal(allows("custom", "https://api.example.com/v1", "true"), true);

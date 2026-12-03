@@ -173,6 +173,7 @@ import {
   noteReachable,
   noteUnreachable,
   reachabilityKey,
+  connectionFailureMessage,
   unreachableReasonOf,
   waitingUnreachable,
 } from "../services/connections/reachability.js";
@@ -2725,7 +2726,8 @@ export async function connectionsRoutes(app: FastifyInstance) {
         success: false,
         response: "",
         latencyMs: Date.now() - start,
-        error: err instanceof Error ? err.message : "Unknown error",
+        // "The server refused the connection (ECONNREFUSED …). It may be off." rather than "fetch failed".
+        error: connectionFailureMessage(err),
         model: model || "Grok CLI default",
       };
     }

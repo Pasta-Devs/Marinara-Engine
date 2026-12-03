@@ -465,8 +465,11 @@ export function ConnectionModelPicker({
         await updateConnection.mutateAsync({
           id: connection.id,
           ...connectionFieldsForModelPick(provider, row),
-          // A new account's empty placeholder is named for its service; the first Model takes its catalog name.
-          ...(addMode && !currentModel ? { name: row.name || row.id } : {}),
+          // A new account's empty placeholder is named for its service; the first Model takes its catalog name. A
+          // "Default" row that gets a real model takes that model's name too, so it is not left called Default.
+          ...((addMode && !currentModel) || connection.name?.trim() === t("connections.loadedModel.name")
+            ? { name: row.name || row.id }
+            : {}),
         });
       }
       if (applyPick) await applyPick(connection.id, row.id);
