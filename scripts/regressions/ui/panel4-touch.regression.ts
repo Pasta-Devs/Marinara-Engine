@@ -187,5 +187,17 @@ assert.match(
   settingsPage,
   /querySelector<HTMLElement>\("\.ovm-drill-page__head"\);\s*return head && head\.offsetParent !== null && getComputedStyle\(head\)\.position === "sticky"/u,
 );
+// Fix round 2, Medium 2: a window with an opaque background skips the backdrop blur (an upright iPad redrew it on
+// every frame of the first Chat settings open).
+const { isOpaqueColor } = await import("../../../packages/client/src/lib/opaque-color.js");
+for (const opaque of ["rgb(255, 255, 255)", "color(srgb 1 1 1)", "rgba(0, 0, 0, 1)", "oklch(0.2 0.01 250 / 100%)"])
+  assert.equal(isOpaqueColor(opaque), true, opaque);
+for (const seeThrough of ["rgba(0, 0, 0, 0.8)", "color(srgb 1 1 1 / 0.9)", "transparent", "", "oklch(0.2 0 0 / 50%)"])
+  assert.equal(isOpaqueColor(seeThrough), false, seeThrough);
+assert.match(client("components/ui/FloatingWindow.tsx"), /toggleAttribute\("data-opaque-bg", isOpaqueColor\(/u);
+assert.match(
+  read("packages/client/src/styles/globals.css"),
+  /\.mari-window\[data-opaque-bg\] \{\s*-webkit-backdrop-filter: none;\s*backdrop-filter: none;/u,
+);
 
 console.log("panel 4 touch regressions passed");

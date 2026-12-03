@@ -872,6 +872,14 @@
     backdrop-filter: var(--mari-widget-shell-backdrop-filter, var(--mari-window-backdrop-filter, blur(12px)));
   }
 
+  /* A window whose background is opaque shows nothing of what is behind it, so it skips the backdrop blur
+     (FloatingWindow sets the flag). On an iPad the blur of the Chat settings sheet was redone on every frame
+     while it opened: smooth 1.3-2.7 s against about 0.7 s without it. */
+  .mari-window[data-opaque-bg] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
   /* Popped out, the window is its browser window's whole page: the browser draws the frame. */
   .mari-window[data-popped-out="true"] {
     border: 0;

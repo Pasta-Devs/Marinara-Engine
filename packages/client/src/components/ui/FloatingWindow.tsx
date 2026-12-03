@@ -68,6 +68,7 @@ import {
   useFloatingWindowStore,
 } from "../../stores/floating-window.store";
 import { WindowTitle } from "../../lib/theme-slots";
+import { isOpaqueColor } from "../../lib/opaque-color";
 
 export type FloatingWindowCloseReason = "close-button" | "escape" | "outside-pointer";
 
@@ -932,6 +933,22 @@ export function FloatingWindow({
       if (!pressed.defaultPrevented) requestClose("escape");
     }, 0);
   };
+
+  // An opaque background hides the backdrop blur, which still costs a repaint of everything behind it per frame
+  // (an upright iPad's first Chat settings open took 1.3-2.7 s with it in the light scheme, about 0.7 s without).
+  // A theme or appearance change while the window is open measures again.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root || hidden || minimized) return;
+    const measure = () => root.toggleAttribute("data-opaque-bg", isOpaqueColor(getComputedStyle(root).backgroundColor));
+    measure();
+    const themeObserver = new MutationObserver(measure);
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "style", "data-theme"],
+    });
+    return () => themeObserver.disconnect();
+  }, [className, hidden, minimized, poppedOut]);
 
   const minimizedBubble =
     minimized && minimizable && !hidden && !phoneMenu ? (
