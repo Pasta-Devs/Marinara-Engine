@@ -79,7 +79,7 @@ try {
     convoBehavior: { instruction: "be brief", insertionStrategy: "constant_after" },
     personaStats: { enabled: true, bars: [{ name: "Mood", value: 50, max: 100, color: "#eab308" }] },
     avatarCrop: { srcX: 0.1, srcY: 0.2, srcWidth: 0.5, srcHeight: 0.5 },
-    wardrobe: { items: [{ id: "w1", name: "Coat", description: "Blue coat", worn: true }] },
+    wardrobe: { items: [{ id: "w1", name: "Coat", mode: "outfit", prose: "A blue coat." }] },
     // The persona route applies these only with a chat; the card route never does. Both answer the stored list.
     cardFieldAlternatives: [
       { id: "alt1", field: "description", label: "Older", value: "A retired cartographer.", chatIds: ["chat_1"] },
@@ -103,14 +103,30 @@ try {
   // 3. A persona with no card text at all.
   const bare = await json("POST", "/api/characters/personas", { name: "Bare" });
 
-  for (const id of [full.id, odd.id, bare.id]) {
+  // 4. A persona whose stored card is not JSON at all: it reads as an empty card instead of failing the list.
+  const broken = await json("POST", "/api/characters/personas", { name: "Broken" });
+  await db.update(characters).set({ data: "{" }).where(eq(characters.id, broken.id));
+
+  for (const id of [full.id, odd.id, bare.id, broken.id]) {
     const expected = await json("GET", `/api/characters/personas/${id}`);
     const card = await json("GET", `/api/characters/${id}`);
     assert.equal(card.library, "persona");
     assert.deepEqual(viewOf(card), expected, `the client's view of ${id} equals the persona route's answer`);
   }
 
-  // 4. The card list in the persona library maps to the persona list, row for row.
+  // Both views keep what was written, so the check above cannot pass by both sides dropping a field.
+  const fullView = viewOf(await json("GET", `/api/characters/${full.id}`));
+  assert.equal(fullView.description, "A cartographer.");
+  assert.equal(fullView.versioningEnabled, false);
+  assert.equal(fullView.personaVersion, "2.1");
+  assert.deepEqual(fullView.tags, ["sailor", "map"]);
+  assert.deepEqual(fullView.nameAliases, ["Mi"]);
+  assert.equal(fullView.wardrobe?.items[0]?.name, "Coat");
+  assert.equal(fullView.cardFieldAlternatives?.[0]?.value, "A retired cartographer.");
+  assert.equal(viewOf(await json("GET", `/api/characters/${odd.id}`)).name, "", "a non-text name reads as empty");
+  assert.equal(viewOf(await json("GET", `/api/characters/${broken.id}`)).name, "", "an unreadable card reads as empty");
+
+  // 5. The card list in the persona library maps to the persona list, row for row.
   const personaList: Array<Record<string, unknown>> = await json("GET", "/api/characters/personas/list");
   const cardPage = await json("GET", "/api/characters?library=persona&limit=100&offset=0");
   const byId = new Map(personaList.map((persona) => [persona.id, persona]));
@@ -119,7 +135,7 @@ try {
     assert.deepEqual(viewOf(row), byId.get(row.id), `list row ${row.id}`);
   }
 
-  // 5. A character card read as a persona (what a chat sees after a Move) gets the persona defaults.
+  // 6. A character card read as a persona (what a chat sees after a Move) gets the persona defaults.
   const character = await json("POST", "/api/characters", { data: { name: "Captain", description: "Sails" } });
   const asPersona = viewOf(await json("GET", `/api/characters/${character.id}`));
   assert.equal(asPersona.name, "Captain");
