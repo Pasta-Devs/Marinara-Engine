@@ -7827,9 +7827,18 @@ function describeSentSettings(p) {
   add("Verbosity", p.verbosity);
   add("Service tier", p.serviceTier);
   if (p.assistantPrefill) add("Assistant Prefill", "On");
+  // Each custom parameter and sampler under its request key with its value (dry_multiplier 0.8), as Peek's pills
+  // name them (QC panel 4, #5).
   if (p.customParameters && typeof p.customParameters === "object") {
-    const keys = Object.keys(p.customParameters);
-    if (keys.length) add("Custom", keys.join(", "));
+    for (const [key, value] of Object.entries(p.customParameters)) {
+      if (value === undefined || value === null) continue;
+      const text = typeof value === "string" ? value : JSON.stringify(value);
+      add(key, text.length > 40 ? text.slice(0, 39) + "…" : text);
+    }
+  }
+  if (Array.isArray(p.stop) && p.stop.length) {
+    const first = JSON.stringify(p.stop[0]);
+    add("Stop", p.stop.length + " (" + (first.length > 24 ? first.slice(0, 23) + "…" : first) + ")");
   }
   if (p.suppressModelParameters) return "Settings sent: none — this model takes no sampling settings.";
   return bits.length ? "Settings sent: " + bits.join(" · ") : "";

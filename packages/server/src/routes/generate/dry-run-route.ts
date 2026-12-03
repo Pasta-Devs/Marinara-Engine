@@ -50,6 +50,11 @@ import {
   advancedMemoryDecisionDiagnosticsSchema,
   type DecisionDebugReport,
   type AdvancedMemoryDecisionDiagnostics,
+  CUSTOM_GENERATION_PARAMETERS_SETTINGS_KEY,
+  definitionsForConnection,
+  parseManagedGenerationParameterDefinitions,
+  resolveManagedGenerationParameters,
+  takesSelfHostedParameters,
 } from "@marinara-engine/shared";
 import {
   appendRoleplayMessageNotes,
@@ -747,6 +752,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     let assistantPrefill = "";
     let customParameters: Record<string, unknown> = {};
     let enabledParameters: GenerationParameterSendMap | undefined;
+    let stopSequences: string[] = [];
     let effectiveMaxContext = modelAccessPolicy.effectiveMaxContext;
 
     const connectionParams = parseStoredGenerationParameters(conn.defaultParameters);
@@ -767,6 +773,10 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       if (typeof params.assistantPrefill === "string") assistantPrefill = params.assistantPrefill;
       customParameters = mergeCustomParameters(customParameters, params.customParameters);
       if (params.enabledParameters) enabledParameters = { ...(enabledParameters ?? {}), ...params.enabledParameters };
+      // Kept as written: a leading newline ("\nUser:") is part of a stop string (as in resolveGenerationParameters).
+      if (Array.isArray(params.stopSequences)) {
+        stopSequences = params.stopSequences.filter((value) => value.trim().length > 0);
+      }
       if (params === chatParams) {
         const implied = chatValueSendSwitches(params);
         if (implied) enabledParameters = { ...(enabledParameters ?? {}), ...implied };
@@ -2094,6 +2104,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         if (assembled.parameters.enabledParameters) {
           enabledParameters = { ...(enabledParameters ?? {}), ...assembled.parameters.enabledParameters };
         }
+        stopSequences = (assembled.parameters.stopSequences ?? []).filter((value) => value.trim().length > 0);
       }
     }
 
@@ -2104,6 +2115,21 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     if (modePresetParameters) applyParameterOverrides(modePresetParameters);
     applyParameterOverrides(connectionParams);
     applyParameterOverrides(chatParams);
+    // The samplers set on the Model and in Chat settings (DRY, XTC, repetition penalty…), merged as the real request
+    // merges them (resolveGenerationParameters), so Inspect lists what is sent (QC panel 4, #5).
+    customParameters = mergeCustomParameters(
+      customParameters,
+      resolveManagedGenerationParameters(
+        definitionsForConnection(
+          parseManagedGenerationParameterDefinitions(
+            await createAppSettingsStorage(app.db).get(CUSTOM_GENERATION_PARAMETERS_SETTINGS_KEY),
+          ),
+          takesSelfHostedParameters(conn),
+        ),
+        connectionParams?.managedCustomParameters,
+        chatParams?.managedCustomParameters,
+      ),
+    );
 
     if (!finalMessages.length) {
       // No (or skipped) preset: fall back to raw mapped messages without any agent/tool behavior.
@@ -2888,13 +2914,18 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           minP: suppressModelParameters ? undefined : minP || undefined,
           frequencyPenalty: sentParameter("frequencyPenalty", frequencyPenalty || undefined),
           presencePenalty: sentParameter("presencePenalty", presencePenalty || undefined),
-          enableThinking: suppressModelParameters ? undefined : enableThinking || undefined,
+          // Thinking is on only when a level is sent: its switch off (or no level) sends none.
+          enableThinking:
+            suppressModelParameters || providerReasoningEffort === undefined || providerReasoningEffort === "none"
+              ? undefined
+              : enableThinking || undefined,
           reasoningEffort: sentParameter("reasoningEffort", providerReasoningEffort),
           verbosity: sentParameter("verbosity", verbosity || undefined),
           serviceTier: serviceTier || undefined,
           showThoughts: showThoughts || undefined,
           assistantPrefill: assistantPrefill || undefined,
           customParameters: Object.keys(customParameters).length > 0 ? customParameters : undefined,
+          stop: stopSequences.length > 0 ? stopSequences : undefined,
           suppressModelParameters: suppressModelParameters || undefined,
         },
       });

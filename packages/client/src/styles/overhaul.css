@@ -10660,11 +10660,19 @@ input.ov-edhead__title:focus {
 .ov-peek__meta > * {
   flex-shrink: 0;
 }
+/* The model keeps room for its name; a long finish reason gives way first, with the full text in its title
+   (QC panel 4, #5: "Exact request · ·"). */
 .ov-peek__model {
-  min-width: 0;
+  min-width: 6rem;
   flex-shrink: 1 !important;
   overflow: hidden;
   color: var(--ov-text);
+  text-overflow: ellipsis;
+}
+.ov-peek__reply-output {
+  min-width: 0;
+  flex-shrink: 1 !important;
+  overflow: hidden;
   text-overflow: ellipsis;
 }
 .ov-peek__dim {

@@ -4010,6 +4010,7 @@
    model and tokens under it; Find + Current context; jump chips; transcript rows with the role
    label above; token bar at the bottom. "All parts" opens the send-order outline as its own sheet. ─── */
 .ov-peek__chips,
+.ov-peek__params,
 .ov-peek__mfoot,
 .ov-peek__parts-head {
   display: none;
@@ -4119,6 +4120,17 @@
   padding: 0 0.75rem;
   border-radius: 0.75rem;
   font-size: 0.875rem;
+}
+/* The request's settings, one wrapped muted line under the header. */
+:root[data-overhaul="mobile"] .ov-peek__params {
+  display: block;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0 1rem 0.5rem;
+  color: var(--ov-muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 /* Jump chips: one scrolling row. */
 :root[data-overhaul="mobile"] .ov-peek__chips {

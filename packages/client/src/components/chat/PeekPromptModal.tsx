@@ -1238,7 +1238,9 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
               {replyOutput ? (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span title={replyOutput}>{replyOutput}</span>
+                  <span className="ov-peek__reply-output" title={replyOutput}>
+                    {replyOutput}
+                  </span>
                 </>
               ) : null}
             </span>
@@ -1333,6 +1335,13 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
               <X size="0.875rem" />
             </button>
           </header>
+          {/* Phones and tablets: the outline footer is inside the "All parts" sheet, so the request's settings line
+              sits under the header instead, always in view (QC panel 4, #5). */}
+          {ovMobile && paramPills.length > 0 ? (
+            <p className="ov-peek__params" data-peek-params="">
+              {paramPills.map((pill) => `${pill.label} ${pill.value}`).join(" · ")}
+            </p>
+          ) : null}
           {ovMobile ? (
             <nav className="ov-peek__chips" aria-label={ovT("ui.chat.peekpromptmodal.ov.jump", "Jump to a part")}>
               <button type="button" className="ov-peek__chip ov-peek__chip--all" onClick={() => setPartsOpen(true)}>
@@ -1420,7 +1429,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                   {ovT("ui.chat.peekpromptmodal.ov.characters", "Replies")} {fmtTokens(kindTotals.character)} ·{" "}
                   {peekRoleName("you", ovT)} {fmtTokens(kindTotals.you)}
                 </p>
-                {paramPills.length > 0 ? (
+                {!ovMobile && paramPills.length > 0 ? (
                   <p>{paramPills.map((pill) => `${pill.label} ${pill.value}`).join(" · ")}</p>
                 ) : null}
                 {originalData.chatId ? (
