@@ -88,3 +88,24 @@ export function sortFoldersByTokens<T extends { id: string; name: string }>(
 ) {
   return sortItemsByTokens(folders, sort, getTotal, (folder) => folder.name);
 }
+
+/**
+ * Keeps a list's order for the session while only the rows' contents change: turning a lorebook on or off saves it
+ * (a newer "updated" time), and the Recent sort would move it to the top under your finger (panel 4 #49). The list is
+ * re-sorted when the sort changes or rows come or go (a search, a filter, an import or a delete).
+ */
+export function keepSessionOrder<T extends { id: string }>(
+  previous: { sortKey: string; ids: string[] } | null,
+  sorted: T[],
+  sortKey: string,
+): T[] {
+  if (!previous || previous.sortKey !== sortKey || previous.ids.length !== sorted.length) return sorted;
+  const byId = new Map(sorted.map((row) => [row.id, row] as const));
+  const kept: T[] = [];
+  for (const id of previous.ids) {
+    const row = byId.get(id);
+    if (!row) return sorted;
+    kept.push(row);
+  }
+  return kept;
+}

@@ -11,6 +11,7 @@ import {
   Fragment,
   cloneElement,
   isValidElement,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -88,7 +89,7 @@ import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { formatRelativeContact } from "../../lib/relative-time";
 import { resolvePresetArtwork } from "../../lib/preset-artwork";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
-import { sortItemsByTokens } from "../../lib/panel-sort";
+import { keepSessionOrder, sortItemsByTokens } from "../../lib/panel-sort";
 import type { AvatarCrop } from "@marinara-engine/shared";
 import {
   getImportEntries,
@@ -1063,6 +1064,7 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
   const [pickedTags, setPickedTags] = useState<string[]>([]);
   const tagCounts = useMemo(() => countItemTags((data ?? []).map((book) => ({ tags: book.tags ?? [] }))), [data]);
   const bookById = useMemo(() => new Map((data ?? []).map((book) => [book.id, book] as const)), [data]);
+  const lorebookOrderRef = useRef<{ sortKey: string; ids: string[] } | null>(null);
   const rows = useMemo(() => {
     const needle = search.trim().toLowerCase();
     const tagQuery = needle.startsWith("tag:") ? needle.slice(4).trim() : null;
@@ -1078,8 +1080,13 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
         book.tags?.some((tag) => tag.toLowerCase().includes(needle))
       );
     });
-    return sort === "custom" ? order.orderItems(sortRows(list, "name-asc")) : sortRows(list, sort);
+    const sorted = sort === "custom" ? order.orderItems(sortRows(list, "name-asc")) : sortRows(list, sort);
+    // Turning a book on or off doesn't move it in the list (panel 4 #49).
+    return sort === "custom" ? sorted : keepSessionOrder(lorebookOrderRef.current, sorted, sort);
   }, [chip, data, order, pickedTags, search, sort]);
+  useEffect(() => {
+    lorebookOrderRef.current = { sortKey: sort, ids: rows.map((row) => row.id) };
+  }, [rows, sort]);
   const selection = useKitSelection(rows.map((row) => row.id));
   const duplicate = async (book: Lorebook) => {
     try {

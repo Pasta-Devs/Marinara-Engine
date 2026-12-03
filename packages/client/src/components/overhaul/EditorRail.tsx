@@ -260,7 +260,12 @@ export function EditorRail({
   };
 
   return (
-    <aside className="ov-rail" data-component="OverhaulEditorRail">
+    // Named, so screen readers list it apart from the Inspector beside the editor (panel 4 #49).
+    <aside
+      className="ov-rail"
+      data-component="OverhaulEditorRail"
+      aria-label={localizeUi("ui.overhaul.editorrail.label")}
+    >
       {crumbs}
       <div className={cn("ov-rail__portrait", !avatarUrl && "is-empty")}>
         {avatarUrl ? (
