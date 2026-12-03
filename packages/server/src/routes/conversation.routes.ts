@@ -62,6 +62,7 @@ import {
 } from "../services/conversation/intent.service.js";
 import { parseConversationStatusOverrides } from "../services/generation/conversation-context-utils.js";
 import { notFound } from "../utils/not-found.js";
+import { pickFromRandomPool } from "../services/connections/random-pool.js";
 
 function resolveBaseUrl(connection: { baseUrl: string | null; provider: string }): string {
   if (connection.baseUrl) return connection.baseUrl;
@@ -277,7 +278,7 @@ async function resolveConversationScheduleConnection(connections: ConnectionsSto
     if (!pool.length) {
       return { conn: null, error: "No connections marked for the random pool" };
     }
-    return { conn: pool[Math.floor(Math.random() * pool.length)] ?? null, error: null };
+    return { conn: pickFromRandomPool(pool) ?? null, error: null };
   }
 
   const connId = chatConnectionId ?? (await connections.getDefault())?.id;

@@ -158,6 +158,7 @@ import {
   isMemoryRecallVectorizerAvailable,
   resolveMemoryRecallEmbeddingSource,
 } from "../../services/memory-recall-embedding.js";
+import { warmLorebookEntryEmbeddings } from "../../services/lorebook/embeddings.js";
 import {
   loadImageGenerationUserSettings,
   resolveIllustratorImageSize,
@@ -373,6 +374,7 @@ import type { GameNpc } from "@marinara-engine/shared";
 import {
   applyAgentResultEffect,
   type BackgroundEffectTarget,
+  type LorebookEffectTarget,
   type SpriteEffectTarget,
   type TrackerEffectTarget,
 } from "../../services/generation/agent-result-effects/index.js";
@@ -387,6 +389,7 @@ import {
   type SpotifyRuntimeAgent,
 } from "../../services/generation/spotify-agent-runtime.js";
 import { readPersonaFields } from "@marinara-engine/shared";
+import { pickFromRandomPool } from "../../services/connections/random-pool.js";
 
 /** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
@@ -437,6 +440,43 @@ type ResolvedRetryAgent = {
 type RetryLorebookEffectStatus = "applied" | "pending_approval" | "failed";
 
 const isBuiltInAgentType = (agentType: string) => BUILT_IN_AGENTS.some((agent) => agent.id === agentType);
+
+/** The chat's memory-recall embedding source, the way the retry context resolves it; unavailable on any failure. */
+async function resolveRetryLorebookEmbedding(
+  db: Parameters<typeof resolveMemoryRecallEmbeddingSource>[0],
+  chat: { connectionId?: unknown },
+  chatMeta: Record<string, unknown>,
+): Promise<{ available: boolean; source: Awaited<ReturnType<typeof resolveMemoryRecallEmbeddingSource>> | null }> {
+  try {
+    const connectionId = typeof chat.connectionId === "string" ? chat.connectionId : null;
+    const source = await resolveMemoryRecallEmbeddingSource(db, { chatMetadata: chatMeta, connectionId });
+    const available =
+      source !== null || (await isMemoryRecallVectorizerAvailable(db, { chatMetadata: chatMeta, connectionId }));
+    return { available, source };
+  } catch (err) {
+    logger.warn(err, "[retry-agents] Could not resolve the embedding source for updated lorebook entries");
+    return { available: false, source: null };
+  }
+}
+
+/**
+ * Embeds an updated lorebook entry again (storage clears its embedding with its old content), so semantic recall keeps
+ * finding it. The embedding source is resolved on the first updated entry only: most retries update none.
+ */
+function createRetryLorebookReembedder(
+  db: Parameters<typeof resolveMemoryRecallEmbeddingSource>[0],
+  chat: { connectionId?: unknown },
+  chatMeta: Record<string, unknown>,
+  signal: AbortSignal | undefined,
+): (entry: LorebookEntry) => Promise<void> {
+  let embedding: ReturnType<typeof resolveRetryLorebookEmbedding> | null = null;
+  return async (entry) => {
+    embedding ??= resolveRetryLorebookEmbedding(db, chat, chatMeta);
+    const resolved = await embedding;
+    if (!resolved.available) return;
+    await warmLorebookEntryEmbeddings(db, [entry], { embeddingSource: resolved.source, signal });
+  };
+}
 
 function findRetryResultAgent(result: AgentResult, agents: ResolvedRetryAgent[]): ResolvedAgent | null {
   return (
@@ -2216,7 +2256,7 @@ export async function resolveRetryAgents(args: {
           unavailableReason: "no connections are marked for the random pool",
         };
       }
-      const picked = pool[Math.floor(Math.random() * pool.length)];
+      const picked = pickFromRandomPool(pool);
       connId = picked.id;
     }
 
@@ -3204,6 +3244,8 @@ async function executeLorebookKeeperRetries(args: {
   chatId: string;
   chatName: string | null | undefined;
   requireApproval: boolean;
+  /** Embeds an updated entry again, as generate does. */
+  revectorizeEntry: (entry: LorebookEntry) => Promise<void>;
   buildHistoricalContext: (
     base: AgentContext,
     messages: any[],
@@ -3222,6 +3264,7 @@ async function executeLorebookKeeperRetries(args: {
     chatId,
     chatName,
     requireApproval,
+    revectorizeEntry,
     buildHistoricalContext,
   } = args;
 
@@ -3297,6 +3340,7 @@ async function executeLorebookKeeperRetries(args: {
             sourceAgentId: "lorebook-keeper",
             sourceMessageRefs: [{ id: target.id, swipeIndex: target.activeSwipeIndex ?? 0 }],
             updates,
+            revectorizeEntry,
           });
           if (baseContext.signal?.aborted) return results;
         }
@@ -3709,6 +3753,19 @@ async function applyRetryResultEffects(args: {
       retryMessageId ? await findLastUserMessageIdBefore(chats, chatId, retryMessageId) : null,
     individualReplyTargets: new Map(),
   };
+  const retryLorebookEffects: LorebookEffectTarget = {
+    lorebooksStore,
+    findAgent: (result) => findRetryResultAgent(result, resolvedAgents),
+    agentContext,
+    chatName: (chat as any).name,
+    // Anchor retried lore to the regenerated turn (or the read-behind message) so message deletion can cascade it.
+    sourceMessageRefs: (result) =>
+      args.lorebookSourceMessageRefsByAgent?.get(result.agentId) ??
+      (retryMessageId ? [{ id: retryMessageId, swipeIndex: retrySwipeIndex ?? 0 }] : undefined),
+    revectorizeEntry: createRetryLorebookReembedder(app.db, chat, chatMeta, signal),
+    signal,
+    onStatus: onLorebookEffectStatus,
+  };
   // A game reply's scenes shown as written (worldgen W10), which no rewrite may change.
   const engineScenes =
     chat?.mode === "game"
@@ -3838,81 +3895,9 @@ async function applyRetryResultEffects(args: {
       }
     }
 
-    if (result.success && result.type === "lorebook_update" && result.data && typeof result.data === "object") {
-      try {
-        if (isAgentWriteApprovalEnvelope(result.data)) {
-          onLorebookEffectStatus?.(result.agentId, "pending_approval");
-          continue;
-        }
-        const resultAgent = findRetryResultAgent(result, resolvedAgents);
-        const isBuiltInLorebookAgent = isBuiltInAgentType(result.agentType);
-        const customCanEditLorebooks =
-          isBuiltInLorebookAgent ||
-          (resultAgent ? customAgentHasCapability(resultAgent.settings, "edit_lorebooks") : false);
-        const customCanCreateLorebooks =
-          isBuiltInLorebookAgent ||
-          (resultAgent ? customAgentHasCapability(resultAgent.settings, "create_lorebooks") : false);
-        if (!customCanEditLorebooks && !customCanCreateLorebooks) {
-          onLorebookEffectStatus?.(result.agentId, "failed");
-          continue;
-        }
-
-        const lkData = result.data as Record<string, unknown>;
-        const retryUpdates = (lkData.updates as any[]) ?? [];
-        if (retryUpdates.length > 0) {
-          const customWritableLorebookIds =
-            !isBuiltInLorebookAgent && resultAgent
-              ? resolveCustomWritableLorebookIds(resultAgent.settings)
-              : agentContext.writableLorebookIds;
-          const writableLorebookIds = customCanEditLorebooks ? customWritableLorebookIds : null;
-          const preferredTargetLorebookId =
-            !isBuiltInLorebookAgent && resultAgent
-              ? (writableLorebookIds?.[0] ?? null)
-              : typeof agentContext.memory._lorebookKeeperTargetLorebookId === "string"
-                ? (agentContext.memory._lorebookKeeperTargetLorebookId as string)
-                : null;
-          if (!customCanCreateLorebooks && !preferredTargetLorebookId && !writableLorebookIds?.length) {
-            onLorebookEffectStatus?.(result.agentId, "failed");
-            continue;
-          }
-          assertRetryActive();
-          await persistLorebookKeeperUpdates({
-            lorebooksStore,
-            chatId,
-            chatName: (chat as any).name,
-            preferredTargetLorebookId,
-            writableLorebookIds,
-            allowTargetRouting: !isBuiltInLorebookAgent || agentContext.memory._lorebookKeeperTargetIsExplicit !== true,
-            writableLorebooks: Array.isArray(agentContext.memory._writableLorebooks)
-              ? (agentContext.memory._writableLorebooks as Array<{ id: string; name: string }>)
-              : undefined,
-            writerOrder:
-              resultAgent?.isCustomAgent === true
-                ? parseLorebookWriterOrder(resultAgent.settings.newLorebookEntryOrder)
-                : undefined,
-            lorebookNamingScheme: getLorebookNamingScheme(resultAgent?.settings),
-            worldName: agentContext.characters[0]?.world ?? (chat as any).name,
-            // Anchor retried lore to the regenerated turn so message deletion
-            // can cascade it.
-            sourceAgentId: isBuiltInLorebookAgent || !resultAgent?.id ? "lorebook-keeper" : resultAgent.id,
-            sourceMessageRefs:
-              args.lorebookSourceMessageRefsByAgent?.get(result.agentId) ??
-              (retryMessageId ? [{ id: retryMessageId, swipeIndex: retrySwipeIndex ?? 0 }] : undefined),
-            updates: retryUpdates,
-            signal,
-          });
-          assertRetryActive();
-        }
-        onLorebookEffectStatus?.(result.agentId, "applied");
-      } catch (err) {
-        assertRetryActive();
-        onLorebookEffectStatus?.(result.agentId, "failed");
-        logger.error(err, "[retry-agents] Failed to apply lorebook update");
-      }
-    }
-
-    // Effects shared with normal generation (CYOA choices, World State, the trackers, the sprite expressions and the
-    // Background agent so far, #9508). Sprite expressions were validated before the SSE send; this saves them.
+    // Effects shared with normal generation (CYOA choices, World State, the trackers, the sprite expressions, the
+    // Background agent and lorebook updates so far, #9508). Sprite expressions were validated before the SSE send;
+    // this saves them.
     await applyAgentResultEffect(result, {
       origin: "retry",
       chatId,
@@ -3922,6 +3907,7 @@ async function applyRetryResultEffects(args: {
       trackers: retryTrackerEffects,
       sprites: retrySpriteEffects,
       background: retryBackgroundEffects,
+      lorebook: retryLorebookEffects,
       signal,
     });
 
@@ -6011,6 +5997,7 @@ export async function registerRetryAgentsRoute(
             chatId,
             chatName: (chat as any).name,
             requireApproval: requireAgentWriteApproval,
+            revectorizeEntry: createRetryLorebookReembedder(app.db, chat, chatMeta, abortController.signal),
           });
         } catch (err) {
           if (abortController.signal.aborted) return;
