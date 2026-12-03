@@ -18,6 +18,7 @@ import {
   DEFAULT_NOVELAI_DEFAULTS,
   normalizeImageGenerationProfile,
 } from "../../../packages/shared/src/constants/image-generation-defaults.js";
+import { outfitOnlyWardrobePaths } from "../../../packages/shared/src/utils/wardrobe.js";
 import { wardrobeItemSchema } from "../../../packages/shared/src/schemas/wardrobe.schema.js";
 
 // The caption table, as NovelAI's own client sends it (network tab, 2026-12-03).
@@ -136,6 +137,23 @@ assert.equal(readType(undefined), "character&style");
   const cut = await assembleReferencePictures({ location: "inn", cast, readLorebook: lore, room: 3 });
   assert.deepEqual(cut.images, ["ava", "coat", "ben"]);
   assert.deepEqual(cut.roles, ["identity", "outfit-only", "identity"]);
+}
+
+// Regenerate re-reads wardrobe pictures by path; the card says which are "Only the outfit" (a Form never is).
+{
+  const pic = (n: number) => `/api/lorebooks/entry-images/0f8fad5b-d9cb-469f-a165-7086772895${n}0.png`;
+  const card = {
+    extensions: {
+      wardrobe: {
+        items: [
+          { id: "a", name: "Coat", mode: "outfit", images: [{ path: pic(1), outfitOnly: true }, { path: pic(2) }] },
+          { id: "b", name: "Wolf", mode: "transformation", images: [{ path: pic(3), outfitOnly: true }] },
+        ],
+      },
+    },
+  };
+  assert.deepEqual(outfitOnlyWardrobePaths(card), [pic(1)]);
+  assert.deepEqual(outfitOnlyWardrobePaths({}), []);
 }
 
 console.log("novelai-prompt-outfit regression passed");

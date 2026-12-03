@@ -349,6 +349,13 @@ export function wardrobeOutfitChoices(
   return { outfits, wornOutfitId, wornOutfitIsDefault, forms, wornFormId: worn("form", forms) };
 }
 
+/** The card's Outfit pictures marked "Only the outfit" (#10229), by path, so a re-read picture keeps its mark. */
+export function outfitOnlyWardrobePaths(data: unknown): string[] {
+  return normalizeWardrobeItems(record(record(data).extensions).wardrobe).flatMap((item) =>
+    item.mode === "outfit" ? (item.images ?? []).filter((image) => image.outfitOnly).map((image) => image.path) : [],
+  );
+}
+
 /** The `{{outfit}}` text for a projected card: the worn outfit's line, or "". */
 export function activeWardrobeOutfitText(data: unknown): string {
   const active = record(record(record(data).extensions).wardrobeActive);

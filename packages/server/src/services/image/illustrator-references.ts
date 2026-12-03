@@ -5,6 +5,7 @@ import {
   readImageAppearanceOverride,
   stripMacroComments,
   type ImagePromptMode,
+  outfitOnlyWardrobePaths,
 } from "@marinara-engine/shared";
 import { readPreferredFullBodySpriteBase64 } from "../game/sprite.service.js";
 import { readAvatarBase64 } from "../game/game-asset-generation.js";
@@ -649,6 +650,8 @@ export async function readRecordedReferencePictures(
   const replacedIds = args.wardrobeReplacedIds ?? [];
   const wardrobePaths = args.wardrobeImagePaths ?? [];
   const formPaths = new Map(replacedIds.map((id, index) => [id, wardrobePaths[index]] as const));
+  // Wardrobe pictures are recorded by path only; the owners' cards say which are "Only the outfit" (#10229).
+  const outfitOnlyPaths = new Set<string>();
   // A Form picture keeps its owner's place, so the prompt's order still matches; a missing file sends nothing there.
   const pushForm = async (id: string) => {
     const path = formPaths.get(id);
@@ -656,11 +659,12 @@ export async function readRecordedReferencePictures(
     if (base64 && path) images.push({ image: base64, name: id, kind: "cast", wardrobePath: path, replacesId: id });
   };
   for (const characterId of args.characterIds) {
+    const row = await args.charactersStore.getById(characterId).catch(() => null);
+    if (row) for (const path of outfitOnlyWardrobePaths(parseRecord(row.data))) outfitOnlyPaths.add(path);
     if (formPaths.has(characterId)) {
       await pushForm(characterId);
       continue;
     }
-    const row = await args.charactersStore.getById(characterId).catch(() => null);
     const source = row ? characterRowToSource(row, 0) : null;
     if (!source) continue;
     const image = await readPreferredCharacterReferenceImage({
@@ -676,6 +680,7 @@ export async function readRecordedReferencePictures(
     await pushForm(args.personaId);
   } else if (args.personaId) {
     const persona = await args.charactersStore.getPersona(args.personaId, args.chatId).catch(() => null);
+    if (persona) for (const path of outfitOnlyWardrobePaths(parseRecord(persona.data))) outfitOnlyPaths.add(path);
     // The recorded picture comes first, so a sheet enabled (or avatar added) since does not change
     // the re-roll; the usual order applies when it is gone or unknown. A sprite-sourced persona
     // never falls back to the avatar, matching Game mode's lookup.
@@ -701,7 +706,15 @@ export async function readRecordedReferencePictures(
   }
   for (const path of wardrobePaths.slice(replacedIds.length)) {
     const base64 = await readWardrobeImageBase64(path);
-    if (base64) images.push({ image: base64, name: "wardrobe", kind: "outfit", wardrobePath: path });
+    if (base64) {
+      images.push({
+        image: base64,
+        name: "wardrobe",
+        kind: "outfit",
+        wardrobePath: path,
+        ...(outfitOnlyPaths.has(path) ? { outfitOnly: true as const } : {}),
+      });
+    }
   }
   for (const path of args.lorebookImagePaths ?? []) {
     const dataUrl = await readLorebookImageDataUrl(path);
