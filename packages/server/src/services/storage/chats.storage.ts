@@ -47,6 +47,7 @@ import {
 } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
 import { parseSourceMessageRefs } from "./lorebook-provenance.js";
+import { removeSwipeKeyedRows } from "./swipe-state.js";
 import { existsSync, rmSync } from "fs";
 import { join } from "path";
 import { DATA_DIR } from "../../utils/data-dir.js";
@@ -3791,24 +3792,6 @@ export function createChatsStorage(db: DB) {
         await db
           .delete(messageSwipes)
           .where(and(eq(messageSwipes.messageId, messageId), eq(messageSwipes.id, target.id)));
-        await db
-          .delete(gameStateSnapshots)
-          .where(
-            and(
-              eq(gameStateSnapshots.chatId, msg.chatId),
-              eq(gameStateSnapshots.messageId, messageId),
-              eq(gameStateSnapshots.swipeIndex, index),
-            ),
-          );
-        await db
-          .delete(spatialContextSnapshots)
-          .where(
-            and(
-              eq(spatialContextSnapshots.chatId, msg.chatId),
-              eq(spatialContextSnapshots.messageId, messageId),
-              eq(spatialContextSnapshots.swipeIndex, index),
-            ),
-          );
 
         const swipesToShift = await db
           .select()
@@ -3821,95 +3804,8 @@ export function createChatsStorage(db: DB) {
             .where(and(eq(messageSwipes.messageId, messageId), eq(messageSwipes.id, swipe.id)));
         }
 
-        const snapshotsToShift = await db
-          .select()
-          .from(gameStateSnapshots)
-          .where(
-            and(
-              eq(gameStateSnapshots.chatId, msg.chatId),
-              eq(gameStateSnapshots.messageId, messageId),
-              gt(gameStateSnapshots.swipeIndex, index),
-            ),
-          );
-        for (const snapshot of snapshotsToShift) {
-          await db
-            .update(gameStateSnapshots)
-            .set({ swipeIndex: snapshot.swipeIndex - 1 })
-            .where(and(eq(gameStateSnapshots.chatId, msg.chatId), eq(gameStateSnapshots.id, snapshot.id)));
-        }
-
-        const spatialSnapshotsToShift = await db
-          .select()
-          .from(spatialContextSnapshots)
-          .where(
-            and(
-              eq(spatialContextSnapshots.chatId, msg.chatId),
-              eq(spatialContextSnapshots.messageId, messageId),
-              gt(spatialContextSnapshots.swipeIndex, index),
-            ),
-          );
-        for (const snapshot of spatialSnapshotsToShift) {
-          await db
-            .update(spatialContextSnapshots)
-            .set({ swipeIndex: snapshot.swipeIndex - 1 })
-            .where(and(eq(spatialContextSnapshots.chatId, msg.chatId), eq(spatialContextSnapshots.id, snapshot.id)));
-        }
-
-        // Mirror the prune for turn-game (UNO) snapshots so anchors stay aligned
-        // with the message's swipes after one is removed.
-        await db
-          .delete(gameEngineState)
-          .where(
-            and(
-              eq(gameEngineState.chatId, msg.chatId),
-              eq(gameEngineState.messageId, messageId),
-              eq(gameEngineState.swipeIndex, index),
-            ),
-          );
-        const engineSnapshotsToShift = await db
-          .select()
-          .from(gameEngineState)
-          .where(
-            and(
-              eq(gameEngineState.chatId, msg.chatId),
-              eq(gameEngineState.messageId, messageId),
-              gt(gameEngineState.swipeIndex, index),
-            ),
-          );
-        for (const snapshot of engineSnapshotsToShift) {
-          await db
-            .update(gameEngineState)
-            .set({ swipeIndex: snapshot.swipeIndex - 1 })
-            .where(and(eq(gameEngineState.chatId, msg.chatId), eq(gameEngineState.id, snapshot.id)));
-        }
-        // The dice-pool row is keyed by swipe too. Left behind, the removed swipe's row would
-        // answer the next regenerate of this message, and a later swipe's row would sit one
-        // index off from the swipe it was dealt for.
-        await db
-          .delete(gameDicePools)
-          .where(
-            and(
-              eq(gameDicePools.chatId, msg.chatId),
-              eq(gameDicePools.messageId, messageId),
-              eq(gameDicePools.swipeIndex, index),
-            ),
-          );
-        const dicePoolsToShift = await db
-          .select()
-          .from(gameDicePools)
-          .where(
-            and(
-              eq(gameDicePools.chatId, msg.chatId),
-              eq(gameDicePools.messageId, messageId),
-              gt(gameDicePools.swipeIndex, index),
-            ),
-          );
-        for (const poolRow of dicePoolsToShift) {
-          await db
-            .update(gameDicePools)
-            .set({ swipeIndex: poolRow.swipeIndex - 1 })
-            .where(and(eq(gameDicePools.chatId, msg.chatId), eq(gameDicePools.id, poolRow.id)));
-        }
+        // Every row saved for this swipe goes, and the later swipes' rows move down with their swipes.
+        await removeSwipeKeyedRows(db, msg.chatId, messageId, index);
         // #9999: agent lore follows the renumbering too. What the deleted swipe wrote reverts or goes, as for a deleted
         // message, and refs to the later swipes move down with them. Lore this chat's trash keeps from earlier message
         // deletes takes the same change (only a row that names this message can hold its lore), so a restore brings
