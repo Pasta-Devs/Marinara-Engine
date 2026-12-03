@@ -1252,7 +1252,11 @@ function ConversationQuickSetup({
     [chat.id, updateChat],
   );
 
-  const available = useMemo(() => characters.filter((c) => !chatCharIds.includes(c.id)), [characters, chatCharIds]);
+  // The same pool Random draws from: a chat's card filed under Personas is never offered.
+  const available = useMemo(
+    () => characters.filter((c) => !chatCharIds.includes(c.id) && (c as { library?: unknown }).library !== "persona"),
+    [characters, chatCharIds],
+  );
 
   // A chat without its own Model follows Main, so it can start whenever a Main exists.
   const hasConnection =
