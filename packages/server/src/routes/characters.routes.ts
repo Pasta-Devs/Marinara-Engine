@@ -2189,7 +2189,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       return reply.code(400).send({ error: "Professor Mari stays in the character library." });
     }
     try {
-      const moved = await enqueueUpdate(personaUpdateQueues, req.params.id, () =>
+      const moved = await withPersonaUpdateQueue(req.params.id, () =>
         storage.moveCardToLibrary(req.params.id, library),
       );
       if (!moved) return notFound(reply, "Card not found");
