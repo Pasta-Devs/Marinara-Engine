@@ -2,6 +2,7 @@ import {
   CHAT_PRESET_EXCLUDED_METADATA_KEYS,
   agentLorebookAttachmentsSchema,
   normalizeAdvancedMemorySettings,
+  remapPresetChoices,
   type Chat,
   type PresetChoiceRemaps,
 } from "@marinara-engine/shared";
@@ -106,22 +107,15 @@ export function remapChatWizardDefaultsChoices(
 ): Partial<Record<ChatWizardMode, ChatWizardDefaults>> | null {
   const remaps = new Map(choiceRemaps.map(([variableName, values]) => [variableName, new Map(values)]));
   let changed = false;
-  const remap = (variableName: string, item: unknown) => {
-    const next = typeof item === "string" && item ? remaps.get(variableName)?.get(item) : undefined;
-    if (next === undefined) return item;
-    changed = true;
-    return next;
-  };
   const remapped = Object.fromEntries(
     Object.entries(all).map(([mode, defaults]) => {
       const choices = defaults?.promptPresetId === presetId ? defaults.metadata.presetChoices : null;
-      if (!choices || typeof choices !== "object") return [mode, defaults];
-      const presetChoices = Object.fromEntries(
-        Object.entries(choices).map(([variableName, picked]) => [
-          variableName,
-          Array.isArray(picked) ? picked.map((item) => remap(variableName, item)) : remap(variableName, picked),
-        ]),
-      );
+      const presetChoices =
+        choices && typeof choices === "object" && !Array.isArray(choices)
+          ? remapPresetChoices(choices as Record<string, unknown>, remaps)
+          : null;
+      if (!presetChoices) return [mode, defaults];
+      changed = true;
       return [mode, { ...defaults, metadata: { ...defaults.metadata, presetChoices } }];
     }),
   );

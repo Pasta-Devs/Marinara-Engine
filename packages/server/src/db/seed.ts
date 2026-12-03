@@ -20,6 +20,7 @@ import {
   MARINARA_UNIVERSAL_PRESET_SYSTEM_KEY,
   isStockMarinaraUniversalPreset,
   parseGamePresetStorySettings,
+  remapPresetChoices,
   resolveScopedRegexMode,
   type ChatPresetSettings,
   type PresetChoiceRemaps,
@@ -307,25 +308,6 @@ function choiceValueRemaps(oldBlocks: Record<string, unknown>[], newBlocks: Reco
   return remaps;
 }
 
-/** Stored selections with remapped values replaced, or null when none changed. Empty (OFF) and unknown values stay. */
-function remapPresetChoices(value: unknown, remaps: ChoiceValueRemaps) {
-  const choices = parsePromptPresetChoices(value);
-  if (!choices) return null;
-  let changed = false;
-  const remapped = Object.fromEntries(
-    Object.entries(choices).map(([variableName, selected]) => {
-      const remap = (item: string) => {
-        const next = item ? remaps.get(variableName)?.get(item) : undefined;
-        if (next === undefined) return item;
-        changed = true;
-        return next;
-      };
-      return [variableName, Array.isArray(selected) ? selected.map(remap) : remap(selected)];
-    }),
-  );
-  return changed ? remapped : null;
-}
-
 /**
  * Chats, settings profiles and saved chat setup defaults store a preset choice as the option's text, and a
  * value that matches no option falls back to the first one. Keep every selection made for this preset on the
@@ -347,7 +329,7 @@ async function remapStoredPresetChoices(tx: DB, presetId: string, remaps: Choice
   for (const chat of presetChats) {
     // The stored row as it is, so sealed secrets stay sealed; presetChoices carries no write ordinal.
     const metadata = parseJsonField<Record<string, unknown>>(chat.metadata, {});
-    const presetChoices = remapPresetChoices(metadata?.presetChoices, remaps);
+    const presetChoices = remapPresetChoices(parsePromptPresetChoices(metadata?.presetChoices) ?? {}, remaps);
     if (!presetChoices) continue;
     await tx
       .update(chats)
@@ -360,7 +342,7 @@ async function remapStoredPresetChoices(tx: DB, presetId: string, remaps: Choice
   for (const profile of await tx.select().from(chatPresets)) {
     const settings = parseJsonField<ChatPresetSettings>(profile.settings, {});
     if (settings.presetVariables?.presetId !== presetId) continue;
-    const choices = remapPresetChoices(settings.presetVariables.choices, remaps);
+    const choices = remapPresetChoices(parsePromptPresetChoices(settings.presetVariables.choices) ?? {}, remaps);
     if (!choices) continue;
     await tx
       .update(chatPresets)
@@ -376,7 +358,7 @@ async function remapStoredPresetChoices(tx: DB, presetId: string, remaps: Choice
   if (isRecord(ui) && isRecord(ui.chatWizardDefaults)) {
     for (const defaults of Object.values(ui.chatWizardDefaults)) {
       if (!isRecord(defaults) || defaults.promptPresetId !== presetId || !isRecord(defaults.metadata)) continue;
-      const presetChoices = remapPresetChoices(defaults.metadata.presetChoices, remaps);
+      const presetChoices = remapPresetChoices(parsePromptPresetChoices(defaults.metadata.presetChoices) ?? {}, remaps);
       if (!presetChoices) continue;
       defaults.metadata.presetChoices = presetChoices;
       setupDefaultsCount++;
