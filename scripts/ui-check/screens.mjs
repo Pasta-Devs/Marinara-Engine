@@ -722,17 +722,26 @@ export function screenList(ids) {
       }),
       ready: ".kaio-combo-input",
       then: async (page) => {
-        const pick = async (index, text) => {
-          const input = page.locator(".kaio-combo-input").nth(index);
+        // By the source's heading, not position: Sources opens with a Chat picker above Preset, and picking by index
+        // typed the preset's name into Chat and the lorebook's into Preset, leaving Preset's list open on
+        // "No matches" over the Lorebooks heading. The first match is taken (the stock Universal preset and the
+        // seeded copy both match), so Enter after ArrowDown.
+        const pick = async (source, text) => {
+          const input = page
+            .locator(".kaio-source")
+            .filter({ has: page.locator(".kaio-source-label", { hasText: source }) })
+            .locator(".kaio-combo-input")
+            .first();
           if (!(await input.count())) return;
           // Focus, not a click: a toast ("an update is ready") can lie over the column on a short window.
           await input.focus();
           await input.fill(text);
+          await input.press("ArrowDown");
           await input.press("Enter");
           await page.waitForTimeout(600);
         };
-        await pick(0, "Universal");
-        await pick(1, "Ridiculously");
+        await pick("Preset", "Universal");
+        await pick("Lorebooks", "Ridiculously");
         if (view) {
           await page.locator(`.kaio-titlebar [data-action="${view}"]`).first().dispatchEvent("click");
           await page.waitForTimeout(1200);

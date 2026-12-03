@@ -3018,7 +3018,7 @@ function renderBlockHead(block, { isOverlapping, isSubblock, headHint }) {
   ) {
     const group = state.presetFull.groups.find((g) => g.id === block.section.groupId);
     if (group) {
-      groupHTML = `<span class="kaio-group-badge">${escapeHTML(group.name || "Group")}</span>`;
+      groupHTML = `<span class="kaio-group-badge" title="${escapeHTML(group.name || "Group")}">${escapeHTML(group.name || "Group")}</span>`;
     }
   }
 

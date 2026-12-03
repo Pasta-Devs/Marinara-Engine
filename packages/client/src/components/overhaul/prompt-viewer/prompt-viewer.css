@@ -986,6 +986,9 @@
 }
 
 .kaio-block-name {
+  /* A long unbroken block name wraps inside the column instead of pushing the row sideways. */
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: 600;
   color: var(--foreground);
   font-size: 0.75rem;
@@ -1029,7 +1032,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
-  flex: 1 1 auto;
+  /* Takes only the room left over (basis 0), so the block's name and badges never shrink to make room for it. */
+  flex: 1 1 0;
 }
 .kaio-block[data-compact="true"][data-readonly="true"] {
   padding-top: 0.5rem;
@@ -1731,9 +1735,14 @@
   letter-spacing: 0.04em;
   font-weight: 600;
 }
-/* In block heads, push the group badge to the far right (same position as order) */
+/* In block heads, push the group badge to the far right (same position as order). A long group name ends in "…"
+   (the whole name is its tooltip) so the row stays inside the column. */
 .kaio-block-head .kaio-group-badge {
   margin-left: auto;
+  min-width: 0;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* When order or role follows the group badge, they no longer need their own auto margin */
 .kaio-block-head .kaio-group-badge ~ .kaio-block-order {
