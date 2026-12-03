@@ -173,6 +173,21 @@ try {
     after = await items("miyu");
     assert.equal(after[0]!.name, "Big hoodie");
     assert.equal(after[0]!.spriteFolderId, undefined);
+    assert.equal(after[0]!.futureKey, "kept as stored", "an edit keeps stored keys the schema doesn't know");
+
+    // An explicit name matches names only, never another item's id (CodeRabbit on #10214).
+    await update("miyu", {
+      add: [
+        { id: "work", name: "Casual", mode: "outfit" },
+        { id: "casual", name: "Gym", mode: "outfit" },
+      ],
+    });
+    const byName = await update("miyu", { update: [{ name: "casual", description: "new clothes" }] });
+    assert.equal(byName.ok, true, `update by name succeeds: ${byName.error ?? ""}`);
+    after = await items("miyu");
+    assert.equal(after.find((item) => item.id === "work")!.description, "new clothes", "the item named Casual changed");
+    assert.equal(after.find((item) => item.id === "casual")!.description, undefined, "the item with id casual did not");
+    await update("miyu", { remove: ["work", "casual"] });
 
     // Refusals: unknown key, unknown op, a transformation as default, an id change, an existing id, nothing to do.
     const refusals: Array<[unknown, RegExp]> = [

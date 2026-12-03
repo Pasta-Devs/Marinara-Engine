@@ -154,13 +154,14 @@ export function buildWardrobeUpdate(
   const counts = { added: 0, updated: 0, removed: 0 };
   const notices: string[] = [];
   const readable = () => entries.filter((entry): entry is { raw: unknown; item: WardrobeItem } => entry.item !== null);
-  const find = (selector: unknown): number => {
+  // `nameOnly`: an update's explicit `name` never matches another item's id (CodeRabbit on #10214).
+  const find = (selector: unknown, nameOnly = false): number => {
     if (typeof selector !== "string" || !selector.trim()) {
       throw new Error("An item selector must be a nonempty id or name.");
     }
     const wanted = selector.trim();
     const items = readable();
-    const byId = items.filter((entry) => entry.item.id === wanted);
+    const byId = nameOnly ? [] : items.filter((entry) => entry.item.id === wanted);
     const matches = byId.length
       ? byId
       : items.filter((entry) => entry.item.name.toLocaleLowerCase() === wanted.toLocaleLowerCase());
@@ -189,7 +190,7 @@ export function buildWardrobeUpdate(
     if (update.id === undefined && update.name === undefined) {
       throw new Error("Wardrobe not saved: each update names its item with id (or name, when the id is unknown).");
     }
-    const index = find(selector);
+    const index = find(selector, update.id === undefined);
     const current = entries[index]!;
     // `id` only selects (ids never change: chats store them). With an id, a sent name renames the item; without
     // one, the name was the selector.
@@ -202,7 +203,11 @@ export function buildWardrobeUpdate(
     const item = storedForm(parseItem(merged, `the update to ${label(current.item!)}`));
     // Keywords are checked as merged, so a stored keyword whose tag this update removes is reported too.
     notices.push(...itemNotices({ ...fields, triggerTags: merged.triggerTags }, item));
-    entries[index] = { raw: item, item };
+    // Stored keys the schema doesn't know (a newer Engine's) stay; parsing would drop them.
+    const unknownStored = Object.fromEntries(
+      Object.entries(isRecord(current.raw) ? current.raw : {}).filter(([key]) => !ITEM_KEYS.includes(key)),
+    );
+    entries[index] = { raw: { ...unknownStored, ...item }, item };
     markDefault(index, fields, item);
     counts.updated++;
   }
