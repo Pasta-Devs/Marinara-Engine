@@ -245,7 +245,7 @@ const sharePercent = (weight: number, total: number) => {
  * box; the global coarse-pointer input rule already gives it 16px text, so iOS Safari does not zoom in.
  */
 const SHUFFLE_WEIGHT_BOX_CLASS =
-  "absolute right-9 top-1/2 h-6 w-12 -translate-y-1/2 rounded border border-foreground/20 bg-transparent px-1.5 text-right text-xs tabular-nums outline-none focus-visible:border-foreground/40 focus-visible:ring-1 focus-visible:ring-foreground/25 [[dir=rtl]_&]:left-9 [[dir=rtl]_&]:right-auto [@media(pointer:coarse)]:h-8 [@media(pointer:coarse)]:w-14";
+  "absolute right-9 top-1/2 h-6 w-12 -translate-y-1/2 rounded border border-foreground/20 bg-transparent px-1.5 text-right text-xs tabular-nums outline-none focus-visible:border-foreground/40 focus-visible:ring-1 focus-visible:ring-foreground/25 [[dir=rtl]_&]:left-9 [[dir=rtl]_&]:right-auto touch:h-8 touch:w-14";
 
 export const ROW_CLASS =
   "relative flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs outline-none transition-colors hover:bg-foreground/10 focus-visible:bg-foreground/10 focus-visible:ring-1 focus-visible:ring-foreground/25 disabled:cursor-wait max-md:min-h-11 touch:min-h-11";
@@ -1656,7 +1656,7 @@ export function ConnectionSwitcherBody({
                         the box does not take the model out of the pool. */}
                     <span
                       aria-hidden
-                      className="-my-2 w-12 shrink-0 self-stretch [@media(pointer:coarse)]:w-14"
+                      className="-my-2 w-12 shrink-0 self-stretch touch:w-14"
                       onClick={(event) => event.stopPropagation()}
                     />
                   </>
