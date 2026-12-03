@@ -301,15 +301,18 @@ export function createLorebookTurn(args: {
       return scanned ? since : undefined;
     },
     /**
-     * A reroll's swipe is saved: put its timing in place of the replaced swipe's. `stale` when another swipe is shown
-     * by now (picked while the reroll finished): its timing is already in place, and this swipe's record never was.
+     * A reroll's swipe is saved: put its timing in place of `replaced`'s, the record of the swipe shown just before
+     * the save (the timing the chat holds, also when the user picked another swipe while the reroll ran). Every swipe
+     * of the reply starts from the same timing, so undoing that one gives the timing this reroll scanned from.
+     * `stale` when another swipe is shown by now: its timing is in place, and this swipe's record never was.
      */
     async commit(
       record: LorebookTimingChanges | undefined,
       saved: { messageId: string; swipeIndex: number },
+      replaced: unknown,
     ): Promise<"applied" | "nothing" | "stale"> {
       if (!rewound?.scanned || !record) return "nothing";
-      const shown = await args.chats.replayLorebookTimingChanges(args.chatId, [(await loadSource()).record], [record], {
+      const shown = await args.chats.replayLorebookTimingChanges(args.chatId, [replaced], [record], {
         whileShown: saved,
       });
       return shown ? "applied" : "stale";

@@ -255,6 +255,7 @@ import {
   createChatsStorage,
   RoleplayInterruptionConflictError,
   withChatMetadataPatchQueue,
+  withChatSwipeSelectionQueue,
 } from "../services/storage/chats.storage.js";
 import { updateInterruptedPromptHistory } from "../services/generation/roleplay-interrupt-context.js";
 import {
@@ -1472,18 +1473,38 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       impersonateDraft: input.impersonateDraft,
     });
     const persistLorebookState = lorebookTurn.persist;
-    // A reroll's swipe is saved: put its timing in place. When that cannot happen, the swipe drops its record: the chat
-    // still holds other timing, and a record never applied would make every later swipe switch miss. Without one, it
-    // behaves like a reply saved before records were kept.
-    const commitRerollLorebookTiming = async (
-      messageId: string,
-      swipeIndex: number,
-      record: Awaited<ReturnType<typeof lorebookTurn.record>>,
-    ) => {
-      if (!input.regenerateMessageId || !record) return;
+    // A reroll saves its swipe and puts that swipe's timing in place under one hold of the chat's swipe-selection queue,
+    // which every swipe switch and swipe delete takes too (#10188). Between the two the new swipe is shown while the
+    // chat still holds another swipe's timing: a switch there would take back a record never applied.
+    const saveRerollSwipe = async <T>(save: () => Promise<T>, saved: (result: T) => unknown): Promise<T> => {
+      if (!input.regenerateMessageId) return save();
+      const messageId = input.regenerateMessageId;
+      return withChatSwipeSelectionQueue(input.chatId, async () => {
+        // The timing in place now is the shown swipe's, whichever the user picked while the reroll ran.
+        const replaced = parseExtra((await chats.getMessage(messageId))?.extra).lorebookTimingChanges;
+        const result = await save();
+        const message = saved(result) as { id?: unknown; activeSwipeIndex?: unknown } | null | undefined;
+        // Only the rerolled message's new swipe: another message this request saves has no record of this reroll.
+        if (message?.id === messageId)
+          await saveRerollLorebookTiming(
+            messageId,
+            typeof message.activeSwipeIndex === "number" ? message.activeSwipeIndex : 0,
+            replaced,
+          );
+        return result;
+      });
+    };
+    // The record goes on the new swipe, and its timing in place of `replaced`'s. When the timing cannot go in, the
+    // swipe drops its record: the chat still holds other timing, and a record never applied would make every later
+    // swipe switch miss. Without one, it behaves like a reply saved before records were kept. A failure here never
+    // fails the reroll: its swipe is saved.
+    const saveRerollLorebookTiming = async (messageId: string, swipeIndex: number, replaced: unknown) => {
       let outcome: Awaited<ReturnType<typeof lorebookTurn.commit>>;
       try {
-        outcome = await lorebookTurn.commit(record, { messageId, swipeIndex });
+        const record = await lorebookTurn.record();
+        if (!record) return;
+        await chats.updateMessageExtraForSwipe(messageId, swipeIndex, { lorebookTimingChanges: record });
+        outcome = await lorebookTurn.commit(record, { messageId, swipeIndex }, replaced);
       } catch (error) {
         logger.error(error, "[lorebook] Could not put a reroll's timing in place");
         outcome = "stale";
@@ -11649,28 +11670,30 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 collectedGmVerbCalls.length,
                 input.chatId,
               );
-              const anchoredMsg = await saveHiddenCommandAnchor(chats, {
-                chatId: input.chatId,
-                regenerateMessageId: input.regenerateMessageId,
-                targetCharId,
-                sceneRequest,
-                conversationCommandContent,
-                encryptedReasoningItems,
-              });
+              // The anchor is the reply: it keeps the lorebook timing record a saved reply keeps (#10188).
+              const anchoredMsg = await saveRerollSwipe(
+                () =>
+                  saveHiddenCommandAnchor(chats, {
+                    chatId: input.chatId,
+                    regenerateMessageId: input.regenerateMessageId,
+                    targetCharId,
+                    sceneRequest,
+                    conversationCommandContent,
+                    encryptedReasoningItems,
+                  }),
+                (anchored) => anchored,
+              );
+              if (!input.regenerateMessageId && anchoredMsg?.id) {
+                const anchorTimingChanges = await lorebookTurn.record();
+                if (anchorTimingChanges)
+                  await chats.updateMessageExtraForSwipe(
+                    anchoredMsg.id,
+                    typeof anchoredMsg.activeSwipeIndex === "number" ? anchoredMsg.activeSwipeIndex : 0,
+                    { lorebookTimingChanges: anchorTimingChanges },
+                  );
+              }
               // #9999: as for a saved reply, the anchor's new swipe is the regenerated reply's from here on.
               await regeneratedSwipeSaved(anchoredMsg, anchoredMsg?.activeSwipeIndex);
-              // The anchor is the reply: it keeps the lorebook timing record a saved reply keeps (#10188).
-              if (anchoredMsg?.id) {
-                const anchorSwipeIndex =
-                  typeof anchoredMsg.activeSwipeIndex === "number" ? anchoredMsg.activeSwipeIndex : 0;
-                const anchorTimingChanges = await lorebookTurn.record();
-                if (anchorTimingChanges) {
-                  await chats.updateMessageExtraForSwipe(anchoredMsg.id, anchorSwipeIndex, {
-                    lorebookTimingChanges: anchorTimingChanges,
-                  });
-                  await commitRerollLorebookTiming(anchoredMsg.id, anchorSwipeIndex, anchorTimingChanges);
-                }
-              }
               if (sceneRequest && anchoredMsg?.id) {
                 sendSseEvent(reply, { type: "message_saved", data: anchoredMsg });
               }
@@ -11767,17 +11790,25 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           }
 
           // Save assistant message (or user message for impersonate)
-          const savedReply = await saveGeneratedReply(
-            {
-              chats,
-              reply,
-              input,
-              chatMode,
-              targetCharId,
-              continueTargetMessage,
-              advancedMemoryEnabled,
-            },
-            fullResponse,
+          const savedReply = await saveRerollSwipe(
+            () =>
+              saveGeneratedReply(
+                {
+                  chats,
+                  reply,
+                  input,
+                  chatMode,
+                  targetCharId,
+                  continueTargetMessage,
+                  advancedMemoryEnabled,
+                },
+                fullResponse,
+              ),
+            (saved) =>
+              saved.savedMsg && {
+                id: saved.savedMsg.id,
+                activeSwipeIndex: saved.savedSwipeIndex ?? saved.savedMsg.activeSwipeIndex,
+              },
           );
           let savedMsg = savedReply.savedMsg;
           // Whether the client had gone when the reply was delivered (message_saved): a push notification
@@ -12522,9 +12553,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             // Cache the lorebook scan that produced the prompt so Active Context
             // reflects the last generation instead of a best-effort rescan.
             extraUpdate.lorebookScan = lorebookScanSnapshot;
-            // What this reply did to the lorebook timing, so a reroll, a swipe switch or a delete can take it back.
-            const lorebookTimingChanges = await lorebookTurn.record();
-            if (lorebookTimingChanges) extraUpdate.lorebookTimingChanges = lorebookTimingChanges;
+            // What this reply did to the lorebook timing, so a reroll, a swipe switch or a delete can take it back. A
+            // reroll's went onto its swipe with the save (`saveRerollSwipe`).
+            if (!input.regenerateMessageId) {
+              const lorebookTimingChanges = await lorebookTurn.record();
+              if (lorebookTimingChanges) extraUpdate.lorebookTimingChanges = lorebookTimingChanges;
+            }
             extraUpdate.chatSummaryFingerprint = fingerprintChatSummary(chatMeta.summary);
             if (advancedMemoryReceipt) extraUpdate.advancedMemoryReceipt = advancedMemoryReceipt;
             // A continuation has its own prompt, but regenerating the whole message
@@ -12661,12 +12695,6 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             // The turn goes on with the row as now saved, so the ready reply carries these extras, such as where its
             // sound cues are, without reading the row again (#10011).
             savedMsg = refreshedMsg ?? savedMsg;
-            // The reroll's swipe is saved and shown: its timing takes the place of the swipe it replaced.
-            await commitRerollLorebookTiming(
-              savedMsg.id,
-              savedSwipeIndex ?? savedMsg.activeSwipeIndex ?? 0,
-              lorebookTimingChanges,
-            );
             sendSseEvent(reply, {
               type: "message_saved",
               data: heldForRewrite(savedMsg),

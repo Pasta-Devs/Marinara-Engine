@@ -290,8 +290,10 @@ export async function withMessageExtraPatchQueue<T>(messageId: string, operation
 }
 
 /** One swipe selection per chat at a time: which telling is shown and the inventory that follows it
- *  are read and changed together. Taken before every other lock (setActiveSwipe's own queue, then the
- *  metadata queue) and by nothing else, so it cannot close a cycle. */
+ *  are read and changed together. Taken by the swipe routes, Mari's swipe restore and a reroll's swipe
+ *  save with its lorebook timing (#10188), always before every other lock (setActiveSwipe's own queue,
+ *  then the metadata queue), so it cannot close a cycle. The one holder that waits on a generation, a
+ *  swipe delete waiting for a stopped one, gives up after a deadline and refuses the delete. */
 const swipeSelectionQueues = new Map<string, Promise<void>>();
 export async function withChatSwipeSelectionQueue<T>(chatId: string, operation: () => Promise<T>): Promise<T> {
   return withPatchQueue(swipeSelectionQueues, chatId, operation);

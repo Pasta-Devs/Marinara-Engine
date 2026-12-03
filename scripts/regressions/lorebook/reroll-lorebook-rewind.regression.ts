@@ -18,7 +18,8 @@ const requireServer = createRequire(new URL("../../../packages/server/package.js
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
-const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+const { createChatsStorage, withChatSwipeSelectionQueue } =
+  await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
@@ -31,8 +32,16 @@ const { diffLorebookRuntimeState, undoLorebookTimingChanges } =
 
 let failNext = false;
 let content = "The dragon circles.";
+// Set to hold the next reply until `release` resolves; `heard` resolves once the request arrives.
+let pause: { heard: () => void; release: Promise<void> } | null = null;
 const provider = createServer(async (request, response) => {
   for await (const _chunk of request) void _chunk;
+  if (pause) {
+    const { heard, release } = pause;
+    pause = null;
+    heard();
+    await release;
+  }
   if (failNext) {
     failNext = false;
     response.writeHead(500, { "content-type": "application/json" });
@@ -189,6 +198,53 @@ try {
   await chats.removeSwipe(reply.id, 2);
   assert.equal((await chats.getMessage(reply.id))!.activeSwipeIndex, 1);
   assert.deepEqual(await timing(), afterContinue, "Deleting the shown swipe brings back the next one's timing");
+
+  // The user picks another swipe while a reroll runs. The reroll started on the first swipe; when it saves, the chat
+  // holds the continued swipe's timing, so that is the one it replaces.
+  assert.notDeepEqual(afterContinue, afterTurn, "Control: the continued swipe's timing differs from the first's");
+  await chats.setActiveSwipe(reply.id, 0);
+  assert.deepEqual(await timing(), afterTurn);
+  let release!: () => void;
+  const heard = new Promise<void>((resolve) => {
+    pause = { heard: resolve, release: new Promise<void>((done) => (release = done)) };
+  });
+  const pausedReroll = generate({ regenerateMessageId: reply.id });
+  await heard;
+  // As the swipe route does: under the chat's swipe-selection queue.
+  await withChatSwipeSelectionQueue(chat.id, () => chats.setActiveSwipe(reply.id, 1));
+  assert.deepEqual(await timing(), afterContinue, "Control: the picked swipe's timing is in place mid-reroll");
+  release();
+  assert.ok(!(await pausedReroll).includes('"type":"error"'));
+  assert.equal((await chats.getMessage(reply.id))!.activeSwipeIndex, 2);
+  assert.deepEqual(await timing(), afterReroll, "A reroll replaces the timing of the swipe shown when it saves");
+  await chats.removeSwipe(reply.id, 2);
+  assert.equal((await chats.getMessage(reply.id))!.activeSwipeIndex, 1);
+  assert.deepEqual(await timing(), afterContinue, "Control: back on the continued swipe");
+
+  // A reroll saves its swipe and puts its timing in place under the chat's swipe-selection queue, so no swipe switch or
+  // delete lands between the two. While a switch holds the queue, the finished reroll waits to save.
+  let releaseQueue!: () => void;
+  const queueTaken = new Promise<void>((taken) => {
+    void withChatSwipeSelectionQueue(chat.id, async () => {
+      taken();
+      await new Promise<void>((done) => (releaseQueue = done));
+    });
+  });
+  await queueTaken;
+  const answered = new Promise<void>((resolve) => {
+    pause = { heard: resolve, release: Promise.resolve() };
+  });
+  const queuedReroll = generate({ regenerateMessageId: reply.id });
+  await answered;
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  assert.equal((await chats.getSwipes(reply.id)).length, 2, "The reroll does not save while the queue is held");
+  assert.deepEqual(await timing(), afterContinue, "Nor does its timing go in");
+  releaseQueue();
+  assert.ok(!(await queuedReroll).includes('"type":"error"'));
+  assert.equal((await chats.getMessage(reply.id))!.activeSwipeIndex, 2);
+  assert.deepEqual(await timing(), afterReroll, "Once the queue is free, the swipe and its timing go in together");
+  await chats.removeSwipe(reply.id, 2);
+  assert.deepEqual(await timing(), afterContinue, "Control: back on the continued swipe");
 
   // Deleting the reply takes its timing back; restoring it from the trash puts it back.
   assert.deepEqual(await trash.trashMessages(chat.id, [reply.id]), [reply.id]);
