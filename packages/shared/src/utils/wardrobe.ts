@@ -137,7 +137,9 @@ export function setChatWardrobePick(
   // A pick stored under the card's old kind moves to its current one, so clearing a slot can't bring it back.
   const storedKey = storedWardrobePickKey(picks, kind, entityId);
   const current = wardrobePickSchema.safeParse(picks[storedKey]);
-  delete picks[storedKey];
+  // Both kinds go: a card id names one card, so a pick left under the other kind would come back on a clear.
+  delete picks[wardrobePickKey("persona", entityId)];
+  delete picks[wardrobePickKey("character", entityId)];
   const key = wardrobePickKey(kind, entityId);
   const next: WardrobePick = { ...(current.success ? current.data : {}) };
   const field = slot === "form" ? "formId" : "outfitId";

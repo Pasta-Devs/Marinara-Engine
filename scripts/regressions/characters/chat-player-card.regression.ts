@@ -52,6 +52,17 @@ assert.deepEqual(setChatWardrobePick(worn, "character", "p", "form", "wolf"), {
   wardrobe: { "character:p": { outfitId: "coat", formId: "wolf" } },
 });
 assert.deepEqual(setChatWardrobePick(worn, "character", "p", "outfit", null), {}, "clearing doesn't bring it back");
+assert.deepEqual(
+  setChatWardrobePick(
+    { wardrobe: { "persona:p": { outfitId: "coat" }, "character:p": { formId: "wolf" } } },
+    "character",
+    "p",
+    "form",
+    null,
+  ),
+  {},
+  "a pick left under the old kind goes too",
+);
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-chat-player-card-"));
 const envKeys = ["DATA_DIR", "FILE_STORAGE_DIR", "MARINARA_FILE_STORAGE_DIR", "NODE_ENV", "MARINARA_LITE"] as const;
@@ -241,6 +252,20 @@ try {
   assert.deepEqual(scoped({ chatId: personaChat.id, characterIds: [persona.id], personaId: null }), [piaBook.id]);
   assert.deepEqual(scoped({ chatId: playAsChat.id, characterIds: [], personaId: character.id }), [boBook.id]);
   assert.ok(!(await includes(personaChat.id)).includes(boBook.id));
+
+  // The real path: the scan Pia's chat runs (the player as cast, by her new library) still fires her book's entry.
+  const piaEntry = await post(`/api/lorebooks/${piaBook.id}/entries`, {
+    name: "Pia lore",
+    content: "Pia keeps a lantern.",
+    keys: ["lantern"],
+    constant: true,
+  });
+  const scan = await send("GET", `/api/lorebooks/scan/${personaChat.id}`, {});
+  assert.equal(scan.statusCode, 200, scan.body);
+  assert.ok(
+    scan.json().entries.some((entry: { id: string }) => entry.id === piaEntry.id),
+    "a moved persona's lore still fires in her chat",
+  );
 
   // Attribution: messages sent before and after a move are one group, and reassign moves them all.
   const chats = createChatsStorage(await getDB());
