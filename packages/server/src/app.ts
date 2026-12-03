@@ -28,6 +28,7 @@ import { buildAssetManifest, ensureAssetDirs } from "./services/game/asset-manif
 import { recoverGalleryImages } from "./services/storage/gallery-recovery.js";
 import { sweepAbandonedGeneratedImages } from "./services/image/generated-image-files.js";
 import { createLibraryFoldersStorage } from "./services/storage/library-folders.storage.js";
+import { reconcileCardLibraryFolders } from "./services/storage/card-library-folders.js";
 import { migrateCharacterExtendedDescriptionsToLorebooks } from "./services/lorebook/extended-descriptions-migration.js";
 import { migrateTtsSettingsToAudioConnection } from "./services/connections/tts-audio-connection-migration.js";
 import { migrateGenerativeAudioConnections } from "./services/connections/generative-audio-connection-migration.js";
@@ -271,6 +272,12 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
       app.log.info("Removed %d missing preset ID(s) from library folders", removedPresetFolderIds);
   } catch (error) {
     app.log.warn(error, "Preset folder cleanup did not complete; it will retry next startup");
+  }
+  try {
+    // A card move that stopped between its folder rename and its library write (#10015, D4a).
+    await startup.phase("migrate.card-library-folders", () => reconcileCardLibraryFolders(db));
+  } catch (error) {
+    app.log.warn(error, "Card folder repair did not complete; it will retry next startup");
   }
   try {
     await startup.phase("migrate.tts-audio", () => migrateTtsSettingsToAudioConnection(db));
