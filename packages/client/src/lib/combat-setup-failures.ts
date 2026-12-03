@@ -90,7 +90,9 @@ export function combatSetupFailureKind(message: string | null | undefined): Comb
  * reply is the model's, not the connection's (panel 4, #13).
  */
 export function isUnusableCombatReply(message: string | null | undefined): boolean {
-  return /invalid json|not valid json|could not parse|couldn't parse|invalid (?:tactical )?combat (?:ai )?data|no response from ai/i.test(message ?? "");
+  return /invalid json|not valid json|could not parse|couldn't parse|invalid (?:tactical )?combat (?:ai )?data|no response from ai/i.test(
+    message ?? "",
+  );
 }
 
 export function combatSetupFailureKey(message: string | null | undefined): string | null {

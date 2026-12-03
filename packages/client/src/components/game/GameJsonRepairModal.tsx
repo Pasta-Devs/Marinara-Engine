@@ -47,8 +47,8 @@ export function GameJsonRepairModal({ request, onClose, onApplied, onRetry }: Ga
   );
 
   const titleKey = jsonRepairTitleKey(request?.kind);
-  const missingWords = validation.missing
-    ?.map((field) => {
+  const missingWords = (validation.valid ? undefined : validation.missing)
+    ?.map((field: string) => {
       const described = describeMissingSetupField(field);
       return described.key === null ? described.raw : localizeUi(described.key, { index: described.index });
     })

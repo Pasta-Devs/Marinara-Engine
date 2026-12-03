@@ -49,9 +49,8 @@ console.info("Game setup repair: the dialog and the server agree on the required
 
 // Panel 4, #13: typed on an iPhone or iPad, Smart Punctuation curls the quotes, and the JSON never parsed.
 {
-  const { straightenQuotes, describeMissingSetupField, jsonRepairTitleKey } = await import(
-    "../../../packages/client/src/components/game/game-json-check.js"
-  );
+  const { straightenQuotes, describeMissingSetupField, jsonRepairTitleKey } =
+    await import("../../../packages/client/src/components/game/game-json-check.js");
   assert.equal(straightenQuotes("{\u201CstoryArc\u201D: \u201Cx\u2019s\u201D}"), '{"storyArc": "x\'s"}');
   assert.deepEqual(validateJson("{\u201CstoryArc\u201D: \u201Cx\u201D}", "game_setup"), {
     valid: false,
