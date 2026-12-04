@@ -931,6 +931,14 @@ export function useChatGalleryFilenameIndex(characterIds: string[] | undefined):
 // persona gallery is its own storage). These hooks pick both by library, so one gallery component serves either
 // editor. The older per-library hook names below are thin wrappers over them.
 
+/** Some of a gallery upload's files failed; the ones that uploaded stay. The UI translates `failedCount`. */
+export class CardGalleryUploadError extends Error {
+  constructor(readonly failedCount: number) {
+    super(failedCount === 1 ? "One image failed to upload." : `${failedCount} images failed to upload.`);
+    this.name = "CardGalleryUploadError";
+  }
+}
+
 function cardRoute(library: CardLibrary, id: string) {
   return library === "persona" ? `/characters/personas/${id}` : `/characters/${id}`;
 }
@@ -996,11 +1004,7 @@ export function useUploadCardGalleryImage<T extends CardGalleryImage = CardGalle
 
       if (successfulUploads.length !== uploads.length) {
         const failedCount = uploads.length - successfulUploads.length;
-        throw new Error(
-          failedCount === 1
-            ? `One ${library} gallery image failed to upload.`
-            : `${failedCount} ${library} gallery images failed to upload.`,
-        );
+        throw new CardGalleryUploadError(failedCount);
       }
 
       return successfulUploads.map((result) => result.value);

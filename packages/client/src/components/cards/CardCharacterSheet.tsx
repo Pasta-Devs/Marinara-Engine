@@ -2,12 +2,12 @@
 // Card character sheet: the reference image picked from the card's gallery, shared by both editors.
 // The editor owns the save: characters write it immediately, personas put it in the draft (onChange).
 // ──────────────────────────────────────────────
-import { useCallback, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Image, Pencil, Upload, Wand2, X } from "lucide-react";
 import type { CardLibrary } from "@marinara-engine/shared";
-import { useCardGalleryImages, useUploadCardGalleryImage } from "../../hooks/use-characters";
+import { CardGalleryUploadError, useCardGalleryImages, useUploadCardGalleryImage } from "../../hooks/use-characters";
 import { FullImageView } from "../ui/AvatarCropWidget";
 import { ImageUploadDropzone } from "../ui/ImageUploadDropzone";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
@@ -46,20 +46,32 @@ export function CardCharacterSheetSection({
   const selectionMissing = Boolean(characterSheetImageId && !isLoading && !selectedImage);
 
   const pending = upload.isPending || Boolean(saving);
+  // The card on screen now; an upload compares it with the card it started for.
+  const currentCardIdRef = useRef(cardId);
+  useEffect(() => {
+    currentCardIdRef.current = cardId;
+  }, [cardId]);
 
   const handleUpload = useCallback(
     async (files: File[]) => {
       const file = files[0];
       if (!file) return;
+      const startedFor = cardId;
       try {
         const uploaded = await upload.mutateAsync([file]);
         const image = uploaded[0];
-        if (image) await onChange({ characterSheetImageId: image.id });
+        if (image && currentCardIdRef.current === startedFor) await onChange({ characterSheetImageId: image.id });
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : localizeUi("ui.characters.charactersheet.uploadFailed"));
+        toast.error(
+          error instanceof CardGalleryUploadError
+            ? localizeUi("ui.characters.charactersheet.uploadFailed")
+            : error instanceof Error
+              ? error.message
+              : localizeUi("ui.characters.charactersheet.uploadFailed"),
+        );
       }
     },
-    [onChange, localizeUi, upload],
+    [cardId, onChange, localizeUi, upload],
   );
 
   const handleChange = useCallback(

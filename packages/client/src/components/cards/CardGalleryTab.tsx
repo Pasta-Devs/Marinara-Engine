@@ -4,6 +4,7 @@
 // ──────────────────────────────────────────────
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type SyntheticEvent } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { toast } from "sonner";
 import {
   AlertTriangle,
@@ -23,6 +24,7 @@ import {
 } from "lucide-react";
 import type { CardLibrary, ConversationCallCharacterVideoClipKind } from "@marinara-engine/shared";
 import {
+  CardGalleryUploadError,
   cardGalleryKey,
   cardGalleryReplacePath,
   useCardGalleryClips,
@@ -60,25 +62,25 @@ import { useCardGallerySelection } from "./use-card-gallery-selection";
 
 type CardGalleryMediaTab = "images" | "clips";
 
-function cardGalleryClipSourceLabel(source: CharacterGalleryClip["source"]) {
+function cardGalleryClipSourceLabel(source: CharacterGalleryClip["source"], localizeUi: TFunction) {
   switch (source) {
     case "conversation-call":
-      return "Call presence";
+      return localizeUi("ui.cards.gallery.clipSource.conversationCall");
     case "conversation-call-custom":
-      return "Custom call clip";
+      return localizeUi("ui.cards.gallery.clipSource.conversationCallCustom");
     case "game-scene":
-      return "Game scene";
+      return localizeUi("ui.cards.gallery.clipSource.gameScene");
     case "scene-video":
-      return "Scene video";
+      return localizeUi("ui.cards.gallery.clipSource.sceneVideo");
     case "uploaded-video":
-      return "Uploaded video";
+      return localizeUi("ui.cards.gallery.clipSource.uploadedVideo");
     default:
-      return "Video";
+      return localizeUi("ui.cards.gallery.clipSource.video");
   }
 }
 
-function formatClipDate(value: string | null) {
-  if (!value) return "Not generated";
+function formatClipDate(value: string | null, localizeUi: TFunction) {
+  if (!value) return localizeUi("ui.characters.characterclipcard.notGenerated");
   return new Date(value).toLocaleDateString();
 }
 
@@ -88,11 +90,12 @@ function canDeleteCardGalleryClip(clip: CharacterGalleryClip) {
   return true;
 }
 
-function cardGalleryClipDeleteMessage(clip: CharacterGalleryClip) {
-  if (clip.source === "conversation-call") {
-    return "Delete this call clip? The standard slot will stay available for regeneration or upload.";
-  }
-  return "Delete this clip everywhere it appears in Marinara? This cannot be undone.";
+function cardGalleryClipDeleteMessage(clip: CharacterGalleryClip, localizeUi: TFunction) {
+  return localizeUi(
+    clip.source === "conversation-call"
+      ? "ui.cards.gallery.deleteCallClipMessage"
+      : "ui.cards.gallery.deleteClipMessage",
+  );
 }
 
 function isCardCallVideoClip(clip: CharacterGalleryClip) {
@@ -145,12 +148,10 @@ function handleCardCallClipTimeUpdate(
   const end = readClipTrimEnd(clip);
   if (end === null || video.currentTime < end - 0.03) return;
   const start = readClipTrimStart(clip);
+  const wasPlaying = !video.paused || video.ended;
   video.currentTime = start;
-  if (options?.loop) {
-    void video.play().catch(() => undefined);
-  } else {
-    video.pause();
-  }
+  if (!options?.loop) video.pause();
+  else if (wasPlaying) void video.play().catch(() => undefined);
 }
 
 function formatTrimSecond(value: number | null | undefined) {
@@ -261,9 +262,16 @@ export function CardGalleryTab({
   const handleUpload = useCallback(
     (files: File[]) => {
       if (files.length === 0) return;
-      upload.mutate(files, { onError: (error) => toast.error(error.message) });
+      upload.mutate(files, {
+        onError: (error) =>
+          toast.error(
+            error instanceof CardGalleryUploadError
+              ? localizeUi("ui.cards.gallery.uploadFailed", { count: error.failedCount })
+              : error.message,
+          ),
+      });
     },
-    [upload],
+    [upload, localizeUi],
   );
 
   const handleDelete = useCallback(
@@ -402,8 +410,13 @@ export function CardGalleryTab({
 
       <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-1">
         {[
-          { id: "images" as const, label: "Images", icon: Camera, count: displayedImages.length },
-          { id: "clips" as const, label: "Videos", icon: Film, count: null },
+          {
+            id: "images" as const,
+            label: localizeUi("ui.cards.gallery.tabImages"),
+            icon: Camera,
+            count: displayedImages.length,
+          },
+          { id: "clips" as const, label: localizeUi("ui.cards.gallery.tabVideos"), icon: Film, count: null },
         ].map((tab) => {
           const Icon = tab.icon;
           const active = mediaTab === tab.id;
@@ -700,7 +713,7 @@ function CardVideosGallery({ library, cardId, cardName }: { library: CardLibrary
       if (
         !(await showConfirmDialog({
           title: localizeUi("ui.characters.charactervideosgallery.deleteClip"),
-          message: cardGalleryClipDeleteMessage(clip),
+          message: cardGalleryClipDeleteMessage(clip, localizeUi),
           confirmLabel: localizeUi("lorebook.editor.batch.delete"),
           tone: "destructive",
         }))
@@ -933,7 +946,7 @@ export function CardCallClipsGallery({
       if (
         !(await showConfirmDialog({
           title: localizeUi("ui.characters.charactervideosgallery.deleteClip"),
-          message: cardGalleryClipDeleteMessage(clip),
+          message: cardGalleryClipDeleteMessage(clip, localizeUi),
           confirmLabel: localizeUi("lorebook.editor.batch.delete"),
           tone: "destructive",
         }))
@@ -1164,7 +1177,8 @@ function CardClipTrimModal({
   const minGap = Math.min(0.1, Math.max(0.02, resolvedDuration / 20));
   const safeStart = Math.min(start, Math.max(0, end - minGap));
   const safeEnd = Math.max(end || resolvedDuration, safeStart + minGap);
-  const canSave = safeEnd > safeStart + 0.01;
+  const durationKnown = Boolean(duration && duration > 0);
+  const canSave = durationKnown && safeEnd > safeStart + 0.01;
 
   const handleStartChange = (event: ChangeEvent<HTMLInputElement>) => {
     const value = Number(event.target.value);
@@ -1264,6 +1278,7 @@ function CardClipTrimModal({
                 max={Math.max(0, safeEnd - minGap)}
                 step={0.05}
                 value={safeStart}
+                disabled={!durationKnown}
                 onChange={handleStartChange}
                 className="w-full accent-[var(--primary)]"
               />
@@ -1276,6 +1291,7 @@ function CardClipTrimModal({
                 max={resolvedDuration}
                 step={0.05}
                 value={Math.min(safeEnd, resolvedDuration)}
+                disabled={!durationKnown}
                 onChange={handleEndChange}
                 className="w-full accent-[var(--primary)]"
               />
@@ -1313,8 +1329,11 @@ function CardClipCard({
   onEditTrim: (clip: CharacterGalleryClip) => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const sourceLabel = clip.origin === "uploaded" ? "Uploaded" : cardGalleryClipSourceLabel(clip.source);
-  const dateLabel = formatClipDate(clip.updatedAt ?? clip.createdAt);
+  const sourceLabel =
+    clip.origin === "uploaded"
+      ? localizeUi("ui.cards.gallery.clipUploaded")
+      : cardGalleryClipSourceLabel(clip.source, localizeUi);
+  const dateLabel = formatClipDate(clip.updatedAt ?? clip.createdAt, localizeUi);
   const isReady = clip.status === "ready" && Boolean(clip.url);
   const canDelete = canDeleteCardGalleryClip(clip);
   const isCallVideoClip = isCardCallVideoClip(clip);
@@ -1395,7 +1414,7 @@ function CardClipCard({
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-[var(--foreground)]">
-              {clip.label || cardName || "Clip"}
+              {clip.label || cardName || localizeUi("ui.cards.gallery.clipFallbackName")}
             </p>
             <p className="mt-0.5 truncate text-[0.6875rem] text-[var(--muted-foreground)]">
               {clip.chatName

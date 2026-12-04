@@ -175,6 +175,9 @@ export function CardSpritesTab({
   useEffect(() => {
     if (library.selected.length === 0) setCleanupOpen(false);
   }, [library.selected.length]);
+  useEffect(() => {
+    if (category === "clips" && !conversationCallsInstalled) setCategory("expressions");
+  }, [category, conversationCallsInstalled]);
   const portraitExpressionSprites = allSprites.filter((sprite) => !sprite.expression.toLowerCase().startsWith("full_"));
   const existingExpressions = new Set(
     categorySprites.map((sprite) =>
@@ -185,9 +188,9 @@ export function CardSpritesTab({
   );
   const suggestedExpressions = DEFAULT_EXPRESSIONS.filter((e) => !existingExpressions.has(e));
   const spriteGenerationUnavailable = spriteCapabilities?.spriteGenerationAvailable === false;
-  const spriteGenerationReason = spriteCapabilities?.reason ?? "Sprite generation is unavailable on this platform.";
+  const spriteGenerationReason = spriteCapabilities?.reason ?? localizeUi("ui.cards.sprites.generationUnavailable");
   const backgroundCleanupUnavailable = spriteCapabilities?.backgroundRemovalAvailable === false;
-  const backgroundCleanupReason = spriteCapabilities?.reason ?? "Background cleanup is unavailable on this platform.";
+  const backgroundCleanupReason = spriteCapabilities?.reason ?? localizeUi("ui.cards.sprites.cleanupUnavailable");
 
   const categoryTabs = (
     <div className="inline-flex rounded-xl bg-[var(--secondary)] p-1 ring-1 ring-[var(--border)] max-md:w-full max-md:[&>button]:min-w-0 max-md:[&>button]:flex-1">
@@ -520,7 +523,7 @@ export function CardSpritesTab({
           }),
         );
       } else {
-        setLastCleanupBackupId(null);
+        setLastCleanupBackupId((current) => (current === lastCleanupBackupId ? null : current));
       }
     } catch (err: any) {
       toast.error(err?.message || localizeUi("ui.characters.spritestab.failedToRestoreSpriteCleanupBackup"));

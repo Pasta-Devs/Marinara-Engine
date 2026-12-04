@@ -978,6 +978,7 @@ for (const spec of [
       expect(galleryRequests).toBe(0);
       // Gallery sits inside the Images tab since #9191.
       await openEditorSection(page, "Images");
+      const scrollBeforeJump = await editor.locator(".mari-editor-content").evaluate((element) => element.scrollTop);
       await editor
         .locator('[data-editor-section="images"]')
         .getByRole("navigation")
@@ -987,16 +988,17 @@ for (const spec of [
       // Let the pill's smooth jump land before the scroll checks below.
       const scroller = editor.locator(".mari-editor-content");
       const scrollerTop = async () => (await scroller.boundingBox())?.y ?? Number.NaN;
-      // The jump lands 16px below the top, or scrolls to the end when the section is too short to get there
-      // (a wide persona Images section). Either way it must have scrolled: a no-op jump fails.
+      // The jump lands 16px below the top. When the section is too short to get there (a wide persona Images
+      // section), it must have moved the scroller from where it was and stopped exactly at the bottom.
       await expect
         .poll(async () => {
           const offset = Math.round(((await gallery.boundingBox())?.y ?? Number.NaN) - (await scrollerTop()));
-          const scrolledToEnd = await scroller.evaluate(
-            (element) =>
-              element.scrollTop > 0 && Math.ceil(element.scrollTop + element.clientHeight) >= element.scrollHeight,
+          const clampedJump = await scroller.evaluate(
+            (element, before) =>
+              element.scrollTop > before && Math.ceil(element.scrollTop + element.clientHeight) >= element.scrollHeight,
+            scrollBeforeJump,
           );
-          return offset === 16 || (scrolledToEnd && offset > 16);
+          return offset === 16 || (clampedJump && offset > 16);
         })
         .toBe(true);
       await expect.poll(() => galleryRequests).toBeGreaterThan(0);
