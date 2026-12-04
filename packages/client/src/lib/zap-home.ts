@@ -3,7 +3,7 @@
  * you see where it went. The button can move on the way (a dock or the sidebar gives its room back to the top bar),
  * so the flight is re-aimed at it every frame.
  */
-import { isPanelFloatAvailable } from "../stores/ui.store";
+import { isPanelFloatAvailable, useUIStore } from "../stores/ui.store";
 import { PULL_CIRCLE_MAX, PULL_RETRACT_FOLD_MS, retractPull } from "./pull-to-open";
 
 /** How long a zap takes. */
@@ -15,8 +15,10 @@ const ZAP_END_SCALE = 0.06;
 /** The button keeps its glow a moment after the zap lands in it. */
 const BEACON_LINGER_MS = 420;
 
+/** No zap: the device asks for reduced motion, or Reduce Ambient Animations & Effects is on. What it would replace runs. */
 export const zapReducedMotion = () =>
-  typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  useUIStore.getState().reduceAmbientEffects ||
+  (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
 /** The element matching `selector` while it is drawn on screen, or null (missing, hidden, or folded away). */
 export function shownElement(selector: string): HTMLElement | null {

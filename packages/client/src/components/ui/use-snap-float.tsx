@@ -38,7 +38,7 @@ import {
   useUIStore,
   type UIState,
 } from "../../stores/ui.store";
-import { zapInto } from "../../lib/zap-home";
+import { zapInto, zapReducedMotion } from "../../lib/zap-home";
 import { floatDockSpace, writeFloatZonePreview } from "./FloatZonePreview";
 import { WindowResizeGrip, isWindowResizeCorner } from "./WindowResizeGrip";
 
@@ -619,7 +619,8 @@ export function useSnapFloat({
     if (!panel || prefersReducedMotion()) return done();
     const docked = zone === "left" || zone === "right";
     // #10240: with its button on screen, it zaps into it, docked or free; the room a dock gave back opens meanwhile.
-    const home = presenceRef.current?.home?.() ?? null;
+    // Reduce Ambient Animations & Effects keeps the plain exit.
+    const home = zapReducedMotion() ? null : (presenceRef.current?.home?.() ?? null);
     const exit = home
       ? zapInto(panel, home, layoutBox(panel))
       : panel.animate([awayFrame(zone, outside)], {
