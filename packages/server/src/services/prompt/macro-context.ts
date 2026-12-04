@@ -390,6 +390,7 @@ function referencedCharacterSourceFields(data: CharacterData): string[] {
     data.post_history_instructions,
     data.extensions?.backstory,
     data.extensions?.appearance,
+    data.extensions?.publicFace,
     depthPrompt,
     data.extensions?.aboutMe,
     convoBehavior,
