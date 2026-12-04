@@ -455,26 +455,6 @@ export function useGenerateCharacterConvoProfile() {
   });
 }
 
-export function useCharacterVersions(id: string | null) {
-  return useCardVersions<CharacterCardVersion>("character", id);
-}
-
-export function useRestoreCharacterVersion() {
-  return useRestoreCardVersion("character");
-}
-
-export function useDeleteCharacterVersion() {
-  return useDeleteCardVersion("character");
-}
-
-export function useRenameCharacterVersion() {
-  return useRenameCardVersion("character");
-}
-
-export function useResetCharacterVersions() {
-  return useResetCardVersions("character");
-}
-
 export function useUploadAvatar() {
   const qc = useQueryClient();
   return useMutation({
@@ -1179,42 +1159,6 @@ export function useUploadCardGalleryVideo(library: CardLibrary, id: string) {
 
 // Per-library names, kept for the callers that only ever handle one library.
 
-export function useCharacterGalleryClips(characterId: string | null) {
-  return useCardGalleryClips("character", characterId);
-}
-
-export function useGenerateCharacterCallVideoClips(characterId: string) {
-  return useGenerateCardCallVideoClips("character", characterId);
-}
-
-export function useGenerateCharacterCustomCallVideoClip(characterId: string) {
-  return useGenerateCardCustomCallVideoClip("character", characterId);
-}
-
-export function useGeneratePersonaCallVideoClips(personaId: string) {
-  return useGenerateCardCallVideoClips("persona", personaId);
-}
-
-export function useGeneratePersonaCustomCallVideoClip(personaId: string) {
-  return useGenerateCardCustomCallVideoClip("persona", personaId);
-}
-
-export function useDeleteCharacterGalleryClip(characterId: string) {
-  return useDeleteCardGalleryClip("character", characterId);
-}
-
-export function useUpdateCharacterGalleryClipTrim(characterId: string) {
-  return useUpdateCardGalleryClipTrim("character", characterId);
-}
-
-export function useUploadCharacterGalleryClip(characterId: string) {
-  return useUploadCardGalleryClip("character", characterId);
-}
-
-export function useUploadCharacterGalleryVideo(characterId: string) {
-  return useUploadCardGalleryVideo("character", characterId);
-}
-
 export function useUploadCharacterGalleryImage(characterId: string) {
   return useUploadCardGalleryImage<CharacterGalleryImage>("character", characterId);
 }
@@ -1260,10 +1204,6 @@ export function useBakeCharacterGalleryImages(characterId: string) {
   });
 }
 
-export function useDeleteCharacterGalleryImage(characterId: string) {
-  return useDeleteCardGalleryImage("character", characterId);
-}
-
 export function useSetCharacterGalleryImageAsAvatar(characterId: string) {
   return useSetCardGalleryImageAsAvatar("character", characterId);
 }
@@ -1282,28 +1222,8 @@ export function usePersonaGalleryImages(personaId: string | null) {
   return useCardGalleryImages<PersonaGalleryImage>("persona", personaId);
 }
 
-export function usePersonaGalleryClips(personaId: string | null) {
-  return useCardGalleryClips("persona", personaId);
-}
-
-export function useDeletePersonaGalleryClip(personaId: string) {
-  return useDeleteCardGalleryClip("persona", personaId);
-}
-
-export function useUploadPersonaGalleryClip(personaId: string) {
-  return useUploadCardGalleryClip("persona", personaId);
-}
-
-export function useUploadPersonaGalleryVideo(personaId: string) {
-  return useUploadCardGalleryVideo("persona", personaId);
-}
-
 export function useUploadPersonaGalleryImage(personaId: string) {
   return useUploadCardGalleryImage<PersonaGalleryImage>("persona", personaId);
-}
-
-export function useDeletePersonaGalleryImage(personaId: string) {
-  return useDeleteCardGalleryImage("persona", personaId);
 }
 
 export function useSetPersonaGalleryImageAsAvatar(personaId: string) {
@@ -1490,26 +1410,6 @@ export function useUpdatePersonaTrackerCard() {
       invalidatePersonaPages(qc);
     },
   });
-}
-
-export function usePersonaVersions(id: string | null) {
-  return useCardVersions<PersonaCardVersion>("persona", id);
-}
-
-export function useRestorePersonaVersion() {
-  return useRestoreCardVersion("persona");
-}
-
-export function useDeletePersonaVersion() {
-  return useDeleteCardVersion("persona");
-}
-
-export function useRenamePersonaVersion() {
-  return useRenameCardVersion("persona");
-}
-
-export function useResetPersonaVersions() {
-  return useResetCardVersions("persona");
 }
 
 // ── Card versions, both libraries ──

@@ -170,6 +170,7 @@ export function CardFieldsTab({
       return (
         <CardProseDescription
           variant={variant}
+          cardId={entityId}
           value={value}
           onChange={onChange}
           subtitle={field.subtitle}
@@ -187,6 +188,7 @@ export function CardFieldsTab({
         <CardProseTextarea
           key="appearance-image-tags"
           variant={variant}
+          cardId={entityId}
           mariField={imageAppearance.mariField}
           title={field.title}
           subtitle={field.subtitle}
@@ -227,6 +229,7 @@ export function CardFieldsTab({
       <CardProseTextarea
         key={field.key === "appearance" ? "appearance-prose" : undefined}
         variant={variant}
+        cardId={entityId}
         mariField={field.mariField}
         title={field.title}
         subtitle={field.subtitle}
