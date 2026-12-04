@@ -4,18 +4,22 @@
  * It owns no saving: the owner uploads the files it is handed and decides when a caption or removal is stored.
  * Extracted from LorebookEntryImages (#9698), whose look and wording it keeps.
  */
-import { useId, useRef, useState, type ChangeEvent, type FocusEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ChangeEvent, type FocusEvent, type ReactNode } from "react";
 import { ChevronDown, ImagePlus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { MAX_LOREBOOK_ENTRY_IMAGES, type LorebookEntryImage } from "@marinara-engine/shared";
 import { Spinner } from "./Spinner";
+import { HelpTooltip } from "./HelpTooltip";
 
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
 export function ReferenceImagesPanel({
   images,
+  label,
   help,
+  hint,
+  openSignal,
   busy,
   error,
   onError,
@@ -29,8 +33,17 @@ export function ReferenceImagesPanel({
   renderImageExtra,
 }: {
   images: LorebookEntryImage[];
+  /** The toggle's name; "Reference images" when left out (the wardrobe says "Images", #10274). */
+  label?: string;
   /** What happens to the pictures: when they are sent and to whom. */
   help: string;
+  /**
+   * A short line outside the dropdown. With it, `help` moves behind a ? next to the toggle (the wardrobe, #10274);
+   * without it, `help` shows inside the open panel (lorebook entries).
+   */
+  hint?: string;
+  /** Each new value opens the panel and scrolls it into view (the wardrobe row's avatar slot, #10274). */
+  openSignal?: number;
   busy: boolean;
   error: string;
   onError: (error: string) => void;
@@ -53,6 +66,16 @@ export function ReferenceImagesPanel({
   const panelId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
+  const name = label ?? t("ui.lorebooks.expandeddrawer.images");
+
+  useEffect(() => {
+    if (!openSignal) return;
+    setExpanded(true);
+    const frame = requestAnimationFrame(() =>
+      sectionRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [openSignal]);
 
   function selectFiles(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
@@ -73,31 +96,30 @@ export function ReferenceImagesPanel({
   }
 
   return (
-    <section
-      ref={sectionRef}
-      onBlur={panelBlur}
-      className="mt-3 min-w-0 space-y-2"
-      aria-label={t("ui.lorebooks.expandeddrawer.images")}
-    >
-      <button
-        type="button"
-        aria-expanded={expanded}
-        aria-controls={panelId}
-        onClick={() => {
-          setExpanded(!expanded);
-          onExpandedChange?.(!expanded);
-        }}
-        className="flex min-h-11 items-center gap-2 rounded-md px-2 text-xs text-[var(--muted-foreground)] hover:bg-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
-      >
-        <ImagePlus size={14} aria-hidden="true" />
-        {t("ui.lorebooks.expandeddrawer.images")}
-        {images.length > 0 && <span>({images.length})</span>}
-        <ChevronDown size={14} className={expanded ? "rotate-180" : ""} aria-hidden="true" />
-      </button>
+    <section ref={sectionRef} onBlur={panelBlur} className="mt-3 min-w-0 space-y-2" aria-label={name}>
+      <div className="flex flex-wrap items-center gap-1">
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls={panelId}
+          onClick={() => {
+            setExpanded(!expanded);
+            onExpandedChange?.(!expanded);
+          }}
+          className="flex min-h-11 items-center gap-2 rounded-md px-2 text-xs text-[var(--muted-foreground)] hover:bg-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
+        >
+          <ImagePlus size={14} aria-hidden="true" />
+          {name}
+          {images.length > 0 && <span>({images.length})</span>}
+          <ChevronDown size={14} className={expanded ? "rotate-180" : ""} aria-hidden="true" />
+        </button>
+        {hint && <HelpTooltip text={help} wide />}
+      </div>
+      {hint && <p className="px-2 text-xs text-[var(--muted-foreground)]">{hint}</p>}
       <div id={panelId} hidden={!expanded}>
         {expanded && (
           <div className="space-y-2">
-            <p className="text-xs text-[var(--muted-foreground)]">{help}</p>
+            {!hint && <p className="text-xs text-[var(--muted-foreground)]">{help}</p>}
             <div className="space-y-2">
               {images.map((image, index) => (
                 <div

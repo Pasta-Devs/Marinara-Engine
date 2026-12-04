@@ -11,6 +11,7 @@ import type { WardrobeSpriteLink } from "./wardrobe-sprites.js";
 import { testKeyword } from "./lorebook-keyword-matching.js";
 import { lorebookEntryImageSchema, MAX_LOREBOOK_ENTRY_IMAGES } from "../schemas/lorebook.schema.js";
 import type { LorebookEntryImage } from "../types/lorebook.js";
+import type { AvatarCrop } from "../types/avatar-crop.js";
 
 /** Chat metadata key holding every pick in that chat, keyed by `wardrobePickKey`. */
 export const CHAT_WARDROBE_METADATA_KEY = "wardrobe";
@@ -51,7 +52,8 @@ function trimTagSeparators(part: string): string {
  * The card's wardrobe items. Lenient per item: one malformed entry (an import from another
  * frontend, a hand edit) drops alone instead of taking the whole wardrobe with it.
  * Only the first outfit marked `default` keeps the mark (#10170); a transformation never has it. Trigger tags (#10176)
- * stay only where they are also tags, spelled as the tag is; Forms have them too (#10255).
+ * stay only where they are also tags, spelled as the tag is; Forms have them too (#10255). One picture per item stays
+ * marked as the avatar (#10274), and only it keeps an avatar crop.
  */
 export function normalizeWardrobeItems(value: unknown): WardrobeItem[] {
   const items = record(value).items;
@@ -69,10 +71,22 @@ export function normalizeWardrobeItems(value: unknown): WardrobeItem[] {
     const triggers = wardrobeTriggerSubset(item.tags, item.triggerTags);
     if (triggers.length) item.triggerTags = triggers;
     else delete item.triggerTags;
+    if (item.images) item.images = keepOneAvatarPicture(item.images);
     result.push(item);
     if (result.length >= WARDROBE_ITEMS_MAX) break;
   }
   return result;
+}
+
+function keepOneAvatarPicture(images: LorebookEntryImage[]): LorebookEntryImage[] {
+  let marked = false;
+  return images.map((image) => {
+    const { asAvatar, avatarCrop, notReference, ...flagless } = image;
+    const rest = notReference === true ? { ...flagless, notReference } : flagless;
+    if (asAvatar !== true || marked) return rest;
+    marked = true;
+    return avatarCrop ? { ...rest, asAvatar, avatarCrop } : { ...rest, asAvatar };
+  });
 }
 
 /** The entries of `triggerTags` that are also `tags` (ignoring case), in the tag's spelling and order (#10176). */
@@ -427,15 +441,20 @@ export interface WardrobeReferenceImages {
 function readActiveImages(value: unknown): LorebookEntryImage[] {
   const images = record(value).images;
   if (!Array.isArray(images)) return [];
-  return images
-    .map((image) => lorebookEntryImageSchema.safeParse(image))
-    .flatMap((parsed) => (parsed.success ? [parsed.data] : []))
-    .slice(0, MAX_LOREBOOK_ENTRY_IMAGES);
+  return (
+    images
+      .map((image) => lorebookEntryImageSchema.safeParse(image))
+      .flatMap((parsed) => (parsed.success ? [parsed.data] : []))
+      .slice(0, MAX_LOREBOOK_ENTRY_IMAGES)
+      // A picture kept out of the references (#10274), e.g. one that is only the avatar.
+      .filter((image) => image.notReference !== true)
+  );
 }
 
 /**
  * The worn Form's and Outfit's reference pictures on a card projected by `applyCardWardrobe` (#10096), Form first.
- * Items without pictures are left out, so an empty list means "send the usual reference".
+ * Only pictures that are references (not `notReference`, #10274); items without one are left out, so an empty list
+ * means "send the usual reference".
  */
 export function activeWardrobeReferenceImages(data: unknown): WardrobeReferenceImages[] {
   const active = record(record(record(data).extensions).wardrobeActive);
@@ -582,6 +601,46 @@ export function chatWardrobeSpriteLink(
   wardrobe: unknown,
 ): WardrobeSpriteLink | null {
   return wardrobeSpriteLink(resolveActiveWardrobe(wardrobe, readChatWardrobePick(chatMetadata, kind, entityId)));
+}
+
+/** A worn item's picture standing in for the wearer's avatar in one chat (#10274), served from `path`. */
+export interface WardrobeAvatar {
+  path: string;
+  crop: AvatarCrop | null;
+}
+
+function itemAvatar(item: WardrobeItem): WardrobeAvatar | null {
+  const image = item.images?.find((candidate) => candidate.asAvatar === true);
+  return image ? { path: image.path, crop: image.avatarCrop ?? null } : null;
+}
+
+/**
+ * The picture that stands in for the avatar (#10274), or null for the plain avatar. A worn Form decides: its avatar
+ * picture, or none, since an Outfit's picture may show the body the Form changed. An Outfit's shows only without one.
+ */
+export function wardrobeAvatar(active: ActiveWardrobe): WardrobeAvatar | null {
+  if (active.form) return itemAvatar(active.form);
+  return active.outfit ? itemAvatar(active.outfit) : null;
+}
+
+/** A card's own wardrobe (`extensions.wardrobe`) from its data, an object or the storage column's JSON string. */
+export function cardWardrobe(data: unknown): unknown {
+  if (typeof data !== "string") return record(record(data).extensions).wardrobe;
+  try {
+    return record(record(JSON.parse(data)).extensions).wardrobe;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The avatar picture of what this chat has an entity wear, from the chat's pick and the entity's own wardrobe. */
+export function chatWardrobeAvatar(
+  chatMetadata: unknown,
+  kind: WardrobeEntityKind,
+  entityId: string,
+  wardrobe: unknown,
+): WardrobeAvatar | null {
+  return wardrobeAvatar(resolveActiveWardrobe(wardrobe, readChatWardrobePick(chatMetadata, kind, entityId)));
 }
 
 /** The worn outfit's name and the tag segment it appended to the card's image tags, or null. */
