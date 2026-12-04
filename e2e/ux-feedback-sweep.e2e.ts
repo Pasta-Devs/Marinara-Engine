@@ -985,14 +985,22 @@ for (const spec of [
         .click();
       await expect(gallery).toHaveAttribute("aria-busy", "false");
       // Let the pill's smooth jump land before the scroll checks below.
-      const scrollerTop = async () => (await editor.locator(".mari-editor-content").boundingBox())?.y ?? Number.NaN;
+      const scroller = editor.locator(".mari-editor-content");
+      const scrollerTop = async () => (await scroller.boundingBox())?.y ?? Number.NaN;
+      // The jump lands 16px below the top, or as far as the section scrolls when it is too short to get there
+      // (a wide persona Images section fits on one screen).
       await expect
-        .poll(async () => Math.round(((await gallery.boundingBox())?.y ?? Number.NaN) - (await scrollerTop())))
-        .toBe(16);
+        .poll(async () => {
+          const offset = Math.round(((await gallery.boundingBox())?.y ?? Number.NaN) - (await scrollerTop()));
+          const atEnd = await scroller.evaluate(
+            (element) => Math.ceil(element.scrollTop + element.clientHeight) >= element.scrollHeight,
+          );
+          return offset === 16 || (atEnd && offset > 16);
+        })
+        .toBe(true);
       await expect.poll(() => galleryRequests).toBeGreaterThan(0);
       const firstControl = gallery.getByRole("button").first();
       await firstControl.evaluate((element) => element.setAttribute("data-ux-retained", "true"));
-      const scroller = editor.locator(".mari-editor-content");
       await scroller.evaluate(async (element) => {
         element.dispatchEvent(new Event("wheel"));
         element.scrollTop = 0;
