@@ -41,6 +41,7 @@ import { FALLBACK_PANEL_CONFIG, PANEL_CONFIG, PANEL_CONTRIBUTION_SURFACES, Panel
 import { usePanelKeyboardFocus } from "./use-panel-keyboard-focus";
 import type { FloatLimits, FloatRect, FloatView } from "../../lib/snap-dock-layout";
 import { panelButtonSelector } from "../../lib/panel-button-selector";
+import { shownElement } from "../../lib/zap-home";
 
 type PanelKeyHandler = ReturnType<typeof usePanelKeyboardFocus>["onKeyDown"];
 type HeaderPress = (event: ReactPointerEvent<HTMLElement>) => void;
@@ -153,8 +154,8 @@ export function PanelFloatHost<L extends string>({
   const inSidebar = useUIStore((s) => selectPanelInSidebar(s, id));
   const floats = desktop && presentation === "float";
   const active = floats && open;
-  // #10080: closed while it floats (its button, its X, Escape), it stays drawn while it slides or fades out
-  // (useSnapFloat presence). Put back in the sidebar or onto its button, or on a screen too narrow to float, it goes
+  // #10080: closed while it floats (its button, its X, Escape), it stays drawn while it zaps into its button (#10240),
+  // or slides or fades out with no button on screen (useSnapFloat presence). Put back in the sidebar or onto its button, or on a screen too narrow to float, it goes
   // at once: the sidebar or the home collapse shows where it went. Set while rendering, so it never misses a frame.
   const [shown, setShown] = useState(active);
   const [exiting, setExiting] = useState(false);
@@ -286,7 +287,8 @@ export function PanelFloatHost<L extends string>({
     setPlace: (next, nextZone) => useUIStore.getState().setPanelFloatPlace(id, next, nextZone),
     setDockWidth: (width) => useUIStore.getState().setPanelFloatDockWidth(id, width),
     startRect,
-    presence: { exiting, onExited: () => setExiting(false) },
+    // #10240: closed by hand (its X, its button, Escape), it zaps into its top-bar button.
+    presence: { exiting, onExited: () => setExiting(false), home: () => shownElement(panelButtonSelector(id)) },
     tearOff: {
       enabled: desktop && !floats && inSidebar,
       panelRef: sidebarRef,

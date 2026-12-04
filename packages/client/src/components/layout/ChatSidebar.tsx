@@ -64,6 +64,7 @@ import { formatRelativeContact } from "../../lib/relative-time";
 import { ChatRowPeek } from "./ChatRowPeek";
 import { Fragment, lazy, Suspense, useState, useCallback, useContext, useMemo, useRef, useEffect } from "react";
 import { floatFromSidebar, sidebarPullFor, usePanelFloatAvailable } from "./PanelFloatHost";
+import { zapSidebarHome } from "../../lib/zap-home";
 import { PanelInWindowContext } from "./panel-layout";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { usePresenceClock } from "../../hooks/use-presence-clock";
@@ -287,13 +288,14 @@ export function ChatSidebar() {
   const floatAvailable = usePanelFloatAvailable();
   const floatLabel = localizeUi("ui.layout.panelFloat.float", { panel: localize("Chats") });
   const sidebarNavRef = useRef<HTMLElement>(null);
-  const closeSidebarFromKeyboard = useCallback(() => setSidebarOpen(false), [setSidebarOpen]);
+  // #10240: closed by hand (its X, Escape), the list zaps into the sidebar toggle.
+  const closeSidebarByHand = useCallback(() => zapSidebarHome("chats", () => setSidebarOpen(false)), [setSidebarOpen]);
   const sidebarKeyboard = usePanelKeyboardFocus({
     open: sidebarIsOpen,
     containerRef: sidebarNavRef,
     // On a phone Chats is a row of the top bar's More menu, so focus goes back to More.
     toggleSelector: '[data-component="TopBar"] [data-tour="sidebar-toggle"], [data-topbar-more]',
-    onClose: closeSidebarFromKeyboard,
+    onClose: closeSidebarByHand,
   });
   const chatModeShortcutRequest = useUIStore((s) => s.chatModeShortcutRequest);
   const setPendingNewChatMode = useChatStore((s) => s.setPendingNewChatMode);
@@ -1555,7 +1557,7 @@ export function ChatSidebar() {
               </button>
             )}
             <button
-              onClick={() => setSidebarOpen(false)}
+              onClick={closeSidebarByHand}
               className="mari-chrome-control mari-chrome-control--small mari-accent-animated shrink-0 p-1.5 active:scale-90 max-md:h-9 max-md:w-9 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9"
               title={localize("Close")}
               aria-label={localize("Close chats")}

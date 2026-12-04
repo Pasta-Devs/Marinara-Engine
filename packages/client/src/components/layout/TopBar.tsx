@@ -32,7 +32,14 @@ import { createPortal } from "react-dom";
 import { preloadRightPanel } from "./right-panel-panels";
 import { iconPullFor } from "./PanelFloatHost";
 import { useTranslation } from "react-i18next";
-import { selectPanelInSidebar, selectSidebarShown, useUIStore } from "../../stores/ui.store";
+import {
+  isFloatPanel,
+  selectPanelFloat,
+  selectPanelInSidebar,
+  selectSidebarShown,
+  useUIStore,
+} from "../../stores/ui.store";
+import { zapSidebarHome } from "../../lib/zap-home";
 import { useChatStore } from "../../stores/chat.store";
 import { cn } from "../../lib/utils";
 import { SpotifyMiniPlayer } from "../spotify/SpotifyMiniPlayer";
@@ -234,7 +241,13 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     (event?: ReactMouseEvent<HTMLElement>) => {
       event?.currentTarget.focus({ preventScroll: true });
       prepareMobileTopbarNavigation();
-      toggleSidebar();
+      // #10240: closing the chat list in the sidebar, it zaps into this button.
+      if (
+        selectPanelInSidebar(useUIStore.getState(), "chats") &&
+        selectPanelFloat(useUIStore.getState(), "chats").presentation !== "float"
+      )
+        zapSidebarHome("chats", toggleSidebar);
+      else toggleSidebar();
     },
     [prepareMobileTopbarNavigation, toggleSidebar],
   );
@@ -277,7 +290,15 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     (panel: Parameters<typeof toggleRightPanel>[0], event?: ReactMouseEvent<HTMLElement>) => {
       event?.currentTarget.focus({ preventScroll: true });
       prepareMobileTopbarNavigation();
-      toggleRightPanel(panel);
+      // #10240: closing the panel shown in the sidebar, it zaps into this button (a floating one closes its window).
+      const ui = useUIStore.getState();
+      if (
+        ui.rightPanelOpen &&
+        ui.rightPanel === panel &&
+        !(isFloatPanel(panel) && selectPanelFloat(ui, panel).presentation === "float")
+      )
+        zapSidebarHome(panel, () => toggleRightPanel(panel));
+      else toggleRightPanel(panel);
     },
     [prepareMobileTopbarNavigation, toggleRightPanel],
   );

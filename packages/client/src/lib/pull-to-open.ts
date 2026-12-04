@@ -360,3 +360,35 @@ export function takePullHandoff() {
   pullHandoff = null;
   return reveal;
 }
+
+// ── The close in reverse (zap home, #10240) ────────────────────────────────
+// Closed by hand on a computer, her window folds into the pull's circle, which the top bar draws back in the way the
+// pull brought it out. The pull hook in the top bar does the drawing; the dialog only folds its picture into the circle.
+
+/** How long her window takes to fold into the circle. */
+export const PULL_RETRACT_FOLD_MS = 260;
+
+/** Where the circle forms, in viewport pixels (the middle of her window), and her window's fold into it. */
+export interface PullRetractFrom {
+  x: number;
+  y: number;
+  /** The retract follows the fold's own progress: closing her window can hold the page up before the fold starts. */
+  fold: Animation;
+  /** Her folding window, which travels up with the circle. */
+  picture?: HTMLElement;
+}
+
+let pullRetract: ((from: PullRetractFrom) => boolean) | null = null;
+
+/** The pull hook offers its retract here; the returned function withdraws it again. */
+export function setPullRetract(retract: (from: PullRetractFrom) => boolean) {
+  pullRetract = retract;
+  return () => {
+    if (pullRetract === retract) pullRetract = null;
+  };
+}
+
+/** Starts the retract from `from`. False when there is no top bar to go back into, or it is busy with a pull. */
+export function retractPull(from: PullRetractFrom) {
+  return pullRetract?.(from) ?? false;
+}

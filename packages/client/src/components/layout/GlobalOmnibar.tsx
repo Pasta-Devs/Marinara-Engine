@@ -165,6 +165,7 @@ import {
 } from "./omnibar/OmnibarChrome";
 import { buildOmnibarPreviewActions } from "./omnibar/omnibar-preview-actions";
 import { createOmnibarKeyHandlers } from "./omnibar/omnibar-keyboard";
+import { zapMariHome } from "../../lib/zap-home";
 import { MariCompanionResizeHandle, MariSheetHandle, useMariCompanion } from "./omnibar/use-mari-companion";
 import { MariFloatResizeHandles, useMariFloat } from "./omnibar/use-mari-float";
 import { FloatZonePreview } from "../ui/FloatZonePreview";
@@ -2089,6 +2090,13 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     ) : null;
 
   const setCompanionDocked = useUIStore((state) => state.setMariCompanionDocked);
+  // #10240: closed by hand (her X, Escape from inside her window, a click beside her), Prof. Mari goes back into the
+  // top bar the way the pull brought her out. Search closes as before.
+  const closeByHand = () => {
+    const dialog = dialogRef.current;
+    if (mariSurface && dialog) zapMariHome(dialog, onClose);
+    else onClose();
+  };
   // Companion mode is not a dialog: no focus trap, and Escape closes her only from inside her panel.
   const closeCompanionOnEscape = (event: React.KeyboardEvent<HTMLDivElement>) => {
     // An IME cancels its composition with Escape: that key is not the panel's.
@@ -2096,7 +2104,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       return;
     event.preventDefault();
     event.stopPropagation();
-    onClose();
+    closeByHand();
   };
   const { onInputKeyDown, trapFocus } = createOmnibarKeyHandlers({
     panelRef,
@@ -2156,7 +2164,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={reduceMotion ? { duration: 0 } : { duration: 0.12, ease: "easeOut" }}
-      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
+      onMouseDown={(event) => event.target === event.currentTarget && closeByHand()}
       onKeyDown={(event) => {
         // React bubbles keys from overlays portaled out of her window (the image lightbox and its model picker,
         // #9387) up to here. They belong to that overlay: Escape there must not close her, nor Tab pull focus back.
@@ -2390,7 +2398,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
             {mariSurface ? <OmnibarSettingsButton open={settingsOpen} onOpen={() => openSettings()} /> : null}
             <button
               type="button"
-              onClick={onClose}
+              onClick={closeByHand}
               aria-label={t("common.close", "Close")}
               className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-[var(--muted-foreground)] hover:bg-[var(--accent)] sm:size-9"
             >

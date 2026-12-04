@@ -38,6 +38,7 @@ import {
   useUIStore,
   type UIState,
 } from "../../stores/ui.store";
+import { zapInto, zapReducedMotion } from "../../lib/zap-home";
 import { floatDockSpace, writeFloatZonePreview } from "./FloatZonePreview";
 import { WindowResizeGrip, isWindowResizeCorner } from "./WindowResizeGrip";
 
@@ -340,6 +341,11 @@ export interface SnapFloatOptions {
   presence?: {
     exiting: boolean;
     onExited: () => void;
+    /**
+     * Its top-bar button while it is on screen (#10240): closed, the window zaps into it (lib/zap-home) instead of
+     * sliding or fading out. Read when it starts to close.
+     */
+    home?: () => HTMLElement | null;
   };
 }
 
@@ -612,11 +618,16 @@ export function useSnapFloat({
     const done = () => presenceRef.current?.onExited();
     if (!panel || prefersReducedMotion()) return done();
     const docked = zone === "left" || zone === "right";
-    const exit = panel.animate([awayFrame(zone, outside)], {
-      duration: docked ? DOCK_SLIDE_MS : FREE_OUT_MS,
-      easing: docked ? DOCK_SLIDE_EASE : "cubic-bezier(0.4, 0, 1, 1)",
-      fill: "forwards",
-    });
+    // #10240: with its button on screen, it zaps into it, docked or free; the room a dock gave back opens meanwhile.
+    // Reduce Ambient Animations & Effects keeps the plain exit.
+    const home = zapReducedMotion() ? null : (presenceRef.current?.home?.() ?? null);
+    const exit = home
+      ? zapInto(panel, home, layoutBox(panel))
+      : panel.animate([awayFrame(zone, outside)], {
+          duration: docked ? DOCK_SLIDE_MS : FREE_OUT_MS,
+          easing: docked ? DOCK_SLIDE_EASE : "cubic-bezier(0.4, 0, 1, 1)",
+          fill: "forwards",
+        });
     exitRef.current = exit;
     // Cancelled (reopened mid-exit): it stays. Finished, it is gone, and the next opening starts from away again.
     exit.finished.then(

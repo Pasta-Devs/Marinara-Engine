@@ -79,6 +79,22 @@
   pointer-events: none;
 }
 
+/* #10240: the close in reverse. The circle waits hidden, then shows as her window folds into it (the pull hook
+   follows the fold). */
+.mari-pull-overlay[data-retract="hold"] {
+  opacity: 0;
+}
+
+.mari-pull-overlay[data-retract="show"] {
+  animation: mari-pull-retract-in 100ms ease-out both;
+}
+
+@keyframes mari-pull-retract-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .mari-pull-overlay[data-mari-edge] {
   --mari-pull-rim-color: var(--mari-edge);
   --mari-pull-rim-mid: var(--mari-edge-mid, var(--mari-edge));
