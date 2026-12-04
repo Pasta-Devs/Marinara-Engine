@@ -45,6 +45,7 @@ import {
   getAgentPromptTemplateOptions,
   resolveDefaultAgentPromptTemplateId,
   mergeNegativePrompt,
+  chatPlayerCardId,
 } from "@marinara-engine/shared";
 import type {
   CardLibrary,
@@ -189,7 +190,6 @@ import {
 } from "../services/image/gallery-file-lifecycle.js";
 import {
   collectCharacterAvatarPaths,
-  collectPersonaAvatarPaths,
   mutateAvatarReferencesAndCleanup,
   removeUnattachedAvatarFile,
 } from "../services/image/avatar-file-lifecycle.js";
@@ -488,6 +488,17 @@ function parseCharacterIdList(raw: unknown): string[] {
   } catch {
     return [];
   }
+}
+
+/**
+ * Whether a card plays in a chat, as a cast member or as the player (#10015, one door). A card moved to the other
+ * library keeps its place in both, so its scene clips follow it either way.
+ */
+function chatHoldsCard(
+  chat: { characterIds: unknown; personaId?: string | null; personaCharacterId?: string | null },
+  cardId: string,
+) {
+  return parseCharacterIdList(chat.characterIds).includes(cardId) || chatPlayerCardId(chat) === cardId;
 }
 
 function parseConversationCallClipKind(value: string): ConversationCallCharacterVideoClipKind | null {
@@ -2398,12 +2409,12 @@ export async function charactersRoutes(app: FastifyInstance) {
 
   app.get<{ Params: { id: string } }>("/:id/card-field-chats", async (req, reply) => {
     if (!(await storage.getById(req.params.id))) return notFound(reply, "Character not found");
-    return storage.listCardFieldChats("character", req.params.id);
+    return storage.listCardFieldChats(req.params.id);
   });
 
   app.get<{ Params: { id: string } }>("/personas/:id/card-field-chats", async (req, reply) => {
     if (!(await storage.getPersona(req.params.id))) return notFound(reply, "Persona not found");
-    return storage.listCardFieldChats("persona", req.params.id);
+    return storage.listCardFieldChats(req.params.id);
   });
 
   app.post("/", async (req) => {
@@ -2482,6 +2493,47 @@ export async function charactersRoutes(app: FastifyInstance) {
     return updated;
   });
 
+  /**
+   * Delete a card from either library (#10015, one door): one storage `remove`, both avatar-model owners and both
+   * Noodle account kinds, since the card may have been moved since it was made. `library` keeps the persona route's
+   * guard: a character id there stays "not found". Queue first, then the card lock (so a Move can't rename the card's
+   * folders while the delete removes them).
+   */
+  async function deleteCard(id: string, reply: FastifyReply, library?: "persona") {
+    return withCardUpdateQueue(id, () =>
+      withCardLock(id, async () => {
+        const card = await storage.getById(id);
+        if (!card || (library && card.library !== library)) {
+          return notFound(reply, library === "persona" ? "Persona not found" : "Character not found");
+        }
+        const galleryImages = await characterGallery.listByCharacterId(id);
+        await mutateAvatarReferencesAndCleanup({
+          db: app.db,
+          collectAvatarPaths: () => collectCharacterAvatarPaths(app.db, [id]),
+          mutateReferences: () => storage.remove(id),
+        });
+        for (const ownerType of ["character", "persona"] as const) {
+          await removeAvatarOwner({ ownerType, ownerId: id }).catch((err) =>
+            logger.warn(err, "Failed to remove the avatar model of deleted card %s", id),
+          );
+        }
+        // Otherwise the card's Noodle account and posts stay in the timeline forever as a ghost (issue #4295).
+        for (const kind of ["character", "persona"] as const) {
+          try {
+            await createNoodleStorage(app.db).deleteAccountByEntity(kind, id);
+          } catch (err) {
+            logger.error(err, "Failed to clean up the %s Noodle account of deleted card %s", kind, id);
+          }
+        }
+        for (const image of galleryImages) {
+          await unlinkGalleryFileIfUnreferenced({ db: app.db, filePath: image.filePath });
+        }
+        await removeCardGalleryFolders(app.db, id);
+        return reply.status(204).send();
+      }),
+    );
+  }
+
   app.delete<{ Params: { id: string } }>("/:id", async (req, reply) => {
     const { id } = req.params;
     if (isUnsafePathSegment(id)) {
@@ -2490,33 +2542,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     if (id === PROFESSOR_MARI_ID) {
       return reply.status(403).send({ error: "Professor Mari is a built-in character and cannot be deleted" });
     }
-    // Under the card lock, so a Move can't rename the card's folders while the delete removes them.
-    return withCardLock(id, async () => {
-      const galleryImages = await characterGallery.listByCharacterId(id);
-      await mutateAvatarReferencesAndCleanup({
-        db: app.db,
-        collectAvatarPaths: () => collectCharacterAvatarPaths(app.db, [id]),
-        mutateReferences: () => storage.remove(id),
-      });
-      // Both libraries: the card may have been moved since it was made.
-      for (const ownerType of ["character", "persona"] as const) {
-        await removeAvatarOwner({ ownerType, ownerId: id }).catch((err) =>
-          logger.warn(err, "Failed to remove the avatar model of deleted character %s", id),
-        );
-      }
-      // Cascade the character's Noodle presence, otherwise its account and posts stay
-      // in the timeline forever as a ghost (issue #4295).
-      try {
-        await createNoodleStorage(app.db).deleteAccountByEntity("character", id);
-      } catch (err) {
-        logger.error(err, "Failed to clean up Noodle account for deleted character %s", id);
-      }
-      for (const image of galleryImages) {
-        await unlinkGalleryFileIfUnreferenced({ db: app.db, filePath: image.filePath });
-      }
-      await removeCardGalleryFolders(app.db, id);
-      return reply.status(204).send();
-    });
+    return deleteCard(id, reply);
   });
 
   // ── Character Gallery ──
@@ -2604,7 +2630,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     const chatsStorage = createChatsStorage(app.db);
     const sceneVideos = createGameSceneVideosStorage(app.db);
     const allChats = await chatsStorage.list();
-    const relatedChats = allChats.filter((chat) => parseCharacterIdList(chat.characterIds).includes(req.params.id));
+    const relatedChats = allChats.filter((chat) => chatHoldsCard(chat, req.params.id));
     const sceneVideoGroups = await Promise.all(
       relatedChats.map(async (chat) => ({
         chat,
@@ -2827,7 +2853,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       if (!video) return notFound(reply, "Clip not found");
 
       const chat = await chatsStorage.getById(video.chatId);
-      if (!chat || !parseCharacterIdList(chat.characterIds).includes(id)) {
+      if (!chat || !chatHoldsCard(chat, id)) {
         return notFound(reply, "Clip not found");
       }
 
@@ -3737,29 +3763,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     if (isUnsafePathSegment(id)) {
       return reply.status(400).send({ error: "Invalid persona id" });
     }
-    // Under the card lock, so a Move can't rename the card's folders while the delete removes them.
-    return withCardLock(id, async () => {
-      const persona = await storage.getPersona(id);
-      if (!persona) return notFound(reply, "Persona not found");
-
-      const galleryImages = await personaGallery.listByPersonaId(id);
-      await mutateAvatarReferencesAndCleanup({
-        db: app.db,
-        collectAvatarPaths: () => collectPersonaAvatarPaths(app.db, [id]),
-        mutateReferences: () => storage.removePersona(id),
-      });
-      // Both libraries: the card may have been moved since it was made.
-      for (const ownerType of ["character", "persona"] as const) {
-        await removeAvatarOwner({ ownerType, ownerId: id }).catch((err) =>
-          logger.warn(err, "Failed to remove the avatar model of deleted persona %s", id),
-        );
-      }
-      for (const image of galleryImages) {
-        await unlinkGalleryFileIfUnreferenced({ db: app.db, filePath: image.filePath });
-      }
-      await removeCardGalleryFolders(app.db, id);
-      return reply.status(204).send();
-    });
+    return deleteCard(id, reply, "persona");
   });
 
   // ── Persona Gallery ──
@@ -3837,7 +3841,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     const chatsStorage = createChatsStorage(app.db);
     const sceneVideos = createGameSceneVideosStorage(app.db);
     const allChats = await chatsStorage.list();
-    const relatedChats = allChats.filter((chat) => chat.personaId === req.params.id);
+    const relatedChats = allChats.filter((chat) => chatHoldsCard(chat, req.params.id));
     const sceneVideoGroups = await Promise.all(
       relatedChats.map(async (chat) => ({
         chat,
@@ -4020,12 +4024,12 @@ export async function charactersRoutes(app: FastifyInstance) {
     if (!video) return notFound(reply, "Clip not found");
 
     const chat = await chatsStorage.getById(video.chatId);
-    if (!chat || chat.personaId !== id) {
+    if (!chat || !chatHoldsCard(chat, id)) {
       return notFound(reply, "Clip not found");
     }
 
     await removeSavedVideoFromDisk(video.filePath);
-    await sceneVideos.remove(video.id);
+    await sceneVideos.remove(video.id, video.chatId);
     return { success: true };
   });
 

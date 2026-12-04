@@ -25,6 +25,7 @@ import {
   characterGroups,
   lorebooks,
   lorebookCharacterLinks,
+  lorebookPersonaLinks,
 } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
 import {
@@ -826,11 +827,27 @@ export function createCharactersStorage(db: DB) {
     const rows = await db.select().from(chats).where(eq(chats.id, chatId));
     return rows[0] && cardEntityBelongsToChat(rows[0], kind, entityId) ? rows[0] : undefined;
   }
+  /**
+   * The role a card plays in a chat (#10015, one door): "persona" when it is the player, "character" when it is in the
+   * cast; undefined when it doesn't play there. A moved card keeps its place, so the role, not the library, decides.
+   */
+  async function cardRoleInChat(chatId: string | undefined, entityId: string) {
+    if (!chatId) return undefined;
+    const [chat] = await db.select().from(chats).where(eq(chats.id, chatId));
+    if (!chat) return undefined;
+    if (cardEntityBelongsToChat(chat, "persona", entityId)) return { chat, kind: "persona" as const };
+    if (cardEntityBelongsToChat(chat, "character", entityId)) return { chat, kind: "character" as const };
+    return undefined;
+  }
   return {
-    async listCardFieldChats(kind: "character" | "persona", entityId: string) {
+    /** The chats a card plays in, as cast member or player: the ones its Card Field Alternatives can be used in. */
+    async listCardFieldChats(entityId: string) {
       const rows = await db.select().from(chats);
       return rows
-        .filter((chat) => cardEntityBelongsToChat(chat, kind, entityId))
+        .filter(
+          (chat) =>
+            cardEntityBelongsToChat(chat, "character", entityId) || cardEntityBelongsToChat(chat, "persona", entityId),
+        )
         .map(({ id, name }) => ({ id, name }))
         .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
     },
@@ -938,19 +955,19 @@ export function createCharactersStorage(db: DB) {
       const rows = await db.select().from(characters).where(eq(characters.id, id));
       const row = rows[0];
       if (!row || !chatId) return row ?? null;
-      const scope = await eligibleChat(chatId, "character", id);
-      if (!scope) return row;
+      const role = await cardRoleInChat(chatId, id);
+      if (!role) return row;
       try {
         const data = parseCharacterData(row.data);
-        const projected = projectCardForChat(data, scope, "character", id);
+        const projected = projectCardForChat(data, role.chat, role.kind, id);
         return projected === data ? row : { ...row, data: JSON.stringify(projected) };
       } catch (error) {
-        if (takeRateLimitedSlot(`storage.card-field-alternatives:character:${id}`) !== null) {
+        if (takeRateLimitedSlot(`storage.card-field-alternatives:${role.kind}:${id}`) !== null) {
           // JSON parse errors can quote private card text; log only fixed categories.
           logger.debug(
             {
               event: "storage.card-field-alternatives",
-              kind: "character",
+              kind: role.kind,
               entityId: id,
               errorCategory: error instanceof SyntaxError ? "invalid-json" : "projection-failed",
               outcome: "failed",
@@ -1309,32 +1326,58 @@ export function createCharactersStorage(db: DB) {
       return this.getById(characterId);
     },
 
+    /**
+     * Delete a card from either library (#10015, one door). A card can be a cast member in one chat and the player in
+     * another, so this clears both roles' traces: lorebook links of both kinds, chat member lists, Game party slots and
+     * every group. A chat that played it keeps its player field and falls back to no persona. Returns whether a card
+     * was deleted.
+     */
     async remove(id: string) {
-      await db.transaction(async (tx) => {
-        const affectedLorebookLinks = await tx
-          .select()
-          .from(lorebookCharacterLinks)
-          .where(eq(lorebookCharacterLinks.characterId, id));
-        const legacyLorebooks = await tx.select().from(lorebooks).where(eq(lorebooks.characterId, id));
+      return db.transaction(async (tx) => {
+        const [existing] = await tx.select({ id: characters.id }).from(characters).where(eq(characters.id, id));
+        if (!existing) return false;
+        const [characterLinks, personaLinks, legacyLorebooks] = await Promise.all([
+          tx.select().from(lorebookCharacterLinks).where(eq(lorebookCharacterLinks.characterId, id)),
+          tx.select().from(lorebookPersonaLinks).where(eq(lorebookPersonaLinks.personaId, id)),
+          tx
+            .select()
+            .from(lorebooks)
+            .where(or(eq(lorebooks.characterId, id), eq(lorebooks.personaId, id))),
+        ]);
         await tx.delete(lorebookCharacterLinks).where(eq(lorebookCharacterLinks.characterId, id));
+        await tx.delete(lorebookPersonaLinks).where(eq(lorebookPersonaLinks.personaId, id));
         const affectedLorebookIds = new Set([
-          ...affectedLorebookLinks.map((link) => link.lorebookId),
+          ...characterLinks.map((link) => link.lorebookId),
+          ...personaLinks.map((link) => link.lorebookId),
           ...legacyLorebooks.map((lorebook) => lorebook.id),
         ]);
         for (const lorebookId of affectedLorebookIds) {
-          const remainingLinks = await tx
-            .select()
-            .from(lorebookCharacterLinks)
-            .where(eq(lorebookCharacterLinks.lorebookId, lorebookId))
-            .orderBy(asc(lorebookCharacterLinks.createdAt));
-          const lorebookRows = await tx.select().from(lorebooks).where(eq(lorebooks.id, lorebookId));
+          const [remainingCharacterLinks, remainingPersonaLinks, lorebookRows] = await Promise.all([
+            tx
+              .select()
+              .from(lorebookCharacterLinks)
+              .where(eq(lorebookCharacterLinks.lorebookId, lorebookId))
+              .orderBy(asc(lorebookCharacterLinks.createdAt)),
+            tx
+              .select()
+              .from(lorebookPersonaLinks)
+              .where(eq(lorebookPersonaLinks.lorebookId, lorebookId))
+              .orderBy(asc(lorebookPersonaLinks.createdAt)),
+            tx.select().from(lorebooks).where(eq(lorebooks.id, lorebookId)),
+          ]);
           const lorebook = lorebookRows[0];
-          const becameUnowned =
-            remainingLinks.length === 0 && !lorebook?.personaId && !lorebook?.chatId && lorebook?.isGlobal !== "true";
+          if (!lorebook) continue;
+          // The owner columns mirror the first remaining link; one that named another card (a legacy owner) stays.
+          const characterId =
+            remainingCharacterLinks[0]?.characterId ?? (lorebook.characterId === id ? null : lorebook.characterId);
+          const personaId =
+            remainingPersonaLinks[0]?.personaId ?? (lorebook.personaId === id ? null : lorebook.personaId);
+          const becameUnowned = !characterId && !personaId && !lorebook.chatId && lorebook.isGlobal !== "true";
           await tx
             .update(lorebooks)
             .set({
-              characterId: remainingLinks[0]?.characterId ?? null,
+              characterId,
+              personaId,
               ...(becameUnowned ? { enabled: "false", hiddenFromLibrary: "false" } : {}),
               updatedAt: now(),
             })
@@ -1400,6 +1443,7 @@ export function createCharactersStorage(db: DB) {
             })
             .where(eq(characterGroups.id, group.id));
         }
+        return true;
       });
     },
 
@@ -1556,29 +1600,10 @@ export function createCharactersStorage(db: DB) {
       return this.getPersona(id);
     },
 
-    /**
-     * Delete a persona card (its saved versions and gallery rows cascade). Unlike a character delete,
-     * the chats that played it stay: a chat keeps its `personaId` and falls back to no persona.
-     */
+    /** Delete a persona card through the one card delete (`remove`); a card in the character library stays. */
     async removePersona(id: string) {
-      await db.transaction(async (tx) => {
-        if (!(await selectPersonaCardRow(tx, id))) return;
-        await tx.delete(characters).where(isPersonaCard(id));
-        const groups = await tx.select().from(characterGroups).where(eq(characterGroups.library, PERSONA_LIBRARY));
-        for (const group of groups) {
-          let memberIds: string[];
-          try {
-            memberIds = JSON.parse(group.characterIds) as string[];
-          } catch {
-            continue;
-          }
-          if (!Array.isArray(memberIds) || !memberIds.includes(id)) continue;
-          await tx
-            .update(characterGroups)
-            .set({ characterIds: JSON.stringify(memberIds.filter((personaId) => personaId !== id)), updatedAt: now() })
-            .where(eq(characterGroups.id, group.id));
-        }
-      });
+      if (!(await selectPersonaCardRow(db, id))) return false;
+      return this.remove(id);
     },
 
     async duplicatePersona(id: string) {
