@@ -146,7 +146,17 @@ for (const theme of ["dark", "light"] as const) {
       nativeDialogs.push(dialog.message());
       await dialog.dismiss();
     });
-    await seedUIState(page, { theme, uiStyleOverrides: { app: { opacity: 90 } } }, "merge");
+    await seedUIState(
+      page,
+      {
+        theme,
+        rightPanelOpen: true,
+        rightPanel: "settings",
+        settingsTab: "general",
+        uiStyleOverrides: { app: { opacity: 90 } },
+      },
+      "merge",
+    );
     await page.reload();
     const pane = page.locator(".mari-settings-panel-chrome");
     const search = pane.getByRole("searchbox", { name: "Search all settings", exact: true });

@@ -116,8 +116,8 @@ test("General, Search and Mari retain every unique control in one canonical view
     await pickerLabels(page, sheet.locator("#omnibar-setting-mari-permissions-mode").getByRole("combobox")),
   ).toEqual(MARI_PERMISSIONS_MODES.map((mode) => MARI_PERMISSIONS_MODE_LABELS[mode].label));
   expect(await pickerLabels(page, sheet.locator("#omnibar-setting-mari-runtime").getByRole("combobox"))).toEqual([
-    "Pi (experimental)",
     "Classic",
+    "Pi (experimental)",
   ]);
   await expect(page.locator('[data-component="Settings.SearchAndMari"]')).toHaveCount(0);
   if (!isMobile) {

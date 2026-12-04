@@ -1,3 +1,4 @@
+import { chatSettingsDrawer, drawerToggle, openChatSettings } from "./chat-settings-tools.js";
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { mockLoopbackAccess, seedUIState } from "./ui-state-fixture.js";
@@ -133,9 +134,9 @@ test("Chat Image and Video shortcuts open their specific generation topics", asy
       await page.addInitScript((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), id);
       for (const topic of mode === "game" ? ["image", "video"] : ["image"]) {
         await page.goto("/");
-        await page.getByRole("button", { name: "Chat Settings", exact: true }).click();
-        const drawer = page.locator(".mari-chat-settings-drawer");
-        const agents = drawer.locator('[role="button"][aria-expanded]').filter({ hasText: /^Agents/ });
+        await openChatSettings(page);
+        const drawer = chatSettingsDrawer(page, "agents");
+        const agents = drawerToggle(drawer);
         if ((await agents.getAttribute("aria-expanded")) !== "true") await agents.click();
         const card = drawer.locator(`#chat-settings-agent-menu-${id}-illustrator`);
         const toggle = card.locator("button[aria-expanded]").first();
