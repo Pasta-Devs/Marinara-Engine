@@ -60,10 +60,10 @@ const RETRACT_SLURP_MS = 460;
 /** Into the slurp, the sheet starts to melt into the bar (`.mari-pull-fadeout`, 220 ms). */
 const RETRACT_MELT_AT_MS = 440;
 /** The circle is caught at this share of the threshold below the bar, about where a pull lets go of it. */
-const RETRACT_CATCH_SHARE = 0.65;
+const RETRACT_CATCH_SHARE = 0.75;
 /** Shares of her window's fold: the circle starts to show, and it starts to rise. */
-const RETRACT_SHOW_AT = 0.45;
-const RETRACT_RISE_AT = 0.85;
+const RETRACT_SHOW_AT = 0.25;
+const RETRACT_RISE_AT = 0.45;
 /** The bar starts to reach down for the circle this long after the circle starts to rise. */
 const RETRACT_BAR_LAG_MS = 0;
 
