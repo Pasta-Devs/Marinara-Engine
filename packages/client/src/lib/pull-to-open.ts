@@ -374,6 +374,8 @@ export interface PullRetractFrom {
   y: number;
   /** The retract follows the fold's own progress: closing her window can hold the page up before the fold starts. */
   fold: Animation;
+  /** Her folding window, which travels up with the circle. */
+  picture?: HTMLElement;
 }
 
 let pullRetract: ((from: PullRetractFrom) => boolean) | null = null;

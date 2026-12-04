@@ -50,22 +50,25 @@ const DOCK: SpringSpec = [200, 27]; // the magnifier settles into the search fie
 const DIP: SpringSpec = [300, 18]; // the arm dip: down about 4 px, a hair back up, still
 const TILT: SpringSpec = [160, 14]; // her head leans with a sideways drag and rocks back once
 const MORPH: SpringSpec = [190, 24]; // M17: the circle becomes the present Mari (~0.4 s, a hint of overshoot)
-// The close in reverse (#10240), about a second in all, as long as the pull and its pop:
-const RETRACT_REACH: SpringSpec = [220, 29]; // the circle rises to where a pull lets go, the bar reaches down (~0.3 s)
-const RETRACT_REACH_MS = 220;
-const RETRACT_CATCH: SpringSpec = [170, 24]; // they meet and the sheet's waist fills out
-const RETRACT_HOLD_MS = 0;
-const RETRACT_SLURP: SpringSpec = [120, 22]; // the sheet draws her up into the bar, calm, no overshoot (~0.5 s)
-const RETRACT_SLURP_MS = 460;
-/** Into the slurp, the sheet starts to melt into the bar (`.mari-pull-fadeout`, 220 ms). */
-const RETRACT_MELT_AT_MS = 440;
-/** The circle is caught at this share of the threshold below the bar, about where a pull lets go of it. */
-const RETRACT_CATCH_SHARE = 0.75;
-/** Shares of her window's fold: the circle starts to show, and it starts to rise. */
+// The close in reverse (#10240): one swoosh up, each part starting while the one before still ends.
+/** Shares of her window's fold: the circle starts to show, and it starts to rise (the window travels up with it). */
 const RETRACT_SHOW_AT = 0.25;
 const RETRACT_RISE_AT = 0.45;
-/** The bar starts to reach down for the circle this long after the circle starts to rise. */
-const RETRACT_BAR_LAG_MS = 0;
+/** From her window all the way into the bar in one spring: no rest on the way, slowing only as it merges. */
+const RETRACT_SWOOSH: SpringSpec = [150, 24];
+/** The circle is caught at this share of the threshold below the bar, about where a pull lets go of it. */
+const RETRACT_CATCH_SHARE = 0.75;
+/**
+ * Share of the way up to the catch at which the bar starts to reach down for her (0: as she starts to rise). The bar
+ * and the circle's tail meet exactly as she passes the catch.
+ */
+const RETRACT_BAR_FROM = 0.3;
+const RETRACT_CATCH: SpringSpec = [170, 24]; // caught, the sheet's waist fills out
+const RETRACT_SHRINK: SpringSpec = [120, 22]; // the circle shrinks into the bar as the sheet draws her in
+/** After the catch: her portrait starts to fade, the sheet melts into the bar, and the overlay goes at the latest. */
+const RETRACT_FADE_AT_MS = 80;
+const RETRACT_MELT_AT_MS = 260;
+const RETRACT_HIDE_MS = 300;
 
 export type PullRetractPhase = "hold" | "show";
 
@@ -617,54 +620,62 @@ export function usePullToOpenOmnibar({
 
       const live = () => g.gesture === gesture && g.mode === "snap";
       const deadline = performance.now() + RETRACT_FOLD_DEADLINE_MS;
-      const settle = (motion: unknown, ms: number) => Promise.race([motion, wait(ms)]);
+      // Her window travels up with the circle, so the fold and the rise can overlap.
+      const shiftX = cx - from.x;
+      const follow = (y: number) => {
+        if (from.picture) from.picture.style.translate = `${px(shiftX)}px ${px(y - startY)}px`;
+      };
+      follow(startY);
       void (async () => {
-        // The circle shows as the window folds into it, then rises once the fold has nearly reached it.
         await foldReached(from.fold, RETRACT_SHOW_AT, live, deadline);
         if (!live()) return;
         setRetractPhase("show");
         await foldReached(from.fold, RETRACT_RISE_AT, live, deadline);
         if (!live()) return;
-        // It rises, drawn out a little upwards, while the bar reaches down for it: the remnant on the bar and the
-        // circle's tail grow towards the waist where they meet.
+        // One swoosh up. On the way, the bar reaches down and the circle draws out a tail; they meet as she passes the
+        // catch, and the two become one sheet without the circle slowing.
         g.remX = cx;
         g.remB = base;
+        const gap = Math.max(0, catchY - r - waistY);
+        const climb = Math.max(1, startY - catchY);
+        let caught = startY <= catchY;
+        let onCatch: () => void = () => {};
+        const catching = new Promise<void>((resolve) => (onCatch = resolve));
+        const stopFollowing = mv.y.on("change", (y) => {
+          if (!live()) return stopFollowing();
+          follow(y);
+          if (caught) return;
+          const way = clamp01((startY - y) / climb);
+          const reach = clamp01((way - RETRACT_BAR_FROM) / (1 - RETRACT_BAR_FROM));
+          mv.rem.jump(waistY * reach * reach * (3 - 2 * reach));
+          mv.tail.jump(gap * way * way);
+          if (way >= 1) {
+            caught = true;
+            onCatch();
+          }
+        });
         if (!g.calm) go(mv.pop, 0, POP, -3);
-        const barReach = () =>
-          live()
-            ? Promise.all([
-                go(mv.rem, waistY, RETRACT_REACH, 0),
-                go(mv.tail, Math.max(0, catchY - r - waistY), RETRACT_REACH, 0),
-              ])
-            : undefined;
-        await settle(
-          Promise.all([
-            go(mv.y, catchY, RETRACT_REACH, 0),
-            RETRACT_BAR_LAG_MS ? wait(RETRACT_BAR_LAG_MS).then(barReach) : barReach(),
-          ]),
-          RETRACT_BAR_LAG_MS + RETRACT_REACH_MS,
-        );
-        if (!live()) return;
-        // One sheet again, its waist still closed; it fills out ...
+        const swoosh = go(mv.y, 0, RETRACT_SWOOSH, 0);
+        if (caught) onCatch();
+        await catching;
+        if (!live()) return stopFollowing();
+        // Caught: one sheet, its waist filling out, drawing her into the bar and melting into it.
         g.detached = false;
         mv.rem.jump(0);
         mv.tail.jump(0);
-        mv.y.jump(catchY);
         mv.pinch.jump(1);
         go(mv.pinch, 0, RETRACT_CATCH, 0);
-        await wait(RETRACT_HOLD_MS);
-        if (!live()) return;
-        // ... and draws her up into the bar, melting into it at the end.
-        go(mv.radius, PULL_CIRCLE_MIN * 0.6, RETRACT_SLURP);
+        go(mv.radius, PULL_CIRCLE_MIN * 0.6, RETRACT_SHRINK);
         go(mv.base, PULL_CIRCLE_MIN + 10, BASE);
         go(mv.glow, 0, GLOW);
         window.setTimeout(() => {
           if (live()) go(mv.show, 0, SHOW);
-        }, 120);
+        }, RETRACT_FADE_AT_MS);
         window.setTimeout(() => {
           if (live()) for (const el of [els.glass, els.rim, els.shadow]) el?.classList.add("mari-pull-fadeout");
         }, RETRACT_MELT_AT_MS);
-        await settle(go(mv.y, 0, RETRACT_SLURP), RETRACT_SLURP_MS);
+        await Promise.race([swoosh, wait(RETRACT_HIDE_MS)]);
+        stopFollowing();
         if (live()) hide();
       })();
       return true;

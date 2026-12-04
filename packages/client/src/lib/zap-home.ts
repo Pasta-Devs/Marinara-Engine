@@ -256,7 +256,7 @@ export function zapMariHome(dialog: HTMLElement, close: () => void) {
   );
   const removePicture = () => picture.remove();
   fold.finished.then(removePicture, removePicture);
-  if (!retractPull({ x: from.left + x, y: from.top + y, fold })) {
+  if (!retractPull({ x: from.left + x, y: from.top + y, fold, picture })) {
     fold.cancel();
     shade?.remove();
     close();
