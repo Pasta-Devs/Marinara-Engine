@@ -442,16 +442,15 @@ export function CardSpritesTab({
     const cleanupSprites = visibleSprites.filter((sprite) => library.selected.includes(sprite.expression));
     if (cleanupSprites.length === 0) return;
 
-    const modeLabel = category === "full-body" ? "full-body" : "expression";
     if (
       !(await showConfirmDialog({
         title: localizeUi("ui.characters.spritestab.cleanSpriteBackgrounds"),
-        message: localizeUi("ui.characters.spritestab.cleanBackgroundsOnValue1SavedValue2SpriteValue3At", {
-          value1: cleanupSprites.length,
-          value2: modeLabel,
-          value3: cleanupSprites.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          value4: savedCleanupStrength,
-        }),
+        message: localizeUi(
+          category === "full-body"
+            ? "ui.cards.sprites.cleanup.confirmFullBody"
+            : "ui.cards.sprites.cleanup.confirmExpression",
+          { count: cleanupSprites.length, strength: savedCleanupStrength },
+        ),
         confirmLabel: localizeUi("ui.characters.spritestab.clean"),
       }))
     ) {
@@ -469,27 +468,16 @@ export function CardSpritesTab({
 
       if (result.processed > 0) {
         setLastCleanupBackupId(result.backupId ?? null);
-        const engineDetails =
+        const cleanedKey =
           result.backgroundRemoverProcessed && result.builtinProcessed
-            ? ` with automatic matte cleanup and AI fallback`
+            ? "ui.cards.sprites.cleanup.cleanedMatteAndAi"
             : result.backgroundRemoverProcessed
-              ? ` with AI fallback`
-              : ` with automatic matte cleanup`;
-        toast.success(
-          localizeUi("ui.characters.spritestab.cleanedValue1SavedSpriteValue2Value3", {
-            value1: result.processed,
-            value2: result.processed === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            value3: engineDetails,
-          }),
-        );
+              ? "ui.cards.sprites.cleanup.cleanedAi"
+              : "ui.cards.sprites.cleanup.cleanedMatte";
+        toast.success(localizeUi(cleanedKey, { count: result.processed }));
       }
       if (result.failed.length > 0) {
-        toast.warning(
-          localizeUi("ui.characters.spritestab.value1SpriteValue2CouldNotBeCleaned", {
-            value1: result.failed.length,
-            value2: result.failed.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
-        );
+        toast.warning(localizeUi("ui.cards.sprites.cleanup.cleanFailed", { count: result.failed.length }));
       }
     } catch (err: any) {
       toast.error(err?.message || localizeUi("ui.characters.spritestab.failedToCleanSavedSprites"));
@@ -508,20 +496,10 @@ export function CardSpritesTab({
         backupId: lastCleanupBackupId,
       });
       if (result.restored > 0) {
-        toast.success(
-          localizeUi("ui.characters.spritestab.restoredValue1SpriteValue2FromTheCleanupBackup", {
-            value1: result.restored,
-            value2: result.restored === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
-        );
+        toast.success(localizeUi("ui.cards.sprites.cleanup.restored", { count: result.restored }));
       }
       if (result.failed.length > 0) {
-        toast.warning(
-          localizeUi("ui.characters.spritestab.value1SpriteValue2CouldNotBeRestored", {
-            value1: result.failed.length,
-            value2: result.failed.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
-        );
+        toast.warning(localizeUi("ui.cards.sprites.cleanup.restoreFailed", { count: result.failed.length }));
       } else {
         setLastCleanupBackupId((current) => (current === lastCleanupBackupId ? null : current));
       }
