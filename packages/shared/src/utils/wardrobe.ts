@@ -552,7 +552,7 @@ export function wardrobeHintBlock(name: string, matched: readonly WardrobeTrigge
 
 /** The first line of `<current_wardrobe>`, said once for everyone listed (#10170; Forms #10255). */
 export const CURRENT_WARDROBE_HEADER =
-  "What these characters wear, or have turned into, in this chat now. A form replaces that character's appearance; an outfit replaces the clothing in it.";
+  "What these characters wear, or have turned into, in this chat now. A form changes that character's appearance; an outfit replaces the clothing in it.";
 
 /** The sprite folder the worn Form or Outfit links, or null: the Form's wins and is locked (#10076). */
 export function wardrobeSpriteLink(active: ActiveWardrobe): WardrobeSpriteLink | null {
