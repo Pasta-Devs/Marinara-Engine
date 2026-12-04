@@ -153,6 +153,25 @@ function mergeNestedRecord(current: Record<string, unknown>, patch: Record<strin
 }
 
 type CharacterDataUpdate = Partial<CharacterData> | UpdateCharacterInput["data"];
+
+/**
+ * Extension keys whose value is one whole setting, for either library: a write replaces it instead of merging into
+ * it, so a key dropped from it (a ruleset sheet, a tracker paint field, a status bar) is really gone. `null` clears.
+ */
+export const WHOLE_VALUE_CARD_EXTENSIONS = [
+  "trackerCardColors",
+  "personaStats",
+  "rpgStats",
+  "rulesetSheets",
+  "classic",
+  "combatIcon",
+  "avatarCrop",
+] as const;
+
+/** A blank version label counts as "1.0", as a persona's always did. */
+export function cardVersionLabel(version: unknown): string {
+  return typeof version === "string" && version.trim() ? version.trim() : "1.0";
+}
 const defaultCharacterExtensions = characterExtensionsSchema.parse({});
 const defaultCharacterBook = characterBookSchema.parse({});
 
@@ -163,10 +182,19 @@ function mergeCharacterData(
 ): CharacterData {
   const merged = { ...current, ...data } as CharacterData;
   if ((options?.mergeExtensions ?? true) !== false && isRecord(data.extensions)) {
-    merged.extensions = mergeNestedRecord(
+    const patch = data.extensions as Record<string, unknown>;
+    const extensions = mergeNestedRecord(
       isRecord(current.extensions) ? current.extensions : defaultCharacterExtensions,
-      data.extensions,
-    ) as CharacterData["extensions"];
+      patch,
+    );
+    for (const key of WHOLE_VALUE_CARD_EXTENSIONS) {
+      if (!Object.hasOwn(patch, key)) continue;
+      if (patch[key] === null) delete extensions[key];
+      else extensions[key] = patch[key];
+    }
+    // Conversation behavior merges sparsely (the update schema allows a partial one); null clears it.
+    if (patch.convoBehavior === null) delete extensions.convoBehavior;
+    merged.extensions = extensions as CharacterData["extensions"];
   }
   if (isRecord(data.character_book)) {
     merged.character_book = mergeNestedRecord(
@@ -691,7 +719,7 @@ async function insertCharacterVersionSnapshot(database: DB, existing: CharacterR
     data: JSON.stringify(currentData),
     comment: existing.comment ?? "",
     avatarPath: existing.avatarPath ?? null,
-    version: currentData.character_version ?? "",
+    version: cardVersionLabel(currentData.character_version),
     source: options?.source ?? "manual",
     reason: options?.reason ?? "",
     createdAt: options?.createdAt ?? existing.updatedAt ?? now(),
@@ -1055,7 +1083,7 @@ export function createCharactersStorage(db: DB) {
             createdAt: existing.updatedAt ?? options?.updatedAt ?? null,
           });
           if (versionedContentChanged && !requestedVersionChanged) {
-            merged = { ...merged, character_version: bumpCardVersion(currentData.character_version) };
+            merged = { ...merged, character_version: bumpCardVersion(cardVersionLabel(currentData.character_version)) };
           }
         }
         const updatedAt = normalizeTimestampOverrides({
@@ -1116,13 +1144,23 @@ export function createCharactersStorage(db: DB) {
       });
     },
 
-    async updateAvatar(id: string, avatarPath: string | null) {
+    /**
+     * Point the card at another avatar file (or none). With `clearCrop`, a changed avatar also drops the saved crop,
+     * which was framed for the old picture.
+     */
+    async updateAvatar(id: string, avatarPath: string | null, options: { clearCrop?: boolean } = {}) {
       return withAvatarFileLifecycleLock(() =>
         db.transaction(async (tx) => {
           const rows = await tx.select().from(characters).where(eq(characters.id, id));
           const existing = rows[0];
           if (!existing) return null;
-          const currentData = normalizeCharacterData(parseCharacterData(existing.data));
+          let currentData = normalizeCharacterData(parseCharacterData(existing.data));
+          const changed = existing.avatarPath !== avatarPath;
+          const clearCrop = changed && !!options.clearCrop && currentData.extensions?.avatarCrop !== undefined;
+          if (clearCrop) {
+            const { avatarCrop: _crop, ...extensions } = currentData.extensions;
+            currentData = { ...currentData, extensions: extensions as CharacterData["extensions"] };
+          }
           const versioningEnabled = characterVersioningEnabled(currentData);
           if (existing.avatarPath !== avatarPath && versioningEnabled) {
             await insertCharacterVersionSnapshot(tx, existing, {
@@ -1138,10 +1176,12 @@ export function createCharactersStorage(db: DB) {
                 ? {
                     data: JSON.stringify({
                       ...currentData,
-                      character_version: bumpCardVersion(currentData.character_version),
+                      character_version: bumpCardVersion(cardVersionLabel(currentData.character_version)),
                     }),
                   }
-                : {}),
+                : clearCrop
+                  ? { data: JSON.stringify(currentData) }
+                  : {}),
               updatedAt: now(),
             })
             .where(eq(characters.id, id));

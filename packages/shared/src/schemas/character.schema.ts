@@ -193,7 +193,8 @@ export const createCharacterSchema = z.object({
 const updateCharacterExtensionsSchema = partialInput(characterExtensionsSchema).extend({
   // Keep nested updates sparse, while supplied fields still validate normally.
   depth_prompt: partialInput(depthPromptSchema).optional(),
-  convoBehavior: partialInput(convoBehaviorConfigSchema).optional(),
+  // null clears it (a persona's conversation behavior could always be cleared this way).
+  convoBehavior: partialInput(convoBehaviorConfigSchema).nullable().optional(),
 });
 
 export const updateCharacterSchema = z.object({

@@ -20,6 +20,7 @@ import {
   personaCreateInputSchema,
   personaLocalPaintSchema,
   personaUpdateInputSchema,
+  avatarCropSchema,
   normalizeTrackerCardColorConfig,
   trackerCardColorConfigSchema,
   PROFESSOR_MARI_ID,
@@ -231,19 +232,6 @@ const bakeGreetingImagesSchema = z.object({
     .default([]),
 });
 type UploadedMultipartFile = NonNullable<Awaited<ReturnType<FastifyRequest["file"]>>>;
-
-function applyTrackerCardPaint(currentValue: unknown, paint: Record<string, unknown>, preserveStatIcons = true) {
-  const current = parseCharacterDataRecord(currentValue);
-  const next = { ...paint };
-  const preservedKeys = preserveStatIcons
-    ? (["portraitFocusX", "portraitFocusY", "portraitZoom", "statIcons"] as const)
-    : (["portraitFocusX", "portraitFocusY", "portraitZoom"] as const);
-  for (const key of preservedKeys) {
-    if (Object.hasOwn(current, key)) next[key] = current[key];
-    else delete next[key];
-  }
-  return next;
-}
 
 // Exactly { mode: "chat" } is the bare-chat clear sentinel: it clears paint/stat-icon state while preserving stored portrait framing.
 function isTrackerCardClear(value: unknown): boolean {
@@ -1446,6 +1434,93 @@ function canonicalizePersonaForExport(stored: PersonaCardRow): {
   return { row, usesFallbackName };
 }
 
+/** The card paint keys checked like a persona's: one solid colour or one local gradient, never `url(…)` and the like. */
+const CARD_PAINT_KEYS = ["nameColor", "dialogueColor", "boxColor"] as const;
+
+function decodedJson(value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  try {
+    return JSON.parse(value) as unknown;
+  } catch {
+    return Symbol.for("invalid-json");
+  }
+}
+
+/**
+ * Why a card may not store this extensions patch, or null when it may. Only values the patch changes are checked, so a
+ * card whose stored value predates the check can still be saved whole; `null` and `""` clear. Applies to both
+ * libraries: persona colours were always checked, character colours now are too.
+ */
+export function refusedCardExtensionWrite(currentValue: unknown, patchValue: unknown): string | null {
+  const patch = parseCharacterDataRecord(patchValue);
+  const current = parseCharacterDataRecord(currentValue);
+  const changed = (key: string) =>
+    Object.hasOwn(patch, key) &&
+    patch[key] !== null &&
+    patch[key] !== "" &&
+    JSON.stringify(patch[key]) !== JSON.stringify(current[key]);
+  for (const key of CARD_PAINT_KEYS) {
+    if (changed(key) && !personaLocalPaintSchema.safeParse(patch[key]).success) {
+      return `${key} must be a solid color or one local gradient`;
+    }
+  }
+  if (
+    changed("trackerCardColors") &&
+    !trackerCardColorConfigSchema.safeParse(decodedJson(patch.trackerCardColors)).success
+  ) {
+    return "trackerCardColors contains invalid values";
+  }
+  if (changed("avatarCrop") && !avatarCropSchema.safeParse(decodedJson(patch.avatarCrop)).success) {
+    return "avatarCrop is not a valid crop";
+  }
+  return null;
+}
+
+type TrackerCardColorsWrite = { paint: Record<string, unknown> } | { portrait: Record<string, unknown> };
+
+/** A tracker-card colours request: exactly one of `paint` (the colours) or `portrait` (the framing). */
+function parseTrackerCardColorsWrite(body: unknown): TrackerCardColorsWrite | { error: string; issues?: unknown } {
+  const record = (body ?? {}) as { paint?: unknown; portrait?: unknown };
+  const hasPaint = record.paint !== undefined,
+    hasPortrait = record.portrait !== undefined;
+  if (hasPaint === hasPortrait) return { error: "Provide exactly one tracker-card paint or portrait update" };
+  if (hasPaint) {
+    if (!record.paint || typeof record.paint !== "object" || Array.isArray(record.paint))
+      return { error: "Tracker-card paint must be a JSON object" };
+    const parsed = trackerCardColorConfigSchema.safeParse(record.paint);
+    if (!parsed.success) return { error: "Tracker-card paint contains invalid values", issues: parsed.error.issues };
+    return { paint: parsed.data as Record<string, unknown> };
+  }
+  if (!record.portrait || typeof record.portrait !== "object" || Array.isArray(record.portrait))
+    return { error: "Tracker-card portrait values must be finite numbers" };
+  const parsed = trackerCardColorConfigSchema.safeParse(record.portrait);
+  if (
+    !parsed.success ||
+    parsed.data.portraitFocusX === undefined ||
+    parsed.data.portraitFocusY === undefined ||
+    parsed.data.portraitZoom === undefined
+  ) {
+    return {
+      error: "Tracker-card portrait contains invalid values",
+      ...(parsed.success ? {} : { issues: parsed.error.issues }),
+    };
+  }
+  return {
+    portrait: {
+      portraitFocusX: parsed.data.portraitFocusX,
+      portraitFocusY: parsed.data.portraitFocusY,
+      portraitZoom: parsed.data.portraitZoom,
+    },
+  };
+}
+
+/** The stored tracker-card colours after a paint or portrait write (either stored shape in). */
+function applyTrackerCardColorsWrite(currentValue: unknown, write: TrackerCardColorsWrite) {
+  return "paint" in write
+    ? applyPersonaTrackerCardPaint(currentValue, write.paint)
+    : normalizeTrackerCardColorConfig({ ...parseCharacterDataRecord(currentValue), ...write.portrait });
+}
+
 export async function validateCharacterGalleryReferences<T extends Record<string, unknown>>(
   characterId: string,
   characterDataUpdate: T,
@@ -2352,12 +2427,14 @@ export async function charactersRoutes(app: FastifyInstance) {
     // in flight wins. Checked inside the per-character queue to stay atomic.
     const requireEmptySummary = body.requireEmptySummary === true;
     const characterDataUpdate = update.data ?? {};
-    const result = await withCharacterUpdateQueue(req.params.id, async () => {
+    const result = await withCardUpdateQueue(req.params.id, async () => {
+      const current = await storage.getById(req.params.id);
+      const currentData = current ? (parseCharacterDataRecord(current.data) as Partial<CharacterData>) : undefined;
       if (requireEmptySummary) {
-        const current = await storage.getById(req.params.id);
-        const currentData = current ? (parseCharacterDataRecord(current.data) as Partial<CharacterData>) : undefined;
         if (typeof currentData?.summary === "string" && currentData.summary.trim()) return "summary-exists" as const;
       }
+      const refused = refusedCardExtensionWrite(currentData?.extensions, characterDataUpdate.extensions);
+      if (refused) return { refused };
       const validatedDataUpdate = await validateCharacterGalleryReferences(
         req.params.id,
         characterDataUpdate,
@@ -2371,42 +2448,28 @@ export async function charactersRoutes(app: FastifyInstance) {
       });
     });
     if (result === "summary-exists") return reply.status(409).send({ error: "Character already has a summary" });
+    if (result && "refused" in result) return reply.status(400).send({ error: result.refused });
     return result;
   });
 
-  app.patch<{ Params: { id: string }; Body: { paint?: unknown } }>("/:id/tracker-card-colors", async (req, reply) => {
-    const body = req.body;
-    if (
-      !body ||
-      typeof body !== "object" ||
-      Array.isArray(body) ||
-      !Object.hasOwn(body, "paint") ||
-      Object.keys(body).length !== 1 ||
-      body.paint === null ||
-      typeof body.paint !== "object" ||
-      Array.isArray(body.paint)
-    ) {
-      return reply.status(400).send({ error: "Tracker-card paint must be a JSON object" });
-    }
-
-    const updated = await withCharacterUpdateQueue(req.params.id, async () => {
+  app.patch<{ Params: { id: string } }>("/:id/tracker-card-colors", async (req, reply) => {
+    const write = parseTrackerCardColorsWrite(req.body);
+    if ("error" in write) return reply.status(400).send(write);
+    const updated = await withCardUpdateQueue(req.params.id, async () => {
       const char = await storage.getById(req.params.id);
       if (!char) return null;
-      const currentData = parseCharacterDataRecord(char.data);
-      const currentExtensions =
-        currentData.extensions && typeof currentData.extensions === "object" && !Array.isArray(currentData.extensions)
-          ? (currentData.extensions as Record<string, unknown>)
-          : {};
-
-      const trackerCardColors = JSON.stringify(
-        applyTrackerCardPaint(currentExtensions.trackerCardColors, body.paint as Record<string, unknown>),
+      const currentExtensions = parseCharacterDataRecord(parseCharacterDataRecord(char.data).extensions);
+      const trackerCardColors = JSON.stringify(applyTrackerCardColorsWrite(currentExtensions.trackerCardColors, write));
+      return storage.update(
+        req.params.id,
+        { extensions: { trackerCardColors } } as unknown as Partial<CharacterData>,
+        undefined,
+        {
+          skipVersionSnapshot: true,
+          versionSource: "settings-tracker-card-colors",
+          mergeExtensions: true,
+        },
       );
-      const extensions: Record<string, unknown> = { trackerCardColors };
-      return storage.update(req.params.id, { extensions } as Partial<CharacterData>, undefined, {
-        skipVersionSnapshot: true,
-        versionSource: "settings-tracker-card-colors",
-        mergeExtensions: true,
-      });
     });
     if (!updated) return notFound(reply, "Character not found");
     return updated;
@@ -2991,7 +3054,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     let avatarPath: string | null = null;
     try {
       avatarPath = await copyGalleryImageToAvatar("character", id, image.filePath, image.id);
-      const updated = await withCardUpdateQueue(id, () => storage.updateAvatar(id, avatarPath));
+      const updated = await withCardUpdateQueue(id, () => storage.updateAvatar(id, avatarPath, { clearCrop: true }));
       if (!updated) {
         await removeUnattachedAvatarFile({ avatarPath });
         return notFound(reply, "Character not found");
@@ -3390,9 +3453,19 @@ export async function charactersRoutes(app: FastifyInstance) {
     try {
       await mkdir(avatarsDir, { recursive: true });
       await writeFile(filepath, imageBuffer);
-      const characterData =
-        body.data === undefined ? {} : (updateCharacterSchema.parse({ data: body.data }).data ?? {});
-      const updated = await withCharacterUpdateQueue(id, async () => {
+      const parsedData = body.data === undefined ? {} : (updateCharacterSchema.parse({ data: body.data }).data ?? {});
+      const sentExtensions = parseCharacterDataRecord(parsedData.extensions);
+      // A new picture drops the crop framed for the old one, unless this request sets the crop itself.
+      const characterData = Object.hasOwn(sentExtensions, "avatarCrop")
+        ? parsedData
+        : { ...parsedData, extensions: { ...sentExtensions, avatarCrop: null } };
+      const updated = await withCardUpdateQueue(id, async () => {
+        const current = await storage.getById(id);
+        const refused = refusedCardExtensionWrite(
+          current ? parseCharacterDataRecord(current.data).extensions : undefined,
+          characterData.extensions,
+        );
+        if (refused) return { refused };
         const validatedData = await validateCharacterGalleryReferences(id, characterData, (imageId) =>
           characterGallery.getById(imageId),
         );
@@ -3400,9 +3473,9 @@ export async function charactersRoutes(app: FastifyInstance) {
           versionReason: body.data === undefined ? "Avatar update" : "Character card and avatar update",
         });
       });
-      if (!updated) {
+      if (!updated || "refused" in updated) {
         await removeUnattachedAvatarFile({ avatarPath });
-        return notFound(reply, "Character not found");
+        return updated ? reply.status(400).send({ error: updated.refused }) : notFound(reply, "Character not found");
       }
       return updated;
     } catch (error) {
@@ -3416,7 +3489,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     const char = await storage.getById(id);
     if (!char) return notFound(reply, "Character not found");
 
-    const updated = await withCardUpdateQueue(id, () => storage.updateAvatar(id, null));
+    const updated = await withCardUpdateQueue(id, () => storage.updateAvatar(id, null, { clearCrop: true }));
     return updated ?? notFound(reply, "Character not found");
   });
 
@@ -3573,52 +3646,12 @@ export async function charactersRoutes(app: FastifyInstance) {
   });
 
   app.patch<{ Params: { id: string } }>("/personas/:id/tracker-card-colors", async (req, reply) => {
-    const body = (req.body ?? {}) as { paint?: unknown; portrait?: unknown };
-    const hasPaint = body.paint !== undefined,
-      hasPortrait = body.portrait !== undefined;
-    if (hasPaint === hasPortrait)
-      return reply.status(400).send({ error: "Provide exactly one tracker-card paint or portrait update" });
-    let paint: Record<string, unknown> | null = null;
-    let portrait: Record<string, unknown> | null = null;
-    if (hasPaint) {
-      if (!body.paint || typeof body.paint !== "object" || Array.isArray(body.paint))
-        return reply.status(400).send({ error: "Tracker-card paint must be a JSON object" });
-      const parsed = trackerCardColorConfigSchema.safeParse(body.paint);
-      if (!parsed.success)
-        return reply
-          .status(400)
-          .send({ error: "Tracker-card paint contains invalid values", issues: parsed.error.issues });
-      paint = parsed.data as Record<string, unknown>;
-    } else {
-      if (!body.portrait || typeof body.portrait !== "object" || Array.isArray(body.portrait))
-        return reply.status(400).send({ error: "Tracker-card portrait values must be finite numbers" });
-      const parsed = trackerCardColorConfigSchema.safeParse(body.portrait);
-      if (
-        !parsed.success ||
-        parsed.data.portraitFocusX === undefined ||
-        parsed.data.portraitFocusY === undefined ||
-        parsed.data.portraitZoom === undefined
-      ) {
-        return reply.status(400).send({
-          error: "Tracker-card portrait contains invalid values",
-          ...(parsed.success ? {} : { issues: parsed.error.issues }),
-        });
-      }
-      portrait = {
-        portraitFocusX: parsed.data.portraitFocusX,
-        portraitFocusY: parsed.data.portraitFocusY,
-        portraitZoom: parsed.data.portraitZoom,
-      };
-    }
-    const updated = await withPersonaUpdateQueue(req.params.id, async () => {
+    const write = parseTrackerCardColorsWrite(req.body);
+    if ("error" in write) return reply.status(400).send(write);
+    const updated = await withCardUpdateQueue(req.params.id, async () => {
       const current = await storage.getPersona(req.params.id);
       if (!current) return null;
-      const next = paint
-        ? applyPersonaTrackerCardPaint(flatPersonaRow(current).trackerCardColors, paint)
-        : normalizeTrackerCardColorConfig({
-            ...parseCharacterDataRecord(flatPersonaRow(current).trackerCardColors),
-            ...portrait!,
-          });
+      const next = applyTrackerCardColorsWrite(flatPersonaRow(current).trackerCardColors, write);
       return storage.updatePersona(
         req.params.id,
         personaWriteFromEncoded({ trackerCardColors: JSON.stringify(next) }),
