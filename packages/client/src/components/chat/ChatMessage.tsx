@@ -3139,10 +3139,17 @@ export const ChatMessage = memo(function ChatMessage({
         const expressionUrl = expressionAvatarResolver?.(message, id) ?? null;
         const url = expressionUrl ?? info?.avatarUrl ?? reference?.avatarUrl;
         if (!url) return null;
+        // The crop comes with its picture: a worn wardrobe picture (#10274) without a crop must not take the
+        // reference avatar's.
+        const crop = expressionUrl
+          ? null
+          : info?.avatarUrl
+            ? (info.avatarCrop ?? null)
+            : normalizeAvatarCrop(reference?.avatarCrop);
         return {
           id,
           url,
-          crop: expressionUrl ? null : (info?.avatarCrop ?? normalizeAvatarCrop(reference?.avatarCrop)),
+          crop,
           nameColor: info?.nameColor || fallbackPalette[index % fallbackPalette.length]!,
         };
       })
