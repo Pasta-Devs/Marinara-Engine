@@ -145,9 +145,14 @@ function handleCardCallClipTimeUpdate(
   clip: CharacterGalleryClip,
   options?: { loop?: boolean },
 ) {
+  const start = readClipTrimStart(clip);
+  // The looping trim preview wraps to 0 at the natural end; a playing preview goes back to the trim start.
+  if (options?.loop && !video.paused && video.currentTime < start - 0.03) {
+    video.currentTime = start;
+    return;
+  }
   const end = readClipTrimEnd(clip);
   if (end === null || video.currentTime < end - 0.03) return;
-  const start = readClipTrimStart(clip);
   // A playing preview that reaches the natural end still reads as playing here; a paused scrub never does.
   const wasPlaying = !video.paused;
   video.currentTime = start;
@@ -816,7 +821,7 @@ export function CardCallClipsGallery({
   cardName?: string;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const fallbackName = CARD_GALLERY_COPY[library].fallbackName;
+  const fallbackName = localizeUi(CARD_GALLERY_COPY[library].fallbackName);
   const { data, isLoading } = useCardGalleryClips(library, cardId);
   const generateCallClips = useGenerateCardCallVideoClips(library, cardId);
   const generateCustomCallClip = useGenerateCardCustomCallVideoClip(library, cardId);
@@ -1089,8 +1094,7 @@ export function CardCallClipsGallery({
               {localizeUi("ui.characters.charactercallclipsgallery.noCallClipsYet")}
             </p>
             <p className="mt-0.5 text-xs text-[var(--muted-foreground)]/60">
-              {localizeUi("ui.characters.charactercallclipsgallery.generateOrUploadVideoCallLoopsFor")}{" "}
-              {cardName || fallbackName}.
+              {localizeUi("ui.cards.gallery.noCallClipsHint", { name: cardName || fallbackName })}
             </p>
           </div>
         </div>
@@ -1254,6 +1258,7 @@ function CardClipTrimModal({
             key={clip.id}
             src={clip.url}
             controls
+            loop
             muted
             playsInline
             preload="metadata"
