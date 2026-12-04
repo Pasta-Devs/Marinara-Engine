@@ -3,6 +3,7 @@ import { lstat, mkdir, open, writeFile, unlink } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import {
+  avatarCropSchema,
   LOREBOOK_ENTRY_IMAGE_PATH_PATTERN,
   MAX_LOREBOOK_ENTRY_IMAGES,
   type LorebookEntryImage,
@@ -92,6 +93,19 @@ export async function readLorebookImageDataUrl(
   }
 }
 
+/** A picture's wardrobe marks (#10229 outfit only, #10274 avatar and its crop), kept through export and import. */
+type PictureFlags = Pick<LorebookEntryImage, "outfitOnly" | "asAvatar" | "avatarCrop">;
+
+function pictureFlags(image: unknown): PictureFlags {
+  const raw = image && typeof image === "object" ? (image as Record<string, unknown>) : {};
+  const crop = raw.asAvatar === true ? avatarCropSchema.safeParse(raw.avatarCrop) : null;
+  return {
+    ...(raw.outfitOnly === true ? { outfitOnly: true as const } : {}),
+    ...(raw.asAvatar === true ? { asAvatar: true as const } : {}),
+    ...(crop?.success ? { avatarCrop: crop.data } : {}),
+  };
+}
+
 /** Both lorebook export formats carry bytes rather than another installation's paths. */
 export async function embedLorebookImages(
   entries: Array<Record<string, unknown>>,
@@ -99,7 +113,7 @@ export async function embedLorebookImages(
 ) {
   const portable: Array<Record<string, unknown>> = [];
   for (const entry of entries) {
-    const images: Array<{ dataUrl: string; caption: string; outfitOnly?: true }> = [];
+    const images: Array<{ dataUrl: string; caption: string } & PictureFlags> = [];
     for (const image of (entry.images ?? []) as LorebookEntryImage[]) {
       const dataUrl = await readLorebookImageDataUrl(image.path, exportBudget);
       // A missing file is already lost; skipping it keeps the rest of the export usable.
@@ -107,14 +121,14 @@ export async function embedLorebookImages(
         logger.warn("[lorebooks] Skipping missing reference image %s for entry %s", image.path, String(entry.name));
         continue;
       }
-      images.push({ dataUrl, caption: image.caption, ...(image.outfitOnly ? { outfitOnly: true as const } : {}) });
+      images.push({ dataUrl, caption: image.caption, ...pictureFlags(image) });
     }
     portable.push({ ...entry, images });
   }
   return portable;
 }
 
-type DecodedLorebookImage = { caption: string; outfitOnly?: true } & ({ dataUrl: string } | { path: string });
+type DecodedLorebookImage = { caption: string } & PictureFlags & ({ dataUrl: string } | { path: string });
 
 /** Validate before writing; retain existing data URLs so imports do not hold decoded buffers for every entry. */
 export async function decodeLorebookImages(value: unknown, allowLocalPaths = false): Promise<DecodedLorebookImage[]> {
@@ -124,7 +138,7 @@ export async function decodeLorebookImages(value: unknown, allowLocalPaths = fal
     value.map(async (image: unknown): Promise<DecodedLorebookImage> => {
       if (!image || typeof image !== "object") throw new Error("Invalid reference image");
       const { dataUrl, path, caption = "" } = image as Record<string, unknown>;
-      const flags = (image as Record<string, unknown>).outfitOnly === true ? { outfitOnly: true as const } : {};
+      const flags = pictureFlags(image);
       if (allowLocalPaths && typeof path === "string" && typeof caption === "string" && caption.length <= 500) {
         if (!(await readLorebookImageDataUrl(path))) throw new Error("Missing local reference image");
         return { path, caption, ...flags };
@@ -154,7 +168,7 @@ export async function saveDecodedLorebookImages(decoded: DecodedLorebookImage[])
         images.push({
           ...(await saveLorebookImage(buffer)),
           caption: image.caption,
-          ...(image.outfitOnly ? { outfitOnly: true as const } : {}),
+          ...pictureFlags(image),
         });
       }
     }
