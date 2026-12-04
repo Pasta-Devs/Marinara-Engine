@@ -2,6 +2,7 @@
 // Form decides (its picture or the plain avatar); an Outfit's picture shows only when no Form is worn.
 import assert from "node:assert/strict";
 import {
+  activeWardrobeReferenceImages,
   cardWardrobe,
   chatWardrobeAvatar,
   normalizeWardrobeItems,
@@ -77,8 +78,8 @@ const normalized = normalizeWardrobeItems({
       images: [
         { path: path(1), caption: "", asAvatar: true, avatarCrop: { srcX: 2, srcY: 0, srcWidth: 1, srcHeight: 1 } },
         { path: path(2), caption: "", asAvatar: true, avatarCrop: crop },
-        { path: path(3), caption: "", avatarCrop: crop },
-        { path: path(4), caption: "", asAvatar: "yes" },
+        { path: path(3), caption: "", avatarCrop: crop, notReference: true },
+        { path: path(4), caption: "", asAvatar: "yes", notReference: "no" },
       ],
     },
   ],
@@ -88,10 +89,32 @@ assert.deepEqual(
   [
     { path: path(1), caption: "", asAvatar: true },
     { path: path(2), caption: "" },
-    { path: path(3), caption: "" },
+    { path: path(3), caption: "", notReference: true },
     { path: path(4), caption: "" },
   ],
   "the first marked picture stays the avatar; a crop outside the picture and the extra marks drop",
+);
+
+// A picture kept out of the references (only the avatar) never reaches image generation; an item whose pictures are
+// all kept out sends the usual reference.
+const projected = {
+  extensions: {
+    wardrobeActive: {
+      form: {
+        name: "Wolf",
+        images: [
+          { path: path(1), caption: "", asAvatar: true, notReference: true },
+          { path: path(2), caption: "sheet" },
+        ],
+      },
+      outfit: { name: "Coat", images: [{ path: path(3), caption: "", asAvatar: true, notReference: true }] },
+    },
+  },
+};
+assert.deepEqual(
+  activeWardrobeReferenceImages(projected),
+  [{ mode: "transformation", name: "Wolf", images: [{ path: path(2), caption: "sheet" }] }],
+  "only reference pictures; the sheet becomes the Form's first reference",
 );
 
 // The card row's wardrobe, from the storage column's JSON string or an object.

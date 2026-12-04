@@ -6,7 +6,7 @@
  * On an outfit a tag can also be a keyword (#10176): clicking the chip toggles it, and a keyword chip takes the selected
  * chip style (`mari-chrome-control--selected`, as on the Add button) with a key icon. The help text says so.
  */
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { KeyRound, Tag, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { normalizeWardrobeTags, WARDROBE_TAG_MAX, WARDROBE_TAGS_MAX } from "@marinara-engine/shared";
@@ -36,11 +36,24 @@ function TagIcon({ keyword }: { keyword: boolean }) {
 }
 
 /** The chips shown on a folded item, so a long wardrobe can be scanned by tag; keywords glow here too. */
-export function WardrobeItemTagChips({ tags, triggerTags }: { tags: string[]; triggerTags?: string[] }) {
+/**
+ * A folded item's tags. `leading` goes first (the kind badge, which leaves the row on phones, #10274); with no tags the
+ * line shows only on phones.
+ */
+export function WardrobeItemTagChips({
+  tags,
+  triggerTags,
+  leading,
+}: {
+  tags: string[];
+  triggerTags?: string[];
+  leading?: ReactNode;
+}) {
   const { t } = useTranslation();
-  if (tags.length === 0) return null;
+  if (tags.length === 0 && !leading) return null;
   return (
-    <div className="flex flex-wrap gap-1.5 pl-[2.875rem]">
+    <div className={cn("flex flex-wrap gap-1.5 sm:pl-[5.25rem]", tags.length === 0 && "sm:hidden")}>
+      {leading}
       {tags.map((tag) => {
         const keyword = isKeyword(triggerTags, tag);
         return (

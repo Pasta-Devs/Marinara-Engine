@@ -154,6 +154,8 @@ export interface LorebookEntryImage {
   asAvatar?: true;
   /** The avatar crop of an `asAvatar` picture (#10274). */
   avatarCrop?: AvatarCrop;
+  /** Wardrobe pictures (#10274): not sent to image generation as a reference. */
+  notReference?: true;
 }
 
 /**

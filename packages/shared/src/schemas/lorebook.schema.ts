@@ -105,6 +105,11 @@ export const lorebookEntryImageSchema = z.object({
   asAvatar: z.literal(true).optional().catch(undefined),
   /** The avatar crop of an `asAvatar` picture (#10274). Lenient: a bad crop shows the whole picture. */
   avatarCrop: avatarCropSchema.optional().catch(undefined),
+  /**
+   * Wardrobe pictures (#10274): kept out of image generation's references, e.g. a picture that is only the avatar.
+   * Absent means a reference, so pictures stored before it keep sending.
+   */
+  notReference: z.literal(true).optional().catch(undefined),
 });
 
 const lorebookGeneratedBySchema = z

@@ -7,7 +7,7 @@
  * Tags (#10142) copy the character Metadata tab's Tags field (WardrobeItemTags).
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronRight, Crop, Plus, Star, Trash2 } from "lucide-react";
+import { ChevronRight, Crop, Plus, Star, Trash2, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   WARDROBE_ITEM_DESCRIPTION_MAX,
@@ -238,6 +238,22 @@ function WardrobeItemField({
     }
   };
   const [tab, setTab] = useState<AppearanceTab>("prose");
+  // Bumped by the row's avatar slot: opens the item's Images and scrolls there (#10274).
+  const [imagesSignal, setImagesSignal] = useState(0);
+  // Folding forgets it, so opening the item again with the chevron doesn't jump to Images.
+  useEffect(() => {
+    if (!open) setImagesSignal(0);
+  }, [open]);
+  const kindBadge = (className: string) => (
+    <span
+      className={cn(
+        "shrink-0 items-center rounded-full border border-[var(--border)] px-2 py-0.5 text-[0.6875rem] font-medium text-[var(--muted-foreground)]",
+        className,
+      )}
+    >
+      {t(outfit ? "ui.cards.wardrobe.modeOutfit" : "ui.cards.wardrobe.modeTransformation")}
+    </span>
+  );
   const imageTags: AppearanceImageTagsState = {
     enabled: item.imageTagsEnabled === true,
     value: item.imageTags ?? "",
@@ -281,18 +297,28 @@ function WardrobeItemField({
       data-wardrobe-item={item.id}
       className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/40 p-3"
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-semibold">
+      {/* Row actions are plain icon buttons like the preset editor's section rows (PresetEditor), 44px tall on
+          phones; the kind badge moves under the row there, so the name keeps room (Ylli, 2026-12-04). */}
+      <div className="flex items-center justify-between gap-1 sm:gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-1 text-xs font-semibold sm:gap-1.5">
           <button
             type="button"
             onClick={() => onOpenChange(!open)}
             aria-expanded={open}
             aria-label={t(open ? "ui.cards.wardrobe.collapse" : "ui.cards.wardrobe.expand", { name: title })}
-            className="mari-editor-action inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
+            className={ROW_ACTION}
           >
             <ChevronRight size="0.875rem" className={cn("transition-transform", open && "rotate-90")} aria-hidden />
           </button>
-          <WardrobeItemAvatar item={item} />
+          <WardrobeItemAvatar
+            item={item}
+            variant={props.variant}
+            name={title}
+            onClick={() => {
+              onOpenChange(true);
+              setImagesSignal((signal) => signal + 1);
+            }}
+          />
           <input
             value={nameDraft}
             onChange={(event) => changeName(event.target.value)}
@@ -301,23 +327,18 @@ function WardrobeItemField({
             aria-label={t("ui.cards.wardrobe.nameLabel", { name: defaultName })}
             className="min-h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 py-1 font-semibold outline-none placeholder:text-[var(--foreground)] hover:border-[var(--border)] focus:border-[var(--primary)]/40 focus:bg-[var(--secondary)]"
           />
-          <span className="shrink-0 rounded-full border border-[var(--border)] px-2 py-0.5 text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
-            {t(outfit ? "ui.cards.wardrobe.modeOutfit" : "ui.cards.wardrobe.modeTransformation")}
-          </span>
+          {kindBadge("hidden sm:inline-flex")}
         </div>
         {outfit && (
-          // Precedent: the presets list's default star (PresetsPanel), at the editor's tap-target size, coloured from the
-          // theme's --warning token instead of its fixed yellow.
+          // Precedent: the presets list's default star (PresetsPanel), a plain row action like the others, coloured from
+          // the theme's --warning token instead of its fixed yellow.
           <button
             type="button"
             onClick={toggleDefault}
             aria-pressed={isDefault}
             aria-label={t("ui.cards.wardrobe.defaultLabel", { name: title })}
             title={t(isDefault ? "ui.cards.wardrobe.defaultOn" : "ui.cards.wardrobe.defaultMake")}
-            className={cn(
-              "mari-editor-action inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg",
-              isDefault && "text-[var(--warning)]",
-            )}
+            className={cn(ROW_ACTION, isDefault && "text-[var(--warning)] hover:text-[var(--warning)]")}
           >
             <Star size="0.875rem" className={isDefault ? "fill-current" : ""} aria-hidden />
           </button>
@@ -327,12 +348,18 @@ function WardrobeItemField({
           onClick={() => void remove()}
           aria-label={t("ui.cards.wardrobe.deleteLabel", { name: title })}
           title={t("ui.cards.wardrobe.deleteTitle")}
-          className="mari-editor-action inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[var(--destructive)]"
+          className={cn(ROW_ACTION, "hover:text-[var(--destructive)]")}
         >
           <Trash2 size="0.875rem" aria-hidden />
         </button>
       </div>
-      {!open && <WardrobeItemTagChips tags={item.tags ?? []} triggerTags={item.triggerTags} />}
+      {!open && (
+        <WardrobeItemTagChips
+          tags={item.tags ?? []}
+          triggerTags={item.triggerTags}
+          leading={kindBadge("inline-flex sm:hidden")}
+        />
+      )}
       {open && (
         <>
           <div className="space-y-1.5 [--primary:var(--marinara-editor-accent)]">
@@ -441,6 +468,7 @@ function WardrobeItemField({
             item={item}
             help={t(outfit ? "ui.cards.wardrobe.imagesHelpOutfit" : "ui.cards.wardrobe.imagesHelpTransformation")}
             hint={t("ui.cards.wardrobe.imagesHint")}
+            openSignal={imagesSignal}
             onImagesChange={(change) => {
               // Uploads finish later: patch the newest list, and never another card's (the editor may have moved on).
               const current = latest.current;
@@ -478,37 +506,66 @@ function WardrobeItemField({
   );
 }
 
+/** The row's icon buttons: plain like the preset editor's section rows, at least 44px tall on phones. */
+const ROW_ACTION =
+  "inline-flex h-11 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ring)] sm:h-9";
+
 /**
- * The item's avatar picture (#10274), cropped like an avatar, on its row so a collapsed item shows it. Nothing when no
- * picture is marked; hidden on phones, where the row has no room to spare for the name. Precedent: the round avatar of
- * the chat preview in the editor's picture band.
+ * The item's avatar picture (#10274) on its row, cropped like an avatar, so a folded item shows it. With none marked,
+ * the editor header's avatar-less circle (CardEditor, `mari-avatar-placeholder`). Either way a click opens the
+ * item's Images, where the picture is picked and cropped.
  */
-function WardrobeItemAvatar({ item }: { item: WardrobeItem }) {
+function WardrobeItemAvatar({
+  item,
+  variant,
+  name,
+  onClick,
+}: {
+  item: WardrobeItem;
+  variant: CardProseVariant;
+  name: string;
+  onClick: () => void;
+}) {
+  const { t } = useTranslation();
   const image = item.images?.find((candidate) => candidate.asAvatar === true);
-  if (!image) return null;
   return (
-    <span className="relative hidden h-8 w-8 shrink-0 overflow-hidden rounded-full border border-[var(--border)] sm:block">
-      <img
-        src={image.path}
-        alt=""
-        loading="lazy"
-        className="h-full w-full object-cover"
-        style={getAvatarCropStyle(image.avatarCrop)}
-      />
-    </span>
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={t("ui.cards.wardrobe.avatarSlotLabel", { name })}
+      title={t("ui.cards.wardrobe.avatarSlotTitle")}
+      className={cn(
+        "relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--border)] transition-shadow hover:ring-2 hover:ring-[var(--primary)]/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ring)] sm:h-10 sm:w-10",
+        !image && `mari-avatar-placeholder mari-avatar-placeholder--${variant}`,
+      )}
+    >
+      {image ? (
+        <img
+          src={image.path}
+          alt=""
+          loading="lazy"
+          className="h-full w-full object-cover"
+          style={getAvatarCropStyle(image.avatarCrop)}
+        />
+      ) : (
+        <User size="1rem" className="text-white" aria-hidden />
+      )}
+    </button>
   );
 }
 
-/** An item's reference pictures: uploaded at once, kept in the card draft until the card is saved, like the text. */
+/** An item's pictures (avatar and references, #10274): uploaded at once, kept in the card draft until the card is saved, like the text. */
 function WardrobeItemImages({
   item,
   help,
   hint,
+  openSignal,
   onImagesChange,
 }: {
   item: WardrobeItem;
   help: string;
   hint: string;
+  openSignal: number;
   onImagesChange: (change: (images: LorebookEntryImage[]) => LorebookEntryImage[]) => void;
 }) {
   const { t } = useTranslation();
@@ -543,8 +600,10 @@ function WardrobeItemImages({
   return (
     <ReferenceImagesPanel
       images={item.images ?? []}
+      label={t("ui.cards.wardrobe.images")}
       help={help}
       hint={hint}
+      openSignal={openSignal}
       busy={busy}
       error={error}
       onError={setError}
@@ -589,7 +648,34 @@ function WardrobeItemImages({
               }
             />
           )}
-          {item.mode === "outfit" && (
+          <label className="flex min-h-11 items-center gap-2 text-xs">
+            <Checkbox
+              checked={image.notReference !== true}
+              disabled={busy}
+              onChange={(event) => {
+                const reference = event.target.checked;
+                onImagesChange((images) =>
+                  images.map((entry) => {
+                    if (entry.path !== image.path) return entry;
+                    const { notReference: _previous, ...rest } = entry;
+                    return reference ? rest : { ...rest, notReference: true };
+                  }),
+                );
+              }}
+            />
+            <span>
+              {t("ui.cards.wardrobe.imageAsReference")}
+              <span className="block text-[var(--muted-foreground)]">
+                {t(
+                  item.mode === "outfit"
+                    ? "ui.cards.wardrobe.imageAsReferenceHelpOutfit"
+                    : "ui.cards.wardrobe.imageAsReferenceHelpTransformation",
+                )}
+              </span>
+            </span>
+          </label>
+          {/* Only for a picture that is sent: it tells NovelAI how to read it. */}
+          {item.mode === "outfit" && image.notReference !== true && (
             <label className="flex min-h-11 items-center gap-2 text-xs">
               <Checkbox
                 checked={image.outfitOnly === true}

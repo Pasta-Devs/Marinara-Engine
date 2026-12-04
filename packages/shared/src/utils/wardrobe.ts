@@ -81,7 +81,8 @@ export function normalizeWardrobeItems(value: unknown): WardrobeItem[] {
 function keepOneAvatarPicture(images: LorebookEntryImage[]): LorebookEntryImage[] {
   let marked = false;
   return images.map((image) => {
-    const { asAvatar, avatarCrop, ...rest } = image;
+    const { asAvatar, avatarCrop, notReference, ...flagless } = image;
+    const rest = notReference === true ? { ...flagless, notReference } : flagless;
     if (asAvatar !== true || marked) return rest;
     marked = true;
     return avatarCrop ? { ...rest, asAvatar, avatarCrop } : { ...rest, asAvatar };
@@ -440,15 +441,20 @@ export interface WardrobeReferenceImages {
 function readActiveImages(value: unknown): LorebookEntryImage[] {
   const images = record(value).images;
   if (!Array.isArray(images)) return [];
-  return images
-    .map((image) => lorebookEntryImageSchema.safeParse(image))
-    .flatMap((parsed) => (parsed.success ? [parsed.data] : []))
-    .slice(0, MAX_LOREBOOK_ENTRY_IMAGES);
+  return (
+    images
+      .map((image) => lorebookEntryImageSchema.safeParse(image))
+      .flatMap((parsed) => (parsed.success ? [parsed.data] : []))
+      .slice(0, MAX_LOREBOOK_ENTRY_IMAGES)
+      // A picture kept out of the references (#10274), e.g. one that is only the avatar.
+      .filter((image) => image.notReference !== true)
+  );
 }
 
 /**
  * The worn Form's and Outfit's reference pictures on a card projected by `applyCardWardrobe` (#10096), Form first.
- * Items without pictures are left out, so an empty list means "send the usual reference".
+ * Only pictures that are references (not `notReference`, #10274); items without one are left out, so an empty list
+ * means "send the usual reference".
  */
 export function activeWardrobeReferenceImages(data: unknown): WardrobeReferenceImages[] {
   const active = record(record(record(data).extensions).wardrobeActive);

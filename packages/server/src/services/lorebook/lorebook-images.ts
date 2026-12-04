@@ -93,8 +93,11 @@ export async function readLorebookImageDataUrl(
   }
 }
 
-/** A picture's wardrobe marks (#10229 outfit only, #10274 avatar and its crop), kept through export and import. */
-type PictureFlags = Pick<LorebookEntryImage, "outfitOnly" | "asAvatar" | "avatarCrop">;
+/**
+ * A picture's wardrobe marks (#10229 outfit only, #10274 avatar, its crop and "not a reference"), kept through export
+ * and import.
+ */
+type PictureFlags = Pick<LorebookEntryImage, "outfitOnly" | "asAvatar" | "avatarCrop" | "notReference">;
 
 function pictureFlags(image: unknown): PictureFlags {
   const raw = image && typeof image === "object" ? (image as Record<string, unknown>) : {};
@@ -103,6 +106,7 @@ function pictureFlags(image: unknown): PictureFlags {
     ...(raw.outfitOnly === true ? { outfitOnly: true as const } : {}),
     ...(raw.asAvatar === true ? { asAvatar: true as const } : {}),
     ...(crop?.success ? { avatarCrop: crop.data } : {}),
+    ...(raw.notReference === true ? { notReference: true as const } : {}),
   };
 }
 
