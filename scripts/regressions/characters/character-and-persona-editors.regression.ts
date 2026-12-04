@@ -22,10 +22,16 @@ const cardGallerySource = readFileSync(
   new URL("../../../packages/client/src/components/cards/CardGalleryTab.tsx", import.meta.url),
   "utf8",
 );
+// Both editors render the one shared sprites tab (cards/CardSpritesTab.tsx) too.
+const cardSpritesSource = readFileSync(
+  new URL("../../../packages/client/src/components/cards/CardSpritesTab.tsx", import.meta.url),
+  "utf8",
+);
 for (const editorSource of [characterEditorSource, personaEditorSource]) {
   assert.match(editorSource, /<CardEditor\b/u);
   assert.match(editorSource, /<CardColors\b/u);
   assert.match(editorSource, /<CardGalleryTab\b/u);
+  assert.match(editorSource, /<CardSpritesTab\b/u);
 }
 assert.match(cardGallerySource, /grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 md:grid-cols-4/u);
 assert.match(cardGallerySource, /onDelete=\{\(image\) => void handleDelete\(image\)\}/u);
@@ -37,8 +43,7 @@ assert.match(
   /\{kind === "character" && \(\s*<div className="mari-editor-panel space-y-3 p-3">[\s\S]*?convoBehavior/u,
   "Persona editors must not render the character-only Convo Behavior control",
 );
-assert.match(characterEditorSource, /if \(uploading \|\| !expression\) return;/u);
-assert.match(personaEditorSource, /if \(uploading \|\| !expression\) return;/u);
+assert.match(cardSpritesSource, /if \(uploading \|\| !expression\) return;/u);
 
 const cardEditorSource = readFileSync(
   new URL("../../../packages/client/src/components/cards/CardEditor.tsx", import.meta.url),
@@ -50,13 +55,11 @@ assert.match(
   /toast\.error\(error instanceof Error \? error\.message : localizeUi\(copy\.deleteImageFailed\)\)/u,
 );
 assert.match(characterEditorSource, /getAvatarCropStyle/u);
-assert.match(characterEditorSource, /downloadSpriteFile/u);
-assert.match(personaEditorSource, /downloadSpriteFile/u);
+assert.match(cardSpritesSource, /downloadSpriteFile/u);
 assert.match(
-  characterEditorSource,
+  cardSpritesSource,
   /className="grid grid-cols-2 items-stretch gap-2 md:flex md:flex-wrap md:items-center"/u,
 );
-assert.match(personaEditorSource, /className="flex flex-col gap-2 sm:flex-row"/u);
 assert.match(
   characterEditorSource,
   /<SettingsSwitch\s+checked=\{formData\.extensions\.versioningEnabled !== false\}/u,
