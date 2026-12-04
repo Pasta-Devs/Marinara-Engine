@@ -480,13 +480,14 @@ function WardrobeItemField({
 
 /**
  * The item's avatar picture (#10274), cropped like an avatar, on its row so a collapsed item shows it. Nothing when no
- * picture is marked. Precedent: the round avatar of the chat preview in the editor's picture band.
+ * picture is marked; hidden on phones, where the row has no room to spare for the name. Precedent: the round avatar of
+ * the chat preview in the editor's picture band.
  */
 function WardrobeItemAvatar({ item }: { item: WardrobeItem }) {
   const image = item.images?.find((candidate) => candidate.asAvatar === true);
   if (!image) return null;
   return (
-    <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-[var(--border)]">
+    <span className="relative hidden h-8 w-8 shrink-0 overflow-hidden rounded-full border border-[var(--border)] sm:block">
       <img
         src={image.path}
         alt=""
