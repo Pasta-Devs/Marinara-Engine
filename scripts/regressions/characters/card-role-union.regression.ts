@@ -45,7 +45,7 @@ try {
     (await ok("POST", "/api/characters", { data: { name, description: `${name}.` } })).id as string;
   const lorebook = async (id: string) =>
     (await db.select().from(schema.lorebooks).where(eq(schema.lorebooks.id, id)))[0];
-  const plantSceneVideo = async (id: string, chatId: string) => {
+  const plantSceneVideo = async (id: string, chatId: string, shows: string[] | null = null) => {
     await db.insert(schema.gameSceneVideos).values({
       id,
       chatId,
@@ -55,7 +55,7 @@ try {
       model: "",
       durationSeconds: 5,
       aspectRatio: "16:9",
-      characterIds: null,
+      characterIds: shows ? JSON.stringify(shows) : null,
       createdAt: "2026-01-01T00:00:00.000Z",
     });
   };
@@ -112,6 +112,13 @@ try {
     assert.deepEqual(await sceneClipIds(`/api/characters/${cast}/gallery/clips`), ["scene:cast-clip"]);
     assert.deepEqual(await sceneClipIds(`/api/characters/${player}/gallery/clips`), ["scene:player-clip"]);
 
+    // A clip tagged with only someone else isn't the cast member's to delete, though it plays in that chat.
+    await plantSceneVideo("other-clip", castChat, ["someone-else"]);
+    assert.equal(
+      (await send("DELETE", `/api/characters/personas/${cast}/gallery/clips/scene:other-clip`)).statusCode,
+      404,
+    );
+    await db.delete(schema.gameSceneVideos).where(eq(schema.gameSceneVideos.id, "other-clip"));
     // Someone else's clip can't be deleted through a card that doesn't play in its chat.
     const foreign = await send("DELETE", `/api/characters/${player}/gallery/clips/scene:cast-clip`);
     assert.equal(foreign.statusCode, 404);

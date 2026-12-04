@@ -2406,7 +2406,7 @@ export async function charactersRoutes(app: FastifyInstance) {
   app.post("/", async (req, reply) => {
     const input = createCharacterSchema.parse(req.body);
     const body = req.body as Record<string, unknown>;
-    const library = body.library ?? "character";
+    const library = body.library === undefined ? "character" : body.library;
     if (library !== "character" && library !== "persona") {
       return reply.code(400).send({ error: 'library must be "character" or "persona"' });
     }
@@ -2910,7 +2910,9 @@ export async function charactersRoutes(app: FastifyInstance) {
           if (!video) return notFound(reply, "Clip not found");
 
           const chat = await chatsStorage.getById(video.chatId);
-          if (!chat || !chatHoldsCard(chat, id)) {
+          // As in the list: a tagged clip belongs only to the cards it shows; an untagged one to the whole chat.
+          const shown = parseSceneVideoCharacterIds(video.characterIds)?.includes(id) ?? true;
+          if (!chat || !chatHoldsCard(chat, id) || !shown) {
             return notFound(reply, "Clip not found");
           }
 

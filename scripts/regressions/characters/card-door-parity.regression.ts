@@ -96,6 +96,9 @@ try {
 
   // ── The character sheet picture: deleting it through the card door clears the reference ──
   await ok("PATCH", doors.persona, { characterSheetImageId: viaCard.id, useCharacterSheetAsReference: true });
+  const beforeDelete = await ok("GET", doors.persona);
+  assert.equal(beforeDelete.characterSheetImageId, viaCard.id, "the picture is the sheet before the delete");
+  assert.equal(String(beforeDelete.useCharacterSheetAsReference), "true");
   await ok("DELETE", `${doors.card}/gallery/${viaCard.id}`);
   const afterDelete = await ok("GET", doors.persona);
   assert.equal(afterDelete.characterSheetImageId ?? null, null, "the sheet reference goes with the picture");
@@ -125,10 +128,11 @@ try {
     ((await ok("GET", `${doors.persona}/versions`)) as Array<{ version: string }>).some((v) => v.version === "0.9"),
   );
   await ok("POST", `${doors.card}/versions/reset`);
-  assert.deepEqual(
-    ((await ok("GET", `${doors.persona}/versions`)) as unknown[]).length,
-    ((await ok("GET", `${doors.card}/versions`)) as unknown[]).length,
-  );
+  for (const door of Object.values(doors)) {
+    const history = (await ok("GET", `${door}/versions`)) as Array<{ isCurrent?: boolean; version: string }>;
+    assert.equal(history.length, 1, `${door}: a reset leaves one entry`);
+    assert.equal(history[0]?.version, "1.0", `${door}: labelled 1.0`);
+  }
 
   // ── The persona door keeps its guard ──
   const character = (await ok("POST", "/", { data: { name: "Bo" } })).id as string;

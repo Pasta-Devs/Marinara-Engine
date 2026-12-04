@@ -55,6 +55,7 @@ try {
   const character = await json("POST", "/", { data: { name: "Bo" } });
   assert.equal(character.library, "character", "without a library, a character as before");
   assert.equal((await send("POST", "/", { library: "lorebook", data: { name: "X" } })).statusCode, 400);
+  assert.equal((await send("POST", "/", { library: null, data: { name: "X" } })).statusCode, 400, "null is no library");
   const unsafe = await send("POST", "/", { data: { name: "X", extensions: { nameColor: "url(https://x)" } } });
   assert.equal(unsafe.statusCode, 400, "colours are checked on create too");
 
