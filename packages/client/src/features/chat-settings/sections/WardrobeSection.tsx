@@ -9,6 +9,7 @@ import {
   normalizeWardrobeItems,
   readChatWardrobePick,
   WARDROBE_OUTFIT_OFF,
+  wardrobeFormReplacesAppearance,
   setChatWardrobePick,
   type Chat,
   type WardrobeEntityKind,
@@ -144,12 +145,19 @@ export function WardrobeSection({
           {entities.map((entity) => {
             const pick = readChatWardrobePick(chat.metadata, entity.kind, entity.id);
             const forms = entity.items.filter((item) => item.mode === "transformation");
+            // With no outfit picked, or a pick of a deleted one, the card's default outfit (#10170) is what the chat
+            // wears, unless a Form with its own text is on (#10255). There a pick of it is a real pick, so it is listed.
+            const pickedForm = forms.find((item) => item.id === pick?.formId);
             const outfits = entity.items.filter((item) => item.mode === "outfit");
+            const fallback = wardrobeFormReplacesAppearance(pickedForm)
+              ? undefined
+              : outfits.find((item) => item.default === true);
             const slots = [
               ...(forms.length > 0
                 ? [
                     {
                       slot: "form" as const,
+                      all: forms,
                       items: forms,
                       saved: pick?.formId ? itemValue(pick.formId) : "",
                       empty: "original",
@@ -160,8 +168,15 @@ export function WardrobeSection({
                 ? [
                     {
                       slot: "outfit" as const,
-                      items: outfits,
-                      saved: pick?.outfitOff ? OUTFIT_OFF_VALUE : pick?.outfitId ? itemValue(pick.outfitId) : "",
+                      all: outfits,
+                      // Listed once: as "Default (…)", not again under its own name.
+                      items: outfits.filter((item) => item !== fallback),
+                      // A pick of the default where it is worn anyway reads as the default.
+                      saved: pick?.outfitOff
+                        ? OUTFIT_OFF_VALUE
+                        : pick?.outfitId && pick.outfitId !== fallback?.id
+                          ? itemValue(pick.outfitId)
+                          : "",
                       empty: "none",
                     },
                   ]
@@ -170,26 +185,24 @@ export function WardrobeSection({
             return (
               <div key={`${entity.kind}:${entity.id}`} className="space-y-1.5">
                 <p className="mari-chrome-text-strong truncate text-xs font-semibold">{entity.name}</p>
-                {slots.map(({ slot, items, saved, empty }) => {
+                {slots.map(({ slot, all, items, saved, empty }) => {
                   const slotLabel = t(`ui.chatSettings.wardrobe.${slot}`);
-                  // With no outfit picked, or a pick of a deleted one, the card's default outfit (#10170) is what the chat wears;
-                  // None wears nothing.
-                  const fallback = slot === "outfit" ? items.find((item) => item.default === true) : undefined;
+                  // None wears nothing, the default included.
+                  const slotFallback = slot === "outfit" ? fallback : undefined;
+                  // Unnamed items are numbered by their place among all of this kind, listed or not.
+                  const numbered = (item: WardrobeItem) =>
+                    item.name ||
+                    t(
+                      slot === "form"
+                        ? "ui.cards.wardrobe.defaultTransformationName"
+                        : "ui.cards.wardrobe.defaultOutfitName",
+                      { index: all.indexOf(item) + 1 },
+                    );
                   const worn =
                     items.find((item) => itemValue(item.id) === saved) ??
-                    (saved === OUTFIT_OFF_VALUE ? undefined : fallback);
+                    (saved === OUTFIT_OFF_VALUE ? undefined : slotFallback);
                   const description = worn?.description?.trim();
-                  const wornTitle = worn
-                    ? worn.name ||
-                      t(
-                        slot === "form"
-                          ? "ui.cards.wardrobe.defaultTransformationName"
-                          : "ui.cards.wardrobe.defaultOutfitName",
-                        {
-                          index: items.indexOf(worn) + 1,
-                        },
-                      )
-                    : "";
+                  const wornTitle = worn ? numbered(worn) : "";
                   return (
                     <div key={slot} className="space-y-1">
                       <div className="flex items-center gap-2 text-xs">
@@ -198,37 +211,24 @@ export function WardrobeSection({
                           // A pick whose item was deleted from the card reads as nothing picked.
                           value={
                             items.some((item) => itemValue(item.id) === saved) ||
-                            (fallback && saved === OUTFIT_OFF_VALUE)
+                            (slotFallback && saved === OUTFIT_OFF_VALUE)
                               ? saved
                               : ""
                           }
                           options={[
                             {
                               value: "",
-                              label: fallback
-                                ? t("ui.chatSettings.wardrobe.defaultOutfit", {
-                                    name:
-                                      fallback.name ||
-                                      t("ui.cards.wardrobe.defaultOutfitName", {
-                                        index: items.indexOf(fallback) + 1,
-                                      }),
-                                  })
+                              label: slotFallback
+                                ? t("ui.chatSettings.wardrobe.defaultOutfit", { name: numbered(slotFallback) })
                                 : t(`ui.chatSettings.wardrobe.${empty}`),
                             },
                             // With a default, "None" is its own choice: no outfit at all, the card as written.
-                            ...(fallback
+                            ...(slotFallback
                               ? [{ value: OUTFIT_OFF_VALUE, label: t("ui.chatSettings.wardrobe.none") }]
                               : []),
-                            ...items.map((item, index) => ({
+                            ...items.map((item) => ({
                               value: itemValue(item.id),
-                              label:
-                                item.name ||
-                                t(
-                                  slot === "form"
-                                    ? "ui.cards.wardrobe.defaultTransformationName"
-                                    : "ui.cards.wardrobe.defaultOutfitName",
-                                  { index: index + 1 },
-                                ),
+                              label: numbered(item),
                               // Each item's one line under its name, like the language menu's English names.
                               description: item.description?.trim() || undefined,
                             })),
