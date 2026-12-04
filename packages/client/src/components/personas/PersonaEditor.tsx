@@ -3,6 +3,7 @@ import { CardImagesTab } from "../cards/CardImagesTab";
 import { CardGalleryTab } from "../cards/CardGalleryTab";
 import { CardSpritesTab } from "../cards/CardSpritesTab";
 import { CardCharacterSheetSection } from "../cards/CardCharacterSheet";
+import { CardVersionHistoryPanel } from "../cards/CardVersionHistoryPanel";
 import { ClassicCardSection } from "../overhaul/ClassicCardSection";
 import { useCardEditorDraft } from "../../hooks/use-card-editor-draft";
 import { useCardEditorSave } from "../../hooks/use-card-editor-save";
@@ -31,11 +32,6 @@ import {
   useRemovePersonaAvatar,
   useDeletePersona,
   useDuplicatePersona,
-  usePersonaVersions,
-  useRestorePersonaVersion,
-  useDeletePersonaVersion,
-  useRenamePersonaVersion,
-  useResetPersonaVersions,
   useUploadPersonaGalleryImage,
   useSetPersonaGalleryImageAsAvatar,
   useTagPersonaGalleryImage,
@@ -57,13 +53,10 @@ import {
   X,
   Tag,
   Upload,
-  History,
   Copy,
   UserPlus,
   ArrowRightLeft,
-  RotateCcw,
   MessageCircle,
-  Pencil,
   MessageCircleQuestion,
   Hash,
 } from "lucide-react";
@@ -75,8 +68,7 @@ import {
   normalizeAvatarCrop,
 } from "@marinara-engine/shared";
 import { cn, copyToClipboard, generateClientId, getAvatarCropStyle } from "../../lib/utils";
-import { showConfirmDialog, showPromptDialog } from "../../lib/app-dialogs";
-import { formatCardVersionTimestamp, getCardVersionTitle } from "../../lib/card-version-history";
+import { showConfirmDialog } from "../../lib/app-dialogs";
 import { dataImageUrlToFile } from "../../lib/data-image-file";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import type { ContextMenuItem } from "../ui/ContextMenu";
@@ -100,8 +92,6 @@ import { AvatarGenerationModal, type GalleryCreateResult } from "../ui/AvatarGen
 import { galleryCreateSeeds, saveGalleryCreation } from "../../lib/gallery-create-save";
 import { EditorAvatarTileActions } from "../ui/EditorAvatarTileActions";
 import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
-import { Modal } from "../ui/Modal";
-import { SHEET_BUTTON_PRIMARY } from "../ui/neutral-surface-styles";
 import { requestProfessorMariOpen } from "../../lib/professor-mari-open";
 import { formFieldValue } from "../../lib/mari-editor-fields";
 import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mari-editor-fields";
@@ -123,7 +113,6 @@ import {
   type ConvoBehaviorConfig,
   type Persona,
   type PersonaCardSnapshot,
-  type PersonaCardVersion,
   type PersonaStatBar,
   type PersonaStatsConfig,
   type PersonaUpdateInput,
@@ -141,7 +130,6 @@ import {
   pickPersonaEditorFields,
   reconcileVersionedPersonaEditorSave,
 } from "./persona-editor-transitions";
-import { Spinner } from "../ui/Spinner";
 import { ColorField } from "../ui/ColorPicker";
 
 // ── Tabs ──
@@ -2089,11 +2077,17 @@ function PersonaDetailsTab({
           </MariFieldReview>
         </div>
       </div>
-      <PersonaVersionHistoryPanel
-        personaId={personaId}
-        currentData={formData}
+      <CardVersionHistoryPanel
+        library="persona"
+        cardId={personaId}
+        cardName={formData.name}
+        currentData={buildCurrentPersonaSnapshot(formData)}
+        currentVersionLabel={formData.personaVersion}
+        currentComment={formData.comment}
         currentAvatarPath={avatarPreview}
         hasUnsavedChanges={hasUnsavedChanges}
+        compareFields={PERSONA_VERSION_COMPARE_FIELDS}
+        formatField={(data, key) => formatPersonaVersionValue(data, key as keyof PersonaCardSnapshot)}
       />
     </div>
   );
@@ -2209,336 +2203,6 @@ function formatPersonaVersionValue(data: PersonaCardSnapshot, key: keyof Persona
     }
   }
   return value;
-}
-
-function PersonaVersionHistoryPanel({
-  personaId,
-  currentData,
-  currentAvatarPath,
-  hasUnsavedChanges,
-}: {
-  personaId: string | null;
-  currentData: PersonaFormData;
-  currentAvatarPath: string | null;
-  hasUnsavedChanges: boolean;
-}) {
-  const { t: localizeUi } = useUiTranslation();
-  const { data: versions = [], isLoading } = usePersonaVersions(personaId);
-  const restoreVersion = useRestorePersonaVersion();
-  const deleteVersion = useDeletePersonaVersion();
-  const renameVersion = useRenamePersonaVersion();
-  const resetVersions = useResetPersonaVersions();
-  const [selectedVersion, setSelectedVersion] = useState<PersonaCardVersion | null>(null);
-  const savedVersionCount = versions.filter((version) => !version.isCurrent).length;
-  const getPersonaVersionTitle = (version: PersonaCardVersion) => getCardVersionTitle(version, localizeUi);
-  const versionMutationPending =
-    restoreVersion.isPending || deleteVersion.isPending || renameVersion.isPending || resetVersions.isPending;
-
-  if (!personaId) return null;
-
-  const currentSnapshot = buildCurrentPersonaSnapshot(currentData);
-
-  const handleRestore = async (version: PersonaCardVersion) => {
-    const confirmed = await showConfirmDialog({
-      title: localizeUi("ui.personas.personaversionhistorypanel.restorePersonaVersion"),
-      message: localizeUi("ui.personas.personaversionhistorypanel.restoreValue1ToValue2TheCurrentPersonaCardWill", {
-        value1: currentData.name || localizeUi("ui.personas.personaversionhistorypanel.thisPersona"),
-        value2: getPersonaVersionTitle(version),
-      }),
-      confirmLabel: localizeUi("ui.chat.databaseworkspaceapprovalcard.restore"),
-    });
-    if (!confirmed) return;
-    try {
-      await restoreVersion.mutateAsync({ id: personaId, versionId: version.id });
-      toast.success(
-        localizeUi("ui.personas.personaversionhistorypanel.restoredValue1", {
-          value1: getPersonaVersionTitle(version),
-        }),
-      );
-      setSelectedVersion(null);
-    } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.personas.personaversionhistorypanel.failedToRestorePersonaVersion"),
-      );
-    }
-  };
-
-  const handleDeleteVersion = async (version: PersonaCardVersion) => {
-    const confirmed = await showConfirmDialog({
-      title: localizeUi("ui.personas.personaversionhistorypanel.deleteSavedVersion"),
-      message: localizeUi("ui.personas.personaversionhistorypanel.deleteValue1FromVersionHistoryThisDoesNotChange", {
-        value1: getPersonaVersionTitle(version),
-      }),
-      confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-      tone: "destructive",
-    });
-    if (!confirmed) return;
-    try {
-      await deleteVersion.mutateAsync({ id: personaId, versionId: version.id });
-      toast.success(
-        localizeUi("ui.personas.personaversionhistorypanel.deletedValue1", { value1: getPersonaVersionTitle(version) }),
-      );
-      setSelectedVersion((current) => (current?.id === version.id ? null : current));
-    } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.personas.personaversionhistorypanel.failedToDeletePersonaVersion"),
-      );
-    }
-  };
-
-  const handleRenameVersion = async (version: PersonaCardVersion) => {
-    const nextVersion = await showPromptDialog({
-      title: localizeUi("ui.cardversionhistory.renameVersion"),
-      message: localizeUi("ui.cardversionhistory.renameVersionMessage", {
-        value1: getPersonaVersionTitle(version),
-      }),
-      defaultValue: version.version,
-      placeholder: localizeUi("ui.cardversionhistory.versionPlaceholder"),
-      confirmLabel: localizeUi("ui.cardversionhistory.save"),
-      tone: "accent",
-    });
-    const trimmedVersion = nextVersion?.trim();
-    if (!trimmedVersion || trimmedVersion === version.version) return;
-    try {
-      await renameVersion.mutateAsync({ id: personaId, versionId: version.id, version: trimmedVersion });
-      toast.success(
-        localizeUi("ui.cardversionhistory.renamedVersion", {
-          value1: getPersonaVersionTitle(version),
-          value2: trimmedVersion,
-        }),
-      );
-      setSelectedVersion(null);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi("ui.cardversionhistory.failedToRenameVersion"));
-    }
-  };
-
-  const handleResetVersions = async () => {
-    const personaName = currentData.name || localizeUi("ui.personas.personaversionhistorypanel.thisPersona");
-    const confirmed = await showConfirmDialog({
-      title: localizeUi("ui.cardversionhistory.resetVersioningForValue1", { value1: personaName }),
-      message: localizeUi("ui.cardversionhistory.resetVersioningMessage", { value1: personaName }),
-      confirmLabel: localizeUi("ui.cardversionhistory.reset"),
-      tone: "destructive",
-    });
-    if (!confirmed) return;
-    try {
-      await resetVersions.mutateAsync(personaId);
-      toast.success(localizeUi("ui.cardversionhistory.resetVersioningSuccess", { value1: personaName }));
-      setSelectedVersion(null);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi("ui.cardversionhistory.failedToResetVersioning"));
-    }
-  };
-
-  return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--secondary)]/70 p-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
-          <History size="0.75rem" />
-          {localizeUi("ui.personas.personaversionhistorypanel.versionHistory")}
-        </span>
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={handleResetVersions}
-            disabled={isLoading || versionMutationPending || hasUnsavedChanges}
-            className="mari-editor-action mari-editor-action--compact inline-flex h-7 px-2 text-[0.625rem]"
-            title={localizeUi(
-              hasUnsavedChanges
-                ? "ui.cardversionhistory.saveOrDiscardEditsBeforeResettingVersioning"
-                : "ui.cardversionhistory.resetVersioning",
-            )}
-          >
-            {resetVersions.isPending ? <Spinner size="sm" /> : <RotateCcw size="0.75rem" />}
-            {localizeUi("ui.cardversionhistory.reset")}
-          </button>
-          <span className="mari-editor-chip mari-editor-chip--accent px-2 py-0.5 text-[0.625rem]">
-            {isLoading
-              ? localizeUi("ui.personas.personaversionhistorypanel.loading")
-              : localizeUi("ui.personas.personaversionhistorypanel.value1Saved", { value1: savedVersionCount })}
-          </span>
-        </div>
-      </div>
-
-      {versions.length === 0 ? (
-        <p className="mt-2 text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]">
-          {localizeUi("ui.personas.personaversionhistorypanel.previousPersonaStatesWillAppearHereAfterTheNext")}
-        </p>
-      ) : (
-        <div className="mt-2 flex max-h-36 flex-col gap-1.5 overflow-y-auto pr-1">
-          {versions.map((version) => (
-            <div
-              key={version.id}
-              className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-1.5"
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  if (!version.isCurrent) setSelectedVersion(version);
-                }}
-                disabled={version.isCurrent}
-                className="min-w-0 flex-1 text-left disabled:cursor-default"
-                title={
-                  version.isCurrent
-                    ? undefined
-                    : localizeUi("ui.personas.personaversionhistorypanel.compareWithCurrentPersona")
-                }
-              >
-                <span className="block truncate text-[0.6875rem] font-medium text-[var(--foreground)]">
-                  {getPersonaVersionTitle(version)}
-                </span>
-                <span className="block truncate text-[0.625rem] text-[var(--muted-foreground)]">
-                  {formatCardVersionTimestamp(version.createdAt)}
-                  {!version.isCurrent && version.source
-                    ? localizeUi("ui.personas.personaversionhistorypanel.value1", { value1: version.source })
-                    : ""}
-                </span>
-              </button>
-              {!version.isCurrent && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => handleRenameVersion(version)}
-                    disabled={versionMutationPending}
-                    className="mari-editor-action mari-editor-action--compact inline-flex h-7 w-7 rounded-lg p-0"
-                    title={localizeUi("ui.cardversionhistory.renameThisSavedVersion")}
-                  >
-                    {renameVersion.isPending && renameVersion.variables?.versionId === version.id ? (
-                      <Spinner size="sm" />
-                    ) : (
-                      <Pencil size="0.75rem" />
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleRestore(version)}
-                    disabled={versionMutationPending}
-                    className="mari-editor-action mari-editor-action--compact inline-flex h-7 w-7 rounded-lg p-0"
-                    title={localizeUi("ui.personas.personaversionhistorypanel.restoreThisVersion")}
-                  >
-                    {restoreVersion.isPending ? <Spinner size="sm" /> : <RotateCcw size="0.75rem" />}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteVersion(version)}
-                    disabled={versionMutationPending}
-                    className="mari-editor-action mari-editor-action--compact mari-editor-action--accent inline-flex h-7 w-7 rounded-lg p-0"
-                    title={localizeUi("ui.personas.personaversionhistorypanel.deleteThisSavedVersion")}
-                  >
-                    {deleteVersion.isPending && deleteVersion.variables?.versionId === version.id ? (
-                      <Spinner size="sm" />
-                    ) : (
-                      <Trash2 size="0.75rem" />
-                    )}
-                  </button>
-                </>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      <Modal
-        open={!!selectedVersion}
-        onClose={() => setSelectedVersion(null)}
-        title={
-          selectedVersion
-            ? localizeUi("ui.personas.personaversionhistorypanel.compareValue1", {
-                value1: getPersonaVersionTitle(selectedVersion),
-              })
-            : localizeUi("ui.personas.personaversionhistorypanel.compareVersion")
-        }
-        width="max-w-5xl"
-        footer={
-          selectedVersion ? (
-            <button
-              type="button"
-              onClick={() => handleRestore(selectedVersion)}
-              disabled={restoreVersion.isPending}
-              className={SHEET_BUTTON_PRIMARY}
-            >
-              {restoreVersion.isPending ? <Spinner size="sm" /> : <RotateCcw size="0.75rem" />}
-              {localizeUi("ui.personas.personaversionhistorypanel.restoreThisVersion")}
-            </button>
-          ) : undefined
-        }
-      >
-        {selectedVersion && (
-          <div className="flex max-h-[75vh] flex-col gap-4 overflow-y-auto">
-            <div className="grid gap-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-xs md:grid-cols-2">
-              <div>
-                <p className="font-semibold text-[var(--foreground)]">
-                  {localizeUi("ui.personas.personaversionhistorypanel.currentPersona")}
-                </p>
-                <p className="mt-1 text-[var(--muted-foreground)]">
-                  {localizeUi("ui.personas.personaeditor.v")}
-                  {currentData.personaVersion || "1.0"}
-                  {currentData.comment
-                    ? localizeUi("ui.personas.personaversionhistorypanel.value1", { value1: currentData.comment })
-                    : ""}
-                  {currentAvatarPath ? localizeUi("ui.personas.personaversionhistorypanel.hasAvatar") : ""}
-                </p>
-              </div>
-              <div>
-                <p className="font-semibold text-[var(--foreground)]">{getPersonaVersionTitle(selectedVersion)}</p>
-                <p className="mt-1 text-[var(--muted-foreground)]">
-                  {formatCardVersionTimestamp(selectedVersion.createdAt)}
-                  {selectedVersion.reason
-                    ? localizeUi("ui.personas.personaversionhistorypanel.value1", { value1: selectedVersion.reason })
-                    : ""}
-                  {selectedVersion.avatarPath ? localizeUi("ui.personas.personaversionhistorypanel.hasAvatar") : ""}
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              {PERSONA_VERSION_COMPARE_FIELDS.map((field) => {
-                const currentValue = formatPersonaVersionValue(currentSnapshot, field.key);
-                const savedValue = formatPersonaVersionValue(selectedVersion.data, field.key);
-                const changed = currentValue !== savedValue;
-                if (!changed && !currentValue && !savedValue) return null;
-                return (
-                  <div key={field.key} className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
-                    <div className="mb-2 flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[var(--foreground)]">
-                        {field.labelKey ? localizeUi(field.labelKey) : field.label}
-                      </span>
-                      {changed && (
-                        <span className="rounded-full bg-[var(--primary)]/10 px-2 py-0.5 text-[0.625rem] font-medium text-[var(--primary)]">
-                          {localizeUi("ui.personas.personaversionhistorypanel.changed")}
-                        </span>
-                      )}
-                    </div>
-                    <div className="grid gap-2 md:grid-cols-2">
-                      <div className="min-h-20 min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-lg bg-[var(--secondary)] p-2 text-xs leading-relaxed text-[var(--foreground)]">
-                        {currentValue || (
-                          <span className="text-[var(--muted-foreground)]">
-                            {localizeUi("ui.personas.personaversionhistorypanel.empty")}
-                          </span>
-                        )}
-                      </div>
-                      <div className="min-h-20 min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-lg bg-[var(--secondary)] p-2 text-xs leading-relaxed text-[var(--foreground)]">
-                        {savedValue || (
-                          <span className="text-[var(--muted-foreground)]">
-                            {localizeUi("ui.personas.personaversionhistorypanel.empty")}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </Modal>
-    </div>
-  );
 }
 
 function PersonaConvoTab({

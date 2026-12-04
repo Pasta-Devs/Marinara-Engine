@@ -456,59 +456,23 @@ export function useGenerateCharacterConvoProfile() {
 }
 
 export function useCharacterVersions(id: string | null) {
-  return useQuery({
-    queryKey: characterKeys.versions(id ?? ""),
-    queryFn: () => api.get<CharacterCardVersion[]>(`/characters/${id}/versions`),
-    enabled: !!id,
-    staleTime: 60_000,
-  });
+  return useCardVersions<CharacterCardVersion>("character", id);
 }
 
 export function useRestoreCharacterVersion() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, versionId }: { id: string; versionId: string }) =>
-      api.post(`/characters/${id}/versions/${versionId}/restore`, {}),
-    onSuccess: (_data, variables) => {
-      qc.invalidateQueries({ queryKey: characterKeys.list() });
-      qc.invalidateQueries({ queryKey: characterKeys.detail(variables.id) });
-      qc.invalidateQueries({ queryKey: characterKeys.versions(variables.id) });
-    },
-  });
+  return useRestoreCardVersion("character");
 }
 
 export function useDeleteCharacterVersion() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, versionId }: { id: string; versionId: string }) =>
-      api.delete(`/characters/${id}/versions/${versionId}`),
-    onSuccess: (_data, variables) => {
-      qc.invalidateQueries({ queryKey: characterKeys.versions(variables.id) });
-    },
-  });
+  return useDeleteCardVersion("character");
 }
 
 export function useRenameCharacterVersion() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, versionId, version }: { id: string; versionId: string; version: string }) =>
-      api.patch<CharacterCardVersion>(`/characters/${id}/versions/${versionId}`, { version }),
-    onSuccess: (_data, variables) => {
-      qc.invalidateQueries({ queryKey: characterKeys.versions(variables.id) });
-    },
-  });
+  return useRenameCardVersion("character");
 }
 
 export function useResetCharacterVersions() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => api.post(`/characters/${id}/versions/reset`, {}),
-    onSuccess: (_data, id) => {
-      qc.invalidateQueries({ queryKey: characterKeys.list() });
-      qc.invalidateQueries({ queryKey: characterKeys.detail(id) });
-      qc.invalidateQueries({ queryKey: characterKeys.versions(id) });
-    },
-  });
+  return useResetCardVersions("character");
 }
 
 export function useUploadAvatar() {
@@ -1529,58 +1493,91 @@ export function useUpdatePersonaTrackerCard() {
 }
 
 export function usePersonaVersions(id: string | null) {
+  return useCardVersions<PersonaCardVersion>("persona", id);
+}
+
+export function useRestorePersonaVersion() {
+  return useRestoreCardVersion("persona");
+}
+
+export function useDeletePersonaVersion() {
+  return useDeleteCardVersion("persona");
+}
+
+export function useRenamePersonaVersion() {
+  return useRenameCardVersion("persona");
+}
+
+export function useResetPersonaVersions() {
+  return useResetCardVersions("persona");
+}
+
+// ── Card versions, both libraries ──
+
+export function cardVersionsKey(library: CardLibrary, id: string) {
+  return library === "persona" ? characterKeys.personaVersions(id) : characterKeys.versions(id);
+}
+
+/** Restore and reset change the card itself, so its list and detail caches refresh too. */
+function invalidateCardAfterVersionChange(qc: QueryClient, library: CardLibrary, id: string) {
+  if (library === "persona") {
+    qc.invalidateQueries({ queryKey: characterKeys.personas });
+    qc.invalidateQueries({ queryKey: characterKeys.personaDetail(id) });
+  } else {
+    qc.invalidateQueries({ queryKey: characterKeys.list() });
+    qc.invalidateQueries({ queryKey: characterKeys.detail(id) });
+  }
+  qc.invalidateQueries({ queryKey: cardVersionsKey(library, id) });
+}
+
+export function useCardVersions<T = CharacterCardVersion | PersonaCardVersion>(
+  library: CardLibrary,
+  id: string | null,
+) {
   return useQuery({
-    queryKey: characterKeys.personaVersions(id ?? ""),
-    queryFn: () => api.get<PersonaCardVersion[]>(`/characters/personas/${id}/versions`),
+    queryKey: cardVersionsKey(library, id ?? ""),
+    queryFn: () => api.get<T[]>(`${cardRoute(library, id ?? "")}/versions`),
     enabled: !!id,
     staleTime: 60_000,
   });
 }
 
-export function useRestorePersonaVersion() {
+export function useRestoreCardVersion(library: CardLibrary) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, versionId }: { id: string; versionId: string }) =>
-      api.post<Persona>(`/characters/personas/${id}/versions/${versionId}/restore`, {}),
+      api.post(`${cardRoute(library, id)}/versions/${versionId}/restore`, {}),
+    onSuccess: (_data, variables) => invalidateCardAfterVersionChange(qc, library, variables.id),
+  });
+}
+
+export function useDeleteCardVersion(library: CardLibrary) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, versionId }: { id: string; versionId: string }) =>
+      api.delete(`${cardRoute(library, id)}/versions/${versionId}`),
     onSuccess: (_data, variables) => {
-      qc.invalidateQueries({ queryKey: characterKeys.personas });
-      qc.invalidateQueries({ queryKey: characterKeys.personaDetail(variables.id) });
-      qc.invalidateQueries({ queryKey: characterKeys.personaVersions(variables.id) });
+      qc.invalidateQueries({ queryKey: cardVersionsKey(library, variables.id) });
     },
   });
 }
 
-export function useDeletePersonaVersion() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, versionId }: { id: string; versionId: string }) =>
-      api.delete(`/characters/personas/${id}/versions/${versionId}`),
-    onSuccess: (_data, variables) => {
-      qc.invalidateQueries({ queryKey: characterKeys.personaVersions(variables.id) });
-    },
-  });
-}
-
-export function useRenamePersonaVersion() {
+export function useRenameCardVersion(library: CardLibrary) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, versionId, version }: { id: string; versionId: string; version: string }) =>
-      api.patch<PersonaCardVersion>(`/characters/personas/${id}/versions/${versionId}`, { version }),
+      api.patch(`${cardRoute(library, id)}/versions/${versionId}`, { version }),
     onSuccess: (_data, variables) => {
-      qc.invalidateQueries({ queryKey: characterKeys.personaVersions(variables.id) });
+      qc.invalidateQueries({ queryKey: cardVersionsKey(library, variables.id) });
     },
   });
 }
 
-export function useResetPersonaVersions() {
+export function useResetCardVersions(library: CardLibrary) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => api.post<Persona>(`/characters/personas/${id}/versions/reset`, {}),
-    onSuccess: (_data, id) => {
-      qc.invalidateQueries({ queryKey: characterKeys.personas });
-      qc.invalidateQueries({ queryKey: characterKeys.personaDetail(id) });
-      qc.invalidateQueries({ queryKey: characterKeys.personaVersions(id) });
-    },
+    mutationFn: (id: string) => api.post(`${cardRoute(library, id)}/versions/reset`, {}),
+    onSuccess: (_data, id) => invalidateCardAfterVersionChange(qc, library, id),
   });
 }
 
