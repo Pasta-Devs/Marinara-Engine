@@ -188,7 +188,7 @@ function filterFieldLocksForContext(
 
 const HIDEABLE_CHARACTER_TRACKER_FIELDS = ["mood", "appearance", "outfit", "thoughts"] as const;
 
-function compactPresentCharactersForHiddenFields(
+export function compactPresentCharactersForHiddenFields(
   presentCharacters: unknown,
   hiddenFields: TrackerHiddenFields,
 ): unknown {

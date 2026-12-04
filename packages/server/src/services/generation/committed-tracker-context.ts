@@ -1,4 +1,9 @@
-import { compactQuestProgressForContext, formatCustomTrackerFieldForPrompt } from "@marinara-engine/shared";
+import {
+  compactQuestProgressForContext,
+  formatCustomTrackerFieldForPrompt,
+  parseTrackerHiddenFields,
+} from "@marinara-engine/shared";
+import { compactPresentCharactersForHiddenFields } from "../agents/agent-tracker-context.js";
 import { formatBeholderStateForPrompt, normalizeBeholderState } from "../agents/beholder-state.js";
 import { wrapContent } from "../prompt/format-engine.js";
 import { parseJsonOrNull } from "../../utils/large-json.js";
@@ -21,6 +26,7 @@ type GameStateSnapshotLike = {
   presentCharacters?: unknown;
   personaStats?: unknown;
   playerStats?: unknown;
+  hiddenTrackerFields?: unknown;
 };
 
 export const COMMITTED_TRACKER_AGENT_TYPES = new Set([
@@ -199,7 +205,12 @@ export function buildCommittedTrackerContextBlock(args: {
   if (hasCharTracker) {
     const presentChars = parseJsonOrNull(snap.presentCharacters);
     if (Array.isArray(presentChars) && presentChars.length > 0) {
-      const charLines = presentChars.map(formatCharacterLine).filter(isNonEmptyLine);
+      // Hidden fields keep their stored text, so they are dropped here, by the row's own index.
+      const visibleChars = compactPresentCharactersForHiddenFields(
+        presentChars,
+        parseTrackerHiddenFields(snap.hiddenTrackerFields),
+      ) as unknown[];
+      const charLines = visibleChars.map(formatCharacterLine).filter(isNonEmptyLine);
       if (charLines.length > 0)
         trackerParts.push(wrapContent(charLines.join("\n"), "Present Characters", args.wrapFormat));
     }

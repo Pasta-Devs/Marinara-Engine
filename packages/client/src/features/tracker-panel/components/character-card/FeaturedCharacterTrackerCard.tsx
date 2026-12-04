@@ -177,7 +177,6 @@ export function FeaturedCharacterTrackerCard({
       else delete next[thoughtsKey];
       return next;
     });
-    if (nextHidden) onUpdate({ ...character, thoughts: null });
   };
   const hasThoughtsControl = !thoughtsHidden || hideMode;
   const hasCharacterStatBlock = characterStats.length > 0 || addMode;

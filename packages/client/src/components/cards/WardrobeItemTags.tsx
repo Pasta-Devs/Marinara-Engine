@@ -70,7 +70,7 @@ export function WardrobeItemTags({
   onTriggerChange,
 }: {
   tags: string[];
-  /** The tags marked as keywords (#10176). Pass `onTriggerChange` too to let a click toggle them (outfits only). */
+  /** The tags marked as keywords (#10176). Pass `onTriggerChange` too to let a click toggle them. */
   triggerTags?: string[];
   onTriggerChange?: (triggerTags: string[]) => void;
   /** Tags on the card's other items, most used first. */

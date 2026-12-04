@@ -397,6 +397,7 @@ const wren = await createCharactersStorage(db).create(
           { id: "wren-casual", name: "Casual", mode: "outfit", prose: "A grey jumper.", default: true },
           { id: "wren-gala", name: "Gala", mode: "outfit", prose: "A green gown." },
           { id: "off", name: "Robe", mode: "outfit", prose: "A bathrobe." },
+          { id: "wren-bird", name: "Bird", mode: "transformation", prose: "A small brown wren." },
         ],
       },
     },
@@ -1408,6 +1409,36 @@ try {
           wardrobeEvents.at(-1)?.map((event) => [event.itemName, event.previousName]),
           [[null, "Casual"]],
         );
+
+        // #10255: a Form with prose takes the default off, so under it naming the default puts it on as a pick,
+        // even when the same result puts the Form on.
+        await chatsStore.patchMetadata(tracker.chatId, { wardrobe: {} });
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", form: "Bird", outfit: "Casual" }]), deps);
+        assert.deepEqual(await wrenPick(), { formId: "wren-bird", outfitId: "wren-casual" });
+        assert.deepEqual(
+          wardrobeEvents.at(-1)?.map((event) => [event.slot, event.itemName, event.previousName]),
+          [
+            ["outfit", "Casual", null],
+            ["form", "Bird", null],
+          ],
+          "in the result's order; the outfit was off under the Form",
+        );
+        // With the Form ended, the pick of the default wears the default: naming it again changes nothing.
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", form: null }]), deps);
+        const quiet = wardrobeEvents.length;
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: "Casual" }]), deps);
+        assert.equal(wardrobeEvents.length, quiet, "the default by hand is still the default");
+
+        // Taking the outfit off under a Form with prose wears the same (nothing) but is stored (CodeRabbit on #10256):
+        // when the Form ends, the default stays off.
+        await chatsStore.patchMetadata(tracker.chatId, { wardrobe: {} });
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", form: "Bird" }]), deps);
+        const underForm = wardrobeEvents.length;
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: null }]), deps);
+        assert.deepEqual(await wrenPick(), { formId: "wren-bird", outfitOff: true });
+        assert.equal(wardrobeEvents.length, underForm, "no toast: nothing worn changed");
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", form: null }]), deps);
+        assert.deepEqual(await wrenPick(), { outfitOff: true }, "the default stays off after the Form");
       },
     },
     {

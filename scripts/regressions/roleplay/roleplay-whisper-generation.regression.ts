@@ -170,22 +170,17 @@ try {
     const live = prompts.at(-1)!;
     const dry = await preview(id);
     for (const content of [live, dry]) {
-      assert.equal(
-        content.includes("BOB_ONLY_SECRET"),
-        id === bob.id || id === narrator.id,
-        "recipient and narrator alone get the character secret",
-      );
+      assert(content.includes("BOB_ONLY_SECRET"), "the recipient, narrator and sender all get the character secret");
       assert.equal(
         content.includes("PERSONA_ONLY_SECRET"),
-        id === narrator.id,
-        "the sender does not gain recipient knowledge",
+        id === narrator.id || id === alice.id,
+        "the sender and narrator get the persona secret; the other character does not",
       );
-      if (id !== alice.id)
-        assert(
-          content.indexOf("Before.") < content.indexOf("BOB_ONLY_SECRET") &&
-            content.indexOf("BOB_ONLY_SECRET") < content.indexOf("After."),
-          "the private prompt preserves the whisper's position between public statements",
-        );
+      assert(
+        content.indexOf("Before.") < content.indexOf("BOB_ONLY_SECRET") &&
+          content.indexOf("BOB_ONLY_SECRET") < content.indexOf("After."),
+        "the private prompt preserves the whisper's position between public statements",
+      );
     }
   }
   await chats.patchMetadata(chat.id, { inactiveCharacterIds: [narrator.id] });
@@ -248,9 +243,13 @@ try {
   for (const id of [alice.id, bob.id, narrator.id]) {
     await generate("A reply after the edit.", id);
     for (const content of [prompts.at(-1)!, await preview(id)]) {
-      assert.equal(content.includes("BOB_EDITED_SECRET"), id === bob.id || id === narrator.id);
+      assert(content.includes("BOB_EDITED_SECRET"), "the recipient, narrator and sender get the edited text");
       assert(!content.includes("BOB_ONLY_SECRET"), "later prompts use edited text rather than the original command");
-      assert.equal(content.includes("PERSONA_ONLY_SECRET"), id === narrator.id, "the other whisper keeps its audience");
+      assert.equal(
+        content.includes("PERSONA_ONLY_SECRET"),
+        id === narrator.id || id === alice.id,
+        "the other whisper keeps its audience",
+      );
     }
   }
   const personaPreview = await preview(alice.id, { impersonate: true });
@@ -286,7 +285,10 @@ try {
 
   await generate('[whisper: character="Bob" text="WHISPER_WITHOUT_PROSE"]');
   assert((await preview(bob.id)).includes("WHISPER_WITHOUT_PROSE"), "secret-only messages survive history shaping");
-  assert(!(await preview(alice.id)).includes("WHISPER_WITHOUT_PROSE"));
+  assert(
+    (await preview(alice.id)).includes("WHISPER_WITHOUT_PROSE"),
+    "a secret-only message stays in its sender's history",
+  );
   await generate('Continued. [whisper: character="Bob" text="CONTINUED_SECRET"]', alice.id, {
     continueMessageId: saved.id,
   });

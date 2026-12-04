@@ -87,9 +87,11 @@ import { createLLMProvider } from "../services/llm/provider-registry.js";
 import type { ChatMessage } from "../services/llm/base-provider.js";
 import { debugJson, logger, logDebugOverride } from "../lib/logger.js";
 import { cardPromptText } from "../services/prompt/card-text.js";
+import { compactPresentCharactersForHiddenFields } from "../services/agents/agent-tracker-context.js";
 import {
   normalizeCharacterLookupName,
   normalizeRpgStatPools,
+  parseTrackerHiddenFields,
   tacticalBattlefieldSetupSchema,
 } from "@marinara-engine/shared";
 import { roomCharacterNames } from "../services/multiplayer/fight-players.js";
@@ -471,8 +473,13 @@ async function buildGameStateContext(
     : [];
   if (presentChars.length) {
     ctx += `\nPresent Characters:\n`;
-    for (const pc of presentChars) {
-      ctx += `  - ${pc.name} (${pc.mood}): ${pc.action}\n`;
+    // A hidden mood keeps its stored text, so it is dropped here rather than sent to the model.
+    const visibleChars = compactPresentCharactersForHiddenFields(
+      presentChars,
+      parseTrackerHiddenFields(gs.hiddenTrackerFields),
+    ) as Array<{ name: string; mood?: string; action?: string }>;
+    for (const pc of visibleChars) {
+      ctx += `  - ${pc.name} (${pc.mood ?? ""}): ${pc.action}\n`;
     }
   }
   return ctx;

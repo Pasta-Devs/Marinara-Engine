@@ -144,6 +144,16 @@ try {
     assert.match(untagNotices, /triggerTags home are dropped/, "a stored keyword that loses its tag is named");
     assert.equal((await items("miyu"))[0]!.triggerTags, undefined);
 
+    // #10255: a Form keeps its keywords like an outfit; an update can't blank a name (the Tracker skips unnamed items).
+    const formKeyword = await update("miyu", { update: [{ id: "wolf", tags: ["moon"], triggerTags: ["moon"] }] });
+    assert.equal(formKeyword.ok, true, `form keyword succeeds: ${formKeyword.error ?? ""}`);
+    assert.deepEqual((await items("miyu")).find((item) => item.id === "wolf")!.triggerTags, ["moon"]);
+    const beforeBlank = await items("miyu");
+    const blank = await update("miyu", { update: [{ id: "wolf", name: "  " }] });
+    assert.equal(blank.ok, false);
+    assert.match(blank.error ?? "", /needs a name/);
+    assert.deepEqual(await items("miyu"), beforeBlank, "a refused rename saves nothing");
+
     // Moving it back while the same call edits the hoodie (the old default) keeps it on the café date.
     const back = await update("miyu", {
       update: [

@@ -100,8 +100,19 @@ export function AppearanceTabs({
   );
 }
 
-/** One line under the textarea saying who reads what is on screen. */
-export function AppearanceTabHint({ tab, state }: { tab: AppearanceTab; state: AppearanceImageTagsState }) {
+/**
+ * One line saying who reads what is on screen: under the textarea, or `inFooter` in its token-count row, where it
+ * wraps well before the count so the count never reads as the end of the sentence.
+ */
+export function AppearanceTabHint({
+  tab,
+  state,
+  inFooter = false,
+}: {
+  tab: AppearanceTab;
+  state: AppearanceImageTagsState;
+  inFooter?: boolean;
+}) {
   const { t: localizeUi } = useUiTranslation();
   const key =
     tab === "prose"
@@ -113,7 +124,11 @@ export function AppearanceTabHint({ tab, state }: { tab: AppearanceTab; state: A
       : state.enabled
         ? "ui.characters.charactercardtab.imageAppearanceSubtitle"
         : "ui.cards.appearanceImageTags.imageTagsHintOff";
-  return <p className="text-xs text-[var(--muted-foreground)]">{localizeUi(key)}</p>;
+  return (
+    <p className={cn("text-xs text-[var(--muted-foreground)]", inFooter && "min-w-0 max-w-[80%] flex-1")}>
+      {localizeUi(key)}
+    </p>
+  );
 }
 
 /**
