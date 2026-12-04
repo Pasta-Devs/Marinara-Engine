@@ -1,6 +1,6 @@
-import { Images as VersionImagesIcon } from "lucide-react";
 import { CardProseSectionHeader as SectionHeader } from "../cards/CardProse";
 import { CardImagesTab } from "../cards/CardImagesTab";
+import { CardCallClipsGallery, CardGalleryTab } from "../cards/CardGalleryTab";
 import { ClassicCardSection } from "../overhaul/ClassicCardSection";
 import { useCardEditorDraft } from "../../hooks/use-card-editor-draft";
 import { useCardEditorSave } from "../../hooks/use-card-editor-save";
@@ -9,7 +9,6 @@ import { CardFieldsTab, type CardFieldsTabField } from "../cards/CardFieldsTab";
 import { useWardrobeSpriteJumps, type CardWardrobeJumps } from "../cards/use-wardrobe-sprite-jumps";
 import { CardRpgFields, DEFAULT_RPG_STATS } from "../cards/CardRpgFields";
 import { CardColors } from "../cards/CardColors";
-import { useCardGallerySelection } from "../cards/use-card-gallery-selection";
 import { CardIdentityFields } from "../cards/CardIdentityFields";
 import { CardPictureBand } from "../cards/CardPictureBand";
 import { NameAliasesSection } from "../ui/NameAliasesSection";
@@ -27,16 +26,7 @@ import {
 // Sections: Basics, Personality & story, Appearance & colors, Images, Dialogue, Conversation,
 // Lorebook, Game stats, Card details
 // ──────────────────────────────────────────────
-import {
-  useState,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useCallback,
-  useEffectEvent,
-  useMemo,
-  type ChangeEvent,
-} from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, useEffectEvent, useMemo } from "react";
 import { toast } from "sonner";
 import {
   useCreateCharacter,
@@ -53,25 +43,14 @@ import {
   useRenamePersonaVersion,
   useResetPersonaVersions,
   usePersonaGalleryImages,
-  usePersonaGalleryClips,
   useUploadPersonaGalleryImage,
-  useUploadPersonaGalleryClip,
-  useUploadPersonaGalleryVideo,
-  useDeletePersonaGalleryImage,
   useSetPersonaGalleryImageAsAvatar,
-  useDeletePersonaGalleryClip,
-  useGeneratePersonaCallVideoClips,
-  useGeneratePersonaCustomCallVideoClip,
   useTagPersonaGalleryImage,
-  characterKeys,
-  type CharacterCallVideoGenerationInput,
-  type CharacterGalleryClip,
-  type PersonaGalleryImage,
+  type CardGalleryImage,
 } from "../../hooks/use-characters";
 import { useConnections } from "../../hooks/use-connections";
 import { useUIStore } from "../../stores/ui.store";
 import {
-  User,
   IdCard,
   FileText,
   Shirt,
@@ -80,17 +59,13 @@ import {
   BookOpen,
   Swords,
   Info,
-  Camera,
   Trash2,
-  AlertTriangle,
   Plus,
   X,
   Tag,
   Image,
   Upload,
-  Download,
   FolderOpen,
-  Film,
   History,
   Copy,
   UserPlus,
@@ -102,7 +77,6 @@ import {
   Crop,
   MessageCircle,
   Pencil,
-  Check,
   MessageCircleQuestion,
   Hash,
 } from "lucide-react";
@@ -124,15 +98,8 @@ import { PersonaCombatIconSection } from "../characters/GameModeIconSection";
 import { StatIconPicker } from "../ui/StatIconPicker";
 import { MacroTextarea } from "../ui/MacroTextarea";
 import { ImageUploadDropzone } from "../ui/ImageUploadDropzone";
-import { CustomEmojiTagButton } from "../ui/CustomEmojiTagButton";
-import { GalleryCleanUpButton } from "../ui/GalleryCleanUpButton";
-import { GalleryDescribeButton } from "../ui/GalleryDescribeButton";
-import { useSaveGalleryDescription } from "../../hooks/use-gallery-descriptions";
-import { CallClipGenerationModal } from "../ui/CallClipGenerationModal";
 import { api, formatFirstApiValidationIssue } from "../../lib/api-client";
 import { downloadSpriteFile } from "../../lib/sprite-download";
-import { downloadUrlToDevice, shouldUseIosImageShare } from "../../lib/file-download";
-import { EntityImageLightbox } from "../ui/EntityImageLightbox";
 import { EntityAvatarLightbox } from "../ui/EntityAvatarLightbox";
 import { usePrepareAvatarEdit, type EntityEditableImage } from "../../hooks/use-entity-image-edit";
 import type { GalleryImageUploadMetadata } from "../../hooks/use-characters";
@@ -466,861 +433,6 @@ function personaFormFromPersona(persona: Persona): PersonaFormData {
     // of producing NaN transforms or an off-screen overlay.
     avatarCrop: normalizeAvatarCrop(persona.avatarCrop),
   };
-}
-
-// ── Gallery Tab ──
-
-type PersonaGalleryMediaTab = "images" | "clips";
-
-function personaGalleryClipSourceLabel(source: CharacterGalleryClip["source"]) {
-  switch (source) {
-    case "game-scene":
-      return "Game scene";
-    case "scene-video":
-      return "Scene video";
-    case "conversation-call":
-      return "Call presence";
-    case "conversation-call-custom":
-      return "Custom call clip";
-    case "uploaded-video":
-      return "Uploaded video";
-    default:
-      return "Video";
-  }
-}
-
-function formatPersonaClipDate(value: string | null) {
-  if (!value) return "Not generated";
-  return new Date(value).toLocaleDateString();
-}
-
-function canDeletePersonaGalleryClip(clip: CharacterGalleryClip) {
-  if (clip.source === "conversation-call" && clip.status === "missing") return false;
-  return clip.status !== "generating";
-}
-
-function isPersonaCallVideoClip(clip: CharacterGalleryClip) {
-  return clip.source === "conversation-call" || clip.source === "conversation-call-custom";
-}
-
-function PersonaGalleryTab({
-  personaId,
-  personaName,
-  onCreateCharacterSheet,
-  // Assigning a gallery image replaces the Persona avatar, so the editor owns the
-  // call and lends this tab its live mutation-busy state instead of a local flag.
-  editorBusy,
-  galleryAvatarPending,
-  onSetAvatar,
-}: {
-  personaId: string;
-  personaName?: string;
-  onCreateCharacterSheet: () => void;
-  editorBusy: boolean;
-  galleryAvatarPending: boolean;
-  onSetAvatar: (image: PersonaGalleryImage) => void;
-}) {
-  const { t: localizeUi } = useUiTranslation();
-  const [mediaTab, setMediaTab] = useState<PersonaGalleryMediaTab>("images");
-  const { data: images, isLoading } = usePersonaGalleryImages(personaId);
-  const upload = useUploadPersonaGalleryImage(personaId);
-  const remove = useDeletePersonaGalleryImage(personaId);
-  const tag = useTagPersonaGalleryImage(personaId);
-  const saveDescription = useSaveGalleryDescription(
-    { scope: "persona", ownerId: personaId },
-    characterKeys.personaGallery(personaId),
-  );
-  const {
-    lightbox,
-    displayedImages,
-    versionCounts,
-    setLightbox,
-    selectingImages,
-    setSelectingImages,
-    selectedImageIds,
-    setSelectedImageIds,
-    selectedImages,
-    leaveImageSelection,
-    toggleImageSelection,
-  } = useCardGallerySelection(images);
-
-  const handleUpload = useCallback(
-    (files: File[]) => {
-      if (files.length === 0) return;
-      upload.mutate(files, { onError: (err) => toast.error(err.message) });
-    },
-    [upload],
-  );
-
-  const handleDelete = useCallback(
-    async (image: PersonaGalleryImage) => {
-      if (
-        !(await showConfirmDialog({
-          title: localizeUi("ui.personas.personagallerytab.deletePersonaImage"),
-          message: localizeUi("ui.personas.personagallerytab.deleteThisPersonaGalleryImage"),
-          confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-          tone: "destructive",
-        }))
-      ) {
-        return;
-      }
-      try {
-        await remove.mutateAsync(image.id);
-        if (lightbox) setLightbox(null);
-      } catch (err) {
-        toast.error(
-          err instanceof Error ? err.message : localizeUi("ui.personas.personagallerytab.failedToDeletePersonaImage"),
-        );
-      }
-    },
-    [setLightbox, lightbox, remove, localizeUi],
-  );
-
-  const handleDownloadImage = async (image: PersonaGalleryImage) => {
-    if (shouldUseIosImageShare()) {
-      setLightbox(image);
-      return;
-    }
-    try {
-      await downloadUrlToDevice(image.url, image.filePath.split(/[\\/]/).pop() || `gallery-${image.id}.png`);
-    } catch {
-      toast.error(localizeUi("ui.chat.chatgallery.downloadFailed"));
-    }
-  };
-
-  const handleBatchDownload = useCallback(async () => {
-    if (selectedImages.length === 0) return;
-    if (
-      !(await showConfirmDialog({
-        title: localizeUi("ui.gallery.batch.downloadTitle"),
-        message: localizeUi("ui.gallery.batch.downloadMessage", { count: selectedImages.length }),
-        confirmLabel: localizeUi("ui.gallery.batch.download"),
-      }))
-    ) {
-      return;
-    }
-    try {
-      let failedDownloads = 0;
-      for (const [index, image] of selectedImages.entries()) {
-        try {
-          await downloadUrlToDevice(image.url, image.filePath.split("/").pop() || `persona-gallery-${index + 1}.png`);
-        } catch {
-          failedDownloads += 1;
-        }
-      }
-      if (failedDownloads > 0) {
-        toast.error(
-          localizeUi("ui.gallery.batch.downloadPartial", {
-            completed: selectedImages.length - failedDownloads,
-            count: selectedImages.length,
-            failed: failedDownloads,
-          }),
-        );
-        return;
-      }
-      toast.success(localizeUi("ui.gallery.batch.downloadStarted", { count: selectedImages.length }));
-    } catch {
-      toast.error(localizeUi("ui.gallery.batch.downloadFailed"));
-    }
-  }, [localizeUi, selectedImages]);
-
-  const handleBatchDelete = useCallback(async () => {
-    if (selectedImages.length === 0) return;
-    if (
-      !(await showConfirmDialog({
-        title: localizeUi("ui.gallery.batch.deleteTitle"),
-        message: localizeUi("ui.gallery.batch.deleteMessage", { count: selectedImages.length }),
-        confirmLabel: localizeUi("ui.gallery.batch.delete"),
-        tone: "destructive",
-      }))
-    ) {
-      return;
-    }
-    try {
-      for (const image of selectedImages) await remove.mutateAsync(image.id);
-      toast.success(localizeUi("ui.gallery.batch.deleted", { count: selectedImages.length }));
-      leaveImageSelection();
-    } catch {
-      toast.error(localizeUi("ui.personas.personagallerytab.failedToDeletePersonaImage"));
-    }
-  }, [leaveImageSelection, localizeUi, remove, selectedImages]);
-
-  return (
-    <div className="space-y-6">
-      <div className="mb-4">
-        <h2 className="text-lg font-bold">{localizeUi("ui.personas.personagallerytab.personaGallery")}</h2>
-        <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
-          {localizeUi("ui.personas.personagallerytab.keepReferenceArtAlternateLooksAndGeneratedVideosAttached")}
-        </p>
-      </div>
-
-      <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-1">
-        {[
-          { id: "images" as const, label: "Images", icon: Camera, count: displayedImages.length },
-          { id: "clips" as const, label: "Videos", icon: Film, count: null },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const active = mediaTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setMediaTab(tab.id)}
-              aria-pressed={active}
-              className={cn(
-                "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors",
-                active
-                  ? "bg-[var(--primary)] text-[var(--primary-foreground)] shadow-sm"
-                  : "text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]",
-              )}
-            >
-              <Icon size="0.8rem" />
-              <span>{tab.label}</span>
-              {typeof tab.count === "number" ? <span className="text-[0.65rem] opacity-70">{tab.count}</span> : null}
-            </button>
-          );
-        })}
-      </div>
-
-      {mediaTab === "images" ? (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  if (selectingImages) leaveImageSelection();
-                  else setSelectingImages(true);
-                }}
-                className="mari-editor-action inline-flex"
-              >
-                {selectingImages ? <X size="0.875rem" /> : <Check size="0.875rem" />}
-                {localizeUi(selectingImages ? "ui.gallery.batch.cancel" : "ui.gallery.batch.selectImages")}
-              </button>
-              <button
-                type="button"
-                disabled={!images?.length}
-                onClick={() => {
-                  setSelectingImages(true);
-                  setSelectedImageIds(new Set(displayedImages.map((image) => image.id)));
-                }}
-                className="mari-editor-action inline-flex disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <Check size="0.875rem" />
-                {localizeUi("ui.gallery.batch.selectAll")}
-              </button>
-              {selectingImages ? (
-                <span className="text-xs font-semibold text-[var(--muted-foreground)]">
-                  {localizeUi("ui.gallery.batch.selected", { count: selectedImages.length })}
-                </span>
-              ) : null}
-              {selectingImages ? (
-                <>
-                  <GalleryDescribeButton
-                    images={selectedImages}
-                    target={{ scope: "persona", ownerId: personaId }}
-                    queryKey={characterKeys.personaGallery(personaId)}
-                  />
-                  <GalleryCleanUpButton
-                    images={selectedImages}
-                    replacePath={(imageId) => `/characters/personas/${personaId}/gallery/${imageId}/replace`}
-                    queryKey={characterKeys.personaGallery(personaId)}
-                  />
-                </>
-              ) : null}
-            </div>
-            <button
-              type="button"
-              onClick={onCreateCharacterSheet}
-              className="mari-editor-action mari-editor-action--primary inline-flex max-sm:w-full max-sm:justify-center"
-            >
-              <Wand2 size="0.875rem" />
-              {localizeUi("ui.characters.charactersheet.createWithAi")}
-            </button>
-          </div>
-
-          <p className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs leading-relaxed text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
-            {localizeUi("ui.gallery.batch.hint")}
-          </p>
-
-          <ImageUploadDropzone
-            label={localizeUi("ui.personas.personagallerytab.uploadPersonaImages")}
-            pending={upload.isPending}
-            pendingLabel="Uploading…"
-            dragLabel="Drop persona images to upload"
-            onFilesSelected={handleUpload}
-            icon={<Upload size="1rem" />}
-            className="w-full"
-          />
-
-          {isLoading ? (
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 md:grid-cols-4">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="shimmer aspect-square rounded-xl" />
-              ))}
-            </div>
-          ) : images && images.length > 0 ? (
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 md:grid-cols-4">
-              {displayedImages.map((image) => (
-                <div
-                  key={image.id}
-                  className={cn(
-                    "mari-gallery-card group relative overflow-hidden rounded-xl border bg-[var(--card)] transition-all hover:shadow-md",
-                    selectedImageIds.has(image.id)
-                      ? "border-[var(--primary)] ring-2 ring-[var(--primary)]/45"
-                      : "border-[var(--border)] hover:border-[var(--primary)]/30",
-                  )}
-                >
-                  {(versionCounts.get(image.id) ?? 0) > 1 && (
-                    <span
-                      className="pointer-events-none absolute left-2 top-2 z-10 inline-flex items-center gap-1 rounded-md bg-[var(--sidebar)] px-2 py-1 text-xs text-[var(--foreground)] shadow-sm"
-                      aria-label={localizeUi("chat.imageVersions.count", { count: versionCounts.get(image.id) })}
-                    >
-                      <VersionImagesIcon size="0.875rem" />
-                      {versionCounts.get(image.id)}
-                    </span>
-                  )}
-                  {!selectingImages ? (
-                    <CustomEmojiTagButton
-                      image={image}
-                      allowBackground
-                      onApply={(patch) => tag.mutate({ imageId: image.id, patch })}
-                      onDescribe={(description) => saveDescription.mutate({ imageId: image.id, description })}
-                    />
-                  ) : (
-                    <button
-                      type="button"
-                      aria-pressed={selectedImageIds.has(image.id)}
-                      aria-label={localizeUi("ui.gallery.batch.toggleImage")}
-                      onClick={() => toggleImageSelection(image.id)}
-                      className={cn(
-                        "absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full border shadow-lg transition-colors",
-                        selectedImageIds.has(image.id)
-                          ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
-                          : "border-white/65 bg-black/55 text-transparent hover:bg-black/75",
-                      )}
-                    >
-                      <Check size="0.9rem" />
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="block aspect-square w-full bg-[var(--secondary)]"
-                    onClick={() => (selectingImages ? toggleImageSelection(image.id) : setLightbox(image))}
-                  >
-                    <img
-                      src={image.url}
-                      alt={image.prompt || personaName || "Persona image"}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full object-cover"
-                    />
-                  </button>
-                  <div
-                    className={cn(
-                      "absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/75 via-black/25 to-transparent p-2 transition-opacity",
-                      selectingImages && !selectedImageIds.has(image.id)
-                        ? "pointer-events-none opacity-0"
-                        : "opacity-0 group-hover:opacity-100 group-[&:focus-within]:opacity-100 max-md:opacity-100",
-                    )}
-                  >
-                    <span className="max-w-[8rem] truncate text-[0.6875rem] font-medium text-white/85 max-md:hidden">
-                      {new Date(image.createdAt).toLocaleDateString()}
-                    </span>
-                    <div className="ml-auto flex gap-1">
-                      {!selectingImages ? (
-                        <button
-                          type="button"
-                          onClick={() => onSetAvatar(image)}
-                          disabled={editorBusy}
-                          className="rounded-lg bg-white/15 p-1.5 text-white transition-colors hover:bg-white/25 disabled:opacity-50"
-                          title={localizeUi("ui.personas.personagallerytab.setAsAvatar")}
-                        >
-                          {galleryAvatarPending ? <Spinner size="sm" /> : <User size="0.75rem" />}
-                        </button>
-                      ) : null}
-                      {selectingImages ? (
-                        <button
-                          type="button"
-                          onClick={() => void handleBatchDownload()}
-                          className="rounded-lg bg-white/15 p-1.5 text-white transition-colors hover:bg-white/25"
-                          title={localizeUi("ui.gallery.batch.download")}
-                        >
-                          <Download size="0.75rem" />
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="rounded-lg bg-white/15 p-1.5 text-white transition-colors hover:bg-white/25"
-                          title={localizeUi("ui.personas.personagallerytab.download")}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            void handleDownloadImage(image);
-                          }}
-                        >
-                          <Download size="0.75rem" />
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => void (selectingImages ? handleBatchDelete() : handleDelete(image))}
-                        disabled={remove.isPending}
-                        className="rounded-lg bg-white/15 p-1.5 text-white transition-colors hover:bg-white/25 disabled:opacity-50"
-                        title={localizeUi(selectingImages ? "ui.gallery.batch.delete" : "lorebook.editor.batch.delete")}
-                      >
-                        <Trash2 size="0.75rem" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center gap-3 rounded-xl border-2 border-dashed border-[var(--border)] py-12 text-center">
-              <Camera size="1.75rem" className="text-[var(--muted-foreground)]/40" />
-              <div>
-                <p className="text-sm font-medium text-[var(--muted-foreground)]">
-                  {localizeUi("ui.personas.personagallerytab.noPersonaImagesYet")}
-                </p>
-                <p className="mt-0.5 text-xs text-[var(--muted-foreground)]/60">
-                  {localizeUi("ui.personas.personagallerytab.uploadImagesHereToKeepThemTiedTo")}{" "}
-                  {personaName || "this persona"} {localizeUi("ui.personas.personagallerytab.insteadOfASpecificChat")}
-                </p>
-              </div>
-            </div>
-          )}
-        </>
-      ) : (
-        <PersonaVideosGallery personaId={personaId} personaName={personaName} />
-      )}
-
-      {lightbox && (
-        <EntityImageLightbox
-          owner={{ kind: "persona", id: personaId }}
-          image={lightbox}
-          images={images}
-          onClose={() => setLightbox(null)}
-          onUseImage={onSetAvatar}
-          onDelete={(image) => void handleDelete(image)}
-          busy={editorBusy}
-        />
-      )}
-    </div>
-  );
-}
-
-function PersonaVideosGallery({ personaId, personaName }: { personaId: string; personaName?: string }) {
-  const { t: localizeUi } = useUiTranslation();
-  const { data, isLoading } = usePersonaGalleryClips(personaId);
-  const uploadVideo = useUploadPersonaGalleryVideo(personaId);
-  const deleteClip = useDeletePersonaGalleryClip(personaId);
-  const [deletingClipId, setDeletingClipId] = useState<string | null>(null);
-  const clips = (data?.clips ?? []).filter((clip) => !isPersonaCallVideoClip(clip));
-
-  const handleUploadVideos = useCallback(
-    async (files: File[]) => {
-      if (files.length === 0) return;
-      try {
-        for (const file of files) {
-          await uploadVideo.mutateAsync({ file });
-        }
-        toast.success(
-          files.length === 1
-            ? localizeUi("ui.personas.personavideosgallery.videoUploaded")
-            : localizeUi("ui.personas.personavideosgallery.videosUploaded"),
-        );
-      } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : localizeUi("ui.personas.personavideosgallery.couldNotUploadVideo"),
-        );
-      }
-    },
-    [uploadVideo, localizeUi],
-  );
-
-  const handleDeleteClip = useCallback(
-    async (clip: CharacterGalleryClip) => {
-      if (!canDeletePersonaGalleryClip(clip)) return;
-      if (
-        !(await showConfirmDialog({
-          title: localizeUi("ui.personas.personavideosgallery.deleteClip"),
-          message: localizeUi("ui.personas.personavideosgallery.deleteThisClipEverywhereItAppearsInMarinaraThis"),
-          confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-          tone: "destructive",
-        }))
-      ) {
-        return;
-      }
-
-      setDeletingClipId(clip.id);
-      try {
-        await deleteClip.mutateAsync(clip.id);
-        toast.success(localizeUi("ui.personas.personavideosgallery.videoDeleted"));
-      } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : localizeUi("ui.personas.personavideosgallery.couldNotDeleteVideo"),
-        );
-      } finally {
-        setDeletingClipId(null);
-      }
-    },
-    [deleteClip, localizeUi],
-  );
-
-  if (isLoading) {
-    return (
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {Array.from({ length: 4 }).map((_, index) => (
-          <div key={index} className="shimmer aspect-video rounded-xl" />
-        ))}
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-6">
-      <ImageUploadDropzone
-        label={localizeUi("ui.personas.personavideosgallery.uploadPersonaVideos")}
-        pending={uploadVideo.isPending}
-        pendingLabel="Uploading…"
-        dragLabel="Drop persona videos to upload"
-        onFilesSelected={handleUploadVideos}
-        icon={<Upload size="1rem" />}
-        accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
-        fileKind="video"
-        className="w-full"
-      />
-
-      {clips.length > 0 ? (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {clips.map((clip) => (
-            <PersonaClipCard
-              key={clip.id}
-              clip={clip}
-              personaName={personaName}
-              deleting={deletingClipId === clip.id}
-              onDelete={handleDeleteClip}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="flex flex-col items-center gap-3 rounded-xl border-2 border-dashed border-[var(--border)] py-12 text-center">
-          <Film size="1.75rem" className="text-[var(--muted-foreground)]/40" />
-          <div>
-            <p className="text-sm font-medium text-[var(--muted-foreground)]">
-              {localizeUi("ui.personas.personavideosgallery.noPersonaVideosYet")}
-            </p>
-            <p className="mt-0.5 text-xs text-[var(--muted-foreground)]/60">
-              {localizeUi("ui.personas.personavideosgallery.uploadVideosOrGenerateGameAndSceneVideosFrom")}{" "}
-              {personaName || "this persona"}.
-            </p>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function PersonaCallClipsGallery({ personaId, personaName }: { personaId: string; personaName?: string }) {
-  const { t: localizeUi } = useUiTranslation();
-  const { data, isLoading } = usePersonaGalleryClips(personaId);
-  const uploadClip = useUploadPersonaGalleryClip(personaId);
-  const deleteClip = useDeletePersonaGalleryClip(personaId);
-  const generateCallClips = useGeneratePersonaCallVideoClips(personaId);
-  const generateCustomCallClip = useGeneratePersonaCustomCallVideoClip(personaId);
-  const [deletingClipId, setDeletingClipId] = useState<string | null>(null);
-  const [generationDialogOpen, setGenerationDialogOpen] = useState(false);
-  const clipUploadInputRef = useRef<HTMLInputElement | null>(null);
-  const clips = (data?.clips ?? []).filter(isPersonaCallVideoClip);
-  const standardCallClips = clips.filter((clip) => clip.source === "conversation-call");
-  const customCallClipCount = clips.filter((clip) => clip.source === "conversation-call-custom").length;
-  const readyCallClipCount = standardCallClips.filter((clip) => clip.status === "ready").length;
-  const generationLockActive =
-    data?.callVideoGenerating === true ||
-    clips.some((clip) => clip.status === "generating") ||
-    generateCallClips.isPending ||
-    generateCustomCallClip.isPending;
-
-  const handleUploadClipFile = useCallback(
-    async (event: ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
-      event.target.value = "";
-      if (!file) return;
-
-      try {
-        await uploadClip.mutateAsync({ file });
-        toast.success(localizeUi("ui.personas.personacallclipsgallery.callClipUploaded"));
-      } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : localizeUi("ui.personas.personacallclipsgallery.couldNotUploadClip"),
-        );
-      }
-    },
-    [uploadClip, localizeUi],
-  );
-
-  const handleGenerateCallClips = useCallback(
-    async (input: CharacterCallVideoGenerationInput) => {
-      const standardKinds = input.clipKinds?.length ? input.clipKinds : input.clipKind ? [input.clipKind] : [];
-      const customClip = input.customClip?.label.trim() && input.customClip.prompt.trim() ? input.customClip : null;
-      try {
-        if (standardKinds.length > 0) {
-          await generateCallClips.mutateAsync({
-            ...input,
-            clipKinds: standardKinds,
-            clipCount: standardKinds.length,
-            customClip: null,
-          });
-        }
-        if (customClip) {
-          await generateCustomCallClip.mutateAsync({
-            ...input,
-            customClip,
-          });
-        }
-        toast.success(
-          customClip && standardKinds.length === 0
-            ? localizeUi("ui.personas.personacallclipsgallery.customCallClipGenerationStarted")
-            : customClip
-              ? localizeUi("ui.personas.personacallclipsgallery.callClipAndCustomClipGenerationStarted")
-              : localizeUi("ui.personas.personacallclipsgallery.callClipGenerationStarted"),
-        );
-        setGenerationDialogOpen(false);
-      } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.personas.personacallclipsgallery.couldNotStartCallClipGeneration"),
-        );
-      }
-    },
-    [generateCallClips, generateCustomCallClip, localizeUi],
-  );
-
-  const handleDeleteClip = useCallback(
-    async (clip: CharacterGalleryClip) => {
-      if (!canDeletePersonaGalleryClip(clip)) return;
-      if (
-        !(await showConfirmDialog({
-          title: localizeUi("ui.personas.personavideosgallery.deleteClip"),
-          message: localizeUi("ui.personas.personacallclipsgallery.deleteThisCallClipThisCannotBeUndone"),
-          confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-          tone: "destructive",
-        }))
-      ) {
-        return;
-      }
-
-      setDeletingClipId(clip.id);
-      try {
-        await deleteClip.mutateAsync(clip.id);
-        toast.success(
-          clip.source === "conversation-call"
-            ? localizeUi("ui.personas.personacallclipsgallery.callClipReset")
-            : localizeUi("ui.personas.personacallclipsgallery.clipDeleted"),
-        );
-      } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : localizeUi("ui.personas.personacallclipsgallery.couldNotDeleteClip"),
-        );
-      } finally {
-        setDeletingClipId(null);
-      }
-    },
-    [deleteClip, localizeUi],
-  );
-
-  if (isLoading) {
-    return (
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {Array.from({ length: 4 }).map((_, index) => (
-          <div key={index} className="shimmer aspect-video rounded-xl" />
-        ))}
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-4">
-      <input
-        ref={clipUploadInputRef}
-        type="file"
-        accept="video/mp4,.mp4"
-        className="hidden"
-        onChange={handleUploadClipFile}
-      />
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-[var(--foreground)]">
-            {localizeUi("ui.personas.personacallclipsgallery.videoCallClips")}
-          </p>
-          <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
-            {readyCallClipCount}/{standardCallClips.length || 6}{" "}
-            {localizeUi("ui.personas.personacallclipsgallery.standardReady")} {customCallClipCount}{" "}
-            {localizeUi("ui.personas.personacallclipsgallery.custom")}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => clipUploadInputRef.current?.click()}
-            disabled={uploadClip.isPending}
-            className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-xs font-semibold text-[var(--foreground)] transition-colors hover:border-[var(--primary)]/50 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {uploadClip.isPending ? <Spinner size="sm" /> : <Upload size="0.85rem" />}
-            {localizeUi("ui.personas.personacallclipsgallery.uploadExtra")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setGenerationDialogOpen(true)}
-            disabled={generationLockActive}
-            className="inline-flex items-center gap-2 rounded-lg bg-[var(--primary)] px-3 py-2 text-xs font-semibold text-[var(--primary-foreground)] transition-all hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {generateCallClips.isPending || generateCustomCallClip.isPending ? (
-              <Spinner size="sm" />
-            ) : (
-              <Wand2 size="0.85rem" />
-            )}
-            {generateCallClips.isPending || generateCustomCallClip.isPending
-              ? localizeUi("ui.personas.personacallclipsgallery.generating")
-              : localizeUi("ui.personas.personacallclipsgallery.generateClips")}
-          </button>
-        </div>
-      </div>
-
-      {clips.length > 0 ? (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {clips.map((clip) => (
-            <PersonaClipCard
-              key={clip.id}
-              clip={clip}
-              personaName={personaName}
-              deleting={deletingClipId === clip.id}
-              onDelete={handleDeleteClip}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="flex flex-col items-center gap-3 rounded-xl border-2 border-dashed border-[var(--border)] py-12 text-center">
-          <Film size="1.75rem" className="text-[var(--muted-foreground)]/40" />
-          <div>
-            <p className="text-sm font-medium text-[var(--muted-foreground)]">
-              {localizeUi("ui.personas.personacallclipsgallery.noCallClipsYet")}
-            </p>
-            <p className="mt-0.5 text-xs text-[var(--muted-foreground)]/60">
-              {localizeUi("ui.personas.personacallclipsgallery.generateOrUploadVideoCallLoopsFor")}{" "}
-              {personaName || "this persona"}.
-            </p>
-          </div>
-        </div>
-      )}
-      <CallClipGenerationModal
-        open={generationDialogOpen}
-        entityName={personaName || "this persona"}
-        generating={generateCallClips.isPending || generateCustomCallClip.isPending}
-        onClose={() => setGenerationDialogOpen(false)}
-        onGenerate={handleGenerateCallClips}
-      />
-    </div>
-  );
-}
-
-function PersonaClipCard({
-  clip,
-  personaName,
-  deleting,
-  onDelete,
-}: {
-  clip: CharacterGalleryClip;
-  personaName?: string;
-  deleting: boolean;
-  onDelete: (clip: CharacterGalleryClip) => void | Promise<void>;
-}) {
-  const { t: localizeUi } = useUiTranslation();
-  const sourceLabel = clip.origin === "uploaded" ? "Uploaded" : personaGalleryClipSourceLabel(clip.source);
-  const dateLabel = formatPersonaClipDate(clip.updatedAt ?? clip.createdAt);
-  const isReady = clip.status === "ready" && Boolean(clip.url);
-  const canDelete = canDeletePersonaGalleryClip(clip);
-  const isCallVideoClip = clip.source === "conversation-call" || clip.source === "conversation-call-custom";
-  const clipDetails = [clip.durationSeconds ? `${clip.durationSeconds}s` : null, clip.aspectRatio]
-    .filter(Boolean)
-    .join(" · ");
-
-  return (
-    <div className="group overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] transition-all hover:border-[var(--primary)]/30 hover:shadow-md">
-      <div className="relative aspect-video bg-[var(--secondary)]">
-        {isReady && clip.url ? (
-          <video
-            src={clip.url}
-            controls
-            muted={isCallVideoClip}
-            preload="metadata"
-            className="h-full w-full bg-black object-contain"
-          />
-        ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center text-xs text-[var(--muted-foreground)]">
-            {clip.status === "generating" ? (
-              <Spinner size="lg" className="text-[var(--primary)]" />
-            ) : clip.status === "error" ? (
-              <AlertTriangle size="1.25rem" className="text-[var(--destructive)]" />
-            ) : (
-              <Film size="1.25rem" className="opacity-50" />
-            )}
-            <span>
-              {clip.status === "missing" ? localizeUi("ui.personas.personaclipcard.notGenerated") : clip.status}
-            </span>
-          </div>
-        )}
-        <div className="pointer-events-none absolute left-2 top-2 rounded-md bg-black/65 px-2 py-1 text-[0.65rem] font-semibold text-white">
-          {sourceLabel}
-        </div>
-      </div>
-      <div className="space-y-2 p-3">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-[var(--foreground)]">
-              {clip.label || personaName || "Clip"}
-            </p>
-            <p className="mt-0.5 truncate text-[0.6875rem] text-[var(--muted-foreground)]">
-              {clip.chatName
-                ? localizeUi("ui.personas.personaclipcard.value1Value2", { value1: clip.chatName, value2: dateLabel })
-                : dateLabel}
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            {isReady && clip.url ? (
-              <a
-                href={clip.url}
-                download
-                className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] p-1.5 text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)]"
-                title={localizeUi("ui.personas.personagallerytab.download")}
-              >
-                <Download size="0.75rem" />
-              </a>
-            ) : null}
-            {canDelete ? (
-              <button
-                type="button"
-                onClick={() => void onDelete(clip)}
-                disabled={deleting}
-                className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] p-1.5 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-60"
-                title={localizeUi("lorebook.editor.batch.delete")}
-                aria-label={localizeUi("ui.personas.personaclipcard.deleteValue1", {
-                  value1: clip.label || localizeUi("ui.panels.ttsconfigcard.clip"),
-                })}
-              >
-                {deleting ? <Spinner size="sm" /> : <Trash2 size="0.75rem" />}
-              </button>
-            ) : null}
-          </div>
-        </div>
-        {clip.prompt ? (
-          <p className="line-clamp-2 text-xs leading-relaxed text-[var(--muted-foreground)]">{clip.prompt}</p>
-        ) : null}
-        {clipDetails ? <p className="text-[0.65rem] text-[var(--muted-foreground)]/70">{clipDetails}</p> : null}
-      </div>
-    </div>
-  );
 }
 
 function createCharacterDataFromPersona(formData: PersonaFormData): CharacterData {
@@ -1885,7 +997,7 @@ export function PersonaEditor() {
   /** Assigning a gallery image replaces the avatar, so it shares the editor mutex
    *  and reconciles the same way an upload does. */
   const handleSetGalleryAvatar = useCallback(
-    (image: PersonaGalleryImage) => {
+    (image: CardGalleryImage) => {
       if (!personaId) return;
       const mutationToken = beginMutation("gallery-avatar");
       if (!mutationToken) return;
@@ -2434,13 +1546,16 @@ export function PersonaEditor() {
                 />
               }
               gallery={
-                <PersonaGalleryTab
-                  personaId={personaId}
-                  personaName={formData.name}
+                <CardGalleryTab
+                  library="persona"
+                  cardId={personaId}
+                  cardName={formData.name}
                   onCreateCharacterSheet={() => setGalleryCreateOpen(true)}
-                  editorBusy={mutationBusy}
-                  galleryAvatarPending={mutationKind === "gallery-avatar"}
-                  onSetAvatar={handleSetGalleryAvatar}
+                  avatarControl={{
+                    busy: mutationBusy,
+                    pending: mutationKind === "gallery-avatar",
+                    onSetAvatar: handleSetGalleryAvatar,
+                  }}
                 />
               }
             />
@@ -2939,7 +2054,7 @@ function PersonaSpritesTab({
 
         {categoryTabs}
 
-        <PersonaCallClipsGallery personaId={personaId} personaName={personaName} />
+        <CardCallClipsGallery library="persona" cardId={personaId} cardName={personaName} />
       </div>
     );
   }
