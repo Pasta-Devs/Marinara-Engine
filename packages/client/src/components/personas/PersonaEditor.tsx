@@ -4,6 +4,7 @@ import { CardGalleryTab } from "../cards/CardGalleryTab";
 import { CardSpritesTab } from "../cards/CardSpritesTab";
 import { CardCharacterSheetSection } from "../cards/CardCharacterSheet";
 import { CardVersionHistoryPanel } from "../cards/CardVersionHistoryPanel";
+import { appendNewTags, CardTagsField } from "../cards/CardTagsField";
 import { ClassicCardSection } from "../overhaul/ClassicCardSection";
 import { useCardEditorDraft } from "../../hooks/use-card-editor-draft";
 import { useCardEditorSave } from "../../hooks/use-card-editor-save";
@@ -51,7 +52,6 @@ import {
   Trash2,
   Plus,
   X,
-  Tag,
   Upload,
   Copy,
   UserPlus,
@@ -257,19 +257,6 @@ interface PersonaFormData {
    *  May be the current source-relative shape, the legacy zoom+offset shape (held
    *  through until the user re-edits via the cropper), or null when unset. */
   avatarCrop: AvatarCrop | null;
-}
-
-function appendNewTags(existingTags: string[], rawInput: string) {
-  const seen = new Set(existingTags);
-  const additions: string[] = [];
-
-  for (const tag of rawInput.split(",").map((part) => part.trim())) {
-    if (!tag || seen.has(tag)) continue;
-    seen.add(tag);
-    additions.push(tag);
-  }
-
-  return additions.length > 0 ? [...existingTags, ...additions] : existingTags;
 }
 
 const PERSONA_QUOTE_FIELD_KEYS = new Set<string>([
@@ -1858,8 +1845,8 @@ function PersonaMetadataTab({
   const { t: localizeUi } = useUiTranslation();
   const { t } = useTranslation();
 
-  const addTag = () => {
-    const nextTags = appendNewTags(formData.tags, newTag);
+  const addTag = (value = newTag) => {
+    const nextTags = appendNewTags(formData.tags, value);
     if (nextTags === formData.tags) return;
     updateField("tags", nextTags);
     setNewTag("");
@@ -1917,63 +1904,15 @@ function PersonaMetadataTab({
           onChange={(next) => updateField("nameAliases", next)}
           nameColor={formData.nameColor || undefined}
         />
-        <div className="mari-editor-labeled" data-mari-field="tags">
-          <div className="flex items-center justify-between gap-2">
-            <span className="mari-editor-label inline-flex items-center gap-1">
-              {localizeUi("ui.personas.personametadatatab.tags")}{" "}
-              <HelpTooltip
-                text={localizeUi("ui.personas.personametadatatab.labelsForOrganizingPersonasUseTagsLikeFantasyModern")}
-              />
-            </span>
-            {formData.tags.length > 0 && (
-              <button
-                type="button"
-                onClick={removeAllTags}
-                className="text-xs font-medium text-[var(--primary)] hover:underline"
-              >
-                {localizeUi("ui.personas.personametadatatab.removeAll")}
-              </button>
-            )}
-          </div>
-          <div className="mari-editor-chipbox">
-            {formData.tags.map((tag) => (
-              <span key={tag} className="mari-chrome-control mari-chrome-control--compact group/tag">
-                <Tag size="0.625rem" />
-                {tag}
-                <button
-                  type="button"
-                  onClick={() => removeTag(tag)}
-                  className="ml-0.5 rounded-full p-0.5 transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
-                  title={localizeUi("ui.personas.personametadatatab.removeTagValue1", { value1: tag })}
-                >
-                  <X size="0.625rem" />
-                </button>
-              </span>
-            ))}
-            <input
-              value={newTag}
-              onChange={(e) => setNewTag(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  addTag();
-                }
-              }}
-              placeholder={localizeUi("ui.personas.personametadatatab.addTag")}
-              className="mari-editor-chipbox-input"
-            />
-            {newTag.trim() && (
-              <button
-                type="button"
-                onClick={addTag}
-                className="mari-chrome-control mari-chrome-control--compact mari-chrome-control--selected px-3 py-1.5"
-              >
-                {localizeUi("ui.personas.personastatstab.add")}
-              </button>
-            )}
-          </div>
-        </div>
+        <CardTagsField
+          library="persona"
+          tags={formData.tags}
+          newTag={newTag}
+          setNewTag={setNewTag}
+          addTag={addTag}
+          removeTag={removeTag}
+          removeAllTags={removeAllTags}
+        />
       </div>
     </div>
   );

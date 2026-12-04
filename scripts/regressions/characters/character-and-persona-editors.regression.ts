@@ -32,6 +32,7 @@ for (const editorSource of [characterEditorSource, personaEditorSource]) {
   assert.match(editorSource, /<CardColors\b/u);
   assert.match(editorSource, /<CardGalleryTab\b/u);
   assert.match(editorSource, /<CardSpritesTab\b/u);
+  assert.match(editorSource, /<CardTagsField\b/u);
 }
 assert.match(cardGallerySource, /grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 md:grid-cols-4/u);
 assert.match(cardGallerySource, /onDelete=\{\(image\) => void handleDelete\(image\)\}/u);
