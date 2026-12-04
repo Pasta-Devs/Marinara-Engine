@@ -3185,6 +3185,29 @@ html[data-marinara-accent-animation] *::after {
   background: transparent;
 }
 
+/* The floating window can grow to the workspace. Keep Settings controls within reach at that size. */
+.mari-settings-panel-chrome[data-settings-layout="medium"] {
+  --mari-settings-navigation-width: 60rem;
+  --mari-settings-content-width: 41rem;
+}
+
+.mari-settings-panel-chrome[data-settings-layout="medium"][data-settings-view="all"] {
+  --mari-settings-content-width: var(--mari-settings-navigation-width);
+}
+
+.mari-settings-panel-chrome[data-settings-layout="medium"] .mari-settings-search-header > label {
+  max-width: var(--mari-settings-navigation-width);
+  margin-inline: auto;
+}
+
+.mari-settings-panel-chrome[data-settings-layout="medium"] .mari-settings-category-bar {
+  padding-inline: max(0.625rem, calc((100% - var(--mari-settings-navigation-width)) / 2));
+}
+
+.mari-settings-panel-chrome[data-settings-layout="medium"] :is(.mari-settings-view-bar, .mari-settings-content) {
+  padding-inline: max(0.75rem, calc((100% - var(--mari-settings-content-width)) / 2));
+}
+
 .mari-quick-preset-editor {
   --marinara-editor-bg: transparent;
   --marinara-editor-surface-bg: var(--marinara-chat-chrome-panel-bg);

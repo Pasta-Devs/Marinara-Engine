@@ -243,3 +243,77 @@ test("Appearance search opens Roleplay and Game topics without choosing a mode",
     await expect(search).toHaveValue(query);
   }
 });
+
+test("Floating Settings adapts to its width and keeps the current draft when docked", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Settings floats on desktop.");
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByRole("tab", { name: "Appearance", exact: true }).click();
+  await page.getByRole("button", { name: "Float Settings", exact: true }).click();
+
+  const float = page.locator('[data-component="SettingsFloat"]');
+  const panel = float.locator(".mari-settings-panel-chrome");
+  const frame = float.locator(".mari-snap-float__panel");
+  const grip = float.locator('[data-edge="se"]');
+  const resizeTo = async (width: number) => {
+    const frameBox = await frame.boundingBox();
+    const gripBox = await grip.boundingBox();
+    if (!frameBox || !gripBox) throw new Error("The floating Settings resize handle is unavailable");
+    const x = gripBox.x + gripBox.width / 2;
+    const y = gripBox.y + gripBox.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + width - frameBox.width, y, { steps: 12 });
+    await page.mouse.up();
+  };
+
+  await expect(panel).toHaveAttribute("data-settings-layout", "medium");
+  await resizeTo(450);
+  await expect(panel).toHaveAttribute("data-settings-layout", "narrow");
+  await expect(panel.getByRole("navigation", { name: "Settings topics" }).getByRole("button")).toHaveCount(10);
+
+  await resizeTo(1038);
+  await expect(panel).toHaveAttribute("data-settings-layout", "medium");
+  await panel.getByRole("button", { name: "All settings", exact: true }).click();
+  await expect
+    .poll(async () => {
+      const appStyle = await panel.locator("#settings-section-app-style").boundingBox();
+      const themes = await panel.locator("#settings-section-theme-library").boundingBox();
+      return !!appStyle && !!themes && themes.x >= appStyle.x + appStyle.width && Math.abs(themes.y - appStyle.y) < 2;
+    })
+    .toBe(true);
+
+  const search = page.getByRole("searchbox", { name: "Search all settings", exact: true });
+  await search.fill("Theme Library");
+  await search.press("Enter");
+  await panel.getByRole("button", { name: "Create Theme", exact: true }).click();
+  const draft = page.getByPlaceholder("/* Enter your CSS here... */");
+  await draft.fill("/* Unsaved floating theme */");
+  await expect(draft).toBeFocused();
+
+  const header = await float.locator(".mari-snap-float__header").boundingBox();
+  if (!header) throw new Error("The floating Settings header is unavailable");
+  await page.mouse.move(header.x + 200, header.y + header.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(header.x + 270, header.y - 8, { steps: 8 });
+  await page.mouse.move(870, 4, { steps: 18 });
+  await page.mouse.up();
+  await expect(float).toHaveAttribute("data-snap-float", "max");
+  await expect(draft).toBeFocused();
+  await expect(search).toHaveValue("Theme Library");
+  await expect
+    .poll(async () => {
+      const content = await panel.locator("#settings-section-theme-library").boundingBox();
+      const window = await frame.boundingBox();
+      if (!content || !window || window.width < 1450) return false;
+      const centerOffset = Math.abs(content.x + content.width / 2 - (window.x + window.width / 2));
+      return content.width < window.width / 2 && centerOffset < 16;
+    })
+    .toBe(true);
+
+  await float.getByRole("button", { name: "Dock Settings back into the sidebar" }).click();
+  await expect(page.locator(".mari-settings-panel-chrome:visible")).toHaveAttribute("data-settings-layout", "narrow");
+  await expect(page.getByRole("heading", { name: "Theme Library", exact: true })).toBeVisible();
+  await expect(search).toHaveValue("Theme Library");
+  await expect(draft).toHaveValue("/* Unsaved floating theme */");
+});

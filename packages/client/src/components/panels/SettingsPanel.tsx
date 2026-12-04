@@ -1645,7 +1645,7 @@ export function SettingsPanel() {
         </label>
       </div>
 
-      <div className="flex shrink-0 flex-col gap-1.5 border-b border-[var(--border)]/70 px-2.5 py-1.5">
+      <div className="mari-settings-category-bar flex shrink-0 flex-col gap-1.5 border-b border-[var(--border)]/70 px-2.5 py-1.5">
         <Tabs
           items={TABS.map((tab) => ({
             id: tab.id,
@@ -1666,7 +1666,7 @@ export function SettingsPanel() {
         <div
           ref={searchResultsRef}
           id="settings-search-results"
-          className="min-h-0 flex-1 overflow-y-auto p-3"
+          className="mari-settings-content min-h-0 flex-1 overflow-y-auto p-3"
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               event.preventDefault();
@@ -1724,7 +1724,7 @@ export function SettingsPanel() {
         </div>
       ) : (
         <>
-          <div className="flex shrink-0 items-center gap-2 border-b border-[var(--border)]/60 px-3 py-2">
+          <div className="mari-settings-view-bar flex shrink-0 items-center gap-2 border-b border-[var(--border)]/60 px-3 py-2">
             {!showAll && (!browsing || settingsSearch.trim()) && (
               <button
                 type="button"
@@ -1776,7 +1776,7 @@ export function SettingsPanel() {
               id={`settings-panel-${settingsTab}`}
               role="tabpanel"
               aria-labelledby={`settings-tab-${settingsTab}`}
-              className="min-h-0 flex-1 overflow-y-auto p-3"
+              className="mari-settings-content min-h-0 flex-1 overflow-y-auto p-3"
             >
               <nav
                 aria-label={t("settings.navigation.topicNavigation")}
@@ -1817,7 +1817,7 @@ export function SettingsPanel() {
                 aria-labelledby={`settings-tab-${tab.id}`}
                 hidden={!active}
                 ref={active ? activePanelRef : undefined}
-                className="absolute inset-0 overflow-y-auto p-3"
+                className="mari-settings-content absolute inset-0 overflow-y-auto p-3"
               >
                 <SettingsFocusContext value={showAll ? null : (focusedSection?.id ?? null)}>
                   <Comp />
@@ -5581,178 +5581,175 @@ function ThemesSettings() {
 
   // ── Theme List View ──
   return (
-    <div className="flex flex-col gap-3">
-      <SettingsSection
-        title={localizeUi("settings.sections.themeLibrary.title")}
+    <SettingsSection
+      title={localizeUi("settings.sections.themeLibrary.title")}
+      icon={<Palette size="0.875rem" />}
+      {...getSettingsSectionAnchorProps("theme-library")}
+    >
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-2">
+          <HelpTooltip text={localizeUi("ui.panels.themessettings.createOrImportCustomCssThemesThemesSyncAcross")} />
+          <button type="button" onClick={openNewTheme} className={cn(SETTINGS_BUTTON_CLASS, "flex-1")}>
+            <Plus size="0.75rem" />
+            {localizeUi("ui.panels.themessettings.createTheme")}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              triggerFilePicker({
+                accept: ".css,.json",
+                onSelect: (files) => {
+                  const file = files[0];
+                  if (file) void handleImportThemeFile(file);
+                },
+              });
+            }}
+            className={cn(SETTINGS_BUTTON_CLASS, "flex-1")}
+          >
+            <Download size="0.75rem" />
+            {localizeUi("ui.panels.themessettings.importFile")}
+          </button>
+        </div>
 
-        icon={<Palette size="0.875rem" />}
-        {...getSettingsSectionAnchorProps("theme-library")}
-      >
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-2">
-            <HelpTooltip text={localizeUi("ui.panels.themessettings.createOrImportCustomCssThemesThemesSyncAcross")} />
-            <button type="button" onClick={openNewTheme} className={cn(SETTINGS_BUTTON_CLASS, "flex-1")}>
-              <Plus size="0.75rem" />
-              {localizeUi("ui.panels.themessettings.createTheme")}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                triggerFilePicker({
-                  accept: ".css,.json",
-                  onSelect: (files) => {
-                    const file = files[0];
-                    if (file) void handleImportThemeFile(file);
-                  },
-                });
-              }}
-              className={cn(SETTINGS_BUTTON_CLASS, "flex-1")}
-            >
-              <Download size="0.75rem" />
-              {localizeUi("ui.panels.themessettings.importFile")}
-            </button>
-          </div>
+        {/* Active theme: None option */}
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs font-medium">{localizeUi("ui.panels.themessettings.installedThemes")}</span>
+          <button
+            onClick={() =>
+              setActiveTheme.mutate(null, {
+                onError: (err) => {
+                  console.error("[ThemesSettings] Failed to reset active theme:", err);
+                  toast.error(localizeUi("ui.panels.themessettings.failedToResetTheActiveTheme"));
+                },
+              })
+            }
+            className={cn(
+              "flex items-center gap-2 rounded-md px-3 py-2 text-xs transition-all",
+              activeCustomTheme === null
+                ? "bg-[var(--primary)]/15 text-[var(--primary)] ring-1 ring-[var(--primary)]/30"
+                : "bg-[var(--secondary)] text-[var(--muted-foreground)] hover:bg-[var(--accent)]",
+            )}
+          >
+            <Palette size="0.75rem" className="mari-chrome-accent-icon" />
+            {localizeUi("ui.panels.themessettings.defaultTheme")}
+            {activeCustomTheme === null && <Check size="0.75rem" className="mari-chrome-accent-icon ml-auto" />}
+          </button>
 
-          {/* Active theme: None option */}
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium">{localizeUi("ui.panels.themessettings.installedThemes")}</span>
-            <button
-              onClick={() =>
-                setActiveTheme.mutate(null, {
-                  onError: (err) => {
-                    console.error("[ThemesSettings] Failed to reset active theme:", err);
-                    toast.error(localizeUi("ui.panels.themessettings.failedToResetTheActiveTheme"));
-                  },
-                })
-              }
+          {/* Custom theme list */}
+          {syncedThemes.map((t) => (
+            <div
+              key={t.id}
               className={cn(
-                "flex items-center gap-2 rounded-md px-3 py-2 text-xs transition-all",
-                activeCustomTheme === null
+                "flex items-center gap-2 rounded-lg px-3 py-2 text-xs transition-all",
+                activeCustomTheme?.id === t.id
                   ? "bg-[var(--primary)]/15 text-[var(--primary)] ring-1 ring-[var(--primary)]/30"
-                  : "bg-[var(--secondary)] text-[var(--muted-foreground)] hover:bg-[var(--accent)]",
+                  : "bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:bg-[var(--accent)]",
               )}
             >
-              <Palette size="0.75rem" className="mari-chrome-accent-icon" />
-              {localizeUi("ui.panels.themessettings.defaultTheme")}
-              {activeCustomTheme === null && <Check size="0.75rem" className="mari-chrome-accent-icon ml-auto" />}
-            </button>
-
-            {/* Custom theme list */}
-            {syncedThemes.map((t) => (
-              <div
-                key={t.id}
-                className={cn(
-                  "flex items-center gap-2 rounded-lg px-3 py-2 text-xs transition-all",
-                  activeCustomTheme?.id === t.id
-                    ? "bg-[var(--primary)]/15 text-[var(--primary)] ring-1 ring-[var(--primary)]/30"
-                    : "bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:bg-[var(--accent)]",
-                )}
+              <button
+                onClick={() =>
+                  setActiveTheme.mutate(t.id, {
+                    onError: (err) => {
+                      console.error("[ThemesSettings] Failed to activate theme:", err);
+                      toast.error(localizeUi("ui.panels.themessettings.failedToActivateTheme"));
+                    },
+                  })
+                }
+                className="flex flex-1 items-center gap-2 min-w-0"
               >
-                <button
-                  onClick={() =>
-                    setActiveTheme.mutate(t.id, {
-                      onError: (err) => {
-                        console.error("[ThemesSettings] Failed to activate theme:", err);
-                        toast.error(localizeUi("ui.panels.themessettings.failedToActivateTheme"));
-                      },
-                    })
-                  }
-                  className="flex flex-1 items-center gap-2 min-w-0"
-                >
-                  <FileCode2 size="0.75rem" className="mari-chrome-accent-icon shrink-0" />
-                  <span className="mari-chrome-text truncate">{t.name}</span>
-                  {activeCustomTheme?.id === t.id && (
-                    <Check size="0.75rem" className="mari-chrome-accent-icon shrink-0" />
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openEditTheme(t)}
-                  className={SETTINGS_ICON_BUTTON_CLASS}
-                  title={localizeUi("settings.actions.editThemeCss")}
-                  aria-label={localizeUi("settings.actions.editThemeCss")}
-                >
-                  <Code size="0.75rem" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    downloadJsonFile(
-                      {
-                        kind: "marinara.theme-folder",
-                        version: 1,
-                        exportedAt: new Date().toISOString(),
-                        folderName: "Themes",
-                        themes: [
-                          createFolderEntry({
-                            folderName: "Themes",
-                            itemName: t.name,
-                            itemKind: "marinara.theme",
-                            config: { name: t.name, css: t.css },
-                            fallbackName: "theme",
-                          }),
-                        ],
-                      },
-                      `${sanitizeExportFilenamePart(t.name, "theme")}.json`,
-                    );
-                  }}
-                  className={SETTINGS_ICON_BUTTON_CLASS}
-                  title={localizeUi("settings.actions.exportTheme")}
-                  aria-label={localizeUi("settings.actions.exportTheme")}
-                >
-                  <Upload size="0.75rem" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void (async () => {
-                      const confirmed = await showConfirmDialog({
-                        title: localizeUi("ui.panels.themessettings.deleteTheme"),
-                        message: localizeUi(
-                          "ui.panels.themessettings.deleteValue1ThisPermanentlyRemovesTheSavedThemeCss",
-                          { value1: t.name },
-                        ),
-                        confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-                        tone: "destructive",
-                      });
-                      if (!confirmed) return;
-                      try {
-                        await deleteTheme.mutateAsync(t.id);
-                        toast.success(localizeUi("ui.panels.themessettings.themeValue1Removed", { value1: t.name }));
-                      } catch (err) {
-                        console.error("[ThemesSettings] Failed to remove theme:", err);
-                        toast.error(localizeUi("ui.panels.themessettings.failedToRemoveTheme"));
-                      }
-                    })();
-                  }}
-                  className={cn(SETTINGS_ICON_BUTTON_CLASS, "mari-chrome-control--danger")}
-                  title={localizeUi("settings.actions.removeTheme")}
-                  aria-label={localizeUi("settings.actions.removeTheme")}
-                >
-                  <Trash2 size="0.75rem" />
-                </button>
-              </div>
-            ))}
+                <FileCode2 size="0.75rem" className="mari-chrome-accent-icon shrink-0" />
+                <span className="mari-chrome-text truncate">{t.name}</span>
+                {activeCustomTheme?.id === t.id && (
+                  <Check size="0.75rem" className="mari-chrome-accent-icon shrink-0" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => openEditTheme(t)}
+                className={SETTINGS_ICON_BUTTON_CLASS}
+                title={localizeUi("settings.actions.editThemeCss")}
+                aria-label={localizeUi("settings.actions.editThemeCss")}
+              >
+                <Code size="0.75rem" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  downloadJsonFile(
+                    {
+                      kind: "marinara.theme-folder",
+                      version: 1,
+                      exportedAt: new Date().toISOString(),
+                      folderName: "Themes",
+                      themes: [
+                        createFolderEntry({
+                          folderName: "Themes",
+                          itemName: t.name,
+                          itemKind: "marinara.theme",
+                          config: { name: t.name, css: t.css },
+                          fallbackName: "theme",
+                        }),
+                      ],
+                    },
+                    `${sanitizeExportFilenamePart(t.name, "theme")}.json`,
+                  );
+                }}
+                className={SETTINGS_ICON_BUTTON_CLASS}
+                title={localizeUi("settings.actions.exportTheme")}
+                aria-label={localizeUi("settings.actions.exportTheme")}
+              >
+                <Upload size="0.75rem" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  void (async () => {
+                    const confirmed = await showConfirmDialog({
+                      title: localizeUi("ui.panels.themessettings.deleteTheme"),
+                      message: localizeUi(
+                        "ui.panels.themessettings.deleteValue1ThisPermanentlyRemovesTheSavedThemeCss",
+                        { value1: t.name },
+                      ),
+                      confirmLabel: localizeUi("lorebook.editor.batch.delete"),
+                      tone: "destructive",
+                    });
+                    if (!confirmed) return;
+                    try {
+                      await deleteTheme.mutateAsync(t.id);
+                      toast.success(localizeUi("ui.panels.themessettings.themeValue1Removed", { value1: t.name }));
+                    } catch (err) {
+                      console.error("[ThemesSettings] Failed to remove theme:", err);
+                      toast.error(localizeUi("ui.panels.themessettings.failedToRemoveTheme"));
+                    }
+                  })();
+                }}
+                className={cn(SETTINGS_ICON_BUTTON_CLASS, "mari-chrome-control--danger")}
+                title={localizeUi("settings.actions.removeTheme")}
+                aria-label={localizeUi("settings.actions.removeTheme")}
+              >
+                <Trash2 size="0.75rem" />
+              </button>
+            </div>
+          ))}
 
-            {isLoading && syncedThemes.length === 0 && (
-              <p className="mari-chrome-text-muted py-2 text-center text-[0.625rem]">
-                {localizeUi("ui.panels.themessettings.loadingSyncedThemes")}
-              </p>
-            )}
+          {isLoading && syncedThemes.length === 0 && (
+            <p className="mari-chrome-text-muted py-2 text-center text-[0.625rem]">
+              {localizeUi("ui.panels.themessettings.loadingSyncedThemes")}
+            </p>
+          )}
 
-            {!isLoading && syncedThemes.length === 0 && (
-              <p className="mari-chrome-text-muted py-2 text-center text-[0.625rem]">
-                {localizeUi("ui.panels.themessettings.noSyncedCustomThemesYetCreateOneOrImport")}
-              </p>
-            )}
-          </div>
-
-          <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-            {localizeUi("settings.themes.importedInactive")}
-          </p>
+          {!isLoading && syncedThemes.length === 0 && (
+            <p className="mari-chrome-text-muted py-2 text-center text-[0.625rem]">
+              {localizeUi("ui.panels.themessettings.noSyncedCustomThemesYetCreateOneOrImport")}
+            </p>
+          )}
         </div>
-      </SettingsSection>
-    </div>
+
+        <p className="text-[0.625rem] text-[var(--muted-foreground)]">
+          {localizeUi("settings.themes.importedInactive")}
+        </p>
+      </div>
+    </SettingsSection>
   );
 }
 
