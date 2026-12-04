@@ -140,6 +140,7 @@ import {
   generateRoleplayClip,
   resolveChatVideoSetup,
   roleplayVideoFirstFrame,
+  readWornFormVideoFrame,
   toVideoReferenceImage,
 } from "../services/video/chat-video-generation.js";
 import {
@@ -1825,30 +1826,34 @@ export async function galleryRoutes(app: FastifyInstance) {
           if (!row) continue;
           candidates.push({
             name: readTrimmedString(parseJsonRecord(row.data).name) ?? "",
-            read: () =>
-              readPreferredCharacterReferenceImage({
+            // A worn Form's picture starts the clip instead of the avatar (#10239).
+            read: async () =>
+              (await readWornFormVideoFrame(row.data)) ??
+              (await readPreferredCharacterReferenceImage({
                 characterId: id,
                 avatarPath: row.avatarPath ?? null,
                 characterGallery: createCharacterGalleryStorage(app.db),
-              }),
+              })),
           });
         }
-        const persona =
+        const personaRow =
           chat.personaId && personaIds.includes(chat.personaId)
-            ? await characters.getPersona(chat.personaId, chat.id).then(personaFieldsOrNull)
+            ? await characters.getPersona(chat.personaId, chat.id)
             : null;
+        const persona = personaFieldsOrNull(personaRow);
         const people = [
           ...candidates,
           ...(persona
             ? [
                 {
                   name: persona.name,
-                  read: () =>
-                    readPreferredPersonaReferenceImage({
+                  read: async () =>
+                    (await readWornFormVideoFrame(personaRow?.data)) ??
+                    (await readPreferredPersonaReferenceImage({
                       personaId: persona.id,
                       avatarPath: persona.avatarPath ?? null,
                       personaGallery,
-                    }),
+                    })),
                 },
               ]
             : []),

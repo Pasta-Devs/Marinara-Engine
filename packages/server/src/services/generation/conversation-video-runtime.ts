@@ -30,6 +30,7 @@ import {
   ChatVideoError,
   generateAndSaveChatVideo,
   resolveChatVideoSetup,
+  readWornFormVideoFrame,
   toVideoReferenceImage,
 } from "../video/chat-video-generation.js";
 import { excerptIllustrationPromptForVideo, formatRecentVideoContext } from "../video/prompt-context.js";
@@ -430,11 +431,18 @@ async function planFirstFrame(
 async function readAvatarFrame(
   args: Parameters<typeof generateConversationVideo>[0] & { characterName: string; avatarPath: string | null },
 ): Promise<ReadyFrame & { kind: "avatar" }> {
-  const avatar = await readPreferredCharacterReferenceImage({
-    characterId: args.characterId,
-    avatarPath: args.avatarPath,
-    characterGallery: createCharacterGalleryStorage(args.db),
-  });
+  // A worn Form's picture starts the clip instead of the avatar (#10239); one that won't convert falls back to it.
+  const worn = await createCharactersStorage(args.db)
+    .getById(args.characterId, args.chatId)
+    .then((row) => readWornFormVideoFrame(row?.data))
+    .catch(() => null);
+  const avatar =
+    worn ??
+    (await readPreferredCharacterReferenceImage({
+      characterId: args.characterId,
+      avatarPath: args.avatarPath,
+      characterGallery: createCharacterGalleryStorage(args.db),
+    }));
   const reference = avatar ? await toVideoReferenceImage(avatar.base64).catch(() => null) : null;
   if (!reference) {
     throw new ChatVideoError(

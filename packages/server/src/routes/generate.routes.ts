@@ -425,7 +425,7 @@ import {
 } from "../services/generation/roleplay-commands.js";
 import { createPromptsStorage } from "../services/storage/prompts.storage.js";
 import { createCharactersStorage } from "../services/storage/characters.storage.js";
-import { resolveChatUserIdentity } from "../services/chat-user-identity.js";
+import { personaPromptFields, resolveChatUserIdentity } from "../services/chat-user-identity.js";
 import { withAvatarFileLifecycleLock } from "../services/image/avatar-file-lifecycle.js";
 import { createAgentsStorage } from "../services/storage/agents.storage.js";
 import {
@@ -2970,18 +2970,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         personaPhoneticName = identity.phoneticName;
         personaDescription = cardPromptText(identity.description);
 
-        personaFields = {
-          phoneticName: personaPhoneticName,
-          example: cardPromptText(identity.mesExample),
-          personality: cardPromptText(identity.personality),
-          scenario: cardPromptText(identity.scenario),
-          backstory: cardPromptText(identity.backstory),
-          appearance: cardPromptText(identity.appearance),
-          publicFace: cardPromptText(identity.publicFace),
-          outfit: identity.outfit,
-          currentWardrobe: identity.currentWardrobe.join("\n"),
-          wardrobeTriggers: JSON.stringify(identity.wardrobeTriggers),
-        };
+        personaFields = personaPromptFields(identity);
       }
       const userIdentityId = identity?.id ?? null;
       const lorebookIdentityCharacterId = identity?.source === "character" ? identity.id : null;

@@ -18,6 +18,7 @@ import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { createGalleryStorage } from "../storage/gallery.storage.js";
 import { createGameSceneVideosStorage } from "../storage/game-scene-videos.storage.js";
 import { getSharp } from "../../utils/sharp.js";
+import { readWornFormReferenceImage } from "../lorebook/wardrobe-images.js";
 import { resolveSceneVideoConnectionId, serializeSceneVideo } from "./chat-video-messages.js";
 import { resolveGameVideoRuntime } from "./game-video-runtime.js";
 import { resolveSceneVideoPrompt } from "./scene-video-prompt-review.js";
@@ -144,6 +145,20 @@ export async function generateAndSaveChatVideo(
  * an image provider returns (WebP from Venice, AVIF, ...) is converted to PNG with sharp. Throws a ChatVideoError
  * when the picture can't be read or sharp is unavailable.
  */
+/**
+ * A worn Form's picture as a clip's first frame (#10239), already in a format video accepts, or null when the card wears
+ * no Form with a readable picture or the picture can't be converted. Null lets the caller fall back to the avatar, so a
+ * Form picture that won't convert never makes a clip fail that the avatar would have started.
+ */
+export async function readWornFormVideoFrame(data: unknown): Promise<{ base64: string } | null> {
+  const worn = await readWornFormReferenceImage(data);
+  if (!worn) return null;
+  return toVideoReferenceImage(worn.base64).then(
+    (frame) => ({ base64: frame.base64 }),
+    () => null,
+  );
+}
+
 export async function toVideoReferenceImage(base64: string, url?: string | null): Promise<VideoReferenceImage> {
   const raw = base64.replace(/^data:[^,]+,/u, "");
   const head = Buffer.from(raw.slice(0, 16), "base64");
