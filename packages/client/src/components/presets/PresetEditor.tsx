@@ -967,9 +967,9 @@ export function PresetEditor() {
           type="button"
           className="ov-btn"
           onClick={() => void handleRestoreDefaults()}
-          disabled={restorePresetDefaults.isPending}
+          disabled={restoring || updatePreset.isPending}
         >
-          {restorePresetDefaults.isPending ? (
+          {restoring ? (
             <Loader2 size={13} className="animate-spin" />
           ) : (
             <RotateCcw size={13} aria-hidden="true" />
@@ -1147,7 +1147,7 @@ export function PresetEditor() {
                 {localizeUi("ui.ui.macrosreferencemodal.macroReference")}
                 <ExternalLink size={13} aria-hidden="true" />
               </button>
-              <button type="button" className="ov-btn" onClick={handleExportPreset}>
+              <button type="button" className="ov-btn" onClick={handleExportPreset} disabled={restoring}>
                 <Upload size={13} aria-hidden="true" />
                 {localizeUi("ui.presets.preseteditor.export")}
               </button>

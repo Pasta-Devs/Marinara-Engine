@@ -36,6 +36,7 @@ import {
   Search,
   Trash2,
   Upload,
+  RotateCcw,
 } from "lucide-react";
 import { toast } from "sonner";
 import { ImportRegexModal, type RegexImportFileResult } from "../modals/ImportRegexModal";
@@ -43,6 +44,7 @@ import {
   BUILT_IN_AGENTS,
   isAgentConfigDeleted,
   isRetiredBuiltInAgentId,
+  isStockMarinaraUniversalPreset,
   parseTagList,
   type Lorebook,
 } from "@marinara-engine/shared";
@@ -71,7 +73,13 @@ import { duplicateLorebook } from "../../lib/lorebook-duplicate";
 import { api } from "../../lib/api-client";
 import { useChats } from "../../hooks/use-chats";
 import { parseChatMetadata } from "../../lib/chat-display";
-import { useDeletePreset, useDuplicatePreset, usePresets, useUpdatePreset } from "../../hooks/use-presets";
+import {
+  useDeletePreset,
+  useDuplicatePreset,
+  usePresets,
+  useRestorePresetDefaults,
+  useUpdatePreset,
+} from "../../hooks/use-presets";
 import { useAgentConfigs, type AgentConfigRow } from "../../hooks/use-agents";
 import { useCapabilityAgentRegistry } from "../../hooks/use-capability-packages";
 import {
@@ -1325,6 +1333,23 @@ export function PresetsLanding() {
   const { data } = usePresets();
   const duplicatePreset = useDuplicatePreset();
   const deletePreset = useDeletePreset();
+  const restorePresetDefaults = useRestorePresetDefaults();
+  // The built-in preset is edited in place: its row offers its bundled version back instead of Delete.
+  const restoreStockPreset = async (preset: { id: string; name: string }) => {
+    const ok = await showConfirmDialog({
+      title: localizeUi("presets.builtIn.restoreDefaults"),
+      message: localizeUi("presets.builtIn.restoreConfirm", { name: preset.name }),
+      confirmLabel: localizeUi("presets.builtIn.restoreDefaults"),
+      tone: "destructive",
+    });
+    if (!ok) return;
+    try {
+      await restorePresetDefaults.mutateAsync(preset.id);
+      toast.success(localizeUi("presets.builtIn.restored"));
+    } catch {
+      // The mutation shows the error.
+    }
+  };
   // Only bulk Tags saves through it here; it says in one summary which presets it couldn't tag.
   const updatePreset = useUpdatePreset({ quietErrors: true });
   const openModal = useUIStore((s) => s.openModal);
@@ -1415,14 +1440,21 @@ export function PresetsLanding() {
         onSelect: () => void api.download(`/prompts/${preset.id}/export`),
       },
       { key: "select", label: "Select", icon: <CheckSquare size={14} />, onSelect: () => selection.start(preset.id) },
-      {
-        key: "delete",
-        label: "Delete",
-        icon: <Trash2 size={14} />,
-        danger: true,
-        disabled: isDefaultPreset(preset),
-        onSelect: () => void removeMany([preset.id], `"${preset.name}"`),
-      },
+      isStockMarinaraUniversalPreset(preset)
+        ? {
+            key: "restore",
+            label: localizeUi("presets.builtIn.restoreDefaults"),
+            icon: <RotateCcw size={14} />,
+            onSelect: () => void restoreStockPreset(preset),
+          }
+        : {
+            key: "delete",
+            label: "Delete",
+            icon: <Trash2 size={14} />,
+            danger: true,
+            disabled: isDefaultPreset(preset),
+            onSelect: () => void removeMany([preset.id], `"${preset.name}"`),
+          },
     ],
     bulkActions: [
       moveToFolderAction(folders, () => selection.list, null),
@@ -1453,7 +1485,14 @@ export function PresetsLanding() {
         icon: <Trash2 size={14} />,
         danger: true,
         onSelect: () =>
-          void removeMany(selection.list.filter((id) => !isDefaultPreset((data ?? []).find((p) => p.id === id)))),
+          // The default preset and the built-in one are never deleted from a selection (the built-in one would only
+          // reset); the built-in one's row has Restore defaults.
+          void removeMany(
+            selection.list.filter((id) => {
+              const preset = (data ?? []).find((p) => p.id === id);
+              return !isDefaultPreset(preset) && !(preset && isStockMarinaraUniversalPreset(preset));
+            }),
+          ),
       },
     ],
   };

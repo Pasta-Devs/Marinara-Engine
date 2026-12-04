@@ -4551,10 +4551,16 @@
   border-radius: 0.75rem;
   background: var(--ovm-surface);
 }
-:root[data-overhaul="mobile"] .ov-add-sheet .ov-add-list__tabs button {
+:root[data-overhaul="mobile"] .ov-add-sheet .ov-add-list__tabs button:not(#ovm-x) {
   min-height: 2.375rem;
+  /* Six kinds share the row once Music joined: each tab takes an even share instead of its text's width, in a
+     smaller size than the phone's segmented controls (:not(#ovm-x) outranks theirs). */
+  min-width: 0;
+  flex: 1 1 0;
+  padding-left: 0.125rem;
+  padding-right: 0.125rem;
   border-radius: 0.5625rem;
-  font-size: 0.875rem;
+  font-size: 0.75rem;
 }
 :root[data-overhaul="mobile"] .ov-add-sheet .ov-add-list__section,
 :root[data-overhaul="mobile"] .ov-add-sheet .ov-add-list__group {

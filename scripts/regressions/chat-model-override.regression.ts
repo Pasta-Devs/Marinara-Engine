@@ -148,17 +148,23 @@ try {
   assert.deepEqual(await generate(chat.id), { served: ["catalog-model"], notice: null });
   // #10223: the Effective line previews the pick as generation sends it, without the saved Model's output cap.
   await connections.update(primary.connectionId, { maxTokensOverride: 500 });
-  const previewMaxTokens = async (chatId?: string) => {
+  const previewMaxTokens = async (chatId?: string, applyChatModel?: boolean) => {
     const preview = await app.inject({
       method: "POST",
       url: "/api/generate/parameters",
-      payload: { connectionId: primary.connectionId, ...(chatId ? { chatId } : {}) },
+      payload: {
+        connectionId: primary.connectionId,
+        ...(chatId ? { chatId } : {}),
+        ...(applyChatModel !== undefined ? { applyChatModel } : {}),
+      },
     });
     assert.equal(preview.statusCode, 200, preview.body);
     return preview.json().parameters.maxTokens.value;
   };
   assert.equal(await previewMaxTokens(), 500, "the saved Model alone keeps its cap");
-  assert.equal(await previewMaxTokens(chat.id), 4000, "the chat's pick uses the catalog's limit");
+  assert.equal(await previewMaxTokens(chat.id, true), 4000, "the chat's pick uses the catalog's limit");
+  // Overhaul: the Model page asks without applyChatModel and shows the saved Model, even with a chat open.
+  assert.equal(await previewMaxTokens(chat.id), 500, "the Model page shows the saved Model's cap");
   await connections.update(primary.connectionId, { maxTokensOverride: null });
   // A Random pick that lands on the chat's Model runs that Model, not this chat's catalog pick.
   await connections.update(primary.connectionId, { useForRandom: true });

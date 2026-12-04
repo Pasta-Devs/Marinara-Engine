@@ -76,12 +76,14 @@ assert.match(
   );
   assert.match(
     connectionEditorSource,
-    /\{hasMoreFields && \([\s\S]{0,700}t\("connections\.editor\.more"\)/u,
-    "The More toggle must not render when it has nothing to open",
+    // The overhaul card is itself the collapsed "More", so there is no inner toggle: its fields block is what is gated.
+    /\{hasMoreFields && \(\s*<div className="space-y-6">/u,
+    "The More fields must not render when there is nothing to show",
   );
   assert.match(
     connectionEditorSource,
-    /\{!isMediaGenerationProvider && \([\s\S]{0,80}<div className="grid gap-6 empty:hidden sm:grid-cols-2">/u,
+    // The overhaul leaves the whole Advanced card out for media providers, grid included.
+    /\{!isMediaGenerationProvider && \([\s\S]{0,160}<div className="grid gap-6 empty:hidden sm:grid-cols-2">/u,
     "The agent-job grid must not render for media providers",
   );
 }
