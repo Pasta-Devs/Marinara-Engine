@@ -231,6 +231,11 @@ export function ModalRenderer() {
     case "docs-viewer":
       content = (
         <DocsViewerModal
+          key={
+            modal?.props?.packageId
+              ? `package:${String(modal.props.packageId)}:${typeof modal.props.initialDoc === "string" ? modal.props.initialDoc : "overview"}`
+              : "docs"
+          }
           open
           onClose={closeModal}
           initialDoc={(modal?.props?.initialDoc as string | null) ?? null}

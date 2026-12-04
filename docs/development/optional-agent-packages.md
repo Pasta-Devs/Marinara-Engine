@@ -1856,6 +1856,17 @@ On a connection with **Enable prompt caching** off the option changes nothing, s
 
 Older Engines ignore the option, so a package can always pass it. Declare 1.815 when the package relies on it.
 
+### Capability API 1.846: open package guides from an agent page
+
+Every installed package detail view (`view="detail"`) receives `onOpenDocs?: (guideId?: string) => void`
+in `capabilityProps`. Call `onOpenDocs()` to open the package's documentation modal on its overview,
+or pass a registered topic ID (such as `onOpenDocs("setup")`) to open that topic directly. Missing or
+invalid slugs fall back to `"overview"`. Older Engines leave `onOpenDocs` undefined, so check
+`props.onOpenDocs?.(...)` before calling it or declare `1.846`.
+
+Packages using `"header": "engine"` also show the Engine's **Read how this agent works** book button in
+the header next to **Manage package** automatically.
+
 ### Capability API 1.845: Forms and the default outfit, Form keywords
 
 - A worn Form whose prose replaces Appearance takes the card's default outfit off. `wardrobe.active(ownerId, { chatId })`
@@ -2182,7 +2193,8 @@ const scenes = (await api.runtime.persistence.listChatSummaries?.(chatId))?.adva
 
 A package with `contributions.agentDetail` can set `"header": "engine"`. The Engine then draws the
 same header as on every other agent page: Back, the store banner and logo, the name, the Active
-toggle for the open chat and Manage package. The `detail` view gets two extra props:
+toggle for the open chat, the **Read how this agent works** book button (since 1.846) and Manage
+package. The `detail` view gets two extra props:
 `engineHeader: true` and `headerSlot`, an element in the header actions. Hide your own header when
 `engineHeader` is set, and render extra header buttons (for example "Add memories" or help) into
 `headerSlot`, with a React portal or `appendChild`. `headerSlot` is `null` on the first render, so

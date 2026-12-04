@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Box, MessageSquare, Settings2 } from "lucide-react";
+import { useCallback, useState } from "react";
+import { BookOpen, Box, MessageSquare, Settings2 } from "lucide-react";
 import type { BuiltInAgentManifest, InstalledCapabilityPackage } from "@marinara-engine/shared";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
 import { CommandCenterToggle } from "../command-center/CommandCenterToggle";
@@ -46,13 +46,27 @@ export function FeatureAgentDetailHost({
   const { t: localizeUi } = useUiTranslation();
   // With nothing on the surface stack, AppShell closes this page onto the Agents panel.
   const opensAgentsPanel = useUIStore((s) => s.mainSurfaceHistory.length === 0);
+  const openModal = useUIStore((s) => s.openModal);
   const contributedAgentIds = installedPackage?.manifest.contributions?.agentDetail?.agentIds ?? [];
   const hasDetailContribution =
     Boolean(installedPackage?.manifest.entrypoints.client) && contributedAgentIds.includes(agent.id);
 
+  const packageId = installedPackage?.id ?? agent.packageId;
   const catalog = useCapabilityCatalog();
-  const storeEntry = catalog.data?.packages.find(
-    (entry) => entry.manifest.id === (installedPackage?.id ?? agent.packageId),
+  const storeEntry = catalog.data?.packages.find((entry) => entry.manifest.id === packageId);
+  const packageName = storeEntry?.manifest.name ?? installedPackage?.manifest.name ?? agent.name;
+  const openPackageDocs = useCallback(
+    (guideId?: string) => {
+      if (!packageId) return;
+      const normalizedGuide =
+        typeof guideId === "string" && /^[a-z0-9][a-z0-9-]{0,63}$/u.test(guideId) ? guideId : undefined;
+      openModal("docs-viewer", {
+        packageId,
+        packageName,
+        ...(normalizedGuide ? { initialDoc: normalizedGuide } : {}),
+      });
+    },
+    [openModal, packageId, packageName],
   );
   // Capability API 1.390: a package can let the Engine draw this header and put its own buttons in it.
   const engineHeader =
@@ -73,7 +87,7 @@ export function FeatureAgentDetailHost({
       }
       meta={meta || undefined}
       actions={
-        showActiveToggle || engineHeader || installedPackage ? (
+        showActiveToggle || engineHeader || Boolean(packageId) || installedPackage ? (
           <>
             {showActiveToggle && (
               <CommandCenterToggle
@@ -84,6 +98,17 @@ export function FeatureAgentDetailHost({
             )}
             {/* The package's own header buttons render here (portal target). */}
             {engineHeader && <div ref={setHeaderSlot} className="contents" />}
+            {packageId && (
+              <button
+                type="button"
+                onClick={() => openPackageDocs()}
+                aria-label={localizeUi("ui.agents.agentcatalogview.readHowThisAgentWorks")}
+                title={localizeUi("ui.agents.agentcatalogview.readHowThisAgentWorks")}
+                className="mari-editor-action inline-flex"
+              >
+                <BookOpen size="1rem" aria-hidden="true" />
+              </button>
+            )}
             {installedPackage && (
               <button
                 type="button"
@@ -132,6 +157,7 @@ export function FeatureAgentDetailHost({
           onEnabledForChatChange: activeChatSupported ? onEnabledForChatChange : undefined,
           onClose,
           onManagePackage,
+          onOpenDocs: openPackageDocs,
           // The package skips its own header and portals its buttons into `headerSlot`.
           ...(engineHeader ? { engineHeader: true, headerSlot } : {}),
           ...capabilityProps,

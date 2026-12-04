@@ -1671,7 +1671,10 @@ const capabilityPackageManifestBaseSchema = z
 // 1.844: chat records carry `player: { id, library } | null`, the card the user plays from either library (#10015).
 // 1.845: Forms take keyword tags too (list, setTags), and a worn Form with prose takes the default outfit off in
 //        runtime.wardrobe.active (#10255).
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 845 } as const);
+// 1.846: `view="detail"` receives `onOpenDocs(guideId?: string)` in `capabilityProps` to open the Engine's package
+//        guide modal (overview by default, or a registered topic ID; invalid slugs fall back to overview).
+//        Soft seam: an older Engine leaves it undefined, so a package checks `props.onOpenDocs?.(...)`.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 846 } as const);
 
 const capabilityApiVersionSchema = z
   .object({
