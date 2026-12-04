@@ -155,6 +155,7 @@ test("a dated pack follows its seasonal theme and toggle, and another pick wins 
     useUIStore.getState().setSettingsTab("general");
     useUIStore.getState().openRightPanel("settings");
   });
+  await page.locator("#settings-topic-application").click();
   const seasonalToggle = page.getByText("Disable seasonal ME themes", { exact: true });
   await seasonalToggle.click();
   await expect(page.locator("html")).not.toHaveAttribute("data-seasonal-theme");

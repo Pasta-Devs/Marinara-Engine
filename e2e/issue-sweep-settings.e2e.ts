@@ -141,8 +141,8 @@ for (const theme of ["dark", "light"] as const) {
     await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
     await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), version);
     await page.goto("/");
-    await page.getByPlaceholder("Search settings").fill("assets");
-    await page.locator(".mari-settings-search-header button").filter({ hasText: "Game Assets" }).first().click();
+    await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("assets");
+    await page.locator("#settings-search-results button").filter({ hasText: "Game Assets" }).first().click();
     const section = page.locator("#settings-section-game-assets");
     await expect(section).toBeInViewport();
     await expect(section.getByRole("button", { name: "Asset Browser", exact: true })).toBeVisible();

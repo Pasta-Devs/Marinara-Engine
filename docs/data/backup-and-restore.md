@@ -4,12 +4,12 @@ Save a copy of your Marinara Engine data, and put it back later. Do this before 
 
 ## Which one to use
 
-| Option | What it makes | Use it for |
-| --- | --- | --- |
-| **Download Backup** | A `.zip` with all your data and files. | One complete copy of everything. |
-| **Export Profile** | A smaller file with your account data (characters, chats, lorebooks and more). | A copy without secrets, or files for other tools. |
+| Option              | What it makes                                                                  | Use it for                                        |
+| ------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------- |
+| **Download Backup** | A `.zip` with all your data and files.                                         | One complete copy of everything.                  |
+| **Export Profile**  | A smaller file with your account data (characters, chats, lorebooks and more). | A copy without secrets, or files for other tools. |
 
-A `.zip` is one file that holds many files. Both options are in **Settings → Advanced → Backup & Export**. Restoring is in **Settings → Imports → Profile & Marinara**.
+A `.zip` is one file that holds many files. Both options are in **Settings → Data → Backup & Export**. Restoring is in **Settings → Data → Profile & Marinara**.
 
 **Before you start:** on the computer that runs Marinara, these tools work right away. From a phone, a tablet or any other device, set the admin secret on the server and enter the same value in **Settings → Advanced → Admin Access**. The admin secret is a password in the server's `.env` file, as the setting `ADMIN_SECRET`. See the "Privileged APIs (ADMIN_SECRET)" section of the [Server Configuration Reference](../CONFIGURATION.md) and [Remote Access](../REMOTE_ACCESS.md).
 
@@ -38,7 +38,7 @@ If it did not work: if you see "Backup preparation timed out after one hour.", t
 
 Marinara can make a full backup on a schedule, on the computer that runs it.
 
-1. Open **Settings → Advanced → Backup & Export**.
+1. Open **Settings → Data → Backup & Export**.
 2. Turn on **Automatic backups**.
 3. Choose **Daily**, **Weekly** or **Monthly**.
 4. Set **Automatic backups kept** from 1 to 9999.
@@ -53,7 +53,7 @@ Each run needs free space for one more full archive, because the old one stays u
 
 ## Export a profile
 
-1. Open **Settings → Advanced → Backup & Export**.
+1. Open **Settings → Data → Backup & Export**.
 2. Click **Export Profile**. A dialog with the same title opens.
 3. Pick a format.
 4. Your browser downloads the file.
@@ -71,7 +71,7 @@ A native profile keeps Personal Extension code, but not whether it is turned on 
 
 **Import Profile** loads a profile file or a **Download Backup** `.zip`.
 
-1. Open **Settings → Imports**.
+1. Open **Settings → Data**.
 2. In **Profile & Marinara**, click **Import Profile (JSON/ZIP)**.
 3. Choose `marinara-profile.json`, `marinara-profile.zip` or a backup `.zip`. The button shows **Scanning Profile...**.
 4. Read the **Import Profile** dialog. It lists what Marinara found. Items already in Marinara are replaced by the file's versions, unless you [only add what's missing](#only-add-whats-missing).
@@ -140,7 +140,7 @@ Importing never blanks keys you already set on the same install.
 ## Move to a new computer
 
 1. Install Marinara on the new computer and start it. See [Installation](../INSTALLATION.md).
-2. Open **Settings → Imports → Profile & Marinara** and click **Import Profile (JSON/ZIP)**.
+2. Open **Settings → Data → Profile & Marinara** and click **Import Profile (JSON/ZIP)**.
 3. Choose your **Download Backup** `.zip` or your profile file, then click **Import**.
 4. Enter your API keys again, as described above.
 

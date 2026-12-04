@@ -207,12 +207,14 @@ test("gallery auto-save setting defaults on and persists off across reload", asy
       }),
     );
     await page.goto("/");
-    const openSettings = async () =>
-      page.evaluate(async () => {
+    const openSettings = async () => {
+      await page.evaluate(async () => {
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
         useUIStore.getState().setSettingsTab("generations");
         useUIStore.getState().openRightPanel("settings");
       });
+      await page.getByRole("button", { name: "All settings", exact: true }).click();
+    };
     await openSettings();
     const toggle = page.getByRole("switch", {
       name: "Automatically save generated images to character galleries",

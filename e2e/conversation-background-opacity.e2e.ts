@@ -56,6 +56,7 @@ for (const theme of ["light", "dark"] as const) {
 
       await clickTopbarPanel(page, "settings");
       await page.getByRole("tab", { name: "Appearance", exact: true }).click();
+      await page.getByRole("button", { name: "All settings", exact: true }).click();
       const opacitySlider = page.getByLabel("Conversation background image opacity", { exact: true });
       for (const opacity of [0, 100]) {
         await opacitySlider.fill(String(opacity));

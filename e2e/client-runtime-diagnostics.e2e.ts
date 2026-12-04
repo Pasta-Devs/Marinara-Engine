@@ -46,6 +46,8 @@ async function prepareClient(page: Page, chatId?: string) {
 }
 
 async function copyReport(page: Page) {
+  await page.getByRole("tab", { name: "Advanced", exact: true }).click();
+  await page.locator("#settings-topic-support-diagnostics").click();
   await page.getByRole("button", { name: "Copy Support Diagnostics", exact: true }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("Client runtime:");
   const report = await page.evaluate(() => navigator.clipboard.readText());

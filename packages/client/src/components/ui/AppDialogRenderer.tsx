@@ -59,14 +59,14 @@ export function AppDialogRenderer() {
     // chatFloatingPanel: app dialogs are topmost confirmations — clicking them
     // must never register as an outside click that closes a chat drawer (and
     // unmounts the very modal whose dirty-draft guard opened the dialog).
-    // topLayer: they also open above every overlay, including package screens.
+    // App dialogs also open above the UI Editor and other overlays.
     <Modal
       open={dialog !== null}
       onClose={dismissActiveDialog}
       title={getDialogTitle(shown.kind, localizeUi, shown.title)}
       width="max-w-sm"
       chatFloatingPanel
-      topLayer
+      layer="app-dialog"
       pullToClose={false}
       closeButtonClassName="max-sm:hidden"
       panelClassName={shown.chatStyle ? "mari-chat-style-surface mari-chat-action-panel" : undefined}
@@ -130,6 +130,7 @@ export function AppDialogRenderer() {
               </button>
               <button
                 type="button"
+                data-autofocus
                 onClick={dismissActiveDialog}
                 className={`rounded-lg px-3 py-2 max-sm:py-3 text-sm font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] ${chatControlClass}`}
               >

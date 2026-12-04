@@ -1241,12 +1241,8 @@ test("Notification position is selectable, moves errors, and survives reload", a
   await page.addInitScript((version) => localStorage.setItem("marinara:whats-new:seen-version", version), version);
   await page.goto("/");
   const selector = page.getByRole("combobox", { name: /Notification position/ });
-  await page.getByPlaceholder("Search settings").fill("notification position");
-  await page
-    .locator(".mari-settings-search-header button")
-    .filter({ hasText: "Notification position" })
-    .first()
-    .click();
+  await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("notification position");
+  await page.locator("#settings-search-results button").filter({ hasText: "Notification position" }).first().click();
   await expect(selector).toBeFocused();
   await expect(selector).toHaveAttribute("data-value", "top");
   await chooseOption(page, selector, "Bottom");

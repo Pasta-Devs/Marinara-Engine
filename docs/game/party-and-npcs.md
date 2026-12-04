@@ -18,7 +18,7 @@ Details for both follow.
 
 To remove a companion, hover over their portrait on a computer and click the **X**. This works for any companion the GM recruited, in setup or later. Your own persona (the character you play) has no **X**.
 
-You can drag the button around the chat on a computer or phone. Open it and use **Lock window** to keep it in place. On a computer you can also move and resize the window, and **Close** returns it to its button. Its position is saved with the chat, and it follows your chat widget style from **Settings → Appearance → App**. On phones it stays separate from the three-dot **Chat tools** menu.
+You can drag the button around the chat on a computer or phone. Open it and use **Lock window** to keep it in place. On a computer you can also move and resize the window, and **Close** returns it to its button. Its position is saved with the chat, and it follows your chat widget style from **Settings → Appearance → App Style**. On phones it stays separate from the three-dot **Chat tools** menu.
 
 ## Character sheets
 
@@ -26,15 +26,15 @@ A character sheet is a game summary of one party member, separate from the chara
 
 Under it, the GM writes the story side of the sheet from your character and the current story. It shows the sections that have content:
 
-| Section | What it holds |
-| --- | --- |
-| **Attributes** | Legacy games only: scores such as STR, DEX and CON with a modifier, and resource bars such as HP or MP. |
-| **Stats** | Other stat bars. |
-| **Abilities** | Things the character can do. |
-| **Strengths**, **Weaknesses** | Short lists. |
-| **Details** | Extra facts such as Skills, Weapon or Faction. |
-| **Inventory** | Items the character carries. |
-| **Traits** | Other custom fields. |
+| Section                       | What it holds                                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Attributes**                | Legacy games only: scores such as STR, DEX and CON with a modifier, and resource bars such as HP or MP. |
+| **Stats**                     | Other stat bars.                                                                                        |
+| **Abilities**                 | Things the character can do.                                                                            |
+| **Strengths**, **Weaknesses** | Short lists.                                                                                            |
+| **Details**                   | Extra facts such as Skills, Weapon or Faction.                                                          |
+| **Inventory**                 | Items the character carries.                                                                            |
+| **Traits**                    | Other custom fields.                                                                                    |
 
 A new character may show "Character data will populate as the story progresses." The sheet fills in as you play.
 
@@ -100,14 +100,14 @@ The Adventure Journal is a running record of your campaign. It is built from sav
 1. Open **Session** (see [Opening Session](sessions-and-saves.md#opening-session)).
 2. Choose the **Journal** tab.
 
-| Tab | What it shows |
-| --- | --- |
+| Tab          | What it shows                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------- |
 | **Timeline** | What has happened: locations found, NPC meetings, combat results, quests and item events. |
-| **NPCs** | NPCs you have met, with portraits and reputation labels. |
-| **Map** | A plain list of the location names you have discovered. |
-| **Items** | A log of items you acquired, used, lost or removed. |
-| **Library** | In-world notes and books the GM has shown you, saved for rereading. |
-| **Notes** | Your own notepad. |
+| **NPCs**     | NPCs you have met, with portraits and reputation labels.                                  |
+| **Map**      | A plain list of the location names you have discovered.                                   |
+| **Items**    | A log of items you acquired, used, lost or removed.                                       |
+| **Library**  | In-world notes and books the GM has shown you, saved for rereading.                       |
+| **Notes**    | Your own notepad.                                                                         |
 
 ### Player notes
 
@@ -117,15 +117,15 @@ On the **Notes** tab, type on the left and a formatted preview shows on the righ
 
 Each NPC in the **NPCs** tab shows a portrait, a name and a reputation label that changes as you act. An NPC appears once the GM has described it, given it a reputation or recorded a relationship note. A label appears only after the reputation has moved from its starting point, so a brand-new NPC shows none.
 
-| Label | Meaning |
-| --- | --- |
-| **Devoted** | Deeply loyal to you |
-| **Allied** | Strong ally |
-| **Friendly** | Positive |
-| **Neutral** | No strong feeling |
-| **Unfriendly** | Negative |
-| **Hostile** | Turned against you |
-| **Enemy** | Actively opposed |
+| Label          | Meaning             |
+| -------------- | ------------------- |
+| **Devoted**    | Deeply loyal to you |
+| **Allied**     | Strong ally         |
+| **Friendly**   | Positive            |
+| **Neutral**    | No strong feeling   |
+| **Unfriendly** | Negative            |
+| **Hostile**    | Turned against you  |
+| **Enemy**      | Actively opposed    |
 
 Each NPC row also lets you upload or replace the portrait, generate a portrait with AI (if image generation is on) and remove the NPC from the journal.
 

@@ -1,0 +1,277 @@
+import { chooseOption, pickerLabels } from "./select-field.js";
+import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { ttsConfigSchema } from "../packages/shared/src/types/tts.js";
+import { SETTINGS_SECTION_BY_ID } from "../packages/shared/src/constants/settings-registry.js";
+import { mockLoopbackAccess, seedUIState } from "./ui-state-fixture.js";
+
+test.use({ serviceWorkers: "block" });
+const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+
+test.beforeEach(async ({ page }) => {
+  await mockLoopbackAccess(page);
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: true,
+    rightPanel: "settings",
+    settingsTab: "general",
+    roleplayDisplayStyle: "classic",
+    roleplayAvatarStyle: "none",
+    speechToTextEnabled: false,
+  });
+  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+  await page.route("**/api/capability-packages/installed", (route) => route.fulfill({ json: [] }));
+  await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), version);
+});
+
+test("Moved settings retain their controls and old section destinations", async ({ page }) => {
+  expect(SETTINGS_SECTION_BY_ID.get("text-rules")?.id).toBe("text-scale");
+  expect(SETTINGS_SECTION_BY_ID.get("game-playback")?.id).toBe("game-presentation");
+  await page.goto("/");
+  const pane = page.locator(".mari-settings-panel-chrome");
+  await pane.getByRole("tab", { name: "General", exact: true }).click();
+  await expect(pane.locator("#settings-topic-text-rules, #settings-topic-game-playback")).toHaveCount(0);
+  await pane.locator("#settings-topic-application").click();
+  await expect(pane.locator("#settings-control-load-remote-message-images")).toBeVisible();
+  await pane.getByRole("tab", { name: "General", exact: true }).click();
+  await pane.locator("#settings-topic-input-editing").click();
+  await expect(pane.locator("#settings-control-game-middle-mouse-navigation")).toBeVisible();
+  await expect(pane.getByRole("switch", { name: "Double-click edits messages in Roleplay" })).toBeVisible();
+  await expect(pane.locator("#settings-control-speech-to-text input")).not.toBeChecked();
+  for (const [query, section, control] of [
+    ["Quote style", "text-scale", "quote-style"],
+    ["Game auto-play segment delay", "game-presentation", "game-auto-play-delay"],
+    ["Automatic backups", "backup-export", ""],
+    ["Optimize avatar storage", "storage-optimization", "avatar-storage-optimization"],
+  ] as const) {
+    await pane.getByRole("searchbox", { name: "Search all settings", exact: true }).fill(query);
+    await pane.locator("#settings-search-results button").first().click();
+    await expect(pane.locator(`#settings-section-${section}`)).toBeVisible();
+    if (control) await expect(pane.locator(`#settings-control-${control}`)).toBeVisible();
+  }
+  await pane.getByRole("tab", { name: "Appearance", exact: true }).click();
+  await pane.locator("#settings-topic-theme-library").click();
+  await expect(pane.locator("#settings-section-theme-library")).toBeVisible();
+  await expect(pane.getByRole("button", { name: "Create Theme", exact: true })).toBeVisible();
+  await pane.getByRole("tab", { name: "Data", exact: true }).click();
+  await expect(pane.locator("#settings-topic-backup-export")).toBeVisible();
+  await expect(pane.locator("#settings-topic-storage-optimization")).toBeVisible();
+});
+
+test("Images and video remain configurable without Illustrator and prompt lists do not overlap", async ({ page }) => {
+  const entries = ["game.video", "game.npcPortrait", "conversation.selfie", "future.customPrompt"];
+  await page.route("**/api/prompt-overrides**", (route) => {
+    const request = route.request();
+    expect(request.method()).toBe("GET");
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith("/prompt-overrides"))
+      return route.fulfill({
+        json: entries.map((key) => ({
+          key,
+          label: key,
+          description: "",
+          variables: [],
+          hasOverride: false,
+          enabled: true,
+          updatedAt: null,
+        })),
+      });
+    const key = path.split("/")[3];
+    return route.fulfill({
+      json: path.endsWith("/default")
+        ? { key, template: "A scene", exampleContext: {} }
+        : { key, label: key, description: "", variables: [], override: null },
+    });
+  });
+  await page.goto("/");
+  const pane = page.locator(".mari-settings-panel-chrome");
+  await pane.getByRole("tab", { name: "Images & Video", exact: true }).click();
+  await pane.getByRole("button", { name: "All settings", exact: true }).click();
+  for (const id of ["overall-generations", "image-generation", "video-generation", "prompt-overrides"])
+    await expect(pane.locator(`#settings-section-${id}`)).toBeVisible();
+  await expect(pane.locator("#settings-control-image-background-size input").first()).toBeEnabled();
+  const overrides = pane.locator("#settings-section-prompt-overrides");
+  await overrides.getByRole("button", { name: "Video prompt templates", exact: true }).click();
+  await overrides.getByRole("button", { name: "Image prompt templates", exact: true }).click();
+  const lists = overrides.getByRole("combobox");
+  await expect(lists).toHaveCount(2);
+  expect(await pickerLabels(page, lists.nth(0))).toEqual(["game.video"]);
+  expect(await pickerLabels(page, lists.nth(1))).toEqual(entries.slice(1));
+  await chooseOption(page, lists.nth(1), "future.customPrompt");
+  const draft = overrides.locator("textarea").nth(1);
+  await expect(draft).toHaveValue("A scene");
+  await draft.fill("Keep this draft");
+  await pane.getByRole("button", { name: "Topics", exact: true }).click();
+  await pane.locator("#settings-topic-prompt-overrides").click();
+  await expect(draft).toHaveValue("Keep this draft");
+});
+
+test("TTS search opens its existing Connections control without changing configuration", async ({ page }) => {
+  const writes: string[] = [];
+  await page.route("**/api/tts/config", async (route) => {
+    if (route.request().method() !== "GET") writes.push(route.request().method());
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    return route.fulfill({ json: ttsConfigSchema.parse({}) });
+  });
+  await page.goto("/");
+  const search = page.getByRole("searchbox", { name: "Search all settings", exact: true });
+  await search.fill("text to speech");
+  const result = page.locator("#settings-search-results button").first();
+  await expect(result).toContainText("Connections");
+  await search.press("Enter");
+  const card = page.locator('[data-component="TTSConfigCard"]');
+  await expect(card).toBeVisible();
+  await expect(card.getByRole("checkbox").first()).toBeVisible();
+  await expect(card.getByRole("combobox", { name: "Source", exact: true })).toBeVisible();
+  expect(writes).toEqual([]);
+});
+
+test("Prerequisite hints appear only while relevant and global defaults remain editable", async ({ page }) => {
+  await page.goto("/");
+  const pane = page.locator(".mari-settings-panel-chrome");
+  await pane.getByRole("tab", { name: "Appearance", exact: true }).click();
+  await pane.locator("#settings-topic-roleplay-messages").click();
+  const hint = pane.getByText("Requires Visual Novel display.", { exact: true });
+  await expect(hint).toHaveCount(1);
+  await expect(pane.locator("#settings-control-roleplay-vn-portrait-scale input")).toBeEnabled();
+  await expect(pane.locator("#settings-control-roleplay-avatar-scale input")).toBeDisabled();
+  await pane.locator("#settings-control-roleplay-vn-display input").focus();
+  await page.keyboard.press("Space");
+  await expect(hint).toHaveCount(0);
+});
+
+test("Data keeps backup settings and storage cleanup confirmation", async ({ page }) => {
+  let backup = {
+    enabled: true,
+    frequency: "daily",
+    retentionCount: 3,
+    lastBackupAt: null,
+    lastError: null,
+    nextBackupAt: null,
+    backupExists: false,
+  };
+  let cleanupRequests = 0;
+  await page.route("**/api/backup/automatic", (route) => {
+    if (route.request().method() === "PUT") backup = { ...backup, ...route.request().postDataJSON() };
+    return route.fulfill({ json: backup });
+  });
+  await page.route("**/api/admin/avatar-storage/abandoned", (route) =>
+    route.fulfill({ json: { files: 2, bytes: 1024, minimumAgeMinutes: 60 } }),
+  );
+  await page.route("**/api/admin/avatar-storage/cleanup", (route) => {
+    cleanupRequests++;
+    return route.fulfill({ json: {} });
+  });
+  await page.goto("/");
+  const pane = page.locator(".mari-settings-panel-chrome");
+  await pane.getByRole("tab", { name: "Data", exact: true }).click();
+  await pane.locator("#settings-topic-backup-export").click();
+  await expect(pane.getByLabel("Number of automatic backups kept")).toHaveValue("3");
+  const retentionHelp = pane
+    .locator("#settings-control-automatic-backups-kept")
+    .getByRole("button", { name: "Show help" });
+  await retentionHelp.click();
+  await expect(page.getByText("Keeps 1–9999 automatic backups. Manual backups are unaffected.")).toBeVisible();
+  await retentionHelp.press("Escape");
+  await pane.getByRole("button", { name: "Weekly", exact: true }).click();
+  await expect.poll(() => backup.frequency).toBe("weekly");
+  await pane.getByRole("button", { name: "All settings", exact: true }).click();
+  const storage = pane.locator("#settings-section-storage-optimization");
+  await storage.getByRole("button", { name: "Check Avatar Storage", exact: true }).click();
+  await storage.getByRole("button", { name: "Delete Abandoned Avatars", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  expect(cleanupRequests).toBe(0);
+});
+
+test("A theme draft stays in its topic and survives a topic change", async ({ page }) => {
+  await page.goto("/");
+  const pane = page.locator(".mari-settings-panel-chrome");
+  await pane.getByRole("tab", { name: "Appearance", exact: true }).click();
+  await pane.locator("#settings-topic-theme-library").click();
+  await expect(pane.getByText("Imported themes stay inactive until you select one.", { exact: true })).toBeVisible();
+  await expect(pane.getByText(/CSS themes can override/)).toHaveCount(0);
+  await pane.getByRole("button", { name: "Create Theme", exact: true }).click();
+  const reference = pane.locator("details").filter({ hasText: "CSS Variable Reference" });
+  await expect(reference).not.toHaveAttribute("open");
+  await reference.locator("summary").click();
+  await expect(reference).toContainText("--marinara-chat-chrome-surface-bg");
+  await expect(reference).toContainText('{ "name": "...", "css": "..." }');
+  const css = pane.getByPlaceholder("/* Enter your CSS here... */");
+  await css.fill("/* unsaved theme */");
+  await pane.getByRole("button", { name: "Back to topics", exact: true }).click();
+  await pane.locator("#settings-topic-app-style").click();
+  await expect(css).toBeHidden();
+  await pane.getByRole("button", { name: "Back to topics", exact: true }).click();
+  await pane.locator("#settings-topic-theme-library").click();
+  await expect(css).toHaveValue("/* unsaved theme */");
+});
+
+test("Settings search focuses each field, including an anchor on the field itself", async ({ page }) => {
+  await page.goto("/");
+  const pane = page.locator(".mari-settings-panel-chrome");
+  const search = pane.getByRole("searchbox", { name: "Search all settings", exact: true });
+  for (const [query, id, field] of [
+    ["Chat Font Size", "chat-font-size", "input"],
+    ["Display Size", "display-size", "select"],
+    ["Chat list backgrounds", "chat-list-backgrounds", ""],
+    ["Google Fonts", "google-fonts", "input"],
+    ["Background Blur", "background-blur", "input"],
+    ["Conversation background image opacity", "conversation-background-image-opacity", "input"],
+    ["Speech-to-text", "speech-to-text", "input"],
+  ] as const) {
+    await search.fill(query);
+    await search.press("Enter");
+    const target = pane.locator("#settings-control-" + id);
+    const control = field ? target.locator(field).first() : target;
+    await expect(control).toBeFocused();
+    if (!field) await expect(control).not.toHaveAttribute("tabindex", "-1");
+  }
+});
+
+test("Global Search has one voice result and keeps inline toggles and Settings navigation", async ({ page }) => {
+  await page.route("**/api/tts/config", (route) => route.fulfill({ json: ttsConfigSchema.parse({}) }));
+  await page.goto("/");
+  await expect(page.getByRole("searchbox", { name: "Search all settings", exact: true })).toBeVisible();
+  await page.keyboard.press("Control+k");
+  const dialog = page.locator('[data-component="GlobalOmnibar"]');
+  const search = dialog.getByRole("searchbox", { name: "Search Marinara", exact: true });
+  await search.fill("text to speech");
+  await expect(dialog.locator('[data-result-id="settings-control:text-to-speech"]')).toBeVisible();
+  await expect(dialog.locator('[data-result-id="tts-settings"]')).toHaveCount(0);
+  await search.press("Enter");
+  const voiceSetup = page.locator('[data-component="TTSConfigCard"]');
+  await expect(voiceSetup).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(voiceSetup).toBeHidden();
+  for (const [query, id, oldId] of [
+    ["Speech-to-text", "speech-to-text", "speechToTextEnabled"],
+    ["Music player", "music-player", "musicPlayerEnabled"],
+    ["Play sounds when Marinara is focused", "notification-unfocused-only", "notificationSoundsOnlyWhenUnfocused"],
+    ["Show notifications when Marinara is focused", "notifications-when-focused", "notificationsWhenFocused"],
+    ["Show message timestamps", "show-message-timestamps", "showTimestamps"],
+    ["Show model name", "show-model-name", "showModelName"],
+    ["Show token usage", "show-token-usage", "showTokenUsage"],
+    ["Reduced effects", "reduce-ambient-effects", "reduceAmbientEffects"],
+  ] as const) {
+    await page.keyboard.press("Control+k");
+    await search.fill(query);
+    const row = dialog.locator('[data-result-id="settings-control:' + id + '"]');
+    await expect(row).toHaveCount(1);
+    await expect(dialog.locator('[data-result-id="control:' + oldId + '"]')).toHaveCount(0);
+    const toggle = row.getByRole("switch");
+    const before = await toggle.isChecked();
+    await toggle.focus();
+    await page.keyboard.press("Space");
+    await expect(toggle).toBeChecked({ checked: !before });
+    await toggle.focus();
+    await page.keyboard.press("Space");
+    await expect(toggle).toBeChecked({ checked: before });
+    await search.focus();
+    await search.press("Shift+Enter");
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator("#settings-control-" + id)).toBeVisible();
+  }
+});

@@ -17,7 +17,7 @@ Update Marinara Engine to a newer version, check for updates in the app, and go 
 Make a backup before any large jump, and always before you might go back to an older version.
 
 1. Open **Settings**.
-2. Go to the **Advanced** tab.
+2. Go to the **Data** tab.
 3. Find the **Backup & Export** section.
 4. Click **Download Backup**.
 5. Save the `.zip` file somewhere safe.

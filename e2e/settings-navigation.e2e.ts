@@ -1,0 +1,245 @@
+import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { SETTINGS_SECTIONS, SETTINGS_TABS } from "../packages/shared/src/constants/settings-registry.js";
+import { mockLoopbackAccess, seedUIState } from "./ui-state-fixture.js";
+
+const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+
+test.beforeEach(async ({ page }) => {
+  await mockLoopbackAccess(page);
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: true,
+    rightPanel: "settings",
+    settingsTab: "general",
+  });
+  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+  await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), version);
+  await page.goto("/");
+});
+
+test("Settings search keeps composition keys in the input", async ({ page }) => {
+  const search = page.getByRole("searchbox", { name: "Search all settings", exact: true });
+  const results = page.locator("#settings-search-results");
+  await search.fill("Chat Font Size");
+  await expect(results.getByRole("button").first()).toContainText("Chat Font Size");
+  for (const key of ["Enter", "ArrowDown", "Escape"]) {
+    await search.dispatchEvent("keydown", { key, isComposing: true });
+    await expect(results).toBeVisible();
+    await expect(search).toBeFocused();
+  }
+  await search.dispatchEvent("keydown", { key: "Enter", keyCode: 229 });
+  await expect(results).toBeVisible();
+  await expect(search).toBeFocused();
+  await search.press("ArrowDown");
+  await expect(results.getByRole("button").first()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(search).toBeFocused();
+  await expect(results).toBeHidden();
+});
+
+test("Settings back navigation restores focus and preserves a control value", async ({ page }) => {
+  const topic = page.locator("#settings-topic-application");
+  await topic.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#settings-section-application")).toBeFocused();
+  const back = page.getByRole("button", { name: "Back to topics", exact: true });
+  await back.focus();
+  await page.keyboard.press("Enter");
+  await expect(topic).toBeFocused();
+
+  const search = page.getByRole("searchbox", { name: "Search all settings", exact: true });
+  await search.fill("Chat Font Size");
+  await search.press("Enter");
+  const font = page.locator('#settings-control-chat-font-size input[type="range"]');
+  await expect(font).toBeFocused();
+  const original = await font.inputValue();
+  await font.press("ArrowRight");
+  const changed = await font.inputValue();
+  expect(changed).not.toBe(original);
+  await page.getByRole("button", { name: "Back to search results", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue("Chat Font Size");
+  await expect(page.locator("#settings-search-results")).toBeVisible();
+  await search.press("Enter");
+  await expect(font).toHaveValue(changed);
+  await font.fill(original);
+});
+
+test("App Behavior has no duplicate Search and Professor Mari launcher", async ({ page }) => {
+  await page.locator("#settings-topic-application").click();
+  await expect(page.locator("#settings-omnibar-row-open")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Open Search and Professor Mari settings", exact: true })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "Back to topics", exact: true }).click();
+  await expect(page.locator("#settings-topic-omnibar")).toBeVisible();
+});
+
+test("Show all uses Topics as its only return-to-topics action", async ({ page }) => {
+  for (const tab of SETTINGS_TABS) {
+    await page.getByRole("tab", { name: tab.label, exact: true }).click();
+    await page.getByRole("button", { name: "All settings", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Back to topics", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Back to search results", exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Topics", exact: true }).click();
+    await expect(page.getByRole("navigation", { name: "Settings topics", exact: true })).toBeVisible();
+  }
+});
+
+test("Show all keeps retained search reachable through Topics", async ({ page }) => {
+  const search = page.getByRole("searchbox", { name: "Search all settings", exact: true });
+  await search.fill("Chat Font Size");
+  await search.press("Enter");
+  await expect(page.getByRole("button", { name: "Back to search results", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "All settings", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Back to search results", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Topics", exact: true }).click();
+  await expect(search).toHaveValue("Chat Font Size");
+  await page.getByRole("button", { name: "Back to search results", exact: true }).click();
+  await expect(page.locator("#settings-search-results")).toBeVisible();
+});
+
+test("Settings topics retain every registered destination", async ({ page }) => {
+  const seen = new Set<string>();
+  for (const tab of SETTINGS_TABS) {
+    await page.getByRole("tab", { name: tab.label, exact: true }).click();
+    const topics = page.getByRole("navigation", { name: "Settings topics", exact: true }).getByRole("button");
+    for (const id of await topics.evaluateAll((buttons) => buttons.map((button) => button.id))) {
+      expect(seen.has(id)).toBe(false);
+      seen.add(id);
+      await expect(page.locator(`#${id}`)).toBeVisible();
+    }
+  }
+  expect([...seen].sort()).toEqual(SETTINGS_SECTIONS.map((section) => `settings-topic-${section.id}`).sort());
+});
+
+for (const entry of ["topic", "search", "all-settings"] as const) {
+  test(`Search and Professor Mari settings open canonically from ${entry} and return`, async ({ page }) => {
+    let opener;
+    if (entry === "search") {
+      await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("Search and Professor Mari");
+      opener = page.locator("#settings-search-results button").first();
+    } else if (entry === "all-settings") {
+      await page.getByRole("button", { name: "All settings", exact: true }).click();
+      opener = page.getByRole("button", { name: "Open Search and Professor Mari settings", exact: true });
+    } else opener = page.locator("#settings-topic-omnibar");
+    await opener.focus();
+    await page.keyboard.press("Enter");
+    const sheet = page.locator('[data-component="GlobalOmnibar.Settings"]');
+    await expect(sheet).toBeVisible();
+    await expect(page.locator('[data-component="Settings.SearchAndMari"]')).toHaveCount(0);
+    await sheet.getByRole("button", { name: "Back to Settings", exact: true }).click();
+    await expect(page.locator('[data-component="GlobalOmnibar"]')).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    if (entry === "search") {
+      await expect(page.locator("#settings-search-results")).toBeVisible();
+      await expect(page.getByRole("searchbox", { name: "Search all settings", exact: true })).toHaveValue(
+        "Search and Professor Mari",
+      );
+    } else if (entry === "all-settings")
+      await expect(page.getByRole("button", { name: "Topics", exact: true })).toBeVisible();
+  });
+}
+
+test("Search opened normally keeps its settings-button focus and Escape behavior", async ({ page }) => {
+  const opener = page.getByRole("searchbox", { name: "Search all settings", exact: true });
+  await opener.focus();
+  const shortcut = await page.evaluate(() => {
+    const platform =
+      (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ??
+      navigator.platform;
+    return /mac|iphone|ipad|ipod/i.test(platform ?? "") ? "Meta+k" : "Control+k";
+  });
+  await page.keyboard.press(shortcut);
+  const dialog = page.locator('[data-component="GlobalOmnibar"]');
+  const settingsButton = dialog.getByRole("button", { name: "Search and Professor Mari settings", exact: true });
+  await settingsButton.focus();
+  await page.keyboard.press("Enter");
+  const sheet = page.locator('[data-component="GlobalOmnibar.Settings"]');
+  await expect(sheet.getByRole("button", { name: "Back", exact: true })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(settingsButton).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(opener).toBeFocused();
+});
+
+test("Appearance lists its topics and retains every control in focused and Show all views", async ({
+  page,
+}, testInfo) => {
+  const pane = page.locator(".mari-settings-panel-chrome");
+  const sections = SETTINGS_SECTIONS.filter((section) => section.tab === "appearance");
+  const modes = pane.getByRole("group", { name: "Appearance by chat mode", exact: true });
+  await pane.getByRole("tab", { name: "Appearance", exact: true }).click();
+  const topics = pane.getByRole("navigation", { name: "Settings topics", exact: true }).getByRole("button");
+  await expect(topics).toHaveCount(10);
+  expect(await topics.evaluateAll((buttons) => buttons.map((button) => button.id))).toEqual(
+    sections.map((section) => `settings-topic-${section.id}`),
+  );
+  await expect(modes).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath("appearance-topics.png") });
+  await pane.getByRole("button", { name: "All settings", exact: true }).click();
+  await page.waitForLoadState("networkidle");
+  const inventory = async (id: string) =>
+    pane.locator(`#settings-section-${id}`).evaluate((section) =>
+      Array.from(section.querySelectorAll("input,select,textarea,button,[role='switch'],[role='slider']")).map(
+        (control) => ({
+          tag: control.tagName,
+          type: control.getAttribute("type"),
+          id: control.id,
+          label: control.getAttribute("aria-label"),
+          text: control.tagName === "BUTTON" ? control.textContent?.replace(/\s+/g, " ").trim() : null,
+          options:
+            control instanceof HTMLSelectElement
+              ? Array.from(control.options).map((option) => ({ value: option.value, text: option.textContent }))
+              : null,
+        }),
+      ),
+    );
+  const baseline = new Map<string, Awaited<ReturnType<typeof inventory>>>();
+  for (const section of sections) {
+    await expect(pane.locator(`#settings-section-${section.id}`)).toBeVisible();
+    baseline.set(section.id, await inventory(section.id));
+  }
+  await expect(modes).toHaveCount(0);
+  await pane.getByRole("button", { name: "Topics", exact: true }).click();
+  for (const section of sections) {
+    await pane.locator(`#settings-topic-${section.id}`).focus();
+    await page.keyboard.press("Enter");
+    const anchor = pane.locator(`#settings-section-${section.id}`);
+    await expect(anchor).toBeFocused();
+    expect(await inventory(section.id)).toEqual(baseline.get(section.id));
+    for (const other of sections)
+      if (other.id !== section.id) await expect(pane.locator(`#settings-section-${other.id}`)).toBeHidden();
+    await expect(pane.locator("[data-appearance-group]:visible")).toHaveCount(0);
+    await pane.getByRole("button", { name: "Back to topics", exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await expect(pane.locator(`#settings-topic-${section.id}`)).toBeFocused();
+    await expect(topics).toHaveCount(10);
+  }
+});
+
+test("Appearance search opens Roleplay and Game topics without choosing a mode", async ({ page }) => {
+  const pane = page.locator(".mari-settings-panel-chrome");
+  for (const [query, id] of [
+    ["Roleplay Presentation", "roleplay-messages"],
+    ["Game Presentation", "game-presentation"],
+  ] as const) {
+    const search = pane.getByRole("searchbox", { name: "Search all settings", exact: true });
+    await search.fill(query);
+    await pane
+      .locator("#settings-search-results")
+      .getByRole("button")
+      .filter({ has: page.getByText(query, { exact: true }) })
+      .first()
+      .click();
+    await expect(pane.locator(`#settings-section-${id}`)).toBeFocused();
+    await pane.getByRole("button", { name: "Back to search results", exact: true }).click();
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue(query);
+  }
+});

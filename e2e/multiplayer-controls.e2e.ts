@@ -276,7 +276,7 @@ test("multiplayer requires separate consent and reviews only selected persona te
   await page.keyboard.press("Escape");
   await expect(modePicker).toHaveCount(0);
   await expect(create).toBeFocused();
-  await page.getByText("Only connect with people you trust.", { exact: false }).scrollIntoViewIfNeeded();
+  await page.getByText("The host sees your IP address and shared content", { exact: false }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath("multiplayer-settings-warning.png") });
   await page.getByRole("button", { name: "Join session", exact: true }).click();
   await page.getByLabel("Invite code", { exact: true }).fill("fixture-code");
@@ -327,13 +327,13 @@ test("multiplayer stays inaccessible without the environment gate and native gue
     }),
   );
   await mountControls(page, info, "settings");
-  await expect(page.getByText("Multiplayer is unavailable.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Set MULTIPLAYER_ENABLED=true", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: "Join session", exact: true })).toHaveCount(0);
   available = true;
   await page.addInitScript(() => Object.assign(window, { MarinaraAndroidNative: {} }));
   await mountControls(page, info, "settings");
   await expect(page.getByRole("button", { name: "Join session", exact: true })).toBeDisabled();
-  await expect(page.getByText("Joining is unavailable in the native Android app", { exact: false })).toBeVisible();
+  await expect(page.getByText("The native Android app cannot join yet.", { exact: false })).toBeVisible();
 });
 
 for (const disabledGate of ["environment", "settings"] as const) {
@@ -1035,7 +1035,7 @@ test("stopped rooms remain escapable when multiplayer endpoints are disabled", a
   await expect(page.locator("#fixture")).toHaveAttribute("data-active-chat", "none");
   await page.addInitScript(() => Object.assign(window, { MarinaraAndroidNative: {} }));
   await mountControls(page, info, "guest");
-  await expect(page.getByText("Joining is unavailable in the native Android app", { exact: false })).toBeVisible();
+  await expect(page.getByText("The native Android app cannot join yet.", { exact: false })).toBeVisible();
   const pageErrors: Error[] = [];
   page.on("pageerror", (error) => pageErrors.push(error));
   await page.getByRole("button", { name: "Leave", exact: true }).last().click();

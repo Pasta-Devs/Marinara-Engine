@@ -20,7 +20,7 @@ Before you start: fonts go in a folder on the server. The server is the computer
 
 1. Click **Open Fonts Folder**, next to the **Font** dropdown, to open `data/fonts/` on the server. Or find the `data/fonts/` folder in Marinara's data folder yourself.
 2. Copy your font file into it.
-3. Go to **Settings → Appearance → App → Text & Scale**.
+3. Go to **Settings → Appearance → Text & Scale**.
 4. Open the **Font** dropdown. Your font is in the list.
 5. Select it. The app text changes at once.
 
@@ -34,7 +34,7 @@ If it did not work: check the file type and that the file is in `data/fonts/` on
 
 The server needs internet access for this.
 
-1. Go to **Settings → Appearance → App → Text & Scale**.
+1. Go to **Settings → Appearance → Text & Scale**.
 2. In the **Google Fonts** field, type the exact font name, for example `Fira Code` or `Lora`.
 3. Click **Add**.
 4. Wait for the download. The font then appears in the **Font** dropdown.

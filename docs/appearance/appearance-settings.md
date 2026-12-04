@@ -1,32 +1,25 @@
 # Appearance Settings
 
-The **Appearance** tab changes how Marinara looks: colors, text size, chat layout and message styling for each chat mode. 
+The **Appearance** tab changes how Marinara looks: colors, text size, chat layout and message styling for each chat mode.
 
 Looking for something else?
 
 - A different font: [Custom Fonts and Google Fonts](fonts.md).
 - A chat background image: [Chat Backgrounds](chat-backgrounds.md).
-- A custom theme (**Settings → Addons → Theme Library**): [Custom CSS Themes](custom-css-themes.md).
+- A custom theme (**Settings → Appearance → Theme Library**): [Custom CSS Themes](custom-css-themes.md).
 - A character's own look in chat: [Card CSS Theming Guide](card-css-theming.md).
 
 ## Opening the Appearance settings
 
 1. Open **Settings**.
 2. Select the **Appearance** tab.
-3. Pick a button at the top: **App**, **Conversation**, **Roleplay** or **Game**.
+3. Choose a topic, or select **All settings**.
 
-The buttons group the settings by chat mode, and the tab shows only the group you pick.
-
-| Button | Sections |
-| --- | --- |
-| **App** | **App Style**, **Text & Scale**, **Atmosphere**, **Backgrounds** |
-| **Conversation** | **Conversation Display**, **Conversation Theme** |
-| **Roleplay** | **Tracker Panel**, **Roleplay Presentation** |
-| **Game** | **Game Presentation** |
+The topics are **App Style**, **Theme Library**, **Text & Scale**, **Conversation Display**, **Tracker Panel**, **Roleplay Presentation**, **Game Presentation**, **Atmosphere**, **Conversation Theme** and **Backgrounds**.
 
 To start over, click **Reset Appearance** at the top of **App Style**. It resets the whole tab to Marinara defaults, clears the current chat's background, and turns off any active theme from the Theme Library.
 
-## App button
+## App appearance
 
 ### Color Scheme and Visual Style
 
@@ -38,8 +31,8 @@ In **App Style**, the **Color Scheme** dropdown has **Dark** (the default) and *
 
 **Accent Color** accepts a plain color or a gradient, a smooth blend of two or more colors. Clear it with **Reset to default** to return to the default.
 
-| Setting | What it colors | Default |
-| --- | --- | --- |
+| Setting          | What it colors                                                                                   | Default                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
 | **Accent Color** | Buttons, active icons, focus rings, highlights, panel outlines and the controls around the chat. | **Marinara Gradient**, a pink, orange and cyan blend |
 
 To change the background of the main app shell, use **UI Editor** in **App Style**:
@@ -78,17 +71,17 @@ In **Text & Scale**:
 
 - **Display Size** sets the base text size for the whole app on this device. The change applies at once. Choose one of these:
 
-| Choice | Size |
-| --- | --- |
-| **Tiny** | 12 px |
-| **Small** | 14 px |
-| **Medium** | 16 px |
-| **Default** | 17 px |
-| **Large** | 19 px |
-| **Huge** | 22 px |
-| **Extra large** | 26 px |
+| Choice                | Size  |
+| --------------------- | ----- |
+| **Tiny**              | 12 px |
+| **Small**             | 14 px |
+| **Medium**            | 16 px |
+| **Default**           | 17 px |
+| **Large**             | 19 px |
+| **Huge**              | 22 px |
+| **Extra large**       | 26 px |
 | **Extra extra large** | 30 px |
-| **Maximum** | 34 px |
+| **Maximum**           | 34 px |
 
 - **Chat Font Size** is a slider for chat message text, from 12 px to 72 px. The default is 16 px.
 
@@ -113,14 +106,14 @@ Clearing a color field returns it to the scheme default.
 
 The **Backgrounds** section holds the **Chat Background** picker and **Background Blur**. Two more controls are here. **Conversation background image opacity** sets how strongly the chat background shows in Conversation mode, with the gradient still visible. **Chat List Backgrounds** shows each chat's background as a muted banner behind its row in the chat list. Choose **Active & Hovered**, **Every Row** or **Off**. See [Chat Backgrounds](chat-backgrounds.md).
 
-## Conversation button
+## Conversation appearance
 
 - **Chat Layout** (in **Conversation Display**) changes how Conversation messages look, with a live preview. **Linear** (the default) shows chat-style rows. **Bubbles** shows messenger-style bubbles.
 - **Avatar Shape** is **Circular** or **Square**. Avatar size stays the same.
 - **Always display swipe menu** shows swipe arrows and the counter from the first response. Turn it off to show them only after regeneration.
 - **Conversation Theme** sets a two-color gradient behind every Conversation chat. The **Dark** and **Light** tabs each keep their own gradient. This is a device-wide default, not a per-chat setting.
 
-## Roleplay button
+## Roleplay appearance
 
 **World State in the top bar** (off by default, in the **Tracker Panel** card) moves the **World State** button into the top bar on a phone or narrow window (under 768 pixels wide), centred where there is room, instead of over the chat. Tap it to open World State and tap it again to close it. Wider windows are unchanged.
 
@@ -140,7 +133,7 @@ The **Backgrounds** section holds the **Chat Background** picker and **Backgroun
 
 This section also has **Custom chat width**, **Always display swipe menu**, **Reduced paint effects** (flattens costly transparency and shadows to keep navigation smooth), **Show Thinking In Messages**, **Don't Collapse Thinking** and **Narrator's Cycling Avatars**. With **Visual Novel display** on, **Auto-play VN paragraphs** with a **Paragraph delay**, **Dialogue portrait scale** and **Full-body sprite scale** also appear.
 
-## Game button
+## Game appearance
 
 In **Game Presentation**, **Game VN Art** has two sliders: **Dialogue portrait scale** (75% to 175%, default 100%) and **Full-body sprite scale** (75% to 275%, default 135%).
 

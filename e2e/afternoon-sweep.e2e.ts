@@ -316,8 +316,8 @@ test("request timeouts can be found, saved and reloaded in Advanced Settings", a
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
         useUIStore.getState().openRightPanel("settings");
       });
-      await page.getByPlaceholder("Search settings").fill("request timeouts");
-      await page.getByRole("button", { name: /Request timeouts/ }).click();
+      await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("request timeouts");
+      await page.getByRole("button", { name: /Advanced \/ Request timeouts Request timeouts/ }).click();
       // The search jump focuses its section after two animation frames.
       await expect(page.locator("#settings-section-request-timeouts")).toBeFocused();
     };

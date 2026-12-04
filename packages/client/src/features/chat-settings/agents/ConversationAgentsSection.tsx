@@ -125,7 +125,7 @@ export function ConversationAgentsSection({
               >
                 {renderAgentLorebookAttachment("illustrator")}
                 <GenerationSettingsLink
-                  onClick={openGenerationSettings}
+                  onClick={() => openGenerationSettings("image-generation")}
                   title={localizeUi("ui.chat.chatsettingsdrawer.openSettingsGenerations")}
                   label={localizeUi("ui.chat.chatsettingsdrawer.imageGenerationSettings")}
                   description={localizeUi(

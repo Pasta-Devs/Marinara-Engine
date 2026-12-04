@@ -3947,6 +3947,7 @@ export function useGenerate() {
             const characterName = notifiedCharacterId ? getCachedCharacterName(qc, notifiedCharacterId) : null;
             const uiState = useUIStore.getState();
             const notification = {
+              allowWhenFocused: uiState.notificationsWhenFocused,
               characterName,
               title: replyNotificationTitle(chat?.mode ?? chatModeForGeneration, characterName),
               tag: `marinara-chat-${params.chatId}`,

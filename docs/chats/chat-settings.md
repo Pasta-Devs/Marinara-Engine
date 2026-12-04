@@ -176,7 +176,7 @@ After an upgrade from an older version, your old arrangement of tool buttons is 
 
 ## Changing how chat windows look
 
-Open **Settings → Appearance → App** and scroll to **Chat widget style** at the bottom of **App Style**. **Default** keeps the Marinara look. **Dottore** uses icy blues, pale metal and cut corners. **Prof. Mari** uses gemstone blues, warm gold and arched frames. Both follow light and dark mode and style the movable buttons, windows and sections in all three chat modes.
+Open **Settings → Appearance → App Style** and scroll to **Chat widget style** at the bottom of **App Style**. **Default** keeps the Marinara look. **Dottore** uses icy blues, pale metal and cut corners. **Prof. Mari** uses gemstone blues, warm gold and arched frames. Both follow light and dark mode and style the movable buttons, windows and sections in all three chat modes.
 
 - **Font**, **Shape** and three color pickers below the presets mix the look. Fonts installed in Marinara appear in the font list. Choosing a preset again resets the font, shape and custom colors.
 - **Button size (px)** sets the size of movable chat buttons, from 32 to 96. An empty field keeps the default.

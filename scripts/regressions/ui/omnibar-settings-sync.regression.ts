@@ -51,6 +51,14 @@ try {
   );
 
   const synced = pickSyncedSettings(useUIStore.getState());
+  assert.equal(
+    useUIStore.getState().notificationsWhenFocused,
+    false,
+    "older profiles keep background-only notifications",
+  );
+  useUIStore.getState().setNotificationsWhenFocused(true);
+  assert.equal(pickPersistedUIState(useUIStore.getState()).notificationsWhenFocused, true);
+  assert.equal(pickSyncedSettings(useUIStore.getState()).notificationsWhenFocused, true);
   const persistedKeys = Object.keys(pickPersistedUIState(useUIStore.getState()));
   // Device-local exceptions: Send on Enter follows the device's keyboard, not the user (#9389), and Prof. Mari's
   // floating window belongs to the screen it was placed on (#9818).

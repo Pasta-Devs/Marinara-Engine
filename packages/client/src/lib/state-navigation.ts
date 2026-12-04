@@ -1,10 +1,11 @@
+import { openAddConnection } from "./add-connection";
 import type { AchievementEvent } from "@marinara-engine/shared";
 import { trackAchievementEvent } from "../hooks/use-achievements";
 import { useChatStore } from "../stores/chat.store";
 import { isMobileShellViewport, useUIStore, type HomeRequest } from "../stores/ui.store";
 import { requestProfessorMariOpen } from "./professor-mari-open";
 import type { ProfessorMariNavigationTarget } from "./professor-mari-navigation";
-import { isOmnibarSettingsTarget } from "./settings-registry";
+import { isOmnibarSettingsTarget, SETTINGS_SEARCHABLE_CONTROLS } from "./settings-registry";
 
 const DISCORD_INVITE_URL = "https://discord.com/invite/KdAkTg94ME";
 const SUPPORT_URL = "https://ko-fi.com/marinara_spaghetti";
@@ -53,6 +54,13 @@ export function executeStateNavigation(target: ProfessorMariNavigationTarget): b
     // Q2: these live in the omnibar's settings view, which keeps the omnibar open.
     ui.openOmnibarSettings(target.controlId ?? null);
     return true;
+  } else if (
+    target.kind === "settings" &&
+    target.controlId &&
+    SETTINGS_SEARCHABLE_CONTROLS.some((control) => control.id === target.controlId && control.home)
+  ) {
+    ui.openRightPanel("connections");
+    openAddConnection({ category: "device", item: "tts" });
   } else if (target.kind === "settings") {
     ui.setSettingsTab(target.tab);
     ui.setSettingsTargetControlId(target.controlId ?? null);
