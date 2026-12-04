@@ -39,7 +39,7 @@ test("New staging settings remain reachable through topic navigation and search"
   const webp = pane.locator("#settings-control-generated-image-webp").getByRole("switch");
   await pane.getByText("Save generated images as WebP", { exact: true }).click();
   await expect(webp).toBeChecked();
-  await expect(pane.locator("#settings-control-generated-image-webp-quality").getByRole("switch")).toHaveValue("95");
+  await expect(pane.locator("#settings-control-generated-image-webp-quality input")).toHaveValue("95");
   await pane.getByText("Save generated images as WebP", { exact: true }).click();
   await expect(webp).not.toBeChecked();
   await pane.getByRole("tab", { name: "Addons", exact: true }).click();

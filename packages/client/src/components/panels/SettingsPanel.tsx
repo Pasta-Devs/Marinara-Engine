@@ -3245,7 +3245,8 @@ function ChatWidgetStylePreview({
 }
 
 function AppearanceSettings() {
-  const { t: localizeUi } = useUiTranslation();
+  const { t: localizeUi, i18n: localization } = useUiTranslation();
+  const localize = useLocalizedUiText();
   const compactAppHeader = useUIStore((s) => s.compactAppHeader);
   const setCompactAppHeader = useUIStore((s) => s.setCompactAppHeader);
   const fullWidthTopBar = useUIStore((s) => s.fullWidthTopBar);
@@ -5186,7 +5187,7 @@ function AppearanceSettings() {
             <div className="flex items-center gap-2">
               <span className="text-xs">{localize("Game auto-play segment delay")}</span>
               <span className="text-xs tabular-nums text-[var(--muted-foreground)]">
-                {t("settings.units.secondsShort", {
+                {localizeUi("settings.units.secondsShort", {
                   value: new Intl.NumberFormat(localization.resolvedLanguage ?? localization.language, {
                     minimumFractionDigits: 1,
                     maximumFractionDigits: 1,
@@ -5205,8 +5206,8 @@ function AppearanceSettings() {
               className="w-full accent-[var(--primary)]"
             />
             <div className="flex justify-between text-[0.625rem] text-[var(--muted-foreground)]">
-              <span>{t("settings.common.short")}</span>
-              <span>{t("settings.common.long")}</span>
+              <span>{localizeUi("settings.common.short")}</span>
+              <span>{localizeUi("settings.common.long")}</span>
             </div>
           </label>
         </div>
