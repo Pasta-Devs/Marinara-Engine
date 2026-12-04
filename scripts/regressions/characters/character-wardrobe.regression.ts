@@ -171,8 +171,14 @@ assert.equal(
 assert.equal(imageTags(both), "levitation, glowing eyes, pajamas, animal print");
 assert.equal(readImageNegativeTags(ext(both)), "standing, shoes");
 assert.deepEqual(ext(both).wardrobeActive, {
-  form: { id: "esper", name: "Esper overdrive" },
-  outfit: { id: "pj", name: "Pyjamas", prose: "Green cat-print pyjamas.", tags: "pajamas, animal print" },
+  form: { id: "esper", name: "Esper overdrive", description: "Floating, eyes glowing green." },
+  outfit: {
+    id: "pj",
+    name: "Pyjamas",
+    prose: "Green cat-print pyjamas.",
+    description: "Green cat-print pyjamas.",
+    tags: "pajamas, animal print",
+  },
   spriteFolderId: null,
   spriteFolderLocked: false,
 });
@@ -182,9 +188,9 @@ const possessed = applyCardWardrobe(card, { formId: "possessed" });
 assert.equal(ext(possessed).appearance, "Petite, green hair.\n\nCurrent form: Possessed");
 assert.equal(imageTags(possessed), "1girl, petite, green hair");
 assert.equal(readImageNegativeTags(ext(possessed)), "bangs");
-// ...unless it ticks its own tags, which still replace the card's.
+// ...unless it ticks its own tags, which still replace the card's, and print as its line (#10255: prose, description, tags).
 const masked = applyCardWardrobe(card, { formId: "masked" });
-assert.equal(ext(masked).appearance, "Petite, green hair.\n\nCurrent form: Masked");
+assert.equal(ext(masked).appearance, "Petite, green hair.\n\nForm (Masked): mask");
 assert.equal(imageTags(masked), "mask");
 // An outfit with no prose still names itself, for {{outfit}} too.
 const hat = applyCardWardrobe(card, { outfitId: "hat" });

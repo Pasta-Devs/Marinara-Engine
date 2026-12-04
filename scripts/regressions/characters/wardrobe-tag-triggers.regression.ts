@@ -25,7 +25,7 @@ const [club, wolf] = normalizeWardrobeItems({
   ],
 });
 assert.deepEqual(club!.triggerTags, ["Party"], "unknown keys dropped, the tag's spelling kept, no duplicates");
-assert.equal(wolf!.triggerTags, undefined, "forms take no keywords");
+assert.deepEqual(wolf!.triggerTags, ["night"], "forms take keywords too (#10255)");
 assert.equal(
   normalizeWardrobeItems({ items: [{ id: "a", name: "A", mode: "outfit", triggerTags: ["x"] }] })[0]!.triggerTags,
   undefined,
@@ -116,6 +116,30 @@ assert.equal(
     "- Club Night: black shorts, moss-green top\n- Weekend",
 );
 assert.equal(wardrobeHintBlock("Miyu", []), "");
+// Forms (#10255): their own line, after the outfits.
+assert.equal(
+  wardrobeHintBlock("Miyu", [
+    { kind: "form", name: "Wolf", description: "grey fur, yellow eyes", keys: [] },
+    { kind: "outfit", name: "Weekend", description: "", keys: [] },
+  ]),
+  "Saved outfits Miyu owns that fit the scene, to use only if the story calls for a change:\n- Weekend\n" +
+    "Forms Miyu can take that fit the scene, to use only if the story calls for one:\n- Wolf: grey fur, yellow eyes",
+);
+// A Form with keywords is a candidate unless worn.
+const shifter = (formWorn: boolean) => ({
+  extensions: {
+    wardrobe: {
+      items: [
+        { id: "wolf", name: "Wolf", mode: "transformation", prose: "Grey fur.", tags: ["moon"], triggerTags: ["moon"] },
+      ],
+    },
+    wardrobeActive: { outfit: null, form: formWorn ? { id: "wolf", name: "Wolf" } : null },
+  },
+});
+assert.deepEqual(wardrobeTriggerCandidates(shifter(false)), [
+  { kind: "form", name: "Wolf", description: "Grey fur.", keys: ["moon"] },
+]);
+assert.deepEqual(wardrobeTriggerCandidates(shifter(true)), [], "the worn Form is not suggested");
 
 // Through storage: the builder reads the projected cards and the last 2 scanned messages.
 const { buildApp } = await import("../../../packages/server/src/app.js");
@@ -214,7 +238,10 @@ try {
     ],
   });
   const worn = await collect([{ role: "user", content: "party!" }]);
-  assert.match(worn, /What these characters wear in this chat now\.[^\n]*\n\s*Miyu is wearing the "Club Night" outfit/);
+  assert.match(
+    worn,
+    /What these characters wear, or have turned into, in this chat now.[^\n]*\n\s*Miyu is wearing the "Club Night" outfit/,
+  );
   assert.doesNotMatch(worn, /Miyu owns/, "the worn outfit is not suggested");
   assert.match(worn, /Rin owns/);
 
