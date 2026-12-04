@@ -1,7 +1,7 @@
 // ──────────────────────────────────────────────
 // Full-Page Regex Script Editor
 // ──────────────────────────────────────────────
-import { useState, useCallback, useEffect, useMemo, type ReactNode } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useUIStore } from "../../stores/ui.store";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import {
@@ -249,8 +249,12 @@ export function RegexScriptEditor() {
   const [localMaxDepth, setLocalMaxDepth] = useState<number | null>(null);
 
   const [dirty, setDirty] = useState(false);
+  const editRevision = useRef(0);
+  const loadedItemId = useRef<string | null>(null);
+  const dirtyRef = useRef(false);
   const setEditorDirty = useUIStore((s) => s.setEditorDirty);
   useEffect(() => {
+    dirtyRef.current = dirty;
     setEditorDirty(dirty);
   }, [dirty, setEditorDirty]);
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false);
@@ -328,6 +332,9 @@ export function RegexScriptEditor() {
   // Populate from DB row or defaults for new
   useEffect(() => {
     if (!regexDetailId) return;
+    // A save refetch updates the baseline without replacing edits made while it was in flight.
+    if (loadedItemId.current === regexDetailId && dirtyRef.current) return;
+    loadedItemId.current = regexDetailId;
     loadForm(true);
     setDirty(
       !!dbRow &&
@@ -408,8 +415,9 @@ export function RegexScriptEditor() {
   }, [dirty, closeRegexDetail]);
 
   // Resolves `false` for every way it did not save, so the save state can show the failure.
-  const handleSave = useCallback(async (): Promise<boolean> => {
+  const handleSave = useCallback(async (): Promise<boolean | string | void> => {
     if (!regexDetailId) return false;
+    const revision = editRevision.current;
     setSaveError(null);
     if (localCharacterScopeEnabled && localTargetCharacterIds.length === 0) {
       setSaveError(localizeUi("ui.agents.regexscripteditor.chooseAtLeastOneCharacter"));
@@ -447,6 +455,7 @@ export function RegexScriptEditor() {
     if (dbRow || localOrder !== 0) payload.order = localOrder;
 
     try {
+      let savedId = regexDetailId;
       if (dbRow) {
         const updatePayload = { ...payload };
         if (dbRow.findRegex === localFindRegex) delete updatePayload.findRegex;
@@ -458,12 +467,15 @@ export function RegexScriptEditor() {
       } else {
         const created = (await createScript.mutateAsync(payload)) as RegexScriptRow | undefined;
         if (created?.id) {
+          savedId = created.id;
+          loadedItemId.current = created.id;
           // Preserve the return target (e.g. back to the character card) across the post-save re-open.
           openRegexDetail(created.id, regexDetailReturn ? { returnTo: regexDetailReturn } : undefined);
         }
       }
+      if (editRevision.current !== revision) return;
       setDirty(false);
-      return true;
+      return dbRow ? true : savedId;
     } catch (err) {
       setSaveError(describeRegexEditorError(err));
       return false;
@@ -496,7 +508,10 @@ export function RegexScriptEditor() {
     localizeUi,
   ]);
 
-  const markDirty = useCallback(() => setDirty(true), []);
+  const markDirty = useCallback(() => {
+    editRevision.current += 1;
+    setDirty(true);
+  }, []);
 
   // Back to the saved row. On a saved row the preset targets navigation supplied were an unsaved draft too, so they
   // go with it. A new script keeps them: they are part of the clean state it opened with.

@@ -11,8 +11,8 @@ interface EditorSaveStateOptions {
   dirty: boolean;
   /** True while the editor's save (or any operation that blocks saving) runs. */
   saving: boolean;
-  /** The editor's existing save. Resolves `false` or rejects when it did not save. */
-  save: () => Promise<boolean | void>;
+  /** Resolves `false` on failure, `true` on success, or the created item's id when a new item was saved. */
+  save: () => Promise<boolean | void | string>;
   /** Puts the form back to the last saved state. Without it there is no Revert. */
   revert?: () => void;
   /** Turns off Ctrl+S / Cmd+S, such as while another surface covers the editor. Default true. */
@@ -50,7 +50,7 @@ export function useEditorSaveState({ itemId, dirty, saving, save, revert, enable
   // for a moment when its save resolves.
   if (seen.itemId !== itemId || seen.dirty !== dirty) {
     setSeen({ itemId, dirty });
-    if (seen.itemId !== itemId || dirty) setSavedItem(null);
+    if ((seen.itemId !== itemId && savedItem !== itemId) || dirty) setSavedItem(null);
   }
 
   /** Resolves `true` when it saved, `false` when the save failed and `undefined` when there was nothing to do. */
@@ -59,11 +59,13 @@ export function useEditorSaveState({ itemId, dirty, saving, save, revert, enable
     if (!current.dirty || current.saving || inFlight.current) return undefined;
     inFlight.current = true;
     try {
-      const saved = (await current.save()) ?? undefined;
+      const result = await current.save();
+      const saved = typeof result === "string" ? true : (result ?? undefined);
+      const savedId = typeof result === "string" ? result : current.itemId;
       if (mounted.current) {
         // A result belongs to the item that started the save; another item may be open by now.
-        if (latest.current.itemId === current.itemId) setFailed(saved === false);
-        if (saved === true) setSavedItem(current.itemId);
+        if (latest.current.itemId === current.itemId || latest.current.itemId === savedId) setFailed(saved === false);
+        if (saved === true) setSavedItem(savedId);
       }
       return saved;
     } catch {

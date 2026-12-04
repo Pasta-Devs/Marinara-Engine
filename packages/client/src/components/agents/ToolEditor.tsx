@@ -1,7 +1,7 @@
 // ──────────────────────────────────────────────
 // Full-Page Custom Tool Editor
 // ──────────────────────────────────────────────
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { useUIStore } from "../../stores/ui.store";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import {
@@ -72,8 +72,12 @@ export function ToolEditor() {
   const [localParams, setLocalParams] = useState<ParamDef[]>([]);
   const [rawParamsSchema, setRawParamsSchema] = useState<Record<string, unknown>>({});
   const [dirty, setDirty] = useState(false);
+  const editRevision = useRef(0);
+  const loadedItemId = useRef<string | null>(null);
+  const dirtyRef = useRef(false);
   const setEditorDirty = useUIStore((s) => s.setEditorDirty);
   useEffect(() => {
+    dirtyRef.current = dirty;
     setEditorDirty(dirty);
   }, [dirty, setEditorDirty]);
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false);
@@ -132,12 +136,18 @@ export function ToolEditor() {
   }, [dbTool, isNew]);
 
   useEffect(() => {
+    // A save refetch updates the baseline without replacing edits made while it was in flight.
+    if (loadedItemId.current === toolDetailId && dirtyRef.current) return;
+    loadedItemId.current = toolDetailId;
     loadForm();
     setDirty(false);
     setSaveError(null);
   }, [toolDetailId, loadForm]);
 
-  const markDirty = useCallback(() => setDirty(true), []);
+  const markDirty = useCallback(() => {
+    editRevision.current += 1;
+    setDirty(true);
+  }, []);
 
   const handleClose = useCallback(() => {
     if (dirty) {
@@ -165,6 +175,7 @@ export function ToolEditor() {
 
   const handleSave = useCallback(async () => {
     if (!toolDetailId) return false;
+    const revision = editRevision.current;
     setSaveError(null);
 
     const payload = {
@@ -209,14 +220,20 @@ export function ToolEditor() {
     }
 
     try {
+      let savedId = toolDetailId;
       if (dbTool) {
         await updateTool.mutateAsync({ id: dbTool.id, ...body });
       } else {
         const created = (await createTool.mutateAsync(payload)) as { id?: string } | undefined;
-        if (created?.id) openToolDetail(created.id);
+        if (created?.id) {
+          savedId = created.id;
+          loadedItemId.current = created.id;
+          openToolDetail(created.id);
+        }
       }
+      if (editRevision.current !== revision) return;
       setDirty(false);
-      return true;
+      return dbTool ? true : savedId;
     } catch (err) {
       setSaveError(formatFirstApiValidationIssue(err, "Failed to save tool"));
       return false;
