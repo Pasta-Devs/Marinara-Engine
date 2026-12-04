@@ -92,9 +92,12 @@ An aggregator is a service where one key reaches models from many companies. Ope
 | Claude | The system prompt, the chat history up to **Cache depth**, and the newest message | 5 minutes, or 1 hour with **Extended token caching (1 hour)** |
 | Qwen | The system prompt and the chat history up to **Cache depth** | 5 minutes |
 | Gemini | The system prompt | 5 minutes |
-| GPT, DeepSeek, Grok, Kimi and others | The service caches on its own, with or without the switch | Set by the service |
+| GPT-5.6 and later | The system prompt, the chat history up to fixed points every 10 messages at least **Cache depth** back, and the newest message | 30 minutes |
+| Older GPT, DeepSeek, Grok, Kimi and others | The service caches on its own, with or without the switch | Set by the service |
 
 Marinara also asks OpenRouter to keep each chat on one backend, so the cache from your last message is still there. This works with the switch off too. A **Preferred provider** pins the backend instead.
+
+GPT-5.6 and later keep the chat history cached only when OpenAI itself runs the model. Other services that OpenRouter sends GPT to, such as Google Vertex, cache only the system prompt and an unchanged prompt sent again. To keep a GPT model on OpenAI, set its **Preferred provider** to `openai`.
 
 Caching saves the most when the start of the prompt stays the same between messages. See [Prompt caching](../prompts/conditional-prompts.md#prompt-caching).
 
