@@ -76,7 +76,7 @@ interface FloatingWindowState {
   dockDrawer: (id: FloatingWindowId) => void;
   /** Shrinks a minimizable window back to its bubble (one never opened is minimized already). */
   minimizeWindow: (id: FloatingWindowId) => void;
-  /** Restores the default view: every window back in place and every drawer back in its host. */
+  /** Restores the default view on this device: computer windows, drawers and buttons, or phone bubbles and menu. */
   resetView: () => void;
   /** Loads a chat's saved layout, replacing the previous chat's. */
   hydrate: (snapshot: unknown) => void;
@@ -197,14 +197,13 @@ export const useFloatingWindowStore = create<FloatingWindowState>()((set, get) =
         stack: state.stack.filter((entry) => entry !== id),
       };
     }),
+  // Desktop and phone layouts are saved side by side, so Reset View clears only the viewport it runs on.
+  // `detached` is one shared flag per drawer: a phone keeps it (the drawer stays a bubble, back at its default spot).
   resetView: () =>
     set((state) => ({
-      layouts: {},
-      detached: {},
-      phoneBubbles: {},
-      bubbles: {},
-      phoneMenu: undefined,
-      buttonLayout: undefined,
+      ...(isPhoneWindowLayout()
+        ? { phoneBubbles: {}, phoneMenu: undefined }
+        : { layouts: {}, detached: {}, bubbles: {}, buttonLayout: undefined }),
       resetRevision: state.resetRevision + 1,
     })),
   hydrate: (snapshot) => {
