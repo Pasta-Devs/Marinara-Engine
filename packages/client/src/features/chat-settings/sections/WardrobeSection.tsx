@@ -221,6 +221,8 @@ export function WardrobeSection({
                               label: slotFallback
                                 ? t("ui.chatSettings.wardrobe.defaultOutfit", { name: numbered(slotFallback) })
                                 : t(`ui.chatSettings.wardrobe.${empty}`),
+                              // The default's one line stays with it, now that it is listed only here.
+                              description: slotFallback?.description?.trim() || undefined,
                             },
                             // With a default, "None" is its own choice: no outfit at all, the card as written.
                             ...(slotFallback

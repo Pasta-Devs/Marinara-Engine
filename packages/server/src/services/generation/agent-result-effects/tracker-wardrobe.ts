@@ -183,11 +183,14 @@ export async function applyTrackerWardrobeChanges(
 
     deps.signal?.throwIfAborted();
     const changed: TrackerWardrobeChangeEvent[] = [];
+    // A changed stored pick, with or without a change in what the chat wears.
+    let wrote = false;
     await deps.chats.patchMetadata(deps.chatId, (current) => {
       changed.length = 0;
       let next: Record<string, unknown> = current;
       // Forms first: whether the soft default is worn depends on the Form this same result may put on (#10255).
       const ordered = [...planned.values()].sort((a, b) => Number(a.slot === "outfit") - Number(b.slot === "outfit"));
+      wrote = false;
       for (const { card, slot, item, isDefault, items } of ordered) {
         const wardrobe = { items };
         const before = readChatWardrobePick(next, "character", card.id);
@@ -204,11 +207,17 @@ export async function applyTrackerWardrobeChanges(
               ? null
               : (item?.id ?? null);
         const after = setChatWardrobePick(next, "character", card.id, slot, value);
-        // Compared by what the chat wears, not by the stored pick: a pick of the default and no pick wear the same.
+        const afterPick = readChatWardrobePick(after, "character", card.id);
+        // The pick is stored whenever it changes, even when the chat wears the same now: an outfit taken off under a
+        // Form stays off after it, and a cleared pick of the default doesn't come back under a later Form.
+        if (JSON.stringify(before) !== JSON.stringify(afterPick)) {
+          next = after;
+          wrote = true;
+        }
+        // The toast follows what the chat wears, not the stored pick: a pick of the default and no pick wear the same.
         const was = worn(before);
-        const now = worn(readChatWardrobePick(after, "character", card.id));
+        const now = worn(afterPick);
         if ((was?.id ?? null) === (now?.id ?? null)) continue;
-        next = after;
         changed.push({
           characterId: card.id,
           characterName: card.name,
@@ -221,7 +230,7 @@ export async function applyTrackerWardrobeChanges(
       const order = [...planned.keys()];
       changed.sort((x, y) => order.indexOf(`${x.characterId}:${x.slot}`) - order.indexOf(`${y.characterId}:${y.slot}`));
       // patchMetadata merges keys, so the last pick taken off writes an empty map; an unchanged chat writes nothing.
-      return changed.length > 0 ? { [CHAT_WARDROBE_METADATA_KEY]: next[CHAT_WARDROBE_METADATA_KEY] ?? {} } : {};
+      return wrote ? { [CHAT_WARDROBE_METADATA_KEY]: next[CHAT_WARDROBE_METADATA_KEY] ?? {} } : {};
     });
     for (const change of changed) {
       logger.info(

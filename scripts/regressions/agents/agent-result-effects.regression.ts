@@ -1428,6 +1428,17 @@ try {
         const quiet = wardrobeEvents.length;
         await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: "Casual" }]), deps);
         assert.equal(wardrobeEvents.length, quiet, "the default by hand is still the default");
+
+        // Taking the outfit off under a Form with prose wears the same (nothing) but is stored (CodeRabbit on #10256):
+        // when the Form ends, the default stays off.
+        await chatsStore.patchMetadata(tracker.chatId, { wardrobe: {} });
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", form: "Bird" }]), deps);
+        const underForm = wardrobeEvents.length;
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: null }]), deps);
+        assert.deepEqual(await wrenPick(), { formId: "wren-bird", outfitOff: true });
+        assert.equal(wardrobeEvents.length, underForm, "no toast: nothing worn changed");
+        await applyAgentResultEffect(wardrobeResult([{ character: "Wren", form: null }]), deps);
+        assert.deepEqual(await wrenPick(), { outfitOff: true }, "the default stays off after the Form");
       },
     },
     {
