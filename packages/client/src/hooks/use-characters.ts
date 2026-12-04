@@ -461,6 +461,8 @@ export function useUpdateCharacter() {
       qc.invalidateQueries({ queryKey: characterKeys.summariesRoot() });
       qc.invalidateQueries({ queryKey: characterKeys.detail(updatedId) });
       qc.invalidateQueries({ queryKey: characterKeys.versions(updatedId) });
+      // A chat may play this card as its persona after a move to Characters (#10015).
+      qc.invalidateQueries({ queryKey: personaCacheKeys.inChat(updatedId), exact: true });
     },
   });
 }
@@ -1534,10 +1536,13 @@ export async function fetchPersonaList(): Promise<Persona[]> {
   return cards.map(personaViewOfCard);
 }
 
-/** One persona card as the flat `Persona`. A card filed in the character library answers 404, as the persona route did. */
-export async function fetchPersona(id: string): Promise<Persona> {
+/**
+ * One persona card as the flat `Persona`. A card filed in the character library answers 404, as the persona route
+ * did, unless `inChat`: a chat's own persona stays its player after the card moved to Characters (#10015).
+ */
+export async function fetchPersona(id: string, options: { inChat?: boolean } = {}): Promise<Persona> {
   const card = await api.get<Character>(`/characters/${encodeURIComponent(id)}`);
-  if (card.library !== "persona") throw new ApiError(404, "Persona not found");
+  if (card.library !== "persona" && !options.inChat) throw new ApiError(404, "Persona not found");
   return personaViewOfCard(card);
 }
 
@@ -1601,10 +1606,12 @@ export function fetchAllPersonaPages(options: { search?: string; sort?: string }
   });
 }
 
-export function usePersona(id: string | null) {
+/** `inChat`: the id is a chat's own persona (`chat.personaId`), found in either library. Editors leave it off. */
+export function usePersona(id: string | null, options: { inChat?: boolean } = {}) {
+  const inChat = options.inChat === true;
   return useQuery({
-    queryKey: characterKeys.personaDetail(id ?? ""),
-    queryFn: () => fetchPersona(id!),
+    queryKey: inChat ? personaCacheKeys.inChat(id ?? "") : characterKeys.personaDetail(id ?? ""),
+    queryFn: () => fetchPersona(id!, { inChat }),
     enabled: !!id,
     retry: false,
     staleTime: 5 * 60_000,

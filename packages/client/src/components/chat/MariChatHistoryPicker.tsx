@@ -6,11 +6,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ArrowLeft, Search } from "lucide-react";
-import { estimateTextTokens, type Chat, type Character, type Message } from "@marinara-engine/shared";
+import { estimateTextTokens, type Chat, type Message } from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
 import { cn } from "../../lib/utils";
 import { useChats } from "../../hooks/use-chats";
-import { useCharacters } from "../../hooks/use-characters";
+import { useCharacterListRows, useCharacterSummaries } from "../../hooks/use-characters";
 import { useAddMariWorkspaceContext } from "../../hooks/use-mari-workspace-context";
 import { Modal } from "../ui/Modal";
 import { Spinner } from "../ui/Spinner";
@@ -66,7 +66,15 @@ interface Props {
 export function MariChatHistoryPicker({ open, onClose, workspaceChatId }: Props) {
   const { t: localizeUi } = useTranslation();
   const { data: chats } = useChats();
-  const { data: characters } = useCharacters();
+  // Names only, from the light rows her window already holds: the full list downloaded every card's text while her
+  // window was open, even with this picker closed (#10139).
+  const { data: characters } = useCharacterListRows();
+  // Only the cast the light rows lack (a card moved to Personas, #10015), so usually no request at all.
+  const missingCastIds = useMemo(() => {
+    const listed = new Set((characters ?? []).map((character) => character.id));
+    return (chats ?? []).flatMap((chat) => chat.characterIds ?? []).filter((id) => !listed.has(id));
+  }, [chats, characters]);
+  const { data: chatCards } = useCharacterSummaries(missingCastIds, open && !!characters);
   const addContext = useAddMariWorkspaceContext();
 
   const [search, setSearch] = useState("");
@@ -100,13 +108,15 @@ export function MariChatHistoryPicker({ open, onClose, workspaceChatId }: Props)
 
   const characterNameById = useMemo(() => {
     const map = new Map<string, string>();
-    // useCharacters() types its rows loosely (page rows); the runtime shape is full characters.
-    for (const character of (characters ?? []) as unknown as Character[]) {
-      const name = character.data?.name?.trim();
+    for (const character of characters ?? []) {
+      const name = character.data.name?.trim();
       if (name) map.set(character.id, name);
     }
+    for (const card of chatCards ?? []) {
+      if (!map.has(card.id)) map.set(card.id, card.name);
+    }
     return map;
-  }, [characters]);
+  }, [characters, chatCards]);
 
   const chatCharacterNames = useCallback(
     (chat: Chat): string =>

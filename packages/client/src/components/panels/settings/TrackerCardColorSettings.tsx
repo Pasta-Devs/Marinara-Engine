@@ -1,9 +1,12 @@
+import { withChatPersona, mergeCardsById } from "../../../lib/chat-cards";
+import { useCardsByIds } from "../../../hooks/use-chat-cards";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, Palette, RotateCcw, Save, TriangleAlert } from "lucide-react";
 import type { Persona, PresentCharacter, TrackerCardColorConfig } from "@marinara-engine/shared";
 import {
   useCharacters,
   usePersonas,
+  usePersona,
   useUpdateCharacter,
   useUpdatePersonaTrackerCard,
 } from "../../../hooks/use-characters";
@@ -124,6 +127,8 @@ export function TrackerCardColorSettings() {
   const { currentGameState, gameStateLoadStatus, retryGameState } = useTrackerGameState(activeChatId);
   const { data: personasData } = usePersonas(!!activeChatId);
   const { data: charactersData } = useCharacters(!!activeChatId);
+  const { data: chatPersona } = usePersona(activeChat?.personaId ?? null, { inChat: true });
+  const chatCards = useCardsByIds(normalizeMaybeJsonStringArray(activeChat?.characterIds), !!activeChatId);
   const updatePersonaTrackerCard = useUpdatePersonaTrackerCard();
   const updateCharacter = useUpdateCharacter();
   const [selectedTargetKey, setSelectedTargetKey] = useState("");
@@ -156,12 +161,15 @@ export function TrackerCardColorSettings() {
   }, [restorePreviewSnapshot, settingsTab]);
 
   const targets = useMemo<TrackerCardColorTarget[]>(() => {
-    const personas = Array.isArray(personasData) ? (personasData as Persona[]) : [];
-    const characterRows = Array.isArray(charactersData)
-      ? (charactersData as unknown as CharacterRow[]).filter(
-          (character) => typeof character.id === "string" && character.id,
-        )
-      : [];
+    const personas = withChatPersona(personasData as Persona[] | undefined, chatPersona);
+    const characterRows = mergeCardsById(
+      Array.isArray(charactersData)
+        ? (charactersData as unknown as CharacterRow[]).filter(
+            (character) => typeof character.id === "string" && character.id,
+          )
+        : [],
+      chatCards as unknown as CharacterRow[],
+    );
     const charactersById = new Map(characterRows.map((character) => [character.id, character]));
     const activeChatCharacterIds = normalizeMaybeJsonStringArray(
       (activeChat as { characterIds?: unknown } | null | undefined)?.characterIds,
@@ -224,7 +232,7 @@ export function TrackerCardColorSettings() {
     }
 
     return nextTargets;
-  }, [activeChat, charactersData, currentGameState?.presentCharacters, personasData]);
+  }, [activeChat, charactersData, currentGameState?.presentCharacters, personasData, chatPersona, chatCards]);
 
   const selectedTarget = targets.find((target) => target.key === selectedTargetKey) ?? null;
   const getSavedConfigForTarget = useCallback((target: TrackerCardColorTarget): SavedTrackerCardColorConfig => {

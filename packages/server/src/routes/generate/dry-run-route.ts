@@ -10,6 +10,7 @@ import {
   appendLorebookImageMessages,
   type LorebookImageEntry,
 } from "../../services/generation/lorebook-image-prompt.js";
+import { buildLorebookScanMessagesWithGenerationGuide } from "../../services/generation/lorebook-generation-runtime.js";
 import { withLatestMessageReply } from "../../services/generation/message-reply.js";
 import {
   buildOtherPublicFacesBlock,
@@ -160,7 +161,7 @@ import {
   impersonatePublicFaceText,
   recordCardText,
 } from "../../services/prompt/card-text.js";
-import { resolveChatUserIdentity } from "../../services/chat-user-identity.js";
+import { personaPromptFields, resolveChatUserIdentity } from "../../services/chat-user-identity.js";
 import { wrapContent } from "../../services/prompt/format-engine.js";
 import {
   yieldToEventLoop,
@@ -1184,17 +1185,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         lorebookIdentityCharacterId = identity.source === "character" ? identity.id : null;
         personaName = identity.name;
         personaDescription = cardPromptText(identity.description);
-        personaFields = {
-          example: cardPromptText(identity.mesExample),
-          personality: cardPromptText(identity.personality),
-          scenario: cardPromptText(identity.scenario),
-          backstory: cardPromptText(identity.backstory),
-          appearance: cardPromptText(identity.appearance),
-          publicFace: cardPromptText(identity.publicFace),
-          outfit: identity.outfit,
-          // Extension prompt parts that leave the persona out leave its worn items out too.
-          currentWardrobe: promptParts?.includePersona === false ? "" : identity.currentWardrobe.join("\n"),
-        };
+        // Extension prompt parts that leave the persona out leave its worn items out too.
+        personaFields = personaPromptFields(identity, { includeWardrobe: promptParts?.includePersona !== false });
       }
     } catch {
       /* non-critical */
@@ -1522,6 +1514,31 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       messages: T[],
     ): T[] => resolvePromptMessageMacros(messages, promptMacroContext, historyMacroProfilesById);
     const resolvePromptMacros = (value: string) => resolveMacros(value, promptMacroContext);
+    // What the live route's lorebook and wardrobe keyword scans read (#10176): the history, a regenerated user
+    // message (kept out of the history), and the narrator / guide direction.
+    const regeneratedUserMessage = regenerateMessageId
+      ? allChatMessages.find((message: any) => message.id === regenerateMessageId && message.role === "user")
+      : undefined;
+    const previewScanMessages = () =>
+      buildLorebookScanMessagesWithGenerationGuide(
+        [
+          ...mappedMessages.map((message) => ({
+            role: message.role as "user" | "assistant" | "system",
+            content: message.content,
+          })),
+          ...(regeneratedUserMessage
+            ? [{ role: "user" as const, content: resolvePromptMacros(String(regeneratedUserMessage.content ?? "")) }]
+            : []),
+        ],
+        {
+          generationGuide: typeof body.generationGuide === "string" ? body.generationGuide : null,
+          generationGuideSource:
+            body.generationGuideSource === "narrator" || body.generationGuideSource === "guide"
+              ? body.generationGuideSource
+              : null,
+        },
+        resolvePromptMacros,
+      );
     const resolvePromptMacrosForLorebook = (value: string, lorebookEntryCounts?: Readonly<Record<string, number>>) => {
       setLorebookEntryCounts(promptMacroContext, lorebookEntryCounts);
       return resolveMacrosWithVariableSnapshot(value, promptMacroContext);
@@ -2028,6 +2045,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         chatMessages: mappedMessages,
         historyDropStep,
         separateSummaryForCache: conn.enableCaching === "true",
+        lorebookScanMessages: previewScanMessages(),
         chatSummary: resolvedInjectChatSummary ? activeChatSummary : null,
         chatSummaryReaders,
         ...(advancedMemoryEnabled ? { advancedMemory: {}, deferAdvancedMemory: true } : {}),
@@ -2407,6 +2425,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         promptParts?.includeCharacters === false
           ? []
           : resolveCharacterAdvancedPromptIds(characterIds, chatMode, chatMeta),
+        previewScanMessages(),
       );
       if (characterAdvancedPromptEntries.length > 0) {
         finalMessages = injectAtDepth(finalMessages as any, characterAdvancedPromptEntries) as any;

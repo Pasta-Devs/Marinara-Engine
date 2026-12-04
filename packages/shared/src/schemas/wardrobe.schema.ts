@@ -10,7 +10,7 @@ export const WARDROBE_TAG_MAX = 40;
 export const WARDROBE_TAGS_MAX = 20;
 
 /** Cuts at `max` UTF-16 units without leaving half an emoji: a cut that would end on a high surrogate stops one earlier. */
-function cutAt(value: string, max: number): string {
+export function cutWardrobeText(value: string, max: number): string {
   if (value.length <= max) return value;
   const last = value.charCodeAt(max - 1);
   return value.slice(0, last >= 0xd800 && last < 0xdc00 ? max - 1 : max);
@@ -27,7 +27,7 @@ export function normalizeWardrobeTags(value: unknown): string[] {
   const tags: string[] = [];
   for (const entry of value) {
     if (typeof entry !== "string") continue;
-    const tag = cutAt(entry.trim(), WARDROBE_TAG_MAX).trim();
+    const tag = cutWardrobeText(entry.trim(), WARDROBE_TAG_MAX).trim();
     const key = tag.toLocaleLowerCase();
     if (!tag || seen.has(key)) continue;
     seen.add(key);
@@ -39,7 +39,7 @@ export function normalizeWardrobeTags(value: unknown): string[] {
 export type WardrobeMode = (typeof WARDROBE_MODES)[number];
 
 function cutDescription(value: string): string {
-  return cutAt(value, WARDROBE_ITEM_DESCRIPTION_MAX);
+  return cutWardrobeText(value, WARDROBE_ITEM_DESCRIPTION_MAX);
 }
 
 /**
@@ -59,13 +59,26 @@ export const wardrobeItemSchema = z.object({
     return tags.length ? tags : undefined;
   }, z.array(z.string()).optional()),
   /**
+   * The tags that work as keywords (#10176): when a recent message names one, `<current_wardrobe>` reminds the narrator
+   * that the character owns this outfit. A subset of `tags`, outfits only; `normalizeWardrobeItems` drops the rest.
+   */
+  triggerTags: z.preprocess((value) => {
+    const tags = normalizeWardrobeTags(value);
+    return tags.length ? tags : undefined;
+  }, z.array(z.string()).optional()),
+  /**
    * A one-line summary (#10155), shown in Chat Settings and sent to the Character Tracker instead of the prose. Never
-   * part of the story prompt. Lenient: cut, not rejected; not trimmed, so typing a space in the editor keeps it.
+   * part of the story prompt, except as a keyword hint (#10176). Lenient: cut, not rejected; not trimmed, so typing a space in the editor keeps it.
    */
   description: z.preprocess(
     (value) => (typeof value === "string" && value ? cutDescription(value) : undefined),
     z.string().optional(),
   ),
+  /**
+   * The soft default outfit (#10170): worn while a chat picks no outfit, quietly (no `<current_wardrobe>` line).
+   * Outfits only, one per card; `normalizeWardrobeItems` drops the mark everywhere else. Lenient: a bad value drops it.
+   */
+  default: z.boolean().optional().catch(undefined),
   imageTags: z.string().optional(),
   imageNegativeTags: z.string().optional(),
   imageTagsEnabled: z.boolean().optional(),
@@ -90,7 +103,7 @@ export const wardrobeItemSchema = z.object({
 
 export type WardrobeItem = z.infer<typeof wardrobeItemSchema>;
 
-/** The card's wardrobe. No default item: a chat that picks nothing gets the card as written. */
+/** The card's wardrobe. A chat that picks no outfit wears the default outfit if one is marked, else the card as written. */
 export const wardrobeSchema = z.object({
   items: z.array(wardrobeItemSchema).max(WARDROBE_ITEMS_MAX),
 });
@@ -101,6 +114,11 @@ export type Wardrobe = z.infer<typeof wardrobeSchema>;
 export const wardrobePickSchema = z.object({
   formId: z.string().trim().min(1).optional(),
   outfitId: z.string().trim().min(1).optional(),
+  /**
+   * No outfit, not even the card's default (#10170): the card's Appearance as written. Only meaningful without
+   * `outfitId`; lenient, a bad value drops it.
+   */
+  outfitOff: z.literal(true).optional().catch(undefined),
 });
 
 export type WardrobePick = z.infer<typeof wardrobePickSchema>;

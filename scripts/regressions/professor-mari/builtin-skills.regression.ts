@@ -306,10 +306,11 @@ try {
   // (+1,100) for staging's Game Mode ruleset-sheet bullet (#8063), which has no handbook yet
   // (14,594 → 15,714); moving it into one is the next diet candidate. Raised (+250) for the permissions
   // modes' plain names (owner's call, Nov 29): one line listing the five names the mode menu shows, so
-  // Mari names them as the user sees them even in the default mode, which has no mode block (→ 16,061).
+  // Mari names them as the user sees them even in the default mode, which has no mode block (→ 16,061). Raised (+298) for #10220's pointer
+  // at `chat.effective` and `agent.list`/`agent.get` (→ ~16,359).
   assert.ok(
-    knowledge.length < 16_100,
-    `the permanent prompt grew (${knowledge.length} >= 16100); move guidance into a skill, or lower this cap when one moves out`,
+    knowledge.length < 16_400,
+    `the permanent prompt grew (${knowledge.length} >= 16400); move guidance into a skill, or lower this cap when one moves out`,
   );
 
   // A handbook is not carried into the next turn: it would be cut mid-sentence and crowd out the

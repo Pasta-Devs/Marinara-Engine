@@ -4,13 +4,14 @@
 // avatar + status, then the effective about-me (per-chat override, else the
 // card/persona default), with set / edit / clear of the chat-specific override.
 // ──────────────────────────────────────────────
+import { withChatPersona } from "../../lib/chat-cards";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Pencil, RotateCcw, Save, Smile, Trash2, Undo2, User, X } from "lucide-react";
 import { toast } from "sonner";
 import type { Chat } from "@marinara-engine/shared";
 import { useChat, useUpdateChatMetadata } from "../../hooks/use-chats";
-import { useCharacter, usePersonas } from "../../hooks/use-characters";
+import { useCharacter, usePersona, usePersonas } from "../../hooks/use-characters";
 import { useConversationCustomEmojis } from "../../hooks/use-conversation-custom-emojis";
 import { useChatStore } from "../../stores/chat.store";
 import { BOTTOM_SHEET_CLASS } from "../ui/neutral-surface-styles";
@@ -132,7 +133,9 @@ export function AboutMeViewerModal({
   const activeChatId = useChatStore((s) => s.activeChatId);
   const { data: chat } = useChat(activeChatId);
   const { data: character } = useCharacter(kind === "character" ? id : null);
-  const { data: personas } = usePersonas(kind === "persona");
+  const { data: libraryPersonas } = usePersonas(kind === "persona");
+  const { data: chatPersona } = usePersona(kind === "persona" ? (chat?.personaId ?? null) : null, { inChat: true });
+  const personas = withChatPersona(libraryPersonas, chatPersona);
   const updateMeta = useUpdateChatMetadata();
   const isMobile = useIsMobileViewport();
 

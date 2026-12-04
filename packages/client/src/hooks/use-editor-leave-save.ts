@@ -209,6 +209,12 @@ export function useEditorLeaveSave(
     let saving = false;
     let active = true;
     let latestNavigation: (() => void) | null = null;
+    const blurFocusedField = () => {
+      const focused = document.activeElement;
+      if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) {
+        flushSync(() => focused.blur());
+      }
+    };
     const unregister = registerEditorLeaveHandler({
       key,
       ...(pageEditor ? { hiddenBy: (next: PageLeaveStates) => hiddenByRef.current?.(next) ?? false } : {}),
@@ -228,16 +234,42 @@ export function useEditorLeaveSave(
         latest.current = { ...latest.current, dirty: false };
         return true;
       },
+      flush: async () => {
+        blurFocusedField();
+        const current = latest.current;
+        if (current.busy || pending) {
+          toast.info(current.t("editor.autosave.busy"));
+          return false;
+        }
+        if (!current.dirty) return true;
+        pending = true;
+        latestNavigation = null;
+        try {
+          const saved = (await current.save()) !== false;
+          // Let React commit the clean state first, so a swap right after isn't held for a second save.
+          if (saved) await new Promise((resolve) => setTimeout(resolve, 0));
+          // A Back or another editor asked for while this save ran: it goes ahead now, as after a leave save.
+          const navigate = latestNavigation as (() => void) | null;
+          if (saved && active && navigate) {
+            latestNavigation = null;
+            navigate();
+          }
+          return saved;
+        } catch {
+          toast.error(current.t("editor.autosave.failed"));
+          return false;
+        } finally {
+          pending = false;
+        }
+      },
       request: (proceed) => {
         // A save run from the dialog may itself re-route (a new item reopening under its id).
         if (saving) return false;
         latestNavigation = proceed;
         if (pending) return true;
-        // Keyboard/back navigation does not necessarily blur first; let a field commit its text.
-        const focused = document.activeElement;
-        if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) {
-          flushSync(() => focused.blur());
-        }
+        // Keyboard/back navigation does not necessarily blur first. Let the
+        // existing field-level autosavers commit before their editor unmounts.
+        blurFocusedField();
         const current = latest.current;
         if (current.busy) {
           toast.info(current.t("editor.autosave.busy"));

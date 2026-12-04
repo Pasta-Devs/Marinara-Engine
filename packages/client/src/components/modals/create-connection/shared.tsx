@@ -1,7 +1,9 @@
-import { Film, Image as ImageIcon, MessageSquare } from "lucide-react";
+import { Film, Image as ImageIcon, MessageSquare, Music } from "lucide-react";
 import {
   AUDIO_SOURCE_OPTIONS,
   DECISION_SOURCE_BASE_URLS,
+  GENERATIVE_AUDIO_DEFAULTS,
+  GENERATIVE_AUDIO_SOURCES,
   IMAGE_GENERATION_SOURCES,
   IMAGE_SOURCE_VENDOR,
   NATIVE_DECISION_SOURCES,
@@ -20,7 +22,7 @@ import type { DeviceItem } from "../../../hooks/use-device-setup";
 
 /** "On this device" (decision 32): built-in parts set up with their own controls, listed here so people find them. */
 export type DeviceService = "local_model" | "tts" | "stt";
-export type MediaServiceId = `media:${string}` | `audio:${string}` | `decision:${string}`;
+export type MediaServiceId = `media:${string}` | `audio:${string}` | `decision:${string}` | `music:${string}`;
 export type ServiceId = APIProvider | DeviceService | MediaServiceId | HostedServiceId | typeof DECISION_BUILTIN;
 /** The experimental built-in decision model: its tile under "Other" opens its own installer. */
 export const DECISION_BUILTIN = "decision_builtin";
@@ -46,7 +48,7 @@ export const hostedServiceOf = (service: ServiceId | null): HostedService | null
 export const DEVICE_ITEMS: Record<DeviceService, DeviceItem> = { local_model: "local-model", tts: "tts", stt: "stt" };
 export const isDevice = (service: ServiceId | null): service is DeviceService => !!service && service in DEVICE_ITEMS;
 export const isLinkApiUrl = (url: string) => /^https?:\/\/(?:[^/]*\.)?linkapi\.ai(?:[:/]|$)/iu.test(url.trim());
-export type Kind = "chat" | "image" | "video" | "voice" | "decision" | "local";
+export type Kind = "chat" | "image" | "video" | "voice" | "decision" | "music" | "local";
 export type AddableKind = "chat" | "image" | "video" | "decision" | "voice";
 export type ModelPick = { connectionId: string; modelId: string; kind: AddableKind };
 
@@ -59,10 +61,12 @@ export type MediaBackend = {
   requiresApiKey: boolean;
   image: boolean;
   video: boolean;
-  /** A voice or decision source: its Model is an audio or decision row under the Connection. */
-  job?: "voice" | "decision";
+  /** A voice, decision or music source: its Model is an audio, decision or Music & Sound Effects row. */
+  job?: "voice" | "decision" | "music";
 };
-/** Voice and decision sources with no chat service of their own; OpenAI, xAI, OpenRouter… set up through theirs. */
+/** The user's own speech server (Kokoro, AllTalk…): any OpenAI-compatible `/audio/speech` server (#10193). */
+export const OWN_SPEECH_SERVER = "audio:openai";
+/** Voice, decision and music sources with no chat service of their own; OpenAI, xAI, OpenRouter… set up through theirs. */
 export const JOB_BACKENDS: MediaBackend[] = [
   ...AUDIO_SOURCE_OPTIONS.filter((source) => source.id === "elevenlabs" || source.id === "pockettts").map((source) => ({
     id: `audio:${source.id}` as const,
@@ -74,6 +78,17 @@ export const JOB_BACKENDS: MediaBackend[] = [
     video: false,
     job: "voice" as const,
   })),
+  // Named in serviceName, like the decision server below: the address is asked for and the key is optional.
+  {
+    id: OWN_SPEECH_SERVER,
+    source: "openai",
+    name: "",
+    defaultBaseUrl: "",
+    requiresApiKey: true,
+    image: false,
+    video: false,
+    job: "voice",
+  },
   {
     id: "decision:typesafe",
     source: "typesafe",
@@ -95,8 +110,19 @@ export const JOB_BACKENDS: MediaBackend[] = [
     video: false,
     job: "decision",
   },
+  // Music & Sound Effects (#10194). A compatible server (no name: serviceName names it) asks for its address.
+  ...GENERATIVE_AUDIO_SOURCES.map((source) => ({
+    id: `music:${source}` as const,
+    source,
+    name: source === "elevenlabs" ? "ElevenLabs" : source === "sunoapi" ? "SunoAPI" : "",
+    defaultBaseUrl: GENERATIVE_AUDIO_DEFAULTS[source].baseUrl,
+    requiresApiKey: true,
+    image: false,
+    video: false,
+    job: "music" as const,
+  })),
 ];
-export const JOB_PROVIDER = { voice: "audio", decision: "decision" } as const;
+export const JOB_PROVIDER = { voice: "audio", decision: "decision", music: "audio_generation" } as const;
 
 /** Image sources that share a chat service's key or login; Codex images come with the ChatGPT plan. */
 export const IMAGE_VENDOR: Record<string, string> = { ...IMAGE_SOURCE_VENDOR, codex_chatgpt: "openai_chatgpt" };
@@ -203,6 +229,8 @@ export const SELF_HOSTED = new Set([
   "pockettts",
   "custom",
 ]);
+/** A backend on a server the user runs: a self-hosted source, or their own speech server (its source is "openai"). */
+export const isSelfHosted = (media: MediaBackend) => SELF_HOSTED.has(media.source) || media.id === OWN_SPEECH_SERVER;
 /** The Add window's sections, in order. Known names first; "All providers" sorts A–Z. */
 export type ServiceGroupDefinition = {
   id: "popular" | "plan" | "local" | "all";
@@ -218,7 +246,7 @@ export const SERVICE_GROUPS: ServiceGroupDefinition[] = [
   { id: "plan", services: ["openai_chatgpt", "claude_subscription", "grok_subscription"] },
   {
     id: "local",
-    services: ["local_model", ...MEDIA_BACKENDS.filter((b) => SELF_HOSTED.has(b.source)).map((b) => b.id)],
+    services: ["local_model", ...MEDIA_BACKENDS.filter(isSelfHosted).map((b) => b.id)],
   },
   {
     id: "all",
@@ -226,7 +254,7 @@ export const SERVICE_GROUPS: ServiceGroupDefinition[] = [
     services: [
       ...(["xai", "mistral", "cohere", "deepseek", "zai", "arli", "beavernet"] as const),
       "google_vertex",
-      ...MEDIA_BACKENDS.filter((backend) => !SELF_HOSTED.has(backend.source)).map((backend) => backend.id),
+      ...MEDIA_BACKENDS.filter((backend) => !isSelfHosted(backend)).map((backend) => backend.id),
       "tts",
       "stt",
       DECISION_BUILTIN,
@@ -241,6 +269,8 @@ export const SEARCH_ALIASES: Partial<Record<ServiceId, string>> = {
   local_model: "local built-in built in sidecar llama gguf offline free device no account",
   // A reverse proxy (oai-reverse-proxy and the like) is set up as an OpenAI-compatible address.
   custom: "proxy reverse proxy endpoint url base url openai compatible self-hosted",
+  [OWN_SPEECH_SERVER]: "speech tts voice openai compatible kokoro alltalk",
+  ...Object.fromEntries(GENERATIVE_AUDIO_SOURCES.map((source) => [`music:${source}`, "music sound effects sfx"])),
 };
 export const KIND_ICONS = {
   chat: MessageSquare,
@@ -248,9 +278,10 @@ export const KIND_ICONS = {
   video: Film,
   voice: JOB.voice.icon,
   decision: JOB.decision.icon,
+  music: Music,
 } as const;
 export type ChipKind = keyof typeof KIND_ICONS;
-export const CHIP_KINDS: ChipKind[] = ["chat", "image", "video", "voice", "decision"];
+export const CHIP_KINDS: ChipKind[] = ["chat", "image", "video", "voice", "decision", "music"];
 export const MODEL_CHIP_KINDS = new Set<ChipKind>(["chat", "image", "video"]);
 /** Vendors and plans with an offline model list, in the order "A specific model…" picks from. */
 export const MODEL_SERVICES: APIProvider[] = [
@@ -372,6 +403,7 @@ export const MEDIA_KEY_URLS: Record<string, string> = {
   blockentropy: "https://blockentropy.ai/",
   seedance: "https://seedance2.ai/",
   elevenlabs: "https://elevenlabs.io/app/settings/api-keys",
+  sunoapi: "https://sunoapi.org/",
 };
 
 /** A plain reason for a failed test; the raw message stays visible below it. */
@@ -397,6 +429,8 @@ export function ServiceTile({ service, baseUrl, name }: { service: ServiceId; ba
   if (hosted) return <ProviderIcon provider="custom" baseUrl={hosted.baseUrl} name={hosted.name} size="add" />;
   if (service === "custom") return <ProviderIcon provider="custom" baseUrl={baseUrl} name={name} size="add" />;
   if (service === DECISION_BUILTIN) return <ProviderIcon provider="decision" size="add" />;
+  // Not OpenAI's logo: the "openai" source only names the protocol the server speaks.
+  if (service === OWN_SPEECH_SERVER) return <ProviderIcon provider="audio" size="add" />;
   return (
     <ProviderIcon
       provider={

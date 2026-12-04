@@ -50,7 +50,7 @@ export type OmnibarChatRowsInput = {
   chats: readonly Chat[];
   characterById: ReadonlyMap<string, unknown>;
   connectionById: ReadonlyMap<string, OmnibarNamedRow>;
-  personaById: ReadonlyMap<string, Persona>;
+  personaById: ReadonlyMap<string, Pick<Persona, "id" | "name">>;
   chatModeLabels: CommandCenterChatModeLabels;
   /** Last messages the Home feed already holds (its six latest chats); other chats show their cast. */
   latestMessageByChatId?: ReadonlyMap<string, HomeRecentMessagePreview>;
@@ -310,7 +310,7 @@ export function buildOmnibarPersonaRows({
 export type OmnibarLorebookRowsInput = {
   lorebooks: readonly Lorebook[];
   characterNameById: ReadonlyMap<string, string>;
-  personaById: ReadonlyMap<string, Persona>;
+  personaById: ReadonlyMap<string, Pick<Persona, "id" | "name">>;
   categoryLabels: CommandCenterCategoryLabels;
   t: OmnibarTranslate;
 };

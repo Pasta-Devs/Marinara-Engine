@@ -3527,11 +3527,13 @@ export const ChatMessage = memo(function ChatMessage({
     [fullText, isStreaming, visualNovel],
   );
 
+  // A live row's own content is empty; the live stream text it renders counts the paragraphs instead.
+  const rendersLiveStream = !!isStreaming && !!streamingContent;
   useEffect(() => {
-    if (visualNovel && onVisualNovelParagraphCount) {
+    if (visualNovel && onVisualNovelParagraphCount && !rendersLiveStream) {
       onVisualNovelParagraphCount(Math.max(1, vnParagraphs.length));
     }
-  }, [onVisualNovelParagraphCount, visualNovel, vnParagraphs.length]);
+  }, [onVisualNovelParagraphCount, rendersLiveStream, visualNovel, vnParagraphs.length]);
 
   // No index (or -1) shows the last paragraph.
   const activeVnParagraphIndex =

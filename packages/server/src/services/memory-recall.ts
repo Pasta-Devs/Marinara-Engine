@@ -4,6 +4,7 @@
 // Chunks conversation messages into groups, embeds them, and provides
 // semantic recall: given a query, find the most relevant past
 // conversation fragments from specified chats.
+import { z } from "zod";
 import { eq, desc, and, gt, inArray, isNotNull, isNull, lt } from "../db/file-query.js";
 import type { DB } from "../db/connection.js";
 import { chats, messages, memoryChunks } from "../db/schema/index.js";
@@ -20,6 +21,27 @@ const CHUNK_SIZE = 5;
 
 /** Keep embedding requests comfortably below common 8k-token embedding ceilings. */
 const MAX_EMBEDDING_CHUNK_CHARS = 18_000;
+
+/** The most chunks a chat file brings back. Each is at most what the chunker stores: an embedding chunk and its label. */
+const MAX_RESTORED_CHUNKS = 100_000;
+const MAX_RESTORED_CHUNK_CHARS = MAX_EMBEDDING_CHUNK_CHARS + 64;
+const restoredTimestampSchema = z
+  .string()
+  .max(64)
+  .refine((value) => !Number.isNaN(Date.parse(value)));
+/** A chunk as a chat's native export carries it (`marinara_metadata.memoryRecallChunks`): text only, no vector. */
+const restoredChunkSchema = z.object({
+  content: z
+    .string()
+    .max(MAX_RESTORED_CHUNK_CHARS)
+    .refine((value) => value.trim().length > 0),
+  messageCount: z.number().int().min(0),
+  firstMessageAt: restoredTimestampSchema,
+  lastMessageAt: restoredTimestampSchema,
+  createdAt: restoredTimestampSchema,
+  /** Set on a chunk the chat imported from another chat; the chat's own chunks have none. */
+  sourceChatId: z.string().min(1).max(256).optional(),
+});
 
 // Providers commonly cap both input count and aggregate token count. Keep the
 // latter bounded with a character budget as well: a fixed item count can still
@@ -378,6 +400,119 @@ async function pruneNativeMemoryChunksAfter(
 }
 
 /**
+ * Embed this chat's chunks stored without a vector: a reimported chat's, whose file carries text only. Until then recall
+ * skips them and the chunk cursor does not see them. `ownOnly` leaves out chunks imported from another chat. False when
+ * the embedder gave no usable vectors; the chunks stay pending.
+ */
+async function embedPendingChunks(
+  db: DB,
+  chatId: string,
+  embeddingSpaceId: string,
+  options: MemoryRecallEmbeddingOptions,
+  ownOnly: boolean,
+): Promise<boolean> {
+  const pending = await db
+    .select({ id: memoryChunks.id, content: memoryChunks.content })
+    .from(memoryChunks)
+    .where(
+      and(
+        eq(memoryChunks.chatId, chatId),
+        isNull(memoryChunks.embedding),
+        ownOnly ? isNull(memoryChunks.sourceChatId) : undefined,
+      ),
+    );
+  if (pending.length === 0) return true;
+  const embeddings = await embedMemoryRecallTexts(
+    pending.map((chunk) => chunk.content),
+    { ...options, inputType: "document" },
+  );
+  if (embeddings.length !== pending.length) return false;
+  await db.transaction(async (tx) => {
+    for (let i = 0; i < pending.length; i++) {
+      await tx
+        .update(memoryChunks)
+        .set({ embedding: JSON.stringify(embeddings[i]!), embeddingSpaceId })
+        .where(eq(memoryChunks.id, pending[i]!.id));
+    }
+  });
+  logger.debug("[memory-recall] Embedded %d pending chunk(s) for chat %s", pending.length, chatId);
+  return true;
+}
+
+/** Store memory chunks a batch at a time, so a long chat's thousands of rows do not go in as one write. */
+export async function insertMemoryChunks(db: DB, rows: Array<typeof memoryChunks.$inferInsert>): Promise<void> {
+  for (let i = 0; i < rows.length; i += 500) await db.insert(memoryChunks).values(rows.slice(i, i + 500));
+}
+
+/**
+ * Store the Memory Recall chunks a chat's native export carries (text only) in the chat imported from it, and return
+ * how many. The chat's own chunks stay its own (no sourceChatId): their times are its messages' times, so the chunk
+ * cursor carries on after the last one, and recall leaves out a chunk whose messages the prompt still sends. One that
+ * does not check out could leave a gap the cursor never fills, so the chat's own chunks come back only all together;
+ * otherwise the chunker makes them again from the messages.
+ */
+export async function restoreMemoryChunks(db: DB, chatId: string, value: unknown): Promise<number> {
+  if (value === undefined) return 0;
+  const list = z.array(z.unknown()).max(MAX_RESTORED_CHUNKS).safeParse(value);
+  if (!list.success) {
+    logger.warn(
+      "[memory-recall] Left out the imported memory chunks of chat %s: not a list of at most %d",
+      chatId,
+      MAX_RESTORED_CHUNKS,
+    );
+    return 0;
+  }
+  const parsed = list.data.map((chunk) => restoredChunkSchema.safeParse(chunk));
+  const complete = parsed.every((chunk) => chunk.success);
+  const rows = parsed.flatMap((chunk) =>
+    chunk.success && (complete || chunk.data.sourceChatId)
+      ? [
+          {
+            ...chunk.data,
+            id: newId(),
+            chatId,
+            embedding: null,
+            embeddingSpaceId: null,
+            sourceChatId: chunk.data.sourceChatId ?? null,
+          },
+        ]
+      : [],
+  );
+  if (rows.length < list.data.length) {
+    logger.warn(
+      "[memory-recall] Left out %d imported memory chunk(s) of chat %s that did not check out",
+      list.data.length - rows.length,
+      chatId,
+    );
+  }
+  await insertMemoryChunks(db, rows);
+  return rows.length;
+}
+
+/**
+ * Embed a reimported chat's chunks with this install's embedder, after leaving out the chat's own that no longer match
+ * its messages, as the chunker would.
+ */
+export async function embedPendingMemoryChunks(
+  db: DB,
+  chatId: string,
+  options: MemoryRecallEmbeddingOptions = {},
+): Promise<boolean> {
+  if (isLite) return true;
+  const embeddingSpaceId = resolveMemoryEmbeddingSpaceId(options);
+  if (!embeddingSpaceId) return false;
+  return serializeMemoryMutation(chatId, async () => {
+    const chatMessages = await db
+      .select({ createdAt: messages.createdAt })
+      .from(messages)
+      .where(eq(messages.chatId, chatId))
+      .orderBy(messages.createdAt);
+    await pruneStaleNativeMemoryChunks(db, chatId, chatMessages);
+    return embedPendingChunks(db, chatId, embeddingSpaceId, options, false);
+  });
+}
+
+/**
  * Chunk any un-chunked messages for a given chat and embed them.
  * Should be called after generation completes (fire-and-forget).
  */
@@ -437,6 +572,28 @@ async function chunkAndEmbedMessagesUnlocked(
 
   if (readBehindMessageCount > 0 && !replaceExisting) {
     await pruneNativeMemoryChunksAfter(db, chatId, eligibleMessages.at(-1)?.createdAt ?? null);
+  }
+
+  if (!replaceExisting) {
+    // A reimported chat's own chunks get their vectors first, so the cursor below carries on after them.
+    if (!(await embedPendingChunks(db, chatId, embeddingSpaceId, options, true))) return false;
+    // Then the chunks it imported from other chats, which the cursor never reads: when the embedder rejects them they
+    // wait for the next pass instead of holding up the chat's own chunking.
+    // ponytail: a chunk that never embeds costs one embedding request a pass; give up after a few failures if it shows.
+    try {
+      if (!(await embedPendingChunks(db, chatId, embeddingSpaceId, options, false)))
+        logger.warn(
+          "[memory-recall] Chunks chat %s imported from other chats got no vectors; the next pass retries",
+          chatId,
+        );
+    } catch (err) {
+      if (options.signal?.aborted) throw err;
+      logger.warn(
+        err,
+        "[memory-recall] Could not embed the chunks chat %s imported from other chats; the next pass retries",
+        chatId,
+      );
+    }
   }
 
   // Find the last chunk for this chat to know where to start

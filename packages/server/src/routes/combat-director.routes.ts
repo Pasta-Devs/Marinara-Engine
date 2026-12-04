@@ -1248,7 +1248,7 @@ export async function combatDirectorRoutes(
           const setupPersonaId = (setup as { personaId?: string | null }).personaId ?? null;
           const personaId = chat.personaId || setupPersonaId;
           const persona = personaId
-            ? await createCharactersStorage(app.db).getPersona(personaId).then(personaFieldsOrNull)
+            ? await createCharactersStorage(app.db).getPersona(personaId, chat.id).then(personaFieldsOrNull)
             : null;
           const cards = meta.gameCharacterCards;
           const builds = rulesetSheetBuildsByName(definition, cards, persona?.name ?? null);

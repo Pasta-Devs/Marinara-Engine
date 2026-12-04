@@ -304,6 +304,15 @@ export interface ImageAnimation {
   frameDurationMs?: number;
 }
 
+/**
+ * What a reference picture is for NovelAI V5 Precise Reference:
+ * - `identity`: who the character is (avatar, Character Sheet, a Form's picture). "Prefer same outfit" off, so the
+ *   prompt dresses them.
+ * - `outfit`: the worn outfit on the character. "Prefer same outfit" on.
+ * - `outfit-only`: only the clothes, worn by someone else in the picture. Sent as NovelAI's Outfit type.
+ */
+export type NovelAiReferenceRole = "identity" | "outfit" | "outfit-only";
+
 export interface ImageGenRequest {
   prompt: string;
   /** OpenAI GPT Image generation quality. Ignored by unsupported services and models. */
@@ -333,6 +342,11 @@ export interface ImageGenRequest {
    * for callers whose prompt names the outfit. Default true keeps the reference's outfit, as V4.5 does.
    */
   preferReferenceOutfit?: boolean;
+  /**
+   * NovelAI V5 Precise Reference: what each picture in `referenceImages` is (same index), which picks its type and
+   * "Prefer same outfit". A missing entry is sent as today (Character & Style, outfit on).
+   */
+  referenceRoles?: Array<NovelAiReferenceRole | null | undefined>;
   /** The reference image already is the requested canvas (an in-place edit such as a blink picture), so
    *  providers must keep its framing rather than compose a new picture around it. */
   referenceIsCanvas?: boolean;

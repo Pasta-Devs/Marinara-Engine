@@ -33,7 +33,7 @@ import {
 import { useUIStore, type LorebookPanelCategory, type LorebookPanelSort } from "../../stores/ui.store";
 import { sortFoldersByTokens, sortItemsByTokens, sortPanelFolders } from "../../lib/panel-sort";
 import { formatEstimatedTokens } from "../../lib/character-token-count";
-import { isTokenSort } from "@marinara-engine/shared";
+import { chatPlayerCardId, isTokenSort, lorebookLinkedToCards } from "@marinara-engine/shared";
 import { useChatStore } from "../../stores/chat.store";
 import {
   fetchAllLorebookPages,
@@ -154,7 +154,8 @@ export function LorebooksPanel() {
     }
   }, [activeChatMetadata]);
   const activeCharacterIds = useMemo(() => getChatCharacterIds(activeChat), [activeChat]);
-  const activePersonaId = activeChat?.personaId ?? null;
+  // The player card from either library (#10015, D5); the server matches it through both link lists.
+  const activePersonaId = chatPlayerCardId(activeChat);
   const activeChatId = activeChat?.id ?? null;
 
   const lorebookPages = useLorebookPages({
@@ -266,10 +267,8 @@ export function LorebooksPanel() {
           lb.enabled &&
           (lb.isGlobal ||
             activeLorebookIds.includes(lb.id) ||
-            (Array.isArray(lb.characterIds) && lb.characterIds.some((id) => activeCharacterIds.includes(id))) ||
-            (lb.characterId && activeCharacterIds.includes(lb.characterId)) ||
-            (Array.isArray(lb.personaIds) && lb.personaIds.includes(activePersonaId ?? "")) ||
-            (lb.personaId && lb.personaId === activePersonaId) ||
+            // The cast and the player, by either link list (#10015, D5).
+            lorebookLinkedToCards(lb, [...activeCharacterIds, activePersonaId]) ||
             (lb.chatId && lb.chatId === activeChatId)),
       );
     }

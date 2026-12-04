@@ -47,6 +47,7 @@ import {
 } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
 import { parseSourceMessageRefs } from "./lorebook-provenance.js";
+import { removeSwipeKeyedRows } from "./swipe-state.js";
 import { existsSync, rmSync } from "fs";
 import { join } from "path";
 import { DATA_DIR } from "../../utils/data-dir.js";
@@ -57,6 +58,7 @@ import {
   normalizeTranslatorSettings,
   getChatWindowDefaultSettingsKey,
   parseChatWindowDefault,
+  readGameInventoryTurn,
   type CreateChatInput,
   type Chat,
   type CreateMessageInput,
@@ -78,8 +80,13 @@ import type { ConversationStatusOverride, SourceMessageRef } from "@marinara-eng
 import {
   MESSAGE_MARK_EXTRA_KEYS,
   MESSAGE_TRASH_RETENTION_DAYS,
+  lorebookTimingChangeIds,
+  pickLorebookTimingChanges,
+  readLorebookRuntimeState,
   redoChatVariableChanges,
+  redoLorebookTimingChanges,
   undoChatVariableChanges,
+  undoLorebookTimingChanges,
 } from "@marinara-engine/shared";
 import { resolveConversationTimeZone } from "../conversation/timezone.js";
 import { parseConversationStatusOverrides } from "../generation/conversation-context-utils.js";
@@ -260,14 +267,21 @@ export async function withChatMessagePatchTransaction<T>(
  * read a chat before it would otherwise write its stale merge over the rewrite. Queues before the transaction, the
  * order patchMetadata uses; a chat created while the queues were awaited is not held, so they are taken again.
  */
-export async function withAllChatMetadataQueues<T>(db: DB, operation: (tx: DB) => Promise<T>): Promise<T> {
+export async function withAllChatMetadataQueues<T>(
+  db: DB,
+  operation: (tx: DB) => Promise<T>,
+  /** Wraps the transaction inside the queues: a caller's own lock goes here, after the chat metadata queues. */
+  aroundTransaction: <R>(run: () => Promise<R>) => Promise<R> = (run) => run(),
+): Promise<T> {
   for (;;) {
     const lockedIds = new Set((await db.select({ id: chats.id }).from(chats)).map((chat) => chat.id));
     const result = await withPatchQueues(metadataPatchQueues, [...lockedIds], () =>
-      db.transaction(async (tx) => {
-        if ((await tx.select({ id: chats.id }).from(chats)).some((chat) => !lockedIds.has(chat.id))) return null;
-        return { value: await operation(tx) };
-      }),
+      aroundTransaction(() =>
+        db.transaction(async (tx) => {
+          if ((await tx.select({ id: chats.id }).from(chats)).some((chat) => !lockedIds.has(chat.id))) return null;
+          return { value: await operation(tx) };
+        }),
+      ),
     );
     if (result) return result.value;
   }
@@ -278,8 +292,10 @@ export async function withMessageExtraPatchQueue<T>(messageId: string, operation
 }
 
 /** One swipe selection per chat at a time: which telling is shown and the inventory that follows it
- *  are read and changed together. Taken before every other lock (setActiveSwipe's own queue, then the
- *  metadata queue) and by nothing else, so it cannot close a cycle. */
+ *  are read and changed together. Taken by the swipe routes, Mari's swipe restore and a reroll's swipe
+ *  save with its lorebook timing (#10188), always before every other lock (setActiveSwipe's own queue,
+ *  then the metadata queue), so it cannot close a cycle. The one holder that waits on a generation, a
+ *  swipe delete waiting for a stopped one, gives up after a deadline and refuses the delete. */
 const swipeSelectionQueues = new Map<string, Promise<void>>();
 export async function withChatSwipeSelectionQueue<T>(chatId: string, operation: () => Promise<T>): Promise<T> {
   return withPatchQueue(swipeSelectionQueues, chatId, operation);
@@ -911,30 +927,41 @@ export function createChatsStorage(db: DB) {
   const readSwipes = (id: string) =>
     db.select().from(messageSwipes).where(eq(messageSwipes.messageId, id)).orderBy(messageSwipes.index);
 
-  // Deleting a reply puts back the chat variables it changed (#6923). The changes live on its
-  // swipes, so they are read before the rows go and undone once the message queues are released.
+  // Chat-variable changes (#6923) and lorebook timing changes (#10188) a reply's shown swipe made, collected while its
+  // swipe leaves or returns to the screen and replayed once the message queues are released. Only the swipe on screen
+  // holds its values in place; a hidden swipe's changes were already undone.
   // ponytail: two deletes running at the same moment can undo in the wrong order and leave a deleted
   // reply's value. The UI deletes one at a time and bulk deletes undo in one sorted batch; if this ever
   // matters, hold the message and metadata queues together in one fixed order for delete and replay.
-  type VariableChanges = { chatId: string; createdAt: string; index: number; changes: unknown };
-  async function readVariableChanges(rows: MessageRow[]): Promise<VariableChanges[]> {
-    if (rows.length === 0) return [];
-    const byId = new Map(rows.map((row) => [row.id, row]));
-    const swipes = await db
-      .select()
-      .from(messageSwipes)
-      .where(inArray(messageSwipes.messageId, [...byId.keys()]));
-    return swipes.flatMap((swipe) => {
-      const row = byId.get(swipe.messageId)!;
-      // Only the swipe on screen holds the values in place; a hidden swipe's changes were already undone.
-      if (swipe.index !== row.activeSwipeIndex) return [];
-      const changes = parseExtraRecord(swipe.extra).macroVariableChanges;
-      return changes ? [{ chatId: row.chatId, createdAt: row.createdAt, index: swipe.index, changes }] : [];
-    });
-  }
+  type VariableChanges = {
+    chatId: string;
+    messageId: string;
+    createdAt: string;
+    index: number;
+    changes: unknown;
+    lorebookTiming?: unknown;
+  };
+  type VariableReplay = { undo: VariableChanges[]; redo: VariableChanges[] };
+  const newVariableReplay = (): VariableReplay => ({ undo: [], redo: [] });
   // Each undo then meets the values the next newer reply left.
   const newestFirst = (a: VariableChanges, b: VariableChanges) =>
-    b.createdAt.localeCompare(a.createdAt) || b.index - a.index;
+    // Replies that share a time follow the transcript, which orders them by id (`listMessages`).
+    b.createdAt.localeCompare(a.createdAt) || b.messageId.localeCompare(a.messageId) || b.index - a.index;
+  /** One replay per chat: every undo newest first, then the redos in the order they were shown. */
+  function variableReplaysByChat(replay: VariableReplay) {
+    const chatIds = new Set([...replay.undo, ...replay.redo].map((entry) => entry.chatId));
+    return [...chatIds].map((chatId) => {
+      const undo = replay.undo.filter((entry) => entry.chatId === chatId).sort(newestFirst);
+      const redo = replay.redo.filter((entry) => entry.chatId === chatId);
+      return {
+        chatId,
+        undo: undo.map((entry) => entry.changes),
+        redo: redo.map((entry) => entry.changes),
+        lorebookUndo: undo.map((entry) => entry.lorebookTiming),
+        lorebookRedo: redo.map((entry) => entry.lorebookTiming),
+      };
+    });
+  }
 
   /** `persona`: a character's or narrator's message, whose own whispers may go to the chat's persona. */
   async function userRoleplayPreparer(chatId: string, persona = false) {
@@ -1206,33 +1233,119 @@ export function createChatsStorage(db: DB) {
     return active ? readMessage(target.id) : null;
   }
 
-  async function reconcileEffects(
+  /**
+   * Per-swipe state that changes other rows while its swipe is on screen (#10178). A reply's shown swipe is `hidden`
+   * when it leaves the screen (switched away, a new swipe added, deleted, or its message deleted) and `shown` when it
+   * comes back (switched to, or moved up after a delete). Every swipe operation walks this one list inside its
+   * message queues and transaction, so a new kind of such state is added here once instead of in each operation.
+   * Rows keyed by swipe follow `SWIPE_KEYED_TABLES` instead.
+   */
+  type ShownSwipeContext = {
+    locked: Set<string>;
+    excluded?: ReadonlySet<string>;
+    /** Collects the chat-variable changes to replay once the message queues are released (`replayShownSwipeVariables`). */
+    variables?: VariableReplay;
+  };
+  type ShownSwipeHandler = {
+    name: string;
+    /** `restore` true takes the shown swipe's change back, false makes it again. Returns the messages it changed. */
+    reconcile: (owner: MessageRow, restore: boolean, context: ShownSwipeContext) => Promise<MessageRow[]>;
+  };
+  const shownSwipeHandlers: ShownSwipeHandler[] = [
+    {
+      name: "ruleset advancement",
+      async reconcile(owner, restore, { excluded }) {
+        if (!parseExtraRecord(owner.extra).rulesetAdvancement) return [];
+        const { reconcileGameRulesetAdvancement } = await import("../game/ruleset-sheet-turn.service.js");
+        await reconcileGameRulesetAdvancement(db, owner, restore, excluded);
+        return [];
+      },
+    },
+    {
+      name: "roleplay interruptions",
+      async reconcile(owner, restore, { locked }) {
+        const changed: MessageRow[] = [];
+        for (const receipt of receipts(owner.extra)) {
+          if (receipt.restored) continue;
+          try {
+            const target = await changeInterruptionTarget(owner, receipt, restore, locked);
+            if (target) changed.push(target);
+          } catch (error) {
+            if (!(error instanceof RoleplayInterruptionConflictError)) throw error;
+            logger.debug(
+              { messageId: owner.id, targetMessageId: receipt.targetMessageId },
+              "[interrupt] Preserved a changed interruption target",
+            );
+          }
+        }
+        return changed;
+      },
+    },
+    {
+      // A reply takes the chat-variable changes it made with it when its swipe leaves the screen (#6923), and makes
+      // them again when it comes back. Only recorded here: the replay patches chat metadata, whose queue must not be
+      // taken inside the message queues. The message row's extra is the shown swipe's (switching copies it back).
+      // Adding a swipe passes no collector: the regenerate that adds one starts from the values before the reply and
+      // saves them itself (`chatMacroVariables` in generate.routes.ts), and a swipe added by hand keeps them as they are.
+      name: "chat variables",
+      async reconcile(owner, restore, { variables }) {
+        if (!variables) return [];
+        // The shown swipe's row holds the same record (generate writes both); it is the fallback when the message
+        // row lacks it, and what trash restore and branching read.
+        const changes =
+          parseExtraRecord(owner.extra).macroVariableChanges ??
+          parseExtraRecord((await readSwipes(owner.id)).find((swipe) => swipe.index === owner.activeSwipeIndex)?.extra)
+            .macroVariableChanges;
+        if (!changes) return [];
+        const record = {
+          chatId: owner.chatId,
+          messageId: owner.id,
+          createdAt: owner.createdAt,
+          index: owner.activeSwipeIndex,
+          changes,
+        };
+        (restore ? variables.undo : variables.redo).push(record);
+        return [];
+      },
+    },
+    {
+      // Lorebook timing (sticky, cooldown, delay, ephemeral) follows the shown swipe the same way (#10188), through the
+      // same collector and for the same reason. Adding a swipe passes none: the reroll that adds one writes the timing
+      // itself once its swipe is saved (`createLorebookTurn` in lorebook-generation-runtime.ts). Generate writes the
+      // record on the message row and the swipe row together.
+      name: "lorebook timing",
+      async reconcile(owner, restore, { variables }) {
+        const lorebookTiming = parseExtraRecord(owner.extra).lorebookTimingChanges;
+        if (!variables || !lorebookTiming) return [];
+        (restore ? variables.undo : variables.redo).push({
+          chatId: owner.chatId,
+          messageId: owner.id,
+          createdAt: owner.createdAt,
+          index: owner.activeSwipeIndex,
+          changes: undefined,
+          lorebookTiming,
+        });
+        return [];
+      },
+    },
+  ];
+
+  async function reconcileShownSwipe(
     owner: MessageRow | null,
     restore: boolean,
-    locked: Set<string>,
-    excluded?: ReadonlySet<string>,
-  ) {
+    context: ShownSwipeContext,
+  ): Promise<MessageRow[]> {
+    if (!owner) return [];
     const changed: MessageRow[] = [];
-    if (!owner) return changed;
-    if (parseExtraRecord(owner.extra).rulesetAdvancement) {
-      const { reconcileGameRulesetAdvancement } = await import("../game/ruleset-sheet-turn.service.js");
-      await reconcileGameRulesetAdvancement(db, owner, restore, excluded);
-    }
-    for (const receipt of receipts(owner.extra)) {
-      if (receipt.restored) continue;
-      try {
-        const target = await changeInterruptionTarget(owner, receipt, restore, locked);
-        if (target) changed.push(target);
-      } catch (error) {
-        if (!(error instanceof RoleplayInterruptionConflictError)) throw error;
-        logger.debug(
-          { messageId: owner.id, targetMessageId: receipt.targetMessageId },
-          "[interrupt] Preserved a changed interruption target",
-        );
-      }
-    }
+    for (const handler of shownSwipeHandlers) changed.push(...(await handler.reconcile(owner, restore, context)));
     return changed;
   }
+  /** The shown swipe of `owner` leaves the screen: take back what it changed. */
+  const hideShownSwipe = (owner: MessageRow | null, context: ShownSwipeContext) =>
+    reconcileShownSwipe(owner, true, context);
+  /** The shown swipe of `owner` is on screen again: make its changes again. */
+  const showShownSwipe = (owner: MessageRow | null, context: ShownSwipeContext) =>
+    reconcileShownSwipe(owner, false, context);
 
   async function hasGameDeletePayload(chatId: string): Promise<boolean> {
     const existingMessage = await db
@@ -2325,35 +2438,44 @@ export function createChatsStorage(db: DB) {
       );
     },
 
-    async pruneLorebookChatMetadata(remove: (tx: DB) => Promise<string[]>, lorebookId?: string) {
+    async pruneLorebookChatMetadata(
+      remove: (tx: DB) => Promise<string[]>,
+      lorebookId?: string,
+      options: { aroundTransaction?: <R>(run: () => Promise<R>) => Promise<R> } = {},
+    ) {
       // Deletion and metadata cleanup roll back together.
-      await withAllChatMetadataQueues(db, async (tx) => {
-        const allChats = await db.select().from(chats);
-        const removedEntryIds = new Set(await remove(tx));
-        for (const chat of allChats) {
-          const metadata = parseMetadata(chat.metadata);
-          const hasBook =
-            lorebookId &&
-            ["activeLorebookIds", "excludedLorebookIds"].some(
-              (key) => Array.isArray(metadata[key]) && metadata[key].includes(lorebookId),
-            );
-          if (!hasBook && Object.keys(lorebookEntryStateRemovalPatch(metadata, removedEntryIds)).length === 0) continue;
+      await withAllChatMetadataQueues(
+        db,
+        async (tx) => {
+          const allChats = await db.select().from(chats);
+          const removedEntryIds = new Set(await remove(tx));
+          for (const chat of allChats) {
+            const metadata = parseMetadata(chat.metadata);
+            const hasBook =
+              lorebookId &&
+              ["activeLorebookIds", "excludedLorebookIds"].some(
+                (key) => Array.isArray(metadata[key]) && metadata[key].includes(lorebookId),
+              );
+            if (!hasBook && Object.keys(lorebookEntryStateRemovalPatch(metadata, removedEntryIds)).length === 0)
+              continue;
 
-          await this.patchMetadata(
-            chat.id,
-            (current) => {
-              const patch = lorebookEntryStateRemovalPatch(current, removedEntryIds);
-              if (lorebookId) {
-                for (const key of ["activeLorebookIds", "excludedLorebookIds"]) {
-                  if (Array.isArray(current[key])) patch[key] = current[key].filter((id) => id !== lorebookId);
+            await this.patchMetadata(
+              chat.id,
+              (current) => {
+                const patch = lorebookEntryStateRemovalPatch(current, removedEntryIds);
+                if (lorebookId) {
+                  for (const key of ["activeLorebookIds", "excludedLorebookIds"]) {
+                    if (Array.isArray(current[key])) patch[key] = current[key].filter((id) => id !== lorebookId);
+                  }
                 }
-              }
-              return patch;
-            },
-            { metadataQueueHeld: true },
-          );
-        }
-      });
+                return patch;
+              },
+              { metadataQueueHeld: true },
+            );
+          }
+        },
+        options.aroundTransaction,
+      );
     },
 
     async remove(id: string) {
@@ -2933,7 +3055,7 @@ export function createChatsStorage(db: DB) {
     /** Reapply only the still-selected receipt after a cancelled or failed reroll. */
     async reconcileRoleplayInterruption(messageId: string) {
       return withInterruptionQueue([messageId], async (locked) => {
-        const changed = await reconcileEffects(await readMessage(messageId), false, locked);
+        const changed = await showShownSwipe(await readMessage(messageId), { locked });
         return { message: await readMessage(messageId), interruptedMessage: changed.at(-1) ?? null };
       });
     },
@@ -3423,7 +3545,9 @@ export function createChatsStorage(db: DB) {
         const source = snapshot?.source === "character" ? ("character" as const) : ("persona" as const);
         const name = typeof snapshot?.name === "string" && snapshot.name.trim() ? snapshot.name.trim() : "You";
         const avatarUrl = typeof snapshot?.avatarUrl === "string" ? snapshot.avatarUrl : null;
-        const key = `${source}:${personaId}`;
+        // By card id alone: a card moved to the other library (#10015, D5) is one group, whichever library each
+        // message was sent from.
+        const key = personaId;
 
         const existing = identityMap.get(key);
         if (existing) {
@@ -3455,6 +3579,7 @@ export function createChatsStorage(db: DB) {
       filter: {
         scope: "unassigned" | "persona" | "all";
         sourcePersonaId?: string;
+        /** Accepted from older clients, unused: a card id names one card in either library (#10015, D5). */
         sourcePersonaSource?: "persona" | "character";
       },
       targetSnapshot: Record<string, unknown> | null,
@@ -3474,12 +3599,10 @@ export function createChatsStorage(db: DB) {
           | null
           | undefined;
         const personaId = typeof snapshot?.personaId === "string" ? snapshot.personaId.trim() : "";
-        const source = snapshot?.source === "character" ? "character" : "persona";
 
         if (filter.scope === "unassigned") return !personaId;
-        if (filter.scope === "persona") {
-          return personaId === filter.sourcePersonaId && source === (filter.sourcePersonaSource ?? "persona");
-        }
+        // By card id alone, like the summary's groups: a moved card's messages carry both sources (#10015, D5).
+        if (filter.scope === "persona") return personaId === filter.sourcePersonaId;
         return filter.scope === "all";
       };
       const matchingIds: string[] = [];
@@ -3637,28 +3760,23 @@ export function createChatsStorage(db: DB) {
       // mutation (#5599): an in-flight edit either completes before the
       // delete or starts after it and sees a consistent world, instead of
       // having its writes silently vanish mid-flight into a 404.
-      const { removedEntries, variableChanges } = await withInterruptionQueue([id], async (locked) => {
+      const variables = newVariableReplay();
+      const removedEntries = await withInterruptionQueue([id], async (locked) => {
         const existing = await this.getMessage(id);
-        await reconcileEffects(existing, true, locked);
+        await hideShownSwipe(existing, { locked, variables });
         if (existing) await deleteGameStateForMessages([id], [existing.chatId]);
-        const variableChanges = existing ? await readVariableChanges([existing]) : [];
         await db.delete(messages).where(eq(messages.id, id));
         if (existing) {
           const removed = await cascadeAgentLorebookEntriesForMessages([id]);
           await invalidateMemoryChunksFrom(db, existing.chatId, existing.createdAt);
           await refreshChatLastMessageAt(existing.chatId);
-          return { removedEntries: removed, variableChanges };
+          return removed;
         }
-        return { removedEntries: [], variableChanges };
+        return [];
       });
       forgetDeletedLorebookScanKeep([id]);
       if (removedEntries.length > 0) await this.pruneLorebookChatMetadata(async (_tx) => removedEntries);
-      const chatId = variableChanges[0]?.chatId;
-      if (chatId)
-        await this.replayVariableChanges(
-          chatId,
-          variableChanges.sort(newestFirst).map((e) => e.changes),
-        );
+      await this.replayShownSwipeVariables(variables);
     },
 
     /**
@@ -3682,11 +3800,77 @@ export function createChatsStorage(db: DB) {
       );
     },
 
+    /**
+     * Take back the lorebook timing `undo` recorded, then apply `redo`'s (#10188), the way `replayVariableChanges`
+     * does for chat variables. An entry deleted or turned off since is left out of the redo, as a scan's save leaves
+     * it out (`persistLorebookRuntimeState`).
+     *
+     * `whileShown`: replay only while that swipe is the one shown, and say whether it was. The check and the write
+     * share one hold of the metadata queue. A swipe switch, swipe delete or message delete changes the message first
+     * and replays its timing under that queue afterwards: one that changed the message before the check finds the
+     * swipe no longer shown, and one that changes it after replays on top of this write.
+     */
+    async replayLorebookTimingChanges(
+      chatId: string,
+      undo: unknown[],
+      redo: unknown[] = [],
+      options: { metadataQueueHeld?: boolean; whileShown?: { messageId: string; swipeIndex: number } } = {},
+    ): Promise<boolean> {
+      const { whileShown, ...patchOptions } = options;
+      if (!undo.some(Boolean) && !redo.some(Boolean)) return true;
+      const ids = lorebookTimingChangeIds(redo);
+      const live = new Set(
+        ids.length
+          ? (
+              await db
+                .select({ id: lorebookEntries.id, enabled: lorebookEntries.enabled })
+                .from(lorebookEntries)
+                .where(inArray(lorebookEntries.id, ids))
+            )
+              .filter((entry) => entry.enabled === "true")
+              .map((entry) => entry.id)
+          : [],
+      );
+      const liveRedo = redo.map((record) =>
+        record ? pickLorebookTimingChanges(record, (id) => live.has(id)) : record,
+      );
+      const replay = (metadataQueueHeld?: boolean) =>
+        this.patchMetadata(
+          chatId,
+          (current) => {
+            const state = redoLorebookTimingChanges(
+              undoLorebookTimingChanges(readLorebookRuntimeState(current), undo),
+              liveRedo,
+            );
+            return { entryTimingStates: state.entryTimingStates, entryStateOverrides: state.entryStateOverrides };
+          },
+          { touchUpdatedAt: false, ...patchOptions, ...(metadataQueueHeld ? { metadataQueueHeld } : {}) },
+        );
+      if (!whileShown) {
+        await replay();
+        return true;
+      }
+      const replayWhileShown = async () => {
+        if ((await readMessage(whileShown.messageId))?.activeSwipeIndex !== whileShown.swipeIndex) return false;
+        await replay(true);
+        return true;
+      };
+      return patchOptions.metadataQueueHeld ? replayWhileShown() : withChatMetadataPatchQueue(chatId, replayWhileShown);
+    },
+
+    /** Replay what the shown-swipe handlers collected, once the message queues are released. */
+    async replayShownSwipeVariables(replay: VariableReplay) {
+      for (const { chatId, undo, redo, lorebookUndo, lorebookRedo } of variableReplaysByChat(replay)) {
+        await this.replayVariableChanges(chatId, undo, redo);
+        await this.replayLorebookTimingChanges(chatId, lorebookUndo, lorebookRedo);
+      }
+    },
+
     async removeMessages(ids: string[], chatId?: string, beforeDelete?: (rows: MessageRow[]) => Promise<void>) {
       if (ids.length === 0) return;
       const earliestByChat = new Map<string, string>();
       const removedEntryIds: string[] = [];
-      const variableChanges: VariableChanges[] = [];
+      const variables = newVariableReplay();
       const finishDeletion = async () => {
         forgetDeletedLorebookScanKeep(ids);
         if (removedEntryIds.length > 0) await this.pruneLorebookChatMetadata(async (_tx) => removedEntryIds);
@@ -3694,22 +3878,18 @@ export function createChatsStorage(db: DB) {
           await invalidateMemoryChunksFrom(db, affectedChatId, createdAt);
           await refreshChatLastMessageAt(affectedChatId);
         }
-        variableChanges.sort(newestFirst);
-        for (const affectedChatId of new Set(variableChanges.map((entry) => entry.chatId))) {
-          const records = variableChanges
-            .filter((entry) => entry.chatId === affectedChatId)
-            .map((entry) => entry.changes);
-          await this.replayVariableChanges(affectedChatId, records);
-        }
+        await this.replayShownSwipeVariables(variables);
       };
       const CHUNK = 500;
       try {
         for (let i = 0; i < ids.length; i += CHUNK) {
           const chunk = ids.slice(i, i + CHUNK);
+          let chunkVariables = newVariableReplay();
           // Per-chunk queue acquisition (#5599): each message's delete is
           // ordered against its in-flight edits; cross-chunk atomicity was
           // never promised by this bulk path.
           const removed = await withInterruptionQueue(chunk, async (locked) => {
+            chunkVariables = newVariableReplay();
             const condition = chatId
               ? and(inArray(messages.id, chunk), eq(messages.chatId, chatId))
               : inArray(messages.id, chunk);
@@ -3717,30 +3897,54 @@ export function createChatsStorage(db: DB) {
             // Recovery snapshots share the deletion's queues and transaction, so queued edits
             // are captured and a failed delete cannot leave a second copy in the trash.
             await beforeDelete?.(existingRows);
-            // Undo newest effects first when a whole interrupted exchange is removed.
+            // Undo newest effects first when a whole interrupted exchange is removed. Only rows whose shown swipe
+            // changed something are read again, so a long history delete stays one scan.
             const excludedAdvancementMessages = new Set<string>();
-            for (const row of existingRows
-              .filter(
-                (row) =>
-                  parseExtraRecord(row.extra).rulesetAdvancement ||
-                  receipts(row.extra).some((receipt) => !receipt.restored),
+            // Chat-variable records can sit on the shown swipe's row alone; one read per chunk finds those.
+            const shownIndexById = new Map(existingRows.map((row) => [row.id, row.activeSwipeIndex]));
+            const variablesOnSwipe = new Set(
+              (
+                await db
+                  .select()
+                  .from(messageSwipes)
+                  .where(inArray(messageSwipes.messageId, [...shownIndexById.keys()]))
               )
+                .filter(
+                  (swipe) =>
+                    swipe.index === shownIndexById.get(swipe.messageId) &&
+                    parseExtraRecord(swipe.extra).macroVariableChanges,
+                )
+                .map((swipe) => swipe.messageId),
+            );
+            for (const row of existingRows
+              .filter((row) => {
+                const extra = parseExtraRecord(row.extra);
+                return (
+                  extra.rulesetAdvancement ||
+                  extra.macroVariableChanges ||
+                  extra.lorebookTimingChanges ||
+                  variablesOnSwipe.has(row.id) ||
+                  receipts(row.extra).some((receipt) => !receipt.restored)
+                );
+              })
               .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))) {
-              await reconcileEffects(await readMessage(row.id), true, locked, excludedAdvancementMessages);
+              await hideShownSwipe(await readMessage(row.id), {
+                locked,
+                excluded: excludedAdvancementMessages,
+                variables: chunkVariables,
+              });
               excludedAdvancementMessages.add(row.id);
             }
             await deleteGameStateForMessages(
               existingRows.map((row) => row.id),
               existingRows.map((row) => row.chatId),
             );
-            const chunkVariableChanges = await readVariableChanges(existingRows);
             await db.delete(messages).where(condition);
             // Cascade only the ids this scoped deletion actually removed — a
             // requested id excluded by the chatId filter (or nonexistent) keeps
             // its message, so its lore must keep its anchors too.
             return {
               rows: existingRows,
-              variableChanges: chunkVariableChanges,
               // ponytail: one lore scan per 500-message chunk keeps deletion atomic;
               // index source refs if large history deletions outgrow this path.
               entryIds: await cascadeAgentLorebookEntriesForMessages(existingRows.map((row) => row.id)),
@@ -3749,7 +3953,8 @@ export function createChatsStorage(db: DB) {
           // Forget a deleted kept message now, so saves made while later chunks run are not compared against it.
           forgetDeletedLorebookScanKeep(removed.rows.map((row) => row.id));
           removedEntryIds.push(...removed.entryIds);
-          variableChanges.push(...removed.variableChanges);
+          // Kept only once the chunk committed: a chunk that rolled back deleted nothing to undo.
+          variables.undo.push(...chunkVariables.undo);
           for (const row of removed.rows) {
             const current = earliestByChat.get(row.chatId);
             if (!current || row.createdAt < current) earliestByChat.set(row.chatId, row.createdAt);
@@ -3796,7 +4001,7 @@ export function createChatsStorage(db: DB) {
 
     async addSwipe(messageId: string, content: string, silent?: boolean) {
       return withInterruptionQueue([messageId], async (locked) => {
-        if (!silent) await reconcileEffects(await readMessage(messageId), true, locked);
+        if (!silent) await hideShownSwipe(await readMessage(messageId), { locked });
         const existing = await this.getSwipes(messageId);
         const nextIndex = existing.length;
         const msg = await this.getMessage(messageId);
@@ -3845,12 +4050,26 @@ export function createChatsStorage(db: DB) {
       });
     },
 
-    async setActiveSwipe(messageId: string, index: number) {
-      const switched = await withInterruptionQueue([messageId], async (locked) => {
+    /** `followInventory: false` only for putting a swipe back after its inventory could not follow. */
+    async setActiveSwipe(
+      messageId: string,
+      index: number,
+      options: { followInventory?: boolean; onlyFrom?: number } = {},
+    ) {
+      let variables = newVariableReplay();
+      let from: number | null = null;
+      const message = await withInterruptionQueue([messageId], async (locked) => {
         const swipes = await this.getSwipes(messageId);
         const target = swipes.find((s: any) => s.index === index);
         if (!target) return null;
-        await reconcileEffects(await readMessage(messageId), true, locked);
+        const shown = await readMessage(messageId);
+        // A put-back leaves a swipe someone picked or added since alone.
+        if (options.onlyFrom !== undefined && (shown?.activeSwipeIndex ?? 0) !== options.onlyFrom) return null;
+        from = shown?.activeSwipeIndex ?? null;
+        // Picking the swipe already shown changes nothing, so its variables are left as they are.
+        variables = newVariableReplay();
+        const context = { locked, variables: shown?.activeSwipeIndex !== index ? variables : undefined };
+        await hideShownSwipe(shown, context);
 
         // Before switching, save current message content and extra onto the outgoing swipe.
         const msg = await this.getMessage(messageId);
@@ -3858,6 +4077,10 @@ export function createChatsStorage(db: DB) {
           const msgExtra = parseExtraRecord(msg.extra);
           const outgoingSwipe = swipes.find((s: any) => s.index === msg.activeSwipeIndex);
           if (outgoingSwipe) {
+            // The hide above undid a record only the swipe's row held; keep it there so showing it again redoes it.
+            const swipeVariables = parseExtraRecord(outgoingSwipe.extra).macroVariableChanges;
+            if (msgExtra.macroVariableChanges == null && swipeVariables != null)
+              msgExtra.macroVariableChanges = swipeVariables;
             await db
               .update(messageSwipes)
               .set({ content: msg.content, extra: JSON.stringify(msgExtra) })
@@ -3878,25 +4101,37 @@ export function createChatsStorage(db: DB) {
         if (msg) {
           await invalidateMemoryChunksFrom(db, msg.chatId, msg.createdAt);
         }
-        await reconcileEffects(await readMessage(messageId), false, locked);
-        // The chat variables follow the swipe that is shown.
-        const variables =
-          msg && msg.activeSwipeIndex !== index
-            ? {
-                chatId: msg.chatId,
-                undo: parseExtraRecord(msg.extra).macroVariableChanges,
-                redo: swipeExtra.macroVariableChanges,
-              }
-            : null;
-        return { message: await this.getMessage(messageId), variables };
+        await showShownSwipe(await readMessage(messageId), context);
+        return this.getMessage(messageId);
       });
-      const variables = switched?.variables;
-      if (variables) await this.replayVariableChanges(variables.chatId, [variables.undo], [variables.redo]);
-      return switched?.message ?? null;
+      if (!message) return null;
+      await this.replayShownSwipeVariables(variables);
+      if (options.followInventory === false || from === null || from === index) return message;
+      // A Game Mode inventory follows the telling that is shown, as long as nothing changed it since the telling
+      // left it (#6774). Only a game that remembers this turn has anything to switch.
+      try {
+        const { switchGameInventoryTelling } = await import("../game/game-inventory.service.js");
+        const turn = readGameInventoryTurn(
+          parseMetadata((await this.getById(message.chatId))?.metadata).gameInventoryTurn,
+        );
+        // Null when the stacks changed since that telling: then they are left as the player has them, on purpose.
+        if (turn?.messageId === messageId) await switchGameInventoryTelling(db, message.chatId, messageId, from, index);
+      } catch (err) {
+        // The inventory could not follow, so the telling is put back rather than shown without it, unless the
+        // player has picked another one since, which is theirs to keep.
+        logger.error(err, "[chats] Could not switch the inventory to swipe %d of %s", index, messageId);
+        await this.setActiveSwipe(messageId, from, { followInventory: false, onlyFrom: index }).catch((restoreErr) => {
+          logger.error(restoreErr, "[chats] Could not put swipe %s back", messageId);
+        });
+        throw err;
+      }
+      return message;
     },
 
     async removeSwipe(messageId: string, index: number) {
+      let variables = newVariableReplay();
       const removed = await withInterruptionQueue([messageId], async (locked) => {
+        variables = newVariableReplay();
         const msg = await this.getMessage(messageId);
         if (!msg) return null;
 
@@ -3908,7 +4143,7 @@ export function createChatsStorage(db: DB) {
         const currentExtra = parseExtraRecord(msg.extra);
 
         const activeSwipeRemoved = msg.activeSwipeIndex === index;
-        if (activeSwipeRemoved) await reconcileEffects(msg, true, locked);
+        if (activeSwipeRemoved) await hideShownSwipe(msg, { locked, variables });
         let nextActiveSwipeIndex = msg.activeSwipeIndex;
         let nextContent = msg.content;
         let nextExtra = currentExtra;
@@ -3927,24 +4162,6 @@ export function createChatsStorage(db: DB) {
         await db
           .delete(messageSwipes)
           .where(and(eq(messageSwipes.messageId, messageId), eq(messageSwipes.id, target.id)));
-        await db
-          .delete(gameStateSnapshots)
-          .where(
-            and(
-              eq(gameStateSnapshots.chatId, msg.chatId),
-              eq(gameStateSnapshots.messageId, messageId),
-              eq(gameStateSnapshots.swipeIndex, index),
-            ),
-          );
-        await db
-          .delete(spatialContextSnapshots)
-          .where(
-            and(
-              eq(spatialContextSnapshots.chatId, msg.chatId),
-              eq(spatialContextSnapshots.messageId, messageId),
-              eq(spatialContextSnapshots.swipeIndex, index),
-            ),
-          );
 
         const swipesToShift = await db
           .select()
@@ -3957,95 +4174,8 @@ export function createChatsStorage(db: DB) {
             .where(and(eq(messageSwipes.messageId, messageId), eq(messageSwipes.id, swipe.id)));
         }
 
-        const snapshotsToShift = await db
-          .select()
-          .from(gameStateSnapshots)
-          .where(
-            and(
-              eq(gameStateSnapshots.chatId, msg.chatId),
-              eq(gameStateSnapshots.messageId, messageId),
-              gt(gameStateSnapshots.swipeIndex, index),
-            ),
-          );
-        for (const snapshot of snapshotsToShift) {
-          await db
-            .update(gameStateSnapshots)
-            .set({ swipeIndex: snapshot.swipeIndex - 1 })
-            .where(and(eq(gameStateSnapshots.chatId, msg.chatId), eq(gameStateSnapshots.id, snapshot.id)));
-        }
-
-        const spatialSnapshotsToShift = await db
-          .select()
-          .from(spatialContextSnapshots)
-          .where(
-            and(
-              eq(spatialContextSnapshots.chatId, msg.chatId),
-              eq(spatialContextSnapshots.messageId, messageId),
-              gt(spatialContextSnapshots.swipeIndex, index),
-            ),
-          );
-        for (const snapshot of spatialSnapshotsToShift) {
-          await db
-            .update(spatialContextSnapshots)
-            .set({ swipeIndex: snapshot.swipeIndex - 1 })
-            .where(and(eq(spatialContextSnapshots.chatId, msg.chatId), eq(spatialContextSnapshots.id, snapshot.id)));
-        }
-
-        // Mirror the prune for turn-game (UNO) snapshots so anchors stay aligned
-        // with the message's swipes after one is removed.
-        await db
-          .delete(gameEngineState)
-          .where(
-            and(
-              eq(gameEngineState.chatId, msg.chatId),
-              eq(gameEngineState.messageId, messageId),
-              eq(gameEngineState.swipeIndex, index),
-            ),
-          );
-        const engineSnapshotsToShift = await db
-          .select()
-          .from(gameEngineState)
-          .where(
-            and(
-              eq(gameEngineState.chatId, msg.chatId),
-              eq(gameEngineState.messageId, messageId),
-              gt(gameEngineState.swipeIndex, index),
-            ),
-          );
-        for (const snapshot of engineSnapshotsToShift) {
-          await db
-            .update(gameEngineState)
-            .set({ swipeIndex: snapshot.swipeIndex - 1 })
-            .where(and(eq(gameEngineState.chatId, msg.chatId), eq(gameEngineState.id, snapshot.id)));
-        }
-        // The dice-pool row is keyed by swipe too. Left behind, the removed swipe's row would
-        // answer the next regenerate of this message, and a later swipe's row would sit one
-        // index off from the swipe it was dealt for.
-        await db
-          .delete(gameDicePools)
-          .where(
-            and(
-              eq(gameDicePools.chatId, msg.chatId),
-              eq(gameDicePools.messageId, messageId),
-              eq(gameDicePools.swipeIndex, index),
-            ),
-          );
-        const dicePoolsToShift = await db
-          .select()
-          .from(gameDicePools)
-          .where(
-            and(
-              eq(gameDicePools.chatId, msg.chatId),
-              eq(gameDicePools.messageId, messageId),
-              gt(gameDicePools.swipeIndex, index),
-            ),
-          );
-        for (const poolRow of dicePoolsToShift) {
-          await db
-            .update(gameDicePools)
-            .set({ swipeIndex: poolRow.swipeIndex - 1 })
-            .where(and(eq(gameDicePools.chatId, msg.chatId), eq(gameDicePools.id, poolRow.id)));
-        }
+        // Every row saved for this swipe goes, and the later swipes' rows move down with their swipes.
+        await removeSwipeKeyedRows(db, msg.chatId, messageId, index);
         // #9999: agent lore follows the renumbering too. What the deleted swipe wrote reverts or goes, as for a deleted
         // message, and refs to the later swipes move down with them. Lore this chat's trash keeps from earlier message
         // deletes takes the same change (only a row that names this message can hold its lore), so a restore brings
@@ -4092,14 +4222,9 @@ export function createChatsStorage(db: DB) {
           .where(eq(messages.id, messageId));
         if (activeSwipeRemoved) {
           await invalidateMemoryChunksFrom(db, msg.chatId, msg.createdAt);
-          await reconcileEffects(await readMessage(messageId), false, locked);
+          await showShownSwipe(await readMessage(messageId), { locked, variables });
         }
-
-        // The chat variables follow the swipe that is shown.
-        const variables = activeSwipeRemoved
-          ? { chatId: msg.chatId, undo: currentExtra.macroVariableChanges, redo: nextExtra.macroVariableChanges }
-          : null;
-        return { message: await this.getMessage(messageId), variables, removedLore };
+        return { message: await this.getMessage(messageId), removedLore, wasShown: activeSwipeRemoved };
       });
       // The swipe is gone once the transaction commits: a failed metadata prune leaves only per-chat entry states for
       // entries that no longer exist (read past as missing), so it must not stop the variable replay or fail the delete.
@@ -4115,9 +4240,27 @@ export function createChatsStorage(db: DB) {
           );
         }
       }
-      const variables = removed?.variables;
-      if (variables) await this.replayVariableChanges(variables.chatId, [variables.undo], [variables.redo]);
-      return removed?.message ?? null;
+      if (!removed?.message) return null;
+      // Nor may a failed replay: a delete reported as failed would be retried and take the next swipe.
+      await this.replayShownSwipeVariables(variables).catch((error) =>
+        logger.error(error, "[chats] Could not replay the chat variables for swipe %d of %s", index, messageId),
+      );
+      // A game's record of this turn's tellings (#6774) is counted as the message's swipes are. The swipe is gone
+      // either way, so a failure here drops the record rather than leave it pointing at the wrong tellings.
+      const chatId = removed.message.chatId;
+      try {
+        const { removeGameInventoryTelling } = await import("../game/game-inventory.service.js");
+        const shown = removed.message.activeSwipeIndex ?? 0;
+        await removeGameInventoryTelling(db, chatId, messageId, index, removed.wasShown, shown);
+      } catch (err) {
+        logger.error(err, "[chats] Could not update the inventory for swipe %d of %s", index, messageId);
+        // Without the record a later telling adds on top instead of starting the turn again, which is how every
+        // turn behaved before it; stale indexes could show the wrong telling's stacks.
+        await this.patchMetadata(chatId, { gameInventoryTurn: null }).catch((clearErr) =>
+          logger.error(clearErr, "[chats] Could not drop the inventory record of %s", messageId),
+        );
+      }
+      return removed.message;
     },
 
     /** Merge partial data into a swipe's extra JSON field. */

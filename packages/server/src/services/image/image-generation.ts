@@ -162,7 +162,12 @@ function sanitizeErrorText(text: string): string {
     .slice(0, 300);
 }
 
-import type { ImageGenRequest, ImageGenResult } from "@marinara-engine/shared";
+import type {
+  ImageGenRequest,
+  ImageGenResult,
+  NovelAiReferenceRole,
+  NovelAiReferenceType,
+} from "@marinara-engine/shared";
 export type { ImageGenRequest, ImageGenResult } from "@marinara-engine/shared";
 
 type ReferencePictureTarget = { model: string; baseUrl: string; comfyWorkflow: string };
@@ -1341,30 +1346,25 @@ function nanoGPTImagesUrl(baseUrl: string): string {
   }
 }
 
+/** The address as typed, with `/images/<endpoint>` on its path (`/v1/images/<endpoint>` on a bare origin) and its query kept. */
 function openAIImagesUrl(baseUrl: string, endpoint: "generations" | "edits"): string {
-  const trimmed = baseUrl.replace(/\/+$/, "");
   const targetPath = `/images/${endpoint}`;
   try {
-    const parsed = new URL(trimmed);
-    const path = parsed.pathname.replace(/\/+$/, "");
+    const parsed = new URL(baseUrl);
+    let path = parsed.pathname.replace(/\/+$/, "");
+    const host = parsed.hostname;
+    // NanoGPT's account address ends in /api/v1 or /api, but its OpenAI-style images API is at /v1
+    // (/api/v1/images is a different API). Every other host keeps the path as typed.
+    if (host === "nano-gpt.com" || host.endsWith(".nano-gpt.com")) path = path.replace(/\/api(?:\/v1)?$/, "/v1");
     if (/\/images\/(?:generations|edits|variations)$/i.test(path)) {
       parsed.pathname = path.replace(/\/images\/(?:generations|edits|variations)$/i, targetPath);
-    } else if (path === "" || path === "/") {
-      parsed.pathname = `/v1${targetPath}`;
-    } else if (path.endsWith("/api/v1")) {
-      parsed.pathname = `${path.slice(0, -"/api/v1".length)}/v1${targetPath}`;
-    } else if (path.endsWith("/api")) {
-      parsed.pathname = `${path.slice(0, -"/api".length)}/v1${targetPath}`;
-    } else if (path.endsWith("/v1")) {
-      parsed.pathname = `${path}${targetPath}`;
     } else {
-      parsed.pathname = `${path}${targetPath}`;
+      parsed.pathname = `${path || "/v1"}${targetPath}`;
     }
-    parsed.search = "";
     parsed.hash = "";
     return parsed.toString();
   } catch {
-    return `${trimmed}${targetPath}`;
+    return `${baseUrl.replace(/\/+$/, "")}${targetPath}`;
   }
 }
 
@@ -3349,14 +3349,24 @@ async function prepareImageEditInputs(
   };
 }
 
-function collectNovelAiReferenceImages(request: ImageGenRequest): string[] {
-  return [request.referenceImage, ...(request.referenceImages ?? [])]
-    .filter((reference): reference is string => typeof reference === "string" && reference.trim().length > 0)
-    .filter((reference, index, all) => all.indexOf(reference) === index)
+type NovelAiReference = { image: string; role?: NovelAiReferenceRole };
+
+/** The request's pictures in send order, each with its role (`referenceRoles`, index-aligned with `referenceImages`). */
+function collectNovelAiReferences(request: ImageGenRequest): NovelAiReference[] {
+  const entries: Array<{ image: unknown; role?: NovelAiReferenceRole | null }> = [
+    { image: request.referenceImage },
+    ...(request.referenceImages ?? []).map((image, index) => ({ image, role: request.referenceRoles?.[index] })),
+  ];
+  return entries
+    .filter(
+      (entry): entry is { image: string; role?: NovelAiReferenceRole | null } =>
+        typeof entry.image === "string" && entry.image.trim().length > 0,
+    )
+    .filter((entry, index, all) => all.findIndex((other) => other.image === entry.image) === index)
     .slice(0, 16)
-    .map((reference, index) => {
+    .map((entry, index) => {
       try {
-        return decodeReferenceImage(reference).base64;
+        return { image: decodeReferenceImage(entry.image).base64, ...(entry.role ? { role: entry.role } : {}) };
       } catch (err) {
         const detail = err instanceof Error ? ` ${err.message}` : "";
         throw new Error(
@@ -3364,6 +3374,29 @@ function collectNovelAiReferenceImages(request: ImageGenRequest): string[] {
         );
       }
     });
+}
+
+function collectNovelAiReferenceImages(request: ImageGenRequest): string[] {
+  return collectNovelAiReferences(request).map((reference) => reference.image);
+}
+
+/**
+ * The V5 Precise Reference caption for one character picture. NovelAI's names flip between the types: Character &
+ * Style is `character&style` with "Prefer same outfit" on and `…_anyoutfit` off, while Character is
+ * `character_mainoutfit` on and plain `character` off. Outfit (`costume`) has no outfit box.
+ * A picture without a role keeps today's Character & Style, outfit on; `preferReferenceOutfit: false` turns the box
+ * off for every picture.
+ */
+export function resolveNovelAiReferenceCaption(
+  role: NovelAiReferenceRole | undefined,
+  referenceType: NovelAiReferenceType,
+  preferReferenceOutfit?: boolean,
+): string {
+  if (role === "outfit-only") return "costume";
+  if (!role) return preferReferenceOutfit === false ? "character&style_anyoutfit" : "character&style";
+  const outfitOn = role === "outfit" && preferReferenceOutfit !== false;
+  if (referenceType === "character") return outfitOn ? "character_mainoutfit" : "character";
+  return outfitOn ? "character&style" : "character&style_anyoutfit";
 }
 
 function selectNovelAiDirectorReferenceSize(width: number, height: number): { width: number; height: number } {
@@ -3672,6 +3705,7 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
   let editInputs: Awaited<ReturnType<typeof prepareNovelAiEditInputs>> | null = null;
   let styleReferenceImage: string | undefined;
   let directorReferenceImages: string[] = [];
+  let characterReferences: NovelAiReference[] = [];
   if (editMode) {
     if (!request.sourceImage?.trim()) {
       throw new NovelAiEditInputError("Image edit requires a source image.");
@@ -3684,17 +3718,30 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
       editMode === "infill" ? request.maskImage : undefined,
     );
   } else {
+    // The connection's reference budget (#10227) caps every sender, the style reference included. Chat callers fit
+    // their pictures to it by priority first; this keeps the rest (game mode, agent packages, a fallback) inside it.
+    const budget = defaults.referenceBudget;
     styleReferenceImage =
-      isNovelAiPreciseReferenceModel(baseModel) && defaults.styleReferenceImage
+      isNovelAiPreciseReferenceModel(baseModel) && defaults.styleReferenceImage && budget !== 0
         ? collectNovelAiReferenceImages({
             ...request,
             referenceImage: defaults.styleReferenceImage,
             referenceImages: [],
           })[0]
         : undefined;
-    const characterReferenceImages = collectNovelAiReferenceImages(request)
-      .filter((reference) => reference !== styleReferenceImage)
-      .slice(0, styleReferenceImage ? 15 : 16);
+    const collected = collectNovelAiReferences(request).filter((reference) => reference.image !== styleReferenceImage);
+    const room = Math.max(0, Math.min(budget ?? 16, 16) - (styleReferenceImage ? 1 : 0));
+    if (budget !== null && collected.length > room) {
+      logger.debug(
+        "[novelai] Reference budget %d: sending %d of %d reference picture(s)%s",
+        budget,
+        room,
+        collected.length,
+        styleReferenceImage ? " plus the style reference" : "",
+      );
+    }
+    characterReferences = collected.slice(0, room);
+    const characterReferenceImages = characterReferences.map((reference) => reference.image);
     let referenceImages = styleReferenceImage
       ? [styleReferenceImage, ...characterReferenceImages]
       : characterReferenceImages;
@@ -3761,11 +3808,18 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
   if (directorReferenceImages.length > 0) {
     const styleReferenceOffset = styleReferenceImage ? 1 : 0;
     parameters.director_reference_images = directorReferenceImages;
-    // V5's Character & Style comes with "Prefer same outfit" on ("character&style") or off ("…_anyoutfit").
-    const characterReference =
-      isV5 && request.preferReferenceOutfit === false ? "character&style_anyoutfit" : "character&style";
+    // V5 picks the type and "Prefer same outfit" per picture (resolveNovelAiReferenceCaption); V4.5 has only
+    // Character & Style.
+    const characterCaption = (index: number) =>
+      isV5
+        ? resolveNovelAiReferenceCaption(
+            characterReferences[index - styleReferenceOffset]?.role,
+            defaults.referenceType,
+            request.preferReferenceOutfit,
+          )
+        : "character&style";
     parameters.director_reference_descriptions = directorReferenceImages.map((_, index) => ({
-      caption: { base_caption: index < styleReferenceOffset ? "style" : characterReference, char_captions: [] },
+      caption: { base_caption: index < styleReferenceOffset ? "style" : characterCaption(index), char_captions: [] },
       legacy_uc: false,
     }));
     parameters.director_reference_information_extracted = directorReferenceImages.map(() => 1);

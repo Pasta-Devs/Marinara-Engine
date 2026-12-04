@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import ts from "typescript";
 import { NON_CHAT_PROVIDERS } from "../../packages/shared/src/constants/providers.js";
+import { AUDIO_SOURCE_OPTIONS, GENERATIVE_AUDIO_DEFAULTS } from "../../packages/shared/src/index.js";
+import { musicRowFields } from "../../packages/client/src/lib/connection-add-adaptive.js";
 import Fastify from "../../packages/server/node_modules/fastify/fastify.js";
 import { connectionsRoutes } from "../../packages/server/src/routes/connections.routes.js";
 import { errorHandler } from "../../packages/server/src/middleware/error-handler.js";
@@ -64,6 +66,7 @@ const context = {
   accountFields: () => ({}),
   name: "",
   isMedia: false,
+  selectedMedia: null,
   createAccount: {
     mutateAsync: async () => {
       calls.push("create");
@@ -143,6 +146,70 @@ result = { success: false };
 rows = [{ id: "row", accountId: "existing" }];
 await createHandler({ ...context, target: { accountId: "existing", connectionId: "row", fresh: false } })();
 assert.deepEqual(calls, ["update", "test"]);
+
+// Add account's Music services (#10194): the new account's first Model starts on the chosen service, so saving it
+// keeps the key under that account, and the first one becomes the default that "Use the default Music & Sound
+// Effects account" finds. ElevenLabs needs only its key; SunoAPI and a compatible server open the Model's editor.
+type MusicSource = keyof typeof GENERATIVE_AUDIO_DEFAULTS;
+const sent: Record<string, Record<string, unknown>> = {};
+const recorded = (name: string, value?: unknown) => ({
+  mutateAsync: async (input: Record<string, unknown>) => {
+    calls.push(name);
+    sent[name] = input;
+    return value;
+  },
+});
+const addMusic = (source: MusicSource, allRows: object[], start: Target | null = null) => {
+  calls.length = 0;
+  for (const name of Object.keys(sent)) delete sent[name];
+  return createHandler({
+    ...context,
+    target: start,
+    provider: "audio_generation",
+    isMedia: true,
+    selectedMedia: {
+      id: `music:${source}`,
+      source,
+      name: "",
+      defaultBaseUrl: GENERATIVE_AUDIO_DEFAULTS[source].baseUrl,
+      requiresApiKey: true,
+      image: false,
+      video: false,
+      job: "music",
+    },
+    allRows,
+    AUDIO_SOURCE_OPTIONS,
+    musicRowFields,
+    createAccount: recorded("create", createResult),
+    createRow: recorded("create-row", { id: "restored-row" }),
+    updateRow: recorded("update-row"),
+    editInstead: () => calls.push("editor"),
+  })();
+};
+await addMusic("sunoapi", []);
+assert.deepEqual(calls, ["create", "update-row", "editor"]);
+assert.equal(sent.create.provider, "audio_generation");
+assert.equal(sent.create.audioGenerationSource, "sunoapi", "the account is created with its first Model on SunoAPI");
+assert.deepEqual(
+  [sent["update-row"].id, sent["update-row"].provider, sent["update-row"].audioGenerationSource],
+  ["row", "audio_generation", "sunoapi"],
+);
+assert.equal(sent["update-row"].audioMusic, false, "SunoAPI music waits for its callback URL");
+assert.equal(sent["update-row"].defaultForAgents, true, "the first Music & Sound Effects Model is the default");
+await addMusic("custom", [{ id: "old", provider: "audio_generation", defaultForAgents: "true" }]);
+assert.deepEqual(calls, ["create", "update-row", "editor"]);
+assert.equal(sent.create.audioGenerationSource, "custom");
+assert(!("defaultForAgents" in sent["update-row"]), "a later account leaves the default alone");
+await addMusic("elevenlabs", [{ id: "speech", provider: "audio", defaultForAgents: true }]);
+assert.deepEqual(calls, ["create", "update-row", "done"], "ElevenLabs needs only its key");
+assert.equal(sent.create.audioGenerationSource, "elevenlabs");
+assert.equal(sent["update-row"].defaultForAgents, true, "a speech default is not a Music & Sound Effects default");
+// A retry after cleanup lost the first Model recreates it on the same service.
+rows = [];
+await addMusic("sunoapi", [], { accountId: "account", connectionId: "", fresh: true });
+assert.deepEqual(calls, ["update", "create-row", "update-row", "editor"]);
+assert.equal(sent["create-row"].audioGenerationSource, "sunoapi");
+assert.equal(sent["update-row"].id, "restored-row");
 
 const directory = await mkdtemp(join(tmpdir(), "connection-safety-"));
 process.env.FILE_STORAGE_DIR = directory;

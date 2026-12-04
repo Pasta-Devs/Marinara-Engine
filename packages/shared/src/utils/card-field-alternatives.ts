@@ -4,6 +4,7 @@ import {
   type CardFieldAlternative,
 } from "../schemas/card-field-alternative.schema.js";
 import type { CardFieldKey } from "../types/card-field.js";
+import { chatPlayerCardId } from "./chat-persona.js";
 
 function record(value: unknown): Record<string, unknown> {
   if (typeof value === "string") {
@@ -63,10 +64,9 @@ export function cardEntityBelongsToChat(chatValue: unknown, kind: "character" | 
   const chat = record(chatValue);
   const metadata = record(chat.metadata);
   const setup = record(metadata.gameSetupConfig);
-  if (kind === "persona") {
-    if (chat.personaCharacterId) return false;
-    return (chat.personaId || (chat.mode === "game" ? setup.personaId : null)) === entityId;
-  }
+  // The chat's player belongs whichever library its card sits in now (#10015, D5).
+  const player = chatPlayerCardId(chat as { personaId?: string | null; personaCharacterId?: string | null });
+  if (kind === "persona") return (player || (chat.mode === "game" ? setup.personaId : null)) === entityId;
   let characterIds = chat.characterIds;
   if (typeof characterIds === "string") {
     try {
@@ -75,8 +75,7 @@ export function cardEntityBelongsToChat(chatValue: unknown, kind: "character" | 
       characterIds = [];
     }
   }
-  if ((Array.isArray(characterIds) && characterIds.includes(entityId)) || chat.personaCharacterId === entityId)
-    return true;
+  if ((Array.isArray(characterIds) && characterIds.includes(entityId)) || player === entityId) return true;
   if (chat.mode !== "game") return false;
   const gmId = Object.hasOwn(metadata, "gameGmCharacterId") ? metadata.gameGmCharacterId : setup.gmCharacterId;
   const partyIds = Array.isArray(metadata.gamePartyCharacterIds)

@@ -11,6 +11,7 @@ import {
 
 import { isWorkspaceTraceItem } from "../../../lib/mari-referenced-resources";
 import { isLookStep } from "../../../lib/mari-work-timeline";
+import { translate } from "../../../localization/i18n";
 import { toMessageExtra } from "./mari-chat-helpers";
 
 /**
@@ -916,6 +917,8 @@ export function inferToolPresentation(tool: WorkspaceToolCall): ToolPresentation
       "chat.get": "Reading chat",
       // UX-17: was the raw action, "Read chat diagnose".
       "chat.diagnose": "Checking the last reply",
+      // #10220: was the raw action, "Reading chat effective".
+      "chat.effective": translate("mari.workCard.step.chatEffective"),
       "chat.messages": "Reading recent messages",
       "chat.updateMessage": "Fixing a reply",
       "character.get": "Reading character",

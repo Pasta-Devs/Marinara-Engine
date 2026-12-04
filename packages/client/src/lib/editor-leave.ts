@@ -15,6 +15,8 @@ type EditorIds = Partial<Record<(typeof EDITOR_IDS)[number], string | null>>;
 type LeaveHandler = {
   key: string;
   request: (proceed: () => void) => boolean;
+  /** Saves now and stays open; resolves false when the save failed or the editor is busy. */
+  flush?: () => Promise<boolean>;
   /**
    * New layout: an editor that has its own tab keeps its unsaved edits as a draft in that tab instead of
    * asking, so switching tabs (or opening anything else) just switches. True when it parked them.
@@ -57,6 +59,16 @@ export async function confirmEditorLeave(
   message: string,
 ): Promise<boolean> {
   return !state.editorDirty || hasEditorLeaveHandler(state) || showConfirmDialog({ message });
+}
+
+/**
+ * Saves the open editor `key` without leaving it (#10015 D4c: a card moves to the other library only once its
+ * edits are saved). True when nothing is unsaved or that editor isn't the open one; false when the save failed or
+ * the editor is busy, which the editor reports itself.
+ */
+export async function flushEditorSave(key: string): Promise<boolean> {
+  if (!handler || handler.key !== key || !handler.flush) return true;
+  return handler.flush();
 }
 
 /** Explicit deletion/discard has already been confirmed by the editor. */

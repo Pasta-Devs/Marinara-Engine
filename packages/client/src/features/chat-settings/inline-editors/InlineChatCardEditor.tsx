@@ -147,20 +147,28 @@ function CompactCardTextarea({
 
 export function InlineChatCardEditor({
   entityId,
-  entityKind,
+  entityKind: requestedKind,
   displayName,
   onClose,
   onFlushChange,
 }: InlineChatCardEditorProps) {
   const { t } = useTranslation();
-  const characterQuery = useCharacter(entityKind === "character" ? entityId : null);
-  const personaQuery = usePersona(entityKind === "persona" ? entityId : null);
+  // The card's library decides how it is edited (#10015, D4c): a chat persona moved to Characters saves through the
+  // character routes, which the persona routes would refuse. Until the card loads, nothing is edited.
+  const cardQuery = useCharacter(entityId);
+  const cardLibrary = (cardQuery.data as { library?: unknown } | undefined)?.library;
+  const entityKind: InlineCardKind =
+    cardLibrary === "persona" ? "persona" : cardLibrary === "character" ? "character" : requestedKind;
+  const kindKnown = cardQuery.data !== undefined;
+  const characterQuery = useCharacter(kindKnown && entityKind === "character" ? entityId : null);
+  const personaQuery = usePersona(kindKnown && entityKind === "persona" ? entityId : null);
   const updateCharacter = useUpdateCharacter();
   const updatePersona = useUpdatePersona();
   const formatQuotes = useQuoteFormatter();
   const rawEntity = entityKind === "character" ? characterQuery.data : personaQuery.data;
-  const isLoading = entityKind === "character" ? characterQuery.isLoading : personaQuery.isLoading;
-  const isError = entityKind === "character" ? characterQuery.isError : personaQuery.isError;
+  const isLoading =
+    cardQuery.isLoading || (entityKind === "character" ? characterQuery.isLoading : personaQuery.isLoading);
+  const isError = cardQuery.isError || (entityKind === "character" ? characterQuery.isError : personaQuery.isError);
   const [draft, setDraft] = useState<InlineCardDraft | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const [expandedField, setExpandedField] = useState<CardTextField | null>(null);

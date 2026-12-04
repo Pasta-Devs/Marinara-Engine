@@ -164,6 +164,15 @@ try {
     assert.equal(row.library, "persona", `${id} is filed in the persona library`);
   }
 
+  // The native file keeps the persona under `data`; the compatible file is the persona itself.
+  function wardrobeAsObject(row: Json): Json {
+    return typeof row.wardrobe === "string" ? { ...row, wardrobe: JSON.parse(row.wardrobe) } : row;
+  }
+  function exportedWardrobeAsObject(file: Json): Json {
+    const withData = file.data && typeof file.data === "object" ? { ...file, data: wardrobeAsObject(file.data) } : file;
+    return wardrobeAsObject(withData);
+  }
+
   // 4. Every persona answer is what format 11 gave.
   for (const [key, expected] of Object.entries(FORMAT_11_GOLDEN)) {
     const [, path] = key.split(" ");
@@ -176,7 +185,10 @@ try {
         ? (expected as Json[]).map(withFolderLook)
         : withFolderLook(expected as Json)
       : expected;
-    assert.deepEqual(path.includes("/export") ? stripExportedAt(actual) : actual, expectedHere, `${key} is unchanged`);
+    // One deliberate change since format 11 (#10239): a persona file carries its wardrobe as an object, like a
+    // character card, so its pictures can travel with it. Format 11 leaked the storage column's JSON string.
+    const want = path.includes("/export") ? exportedWardrobeAsObject(expectedHere) : expectedHere;
+    assert.deepEqual(path.includes("/export") ? stripExportedAt(actual) : actual, want, `${key} is unchanged`);
   }
 
   // 5. Profiles keep the format-11 persona tables, so an older install can still import them.

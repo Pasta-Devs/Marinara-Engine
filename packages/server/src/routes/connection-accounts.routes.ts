@@ -7,6 +7,7 @@ import {
   connectionModelIdSchema,
   createConnectionAccountSchema,
   createConnectionSchema,
+  generativeAudioSourceSchema,
   parsePinnedModels,
   rankModelMatch,
   updateConnectionAccountSchema,
@@ -51,6 +52,11 @@ const createAccountBodySchema = createConnectionAccountSchema.partial({ name: tr
   /** First Model under the new account. Empty keeps the picker open for the client. */
   model: z.string().trim().max(500).default(""),
   maxContext: z.number().int().min(1).optional(),
+  /**
+   * A Music & Sound Effects account's service. Its first Model starts on it: a Model whose service changes later
+   * leaves the account, since the account's key belongs to the old service.
+   */
+  audioGenerationSource: generativeAudioSourceSchema.optional(),
 });
 
 const forModelBodySchema = z.object({
@@ -148,7 +154,7 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
 
   // Create the account and its first Model together (the add flow).
   app.post("/", async (req, reply) => {
-    const { model, maxContext, ...input } = createAccountBodySchema.parse(req.body);
+    const { model, maxContext, audioGenerationSource, ...input } = createAccountBodySchema.parse(req.body);
     // An automatic name is told apart from another Connection of the same service by the key's end (decision 28).
     const keyless = !input.apiKey?.trim();
     const label = accountLabel(input, keyless);
@@ -170,6 +176,7 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
           model,
           accountId: account.id,
           ...(maxContext !== undefined ? { maxContext } : {}),
+          ...(input.provider === "audio_generation" && audioGenerationSource ? { audioGenerationSource } : {}),
         }),
       );
       return { account, connectionId: row?.id ?? null };

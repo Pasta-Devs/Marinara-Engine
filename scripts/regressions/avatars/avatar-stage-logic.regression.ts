@@ -326,6 +326,23 @@ assert.equal(
   "character",
   "playing as a character card uses that character's avatar",
 );
+assert.deepEqual(
+  chatAvatarParticipants(["moved-cast"], new Map([["moved-cast", { name: "Ava", library: "persona" as const }]]), {
+    id: "moved-player",
+    name: "Bo",
+    source: "persona",
+    library: "character",
+  }).map((participant) => participant.owner),
+  [
+    { ownerType: "persona", ownerId: "moved-cast" },
+    { ownerType: "character", ownerId: "moved-player" },
+  ],
+);
+assert.equal(
+  chatAvatarParticipants([], characterMap, { id: "c9", source: "character", library: "persona", name: "Card" })[0]
+    ?.owner.ownerType,
+  "persona",
+);
 assert.deepEqual(chatAvatarAgentIds({ enableAgents: true, activeAgentIds: ["expression", "3d-avatars"] }), [
   "3d-avatars",
 ]);

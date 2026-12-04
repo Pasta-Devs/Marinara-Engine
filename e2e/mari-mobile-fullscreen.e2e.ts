@@ -98,6 +98,7 @@ for (const theme of ["dark", "light"] as const) {
       // gradients: as blur filters each of those paints took seconds in software WebKit, and the page stopped
       // answering (#10105).
       await expect(page.locator(".mari-home-module-glow").first()).toHaveCSS("filter", "none");
+      if (!mobile) await expect(page.locator(".y2k-star").first()).toHaveCSS("animation-play-state", "running");
       await page.getByRole("button", { name: "Ask Professor Mari", exact: true }).click();
       const pane = page.locator('[data-component="GlobalOmnibar.Mari"]:not([aria-hidden="true"])');
       const composer = pane.locator("textarea:visible");
@@ -187,6 +188,9 @@ for (const theme of ["dark", "light"] as const) {
         await composer.blur();
         await expectAvailableScreen(page);
       } else {
+        // #10139: the app's stars hold still behind her dimmed, blurred backdrop. Each twinkle there ran the
+        // full-screen blur again, a whole core in software rendering.
+        await expect(page.locator(".y2k-star").first()).toHaveCSS("animation-play-state", "paused");
         for (const viewport of [
           { width: 1440, height: 900 },
           { width: 844, height: 390 },

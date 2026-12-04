@@ -5,6 +5,9 @@
 // card's character questions, plus the persona questions when the player picked
 // "Create your persona". This hook owns that state and the questions window, so
 // the two wizards ask the same way.
+import { usePersona } from "../../hooks/use-characters";
+import { withChatPersona } from "../../lib/chat-cards";
+import { parseCharacterDisplayData } from "../../lib/character-display";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { UserPlus } from "lucide-react";
@@ -12,6 +15,8 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import {
   type CardOnboarding,
   canBuildPersona,
+  chatPlayerCardId,
+  findChatPlayerCard,
   getRelevantCardVariables,
   hasOnboardingContent,
   readCardOnboarding,
@@ -35,11 +40,11 @@ export function useWizardOnboarding<TCharacter extends WizardCharacter>({
   chat,
   characters,
   chatCharIds,
-  personas,
+  personas: libraryPersonas,
   onAdvance,
   onFinished,
 }: {
-  chat: { id: string; personaId?: string | null };
+  chat: { id: string; personaId?: string | null; personaCharacterId?: string | null };
   characters: TCharacter[];
   chatCharIds: string[];
   personas: Array<{ id: string; name: string }>;
@@ -52,6 +57,13 @@ export function useWizardOnboarding<TCharacter extends WizardCharacter>({
   onFinished?: WizardOnboardingFinished;
 }) {
   const { t: localizeUi } = useUiTranslation();
+  // The player card from either library (#10015, D5); only one in Personas reads as this chat's persona.
+  const playerId = chatPlayerCardId(chat);
+  const { data: chatPersona } = usePersona(
+    playerId && libraryPersonas?.some((persona) => persona.id === playerId) ? playerId : null,
+    { inChat: true },
+  );
+  const personas = useMemo(() => withChatPersona(libraryPersonas, chatPersona), [libraryPersonas, chatPersona]);
   const updateChat = useUpdateChat();
   const updateMeta = useUpdateChatMetadata();
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -127,9 +139,15 @@ export function useWizardOnboarding<TCharacter extends WizardCharacter>({
   // while a persona question in the same window resolved — a mismatch the user
   // caught. When a NEW persona is being created the name comes from its answer.
   const knownPlayerName = useMemo(() => {
-    const persona = chat.personaId ? personas.find((entry) => entry.id === chat.personaId) : undefined;
-    return persona && persona.name.trim() ? persona.name.trim() : undefined;
-  }, [chat.personaId, personas]);
+    // The player card from either library (#10015, D5): a card moved to Characters keeps its name here.
+    const player = findChatPlayerCard(chat, characters, personas);
+    const name = !player
+      ? ""
+      : player.library === "persona"
+        ? player.card.name
+        : parseCharacterDisplayData(player.card).name;
+    return name.trim() || undefined;
+  }, [chat, characters, personas]);
 
   // Every participant's name, in wizard order, for the window's opening line.
   // Built from `onboardingCharacters` (which covers every selected character
@@ -178,7 +196,7 @@ export function useWizardOnboarding<TCharacter extends WizardCharacter>({
       }
       if (personaId) {
         try {
-          await updateChat.mutateAsync({ id: chat.id, personaId, personaCharacterId: null });
+          await updateChat.mutateAsync({ id: chat.id, playerCardId: personaId });
         } catch {
           // The persona itself was already created by the window, so leaving the
           // window open would let a second Create make a duplicate. Close it and

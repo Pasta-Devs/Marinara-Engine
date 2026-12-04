@@ -99,7 +99,7 @@ export async function embedLorebookImages(
 ) {
   const portable: Array<Record<string, unknown>> = [];
   for (const entry of entries) {
-    const images: Array<{ dataUrl: string; caption: string }> = [];
+    const images: Array<{ dataUrl: string; caption: string; outfitOnly?: true }> = [];
     for (const image of (entry.images ?? []) as LorebookEntryImage[]) {
       const dataUrl = await readLorebookImageDataUrl(image.path, exportBudget);
       // A missing file is already lost; skipping it keeps the rest of the export usable.
@@ -107,14 +107,14 @@ export async function embedLorebookImages(
         logger.warn("[lorebooks] Skipping missing reference image %s for entry %s", image.path, String(entry.name));
         continue;
       }
-      images.push({ dataUrl, caption: image.caption });
+      images.push({ dataUrl, caption: image.caption, ...(image.outfitOnly ? { outfitOnly: true as const } : {}) });
     }
     portable.push({ ...entry, images });
   }
   return portable;
 }
 
-type DecodedLorebookImage = { caption: string } & ({ dataUrl: string } | { path: string });
+type DecodedLorebookImage = { caption: string; outfitOnly?: true } & ({ dataUrl: string } | { path: string });
 
 /** Validate before writing; retain existing data URLs so imports do not hold decoded buffers for every entry. */
 export async function decodeLorebookImages(value: unknown, allowLocalPaths = false): Promise<DecodedLorebookImage[]> {
@@ -124,9 +124,10 @@ export async function decodeLorebookImages(value: unknown, allowLocalPaths = fal
     value.map(async (image: unknown): Promise<DecodedLorebookImage> => {
       if (!image || typeof image !== "object") throw new Error("Invalid reference image");
       const { dataUrl, path, caption = "" } = image as Record<string, unknown>;
+      const flags = (image as Record<string, unknown>).outfitOnly === true ? { outfitOnly: true as const } : {};
       if (allowLocalPaths && typeof path === "string" && typeof caption === "string" && caption.length <= 500) {
         if (!(await readLorebookImageDataUrl(path))) throw new Error("Missing local reference image");
-        return { path, caption };
+        return { path, caption, ...flags };
       }
       if (typeof caption !== "string" || caption.length > 500 || typeof dataUrl !== "string")
         throw new Error("Invalid reference image");
@@ -138,7 +139,7 @@ export async function decodeLorebookImages(value: unknown, allowLocalPaths = fal
       const info = lorebookImageInfo(buffer);
       if (!info || info.mimeType !== match[1] || buffer.toString("base64") !== match[2])
         throw new Error("Invalid reference image data");
-      return { dataUrl, caption };
+      return { dataUrl, caption, ...flags };
     }),
   );
 }
@@ -150,7 +151,11 @@ export async function saveDecodedLorebookImages(decoded: DecodedLorebookImage[])
       if ("path" in image) images.push(image);
       else {
         const buffer = Buffer.from(image.dataUrl.slice(image.dataUrl.indexOf(",") + 1), "base64");
-        images.push({ ...(await saveLorebookImage(buffer)), caption: image.caption });
+        images.push({
+          ...(await saveLorebookImage(buffer)),
+          caption: image.caption,
+          ...(image.outfitOnly ? { outfitOnly: true as const } : {}),
+        });
       }
     }
   } catch (error) {

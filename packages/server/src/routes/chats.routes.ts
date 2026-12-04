@@ -5,6 +5,7 @@ import { readPeekPromptParts, type PeekPromptPart } from "../services/prompt/pee
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import {
+  activeWardrobeOutfitText,
   EDITABLE_CHARACTER_CARD_FIELDS,
   mergeBuiltInAgentSettings,
   parseLorebookWriterOrder,
@@ -73,6 +74,8 @@ import {
   formatRpgStatsForPrompt,
   normalizeRpgStatPools,
   characterDataSchema,
+  chatPlayerCardId,
+  chatPlayerFields,
   withoutUnreadableOnboarding,
   readCardOnboarding,
   seedCardVariables,
@@ -144,7 +147,7 @@ import { createMessageTrashStorage, MessageTrashPinnedLimitError } from "../serv
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
 import { createChatPresetsStorage } from "../services/storage/chat-presets.storage.js";
 import { createCharactersStorage } from "../services/storage/characters.storage.js";
-import { resolveChatUserIdentity } from "../services/chat-user-identity.js";
+import { type ChatUserIdentity, personaPromptFields, resolveChatUserIdentity } from "../services/chat-user-identity.js";
 import { withAvatarFileLifecycleLock } from "../services/image/avatar-file-lifecycle.js";
 import { isFeatureEnabled } from "../services/features/feature-settings.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
@@ -189,7 +192,6 @@ import {
 } from "../services/spatial-context/projection.js";
 import { createSpatialContextStorage } from "../services/storage/spatial-context.storage.js";
 import { restoreBranchHudLists, trimJournalForBranch } from "../services/game/branch-state.js";
-import { removeGameInventoryTelling, switchGameInventoryTelling } from "../services/game/game-inventory.service.js";
 import { applyAllSegmentEdits, applyMessageSegmentEdits } from "../services/game/segment-edits.js";
 import { loadRulesetRegistry, resolveGameRuleset } from "../services/game/ruleset-registry.service.js";
 import { addGamePartyCards, syncGamePartyIds } from "../services/game/game-party-cards.js";
@@ -203,7 +205,7 @@ import {
 } from "../services/chat-summary/connection-resolution.js";
 import { generateMissingConversationSummaries } from "../services/conversation/auto-summary.service.js";
 import { clearChatActivity, recordUserReaction } from "../services/conversation/autonomous.service.js";
-import { rebuildMemoryChunks } from "../services/memory-recall.js";
+import { insertMemoryChunks, rebuildMemoryChunks } from "../services/memory-recall.js";
 import { createAdvancedMemoryService } from "../services/advanced-memory.js";
 import { copyAdvancedMemoryRecords, remapAdvancedMemoryMetadata } from "../services/advanced-memory-transfer.js";
 import { forwardPromptPreview } from "./generate/prompt-preview.js";
@@ -382,6 +384,34 @@ async function isValidCharacterIdentity(db: Parameters<typeof createCharactersSt
   }
 }
 
+/**
+ * One player write (#10015, D5). `playerCardId` names the player's card from either library and is filed in the
+ * field for its library; `personaId` / `personaCharacterId` still work on their own. Answers the fields to write
+ * (none when the request leaves the player alone), or the error to send.
+ */
+async function playerCardWrite(
+  db: Parameters<typeof createCharactersStorage>[0],
+  body: unknown,
+  playerCardId: string | null | undefined,
+): Promise<{ fields: { personaId?: string | null; personaCharacterId?: string | null } } | { error: string }> {
+  const sent = (key: string) => !!body && typeof body === "object" && Object.hasOwn(body, key);
+  if (!sent("playerCardId")) return { fields: {} };
+  if (sent("personaId") || sent("personaCharacterId")) {
+    return { error: "Send the player as playerCardId or as personaId / personaCharacterId, not both." };
+  }
+  if (!playerCardId) return { fields: chatPlayerFields(null) };
+  const card = await createCharactersStorage(db).getById(playerCardId);
+  if (!card) return { error: "Selected player card is invalid or unavailable." };
+  return { fields: chatPlayerFields(card) };
+}
+
+/** Only a card from Personas plays a Game (a missing card is no player, so it passes). */
+async function isGamePlayerCard(db: Parameters<typeof createCharactersStorage>[0], playerId: string | null) {
+  if (!playerId) return true;
+  const card = await createCharactersStorage(db).getById(playerId);
+  return !card || card.library === "persona";
+}
+
 function parseChatMetadata(raw: unknown): Record<string, unknown> {
   if (!raw) return {};
   if (typeof raw === "string") {
@@ -494,6 +524,12 @@ function normalizeMemoryRecallImportChunk(value: unknown, importedAt: string): C
     createdAt,
   };
 }
+
+/** A Memory Recall chunk in a chat's native JSONL export: text only, since the importing install makes the vectors. */
+type ChatTranscriptMemoryChunk = Omit<ChatMemoryRecallExportChunk, "embedding" | "embeddingSpaceId"> & {
+  /** Set on a chunk the chat imported from another chat. */
+  sourceChatId?: string;
+};
 
 function getMemoryRecallChunkImportKey(
   chunk: Pick<ChatMemoryRecallExportChunk, "content" | "firstMessageAt" | "lastMessageAt">,
@@ -644,8 +680,10 @@ async function buildPersonaSnapshotForChat(
   const charactersStore = createCharactersStorage(app.db);
   if (!chat) return null;
   const identity = await resolveChatUserIdentity(charactersStore, chat);
-  if (!identity) return null;
+  return identity ? personaSnapshotFromIdentity(identity) : null;
+}
 
+function personaSnapshotFromIdentity(identity: ChatUserIdentity) {
   return {
     personaId: identity.id,
     source: identity.source,
@@ -1587,7 +1625,10 @@ export async function chatsRoutes(app: FastifyInstance) {
 
   // Create chat
   app.post("/", chatResourceRequestOptions, async (req, reply) => {
-    const input = createChatSchema.parse(req.body);
+    const { playerCardId, ...parsedInput } = createChatSchema.parse(req.body);
+    const player = await playerCardWrite(app.db, req.body, playerCardId);
+    if ("error" in player) return reply.status(400).send({ error: player.error });
+    const input = { ...parsedInput, ...player.fields };
     if (input.characterIds.includes(PROFESSOR_MARI_ID)) {
       return reply.status(400).send({ error: "Professor Mari is only available from the Home screen." });
     }
@@ -1596,6 +1637,9 @@ export async function chatsRoutes(app: FastifyInstance) {
     }
     if (input.personaCharacterId && !(await isValidCharacterIdentity(app.db, input.personaCharacterId))) {
       return reply.status(400).send({ error: "Selected character identity is invalid or unavailable." });
+    }
+    if (input.mode === "game" && !(await isGamePlayerCard(app.db, chatPlayerCardId(input)))) {
+      return reply.status(400).send({ error: "Only a card from Personas can be the Game player." });
     }
     const body = req.body as Record<string, unknown>;
     let chat = await storage.create(
@@ -1630,11 +1674,14 @@ export async function chatsRoutes(app: FastifyInstance) {
 
   // Update chat
   app.patch<{ Params: { id: string } }>("/:id", chatResourceRequestOptions, async (req, reply) => {
-    const data = partialInput(createChatSchema).parse(req.body);
+    const { playerCardId, ...parsedData } = partialInput(createChatSchema).parse(req.body);
     const existing = await storage.getById(req.params.id);
     if (!existing || isHomeProfessorMariChat(existing)) {
       return notFound(reply, "Chat not found");
     }
+    const player = await playerCardWrite(app.db, req.body, playerCardId);
+    if ("error" in player) return reply.status(400).send({ error: player.error });
+    const data = { ...parsedData, ...player.fields };
     if (data.characterIds?.includes(PROFESSOR_MARI_ID) && !hasProfessorMariCharacter(existing)) {
       return reply.status(400).send({ error: "Professor Mari is only available from the Home screen." });
     }
@@ -1652,6 +1699,18 @@ export async function chatsRoutes(app: FastifyInstance) {
         return reply.status(409).send({ error: "Add or remove room characters from Players." });
       }
     }
+    // A Game reads its player from `personaId`. A chat turning into one whose played character has moved to
+    // Personas since is refiled there, so that card can play it (#10015, D5).
+    if (
+      data.mode === "game" &&
+      existing.mode !== "game" &&
+      data.personaId === undefined &&
+      data.personaCharacterId === undefined &&
+      existing.personaCharacterId
+    ) {
+      const card = await createCharactersStorage(app.db).getById(existing.personaCharacterId);
+      if (card?.library === "persona") Object.assign(data, chatPlayerFields(card));
+    }
     const nextPersonaCharacterId =
       data.personaCharacterId === undefined ? existing.personaCharacterId : data.personaCharacterId;
     if ((data.mode ?? existing.mode) === "game" && nextPersonaCharacterId) {
@@ -1661,6 +1720,19 @@ export async function chatsRoutes(app: FastifyInstance) {
       if (!(await isValidCharacterIdentity(app.db, data.personaCharacterId))) {
         return reply.status(400).send({ error: "Selected character identity is invalid or unavailable." });
       }
+    }
+    // A new player pick, or a chat turning into a Game, must name a card from Personas. A Game whose player was
+    // moved to Characters since keeps playing until either changes.
+    const touchesPlayer = data.personaId !== undefined || data.personaCharacterId !== undefined;
+    const nextPlayer = touchesPlayer
+      ? chatPlayerCardId({ personaId: data.personaId, personaCharacterId: data.personaCharacterId })
+      : chatPlayerCardId(existing);
+    if (
+      (data.mode ?? existing.mode) === "game" &&
+      (touchesPlayer || (data.mode !== undefined && data.mode !== existing.mode)) &&
+      !(await isGamePlayerCard(app.db, nextPlayer))
+    ) {
+      return reply.status(400).send({ error: "Only a card from Personas can be the Game player." });
     }
     let roleplayTrackerCharacterIdsToSeed: string[] = [];
     // Characters added to an existing chat need the same card-variable defaults
@@ -3141,24 +3213,29 @@ export async function chatsRoutes(app: FastifyInstance) {
     );
   });
 
-  // Export memory-recall chunks for this chat so they can be imported into another chat.
-  app.get<{ Params: { id: string } }>("/:id/memories/export", async (req, reply) => {
-    const chat = await storage.getById(req.params.id);
-    if (!chat) return notFound(reply, "Chat not found");
-
-    const chunks = await app.db
+  /** A chat's Memory Recall chunks in story order, for its Memory Recall export and its native chat file. */
+  const listMemoryRecallChunks = (chatId: string) =>
+    app.db
       .select({
         content: memoryChunks.content,
         embedding: memoryChunks.embedding,
         embeddingSpaceId: memoryChunks.embeddingSpaceId,
         messageCount: memoryChunks.messageCount,
+        sourceChatId: memoryChunks.sourceChatId,
         firstMessageAt: memoryChunks.firstMessageAt,
         lastMessageAt: memoryChunks.lastMessageAt,
         createdAt: memoryChunks.createdAt,
       })
       .from(memoryChunks)
-      .where(eq(memoryChunks.chatId, req.params.id))
+      .where(eq(memoryChunks.chatId, chatId))
       .orderBy(memoryChunks.firstMessageAt);
+
+  // Export memory-recall chunks for this chat so they can be imported into another chat.
+  app.get<{ Params: { id: string } }>("/:id/memories/export", async (req, reply) => {
+    const chat = await storage.getById(req.params.id);
+    if (!chat) return notFound(reply, "Chat not found");
+
+    const chunks = await listMemoryRecallChunks(req.params.id);
 
     const payload: ChatMemoryRecallExportPayload = {
       sourceChat: {
@@ -3256,9 +3333,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         existingKeys.add(key);
       }
 
-      for (let i = 0; i < rowsToInsert.length; i += MEMORY_RECALL_IMPORT_BATCH_SIZE) {
-        await app.db.insert(memoryChunks).values(rowsToInsert.slice(i, i + MEMORY_RECALL_IMPORT_BATCH_SIZE));
-      }
+      await insertMemoryChunks(app.db, rowsToInsert);
 
       if (replace && existingChunkIds.length > 0) {
         for (let i = 0; i < existingChunkIds.length; i += MEMORY_RECALL_IMPORT_BATCH_SIZE) {
@@ -3691,17 +3766,13 @@ export async function chatsRoutes(app: FastifyInstance) {
     }
 
     const { scope, sourcePersonaId, sourcePersonaSource } = parsed.data;
-    if (!chat.personaId && !chat.personaCharacterId) {
+    // The chat's player card, from either library (#10015, D5): a persona moved to Characters still counts.
+    const playerId = chatPlayerCardId(chat);
+    if (!playerId) {
       return reply.status(400).send({ error: "Select a persona before updating historical messages." });
     }
-    if (chat.personaId) {
-      const personas = await createCharactersStorage(app.db).listPersonas();
-      if (!personas.some((persona) => persona.id === chat.personaId)) {
-        return reply.status(400).send({ error: "Selected persona is invalid or unavailable." });
-      }
-    }
-    if (chat.personaCharacterId && !(await isValidCharacterIdentity(app.db, chat.personaCharacterId))) {
-      return reply.status(400).send({ error: "Selected character identity is invalid or unavailable." });
+    if (!(await createCharactersStorage(app.db).getById(playerId))) {
+      return reply.status(400).send({ error: "Selected persona is invalid or unavailable." });
     }
     return withAvatarFileLifecycleLock(async () => {
       const targetSnapshot = await buildPersonaSnapshotForChat(app, chat);
@@ -4407,14 +4478,7 @@ export async function chatsRoutes(app: FastifyInstance) {
             personaName = identity.name;
             personaDescription = cardPromptText(identity.description);
 
-            personaFields = {
-              example: cardPromptText(identity.mesExample),
-              personality: cardPromptText(identity.personality),
-              scenario: cardPromptText(identity.scenario),
-              backstory: cardPromptText(identity.backstory),
-              appearance: cardPromptText(identity.appearance),
-              publicFace: cardPromptText(identity.publicFace),
-            };
+            personaFields = personaPromptFields(identity);
           }
 
           const personaStats = (() => {
@@ -4912,6 +4976,7 @@ export async function chatsRoutes(app: FastifyInstance) {
                   publicFace: cardPromptText(charData.extensions?.publicFace),
                   example: cardPromptText(charData.mes_example),
                   systemPrompt: cardPromptText(charData.system_prompt),
+                  outfit: activeWardrobeOutfitText(charData),
                 },
               };
               const resolveCharacterMacros = (value: string) => resolveMacros(value, characterMacroContext);
@@ -5173,28 +5238,6 @@ export async function chatsRoutes(app: FastifyInstance) {
     },
   );
 
-  /** A deleted swipe leaves a game's record of that turn's tellings (#6774) counted as the message's
-   *  swipes are. The swipe is gone either way, so a failure here drops the record rather than leave
-   *  it pointing at the wrong tellings. */
-  const forgetInventoryTelling = async (
-    chatId: string,
-    messageId: string,
-    removed: number,
-    wasShown: boolean,
-    shown: number,
-  ) => {
-    try {
-      await removeGameInventoryTelling(app.db, chatId, messageId, removed, wasShown, shown);
-    } catch (err) {
-      logger.error(err, "[chats] Could not update the inventory for swipe %d of %s", removed, messageId);
-      // Without the record a later telling adds on top instead of starting the turn again, which
-      // is how every turn behaved before it; stale indexes could show the wrong telling's stacks.
-      await storage
-        .patchMetadata(chatId, { gameInventoryTurn: null })
-        .catch((clearErr) => logger.error(clearErr, "[chats] Could not drop the inventory record of %s", messageId));
-    }
-  };
-
   /**
    * #9999: deleting swipe `from` of a message renumbers the swipes after it, so agents still working for that swipe or
    * a later one would write their lore under a number that is gone or now names another swipe. They are cancelled,
@@ -5275,18 +5318,11 @@ export async function chatsRoutes(app: FastifyInstance) {
         if (!(await cancelAgentRunsFromSwipe(req.params.chatId, req.params.messageId, index))) {
           return generationRunning(reply);
         }
+        // Storage moves every per-swipe record with the swipes, the game's inventory tellings included.
         const updated = await storage.removeSwipe(req.params.messageId, index);
         if (!updated) {
           return notFound(reply, "Message not found");
         }
-
-        await forgetInventoryTelling(
-          req.params.chatId,
-          req.params.messageId,
-          index,
-          (previous?.activeSwipeIndex ?? 0) === index,
-          updated.activeSwipeIndex ?? 0,
-        );
         return updated;
       });
     },
@@ -5316,14 +5352,9 @@ export async function chatsRoutes(app: FastifyInstance) {
         if (!(await cancelAgentRunsFromSwipe(req.params.chatId, req.params.messageId, keepIndex === 0 ? 1 : 0))) {
           return generationRunning(reply);
         }
-        let shown = message.activeSwipeIndex ?? 0;
         for (const swipe of [...swipes].sort((a: any, b: any) => b.index - a.index)) {
           if (swipe.index === keepIndex) continue;
-          const updated = await storage.removeSwipe(req.params.messageId, swipe.index);
-          if (!updated) continue;
-          const wasShown = shown === swipe.index;
-          shown = updated.activeSwipeIndex ?? 0;
-          await forgetInventoryTelling(req.params.chatId, req.params.messageId, swipe.index, wasShown, shown);
+          await storage.removeSwipe(req.params.messageId, swipe.index);
         }
         return storage.getMessage(req.params.messageId);
       });
@@ -5333,46 +5364,16 @@ export async function chatsRoutes(app: FastifyInstance) {
   // Set active swipe
   app.put<{ Params: { chatId: string; messageId: string } }>(
     "/:chatId/messages/:messageId/active-swipe",
-    async (req) => {
+    async (req, reply) => {
       const { index } = req.body as { index: number };
       return withChatSwipeSelectionQueue(req.params.chatId, async () => {
-        const previous = await storage.getMessage(req.params.messageId);
-        const updated = await storage.setActiveSwipe(req.params.messageId, index);
-        // A Game Mode inventory follows the telling that is shown, as long as nothing changed it since
-        // the telling left it (#6774). Only a game that remembers a turn has anything to switch.
-        if (updated && previous && (previous.activeSwipeIndex ?? 0) !== index) {
-          try {
-            const chat = await storage.getById(req.params.chatId);
-            let meta: Record<string, unknown> = {};
-            try {
-              meta = typeof chat?.metadata === "string" ? JSON.parse(chat.metadata) : (chat?.metadata ?? {});
-            } catch {
-              meta = {};
-            }
-            // Null when the stacks changed since that telling: then they are left as the player has
-            // them, on purpose. Only a failure to read or save lands in the catch.
-            if (readGameInventoryTurn(meta.gameInventoryTurn)?.messageId === req.params.messageId) {
-              await switchGameInventoryTelling(
-                app.db,
-                req.params.chatId,
-                req.params.messageId,
-                previous.activeSwipeIndex ?? 0,
-                index,
-              );
-            }
-          } catch (err) {
-            // The inventory could not follow, so the telling is put back rather than shown without it,
-            // unless the player has picked another one since, which is theirs to keep.
-            logger.error(err, "[chats] Could not switch the inventory to swipe %d of %s", index, req.params.messageId);
-            const now = await storage.getMessage(req.params.messageId).catch(() => null);
-            if ((now?.activeSwipeIndex ?? 0) === index) {
-              await storage.setActiveSwipe(req.params.messageId, previous.activeSwipeIndex ?? 0).catch((restoreErr) => {
-                logger.error(restoreErr, "[chats] Could not put swipe %s back", req.params.messageId);
-              });
-            }
-            throw err;
-          }
+        // The chat's queue only covers the message when it is this chat's.
+        const message = await storage.getMessage(req.params.messageId);
+        if (!message || message.chatId !== req.params.chatId) {
+          return notFound(reply, "Message not found");
         }
+        // Storage switches what follows the shown swipe, the game's inventory included (#6774).
+        const updated = await storage.setActiveSwipe(req.params.messageId, index);
         return updated;
       });
     },
@@ -5657,7 +5658,9 @@ export async function chatsRoutes(app: FastifyInstance) {
       metadata,
       collectExportJournalNpcNames(metadata, charNameMap),
     );
-    const persona = await buildPersonaSnapshotForChat(app, chat);
+    // One read of the player for the snapshot and the prompt fields, so {{personaOutfit}} reads like generation's.
+    const exportIdentity = await resolveChatUserIdentity(createCharactersStorage(app.db), chat);
+    const persona = exportIdentity ? personaSnapshotFromIdentity(exportIdentity) : null;
     // A game's world travels as its snapshot (worldgen W11), so the imported game plays in the same world.
     const worldSnapshotText = chat.mode === "game" ? await createGameWorldSnapshotsStorage(app.db).raw(chat.id) : null;
     // A stored snapshot that does not read is left out, so the rest of the chat still exports.
@@ -5680,12 +5683,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       characterIds: exportCharacterIds,
       personaName: persona?.name ?? "User",
       personaDescription: cardPromptText(persona?.description),
-      personaFields: {
-        personality: cardPromptText(persona?.personality),
-        scenario: cardPromptText(persona?.scenario),
-        backstory: cardPromptText(persona?.backstory),
-        appearance: cardPromptText(persona?.appearance),
-      },
+      personaFields: exportIdentity ? personaPromptFields(exportIdentity) : undefined,
       groupScenarioOverrideText:
         typeof metadata.groupScenarioText === "string" && metadata.groupScenarioText.trim()
           ? metadata.groupScenarioText.trim()
@@ -5797,6 +5795,20 @@ export async function chatsRoutes(app: FastifyInstance) {
       chat.mode === "roleplay" && !range
         ? await createAdvancedMemoryService(app.db).exportTransferRecords(chat.id, exportedMessages)
         : [];
+    // Memory Recall's chunks go as text, and the importing install makes their vectors. An excerpt leaves them out.
+    const memoryRecallChunks = range
+      ? []
+      : (await listMemoryRecallChunks(chat.id)).map(
+          ({ content, messageCount, sourceChatId, firstMessageAt, lastMessageAt, createdAt }) =>
+            ({
+              content,
+              messageCount,
+              firstMessageAt,
+              lastMessageAt,
+              createdAt,
+              ...(sourceChatId ? { sourceChatId } : {}),
+            }) satisfies ChatTranscriptMemoryChunk,
+        );
     const lines: string[] = [
       JSON.stringify({
         user_name: persona?.name ?? "User",
@@ -5812,7 +5824,12 @@ export async function chatsRoutes(app: FastifyInstance) {
                 ...jsonlMetadata,
                 mode: chat.mode,
                 spatialContextHistory,
+                // The cast by id and name, so an import, here or on another install, links the same characters.
+                ...(chat.mode === "roleplay"
+                  ? { characters: charIds.map((id) => ({ id, name: charNameMap.get(id) ?? "" })) }
+                  : {}),
                 ...(advancedMemoryTransfer.length ? { advancedMemoryTransfer } : {}),
+                ...(memoryRecallChunks.length ? { memoryRecallChunks } : {}),
                 ...(worldSnapshot !== undefined ? { gameWorldSnapshot: worldSnapshot } : {}),
               },
             },

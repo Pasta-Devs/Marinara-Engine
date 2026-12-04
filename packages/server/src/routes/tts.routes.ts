@@ -765,8 +765,12 @@ export function ttsRunsLocally(cfg: Pick<TTSConfig, "source" | "baseUrl">): bool
   return cfg.source === "builtin" || cfg.source === "pockettts" || isLocalInferenceBaseUrl(configuredBaseUrl(cfg));
 }
 
+/**
+ * Whether speech and the voice list may reach this machine or the local network. PocketTTS and OpenAI-compatible
+ * servers (Kokoro, AllTalk: the Own speech server) may without TTS_LOCAL_URLS_ENABLED (#10193); others need the flag.
+ */
 function allowLocalTtsUrl(cfg: TTSConfig) {
-  return cfg.source === "pockettts" || isTtsLocalUrlsEnabled();
+  return cfg.source === "pockettts" || cfg.source === "openai" || isTtsLocalUrlsEnabled();
 }
 
 /** An OpenAI-compatible speech address on this computer answers like a custom chat address does. */
@@ -794,6 +798,21 @@ function nanoGptApiRoot(baseUrl: string) {
 function nanoGptV1BaseUrl(baseUrl: string) {
   const root = nanoGptApiRoot(baseUrl);
   return root.endsWith("/v1") ? root : `${root}/v1`;
+}
+
+/**
+ * A request URL on an OpenAI-compatible voice server (#10193). Its address may be the API root (`…/v1`) or the whole
+ * `/audio/speech` endpoint: that ending comes off, `path` goes on, and the query string stays. So `/audio/speech`
+ * gives a whole endpoint back as typed, and the voice and model lists ask the same server.
+ */
+export function openAiVoiceUrl(address: string, path: string): string {
+  const queryAt = address.search(/[?#]/u);
+  const root = queryAt < 0 ? address : address.slice(0, queryAt);
+  const query = queryAt < 0 ? "" : address.slice(queryAt);
+  // A loop, not /\/+$/: that regex backtracks quadratically on a long run of slashes (CodeQL js/polynomial-redos).
+  let end = root.length;
+  while (end > 0 && root.charCodeAt(end - 1) === 47) end--;
+  return `${root.slice(0, end).replace(/\/audio\/speech$/iu, "")}${path}${query}`;
 }
 
 function pocketTtsV1BaseUrl(baseUrl: string) {
@@ -1314,7 +1333,7 @@ async function fetchProviderVoices(cfg: TTSConfig): Promise<TTSVoicesResponse> {
     return voices.length > 0 ? responseFromVoiceOptions(cfg.source, voices, true) : fallbackVoices(cfg.source);
   }
 
-  const res = await safeFetch(`${base}/audio/voices`, {
+  const res = await safeFetch(openAiVoiceUrl(base, "/audio/voices"), {
     headers: openAiHeaders(cfg.apiKey),
     signal: AbortSignal.timeout(10_000),
     policy: {
@@ -1723,7 +1742,7 @@ export async function ttsRoutes(app: FastifyInstance) {
           ? `${base}/tts`
           : cfg.source === "elevenlabs"
             ? `${elevenLabsApiRoot(base)}/v1/text-to-speech/${encodeURIComponent(requestVoice)}?output_format=mp3_44100_128`
-            : `${base}/audio/speech`;
+            : openAiVoiceUrl(base, "/audio/speech");
     const providerText =
       cfg.source === "elevenlabs" || nanoGptElevenLabsModel ? buildElevenLabsTextInput(text, tone, model) : text;
     const elevenLabsLanguageCode = cfg.elevenLabsLanguageCode?.trim();

@@ -96,6 +96,8 @@ export const LOREBOOK_ENTRY_IMAGE_PATH_PATTERN =
 export const lorebookEntryImageSchema = z.object({
   path: z.string().regex(LOREBOOK_ENTRY_IMAGE_PATH_PATTERN),
   caption: z.string().max(500).default(""),
+  /** Wardrobe Outfit pictures (#10229): the clothes are worn by someone else, so NovelAI V5 gets only the outfit. */
+  outfitOnly: z.literal(true).optional().catch(undefined),
 });
 
 const lorebookGeneratedBySchema = z

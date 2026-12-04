@@ -467,6 +467,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     activeChatId,
   );
   const { characterNameById, personaById, connectionById, data } = useOmnibarEntityRows({
+    activeChat,
     chats: chats.data,
     characters: characters.data,
     personas: personas.data,
@@ -1149,6 +1150,17 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     if (!shell || shell.hasAttribute("inert") || (panelRef.current && shell.contains(panelRef.current))) return;
     shell.setAttribute("inert", "");
     return () => shell.removeAttribute("inert");
+  }, [companion]);
+  // #10139: while she or search is a modal, the app's ambient loops under the backdrop hold still (styles/mari.css,
+  // styles/globals.css). A flag on <html>, not body:has(): a :not() inside :has() re-styled the whole page on every
+  // keystroke.
+  useEffect(() => {
+    if (companion) return;
+    const root = document.documentElement;
+    root.dataset.marinaraOmnibarModal = "true";
+    return () => {
+      delete root.dataset.marinaraOmnibarModal;
+    };
   }, [companion]);
   // K6: fire once per open, the first time the results pane actually paints
   // (opening straight into Mari's pane has no results list to time).

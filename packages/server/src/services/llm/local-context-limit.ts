@@ -1,3 +1,4 @@
+import { chatRequestBaseUrl } from "@marinara-engine/shared";
 import { isProviderLocalUrlsEnabled } from "../../config/runtime-config.js";
 import { isLocalInferenceBaseUrl } from "../../middleware/ip-allowlist.js";
 import { safeFetch } from "../../utils/security.js";
@@ -122,7 +123,7 @@ export async function fetchLocalContextLimit(
   connection: LocalConnection & { apiKey: string; model?: string | null },
 ): Promise<number | null> {
   if (!canRefreshLocalContext(connection)) return null;
-  const root = localServerRoot(connection.baseUrl!);
+  const root = localServerRoot(chatRequestBaseUrl(connection.provider, connection.baseUrl!));
   if (!root) return null;
   const model = connection.model?.trim() ?? "";
   // llama.cpp, KoboldCpp, TabbyAPI, text-generation-webui, then Ollama and LM Studio; each answers only its own.
@@ -164,7 +165,7 @@ export async function resolveLoadedLocalModel(
   connection: LocalConnection & { apiKey: string },
 ): Promise<string | null> {
   if (!canRefreshLocalContext(connection)) return null;
-  const root = localServerRoot(connection.baseUrl!);
+  const root = localServerRoot(chatRequestBaseUrl(connection.provider, connection.baseUrl!));
   if (!root) return null;
   const cached = loadedModelCache.get(root);
   if (cached && Date.now() - cached.at < LOADED_MODEL_TTL_MS) return cached.name;
@@ -195,7 +196,7 @@ export async function resolveLoadedLocalModel(
  */
 export function localAbortAddress(connection: LocalConnection): string | null {
   if (!canRefreshLocalContext(connection)) return null;
-  const root = localServerRoot(connection.baseUrl!);
+  const root = localServerRoot(chatRequestBaseUrl(connection.provider, connection.baseUrl!));
   return root ? `${root}/api/extra/abort` : null;
 }
 

@@ -419,11 +419,6 @@ const presetEditorSource = readFileSync(
   join(repositoryRoot, "packages/client/src/components/presets/PresetEditor.tsx"),
   "utf8",
 );
-assert.match(
-  presetEditorSource,
-  /useLayoutEffect\(\(\) => \{\s*currentPresetIdRef\.current = presetId;\s*\}, \[presetId\]\)/u,
-  "quick preset copy ownership updates only after the selected preset commits",
-);
 assert.equal(
   presetEditorSource.match(/showMarkdownPreview/gu)?.length,
   3,

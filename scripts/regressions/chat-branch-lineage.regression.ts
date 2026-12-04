@@ -543,9 +543,18 @@ try {
   assert.equal(preparedTranscript.statusCode, 200);
   const importedPrepared = await importSTChat(preparedTranscript.body, db, { mode: "roleplay" });
   assert.equal(importedPrepared.success, true);
-  const importedPreparedStatus = await memoryService.status(importedPrepared.chatId!);
-  assert.equal(importedPreparedStatus.job.status, "idle", "transcript imports still require their own preparation");
-  assert.equal(importedPreparedStatus.settings.knowledgeConfirmed, false);
+  // The import keeps the exported preparation; it indexes the memories in the background, as Reindex does.
+  let importedPreparedStatus = await memoryService.status(importedPrepared.chatId!);
+  for (
+    let attempt = 0;
+    attempt < 100 && (!importedPreparedStatus.job.id || importedPreparedStatus.job.status === "running");
+    attempt++
+  ) {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    importedPreparedStatus = await memoryService.status(importedPrepared.chatId!);
+  }
+  assert.equal(importedPreparedStatus.job.status, "ready", "a transcript import recalls without preparing again");
+  assert.equal(importedPreparedStatus.settings.knowledgeConfirmed, true);
 
   await chatStorage.updateMessageContent(preparedMessages[0].id, "The earlier compass source was edited.");
   const editedSourceBranchResponse = await app.inject({

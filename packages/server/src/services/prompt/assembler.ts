@@ -78,6 +78,7 @@ import {
   MAX_REFERENCED_CHARACTERS,
   MAX_REFERENCED_PERSONAS,
   nameReferencedCards,
+  personaScanValues,
   type CardSource,
   type IndividualCardTurns,
   type ReferencedCardBlock,
@@ -458,7 +459,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
   // Answered before assembly by the route; every context derived from this one,
   // including each character's in a group block, carries them.
   if (input.decisions) macroCtx.decisions = input.decisions;
-  const personaReferenceSources = Object.values(input.personaFields ?? {}).filter(
+  const personaReferenceSources = personaScanValues(input.personaFields).filter(
     (value): value is string => typeof value === "string",
   );
   const activeCharacterReferenceSources = (macroCtx.characterProfiles ?? []).flatMap((profile) =>
@@ -1039,6 +1040,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     markerCtx.impersonatePublicFaces,
     cardTexts,
     input.groupCharacterIds ?? input.characterIds,
+    input.lorebookScanMessages ?? input.chatMessages,
   );
   if (characterAdvancedPromptEntries.length > 0) {
     allDepthEntries.push(characterAdvancedPromptEntries);

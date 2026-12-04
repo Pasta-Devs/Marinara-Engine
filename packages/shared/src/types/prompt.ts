@@ -14,6 +14,40 @@ export function isStockMarinaraUniversalPreset(preset: { systemKey?: unknown }):
 }
 
 /**
+ * What restoring the built-in preset's defaults moved stored selections to: per variable, each option's old text
+ * and the text it now has (the option kept its id). Empty when no option text changed.
+ */
+export type PresetChoiceRemaps = Array<[variableName: string, Array<[from: string, to: string]>]>;
+
+/**
+ * Stored selections with each moved option text replaced (`remaps`: per variable, old text to new), or null when
+ * none moved. Empty (OFF) and unknown values stay. The server moves what it stores with it and the client what a
+ * tab holds, so both move the same way.
+ */
+export function remapPresetChoices<T extends Record<string, unknown>>(
+  choices: T,
+  remaps: ReadonlyMap<string, ReadonlyMap<string, string>>,
+): T | null {
+  let changed = false;
+  const remap = (variableName: string, item: unknown) => {
+    const next = typeof item === "string" && item ? remaps.get(variableName)?.get(item) : undefined;
+    if (next === undefined) return item;
+    changed = true;
+    return next;
+  };
+  const remapped = Object.fromEntries(
+    Object.entries(choices).map(([variableName, selected]) => [
+      variableName,
+      Array.isArray(selected) ? selected.map((item) => remap(variableName, item)) : remap(variableName, selected),
+    ]),
+  );
+  return changed ? (remapped as T) : null;
+}
+
+/** The built-in preset as Restore defaults (or deleting it) left it. */
+export type RestoredStockPreset = PromptPreset & { choiceRemaps: PresetChoiceRemaps };
+
+/**
  * Peek prompt only, never sent: where a block injected at a depth (the Author's Note, a World Info @depth entry)
  * sits inside a final message that post-processing merged it into.
  */

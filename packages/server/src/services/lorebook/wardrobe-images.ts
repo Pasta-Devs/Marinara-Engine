@@ -1,4 +1,4 @@
-import type { LorebookEntryImage } from "@marinara-engine/shared";
+import { activeWardrobeReferenceImages, type LorebookEntryImage } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import {
   decodeLorebookImages,
@@ -6,6 +6,7 @@ import {
   embedCharacterBookImages,
   embedLorebookImages,
   LOREBOOK_EXPORT_IMAGE_MAX_BYTES,
+  readLorebookImageDataUrl,
   saveDecodedLorebookImages,
 } from "./lorebook-images.js";
 
@@ -93,6 +94,49 @@ export async function restoreWardrobeImages(data: CardData | null | undefined): 
     throw error;
   }
   return restored;
+}
+
+/**
+ * The first readable picture of the Form a chat-projected card wears, or null (#10239). The Illustrator's rule: a worn
+ * Form's picture takes the wearer's main slot; an Outfit picture never replaces the avatar.
+ */
+export async function readWornFormReferenceImage(data: unknown): Promise<{ base64: string } | null> {
+  let card = data;
+  if (typeof card === "string") {
+    try {
+      card = JSON.parse(card);
+    } catch {
+      return null;
+    }
+  }
+  const form = activeWardrobeReferenceImages(card).find((item) => item.mode === "transformation");
+  for (const image of form?.images ?? []) {
+    const dataUrl = await readLorebookImageDataUrl(image.path);
+    if (dataUrl) return { base64: dataUrl.slice(dataUrl.indexOf(",") + 1) };
+  }
+  return null;
+}
+
+/**
+ * A flat persona export row with its wardrobe as an object and the item pictures embedded (#10239), like a character
+ * card's (`embedCardReferenceImages`). The row may carry the storage column's JSON string; an unreadable one is left
+ * as it was.
+ */
+export async function embedExportedWardrobeImages<T extends Record<string, unknown>>(
+  row: T,
+  exportBudget = { remainingBytes: LOREBOOK_EXPORT_IMAGE_MAX_BYTES },
+): Promise<T> {
+  let wardrobe = row.wardrobe;
+  if (typeof wardrobe === "string") {
+    try {
+      wardrobe = JSON.parse(wardrobe);
+    } catch {
+      return row;
+    }
+  }
+  if (!wardrobe || typeof wardrobe !== "object" || Array.isArray(wardrobe)) return row;
+  const embedded = await embedWardrobeImages({ extensions: { wardrobe } }, exportBudget);
+  return { ...row, wardrobe: embedded.extensions.wardrobe };
 }
 
 /** Rolls back the pictures `restoreWardrobeImages` wrote, for an import that failed after it. */

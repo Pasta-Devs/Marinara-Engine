@@ -9,6 +9,7 @@ import type {
 export type CharacterMap = Map<
   string,
   {
+    library?: "character" | "persona";
     name: string;
     /** Conversation-only cosmetic display name (extensions.convoDisplayName). */
     convoDisplayName?: string;
@@ -32,6 +33,7 @@ export type CharacterMap = Map<
 >;
 
 export type PersonaInfo = {
+  library?: "character" | "persona";
   id?: string;
   source?: "persona" | "character";
   name: string;

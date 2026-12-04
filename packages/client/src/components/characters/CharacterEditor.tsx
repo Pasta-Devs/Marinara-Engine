@@ -135,6 +135,7 @@ import { CharacterVoicePicker } from "./CharacterVoicePicker";
 import { NameAliasesSection } from "../ui/NameAliasesSection";
 import {
   ArrowDown,
+  ArrowRightLeft,
   ArrowUp,
   User,
   IdCard,
@@ -232,6 +233,7 @@ import { CardExportDialog } from "./CardExportDialog";
 import { useEditorSections } from "../../hooks/use-editor-sections";
 import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mari-editor-fields";
 import { useEditorLeaveSave } from "../../hooks/use-editor-leave-save";
+import { useMoveCard } from "../../hooks/use-move-card";
 import { LazyEditorSection } from "../ui/LazyEditorSection";
 import { leaveWithoutSaving } from "../../lib/editor-leave";
 import { EditorSectionAnchor, EditorSectionJumps } from "../ui/EditorSectionJumps";
@@ -272,6 +274,7 @@ import {
   type RPGStatsConfig,
   type RPGStatPool,
   syncRpgHpFromPools,
+  PROFESSOR_MARI_ID,
 } from "@marinara-engine/shared";
 import { parseTrackerCardColorConfig, serializeTrackerCardColorConfig } from "../../lib/tracker-card-colors";
 import {
@@ -586,6 +589,7 @@ export function CharacterEditor() {
   const removeAvatar = useRemoveAvatar();
   const deleteCharacter = useDeleteCharacter();
   const duplicateCharacter = useDuplicateCharacter();
+  const moveCard = useMoveCard();
   const createPersona = useCreatePersona();
   const uploadPersonaAvatar = useUploadPersonaAvatar();
   const uploadCharacterSheet = useUploadCharacterGalleryImage(characterId ?? "");
@@ -1622,6 +1626,17 @@ export function CharacterEditor() {
       onSelect: () => setExportDialogOpen(true),
     },
     ...cardUpdate.menuItems,
+    // The same card, filed under Personas (#10015, D4c). Professor Mari stays a character.
+    ...(characterId && characterId !== PROFESSOR_MARI_ID
+      ? [
+          {
+            label: localizeUi("ui.cards.move.toPersonas"),
+            icon: <ArrowRightLeft size="0.75rem" />,
+            disabled: saving,
+            onSelect: () => void moveCard({ id: characterId, name: formData.name, from: "character" }),
+          },
+        ]
+      : []),
     {
       label: localizeUi("ui.characters.charactereditor.importCharacterAsPersona"),
       icon: <UserPlus size="0.75rem" />,

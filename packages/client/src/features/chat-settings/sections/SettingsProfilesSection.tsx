@@ -194,6 +194,8 @@ export function SettingsProfilesSection({
       profileBuilder === "new"
         ? {
             ...snapshotCurrentPresetSettings(),
+            // The chat's persona only: playing a character from a profile isn't a feature yet. A persona moved to
+            // Characters keeps its id here, and applying files it by its library (#10015, D5).
             ...(chat.personaId ? { personaId: chat.personaId } : {}),
             ...(activeLorebookIds.length ? { lorebookIds: [...activeLorebookIds] } : {}),
           }

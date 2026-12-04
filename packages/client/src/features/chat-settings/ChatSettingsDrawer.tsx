@@ -1,4 +1,6 @@
 import { useDomOrderFollowsCss } from "../../lib/dom-order-follows-css";
+import { withChatPersona, mergeCardsById } from "../../lib/chat-cards";
+import { useCardsByIds } from "../../hooks/use-chat-cards";
 import { ChatButtonLayoutSettings } from "./ChatButtonLayoutSettings";
 // ──────────────────────────────────────────────
 // Chat: Settings Drawer — per-chat configuration
@@ -175,6 +177,9 @@ import {
   parseGamePresetStorySettings,
   applyGamePresetStorySettings,
   resolveGameViolenceLevel,
+  isStockMarinaraUniversalPreset,
+  chatPlayerCardId,
+  lorebookLinkedToCards,
 } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
 import { showConfirmDialog } from "../../lib/app-dialogs";
@@ -206,7 +211,7 @@ import { useAdvancedMemoryStatus } from "../../hooks/use-advanced-memory";
 import { RoleplayMessagePreview } from "../../components/chat/ChatMessage";
 import { resolveChatContextBudget } from "../../lib/professor-mari-context-budget";
 import { CHAT_SETTINGS_SURFACES } from "./chat-settings-surfaces";
-import { useCharacters, usePersonas } from "../../hooks/use-characters";
+import { useCharacters, usePersona, usePersonas } from "../../hooks/use-characters";
 import { useLorebooks } from "../../hooks/use-lorebooks";
 import { useDefaultPreset, usePresetFull, usePresets } from "../../hooks/use-presets";
 import { useConnections } from "../../hooks/use-connections";
@@ -451,8 +456,6 @@ function getMusicProviderLabel(provider: MusicProvider): string {
   return provider === "spotify" ? "Spotify" : provider === "youtube" ? "YouTube" : "Custom";
 }
 
-const MARINARA_UNIVERSAL_PRESET_NAME = "Marinara's Universal Preset";
-const MARINARA_UNIVERSAL_PRESET_AUTHOR = "Marinara";
 
 const CLASSIC_CHAT_SETTINGS_ORDER = {
   settingsPresets: -1600,
@@ -674,7 +677,7 @@ export function ChatSettingsDrawer({
   const setTrackerPanelEnabled = useUIStore((s) => s.setTrackerPanelEnabled);
   const resetView = useFloatingWindowStore((s) => s.resetView);
 
-  const { data: allCharacters } = useCharacters({ includeBuiltIn: true });
+  const { data: libraryCharacters } = useCharacters({ includeBuiltIn: true });
   const { data: lorebooks } = useLorebooks();
   const { data: presets } = usePresets();
   const { data: defaultPromptPreset } = useDefaultPreset();
@@ -738,12 +741,9 @@ export function ChatSettingsDrawer({
   const { data: currentPromptPresetFull } = usePresetFull(isRoleplayMode ? (chat.promptPresetId ?? null) : null);
   const promptPresetOptionsLoaded = Array.isArray(presets);
   const promptPresetOptions = useMemo(() => (presets ?? []) as PromptPreset[], [presets]);
+  // Found by its key: the built-in preset can be renamed.
   const marinaraUniversalPromptPreset = useMemo(
-    () =>
-      promptPresetOptions.find(
-        (preset) =>
-          preset.name === MARINARA_UNIVERSAL_PRESET_NAME && preset.author === MARINARA_UNIVERSAL_PRESET_AUTHOR,
-      ) ?? null,
+    () => promptPresetOptions.find(isStockMarinaraUniversalPreset) ?? null,
     [promptPresetOptions],
   );
   const fallbackPromptPreset = useMemo(() => {
@@ -797,11 +797,22 @@ export function ChatSettingsDrawer({
   const { data: allPersonas } = usePersonas();
   const { data: agentConfigs } = useAgentConfigs();
   const { data: allChats } = useChats({ refetchOnMount: false });
-  const personas = useMemo(() => allPersonas ?? [], [allPersonas]);
+  // The player card from either library (#10015, D5). Only a player in Personas reads as a persona with this chat's
+  // field alternatives: a card moved to Characters must not come back into the Personas list.
+  const playerId = chatPlayerCardId(chat);
+  const personaPlayerId = playerId && allPersonas?.some((persona) => persona.id === playerId) ? playerId : null;
+  const { data: chatPersona } = usePersona(personaPlayerId, { inChat: true });
+  const personas = useMemo(() => withChatPersona(allPersonas, chatPersona), [allPersonas, chatPersona]);
 
   const chatCharIds: string[] = useMemo(
     () => getChatCharacterIds({ characterIds: chat.characterIds }),
     [chat.characterIds],
+  );
+
+  const chatCards = useCardsByIds(chatCharIds, open);
+  const allCharacters = useMemo(
+    () => mergeCardsById(libraryCharacters as Array<{ id: string; data: unknown }> | undefined, chatCards),
+    [libraryCharacters, chatCards],
   );
 
   // Creator-notes card CSS: the current per-chat mode (default "chat"), and
@@ -1155,7 +1166,7 @@ export function ChatSettingsDrawer({
     [onboardingCardQuestionTargets],
   );
 
-  const chatCharacterCount = allCharacters == null ? chatCharIds.length : chatCharacters.length;
+  const chatCharacterCount = libraryCharacters == null ? chatCharIds.length : chatCharacters.length;
 
   // Memoize character name parsing — avoids repeated JSON.parse per render
   const charInfoMap = useMemo(() => {
@@ -1453,16 +1464,14 @@ export function ChatSettingsDrawer({
         ) &&
         (lorebook.isGlobal ||
           activeLorebookIds.includes(lorebook.id) ||
-          lorebook.characterIds?.some((id) => chatCharIds.includes(id)) ||
-          (lorebook.characterId && chatCharIds.includes(lorebook.characterId)) ||
-          (chat.personaId && lorebook.personaIds?.includes(chat.personaId)) ||
-          (lorebook.personaId && lorebook.personaId === chat.personaId) ||
+          // Linked to the cast or the player by either link list, like the server's scope (#10015, D5).
+          lorebookLinkedToCards(lorebook, [...chatCharIds, playerId]) ||
           (lorebook.chatId && lorebook.chatId === chat.id)),
     );
   }, [
     activeLorebookIds,
     chat.id,
-    chat.personaId,
+    playerId,
     chatCharIds,
     gameLorebookKeeperEnabled,
     gameLorebookKeeperLorebookId,
@@ -1506,12 +1515,6 @@ export function ChatSettingsDrawer({
       );
     },
     [chat.id, isRoleplayMode, setChatSettingsSectionExpanded, updateChat],
-  );
-  const assignEditablePresetCopy = useCallback(
-    (presetId: string) => {
-      updateChat.mutate({ id: chat.id, promptPresetId: presetId });
-    },
-    [chat.id, updateChat],
   );
 
   const setConnection = (connectionId: string | null) => {
@@ -2257,7 +2260,7 @@ export function ChatSettingsDrawer({
       setOnboardingTemplateId(null);
       if (!personaId) return;
       try {
-        await updateChat.mutateAsync({ id: chat.id, personaId, personaCharacterId: null });
+        await updateChat.mutateAsync({ id: chat.id, playerCardId: personaId });
       } catch {
         toast.error(localizeUi("ui.characters.onboarding.selectFailed"));
         setShowPersonaPicker(true);
@@ -3433,7 +3436,6 @@ export function ChatSettingsDrawer({
                           <QuickPresetSectionsEditor
                             presetId={chat.promptPresetId}
                             parentChatHasLorebook={activeLorebooks.length > 0}
-                            onEditableCopyCreated={assignEditablePresetCopy}
                           />
                         </Suspense>
                       ) : null

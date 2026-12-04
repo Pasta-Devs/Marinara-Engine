@@ -7,7 +7,7 @@
  * Tags (#10142) copy the character Metadata tab's Tags field (WardrobeItemTags).
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronRight, Plus, Trash2 } from "lucide-react";
+import { ChevronRight, Plus, Star, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   WARDROBE_ITEM_DESCRIPTION_MAX,
@@ -18,6 +18,7 @@ import {
   type WardrobeItem,
   type SpriteFolder,
   type WardrobeMode,
+  wardrobeTriggerSubset,
 } from "@marinara-engine/shared";
 
 import { useSpriteCatalog } from "../../hooks/use-characters";
@@ -26,6 +27,7 @@ import { showConfirmDialog } from "../../lib/app-dialogs";
 import { cn, generateClientId } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { MacroTextarea } from "../ui/MacroTextarea";
+import { Checkbox } from "../ui/Checkbox";
 import { ReferenceImagesPanel } from "../ui/ReferenceImagesPanel";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { Select } from "../ui/Select";
@@ -205,6 +207,15 @@ function WardrobeItemField({
   if (nameDraft.trim().slice(0, WARDROBE_ITEM_NAME_MAX).trim() !== item.name) setNameDraft(item.name);
   const update = (patch: Partial<WardrobeItem>) =>
     props.onChange(props.items.map((entry) => (entry.id === item.id ? { ...entry, ...patch } : entry)));
+  // One default outfit per card (#10170): marking this one unmarks the rest.
+  const isDefault = outfit && item.default === true;
+  const toggleDefault = () =>
+    props.onChange(
+      props.items.map((entry) => {
+        const { default: _default, ...rest } = entry;
+        return entry.id === item.id && !isDefault ? { ...rest, default: true } : rest;
+      }),
+    );
   const changeName = (name: string) => {
     setNameDraft(name);
     update({ name: name.trim() });
@@ -296,6 +307,23 @@ function WardrobeItemField({
             {t(outfit ? "ui.cards.wardrobe.modeOutfit" : "ui.cards.wardrobe.modeTransformation")}
           </span>
         </div>
+        {outfit && (
+          // Precedent: the presets list's default star (PresetsPanel), at the editor's tap-target size, coloured from the
+          // theme's --warning token instead of its fixed yellow.
+          <button
+            type="button"
+            onClick={toggleDefault}
+            aria-pressed={isDefault}
+            aria-label={t("ui.cards.wardrobe.defaultLabel", { name: title })}
+            title={t(isDefault ? "ui.cards.wardrobe.defaultOn" : "ui.cards.wardrobe.defaultMake")}
+            className={cn(
+              "mari-editor-action inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg",
+              isDefault && "text-[var(--warning)]",
+            )}
+          >
+            <Star size="0.875rem" className={isDefault ? "fill-current" : ""} aria-hidden />
+          </button>
+        )}
         <button
           type="button"
           onClick={() => void remove()}
@@ -306,7 +334,7 @@ function WardrobeItemField({
           <Trash2 size="0.875rem" aria-hidden />
         </button>
       </div>
-      {!open && <WardrobeItemTagChips tags={item.tags ?? []} />}
+      {!open && <WardrobeItemTagChips tags={item.tags ?? []} triggerTags={outfit ? item.triggerTags : undefined} />}
       {open && (
         <>
           <div className="space-y-1.5 [--primary:var(--marinara-editor-accent)]">
@@ -314,7 +342,10 @@ function WardrobeItemField({
               variant="pill"
               label={t("ui.cards.wardrobe.modeLabel", { name: title })}
               value={item.mode}
-              onChange={(mode) => update({ mode })}
+              // A transformation is never the default outfit and takes no keywords.
+              onChange={(mode) =>
+                update(mode === "outfit" ? { mode } : { mode, default: undefined, triggerTags: undefined })
+              }
               items={[
                 { id: "outfit", label: t("ui.cards.wardrobe.modeOutfit") },
                 { id: "transformation", label: t("ui.cards.wardrobe.modeTransformation") },
@@ -323,6 +354,9 @@ function WardrobeItemField({
             <p className="text-xs text-[var(--muted-foreground)]">
               {t(outfit ? "ui.cards.wardrobe.modeOutfitHint" : "ui.cards.wardrobe.modeTransformationHint")}
             </p>
+            {isDefault && (
+              <p className="text-xs text-[var(--muted-foreground)]">{t("ui.cards.wardrobe.defaultHint")}</p>
+            )}
           </div>
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 text-xs">
@@ -425,7 +459,21 @@ function WardrobeItemField({
             tags={item.tags ?? []}
             suggestions={tagSuggestions}
             itemName={title}
-            onChange={(tags) => update({ tags: tags.length ? tags : undefined })}
+            onChange={(tags) => {
+              // Removing a tag removes its keyword too (#10176).
+              const triggerTags = wardrobeTriggerSubset(tags, item.triggerTags);
+              update({
+                tags: tags.length ? tags : undefined,
+                triggerTags: triggerTags.length ? triggerTags : undefined,
+              });
+            }}
+            {...(outfit
+              ? {
+                  triggerTags: item.triggerTags ?? [],
+                  onTriggerChange: (triggerTags: string[]) =>
+                    update({ triggerTags: triggerTags.length ? triggerTags : undefined }),
+                }
+              : {})}
           />
         </>
       )}
@@ -472,6 +520,34 @@ function WardrobeItemImages({
         onImagesChange((images) => images.map((image) => (image.path === path ? { ...image, caption } : image)))
       }
       onRemove={(path) => onImagesChange((images) => images.filter((image) => image.path !== path))}
+      renderImageExtra={
+        item.mode === "outfit"
+          ? (image) => (
+              <label className="flex min-h-11 items-center gap-2 text-xs">
+                <Checkbox
+                  checked={image.outfitOnly === true}
+                  disabled={busy}
+                  onChange={(event) => {
+                    const outfitOnly = event.target.checked;
+                    onImagesChange((images) =>
+                      images.map((entry) => {
+                        if (entry.path !== image.path) return entry;
+                        const { outfitOnly: _previous, ...rest } = entry;
+                        return outfitOnly ? { ...rest, outfitOnly: true } : rest;
+                      }),
+                    );
+                  }}
+                />
+                <span>
+                  {t("ui.cards.wardrobe.imageOutfitOnly")}
+                  <span className="block text-[var(--muted-foreground)]">
+                    {t("ui.cards.wardrobe.imageOutfitOnlyHelp")}
+                  </span>
+                </span>
+              </label>
+            )
+          : undefined
+      }
     />
   );
 }

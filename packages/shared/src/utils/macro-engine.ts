@@ -112,6 +112,11 @@ export interface MacroContext {
     scenario?: string;
     /** The persona's `<current_wardrobe>` lines (#10097), injected after the chat history; not a macro. */
     currentWardrobe?: string;
+    /**
+     * The persona's outfits with keyword tags (#10176) as JSON (`WardrobeTriggerCandidate[]`), matched against recent
+     * messages for `<current_wardrobe>`; a string like every persona field. Not a macro.
+     */
+    wardrobeTriggers?: string;
   };
   /** Conversation-mode-only fields for {{convo_display}}/{{char_about}}/{{persona_about}}/{{convo_behavior}}.
    *  Populated ONLY by the conversation prompt branch, so these macros resolve to ""

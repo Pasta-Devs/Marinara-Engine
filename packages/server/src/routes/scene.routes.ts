@@ -447,7 +447,7 @@ export async function sceneRoutes(app: FastifyInstance) {
     if (
       personaId !== undefined &&
       personaId !== null &&
-      (typeof personaId !== "string" || !(await chars.getPersona(personaId)))
+      (typeof personaId !== "string" || !(await chars.getPersona(personaId, origin.chat?.id)))
     ) {
       return { error: "The selected scene persona no longer exists" } as const;
     }

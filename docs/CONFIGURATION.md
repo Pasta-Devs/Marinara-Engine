@@ -183,7 +183,7 @@ By default, outbound requests to AI services, image services and webhooks refuse
 | --- | --- | --- |
 | `PROVIDER_LOCAL_URLS_ENABLED` | `false` | AI service URLs may reach private or LAN addresses. On by default on Android. |
 | `IMAGE_LOCAL_URLS_ENABLED` | `false` | Image service URLs may reach private or LAN addresses. Private result URLs must still match the service's exact origin. |
-| `TTS_LOCAL_URLS_ENABLED` | `false` | Text-to-speech URLs may reach private or LAN addresses. |
+| `TTS_LOCAL_URLS_ENABLED` | `false` | Text-to-speech URLs may reach private or LAN addresses. PocketTTS and OpenAI-compatible voice addresses work without it. |
 | `STT_LOCAL_URLS_ENABLED` | `false` | The Speech to text server URL may reach private or LAN addresses. A server on the same machine works without it. |
 | `DEEPLX_LOCAL_URLS_ENABLED` | `false` | DeepLX translation URLs may reach private or LAN addresses. |
 | `WEBHOOK_LOCAL_URLS_ENABLED` | `false` | Custom tool webhooks may reach private or LAN addresses. |

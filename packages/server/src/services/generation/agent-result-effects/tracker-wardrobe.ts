@@ -9,6 +9,7 @@ import {
   normalizeWardrobeItems,
   parseCardData,
   readChatWardrobePick,
+  WARDROBE_OUTFIT_OFF,
   readTrackerWardrobeChanges,
   resolveTrackerWardrobeSettings,
   setChatWardrobePick,
@@ -26,6 +27,8 @@ import type { AgentResultEffectDeps } from "./types.js";
 type Card = { id: string; name: string; nameAliases?: readonly string[] | null };
 type Slot = "outfit" | "form";
 
+/** The outfit-off state in pick comparisons (#10170): a Symbol, so no item id, "off" included, can equal it. */
+const OFF_STATE = Symbol("outfit off");
 /** What changed for one character: `itemName` null means the outfit came off, or the Form ended. */
 export type TrackerWardrobeChangeEvent = {
   characterId: string;
@@ -114,7 +117,15 @@ export async function applyTrackerWardrobeChanges(
   if (changes.length === 0) return [];
   try {
     const characters = createCharactersStorage(deps.trackers.db);
-    type Planned = { card: Card; slot: Slot; item: WardrobeItem | null; names: Map<string, string> };
+    type Planned = {
+      card: Card;
+      slot: Slot;
+      /** null clears the pick; "off" takes the default outfit off too (#10170). */
+      item: WardrobeItem | "off" | null;
+      /** The default outfit's name: what a cleared outfit pick wears (#10170). */
+      fallbackName: string | null;
+      names: Map<string, string>;
+    };
     const planned = new Map<string, Planned>();
     for (const change of changes) {
       const card = findEither(change.character, change.rawCharacter, (name) => findCard(target.cards, name));
@@ -155,10 +166,15 @@ export async function applyTrackerWardrobeChanges(
           );
           continue;
         }
+        // The soft default outfit (#10170) is what "no pick" wears: naming it clears the pick instead of saving the
+        // default as one, so it stays quiet (no <current_wardrobe> reminder). Taking the outfit off takes the default
+        // off too when the card has one, so the tracker's own Outfit line is what the character wears.
+        const fallback = slot === "outfit" ? (items.find((item) => item.default === true) ?? null) : null;
         planned.set(`${card.id}:${slot}`, {
           card,
           slot,
-          item: resolved === "off" ? null : resolved,
+          item: resolved === "off" ? (fallback ? "off" : null) : resolved.id === fallback?.id ? null : resolved,
+          fallbackName: fallback?.name ?? null,
           names: new Map(items.map((item) => [item.id, item.name])),
         });
       }
@@ -170,18 +186,32 @@ export async function applyTrackerWardrobeChanges(
     await deps.chats.patchMetadata(deps.chatId, (current) => {
       changed.length = 0;
       let next: Record<string, unknown> = current;
-      for (const { card, slot, item, names } of planned.values()) {
+      for (const { card, slot, item, fallbackName, names } of planned.values()) {
         const pick = readChatWardrobePick(next, "character", card.id);
-        const currentId = (slot === "outfit" ? pick?.outfitId : pick?.formId) ?? null;
-        const nextId = item?.id ?? null;
+        // Off is its own state (#10170), kept apart from an item whose id is "off"; null means the default outfit,
+        // if the card has one.
+        const currentId =
+          slot === "outfit" && pick?.outfitOff
+            ? OFF_STATE
+            : ((slot === "outfit" ? pick?.outfitId : pick?.formId) ?? null);
+        const nextId = item === "off" ? OFF_STATE : (item?.id ?? null);
         if (currentId === nextId) continue;
-        next = setChatWardrobePick(next, "character", card.id, slot, nextId);
+        next = setChatWardrobePick(
+          next,
+          "character",
+          card.id,
+          slot,
+          item === "off" ? WARDROBE_OUTFIT_OFF : (item?.id ?? null),
+        );
+        // A pick of a deleted item wears the default too, so it is named like no pick.
+        const nameOf = (id: string | typeof OFF_STATE | null) =>
+          id === OFF_STATE ? null : id ? (names.get(id) ?? fallbackName) : fallbackName;
         changed.push({
           characterId: card.id,
           characterName: card.name,
           slot,
-          itemName: item?.name ?? null,
-          previousName: currentId ? (names.get(currentId) ?? null) : null,
+          itemName: nameOf(nextId),
+          previousName: nameOf(currentId),
         });
       }
       // patchMetadata merges keys, so the last pick taken off writes an empty map; an unchanged chat writes nothing.

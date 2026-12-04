@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { logger } from "../../../packages/server/src/lib/logger.js";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
+import type { AddressInfo } from "node:net";
+import { availableParallelism, tmpdir } from "node:os";
 import { join } from "node:path";
 import { eq } from "../../../packages/server/src/db/file-query.js";
 import { createFileNativeDB } from "../../../packages/server/src/db/file-backed-store.js";
@@ -11,8 +14,12 @@ import {
   chunkAndEmbedMessages,
   embedMemoryRecallTexts,
   rebuildMemoryChunks,
+  recallMemories,
 } from "../../../packages/server/src/services/memory-recall.js";
+import { createChatsStorage } from "../../../packages/server/src/services/storage/chats.storage.js";
 import { createConnectionsStorage } from "../../../packages/server/src/services/storage/connections.storage.js";
+import { localEmbed } from "../../../packages/server/src/services/local-embedder.js";
+import { DATA_DIR } from "../../../packages/server/src/utils/data-dir.js";
 
 const dir = mkdtempSync(join(tmpdir(), "marinara-memory-revectorize-"));
 process.env.FILE_STORAGE_DIR = dir;
@@ -424,9 +431,295 @@ try {
     new RegExp(`${expectedSource.name} \\(text-embedding-3-small\\)`, "u"),
     "random chats deterministically resolve the first embedding-capable pool member by ID",
   );
+
+  // A chat's native JSONL export carries its Memory Recall chunks as text, and the import stores them as the chat's
+  // own and has this install's embedder (the default connection's, here a local stub) make their vectors, so recall
+  // works from the first reply. The chunker then carries on after the last imported chunk.
+  let embedderWorks = true;
+  let failedEmbeddings = 0;
+  const embedder = createServer(async (request, response) => {
+    const body: Buffer[] = [];
+    for await (const part of request) body.push(Buffer.from(part));
+    const input = JSON.parse(Buffer.concat(body).toString()).input as string[];
+    if (!embedderWorks) failedEmbeddings++;
+    response.setHeader("content-type", "application/json");
+    response.end(
+      JSON.stringify({
+        data: embedderWorks
+          ? input.map((text, index) => ({ index, embedding: text.includes("lighthouse") ? [1, 0] : [0, 1] }))
+          : [],
+      }),
+    );
+  });
+  await new Promise<void>((resolve) => embedder.listen(0, "127.0.0.1", resolve));
+  const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
+  const app = requireServer("fastify")();
+  try {
+    await connections.create({
+      ...connectionDefaults,
+      name: "Default with embeddings",
+      provider: "custom",
+      baseUrl: `http://127.0.0.1:${(embedder.address() as AddressInfo).port}/v1`,
+      isDefault: true,
+      useForRandom: false,
+      embeddingModel: "fixture",
+    });
+    const installSource = await resolveMemoryRecallEmbeddingSource(db, {});
+    assert.ok(installSource, "the default connection embeds");
+    const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
+    const { importSTChat } = await import("../../../packages/server/src/services/import/st-chat.importer.js");
+    const chatsStorage = createChatsStorage(db);
+    app.decorate("db", db);
+    await app.register(chatsRoutes, { prefix: "/api/chats" });
+    const names = { userName: "User", characterNames: {} };
+    const at = (second: number) => `2026-08-11T09:00:${String(second).padStart(2, "0")}.000Z`;
+    const source = (await chatsStorage.create({ name: "Lighthouse", mode: "conversation", characterIds: [] }))!;
+    await chatsStorage.createMessagesBatch(
+      source.id,
+      Array.from({ length: 12 }, (_, index) => ({
+        role: index % 2 ? ("assistant" as const) : ("user" as const),
+        characterId: null,
+        content: index < 5 ? `The lighthouse turn ${index}` : `Harbor turn ${index}`,
+        createdAt: at(index),
+      })),
+    );
+    await chunkAndEmbedMessages(db, source.id, names, {
+      embeddingSource: {
+        spaceId: "test:source-install",
+        label: "source install",
+        async embed(texts) {
+          return texts.map(() => [0.5, 0.5]);
+        },
+      },
+    });
+    await db.insert(memoryChunks).values({
+      id: "foreign-memory",
+      chatId: source.id,
+      sourceChatId: "other-chat",
+      content: "A lighthouse memory imported from another chat",
+      embedding: JSON.stringify([0.5, 0.5]),
+      embeddingSpaceId: "test:source-install",
+      messageCount: 5,
+      firstMessageAt: "2026-08-01T00:00:00.000Z",
+      lastMessageAt: "2026-08-01T00:00:04.000Z",
+      createdAt: "2026-08-01T00:00:05.000Z",
+    });
+
+    const exported = await app.inject({ method: "GET", url: `/api/chats/${source.id}/export?format=jsonl` });
+    assert.equal(exported.statusCode, 200, exported.body);
+    const file: string = exported.body;
+    const [headerLine, ...messageLines] = file.split("\n");
+    const carried = JSON.parse(headerLine!).chat_metadata.marinara_metadata.memoryRecallChunks;
+    assert.deepEqual(
+      carried.map((chunk: Record<string, unknown>) => [chunk.firstMessageAt, chunk.lastMessageAt, chunk.sourceChatId]),
+      [
+        ["2026-08-01T00:00:00.000Z", "2026-08-01T00:00:04.000Z", "other-chat"],
+        [at(0), at(4), undefined],
+        [at(5), at(9), undefined],
+      ],
+      "the export carries the chat's chunks in story order, and marks the one it imported",
+    );
+    assert.ok(
+      carried.every((chunk: Record<string, unknown>) => !("embedding" in chunk) && !("embeddingSpaceId" in chunk)),
+      "the file carries no vectors",
+    );
+    const firstId = JSON.parse(messageLines[0]!).marinara_message_id;
+    const lastId = JSON.parse(messageLines.at(-1)!).marinara_message_id;
+    const excerpt = await app.inject({
+      method: "GET",
+      url: `/api/chats/${source.id}/export?format=jsonl&startMessageId=${firstId}&endMessageId=${lastId}`,
+    });
+    assert.equal(
+      JSON.parse(excerpt.body.split("\n")[0]!).chat_metadata.marinara_metadata.memoryRecallChunks,
+      undefined,
+      "an excerpt leaves the chunks out",
+    );
+
+    const stored = async (chatId: string) =>
+      (await db.select().from(memoryChunks).where(eq(memoryChunks.chatId, chatId))).sort((left, right) =>
+        left.firstMessageAt.localeCompare(right.firstMessageAt),
+      );
+    const imported = async (content: string) => {
+      const result = await importSTChat(content, db);
+      assert.ok("chatId" in result && result.chatId, JSON.stringify(result));
+      return result.chatId;
+    };
+    const embedded = async (chatId: string) => {
+      for (let attempt = 0; attempt < 100 && (await stored(chatId)).some((chunk) => !chunk.embedding); attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      return stored(chatId);
+    };
+
+    const copyId = await imported(file);
+    const copyMessages = await chatsStorage.listMessages(copyId);
+    assert.deepEqual(
+      copyMessages.map((message) => message.createdAt),
+      Array.from({ length: 12 }, (_, index) => at(index)),
+      "imported messages keep the times the chunks name",
+    );
+    const copy = await embedded(copyId);
+    assert.deepEqual(
+      copy.map((chunk) => [chunk.firstMessageAt, chunk.lastMessageAt, chunk.sourceChatId]),
+      [
+        ["2026-08-01T00:00:00.000Z", "2026-08-01T00:00:04.000Z", "other-chat"],
+        [at(0), at(4), null],
+        [at(5), at(9), null],
+      ],
+      "the chat's own chunks come back as its own; the imported one keeps its source",
+    );
+    assert.ok(
+      copy.every((chunk) => chunk.embedding && chunk.embeddingSpaceId === installSource.spaceId),
+      "this install's embedder made every vector",
+    );
+    assert.equal(JSON.parse((await chatsStorage.getById(copyId))!.metadata).memoryRecallChunks, undefined);
+    const recalled = await recallMemories(db, "the lighthouse", [copyId], { embeddingSource: installSource });
+    assert.deepEqual(
+      recalled.map((memory) => memory.imported).sort(),
+      [false, true],
+      "recall finds the reimported chunks before any reply",
+    );
+    for (let index = 12; index < 15; index++) {
+      await chatsStorage.createMessage({ chatId: copyId, role: "user", content: `New turn ${index}` });
+    }
+    await chunkAndEmbedMessages(db, copyId, names, { embeddingSource: installSource });
+    const continued = (await stored(copyId)).filter((chunk) => !chunk.sourceChatId);
+    assert.deepEqual(
+      continued.map((chunk) => chunk.firstMessageAt),
+      [at(0), at(5), at(10)],
+      "the chunker carries on after the last imported chunk, with no duplicate and no gap",
+    );
+
+    // Without an embedder at import the chunks wait; the chunker embeds them before reading its cursor.
+    embedderWorks = false;
+    const waitingId = await imported(file);
+    for (let attempt = 0; attempt < 100 && failedEmbeddings === 0; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    assert.ok(failedEmbeddings > 0, "the import tried to embed its chunks");
+    embedderWorks = true;
+    // The chunk it imported from another chat waits as well; while the embedder rejects it, the chat's own go on.
+    const warned: unknown[][] = [];
+    const priorWarn = logger.warn;
+    logger.warn = ((...args: unknown[]) => warned.push(args)) as typeof logger.warn;
+    try {
+      await chunkAndEmbedMessages(db, waitingId, names, {
+        embeddingSource: {
+          ...installSource,
+          async embed(texts, signal, inputType) {
+            if (texts.some((text) => text.includes("another chat"))) throw new Error("FOREIGN_CHUNK_REJECTED");
+            return installSource.embed(texts, signal, inputType);
+          },
+        },
+      });
+    } finally {
+      logger.warn = priorWarn;
+    }
+    const waiting = (await stored(waitingId)).filter((chunk) => !chunk.sourceChatId);
+    assert.deepEqual(
+      waiting.map((chunk) => [chunk.firstMessageAt, Boolean(chunk.embedding)]),
+      [
+        [at(0), true],
+        [at(5), true],
+      ],
+      "the chunker embeds the waiting chunks instead of chunking their messages again",
+    );
+    await chunkAndEmbedMessages(db, waitingId, names, { embeddingSource: installSource });
+    const foreign = (await stored(waitingId)).find((chunk) => chunk.sourceChatId);
+    assert.equal(
+      foreign?.embeddingSpaceId,
+      installSource.spaceId,
+      "the chunk from another chat gets its vector once the embedder takes it",
+    );
+    assert.deepEqual(
+      (await recallMemories(db, "the lighthouse", [waitingId], { embeddingSource: installSource }))
+        .map((memory) => memory.imported)
+        .sort(),
+      [false, true],
+    );
+    assert.ok(
+      warned.some(([error]) => error instanceof Error && error.message === "FOREIGN_CHUNK_REJECTED"),
+      "the rejected chunk is logged, not thrown",
+    );
+
+    // A file from before chunks were exported imports as it did; a chunk of the chat's own that does not check out
+    // brings back none of its own, which the chunker makes again from the messages.
+    const header = JSON.parse(headerLine!);
+    delete header.chat_metadata.marinara_metadata.memoryRecallChunks;
+    assert.deepEqual(await stored(await imported([JSON.stringify(header), ...messageLines].join("\n"))), []);
+    header.chat_metadata.marinara_metadata.memoryRecallChunks = carried.map(
+      (chunk: Record<string, unknown>, index: number) => (index === 2 ? { ...chunk, messageCount: -1 } : chunk),
+    );
+    const partial = await embedded(await imported([JSON.stringify(header), ...messageLines].join("\n")));
+    assert.deepEqual(
+      partial.map((chunk) => chunk.sourceChatId),
+      ["other-chat"],
+    );
+  } finally {
+    await app.close();
+    await new Promise<void>((resolve) => embedder.close(() => resolve()));
+  }
 } finally {
   await db._fileStore.close();
   rmSync(dir, { recursive: true, force: true });
+}
+
+// #10197: by default ONNX Runtime pins a spinning thread to every core, so the embeddings made after each reply could
+// hold every core of a small board. The local embedder asks for at most half the cores, with idle threads asleep. A
+// stand-in model (unless one is already downloaded) and a stub session: no network, no inference. The stand-in goes
+// only into a throwaway data folder, as scripts/run-regressions.mjs gives each file: an interrupted run would leave an
+// empty model behind, and the embedder never downloads over it.
+const modelDir = join(DATA_DIR, "models", "Xenova", "all-MiniLM-L6-v2");
+if (!existsSync(modelDir) && !DATA_DIR.startsWith(tmpdir())) {
+  console.log("Skipped the ONNX Runtime thread check: run it through scripts/run-regressions.mjs.");
+} else {
+  type SessionOptions = {
+    intraOpNumThreads?: number;
+    extra?: { session?: { intra_op?: { allow_spinning?: string } } };
+  };
+  const ort = createRequire(new URL("../../../packages/server/package.json", import.meta.url))("onnxruntime-node");
+  const standIn = !existsSync(modelDir);
+  if (standIn) {
+    const model = { type: "WordLevel", vocab: { "[UNK]": 0 }, unk_token: "[UNK]" };
+    const tokenizer = {
+      model,
+      normalizer: null,
+      pre_tokenizer: null,
+      post_processor: null,
+      decoder: null,
+      added_tokens: [],
+    };
+    const files = {
+      "config.json": { model_type: "bert" },
+      "tokenizer_config.json": { tokenizer_class: "BertTokenizer" },
+      "tokenizer.json": tokenizer,
+    };
+    mkdirSync(join(modelDir, "onnx"), { recursive: true });
+    for (const [name, json] of Object.entries(files)) writeFileSync(join(modelDir, name), JSON.stringify(json));
+    writeFileSync(join(modelDir, "onnx", "model_quantized.onnx"), "");
+  }
+  const create = ort.InferenceSession.create;
+  const sessions: SessionOptions[] = [];
+  ort.InferenceSession.create = async (_model: unknown, options: SessionOptions) => {
+    sessions.push(options);
+    throw new Error("stub session");
+  };
+  const priorWarn = logger.warn;
+  logger.warn = (() => undefined) as typeof logger.warn;
+  try {
+    assert.equal(await localEmbed(["memory chunk"]), null, "the stub session never embeds");
+    assert.equal(sessions.length, 1, "the local embedder opens one ONNX Runtime session");
+    const threads = sessions[0]!.intraOpNumThreads ?? 0;
+    assert.ok(
+      threads >= 1 && threads <= Math.max(1, Math.floor(availableParallelism() / 2)),
+      `the local embedder uses at most half the cores (asked for ${threads || "all"} of ${availableParallelism()})`,
+    );
+    assert.equal(sessions[0]!.extra?.session?.intra_op?.allow_spinning, "0", "idle ONNX threads sleep, not spin");
+  } finally {
+    ort.InferenceSession.create = create;
+    logger.warn = priorWarn;
+    if (standIn) rmSync(modelDir, { recursive: true, force: true });
+  }
 }
 
 console.log("Memory Recall re-vectorization regression checks passed.");

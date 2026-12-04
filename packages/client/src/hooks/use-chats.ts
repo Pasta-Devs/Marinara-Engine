@@ -21,7 +21,8 @@ import { api, ApiError, isRequestTimeoutError, requestTimeoutSignal } from "../l
 import { EXPORT_FAILED_TOAST_ID } from "../lib/file-download";
 import { translate } from "../localization/i18n";
 import { useChatStore } from "../stores/chat.store";
-import { readChatMetadata } from "../lib/chat-wizard-defaults";
+import { chatKeys } from "../lib/chat-keys";
+import { readChatMetadata, remapChatWizardDefaultsChoices } from "../lib/chat-wizard-defaults";
 import { useAgentStore } from "../stores/agent.store";
 import { useGameStateStore } from "../stores/game-state.store";
 import { useEncounterStore } from "../stores/encounter.store";
@@ -69,6 +70,7 @@ import type {
   ChatPersonaAttributionsSummary,
   ReassignMessagePersonaInput,
   PeekPromptMessage,
+  RestoredStockPreset,
 } from "@marinara-engine/shared";
 
 import { useRollingBackfillStore } from "../stores/backfill.store";
@@ -78,30 +80,7 @@ import { personaCacheKeys } from "../lib/persona-cache";
 import { markThingTried } from "../lib/things-to-try-progress";
 import { bumpChatRowForMessage, chatUpdateRefetches } from "../lib/chat-update-cache";
 
-export const chatKeys = {
-  all: ["chats"] as const,
-  list: () => [...chatKeys.all, "list"] as const,
-  detail: (id: string) => [...chatKeys.all, "detail", id] as const,
-  messages: (chatId: string) => [...chatKeys.all, "messages", chatId] as const,
-  /** Under `messages`, so whatever refreshes the transcript refreshes this count too. */
-  summaryBacklog: (chatId: string, coverageKey: string) =>
-    [...chatKeys.messages(chatId), "summaryBacklog", coverageKey] as const,
-  messageCount: (chatId: string) => [...chatKeys.all, "messageCount", chatId] as const,
-  trash: (chatId: string) => [...chatKeys.all, "trash", chatId] as const,
-  /** Chats in Recently deleted (QC panel 4 #1). */
-  deletedChats: () => [...chatKeys.all, "deleted-chats"] as const,
-  messagePeek: (chatId: string) => [...chatKeys.all, "messagePeek", chatId] as const,
-  /** Under `chats`, keyed by the list's newest activity, so a new line anywhere refreshes the previews. */
-  rowPreviews: (activityKey: string) => [...chatKeys.all, "rowPreviews", activityKey] as const,
-  messageSearch: (chatId: string) => [...chatKeys.all, "messageSearch", chatId] as const,
-  professorMari: () => [...chatKeys.all, "professorMari"] as const,
-  personaAttributions: (chatId: string) => [...chatKeys.all, "personaAttributions", chatId] as const,
-  memories: (chatId: string) => [...chatKeys.all, "memories", chatId] as const,
-  notes: (chatId: string) => [...chatKeys.all, "notes", chatId] as const,
-  group: (groupId: string) => [...chatKeys.all, "group", groupId] as const,
-  /** Under `group`, so anything that invalidates a group (branching, deleting) redraws its graph too. */
-  branchGraph: (groupId: string) => [...chatKeys.group(groupId), "branchGraph"] as const,
-};
+export { chatKeys } from "../lib/chat-keys";
 
 export const conversationStatusKeys = {
   all: ["conversation-status"] as const,
@@ -1188,6 +1167,8 @@ export function useCreateChat() {
       connectionId?: string | null;
       personaId?: string | null;
       personaCharacterId?: string | null;
+      /** The player card from either library; the server files it by the card's library (#10015, D5). */
+      playerCardId?: string | null;
       promptPresetId?: string | null;
       /** A New chat launcher's chat: a draft until its setup wizard finishes. */
       setupPending?: boolean;
@@ -1500,6 +1481,8 @@ export function useUpdateChat() {
       promptPresetId?: string | null;
       personaId?: string | null;
       personaCharacterId?: string | null;
+      /** The player card from either library; the server files it by the card's library (#10015, D5). */
+      playerCardId?: string | null;
       characterIds?: string[];
     }) => api.patch<Chat>(`/chats/${id}`, data),
     // While pending, a new name shows at once through usePendingChatNames; a failed rename just stops showing.
@@ -2605,6 +2588,7 @@ export type ExpungeJobStatus = {
   startedAt: string;
   finishedAt: string | null;
   error: string | null;
+  result?: { restoredStockPreset?: Pick<RestoredStockPreset, "id" | "choiceRemaps"> } | null;
 };
 
 export type ExpungeStatus = {
@@ -2639,7 +2623,15 @@ export function useExpungeStatus() {
     runningJobIdsSeen.delete(job.id);
     setFinished(job);
     if (job.state === "done") {
-      void resetClientAfterExpunge(qc).then(() => qc.setQueryData(expungeStatusKey, { job, interrupted: null }));
+      void resetClientAfterExpunge(qc).then(() => {
+        qc.setQueryData(expungeStatusKey, { job, interrupted: null });
+        // Clearing presets restored the built-in one, which moved the selections stored for it to new option text.
+        const restored = job.result?.restoredStockPreset;
+        const remapped =
+          restored &&
+          remapChatWizardDefaultsChoices(useUIStore.getState().chatWizardDefaults, restored.id, restored.choiceRemaps);
+        if (remapped) useUIStore.setState({ chatWizardDefaults: remapped });
+      });
     }
   }, [job, qc]);
   if (job?.state === "running") runningJobIdsSeen.add(job.id);

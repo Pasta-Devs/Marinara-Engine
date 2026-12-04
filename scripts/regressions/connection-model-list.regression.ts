@@ -358,6 +358,35 @@ try {
     userAgent: `MarinaraEngine/${APP_VERSION}`,
   });
 
+  // #10193: a Custom address may be the whole /chat/completions endpoint. The model list, Test Connection and the
+  // live access check ask the part before it, not ".../chat/completions/models".
+  const fullEndpoint = `${baseUrl}/chat/completions/`;
+  const pasted = (await storage.create(
+    createConnectionSchema.parse({
+      name: "Pasted endpoint",
+      provider: "custom",
+      baseUrl: fullEndpoint,
+      apiKey: SECRET,
+    }),
+  ))!;
+  const callsBeforePasted = modelCalls;
+  const pastedList = await get(`/connections/${pasted.id}/models?refresh=true`);
+  assert.equal(pastedList.statusCode, 200, pastedList.body);
+  const pastedTest = await app.inject({ method: "POST", url: `/connections/${pasted.id}/test` });
+  assert.equal(pastedTest.json().success, true, pastedTest.body);
+  const pastedCheck = await app.inject({
+    method: "POST",
+    url: "/connections/check",
+    payload: { provider: "custom", baseUrl: fullEndpoint, apiKey: SECRET },
+  });
+  assert.equal(pastedCheck.json().reachable, true, pastedCheck.body);
+  assert.equal(pastedCheck.json().modelCount, 1, pastedCheck.body);
+  assert.equal(modelCalls, callsBeforePasted + 3, "list, test and check each reach the model list");
+  assert.deepEqual(
+    modelRequests.slice(-3).map((request) => request.path),
+    ["/v1/models", "/v1/models", "/v1/models"],
+  );
+
   console.info(
     "Connection model lists are saved with their fetch time, reused, refreshed and kept apart from secrets.",
   );

@@ -10,7 +10,7 @@ Before you start, install a model server, start it, and load a model in it. For 
 
 1. Open **Library → Connections** and click **New connection**. The list of services opens on the **Text** tab.
 2. Under **Self-hosted**, click your server: **Ollama**, **LM Studio**, **KoboldCpp**, or **llama.cpp**. These have the tag **Self-hosted**. The first time, the list shows only a few services: click **Show all services** at the bottom, or type the server's name in **Search services**. For any other server, click **OpenAI-compatible address**.
-3. Check **Server address**. For the four named servers it is filled in. For another server, type its address. See the table below. Marinara checks the address as you type and says under the field whether the server answers.
+3. Check **Server address**. For the four named servers it is filled in. For another server, type its address. See the table below. A full chat address that ends in `/chat/completions` also works. Marinara uses the part before it. Marinara checks the address as you type and says under the field whether the server answers.
 4. Leave **API key (optional)** empty. Most local servers need no key. **More options** holds **Requests per minute** and **Parallel requests** (see [Requests go in task order](#requests-go-in-task-order)).
 5. Click **Connect**. If the check failed, the button reads **Continue anyway** and saves the account without a passing check.
 6. A sheet opens: "Found in _your account_ — use it for:". Tick **Main** to answer your chats with this server; the line under it names the model it will use. Click **Done**. **Skip for now** (or closing the sheet) adds the account without giving it a job; give it one later in the **Main model** box at the top of **Connections**.
@@ -21,6 +21,8 @@ If it did not work:
 
 - **Marinara could not reach** the address. Check that the server is running and that the address and port match.
 - The address is on another computer. See [Reach a server on another computer](#reach-a-server-on-another-computer).
+
+For a speech server you run, such as Kokoro or AllTalk, see [Your own speech server](../media/tts-setup.md#your-own-speech-server).
 
 ## Use whatever model the server has loaded
 

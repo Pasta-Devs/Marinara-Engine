@@ -46,7 +46,7 @@ export function useCreateRegexScript() {
   return useMutation({
     mutationFn: (data: Record<string, unknown>) => api.post<RegexScriptRow>("/regex-scripts", data),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: regexKeys.all });
+      return qc.invalidateQueries({ queryKey: regexKeys.all });
     },
   });
 }
@@ -67,7 +67,7 @@ export function useUpdateRegexScript() {
     mutationFn: ({ id, ...data }: { id: string } & Record<string, unknown>) =>
       api.patch<RegexScriptRow>(`/regex-scripts/${id}`, data),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: regexKeys.all });
+      return qc.invalidateQueries({ queryKey: regexKeys.all });
     },
   });
 }

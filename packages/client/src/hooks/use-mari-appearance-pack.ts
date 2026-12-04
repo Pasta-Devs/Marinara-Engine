@@ -9,12 +9,11 @@ import {
 } from "../lib/mari-work-animations";
 import { shownMariAppearancePack, useUIStore } from "../stores/ui.store";
 import { useActivityOverview } from "./use-chat-insights";
-import { useMinuteClock } from "./use-seasonal-theme";
+import { useUIStoreAtMinute } from "./use-seasonal-theme";
 
 /** The pack that renders: the worn seasonal theme's pack, the stored choice, or Basic while that is locked (R12). */
 export function useMariAppearancePack() {
-  const now = useMinuteClock();
-  return useUIStore((state) => shownMariAppearancePack(state, null, now));
+  return useUIStoreAtMinute((state, now) => shownMariAppearancePack(state, null, now));
 }
 
 /**

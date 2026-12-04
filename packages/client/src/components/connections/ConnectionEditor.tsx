@@ -2275,6 +2275,7 @@ export function ConnectionEditor({
     </>
   );
   const canTreatAsLocalEndpoint = canProviderTreatAsLocalEndpoint(localProvider);
+  const hasMoreFields = (canTreatAsLocalEndpoint && !accountLinked) || localProvider === "openrouter";
   // The Default model sends no model id; its server answers with the model it has loaded.
   const usesLoadedModel = !!linkedAccount?.loadedModel && isChatProvider(localProvider) && !localModel.trim();
   const canSendTestMessage = isGrokSubscriptionProvider || usesLoadedModel || Boolean(localModel.trim());
@@ -4639,7 +4640,7 @@ export function ConnectionEditor({
               )}
             </div>
             {/* The card is already the collapsed "More"; its fields show straight away when opened. */}
-            {((canTreatAsLocalEndpoint && !accountLinked) || localProvider === "openrouter") && (
+            {hasMoreFields && (
               <div className="space-y-6">
                 {canTreatAsLocalEndpoint && !accountLinked && (
                   <FieldGroup label={localizeUi("ui.connections.connectioneditor.localCustomEndpoint")}>
@@ -5360,6 +5361,18 @@ function ImageGenerationDefaultsPanel({
                   checked={novelai.backgroundDataset}
                   onChange={(checked) => updateNovelAi({ backgroundDataset: checked })}
                 />
+                <SettingsCheckbox
+                  label={localizeUi(
+                    "ui.connections.imagegenerationdefaultspanel.novelaiCharacterReferenceWithoutStyle",
+                  )}
+                  description={localizeUi(
+                    "ui.connections.imagegenerationdefaultspanel.novelaiCharacterReferenceWithoutStyleHelp",
+                  )}
+                  checked={novelai.referenceType === "character"}
+                  onChange={(checked) => updateNovelAi({ referenceType: checked ? "character" : "character&style" })}
+                  className="border border-[var(--border)] px-3 py-2"
+                  labelClassName="text-[var(--foreground)]"
+                />
                 <div className="mari-gendefaults__box space-y-2 rounded-lg border border-[var(--border)] px-3 py-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
@@ -5427,6 +5440,23 @@ function ImageGenerationDefaultsPanel({
                       onCommit={(styleReferenceFidelity) => updateNovelAi({ styleReferenceFidelity })}
                     />
                   </div>
+                </div>
+                {/* #10227: each Precise Reference costs Anlas, so a connection can cap them; empty sends them all. */}
+                <div className="space-y-1">
+                  <NumberSetting
+                    label={localizeUi("ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudget")}
+                    value={novelai.referenceBudget}
+                    min={0}
+                    max={16}
+                    placeholder={localizeUi(
+                      "ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudgetNoLimit",
+                    )}
+                    onClear={() => updateNovelAi({ referenceBudget: null })}
+                    onCommit={(referenceBudget) => updateNovelAi({ referenceBudget })}
+                  />
+                  <p className="text-[0.55rem] text-[var(--muted-foreground)]">
+                    {localizeUi("ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudgetHelp")}
+                  </p>
                 </div>
                 <p className="text-[0.55rem] text-[var(--muted-foreground)]">
                   {localizeUi(

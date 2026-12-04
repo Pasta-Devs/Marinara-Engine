@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
-import { useChatStore } from "../../stores/chat.store";
+import { cancelDelayedReply, useChatStore } from "../../stores/chat.store";
 import { hasActiveTextSelection } from "../../lib/text-selection";
 import { useAgentStore } from "../../stores/agent.store";
 import { useUIStore } from "../../stores/ui.store";
@@ -63,6 +63,7 @@ import { useConversationCustomEmojis, type ConversationCustomEmoji } from "../..
 import { SpeechToTextButton } from "../ui/SpeechToTextButton";
 import { SlashCommandFeedback } from "./SlashCommandFeedback";
 import { MessageReplyPreview } from "./MessageReplyPreview";
+import { TriggerResponseButton, TriggerResponseMenu } from "./TriggerResponsePicker";
 import { QuickReplyMenu, type QuickReplyAction } from "./QuickReplyMenu";
 import { getChatInputShellClass } from "./chat-input-styles";
 import { MariSuggestionChips } from "./MariSuggestionChips";
@@ -74,6 +75,7 @@ import {
 } from "./ConversationMediaPickerPanel";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import {
+  buildGuidedGenerationInstructionMessage,
   formatTextQuotes,
   includesTextForMatch,
   MARI_STARTER_CHIPS,
@@ -362,6 +364,8 @@ export function ConversationInput({
   const [isTranslatingDraft, setIsTranslatingDraft] = useState(false);
   const [mobilePickerOpen, setMobilePickerOpen] = useState(false);
   const [mobilePickerTab, setMobilePickerTab] = useState<MobilePickerTab>("emoji");
+  const [charPickerOpen, setCharPickerOpen] = useState(false);
+  const charPickerBtnRef = useRef<HTMLButtonElement>(null);
   const isMobileComposerViewport = useIsMobileComposerViewport();
   const [isDragging, setIsDragging] = useState(false);
   // @mention autocomplete
@@ -454,6 +458,7 @@ export function ConversationInput({
   const { generate } = useGenerate();
   const { applyToUserInput } = useApplyRegex();
   const enterToSend = useUIStore((s) => s.enterToSendConvo);
+  const guideGenerations = useUIStore((s) => s.guideGenerations);
   const showQuickRepliesMenu = useUIStore((s) => s.showQuickRepliesMenu);
   const showQuickReplyPostOnly = useUIStore((s) => s.showQuickReplyPostOnly);
   const showQuickReplyGuide = useUIStore((s) => s.showQuickReplyGuide);
@@ -475,7 +480,8 @@ export function ConversationInput({
     attachments.length === 0 &&
     !isReadingAttachments &&
     !isSendBlocked &&
-    !mobilePickerOpen;
+    !mobilePickerOpen &&
+    !charPickerOpen;
   const chatMetadata = useMemo(() => parseChatMetadata(activeChat?.metadata), [activeChat?.metadata]);
   const inactiveCharacterIds = useMemo(
     () =>
@@ -1929,6 +1935,38 @@ export function ConversationInput({
     },
     [activeChatId, isSendBlocked, generate, insertStickerToken],
   );
+  // Like Reply now on the presence card: the character answers at once, in place of a reply still waiting out its delay.
+  const handleCharacterResponse = useCallback(
+    async (characterId?: string) => {
+      if (!activeChatId || !characterId || isSendBlocked) return;
+      setCharPickerOpen(false);
+      useChatStore.getState().removeFromResponseQueue(activeChatId, characterId);
+      const guideText = textareaRef.current?.value ?? "";
+      try {
+        if (delayedCharacterInfo) await cancelDelayedReply(activeChatId);
+        await generate({
+          chatId: activeChatId,
+          connectionId: null,
+          forCharacterId: characterId,
+          skipPresenceDelay: true,
+          ...(guideGenerations && hasInput
+            ? {
+                generationGuide: buildGuidedGenerationInstructionMessage(guideText),
+                generationGuideSource: "guide" as const,
+              }
+            : {}),
+        });
+      } catch (error) {
+        toast.error(
+          error instanceof Error ? error.message : localizeUi("ui.chat.conversationpresencecard.failedToReplyNow"),
+        );
+      }
+    },
+    [activeChatId, isSendBlocked, delayedCharacterInfo, generate, guideGenerations, hasInput, localizeUi],
+  );
+  // A chat with every character disabled treats all of them as active (docs/chats/group-chats.md), so the picker lists everyone.
+  const pickerCharacters = activeChatCharacters?.length ? activeChatCharacters : chatCharacters;
+  const showCharPicker = !!chatCharacters && chatCharacters.length > 1;
   const showDraftTranslateButton = chatMetadata.showInputTranslateButton === true;
   const mobilePickerTabs: ConversationMediaPickerTab[] = [
     { id: "emoji", label: "Emoji" },
@@ -2491,6 +2529,15 @@ export function ConversationInput({
             </div>
           )}
 
+          {showCharPicker && (
+            <TriggerResponseButton
+              ref={charPickerBtnRef}
+              open={charPickerOpen}
+              guided={guideGenerations && hasInput}
+              onToggle={() => setCharPickerOpen((v) => !v)}
+            />
+          )}
+
           {queueOnSend ? (
             // Typing during a reply: Send queues the words, so Stop moves to a button of its own (AC13).
             <button
@@ -2550,6 +2597,18 @@ export function ConversationInput({
           </button>
         </div>
       </div>
+
+      {showCharPicker && (
+        <TriggerResponseMenu
+          chatId={activeChatId}
+          open={charPickerOpen}
+          onClose={() => setCharPickerOpen(false)}
+          anchorRef={charPickerBtnRef}
+          characters={pickerCharacters!}
+          showSmart={false}
+          onTrigger={(characterId) => void handleCharacterResponse(characterId)}
+        />
+      )}
     </div>
   );
 }

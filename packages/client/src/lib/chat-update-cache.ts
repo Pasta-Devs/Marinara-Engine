@@ -15,11 +15,11 @@ export type ChatUpdateRefetch = "detail" | "list" | "messages" | "messageCount" 
  * renamed chat). A cast or persona change can add or rewrite greetings, so the messages refetch either way.
  */
 export function chatUpdateRefetches(
-  vars: { characterIds?: unknown; personaId?: unknown; personaCharacterId?: unknown },
+  vars: { characterIds?: unknown; personaId?: unknown; personaCharacterId?: unknown; playerCardId?: unknown },
   cached: Pick<Chat, "groupId"> | null,
 ): ChatUpdateRefetch[] {
   const refetch: ChatUpdateRefetch[] = cached ? [] : ["detail", "list"];
-  const persona = vars.personaId !== undefined || vars.personaCharacterId !== undefined;
+  const persona = vars.personaId !== undefined || vars.personaCharacterId !== undefined || vars.playerCardId !== undefined;
   if (vars.characterIds !== undefined || persona) refetch.push("messages", "messageCount");
   if (persona) refetch.push("messagePeek");
   if (!cached) refetch.push("groups");

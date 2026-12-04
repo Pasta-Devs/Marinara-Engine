@@ -1,6 +1,6 @@
 import { repairEntityImageVariants } from "../services/image/entity-image-variants.js";
 import { LOREBOOK_EXPORT_IMAGE_MAX_BYTES } from "../services/lorebook/lorebook-images.js";
-import { embedCardReferenceImages } from "../services/lorebook/wardrobe-images.js";
+import { embedCardReferenceImages, embedExportedWardrobeImages } from "../services/lorebook/wardrobe-images.js";
 // ──────────────────────────────────────────────
 // Routes: Characters, Personas & Groups
 // ──────────────────────────────────────────────
@@ -212,7 +212,12 @@ import {
   loadEntityImageGenerationSources,
 } from "./entity-image-edit.routes.js";
 import { notFound } from "../utils/not-found.js";
-import { CardFolderConflictError, galleryVideoRoot, withCardLock } from "../services/storage/card-library-folders.js";
+import {
+  CardFolderConflictError,
+  GALLERY_VIDEO_ROOTS,
+  galleryVideoRoot,
+  withCardLock,
+} from "../services/storage/card-library-folders.js";
 
 const CHARACTER_GALLERY_ROOT = join(DATA_DIR, "gallery", "characters");
 const PERSONA_GALLERY_ROOT = join(DATA_DIR, "gallery", "personas");
@@ -361,23 +366,28 @@ async function readCallVideoClipUploadBuffer(data: UploadedMultipartFile) {
   }
 }
 
-async function ensureCharacterGalleryDir(characterId: string) {
-  // Stored ids are not always app-made: a profile import or Mari can store any id.
-  if (isUnsafePathSegment(characterId)) {
-    throw new Error("Invalid character id");
-  }
-  const dir = resolveInside(CHARACTER_GALLERY_ROOT, characterId);
-  await mkdir(dir, { recursive: true });
-  return dir;
+/** Gallery image folders of both libraries; a card moved between them (#10015) can have pictures in either. */
+const GALLERY_IMAGE_FOLDERS = [
+  { root: CHARACTER_GALLERY_ROOT, folder: "characters" },
+  { root: PERSONA_GALLERY_ROOT, folder: "personas" },
+] as const;
+
+/** A card's gallery folder in each library. Empty for an id that can't be a folder name. */
+function cardGalleryDirs(id: string) {
+  return isUnsafePathSegment(id) ? [] : GALLERY_IMAGE_FOLDERS.map(({ root }) => resolveInside(root, id));
 }
 
-async function ensurePersonaGalleryDir(personaId: string) {
-  if (isUnsafePathSegment(personaId)) {
-    throw new Error("Invalid persona id");
-  }
-  const dir = resolveInside(PERSONA_GALLERY_ROOT, personaId);
+/**
+ * The gallery folder new pictures of a card go to: the one of the library it is filed in now, whichever route
+ * the upload came through. `folder` is the stored path prefix (`personas/<id>`).
+ */
+async function ensureCardGalleryDir(id: string, library: string | null | undefined) {
+  // Stored ids are not always app-made: a profile import or Mari can store any id.
+  if (isUnsafePathSegment(id)) throw new Error("Invalid card id");
+  const { root, folder } = GALLERY_IMAGE_FOLDERS[library === "persona" ? 1 : 0];
+  const dir = resolveInside(root, id);
   await mkdir(dir, { recursive: true });
-  return dir;
+  return { dir, folder: `${folder}/${id}` };
 }
 
 function ensureGalleryVideoDir(root: string, entityId: string) {
@@ -989,7 +999,59 @@ async function readCleanUpOriginal(galleryDir: string, imageId: string): Promise
   }
 }
 
-/** The ids of the gallery images that have a kept original, for the gallery list. */
+/** The kept "Undo clean up" pictures of a card, from its gallery folders in both libraries. */
+async function listCardCleanUpOriginalIds(id: string): Promise<Set<string>> {
+  const kept = new Set<string>();
+  for (const dir of cardGalleryDirs(id)) for (const imageId of await listCleanUpOriginalIds(dir)) kept.add(imageId);
+  return kept;
+}
+
+/** The gallery folder that keeps this image's "Undo clean up" picture, in either library; null when none does. */
+async function cleanUpOriginalHome(id: string, imageId: string) {
+  for (const [index, dir] of cardGalleryDirs(id).entries()) {
+    if (await readCleanUpOriginal(dir, imageId))
+      return { dir, folder: `${GALLERY_IMAGE_FOLDERS[index]!.folder}/${id}` };
+  }
+  return null;
+}
+
+/** Drop an image's kept "Undo clean up" picture in both libraries' folders. */
+async function removeCardCleanUpOriginal(id: string, imageId: string) {
+  for (const dir of cardGalleryDirs(id)) await removeCleanUpOriginal(dir, imageId).catch(() => undefined);
+}
+
+/**
+ * After a card delete: its gallery folders in both libraries (it may have been moved), each unless a picture in it is
+ * still used elsewhere, and its uploaded-video folders. Every picture in the folder counts, not only the card's own
+ * rows: another card or a chat can still point at a file here after this card dropped its row for it.
+ */
+async function removeCardGalleryFolders(db: FastifyInstance["db"], id: string) {
+  if (isUnsafePathSegment(id)) return;
+  for (const { root, folder } of GALLERY_IMAGE_FOLDERS) {
+    const galleryDir = resolveInside(root, id);
+    let files: string[];
+    try {
+      files = (await readdir(galleryDir, { withFileTypes: true })).filter((e) => e.isFile()).map((e) => e.name);
+    } catch {
+      continue;
+    }
+    // Older rows may hold Windows separators, and the character and global tables match the path exactly.
+    const used = await Promise.all(
+      files.map(async (file) => {
+        const path = `${folder}/${id}/${file}`;
+        return (
+          (await galleryFileHasReferences(db, path)) || (await galleryFileHasReferences(db, path.replace(/\//g, "\\")))
+        );
+      }),
+    );
+    if (!used.some(Boolean)) rmSync(galleryDir, { recursive: true, force: true });
+  }
+  for (const videoRoot of Object.values(GALLERY_VIDEO_ROOTS)) {
+    const videoDir = resolveInside(videoRoot, id);
+    if (existsSync(videoDir)) rmSync(videoDir, { recursive: true, force: true });
+  }
+}
+
 async function listCleanUpOriginalIds(galleryDir: string): Promise<Set<string>> {
   try {
     const entries = await readdir(cleanUpOriginalsDir(galleryDir));
@@ -1036,13 +1098,15 @@ async function restoreCleanUpOriginal(input: {
   db: FastifyInstance["db"];
   dir: string;
   folder: string;
+  /** The gallery folder that keeps the original (the card may have moved since it was kept). */
+  originalDir: string;
   urlBase: string;
   image: { id: string; filePath: string };
   save: (patch: { filePath: string; width: number | null; height: number | null }) => Promise<unknown>;
 }) {
-  const original = await readCleanUpOriginal(input.dir, input.image.id);
+  const original = await readCleanUpOriginal(input.originalDir, input.image.id);
   if (!original) return notFound(input.reply, "No earlier picture is kept for this image");
-  const originalsDir = cleanUpOriginalsDir(input.dir);
+  const originalsDir = cleanUpOriginalsDir(input.originalDir);
   const filename = `${newId()}${extname(original.filename).toLowerCase()}`;
   const filePath = join(input.dir, filename);
   await copyFile(resolveInside(originalsDir, original.filename), filePath);
@@ -1055,7 +1119,7 @@ async function restoreCleanUpOriginal(input: {
     height: original.height,
   });
   await unlinkGalleryFileIfUnreferenced({ db: input.db, filePath: input.image.filePath });
-  await removeCleanUpOriginal(input.dir, input.image.id);
+  await removeCleanUpOriginal(input.originalDir, input.image.id);
   return { ...(updated as object), url: `${input.urlBase}/gallery/file/${encodeURIComponent(filename)}` };
 }
 
@@ -1071,6 +1135,8 @@ async function replaceGalleryImageFile(input: {
   dir: string;
   /** Where the file is stored under the gallery folder, and the route its picture is served from. */
   folder: string;
+  /** The gallery folder that keeps (or will keep) the first picture for "Undo clean up". */
+  originalDir: string;
   urlBase: string;
   image: { id: string; filePath: string; width?: number | null; height?: number | null };
   save: (patch: { filePath: string; width: number | null; height: number | null }) => Promise<unknown>;
@@ -1085,7 +1151,7 @@ async function replaceGalleryImageFile(input: {
   if (!(await isValidUploadedGalleryImage(filePath, filename))) {
     return input.reply.status(400).send({ error: "Unsupported or invalid image" });
   }
-  await keepCleanUpOriginal(input.dir, input.image);
+  await keepCleanUpOriginal(input.originalDir, input.image);
   const fields = data.fields as Record<string, { value?: string } | undefined>;
   const width = fields?.width?.value ? parseInt(fields.width.value, 10) : NaN;
   const height = fields?.height?.value ? parseInt(fields.height.value, 10) : NaN;
@@ -1505,6 +1571,8 @@ function canonicalizePersonaForExport(stored: PersonaCardRow): {
   // (#7053): `row` is spread from the raw row above, so without this the export
   // carries "false" and the re-import fails schema validation.
   row.imageAppearanceEnabled = parsed.data.imageAppearanceEnabled ?? false;
+  // The wardrobe as an object, not the storage column's JSON string (#10239); the callers embed its pictures.
+  row.wardrobe = parsed.data.wardrobe ?? { items: [] };
   // Never restore raw rejected top-level paint over the repaired export copy.
   for (const field of topLevelPaintFields) if (!Object.hasOwn(parsed.data, field)) delete row[field];
   return { row, usesFallbackName };
@@ -1539,6 +1607,15 @@ export async function charactersRoutes(app: FastifyInstance) {
   const catalog = createCharacterCatalog(app.db);
   const characterGallery = createCharacterGalleryStorage(app.db);
   const personaGallery = createPersonaGalleryStorage(app.db);
+
+  /**
+   * Where a replace or restore writes: the card's gallery folder in the library it is filed in now (the route's
+   * library if the row is gone), and the folder that keeps the image's "Undo clean up" original, in either library.
+   */
+  async function cardGalleryWrite(id: string, imageId: string, routeLibrary: CardLibrary) {
+    const target = await ensureCardGalleryDir(id, (await storage.getById(id))?.library ?? routeLibrary);
+    return { ...target, originalDir: (await cleanUpOriginalHome(id, imageId))?.dir ?? target.dir };
+  }
   const lorebooksStorage = createLorebooksStorage(app.db);
   const connections = createConnectionsStorage(app.db);
   const promptOverridesStorage = createPromptOverridesStorage(app.db);
@@ -2604,18 +2681,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       for (const image of galleryImages) {
         await unlinkGalleryFileIfUnreferenced({ db: app.db, filePath: image.filePath });
       }
-      const localPathPrefix = `characters/${id}/`;
-      const hasSharedLocalFile = (
-        await Promise.all(
-          galleryImages
-            .filter((image) => image.filePath.replace(/\\/g, "/").startsWith(localPathPrefix))
-            .map((image) => galleryFileHasReferences(app.db, image.filePath)),
-        )
-      ).some(Boolean);
-      const galleryDir = resolveInside(CHARACTER_GALLERY_ROOT, id);
-      if (!hasSharedLocalFile && existsSync(galleryDir)) {
-        rmSync(galleryDir, { recursive: true, force: true });
-      }
+      await removeCardGalleryFolders(app.db, id);
       return reply.status(204).send();
     });
   });
@@ -2639,9 +2705,7 @@ export async function charactersRoutes(app: FastifyInstance) {
 
     await repairEntityImageVariants(app.db, "character", req.params.id);
     const images = await characterGallery.listByCharacterId(req.params.id);
-    const kept = isUnsafePathSegment(req.params.id)
-      ? new Set<string>()
-      : await listCleanUpOriginalIds(join(CHARACTER_GALLERY_ROOT, req.params.id));
+    const kept = await listCardCleanUpOriginalIds(req.params.id);
     const generationSources = await loadEntityImageGenerationSources(app.db, images);
     return Promise.all(
       images.map(async (img) => ({
@@ -3004,9 +3068,9 @@ export async function charactersRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: `Unsupported file type: ${ext}` });
     }
 
-    const dir = await ensureCharacterGalleryDir(id);
+    const target = await ensureCardGalleryDir(id, char.library);
     const filename = `${newId()}${ext}`;
-    const filePath = join(dir, filename);
+    const filePath = join(target.dir, filename);
 
     await pipeline(data.file, createWriteStream(filePath));
     if (!(await isValidUploadedGalleryImage(filePath, filename))) {
@@ -3029,7 +3093,7 @@ export async function charactersRoutes(app: FastifyInstance) {
 
     const image = await characterGallery.create({
       characterId: id,
-      filePath: `characters/${id}/${filename}`,
+      filePath: `${target.folder}/${filename}`,
       generation,
       prompt,
       provider,
@@ -3056,7 +3120,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       // Paths use the stored id, never the raw route parameter.
       const id = char.id;
 
-      const dir = await ensureCharacterGalleryDir(id);
+      const { dir, folder } = await ensureCardGalleryDir(id, char.library);
       const results: Array<{ url: string; file?: string; error?: string }> = [];
       const gallery = bakedImages.length ? await characterGallery.listByCharacterId(id) : [];
       for (const url of new Set(urls)) {
@@ -3085,7 +3149,7 @@ export async function charactersRoutes(app: FastifyInstance) {
           written = true;
           await characterGallery.create({
             characterId: id,
-            filePath: `characters/${id}/${file}`,
+            filePath: `${folder}/${file}`,
             width: image.width,
             height: image.height,
           });
@@ -3150,8 +3214,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       );
     });
     await unlinkGalleryFileIfUnreferenced({ db: app.db, filePath: image.filePath });
-    if (!isUnsafePathSegment(id))
-      await removeCleanUpOriginal(join(CHARACTER_GALLERY_ROOT, id), imageId).catch(() => undefined);
+    if (!isUnsafePathSegment(id)) await removeCardCleanUpOriginal(id, imageId);
     return { success: true };
   });
 
@@ -3200,8 +3263,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       req,
       reply,
       db: app.db,
-      dir: await ensureCharacterGalleryDir(image.characterId),
-      folder: `characters/${image.characterId}`,
+      ...(await cardGalleryWrite(image.characterId, image.id, "character")),
       urlBase: `/api/characters/${image.characterId}`,
       image,
       save: (patch) => characterGallery.replaceFile(imageId, patch),
@@ -3217,8 +3279,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       return restoreCleanUpOriginal({
         reply,
         db: app.db,
-        dir: await ensureCharacterGalleryDir(image.characterId),
-        folder: `characters/${image.characterId}`,
+        ...(await cardGalleryWrite(image.characterId, image.id, "character")),
         urlBase: `/api/characters/${image.characterId}`,
         image,
         save: (patch) => characterGallery.replaceFile(imageId, patch),
@@ -3304,66 +3365,107 @@ export async function charactersRoutes(app: FastifyInstance) {
       .send(streamExportZip(files));
   });
 
+  /** The card's own lorebook changed between the route's read and the import's commit (#10173). */
+  class CardBookChangedError extends Error {}
+
   app.post<{ Params: { id: string } }>("/:id/embedded-lorebook/import", async (req, reply) => {
-    const char = await storage.getById(req.params.id);
-    if (!char) return notFound(reply, "Character not found");
+    // Lock order (#10173): chat metadata queues (a reimport takes them all), then the card's update queue, then the
+    // import's transaction. A package holding a chat lock may be waiting on the card queue (updateCharacterExtensions),
+    // so the card queue is never held while waiting for the chat queues. The card is read before the locks; under
+    // them, beforeCommit checks that its book is unchanged, and the import starts over with the newer book if not.
+    for (let attempt = 1; ; attempt++) {
+      const char = await storage.getById(req.params.id);
+      if (!char) return notFound(reply, "Character not found");
 
-    const charData = JSON.parse(char.data) as Record<string, unknown>;
-    const book = charData.character_book as { entries?: unknown[] } | null | undefined;
-    const entries = Array.isArray(book?.entries) ? book.entries : [];
-    if (entries.length === 0) {
-      return reply.status(400).send({ error: "Character does not have an embedded lorebook" });
-    }
+      const charData = JSON.parse(char.data) as Record<string, unknown>;
+      const book = charData.character_book as { entries?: unknown[] } | null | undefined;
+      const entries = Array.isArray(book?.entries) ? book.entries : [];
+      if (entries.length === 0) {
+        return reply.status(400).send({ error: "Character does not have an embedded lorebook" });
+      }
+      const bookAsRead = JSON.stringify(book ?? null);
 
-    const extensions =
-      charData.extensions && typeof charData.extensions === "object"
-        ? ({ ...(charData.extensions as Record<string, unknown>) } as Record<string, unknown>)
-        : {};
-    const importMetadata =
-      extensions.importMetadata && typeof extensions.importMetadata === "object"
-        ? ({ ...(extensions.importMetadata as Record<string, unknown>) } as Record<string, unknown>)
-        : {};
-    const embeddedLorebookMetadata =
-      importMetadata.embeddedLorebook && typeof importMetadata.embeddedLorebook === "object"
-        ? ({ ...(importMetadata.embeddedLorebook as Record<string, unknown>) } as Record<string, unknown>)
-        : {};
+      const extensions =
+        charData.extensions && typeof charData.extensions === "object"
+          ? (charData.extensions as Record<string, unknown>)
+          : {};
+      const importMetadata =
+        extensions.importMetadata && typeof extensions.importMetadata === "object"
+          ? (extensions.importMetadata as Record<string, unknown>)
+          : {};
+      const embeddedLorebookMetadata =
+        importMetadata.embeddedLorebook && typeof importMetadata.embeddedLorebook === "object"
+          ? (importMetadata.embeddedLorebook as Record<string, unknown>)
+          : {};
 
-    const result = await importSTLorebook(
-      // The card book's own settings (description, scan depth, token budget, recursion) come along.
-      { ...book, name: String(charData.name ?? "Character Lorebook"), entries },
-      app.db,
-      {
-        characterId: req.params.id,
-        allowLocalImagePaths: true,
-        namePrefix: String(charData.name ?? "Character"),
-        existingLorebookId:
-          typeof embeddedLorebookMetadata.lorebookId === "string" ? embeddedLorebookMetadata.lorebookId : null,
-        beforeCommit: async (tx, result) => {
-          extensions.importMetadata = {
-            ...importMetadata,
-            embeddedLorebook: {
-              ...embeddedLorebookMetadata,
-              hasEmbeddedLorebook: true,
-              lorebookId: result.lorebookId,
+      const pointerAsRead =
+        typeof embeddedLorebookMetadata.lorebookId === "string" ? embeddedLorebookMetadata.lorebookId : null;
+
+      let result: Awaited<ReturnType<typeof importSTLorebook>>;
+      try {
+        result = await importSTLorebook(
+          // The card book's own settings (description, scan depth, token budget, recursion) come along.
+          { ...book, name: String(charData.name ?? "Character Lorebook"), entries },
+          app.db,
+          {
+            characterId: req.params.id,
+            allowLocalImagePaths: true,
+            namePrefix: String(charData.name ?? "Character"),
+            existingLorebookId: pointerAsRead,
+            aroundTransaction: (run) => withCharacterUpdateQueue(req.params.id, run),
+            beforeCommit: async (tx, result) => {
+              // Under the card queue (see above): the card as it is now, which no queued save can change before commit.
+              const txCharacters = createCharactersStorage(tx);
+              const fresh = await txCharacters.getById(req.params.id);
+              if (!fresh) throw new Error("Character no longer exists");
+              const freshData = JSON.parse(fresh.data) as Record<string, unknown>;
+              const freshExtensions =
+                freshData.extensions && typeof freshData.extensions === "object"
+                  ? ({ ...(freshData.extensions as Record<string, unknown>) } as Record<string, unknown>)
+                  : {};
+              const freshImportMetadata =
+                freshExtensions.importMetadata && typeof freshExtensions.importMetadata === "object"
+                  ? (freshExtensions.importMetadata as Record<string, unknown>)
+                  : {};
+              const freshEmbedded =
+                freshImportMetadata.embeddedLorebook && typeof freshImportMetadata.embeddedLorebook === "object"
+                  ? (freshImportMetadata.embeddedLorebook as Record<string, unknown>)
+                  : {};
+              // The book and the pointer as the route read them: a different lorebook with the same content would pass
+              // a book-only check, and the import would point the card back at the lorebook it read.
+              const freshPointer = typeof freshEmbedded.lorebookId === "string" ? freshEmbedded.lorebookId : null;
+              if (JSON.stringify(freshData.character_book ?? null) !== bookAsRead || freshPointer !== pointerAsRead) {
+                throw new CardBookChangedError();
+              }
+              freshExtensions.importMetadata = {
+                ...freshImportMetadata,
+                embeddedLorebook: { ...freshEmbedded, hasEmbeddedLorebook: true, lorebookId: result.lorebookId },
+              };
+
+              const updated = await txCharacters.update(req.params.id, { extensions: freshExtensions as any });
+
+              if (!updated) throw new Error("Character no longer exists");
+              await syncCharacterBookFromLorebook(tx, result.lorebookId, { throwOnError: true });
             },
-          };
+          },
+        );
+      } catch (error) {
+        if (!(error instanceof CardBookChangedError)) throw error;
+        if (attempt >= 3) {
+          return reply
+            .status(409)
+            .send({ error: "The character's lorebook kept changing during the import; try again" });
+        }
+        continue;
+      }
 
-          const updated = await createCharactersStorage(tx).update(req.params.id, {
-            extensions: extensions as any,
-          });
-
-          if (!updated) throw new Error("Character no longer exists");
-          await syncCharacterBookFromLorebook(tx, result.lorebookId, { throwOnError: true });
-        },
-      },
-    );
-
-    return {
-      success: true,
-      lorebookId: result.lorebookId,
-      entriesImported: result.entriesImported,
-      reimported: result.reimported ?? false,
-    };
+      return {
+        success: true,
+        lorebookId: result.lorebookId,
+        entriesImported: result.entriesImported,
+        reimported: result.reimported ?? false,
+      };
+    }
   });
 
   // Whether the card's embedded book matches its Lorebooks copy, for the editor's state line (panel 4 #49).
@@ -3881,18 +3983,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       for (const image of galleryImages) {
         await unlinkGalleryFileIfUnreferenced({ db: app.db, filePath: image.filePath });
       }
-      const localPathPrefix = `personas/${id}/`;
-      const hasSharedLocalFile = (
-        await Promise.all(
-          galleryImages
-            .filter((image) => image.filePath.replace(/\\/g, "/").startsWith(localPathPrefix))
-            .map((image) => galleryFileHasReferences(app.db, image.filePath)),
-        )
-      ).some(Boolean);
-      const galleryDir = resolveInside(PERSONA_GALLERY_ROOT, id);
-      if (!hasSharedLocalFile && existsSync(galleryDir)) {
-        rmSync(galleryDir, { recursive: true, force: true });
-      }
+      await removeCardGalleryFolders(app.db, id);
       return reply.status(204).send();
     });
   });
@@ -3905,9 +3996,7 @@ export async function charactersRoutes(app: FastifyInstance) {
 
     await repairEntityImageVariants(app.db, "persona", req.params.id);
     const images = await personaGallery.listByPersonaId(req.params.id);
-    const kept = isUnsafePathSegment(req.params.id)
-      ? new Set<string>()
-      : await listCleanUpOriginalIds(join(PERSONA_GALLERY_ROOT, req.params.id));
+    const kept = await listCardCleanUpOriginalIds(req.params.id);
     const generationSources = await loadEntityImageGenerationSources(app.db, images);
     return Promise.all(
       images.map(async (img) => ({
@@ -4279,9 +4368,9 @@ export async function charactersRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: `Unsupported file type: ${ext}` });
     }
 
-    const dir = await ensurePersonaGalleryDir(id);
+    const target = await ensureCardGalleryDir(id, (await storage.getById(id))?.library ?? "persona");
     const filename = `${newId()}${ext}`;
-    const filePath = join(dir, filename);
+    const filePath = join(target.dir, filename);
 
     await pipeline(data.file, createWriteStream(filePath));
     if (!(await isValidUploadedGalleryImage(filePath, filename))) {
@@ -4305,7 +4394,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     try {
       const image = await personaGallery.create({
         personaId: id,
-        filePath: `personas/${id}/${filename}`,
+        filePath: `${target.folder}/${filename}`,
         generation,
         prompt,
         provider,
@@ -4332,7 +4421,9 @@ export async function charactersRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Invalid path" });
     }
 
-    const image = findGalleryRowByFilename(await personaGallery.listByPersonaId(id), filename);
+    // Any library: a picture address saved while the card was a persona (a greeting, a background, a message) keeps
+    // loading after it moved to Characters (#10015). Same image rows, same owner and filename checks.
+    const image = findGalleryRowByFilename(await characterGallery.listByCharacterId(id), filename);
     const storedFile = image ? resolveStoredGalleryFile(image.filePath) : null;
     if (!storedFile || !existsSync(storedFile.absolutePath)) {
       return notFound(reply, "Not found");
@@ -4362,8 +4453,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       );
     });
     await unlinkGalleryFileIfUnreferenced({ db: app.db, filePath: image.filePath });
-    if (!isUnsafePathSegment(id))
-      await removeCleanUpOriginal(join(PERSONA_GALLERY_ROOT, id), imageId).catch(() => undefined);
+    if (!isUnsafePathSegment(id)) await removeCardCleanUpOriginal(id, imageId);
     return { success: true };
   });
 
@@ -4420,8 +4510,7 @@ export async function charactersRoutes(app: FastifyInstance) {
         req,
         reply,
         db: app.db,
-        dir: await ensurePersonaGalleryDir(image.personaId),
-        folder: `personas/${image.personaId}`,
+        ...(await cardGalleryWrite(image.personaId, image.id, "persona")),
         urlBase: `/api/characters/personas/${image.personaId}`,
         image,
         save: (patch) => personaGallery.replaceFile(imageId, patch),
@@ -4438,8 +4527,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       return restoreCleanUpOriginal({
         reply,
         db: app.db,
-        dir: await ensurePersonaGalleryDir(image.personaId),
-        folder: `personas/${image.personaId}`,
+        ...(await cardGalleryWrite(image.personaId, image.id, "persona")),
         urlBase: `/api/characters/personas/${image.personaId}`,
         image,
         save: (patch) => personaGallery.replaceFile(imageId, patch),
@@ -4463,12 +4551,13 @@ export async function charactersRoutes(app: FastifyInstance) {
       if (!persona) return notFound(reply, "Persona not found");
       const compatible = req.query.format === "compatible";
       const canonical = canonicalizePersonaForExport(persona);
+      const row = await embedExportedWardrobeImages(canonical.row);
       reply.header(
         "Content-Disposition",
         `attachment; filename="${encodeURIComponent(toSafeExportName(canonical.usesFallbackName ? "" : String(canonical.row.name), "unnamed-persona"))}.${compatible ? "json" : "marinara.json"}"`,
       );
-      if (compatible) return reply.send(buildCompatiblePersonaExport(canonical.row));
-      const nativeExport = await buildNativePersonaExport(app.db, canonical.row, personaGallery);
+      if (compatible) return reply.send(buildCompatiblePersonaExport(row));
+      const nativeExport = await buildNativePersonaExport(app.db, row, personaGallery);
       return reply.type("application/json; charset=utf-8").send(toByteStream(streamNativeExport(nativeExport)));
     },
   );
@@ -4489,9 +4578,11 @@ export async function charactersRoutes(app: FastifyInstance) {
     }
 
     // Each file, and each image inside it, is read only as the ZIP is sent (#7115).
+    const exportBudget = { remainingBytes: LOREBOOK_EXPORT_IMAGE_MAX_BYTES };
     const files = (async function* () {
       for (const [index, persona] of personas.entries()) {
         const canonical = canonicalizePersonaForExport(persona);
+        canonical.row = await embedExportedWardrobeImages(canonical.row, exportBudget);
         yield {
           stem: toSafeExportName(
             canonical.usesFallbackName ? "" : String(canonical.row.name),

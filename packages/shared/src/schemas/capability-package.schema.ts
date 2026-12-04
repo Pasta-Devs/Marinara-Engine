@@ -1665,7 +1665,11 @@ const capabilityPackageManifestBaseSchema = z
 //        Claude (Subscription) the connection's hour only on marked calls. No permission.
 // 1.841: wardrobe items carry `tags` in runtime.wardrobe.list, and runtime.wardrobe.setTags changes one item's tags
 //        with character-write (#10142).
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 841 } as const);
+// 1.842: runtime.wardrobe marks the card's `default` outfit, `active` says when the default is worn or the outfit
+//        was taken off, and `setActive({ outfitOff: true })` takes it off, default included (#10170).
+// 1.843: runtime.wardrobe lists each item's `triggerTags` (keyword tags) and `setTags` takes `{ triggerTags }` (#10176).
+// 1.844: chat records carry `player: { id, library } | null`, the card the user plays from either library (#10015).
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 844 } as const);
 
 const capabilityApiVersionSchema = z
   .object({

@@ -473,7 +473,8 @@ try {
           personaStats: "",
           convoBehavior: "",
           cardFieldAlternatives: [],
-          wardrobe: '{"items":[]}',
+          // An object, like a character card's, so its pictures travel with it (#10239).
+          wardrobe: { items: [] },
           embedding: null,
         };
         const expected: Record<string, Json> = {
@@ -669,9 +670,9 @@ try {
         assert.equal(existsSync(join(dataDir, "gallery", "personas", owner.id)), false);
         assert.equal(existsSync(modelDir), false);
         assert.equal(existsSync(avatar), false);
-        // Current cleanup omits the separate persona-videos folder and its manifest.
-        assert.deepEqual(readFileSync(videoFile), png);
-        assert.ok(readdirSync(videoDir).some((name) => name.endsWith(".json")));
+        // The uploaded-video folder and its manifest go with the persona (#10015 pre-D4c).
+        assert.equal(existsSync(videoFile), false);
+        assert.equal(existsSync(videoDir), false);
         await assertGroup(await requestJson("GET", `${groups}/${group.id}`), "Delete party", "", [survivor.id]);
         await assertGroup(await requestJson("GET", `${groups}/${secondGroup.id}`), "Only deleted");
         assert.deepEqual(await getPersona(survivor.id), survivor);

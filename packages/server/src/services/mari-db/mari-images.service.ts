@@ -212,6 +212,18 @@ const BACKGROUND_DIR = join(DATA_DIR, "backgrounds");
 const BACKGROUND_META_PATH = join(BACKGROUND_DIR, "meta.json");
 const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 
+/**
+ * A card's gallery file, in the folder of the library the URL names or, for a card moved between libraries
+ * (#10015), the other one: a moved card's earlier pictures stay where they were saved.
+ */
+function cardGalleryFilePath(folder: "characters" | "personas", id: string, filename: string) {
+  const other = folder === "characters" ? "personas" : "characters";
+  const named = resolveOwnedGalleryPath(GALLERY_DIR, join(GALLERY_DIR, folder, id), filename);
+  if (!named || existsSync(named)) return named;
+  const moved = resolveOwnedGalleryPath(GALLERY_DIR, join(GALLERY_DIR, other, id), filename);
+  return moved && existsSync(moved) ? moved : named;
+}
+
 function parseArgs(args: string[]): ParsedArgs {
   const positionals: string[] = [];
   const flags = new Map<string, string | boolean>();
@@ -1299,9 +1311,8 @@ function appImagePathFromUrl(value: string): { path: string; folder: string; lab
     const personaId = decodeSafePathSegment(parts[3]);
     const filename = decodeSafePathSegment(parts[6]);
     if (!personaId || !filename) return null;
-    const root = join(GALLERY_DIR, "personas", personaId);
     return {
-      path: resolveOwnedGalleryPath(GALLERY_DIR, root, filename),
+      path: cardGalleryFilePath("personas", personaId, filename),
       folder: GALLERY_DIR,
       label: `persona-gallery:${personaId}/${filename}`,
       url: pathname,
@@ -1311,9 +1322,8 @@ function appImagePathFromUrl(value: string): { path: string; folder: string; lab
     const characterId = decodeSafePathSegment(parts[2]);
     const filename = decodeSafePathSegment(parts[5]);
     if (!characterId || !filename) return null;
-    const root = join(GALLERY_DIR, "characters", characterId);
     return {
-      path: resolveOwnedGalleryPath(GALLERY_DIR, root, filename),
+      path: cardGalleryFilePath("characters", characterId, filename),
       folder: GALLERY_DIR,
       label: `character-gallery:${characterId}/${filename}`,
       url: pathname,
@@ -2444,12 +2454,14 @@ export class MariImagesService {
     const characters = createCharactersStorage(this.db);
     const existing = await characters.getById(characterId);
     if (!existing) throw new Error(`Character not found: ${characterId}`);
-    const dir = galleryFolder("characters", characterId);
+    // The folder of the library the card is filed in now, so a moved card's new pictures sit with them (#10015).
+    const folder = existing.library === "persona" ? "personas" : "characters";
+    const dir = galleryFolder(folder, characterId);
     const filename = `${newId()}.${source.ext}`;
     await writeAppFile(GALLERY_DIR, join(dir, filename), source.buffer);
     const image = await createCharacterGalleryStorage(this.db).create({
       characterId,
-      filePath: `characters/${characterId}/${filename}`,
+      filePath: `${folder}/${characterId}/${filename}`,
       prompt: source.asset?.prompt ?? "",
       provider: source.asset?.provider ?? "mari-images",
       model: source.asset?.model ?? "",

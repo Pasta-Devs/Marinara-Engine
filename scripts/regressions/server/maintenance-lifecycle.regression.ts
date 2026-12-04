@@ -34,7 +34,7 @@ assert.match(
 
 assert.match(
   generateRouteSource,
-  /const anchoredMsg = await saveHiddenCommandAnchor\(chats, \{[\s\S]*?encryptedReasoningItems,\n/u,
+  /const anchoredMsg = await saveRerollSwipe\(\s*\(\) =>\s*saveHiddenCommandAnchor\(chats, \{[^}]*?encryptedReasoningItems,\n/u,
 );
 const hiddenAnchorSource = readFileSync(
   new URL("../../../packages/server/src/routes/generate/hidden-command-anchor.ts", import.meta.url),

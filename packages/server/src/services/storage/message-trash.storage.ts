@@ -424,8 +424,10 @@ export function createMessageTrashStorage(db: DB) {
           await db.update(chats).set({ lastMessageAt: latest }).where(eq(chats.id, chatId));
         }
         // Deleting undid any roleplay interruption this message applied; re-apply it where still valid.
-        // The chat variables these replies changed (#6923) come back the same way, oldest first.
+        // The chat variables (#6923) and lorebook timing (#10188) these replies changed come back the same way,
+        // oldest first.
         const variableChanges: unknown[] = [];
+        const lorebookTimingChanges: unknown[] = [];
         for (const id of result.restoredMessageIds) {
           const restored = await chatsStorage.getMessage(id);
           if (restored && restored.extra.includes("roleplayCommandActivity")) {
@@ -435,9 +437,11 @@ export function createMessageTrashStorage(db: DB) {
           const shown = restored
             ? (await chatsStorage.getSwipes(id)).find((swipe) => swipe.index === restored.activeSwipeIndex)
             : undefined;
-          if (shown?.extra.includes("macroVariableChanges")) {
+          if (shown?.extra.includes("macroVariableChanges") || shown?.extra.includes("lorebookTimingChanges")) {
             try {
-              variableChanges.push(JSON.parse(shown.extra).macroVariableChanges);
+              const extra = JSON.parse(shown.extra);
+              variableChanges.push(extra.macroVariableChanges);
+              lorebookTimingChanges.push(extra.lorebookTimingChanges);
             } catch {
               // Unreadable extra: nothing to re-apply.
             }
@@ -445,7 +449,9 @@ export function createMessageTrashStorage(db: DB) {
         }
         // The restore route holds this chat's metadata queue for the whole restore.
         await chatsStorage.replayVariableChanges(chatId, [], variableChanges, { metadataQueueHeld: true });
+        // Agent lore comes back first, so its entries exist when their timing is replayed.
         await restoreTrashedLore(chatId, restoredSnapshots);
+        await chatsStorage.replayLorebookTimingChanges(chatId, [], lorebookTimingChanges, { metadataQueueHeld: true });
       }
       if (result.restoredMessageIds.length === 0 && restoreFailed) throw firstRestoreError;
       return result;

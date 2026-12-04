@@ -17,10 +17,10 @@ import {
   LOCAL_PRESETS,
   LOGIN_COMMANDS,
   MEDIA_KEY_URLS,
-  SELF_HOSTED,
   failureReason,
   hostedServiceOf,
   hostOf,
+  isSelfHosted,
   inputClass,
   labelClass,
 } from "./shared";
@@ -80,7 +80,7 @@ export function AccessStep(props: AccessStepProps) {
 
   const keyName = props.service ? props.serviceName(props.service) : props.def?.name;
   // A server you run: its address matters more than its name.
-  const addressFirst = !!props.selectedMedia && SELF_HOSTED.has(props.selectedMedia.source);
+  const addressFirst = !!props.selectedMedia && isSelfHosted(props.selectedMedia);
   const loginCommand = props.provider ? LOGIN_COMMANDS[props.provider] : undefined;
   const endpointField = !props.isLocal && (!props.keyless || props.selectedMedia) && (
     <div className="flex flex-col gap-1">

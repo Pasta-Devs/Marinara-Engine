@@ -489,7 +489,6 @@ export function useAgentImportFlow({ toasts = false }: { toasts?: boolean } = {}
         multiple
         className="hidden"
         onChange={handleImportAgentFolder}
-        // @ts-expect-error — webkitdirectory is a non-standard but widely-supported attribute
         webkitdirectory=""
       />
       <input

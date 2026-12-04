@@ -5,6 +5,7 @@
 // stickers override a global of the same name (owner-wins). Used by the message
 // renderer and the sticker selector.
 // ──────────────────────────────────────────────
+import { useCardsByIds } from "./use-chat-cards";
 import { useRef } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
@@ -13,7 +14,13 @@ import { useChat } from "./use-chats";
 import { getChatCharacterIds } from "../lib/chat-macros";
 import { parseCharacterDisplayData } from "../lib/character-display";
 import { useCustomStickers } from "./use-custom-stickers";
-import { usePersona, usePersonaGalleryImages, characterKeys, type CharacterGalleryImage } from "./use-characters";
+import {
+  usePersona,
+  usePersonaGalleryImages,
+  useCharacterGalleryImages,
+  characterKeys,
+  type CharacterGalleryImage,
+} from "./use-characters";
 
 export interface ConversationCustomSticker {
   name: string;
@@ -39,8 +46,12 @@ export function useConversationCustomStickers(): { list: ConversationCustomStick
   const characterIds = getChatCharacterIds(activeChat);
 
   const { data: globalStickers } = useCustomStickers();
-  const { data: personaImages } = usePersonaGalleryImages(personaId);
-  const { data: persona } = usePersona(personaId);
+  const personaCards = useCardsByIds(personaId ? [personaId] : []);
+  const personaLibrary = personaCards[0] ? (personaCards[0].library ?? "persona") : undefined;
+  const { data: personaGallery } = usePersonaGalleryImages(personaLibrary === "persona" ? personaId : null);
+  const { data: characterGallery } = useCharacterGalleryImages(personaLibrary === "character" ? personaId : null);
+  const personaImages = personaLibrary === "character" ? characterGallery : personaGallery;
+  const { data: persona } = usePersona(personaId, { inChat: true });
   const characterQueries = useQueries({
     queries: characterIds.map((id) => ({
       queryKey: characterKeys.detail(id),

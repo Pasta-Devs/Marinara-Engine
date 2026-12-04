@@ -294,7 +294,7 @@ export async function loadGameRulesetSheetContext(
   const personaId = chat.personaId || setupConfig?.personaId || null;
   const persona =
     roomHostIdentity() ??
-    (personaId ? await createCharactersStorage(db).getPersona(personaId).then(personaFieldsOrNull) : null);
+    (personaId ? await createCharactersStorage(db).getPersona(personaId, chatId).then(personaFieldsOrNull) : null);
   const playerName = persona?.name?.trim() || null;
   const built = sheetCommandCards(pinned.definition, cards);
   const clock = gameClockMinutes(meta.gameTime);

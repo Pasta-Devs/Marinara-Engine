@@ -90,6 +90,7 @@ import {
   History,
   Copy,
   UserPlus,
+  ArrowRightLeft,
   Wand2,
   ImageDown,
   Eraser,
@@ -179,6 +180,7 @@ import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mar
 import { MariFieldReview, MariFieldReviewProvider, useMariFieldReview } from "../characters/MariFieldReview";
 import { useEditorSections } from "../../hooks/use-editor-sections";
 import { useEditorLeaveSave } from "../../hooks/use-editor-leave-save";
+import { useMoveCard } from "../../hooks/use-move-card";
 import { LazyEditorSection } from "../ui/LazyEditorSection";
 import { leaveWithoutSaving } from "../../lib/editor-leave";
 import { isOverhaulLook, useOverhaulLook } from "../../stores/overhaul.store";
@@ -1372,6 +1374,7 @@ export function PersonaEditor() {
   const setGalleryImageAsAvatar = useSetPersonaGalleryImageAsAvatar(personaId ?? "");
   const deletePersona = useDeletePersona();
   const duplicatePersona = useDuplicatePersona();
+  const moveCard = useMoveCard();
   const uploadCharacterSheet = useUploadPersonaGalleryImage(personaId ?? "");
   const { data: connectionsList } = useConnections();
 
@@ -2183,6 +2186,15 @@ export function PersonaEditor() {
       label: localizeUi("ui.personas.personaeditor.exportPersona"),
       icon: <Upload size="0.75rem" />,
       onSelect: () => setExportDialogOpen(true),
+    },
+    // The same card, filed under Characters (#10015, D4c).
+    {
+      label: localizeUi("ui.cards.move.toCharacters"),
+      icon: <ArrowRightLeft size="0.75rem" />,
+      disabled: !personaId || mutationBusy,
+      onSelect: () => {
+        if (personaId) void moveCard({ id: personaId, name: formData.name, from: "persona" });
+      },
     },
     {
       label: localizeUi("ui.personas.personaeditor.addPersonaAsCharacter"),
@@ -3181,7 +3193,6 @@ function PersonaSpritesTab({
           type="file"
           accept="image/*"
           multiple
-          // @ts-expect-error — webkitdirectory is non-standard but widely supported
           webkitdirectory=""
           className="hidden"
           onChange={handleFolderUpload}

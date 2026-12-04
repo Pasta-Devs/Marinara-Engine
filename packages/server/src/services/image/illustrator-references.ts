@@ -5,6 +5,7 @@ import {
   readImageAppearanceOverride,
   stripMacroComments,
   type ImagePromptMode,
+  wardrobePictureMarks,
 } from "@marinara-engine/shared";
 import { readPreferredFullBodySpriteBase64 } from "../game/sprite.service.js";
 import { readAvatarBase64 } from "../game/game-asset-generation.js";
@@ -13,6 +14,7 @@ import { extname } from "node:path";
 import { resolveStoredGalleryFile } from "./gallery-file-lifecycle.js";
 import { isAllowedImageBuffer } from "../../utils/security.js";
 import { readLorebookImageDataUrl } from "../lorebook/lorebook-images.js";
+import { castReferenceLine, type ReferencePicture } from "./reference-budget.js";
 
 type CharacterRowLike = {
   id: string;
@@ -99,6 +101,8 @@ export type IllustratorReferenceResolution = {
   wardrobeImagePaths: string[];
   /** Characters (and the persona) whose main picture was a worn Form's instead of the avatar or sheet. */
   wardrobeReplacedIds: string[];
+  /** `referenceImages` tagged by what each shows, in the same order, for a reference budget (#10227). */
+  referencePictures: ReferencePicture[];
 };
 
 export function isNovelAiImageConnection(args: {
@@ -614,6 +618,8 @@ export function recordedWardrobePathsFor(
 export async function readRecordedReferenceImages(args: {
   characterIds: readonly string[];
   personaId: string | null;
+  /** The chat the picture belongs to, so a persona moved to the Characters library is still found. */
+  chatId?: string;
   /** The persona picture first sent; "sprite" skips the avatar like Game mode's lookup does. */
   personaSource?: "character-sheet" | "avatar" | "sprite" | null;
   /** Leave out for an image connection that would draw over them (see imageConnectionTakesEntryPictures). */
@@ -627,27 +633,46 @@ export async function readRecordedReferenceImages(args: {
   charactersStore: {
     getById: (id: string) => Promise<CharacterRowLike | null>;
     /** A persona card row: `data` is the card, object or JSON text. */
-    getPersona: (id: string) => Promise<{ id: string; avatarPath?: string | null; data: unknown } | null>;
+    getPersona: (
+      id: string,
+      chatId?: string,
+    ) => Promise<{ id: string; avatarPath?: string | null; data: unknown } | null>;
   };
   characterGallery?: CharacterGalleryReferenceStore;
   personaGallery?: PersonaGalleryReferenceStore;
 }): Promise<string[]> {
-  const images: string[] = [];
+  return (await readRecordedReferencePictures(args)).map((picture) => picture.image);
+}
+
+/** `readRecordedReferenceImages` with each picture tagged (#10227), so Regenerate can fit them to a budget. */
+export async function readRecordedReferencePictures(
+  args: Parameters<typeof readRecordedReferenceImages>[0],
+): Promise<ReferencePicture[]> {
+  const images: ReferencePicture[] = [];
   const replacedIds = args.wardrobeReplacedIds ?? [];
   const wardrobePaths = args.wardrobeImagePaths ?? [];
   const formPaths = new Map(replacedIds.map((id, index) => [id, wardrobePaths[index]] as const));
+  // Wardrobe pictures are recorded by path only; the owners' cards say which are a Form's or "Only the outfit" (#10229).
+  const markedFormPaths = new Set<string>();
+  const outfitOnlyPaths = new Set<string>();
+  const readMarks = (data: unknown) => {
+    const marks = wardrobePictureMarks(parseRecord(data));
+    for (const path of marks.formPaths) markedFormPaths.add(path);
+    for (const path of marks.outfitOnlyPaths) outfitOnlyPaths.add(path);
+  };
   // A Form picture keeps its owner's place, so the prompt's order still matches; a missing file sends nothing there.
   const pushForm = async (id: string) => {
     const path = formPaths.get(id);
     const base64 = path ? await readWardrobeImageBase64(path) : null;
-    if (base64) images.push(base64);
+    if (base64 && path) images.push({ image: base64, name: id, kind: "cast", wardrobePath: path, replacesId: id });
   };
   for (const characterId of args.characterIds) {
+    const row = await args.charactersStore.getById(characterId).catch(() => null);
+    if (row) readMarks(row.data);
     if (formPaths.has(characterId)) {
       await pushForm(characterId);
       continue;
     }
-    const row = await args.charactersStore.getById(characterId).catch(() => null);
     const source = row ? characterRowToSource(row, 0) : null;
     if (!source) continue;
     const image = await readPreferredCharacterReferenceImage({
@@ -657,12 +682,15 @@ export async function readRecordedReferenceImages(args: {
       useCharacterSheetAsReference: source.useCharacterSheetAsReference,
       characterGallery: args.characterGallery,
     });
-    if (image) images.push(image.base64);
+    if (image) images.push({ image: image.base64, name: source.name, kind: "cast" });
   }
+  const persona = args.personaId
+    ? await args.charactersStore.getPersona(args.personaId, args.chatId).catch(() => null)
+    : null;
+  if (persona) readMarks(persona.data);
   if (args.personaId && formPaths.has(args.personaId)) {
     await pushForm(args.personaId);
   } else if (args.personaId) {
-    const persona = await args.charactersStore.getPersona(args.personaId).catch(() => null);
     // The recorded picture comes first, so a sheet enabled (or avatar added) since does not change
     // the re-roll; the usual order applies when it is gone or unknown. A sprite-sourced persona
     // never falls back to the avatar, matching Game mode's lookup.
@@ -684,17 +712,45 @@ export async function readRecordedReferenceImages(args: {
             ...(args.personaSource === "sprite" ? { loaders: { avatar: () => undefined } } : {}),
           })
         : null;
-    if (image) images.push(image.base64);
+    if (image) images.push({ image: image.base64, name: "persona", kind: "persona" });
   }
   for (const path of wardrobePaths.slice(replacedIds.length)) {
     const base64 = await readWardrobeImageBase64(path);
-    if (base64) images.push(base64);
+    if (base64) {
+      images.push({
+        image: base64,
+        name: "wardrobe",
+        kind: markedFormPaths.has(path) ? "form" : "outfit",
+        wardrobePath: path,
+        ...(outfitOnlyPaths.has(path) ? { outfitOnly: true as const } : {}),
+      });
+    }
   }
   for (const path of args.lorebookImagePaths ?? []) {
     const dataUrl = await readLorebookImageDataUrl(path);
-    if (dataUrl) images.push(dataUrl.slice(dataUrl.indexOf(",") + 1));
+    if (dataUrl) {
+      images.push({
+        image: dataUrl.slice(dataUrl.indexOf(",") + 1),
+        name: "lorebook",
+        kind: "lorebook",
+        lorebookPath: path,
+      });
+    }
   }
   return images;
+}
+
+/** The library rows plus the chat's own cards the library does not list (moved to Personas, #10015 D4c). */
+async function listWithChatCards(
+  store: { list: () => Promise<CharacterRowLike[]>; getByIds?: (ids: string[]) => Promise<CharacterRowLike[]> },
+  chatIds: ReadonlySet<string>,
+): Promise<CharacterRowLike[]> {
+  const rows = await store.list().catch(() => []);
+  if (!store.getByIds) return rows;
+  const listed = new Set(rows.map((row) => row.id));
+  const missing = [...chatIds].filter((id) => !listed.has(id));
+  if (missing.length === 0) return rows;
+  return [...rows, ...(await store.getByIds(missing).catch(() => []))];
 }
 
 /** The library rows with the chat's own characters swapped for their chat-scoped rows (a failed read keeps the row). */
@@ -712,7 +768,11 @@ async function projectChatRows(
 }
 
 export async function resolveIllustratorCharacterReferences(args: {
-  charactersStore: { list: () => Promise<CharacterRowLike[]> };
+  /** `getByIds` adds the chat's own cards from the other library (#10015, D4c); optional for test stores. */
+  charactersStore: {
+    list: () => Promise<CharacterRowLike[]>;
+    getByIds?: (ids: string[]) => Promise<CharacterRowLike[]>;
+  };
   chatScope?: {
     chatId: string;
     characterIds: readonly string[];
@@ -752,7 +812,7 @@ export async function resolveIllustratorCharacterReferences(args: {
           chatScope.getById(id, chatScope.chatId).catch(() => null),
         ),
       )
-    : await projectChatRows(await charactersStore.list().catch(() => []), chatIds, args.chatProjection);
+    : await projectChatRows(await listWithChatCards(charactersStore, chatIds), chatIds, args.chatProjection);
   const allSources = allRows
     .map((row, index) => (row ? characterRowToSource(row, index + args.chatCharacters.length) : null))
     .filter((source): source is CharacterReferenceSource => Boolean(source));
@@ -887,20 +947,21 @@ export async function resolveIllustratorCharacterReferences(args: {
   // wait until all main pictures are in, then fill what the cap leaves.
   const wardrobeImagePaths: string[] = [];
   const wardrobeReplacedIds: string[] = [];
-  const wardrobeExtras: Array<{ label: string; path: string }> = [];
+  const wardrobeExtras: Array<{ label: string; path: string; kind: "outfit" | "form"; outfitOnly?: true }> = [];
+  const referencePictures: ReferencePicture[] = [];
   const takeWardrobe = async (
     ownerId: string | null,
     name: string,
     worn: readonly WardrobeReferenceImages[],
-  ): Promise<{ base64: string; label: string } | null> => {
-    let main: { base64: string; label: string } | null = null;
+  ): Promise<{ base64: string; label: string; path: string; ownerId: string | null } | null> => {
+    let main: { base64: string; label: string; path: string; ownerId: string | null } | null = null;
     for (const item of worn) {
       for (const image of item.images) {
         const label = wardrobeReferenceLabel(name, item, image.caption);
         if (!main && item.mode === "transformation") {
           const base64 = await readWardrobeImageBase64(image.path);
           if (base64) {
-            main = { base64, label };
+            main = { base64, label, path: image.path, ownerId };
             // Recorded in pairs so Regenerate can put it back in this owner's slot (an id-less persona isn't re-read).
             if (ownerId) {
               wardrobeImagePaths.push(image.path);
@@ -909,7 +970,14 @@ export async function resolveIllustratorCharacterReferences(args: {
             continue;
           }
         }
-        if (args.includeWardrobeExtras !== false) wardrobeExtras.push({ label, path: image.path });
+        if (args.includeWardrobeExtras !== false) {
+          wardrobeExtras.push({
+            label,
+            path: image.path,
+            kind: item.mode === "transformation" ? "form" : "outfit",
+            ...(item.mode === "outfit" && image.outfitOnly ? { outfitOnly: true as const } : {}),
+          });
+        }
       }
     }
     return main;
@@ -925,6 +993,13 @@ export async function resolveIllustratorCharacterReferences(args: {
     referenceNames.push(form?.label ?? source.name);
     // A wardrobe Form picture is labelled by its name; the review shows it with the avatar kind.
     referenceSources.push(best?.source ?? "avatar");
+    referencePictures.push({
+      image: b64,
+      name: form?.label ?? source.name,
+      kind: requestedIds.has(source.id) ? "requested" : "cast",
+      ownerId: source.id,
+      ...(form?.ownerId ? { wardrobePath: form.path, replacesId: form.ownerId } : {}),
+    });
   }
 
   if (
@@ -951,6 +1026,13 @@ export async function resolveIllustratorCharacterReferences(args: {
       referenceImages.push(personaImage);
       referenceNames.push(form?.label ?? args.persona.name);
       referenceSources.push(preferred?.source ?? "avatar");
+      referencePictures.push({
+        image: personaImage,
+        name: form?.label ?? args.persona.name,
+        kind: "persona",
+        ...(args.persona.id ? { ownerId: args.persona.id } : {}),
+        ...(form?.ownerId ? { wardrobePath: form.path, replacesId: form.ownerId } : {}),
+      });
     }
   }
   if (args.includeReferenceImages !== false) {
@@ -962,6 +1044,13 @@ export async function resolveIllustratorCharacterReferences(args: {
       referenceNames.push(extra.label);
       referenceSources.push("avatar");
       wardrobeImagePaths.push(extra.path);
+      referencePictures.push({
+        image: base64,
+        name: extra.label,
+        kind: extra.kind,
+        wardrobePath: extra.path,
+        ...(extra.outfitOnly ? { outfitOnly: true as const } : {}),
+      });
     }
   }
   if (args.persona && personaRequested) {
@@ -985,10 +1074,7 @@ export async function resolveIllustratorCharacterReferences(args: {
     referenceImages,
     referenceNames,
     referenceSources,
-    referenceLine:
-      referenceNames.length > 0
-        ? `Attached are reference images of ${referenceNames.join(", ")}. Use them only to preserve character likeness and visual identity; the written scene prompt is authoritative for composition, setting, action, mood, framing, and whether any text appears.`
-        : null,
+    referenceLine: castReferenceLine(referenceNames),
     appearanceNames,
     appearanceSources,
     requestedAppearanceNames,
@@ -1000,6 +1086,7 @@ export async function resolveIllustratorCharacterReferences(args: {
         : null,
     wardrobeImagePaths,
     wardrobeReplacedIds,
+    referencePictures,
   };
 }
 

@@ -75,7 +75,14 @@ export interface CapabilityChatRecord {
   mode: ChatMode;
   characterIds: string[];
   groupId: string | null;
+  /** The stored Personas field. A card played from Characters is in `player` only; read `player` (1.844). */
   personaId: string | null;
+  /**
+   * Capability API 1.844. The card the user plays in this chat, from either library, or null when the chat has none
+   * or its card no longer exists. `library` is where the card lives now: a card moved to the other library keeps its
+   * id in the chat. Older Engines leave the field out.
+   */
+  player?: { id: string; library: "persona" | "character" } | null;
   connectionId: string | null;
   metadata: unknown;
   branch: {
@@ -745,6 +752,13 @@ export interface CapabilityWardrobeItem {
   pictures: { index: number; label?: string }[];
   /** Capability API 1.841. The item's tags, empty when none. Older Engines leave it out. */
   tags?: string[];
+  /**
+   * Capability API 1.843. The tags that work as keywords (#10176): when a recent message names one, the narrator is
+   * reminded the owner has this outfit. A subset of `tags`, outfits only; empty when none. Older Engines leave it out.
+   */
+  triggerTags?: string[];
+  /** Capability API 1.842. The card's default outfit, worn while a chat picks none; absent on every other item. */
+  default?: true;
 }
 
 /** Capability API 1.839. Character and persona wardrobes; chat picks need chat permissions. */
@@ -758,18 +772,28 @@ export interface CapabilityWardrobeHost {
   ): Promise<{
     outfit: CapabilityWardrobeItem | null;
     form: CapabilityWardrobeItem | null;
+    /** Capability API 1.842. `outfit` is the card's default, worn because the chat picked none. */
+    outfitIsDefault?: true;
+    /** Capability API 1.842. The chat took the outfit off, default included: the card as written. */
+    outfitOff?: true;
   }>;
-  /** Requires `chat-write`. Undefined leaves a slot alone; null clears it. */
+  /**
+   * Requires `chat-write`. Undefined leaves a slot alone; null clears it, which puts the card's default outfit back
+   * on (1.842). Capability API 1.842: `outfitOff: true` takes the outfit off, default included; don't pass an
+   * `outfitId` with it.
+   */
   setActive(
     ownerId: string,
-    options: { chatId: string; outfitId?: string | null; formId?: string | null },
+    options: { chatId: string; outfitId?: string | null; formId?: string | null; outfitOff?: true },
   ): Promise<void>;
   /**
    * Capability API 1.841. Replace one item's tags on the card, nothing else, and resolve the tags as stored (trimmed,
    * deduplicated ignoring case, at most 20 of 40 characters). `[]` clears them. Queued behind the Engine's own saves
    * of that card; no card version is taken. Requires `character-write`. Throws for an unknown owner or item.
+   * Capability API 1.843: `options.triggerTags` sets which of the tags are keywords (outfits only; entries that aren't
+   * tags are dropped). Without it the stored keywords stay where their tag does. Older Engines ignore the options.
    */
-  setTags?(ownerId: string, itemId: string, tags: string[]): Promise<string[]>;
+  setTags?(ownerId: string, itemId: string, tags: string[], options?: { triggerTags?: string[] }): Promise<string[]>;
 }
 
 export interface CapabilityRuntimeHost {

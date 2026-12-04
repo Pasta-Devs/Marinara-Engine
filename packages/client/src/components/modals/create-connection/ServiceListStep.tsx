@@ -21,8 +21,8 @@ import {
   LOCAL_PRESETS,
   SEARCH_ALIASES,
   SECONDARY_CLASS,
-  SELF_HOSTED,
   SERVICE_GROUPS,
+  isSelfHosted,
   kindsOf,
   ServiceTile,
   mediaBackendOf,
@@ -48,7 +48,7 @@ const GOOD_NEWS = new Set<ServiceId>([
  * models of their own (NanoGPT), decision servers and an OpenAI-compatible address (a server the user picks for its
  * log-probabilities), not every chat service whose models could answer one.
  */
-const TYPES = ["text", "image", "video", "voice", "decision"] as const;
+const TYPES = ["text", "image", "video", "voice", "decision", "music"] as const;
 type ModelType = (typeof TYPES)[number];
 export const typesOf = (key: ServiceId): ModelType[] => {
   const kinds = kindsOf(key);
@@ -192,7 +192,7 @@ export function ServiceListStep({
     if (key === "openrouter" || key === "beavernet") return t("connections.add.tag.free");
     if (key === "openai_chatgpt" || key === "claude_subscription" || key === "grok_subscription")
       return t("connections.add.tag.signIn");
-    if (media && SELF_HOSTED.has(media.source)) return t("connections.add.tag.selfHosted");
+    if (media && isSelfHosted(media)) return t("connections.add.tag.selfHosted");
     return null;
   };
   // Engines on this device run on the computer that runs Marinara, which is not this one on a phone or another

@@ -1762,6 +1762,11 @@ export interface UIState {
   closeToolDetail: () => void;
   openPersonaDetail: (id: string, options?: { preservePersonaLibrary?: boolean; initialTab?: string }) => void;
   closePersonaDetail: () => void;
+  /**
+   * The open card editor follows the card's library (#10015, D4c): a card filed in the other library swaps to that
+   * library's editor in place, with no history entry, so Back doesn't return to an editor that can't hold it.
+   */
+  routeCardEditorToLibrary: (id: string, library: "character" | "persona") => void;
   openRegexDetail: (
     id: string,
     options?: {
@@ -3591,6 +3596,27 @@ export const useUIStore = create<UIState>()(
             };
           }),
         closePersonaDetail: () => set((s) => leaveMainSurface(s, { personaDetailId: null })),
+        routeCardEditorToLibrary: (id, library) =>
+          set((s) => {
+            const open = library === "persona" ? s.characterDetailId : s.personaDetailId;
+            if (open !== id) return {};
+            const libraryFollows = s.characterLibraryOpen;
+            return library === "persona"
+              ? {
+                  characterDetailId: null,
+                  characterDetailInitialTab: null,
+                  personaDetailId: id,
+                  personaDetailInitialTab: null,
+                  ...(libraryFollows ? { cardLibraryKind: "personas" as const, personaLibrarySelectedId: id } : {}),
+                }
+              : {
+                  personaDetailId: null,
+                  personaDetailInitialTab: null,
+                  characterDetailId: id,
+                  characterDetailInitialTab: null,
+                  ...(libraryFollows ? { cardLibraryKind: "characters" as const, characterLibrarySelectedId: id } : {}),
+                };
+          }),
         openRegexDetail: (id, options) =>
           set((s) => ({
             ...enterMainSurface(s, { regexDetailId: id }),

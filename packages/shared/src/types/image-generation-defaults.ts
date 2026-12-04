@@ -32,6 +32,8 @@ export interface ComfyUiDefaults {
   loras: ComfyUiLoraSetting[];
 }
 
+export type NovelAiReferenceType = "character&style" | "character";
+
 export interface NovelAiDefaults {
   promptPrefix: string;
   negativePromptPrefix: string;
@@ -51,6 +53,14 @@ export interface NovelAiDefaults {
   styleReferenceImage: string | null;
   styleReferenceStrength: number;
   styleReferenceFidelity: number;
+  /** V5 Precise Reference type for character pictures: Character & Style (default) or Character (keeps the art style
+   *  out, so the prompt's style tags lead). */
+  referenceType: NovelAiReferenceType;
+  /**
+   * Most Precise Reference pictures one image sends, the style reference included (each costs NovelAI 5 Anlas per
+   * image). Null: no limit. 0 sends none, not even the style reference.
+   */
+  referenceBudget: number | null;
   /**
    * 2: steps and prompt guidance are read as saved. A profile saved before it has the old built-in 28 steps and
    * guidance 6 the editor wrote by itself, which read as automatic once (normalizeNovelAiDefaults).

@@ -8,6 +8,8 @@ import {
   type Lorebook,
   type LorebookScope,
   type LorebookScopeMode,
+  chatPlayerCardId,
+  lorebookLinkedToCards,
 } from "@marinara-engine/shared";
 import { useChats } from "../../hooks/use-chats";
 import {
@@ -64,12 +66,10 @@ function uniqueIds(values: string[]) {
   return Array.from(new Set(values.filter((value) => value.trim().length > 0)));
 }
 
-function isLorebookAssignedToOwner(lorebook: Lorebook, ownerType: LorebookOwnerType, ownerId: string | null) {
+// A card moved to the other library keeps its book links in the list they were made in (#10015, D5).
+function isLorebookAssignedToOwner(lorebook: Lorebook, ownerId: string | null) {
   if (!ownerId) return false;
-  if (ownerType === "character") {
-    return lorebook.characterIds?.includes(ownerId) || lorebook.characterId === ownerId;
-  }
-  return lorebook.personaIds?.includes(ownerId) || lorebook.personaId === ownerId;
+  return lorebookLinkedToCards(lorebook, [ownerId]);
 }
 
 function getOwnerIds(lorebook: Lorebook, ownerType: LorebookOwnerType) {
@@ -102,10 +102,10 @@ function categoryLabel(category: string | null | undefined) {
   return CATEGORY_LABELS[category] ?? category.charAt(0).toUpperCase() + category.slice(1);
 }
 
-function matchesOwnerChat(chat: Chat, ownerType: LorebookOwnerType, ownerId: string | null) {
+function matchesOwnerChat(chat: Chat, ownerId: string | null) {
   if (!ownerId) return false;
-  if (ownerType === "character") return chat.characterIds.includes(ownerId);
-  return chat.personaId === ownerId;
+  // A book applies to its card as cast or as the player, by either link list (#10015, D5).
+  return chat.characterIds.includes(ownerId) || chatPlayerCardId(chat) === ownerId;
 }
 
 export function LorebookAssignmentSection({
@@ -160,23 +160,23 @@ export function LorebookAssignmentSection({
   const eligibleChats = useMemo(
     () =>
       (chats as Chat[])
-        .filter((chat) => matchesOwnerChat(chat, ownerType, ownerId))
+        .filter((chat) => matchesOwnerChat(chat, ownerId))
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
-    [chats, ownerId, ownerType],
+    [chats, ownerId],
   );
 
   const assignedLorebooks = useMemo(
-    () => (lorebooks as Lorebook[]).filter((lorebook) => isLorebookAssignedToOwner(lorebook, ownerType, ownerId)),
-    [lorebooks, ownerId, ownerType],
+    () => (lorebooks as Lorebook[]).filter((lorebook) => isLorebookAssignedToOwner(lorebook, ownerId)),
+    [lorebooks, ownerId],
   );
 
   const filteredLorebooks = useMemo(() => {
     const query = draft?.search ?? "";
     return (lorebooks as Lorebook[])
       .filter((lorebook) => {
-        if (lorebook.hiddenFromLibrary && !isLorebookAssignedToOwner(lorebook, ownerType, ownerId)) return false;
+        if (lorebook.hiddenFromLibrary && !isLorebookAssignedToOwner(lorebook, ownerId)) return false;
         // Chat-owned books (a game's own lore) belong to that chat, not to a card.
-        if (lorebook.chatId && !isLorebookAssignedToOwner(lorebook, ownerType, ownerId)) return false;
+        if (lorebook.chatId && !isLorebookAssignedToOwner(lorebook, ownerId)) return false;
         if (!query) return true;
         return includesTextForMatch(`${lorebook.name} ${lorebook.description ?? ""}`, query);
       })
@@ -239,12 +239,14 @@ export function LorebookAssignmentSection({
 
   const unassignLorebook = async (lorebook: Lorebook) => {
     if (!ownerId) return;
-    const nextOwnerIds = getOwnerIds(lorebook, ownerType).filter((id) => id !== ownerId);
+    // Cleared from both link lists: a moved card's link may sit in the other library's list.
+    const without = (ids: string[] | undefined) => uniqueIds(ids ?? []).filter((id) => id !== ownerId);
     const isEmbedded = ownerType === "character" && lorebook.id === embeddedLorebookId;
     try {
       await updateLorebook.mutateAsync({
         id: lorebook.id,
-        ...(ownerType === "character" ? { characterIds: nextOwnerIds } : { personaIds: nextOwnerIds }),
+        characterIds: without(lorebook.characterIds),
+        personaIds: without(lorebook.personaIds),
       });
       toast.success(
         isEmbedded
@@ -501,7 +503,7 @@ export function LorebookAssignmentSection({
                   </p>
                 ) : (
                   filteredLorebooks.map((lorebook) => {
-                    const assigned = isLorebookAssignedToOwner(lorebook, ownerType, ownerId);
+                    const assigned = isLorebookAssignedToOwner(lorebook, ownerId);
                     const selected = draft.lorebookId === lorebook.id;
                     return (
                       <button

@@ -34,7 +34,7 @@ Each category deletes only what its row lists, except for the gallery folder not
 | **Characters** | All characters and groups, except Professor Mari, with their avatars. |
 | **Personas** | All personas and groups, with their avatars. |
 | **Lorebooks** | All lorebooks, entries and folders. |
-| **Presets** | All prompt presets and preset folders, except the built-in stock preset. |
+| **Presets** | All prompt presets and preset folders, except **Marinara's Universal Preset**, which goes back to its built-in version. |
 | **Connections** | All saved accounts, and the model choices and voice settings tied to them. |
 | **Automation & Addons** | All agent settings, custom tools, regex scripts and their folders, and synced themes. Not Personal Extensions or External Extensions. |
 | **Media & Assets** | Backgrounds, avatars, sprites, gallery, scene videos, fonts and knowledge-source files. |
@@ -43,7 +43,7 @@ More detail:
 
 - **Chats & Messages** also deletes swipes (several answers kept on one message), memories, agent results, game state and chat images.
 - **Characters** and **Personas** also delete 2D and 3D avatar models.
-- **Presets** also deletes their groups, sections and variables. If another preset was the default, the stock preset becomes the default.
+- **Presets** also deletes their groups, sections and variables. **Marinara's Universal Preset** stays and becomes the default if another preset was. Your edits to it are replaced by its built-in version.
 - **Connections** also clears text-to-speech and speech-to-text settings, the models you chose for features, and a Tripo API key saved on the **3D Avatars** page.
 - **Automation & Addons** also deletes agent results, agent memory, agent folders and agent Home widgets.
 - **Media & Assets** also deletes the asset list and chat images.

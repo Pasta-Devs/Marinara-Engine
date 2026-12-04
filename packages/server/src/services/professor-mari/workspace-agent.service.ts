@@ -571,6 +571,7 @@ export const PROFESSOR_MARI_APP_DATA_ACTIONS = [
   "chat.messages",
   "chat.search",
   "chat.diagnose",
+  "chat.effective",
   "chat.updateMessage",
   "character.list",
   "character.get",
@@ -579,6 +580,8 @@ export const PROFESSOR_MARI_APP_DATA_ACTIONS = [
   "character.update",
   "character.onboarding.get",
   "character.onboarding.update",
+  "character.wardrobe.get",
+  "character.wardrobe.update",
   "character.rulesetSheet.get",
   "character.rulesetSheet.update",
   "character.mrpg.get",
@@ -590,6 +593,8 @@ export const PROFESSOR_MARI_APP_DATA_ACTIONS = [
   "persona.search",
   "persona.create",
   "persona.update",
+  "persona.wardrobe.get",
+  "persona.wardrobe.update",
   "persona.rulesetSheet.get",
   "persona.rulesetSheet.update",
   "persona.mrpg.get",
@@ -919,6 +924,11 @@ export const WORKSPACE_TOOL_DEFINITIONS: WorkspaceToolDefinition[] = [
           description:
             "For character.onboarding.update, prefer this over resending a list. variables and cardVariables each accept add (question objects), update (partial question objects matched by id first, else variableName), remove (ids or variableNames), and after (existing question id or variableName to insert the add batch after). Add appends by default. Omitted fields stay. Sent options replace that question's options. Requires a stored block. Send either the whole list or questionOps for a given list. Read builtin-onboarding.",
         },
+        itemOps: {
+          type: "object",
+          description:
+            "For character.wardrobe.update: change single Wardrobe items without resending the rest. add (whole items; id is made from the name when left out), update (partial items matched by id, else by name; omitted fields stay, null clears one, a sent tags/triggerTags/images list replaces that list), remove (ids or names), after (id or name to insert the add batch after; add appends by default). default: true on one outfit takes it off the others. Items you don't name stay exactly as stored. Read builtin-characters.",
+        },
         onboarding: {
           type: "object",
           description:
@@ -1123,7 +1133,7 @@ export function workspaceCommandKnowledgePrompt() {
 
 \`app_data\` quick reference:
 - Shipped skills are procedures you must read, never optional docs: before the first write or multi-step answer on a surface one covers (characters, onboarding, lorebooks, presets, themes, extensions, decisions, home widgets, reply repair), \`skill.get\` it in that same response. Explaining how one of those surfaces works counts too — read its skill before you explain it. Acting without it is guessing.
-- Reads: \`chat.list|get|messages|search|diagnose\`, \`character.list|get|search|folder.list|onboarding.get|rulesetSheet.get\`, \`persona.list|get|search|rulesetSheet.get\`, \`lorebook.list|get|entries|getEntry|search|testScan|folder.list|libraryFolder.list\`, \`theme.list|active|get\`, \`personal_extension.list|get|search\`, \`agent.list|get|search|runs\`, \`preset.list|get|search|sections|getSection|groups|getGroup|choiceBlocks|getChoiceBlock\`, \`home_widget.list|get\`, \`skill.list|get\`, \`instruction.list|get\`. Reads take the record id at the top level (\`id\` for \`skill.get\`, \`characterId\` for \`character.get\`); \`data\` carries entity fields a write sets, never a read's id.
+- Reads: \`chat.list|get|messages|search|diagnose|effective\`, \`character.list|get|search|folder.list|onboarding.get|rulesetSheet.get\`, \`persona.list|get|search|rulesetSheet.get\`, \`lorebook.list|get|entries|getEntry|search|testScan|folder.list|libraryFolder.list\`, \`theme.list|active|get\`, \`personal_extension.list|get|search\`, \`agent.list|get|search|runs\`, \`preset.list|get|search|sections|getSection|groups|getGroup|choiceBlocks|getChoiceBlock\`, \`home_widget.list|get\`, \`skill.list|get\`, \`instruction.list|get\`. Reads take the record id at the top level (\`id\` for \`skill.get\`, \`characterId\` for \`character.get\`); \`data\` carries entity fields a write sets, never a read's id. To explain where a setting comes from, read \`chat.effective\` (\`chatId\`; the chat's connection, preset and generation parameters) or \`agent.list\`/\`agent.get\` (each agent's model, fallback and output limit), which give each value with the layer it comes from, before you search the source.
 - Chat reading: use \`chat.messages\` with \`chatId\`; preserve user-requested bounds with \`last\` or \`afterPost\`, and page only inside that range with \`limit\` and \`offset\`.
 - Oversized chat ranges elide \`messages\`; re-read one post with \`last: 1\` or \`afterPost\`, \`field: "messages[0].content"\`, and \`offset\`/\`limit\` content windows.
 - Themes: read skill \`builtin-themes\` BEFORE you create, edit or activate a theme, explain what CSS can reach, or style one chat's card, and \`builtin-theme-design\` for a theme's look. \`apply\` is top-level only; a theme is one document-wide \`<style>\` that paints the documented classes and never hides, moves or fakes a control.
@@ -1967,6 +1977,7 @@ function parseTextualWorkspaceCommandCalls(content: string): WorkspaceCommandCal
 // text passes through here in parseAssistantWorkspaceAction; command arguments and debug logs stay raw.
 const INTERNAL_NAME_WORDS: Record<string, string> = {
   "chat.diagnose": "the chat checkup",
+  "chat.effective": "the chat settings lookup",
   "agent.list": "your installed agents",
   "agent.catalog.get": "the agent catalog",
   "agent.documentation.get": "the agent user guide",
@@ -2648,14 +2659,14 @@ export function replyCheckupChatId(text: string, context: ProfessorMariAskContex
 }
 
 // Exported for the regression lane (L1: `agent.runs` must classify as read-only;
-// L4: `lorebook.testScan` must classify as read-only too; R3: `chat.diagnose` too).
+// L4: `lorebook.testScan` must classify as read-only too; R3: `chat.diagnose` too; #10220: `chat.effective` too).
 export function appDataActionLooksReadOnly(action: unknown): boolean {
   if (typeof action !== "string") return false;
   const normalized = action
     .trim()
     .toLowerCase()
     .replace(/[-_\s]+/g, "");
-  return /\.(list|get|getentry|search|active|entries|messages|sections|getsection|groups|getgroup|choiceblocks|getchoiceblock|runs|testscan|diagnose)$/.test(
+  return /\.(list|get|getentry|search|active|entries|messages|sections|getsection|groups|getgroup|choiceblocks|getchoiceblock|runs|testscan|diagnose|effective)$/.test(
     normalized,
   );
 }

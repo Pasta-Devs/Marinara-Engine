@@ -97,13 +97,18 @@ import {
 import { imageConnectionTakesEntryPictures } from "../services/image/writer-reference-pictures.js";
 import {
   suppressesReferencePromptLine,
-  readRecordedReferenceImages,
+  readRecordedReferencePictures,
   resolveIllustratorCharacterReferences,
 } from "./generate/illustrator-references.js";
+import { readSpatialLocationReferenceImageById } from "../services/image/spatial-location-reference.js";
 import {
-  mergeSpatialLocationReferenceImages,
-  readSpatialLocationReferenceImageById,
-} from "../services/image/spatial-location-reference.js";
+  assembleReferencePictures,
+  referenceRoleOf,
+  castReferenceLine,
+  fitReferencesToBudget,
+  referencePictureRoom,
+  wardrobeRecordOf,
+} from "../services/image/reference-budget.js";
 import { resolveBaseUrl } from "./generate/generate-route-utils.js";
 import {
   MARI_PREVIEW_CHAT_ID,
@@ -140,6 +145,7 @@ import {
   generateRoleplayClip,
   resolveChatVideoSetup,
   roleplayVideoFirstFrame,
+  readWornFormVideoFrame,
   toVideoReferenceImage,
 } from "../services/video/chat-video-generation.js";
 import {
@@ -1831,30 +1837,34 @@ export async function galleryRoutes(app: FastifyInstance) {
           if (!row) continue;
           candidates.push({
             name: readTrimmedString(parseJsonRecord(row.data).name) ?? "",
-            read: () =>
-              readPreferredCharacterReferenceImage({
+            // A worn Form's picture starts the clip instead of the avatar (#10239).
+            read: async () =>
+              (await readWornFormVideoFrame(row.data)) ??
+              (await readPreferredCharacterReferenceImage({
                 characterId: id,
                 avatarPath: row.avatarPath ?? null,
                 characterGallery: createCharacterGalleryStorage(app.db),
-              }),
+              })),
           });
         }
-        const persona =
+        const personaRow =
           chat.personaId && personaIds.includes(chat.personaId)
-            ? await characters.getPersona(chat.personaId, chat.id).then(personaFieldsOrNull)
+            ? await characters.getPersona(chat.personaId, chat.id)
             : null;
+        const persona = personaFieldsOrNull(personaRow);
         const people = [
           ...candidates,
           ...(persona
             ? [
                 {
                   name: persona.name,
-                  read: () =>
-                    readPreferredPersonaReferenceImage({
+                  read: async () =>
+                    (await readWornFormVideoFrame(personaRow?.data)) ??
+                    (await readPreferredPersonaReferenceImage({
                       personaId: persona.id,
                       avatarPath: persona.avatarPath ?? null,
                       personaGallery,
-                    }),
+                    })),
                 },
               ]
             : []),
@@ -2099,6 +2109,7 @@ export async function galleryRoutes(app: FastifyInstance) {
     );
     let finalPrompt = selfiePositivePrompt ? `${imagePrompt}, ${selfiePositivePrompt}` : imagePrompt;
     let referenceImages: string[] | undefined;
+    let referenceRoles: ReturnType<typeof referenceRoleOf>[] | undefined;
     let selfieWardrobe: { wardrobeImagePaths: string[]; wardrobeReplacedIds: string[] } | undefined;
     const selfieUseAvatarReferences = meta.selfieUseAvatarReferences === true;
     const selfieIncludeCharacterAppearance = meta.selfieIncludeCharacterAppearance === true;
@@ -2136,19 +2147,22 @@ export async function galleryRoutes(app: FastifyInstance) {
         );
       }
       if (selfieUseAvatarReferences && referenceResolution.referenceImages.length > 0) {
-        referenceImages = referenceResolution.referenceImages;
-        // A worn Form's picture may stand in for the avatar; Regenerate sends the same (#10096).
-        selfieWardrobe = {
-          wardrobeImagePaths: referenceResolution.wardrobeImagePaths,
-          wardrobeReplacedIds: referenceResolution.wardrobeReplacedIds,
-        };
-        if (referenceResolution.referenceLine && !suppressReferencePromptLine) {
-          finalPrompt += `\n\n${referenceResolution.referenceLine}`;
+        // A NovelAI reference budget keeps the main picture first (#10227).
+        const kept = fitReferencesToBudget(referenceResolution.referencePictures, referencePictureRoom(imageDefaults));
+        if (kept.length > 0) {
+          referenceImages = kept.map((picture) => picture.image);
+          referenceRoles = kept.map(referenceRoleOf);
+          // A worn Form's picture may stand in for the avatar; Regenerate sends the same (#10096).
+          selfieWardrobe = wardrobeRecordOf(kept);
+          const castLine = castReferenceLine(kept.map((picture) => picture.name));
+          if (castLine && !suppressReferencePromptLine) {
+            finalPrompt += `\n\n${castLine}`;
+          }
+          logger.debug(
+            "[gallery/selfie] Sending character reference for: %s",
+            kept.map((picture) => picture.name).join(", "),
+          );
         }
-        logger.debug(
-          "[gallery/selfie] Sending character reference for: %s",
-          referenceResolution.referenceNames.join(", "),
-        );
       }
     }
 
@@ -2238,6 +2252,7 @@ export async function galleryRoutes(app: FastifyInstance) {
               imageDefaults,
               quality: resolveConnectionImageQuality(imageConn),
               referenceImages,
+              referenceRoles,
               signal: selfieAbortSignal,
               fallback: imageFallback,
             },
@@ -2696,6 +2711,7 @@ export async function galleryRoutes(app: FastifyInstance) {
         imageConnectionTakesEntryPictures(imageConnection),
       );
       let referenceImages: string[] = [];
+      let referenceRoles: ReturnType<typeof referenceRoleOf>[] = [];
       if (!input.editMode) {
         const locationImage = references.locationImageId
           ? await readSpatialLocationReferenceImageById({
@@ -2704,21 +2720,27 @@ export async function galleryRoutes(app: FastifyInstance) {
               referenceImageId: references.locationImageId,
             })
           : null;
-        referenceImages = mergeSpatialLocationReferenceImages(
-          locationImage,
-          await readRecordedReferenceImages({
-            characterIds: references.characterIds,
-            personaId: references.personaId,
-            personaSource: references.personaSource,
-            lorebookImagePaths,
-            wardrobeImagePaths,
-            wardrobeReplacedIds: references.wardrobeReplacedIds,
-            charactersStore: characters,
-            characterGallery,
-            personaGallery,
-          }),
-          6,
-        );
+        const recorded = await readRecordedReferencePictures({
+          characterIds: references.characterIds,
+          personaId: references.personaId,
+          chatId,
+          personaSource: references.personaSource,
+          lorebookImagePaths,
+          wardrobeImagePaths,
+          wardrobeReplacedIds: references.wardrobeReplacedIds,
+          charactersStore: characters,
+          characterGallery,
+          personaGallery,
+        });
+        // The same pictures as first sent, fitted to the connection's NovelAI reference budget now (#10227).
+        const assembled = await assembleReferencePictures({
+          location: locationImage,
+          cast: recorded.filter((picture) => picture.kind !== "lorebook"),
+          readLorebook: async (room) => recorded.filter((picture) => picture.kind === "lorebook").slice(0, room),
+          room: referencePictureRoom(imageDefaults),
+        });
+        referenceImages = assembled.images;
+        referenceRoles = assembled.roles;
       }
 
       const debugOverrideEnabled = input.debugMode || isDebugAgentsEnabled();
@@ -2774,7 +2796,7 @@ export async function galleryRoutes(app: FastifyInstance) {
                   strength: input.strength,
                 }
               : referenceImages.length > 0
-                ? { referenceImages }
+                ? { referenceImages, referenceRoles }
                 : {}),
             ...(seedOverride !== undefined ? { seedOverride } : {}),
             ...(characterPrompts.length > 0 ? { characterPrompts } : {}),

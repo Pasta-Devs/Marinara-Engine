@@ -1856,6 +1856,49 @@ On a connection with **Enable prompt caching** off the option changes nothing, s
 
 Older Engines ignore the option, so a package can always pass it. Declare 1.815 when the package relies on it.
 
+### Capability API 1.844: the chat's player
+
+A chat's player can be a card from Personas or a card played from Characters, and a card can move between the two
+libraries without leaving its chats. `getChat` and `listChats` now give each chat `player`: the card's `id` and the
+`library` it lives in now, or `null` when the chat has no player or its card no longer exists.
+
+`personaId` stays the stored Personas field. It is empty when the user plays a card from Characters, and it still
+holds a persona's id after that card moves to Characters, so read `player` to know who the user plays. Older Engines
+leave `player` out; fall back to `personaId` there.
+
+```ts
+const chat = await api.runtime.persistence.getChat(chatId);
+const playerId = chat?.player !== undefined ? (chat.player?.id ?? null) : (chat?.personaId ?? null);
+```
+
+### Capability API 1.843: keyword tags
+
+An outfit's tags can work as keywords. When one of the last two messages names a keyword (whole word, ignoring case), `<current_wardrobe>` reminds the narrator that the owner has that outfit, at most three per person and turn. The tags themselves are never sent to the model.
+
+- `wardrobe.list(ownerId)` gives each item `triggerTags`: the tags that are keywords, a subset of `tags`, empty on forms and when none. Older Engines leave the field out.
+- `wardrobe.setTags(ownerId, itemId, tags, { triggerTags })` sets which tags are keywords. Entries that aren't in `tags` are dropped, and forms take none. Without `triggerTags`, the stored keywords stay wherever their tag is still there, so removing a tag removes its keyword. The call still resolves the tags as stored; read `list` for the keywords. Older Engines ignore the options.
+
+```ts
+const { wardrobe } = context.api.runtime;
+// Make "party" bring up the club outfit when the chat mentions it.
+await wardrobe?.setTags(villagerId, "club", ["party", "night"], { triggerTags: ["party"] });
+```
+
+### Capability API 1.842: the default outfit
+
+A card can mark one outfit as its default: what a chat wears while it picks no outfit. It works like a picked outfit in the prompt and for images and sprites, but adds no post-history reminder.
+
+- `wardrobe.list(ownerId)` marks that item with `default: true`. Other items, and older Engines, leave the field out.
+- `wardrobe.active(ownerId, { chatId })` returns the default as `outfit` when the chat picked none, with `outfitIsDefault: true`. When the chat took the outfit off, default included, `outfit` is `null` and `outfitOff: true`.
+- `wardrobe.setActive(ownerId, { chatId, outfitId: null })` clears the pick, which puts the default back on. `setActive(ownerId, { chatId, outfitOff: true })` takes the outfit off, default included. Passing both `outfitOff` and an `outfitId` throws. Older Engines ignore `outfitOff`, so check `capabilityApi` first when it matters.
+
+```ts
+const { wardrobe } = context.api.runtime;
+const now = await wardrobe?.active(villagerId, { chatId });
+// Swimming: take everything off, even the usual clothes, until the scene puts something on.
+if (now?.outfit) await wardrobe?.setActive(villagerId, { chatId, outfitOff: true });
+```
+
 ### Capability API 1.841: wardrobe tags
 
 Wardrobe items can carry tags, like `date`, `formal` or `sportswear`. Users add them in the card editor to label outfits, and they are never sent to a model, so a package can pick or sort outfits by tag without a model call.
