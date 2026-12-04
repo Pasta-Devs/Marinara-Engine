@@ -217,7 +217,6 @@ export function CharacterTrackerCard({
       else delete next[key];
       return next;
     });
-    if (nextHidden) onUpdate({ ...character, [field]: field === "mood" ? "" : null });
   };
   const moodHidden = fieldHidden("mood");
   const appearanceHidden = fieldHidden("appearance");

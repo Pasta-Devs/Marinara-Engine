@@ -1095,6 +1095,26 @@ const cases: RegressionCase[] = [
       assert.match(promptBlock ?? "", /Field 62: 62/);
       assert.doesNotMatch(promptBlock ?? "", /Field 63: 63/);
 
+      // #10267: Hide Mode keeps a field's stored text, so the committed context must leave it out itself.
+      const hiddenThoughtsBlock = buildCommittedTrackerContextBlock({
+        chatEnableAgents: true,
+        activeAgentIds: ["character-tracker"],
+        latestGameState: {
+          presentCharacters: [
+            { name: "Mira", mood: "Calm", thoughts: "SECRET_THOUGHTS" },
+            { name: "Ana", mood: "Wary", thoughts: "VISIBLE_THOUGHTS" },
+          ],
+          hiddenTrackerFields: JSON.stringify({
+            [characterTrackerLockKey({ name: "Mira" }, 0, "thoughts")]: true,
+          }),
+        },
+        chatMetadata: {},
+        wrapFormat: "markdown",
+      });
+      assert.match(hiddenThoughtsBlock ?? "", /mood: Calm/);
+      assert.doesNotMatch(hiddenThoughtsBlock ?? "", /SECRET_THOUGHTS/);
+      assert.match(hiddenThoughtsBlock ?? "", /thoughts: VISIBLE_THOUGHTS/);
+
       // #9658: agents read each tracker's Markdown section without the narrator's note; preset sections keep it.
       const markdownTrackers = {
         chatEnableAgents: true,
