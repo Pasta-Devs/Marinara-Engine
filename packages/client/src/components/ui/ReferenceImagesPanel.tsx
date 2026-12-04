@@ -9,6 +9,7 @@ import { ChevronDown, ImagePlus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { MAX_LOREBOOK_ENTRY_IMAGES, type LorebookEntryImage } from "@marinara-engine/shared";
 import { Spinner } from "./Spinner";
+import { HelpTooltip } from "./HelpTooltip";
 
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
@@ -16,6 +17,7 @@ const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export function ReferenceImagesPanel({
   images,
   help,
+  hint,
   busy,
   error,
   onError,
@@ -31,6 +33,11 @@ export function ReferenceImagesPanel({
   images: LorebookEntryImage[];
   /** What happens to the pictures: when they are sent and to whom. */
   help: string;
+  /**
+   * A short line outside the dropdown. With it, `help` moves behind a ? next to the toggle (the wardrobe, #10274);
+   * without it, `help` shows inside the open panel (lorebook entries).
+   */
+  hint?: string;
   busy: boolean;
   error: string;
   onError: (error: string) => void;
@@ -79,25 +86,29 @@ export function ReferenceImagesPanel({
       className="mt-3 min-w-0 space-y-2"
       aria-label={t("ui.lorebooks.expandeddrawer.images")}
     >
-      <button
-        type="button"
-        aria-expanded={expanded}
-        aria-controls={panelId}
-        onClick={() => {
-          setExpanded(!expanded);
-          onExpandedChange?.(!expanded);
-        }}
-        className="flex min-h-11 items-center gap-2 rounded-md px-2 text-xs text-[var(--muted-foreground)] hover:bg-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
-      >
-        <ImagePlus size={14} aria-hidden="true" />
-        {t("ui.lorebooks.expandeddrawer.images")}
-        {images.length > 0 && <span>({images.length})</span>}
-        <ChevronDown size={14} className={expanded ? "rotate-180" : ""} aria-hidden="true" />
-      </button>
+      <div className="flex flex-wrap items-center gap-1">
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls={panelId}
+          onClick={() => {
+            setExpanded(!expanded);
+            onExpandedChange?.(!expanded);
+          }}
+          className="flex min-h-11 items-center gap-2 rounded-md px-2 text-xs text-[var(--muted-foreground)] hover:bg-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
+        >
+          <ImagePlus size={14} aria-hidden="true" />
+          {t("ui.lorebooks.expandeddrawer.images")}
+          {images.length > 0 && <span>({images.length})</span>}
+          <ChevronDown size={14} className={expanded ? "rotate-180" : ""} aria-hidden="true" />
+        </button>
+        {hint && <HelpTooltip text={help} wide />}
+      </div>
+      {hint && <p className="px-2 text-xs text-[var(--muted-foreground)]">{hint}</p>}
       <div id={panelId} hidden={!expanded}>
         {expanded && (
           <div className="space-y-2">
-            <p className="text-xs text-[var(--muted-foreground)]">{help}</p>
+            {!hint && <p className="text-xs text-[var(--muted-foreground)]">{help}</p>}
             <div className="space-y-2">
               {images.map((image, index) => (
                 <div

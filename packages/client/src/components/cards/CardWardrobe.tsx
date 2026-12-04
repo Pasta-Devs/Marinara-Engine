@@ -7,7 +7,7 @@
  * Tags (#10142) copy the character Metadata tab's Tags field (WardrobeItemTags).
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronRight, Plus, Star, Trash2 } from "lucide-react";
+import { ChevronRight, Crop, Plus, Star, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   WARDROBE_ITEM_DESCRIPTION_MAX,
@@ -24,10 +24,11 @@ import {
 import { useSpriteCatalog } from "../../hooks/use-characters";
 import { uploadReferenceImage } from "../../hooks/use-lorebooks";
 import { showConfirmDialog } from "../../lib/app-dialogs";
-import { cn, generateClientId } from "../../lib/utils";
+import { cn, generateClientId, getAvatarCropStyle } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { MacroTextarea } from "../ui/MacroTextarea";
 import { Checkbox } from "../ui/Checkbox";
+import { AvatarCropWidget } from "../ui/AvatarCropWidget";
 import { ReferenceImagesPanel } from "../ui/ReferenceImagesPanel";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { Select } from "../ui/Select";
@@ -291,6 +292,7 @@ function WardrobeItemField({
           >
             <ChevronRight size="0.875rem" className={cn("transition-transform", open && "rotate-90")} aria-hidden />
           </button>
+          <WardrobeItemAvatar item={item} />
           <input
             value={nameDraft}
             onChange={(event) => changeName(event.target.value)}
@@ -438,6 +440,7 @@ function WardrobeItemField({
           <WardrobeItemImages
             item={item}
             help={t(outfit ? "ui.cards.wardrobe.imagesHelpOutfit" : "ui.cards.wardrobe.imagesHelpTransformation")}
+            hint={t("ui.cards.wardrobe.imagesHint")}
             onImagesChange={(change) => {
               // Uploads finish later: patch the newest list, and never another card's (the editor may have moved on).
               const current = latest.current;
@@ -475,19 +478,53 @@ function WardrobeItemField({
   );
 }
 
+/**
+ * The item's avatar picture (#10274), cropped like an avatar, on its row so a collapsed item shows it. Nothing when no
+ * picture is marked. Precedent: the round avatar of the chat preview in the editor's picture band.
+ */
+function WardrobeItemAvatar({ item }: { item: WardrobeItem }) {
+  const image = item.images?.find((candidate) => candidate.asAvatar === true);
+  if (!image) return null;
+  return (
+    <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-[var(--border)]">
+      <img
+        src={image.path}
+        alt=""
+        loading="lazy"
+        className="h-full w-full object-cover"
+        style={getAvatarCropStyle(image.avatarCrop)}
+      />
+    </span>
+  );
+}
+
 /** An item's reference pictures: uploaded at once, kept in the card draft until the card is saved, like the text. */
 function WardrobeItemImages({
   item,
   help,
+  hint,
   onImagesChange,
 }: {
   item: WardrobeItem;
   help: string;
+  hint: string;
   onImagesChange: (change: (images: LorebookEntryImage[]) => LorebookEntryImage[]) => void;
 }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [cropPath, setCropPath] = useState<string | null>(null);
+  // One avatar picture per item: ticking one unticks the rest, and unticking drops its crop.
+  const setAvatar = (path: string, on: boolean) => {
+    if (!on && cropPath === path) setCropPath(null);
+    onImagesChange((images) =>
+      images.map((entry) => {
+        const { asAvatar: _asAvatar, avatarCrop, ...rest } = entry;
+        if (entry.path !== path) return entry.asAvatar ? rest : entry;
+        return on ? { ...rest, asAvatar: true, ...(avatarCrop ? { avatarCrop } : {}) } : rest;
+      }),
+    );
+  };
   const upload = async (files: File[]) => {
     setBusy(true);
     setError("");
@@ -506,6 +543,7 @@ function WardrobeItemImages({
     <ReferenceImagesPanel
       images={item.images ?? []}
       help={help}
+      hint={hint}
       busy={busy}
       error={error}
       onError={setError}
@@ -514,34 +552,68 @@ function WardrobeItemImages({
         onImagesChange((images) => images.map((image) => (image.path === path ? { ...image, caption } : image)))
       }
       onRemove={(path) => onImagesChange((images) => images.filter((image) => image.path !== path))}
-      renderImageExtra={
-        item.mode === "outfit"
-          ? (image) => (
-              <label className="flex min-h-11 items-center gap-2 text-xs">
-                <Checkbox
-                  checked={image.outfitOnly === true}
-                  disabled={busy}
-                  onChange={(event) => {
-                    const outfitOnly = event.target.checked;
-                    onImagesChange((images) =>
-                      images.map((entry) => {
-                        if (entry.path !== image.path) return entry;
-                        const { outfitOnly: _previous, ...rest } = entry;
-                        return outfitOnly ? { ...rest, outfitOnly: true } : rest;
-                      }),
-                    );
-                  }}
-                />
-                <span>
-                  {t("ui.cards.wardrobe.imageOutfitOnly")}
-                  <span className="block text-[var(--muted-foreground)]">
-                    {t("ui.cards.wardrobe.imageOutfitOnlyHelp")}
-                  </span>
+      renderImageExtra={(image) => (
+        <div className="space-y-1">
+          <label className="flex min-h-11 items-center gap-2 text-xs">
+            <Checkbox
+              checked={image.asAvatar === true}
+              disabled={busy}
+              onChange={(event) => setAvatar(image.path, event.target.checked)}
+            />
+            <span>
+              {t("ui.cards.wardrobe.imageAsAvatar")}
+              <span className="block text-[var(--muted-foreground)]">{t("ui.cards.wardrobe.imageAsAvatarHelp")}</span>
+            </span>
+          </label>
+          {image.asAvatar === true && (
+            <button
+              type="button"
+              onClick={() => setCropPath(cropPath === image.path ? null : image.path)}
+              aria-expanded={cropPath === image.path}
+              className="mari-chrome-control mari-chrome-control--small flex min-h-10 items-center justify-center gap-1.5 px-3 text-xs"
+            >
+              <Crop size="0.875rem" aria-hidden />
+              {t("editor.avatar.adjustCrop")}
+            </button>
+          )}
+          {image.asAvatar === true && cropPath === image.path && (
+            <AvatarCropWidget
+              src={image.path}
+              alt={image.caption}
+              crop={image.avatarCrop ?? null}
+              onChange={(avatarCrop) =>
+                onImagesChange((images) =>
+                  images.map((entry) => (entry.path === image.path ? { ...entry, avatarCrop } : entry)),
+                )
+              }
+            />
+          )}
+          {item.mode === "outfit" && (
+            <label className="flex min-h-11 items-center gap-2 text-xs">
+              <Checkbox
+                checked={image.outfitOnly === true}
+                disabled={busy}
+                onChange={(event) => {
+                  const outfitOnly = event.target.checked;
+                  onImagesChange((images) =>
+                    images.map((entry) => {
+                      if (entry.path !== image.path) return entry;
+                      const { outfitOnly: _previous, ...rest } = entry;
+                      return outfitOnly ? { ...rest, outfitOnly: true } : rest;
+                    }),
+                  );
+                }}
+              />
+              <span>
+                {t("ui.cards.wardrobe.imageOutfitOnly")}
+                <span className="block text-[var(--muted-foreground)]">
+                  {t("ui.cards.wardrobe.imageOutfitOnlyHelp")}
                 </span>
-              </label>
-            )
-          : undefined
-      }
+              </span>
+            </label>
+          )}
+        </div>
+      )}
     />
   );
 }
