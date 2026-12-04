@@ -734,6 +734,7 @@ export function AgentEditor() {
   const { t: localizeUi } = useUiTranslation();
   const agentDetailId = useUIStore((s) => s.agentDetailId);
   const closeAgentDetail = useUIStore((s) => s.closeAgentDetail);
+  const openModal = useUIStore((s) => s.openModal);
 
   const { data: agentConfigs, refetch: refetchAgentConfigs } = useAgentConfigs();
   const { data: connections } = useConnections();
@@ -804,11 +805,15 @@ export function AgentEditor() {
   // Downloaded agents show their store logo and banner, like their Organizer page.
   const { data: capabilityAgents } = useCapabilityAgentRegistry();
   const capabilityCatalog = useCapabilityCatalog();
-  const storeEntry = useMemo(() => {
+  const packageId = useMemo(() => {
+    if (isCustomAgent || isNewCustomAgent) return undefined;
     const type = dbConfig?.type ?? builtIn?.id ?? agentDetailId;
-    const packageId = capabilityAgents?.find((agent) => agent.id === type)?.packageId;
-    return packageId ? capabilityCatalog.data?.packages.find((entry) => entry.manifest.id === packageId) : undefined;
-  }, [agentDetailId, builtIn, capabilityAgents, capabilityCatalog.data, dbConfig]);
+    return capabilityAgents?.find((agent) => agent.id === type)?.packageId;
+  }, [agentDetailId, builtIn, capabilityAgents, dbConfig, isCustomAgent, isNewCustomAgent]);
+  const storeEntry = useMemo(
+    () => (packageId ? capabilityCatalog.data?.packages.find((entry) => entry.manifest.id === packageId) : undefined),
+    [capabilityCatalog.data, packageId],
+  );
   const hasBanner = Boolean(storeEntry?.store?.bannerSmallUrl ?? storeEntry?.store?.bannerUrl);
   const customRunIntervalMeta =
     isCustomAgent || isNewCustomAgent
@@ -2586,6 +2591,22 @@ export function AgentEditor() {
             >
               <Save size="0.8125rem" /> <span className="max-md:hidden">{localizeUi("ui.noodle.noodlehome.save")}</span>
             </button>
+            {packageId && (
+              <button
+                type="button"
+                onClick={() =>
+                  openModal("docs-viewer", {
+                    packageId,
+                    packageName: storeEntry?.manifest.name ?? builtIn?.name ?? (localName.trim() || packageId),
+                  })
+                }
+                className="mari-editor-action inline-flex"
+                title={localizeUi("ui.agents.agentcatalogview.readHowThisAgentWorks")}
+                aria-label={localizeUi("ui.agents.agentcatalogview.readHowThisAgentWorks")}
+              >
+                <BookOpen size="0.9375rem" aria-hidden="true" />
+              </button>
+            )}
             <button
               onClick={handleExportAgent}
               className="mari-editor-action inline-flex"
