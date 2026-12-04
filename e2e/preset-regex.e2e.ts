@@ -122,7 +122,8 @@ test("preset regex tab saves defaults, reuses the regex editor, and preserves ex
       )
       .toEqual(["other-preset"]);
     await expect(editor.getByRole("button", { name: "Remove Regex preset fixture", exact: true })).toHaveCount(0);
-    await editor.getByRole("button", { name: "Save regex script", exact: true }).click();
+    // Saved: nothing is left to save.
+    await expect(editor.getByRole("button", { name: "Save regex script", exact: true })).toBeDisabled();
     await editor.getByRole("button", { name: /^Back to/ }).click();
     await expect(page.locator("[data-preset-regex]")).toBeVisible();
     await expect(editor.getByRole("button", { name: "Existing scoped fixture" })).toHaveCount(0);

@@ -58,9 +58,10 @@ function resolveStatus(status: EditorSectionStatus | undefined): { text: string;
 
 /**
  * One frame for the editors that have sections, so a layout change is made once. On it today: Character and Persona
- * (`CardEditor`), Lorebook and Preset. The Agent, Tool, Regex script, Chat profile and Connection editors are not on
+ * (`CardEditor`), Lorebook, Preset, Tool and Regex script. The Agent, Chat profile and Connection editors are not on
  * it yet and keep their own page or dialog. The editor keeps its own header slots, its `useEditorSections` call and
- * its sections (`data-editor-section`) as children.
+ * its sections (`data-editor-section`) as children. An editor with one section (Tool, Regex script) gets the header,
+ * banner and content without a side panel.
  */
 export function EditorShell<T extends string>({
   onBack,
@@ -94,6 +95,8 @@ export function EditorShell<T extends string>({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [query, setQuery] = useState("");
 
+  // One section needs no way to pick between sections: the stylesheet drops the side panel, switcher and heading.
+  const single = sections.length < 2;
   const active = sections.find((section) => section.id === activeSection) ?? sections[0];
   const ActiveIcon = active?.icon;
   const activeStatus = active ? resolveStatus(getSectionStatus?.(active.id)) : null;
@@ -189,7 +192,7 @@ export function EditorShell<T extends string>({
         className={className}
       />
       {banner}
-      <div className="mari-editor-body mari-editor-body--sections relative">
+      <div className="mari-editor-body mari-editor-body--sections relative" data-single={single || undefined}>
         {drawerOpen && <div className="mari-editor-section-scrim" onClick={closeDrawer} />}
         <div
           ref={panelRef}

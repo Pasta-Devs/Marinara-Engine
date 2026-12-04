@@ -192,6 +192,13 @@
   font-weight: 600;
 }
 
+/* One section: no side panel, drawer switcher or heading to pick between sections. */
+.mari-editor-body[data-single] .mari-editor-section-panel,
+.mari-editor-body[data-single] .mari-editor-section-switcher,
+.mari-editor-body[data-single] .mari-editor-section-head {
+  display: none;
+}
+
 /* Content: one section at a time, so the rule between stacked sections goes. */
 .mari-editor-main {
   display: flex;

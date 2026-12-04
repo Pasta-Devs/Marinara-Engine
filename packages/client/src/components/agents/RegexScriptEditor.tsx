@@ -12,7 +12,7 @@ import {
   type RegexScriptRow,
 } from "../../hooks/use-regex-scripts";
 import { usePresets } from "../../hooks/use-presets";
-import { Check, AlertCircle, X, Trash2, Info, Regex, Play, Plus, Minus, Users, FileText, Upload } from "lucide-react";
+import { AlertCircle, X, Trash2, Info, Regex, Play, Plus, Minus, Users, FileText, Upload } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
 import { ApiError } from "../../lib/api-client";
@@ -33,7 +33,11 @@ import {
   type RegexApplyMode,
 } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { EditorHeader, EditorHeaderAction, EditorSaveButton } from "../ui/EditorHeader";
+import { EditorHeaderAction, EditorSaveButton } from "../ui/EditorHeader";
+import { EditorShell } from "../ui/EditorShell";
+import { EditorRevertButton, EditorSaveFailedBanner, EditorSaveStatus } from "../ui/EditorSaveState";
+import { useEditorSaveState } from "../../hooks/use-editor-save-state";
+import { useEditorSections } from "../../hooks/use-editor-sections";
 
 // ═══════════════════════════════════════════════
 //  Placement metadata
@@ -195,6 +199,10 @@ function ScopeTargetPicker({
   );
 }
 
+// The editor has one section, so the shell shows no side panel.
+const SECTIONS = [{ id: "script", label: "Script", icon: Regex }] as const;
+const keepSection = () => {};
+
 // ═══════════════════════════════════════════════
 //  Main Editor
 // ═══════════════════════════════════════════════
@@ -247,7 +255,6 @@ export function RegexScriptEditor() {
   }, [dirty, setEditorDirty]);
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [savedFlash, setSavedFlash] = useState(false);
 
   // ── Test area ──
   const [testInput, setTestInput] = useState("");
@@ -260,65 +267,75 @@ export function RegexScriptEditor() {
     [promptPresets],
   );
 
+  // Puts the form on the saved row (or the new-script defaults). Revert uses it too, so it always reads the row as
+  // it is now, not a copy from an earlier load. `withNavigationPresets` adds the preset targets navigation supplied.
+  const loadForm = useCallback(
+    (withNavigationPresets: boolean) => {
+      const presetIds = withNavigationPresets ? (regexDetailDefaultPresetIds ?? []) : [];
+      if (dbRow) {
+        setLocalName(dbRow.name);
+        setLocalEnabled(dbRow.enabled === "true");
+        setLocalFindRegex(dbRow.findRegex);
+        setLocalReplaceString(dbRow.replaceString);
+        try {
+          setLocalTrimStrings(JSON.parse(dbRow.trimStrings));
+        } catch {
+          setLocalTrimStrings([]);
+        }
+        setLocalTrimScope(dbRow.trimScope === "match" ? "match" : "result");
+        try {
+          setLocalPlacement(JSON.parse(dbRow.placement));
+        } catch {
+          setLocalPlacement(["ai_output"]);
+        }
+        setLocalFlags(dbRow.flags);
+        setLocalApplyMode(deriveRegexApplyMode(dbRow));
+        const targetCharacterIds = parseStringArray(dbRow.targetCharacterIds);
+        setLocalTargetCharacterIds(targetCharacterIds);
+        setLocalCharacterScopeEnabled(targetCharacterIds.length > 0);
+        const targetPromptPresetIds = parseStringArray(dbRow.targetPromptPresetIds);
+        const presetScope = [...new Set([...targetPromptPresetIds, ...presetIds])];
+        setLocalTargetPromptPresetIds(presetScope);
+        setLocalPromptPresetScopeEnabled(presetScope.length > 0);
+        setLocalOrder(dbRow.order);
+        setLocalMinDepth(dbRow.minDepth);
+        setLocalMaxDepth(dbRow.maxDepth);
+      } else {
+        // New script defaults
+        setLocalName("New Regex Script");
+        setLocalEnabled(true);
+        setLocalFindRegex("");
+        setLocalReplaceString("");
+        setLocalTrimStrings([]);
+        setLocalTrimScope("result");
+        setLocalPlacement(["ai_output"]);
+        setLocalFlags("gi");
+        setLocalApplyMode("display");
+        // Pre-scope when opened from a character's scoped-regex manager.
+        const defaultScope = regexDetailDefaultCharacterIds ?? [];
+        setLocalTargetCharacterIds(defaultScope);
+        setLocalCharacterScopeEnabled(defaultScope.length > 0);
+        setLocalTargetPromptPresetIds(presetIds);
+        setLocalPromptPresetScopeEnabled(presetIds.length > 0);
+        setLocalOrder(0);
+        setLocalMinDepth(null);
+        setLocalMaxDepth(null);
+      }
+    },
+    [dbRow, regexDetailDefaultCharacterIds, regexDetailDefaultPresetIds],
+  );
+
   // Populate from DB row or defaults for new
   useEffect(() => {
     if (!regexDetailId) return;
-    if (dbRow) {
-      setLocalName(dbRow.name);
-      setLocalEnabled(dbRow.enabled === "true");
-      setLocalFindRegex(dbRow.findRegex);
-      setLocalReplaceString(dbRow.replaceString);
-      try {
-        setLocalTrimStrings(JSON.parse(dbRow.trimStrings));
-      } catch {
-        setLocalTrimStrings([]);
-      }
-      setLocalTrimScope(dbRow.trimScope === "match" ? "match" : "result");
-      try {
-        setLocalPlacement(JSON.parse(dbRow.placement));
-      } catch {
-        setLocalPlacement(["ai_output"]);
-      }
-      setLocalFlags(dbRow.flags);
-      setLocalApplyMode(deriveRegexApplyMode(dbRow));
-      const targetCharacterIds = parseStringArray(dbRow.targetCharacterIds);
-      setLocalTargetCharacterIds(targetCharacterIds);
-      setLocalCharacterScopeEnabled(targetCharacterIds.length > 0);
-      const targetPromptPresetIds = parseStringArray(dbRow.targetPromptPresetIds);
-      const presetScope = [...new Set([...targetPromptPresetIds, ...(regexDetailDefaultPresetIds ?? [])])];
-      setLocalTargetPromptPresetIds(presetScope);
-      setLocalPromptPresetScopeEnabled(presetScope.length > 0);
-      setLocalOrder(dbRow.order);
-      setLocalMinDepth(dbRow.minDepth);
-      setLocalMaxDepth(dbRow.maxDepth);
-    } else {
-      // New script defaults
-      setLocalName("New Regex Script");
-      setLocalEnabled(true);
-      setLocalFindRegex("");
-      setLocalReplaceString("");
-      setLocalTrimStrings([]);
-      setLocalTrimScope("result");
-      setLocalPlacement(["ai_output"]);
-      setLocalFlags("gi");
-      setLocalApplyMode("display");
-      // Pre-scope when opened from a character's scoped-regex manager.
-      const defaultScope = regexDetailDefaultCharacterIds ?? [];
-      setLocalTargetCharacterIds(defaultScope);
-      setLocalCharacterScopeEnabled(defaultScope.length > 0);
-      setLocalTargetPromptPresetIds(regexDetailDefaultPresetIds ?? []);
-      setLocalPromptPresetScopeEnabled((regexDetailDefaultPresetIds?.length ?? 0) > 0);
-      setLocalOrder(0);
-      setLocalMinDepth(null);
-      setLocalMaxDepth(null);
-    }
+    loadForm(true);
     setDirty(
       !!dbRow &&
         (regexDetailDefaultPresetIds ?? []).some((id) => !parseStringArray(dbRow.targetPromptPresetIds).includes(id)),
     );
     setSaveError(null);
     setTestInput("");
-  }, [regexDetailId, dbRow, regexDetailDefaultCharacterIds, regexDetailDefaultPresetIds]);
+  }, [regexDetailId, dbRow, regexDetailDefaultPresetIds, loadForm]);
 
   // Regex validity check
   const regexError = useMemo(() => {
@@ -390,24 +407,25 @@ export function RegexScriptEditor() {
     closeRegexDetail();
   }, [dirty, closeRegexDetail]);
 
-  const handleSave = useCallback(async () => {
-    if (!regexDetailId) return;
+  // Resolves `false` for every way it did not save, so the save state can show the failure.
+  const handleSave = useCallback(async (): Promise<boolean> => {
+    if (!regexDetailId) return false;
     setSaveError(null);
     if (localCharacterScopeEnabled && localTargetCharacterIds.length === 0) {
       setSaveError(localizeUi("ui.agents.regexscripteditor.chooseAtLeastOneCharacter"));
-      return;
+      return false;
     }
     if (localPromptPresetScopeEnabled && localTargetPromptPresetIds.length === 0) {
       setSaveError(localizeUi("ui.agents.regexscripteditor.chooseAtLeastOnePromptPreset"));
-      return;
+      return false;
     }
     if (blockingRegexError) {
       setSaveError(blockingRegexError);
-      return;
+      return false;
     }
     if (depthRangeError) {
       setSaveError(depthRangeError);
-      return;
+      return false;
     }
 
     const payload: Record<string, unknown> = {
@@ -445,10 +463,10 @@ export function RegexScriptEditor() {
         }
       }
       setDirty(false);
-      setSavedFlash(true);
-      setTimeout(() => setSavedFlash(false), 1500);
+      return true;
     } catch (err) {
       setSaveError(describeRegexEditorError(err));
+      return false;
     }
   }, [
     regexDetailId,
@@ -479,6 +497,30 @@ export function RegexScriptEditor() {
   ]);
 
   const markDirty = useCallback(() => setDirty(true), []);
+
+  // Back to the saved row. On a saved row the preset targets navigation supplied were an unsaved draft too, so they
+  // go with it. A new script keeps them: they are part of the clean state it opened with.
+  const revertForm = useCallback(() => {
+    if (dbRow && useUIStore.getState().regexDetailId === regexDetailId)
+      useUIStore.setState({ regexDetailDefaultPresetIds: null });
+    loadForm(!dbRow);
+    setDirty(false);
+    setSaveError(null);
+  }, [dbRow, loadForm, regexDetailId]);
+  const saveState = useEditorSaveState({
+    itemId: regexDetailId,
+    dirty,
+    saving: updateScript.isPending || createScript.isPending,
+    save: handleSave,
+    revert: revertForm,
+  });
+  const { contentRef } = useEditorSections(
+    regexDetailId,
+    !!regexDetailId && (isNew || !!dbRow),
+    "script",
+    "script",
+    keepSection,
+  );
 
   const handleDelete = async () => {
     if (!dbRow) return;
@@ -544,7 +586,6 @@ export function RegexScriptEditor() {
     );
   }
 
-  const isPending = updateScript.isPending || createScript.isPending;
   const characterScopeError =
     localCharacterScopeEnabled && localTargetCharacterIds.length === 0
       ? localizeUi("ui.agents.regexscripteditor.chooseAtLeastOneCharacter")
@@ -556,8 +597,46 @@ export function RegexScriptEditor() {
 
   return (
     <div className="mari-editor-shell mari-editor-legacy-bridge flex flex-1 flex-col overflow-hidden">
-      {/* ── Header ── */}
-      <EditorHeader
+      <EditorShell
+        sections={SECTIONS}
+        activeSection="script"
+        onSectionChange={keepSection}
+        contentRef={contentRef}
+        banner={
+          <>
+            <EditorSaveFailedBanner state={saveState} message={saveError} />
+            {/* Unsaved warning */}
+            {showUnsavedWarning && (
+              <div className="flex items-center justify-between bg-amber-500/10 px-4 py-2 text-xs text-amber-400">
+                <span>{localizeUi("ui.agents.agenteditor.youHaveUnsavedChanges")}</span>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setShowUnsavedWarning(false)}
+                    className="rounded-lg px-3 py-1 hover:bg-[var(--accent)]"
+                  >
+                    {localizeUi("ui.agents.agenteditor.keepEditing")}
+                  </button>
+                  <button
+                    onClick={() => closeRegexDetail()}
+                    className="rounded-lg px-3 py-1 text-[var(--destructive)] hover:bg-[var(--destructive)]/15"
+                  >
+                    {localizeUi("ui.agents.agenteditor.discard")}
+                  </button>
+                  <button
+                    onClick={async () => {
+                      // Only a finished save closes the editor; a failed one keeps the draft and shows the banner.
+                      if ((await saveState.requestSave()) === true) closeRegexDetail();
+                      else setShowUnsavedWarning(false);
+                    }}
+                    className="rounded-lg bg-[var(--marinara-app-accent-static)]/20 px-3 py-1 text-[var(--marinara-app-accent-static)] hover:bg-[var(--marinara-app-accent-static)]/30"
+                  >
+                    {localizeUi("ui.agents.agenteditor.saveClose")}
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
+        }
         onBack={handleClose}
         icon={<Regex size="1.125rem" className="max-md:!h-[0.875rem] max-md:!w-[0.875rem]" />}
         title={
@@ -585,27 +664,14 @@ export function RegexScriptEditor() {
               }}
               className="mari-editor-action inline-flex p-1.5 max-md:mr-auto"
             />
-            {saveError && (
-              <span className="mari-editor-status mr-2 text-red-400">
-                <AlertCircle size="0.6875rem" /> {localizeUi("ui.agents.agenteditor.saveFailed")}
-              </span>
-            )}
-            {savedFlash && !dirty && (
-              <span className="mari-editor-status mr-2 text-emerald-400">
-                <Check size="0.6875rem" /> {localizeUi("chat.settings.inlineEditor.saved")}
-              </span>
-            )}
-            {dirty && !saveError && (
-              <span className="mari-editor-status mr-2 text-amber-400">
-                {localizeUi("ui.agents.agenteditor.unsaved")}
-              </span>
-            )}
+            <EditorSaveStatus status={saveState.status} />
+            <EditorRevertButton state={saveState} />
             <EditorSaveButton
               label={localizeUi("ui.noodle.noodlehome.save")}
               ariaLabel={localizeUi("ui.agents.regexscripteditor.saveRegexScript")}
-              onClick={handleSave}
+              onClick={() => void saveState.requestSave()}
               disabled={
-                isPending ||
+                !saveState.canSave ||
                 !!blockingRegexError ||
                 !!characterScopeError ||
                 !!promptPresetScopeError ||
@@ -626,56 +692,9 @@ export function RegexScriptEditor() {
             )}
           </>
         }
-      />
-
-      {/* Unsaved warning */}
-      {showUnsavedWarning && (
-        <div className="flex items-center justify-between bg-amber-500/10 px-4 py-2 text-xs text-amber-400">
-          <span>{localizeUi("ui.agents.agenteditor.youHaveUnsavedChanges")}</span>
-          <div className="flex gap-2">
-            <button
-              onClick={() => setShowUnsavedWarning(false)}
-              className="rounded-lg px-3 py-1 hover:bg-[var(--accent)]"
-            >
-              {localizeUi("ui.agents.agenteditor.keepEditing")}
-            </button>
-            <button
-              onClick={() => closeRegexDetail()}
-              className="rounded-lg px-3 py-1 text-[var(--destructive)] hover:bg-[var(--destructive)]/15"
-            >
-              {localizeUi("ui.agents.agenteditor.discard")}
-            </button>
-            <button
-              onClick={async () => {
-                await handleSave();
-                closeRegexDetail();
-              }}
-              className="rounded-lg bg-[var(--marinara-app-accent-static)]/20 px-3 py-1 text-[var(--marinara-app-accent-static)] hover:bg-[var(--marinara-app-accent-static)]/30"
-            >
-              {localizeUi("ui.agents.agenteditor.saveClose")}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Save error banner */}
-      {saveError && (
-        <div className="flex items-center gap-2 bg-red-500/10 px-4 py-2 text-xs text-red-400">
-          <AlertCircle size="0.8125rem" />
-          <span className="flex-1">{saveError}</span>
-          <button
-            onClick={() => setSaveError(null)}
-            aria-label={localizeUi("editor.save.dismissError")}
-            className="rounded-lg px-2 py-0.5 text-[var(--marinara-app-accent-static)] hover:bg-[var(--marinara-app-accent-static)]/20"
-          >
-            <X size="0.75rem" />
-          </button>
-        </div>
-      )}
-
-      {/* ── Body ── */}
-      <div className="flex-1 overflow-y-auto p-6">
-        <div className="mx-auto max-w-3xl space-y-6">
+      >
+        {/* ── Body ── */}
+        <div data-editor-section="script" className="mx-auto max-w-3xl space-y-6">
           {/* ── Find Regex ── */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.findPatternRegex")}
@@ -1124,7 +1143,7 @@ export function RegexScriptEditor() {
             </div>
           </div>
         </div>
-      </div>
+      </EditorShell>
     </div>
   );
 }
