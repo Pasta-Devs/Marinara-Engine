@@ -472,14 +472,18 @@ export function appendRoleplayWhispers(
   narratorId: string | null,
 ): boolean {
   const sources = new Map(history.map((message) => [message.id, message]));
-  // A whisper-only stand-in delivers only the viewer's own whispers, never the narrator's view.
+  // A whisper-only stand-in delivers only the viewer's own whispers, never the narrator's or sender's view.
   const whispersFor = (message: GenerationPromptMessage) => {
     const source = sources.get(message.whisperSourceId ?? message.id);
     if (!viewer || (source?.role !== "assistant" && source?.role !== "user")) return [];
+    const narrates = viewer.kind === "character" && viewer.id === narratorId;
+    const sentIt =
+      source.role === "assistant"
+        ? viewer.kind === "character" && source.characterId === viewer.id
+        : viewer.kind === "persona"; // the user's own whisper, while impersonating
+    const sees = !message.whisperSourceId && (narrates || sentIt);
     return getRoleplayWhispers(parseExtra(source.extra)).filter(
-      ({ recipient }) =>
-        (!message.whisperSourceId && viewer.kind === "character" && viewer.id === narratorId) ||
-        (viewer.kind === recipient.kind && viewer.id === recipient.id),
+      ({ recipient }) => sees || (viewer.kind === recipient.kind && viewer.id === recipient.id),
     );
   };
   // A message that is only a whisper is not there at all for anyone it does not reach, unless the user shared
@@ -503,7 +507,7 @@ export function appendRoleplayWhispers(
     if (!source || !whispers.length) continue;
     const positioned = placeRoleplayWhispers(message.content, source, whispers, !!message.whisperSourceId);
     for (const { command, offset } of positioned.reverse()) {
-      const fragment = `\n\n[Private whisper to ${command.character} (known only to this recipient and the appointed narrator)]\n${command.text}\n[End of private whisper]\n\n`;
+      const fragment = `\n\n[Private whisper to ${command.character} (known only to its sender, this recipient and the appointed narrator)]\n${command.text}\n[End of private whisper]\n\n`;
       message.content = message.content.slice(0, offset) + fragment + message.content.slice(offset);
     }
     added = true;
@@ -856,7 +860,7 @@ export function buildRoleplayCommandsReminder(args: {
     );
   if (args.privateAvailable && enabled("whisper"))
     lines.push(
-      '- [whisper: character="name" text="text hidden from anyone but the specified character"] Hides a part of the message and makes it available only to a selected character. No one else will be able to access it, except for the appointed narrator. This can be used to whisper secrets, show visions, etc. Name exactly one chat character or the user\'s persona. Put the command where the secret belongs in the message, and do not repeat its text in public narration. The text may span several lines and quote dialogue as is, for example text=""I love you."".',
+      '- [whisper: character="name" text="text hidden from anyone but the specified character"] Hides a part of the message and makes it available only to a selected character. No one else will be able to access it, except for you (the sender) and the appointed narrator. This can be used to whisper secrets, show visions, etc. Name exactly one chat character or the user\'s persona. Put the command where the secret belongs in the message, and do not repeat its text in public narration. The text may span several lines and quote dialogue as is, for example text=""I love you."".',
     );
   if (enabled("roll"))
     lines.push(

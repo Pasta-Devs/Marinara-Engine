@@ -181,6 +181,10 @@ try {
         );
     }
   }
+  assert(
+    (await preview(alice.id, { impersonate: true })).includes("USER_WHISPER_SECRET"),
+    "the user's persona, as sender, receives its own whisper while impersonating",
+  );
   await generate("Recipient response.", bob.id, {
     userMessage:
       'Public action. [whisper: character="Bob" text="GENERATE_SECRET"] [notes: content="REVISED_USER_PLAN_SECRET"]',
@@ -216,7 +220,6 @@ try {
   assert.equal(sneak.statusCode, 200, sneak.body);
   const unseen = [
     await preview(alice.id),
-    await preview(alice.id, { impersonate: true }),
     (await generate("Alice looks around.", alice.id), prompts.at(-1)!),
     await preview(alice.id),
   ];
@@ -227,6 +230,10 @@ try {
   }
   for (const id of [bob.id, narrator.id])
     assert((await preview(id)).includes("SNEAK_SECRET"), "recipient and narrator");
+  assert(
+    (await preview(alice.id, { impersonate: true })).includes("SNEAK_SECRET"),
+    "the user's persona, as sender, keeps it while impersonating",
+  );
   // A note the user shares on it with someone still reaches them.
   await chats.updateMessageExtra(sneak.json().id, { privateNote: "NOTE_FOR_ALICE", privateNoteRecipientId: alice.id });
   assert((await preview(alice.id)).includes("NOTE_FOR_ALICE"), "a shared note keeps its message");
