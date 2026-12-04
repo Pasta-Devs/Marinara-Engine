@@ -204,7 +204,7 @@ export function zapPictureInto(
 }
 
 /** Her window folds into the pull's circle, so the circle at the end of the fold is the one that goes back in. */
-const MARI_FOLD_EASE = "cubic-bezier(0.4, 0, 0.2, 1)";
+const MARI_FOLD_EASE = "cubic-bezier(0.35, 0, 0.25, 1)";
 
 /**
  * Prof. Mari closed by hand on a computer (#10240), in any of her shapes: the pull that brought her out, in reverse. A
@@ -249,7 +249,8 @@ export function zapMariHome(dialog: HTMLElement, close: () => void) {
   const fold = picture.animate(
     [
       { clipPath: `circle(${reach}px at ${x}px ${y}px)`, opacity: 1 },
-      { clipPath: circle, opacity: 1, offset: 0.8 },
+      // It fades over the last third while it still folds: no rest at the circle.
+      { opacity: 1, offset: 0.68 },
       { clipPath: circle, opacity: 0 },
     ],
     { duration: PULL_RETRACT_FOLD_MS, easing: MARI_FOLD_EASE, fill: "forwards" },

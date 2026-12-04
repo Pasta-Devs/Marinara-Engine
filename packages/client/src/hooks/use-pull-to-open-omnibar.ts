@@ -52,10 +52,10 @@ const TILT: SpringSpec = [160, 14]; // her head leans with a sideways drag and r
 const MORPH: SpringSpec = [190, 24]; // M17: the circle becomes the present Mari (~0.4 s, a hint of overshoot)
 // The close in reverse (#10240): one swoosh up, each part starting while the one before still ends.
 /** Shares of her window's fold: the circle starts to show, and it starts to rise (the window travels up with it). */
-const RETRACT_SHOW_AT = 0.25;
-const RETRACT_RISE_AT = 0.45;
+const RETRACT_SHOW_AT = 0.2;
+const RETRACT_RISE_AT = 0.28;
 /** From her window all the way into the bar in one spring: no rest on the way, slowing only as it merges. */
-const RETRACT_SWOOSH: SpringSpec = [150, 24];
+const RETRACT_SWOOSH: SpringSpec = [100, 19.5];
 /** The circle is caught at this share of the threshold below the bar, about where a pull lets go of it. */
 const RETRACT_CATCH_SHARE = 0.75;
 /**
@@ -63,12 +63,16 @@ const RETRACT_CATCH_SHARE = 0.75;
  * and the circle's tail meet exactly as she passes the catch.
  */
 const RETRACT_BAR_FROM = 0.3;
-const RETRACT_CATCH: SpringSpec = [170, 24]; // caught, the sheet's waist fills out
+const RETRACT_CATCH: SpringSpec = [260, 28]; // caught, the sheet's waist fills out while she glides on
+const RETRACT_BASE: SpringSpec = [160, 25]; // ... and narrows quickly, so no wide curtain trails behind her
 const RETRACT_SHRINK: SpringSpec = [120, 22]; // the circle shrinks into the bar as the sheet draws her in
-/** After the catch: her portrait starts to fade, the sheet melts into the bar, and the overlay goes at the latest. */
-const RETRACT_FADE_AT_MS = 80;
-const RETRACT_MELT_AT_MS = 260;
-const RETRACT_HIDE_MS = 300;
+/**
+ * After the catch: her portrait starts to fade, and the sheet melts into the bar while still moving
+ * (`.mari-pull-fadeout`, 220 ms). The overlay goes once the melt is done.
+ */
+const RETRACT_FADE_AT_MS = 50;
+const RETRACT_MELT_AT_MS = 280;
+const RETRACT_HIDE_MS = RETRACT_MELT_AT_MS + 220;
 
 export type PullRetractPhase = "hold" | "show";
 
@@ -655,7 +659,7 @@ export function usePullToOpenOmnibar({
           }
         });
         if (!g.calm) go(mv.pop, 0, POP, -3);
-        const swoosh = go(mv.y, 0, RETRACT_SWOOSH, 0);
+        go(mv.y, 0, RETRACT_SWOOSH, 0);
         if (caught) onCatch();
         await catching;
         if (!live()) return stopFollowing();
@@ -666,7 +670,7 @@ export function usePullToOpenOmnibar({
         mv.pinch.jump(1);
         go(mv.pinch, 0, RETRACT_CATCH, 0);
         go(mv.radius, PULL_CIRCLE_MIN * 0.6, RETRACT_SHRINK);
-        go(mv.base, PULL_CIRCLE_MIN + 10, BASE);
+        go(mv.base, PULL_CIRCLE_MIN + 10, RETRACT_BASE);
         go(mv.glow, 0, GLOW);
         window.setTimeout(() => {
           if (live()) go(mv.show, 0, SHOW);
@@ -674,7 +678,7 @@ export function usePullToOpenOmnibar({
         window.setTimeout(() => {
           if (live()) for (const el of [els.glass, els.rim, els.shadow]) el?.classList.add("mari-pull-fadeout");
         }, RETRACT_MELT_AT_MS);
-        await Promise.race([swoosh, wait(RETRACT_HIDE_MS)]);
+        await wait(RETRACT_HIDE_MS);
         stopFollowing();
         if (live()) hide();
       })();

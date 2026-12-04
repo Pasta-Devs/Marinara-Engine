@@ -86,7 +86,7 @@
 }
 
 .mari-pull-overlay[data-retract="show"] {
-  animation: mari-pull-retract-in 140ms ease-out both;
+  animation: mari-pull-retract-in 100ms ease-out both;
 }
 
 @keyframes mari-pull-retract-in {
