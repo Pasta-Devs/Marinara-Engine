@@ -392,7 +392,8 @@ export function ConversationSoundSetting() {
                       "Browser notifications enabled for autonomous messages.",
                     )
                   }
-                  className="justify-center p-0 has-[button]:min-h-11"
+                  className="min-h-11 justify-center p-0"
+                  switchClassName="relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']"
                 />
               </td>
               <td>
@@ -408,7 +409,8 @@ export function ConversationSoundSetting() {
                     )
                   }
                   disabled={!nativeNotificationsAvailable}
-                  className="justify-center p-0 has-[button]:min-h-11"
+                  className="min-h-11 justify-center p-0"
+                  switchClassName="relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']"
                 />
               </td>
             </tr>
@@ -431,7 +433,8 @@ export function ConversationSoundSetting() {
                       "Browser notifications enabled for generation completions.",
                     )
                   }
-                  className="justify-center p-0 has-[button]:min-h-11"
+                  className="min-h-11 justify-center p-0"
+                  switchClassName="relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']"
                 />
               </td>
               <td>
@@ -447,7 +450,8 @@ export function ConversationSoundSetting() {
                     )
                   }
                   disabled={!nativeNotificationsAvailable}
-                  className="justify-center p-0 has-[button]:min-h-11"
+                  className="min-h-11 justify-center p-0"
+                  switchClassName="relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']"
                 />
               </td>
             </tr>

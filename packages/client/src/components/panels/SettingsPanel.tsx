@@ -4721,6 +4721,11 @@ function AppearanceSettings() {
             }}
           />
           <p className="text-xs text-[var(--muted-foreground)]">{localizeUi("settings.roleplayVn.scope")}</p>
+          {activeRoleplayStyle !== "visual-novel" && (
+            <p className="text-[0.625rem] text-[var(--muted-foreground)]">
+              {localizeUi("settings.inert.needsVisualNovel")}
+            </p>
+          )}
           <ToggleSetting
             anchorId={getSettingsControlAnchorId("roleplay-vn-autoplay")}
             label={localizeUi("settings.roleplayVn.autoPlay")}
@@ -5453,7 +5458,7 @@ function ThemesSettings() {
   // ── CSS Editor View ──
   if (editorOpen) {
     return (
-      <div className="flex flex-col gap-3">
+      <SettingsTopic sectionId="theme-library" className="flex flex-col gap-3">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -5570,7 +5575,7 @@ function ThemesSettings() {
             </div>
           </div>
         </details>
-      </div>
+      </SettingsTopic>
     );
   }
 

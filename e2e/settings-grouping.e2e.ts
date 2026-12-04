@@ -132,8 +132,8 @@ test("Prerequisite hints appear only while relevant and global defaults remain e
   const hint = pane.getByText("Requires Visual Novel display.", { exact: true });
   await expect(hint).toHaveCount(1);
   await expect(pane.locator("#settings-control-roleplay-vn-portrait-scale input")).toBeEnabled();
-  await expect(pane.locator("#settings-control-roleplay-avatar-scale input")).toBeDisabled();
-  await pane.locator("#settings-control-roleplay-vn-display input").focus();
+  await expect(pane.locator("#settings-control-roleplay-avatar-scale input")).toBeEnabled();
+  await pane.locator("#settings-control-roleplay-vn-display").getByRole("switch").focus();
   await page.keyboard.press("Space");
   await expect(hint).toHaveCount(0);
 });
@@ -212,12 +212,12 @@ test("Settings search focuses each field, including an anchor on the field itsel
   const search = pane.getByRole("searchbox", { name: "Search all settings", exact: true });
   for (const [query, id, field] of [
     ["Chat Font Size", "chat-font-size", "input"],
-    ["Display Size", "display-size", "select"],
+    ["Display Size", "display-size", '[role="combobox"]'],
     ["Chat list backgrounds", "chat-list-backgrounds", ""],
     ["Google Fonts", "google-fonts", "input"],
     ["Background Blur", "background-blur", "input"],
     ["Conversation background image opacity", "conversation-background-image-opacity", "input"],
-    ["Speech-to-text", "speech-to-text", "input"],
+    ["Speech-to-text", "speech-to-text", '[role="switch"]'],
   ] as const) {
     await search.fill(query);
     await search.press("Enter");
@@ -239,7 +239,7 @@ test("Global Search has one voice result and keeps inline toggles and Settings n
   await expect(dialog.locator('[data-result-id="settings-control:text-to-speech"]')).toBeVisible();
   await expect(dialog.locator('[data-result-id="tts-settings"]')).toHaveCount(0);
   await search.press("Enter");
-  const voiceSetup = page.locator('[data-component="TTSConfigCard"]');
+  const voiceSetup = page.getByRole("dialog", { name: "Model for Voice", exact: true });
   await expect(voiceSetup).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(voiceSetup).toBeHidden();
