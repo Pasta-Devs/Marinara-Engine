@@ -38,7 +38,7 @@ test("Moved settings retain their controls and old section destinations", async 
   await pane.locator("#settings-topic-input-editing").click();
   await expect(pane.locator("#settings-control-game-middle-mouse-navigation")).toBeVisible();
   await expect(pane.getByRole("switch", { name: "Double-click edits messages in Roleplay" })).toBeVisible();
-  await expect(pane.locator("#settings-control-speech-to-text input")).not.toBeChecked();
+  await expect(pane.locator("#settings-control-speech-to-text").getByRole("switch")).not.toBeChecked();
   for (const [query, section, control] of [
     ["Quote style", "text-scale", "quote-style"],
     ["Game auto-play segment delay", "game-presentation", "game-auto-play-delay"],

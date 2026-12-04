@@ -78,7 +78,7 @@ for (const theme of ["dark", "light"] as const) {
     await page.locator('[data-component="TopBar"]').click();
     await expect(screenPicker).toHaveCount(0);
     const pickedEditor = page.locator('[role="dialog"][data-ui-style-editor]');
-    await expect(pickedEditor.getByRole("combobox", { name: "What to change" })).not.toHaveValue("");
+    await expect(pickedEditor.getByRole("combobox", { name: "What to change" })).not.toHaveAttribute("data-value", "");
     await pickedEditor.getByRole("button", { name: "Close", exact: true }).click();
     // Mobile deliberately steps aside for the editor; reopen the existing Settings pane.
     await page.keyboard.press("Control+k");
@@ -387,7 +387,7 @@ for (const storedUnfocusedOnly of [false, true]) {
     await page.reload();
     await page.locator("#settings-topic-notifications").click();
     const row = page.locator("#settings-control-notification-unfocused-only");
-    const input = row.locator("input");
+    const input = row.getByRole("switch");
     const original = !storedUnfocusedOnly;
     await expect(input).toBeChecked({ checked: original });
     await page.screenshot({ path: info.outputPath("message-reply-sounds.png"), animations: "disabled" });
@@ -405,7 +405,7 @@ for (const storedUnfocusedOnly of [false, true]) {
     await isolateSyncedUISettings(restored);
     await restored.goto("/");
     await restored.locator("#settings-topic-notifications").click();
-    await expect(restored.locator("#settings-control-notification-unfocused-only input")).toBeChecked({
+    await expect(restored.locator("#settings-control-notification-unfocused-only").getByRole("switch")).toBeChecked({
       checked: !original,
     });
     await restored.close();
@@ -469,7 +469,7 @@ test("System notifications share a positive focus setting and keep delivery swit
     .boundingBox();
   const eventHeader = await table.getByRole("columnheader", { name: "Notify me about", exact: true }).boundingBox();
   expect(Math.abs(focusLabel!.x - eventHeader!.x)).toBeLessThanOrEqual(1);
-  const focused = focusRow.locator("input");
+  const focused = focusRow.getByRole("switch");
   await expect(focused).not.toBeChecked();
   const soundOnlyWhenUnfocused = await page.evaluate(
     (name) => JSON.parse(localStorage.getItem(name)!).state.notificationSoundsOnlyWhenUnfocused,
@@ -502,7 +502,7 @@ test("System notifications share a positive focus setting and keep delivery swit
     const control = row.getByRole("switch", { name: label, exact: true });
     await expect(control).not.toBeChecked();
     if (id === "mobile-generation-notifications") await control.press("Space");
-    else await row.locator("label").click();
+    else await control.click();
     await expect(control).toBeChecked();
     await expect(page.getByText(confirmation, { exact: true })).toBeVisible();
   }
@@ -523,7 +523,7 @@ test("System notifications share a positive focus setting and keep delivery swit
   await isolateSyncedUISettings(restored);
   await restored.goto("/");
   await restored.locator("#settings-topic-notifications").click();
-  await expect(restored.locator("#settings-control-notifications-when-focused input")).toBeChecked();
+  await expect(restored.locator("#settings-control-notifications-when-focused").getByRole("switch")).toBeChecked();
   await restored.close();
   await page.keyboard.press("Control+k");
   const dialog = page.locator('[data-component="GlobalOmnibar"]');
@@ -537,7 +537,8 @@ test("System notifications share a positive focus setting and keep delivery swit
   await quickToggle.press("Space");
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
   await expect(focused).not.toBeChecked();
-  for (const [id] of deliveries) await expect(pane.locator(`#settings-control-${id} input`)).toBeChecked();
+  for (const [id] of deliveries)
+    await expect(pane.locator(`#settings-control-${id}`).getByRole("switch")).toBeChecked();
   expect(
     await page.evaluate(
       (name) => JSON.parse(localStorage.getItem(name)!).state.notificationSoundsOnlyWhenUnfocused,

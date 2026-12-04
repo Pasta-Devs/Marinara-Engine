@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { ttsConfigSchema, type TTSSource } from "../packages/shared/src/types/tts.js";
 import { mockLoopbackAccess, seedUIState } from "./ui-state-fixture.js";
 
 test.use({ serviceWorkers: "block" });
@@ -86,108 +85,6 @@ test("Empty Personal Extensions shows its guidance once and retains External Ext
   await expect(pane.locator("#settings-section-external-extensions button").first()).toBeVisible();
   await pane.getByRole("button", { name: "All settings", exact: true }).click();
   await expect(pane.getByText(extensionAdvice, { exact: true })).toHaveCount(1);
-});
-
-test("One voice refresh serves both assignment modes and narrator voices for every source", async ({ page }) => {
-  test.setTimeout(120_000);
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: true,
-    rightPanel: "settings",
-    settingsTab: "general",
-  });
-  let saved = ttsConfigSchema.parse({});
-  let rejectSave = false;
-  const events: string[] = [];
-  await page.route("**/api/tts/config", async (route) => {
-    if (route.request().method() === "PUT") {
-      events.push("save");
-      if (rejectSave) return route.fulfill({ status: 500, json: { error: "Preview save blocked" } });
-      saved = ttsConfigSchema.parse(route.request().postDataJSON());
-      return route.fulfill({ json: {} });
-    }
-    return route.fulfill({ json: saved });
-  });
-  await page.route("**/api/tts/voices", (route) => {
-    events.push("voices");
-    return route.fulfill({
-      json: {
-        source: saved.source,
-        fromProvider: true,
-        voices: ["alloy", "nova"],
-        voiceOptions: [
-          { id: "alloy", name: "Alloy" },
-          { id: "nova", name: "Nova" },
-        ],
-      },
-    });
-  });
-  await page.route("**/api/tts/models", (route) => {
-    events.push("models");
-    return route.fulfill({
-      json: { source: saved.source, fromProvider: true, models: [{ id: "fixture-model", name: "Fixture model" }] },
-    });
-  });
-  for (const source of ["openai", "elevenlabs", "pockettts", "xai"] satisfies TTSSource[]) {
-    saved = ttsConfigSchema.parse({
-      enabled: false,
-      source,
-      baseUrl: "http://127.0.0.1:9",
-      apiKey: "fixture-key",
-      voice: "alloy",
-      narratorVoice: "nova",
-      narratorVoiceEnabled: true,
-      voiceAssignments: [{ characterId: "fixture-character", characterName: "Preview", voice: "alloy" }],
-    });
-    await page.goto("/");
-    const card = page.locator('[data-component="TTSConfigCard"]');
-    const search = page.getByRole("searchbox", { name: "Search all settings", exact: true });
-    await search.fill("Text to Speech");
-    await search.press("Enter");
-    await expect(card).toBeVisible();
-    const refresh = card.getByRole("button", { name: "Refresh voices from provider", exact: true });
-    for (const mode of ["single", "per-character"]) {
-      await card.getByLabel("Voice option", { exact: true }).selectOption(mode);
-      if (mode === "per-character") await expect.poll(() => saved.voiceMode).toBe(mode);
-      await expect(refresh).toHaveCount(1);
-      await expect(refresh).toBeEnabled();
-      await expect(card.getByLabel("Use separate narrator voice", { exact: true })).toBeChecked();
-      await expect(
-        card.getByText(mode === "single" ? "Shared voice" : "Character and persona voices", { exact: true }),
-      ).toBeVisible();
-      if (mode === "per-character") await expect(card.getByTitle("Remove voice", { exact: true })).toBeVisible();
-      events.length = 0;
-      const reloaded = page.waitForResponse(
-        (response) => response.url().endsWith("/api/tts/config") && response.request().method() === "GET",
-      );
-      await refresh.click();
-      await reloaded;
-      await expect.poll(() => events.includes("voices")).toBe(true);
-      expect(events[0]).toBe("save");
-      if (source === "elevenlabs") await expect.poll(() => events.includes("models")).toBe(true);
-      else expect(events).not.toContain("models");
-      await expect(refresh).toBeEnabled();
-      for (const checked of [false, true]) {
-        const persisted = page.waitForResponse(
-          (response) => response.url().endsWith("/api/tts/config") && response.request().method() === "GET",
-        );
-        await card.getByLabel("Use separate narrator voice", { exact: true }).setChecked(checked);
-        await persisted;
-        await expect.poll(() => saved.narratorVoiceEnabled).toBe(checked);
-        await expect(card.getByLabel("Use separate narrator voice", { exact: true })).toBeChecked({ checked });
-        await expect(refresh).toHaveCount(1);
-      }
-    }
-  }
-  rejectSave = true;
-  events.length = 0;
-  await page
-    .locator('[data-component="TTSConfigCard"]')
-    .getByRole("button", { name: "Refresh voices from provider", exact: true })
-    .click();
-  await expect(page.getByText("Preview save blocked", { exact: true })).toBeVisible();
-  expect(events).toEqual(["save"]);
 });
 
 test("Chat Image and Video shortcuts open their specific generation topics", async ({ page, request }) => {

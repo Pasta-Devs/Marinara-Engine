@@ -1,6 +1,11 @@
+import { chooseOption, pickerLabels } from "./select-field.js";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { LOCAL_SIDECAR_CONNECTION_ID, MARI_PERMISSIONS_MODES, MARI_RUNTIMES } from "@marinara-engine/shared";
+import {
+  LOCAL_SIDECAR_CONNECTION_ID,
+  MARI_PERMISSIONS_MODES,
+  MARI_PERMISSIONS_MODE_LABELS,
+} from "@marinara-engine/shared";
 import { mockLoopbackAccess, seedUIState } from "./ui-state-fixture.js";
 import { SETTINGS_SEARCHABLE_CONTROLS } from "../packages/client/src/lib/settings-registry.js";
 
@@ -108,15 +113,12 @@ test("General, Search and Mari retain every unique control in one canonical view
     await expect(sheet.locator("#omnibar-setting-" + control.id)).toHaveCount(1);
   await expect(sheet.locator("#omnibar-setting-mari-skill-gate")).toHaveCount(1);
   expect(
-    await sheet
-      .locator("#omnibar-setting-mari-permissions-mode option")
-      .evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value)),
-  ).toEqual([...MARI_PERMISSIONS_MODES]);
-  expect(
-    await sheet
-      .locator("#omnibar-setting-mari-runtime option")
-      .evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value)),
-  ).toEqual([...MARI_RUNTIMES]);
+    await pickerLabels(page, sheet.locator("#omnibar-setting-mari-permissions-mode").getByRole("combobox")),
+  ).toEqual(MARI_PERMISSIONS_MODES.map((mode) => MARI_PERMISSIONS_MODE_LABELS[mode].label));
+  expect(await pickerLabels(page, sheet.locator("#omnibar-setting-mari-runtime").getByRole("combobox"))).toEqual([
+    "Pi (experimental)",
+    "Classic",
+  ]);
   await expect(page.locator('[data-component="Settings.SearchAndMari"]')).toHaveCount(0);
   if (!isMobile) {
     await sheet.getByRole("slider", { name: "Search window height", exact: true }).focus();
@@ -143,7 +145,7 @@ test("Settings search focuses the canonical control and preserves its query on B
     await page.keyboard.press("Enter");
     const sheet = page.locator('[data-component="GlobalOmnibar.Settings"]');
     const row = sheet.locator("#omnibar-setting-mari-permissions-mode");
-    await expect(row.locator("select")).toBeFocused();
+    await expect(row.getByRole("combobox")).toBeFocused();
     await expect(row).toHaveAttribute("data-settings-search-target", "true");
     if (action === "Back") await sheet.getByRole("button", { name: "Back to Settings", exact: true }).click();
     else await page.keyboard.press("Escape");
@@ -163,7 +165,7 @@ test("Settings search focuses the canonical control and preserves its query on B
 
 test("Canonical settings retain setup notes, fallback warnings and direct Mari access", async ({ page }, info) => {
   const sheet = await openFromGeneral(page);
-  await sheet.locator("#omnibar-setting-quick-answers input").check();
+  await sheet.locator("#omnibar-setting-quick-answers").getByRole("switch").check();
   await expect(sheet.getByText("Download a local model or choose a connection to enable quick answers.")).toBeVisible();
   await page.route("**/api/professor-mari/workspace/status*", (route) =>
     route.fulfill({ json: { runtimeSelected: "pi", runtimeActive: "classic", pendingApprovals: [] } }),
@@ -181,19 +183,23 @@ test("Edits are shared through General, Search and Mari and the model picker rem
   isMobile,
 }) => {
   const sheet = await openFromGeneral(page);
-  const suggestions = sheet.locator("#omnibar-setting-omnibar-suggestions input");
+  const suggestions = sheet.locator("#omnibar-setting-omnibar-suggestions").getByRole("switch");
   const original = await suggestions.isChecked();
   await suggestions.setChecked(!original);
   await returnToGeneral(page);
   const searchSheet = await openSheet(page);
-  await expect(searchSheet.locator("#omnibar-setting-omnibar-suggestions input")).toBeChecked({ checked: !original });
-  await searchSheet.locator("#omnibar-setting-omnibar-suggestions input").setChecked(original);
+  await expect(searchSheet.locator("#omnibar-setting-omnibar-suggestions").getByRole("switch")).toBeChecked({
+    checked: !original,
+  });
+  await searchSheet.locator("#omnibar-setting-omnibar-suggestions").getByRole("switch").setChecked(original);
   await closeSheet(page);
   const mariSheet = await openSheet(page, "Control+j");
-  await expect(mariSheet.locator("#omnibar-setting-omnibar-suggestions input")).toBeChecked({ checked: original });
+  await expect(mariSheet.locator("#omnibar-setting-omnibar-suggestions").getByRole("switch")).toBeChecked({
+    checked: original,
+  });
   await closeSheet(page);
   const general = await openFromGeneral(page);
-  await general.locator("#omnibar-setting-quick-answers input").check();
+  await general.locator("#omnibar-setting-quick-answers").getByRole("switch").check();
   await general.locator("#omnibar-setting-quick-answer-model button[aria-haspopup='dialog']").click();
   const picker = page.getByRole("dialog", { name: "Model for Search", exact: true });
   await expect(picker).toBeVisible();
@@ -231,25 +237,26 @@ test("Server settings refresh between entry points and failed writes keep their 
     route.fulfill({ json: { runtimeSelected: runtime, runtimeActive: runtime, pendingApprovals: [] } }),
   );
   const sheet = await openFromGeneral(page);
-  const select = sheet.locator("#omnibar-setting-mari-permissions-mode select");
-  const next = await select
-    .locator("option")
-    .evaluateAll((options) => (options as HTMLOptionElement[]).find((o) => o.value !== "auto")!.value);
-  await select.selectOption(next);
+  const select = sheet.locator("#omnibar-setting-mari-permissions-mode").getByRole("combobox");
+  const next = "manual";
+  await chooseOption(page, select, "Manual");
   await expect.poll(() => mode).toBe(next);
-  await sheet.locator("#omnibar-setting-mari-skill-gate input").uncheck();
+  await sheet.locator("#omnibar-setting-mari-skill-gate").getByRole("switch").uncheck();
   await expect.poll(() => enabled).toBe(false);
-  await sheet.locator("#omnibar-setting-mari-runtime select").selectOption("classic");
+  await chooseOption(page, sheet.locator("#omnibar-setting-mari-runtime").getByRole("combobox"), "Classic");
   await expect.poll(() => runtime).toBe("classic");
   await returnToGeneral(page);
   const direct = await openSheet(page);
-  const refreshed = direct.locator("#omnibar-setting-mari-permissions-mode select");
-  await expect(refreshed).toHaveValue(next);
-  await expect(direct.locator("#omnibar-setting-mari-skill-gate input")).not.toBeChecked();
-  await expect(direct.locator("#omnibar-setting-mari-runtime select")).toHaveValue("classic");
+  const refreshed = direct.locator("#omnibar-setting-mari-permissions-mode").getByRole("combobox");
+  await expect(refreshed).toHaveAttribute("data-value", next);
+  await expect(direct.locator("#omnibar-setting-mari-skill-gate").getByRole("switch")).not.toBeChecked();
+  await expect(direct.locator("#omnibar-setting-mari-runtime").getByRole("combobox")).toHaveAttribute(
+    "data-value",
+    "classic",
+  );
   fail = true;
-  await refreshed.selectOption("auto");
-  await expect(refreshed).toHaveValue(next);
+  await chooseOption(page, refreshed, "Auto");
+  await expect(refreshed).toHaveAttribute("data-value", next);
   expect(mode).toBe(next);
 });
 
