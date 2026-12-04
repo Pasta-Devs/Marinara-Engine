@@ -168,6 +168,25 @@ export const WHOLE_VALUE_CARD_EXTENSIONS = [
   "avatarCrop",
 ] as const;
 
+/** A saved version whose stored JSON can't be read (the format-12 migration kept such rows as they were). */
+export class UnreadableCardVersionError extends Error {
+  readonly statusCode = 409;
+  constructor() {
+    super("This saved version can't be read, so it can't be restored.");
+    this.name = "UnreadableCardVersionError";
+  }
+}
+
+/** A saved version's card, or null when its stored JSON is not a readable object. */
+function readableVersionCard(text: string): CharacterData | null {
+  try {
+    const parsed = JSON.parse(text) as unknown;
+    return isRecord(parsed) ? parseCardData(parsed) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** A blank version label counts as "1.0", as a persona's always did. */
 export function cardVersionLabel(version: unknown): string {
   return typeof version === "string" && version.trim() ? version.trim() : "1.0";
@@ -953,9 +972,10 @@ export function createCharactersStorage(db: DB) {
           .orderBy(desc(characterCardVersions.createdAt)),
         this.getById(characterId),
       ]);
+      // An unreadable saved version lists as an empty card, as the persona list always showed it.
       const saved = rows.map((row, index) => ({
         ...row,
-        data: parseCharacterData(row.data),
+        data: readableVersionCard(row.data) ?? parseCardData(null),
         revision: rows.length - index,
         isCurrent: false,
       }));
@@ -968,7 +988,7 @@ export function createCharactersStorage(db: DB) {
           data: currentData,
           comment: current.comment ?? "",
           avatarPath: current.avatarPath ?? null,
-          version: currentData.character_version ?? "",
+          version: cardVersionLabel(currentData.character_version),
           source: "current",
           reason: "",
           createdAt: current.updatedAt,
@@ -986,9 +1006,11 @@ export function createCharactersStorage(db: DB) {
         .where(and(eq(characterCardVersions.characterId, characterId), eq(characterCardVersions.id, versionId)));
       const row = rows[0];
       if (!row) return null;
+      const card = readableVersionCard(row.data);
       return {
         ...row,
-        data: parseCharacterData(row.data),
+        readable: card !== null,
+        data: card ?? parseCardData(null),
       };
     },
 
@@ -1192,8 +1214,18 @@ export function createCharactersStorage(db: DB) {
     },
 
     async restoreVersion(characterId: string, versionId: string) {
+      const [card] = await db
+        .select({ library: characters.library })
+        .from(characters)
+        .where(eq(characters.id, characterId));
+      // A persona card restores the way it always did: a version rebuilt from an old flat persona snapshot overlays
+      // only the persona's fields, so greetings, lorebook and foreign extensions the version never held stay.
+      if (card?.library === PERSONA_LIBRARY) {
+        return (await this.restorePersonaVersion(characterId, versionId)) ? this.getById(characterId) : null;
+      }
       const version = await this.getVersionById(characterId, versionId);
       if (!version) return null;
+      if (!version.readable) throw new UnreadableCardVersionError();
       // Snapshot the current card and overwrite it atomically, so restoring an
       // older version never permanently discards the newer one and can't leave
       // a half-applied state if interrupted (git-style history, #4040). The
@@ -1248,10 +1280,11 @@ export function createCharactersStorage(db: DB) {
     async renameVersion(characterId: string, versionId: string, versionLabel: string) {
       const version = await this.getVersionById(characterId, versionId);
       if (!version) return null;
-      const data = { ...version.data, character_version: versionLabel };
+      // An unreadable version keeps its stored text; only the label changes.
+      const data = version.readable ? JSON.stringify({ ...version.data, character_version: versionLabel }) : undefined;
       await db
         .update(characterCardVersions)
-        .set({ version: versionLabel, data: JSON.stringify(data) })
+        .set({ version: versionLabel, ...(data !== undefined && { data }) })
         .where(and(eq(characterCardVersions.characterId, characterId), eq(characterCardVersions.id, versionId)));
       return this.getVersionById(characterId, versionId);
     },
@@ -1655,6 +1688,8 @@ export function createCharactersStorage(db: DB) {
           .where(and(eq(characterCardVersions.id, versionId), eq(characterCardVersions.characterId, personaId)));
         // Deleted since it was read above: nothing to restore.
         if (!storedVersion) return false;
+        // Restoring an unreadable version would write an empty persona over this one.
+        if (!readableVersionCard(storedVersion.data)) throw new UnreadableCardVersionError();
         const fullCard = fullCardOfPersonaVersion(storedVersion);
         const alreadyMatches =
           !personaSnapshotChanged(currentSnapshot, data) &&

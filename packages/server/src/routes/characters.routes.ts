@@ -55,6 +55,7 @@ import type {
 } from "@marinara-engine/shared";
 import {
   createCharactersStorage,
+  UnreadableCardVersionError,
   withCardUpdateQueue,
   withCharacterUpdateQueue,
   withPersonaUpdateQueue,
@@ -2363,9 +2364,15 @@ export async function charactersRoutes(app: FastifyInstance) {
 
   app.post<{ Params: { id: string; versionId: string } }>("/:id/versions/:versionId/restore", async (req, reply) => {
     // On the card's queue: a save that read the card before the restore can't write over it afterwards.
-    const restored = await withCardUpdateQueue(req.params.id, () =>
-      storage.restoreVersion(req.params.id, req.params.versionId),
-    );
+    let restored;
+    try {
+      restored = await withCardUpdateQueue(req.params.id, () =>
+        storage.restoreVersion(req.params.id, req.params.versionId),
+      );
+    } catch (error) {
+      if (error instanceof UnreadableCardVersionError) return reply.status(409).send({ error: error.message });
+      throw error;
+    }
     if (!restored) return notFound(reply, "Character version not found");
     return restored;
   });
@@ -3530,9 +3537,15 @@ export async function charactersRoutes(app: FastifyInstance) {
   app.post<{ Params: { id: string; versionId: string } }>(
     "/personas/:id/versions/:versionId/restore",
     async (req, reply) => {
-      const restored = await withCardUpdateQueue(req.params.id, () =>
-        storage.restorePersonaVersion(req.params.id, req.params.versionId),
-      );
+      let restored;
+      try {
+        restored = await withCardUpdateQueue(req.params.id, () =>
+          storage.restorePersonaVersion(req.params.id, req.params.versionId),
+        );
+      } catch (error) {
+        if (error instanceof UnreadableCardVersionError) return reply.status(409).send({ error: error.message });
+        throw error;
+      }
       if (!restored) return notFound(reply, "Persona version not found");
       return personaApi(restored);
     },
