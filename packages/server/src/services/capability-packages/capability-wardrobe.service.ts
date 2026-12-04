@@ -163,11 +163,9 @@ export function createCapabilityWardrobeHost(db: DB, permissions: readonly strin
         const index = items.findIndex((raw) => wardrobeItemSchema.safeParse(raw).data?.id === itemId);
         if (index < 0) throw new Error(`[capability] wardrobe.setTags: item ${itemId} was not found`);
         const { tags: storedTags, triggerTags: storedTriggers, ...rest } = items[index] as Record<string, unknown>;
-        // Keywords (1.843) stay a subset of the tags, outfits only; without new ones the stored ones follow their tag.
-        const triggers =
-          rest.mode === "outfit"
-            ? wardrobeTriggerSubset(next, normalizeWardrobeTags(wantedTriggers ?? storedTriggers))
-            : [];
+        // Keywords (1.843) stay a subset of the tags, on Forms too since 1.85x (#10255); without new ones the stored
+        // ones follow their tag.
+        const triggers = wardrobeTriggerSubset(next, normalizeWardrobeTags(wantedTriggers ?? storedTriggers));
         const same = (stored: unknown, value: string[]) =>
           stored === undefined ? value.length === 0 : JSON.stringify(stored) === JSON.stringify(value);
         if (same(storedTags, next) && same(storedTriggers, triggers)) return next;

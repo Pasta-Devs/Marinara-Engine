@@ -1669,7 +1669,9 @@ const capabilityPackageManifestBaseSchema = z
 //        was taken off, and `setActive({ outfitOff: true })` takes it off, default included (#10170).
 // 1.843: runtime.wardrobe lists each item's `triggerTags` (keyword tags) and `setTags` takes `{ triggerTags }` (#10176).
 // 1.844: chat records carry `player: { id, library } | null`, the card the user plays from either library (#10015).
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 844 } as const);
+// 1.845: Forms take keyword tags too (list, setTags), and a worn Form with prose takes the default outfit off in
+//        runtime.wardrobe.active (#10255).
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 845 } as const);
 
 const capabilityApiVersionSchema = z
   .object({
