@@ -2,12 +2,14 @@
 // Form decides (its picture or the plain avatar); an Outfit's picture shows only when no Form is worn.
 import assert from "node:assert/strict";
 import {
+  cardWardrobe,
   chatWardrobeAvatar,
   normalizeWardrobeItems,
   resolveActiveWardrobe,
   setChatWardrobePick,
   wardrobeAvatar,
 } from "../../../packages/shared/src/index.js";
+import { userMessageAvatar } from "../../../packages/client/src/components/chat/user-message-avatar.js";
 
 const path = (n: number) => `/api/lorebooks/entry-images/11111111-2222-4333-8444-55555555555${n}.png`;
 const crop = { srcX: 0.25, srcY: 0, srcWidth: 0.5, srcHeight: 0.4 };
@@ -91,5 +93,27 @@ assert.deepEqual(
   ],
   "the first marked picture stays the avatar; a crop outside the picture and the extra marks drop",
 );
+
+// The card row's wardrobe, from the storage column's JSON string or an object.
+assert.deepEqual(cardWardrobe(JSON.stringify({ extensions: { wardrobe } })), wardrobe);
+assert.equal(cardWardrobe("{not json"), undefined);
+assert.equal(cardWardrobe(null), undefined);
+
+// User messages keep the persona frozen in their snapshot, except where the chat's current persona wears a picture.
+const snapshot = { personaId: "me", name: "Me", avatarUrl: "/avatars/me.png", avatarCrop: JSON.stringify(crop) };
+const plain = { id: "me", name: "Me", avatarUrl: "/avatars/me-new.png", avatarCrop: null };
+const wearing = { ...plain, avatarUrl: path(2), avatarCrop: null, wardrobeAvatar: true as const };
+assert.deepEqual(userMessageAvatar(snapshot, plain), { url: "/avatars/me.png", crop }, "the frozen avatar and crop");
+assert.deepEqual(
+  userMessageAvatar(snapshot, wearing),
+  { url: path(2), crop: null },
+  "the worn picture, on old messages too",
+);
+assert.deepEqual(
+  userMessageAvatar({ ...snapshot, personaId: "someone-else" }, wearing),
+  { url: "/avatars/me.png", crop },
+  "a message sent as another persona keeps that persona's avatar",
+);
+assert.deepEqual(userMessageAvatar(null, wearing), { url: path(2), crop: null }, "no snapshot: the current persona");
 
 console.log("wardrobe-avatar: ok");

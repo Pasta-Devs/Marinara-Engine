@@ -149,6 +149,7 @@ import {
 import { resolveMessageReasoningDisplay } from "../../lib/message-reasoning";
 import { CHARACTER_COLOR_CLASS, FALLBACK_DIALOGUE_CLASS } from "../../lib/chat-widget-colors";
 import type { CharacterMap, ExpressionAvatarResolver, MessageSelectionToggle, PersonaInfo } from "./chat-area.types";
+import { userMessageAvatar } from "./user-message-avatar";
 import {
   MESSAGE_SELECTION_CHECKBOX_CLASS,
   MESSAGE_SELECTION_CHECKBOX_SELECTED_CLASS,
@@ -3007,11 +3008,8 @@ export const ChatMessage = memo(function ChatMessage({
   }, [displayContent, message.id, onVisualNovelSpeechParagraph, ttsConfig, visualNovel, visualNovelSpeech]);
 
   const displayName = isUser ? userName : charName;
-  const avatarUrl = isUser
-    ? msgPersona
-      ? (msgPersona.avatarUrl ?? null)
-      : (personaInfo?.avatarUrl ?? null)
-    : (resolvedCharacterInfo?.avatarUrl ?? null);
+  const userAvatar = isUser ? userMessageAvatar(msgPersona, personaInfo) : null;
+  const avatarUrl = userAvatar ? userAvatar.url : (resolvedCharacterInfo?.avatarUrl ?? null);
   const personaExpressionId =
     isUser && typeof msgPersona?.personaId === "string" ? msgPersona.personaId : personaInfo?.id;
   const expressionAvatarUrl =
@@ -3021,11 +3019,7 @@ export const ChatMessage = memo(function ChatMessage({
         ? (expressionAvatarResolver?.(message, resolvedCharacterId) ?? null)
         : null;
   const displayAvatarUrl = expressionAvatarUrl ?? avatarUrl;
-  const personaAvatarCrop = isUser
-    ? msgPersona
-      ? (normalizeAvatarCrop(msgPersona.avatarCrop) ?? null)
-      : (personaInfo?.avatarCrop ?? null)
-    : null;
+  const personaAvatarCrop = userAvatar?.crop ?? null;
   const avatarCropStyle = expressionAvatarUrl
     ? {}
     : isUser

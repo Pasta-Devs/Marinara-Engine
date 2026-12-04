@@ -617,6 +617,16 @@ export function wardrobeAvatar(active: ActiveWardrobe): WardrobeAvatar | null {
   return active.outfit ? itemAvatar(active.outfit) : null;
 }
 
+/** A card's own wardrobe (`extensions.wardrobe`) from its data, an object or the storage column's JSON string. */
+export function cardWardrobe(data: unknown): unknown {
+  if (typeof data !== "string") return record(record(data).extensions).wardrobe;
+  try {
+    return record(record(JSON.parse(data)).extensions).wardrobe;
+  } catch {
+    return undefined;
+  }
+}
+
 /** The avatar picture of what this chat has an entity wear, from the chat's pick and the entity's own wardrobe. */
 export function chatWardrobeAvatar(
   chatMetadata: unknown,
