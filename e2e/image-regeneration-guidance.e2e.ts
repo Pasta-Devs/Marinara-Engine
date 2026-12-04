@@ -7,6 +7,7 @@ import { buildChatImageGenerationRecord, type SceneIllustrationCharacterPrompt }
 import type { ChatImage } from "../packages/client/src/hooks/use-gallery.js";
 import { openChatSettingsTool, closeChatSettings } from "./chat-settings-tools.js";
 import { chooseConnection } from "./connection-picker.js";
+import { openEditorSection } from "./editor-sections.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
@@ -170,7 +171,8 @@ for (const owner of ["character", "persona"] as const) {
       expect((await applied).ok()).toBeTruthy();
       await expect.poll(async () => (await (await request.get(path)).json()).avatarPath).not.toBe(before.avatarPath);
       await viewer.getByRole("button", { name: "Close image", exact: true }).click();
-      await openEditor("metadata");
+      // Reopening an open Character editor keeps its section, so switch to Basics in the editor.
+      await openEditorSection(page, "Basics");
       await page.locator(".mari-editor-shell").getByRole("button", { name: "Go to Gallery", exact: true }).click();
       await expect(
         page.locator(".mari-editor-shell").getByRole("img", { name: result.prompt, exact: true }),
@@ -178,8 +180,8 @@ for (const owner of ["character", "persona"] as const) {
       await expect(page.locator(".mari-editor-shell").getByLabel("2 versions", { exact: true })).toBeVisible();
       await page.locator(".mari-editor-shell").getByLabel("2 versions", { exact: true }).scrollIntoViewIfNeeded();
       await screenshot(page, testInfo, `${owner}-stack-tile`);
-      await openEditor("metadata");
-      // Avatar editing lives in Metadata; the initial preview cannot reapply an unchanged image.
+      await openEditorSection(page, "Basics");
+      // Avatar editing lives in Basics; the initial preview cannot reapply an unchanged image.
       const editAvatar = page.locator(".mari-editor-shell").getByRole("button", { name: "Edit avatar", exact: true });
       await expect(editAvatar).toHaveCount(1);
       await editAvatar.click();

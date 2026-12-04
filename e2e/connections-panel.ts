@@ -60,12 +60,14 @@ export async function openJobsPage(page: Page) {
 
 /**
  * Opens the Connections panel unless it shows. Right after a load the panel can still be on its way, so a click
- * may close it; the retry opens it again.
+ * may close it; the retry opens it again. A panel closed that way zaps into its button as a copy (#10240) that still
+ * matches the panel's selectors, so wait for the copy to go before checking.
  */
 export async function openConnectionsPanel(page: Page) {
   const panel = page.locator("[data-connections-panel]").filter({ visible: true });
   await expect(async () => {
     if (!(await panel.count())) await clickTopbarPanel(page, "connections");
+    await expect(page.locator("[data-zap-picture]")).toHaveCount(0, { timeout: 3_000 });
     await expect(panel.first()).toBeVisible({ timeout: 3_000 });
   }).toPass({ timeout: 20_000 });
 }

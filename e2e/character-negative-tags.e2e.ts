@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { openEditorSection } from "./editor-sections.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
 // #10009: negative image tags sit under the Appearance card's image tags and share its checkmark.
@@ -59,16 +60,7 @@ async function openCard(page: Page, owner: Owner, id: string) {
   await expect(
     editor.getByPlaceholder(owner === "character" ? "Character name" : "Persona name", { exact: true }).first(),
   ).toHaveValue(saved.name);
-  const compact = editor.getByRole("button", { name: "Editor sections", exact: true });
-  const navigation = editor.getByRole("navigation", { name: "Editor sections", exact: true });
-  await expect.poll(async () => (await compact.isVisible()) || (await navigation.isVisible())).toBe(true);
-  if (await compact.isVisible()) {
-    await compact.click();
-    await editor
-      .getByRole("menu", { name: "Editor sections", exact: true })
-      .getByRole("menuitemradio", { name: "Card", exact: true })
-      .click();
-  } else await navigation.getByRole("button", { name: "Card", exact: true }).click();
+  await openEditorSection(page, "Appearance & colors");
   const appearance = editor.locator(`#${owner}-card-appearance`);
   await appearance.scrollIntoViewIfNeeded();
   return { editor, appearance };
@@ -81,7 +73,10 @@ async function capture(page: Page, info: TestInfo, section: Locator, name: strin
 }
 
 for (const owner of ["character", "persona"] as const) {
-  test(`${owner} negative image tags tick the checkmark, light the tab and persist`, async ({ page, request }, info) => {
+  test(`${owner} negative image tags tick the checkmark, light the tab and persist`, async ({
+    page,
+    request,
+  }, info) => {
     const id = await createEntity(request, owner, `Negative ${owner} ${info.testId}`);
     try {
       const { editor, appearance } = await openCard(page, owner, id);
