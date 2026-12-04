@@ -2,6 +2,7 @@ import { CardProseSectionHeader as SectionHeader } from "../cards/CardProse";
 import { CardImagesTab } from "../cards/CardImagesTab";
 import { CardGalleryTab } from "../cards/CardGalleryTab";
 import { CardSpritesTab } from "../cards/CardSpritesTab";
+import { CardCharacterSheetSection } from "../cards/CardCharacterSheet";
 import { ClassicCardSection } from "../overhaul/ClassicCardSection";
 import { useCardEditorDraft } from "../../hooks/use-card-editor-draft";
 import { useCardEditorSave } from "../../hooks/use-card-editor-save";
@@ -35,7 +36,6 @@ import {
   useDeletePersonaVersion,
   useRenamePersonaVersion,
   useResetPersonaVersions,
-  usePersonaGalleryImages,
   useUploadPersonaGalleryImage,
   useSetPersonaGalleryImageAsAvatar,
   useTagPersonaGalleryImage,
@@ -56,13 +56,11 @@ import {
   Plus,
   X,
   Tag,
-  Image,
   Upload,
   History,
   Copy,
   UserPlus,
   ArrowRightLeft,
-  Wand2,
   RotateCcw,
   MessageCircle,
   Pencil,
@@ -86,7 +84,6 @@ import { RulesetSheetsSection } from "../rulesets/RulesetSheetsSection";
 import { PersonaCombatIconSection } from "../characters/GameModeIconSection";
 import { StatIconPicker } from "../ui/StatIconPicker";
 import { MacroTextarea } from "../ui/MacroTextarea";
-import { ImageUploadDropzone } from "../ui/ImageUploadDropzone";
 import { api, formatFirstApiValidationIssue } from "../../lib/api-client";
 import { EntityAvatarLightbox } from "../ui/EntityAvatarLightbox";
 import { usePrepareAvatarEdit, type EntityEditableImage } from "../../hooks/use-entity-image-edit";
@@ -1491,12 +1488,20 @@ export function PersonaEditor() {
               onJump={scrollToSection}
               onOpenAppearance={() => scrollToSection("appearance")}
               sheet={
-                <PersonaCharacterSheetSection
-                  personaId={personaId}
-                  personaName={formData.name ?? ""}
+                <CardCharacterSheetSection
+                  library="persona"
+                  cardId={personaId}
+                  cardName={formData.name ?? ""}
                   characterSheetImageId={formData.characterSheetImageId}
                   useAsReference={formData.useCharacterSheetAsReference}
-                  updateField={updateField}
+                  onChange={(patch) => {
+                    if (patch.characterSheetImageId !== undefined) {
+                      updateField("characterSheetImageId", patch.characterSheetImageId);
+                    }
+                    if (patch.useCharacterSheetAsReference !== undefined) {
+                      updateField("useCharacterSheetAsReference", patch.useCharacterSheetAsReference);
+                    }
+                  }}
                   onCreateCharacterSheet={() => setCharacterSheetGeneratorOpen(true)}
                 />
               }
@@ -2091,133 +2096,6 @@ function PersonaDetailsTab({
         hasUnsavedChanges={hasUnsavedChanges}
       />
     </div>
-  );
-}
-
-function PersonaCharacterSheetSection({
-  personaId,
-  personaName,
-  characterSheetImageId,
-  useAsReference,
-  updateField,
-  onCreateCharacterSheet,
-}: {
-  personaId: string;
-  personaName: string;
-  characterSheetImageId: string | null;
-  useAsReference: boolean;
-  updateField: <K extends keyof PersonaFormData>(key: K, value: PersonaFormData[K]) => void;
-  onCreateCharacterSheet: () => void;
-}) {
-  const { t: localizeUi } = useUiTranslation();
-  const { data: images, isLoading } = usePersonaGalleryImages(personaId);
-  const upload = useUploadPersonaGalleryImage(personaId);
-  const selectedImage = images?.find((image) => image.id === characterSheetImageId) ?? null;
-  const selectionMissing = Boolean(characterSheetImageId && !isLoading && !selectedImage);
-
-  const handleUpload = useCallback(
-    async (files: File[]) => {
-      const file = files[0];
-      if (!file) return;
-      try {
-        const uploaded = await upload.mutateAsync([file]);
-        const image = uploaded[0];
-        if (image) updateField("characterSheetImageId", image.id);
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : localizeUi("ui.characters.charactersheet.uploadFailed"));
-      }
-    },
-    [localizeUi, updateField, upload],
-  );
-
-  const clearSelection = useCallback(() => {
-    updateField("characterSheetImageId", null);
-    updateField("useCharacterSheetAsReference", false);
-  }, [updateField]);
-
-  return (
-    <section className="space-y-6 border-t border-[var(--border)] pt-5">
-      <SectionHeader
-        title={localizeUi("ui.characters.charactersheet.title")}
-        subtitle={localizeUi("ui.characters.charactersheet.subtitle")}
-      />
-
-      <div className="grid gap-5 @2xl:grid-cols-[minmax(0,1.2fr)_minmax(18rem,0.8fr)]">
-        <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]">
-          {selectedImage ? (
-            <img
-              src={selectedImage.url}
-              alt={localizeUi("ui.characters.charactersheet.previewAlt", { name: personaName })}
-              className="max-h-[32rem] w-full bg-[var(--secondary)] object-contain"
-            />
-          ) : (
-            <div className="flex min-h-64 flex-col items-center justify-center gap-3 bg-[var(--secondary)] px-6 text-center">
-              <Image size="2rem" className="text-[var(--muted-foreground)]/50" aria-hidden="true" />
-              <div>
-                <p className="text-sm font-semibold">{localizeUi("ui.characters.charactersheet.emptyTitle")}</p>
-                <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-                  {localizeUi("ui.characters.charactersheet.emptyDescription")}
-                </p>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="space-y-4">
-          <button
-            type="button"
-            onClick={onCreateCharacterSheet}
-            disabled={upload.isPending}
-            className="mari-editor-action mari-editor-action--primary inline-flex w-full justify-center disabled:cursor-wait disabled:opacity-60"
-          >
-            <Wand2 size="0.875rem" />
-            {localizeUi("ui.characters.charactersheet.createWithAi")}
-          </button>
-
-          <ImageUploadDropzone
-            multiple={false}
-            label={
-              selectedImage
-                ? localizeUi("ui.characters.charactersheet.replace")
-                : localizeUi("ui.characters.charactersheet.upload")
-            }
-            pending={upload.isPending}
-            pendingLabel={localizeUi("ui.ui.imageuploaddropzone.uploadingImages")}
-            dragLabel={localizeUi("ui.characters.charactersheet.dropImage")}
-            onFilesSelected={(files) => void handleUpload(files)}
-            icon={<Upload size="1rem" />}
-            className="w-full"
-          />
-
-          <SettingsSwitch
-            label={<span className="font-medium">{localizeUi("ui.characters.charactersheet.useAsReference")}</span>}
-            description={localizeUi("ui.characters.charactersheet.useAsReferenceDescription")}
-            checked={Boolean(selectedImage) && useAsReference}
-            disabled={!selectedImage}
-            onChange={(checked) => updateField("useCharacterSheetAsReference", checked)}
-            labelPosition="start"
-            className="justify-between rounded-xl border border-[var(--border)] bg-[var(--card)] p-4"
-          />
-
-          <p className="rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--muted-foreground)]">
-            {selectedImage && useAsReference
-              ? localizeUi("ui.characters.charactersheet.activeStatus")
-              : localizeUi("ui.characters.charactersheet.avatarFallbackStatus")}
-          </p>
-
-          {(selectedImage || selectionMissing) && (
-            <button
-              type="button"
-              onClick={clearSelection}
-              className="mari-editor-action inline-flex w-full justify-center text-[var(--marinara-app-accent-static)]"
-            >
-              <X size="0.875rem" />
-              {localizeUi("ui.characters.charactersheet.remove")}
-            </button>
-          )}
-        </div>
-      </div>
-    </section>
   );
 }
 

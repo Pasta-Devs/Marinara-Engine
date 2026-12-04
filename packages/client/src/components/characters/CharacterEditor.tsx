@@ -2,6 +2,7 @@ import { CardProseSectionHeader as SectionHeader, CardProseTextarea as TextareaT
 import { CardImagesTab, SelfieInstructionsField } from "../cards/CardImagesTab";
 import { CardGalleryTab } from "../cards/CardGalleryTab";
 import { CardSpritesTab } from "../cards/CardSpritesTab";
+import { CardCharacterSheetSection, type CardCharacterSheetUpdate } from "../cards/CardCharacterSheet";
 import { useCardEditorDraft } from "../../hooks/use-card-editor-draft";
 import { useCardEditorSave } from "../../hooks/use-card-editor-save";
 import { CardEditor } from "../cards/CardEditor";
@@ -40,7 +41,6 @@ import {
   useCreatePersona,
   useUploadPersonaAvatar,
   useCharacterSprites,
-  useCharacterGalleryImages,
   useUploadCharacterGalleryImage,
   useBakeCharacterGalleryImages,
   useSetCharacterGalleryImageAsAvatar,
@@ -72,9 +72,7 @@ import { MariFieldReview, MariFieldReviewProvider, useMariFieldReview } from "./
 import { listEmbeddedCardChanges, readCharacterCardData } from "../../lib/character-import";
 import { parsePngCharacterCard } from "../../lib/png-parser";
 import { AvatarGenerationModal, type GalleryCreateResult } from "../ui/AvatarGenerationModal";
-import { FullImageView } from "../ui/AvatarCropWidget";
 import { EditorAvatarTileActions } from "../ui/EditorAvatarTileActions";
-import { ImageUploadDropzone } from "../ui/ImageUploadDropzone";
 import { CharacterRegexSection } from "./CharacterRegexSection";
 import { CharacterVoicePicker } from "./CharacterVoicePicker";
 import { CardPictureBand } from "../cards/CardPictureBand";
@@ -92,12 +90,10 @@ import {
   Tag,
   X,
   AlertTriangle,
-  Image,
   Upload,
   Plus,
   Swords,
   ImageDown,
-  Wand2,
   UserPlus,
   Code2,
   History,
@@ -288,11 +284,6 @@ type TabId = (typeof TABS)[number]["id"];
  * goes through `updateExtension` instead of `updateField`.
  */
 type CardVariableField = "description" | "personality" | "backstory" | "appearance" | "scenario";
-
-type CharacterSheetUpdate = {
-  characterSheetImageId?: string | null;
-  useCharacterSheetAsReference?: boolean;
-};
 
 function isCardVariableField(field: CardFieldKey): field is CardVariableField {
   return field !== "summary" && field !== "mes_example" && field !== "publicFace";
@@ -852,7 +843,7 @@ export function CharacterEditor() {
   }, [characterId, formData, localizeUi]);
 
   const updateCharacterSheet = useCallback(
-    async (extensions: CharacterSheetUpdate) => {
+    async (extensions: CardCharacterSheetUpdate) => {
       if (!characterId) return;
       await pendingSave.current;
       await updateSheet.mutateAsync({ id: characterId, data: { extensions } });
@@ -1768,9 +1759,10 @@ export function CharacterEditor() {
                   if (appearance) scrollToElement(appearance);
                 }}
                 sheet={
-                  <CharacterSheetSection
-                    characterId={characterId}
-                    characterName={formData.name ?? ""}
+                  <CardCharacterSheetSection
+                    library="character"
+                    cardId={characterId}
+                    cardName={formData.name ?? ""}
                     characterSheetImageId={
                       typeof formData.extensions.characterSheetImageId === "string"
                         ? formData.extensions.characterSheetImageId
@@ -4178,193 +4170,6 @@ function AdvancedTab({
       </div>
       <CharacterRegexSection characterId={characterId} characterName={formData.name} />
     </div>
-  );
-}
-
-function CharacterSheetSection({
-  characterId,
-  characterName,
-  characterSheetImageId,
-  useAsReference,
-  onChange,
-  saving,
-  onCreateCharacterSheet,
-}: {
-  characterId: string;
-  characterName: string;
-  characterSheetImageId: string | null;
-  useAsReference: boolean;
-  onChange: (patch: CharacterSheetUpdate) => Promise<void>;
-  saving: boolean;
-  onCreateCharacterSheet: () => void;
-}) {
-  const { t: localizeUi } = useUiTranslation();
-  const { data: images, isLoading } = useCharacterGalleryImages(characterId);
-  const upload = useUploadCharacterGalleryImage(characterId);
-  const [expanded, setExpanded] = useState(false);
-  const [showFullView, setShowFullView] = useState(false);
-  const referenceId = useId();
-  const selectedImage = images?.find((image) => image.id === characterSheetImageId) ?? null;
-  const selectionMissing = Boolean(characterSheetImageId && !isLoading && !selectedImage);
-
-  const pending = upload.isPending || saving;
-
-  const handleUpload = useCallback(
-    async (files: File[]) => {
-      const file = files[0];
-      if (!file) return;
-      try {
-        const uploaded = await upload.mutateAsync([file]);
-        const image = uploaded[0];
-        if (image) await onChange({ characterSheetImageId: image.id });
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : localizeUi("ui.characters.charactersheet.uploadFailed"));
-      }
-    },
-    [onChange, localizeUi, upload],
-  );
-
-  const handleChange = useCallback(
-    async (patch: CharacterSheetUpdate) => {
-      try {
-        await onChange(patch);
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : localizeUi("ui.characters.charactersheet.saveFailed"));
-      }
-    },
-    [localizeUi, onChange],
-  );
-
-  return (
-    <section className="space-y-4 border-y border-[var(--border)] py-3">
-      <div className="flex items-center gap-3">
-        {selectedImage ? (
-          <button
-            type="button"
-            onClick={(event) => {
-              event.currentTarget.focus();
-              setShowFullView(true);
-            }}
-            aria-label={localizeUi("ui.ui.avatarcropwidget.openFullImage")}
-            aria-haspopup="dialog"
-            className="shrink-0 cursor-zoom-in rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
-          >
-            <img src={selectedImage.url} alt="" className="h-11 w-11 rounded-lg object-contain" />
-          </button>
-        ) : (
-          <Image size={20} className="shrink-0 text-[var(--muted-foreground)]" />
-        )}
-        <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-semibold">{localizeUi("ui.characters.charactersheet.title")}</h3>
-          <p className="text-xs text-[var(--muted-foreground)]">
-            {localizeUi("ui.characters.charactersheet.description")}
-          </p>
-        </div>
-        <button
-          type="button"
-          className="mari-editor-action min-h-[44px]! shrink-0 px-3 md:min-h-9!"
-          aria-expanded={expanded}
-          aria-controls={referenceId}
-          onClick={() => setExpanded(!expanded)}
-        >
-          {expanded ? <X size={14} /> : <Pencil size={14} />}
-          {localizeUi(expanded ? "sprites.library.close" : "sprites.library.manage")}
-        </button>
-      </div>
-      {expanded && (
-        <div
-          id={referenceId}
-          className="grid gap-5 border-t border-[var(--border)] pt-4 @2xl:grid-cols-[minmax(0,1.2fr)_minmax(18rem,0.8fr)]"
-        >
-          <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]">
-            {selectedImage ? (
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.currentTarget.focus();
-                  setShowFullView(true);
-                }}
-                aria-label={localizeUi("ui.ui.avatarcropwidget.openFullImage")}
-                aria-haspopup="dialog"
-                className="block w-full cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--primary)]"
-              >
-                <img
-                  src={selectedImage.url}
-                  alt={localizeUi("ui.characters.charactersheet.previewAlt", { name: characterName })}
-                  className="max-h-[32rem] w-full bg-[var(--secondary)] object-contain"
-                />
-              </button>
-            ) : (
-              <div className="flex min-h-64 flex-col items-center justify-center gap-3 bg-[var(--secondary)] px-6 text-center">
-                <Image size="2rem" className="text-[var(--muted-foreground)]/50" aria-hidden="true" />
-                <div>
-                  <p className="text-sm font-semibold">{localizeUi("ui.characters.charactersheet.emptyTitle")}</p>
-                  <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-                    {localizeUi("ui.characters.charactersheet.emptyDescription")}
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="space-y-4">
-            <button
-              type="button"
-              onClick={onCreateCharacterSheet}
-              disabled={pending}
-              className="mari-editor-action mari-editor-action--primary inline-flex w-full justify-center disabled:cursor-wait disabled:opacity-60"
-            >
-              <Wand2 size="0.875rem" />
-              {localizeUi("ui.characters.charactersheet.createWithAi")}
-            </button>
-
-            <ImageUploadDropzone
-              multiple={false}
-              label={
-                selectedImage
-                  ? localizeUi("ui.characters.charactersheet.replace")
-                  : localizeUi("ui.characters.charactersheet.upload")
-              }
-              pending={pending}
-              pendingLabel={localizeUi("ui.ui.imageuploaddropzone.uploadingImages")}
-              dragLabel={localizeUi("ui.characters.charactersheet.dropImage")}
-              onFilesSelected={(files) => void handleUpload(files)}
-              icon={<Upload size="1rem" />}
-              className="w-full"
-            />
-
-            <SettingsSwitch
-              label={<span className="font-medium">{localizeUi("ui.characters.charactersheet.useAsReference")}</span>}
-              description={localizeUi("ui.characters.charactersheet.useAsReferenceDescription")}
-              checked={Boolean(selectedImage) && useAsReference}
-              disabled={!selectedImage || pending}
-              onChange={(checked) => void handleChange({ useCharacterSheetAsReference: checked })}
-              labelPosition="start"
-              className="justify-between rounded-xl border border-[var(--border)] bg-[var(--card)] p-4"
-            />
-
-            {(selectedImage || selectionMissing) && (
-              <button
-                type="button"
-                onClick={() => void handleChange({ characterSheetImageId: null, useCharacterSheetAsReference: false })}
-                disabled={pending}
-                className="mari-editor-action inline-flex w-full justify-center text-[var(--marinara-app-accent-static)] disabled:cursor-wait disabled:opacity-60"
-              >
-                <X size="0.875rem" />
-                {localizeUi("ui.characters.charactersheet.remove")}
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-      {selectedImage && showFullView && (
-        <FullImageView
-          src={selectedImage.url}
-          alt={localizeUi("ui.characters.charactersheet.previewAlt", { name: characterName })}
-          onClose={() => setShowFullView(false)}
-        />
-      )}
-    </section>
   );
 }
 
