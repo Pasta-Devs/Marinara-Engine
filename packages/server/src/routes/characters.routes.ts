@@ -3098,19 +3098,29 @@ export async function charactersRoutes(app: FastifyInstance) {
         }
 
         let avatarPath: string | null = null;
+        // Set once the avatar write commits: from then on the card points at the copy, so it is never removed.
+        let written = false;
         try {
           avatarPath = await copyGalleryImageToAvatar(kind, id, image.filePath, image.id);
-          const updated = await withCardUpdateQueue(id, () =>
-            storage.updateAvatar(id, avatarPath, { clearCrop: true }),
-          );
-          if (!updated) {
-            await removeUnattachedAvatarFile({ avatarPath });
-            return notFound(reply, door.notFound);
-          }
-          if (!persona) return updated;
-          const personaCard = await storage.getPersona(id);
-          return personaCard ? personaApi(personaCard) : notFound(reply, door.notFound);
+          const copied = avatarPath;
+          // The library check, the write and the answer share the card's queue, which a Move waits on too: the
+          // persona door never writes a card that has just left the persona library, nor answers 404 after a write.
+          const answer = await withCardUpdateQueue(id, async () => {
+            if (persona && !(await storage.getPersona(id))) return null;
+            const updated = await storage.updateAvatar(id, copied, { clearCrop: true });
+            if (!updated) return null;
+            written = true;
+            if (!persona) return updated;
+            const personaCard = await storage.getPersona(id);
+            return personaCard ? personaApi(personaCard) : null;
+          });
+          if (answer) return answer;
+          if (!written) await removeUnattachedAvatarFile({ avatarPath });
+          return notFound(reply, door.notFound);
         } catch (error) {
+          // A read after the committed write failed: the avatar is saved, so this is no failed upload.
+          if (written) throw error;
+          // The write is one transaction: when it threw, nothing points at the copy.
           if (avatarPath) await removeUnattachedAvatarFile({ avatarPath });
           logger.warn(error, "Failed to set %s %s avatar from gallery image %s", kind, id, imageId);
           return reply.status(400).send({ error: "Gallery image could not be used as an avatar" });

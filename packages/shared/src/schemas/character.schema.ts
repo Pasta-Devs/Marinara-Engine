@@ -195,6 +195,8 @@ const updateCharacterExtensionsSchema = partialInput(characterExtensionsSchema).
   depth_prompt: partialInput(depthPromptSchema).optional(),
   // null clears it (a persona's conversation behavior could always be cleared this way).
   convoBehavior: partialInput(convoBehaviorConfigSchema).nullable().optional(),
+  // null clears every sheet: the setting is replaced whole (WHOLE_VALUE_CARD_EXTENSIONS in the card storage).
+  rulesetSheets: storedRulesetSheetsSchema.nullable().optional(),
 });
 
 export const updateCharacterSchema = z.object({

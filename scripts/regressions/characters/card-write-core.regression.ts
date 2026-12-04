@@ -77,6 +77,13 @@ try {
       },
     });
     assert.deepEqual(await persona(viaCard), await persona(viaFlat), "both doors give the same persona");
+    const saved = await card(viaCard);
+    assert.equal(saved.description, "After.");
+    assert.equal(saved.extensions.phoneticName, "Twin-ee", "and both saved what was asked");
+    assert.equal(saved.extensions.nameColor, "#ff0000");
+    assert.deepEqual(saved.extensions.personaStats, { enabled: true, bars });
+    assert.equal(saved.extensions.convoBehavior?.instruction, "Be brief.");
+    assert.equal(saved.extensions.convoBehavior?.insertionStrategy, "constant_after");
     assert.deepEqual(await versionLabels(viaCard), await versionLabels(viaFlat), "and the same version history");
     assert.deepEqual(await versionLabels(viaCard), ["1.1", "1.0"]);
 
@@ -97,6 +104,8 @@ try {
       { "ruleset-a": { level: 3 } },
       "a dropped sheet is gone",
     );
+    await ok("PATCH", `/${id}`, { data: { extensions: { rulesetSheets: null } } });
+    assert.equal(Object.hasOwn((await card(id)).extensions, "rulesetSheets"), false, "null clears every sheet");
 
     const personaId = await newPersona();
     await ok("PATCH", `/personas/${personaId}`, { trackerCardColors: { mode: "custom", nameColor: "#00ff00" } });
@@ -176,6 +185,10 @@ try {
     assert.deepEqual((await card(id)).extensions.avatarCrop, CROP, "a crop sent with the upload is kept");
     await ok("DELETE", `/${id}/avatar`);
     assert.equal(Object.hasOwn((await card(id)).extensions, "avatarCrop"), false, "removing the avatar clears it");
+    // A crop saved on a card without an avatar goes with "remove avatar" too.
+    await ok("PATCH", `/${id}`, { data: { extensions: { avatarCrop: CROP } } });
+    await ok("DELETE", `/${id}/avatar`);
+    assert.equal(Object.hasOwn((await card(id)).extensions, "avatarCrop"), false, "no avatar, no crop");
   }
 
   console.log("card write core regression passed");

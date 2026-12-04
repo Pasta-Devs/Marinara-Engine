@@ -178,13 +178,29 @@ export class UnreadableCardVersionError extends Error {
   }
 }
 
-/** A saved version's card, or null when its stored JSON is not a readable object. */
+/**
+ * A saved version's card, or null when its stored JSON is not a readable card: an object with a string name (restore
+ * trims it). Other fields may be missing, as in older snapshots.
+ */
 function readableVersionCard(text: string): CharacterData | null {
   try {
     const parsed = JSON.parse(text) as unknown;
-    return isRecord(parsed) ? parseCardData(parsed) : null;
+    return isRecord(parsed) && typeof parsed.name === "string" ? parseCardData(parsed) : null;
   } catch {
     return null;
+  }
+}
+
+/**
+ * A stored version's text with a new label, the rest kept as stored (no read-time defaults), or undefined when the
+ * text is not a JSON object: an unreadable version keeps its text, and only its label changes.
+ */
+function relabelledVersionText(text: string | undefined, versionLabel: string): string | undefined {
+  try {
+    const parsed = JSON.parse(text ?? "") as unknown;
+    return isRecord(parsed) ? JSON.stringify({ ...parsed, character_version: versionLabel }) : undefined;
+  } catch {
+    return undefined;
   }
 }
 
@@ -1184,8 +1200,8 @@ export function createCharactersStorage(db: DB) {
     },
 
     /**
-     * Point the card at another avatar file (or none). With `clearCrop`, a changed avatar also drops the saved crop,
-     * which was framed for the old picture.
+     * Point the card at another avatar file (or none). With `clearCrop`, the saved crop goes too: it was framed for the
+     * old picture, and a card without an avatar keeps none.
      */
     async updateAvatar(id: string, avatarPath: string | null, options: { clearCrop?: boolean } = {}) {
       return withAvatarFileLifecycleLock(() =>
@@ -1195,13 +1211,13 @@ export function createCharactersStorage(db: DB) {
           if (!existing) return null;
           let currentData = normalizeCharacterData(parseCharacterData(existing.data));
           const changed = existing.avatarPath !== avatarPath;
-          const clearCrop = changed && !!options.clearCrop && currentData.extensions?.avatarCrop !== undefined;
+          const clearCrop = !!options.clearCrop && currentData.extensions?.avatarCrop !== undefined;
           if (clearCrop) {
             const { avatarCrop: _crop, ...extensions } = currentData.extensions;
             currentData = { ...currentData, extensions: extensions as CharacterData["extensions"] };
           }
           const versioningEnabled = characterVersioningEnabled(currentData);
-          if (existing.avatarPath !== avatarPath && versioningEnabled) {
+          if (changed && versioningEnabled) {
             await insertCharacterVersionSnapshot(tx, existing, {
               source: "manual",
               reason: avatarPath ? "Avatar update" : "Avatar removed",
@@ -1211,7 +1227,7 @@ export function createCharactersStorage(db: DB) {
             .update(characters)
             .set({
               avatarPath,
-              ...(existing.avatarPath !== avatarPath && versioningEnabled
+              ...(changed && versioningEnabled
                 ? {
                     data: JSON.stringify({
                       ...currentData,
@@ -1295,14 +1311,14 @@ export function createCharactersStorage(db: DB) {
     },
 
     async renameVersion(characterId: string, versionId: string, versionLabel: string) {
-      const version = await this.getVersionById(characterId, versionId);
-      if (!version) return null;
-      // An unreadable version keeps its stored text; only the label changes.
-      const data = version.readable ? JSON.stringify({ ...version.data, character_version: versionLabel }) : undefined;
+      const where = and(eq(characterCardVersions.characterId, characterId), eq(characterCardVersions.id, versionId));
+      const [stored] = await db.select().from(characterCardVersions).where(where);
+      if (!stored) return null;
+      const data = relabelledVersionText(stored.data, versionLabel);
       await db
         .update(characterCardVersions)
         .set({ version: versionLabel, ...(data !== undefined && { data }) })
-        .where(and(eq(characterCardVersions.characterId, characterId), eq(characterCardVersions.id, versionId)));
+        .where(where);
       return this.getVersionById(characterId, versionId);
     },
 
@@ -1367,11 +1383,12 @@ export function createCharactersStorage(db: DB) {
           ]);
           const lorebook = lorebookRows[0];
           if (!lorebook) continue;
-          // The owner columns mirror the first remaining link; one that named another card (a legacy owner) stays.
+          // An owner column that named the deleted card takes the first remaining link. One that names another card
+          // stays: it may be a legacy owner with no link row, and the column is its only ownership record.
           const characterId =
-            remainingCharacterLinks[0]?.characterId ?? (lorebook.characterId === id ? null : lorebook.characterId);
+            lorebook.characterId === id ? (remainingCharacterLinks[0]?.characterId ?? null) : lorebook.characterId;
           const personaId =
-            remainingPersonaLinks[0]?.personaId ?? (lorebook.personaId === id ? null : lorebook.personaId);
+            lorebook.personaId === id ? (remainingPersonaLinks[0]?.personaId ?? null) : lorebook.personaId;
           const becameUnowned = !characterId && !personaId && !lorebook.chatId && lorebook.isGlobal !== "true";
           await tx
             .update(lorebooks)
@@ -1410,13 +1427,16 @@ export function createCharactersStorage(db: DB) {
             !memberIds.includes(id) &&
             !partyIds.includes(id) &&
             !setupPartyIds.includes(id) &&
-            setup?.gmCharacterId !== id
+            setup?.gmCharacterId !== id &&
+            metadata.gameGmCharacterId !== id
           )
             continue;
           if (partyIds.includes(id)) metadata.gamePartyCharacterIds = partyIds.filter((memberId) => memberId !== id);
           if (setup && setupPartyIds.includes(id))
             setup.partyCharacterIds = setupPartyIds.filter((memberId) => memberId !== id);
           if (setup?.gmCharacterId === id) setup.gmCharacterId = null;
+          // Dropped, not nulled: readers take a present top-level key over the set-up's GM.
+          if (metadata.gameGmCharacterId === id) delete metadata.gameGmCharacterId;
           await tx
             .update(chats)
             .set({
@@ -1795,17 +1815,12 @@ export function createCharactersStorage(db: DB) {
       // so card fields the flat persona snapshot doesn't carry are kept as stored.
       const where = and(eq(characterCardVersions.characterId, personaId), eq(characterCardVersions.id, versionId));
       const [stored] = await db.select().from(characterCardVersions).where(where);
-      let card: Record<string, unknown> | null = null;
-      try {
-        const parsed = JSON.parse(stored?.data ?? "") as unknown;
-        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) card = parsed as Record<string, unknown>;
-      } catch {
-        card = null;
-      }
-      const data = card
-        ? JSON.stringify({ ...card, character_version: versionLabel })
-        : cardFromPersonaSnapshot({ ...version.data, personaVersion: versionLabel }, personaId, version.createdAt);
-      await db.update(characterCardVersions).set({ version: versionLabel, data }).where(where);
+      // An unreadable version keeps its text: rebuilding it from the empty projection would make it restorable.
+      const data = relabelledVersionText(stored?.data, versionLabel);
+      await db
+        .update(characterCardVersions)
+        .set({ version: versionLabel, ...(data !== undefined && { data }) })
+        .where(where);
       return this.getPersonaVersionById(personaId, versionId);
     },
 

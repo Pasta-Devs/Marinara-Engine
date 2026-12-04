@@ -69,6 +69,12 @@ try {
     const [row] = await db.select().from(characterCardVersions).where(eq(characterCardVersions.id, versionId));
     assert.equal(row?.version, "0.9-old", `${label}: the label changes`);
     assert.equal(row?.data, "{not json", `${label}: the stored text stays`);
+    if (label === "persona") {
+      await ok("PATCH", `/personas/${ownerId}/versions/${versionId}`, { version: "0.9-older" });
+      const [renamed] = await db.select().from(characterCardVersions).where(eq(characterCardVersions.id, versionId));
+      assert.equal(renamed?.version, "0.9-older", "the persona route changes the label");
+      assert.equal(renamed?.data, "{not json", "and keeps the stored text, so it stays unrestorable");
+    }
 
     const before = await card(ownerId);
     const viaCard = await inject("POST", `/${ownerId}/versions/${versionId}/restore`);
@@ -80,6 +86,21 @@ try {
     assert.deepEqual(await card(ownerId), before, `${label}: the card is untouched`);
 
     await ok("DELETE", `/${ownerId}/versions/${versionId}`);
+
+    // A card without a string name can't be restored either (restore trims the name).
+    await plantVersion(ownerId, `nameless-${label}`, JSON.stringify({ name: null }), "0.8");
+    const nameless = await inject("POST", `/${ownerId}/versions/nameless-${label}/restore`);
+    assert.equal(nameless.statusCode, 409, `${label}: a version with no name is refused, not a 500`);
+    await ok("DELETE", `/${ownerId}/versions/nameless-${label}`);
+  }
+
+  // ── A rename changes the label only: the stored card gets no read-time defaults ──
+  {
+    await plantVersion(characterId, "bare", JSON.stringify({ name: "Bare" }), "0.7");
+    await ok("PATCH", `/${characterId}/versions/bare`, { version: "0.7-b" });
+    const [row] = await db.select().from(characterCardVersions).where(eq(characterCardVersions.id, "bare"));
+    assert.deepEqual(JSON.parse(row!.data), { name: "Bare", character_version: "0.7-b" });
+    await ok("DELETE", `/${characterId}/versions/bare`);
   }
 
   // ── A flat-built persona version restores through the card route without dropping the greeting ──

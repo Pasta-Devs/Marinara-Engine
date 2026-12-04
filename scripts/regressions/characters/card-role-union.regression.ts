@@ -88,6 +88,28 @@ try {
     assert.equal(await noodle.getAccountByEntity("persona", pia), null, "the persona's Noodle account goes");
     assert.equal(await noodle.getAccountByEntity("character", pia), null, "and one made while it was a character");
 
+    // A legacy owner (the owner column, no link row) keeps the book when another linked card goes.
+    const legacy = await newCharacter("Legacy");
+    const linked = await newCharacter("Linked");
+    const lena = await newPersona("Lena");
+    const oldBook = await ok("POST", "/api/lorebooks", { name: "Old", personaIds: [lena], characterIds: [linked] });
+    await db.update(schema.lorebooks).set({ characterId: legacy }).where(eq(schema.lorebooks.id, oldBook.id));
+    await ok("DELETE", `/api/characters/personas/${lena}`);
+    assert.equal((await lorebook(oldBook.id))?.characterId, legacy, "the legacy owner stays");
+
+    // A deleted Game Master leaves no top-level GM id; the set-up's own GM is kept.
+    const gm = await newPersona("Gm");
+    const gameChat = (await ok("POST", "/api/chats", { name: "Game", mode: "roleplay" })).id as string;
+    await db
+      .update(schema.chats)
+      .set({ metadata: JSON.stringify({ gameGmCharacterId: gm, gameSetupConfig: { gmCharacterId: legacy } }) })
+      .where(eq(schema.chats.id, gameChat));
+    await ok("DELETE", `/api/characters/${gm}`);
+    const [gameRow] = await db.select().from(schema.chats).where(eq(schema.chats.id, gameChat));
+    const gameMeta = JSON.parse(gameRow!.metadata);
+    assert.equal(Object.hasOwn(gameMeta, "gameGmCharacterId"), false, "the deleted GM's id is dropped");
+    assert.equal(gameMeta.gameSetupConfig.gmCharacterId, legacy, "another set-up GM stays");
+
     // The card route deletes a persona card too, and says "not found" for an unknown id.
     const quinn = await newPersona("Quinn");
     await ok("DELETE", `/api/characters/${quinn}`);
@@ -117,6 +139,13 @@ try {
     assert.equal(
       (await send("DELETE", `/api/characters/personas/${cast}/gallery/clips/scene:other-clip`)).statusCode,
       404,
+    );
+    const otherRows = await db.select().from(schema.gameSceneVideos).where(eq(schema.gameSceneVideos.id, "other-clip"));
+    assert.equal(otherRows.length, 1, "the refused delete leaves the clip");
+    assert.deepEqual(
+      await sceneClipIds(`/api/characters/personas/${cast}/gallery/clips`),
+      ["scene:cast-clip"],
+      "and the cast member's list doesn't show it either",
     );
     await db.delete(schema.gameSceneVideos).where(eq(schema.gameSceneVideos.id, "other-clip"));
     // Someone else's clip can't be deleted through a card that doesn't play in its chat.
