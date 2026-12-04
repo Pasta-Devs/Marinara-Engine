@@ -179,7 +179,8 @@ const MARKER_LABELS: Record<MarkerType, string> = {
   world_info_after: "Lorebook Marker (After)",
   dialogue_examples: "Dialogue Examples",
   agent_data: "Agent Data",
-  current_wardrobe: "Current Wardrobe",
+  // A locale key: `markerLabel` shows it through `localizeUi`.
+  current_wardrobe: "ui.presets.sectionstab.currentWardrobe",
 };
 
 function lorebookWarningDismissalKey(presetId: string) {
