@@ -2417,20 +2417,33 @@ export async function charactersRoutes(app: FastifyInstance) {
     return storage.listCardFieldChats(req.params.id);
   });
 
-  app.post("/", async (req) => {
+  /**
+   * Create a card in either library (#10015, one door). `library: "persona"` starts from every persona default and
+   * runs the persona codec, as `POST /personas` does; colours are checked for both libraries.
+   */
+  app.post("/", async (req, reply) => {
     const input = createCharacterSchema.parse(req.body);
     const body = req.body as Record<string, unknown>;
+    const library = body.library ?? "character";
+    if (library !== "character" && library !== "persona") {
+      return reply.code(400).send({ error: 'library must be "character" or "persona"' });
+    }
+    const refused = refusedCardExtensionWrite(undefined, input.data.extensions);
+    if (refused) return reply.code(400).send({ error: refused });
     const avatarPath = typeof body.avatarPath === "string" ? body.avatarPath : undefined;
     const comment = typeof body.comment === "string" ? body.comment : undefined;
-    return storage.create(
-      input.data,
-      avatarPath,
-      normalizeTimestampOverrides({
-        createdAt: body.createdAt,
-        updatedAt: body.updatedAt,
-      }),
-      comment,
-    );
+    const timestampOverrides = normalizeTimestampOverrides({ createdAt: body.createdAt, updatedAt: body.updatedAt });
+    if (library === "persona") {
+      // The sent card over the persona defaults, not the character defaults the create schema fills in.
+      const created = await storage.createPersona(
+        { data: parseCharacterDataRecord(body.data), comment, avatarPath },
+        { timestampOverrides },
+      );
+      return created
+        ? storage.getById(created.id)
+        : reply.code(500).send({ error: "Created card could not be loaded" });
+    }
+    return storage.create(input.data, avatarPath, timestampOverrides, comment);
   });
 
   app.patch<{ Params: { id: string } }>("/:id", async (req, reply) => {
@@ -3147,7 +3160,14 @@ export async function charactersRoutes(app: FastifyInstance) {
   );
 
   // ── Duplicate ──
+  /** Duplicate a card in its own library (#10015, one door): a persona card copies the way `/personas/:id/duplicate` does. */
   app.post<{ Params: { id: string } }>("/:id/duplicate", async (req, reply) => {
+    const card = await storage.getById(req.params.id);
+    if (!card) return notFound(reply, "Character not found");
+    if (card.library === "persona") {
+      const copy = await storage.duplicatePersona(card.id);
+      return copy ? storage.getById(copy.id) : notFound(reply, "Character not found");
+    }
     const result = await storage.duplicateCharacter(req.params.id);
     if (!result) return notFound(reply, "Character not found");
     return result;
@@ -3155,9 +3175,65 @@ export async function charactersRoutes(app: FastifyInstance) {
 
   // ── Export ──
 
+  type ExportBudget = { remainingBytes: number };
+  type CardExportRow = NonNullable<Awaited<ReturnType<typeof storage.getById>>>;
+  type PersonaExportRow = NonNullable<Awaited<ReturnType<typeof storage.getPersona>>>;
+
+  /** One file of a bulk export, read only as the ZIP is sent (#7115). */
+  async function characterExportFile(char: CardExportRow, index: number, format: ExportFormat, budget: ExportBudget) {
+    const charData = await embedCardReferenceImages(JSON.parse(char.data), budget);
+    return {
+      stem: toSafeExportName(String(charData.name ?? "character"), `character-${index + 1}`),
+      extension: format === "compatible" ? "json" : "marinara.json",
+      content:
+        format === "compatible"
+          ? singleChunk(JSON.stringify(buildCompatibleCharacterExport(charData), null, 2))
+          : streamNativeExport(await buildNativeCharacterExport(app.db, char, charData, characterGallery), 2),
+    };
+  }
+
+  async function personaExportFile(
+    persona: PersonaExportRow,
+    index: number,
+    format: ExportFormat,
+    budget: ExportBudget,
+  ) {
+    const canonical = canonicalizePersonaForExport(persona);
+    canonical.row = await embedExportedWardrobeImages(canonical.row, budget);
+    return {
+      stem: toSafeExportName(
+        canonical.usesFallbackName ? "" : String(canonical.row.name),
+        `unnamed-persona-${index + 1}`,
+      ),
+      extension: format === "compatible" ? "json" : "marinara.json",
+      content:
+        format === "compatible"
+          ? singleChunk(JSON.stringify(buildCompatiblePersonaExport(canonical.row), null, 2))
+          : streamNativeExport(await buildNativePersonaExport(app.db, canonical.row, personaGallery), 2),
+    };
+  }
+
+  /** A single persona export, the file `/personas/:id/export` sends. */
+  async function sendPersonaExport(persona: PersonaExportRow, compatible: boolean, reply: FastifyReply) {
+    const canonical = canonicalizePersonaForExport(persona);
+    const row = await embedExportedWardrobeImages(canonical.row);
+    reply.header(
+      "Content-Disposition",
+      `attachment; filename="${encodeURIComponent(toSafeExportName(canonical.usesFallbackName ? "" : String(canonical.row.name), "unnamed-persona"))}.${compatible ? "json" : "marinara.json"}"`,
+    );
+    if (compatible) return reply.send(buildCompatiblePersonaExport(row));
+    const nativeExport = await buildNativePersonaExport(app.db, row, personaGallery);
+    return reply.type("application/json; charset=utf-8").send(toByteStream(streamNativeExport(nativeExport)));
+  }
+
+  /** A card exports in its own library's format (#10015, one door), so it imports back into the same library. */
   app.get<{ Params: { id: string }; Querystring: { format?: ExportFormat } }>("/:id/export", async (req, reply) => {
     const char = await storage.getById(req.params.id);
     if (!char) return notFound(reply, "Character not found");
+    if (char.library === "persona") {
+      const persona = await storage.getPersona(char.id);
+      if (persona) return sendPersonaExport(persona, req.query.format === "compatible", reply);
+    }
     const charData = await embedCardReferenceImages(JSON.parse(char.data));
     const compatible = req.query.format === "compatible";
     reply.header(
@@ -3175,36 +3251,35 @@ export async function charactersRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "ids array is required" });
     }
 
-    const chars = [];
+    // Each card in its own library's format (#10015, one door). A batch of personas only is named like the persona
+    // route's; any other batch, mixed ones included, like a character batch.
+    const cards: Array<{ kind: "character"; row: CardExportRow } | { kind: "persona"; row: PersonaExportRow }> = [];
     for (const id of ids) {
       const char = await storage.getById(id);
-      if (char) chars.push(char);
+      if (!char) continue;
+      const persona = char.library === "persona" ? await storage.getPersona(id) : null;
+      cards.push(persona ? { kind: "persona", row: persona } : { kind: "character", row: char });
     }
-    if (chars.length === 0) {
+    if (cards.length === 0) {
       return notFound(reply, "No characters found for the provided ids");
     }
 
     // Each file, and each image inside it, is read only as the ZIP is sent (#7115).
     const exportBudget = { remainingBytes: LOREBOOK_EXPORT_IMAGE_MAX_BYTES };
     const files = (async function* () {
-      for (const [index, char] of chars.entries()) {
-        const charData = await embedCardReferenceImages(JSON.parse(char.data), exportBudget);
-        yield {
-          stem: toSafeExportName(String(charData.name ?? "character"), `character-${index + 1}`),
-          extension: format === "compatible" ? "json" : "marinara.json",
-          content:
-            format === "compatible"
-              ? singleChunk(JSON.stringify(buildCompatibleCharacterExport(charData), null, 2))
-              : streamNativeExport(await buildNativeCharacterExport(app.db, char, charData, characterGallery), 2),
-        };
+      for (const [index, card] of cards.entries()) {
+        yield card.kind === "persona"
+          ? await personaExportFile(card.row, index, format, exportBudget)
+          : await characterExportFile(card.row, index, format, exportBudget);
       }
     })();
+    const batch = cards.every((card) => card.kind === "persona") ? "personas" : "characters";
 
     return reply
       .header("Content-Type", "application/zip")
       .header(
         "Content-Disposition",
-        `attachment; filename="${format === "compatible" ? "compatible-characters.zip" : "marinara-characters.zip"}"`,
+        `attachment; filename="${format === "compatible" ? `compatible-${batch}.zip` : `marinara-${batch}.zip`}"`,
       )
       .send(streamExportZip(files));
   });
@@ -4327,16 +4402,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     async (req, reply) => {
       const persona = await storage.getPersona(req.params.id);
       if (!persona) return notFound(reply, "Persona not found");
-      const compatible = req.query.format === "compatible";
-      const canonical = canonicalizePersonaForExport(persona);
-      const row = await embedExportedWardrobeImages(canonical.row);
-      reply.header(
-        "Content-Disposition",
-        `attachment; filename="${encodeURIComponent(toSafeExportName(canonical.usesFallbackName ? "" : String(canonical.row.name), "unnamed-persona"))}.${compatible ? "json" : "marinara.json"}"`,
-      );
-      if (compatible) return reply.send(buildCompatiblePersonaExport(row));
-      const nativeExport = await buildNativePersonaExport(app.db, row, personaGallery);
-      return reply.type("application/json; charset=utf-8").send(toByteStream(streamNativeExport(nativeExport)));
+      return sendPersonaExport(persona, req.query.format === "compatible", reply);
     },
   );
 
@@ -4359,19 +4425,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     const exportBudget = { remainingBytes: LOREBOOK_EXPORT_IMAGE_MAX_BYTES };
     const files = (async function* () {
       for (const [index, persona] of personas.entries()) {
-        const canonical = canonicalizePersonaForExport(persona);
-        canonical.row = await embedExportedWardrobeImages(canonical.row, exportBudget);
-        yield {
-          stem: toSafeExportName(
-            canonical.usesFallbackName ? "" : String(canonical.row.name),
-            `unnamed-persona-${index + 1}`,
-          ),
-          extension: format === "compatible" ? "json" : "marinara.json",
-          content:
-            format === "compatible"
-              ? singleChunk(JSON.stringify(buildCompatiblePersonaExport(canonical.row), null, 2))
-              : streamNativeExport(await buildNativePersonaExport(app.db, canonical.row, personaGallery), 2),
-        };
+        yield await personaExportFile(persona, index, format, exportBudget);
       }
     })();
 
