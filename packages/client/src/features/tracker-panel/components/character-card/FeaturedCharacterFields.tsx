@@ -171,7 +171,6 @@ export function FeaturedFieldList({
       else delete next[key];
       return next;
     });
-    if (nextHidden) onUpdate({ ...character, [field]: field === "mood" ? "" : null });
   };
   const fields = [
     {
