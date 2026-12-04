@@ -52,18 +52,20 @@ const TILT: SpringSpec = [160, 14]; // her head leans with a sideways drag and r
 const MORPH: SpringSpec = [190, 24]; // M17: the circle becomes the present Mari (~0.4 s, a hint of overshoot)
 // The close in reverse (#10240), about a second in all, as long as the pull and its pop:
 const RETRACT_REACH: SpringSpec = [220, 29]; // the circle rises to where a pull lets go, the bar reaches down (~0.3 s)
-const RETRACT_REACH_MS = 320;
+const RETRACT_REACH_MS = 220;
 const RETRACT_CATCH: SpringSpec = [170, 24]; // they meet and the sheet's waist fills out
-const RETRACT_HOLD_MS = 70;
+const RETRACT_HOLD_MS = 0;
 const RETRACT_SLURP: SpringSpec = [120, 22]; // the sheet draws her up into the bar, calm, no overshoot (~0.5 s)
 const RETRACT_SLURP_MS = 460;
 /** Into the slurp, the sheet starts to melt into the bar (`.mari-pull-fadeout`, 220 ms). */
-const RETRACT_MELT_AT_MS = 240;
+const RETRACT_MELT_AT_MS = 440;
 /** The circle is caught at this share of the threshold below the bar, about where a pull lets go of it. */
-const RETRACT_CATCH_SHARE = 0.75;
+const RETRACT_CATCH_SHARE = 0.65;
 /** Shares of her window's fold: the circle starts to show, and it starts to rise. */
 const RETRACT_SHOW_AT = 0.45;
 const RETRACT_RISE_AT = 0.85;
+/** The bar starts to reach down for the circle this long after the circle starts to rise. */
+const RETRACT_BAR_LAG_MS = 0;
 
 export type PullRetractPhase = "hold" | "show";
 
@@ -628,13 +630,19 @@ export function usePullToOpenOmnibar({
         g.remX = cx;
         g.remB = base;
         if (!g.calm) go(mv.pop, 0, POP, -3);
+        const barReach = () =>
+          live()
+            ? Promise.all([
+                go(mv.rem, waistY, RETRACT_REACH, 0),
+                go(mv.tail, Math.max(0, catchY - r - waistY), RETRACT_REACH, 0),
+              ])
+            : undefined;
         await settle(
           Promise.all([
             go(mv.y, catchY, RETRACT_REACH, 0),
-            go(mv.rem, waistY, RETRACT_REACH, 0),
-            go(mv.tail, Math.max(0, catchY - r - waistY), RETRACT_REACH, 0),
+            RETRACT_BAR_LAG_MS ? wait(RETRACT_BAR_LAG_MS).then(barReach) : barReach(),
           ]),
-          RETRACT_REACH_MS,
+          RETRACT_BAR_LAG_MS + RETRACT_REACH_MS,
         );
         if (!live()) return;
         // One sheet again, its waist still closed; it fills out ...

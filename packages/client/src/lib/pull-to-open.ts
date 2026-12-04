@@ -366,7 +366,7 @@ export function takePullHandoff() {
 // pull brought it out. The pull hook in the top bar does the drawing; the dialog only folds its picture into the circle.
 
 /** How long her window takes to fold into the circle. */
-export const PULL_RETRACT_FOLD_MS = 280;
+export const PULL_RETRACT_FOLD_MS = 250;
 
 /** Where the circle forms, in viewport pixels (the middle of her window), and her window's fold into it. */
 export interface PullRetractFrom {
