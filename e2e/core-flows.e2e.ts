@@ -4998,6 +4998,8 @@ test("Persona sheets accept neutral full-body references and save the result", a
     const create = editor
       .locator('[data-editor-subsection="character-sheet"]')
       .getByRole("button", { name: "Create with AI", exact: true });
+    // Personas share the character's compact sheet section, which opens with Manage.
+    await editor.getByRole("button", { name: "Manage", exact: true }).click();
     await create.click();
     const dialog = page.getByRole("dialog", { name: "Create Character Sheet", exact: true });
     await chooseConnection(page, dialog.locator("[data-connection-value]"), connectionId);
@@ -5045,10 +5047,11 @@ test("Persona sheets accept neutral full-body references and save the result", a
     await expect(likeness).toBeChecked();
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
     await editor.getByRole("button", { name: "Full-body", exact: true }).click();
+    // Personas share the character's sprite tab: delete from the sprite's preview, as the character test does.
     const savedNeutral = editor.getByAltText("full_neutral", { exact: true }).locator("../..");
-    await savedNeutral.hover();
-    await savedNeutral.getByRole("button", { name: "Delete", exact: true }).click();
-    const deletion = page.getByRole("dialog", { name: "Delete sprite", exact: true });
+    await savedNeutral.getByRole("img").click();
+    await page.getByRole("dialog").last().getByRole("button", { name: "Delete Sprite", exact: true }).click();
+    const deletion = page.getByRole("dialog", { name: "Delete Sprite", exact: true });
     await deletion.getByRole("button", { name: "Delete sprite", exact: true }).click();
     await expect(deletion).not.toBeVisible();
     await create.click();
@@ -5313,6 +5316,7 @@ test("Character and persona sheets persist an explicit reference choice and fall
     await expect(personaEditor.getByRole("heading", { name: "Character Sheet", exact: true })).toBeHidden();
     await openImagesSubsection(personaEditor, "Character Sheet");
     await expect(personaEditor.getByRole("heading", { name: "Character Sheet", exact: true })).toBeVisible();
+    await personaEditor.getByRole("button", { name: "Manage", exact: true }).click();
     await expect(personaEditor.getByAltText(`${personaName} character sheet`)).toBeVisible();
     await expect(personaEditor.getByRole("switch", { name: "Use character sheet" })).toBeChecked();
     await personaEditor

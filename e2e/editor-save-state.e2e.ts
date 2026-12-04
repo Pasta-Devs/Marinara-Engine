@@ -40,7 +40,7 @@ test("editor save states: clean, unsaved, reverted, failed and retried", async (
     await expect(status).toHaveAttribute("data-state", "dirty");
     await expect(save).toBeEnabled();
     // A tag typed but not yet added is a draft too; Revert clears it.
-    const tagBox = page.getByPlaceholder("Add tag...");
+    const tagBox = page.getByRole("combobox", { name: "Tags", exact: true });
     await tagBox.fill("villain");
     await revert.click();
     const confirm = page.getByRole("dialog").filter({ hasText: "Discard your changes?" });
