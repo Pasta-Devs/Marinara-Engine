@@ -60,7 +60,7 @@ export const wardrobeItemSchema = z.object({
   }, z.array(z.string()).optional()),
   /**
    * The tags that work as keywords (#10176): when a recent message names one, `<current_wardrobe>` reminds the narrator
-   * that the character owns this outfit. A subset of `tags`, outfits only; `normalizeWardrobeItems` drops the rest.
+   * that the character owns this outfit or Form (#10255). A subset of `tags`; `normalizeWardrobeItems` drops the rest.
    */
   triggerTags: z.preprocess((value) => {
     const tags = normalizeWardrobeTags(value);

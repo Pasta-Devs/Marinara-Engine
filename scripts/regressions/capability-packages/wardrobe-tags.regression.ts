@@ -114,7 +114,7 @@ try {
   await writer.setTags!(character.id, "wolf", ["Night"], { triggerTags: ["Night"] });
   stored = await raw();
   assert.deepEqual(stored[2]!.tags, ["Night"]);
-  assert.equal(Object.hasOwn(stored[2]!, "triggerTags"), false, "a form takes no keywords");
+  assert.deepEqual(stored[2]!.triggerTags, ["Night"], "a form takes keywords too (1.845, #10255)");
   await writer.setTags!(character.id, "wolf", []);
 
   // A wardrobe a package stored raw (updateCharacterExtensions doesn't normalise) keeps its other items as stored.

@@ -91,26 +91,24 @@ function itemNotices(sent: Row, item: WardrobeItem): string[] {
     notices.push(`${label(item)}: description is cut to ${WARDROBE_ITEM_DESCRIPTION_MAX} characters.`);
   }
   if (Array.isArray(sent.triggerTags)) {
-    const kept = item.mode === "outfit" ? wardrobeTriggerSubset(item.tags, item.triggerTags) : [];
+    const kept = wardrobeTriggerSubset(item.tags, item.triggerTags);
     const keptLower = new Set(kept.map((tag) => tag.toLocaleLowerCase()));
     const dropped = sent.triggerTags.filter(
       (tag) => typeof tag === "string" && tag.trim() && !keptLower.has(tag.trim().toLocaleLowerCase()),
     );
     if (dropped.length > 0) {
       notices.push(
-        item.mode === "outfit"
-          ? `${label(item)}: triggerTags ${dropped.join(", ")} are dropped, because they aren't among its tags. Add them to tags too.`
-          : `${label(item)}: triggerTags are for outfits only, so they are dropped.`,
+        `${label(item)}: triggerTags ${dropped.join(", ")} are dropped, because they aren't among its tags. Add them to tags too.`,
       );
     }
   }
   return notices;
 }
 
-/** The stored form of an added or changed item: parsed, keywords narrowed to its tags, default only on outfits. */
+/** The stored form of an added or changed item: parsed, keywords narrowed to its tags (#10255: Forms too), default only on outfits. */
 function storedForm(item: WardrobeItem): WardrobeItem {
   const out: WardrobeItem = { ...item };
-  const triggers = out.mode === "outfit" ? wardrobeTriggerSubset(out.tags, out.triggerTags) : [];
+  const triggers = wardrobeTriggerSubset(out.tags, out.triggerTags);
   if (triggers.length) out.triggerTags = triggers;
   else delete out.triggerTags;
   if (out.default !== true || out.mode !== "outfit") delete out.default;
@@ -198,6 +196,10 @@ export function buildWardrobeUpdate(
     const fields: Row = { ...update };
     delete fields.id;
     if (update.id === undefined) delete fields.name;
+    // A rename needs a name, as an add does: the Tracker and keywords skip unnamed items.
+    if (fields.name !== undefined && (typeof fields.name !== "string" || !fields.name.trim())) {
+      throw new Error(`Wardrobe not saved: ${label(current.item!)} needs a name; leave name out to keep it.`);
+    }
     const merged: Row = { ...(isRecord(current.raw) ? current.raw : {}), ...fields };
     // null clears an optional field (description, tags, spriteFolderId, …).
     for (const [key, value] of Object.entries(fields)) if (value === null) delete merged[key];

@@ -13,8 +13,8 @@ assert.deepEqual(
       outfit: { id: "o", name: "White Raven", prose: "A white hooded cloak" },
     }),
   ),
-  ["Raven's current form: Possessed", 'Raven is wearing the "White Raven" outfit: A white hooded cloak.'],
-  "a Form by name, an Outfit with its prose",
+  ['Raven has taken the "Possessed" form.', 'Raven is wearing the "White Raven" outfit: A white hooded cloak.'],
+  "both kinds by their short text (#10255): a Form with none by name",
 );
 assert.deepEqual(
   currentWardrobeLines("Raven", projected({ form: null, outfit: { id: "o", name: "White Raven", prose: "" } })),
@@ -161,14 +161,14 @@ try {
     /<current_wardrobe>/,
     `the note comes after the chat history: ${JSON.stringify(messages)}`,
   );
-  assert.match(last.content, /Raven's current form: Possessed/);
+  assert.match(last.content, /Raven has taken the "Possessed" form./);
   assert.equal(
     last.content.split(CURRENT_WARDROBE_HEADER).length - 1,
     1,
     "the replace rule is said once for everyone (#10170)",
   );
   assert.ok(
-    last.content.indexOf(CURRENT_WARDROBE_HEADER) < last.content.indexOf("Raven's current form"),
+    last.content.indexOf(CURRENT_WARDROBE_HEADER) < last.content.indexOf('Raven has taken the "Possessed" form'),
     "before the lines",
   );
   assert.match(last.content, /Raven is wearing the "White Raven" outfit: A white hooded cloak and leotard\./);

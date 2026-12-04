@@ -330,7 +330,7 @@ function WardrobeItemField({
           <Trash2 size="0.875rem" aria-hidden />
         </button>
       </div>
-      {!open && <WardrobeItemTagChips tags={item.tags ?? []} triggerTags={outfit ? item.triggerTags : undefined} />}
+      {!open && <WardrobeItemTagChips tags={item.tags ?? []} triggerTags={item.triggerTags} />}
       {open && (
         <>
           <div className="space-y-1.5 [--primary:var(--marinara-editor-accent)]">
@@ -338,10 +338,8 @@ function WardrobeItemField({
               variant="pill"
               label={t("ui.cards.wardrobe.modeLabel", { name: title })}
               value={item.mode}
-              // A transformation is never the default outfit and takes no keywords.
-              onChange={(mode) =>
-                update(mode === "outfit" ? { mode } : { mode, default: undefined, triggerTags: undefined })
-              }
+              // A transformation is never the default outfit. Both kinds take keywords (#10255).
+              onChange={(mode) => update(mode === "outfit" ? { mode } : { mode, default: undefined })}
               items={[
                 { id: "outfit", label: t("ui.cards.wardrobe.modeOutfit") },
                 { id: "transformation", label: t("ui.cards.wardrobe.modeTransformation") },
@@ -356,8 +354,10 @@ function WardrobeItemField({
           </div>
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 text-xs">
-              <span className="w-20 shrink-0 truncate text-[var(--muted-foreground)]">
-                {t("ui.cards.wardrobe.description")}
+              {/* Help behind a ?, like Sprites and Tags below (Ylli, 2026-12-03). */}
+              <span className="flex w-20 shrink-0 items-center gap-1 text-[var(--muted-foreground)]">
+                <span className="truncate">{t("ui.cards.wardrobe.description")}</span>
+                <HelpTooltip text={t("ui.cards.wardrobe.descriptionHint")} wide />
               </span>
               <input
                 value={item.description ?? ""}
@@ -372,7 +372,6 @@ function WardrobeItemField({
                 className="min-w-0 flex-1 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow placeholder:text-[var(--muted-foreground)]/60 focus:ring-[var(--primary)]/40"
               />
             </div>
-            <p className="text-xs text-[var(--muted-foreground)]">{t("ui.cards.wardrobe.descriptionHint")}</p>
           </div>
           {/* Shown with no folder yet too, so the option can be found; its help says where folders are made.
               Precedent: the Select rows of Chat Settings › Wardrobe (WardrobeSection). */}
@@ -422,10 +421,12 @@ function WardrobeItemField({
             }
             showMarkdownPreview
             showTokenCount
+            // Who reads this sits in the token count's row (Ylli, 2026-12-03), wrapping before the count.
+            tokenCountFooter={<AppearanceTabHint tab={tab} state={imageTags} inFooter />}
+            tokenCountAlign="start"
             selfCharacterId={props.variant === "character" ? props.entityId : undefined}
             className={cn(TEXTAREA_CLASS, showImageTags && !imageTags.enabled && "opacity-60")}
           />
-          <AppearanceTabHint tab={tab} state={imageTags} />
           {showImageTags && (
             <NegativeImageTagsField
               enabled={imageTags.enabled}
@@ -463,13 +464,10 @@ function WardrobeItemField({
                 triggerTags: triggerTags.length ? triggerTags : undefined,
               });
             }}
-            {...(outfit
-              ? {
-                  triggerTags: item.triggerTags ?? [],
-                  onTriggerChange: (triggerTags: string[]) =>
-                    update({ triggerTags: triggerTags.length ? triggerTags : undefined }),
-                }
-              : {})}
+            triggerTags={item.triggerTags ?? []}
+            onTriggerChange={(triggerTags: string[]) =>
+              update({ triggerTags: triggerTags.length ? triggerTags : undefined })
+            }
           />
         </>
       )}

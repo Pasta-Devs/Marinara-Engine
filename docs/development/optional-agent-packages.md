@@ -1856,6 +1856,15 @@ On a connection with **Enable prompt caching** off the option changes nothing, s
 
 Older Engines ignore the option, so a package can always pass it. Declare 1.815 when the package relies on it.
 
+### Capability API 1.845: Forms and the default outfit, Form keywords
+
+- A worn Form whose prose replaces Appearance takes the card's default outfit off. `wardrobe.active(ownerId, { chatId })`
+  then returns `outfit: null` with no `outfitIsDefault`, unless the chat picked an outfit to wear over the Form. A
+  Form without prose leaves the default on. A pick of the default outfit where it would be worn anyway reports
+  `outfitIsDefault: true`.
+- Forms take keyword tags too: `wardrobe.list` gives Forms their `triggerTags`, and `wardrobe.setTags` keeps them.
+  Older Engines drop keywords on Forms.
+
 ### Capability API 1.844: the chat's player
 
 A chat's player can be a card from Personas or a card played from Characters, and a card can move between the two
@@ -1873,10 +1882,10 @@ const playerId = chat?.player !== undefined ? (chat.player?.id ?? null) : (chat?
 
 ### Capability API 1.843: keyword tags
 
-An outfit's tags can work as keywords. When one of the last two messages names a keyword (whole word, ignoring case), `<current_wardrobe>` reminds the narrator that the owner has that outfit, at most three per person and turn. The tags themselves are never sent to the model.
+An outfit's tags can work as keywords (a Form's too, since 1.845). When one of the last two messages names a keyword (whole word, ignoring case), `<current_wardrobe>` reminds the narrator that the owner has that outfit or Form, at most three per person and turn. The tags themselves are never sent to the model.
 
-- `wardrobe.list(ownerId)` gives each item `triggerTags`: the tags that are keywords, a subset of `tags`, empty on forms and when none. Older Engines leave the field out.
-- `wardrobe.setTags(ownerId, itemId, tags, { triggerTags })` sets which tags are keywords. Entries that aren't in `tags` are dropped, and forms take none. Without `triggerTags`, the stored keywords stay wherever their tag is still there, so removing a tag removes its keyword. The call still resolves the tags as stored; read `list` for the keywords. Older Engines ignore the options.
+- `wardrobe.list(ownerId)` gives each item `triggerTags`: the tags that are keywords, a subset of `tags`, empty when none (and on forms before 1.845). Older Engines leave the field out.
+- `wardrobe.setTags(ownerId, itemId, tags, { triggerTags })` sets which tags are keywords. Entries that aren't in `tags` are dropped. Forms take them since 1.845. Without `triggerTags`, the stored keywords stay wherever their tag is still there, so removing a tag removes its keyword. The call still resolves the tags as stored; read `list` for the keywords. Older Engines ignore the options.
 
 ```ts
 const { wardrobe } = context.api.runtime;
