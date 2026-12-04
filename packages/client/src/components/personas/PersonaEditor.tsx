@@ -2047,12 +2047,15 @@ export function PersonaEditor() {
     return outcome === "edited" ? undefined : outcome === "saved";
   };
   const takenOverRef = useRef<{ personaId: string; values: Record<string, string> } | null>(null);
+  // The Tags box draft lives here, not in the metadata tab, so Revert can clear it like the Character editor.
+  const [newTag, setNewTag] = useState("");
   const revertForm = useCallback(() => {
     const base = baselineFormRef.current;
     if (!base || mutationKindRef.current) return;
     takenOverRef.current = null;
     fieldVersionsRef.current.clear();
     commitFormData(structuredClone(base));
+    setNewTag("");
   }, [commitFormData]);
   const saveState = useEditorSaveState({
     itemId: personaId,
@@ -2377,6 +2380,8 @@ export function PersonaEditor() {
         <section data-editor-section="metadata">
           <PersonaMetadataTab
             formData={formData}
+            newTag={newTag}
+            setNewTag={setNewTag}
             updateField={updateField}
             avatarPreview={avatarPreview}
             onSelectAvatar={() => {
@@ -3655,6 +3660,8 @@ function PersonaStatsTab({
 
 function PersonaMetadataTab({
   formData,
+  newTag,
+  setNewTag,
   updateField,
   avatarPreview,
   onSelectAvatar,
@@ -3672,6 +3679,8 @@ function PersonaMetadataTab({
   avatarMutationBusy,
 }: {
   formData: PersonaFormData;
+  newTag: string;
+  setNewTag: (value: string) => void;
   updateField: <K extends keyof PersonaFormData>(key: K, value: PersonaFormData[K]) => void;
   avatarPreview: string | null;
   onSelectAvatar: () => void;
@@ -3687,7 +3696,6 @@ function PersonaMetadataTab({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const { t } = useTranslation();
-  const [newTag, setNewTag] = useState("");
 
   const addTag = () => {
     const nextTags = appendNewTags(formData.tags, newTag);
