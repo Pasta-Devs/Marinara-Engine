@@ -273,7 +273,12 @@ assert.match(portraitSave, /useUpdatePersonaTrackerCard\(\)[\s\S]*keepalive: tru
 assert.match(hooks, /api\.post<Persona>\(`\/characters\/personas\/\$\{id\}\/avatar`/u);
 // The gallery avatar write is library-aware (one hook for both editors); the persona branch adopts the answer.
 const galleryAvatarHook = balanced(hooks, "export function useSetCardGalleryImageAsAvatar", "gallery avatar", ") {");
-assert.match(galleryAvatarHook, /\/gallery\/\$\{imageId\}\/avatar`/u);
+assert.match(galleryAvatarHook, /api\.post<T>\(`\$\{cardRoute\(library, id\)\}\/gallery\/\$\{imageId\}\/avatar`\)/u);
+assert.match(
+  hooks,
+  /function cardRoute\(library: CardLibrary, id: string\) \{\s*return library === "persona" \? `\/characters\/personas\/\$\{id\}` : `\/characters\/\$\{id\}`;/u,
+  "persona card routes live under /characters/personas/:id",
+);
 assert.match(galleryAvatarHook, /if \(library === "persona"\) \{[\s\S]*await syncCachedPersona\(qc, persona\)/u);
 assert.match(hooks, /useSetCardGalleryImageAsAvatar<Persona>\("persona", personaId\)/u);
 assertMutationTypesCompile();

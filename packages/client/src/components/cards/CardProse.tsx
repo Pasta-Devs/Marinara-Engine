@@ -47,8 +47,8 @@ export function CardProseSectionHeader({
 export type CardProseTextareaProps = {
   /** Character by default; persona wrappers opt into the compact variant. */
   variant?: CardProseVariant;
-  /** The card being edited; macros like {{char}} preview against it (characters only). */
-  cardId?: string | null;
+  /** The card being edited (null while none is open); macros preview against it, characters only. */
+  cardId: string | null;
   title: string;
   subtitle: string;
   helpText?: ReactNode;
@@ -129,8 +129,8 @@ export function CardProseTextarea({
 
 export type CardProseDescriptionProps = {
   variant?: CardProseVariant;
-  /** The card being edited; macros like {{char}} preview against it (characters only). */
-  cardId?: string | null;
+  /** The card being edited (null while none is open); macros preview against it, characters only. */
+  cardId: string | null;
   value: string;
   onChange: (value: string) => void;
   subtitle: string;

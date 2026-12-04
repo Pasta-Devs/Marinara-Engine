@@ -987,15 +987,16 @@ for (const spec of [
       // Let the pill's smooth jump land before the scroll checks below.
       const scroller = editor.locator(".mari-editor-content");
       const scrollerTop = async () => (await scroller.boundingBox())?.y ?? Number.NaN;
-      // The jump lands 16px below the top, or as far as the section scrolls when it is too short to get there
-      // (a wide persona Images section fits on one screen).
+      // The jump lands 16px below the top, or scrolls to the end when the section is too short to get there
+      // (a wide persona Images section). Either way it must have scrolled: a no-op jump fails.
       await expect
         .poll(async () => {
           const offset = Math.round(((await gallery.boundingBox())?.y ?? Number.NaN) - (await scrollerTop()));
-          const atEnd = await scroller.evaluate(
-            (element) => Math.ceil(element.scrollTop + element.clientHeight) >= element.scrollHeight,
+          const scrolledToEnd = await scroller.evaluate(
+            (element) =>
+              element.scrollTop > 0 && Math.ceil(element.scrollTop + element.clientHeight) >= element.scrollHeight,
           );
-          return offset === 16 || (atEnd && offset > 16);
+          return offset === 16 || (scrolledToEnd && offset > 16);
         })
         .toBe(true);
       await expect.poll(() => galleryRequests).toBeGreaterThan(0);

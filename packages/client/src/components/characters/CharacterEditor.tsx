@@ -1691,7 +1691,7 @@ export function CharacterEditor() {
             wardrobeJumps={wardrobeJumps.wardrobe}
           />
           <section data-editor-section="onboarding">
-            <OnboardingTab formData={formData} updateExtension={updateExtension} />
+            <OnboardingTab characterId={characterId} formData={formData} updateExtension={updateExtension} />
           </section>
           <section data-editor-section="convo">
             <ConvoTab
@@ -2143,9 +2143,11 @@ function createOnboardingVariable(
  * everything written here; only `enabled` changes.
  */
 function OnboardingTab({
+  characterId,
   formData,
   updateExtension,
 }: {
+  characterId: string | null;
   formData: CharacterData;
   updateExtension: (key: string, value: unknown) => void;
 }) {
@@ -2483,6 +2485,7 @@ function OnboardingTab({
                 return (
                   <div key={field}>
                     <TextareaTab
+                      cardId={characterId}
                       title={localizeUi(copy.title)}
                       subtitle={localizeUi(copy.subtitle)}
                       value={onboarding[field]}
@@ -3295,6 +3298,7 @@ function DialogueTab({
       <div className="mari-editor-grid">
         <div className="mari-editor-stack">
           <TextareaTab
+            cardId={selfCharacterId}
             title={localizeUi("ui.characters.dialoguetab.firstMessage")}
             subtitle={localizeUi("ui.characters.dialoguetab.greetingsRoleplayOnly")}
             helpText={localizeUi("ui.characters.dialoguetab.theCharacterSOpeningMessageWhenANewChat")}
@@ -3332,6 +3336,7 @@ function DialogueTab({
 
           {/* Example Messages */}
           <TextareaTab
+            cardId={selfCharacterId}
             title={localizeUi("chat.settings.inlineEditor.fields.exampleDialogue")}
             subtitle={localizeUi("ui.characters.dialoguetab.useStartToSeparateExchangesUseUserAndChar")}
             helpText={localizeUi("ui.characters.dialoguetab.sampleConversationsShowingHowTheCharacterTalksHelpsThe")}
