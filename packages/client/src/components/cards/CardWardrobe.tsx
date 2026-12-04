@@ -7,7 +7,7 @@
  * Tags (#10142) copy the character Metadata tab's Tags field (WardrobeItemTags).
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronRight, Crop, Plus, Star, Trash2, User } from "lucide-react";
+import { Camera, ChevronRight, Crop, Plus, Star, Trash2, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   WARDROBE_ITEM_DESCRIPTION_MAX,
@@ -513,7 +513,8 @@ const ROW_ACTION =
 /**
  * The item's avatar picture (#10274) on its row, cropped like an avatar, so a folded item shows it. With none marked,
  * the editor header's avatar-less circle (CardEditor, `mari-avatar-placeholder`). Either way a click opens the
- * item's Images, where the picture is picked and cropped.
+ * item's Images, where the picture is picked and cropped. Hover shows a camera, like the game character sheet's avatar
+ * (GameCharacterSheet).
  */
 function WardrobeItemAvatar({
   item,
@@ -535,7 +536,7 @@ function WardrobeItemAvatar({
       aria-label={t("ui.cards.wardrobe.avatarSlotLabel", { name })}
       title={t("ui.cards.wardrobe.avatarSlotTitle")}
       className={cn(
-        "relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--border)] transition-shadow hover:ring-2 hover:ring-[var(--primary)]/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ring)] sm:h-10 sm:w-10",
+        "group/avatar relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--border)] transition-shadow hover:ring-2 hover:ring-[var(--primary)]/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ring)] sm:h-10 sm:w-10",
         !image && `mari-avatar-placeholder mari-avatar-placeholder--${variant}`,
       )}
     >
@@ -550,6 +551,12 @@ function WardrobeItemAvatar({
       ) : (
         <User size="1rem" className="text-white" aria-hidden />
       )}
+      <span
+        aria-hidden
+        className="absolute inset-0 flex items-center justify-center bg-black/55 text-white opacity-0 transition-opacity group-hover/avatar:opacity-100 group-focus-visible/avatar:opacity-100"
+      >
+        <Camera size="0.875rem" />
+      </span>
     </button>
   );
 }
