@@ -150,6 +150,39 @@ for (const editor of editors) {
       await page.keyboard.press("Control+s");
       await expect(status).toHaveAttribute("data-state", "saved");
       expect((await (await request.get(path)).json())[editor.field]).toBe(final + " unsaved");
+
+      // The save stays pending until the list refetch lands, so a second save never diffs against a stale row.
+      let releasePatch!: () => void;
+      let releaseList!: () => void;
+      const patchGate = new Promise<void>((resolve) => (releasePatch = resolve));
+      const listGate = new Promise<void>((resolve) => (releaseList = resolve));
+      await page.route("**" + path, async (route) => {
+        if (route.request().method() === "PATCH") await patchGate;
+        await route.continue();
+      });
+      await page.route("**" + editor.api, async (route) => {
+        if (route.request().method() === "GET") await listGate;
+        await route.continue();
+      });
+      await field.fill(final + " first");
+      const firstPatch = page.waitForResponse(
+        (response) => response.request().method() === "PATCH" && new URL(response.url()).pathname === path,
+      );
+      await save.click();
+      await expect(status).toHaveAttribute("data-state", "saving");
+      await field.fill(final + " unsaved");
+      const listRequested = page.waitForRequest(
+        (req) => req.method() === "GET" && new URL(req.url()).pathname === editor.api,
+      );
+      releasePatch();
+      await (await firstPatch).finished();
+      await listRequested;
+      await expect(status).toHaveAttribute("data-state", "saving");
+      releaseList();
+      await expect(status).toHaveAttribute("data-state", "dirty");
+      await page.keyboard.press("Control+s");
+      await expect(status).toHaveAttribute("data-state", "saved");
+      expect((await (await request.get(path)).json())[editor.field]).toBe(final + " unsaved");
     } finally {
       await request.delete(path);
     }
