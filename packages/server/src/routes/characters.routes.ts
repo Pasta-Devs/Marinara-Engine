@@ -64,7 +64,6 @@ import {
 import { createCharacterCatalog } from "../services/storage/character-catalog.js";
 import { encodePersonaCreate, encodePersonaUpdate, projectPersona } from "../services/personas/persona-projector.js";
 import { personaWriteFromEncoded } from "../services/personas/persona-card-storage.js";
-import { readCardFields } from "@marinara-engine/shared";
 import { flatPersonaRow, type PersonaCardRow } from "../services/storage/characters.storage.js";
 
 /** The REST contract stays the flat `Persona` until the client reads cards (#10015 D4). */
@@ -141,7 +140,7 @@ import {
   toByteStream,
   type JsonSlotPart,
 } from "../utils/export-stream.js";
-import { createWriteStream, existsSync, rmSync, unlinkSync } from "fs";
+import { createWriteStream, existsSync, rmSync } from "fs";
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
 import {
   assertInsideDir,
@@ -1556,6 +1555,18 @@ export async function validateCharacterGalleryReferences<T extends Record<string
   };
 }
 
+/** One door onto the card media routes: the card door (`/:id/...`) or the persona door (`/personas/:id/...`). */
+type CardDoor = {
+  prefix: "" | "/personas";
+  /** "persona" on the persona door: a card in another library is "not found" there (today's getPersona guard). */
+  library?: "persona";
+  /** What the door passed where the twins differ only by "character" vs "persona". */
+  kind: "character" | "persona";
+  notFound: "Character not found" | "Persona not found";
+  /** `/api/characters/${id}` or `/api/characters/personas/${id}`: the URL base inside answers. */
+  urlBase: (id: string) => string;
+};
+
 export async function charactersRoutes(app: FastifyInstance) {
   await entityImageEditRoutes(app);
   const storage = createCharactersStorage(app.db);
@@ -2388,35 +2399,6 @@ export async function charactersRoutes(app: FastifyInstance) {
     return restored;
   });
 
-  app.delete<{ Params: { id: string; versionId: string } }>("/:id/versions/:versionId", async (req, reply) => {
-    const deleted = await storage.deleteVersion(req.params.id, req.params.versionId);
-    if (!deleted) return notFound(reply, "Character version not found");
-    return reply.status(204).send();
-  });
-
-  app.patch<{ Params: { id: string; versionId: string } }>("/:id/versions/:versionId", async (req, reply) => {
-    const { version } = renameCardVersionSchema.parse(req.body);
-    const renamed = await storage.renameVersion(req.params.id, req.params.versionId, version);
-    if (!renamed) return notFound(reply, "Character version not found");
-    return renamed;
-  });
-
-  app.post<{ Params: { id: string } }>("/:id/versions/reset", async (req, reply) => {
-    const reset = await withCharacterUpdateQueue(req.params.id, () => storage.resetVersions(req.params.id));
-    if (!reset) return notFound(reply, "Character not found");
-    return reset;
-  });
-
-  app.get<{ Params: { id: string } }>("/:id/card-field-chats", async (req, reply) => {
-    if (!(await storage.getById(req.params.id))) return notFound(reply, "Character not found");
-    return storage.listCardFieldChats(req.params.id);
-  });
-
-  app.get<{ Params: { id: string } }>("/personas/:id/card-field-chats", async (req, reply) => {
-    if (!(await storage.getPersona(req.params.id))) return notFound(reply, "Persona not found");
-    return storage.listCardFieldChats(req.params.id);
-  });
-
   /**
    * Create a card in either library (#10015, one door). `library: "persona"` starts from every persona default and
    * runs the persona codec, as `POST /personas` does; colours are checked for both libraries.
@@ -2571,413 +2553,631 @@ export async function charactersRoutes(app: FastifyInstance) {
     }));
   });
 
-  app.get<{ Params: { id: string } }>("/:id/gallery", async (req, reply) => {
-    const char = await storage.getById(req.params.id);
-    if (!char) return notFound(reply, "Character not found");
+  /**
+   * The media routes of a card (gallery, clips, uploaded videos, saved versions), registered once per door
+   * (#10015, one door). The door decides the answer's shape (its id field, URLs and "not found" text); the
+   * behaviour is one. The persona door keeps its guard: a card filed in another library is not found there.
+   */
+  function registerCardMediaRoutes(door: CardDoor) {
+    const { prefix, kind } = door;
+    const persona = door.library === "persona";
+    const label = persona ? "Persona" : "Character";
+    const versionNotFound = `${label} version not found`;
+    const cardOf = (id: string) => (persona ? storage.getPersona(id) : storage.getById(id));
+    const gallery = persona ? personaGallery : characterGallery;
+    const ownerOf = (image: { characterId: string } | { personaId: string }) =>
+      "characterId" in image ? image.characterId : image.personaId;
 
-    await repairEntityImageVariants(app.db, "character", req.params.id);
-    const images = await characterGallery.listByCharacterId(req.params.id);
-    const kept = await listCardCleanUpOriginalIds(req.params.id);
-    const generationSources = await loadEntityImageGenerationSources(app.db, images);
-    return Promise.all(
-      images.map(async (img) => ({
-        ...img,
-        generation: await resolveEntityImageGeneration(app.db, img, generationSources),
-        hasCleanUpOriginal: kept.has(img.id),
-        url: `/api/characters/${req.params.id}/gallery/file/${encodeURIComponent(img.filePath.split("/").pop()!)}`,
-      })),
-    );
-  });
-
-  app.get<{ Params: { id: string } }>("/:id/gallery/clips", async (req, reply) => {
-    const char = await storage.getById(req.params.id);
-    if (!char) return notFound(reply, "Character not found");
-
-    const characterName = readCharacterDisplayName(char.data, "Character");
-    const callManifest = await getConversationCallCharacterVideoManifest({
-      characterId: req.params.id,
-      characterName,
-      avatarPath: char.avatarPath ?? null,
-    });
-    const callClips = callManifest.clips.map((clip) => ({
-      id: `call:${clip.kind}`,
-      source: "conversation-call" as const,
-      label: CALL_VIDEO_CLIP_LABELS[clip.kind] ?? clip.kind,
-      prompt: "",
-      status: clip.status,
-      url: clip.url,
-      createdAt: clip.updatedAt ?? null,
-      updatedAt: clip.updatedAt,
-      origin: clip.origin ?? null,
-      durationSeconds: null,
-      trimStartSeconds: clip.trimStartSeconds ?? null,
-      trimEndSeconds: clip.trimEndSeconds ?? null,
-      aspectRatio: "16:9",
-      provider: "",
-      model: "",
-      chatId: null,
-      chatName: null,
-      clipKind: clip.kind,
-    }));
-    const customCallClips = callManifest.customClips.map((clip) => ({
-      id: `custom-call:${clip.id}`,
-      source: "conversation-call-custom" as const,
-      label: clip.label,
-      prompt: clip.prompt,
-      status: clip.status,
-      url: clip.url,
-      createdAt: clip.createdAt,
-      updatedAt: clip.updatedAt,
-      origin: clip.origin ?? null,
-      durationSeconds: null,
-      trimStartSeconds: clip.trimStartSeconds ?? null,
-      trimEndSeconds: clip.trimEndSeconds ?? null,
-      aspectRatio: "16:9",
-      provider: "",
-      model: "",
-      chatId: null,
-      chatName: null,
-      clipKind: "custom" as const,
-    }));
-
-    const chatsStorage = createChatsStorage(app.db);
-    const sceneVideos = createGameSceneVideosStorage(app.db);
-    const allChats = await chatsStorage.list();
-    const relatedChats = allChats.filter((chat) => chatHoldsCard(chat, req.params.id));
-    const sceneVideoGroups = await Promise.all(
-      relatedChats.map(async (chat) => ({
-        chat,
-        videos: await sceneVideos.listByChatId(chat.id),
-      })),
-    );
-    const sceneClips = sceneVideoGroups.flatMap(({ chat, videos }) =>
-      videos
-        // A tagged video belongs only to the characters it shows; untagged ones keep belonging to the whole chat.
-        .filter((video) => parseSceneVideoCharacterIds(video.characterIds)?.includes(req.params.id) ?? true)
-        .map((video) => {
-          const filename = video.filePath.split("/").pop() ?? "";
-          const routePrefix = chat.mode === "game" ? "/api/game" : "/api/gallery";
-          return {
-            id: `scene:${video.id}`,
-            source: chat.mode === "game" ? ("game-scene" as const) : ("scene-video" as const),
-            label: chat.mode === "game" ? "Game scene" : "Scene video",
-            prompt: video.prompt,
-            status: "ready" as const,
-            url: `${routePrefix}/scene-videos/file/${encodeURIComponent(chat.id)}/${encodeURIComponent(filename)}`,
-            createdAt: video.createdAt,
-            updatedAt: video.createdAt,
-            durationSeconds: video.durationSeconds,
-            trimStartSeconds: null,
-            trimEndSeconds: null,
-            aspectRatio: video.aspectRatio,
-            provider: video.provider,
-            model: video.model,
-            chatId: chat.id,
-            chatName: chat.name,
-            clipKind: null,
-          };
-        }),
-    );
-    const uploadedVideoClips = await uploadedVideoClipsOf(req.params.id, "character");
-
-    const clips = [...customCallClips, ...callClips, ...uploadedVideoClips, ...sceneClips].sort((left, right) => {
-      const leftTime = Date.parse(left.updatedAt ?? left.createdAt ?? "") || 0;
-      const rightTime = Date.parse(right.updatedAt ?? right.createdAt ?? "") || 0;
-      return rightTime - leftTime;
+    app.get<{ Params: { id: string } }>(`${prefix}/:id/card-field-chats`, async (req, reply) => {
+      if (!(await cardOf(req.params.id))) return notFound(reply, door.notFound);
+      return storage.listCardFieldChats(req.params.id);
     });
 
-    return { clips, callVideoGenerating: callManifest.generating };
-  });
+    app.delete<{ Params: { id: string; versionId: string } }>(
+      `${prefix}/:id/versions/:versionId`,
+      async (req, reply) => {
+        const deleted = persona
+          ? await storage.deletePersonaVersion(req.params.id, req.params.versionId)
+          : await storage.deleteVersion(req.params.id, req.params.versionId);
+        if (!deleted) return notFound(reply, versionNotFound);
+        return reply.status(204).send();
+      },
+    );
 
-  app.post<{ Params: { id: string } }>("/:id/gallery/clips/upload", async (req, reply) => {
-    const { id } = req.params;
-    const char = await storage.getById(id);
-    if (!char) return notFound(reply, "Character not found");
+    app.patch<{ Params: { id: string; versionId: string } }>(
+      `${prefix}/:id/versions/:versionId`,
+      async (req, reply) => {
+        const { version } = renameCardVersionSchema.parse(req.body);
+        const renamed = persona
+          ? await storage.renamePersonaVersion(req.params.id, req.params.versionId, version)
+          : await storage.renameVersion(req.params.id, req.params.versionId, version);
+        if (!renamed) return notFound(reply, versionNotFound);
+        return renamed;
+      },
+    );
 
-    const data = await req.file({ limits: { fileSize: CALL_VIDEO_CLIP_UPLOAD_MAX_BYTES } });
-    if (!data) {
-      return reply.status(400).send({ error: "No file uploaded" });
-    }
-
-    const ext = extname(data.filename).toLowerCase();
-    if (!ALLOWED_CALL_VIDEO_CLIP_UPLOAD_EXTS.has(ext)) {
-      return reply.status(400).send({ error: "Video call clips must be MP4 files." });
-    }
-
-    let buffer: Buffer;
-    try {
-      buffer = await readCallVideoClipUploadBuffer(data);
-    } catch (error) {
-      if (error instanceof CallVideoClipUploadTooLargeError) {
-        return reply.status(413).send({ error: error.message });
+    app.post<{ Params: { id: string } }>(`${prefix}/:id/versions/reset`, async (req, reply) => {
+      if (persona) {
+        const reset = await withCardUpdateQueue(req.params.id, () => storage.resetPersonaVersions(req.params.id));
+        if (!reset) return notFound(reply, door.notFound);
+        return personaApi(reset);
       }
-      throw error;
-    }
-    if (buffer.length > CALL_VIDEO_CLIP_UPLOAD_MAX_BYTES) {
-      return reply.status(413).send({ error: "Video call clip uploads must be 250 MB or smaller." });
-    }
+      const reset = await withCardUpdateQueue(req.params.id, () => storage.resetVersions(req.params.id));
+      if (!reset) return notFound(reply, door.notFound);
+      return reset;
+    });
 
-    const fields = data.fields as Record<string, unknown>;
-    const requestedKind = readMultipartStringField(fields, "kind");
-    const kind = requestedKind ? parseConversationCallClipKind(requestedKind) : null;
-    if (requestedKind && !kind) {
-      return reply.status(400).send({ error: "Invalid call clip kind" });
-    }
+    app.get<{ Params: { id: string } }>(`${prefix}/:id/gallery`, async (req, reply) => {
+      if (!(await cardOf(req.params.id))) return notFound(reply, door.notFound);
 
-    const characterName = readCharacterDisplayName(char.data, "Character");
-    const label = readMultipartStringField(fields, "label") || labelFromUploadedClipFilename(data.filename);
-    try {
-      return await uploadConversationCallCharacterVideoClip({
-        characterId: id,
-        characterName,
-        avatarPath: char.avatarPath ?? null,
-        buffer,
-        label,
-        kind,
+      await repairEntityImageVariants(app.db, kind, req.params.id);
+      const images = persona
+        ? await personaGallery.listByPersonaId(req.params.id)
+        : await characterGallery.listByCharacterId(req.params.id);
+      const kept = await listCardCleanUpOriginalIds(req.params.id);
+      const generationSources = await loadEntityImageGenerationSources(app.db, images);
+      return Promise.all(
+        images.map(async (img) => ({
+          ...img,
+          generation: await resolveEntityImageGeneration(app.db, img, generationSources),
+          hasCleanUpOriginal: kept.has(img.id),
+          url: `${door.urlBase(req.params.id)}/gallery/file/${encodeURIComponent(img.filePath.split("/").pop()!)}`,
+        })),
+      );
+    });
+
+    app.get<{ Params: { id: string } }>(`${prefix}/:id/gallery/clips`, async (req, reply) => {
+      const card = await cardOf(req.params.id);
+      if (!card) return notFound(reply, door.notFound);
+
+      const cardName = readCharacterDisplayName(card.data, label);
+      const callManifest = await getConversationCallCharacterVideoManifest({
+        characterId: req.params.id,
+        characterName: cardName,
+        avatarPath: card.avatarPath ?? null,
       });
-    } catch (error) {
-      if (error instanceof ConversationCallVideoClipUploadError) {
-        return reply.status(400).send({ error: error.message });
-      }
-      if (error instanceof ConversationCallVideoGenerationInProgressError) {
-        return reply.status(409).send({ error: error.message });
-      }
-      throw error;
-    }
-  });
-
-  app.patch<{ Params: { id: string; clipId: string } }>("/:id/gallery/clips/:clipId/trim", async (req, reply) => {
-    const { id, clipId } = req.params;
-    const char = await storage.getById(id);
-    if (!char) return notFound(reply, "Character not found");
-
-    const characterName = readCharacterDisplayName(char.data, "Character");
-    const body = parseRouteRecord(req.body);
-    const { trimStartSeconds, trimEndSeconds } = body;
-    if (!isRouteTrimSecondValue(trimStartSeconds) || !isRouteTrimSecondValue(trimEndSeconds)) {
-      return reply.status(400).send({ error: "Clip trim values must be numbers, null, or omitted" });
-    }
-
-    try {
-      if (clipId.startsWith("call:")) {
-        const kind = parseConversationCallClipKind(clipId.slice("call:".length));
-        if (!kind) return reply.status(400).send({ error: "Invalid call clip kind" });
-        return await updateConversationCallCharacterVideoClipTrim({
-          characterId: id,
-          characterName,
-          avatarPath: char.avatarPath ?? null,
-          kind,
-          trimStartSeconds,
-          trimEndSeconds,
-        });
-      }
-
-      if (clipId.startsWith("custom-call:")) {
-        const customClipId = clipId.slice("custom-call:".length);
-        if (!/^[A-Za-z0-9_-]{6,80}$/.test(customClipId)) {
-          return reply.status(400).send({ error: "Invalid custom clip id" });
-        }
-        return await updateConversationCallCustomVideoClipTrim({
-          characterId: id,
-          characterName,
-          avatarPath: char.avatarPath ?? null,
-          clipId: customClipId,
-          trimStartSeconds,
-          trimEndSeconds,
-        });
-      }
-    } catch (error) {
-      if (error instanceof ConversationCallVideoClipNotFoundError) {
-        return notFound(reply, error.message);
-      }
-      if (error instanceof ConversationCallVideoClipTrimError) {
-        return reply.status(400).send({ error: error.message });
-      }
-      if (error instanceof ConversationCallVideoClipAvatarMismatchError) {
-        return reply.status(409).send({ error: error.message });
-      }
-      if (error instanceof ConversationCallVideoGenerationInProgressError) {
-        return reply.status(409).send({ error: error.message });
-      }
-      throw error;
-    }
-
-    return reply.status(400).send({ error: "Unsupported clip type" });
-  });
-
-  app.delete<{ Params: { id: string; clipId: string } }>("/:id/gallery/clips/:clipId", async (req, reply) => {
-    const { id, clipId } = req.params;
-    const char = await storage.getById(id);
-    if (!char) return notFound(reply, "Character not found");
-
-    const characterName = readCharacterDisplayName(char.data, "Character");
-
-    if (clipId.startsWith("call:")) {
-      const kind = parseConversationCallClipKind(clipId.slice("call:".length));
-      if (!kind) return reply.status(400).send({ error: "Invalid call clip kind" });
-
-      try {
-        await deleteConversationCallCharacterVideoClip({
-          characterId: id,
-          characterName,
-          avatarPath: char.avatarPath ?? null,
-          kind,
-        });
-      } catch (error) {
-        if (error instanceof ConversationCallVideoGenerationInProgressError) {
-          return reply.status(409).send({ error: error.message });
-        }
-        throw error;
-      }
-      return { success: true };
-    }
-
-    if (clipId.startsWith("custom-call:")) {
-      const customClipId = clipId.slice("custom-call:".length);
-      if (!/^[A-Za-z0-9_-]{6,80}$/.test(customClipId)) {
-        return reply.status(400).send({ error: "Invalid custom clip id" });
-      }
-      let deleted = false;
-      try {
-        deleted = await deleteConversationCallCustomVideoClip({
-          characterId: id,
-          characterName,
-          avatarPath: char.avatarPath ?? null,
-          clipId: customClipId,
-        });
-      } catch (error) {
-        if (error instanceof ConversationCallVideoGenerationInProgressError) {
-          return reply.status(409).send({ error: error.message });
-        }
-        throw error;
-      }
-      if (!deleted) return notFound(reply, "Clip not found");
-      return { success: true };
-    }
-
-    if (clipId.startsWith("scene:")) {
-      const sceneVideoId = clipId.slice("scene:".length);
-      if (!sceneVideoId) return reply.status(400).send({ error: "Invalid scene clip id" });
+      const callClips = callManifest.clips.map((clip) => ({
+        id: `call:${clip.kind}`,
+        source: "conversation-call" as const,
+        label: CALL_VIDEO_CLIP_LABELS[clip.kind] ?? clip.kind,
+        prompt: "",
+        status: clip.status,
+        url: clip.url,
+        createdAt: clip.updatedAt ?? null,
+        updatedAt: clip.updatedAt,
+        origin: clip.origin ?? null,
+        durationSeconds: null,
+        trimStartSeconds: clip.trimStartSeconds ?? null,
+        trimEndSeconds: clip.trimEndSeconds ?? null,
+        aspectRatio: "16:9",
+        provider: "",
+        model: "",
+        chatId: null,
+        chatName: null,
+        clipKind: clip.kind,
+      }));
+      const customCallClips = callManifest.customClips.map((clip) => ({
+        id: `custom-call:${clip.id}`,
+        source: "conversation-call-custom" as const,
+        label: clip.label,
+        prompt: clip.prompt,
+        status: clip.status,
+        url: clip.url,
+        createdAt: clip.createdAt,
+        updatedAt: clip.updatedAt,
+        origin: clip.origin ?? null,
+        durationSeconds: null,
+        trimStartSeconds: clip.trimStartSeconds ?? null,
+        trimEndSeconds: clip.trimEndSeconds ?? null,
+        aspectRatio: "16:9",
+        provider: "",
+        model: "",
+        chatId: null,
+        chatName: null,
+        clipKind: "custom" as const,
+      }));
 
       const chatsStorage = createChatsStorage(app.db);
       const sceneVideos = createGameSceneVideosStorage(app.db);
-      // Id-only lookup: the owning chat is only known after the read (permanent-lease risk accepted, #5611).
-      const video = await sceneVideos.getById(sceneVideoId);
-      if (!video) return notFound(reply, "Clip not found");
+      const allChats = await chatsStorage.list();
+      const relatedChats = allChats.filter((chat) => chatHoldsCard(chat, req.params.id));
+      const sceneVideoGroups = await Promise.all(
+        relatedChats.map(async (chat) => ({
+          chat,
+          videos: await sceneVideos.listByChatId(chat.id),
+        })),
+      );
+      const sceneClips = sceneVideoGroups.flatMap(({ chat, videos }) =>
+        videos
+          // A Conversation clip names who it shows; it reaches the card's gallery only when the card is one of
+          // them. Untagged clips (older ones, Roleplay and Game Mode) keep belonging to the whole chat.
+          .filter((video) => parseSceneVideoCharacterIds(video.characterIds)?.includes(req.params.id) ?? true)
+          .map((video) => {
+            const filename = video.filePath.split("/").pop() ?? "";
+            const routePrefix = chat.mode === "game" ? "/api/game" : "/api/gallery";
+            return {
+              id: `scene:${video.id}`,
+              source: chat.mode === "game" ? ("game-scene" as const) : ("scene-video" as const),
+              label: chat.mode === "game" ? "Game scene" : "Scene video",
+              prompt: video.prompt,
+              status: "ready" as const,
+              url: `${routePrefix}/scene-videos/file/${encodeURIComponent(chat.id)}/${encodeURIComponent(filename)}`,
+              createdAt: video.createdAt,
+              updatedAt: video.createdAt,
+              origin: null,
+              durationSeconds: video.durationSeconds,
+              trimStartSeconds: null,
+              trimEndSeconds: null,
+              aspectRatio: video.aspectRatio,
+              provider: video.provider,
+              model: video.model,
+              chatId: chat.id,
+              chatName: chat.name,
+              clipKind: null,
+            };
+          }),
+      );
+      const uploadedVideoClips = await uploadedVideoClipsOf(req.params.id, kind);
 
-      const chat = await chatsStorage.getById(video.chatId);
-      if (!chat || !chatHoldsCard(chat, id)) {
-        return notFound(reply, "Clip not found");
-      }
-
-      await removeSavedVideoFromDisk(video.filePath);
-      await sceneVideos.remove(video.id, video.chatId);
-      return { success: true };
-    }
-
-    if (clipId.startsWith("uploaded:")) {
-      const deleted = await withCardLock(id, async () => {
-        const videoRoot = await cardVideoRoot(id);
-        return videoRoot ? removeGalleryVideoClip(videoRoot, id, clipId) : false;
+      const clips = [...customCallClips, ...callClips, ...uploadedVideoClips, ...sceneClips].sort((left, right) => {
+        const leftTime = Date.parse(left.updatedAt ?? left.createdAt ?? "") || 0;
+        const rightTime = Date.parse(right.updatedAt ?? right.createdAt ?? "") || 0;
+        return rightTime - leftTime;
       });
-      if (!deleted) return notFound(reply, "Clip not found");
-      return { success: true };
-    }
 
-    return reply.status(400).send({ error: "Unsupported clip type" });
-  });
-
-  app.post<{ Params: { id: string } }>("/:id/gallery/videos/upload", async (req, reply) => {
-    const { id } = req.params;
-    const char = await storage.getById(id);
-    if (!char) return notFound(reply, "Character not found");
-
-    const data = await req.file({ limits: { fileSize: CALL_VIDEO_CLIP_UPLOAD_MAX_BYTES } });
-    if (!data) {
-      return reply.status(400).send({ error: "No file uploaded" });
-    }
-
-    const ext = extname(data.filename).toLowerCase();
-    if (!ALLOWED_GALLERY_VIDEO_EXTS.has(ext)) {
-      data.file.resume();
-      return reply.status(400).send({ error: `Unsupported video type: ${ext}` });
-    }
-
-    // Written under the card lock, into the folder of the library the card is filed in now, so a Move
-    // can't rename the folder away mid-write (#10015, D4a).
-    const entry = await withCardLock(id, () => writeUploadedGalleryVideo(id, data));
-    if (entry === "missing") return notFound(reply, "Character not found");
-    if (entry === "too-large") {
-      return reply.status(413).send({ error: "Gallery video uploads must be 250 MB or smaller." });
-    }
-    return toGalleryVideoClip({ entry, entityId: id, entityKind: "character" });
-  });
-
-  app.get<{ Params: { id: string; filename: string } }>("/:id/gallery/videos/file/:filename", async (req, reply) => {
-    const { id, filename } = req.params;
-    if (isUnsafePathSegment(id) || isUnsafePathSegment(filename)) {
-      return reply.status(400).send({ error: "Invalid path" });
-    }
-
-    const video = await openUploadedVideo(id, filename);
-    if (!video) return notFound(reply, "Not found");
-
-    return sendValidatedMediaFile(reply, video, { method: req.method, rangeHeader: req.headers.range });
-  });
-
-  app.post<{ Params: { id: string } }>("/:id/gallery/upload", async (req, reply) => {
-    const { id } = req.params;
-    const char = await storage.getById(id);
-    if (!char) return notFound(reply, "Character not found");
-
-    const data = await req.file({ limits: { fileSize: CALL_VIDEO_CLIP_UPLOAD_MAX_BYTES, fieldSize: 3_200_000 } });
-    if (!data) {
-      return reply.status(400).send({ error: "No file uploaded" });
-    }
-
-    const ext = extname(data.filename).toLowerCase();
-    if (!ALLOWED_GALLERY_EXTS.has(ext)) {
-      return reply.status(400).send({ error: `Unsupported file type: ${ext}` });
-    }
-
-    const target = await ensureCardGalleryDir(id, char.library);
-    const filename = `${newId()}${ext}`;
-    const filePath = join(target.dir, filename);
-
-    await pipeline(data.file, createWriteStream(filePath));
-    if (!(await isValidUploadedGalleryImage(filePath, filename))) {
-      return reply.status(400).send({ error: "Unsupported or invalid image" });
-    }
-
-    const fields = data.fields as Record<string, { value?: string } | undefined>;
-    const prompt = fields?.prompt?.value ?? "";
-    const provider = fields?.provider?.value ?? "";
-    const model = fields?.model?.value ?? "";
-    const generationValue = fields?.generation?.value;
-    const generation =
-      generationValue && generationValue.length <= 800_000 ? parseChatImageGenerationRecord(generationValue) : null;
-    if (generationValue && !generation) {
-      await unlink(filePath).catch(() => undefined);
-      return reply.status(400).send({ error: "Invalid image generation metadata" });
-    }
-    const width = fields?.width?.value ? parseInt(fields.width.value, 10) : undefined;
-    const height = fields?.height?.value ? parseInt(fields.height.value, 10) : undefined;
-
-    const image = await characterGallery.create({
-      characterId: id,
-      filePath: `${target.folder}/${filename}`,
-      generation,
-      prompt,
-      provider,
-      model,
-      width: Number.isFinite(width) ? width : undefined,
-      height: Number.isFinite(height) ? height : undefined,
+      return { clips, callVideoGenerating: callManifest.generating };
     });
 
-    return {
-      ...image,
-      url: `/api/characters/${id}/gallery/file/${encodeURIComponent(filename)}`,
-    };
+    app.post<{ Params: { id: string } }>(`${prefix}/:id/gallery/clips/upload`, async (req, reply) => {
+      const { id } = req.params;
+      const card = await cardOf(id);
+      if (!card) return notFound(reply, door.notFound);
+
+      const data = await req.file({ limits: { fileSize: CALL_VIDEO_CLIP_UPLOAD_MAX_BYTES } });
+      if (!data) {
+        return reply.status(400).send({ error: "No file uploaded" });
+      }
+
+      const ext = extname(data.filename).toLowerCase();
+      if (!ALLOWED_CALL_VIDEO_CLIP_UPLOAD_EXTS.has(ext)) {
+        return reply.status(400).send({ error: "Video call clips must be MP4 files." });
+      }
+
+      let buffer: Buffer;
+      try {
+        buffer = await readCallVideoClipUploadBuffer(data);
+      } catch (error) {
+        if (error instanceof CallVideoClipUploadTooLargeError) {
+          return reply.status(413).send({ error: error.message });
+        }
+        throw error;
+      }
+      if (buffer.length > CALL_VIDEO_CLIP_UPLOAD_MAX_BYTES) {
+        return reply.status(413).send({ error: "Video call clip uploads must be 250 MB or smaller." });
+      }
+
+      const fields = data.fields as Record<string, unknown>;
+      const requestedKind = readMultipartStringField(fields, "kind");
+      const clipKind = requestedKind ? parseConversationCallClipKind(requestedKind) : null;
+      if (requestedKind && !clipKind) {
+        return reply.status(400).send({ error: "Invalid call clip kind" });
+      }
+
+      const cardName = readCharacterDisplayName(card.data, label);
+      const clipLabel = readMultipartStringField(fields, "label") || labelFromUploadedClipFilename(data.filename);
+      try {
+        return await uploadConversationCallCharacterVideoClip({
+          characterId: id,
+          characterName: cardName,
+          avatarPath: card.avatarPath ?? null,
+          buffer,
+          label: clipLabel,
+          kind: clipKind,
+        });
+      } catch (error) {
+        if (error instanceof ConversationCallVideoClipUploadError) {
+          return reply.status(400).send({ error: error.message });
+        }
+        if (error instanceof ConversationCallVideoGenerationInProgressError) {
+          return reply.status(409).send({ error: error.message });
+        }
+        throw error;
+      }
+    });
+
+    app.patch<{ Params: { id: string; clipId: string } }>(
+      `${prefix}/:id/gallery/clips/:clipId/trim`,
+      async (req, reply) => {
+        const { id, clipId } = req.params;
+        const card = await cardOf(id);
+        if (!card) return notFound(reply, door.notFound);
+
+        const cardName = readCharacterDisplayName(card.data, label);
+        const body = parseRouteRecord(req.body);
+        const { trimStartSeconds, trimEndSeconds } = body;
+        if (!isRouteTrimSecondValue(trimStartSeconds) || !isRouteTrimSecondValue(trimEndSeconds)) {
+          return reply.status(400).send({ error: "Clip trim values must be numbers, null, or omitted" });
+        }
+
+        try {
+          if (clipId.startsWith("call:")) {
+            const clipKind = parseConversationCallClipKind(clipId.slice("call:".length));
+            if (!clipKind) return reply.status(400).send({ error: "Invalid call clip kind" });
+            return await updateConversationCallCharacterVideoClipTrim({
+              characterId: id,
+              characterName: cardName,
+              avatarPath: card.avatarPath ?? null,
+              kind: clipKind,
+              trimStartSeconds,
+              trimEndSeconds,
+            });
+          }
+
+          if (clipId.startsWith("custom-call:")) {
+            const customClipId = clipId.slice("custom-call:".length);
+            if (!/^[A-Za-z0-9_-]{6,80}$/.test(customClipId)) {
+              return reply.status(400).send({ error: "Invalid custom clip id" });
+            }
+            return await updateConversationCallCustomVideoClipTrim({
+              characterId: id,
+              characterName: cardName,
+              avatarPath: card.avatarPath ?? null,
+              clipId: customClipId,
+              trimStartSeconds,
+              trimEndSeconds,
+            });
+          }
+        } catch (error) {
+          if (error instanceof ConversationCallVideoClipNotFoundError) {
+            return notFound(reply, error.message);
+          }
+          if (error instanceof ConversationCallVideoClipTrimError) {
+            return reply.status(400).send({ error: error.message });
+          }
+          if (error instanceof ConversationCallVideoClipAvatarMismatchError) {
+            return reply.status(409).send({ error: error.message });
+          }
+          if (error instanceof ConversationCallVideoGenerationInProgressError) {
+            return reply.status(409).send({ error: error.message });
+          }
+          throw error;
+        }
+
+        return reply.status(400).send({ error: "Unsupported clip type" });
+      },
+    );
+
+    app.delete<{ Params: { id: string; clipId: string } }>(
+      `${prefix}/:id/gallery/clips/:clipId`,
+      async (req, reply) => {
+        const { id, clipId } = req.params;
+        const card = await cardOf(id);
+        if (!card) return notFound(reply, door.notFound);
+
+        const cardName = readCharacterDisplayName(card.data, label);
+
+        if (clipId.startsWith("call:")) {
+          const clipKind = parseConversationCallClipKind(clipId.slice("call:".length));
+          if (!clipKind) return reply.status(400).send({ error: "Invalid call clip kind" });
+
+          try {
+            await deleteConversationCallCharacterVideoClip({
+              characterId: id,
+              characterName: cardName,
+              avatarPath: card.avatarPath ?? null,
+              kind: clipKind,
+            });
+          } catch (error) {
+            if (error instanceof ConversationCallVideoGenerationInProgressError) {
+              return reply.status(409).send({ error: error.message });
+            }
+            throw error;
+          }
+          return { success: true };
+        }
+
+        if (clipId.startsWith("custom-call:")) {
+          const customClipId = clipId.slice("custom-call:".length);
+          if (!/^[A-Za-z0-9_-]{6,80}$/.test(customClipId)) {
+            return reply.status(400).send({ error: "Invalid custom clip id" });
+          }
+          let deleted = false;
+          try {
+            deleted = await deleteConversationCallCustomVideoClip({
+              characterId: id,
+              characterName: cardName,
+              avatarPath: card.avatarPath ?? null,
+              clipId: customClipId,
+            });
+          } catch (error) {
+            if (error instanceof ConversationCallVideoGenerationInProgressError) {
+              return reply.status(409).send({ error: error.message });
+            }
+            throw error;
+          }
+          if (!deleted) return notFound(reply, "Clip not found");
+          return { success: true };
+        }
+
+        if (clipId.startsWith("scene:")) {
+          const sceneVideoId = clipId.slice("scene:".length);
+          if (!sceneVideoId) return reply.status(400).send({ error: "Invalid scene clip id" });
+
+          const chatsStorage = createChatsStorage(app.db);
+          const sceneVideos = createGameSceneVideosStorage(app.db);
+          // Id-only lookup: the owning chat is only known after the read (permanent-lease risk accepted, #5611).
+          const video = await sceneVideos.getById(sceneVideoId);
+          if (!video) return notFound(reply, "Clip not found");
+
+          const chat = await chatsStorage.getById(video.chatId);
+          if (!chat || !chatHoldsCard(chat, id)) {
+            return notFound(reply, "Clip not found");
+          }
+
+          await removeSavedVideoFromDisk(video.filePath);
+          await sceneVideos.remove(video.id, video.chatId);
+          return { success: true };
+        }
+
+        if (clipId.startsWith("uploaded:")) {
+          const deleted = await withCardLock(id, async () => {
+            const videoRoot = await cardVideoRoot(id);
+            return videoRoot ? removeGalleryVideoClip(videoRoot, id, clipId) : false;
+          });
+          if (!deleted) return notFound(reply, "Clip not found");
+          return { success: true };
+        }
+
+        return reply.status(400).send({ error: "Unsupported clip type" });
+      },
+    );
+
+    app.post<{ Params: { id: string } }>(`${prefix}/:id/gallery/videos/upload`, async (req, reply) => {
+      const { id } = req.params;
+      if (!(await cardOf(id))) return notFound(reply, door.notFound);
+
+      const data = await req.file({ limits: { fileSize: CALL_VIDEO_CLIP_UPLOAD_MAX_BYTES } });
+      if (!data) {
+        return reply.status(400).send({ error: "No file uploaded" });
+      }
+
+      const ext = extname(data.filename).toLowerCase();
+      if (!ALLOWED_GALLERY_VIDEO_EXTS.has(ext)) {
+        data.file.resume();
+        return reply.status(400).send({ error: `Unsupported video type: ${ext}` });
+      }
+
+      // Written under the card lock, into the folder of the library the card is filed in now, so a Move
+      // can't rename the folder away mid-write (#10015, D4a).
+      const entry = await withCardLock(id, () => writeUploadedGalleryVideo(id, data));
+      if (entry === "missing") return notFound(reply, door.notFound);
+      if (entry === "too-large") {
+        return reply.status(413).send({ error: "Gallery video uploads must be 250 MB or smaller." });
+      }
+      return toGalleryVideoClip({ entry, entityId: id, entityKind: kind });
+    });
+
+    app.get<{ Params: { id: string; filename: string } }>(
+      `${prefix}/:id/gallery/videos/file/:filename`,
+      async (req, reply) => {
+        const { id, filename } = req.params;
+        if (isUnsafePathSegment(id) || isUnsafePathSegment(filename)) {
+          return reply.status(400).send({ error: "Invalid path" });
+        }
+
+        const video = await openUploadedVideo(id, filename);
+        if (!video) return notFound(reply, "Not found");
+
+        return sendValidatedMediaFile(reply, video, { method: req.method, rangeHeader: req.headers.range });
+      },
+    );
+
+    app.post<{ Params: { id: string } }>(`${prefix}/:id/gallery/upload`, async (req, reply) => {
+      const { id } = req.params;
+      if (!(await cardOf(id))) return notFound(reply, door.notFound);
+
+      const data = await req.file({ limits: { fileSize: CALL_VIDEO_CLIP_UPLOAD_MAX_BYTES, fieldSize: 3_200_000 } });
+      if (!data) {
+        return reply.status(400).send({ error: "No file uploaded" });
+      }
+
+      const ext = extname(data.filename).toLowerCase();
+      if (!ALLOWED_GALLERY_EXTS.has(ext)) {
+        return reply.status(400).send({ error: `Unsupported file type: ${ext}` });
+      }
+
+      const target = await ensureCardGalleryDir(id, (await storage.getById(id))?.library ?? kind);
+      const filename = `${newId()}${ext}`;
+      const filePath = join(target.dir, filename);
+
+      await pipeline(data.file, createWriteStream(filePath));
+      if (!(await isValidUploadedGalleryImage(filePath, filename))) {
+        return reply.status(400).send({ error: "Unsupported or invalid image" });
+      }
+
+      const fields = data.fields as Record<string, { value?: string } | undefined>;
+      const prompt = fields?.prompt?.value ?? "";
+      const provider = fields?.provider?.value ?? "";
+      const model = fields?.model?.value ?? "";
+      const generationValue = fields?.generation?.value;
+      const generation =
+        generationValue && generationValue.length <= 800_000 ? parseChatImageGenerationRecord(generationValue) : null;
+      if (generationValue && !generation) {
+        await unlink(filePath).catch(() => undefined);
+        return reply.status(400).send({ error: "Invalid image generation metadata" });
+      }
+      const width = fields?.width?.value ? parseInt(fields.width.value, 10) : undefined;
+      const height = fields?.height?.value ? parseInt(fields.height.value, 10) : undefined;
+      const row = {
+        filePath: `${target.folder}/${filename}`,
+        generation,
+        prompt,
+        provider,
+        model,
+        width: Number.isFinite(width) ? width : undefined,
+        height: Number.isFinite(height) ? height : undefined,
+      };
+
+      try {
+        const image = persona
+          ? await personaGallery.create({ personaId: id, ...row })
+          : await characterGallery.create({ characterId: id, ...row });
+
+        return {
+          ...image,
+          url: `${door.urlBase(id)}/gallery/file/${encodeURIComponent(filename)}`,
+        };
+      } catch (err) {
+        // Roll back the just-written file so a metadata failure can't strand an orphan on disk.
+        await unlink(filePath).catch(() => undefined);
+        logger.error(err, "Failed to persist %s gallery image for %s", kind, id);
+        return reply.status(500).send({ error: "Failed to save image metadata" });
+      }
+    });
+
+    app.get<{ Params: { id: string; filename: string } }>(
+      `${prefix}/:id/gallery/file/:filename`,
+      async (req, reply) => {
+        const { id, filename } = req.params;
+        if (isUnsafePathSegment(id) || isUnsafePathSegment(filename)) {
+          return reply.status(400).send({ error: "Invalid path" });
+        }
+
+        // Any library: a picture address saved while the card was a persona (a greeting, a background, a message) keeps
+        // loading after it moved to Characters (#10015). Same image rows, same owner and filename checks.
+        const image = findGalleryRowByFilename(await characterGallery.listByCharacterId(id), filename);
+        const storedFile = image ? resolveStoredGalleryFile(image.filePath) : null;
+        if (!storedFile || !existsSync(storedFile.absolutePath)) {
+          return notFound(reply, "Not found");
+        }
+
+        const validatedImage = await validateImageAssetFile(storedFile.absolutePath, storedFile.filename);
+        if (!validatedImage) return notFound(reply, "Not found");
+
+        return sendValidatedMediaFile(reply, validatedImage, { method: req.method, rangeHeader: req.headers.range });
+      },
+    );
+
+    app.delete<{ Params: { id: string; imageId: string } }>(`${prefix}/:id/gallery/:imageId`, async (req, reply) => {
+      const { id, imageId } = req.params;
+      const image = await gallery.getById(imageId);
+      if (!image || ownerOf(image) !== id) {
+        return notFound(reply, "Not found");
+      }
+
+      await gallery.remove(imageId);
+      await withCardUpdateQueue(id, async () => {
+        const character = await storage.getById(id);
+        if (!character) return null;
+        const characterData = parseCharacterDataRecord(character.data);
+        const extensions = parseCharacterDataRecord(characterData.extensions);
+        if (extensions.characterSheetImageId !== imageId) return character;
+        return storage.update(
+          id,
+          {
+            extensions: { characterSheetImageId: null, useCharacterSheetAsReference: false },
+          } as Partial<CharacterData>,
+          undefined,
+          { skipVersionSnapshot: true, mergeExtensions: true },
+        );
+      });
+      await unlinkGalleryFileIfUnreferenced({ db: app.db, filePath: image.filePath });
+      if (!isUnsafePathSegment(id)) await removeCardCleanUpOriginal(id, imageId);
+      return { success: true };
+    });
+
+    app.post<{ Params: { id: string; imageId: string } }>(
+      `${prefix}/:id/gallery/:imageId/avatar`,
+      async (req, reply) => {
+        const { id, imageId } = req.params;
+        const image = await gallery.getById(imageId);
+        if (!image || ownerOf(image) !== id) {
+          return notFound(reply, "Gallery image not found");
+        }
+
+        let avatarPath: string | null = null;
+        try {
+          avatarPath = await copyGalleryImageToAvatar(kind, id, image.filePath, image.id);
+          const updated = await withCardUpdateQueue(id, () =>
+            storage.updateAvatar(id, avatarPath, { clearCrop: true }),
+          );
+          if (!updated) {
+            await removeUnattachedAvatarFile({ avatarPath });
+            return notFound(reply, door.notFound);
+          }
+          if (!persona) return updated;
+          const personaCard = await storage.getPersona(id);
+          return personaCard ? personaApi(personaCard) : notFound(reply, door.notFound);
+        } catch (error) {
+          if (avatarPath) await removeUnattachedAvatarFile({ avatarPath });
+          logger.warn(error, "Failed to set %s %s avatar from gallery image %s", kind, id, imageId);
+          return reply.status(400).send({ error: "Gallery image could not be used as an avatar" });
+        }
+      },
+    );
+
+    app.patch<{
+      Params: { id: string; imageId: string };
+      Body: { customKind?: string | null; customName?: string | null; width?: number; height?: number };
+    }>(`${prefix}/:id/gallery/:imageId/tag`, async (req, reply) => {
+      const { id, imageId } = req.params;
+      const image = await gallery.getById(imageId);
+      if (!image || ownerOf(image) !== id) {
+        return notFound(reply, "Not found");
+      }
+      const tag = readGalleryTagPayload(req.body, { allowBackground: true });
+      if ("error" in tag) return reply.status(400).send({ error: tag.error });
+      return gallery.setTag(imageId, tag.patch);
+    });
+
+    app.post<{ Params: { id: string; imageId: string } }>(
+      `${prefix}/:id/gallery/:imageId/replace`,
+      async (req, reply) => {
+        const { id, imageId } = req.params;
+        const image = await gallery.getById(imageId);
+        if (!image || ownerOf(image) !== id) return notFound(reply, "Not found");
+        return replaceGalleryImageFile({
+          req,
+          reply,
+          db: app.db,
+          ...(await cardGalleryWrite(id, image.id, kind)),
+          urlBase: door.urlBase(id),
+          image,
+          save: (patch) => gallery.replaceFile(imageId, patch),
+        });
+      },
+    );
+
+    app.post<{ Params: { id: string; imageId: string } }>(
+      `${prefix}/:id/gallery/:imageId/restore-original`,
+      async (req, reply) => {
+        const { id, imageId } = req.params;
+        const image = await gallery.getById(imageId);
+        if (!image || ownerOf(image) !== id) return notFound(reply, "Not found");
+        return restoreCleanUpOriginal({
+          reply,
+          db: app.db,
+          ...(await cardGalleryWrite(id, image.id, kind)),
+          urlBase: door.urlBase(id),
+          image,
+          save: (patch) => gallery.replaceFile(imageId, patch),
+        });
+      },
+    );
+  }
+
+  registerCardMediaRoutes({
+    prefix: "",
+    kind: "character",
+    notFound: "Character not found",
+    urlBase: (id) => `/api/characters/${id}`,
+  });
+  registerCardMediaRoutes({
+    prefix: "/personas",
+    library: "persona",
+    kind: "persona",
+    notFound: "Persona not found",
+    urlBase: (id) => `/api/characters/personas/${id}`,
   });
 
   // Saves web images from the greetings into the gallery, only when the user
@@ -3034,128 +3234,6 @@ export async function charactersRoutes(app: FastifyInstance) {
         }
       }
       return { results };
-    },
-  );
-
-  app.get<{ Params: { id: string; filename: string } }>("/:id/gallery/file/:filename", async (req, reply) => {
-    const { id, filename } = req.params;
-    if (
-      filename.includes("..") ||
-      filename.includes("/") ||
-      filename.includes("\\") ||
-      id.includes("..") ||
-      id.includes("/") ||
-      id.includes("\\")
-    ) {
-      return reply.status(400).send({ error: "Invalid path" });
-    }
-
-    const image = findGalleryRowByFilename(await characterGallery.listByCharacterId(id), filename);
-    const storedFile = image ? resolveStoredGalleryFile(image.filePath) : null;
-    if (!storedFile || !existsSync(storedFile.absolutePath)) {
-      return notFound(reply, "Not found");
-    }
-
-    const validatedImage = await validateImageAssetFile(storedFile.absolutePath, storedFile.filename);
-    if (!validatedImage) return notFound(reply, "Not found");
-
-    return sendValidatedMediaFile(reply, validatedImage, { method: req.method, rangeHeader: req.headers.range });
-  });
-
-  app.delete<{ Params: { id: string; imageId: string } }>("/:id/gallery/:imageId", async (req, reply) => {
-    const { id, imageId } = req.params;
-    const image = await characterGallery.getById(imageId);
-    if (!image || image.characterId !== id) {
-      return notFound(reply, "Not found");
-    }
-
-    await characterGallery.remove(imageId);
-    await withCharacterUpdateQueue(id, async () => {
-      const character = await storage.getById(id);
-      if (!character) return null;
-      const characterData = parseCharacterDataRecord(character.data);
-      const extensions = parseCharacterDataRecord(characterData.extensions);
-      if (extensions.characterSheetImageId !== imageId) return character;
-      return storage.update(
-        id,
-        {
-          extensions: { characterSheetImageId: null, useCharacterSheetAsReference: false },
-        } as Partial<CharacterData>,
-        undefined,
-        { skipVersionSnapshot: true, mergeExtensions: true },
-      );
-    });
-    await unlinkGalleryFileIfUnreferenced({ db: app.db, filePath: image.filePath });
-    if (!isUnsafePathSegment(id)) await removeCardCleanUpOriginal(id, imageId);
-    return { success: true };
-  });
-
-  app.post<{ Params: { id: string; imageId: string } }>("/:id/gallery/:imageId/avatar", async (req, reply) => {
-    const { id, imageId } = req.params;
-    const image = await characterGallery.getById(imageId);
-    if (!image || image.characterId !== id) {
-      return notFound(reply, "Gallery image not found");
-    }
-
-    let avatarPath: string | null = null;
-    try {
-      avatarPath = await copyGalleryImageToAvatar("character", id, image.filePath, image.id);
-      const updated = await withCardUpdateQueue(id, () => storage.updateAvatar(id, avatarPath, { clearCrop: true }));
-      if (!updated) {
-        await removeUnattachedAvatarFile({ avatarPath });
-        return notFound(reply, "Character not found");
-      }
-      return updated;
-    } catch (error) {
-      if (avatarPath) await removeUnattachedAvatarFile({ avatarPath });
-      logger.warn(error, "Failed to set character %s avatar from gallery image %s", id, imageId);
-      return reply.status(400).send({ error: "Gallery image could not be used as an avatar" });
-    }
-  });
-
-  app.patch<{
-    Params: { id: string; imageId: string };
-    Body: { customKind?: string | null; customName?: string | null; width?: number; height?: number };
-  }>("/:id/gallery/:imageId/tag", async (req, reply) => {
-    const { id, imageId } = req.params;
-    const image = await characterGallery.getById(imageId);
-    if (!image || image.characterId !== id) {
-      return notFound(reply, "Not found");
-    }
-    const tag = readGalleryTagPayload(req.body, { allowBackground: true });
-    if ("error" in tag) return reply.status(400).send({ error: tag.error });
-    return characterGallery.setTag(imageId, tag.patch);
-  });
-
-  app.post<{ Params: { id: string; imageId: string } }>("/:id/gallery/:imageId/replace", async (req, reply) => {
-    const { id, imageId } = req.params;
-    const image = await characterGallery.getById(imageId);
-    if (!image || image.characterId !== id) return notFound(reply, "Not found");
-    return replaceGalleryImageFile({
-      req,
-      reply,
-      db: app.db,
-      ...(await cardGalleryWrite(image.characterId, image.id, "character")),
-      urlBase: `/api/characters/${image.characterId}`,
-      image,
-      save: (patch) => characterGallery.replaceFile(imageId, patch),
-    });
-  });
-
-  app.post<{ Params: { id: string; imageId: string } }>(
-    "/:id/gallery/:imageId/restore-original",
-    async (req, reply) => {
-      const { id, imageId } = req.params;
-      const image = await characterGallery.getById(imageId);
-      if (!image || image.characterId !== id) return notFound(reply, "Not found");
-      return restoreCleanUpOriginal({
-        reply,
-        db: app.db,
-        ...(await cardGalleryWrite(image.characterId, image.id, "character")),
-        urlBase: `/api/characters/${image.characterId}`,
-        image,
-        save: (patch) => characterGallery.replaceFile(imageId, patch),
-      });
     },
   );
 
@@ -3652,25 +3730,6 @@ export async function charactersRoutes(app: FastifyInstance) {
     },
   );
 
-  app.delete<{ Params: { id: string; versionId: string } }>("/personas/:id/versions/:versionId", async (req, reply) => {
-    const deleted = await storage.deletePersonaVersion(req.params.id, req.params.versionId);
-    if (!deleted) return notFound(reply, "Persona version not found");
-    return reply.status(204).send();
-  });
-
-  app.patch<{ Params: { id: string; versionId: string } }>("/personas/:id/versions/:versionId", async (req, reply) => {
-    const { version } = renameCardVersionSchema.parse(req.body);
-    const renamed = await storage.renamePersonaVersion(req.params.id, req.params.versionId, version);
-    if (!renamed) return notFound(reply, "Persona version not found");
-    return renamed;
-  });
-
-  app.post<{ Params: { id: string } }>("/personas/:id/versions/reset", async (req, reply) => {
-    const reset = await withPersonaUpdateQueue(req.params.id, () => storage.resetPersonaVersions(req.params.id));
-    if (!reset) return notFound(reply, "Persona not found");
-    return personaApi(reset);
-  });
-
   app.post("/personas", async (req, reply) => {
     const parsed = personaCreateInputSchema.safeParse(canonicalizeLegacyPersonaInput(req.body));
     if (!parsed.success)
@@ -3840,553 +3899,6 @@ export async function charactersRoutes(app: FastifyInstance) {
     }
     return deleteCard(id, reply, "persona");
   });
-
-  // ── Persona Gallery ──
-
-  app.get<{ Params: { id: string } }>("/personas/:id/gallery", async (req, reply) => {
-    const persona = await storage.getPersona(req.params.id);
-    if (!persona) return notFound(reply, "Persona not found");
-
-    await repairEntityImageVariants(app.db, "persona", req.params.id);
-    const images = await personaGallery.listByPersonaId(req.params.id);
-    const kept = await listCardCleanUpOriginalIds(req.params.id);
-    const generationSources = await loadEntityImageGenerationSources(app.db, images);
-    return Promise.all(
-      images.map(async (img) => ({
-        ...img,
-        generation: await resolveEntityImageGeneration(app.db, img, generationSources),
-        hasCleanUpOriginal: kept.has(img.id),
-        url: `/api/characters/personas/${req.params.id}/gallery/file/${encodeURIComponent(img.filePath.split("/").pop()!)}`,
-      })),
-    );
-  });
-
-  app.get<{ Params: { id: string } }>("/personas/:id/gallery/clips", async (req, reply) => {
-    const persona = await storage.getPersona(req.params.id);
-    if (!persona) return notFound(reply, "Persona not found");
-
-    const personaName =
-      typeof persona.data.name === "string" && persona.data.name.trim() ? persona.data.name.trim() : "Persona";
-    const callManifest = await getConversationCallCharacterVideoManifest({
-      characterId: req.params.id,
-      characterName: personaName,
-      avatarPath: persona.avatarPath ?? null,
-    });
-    const callClips = callManifest.clips.map((clip) => ({
-      id: `call:${clip.kind}`,
-      source: "conversation-call" as const,
-      label: CALL_VIDEO_CLIP_LABELS[clip.kind] ?? clip.kind,
-      prompt: "",
-      status: clip.status,
-      url: clip.url,
-      createdAt: clip.updatedAt ?? null,
-      updatedAt: clip.updatedAt,
-      origin: clip.origin ?? null,
-      durationSeconds: null,
-      trimStartSeconds: clip.trimStartSeconds ?? null,
-      trimEndSeconds: clip.trimEndSeconds ?? null,
-      aspectRatio: "16:9",
-      provider: "",
-      model: "",
-      chatId: null,
-      chatName: null,
-      clipKind: clip.kind,
-    }));
-    const customCallClips = callManifest.customClips.map((clip) => ({
-      id: `custom-call:${clip.id}`,
-      source: "conversation-call-custom" as const,
-      label: clip.label,
-      prompt: clip.prompt,
-      status: clip.status,
-      url: clip.url,
-      createdAt: clip.createdAt,
-      updatedAt: clip.updatedAt,
-      origin: clip.origin ?? null,
-      durationSeconds: null,
-      trimStartSeconds: clip.trimStartSeconds ?? null,
-      trimEndSeconds: clip.trimEndSeconds ?? null,
-      aspectRatio: "16:9",
-      provider: "",
-      model: "",
-      chatId: null,
-      chatName: null,
-      clipKind: "custom" as const,
-    }));
-
-    const chatsStorage = createChatsStorage(app.db);
-    const sceneVideos = createGameSceneVideosStorage(app.db);
-    const allChats = await chatsStorage.list();
-    const relatedChats = allChats.filter((chat) => chatHoldsCard(chat, req.params.id));
-    const sceneVideoGroups = await Promise.all(
-      relatedChats.map(async (chat) => ({
-        chat,
-        videos: await sceneVideos.listByChatId(chat.id),
-      })),
-    );
-    const sceneClips = sceneVideoGroups.flatMap(({ chat, videos }) =>
-      videos
-        // A Conversation clip names who it shows; it reaches the persona's gallery only when the persona is one of
-        // them. Untagged clips (older ones, Roleplay and Game Mode) keep belonging to the whole chat.
-        .filter((video) => parseSceneVideoCharacterIds(video.characterIds)?.includes(req.params.id) ?? true)
-        .map((video) => {
-          const filename = video.filePath.split("/").pop() ?? "";
-          const routePrefix = chat.mode === "game" ? "/api/game" : "/api/gallery";
-          return {
-            id: `scene:${video.id}`,
-            source: chat.mode === "game" ? ("game-scene" as const) : ("scene-video" as const),
-            label: chat.mode === "game" ? "Game scene" : "Scene video",
-            prompt: video.prompt,
-            status: "ready" as const,
-            url: `${routePrefix}/scene-videos/file/${encodeURIComponent(chat.id)}/${encodeURIComponent(filename)}`,
-            createdAt: video.createdAt,
-            updatedAt: video.createdAt,
-            origin: null,
-            durationSeconds: video.durationSeconds,
-            trimStartSeconds: null,
-            trimEndSeconds: null,
-            aspectRatio: video.aspectRatio,
-            provider: video.provider,
-            model: video.model,
-            chatId: chat.id,
-            chatName: chat.name,
-            clipKind: null,
-          };
-        }),
-    );
-    const uploadedVideoClips = await uploadedVideoClipsOf(req.params.id, "persona");
-
-    const clips = [...customCallClips, ...callClips, ...uploadedVideoClips, ...sceneClips].sort((left, right) => {
-      const leftTime = Date.parse(left.updatedAt ?? left.createdAt ?? "") || 0;
-      const rightTime = Date.parse(right.updatedAt ?? right.createdAt ?? "") || 0;
-      return rightTime - leftTime;
-    });
-
-    return { clips, callVideoGenerating: callManifest.generating };
-  });
-
-  app.patch<{ Params: { id: string; clipId: string } }>(
-    "/personas/:id/gallery/clips/:clipId/trim",
-    async (req, reply) => {
-      const { id, clipId } = req.params;
-      const persona = await storage.getPersona(id);
-      if (!persona) return notFound(reply, "Persona not found");
-
-      const body = parseRouteRecord(req.body);
-      const { trimStartSeconds, trimEndSeconds } = body;
-      if (!isRouteTrimSecondValue(trimStartSeconds) || !isRouteTrimSecondValue(trimEndSeconds)) {
-        return reply.status(400).send({ error: "Clip trim values must be numbers, null, or omitted" });
-      }
-
-      const customClipId = clipId.slice("custom-call:".length);
-      const personaName =
-        typeof persona.data.name === "string" && persona.data.name.trim() ? persona.data.name.trim() : "Persona";
-      try {
-        if (clipId.startsWith("call:")) {
-          const kind = parseConversationCallClipKind(clipId.slice("call:".length));
-          if (!kind) return reply.status(400).send({ error: "Invalid call clip kind" });
-          return await updateConversationCallCharacterVideoClipTrim({
-            characterId: id,
-            characterName: personaName,
-            avatarPath: persona.avatarPath ?? null,
-            kind,
-            trimStartSeconds,
-            trimEndSeconds,
-          });
-        }
-
-        if (clipId.startsWith("custom-call:")) {
-          if (!/^[A-Za-z0-9_-]{6,80}$/.test(customClipId)) {
-            return reply.status(400).send({ error: "Invalid custom clip id" });
-          }
-          return await updateConversationCallCustomVideoClipTrim({
-            characterId: id,
-            characterName: personaName,
-            avatarPath: persona.avatarPath ?? null,
-            clipId: customClipId,
-            trimStartSeconds,
-            trimEndSeconds,
-          });
-        }
-      } catch (error) {
-        if (error instanceof ConversationCallVideoClipNotFoundError) {
-          return notFound(reply, error.message);
-        }
-        if (error instanceof ConversationCallVideoClipTrimError) {
-          return reply.status(400).send({ error: error.message });
-        }
-        if (error instanceof ConversationCallVideoClipAvatarMismatchError) {
-          return reply.status(409).send({ error: error.message });
-        }
-        if (error instanceof ConversationCallVideoGenerationInProgressError) {
-          return reply.status(409).send({ error: error.message });
-        }
-        throw error;
-      }
-
-      return reply.status(400).send({ error: "Unsupported clip type" });
-    },
-  );
-
-  app.delete<{ Params: { id: string; clipId: string } }>("/personas/:id/gallery/clips/:clipId", async (req, reply) => {
-    const { id, clipId } = req.params;
-    const persona = await storage.getPersona(id);
-    if (!persona) return notFound(reply, "Persona not found");
-
-    if (clipId.startsWith("call:")) {
-      const kind = parseConversationCallClipKind(clipId.slice("call:".length));
-      if (!kind) return reply.status(400).send({ error: "Invalid call clip kind" });
-      const personaName =
-        typeof persona.data.name === "string" && persona.data.name.trim() ? persona.data.name.trim() : "Persona";
-      try {
-        await deleteConversationCallCharacterVideoClip({
-          characterId: id,
-          characterName: personaName,
-          avatarPath: persona.avatarPath ?? null,
-          kind,
-        });
-      } catch (error) {
-        if (error instanceof ConversationCallVideoGenerationInProgressError) {
-          return reply.status(409).send({ error: error.message });
-        }
-        throw error;
-      }
-      return { success: true };
-    }
-
-    if (clipId.startsWith("custom-call:")) {
-      const customClipId = clipId.slice("custom-call:".length);
-      if (!/^[A-Za-z0-9_-]{6,80}$/.test(customClipId)) {
-        return reply.status(400).send({ error: "Invalid custom clip id" });
-      }
-      const personaName =
-        typeof persona.data.name === "string" && persona.data.name.trim() ? persona.data.name.trim() : "Persona";
-      let deleted = false;
-      try {
-        deleted = await deleteConversationCallCustomVideoClip({
-          characterId: id,
-          characterName: personaName,
-          avatarPath: persona.avatarPath ?? null,
-          clipId: customClipId,
-        });
-      } catch (error) {
-        if (error instanceof ConversationCallVideoGenerationInProgressError) {
-          return reply.status(409).send({ error: error.message });
-        }
-        throw error;
-      }
-      if (!deleted) return notFound(reply, "Clip not found");
-      return { success: true };
-    }
-
-    if (!clipId.startsWith("scene:")) {
-      if (clipId.startsWith("uploaded:")) {
-        const deleted = await withCardLock(id, async () => {
-          const videoRoot = await cardVideoRoot(id);
-          return videoRoot ? removeGalleryVideoClip(videoRoot, id, clipId) : false;
-        });
-        if (!deleted) return notFound(reply, "Clip not found");
-        return { success: true };
-      }
-      return reply.status(400).send({ error: "Unsupported clip type" });
-    }
-
-    const sceneVideoId = clipId.slice("scene:".length);
-    if (!sceneVideoId) return reply.status(400).send({ error: "Invalid scene clip id" });
-
-    const chatsStorage = createChatsStorage(app.db);
-    const sceneVideos = createGameSceneVideosStorage(app.db);
-    const video = await sceneVideos.getById(sceneVideoId);
-    if (!video) return notFound(reply, "Clip not found");
-
-    const chat = await chatsStorage.getById(video.chatId);
-    if (!chat || !chatHoldsCard(chat, id)) {
-      return notFound(reply, "Clip not found");
-    }
-
-    await removeSavedVideoFromDisk(video.filePath);
-    await sceneVideos.remove(video.id, video.chatId);
-    return { success: true };
-  });
-
-  app.post<{ Params: { id: string } }>("/personas/:id/gallery/videos/upload", async (req, reply) => {
-    const { id } = req.params;
-    const persona = await storage.getPersona(id);
-    if (!persona) return notFound(reply, "Persona not found");
-
-    const data = await req.file({ limits: { fileSize: CALL_VIDEO_CLIP_UPLOAD_MAX_BYTES } });
-    if (!data) {
-      return reply.status(400).send({ error: "No file uploaded" });
-    }
-
-    const ext = extname(data.filename).toLowerCase();
-    if (!ALLOWED_GALLERY_VIDEO_EXTS.has(ext)) {
-      data.file.resume();
-      return reply.status(400).send({ error: `Unsupported video type: ${ext}` });
-    }
-
-    // Written under the card lock, into the folder of the library the card is filed in now, so a Move
-    // can't rename the folder away mid-write (#10015, D4a).
-    const entry = await withCardLock(id, () => writeUploadedGalleryVideo(id, data));
-    if (entry === "missing") return notFound(reply, "Persona not found");
-    if (entry === "too-large") {
-      return reply.status(413).send({ error: "Gallery video uploads must be 250 MB or smaller." });
-    }
-    return toGalleryVideoClip({ entry, entityId: id, entityKind: "persona" });
-  });
-
-  app.get<{ Params: { id: string; filename: string } }>(
-    "/personas/:id/gallery/videos/file/:filename",
-    async (req, reply) => {
-      const { id, filename } = req.params;
-      if (isUnsafePathSegment(id) || isUnsafePathSegment(filename)) {
-        return reply.status(400).send({ error: "Invalid path" });
-      }
-
-      const video = await openUploadedVideo(id, filename);
-      if (!video) return notFound(reply, "Not found");
-
-      return sendValidatedMediaFile(reply, video, { method: req.method, rangeHeader: req.headers.range });
-    },
-  );
-
-  app.post<{ Params: { id: string } }>("/personas/:id/gallery/clips/upload", async (req, reply) => {
-    const { id } = req.params;
-    const persona = await storage.getPersona(id);
-    if (!persona) return notFound(reply, "Persona not found");
-
-    const data = await req.file({ limits: { fileSize: CALL_VIDEO_CLIP_UPLOAD_MAX_BYTES } });
-    if (!data) {
-      return reply.status(400).send({ error: "No file uploaded" });
-    }
-
-    const ext = extname(data.filename).toLowerCase();
-    if (!ALLOWED_CALL_VIDEO_CLIP_UPLOAD_EXTS.has(ext)) {
-      return reply.status(400).send({ error: "Video call clips must be MP4 files." });
-    }
-
-    let buffer: Buffer;
-    try {
-      buffer = await readCallVideoClipUploadBuffer(data);
-    } catch (error) {
-      if (error instanceof CallVideoClipUploadTooLargeError) {
-        return reply.status(413).send({ error: error.message });
-      }
-      throw error;
-    }
-    if (buffer.length > CALL_VIDEO_CLIP_UPLOAD_MAX_BYTES) {
-      return reply.status(413).send({ error: "Video call clip uploads must be 250 MB or smaller." });
-    }
-
-    const fields = data.fields as Record<string, unknown>;
-    const requestedKind = readMultipartStringField(fields, "kind");
-    const kind = requestedKind ? parseConversationCallClipKind(requestedKind) : null;
-    if (requestedKind && !kind) {
-      return reply.status(400).send({ error: "Invalid call clip kind" });
-    }
-    const personaName =
-      typeof persona.data.name === "string" && persona.data.name.trim() ? persona.data.name.trim() : "Persona";
-    const label = readMultipartStringField(fields, "label") || labelFromUploadedClipFilename(data.filename);
-    try {
-      return await uploadConversationCallCharacterVideoClip({
-        characterId: id,
-        characterName: personaName,
-        avatarPath: persona.avatarPath ?? null,
-        buffer,
-        label,
-        kind,
-      });
-    } catch (error) {
-      if (error instanceof ConversationCallVideoClipUploadError) {
-        return reply.status(400).send({ error: error.message });
-      }
-      if (error instanceof ConversationCallVideoGenerationInProgressError) {
-        return reply.status(409).send({ error: error.message });
-      }
-      throw error;
-    }
-  });
-
-  app.post<{ Params: { id: string } }>("/personas/:id/gallery/upload", async (req, reply) => {
-    const { id } = req.params;
-    const persona = await storage.getPersona(id);
-    if (!persona) return notFound(reply, "Persona not found");
-
-    const data = await req.file({ limits: { fieldSize: 3_200_000 } });
-    if (!data) {
-      return reply.status(400).send({ error: "No file uploaded" });
-    }
-
-    const ext = extname(data.filename).toLowerCase();
-    if (!ALLOWED_GALLERY_EXTS.has(ext)) {
-      return reply.status(400).send({ error: `Unsupported file type: ${ext}` });
-    }
-
-    const target = await ensureCardGalleryDir(id, (await storage.getById(id))?.library ?? "persona");
-    const filename = `${newId()}${ext}`;
-    const filePath = join(target.dir, filename);
-
-    await pipeline(data.file, createWriteStream(filePath));
-    if (!(await isValidUploadedGalleryImage(filePath, filename))) {
-      return reply.status(400).send({ error: "Unsupported or invalid image" });
-    }
-
-    const fields = data.fields as Record<string, { value?: string } | undefined>;
-    const prompt = fields?.prompt?.value ?? "";
-    const provider = fields?.provider?.value ?? "";
-    const model = fields?.model?.value ?? "";
-    const generationValue = fields?.generation?.value;
-    const generation =
-      generationValue && generationValue.length <= 800_000 ? parseChatImageGenerationRecord(generationValue) : null;
-    if (generationValue && !generation) {
-      await unlink(filePath).catch(() => undefined);
-      return reply.status(400).send({ error: "Invalid image generation metadata" });
-    }
-    const width = fields?.width?.value ? parseInt(fields.width.value, 10) : undefined;
-    const height = fields?.height?.value ? parseInt(fields.height.value, 10) : undefined;
-
-    try {
-      const image = await personaGallery.create({
-        personaId: id,
-        filePath: `${target.folder}/${filename}`,
-        generation,
-        prompt,
-        provider,
-        model,
-        width: Number.isFinite(width) ? width : undefined,
-        height: Number.isFinite(height) ? height : undefined,
-      });
-
-      return {
-        ...image,
-        url: `/api/characters/personas/${id}/gallery/file/${encodeURIComponent(filename)}`,
-      };
-    } catch (err) {
-      // Roll back the just-written file so a metadata failure can't strand an orphan on disk.
-      if (existsSync(filePath)) unlinkSync(filePath);
-      logger.error(err, "Failed to persist persona gallery image for %s", id);
-      return reply.status(500).send({ error: "Failed to save image metadata" });
-    }
-  });
-
-  app.get<{ Params: { id: string; filename: string } }>("/personas/:id/gallery/file/:filename", async (req, reply) => {
-    const { id, filename } = req.params;
-    if (isUnsafePathSegment(id) || isUnsafePathSegment(filename)) {
-      return reply.status(400).send({ error: "Invalid path" });
-    }
-
-    // Any library: a picture address saved while the card was a persona (a greeting, a background, a message) keeps
-    // loading after it moved to Characters (#10015). Same image rows, same owner and filename checks.
-    const image = findGalleryRowByFilename(await characterGallery.listByCharacterId(id), filename);
-    const storedFile = image ? resolveStoredGalleryFile(image.filePath) : null;
-    if (!storedFile || !existsSync(storedFile.absolutePath)) {
-      return notFound(reply, "Not found");
-    }
-
-    const validatedImage = await validateImageAssetFile(storedFile.absolutePath, storedFile.filename);
-    if (!validatedImage) return notFound(reply, "Not found");
-
-    return sendValidatedMediaFile(reply, validatedImage, { method: req.method, rangeHeader: req.headers.range });
-  });
-
-  app.delete<{ Params: { id: string; imageId: string } }>("/personas/:id/gallery/:imageId", async (req, reply) => {
-    const { id, imageId } = req.params;
-    const image = await personaGallery.getById(imageId);
-    if (!image || image.personaId !== id) {
-      return notFound(reply, "Not found");
-    }
-
-    await personaGallery.remove(imageId);
-    await withPersonaUpdateQueue(id, async () => {
-      const persona = await storage.getPersona(id);
-      if (!persona || readCardFields(persona.data).characterSheetImageId !== imageId) return persona;
-      return storage.updatePersona(
-        id,
-        personaWriteFromEncoded({ characterSheetImageId: null, useCharacterSheetAsReference: "false" }),
-        { skipVersionSnapshot: true },
-      );
-    });
-    await unlinkGalleryFileIfUnreferenced({ db: app.db, filePath: image.filePath });
-    if (!isUnsafePathSegment(id)) await removeCardCleanUpOriginal(id, imageId);
-    return { success: true };
-  });
-
-  app.post<{ Params: { id: string; imageId: string } }>("/personas/:id/gallery/:imageId/avatar", async (req, reply) => {
-    const { id, imageId } = req.params;
-    const image = await personaGallery.getById(imageId);
-    if (!image || image.personaId !== id) {
-      return notFound(reply, "Gallery image not found");
-    }
-
-    let avatarPath: string | null = null;
-    try {
-      avatarPath = await copyGalleryImageToAvatar("persona", id, image.filePath, image.id);
-      // The previous crop was normalized against the old image's framing, so
-      // it must not carry over to the replacement avatar.
-      const updated = await withPersonaUpdateQueue(id, () =>
-        storage.updatePersona(id, personaWriteFromEncoded({ avatarPath, avatarCrop: "" }), {
-          versionReason: "Avatar update",
-        }),
-      );
-      if (!updated) {
-        await removeUnattachedAvatarFile({ avatarPath });
-        return notFound(reply, "Persona not found");
-      }
-      return personaApi(updated);
-    } catch (error) {
-      if (avatarPath) await removeUnattachedAvatarFile({ avatarPath });
-      logger.warn(error, "Failed to set persona %s avatar from gallery image %s", id, imageId);
-      return reply.status(400).send({ error: "Gallery image could not be used as an avatar" });
-    }
-  });
-
-  app.patch<{
-    Params: { id: string; imageId: string };
-    Body: { customKind?: string | null; customName?: string | null; width?: number; height?: number };
-  }>("/personas/:id/gallery/:imageId/tag", async (req, reply) => {
-    const { id, imageId } = req.params;
-    const image = await personaGallery.getById(imageId);
-    if (!image || image.personaId !== id) {
-      return notFound(reply, "Not found");
-    }
-    const tag = readGalleryTagPayload(req.body, { allowBackground: true });
-    if ("error" in tag) return reply.status(400).send({ error: tag.error });
-    return personaGallery.setTag(imageId, tag.patch);
-  });
-
-  app.post<{ Params: { id: string; imageId: string } }>(
-    "/personas/:id/gallery/:imageId/replace",
-    async (req, reply) => {
-      const { id, imageId } = req.params;
-      const image = await personaGallery.getById(imageId);
-      if (!image || image.personaId !== id) return notFound(reply, "Not found");
-      return replaceGalleryImageFile({
-        req,
-        reply,
-        db: app.db,
-        ...(await cardGalleryWrite(image.personaId, image.id, "persona")),
-        urlBase: `/api/characters/personas/${image.personaId}`,
-        image,
-        save: (patch) => personaGallery.replaceFile(imageId, patch),
-      });
-    },
-  );
-
-  app.post<{ Params: { id: string; imageId: string } }>(
-    "/personas/:id/gallery/:imageId/restore-original",
-    async (req, reply) => {
-      const { id, imageId } = req.params;
-      const image = await personaGallery.getById(imageId);
-      if (!image || image.personaId !== id) return notFound(reply, "Not found");
-      return restoreCleanUpOriginal({
-        reply,
-        db: app.db,
-        ...(await cardGalleryWrite(image.personaId, image.id, "persona")),
-        urlBase: `/api/characters/personas/${image.personaId}`,
-        image,
-        save: (patch) => personaGallery.replaceFile(imageId, patch),
-      });
-    },
-  );
 
   // ── Persona Duplicate ──
   app.post<{ Params: { id: string } }>("/personas/:id/duplicate", async (req, reply) => {
