@@ -1,7 +1,7 @@
 // ──────────────────────────────────────────────
 // Full-Page Custom Tool Editor
 // ──────────────────────────────────────────────
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { useUIStore } from "../../stores/ui.store";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import {
@@ -12,21 +12,7 @@ import {
   useCustomToolCapabilities,
   type CustomToolRow,
 } from "../../hooks/use-custom-tools";
-import {
-  Wrench,
-  Check,
-  AlertCircle,
-  X,
-  Info,
-  Globe,
-  FileText,
-  Code2,
-  Trash2,
-  Plus,
-  Minus,
-  Upload,
-  KeyRound,
-} from "lucide-react";
+import { AlertCircle, Wrench, Info, Globe, FileText, Code2, Trash2, Plus, Minus, Upload, KeyRound } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { formatFirstApiValidationIssue } from "../../lib/api-client";
 import { buildCustomToolPatch, exportableWebhookUrl } from "../../lib/custom-tool-transfer";
@@ -36,13 +22,21 @@ import { Select } from "../ui/Select";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { createFolderEntry } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { EditorHeader, EditorHeaderAction, EditorSaveButton } from "../ui/EditorHeader";
+import { EditorHeaderAction, EditorSaveButton } from "../ui/EditorHeader";
+import { EditorShell } from "../ui/EditorShell";
+import { EditorRevertButton, EditorSaveFailedBanner, EditorSaveStatus } from "../ui/EditorSaveState";
+import { useEditorSaveState } from "../../hooks/use-editor-save-state";
+import { useEditorSections } from "../../hooks/use-editor-sections";
 
 const EXEC_TYPES = [
   { value: "static", label: "Static Result", icon: FileText, description: "Returns a fixed string when called." },
   { value: "webhook", label: "Webhook", icon: Globe, description: "Sends a POST request to an external URL." },
   { value: "script", label: "Script", icon: Code2, description: "Runs a JavaScript expression server-side." },
 ] as const;
+
+// The editor has one section, so the shell shows no side panel.
+const SECTIONS = [{ id: "tool", label: "Tool", icon: Wrench }] as const;
+const keepSection = () => {};
 
 // ═══════════════════════════════════════════════
 //  Main Editor
@@ -78,15 +72,19 @@ export function ToolEditor() {
   const [localParams, setLocalParams] = useState<ParamDef[]>([]);
   const [rawParamsSchema, setRawParamsSchema] = useState<Record<string, unknown>>({});
   const [dirty, setDirty] = useState(false);
+  const editRevision = useRef(0);
+  const loadedItemId = useRef<string | null>(null);
+  const dirtyRef = useRef(false);
   const setEditorDirty = useUIStore((s) => s.setEditorDirty);
   useEffect(() => {
+    dirtyRef.current = dirty;
     setEditorDirty(dirty);
   }, [dirty, setEditorDirty]);
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [savedFlash, setSavedFlash] = useState(false);
 
-  useEffect(() => {
+  // Puts the form on the saved tool (or the blank new one). Revert uses it too, so it reads the tool as it is now.
+  const loadForm = useCallback(() => {
     if (dbTool) {
       setLocalName(dbTool.name);
       setLocalDesc(dbTool.description);
@@ -135,11 +133,21 @@ export function ToolEditor() {
       setRawParamsSchema({});
       setLocalParams([]);
     }
+  }, [dbTool, isNew]);
+
+  useEffect(() => {
+    // A save refetch updates the baseline without replacing edits made while it was in flight.
+    if (loadedItemId.current === toolDetailId && dirtyRef.current) return;
+    loadedItemId.current = toolDetailId;
+    loadForm();
     setDirty(false);
     setSaveError(null);
-  }, [toolDetailId, dbTool, isNew]);
+  }, [toolDetailId, loadForm]);
 
-  const markDirty = useCallback(() => setDirty(true), []);
+  const markDirty = useCallback(() => {
+    editRevision.current += 1;
+    setDirty(true);
+  }, []);
 
   const handleClose = useCallback(() => {
     if (dirty) {
@@ -167,6 +175,7 @@ export function ToolEditor() {
 
   const handleSave = useCallback(async () => {
     if (!toolDetailId) return false;
+    const revision = editRevision.current;
     setSaveError(null);
 
     const payload = {
@@ -211,16 +220,20 @@ export function ToolEditor() {
     }
 
     try {
+      let savedId = toolDetailId;
       if (dbTool) {
         await updateTool.mutateAsync({ id: dbTool.id, ...body });
       } else {
         const created = (await createTool.mutateAsync(payload)) as { id?: string } | undefined;
-        if (created?.id) openToolDetail(created.id);
+        if (created?.id) {
+          savedId = created.id;
+          loadedItemId.current = created.id;
+          openToolDetail(created.id);
+        }
       }
+      if (editRevision.current !== revision) return;
       setDirty(false);
-      setSavedFlash(true);
-      setTimeout(() => setSavedFlash(false), 1500);
-      return true;
+      return dbTool ? true : savedId;
     } catch (err) {
       setSaveError(formatFirstApiValidationIssue(err, "Failed to save tool"));
       return false;
@@ -243,6 +256,26 @@ export function ToolEditor() {
     scriptToolsEnabled,
     scriptToolsDisabledMessage,
   ]);
+
+  const revertForm = useCallback(() => {
+    loadForm();
+    setDirty(false);
+    setSaveError(null);
+  }, [loadForm]);
+  const saveState = useEditorSaveState({
+    itemId: toolDetailId,
+    dirty,
+    saving: createTool.isPending || updateTool.isPending,
+    save: handleSave,
+    revert: revertForm,
+  });
+  const { contentRef } = useEditorSections(
+    toolDetailId,
+    !!toolDetailId && (isNew || !!dbTool),
+    "tool",
+    "tool",
+    keepSection,
+  );
 
   const handleExport = useCallback(async () => {
     const webhookUrl = exportableWebhookUrl(localExecType, localWebhookUrl);
@@ -327,13 +360,50 @@ export function ToolEditor() {
     );
   }
 
-  const isPending = createTool.isPending || updateTool.isPending;
   const execMeta = EXEC_TYPES.find((e) => e.value === localExecType) ?? EXEC_TYPES[0];
 
   return (
     <div className="mari-editor-shell mari-editor-legacy-bridge flex flex-1 flex-col overflow-hidden">
-      {/* ── Header ── */}
-      <EditorHeader
+      <EditorShell
+        sections={SECTIONS}
+        activeSection="tool"
+        onSectionChange={keepSection}
+        contentRef={contentRef}
+        banner={
+          <>
+            <EditorSaveFailedBanner state={saveState} message={saveError} />
+            {/* Unsaved warning */}
+            {showUnsavedWarning && (
+              <div className="flex items-center justify-between bg-amber-500/10 px-4 py-2 text-xs text-amber-400">
+                <span>{localizeUi("ui.agents.agenteditor.youHaveUnsavedChanges")}</span>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setShowUnsavedWarning(false)}
+                    className="rounded-lg px-3 py-1 hover:bg-[var(--accent)]"
+                  >
+                    {localizeUi("ui.agents.agenteditor.keepEditing")}
+                  </button>
+                  <button
+                    onClick={() => closeToolDetail()}
+                    className="rounded-lg px-3 py-1 text-[var(--destructive)] hover:bg-[var(--destructive)]/15"
+                  >
+                    {localizeUi("ui.agents.agenteditor.discard")}
+                  </button>
+                  <button
+                    onClick={async () => {
+                      // Only a finished save closes the editor; a failed one keeps the draft and shows the banner.
+                      if ((await saveState.requestSave()) === true) closeToolDetail();
+                      else setShowUnsavedWarning(false);
+                    }}
+                    className="rounded-lg bg-[var(--marinara-app-accent-static)]/20 px-3 py-1 text-[var(--marinara-app-accent-static)] hover:bg-[var(--marinara-app-accent-static)]/30"
+                  >
+                    {localizeUi("ui.agents.agenteditor.saveClose")}
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
+        }
         onBack={handleClose}
         icon={<Wrench size="1.125rem" className="max-md:!h-[0.875rem] max-md:!w-[0.875rem]" />}
         title={
@@ -349,26 +419,13 @@ export function ToolEditor() {
         }
         actions={
           <>
-            {saveError && (
-              <span className="mari-editor-status mr-2 text-red-400">
-                <AlertCircle size="0.6875rem" /> {localizeUi("ui.agents.tooleditor.error")}
-              </span>
-            )}
-            {savedFlash && !dirty && (
-              <span className="mari-editor-status mr-2 text-emerald-400">
-                <Check size="0.6875rem" /> {localizeUi("chat.settings.inlineEditor.saved")}
-              </span>
-            )}
-            {dirty && !saveError && (
-              <span className="mari-editor-status mr-2 text-amber-400">
-                {localizeUi("ui.agents.agenteditor.unsaved")}
-              </span>
-            )}
+            <EditorSaveStatus status={saveState.status} />
+            <EditorRevertButton state={saveState} />
             <EditorSaveButton
               label={localizeUi("ui.noodle.noodlehome.save")}
               ariaLabel={localizeUi("ui.agents.tooleditor.saveTool")}
-              onClick={handleSave}
-              disabled={isPending}
+              onClick={() => void saveState.requestSave()}
+              disabled={!saveState.canSave}
             />
             {dbTool && (
               <EditorHeaderAction
@@ -386,55 +443,9 @@ export function ToolEditor() {
             )}
           </>
         }
-      />
-
-      {/* Unsaved warning */}
-      {showUnsavedWarning && (
-        <div className="flex items-center justify-between bg-amber-500/10 px-4 py-2 text-xs text-amber-400">
-          <span>{localizeUi("ui.agents.agenteditor.youHaveUnsavedChanges")}</span>
-          <div className="flex gap-2">
-            <button
-              onClick={() => setShowUnsavedWarning(false)}
-              className="rounded-lg px-3 py-1 hover:bg-[var(--accent)]"
-            >
-              {localizeUi("ui.agents.agenteditor.keepEditing")}
-            </button>
-            <button
-              onClick={() => closeToolDetail()}
-              className="rounded-lg px-3 py-1 text-[var(--destructive)] hover:bg-[var(--destructive)]/15"
-            >
-              {localizeUi("ui.agents.agenteditor.discard")}
-            </button>
-            <button
-              onClick={async () => {
-                if (await handleSave()) closeToolDetail();
-              }}
-              className="rounded-lg bg-[var(--marinara-app-accent-static)]/20 px-3 py-1 text-[var(--marinara-app-accent-static)] hover:bg-[var(--marinara-app-accent-static)]/30"
-            >
-              {localizeUi("ui.agents.agenteditor.saveClose")}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Save error banner */}
-      {saveError && (
-        <div className="flex items-center gap-2 bg-red-500/10 px-4 py-2 text-xs text-red-400">
-          <AlertCircle size="0.8125rem" />
-          <span className="flex-1">{saveError}</span>
-          <button
-            onClick={() => setSaveError(null)}
-            aria-label={localizeUi("editor.save.dismissError")}
-            className="rounded-lg px-2 py-0.5 text-[var(--marinara-app-accent-static)] hover:bg-[var(--marinara-app-accent-static)]/20"
-          >
-            <X size="0.75rem" />
-          </button>
-        </div>
-      )}
-
-      {/* ── Body ── */}
-      <div className="flex-1 overflow-y-auto p-6">
-        <div className="mx-auto max-w-3xl space-y-6">
+      >
+        {/* ── Body ── */}
+        <div data-editor-section="tool" className="mx-auto max-w-3xl space-y-6">
           {/* ── Name hint ── */}
           <p className="text-[0.625rem] text-[var(--muted-foreground)]">
             {localizeUi("ui.agents.tooleditor.toolNameMustBeLowercaseSnakeCaseEG")}{" "}
@@ -713,7 +724,7 @@ export function ToolEditor() {
             </FieldGroup>
           )}
         </div>
-      </div>
+      </EditorShell>
     </div>
   );
 }

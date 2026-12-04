@@ -59,7 +59,7 @@ export function useCreateCustomTool() {
   return useMutation({
     mutationFn: (data: Record<string, unknown>) => api.post("/custom-tools", data),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: toolKeys.all });
+      return qc.invalidateQueries({ queryKey: toolKeys.all });
     },
   });
 }
@@ -69,7 +69,7 @@ export function useUpdateCustomTool() {
   return useMutation({
     mutationFn: ({ id, ...data }: { id: string } & Record<string, unknown>) => api.patch(`/custom-tools/${id}`, data),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: toolKeys.all });
+      return qc.invalidateQueries({ queryKey: toolKeys.all });
     },
   });
 }
