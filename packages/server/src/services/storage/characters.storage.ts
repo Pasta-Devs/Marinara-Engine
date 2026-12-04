@@ -715,38 +715,31 @@ async function insertPersonaVersionSnapshot(database: DB, existing: PersonaCardR
   return id;
 }
 
-// One queue per character for read-modify-write saves, shared by the character routes and the capability host
-// (api.runtime.resources.updateCharacterExtensions), so a package write and a UI save of the same card can't
-// interleave and drop one of them. Never call a queued storage method from inside a callback on the same id: the
-// callback would wait on itself.
-const characterUpdateQueues = new Map<string, Promise<unknown>>();
+// One queue per card for read-modify-write saves, whichever library the card is in and whichever route family
+// writes it (character routes, persona routes, the capability host, Professor Mari commands), so two writers of
+// the same card can't interleave and drop a change. A card keeps its id when it moves library, so the queue must
+// not depend on it.
+//
+// Lock order: this queue first, then `withCardLock` / the avatar file lock, then a storage transaction. Never call a
+// queued storage method (e.g. `updateExtensions`) from inside a callback on the same id: it would wait on itself.
+const cardUpdateQueues = new Map<string, Promise<unknown>>();
 
-export function withCharacterUpdateQueue<T>(id: string, update: () => Promise<T>): Promise<T> {
-  const previous = characterUpdateQueues.get(id);
+export function withCardUpdateQueue<T>(id: string, update: () => Promise<T>): Promise<T> {
+  const previous = cardUpdateQueues.get(id);
   const next = previous ? previous.catch(() => undefined).then(update) : update();
-  characterUpdateQueues.set(id, next);
+  cardUpdateQueues.set(id, next);
   void next
     .finally(() => {
-      if (characterUpdateQueues.get(id) === next) characterUpdateQueues.delete(id);
+      if (cardUpdateQueues.get(id) === next) cardUpdateQueues.delete(id);
     })
     .catch(() => undefined);
   return next;
 }
 
-// The same for persona cards: the persona routes and the capability wardrobe host share it.
-const personaUpdateQueues = new Map<string, Promise<unknown>>();
-
-export function withPersonaUpdateQueue<T>(id: string, update: () => Promise<T>): Promise<T> {
-  const previous = personaUpdateQueues.get(id);
-  const next = previous ? previous.catch(() => undefined).then(update) : update();
-  personaUpdateQueues.set(id, next);
-  void next
-    .finally(() => {
-      if (personaUpdateQueues.get(id) === next) personaUpdateQueues.delete(id);
-    })
-    .catch(() => undefined);
-  return next;
-}
+/** The card queue, under the name the character routes and services use. */
+export const withCharacterUpdateQueue = withCardUpdateQueue;
+/** The card queue, under the name the persona routes use. */
+export const withPersonaUpdateQueue = withCardUpdateQueue;
 
 export function createCharactersStorage(db: DB) {
   async function moveCardToLibraryLocked(id: string, library: CardLibrary) {
@@ -1030,52 +1023,56 @@ export function createCharactersStorage(db: DB) {
           this.update(id, data, avatarPath, { ...options, _avatarLifecycleLocked: true }),
         );
       }
-      const existing = await this.getById(id);
-      if (!existing) return null;
-      const currentData = parseCharacterData(existing.data);
-      let merged = mergeCharacterData(currentData, data, {
-        mergeExtensions: options?.mergeExtensions,
-      });
-      const nextComment = options?.comment !== undefined ? (options.comment ?? "") : (existing.comment ?? "");
-      const nextAvatarPath = avatarPath !== undefined ? avatarPath : existing.avatarPath;
-      // Storage normalization alone is not an authored card revision.
-      const versionedContentChanged =
-        characterVersionedContentChanged(normalizeCharacterData(currentData), merged) ||
-        nextComment !== (existing.comment ?? "") ||
-        nextAvatarPath !== existing.avatarPath;
-      const requestedVersionChanged =
-        Object.hasOwn(data, "character_version") && merged.character_version !== currentData.character_version;
-      const shouldSnapshot =
-        !options?.skipVersionSnapshot &&
-        characterVersioningEnabled(merged) &&
-        (versionedContentChanged || requestedVersionChanged);
-      if (shouldSnapshot) {
-        await this.createVersionSnapshot(id, {
-          source: options?.versionSource ?? "manual",
-          reason: options?.versionReason ?? "",
-          // Timestamp the snapshot with when the card being replaced was last
-          // saved (its own edit time), not when this newer save happens, so a
-          // restored version keeps its real date in history (#4040).
-          createdAt: existing.updatedAt ?? options?.updatedAt ?? null,
+      // Read, snapshot and write in one transaction, as a persona save always did: no other write lands between
+      // the read and the write, and a stop after the version snapshot leaves no orphan version behind.
+      return db.transaction(async () => {
+        const existing = await this.getById(id);
+        if (!existing) return null;
+        const currentData = parseCharacterData(existing.data);
+        let merged = mergeCharacterData(currentData, data, {
+          mergeExtensions: options?.mergeExtensions,
         });
-        if (versionedContentChanged && !requestedVersionChanged) {
-          merged = { ...merged, character_version: bumpCardVersion(currentData.character_version) };
+        const nextComment = options?.comment !== undefined ? (options.comment ?? "") : (existing.comment ?? "");
+        const nextAvatarPath = avatarPath !== undefined ? avatarPath : existing.avatarPath;
+        // Storage normalization alone is not an authored card revision.
+        const versionedContentChanged =
+          characterVersionedContentChanged(normalizeCharacterData(currentData), merged) ||
+          nextComment !== (existing.comment ?? "") ||
+          nextAvatarPath !== existing.avatarPath;
+        const requestedVersionChanged =
+          Object.hasOwn(data, "character_version") && merged.character_version !== currentData.character_version;
+        const shouldSnapshot =
+          !options?.skipVersionSnapshot &&
+          characterVersioningEnabled(merged) &&
+          (versionedContentChanged || requestedVersionChanged);
+        if (shouldSnapshot) {
+          await this.createVersionSnapshot(id, {
+            source: options?.versionSource ?? "manual",
+            reason: options?.versionReason ?? "",
+            // Timestamp the snapshot with when the card being replaced was last
+            // saved (its own edit time), not when this newer save happens, so a
+            // restored version keeps its real date in history (#4040).
+            createdAt: existing.updatedAt ?? options?.updatedAt ?? null,
+          });
+          if (versionedContentChanged && !requestedVersionChanged) {
+            merged = { ...merged, character_version: bumpCardVersion(currentData.character_version) };
+          }
         }
-      }
-      const updatedAt = normalizeTimestampOverrides({
-        createdAt: options?.updatedAt,
-        updatedAt: options?.updatedAt,
-      })?.updatedAt;
-      await db
-        .update(characters)
-        .set({
-          data: JSON.stringify(merged),
-          ...(options?.comment !== undefined && { comment: nextComment }),
-          ...(avatarPath !== undefined && { avatarPath }),
-          updatedAt: updatedAt ?? now(),
-        })
-        .where(eq(characters.id, id));
-      return this.getById(id);
+        const updatedAt = normalizeTimestampOverrides({
+          createdAt: options?.updatedAt,
+          updatedAt: options?.updatedAt,
+        })?.updatedAt;
+        await db
+          .update(characters)
+          .set({
+            data: JSON.stringify(merged),
+            ...(options?.comment !== undefined && { comment: nextComment }),
+            ...(avatarPath !== undefined && { avatarPath }),
+            updatedAt: updatedAt ?? now(),
+          })
+          .where(eq(characters.id, id));
+        return this.getById(id);
+      });
     },
 
     /**

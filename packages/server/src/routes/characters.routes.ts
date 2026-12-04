@@ -54,6 +54,7 @@ import type {
 } from "@marinara-engine/shared";
 import {
   createCharactersStorage,
+  withCardUpdateQueue,
   withCharacterUpdateQueue,
   withPersonaUpdateQueue,
 } from "../services/storage/characters.storage.js";
@@ -2286,7 +2287,10 @@ export async function charactersRoutes(app: FastifyInstance) {
   });
 
   app.post<{ Params: { id: string; versionId: string } }>("/:id/versions/:versionId/restore", async (req, reply) => {
-    const restored = await storage.restoreVersion(req.params.id, req.params.versionId);
+    // On the card's queue: a save that read the card before the restore can't write over it afterwards.
+    const restored = await withCardUpdateQueue(req.params.id, () =>
+      storage.restoreVersion(req.params.id, req.params.versionId),
+    );
     if (!restored) return notFound(reply, "Character version not found");
     return restored;
   });
@@ -2987,7 +2991,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     let avatarPath: string | null = null;
     try {
       avatarPath = await copyGalleryImageToAvatar("character", id, image.filePath, image.id);
-      const updated = await storage.updateAvatar(id, avatarPath);
+      const updated = await withCardUpdateQueue(id, () => storage.updateAvatar(id, avatarPath));
       if (!updated) {
         await removeUnattachedAvatarFile({ avatarPath });
         return notFound(reply, "Character not found");
@@ -3412,7 +3416,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     const char = await storage.getById(id);
     if (!char) return notFound(reply, "Character not found");
 
-    const updated = await storage.updateAvatar(id, null);
+    const updated = await withCardUpdateQueue(id, () => storage.updateAvatar(id, null));
     return updated ?? notFound(reply, "Character not found");
   });
 
@@ -3453,7 +3457,9 @@ export async function charactersRoutes(app: FastifyInstance) {
   app.post<{ Params: { id: string; versionId: string } }>(
     "/personas/:id/versions/:versionId/restore",
     async (req, reply) => {
-      const restored = await storage.restorePersonaVersion(req.params.id, req.params.versionId);
+      const restored = await withCardUpdateQueue(req.params.id, () =>
+        storage.restorePersonaVersion(req.params.id, req.params.versionId),
+      );
       if (!restored) return notFound(reply, "Persona version not found");
       return personaApi(restored);
     },
