@@ -68,6 +68,22 @@ assert.match(
     /selectedImageDefaultsService && localImageDefaultsRef\.current[\s\S]{0,140}sanitizeImageGenerationProfile\(localImageDefaultsRef\.current/u,
     "Connection save must persist the latest image defaults snapshot",
   );
+
+  // #10254: the Advanced section's "More" toggle and agent-job grid render only when they have fields to show.
+  assert.match(
+    connectionEditorSource,
+    /const hasMoreFields =\s*\(canTreatAsLocalEndpoint && !accountLinked\) \|\| localProvider === "openrouter";/u,
+  );
+  assert.match(
+    connectionEditorSource,
+    /\{hasMoreFields && \([\s\S]{0,700}t\("connections\.editor\.more"\)/u,
+    "The More toggle must not render when it has nothing to open",
+  );
+  assert.match(
+    connectionEditorSource,
+    /\{!isMediaGenerationProvider && \([\s\S]{0,80}<div className="grid gap-6 empty:hidden sm:grid-cols-2">/u,
+    "The agent-job grid must not render for media providers",
+  );
 }
 
 // #4237-#4240: a connection's image test asks for a 1024 by 1024 picture and passes on debug mode, and SwarmUI control requests have a time limit.
