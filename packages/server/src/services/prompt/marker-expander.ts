@@ -37,7 +37,7 @@ import { cardPromptText, impersonatePublicFaceText, recordCardText, type PromptC
 import { wrapContent } from "./format-engine.js";
 import { advancedMemoryMarkerContent, type AdvancedMemoryPromptParts } from "./advanced-memory-prompt.js";
 import { sanitizeExampleDialoguePromptLeaf, sanitizePromptLeaf } from "./prompt-escaping.js";
-import { resolveChatSummaryMacros } from "./macro-context.js";
+import { currentWardrobeText, resolveChatSummaryMacros } from "./macro-context.js";
 
 /** World-info positions a lorebook marker can place: position 0 (before) and position 1 (after). */
 export type LorebookMarkerPosition = "before" | "after";
@@ -48,6 +48,8 @@ export interface MarkerContext {
   chatId: string;
   agentHistoryMessageId?: string;
   characterIds: string[];
+  /** The whole active cast for the Current Wardrobe marker (an Individual turn scopes `characterIds` to the speaker). */
+  wardrobeCharacterIds?: string[];
   /** Character scope used only for lorebook matching. */
   lorebookCharacterIds?: string[];
   personaId?: string | null;
@@ -221,6 +223,16 @@ export async function expandMarker(
       return expandDialogueExamples(config, ctx);
     case "agent_data":
       return expandAgentData(config, ctx);
+    case "current_wardrobe":
+      return {
+        content: await currentWardrobeText(
+          ctx.db,
+          ctx.wardrobeCharacterIds ?? ctx.characterIds,
+          ctx.macroCtx,
+          ctx.wrapFormat,
+          ctx.lorebookScanMessages ?? ctx.chatMessages,
+        ),
+      };
     default:
       return { content: "" };
   }
