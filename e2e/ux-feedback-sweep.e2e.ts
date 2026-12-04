@@ -998,7 +998,7 @@ for (const spec of [
               element.scrollTop > before && Math.ceil(element.scrollTop + element.clientHeight) >= element.scrollHeight,
             scrollBeforeJump,
           );
-          return offset === 16 || (clampedJump && offset > 16);
+          return offset === 16 || (spec.kind === "Persona" && clampedJump && offset > 16);
         })
         .toBe(true);
       await expect.poll(() => galleryRequests).toBeGreaterThan(0);

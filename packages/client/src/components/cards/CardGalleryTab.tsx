@@ -148,7 +148,8 @@ function handleCardCallClipTimeUpdate(
   const end = readClipTrimEnd(clip);
   if (end === null || video.currentTime < end - 0.03) return;
   const start = readClipTrimStart(clip);
-  const wasPlaying = !video.paused || video.ended;
+  // A playing preview that reaches the natural end still reads as playing here; a paused scrub never does.
+  const wasPlaying = !video.paused;
   video.currentTime = start;
   if (!options?.loop) video.pause();
   else if (wasPlaying) void video.play().catch(() => undefined);
@@ -166,29 +167,33 @@ function cardClipTrimLabel(clip: CharacterGalleryClip) {
   return `${formatTrimSecond(start)} -> ${formatTrimSecond(end)}`;
 }
 
-const CHARACTER_GALLERY_HELP =
-  "These images belong to the character, so deleting a chat does not remove them. Use this for reference sheets, outfit variants, or imported ST-style character image packs. Chat gallery is still best for scene-specific illustrations and generated message attachments.";
+const CARD_CLIP_STATUS_KEYS = {
+  missing: "ui.characters.characterclipcard.notGenerated",
+  generating: "ui.cards.gallery.clipStatus.generating",
+  ready: "ui.cards.gallery.clipStatus.ready",
+  error: "ui.cards.gallery.clipStatus.error",
+} as const;
 
 /** The strings that name the library; everything else is the same for both. */
 const CARD_GALLERY_COPY = {
   character: {
     title: "ui.characters.charactergallerytab.characterGallery",
     subtitle: "ui.characters.charactergallerytab.keepCharacterImagesAndGeneratedVideosAttachedToThis",
-    helpText: CHARACTER_GALLERY_HELP,
+    helpText: "ui.cards.gallery.character.help",
     deleteImageTitle: "ui.characters.charactergallerytab.deleteCharacterImage",
     deleteImageMessage: "ui.characters.charactergallerytab.deleteThisCharacterGalleryImage",
     deleteImageFailed: "ui.characters.charactergallerytab.failedToDeleteCharacterImage",
     avatarUpdated: "ui.characters.charactergallerytab.characterAvatarUpdated",
     avatarFailed: "ui.characters.charactergallerytab.failedToUpdateCharacterAvatar",
     uploadImages: "ui.characters.charactergallerytab.uploadCharacterImages",
-    dropImages: "Drop character images to upload",
-    imageAlt: "Character image",
+    dropImages: "ui.cards.gallery.character.dropImages",
+    imageAlt: "ui.cards.gallery.character.imageAlt",
     noImages: "ui.characters.charactergallerytab.noCharacterImagesYet",
     uploadVideos: "ui.characters.charactervideosgallery.uploadCharacterVideos",
-    dropVideos: "Drop character videos to upload",
+    dropVideos: "ui.cards.gallery.character.dropVideos",
     noVideos: "ui.characters.charactervideosgallery.noCharacterVideosYet",
-    noVideosHint: "ui.characters.charactervideosgallery.uploadVideosOrGenerateSceneVideosWith",
-    fallbackName: "this character",
+    noVideosHint: "ui.cards.gallery.character.noVideosHint",
+    fallbackName: "ui.cards.gallery.character.fallbackName",
   },
   persona: {
     title: "ui.personas.personagallerytab.personaGallery",
@@ -200,14 +205,14 @@ const CARD_GALLERY_COPY = {
     avatarUpdated: "ui.personas.personagallerytab.personaAvatarUpdated",
     avatarFailed: "ui.personas.personagallerytab.failedToUpdatePersonaAvatar",
     uploadImages: "ui.personas.personagallerytab.uploadPersonaImages",
-    dropImages: "Drop persona images to upload",
-    imageAlt: "Persona image",
+    dropImages: "ui.cards.gallery.persona.dropImages",
+    imageAlt: "ui.cards.gallery.persona.imageAlt",
     noImages: "ui.personas.personagallerytab.noPersonaImagesYet",
     uploadVideos: "ui.personas.personavideosgallery.uploadPersonaVideos",
-    dropVideos: "Drop persona videos to upload",
+    dropVideos: "ui.cards.gallery.persona.dropVideos",
     noVideos: "ui.personas.personavideosgallery.noPersonaVideosYet",
-    noVideosHint: "ui.personas.personavideosgallery.uploadVideosOrGenerateGameAndSceneVideosFrom",
-    fallbackName: "this persona",
+    noVideosHint: "ui.cards.gallery.persona.noVideosHint",
+    fallbackName: "ui.cards.gallery.persona.fallbackName",
   },
 } as const;
 
@@ -406,7 +411,11 @@ export function CardGalleryTab({
 
   return (
     <div className="space-y-6">
-      <SectionHeader title={localizeUi(copy.title)} subtitle={localizeUi(copy.subtitle)} helpText={copy.helpText} />
+      <SectionHeader
+        title={localizeUi(copy.title)}
+        subtitle={localizeUi(copy.subtitle)}
+        helpText={copy.helpText ? localizeUi(copy.helpText) : undefined}
+      />
 
       <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-1">
         {[
@@ -501,8 +510,8 @@ export function CardGalleryTab({
           <ImageUploadDropzone
             label={localizeUi(copy.uploadImages)}
             pending={upload.isPending}
-            pendingLabel="Uploading…"
-            dragLabel={copy.dropImages}
+            pendingLabel={localizeUi("editor.save.uploading")}
+            dragLabel={localizeUi(copy.dropImages)}
             onFilesSelected={handleUpload}
             icon={<Upload size="1rem" />}
             className="w-full"
@@ -565,7 +574,7 @@ export function CardGalleryTab({
                   >
                     <img
                       src={image.url}
-                      alt={image.prompt || cardName || copy.imageAlt}
+                      alt={image.prompt || cardName || localizeUi(copy.imageAlt)}
                       loading="lazy"
                       decoding="async"
                       className="h-full w-full object-cover"
@@ -648,9 +657,9 @@ export function CardGalleryTab({
               <div>
                 <p className="text-sm font-medium text-[var(--muted-foreground)]">{localizeUi(copy.noImages)}</p>
                 <p className="mt-0.5 text-xs text-[var(--muted-foreground)]/60">
-                  {localizeUi("ui.characters.charactergallerytab.uploadImagesHereToKeepThemTiedTo")}{" "}
-                  {cardName || copy.fallbackName}{" "}
-                  {localizeUi("ui.characters.charactergallerytab.insteadOfASpecificChat")}
+                  {localizeUi("ui.cards.gallery.noImagesHint", {
+                    name: cardName || localizeUi(copy.fallbackName),
+                  })}
                 </p>
               </div>
             </div>
@@ -753,8 +762,8 @@ function CardVideosGallery({ library, cardId, cardName }: { library: CardLibrary
       <ImageUploadDropzone
         label={localizeUi(copy.uploadVideos)}
         pending={uploadVideo.isPending}
-        pendingLabel="Uploading…"
-        dragLabel={copy.dropVideos}
+        pendingLabel={localizeUi("editor.save.uploading")}
+        dragLabel={localizeUi(copy.dropVideos)}
         onFilesSelected={handleUploadVideos}
         icon={<Upload size="1rem" />}
         accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
@@ -787,7 +796,7 @@ function CardVideosGallery({ library, cardId, cardName }: { library: CardLibrary
           <div>
             <p className="text-sm font-medium text-[var(--muted-foreground)]">{localizeUi(copy.noVideos)}</p>
             <p className="mt-0.5 text-xs text-[var(--muted-foreground)]/60">
-              {localizeUi(copy.noVideosHint)} {cardName || copy.fallbackName}.
+              {localizeUi(copy.noVideosHint, { name: cardName || localizeUi(copy.fallbackName) })}
             </p>
           </div>
         </div>
@@ -1363,9 +1372,7 @@ function CardClipCard({
               ) : (
                 <Film size="1.25rem" className="opacity-50" />
               )}
-              <span>
-                {clip.status === "missing" ? localizeUi("ui.characters.characterclipcard.notGenerated") : clip.status}
-              </span>
+              <span>{localizeUi(CARD_CLIP_STATUS_KEYS[clip.status])}</span>
             </div>
             {canGenerate || canUploadSlot ? (
               <div className="absolute inset-x-2 bottom-2 flex flex-wrap items-center justify-center gap-1.5">

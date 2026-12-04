@@ -77,6 +77,11 @@ assert.match(
   /useAllCharacterCatalog\(tagCatalogRequested && library === "character"\)/u,
   "the whole library is only fetched once the tag field is used",
 );
+assert.match(
+  metadataTabSource,
+  /usePersonas\(tagCatalogRequested && library === "persona"\)/u,
+  "a persona's suggestions come from the persona library, also only once the field is used",
+);
 
 // ── Route: atomic per character, recorded in version history ──
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-bulk-tags-"));
