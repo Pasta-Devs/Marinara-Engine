@@ -801,6 +801,80 @@ try {
       },
     },
     {
+      name: "a field switched off is not saved from the tracker's reply, and the stored value stays (#10266)",
+      run: async () => {
+        for (const origin of ["generate", "retry"] as const) {
+          const tracker = await trackerChat();
+          const turn = (presentCharacters: unknown, settings: Record<string, unknown> | null) =>
+            applyAgentResultEffect(
+              result({ ...characterResult, data: { presentCharacters } }),
+              fakeDeps({ origin }, { chatId: tracker.chatId, portraitSettings: settings }).deps,
+            );
+          await turn(
+            [{ name: "Mira", mood: "wary", thoughts: "Stored thought", stats: [{ name: "HP", value: 5 }] }],
+            null,
+          );
+          const off = { characterFieldsOff: ["thoughts", "stats"] };
+          await turn(
+            [
+              { name: "Mira", mood: "calm", thoughts: "New thought", stats: [{ name: "HP", value: 1 }] },
+              { name: "Pell", mood: "curious", thoughts: "Pell's thought" },
+            ],
+            off,
+          );
+          const [mira, pell] = await presentCharactersOf(tracker);
+          assert.equal(mira!.mood, "calm", origin);
+          assert.equal(mira!.thoughts, "Stored thought", origin);
+          assert.deepEqual(
+            (mira!.stats as Array<{ value: number }>).map((stat) => stat.value),
+            [5],
+            origin,
+          );
+          assert.equal(pell!.mood, "curious", origin);
+          assert.equal("thoughts" in pell!, false, origin);
+
+          await turn({ updates: [{ name: "Mira", mood: "tired", thoughts: "Incremental thought" }] }, off);
+          const [afterUpdate] = await presentCharactersOf(tracker);
+          assert.equal(afterUpdate!.mood, "tired", origin);
+          assert.equal(afterUpdate!.thoughts, "Stored thought", origin);
+        }
+      },
+    },
+    {
+      name: "default custom fields seed only characters tracked for the first time (#10266)",
+      run: async () => {
+        const tracker = await trackerChat();
+        const turn = (presentCharacters: unknown, settings: Record<string, unknown> | null) =>
+          applyAgentResultEffect(
+            result({ ...characterResult, data: { presentCharacters } }),
+            fakeDeps(
+              { origin: "retry" },
+              {
+                chatId: tracker.chatId,
+                portraitSettings: settings,
+                history: [{ characterId: "npc-tobin", name: "Old Tobin", mood: "grumpy" }],
+              },
+            ).deps,
+          );
+        // With no default custom fields nothing is added, as before.
+        await turn([{ name: "Mira", mood: "wary", customFields: { Secret: "the key" } }], null);
+        assert.deepEqual((await presentCharactersOf(tracker))[0]!.customFields, { Secret: "the key" });
+
+        await turn(
+          [
+            { name: "Mira", mood: "calm" },
+            { name: "Old Tobin", mood: "grumpy" },
+            { name: "Pell", mood: "curious", customFields: { goal: "Find the key" } },
+          ],
+          { defaultCustomFields: ["Relationship", "Goal"] },
+        );
+        const [mira, tobin, pell] = await presentCharactersOf(tracker);
+        assert.deepEqual(mira!.customFields, { Secret: "the key" }, "a character already tracked is unchanged");
+        assert.equal(tobin!.customFields, undefined, "a character from the tracker history is not new");
+        assert.deepEqual(pell!.customFields, { goal: "Find the key", Relationship: "" }, "the model's value stays");
+      },
+    },
+    {
       name: "World State from generate: every field, missing ones from the previous row, saved and sent to the HUD",
       run: async () => {
         const tracker = await worldChat({ location: "Harbor", weather: "rain", time: "dawn" });

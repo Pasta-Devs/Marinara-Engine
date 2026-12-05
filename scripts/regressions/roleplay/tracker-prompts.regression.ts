@@ -1115,6 +1115,18 @@ const cases: RegressionCase[] = [
       assert.doesNotMatch(hiddenThoughtsBlock ?? "", /SECRET_THOUGHTS/);
       assert.match(hiddenThoughtsBlock ?? "", /thoughts: VISIBLE_THOUGHTS/);
 
+      // #10266: a field switched off in the Character Tracker's settings leaves every character's line.
+      const thoughtsOffBlock = buildCommittedTrackerContextBlock({
+        chatEnableAgents: true,
+        activeAgentIds: ["character-tracker"],
+        latestGameState: { presentCharacters: [{ name: "Ana", mood: "Wary", thoughts: "VISIBLE_THOUGHTS" }] },
+        chatMetadata: {},
+        wrapFormat: "markdown",
+        characterFieldsOff: ["thoughts"],
+      });
+      assert.match(thoughtsOffBlock ?? "", /mood: Wary/);
+      assert.doesNotMatch(thoughtsOffBlock ?? "", /thoughts/);
+
       // #9658: agents read each tracker's Markdown section without the narrator's note; preset sections keep it.
       const markdownTrackers = {
         chatEnableAgents: true,

@@ -10,7 +10,7 @@ import {
   TRACKER_PROFILE_NAMEPLATE_ICON_BUTTON_ACTIVE_CLASS,
   TRACKER_PROFILE_NAMEPLATE_ICON_BUTTON_CLASS,
 } from "../controls/TrackerProfileNameplate";
-import { useTrackerLockContext } from "../TrackerLockContext";
+import { useCharacterTrackerFieldOn, useTrackerLockContext } from "../TrackerLockContext";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 export function FeaturedCharacterNameplate({
@@ -34,12 +34,13 @@ export function FeaturedCharacterNameplate({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const { fieldLocks, lockMode, onToggleFieldLock } = useTrackerLockContext();
+  const fieldOn = useCharacterTrackerFieldOn();
   const emojiLockKey = characterTrackerLockKey(character, characterIndex, "emoji");
   const nameLockKey = characterTrackerLockKey(character, characterIndex, "name");
   const thoughtButtonLabel = thoughtsOpen
     ? localizeUi("ui.trackerPanel.featuredcharacternameplate.stopReadingThoughts")
     : localizeUi("ui.trackerPanel.featuredcharacternameplate.readThoughts");
-  const emojiControl = (
+  const emojiControl = fieldOn("emoji") && (
     <InlineEdit
       value={character.emoji || "?"}
       onSave={(emoji) => onUpdate({ ...character, emoji: emoji || "?" })}

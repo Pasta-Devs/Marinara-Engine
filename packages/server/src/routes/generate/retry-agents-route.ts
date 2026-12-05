@@ -149,6 +149,10 @@ import {
 } from "../../services/image/image-generation-defaults.js";
 import { injectMemoryRecallContext } from "../../services/generation/memory-recall-context.js";
 import { buildCommittedTrackerSections } from "../../services/generation/committed-tracker-context.js";
+import {
+  loadCharacterTrackerFieldsOff,
+  omitCharacterTrackerFieldsFromAgentContext,
+} from "../../services/agents/agent-tracker-context.js";
 import { buildDirectorSecretPlotAgent } from "../../services/generation/director-secret-plot-runtime.js";
 import {
   appendTrackerLorebookBatchContextKey,
@@ -1698,6 +1702,9 @@ async function buildRetryAgentContext(args: {
   const activeTrackerTypes = resolveActiveRetryAgentTypes(chatMode, chatMeta);
   const readsTrackerState = !!historicalGameStateAnchor || useLatestGameStateFallback;
   const agentsStore = createAgentsStorage(db);
+  // Fields switched off in the Character Tracker's settings stay out of every prompt (#10266).
+  const characterFieldsOff = await loadCharacterTrackerFieldsOff(agentsStore);
+  omitCharacterTrackerFieldsFromAgentContext(agentContext, characterFieldsOff);
   const beholderConfig =
     readsTrackerState && chatMode === "roleplay" && activeTrackerTypes.has("beholder")
       ? await agentsStore.getByType("beholder")
@@ -1710,6 +1717,7 @@ async function buildRetryAgentContext(args: {
       ? await agentsStore.getPreviousOutput(beholderConfig.id, chatId, trackerStateMessageId)
       : null,
     wrapFormat,
+    characterFieldsOff,
   });
 
   // CYOA re-rolls: inject the previous choices so the agent generates a fresh,

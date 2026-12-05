@@ -5,8 +5,11 @@
 // the history says a re-run should skip them. Each extra is its own step below, switched per route in
 // CHARACTER_TRACKER_STEPS, so one can be turned off for re-runs again without unpicking the rest.
 import {
+  addDefaultCustomFields,
   applyTrackerFieldLocksToGameStatePatch,
   isTrackerRowsUpdate,
+  omitCharacterTrackerFields,
+  resolveCharacterTrackerFieldSettings,
   normalizeTrackerFieldLocks,
   normalizeTrackerHiddenFields,
   renameTrackerFieldLockPrefix,
@@ -213,9 +216,11 @@ async function applyPresentCharacters(
         deps.swipeIndex,
       );
     }
+    // Fields switched off in the tracker's settings are not saved from its reply; the stored values stay (#10266).
+    const fieldSettings = resolveCharacterTrackerFieldSettings(target.settings);
     let characters =
       resolveTrackerGroupUpdate(
-        stripServerOwnedCharacterFields(data.presentCharacters),
+        omitCharacterTrackerFields(stripServerOwnedCharacterFields(data.presentCharacters), fieldSettings.fieldsOff),
         previousCharacters,
         lockState,
         "presentCharacters",
@@ -232,10 +237,19 @@ async function applyPresentCharacters(
     // Only carry scenePortraitPath from the immediate baseline so reverting on turn N stays cleared across turns.
     const preservedFromPrevious = preserveTrackerCharacterUiFields(characters, previousCharacters, {
       preserveScenePortrait: true,
+      keepFields: fieldSettings.fieldsOff,
     });
-    preserveTrackerCharacterUiFields(characters, history, {
+    const seenBefore = preserveTrackerCharacterUiFields(characters, history, {
       skipFramingFor: preservedFromPrevious,
+      keepFields: fieldSettings.fieldsOff,
     });
+    // A character tracked for the first time starts with the default custom fields, for the tracker to fill (#10266).
+    if (fieldSettings.defaultCustomFields.length > 0) {
+      for (const character of characters) {
+        if (preservedFromPrevious.has(character) || seenBefore.has(character)) continue;
+        character.customFields = addDefaultCustomFields(character.customFields, fieldSettings.defaultCustomFields);
+      }
+    }
     const lockedPatch = applyTrackerFieldLocksToGameStatePatch({ presentCharacters: characters }, lockState);
     characters = Array.isArray(lockedPatch.presentCharacters) ? lockedPatch.presentCharacters : characters;
 
