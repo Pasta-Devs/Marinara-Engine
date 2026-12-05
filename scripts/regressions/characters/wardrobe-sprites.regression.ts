@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   narrowSpritesToFolder,
+  wardrobeSpriteFolderChoices,
   type CatalogSprite,
   type CharacterSpriteCatalog,
   type WardrobeSpriteLink,
@@ -139,3 +140,36 @@ assert.equal(
 );
 
 console.log("wardrobe sprites regression passed");
+
+// #10309: the item's sprite menu lists faces and full-body folders, one choice per name. A pair stores the faces
+// folder's id (what older links point to); a lone full-body folder is listed and stores its own; a link to either half
+// finds the pair.
+const choices = wardrobeSpriteFolderChoices([
+  { id: "beach-body", name: "Beach", category: "full-body" },
+  { id: "raven-face", name: "White Raven", category: "expressions" },
+  { id: "raven-body", name: " white raven ", category: "full-body" },
+  { id: "front", name: "Front view", category: null },
+]);
+assert.deepEqual(
+  choices.map((choice) => [choice.id, choice.name, choice.expressions, choice.fullBody, choice.folderIds]),
+  [
+    ["beach-body", "Beach", false, true, ["beach-body"]],
+    ["raven-face", "White Raven", true, true, ["raven-face", "raven-body"]],
+    ["front", "Front view", true, false, ["front"]],
+  ],
+);
+const bodyFirst = wardrobeSpriteFolderChoices([
+  { id: "b", name: "Gala", category: "full-body" },
+  { id: "f", name: "Gala", category: "expressions" },
+]);
+assert.deepEqual(
+  bodyFirst.map((choice) => [choice.id, choice.expressions, choice.fullBody]),
+  [["f", true, true]],
+  "the faces folder's id wins, whichever comes first",
+);
+assert.equal(
+  choices.find((choice) => choice.folderIds.includes("raven-body"))?.id,
+  "raven-face",
+  "a stored full-body link selects its pair",
+);
+assert.deepEqual(wardrobeSpriteFolderChoices([]), []);

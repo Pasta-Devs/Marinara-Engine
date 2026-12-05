@@ -9952,6 +9952,8 @@
   "ui.cards.wardrobe.sprites": "Sprites",
   "ui.cards.wardrobe.spritesHint": "While a chat wears this, the chat shows this folder's sprites first. Make folders on the Images tab, under Sprites.",
   "ui.cards.wardrobe.spritesLabel": "Sprite folder for {{name}}",
+  "ui.cards.wardrobe.spritesExpressionsOnly": "{{name}} (expressions only)",
+  "ui.cards.wardrobe.spritesFullBodyOnly": "{{name}} (full-body only)",
   "ui.cards.wardrobe.spritesMissing": "Missing folder",
   "ui.cards.wardrobe.spritesNone": "Any sprite",
   "ui.cards.wardrobe.spritesShowFolder": "Show {{name}} in Sprites",

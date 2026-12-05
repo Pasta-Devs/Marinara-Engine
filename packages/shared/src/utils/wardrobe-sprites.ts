@@ -9,6 +9,44 @@ export interface WardrobeSpriteLink {
 type FolderLike = { id: string; name: string; category?: "expressions" | "full-body" | null };
 type SpriteLike = { expression: string; label?: string | null; folderId?: string | null };
 
+/** One choice in a wardrobe item's sprite menu: a folder name, which may hold a faces folder, a full-body one or both. */
+export interface WardrobeSpriteFolderChoice {
+  /** The id to store: the faces folder's when there is one (what links made before #10309 point to), else the body's. */
+  id: string;
+  name: string;
+  expressions: boolean;
+  fullBody: boolean;
+  /** Every folder of this name; a stored link to any of them selects this choice. */
+  folderIds: string[];
+}
+
+/**
+ * A wardrobe item's sprite menu (#10309): one choice per folder name, faces and full-body alike. A faces folder and a
+ * full-body folder with the same name are one choice, because `narrowSpritesToFolder` pairs them anyway.
+ */
+export function wardrobeSpriteFolderChoices(folders: readonly FolderLike[]): WardrobeSpriteFolderChoice[] {
+  const byName = new Map<string, WardrobeSpriteFolderChoice>();
+  for (const folder of folders) {
+    const key = folder.name.trim().toLowerCase();
+    const faces = (folder.category ?? "expressions") === "expressions";
+    const choice = byName.get(key);
+    if (!choice) {
+      byName.set(key, {
+        id: folder.id,
+        name: folder.name,
+        expressions: faces,
+        fullBody: !faces,
+        folderIds: [folder.id],
+      });
+      continue;
+    }
+    choice.folderIds.push(folder.id);
+    if (faces && !choice.expressions) Object.assign(choice, { id: folder.id, name: folder.name, expressions: true });
+    if (!faces) choice.fullBody = true;
+  }
+  return [...byName.values()];
+}
+
 /** The expression or pose a sprite shows: the first token of its label (`happy_talk_01` is `happy`). */
 function spriteGroupKey(sprite: SpriteLike): string {
   return spriteExpressionFacetKey((sprite.label || sprite.expression).replace(/^full_/iu, "")).split("_")[0] ?? "";
