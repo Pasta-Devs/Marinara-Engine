@@ -1,7 +1,11 @@
 // ──────────────────────────────────────────────
 // Routes: Chats
 // ──────────────────────────────────────────────
-import { chatNeedsMessageCount, startChatMessageCountBackfill } from "../services/storage/chat-message-counts.js";
+import {
+  chatNeedsMessageCount,
+  refreshChatMessageCounts,
+  startChatMessageCountBackfill,
+} from "../services/storage/chat-message-counts.js";
 import { readPeekPromptParts, type PeekPromptPart } from "../services/prompt/peek-injected-parts.js";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
@@ -6401,6 +6405,8 @@ export async function chatsRoutes(app: FastifyInstance) {
         ? { lastAutomaticSummaryMessageId: inheritedLastAutomaticSummaryMessageId }
         : {}),
     });
+    // Count the branch now that it knows its fork, so the list never shows it uncounted.
+    await refreshChatMessageCounts(app.db, newChat.id);
     // Fix updatedAt: createMessage sets the chat's updatedAt to each message's
     // (preserved) timestamp, so after the loop the branched chat's updatedAt is
     // the last source message's original time. Reset it to now so the branch

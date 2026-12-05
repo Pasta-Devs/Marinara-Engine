@@ -11,16 +11,16 @@ process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 
-const { default: Fastify } = await import("../../packages/server/node_modules/fastify/fastify.js");
-const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
-const { chats } = await import("../../packages/server/src/db/schema/chats.js");
-const { eq } = await import("../../packages/server/src/db/file-query.js");
-const { chatsRoutes } = await import("../../packages/server/src/routes/chats.routes.js");
-const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
+const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
+const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { chats } = await import("../../../packages/server/src/db/schema/chats.js");
+const { eq } = await import("../../../packages/server/src/db/file-query.js");
+const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
+const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { branchCopiedMessageCount, waitForChatMessageCountBackfill } =
-  await import("../../packages/server/src/services/storage/chat-message-counts.js");
+  await import("../../../packages/server/src/services/storage/chat-message-counts.js");
 const { chatAwaitsMessageCount, chatRowMessageTotal, formatMessageTotal, groupMessageTotals } =
-  await import("../../packages/client/src/lib/chat-message-total.js");
+  await import("../../../packages/client/src/lib/chat-message-total.js");
 
 const db = await getDB();
 const app = Fastify();
@@ -74,11 +74,9 @@ test("the chat list carries each chat's message count and keeps it in step with 
   assert.ok(branchResponse.statusCode < 300, branchResponse.body);
   const branch = branchResponse.json() as { id: string };
   await addMessages(branch.id, 4, "Branch");
-  await app.inject({ url: "/api/chats" });
-  await waitForChatMessageCountBackfill();
   const parentRow = await listRow(chat!.id);
   const branchRow = await listRow(branch.id);
-  assert.equal(branchRow.branchCopiedCount, 5, "the branch copied the five messages up to the fork");
+  assert.equal(branchRow.branchCopiedCount, 5, "the branch is counted when it is made, with no background pass");
   assert.equal(branchRow.messageCount, 9);
   const totals = groupMessageTotals([parentRow, branchRow] as never);
   const groupId = parentRow.groupId as string;
