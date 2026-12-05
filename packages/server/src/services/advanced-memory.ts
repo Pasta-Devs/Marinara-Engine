@@ -654,6 +654,27 @@ function fingerprint(
   ]);
 }
 
+/**
+ * Where a saved checkpoint lands once only some of `source` remains in `messages`: the prefix of `messages` that ends
+ * at the last remaining message at or before it. `remaining` gives a source message's id in `messages`. Branch from
+ * here and deleting messages both move checkpoints with it.
+ */
+function remainingCheckpoint(
+  source: readonly AdvancedMemoryMessage[],
+  messages: readonly AdvancedMemoryMessage[],
+  remaining: (id: string) => string | undefined,
+  id: unknown,
+): AdvancedMemoryMessage[] | undefined {
+  const index = source.findIndex((message) => message.id === id);
+  if (index < 0) return undefined;
+  const original = source
+    .slice(0, index + 1)
+    .filter((message) => remaining(message.id))
+    .at(-1);
+  const copied = original ? remaining(original.id) : undefined;
+  return copied ? messages.slice(0, messages.findIndex((message) => message.id === copied) + 1) : undefined;
+}
+
 function contextStartMessageId(messages: readonly AdvancedMemoryMessage[], audience: string[]): string {
   for (let index = messages.length - 1; index >= 0; index--) {
     const extra = object(messages[index]!.extra);
@@ -6605,6 +6626,156 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
     });
   }
 
+  /**
+   * Deletes messages through `remove`, then prunes this Roleplay chat's memory in place with no model call (#10270), as
+   * Branch from here treats its branch point. A running memory job stops first, as for a reset, so nothing races it.
+   */
+  async function deleteMessages<T>(chatId: string, remove: () => Promise<T>): Promise<T> {
+    const operation = activeOperations.get(chatId);
+    if (
+      (await chats.getById(chatId))?.mode !== "roleplay" ||
+      (!operation && !(await db.count(advancedMemoryRecords, eq(advancedMemoryRecords.chatId, chatId))))
+    )
+      return remove();
+    if (!operation?.resetting) operation?.controller.abort(new Error("Chat messages deleted"));
+    return serialized(chatId, async () => {
+      await operation?.promise.catch(() => undefined);
+      const before = await context(chatId).catch(() => null);
+      const result = await remove();
+      try {
+        if (before) await pruneDeletedMessages(before);
+      } catch (error) {
+        logger.warn(error, "[advanced-memory] Memory was not pruned after messages were deleted in chat %s", chatId);
+      }
+      return result;
+    });
+  }
+
+  /**
+   * A scene left with no message loses every record, so no #0–#0 memory stays behind. A deletion that cuts off the end
+   * of the chat inside a scene reopens that scene up to its last remaining message and drops its summary, excerpts and
+   * recollections; the checkpoints past the new end move back to it. Every other scene keeps its records as they are.
+   */
+  async function pruneDeletedMessages(before: Context) {
+    const { chatId } = before;
+    const after = await context(chatId);
+    const kept = new Set(after.messages.map((message) => message.id));
+    const deleted = new Set(before.messages.flatMap((message) => (kept.has(message.id) ? [] : [message.id])));
+    if (!deleted.size) return;
+    // Raw rows, so a pruned scene's unfinished summary batches go too.
+    const current = (
+      await db
+        .select({ ...advancedMemoryRecords })
+        .from(advancedMemoryRecords)
+        .where(eq(advancedMemoryRecords.chatId, chatId))
+    ).map((row) => readStored(row));
+    const scenes = new Map<string, string[]>();
+    for (const record of current)
+      scenes.set(record.sceneId, [...(scenes.get(record.sceneId) ?? []), ...record.messageIds]);
+    const removedScenes = new Set(
+      [...scenes].flatMap(([sceneId, ids]) =>
+        ids.some((id) => deleted.has(id)) && !ids.some((id) => kept.has(id)) ? [sceneId] : [],
+      ),
+    );
+    const last = after.messages.at(-1);
+    const cut =
+      last && deleted.has(before.messages.at(-1)!.id)
+        ? current.find(
+            (record) =>
+              record.kind === "scene" &&
+              record.id === record.sceneId &&
+              record.messageIds.includes(last.id) &&
+              deleted.has(record.endMessageId) &&
+              recordValid(before, record),
+          )
+        : undefined;
+    let reopened: StoredRecord | undefined;
+    if (cut) {
+      removedScenes.add(cut.sceneId);
+      const start = after.messages.findIndex((message) => cut.messageIds.includes(message.id));
+      const scene = { id: `scene-${after.messages[start]!.id}`, start, end: after.messages.length - 1, closed: false };
+      reopened = buildRecord(after, scene, "scene", [], after.messages.slice(start), "");
+    }
+    const removed = current.filter((record) => removedScenes.has(record.sceneId));
+    const removedIds = new Set(removed.map((record) => record.id));
+    const remaining = (id: string) => (kept.has(id) ? id : undefined);
+    const nextState = (state: Metadata): Metadata => {
+      const next = { ...state };
+      // Scene detection and processing move back only while the messages they covered are unchanged up to there;
+      // otherwise they start over, as on a branch. The scene check needs no saved revision to move.
+      for (const [key, revision, verified] of [
+        ["processedMessageId", "sourceFingerprint", true],
+        ["classifiedMessageId", "classifiedSourceFingerprint", true],
+        ["sceneCheckMessageId", "sceneCheckSourceFingerprint", false],
+      ] as const) {
+        const id = state[key];
+        if (typeof id !== "string" || !deleted.has(id)) continue;
+        delete next[key];
+        delete next[revision];
+        const prefix = remainingCheckpoint(before.messages, after.messages, remaining, id);
+        if (!prefix) continue;
+        const index = before.messages.findIndex((message) => message.id === id);
+        const covered = fingerprint(after, prefix, []);
+        if (!verified) {
+          next[key] = prefix.at(-1)!.id;
+          next[revision] = advancedMemorySourceFingerprint(prefix);
+        } else if (
+          state[revision] === fingerprint(before, before.messages.slice(0, index + 1), []) &&
+          covered === fingerprint(before, before.messages.slice(0, prefix.length), [])
+        ) {
+          next[key] = prefix.at(-1)!.id;
+          next[revision] = covered;
+        }
+      }
+      // A saved start whose message is gone would cut the prompt where no summary covers it, if restored later.
+      const starts = Array.isArray(state.contextStarts) ? state.contextStarts : [];
+      const keptStarts = starts.filter((value) => {
+        const start = object(value);
+        return ![start.messageId, start.sceneStartMessageId, start.manualStartMessageId].some(
+          (id) => typeof id === "string" && deleted.has(id),
+        );
+      });
+      if (keptStarts.length !== starts.length) {
+        next.contextStarts = keptStarts;
+        next.contextStartRevision =
+          (typeof state.contextStartRevision === "number" && Number.isFinite(state.contextStartRevision)
+            ? state.contextStartRevision
+            : 0) + 1;
+      }
+      if (Array.isArray(state.constantSummarySceneIds))
+        next.constantSummarySceneIds = strings(state.constantSummarySceneIds).filter((id) => !removedIds.has(id));
+      if (reopened || removedScenes.has(String(state.activeSceneId))) next.activeSceneId = reopened?.id ?? null;
+      return next;
+    };
+    const state = object(after.metadata.advancedMemoryState);
+    if (!removed.length && hash(nextState(state)) === hash(state)) return;
+    await withChatMetadataPatchQueue(chatId, () =>
+      db.transaction(async (tx) => {
+        for (const record of removed)
+          await tx
+            .delete(advancedMemoryRecords)
+            .where(and(eq(advancedMemoryRecords.chatId, chatId), eq(advancedMemoryRecords.id, record.id)));
+        if (reopened) await tx.insert(advancedMemoryRecords).values(recordRow(reopened));
+        await createChatsStorage(tx).patchMetadata(
+          chatId,
+          (fresh) => {
+            const previous = object(fresh.advancedMemoryState);
+            const next = nextState(previous);
+            return hash(next) === hash(previous) ? {} : { advancedMemoryState: next };
+          },
+          { touchUpdatedAt: false, metadataQueueHeld: true },
+        );
+      }),
+    );
+    logger.info(
+      "[advanced-memory] Pruned %d memory records after %d messages were deleted in chat %s (cut scene reopened: %s)",
+      removed.length,
+      deleted.size,
+      chatId,
+      !!reopened,
+    );
+  }
+
   /** For a swipe's snapshot, also require that no scene it could recall was added or changed since. */
   async function validatePrepared(
     chatId: string,
@@ -6843,16 +7014,8 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
             })),
           ),
         );
-    const checkpoint = (id: unknown) => {
-      const index = source.messages.findIndex((message) => message.id === id);
-      if (index < 0) return undefined;
-      const original = source.messages
-        .slice(0, index + 1)
-        .filter((message) => messageIds.has(message.id))
-        .at(-1);
-      const copied = original ? messageIds.get(original.id) : undefined;
-      return copied ? ctx.messages.slice(0, ctx.messages.findIndex((message) => message.id === copied) + 1) : undefined;
-    };
+    const checkpoint = (id: unknown) =>
+      remainingCheckpoint(source.messages, ctx.messages, (sourceId) => messageIds.get(sourceId), id);
     const verifiedCheckpoint = (id: unknown, revision: unknown) => {
       const index = source.messages.findIndex((message) => message.id === id);
       return unchanged && index >= 0 && revision === fingerprint(source, source.messages.slice(0, index + 1), [])
@@ -7176,6 +7339,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
     getSources,
     updateRecord,
     deleteRecord,
+    deleteMessages,
     validatePrepared,
     exportTransferRecords,
     refreshTransferredRecords,
