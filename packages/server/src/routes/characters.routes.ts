@@ -64,7 +64,11 @@ import {
 import { createCharacterCatalog } from "../services/storage/character-catalog.js";
 import { encodePersonaCreate, encodePersonaUpdate, projectPersona } from "../services/personas/persona-projector.js";
 import { personaWriteFromEncoded } from "../services/personas/persona-card-storage.js";
-import { flatPersonaRow, type PersonaCardRow } from "../services/storage/characters.storage.js";
+import {
+  flatPersonaRow,
+  personaCardRowFromStored,
+  type PersonaCardRow,
+} from "../services/storage/characters.storage.js";
 
 /** The REST contract stays the flat `Persona` until the client reads cards (#10015 D4). */
 function personaApi(row: PersonaCardRow) {
@@ -3110,15 +3114,14 @@ export async function charactersRoutes(app: FastifyInstance) {
             const updated = await storage.updateAvatar(id, copied, { clearCrop: true });
             if (!updated) return null;
             written = true;
-            if (!persona) return updated;
-            const personaCard = await storage.getPersona(id);
-            return personaCard ? personaApi(personaCard) : null;
+            // The answer is built from the committed row, with no second read that could fail after the save.
+            return persona ? personaApi(personaCardRowFromStored(updated)) : updated;
           });
           if (answer) return answer;
           if (!written) await removeUnattachedAvatarFile({ avatarPath });
           return notFound(reply, door.notFound);
         } catch (error) {
-          // A read after the committed write failed: the avatar is saved, so this is no failed upload.
+          // The avatar is saved: never remove the copy or call it a failed upload.
           if (written) throw error;
           // The write is one transaction: when it threw, nothing points at the copy.
           if (avatarPath) await removeUnattachedAvatarFile({ avatarPath });

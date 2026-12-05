@@ -389,7 +389,7 @@ export type PersonaCardWrite = {
 const PERSONA_LIBRARY: CardLibrary = "persona";
 
 /** A persona-library `characters` row as the persona card row. Personas have no active flag on the card. */
-function personaCardRowFromStored(stored: typeof characters.$inferSelect): PersonaCardRow {
+export function personaCardRowFromStored(stored: typeof characters.$inferSelect): PersonaCardRow {
   return {
     id: stored.id,
     data: parseCardData(stored.data),
