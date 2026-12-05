@@ -148,7 +148,18 @@ try {
 }
 
 // ── Built-in self-hosted samplers ──
-assert.equal(takesSelfHostedParameters({ provider: "custom", baseUrl: "https://llm.example.com/v1" }), true);
+// A hosted custom endpoint no longer gets them (Dec 5): only a server on this computer or network, or one marked
+// "Treat as local/custom endpoint".
+assert.equal(takesSelfHostedParameters({ provider: "custom", baseUrl: "https://llm.example.com/v1" }), false);
+assert.equal(takesSelfHostedParameters({ provider: "custom", baseUrl: "http://192.168.1.20:5001/v1" }), true);
+assert.equal(
+  takesSelfHostedParameters({
+    provider: "custom",
+    baseUrl: "https://llm.example.com/v1",
+    treatAsLocalEndpoint: "true",
+  }),
+  true,
+);
 assert.equal(takesSelfHostedParameters({ provider: "openai", baseUrl: "http://localhost:1234/v1" }), true);
 assert.equal(takesSelfHostedParameters({ provider: "openai", baseUrl: "https://api.openai.com/v1" }), false);
 assert.equal(takesSelfHostedParameters({ provider: "anthropic", baseUrl: "http://localhost:8080" }), false);

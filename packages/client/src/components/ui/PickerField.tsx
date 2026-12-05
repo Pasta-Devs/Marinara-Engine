@@ -93,6 +93,15 @@ export type PickerFieldProps = ListTexts & {
   triggerData?: TriggerData;
   disabled?: boolean;
   onChange: (value: string) => void;
+  /**
+   * Opens the list in place under the field, as Chat settings' Connection chooser does, instead of a
+   * popover window: for a field that sits in a panel with the Connection field above it.
+   */
+  inline?: boolean;
+  /** A picture before the trigger's text (the picked item's art), as the Connection field shows its model's icon. */
+  triggerIcon?: ReactNode;
+  /** A second, quieter line under the trigger's text. */
+  triggerDetail?: string;
 };
 
 /** Open state of a field's picker window; closing returns focus to the trigger. Shared with Select. */
@@ -157,8 +166,16 @@ export function PickerField({
   searchLabel,
   emptyLabel,
   noMatchesLabel,
+  inline = false,
+  triggerIcon,
+  triggerDetail,
 }: PickerFieldProps) {
   const { open, triggerRef, close, toggle } = useFieldWindow(disabled);
+  const inlineRef = useRef<HTMLDivElement>(null);
+  // In place, the search takes the focus when the list opens, as the Connection chooser's does.
+  useEffect(() => {
+    if (inline && open) inlineRef.current?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
+  }, [inline, open]);
   const leadingItems = noneLabel === undefined ? undefined : [{ id: "", label: noneLabel, icon: <PickerNoneArt /> }];
   const fallback = noneLabel ?? missingLabel ?? "";
   const selectedLabel = value ? (items.find((item) => item.id === value)?.label ?? missingLabel ?? fallback) : fallback;
@@ -180,30 +197,67 @@ export function PickerField({
         onClick={toggle}
         className={cn(triggerClassName, "flex items-center justify-between gap-2 pr-3 text-left")}
       >
-        <span aria-hidden="true" className="min-w-0 flex-1 truncate">
-          {selectedLabel}
-        </span>
-        <PickerChevron open={open} />
-      </button>
-      {open && (
-        <PickerWindow title={title ?? ariaLabel} anchorRef={triggerRef} onClose={close}>
-          <PickerFolderList
-            items={items}
-            folders={folders ?? []}
-            selectedIds={[value]}
-            leadingItems={leadingItems}
-            onToggle={(id) => {
-              // Re-picking the current choice is no change: callers such as the conversation prompt
-              // reset other state on a change, which the old select never fired for.
-              if (id !== value) onChange(id);
-              close();
-            }}
-            searchLabel={searchLabel}
-            emptyLabel={emptyLabel}
-            noMatchesLabel={noMatchesLabel}
+        {triggerIcon}
+        {triggerDetail !== undefined ? (
+          <span aria-hidden="true" className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate text-xs font-semibold">{selectedLabel}</span>
+            <span className="truncate text-[0.625rem] text-foreground/50">{triggerDetail}</span>
+          </span>
+        ) : (
+          <span aria-hidden="true" className="min-w-0 flex-1 truncate">
+            {selectedLabel}
+          </span>
+        )}
+        {inline ? (
+          <ChevronDown
+            size="0.875rem"
+            aria-hidden="true"
+            className={cn("shrink-0 transition-transform", open && "rotate-180")}
           />
-        </PickerWindow>
-      )}
+        ) : (
+          <PickerChevron open={open} />
+        )}
+      </button>
+      {open &&
+        (() => {
+          const list = (
+            <PickerFolderList
+              items={items}
+              folders={folders ?? []}
+              selectedIds={[value]}
+              leadingItems={leadingItems}
+              onToggle={(id) => {
+                // Re-picking the current choice is no change: callers such as the conversation prompt
+                // reset other state on a change, which the old select never fired for.
+                if (id !== value) onChange(id);
+                close();
+              }}
+              searchLabel={searchLabel}
+              emptyLabel={emptyLabel}
+              noMatchesLabel={noMatchesLabel}
+            />
+          );
+          return inline ? (
+            <div
+              ref={inlineRef}
+              role="group"
+              aria-label={title ?? ariaLabel}
+              data-picker-inline
+              onKeyDown={(event) => {
+                if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+                event.stopPropagation();
+                close();
+              }}
+              className="mt-2 flex max-h-[min(28rem,65dvh)] flex-col overflow-hidden rounded-lg bg-[var(--card)] ring-1 ring-foreground/10 [--mari-chat-existing-bg:var(--card)]"
+            >
+              {list}
+            </div>
+          ) : (
+            <PickerWindow title={title ?? ariaLabel} anchorRef={triggerRef} onClose={close}>
+              {list}
+            </PickerWindow>
+          );
+        })()}
     </>
   );
 }

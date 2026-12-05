@@ -374,6 +374,7 @@ export function AdvancedParametersSection({
           provider={filterProvider}
           model={filterModel}
           baseUrl={filterBaseUrl}
+          treatAsLocalEndpoint={generationConn?.treatAsLocalEndpoint}
           modelCapabilities={connectionModelCapabilities}
           enabledParametersFallback={STRICT_CONNECTION_PARAMETER_SEND_DEFAULTS}
           onChange={setParameters}

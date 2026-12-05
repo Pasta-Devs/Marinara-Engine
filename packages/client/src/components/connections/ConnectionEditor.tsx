@@ -4376,6 +4376,7 @@ export function ConnectionEditor({
                     provider={localProvider}
                     model={localModel}
                     baseUrl={localBaseUrl}
+                    treatAsLocalEndpoint={localTreatAsLocalEndpoint}
                     modelCapabilities={selectedModelCapabilities}
                     value={localDefaultParameters}
                     showServiceTier={localProvider === "openrouter" || localProvider === "nanogpt"}

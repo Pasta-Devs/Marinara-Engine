@@ -295,11 +295,15 @@ export function readFloatingWindowBounds(): WindowBounds {
     )
     .find((rect) => rect.width > 1 && rect.height > 1);
   const bottom = Math.min(window.innerHeight, area?.bottom ?? window.innerHeight) - WINDOW_MARGIN_PX;
+  // Against a sidebar a window may sit flush (no strip of chat between it and the Library or Chats pane);
+  // the margin stays at the screen's own edges.
+  const areaLeft = Math.max(0, area?.left ?? 0);
+  const areaRight = Math.min(window.innerWidth, area?.right ?? window.innerWidth);
   return {
-    left: Math.max(0, area?.left ?? 0) + WINDOW_MARGIN_PX,
+    left: areaLeft + (areaLeft > 1 ? 0 : WINDOW_MARGIN_PX),
     top:
       Math.max(0, topBarBottom() ?? 0, area?.top ?? 0, ...topObstacles.map((rect) => rect.bottom)) + WINDOW_MARGIN_PX,
-    right: Math.min(window.innerWidth, area?.right ?? window.innerWidth) - WINDOW_MARGIN_PX,
+    right: areaRight - (areaRight < window.innerWidth - 1 ? 0 : WINDOW_MARGIN_PX),
     bottom: Math.min(bottom, (composer?.top ?? Infinity) - WINDOW_MARGIN_PX),
     ...(composer && {
       besideComposer: { left: composer.left - WINDOW_MARGIN_PX, right: composer.right + WINDOW_MARGIN_PX, bottom },

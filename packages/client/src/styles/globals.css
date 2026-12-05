@@ -1181,8 +1181,10 @@
      in the window. It belongs to the corner handle, so dragging it resizes. Locked windows have none. */
   .mari-window__resize-grip {
     position: absolute;
-    right: -2px;
-    bottom: -2px;
+    /* Inside the window's corner: a window flush with a sidebar or the screen's bottom keeps the whole cue
+       on screen instead of a cut-off box poking past its edge. */
+    right: calc(var(--mari-window-resize-hit) + 1px);
+    bottom: calc(var(--mari-window-resize-hit) + 1px);
     display: flex;
     width: 1.5rem;
     height: 1.5rem;

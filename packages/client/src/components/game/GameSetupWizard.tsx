@@ -264,6 +264,7 @@ interface WizardConnection {
   model?: string;
   provider?: string;
   baseUrl?: string | null;
+  treatAsLocalEndpoint?: boolean | string;
   imageService?: string | null;
   videoService?: string | null;
   audioSource?: string | null;
@@ -2344,6 +2345,7 @@ export function GameSetupWizard({
                     provider={selectedGmConnection?.provider ?? null}
                     model={selectedGmConnection?.model ?? null}
                     baseUrl={typeof selectedGmConnection?.baseUrl === "string" ? selectedGmConnection.baseUrl : null}
+                    treatAsLocalEndpoint={selectedGmConnection?.treatAsLocalEndpoint}
                     modelCapabilities={gmModelCapabilities}
                     onChange={setGenerationParameters}
                   />
@@ -4642,6 +4644,7 @@ export function GameSetupWizard({
             provider={selectedGmConnection?.provider ?? null}
             model={selectedGmConnection?.model ?? null}
             baseUrl={typeof selectedGmConnection?.baseUrl === "string" ? selectedGmConnection.baseUrl : null}
+            treatAsLocalEndpoint={selectedGmConnection?.treatAsLocalEndpoint}
             modelCapabilities={gmModelCapabilities}
             onChange={setGenerationParameters}
           />

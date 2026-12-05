@@ -543,7 +543,11 @@
 /* Round 6: every remaining size under 14px in the overhaul's own sheets (generated from
    overhaul.css and overhaul-mobile.css), the Home widgets and the app's other small Tailwind
    sizes take the floor too. */
-:root[data-mari-min-ui-text] .ov-cs.ov-cs [data-chat-settings-model-field] > button > :first-child:not(.flex-col),
+:root[data-mari-min-ui-text]
+  .ov-cs.ov-cs
+  :is([data-chat-settings-model-field], [data-chat-settings-preset-field])
+  > button
+  > :first-child:not(.flex-col),
 :root[data-mari-min-ui-text] .ov-dl__mode,
 :root[data-mari-min-ui-text] .ov-add-list__row > :first-child {
   font-size: max(0.5625rem, var(--mari-min-ui-text));
@@ -599,7 +603,12 @@
 :root[data-mari-min-ui-text] .ov-cs.ov-cs .mari-drawer__body .mari-chrome-control,
 :root[data-mari-min-ui-text] .ov-cs.ov-cs .mari-drawer__body .mari-editor-action,
 :root[data-mari-min-ui-text] .ov-cs.ov-cs .mari-drawer__body button.border-dashed,
-:root[data-mari-min-ui-text] .ov-cs.ov-cs [data-chat-settings-model-field] > button > .flex-col > span:last-child,
+:root[data-mari-min-ui-text]
+  .ov-cs.ov-cs
+  :is([data-chat-settings-model-field], [data-chat-settings-preset-field])
+  > button
+  > .flex-col
+  > span:last-child,
 :root[data-mari-min-ui-text] .ov-vw__label,
 :root[data-mari-min-ui-text] .ov-vw__label small,
 :root[data-mari-min-ui-text] .ov-vw__ghead small,
@@ -715,7 +724,12 @@
   .mari-drawer__body
   .justify-between:has(input[type="checkbox"])
   > span:first-child,
-:root[data-mari-min-ui-text] .ov-cs.ov-cs [data-chat-settings-model-field] > button > .flex-col > span:first-child,
+:root[data-mari-min-ui-text]
+  .ov-cs.ov-cs
+  :is([data-chat-settings-model-field], [data-chat-settings-preset-field])
+  > button
+  > .flex-col
+  > span:first-child,
 :root[data-mari-min-ui-text] .ov-vw__crumb,
 :root[data-mari-min-ui-text] .ov-vw__num,
 :root[data-mari-min-ui-text] .ov-lv__left .mari-editor-toolbar button,
@@ -930,6 +944,12 @@
   .mari-drawer[data-chat-settings-section="connection"]
   .mari-drawer__body
   [data-chat-settings-model-field]
+  > button[type="button"][aria-expanded],
+:root[data-mari-min-ui-text]
+  .ov-cs.ov-cs.ov-cs.ov-cs.ov-cs
+  .mari-drawer[data-chat-settings-section="prompt-preset"]
+  .mari-drawer__body
+  [data-chat-settings-preset-field]
   > button[type="button"][aria-expanded],
 :root[data-mari-min-ui-text] .ov-vw__tools button,
 :root[data-mari-min-ui-text] .ov-vw__search input,

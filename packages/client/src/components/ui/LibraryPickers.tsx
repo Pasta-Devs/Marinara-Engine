@@ -109,6 +109,12 @@ type LibraryFieldProps = {
   triggerClassName: string;
   disabled?: boolean;
   onChange: (value: string) => void;
+  /** Chat settings: the list opens in place and the trigger shows the picked item's art, like the Connection field. */
+  inline?: boolean;
+  /** The picked item's art before the trigger's text, as the Connection field shows its model's icon. */
+  triggerArt?: boolean;
+  /** A second line under the trigger's text (with `inline`). */
+  triggerDetail?: string;
 };
 
 // A single-pick library field: PickerField over the panel's folders, with a None row and each
@@ -139,9 +145,19 @@ function LibraryPickerField({
     [source, kind],
   );
 
+  const picked = rest.value ? source.find((item) => item.id === rest.value) : undefined;
+  const { triggerArt, ...fieldProps } = rest;
+  const triggerIcon = triggerArt ? (
+    <LibraryArt
+      src={picked ? (kind === "preset" ? resolvePresetArtwork(picked) : (picked.imagePath ?? null)) : null}
+      kind={kind}
+      className="h-9 w-9 shrink-0 rounded-xl"
+    />
+  ) : undefined;
   return (
     <PickerField
-      {...rest}
+      {...fieldProps}
+      triggerIcon={triggerIcon}
       items={items}
       folders={folders}
       noneLabel={noneLabel ?? t("ui.game.gamesurfacecomponent.none")}

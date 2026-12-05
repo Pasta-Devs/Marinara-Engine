@@ -3,14 +3,16 @@ import { AlertTriangle, ChevronDown, FileText, Layers, ListChecks } from "lucide
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { cn } from "../../../lib/utils";
 import { useUIStore } from "../../../stores/ui.store";
+import { useOverhaulMobile } from "../../../stores/overhaul.store";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 import { PresetPickerField, type LibraryPreset } from "../../../components/ui/LibraryPickers";
 
 type PromptPresetOption = LibraryPreset;
 
 // The native select's look (mari-preset-native-select gives the chrome field colours), on the picker's trigger.
+// The same field as Connection's above it (ConnectionSection): tile, name and a quiet second line, opening in place.
 const PROMPT_PRESET_TRIGGER_CLASS =
-  "mari-preset-native-select w-full min-w-0 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-transparent transition-shadow focus-visible:ring-[var(--primary)]/40";
+  "mari-preset-native-select flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-lg bg-foreground/5 px-2.5 py-2 text-left text-[var(--foreground)] outline-none ring-1 ring-foreground/10 transition-shadow focus-visible:ring-foreground/25";
 const QUICK_PRESET_EDITOR_SECTION_ID = "prompt-preset-editor";
 export const PRESET_STORY_CHOICES_SECTION_ID = "prompt-preset-story-choices";
 
@@ -44,6 +46,8 @@ export function PromptPresetSection({
     (state) => state.chatSettingsExpandedSections[QUICK_PRESET_EDITOR_SECTION_ID] ?? false,
   );
   const setSectionExpanded = useUIStore((state) => state.setChatSettingsSectionExpanded);
+  // On a phone or tablet the picker is a value at the end of the row: its list opens as a sheet, not in place.
+  const overhaulMobile = useOverhaulMobile();
 
   return (
     <ChatSettingsSection
@@ -55,13 +59,24 @@ export function PromptPresetSection({
       mobileInline={!promptPresetId && !showLorebookMarkerWarning && !showChatHistoryMarkerWarning}
       help={localizeUi("ui.chatSettings.promptpresetsection.presetsControlHowTheSystemPromptIsStructuredAnd")}
     >
-      <PresetPickerField
-        value={promptPresetId ?? ""}
-        presets={presets}
-        ariaLabel={localizeUi("ui.chatSettings.conversationpromptsection.promptPreset")}
-        triggerClassName={PROMPT_PRESET_TRIGGER_CLASS}
-        onChange={(value) => onPromptPresetChange(value || null)}
-      />
+      <div data-chat-settings-preset-field>
+        <PresetPickerField
+          value={promptPresetId ?? ""}
+          presets={presets}
+          ariaLabel={localizeUi("ui.chatSettings.conversationpromptsection.promptPreset")}
+          triggerClassName={PROMPT_PRESET_TRIGGER_CLASS}
+          inline={!overhaulMobile}
+          triggerArt
+          triggerDetail={
+            overhaulMobile
+              ? undefined
+              : promptPresetId
+                ? localizeUi("ui.chatSettings.promptpresetsection.chosenForThisChat")
+                : localizeUi("ui.chatSettings.promptpresetsection.noPresetDetail")
+          }
+          onChange={(value) => onPromptPresetChange(value || null)}
+        />
+      </div>
       {showChatHistoryMarkerWarning && (
         <div
           role="note"

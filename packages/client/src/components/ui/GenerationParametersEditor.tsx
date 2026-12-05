@@ -313,6 +313,7 @@ export function GenerationParametersFields({
   provider,
   model,
   baseUrl,
+  treatAsLocalEndpoint,
   modelCapabilities,
   enabledParametersFallback = LEGACY_PARAMETER_SEND_DEFAULTS,
   modelNote,
@@ -330,6 +331,8 @@ export function GenerationParametersFields({
   provider?: string | null;
   model?: string | null;
   baseUrl?: string | null;
+  /** The connection's "Treat as local/custom endpoint" switch: a server of your own gets its samplers wherever it is. */
+  treatAsLocalEndpoint?: unknown;
   modelCapabilities?: ModelParameterCapabilities | null;
   enabledParametersFallback?: GenerationParameterSendMap;
   /** One short line on which model these settings are for (Chat settings: "Uses your Main model, …"). */
@@ -369,10 +372,10 @@ export function GenerationParametersFields({
       </p>
     ) : null;
   const { data: ownDefinitions = [] } = useCustomGenerationParameters();
-  // A custom endpoint or your own server also gets the built-in self-hosted samplers, each off until turned on.
+  // A server on this computer or network (or marked "Treat as local") also gets the self-hosted samplers, each off until turned on.
   const managedDefinitions = definitionsForConnection(
     ownDefinitions,
-    !!provider && takesSelfHostedParameters({ provider, baseUrl }),
+    !!provider && takesSelfHostedParameters({ provider, baseUrl, treatAsLocalEndpoint }),
   );
   const context = {
     provider,
@@ -438,7 +441,7 @@ export function GenerationParametersFields({
     onResetKey && ownKeys?.has(key) ? () => onResetKey(key) : undefined;
   // A server you run yourself falls back to its own, often short, limit when no max_tokens is sent.
   const maxTokensOffNote =
-    provider && takesSelfHostedParameters({ provider, baseUrl })
+    provider && takesSelfHostedParameters({ provider, baseUrl, treatAsLocalEndpoint })
       ? localizeUi("generationParameters.maxTokens.notSentLocal")
       : undefined;
   const showSamplingGrid = show("temperature") || show("maxTokens") || show("topP") || show("topK") || showMinP;
@@ -629,7 +632,9 @@ export function GenerationParametersFields({
         </div>
       )}
       {show("customParameters") && managedControls.length > 0 && (
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 @[64rem]:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))]">{managedControls.map(managedControl)}</div>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 @[64rem]:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))]">
+          {managedControls.map(managedControl)}
+        </div>
       )}
       {show("customParameters") && selfHostedControls.length > 0 && (
         <div data-self-hosted-parameters="">

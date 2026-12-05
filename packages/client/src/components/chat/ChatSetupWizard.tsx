@@ -683,7 +683,13 @@ function SetupGenerationParametersPanel({
   enabled: boolean;
   value: EditableGenerationParameters;
   /** The selected connection; its provider and model decide which settings are offered. */
-  connection: { id?: string | null; provider?: string | null; model?: string | null; baseUrl?: unknown } | null;
+  connection: {
+    id?: string | null;
+    provider?: string | null;
+    model?: string | null;
+    baseUrl?: unknown;
+    treatAsLocalEndpoint?: unknown;
+  } | null;
   onEnabledChange: (enabled: boolean) => void;
   onChange: (next: EditableGenerationParameters) => void;
 }) {
@@ -720,6 +726,7 @@ function SetupGenerationParametersPanel({
             provider={connection?.provider ?? null}
             model={connection?.model ?? null}
             baseUrl={typeof connection?.baseUrl === "string" ? connection.baseUrl : null}
+            treatAsLocalEndpoint={connection?.treatAsLocalEndpoint}
             modelCapabilities={modelCapabilities}
             onChange={onChange}
           />
@@ -1628,7 +1635,6 @@ function ConversationQuickSetup({
     startChattingRef.current = handleStartChatting;
   }, [handleStartChatting]);
 
-
   const validationContent =
     isLast && metadata.multiplayerSetup !== true && (missingSetup.connection || missingSetup.characters) ? (
       <div className="mb-3 space-y-2 rounded-lg border border-[var(--border)] bg-[var(--secondary)]/55 px-3 py-2.5">
@@ -1874,7 +1880,9 @@ function ConversationQuickSetup({
                 <Dices size="0.875rem" />
               </div>
               <div className="min-w-0 flex-1">
-                <span className="block truncate text-xs">{localizeUi("ui.chat.conversationquicksetup.addRandomCharacter")}</span>
+                <span className="block truncate text-xs">
+                  {localizeUi("ui.chat.conversationquicksetup.addRandomCharacter")}
+                </span>
                 <span className="block truncate text-[0.625rem] text-[var(--muted-foreground)]">
                   {localizeUi("ui.chat.conversationquicksetup.randomCharacterHint")}
                 </span>
@@ -3254,7 +3262,9 @@ function RoleplaySetupWizard({
                   <Dices size="0.8125rem" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <span className="block truncate text-xs">{localizeUi("ui.chat.conversationquicksetup.addRandomCharacter")}</span>
+                  <span className="block truncate text-xs">
+                    {localizeUi("ui.chat.conversationquicksetup.addRandomCharacter")}
+                  </span>
                   <span className="block truncate text-[0.625rem] italic text-[var(--muted-foreground)]">
                     {localizeUi("ui.chat.conversationquicksetup.randomCharacterHint")}
                   </span>

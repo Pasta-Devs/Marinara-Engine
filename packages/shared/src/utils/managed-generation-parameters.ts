@@ -119,7 +119,8 @@ const selfHosted = (
 
 /**
  * Samplers that servers you run yourself (llama.cpp, KoboldCpp, TabbyAPI, text-generation-webui, vLLM) take beside
- * the OpenAI ones. They show only for a custom endpoint or a server on this computer or network, and each is off
+ * the OpenAI ones. They show only for a server on this computer or network (or one marked "Treat as local/custom
+ * endpoint"), never for a hosted service, and each is off
  * (not sent) until it is turned on. The English names are the fallback; the editor shows localized ones.
  */
 export const SELF_HOSTED_PARAMETER_DEFINITIONS: readonly ManagedGenerationParameterDefinition[] = [
@@ -137,15 +138,18 @@ export const SELF_HOSTED_PARAMETER_DEFINITIONS: readonly ManagedGenerationParame
   selfHosted("smoothing_factor", "Smoothing factor", 0, 10, 0.05, 0.3),
 ];
 
-/** Whether a connection gets the self-hosted samplers: a custom endpoint, or OpenAI pointed at your own server. */
+/**
+ * Whether a connection gets the self-hosted samplers: a custom or OpenAI-compatible connection pointed at a server on
+ * this computer or network, or marked "Treat as local/custom endpoint" (a server of your own somewhere else). A hosted
+ * custom endpoint does not: its long list of samplers it mostly ignores hid the settings that matter (Dec 5).
+ */
 export function takesSelfHostedParameters(connection: {
   provider?: string | null;
   baseUrl?: string | null;
   treatAsLocalEndpoint?: unknown;
 }): boolean {
-  if (connection.provider === "custom") return true;
   return (
-    connection.provider === "openai" &&
+    (connection.provider === "custom" || connection.provider === "openai") &&
     (isLocalServerAddress(connection.baseUrl) ||
       connection.treatAsLocalEndpoint === true ||
       connection.treatAsLocalEndpoint === "true")
