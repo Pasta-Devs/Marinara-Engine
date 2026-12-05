@@ -105,7 +105,7 @@ async function showField(page: Page, owner: Owner, field: Field) {
   // Most fields share a section, so only change section when this one is out of sight.
   const label = FIELDS.find(([key]) => key === field)![1];
   if (await fieldInput(page.locator(".mari-editor-shell"), label).isVisible()) return;
-  if (field === "appearance") await openEditorSection(page, "Appearance & colors");
+  if (field === "appearance") await openEditorSection(page, "Appearance");
   else if (field === "mes_example") await showGreetings(page, owner);
   else await openEditorSection(page, "Personality & story");
 }

@@ -4671,7 +4671,7 @@ test("Character and Persona avatar actions stay separated and visually balanced"
       /mari-editor-action--accent/u,
     );
 
-    await openEditorSection(page, "Appearance & colors");
+    await openEditorSection(page, "Colors");
     await expect(editor.getByRole("button", { name: "Extract Colors from Avatar", exact: true })).toHaveClass(
       /mari-editor-action--accent/u,
     );
@@ -5644,7 +5644,7 @@ test("expanded character editors keep native keyboard and quote caret behavior",
     await clickTopbarPanel(page, "characters");
     await page.getByText(characterName, { exact: true }).first().click();
 
-    await openEditorSection(page, "Conversation & voice");
+    await openEditorSection(page, "Conversation");
 
     const fields = page.locator('[data-component="ConvoProfileFields"]');
     await expect(fields.getByText("About Me", { exact: true })).toBeVisible();

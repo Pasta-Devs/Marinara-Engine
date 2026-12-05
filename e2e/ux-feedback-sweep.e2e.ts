@@ -268,9 +268,8 @@ test("UX sweep: Character Voice names a same-name card's voice and keeps typing 
     await page.goto("/");
     await openEditor(page, "Character", auId);
     const editor = page.locator(".mari-editor-shell");
-    // Voice sits inside Conversation since the editors show one section at a time.
-    await openEditorSection(page, "Conversation & voice");
-    const input = editor.locator('[data-editor-subsection="voice"]').getByTestId("character-voice-input");
+    await openEditorSection(page, "Voice");
+    const input = editor.locator('[data-editor-section="voice"]').getByTestId("character-voice-input");
     // Without a voice of its own, the copy speaks with the original card's voice, so it must not say "Default voice".
     await expect(input).toHaveAttribute("placeholder", "echo (from a card with a matching name)");
 

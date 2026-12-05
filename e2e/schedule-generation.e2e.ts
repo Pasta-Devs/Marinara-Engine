@@ -341,7 +341,7 @@ test("Character card schedules explain missing connections and allow manual edit
     // The editor holds its opening section in place while lazy sections grow, until the user touches it
     // (use-editor-sections.ts). A click's own scroll is no touch, so on WebKit each grown section scrolled the
     // form back to the top before the click landed; touch it first, as a user scrolling down does.
-    await openEditorSection(page, "Conversation & voice");
+    await openEditorSection(page, "Conversation");
     await page.locator(".mari-editor-content").filter({ visible: true }).dispatchEvent("pointerdown");
     await page.getByRole("button", { name: "Create schedule", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: `Edit ${name} Schedule`, exact: true });

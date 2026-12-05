@@ -60,7 +60,7 @@ async function openCard(page: Page, owner: Owner, id: string) {
   await expect(
     editor.getByPlaceholder(owner === "character" ? "Character name" : "Persona name", { exact: true }).first(),
   ).toHaveValue(saved.name);
-  await openEditorSection(page, "Appearance & colors");
+  await openEditorSection(page, "Appearance");
   const appearance = editor.locator(`#${owner}-card-appearance`);
   await appearance.scrollIntoViewIfNeeded();
   return { editor, appearance };
