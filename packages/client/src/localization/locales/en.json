@@ -8005,7 +8005,7 @@
   "settings.controls.continueAddsNewline.label": "Add a new line before /continue text",
   "settings.controls.conversationBackgroundImageOpacity.help": "Changes how strongly the image shows in Conversation chats. The gradient still tints the image.",
   "settings.controls.conversationBackgroundImageOpacity.label": "Conversation background image opacity",
-  "settings.controls.conversationGradient.help": "Sets the two background colors for Conversation chats. Dark and Light have separate gradients.",
+  "settings.controls.conversationGradient.help": "Sets the two background colors for Conversation chats. Dark and light mode have separate gradients.",
   "settings.controls.conversationGradient.label": "Conversation gradient",
   "settings.controls.convertLatex.help": "Turns common model-written LaTeX commands like \\rightarrow, \\neq, \\times, and \\alpha into regular symbols while leaving code snippets alone. This is display-only; saved messages keep their original text.",
   "settings.controls.convertLatex.label": "Convert LaTeX symbols",

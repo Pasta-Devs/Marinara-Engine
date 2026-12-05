@@ -15,7 +15,7 @@ Looking for something else?
 2. Select the **Appearance** tab.
 3. Choose a topic, or select **All settings**.
 
-The topics are **App Style**, **Theme Library**, **Text & Scale**, **Conversation Presentation**, **Tracker Panel**, **Roleplay Presentation**, **Game Presentation**, **Atmosphere** and **Backgrounds**.
+The topics are **App Style**, **Theme Library**, **Text & Scale**, **Tracker Panel**, **Conversation Presentation**, **Roleplay Presentation**, **Game Presentation**, **Atmosphere** and **Backgrounds**.
 
 To start over, click **Reset Appearance** at the top of **App Style**. It resets the whole tab to Marinara defaults, clears the current chat's background, and turns off any active theme from the Theme Library.
 

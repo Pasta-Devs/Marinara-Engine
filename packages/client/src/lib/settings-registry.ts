@@ -143,7 +143,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "chat-display",
     labelKey: "settings.controls.conversationGradient.label",
     label: "Conversation gradient",
-    description: "Sets the two background colors for Conversation chats. Dark and Light have separate gradients.",
+    description: "Sets the two background colors for Conversation chats. Dark and light mode have separate gradients.",
     descriptionKey: "settings.controls.conversationGradient.help",
     aliases: [
       "Conversation Theme",

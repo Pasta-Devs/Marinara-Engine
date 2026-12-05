@@ -239,18 +239,18 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     ],
   },
   {
-    id: "chat-display",
-    tab: "appearance",
-    label: "Conversation Presentation",
-    description: "Conversation layout, avatars, swipe controls, and backgrounds.",
-    aliases: ["Conversation Display", "chat", "conversation", "messages", "timestamps", "token", "model", "grouping"],
-  },
-  {
     id: "roleplay-tracker",
     tab: "appearance",
     label: "Tracker Panel",
     description: "Roleplay HUD tracker panel, card layout, and tracker portrait behavior.",
     aliases: ["roleplay", "tracker", "hud", "cards", "thoughts", "temperature", "portrait"],
+  },
+  {
+    id: "chat-display",
+    tab: "appearance",
+    label: "Conversation Presentation",
+    description: "Conversation layout, avatars, swipe controls, and backgrounds.",
+    aliases: ["Conversation Display", "chat", "conversation", "messages", "timestamps", "token", "model", "grouping"],
   },
   {
     id: "roleplay-messages",
