@@ -2,14 +2,14 @@
 
 The background library holds images you upload and pick by hand to sit behind your chat. For the **Background** agent that picks a backdrop for you each turn, see [Roleplay Backgrounds](../roleplay/backgrounds.md). For AI-generated backgrounds made from the Gallery, see [Scene Backgrounds and the Gallery](../media/scene-backgrounds.md).
 
-A chat background shows in all chat modes. In Conversation chats, the gradient from **Conversation Theme** stays over the image, and **Conversation background image opacity** sets how strongly the image shows. See [Appearance Settings](appearance-settings.md).
+A chat background shows in all chat modes. In Conversation chats, **Conversation gradient** tints the image, and **Conversation background image opacity** sets how strongly the image shows. See [Appearance Settings](appearance-settings.md).
 
 ## Change the background of a chat
 
 Before you start: open the chat you want to change. The background you pick applies to that chat.
 
-1. Open **Settings**, then **Appearance**, then the **App** button.
-2. In **Backgrounds**, tap **Browse library**.
+1. Open **Settings → Appearance → Backgrounds**.
+2. Tap **Browse library**.
 3. Tap a picture. It becomes this chat's background, and the window closes.
 
 To use your own image, import it first (see [Import a background](#import-a-background)).
@@ -17,10 +17,10 @@ To use your own image, import it first (see [Import a background](#import-a-back
 ## Where to find backgrounds
 
 1. Open **Settings**.
-2. Select the **Appearance** tab, then the **App** button.
-3. Find the **Backgrounds** section.
+2. Select **Appearance**.
+3. Select **Backgrounds**.
 
-It has the **Chat Background** picker, the **Background Blur** slider, and the **Conversation background image opacity** and **Chat List Backgrounds** controls (see [Appearance Settings](appearance-settings.md)).
+It has the **Chat Background** picker, the **Background Blur** slider, and the **Conversation background image opacity**, **Conversation gradient**, and **Chat List Backgrounds** controls (see [Appearance Settings](appearance-settings.md)).
 
 The picker shows a preview of the current background, or **Default background** when none is chosen. Under it, up to three **Recent** backgrounds are one tap away. Click **Browse library** to open the **Background Library** window.
 

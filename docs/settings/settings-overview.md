@@ -24,7 +24,7 @@ The panel has six tabs. Choose a topic within a tab, or select **All settings** 
 ### What each tab holds
 
 - **General**: **App Behavior**, **Search and Professor Mari**, **Notifications**, **Responses** and **Input & Editing**.
-- **Appearance**: ten topics covering app style, themes, text, each chat mode and backgrounds. See [Appearance Settings](../appearance/appearance-settings.md).
+- **Appearance**: nine topics covering app style, themes, text, each chat mode and backgrounds. See [Appearance Settings](../appearance/appearance-settings.md).
 - **Images & Video**: **Overall Generations**, **Image Generation**, **Video Generation** and **Prompt Overrides**. These controls are available without Illustrator installed.
 - **Addons**: **Revision history** and **Personal Extensions**, with **External Extensions** when unlocked. See [Personal Extensions](../extending/personal-extensions.md).
 - **Data**: **Backup & Restore**, **Game Assets**, **SillyTavern Import**, and **Storage Optimization**. See [Backup and Restore](../data/backup-and-restore.md).

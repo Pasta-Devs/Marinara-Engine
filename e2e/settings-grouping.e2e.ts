@@ -29,6 +29,7 @@ test("Moved settings retain their controls and old section destinations", async 
   expect(SETTINGS_SECTION_BY_ID.get("text-rules")?.id).toBe("text-scale");
   expect(SETTINGS_SECTION_BY_ID.get("game-playback")?.id).toBe("game-presentation");
   expect(SETTINGS_SECTION_BY_ID.get("profile-marinara")?.id).toBe("backup-export");
+  expect(SETTINGS_SECTION_BY_ID.get("conversation-theme")?.id).toBe("chat-backgrounds");
   await page.goto("/");
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.getByRole("tab", { name: "General", exact: true }).click();
@@ -224,6 +225,8 @@ test("Settings search focuses each field, including an anchor on the field itsel
     ["Google Fonts", "google-fonts", "input"],
     ["Background Blur", "background-blur", "input"],
     ["Conversation background image opacity", "conversation-background-image-opacity", "input"],
+    ["Conversation gradient", "conversation-gradient", "button[aria-pressed]"],
+    ["Conversation Theme", "conversation-gradient", "button[aria-pressed]"],
     ["Speech-to-text", "speech-to-text", '[role="switch"]'],
   ] as const) {
     await search.fill(query);
