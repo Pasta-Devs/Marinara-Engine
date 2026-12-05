@@ -6,7 +6,7 @@ import type { FastifyInstance } from "fastify";
 import { createThemeSchema, setActiveThemeSchema, updateThemeSchema } from "@marinara-engine/shared";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { createThemesStorage } from "../services/storage/themes.storage.js";
-import { isStarterThemeId, STARTER_THEME_PREFIX } from "../services/storage/starter-themes.js";
+import { isStarterThemeId } from "../services/storage/starter-themes.js";
 import {
   downloadGalleryTheme,
   fetchThemeGallery,
@@ -14,54 +14,14 @@ import {
 } from "../services/themes/theme-gallery.service.js";
 import { logger } from "../lib/logger.js";
 
-function hasTemplates(meta: unknown): boolean {
-  const templates = (meta as { templates?: unknown } | null | undefined)?.templates;
-  if (!templates || typeof templates !== "object") return false;
-  return Object.values(templates as Record<string, unknown>).some((value) =>
-    typeof value === "string" ? value.trim().length > 0 : value != null,
-  );
-}
-
 const STARTER_READ_ONLY = "Starter themes are read-only. Clone it to make your own copy.";
 import { notFound } from "../utils/not-found.js";
 
 export async function themesRoutes(app: FastifyInstance) {
   const storage = createThemesStorage(app.db);
 
-  // Starter themes are read-only copies of the gallery, so a newer gallery version replaces them without asking.
-  // Otherwise an install keeps an old copy (and its old fixes) until someone opens the gallery and presses Update.
-  const updateInstalledStarters = async () => {
-    const starters = (await storage.list()).filter((theme) => isStarterThemeId(theme.id));
-    if (!starters.length) return;
-    const { entries } = await fetchThemeGallery(true);
-    for (const theme of starters) {
-      const entry = entries.find((item) => `${STARTER_THEME_PREFIX}${item.id}` === theme.id);
-      if (!entry?.version || theme.meta?.version === entry.version) continue;
-      try {
-        const update = await downloadGalleryTheme(entry.id);
-        // An update that brings HTML templates the installed copy didn't have waits for someone to press
-        // Update in the gallery: new kinds of content are never added to an install in the background.
-        if (hasTemplates(update.meta) && !hasTemplates(theme.meta)) {
-          logger.info(
-            `[themes] Starter theme ${entry.id} ${entry.version} adds HTML templates; left for a manual update`,
-          );
-          continue;
-        }
-        // The gallery's version is the one compared next time: a package that doesn't name its own would otherwise be
-        // downloaded again on every check.
-        await storage.saveStarter({ ...update, meta: { ...update.meta, version: entry.version } });
-        logger.info(`[themes] Updated starter theme ${entry.id} to ${entry.version}`);
-      } catch (error) {
-        logger.warn(error, `[themes] Could not update starter theme ${entry.id}`);
-      }
-    }
-  };
-  if (process.env.NODE_ENV !== "test") {
-    const run = () =>
-      void updateInstalledStarters().catch((error) => logger.debug(error, "[themes] Starter update skipped"));
-    setTimeout(run, 10_000).unref();
-    setInterval(run, 6 * 60 * 60 * 1000).unref();
-  }
+  // A starter theme changes only when someone presses Update in the gallery (which shows Update when the gallery has
+  // a newer version): nothing is downloaded or replaced in the background, the theme in use included.
 
   // Themes carry their pictures (several MB with a few installed). An ETag lets a browser that already holds
   // this exact list get a 304 instead of the whole body on each app start; "no-cache" still asks every time,
