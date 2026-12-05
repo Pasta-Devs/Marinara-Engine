@@ -497,6 +497,47 @@ test("persona avatar removal progress belongs to the active editor session", asy
   }
 });
 
+test("character picture band is locked while its avatar uploads, as for personas", async ({ page, request }) => {
+  let releaseUpload = () => {};
+  const pendingUpload = new Promise<void>((resolve) => {
+    releaseUpload = resolve;
+  });
+  const id = await create(request, "character", { data: { name: "Upload lock" } });
+  try {
+    await prepare(page);
+    const editor = await open(page, "character", id);
+    await expect(editor.locator(".mari-editor-title-input")).toHaveValue("Upload lock");
+    await page.route(`**${paths.character}/${id}/avatar`, async (route) => {
+      if (route.request().method() === "POST") await pendingUpload;
+      await route.continue();
+    });
+    const band = editor.locator('[data-editor-section="metadata"] fieldset');
+    await expect(band).toHaveCount(1);
+    // A fieldset is not a form control to Playwright, so its own disabled state is read from the DOM.
+    const bandDisabled = () => band.evaluate((element) => (element as HTMLFieldSetElement).disabled);
+    expect(await bandDisabled()).toBe(false);
+    await editor
+      .locator('input[type="file"][accept="image/*"]')
+      .first()
+      .setInputFiles({
+        name: "avatar.png",
+        mimeType: "image/png",
+        buffer: Buffer.from(
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a2ioAAAAASUVORK5CYII=",
+          "base64",
+        ),
+      });
+    await expect(band.getByRole("button", { name: /^Upload(ing)? avatar/u })).toHaveText("Uploading avatar…");
+    await expect.poll(bandDisabled).toBe(true);
+    releaseUpload();
+    await expect(band.getByRole("button", { name: /^Upload(ing)? avatar/u })).toHaveText("Upload avatar");
+    await expect.poll(bandDisabled).toBe(false);
+  } finally {
+    releaseUpload();
+    await request.delete(`${paths.character}/${id}`).catch(() => undefined);
+  }
+});
+
 test("greeting image conversion reuses its saved mapping after reverting and saving", async ({ page, request }) => {
   const url = "https://images.example/greeting.png";
   const file = "saved-greeting.png";

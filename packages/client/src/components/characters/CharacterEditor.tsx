@@ -1533,6 +1533,7 @@ export function CharacterEditor() {
                 onGenerate: () => setAvatarGeneratorOpen(true),
                 generationAvailable: imageGenerationAvailable,
                 uploading: avatarUploading,
+                busy: writeLock.busy,
                 onRemove: handleAvatarRemove,
                 removing: removeAvatar.isPending,
               }}
