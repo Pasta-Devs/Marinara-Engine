@@ -121,12 +121,15 @@ export function useCardEditorSession(options: {
     if (server) adoptServer(server);
   }, [id, row, adoptServer, commit]);
 
+  // A switch drops the previous card at once: until the next row loads, nothing can save its diff to the new id.
   useLayoutEffect(() => {
     return () => {
       loadedIdRef.current = null;
       pendingRef.current = null;
+      versionsRef.current.clear();
+      commit(null, null);
     };
-  }, [id]);
+  }, [id, commit]);
 
   const changedKeys = useMemo(() => changedCardFields(draft, base), [draft, base]);
   const dirty = changedKeys.length > 0;

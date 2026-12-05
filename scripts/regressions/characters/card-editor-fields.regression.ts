@@ -229,6 +229,37 @@ try {
       );
     }
   }
+  // A comment-only save sends no data and leaves the card as it was; removals clear in both clear modes.
+  for (const library of ["character", "persona"] as const) {
+    const id = await fresh(library);
+    const loaded = await load(id);
+    const noted = { ...loaded, comment: "Note." };
+    const commentPatch = cardSavePatch(noted, loaded, changedCardFields(noted, loaded));
+    assert.deepEqual(commentPatch, { data: {}, comment: "Note." }, `${library}: a comment edit sends only the comment`);
+    await ok("PATCH", `/${id}`, commentPatch);
+    const afterComment = await load(id);
+    assert.equal(afterComment.comment, "Note.", `${library}: the comment is stored`);
+    assert.deepEqual(withoutVersion(afterComment), withoutVersion(loaded), `${library}: the card data is untouched`);
+
+    await ok("PATCH", `/${id}`, {
+      data: {
+        extensions: { backstory: "Long ago.", convoBehavior: { instruction: "Brief.", insertionStrategy: "constant_after" } },
+      },
+    });
+    const filled = await load(id);
+    const cleared = edit(filled, (data) => {
+      const extensions = { ...data.extensions } as Record<string, unknown>;
+      delete extensions.backstory;
+      delete extensions.convoBehavior;
+      return { ...data, extensions: extensions as CharacterData["extensions"] };
+    });
+    const clearPatch = cardSavePatch(cleared, filled, changedCardFields(cleared, filled));
+    assert.deepEqual(clearPatch.data, { extensions: { backstory: "", convoBehavior: null } });
+    await ok("PATCH", `/${id}`, clearPatch);
+    const stored = (await load(id)).data.extensions as Record<string, unknown>;
+    assert.ok(!stored.backstory, `${library}: a cleared text is gone (sent as "")`);
+    assert.equal(stored.convoBehavior ?? null, null, `${library}: a cleared object is gone (sent as null)`);
+  }
   console.log("card-editor-fields: ok");
 } finally {
   await app?.close();
