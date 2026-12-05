@@ -249,6 +249,7 @@ import { applyRegexScriptsToPromptMessages } from "../services/regex/regex-appli
 import { npcAvatarSlug, sanitizeGameNpcAvatarUrls } from "../services/game/npc-avatar-utils.js";
 import { buildCommittedTrackerContextBlock } from "../services/generation/committed-tracker-context.js";
 import { contentIncludesWholeText } from "../services/generation/character-prompt-context.js";
+import { sanitizePromptLeaf } from "../services/prompt/prompt-escaping.js";
 import { normalizeBeholderState } from "../services/agents/beholder-state.js";
 import { parseLorebookWriteApprovalText } from "./generate/agent-write-approval.js";
 import { getLorebookNamingScheme, persistLorebookKeeperUpdates } from "./generate/lorebook-keeper-utils.js";
@@ -4725,7 +4726,8 @@ export async function chatsRoutes(app: FastifyInstance) {
                   }).trim()
                 : "";
               if (personaPublicFace) {
-                if (!contentIncludesWholeText(allContent, personaPublicFace))
+                // Compare with the escaped text the Persona marker sends (Markdown turns a line-start "#" into "\#").
+                if (!contentIncludesWholeText(allContent, sanitizePromptLeaf(personaPublicFace, wrapFormat)))
                   fieldParts.push(wrapContent(personaPublicFace, "public_face", wrapFormat, 2));
               } else {
                 if (personaDescription && !alreadyInPrompt(personaDescription))

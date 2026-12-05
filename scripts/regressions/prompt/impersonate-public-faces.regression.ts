@@ -427,6 +427,16 @@ try {
   assert(twoLineIvy);
   const facePeek = await peekPrompt(await faceChat(faceSection.id, twoLineIvy.id, true), "face section");
   assert.equal(facePeek.split("IVY_FACE_TWO").length - 1, 1, "Peek's persona fallback: one copy of an indented face");
+  // Markdown has no persona tags for Peek to find, so it compares the face with the escaped copy the Persona marker
+  // sent: a heading on a later line comes out as "\#".
+  const headingIvy = await characters.createPersona({
+    persona: { name: "Ivy", ...ivyFields, publicFace: "IVY_FACE: runs the stables.\n# IVY_HEADING" },
+  });
+  assert(headingIvy);
+  await presets.update(preset.id, { wrapFormat: "markdown" });
+  const markdownPeek = await peekPrompt(await faceChat(preset.id, headingIvy.id, true), "markdown heading");
+  await presets.update(preset.id, { wrapFormat: "xml" });
+  assert.equal(markdownPeek.split("IVY_HEADING").length - 1, 1, "Peek, markdown: one copy of a face with a heading");
 
   // Game chats ignore the switch: the card's own post-history instructions still reach the Game Master, and the
   // saved replay does not claim Public Faces were sent.
