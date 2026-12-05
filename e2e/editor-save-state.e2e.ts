@@ -49,7 +49,8 @@ test("editor save states: clean, unsaved, reverted, failed and retried", async (
     // The confirmation owns the keyboard: Ctrl+S must not save behind it.
     let patches = 0;
     page.on("request", (req) => {
-      if (req.method() === "PATCH" && new URL(req.url()).pathname === savePath) patches += 1;
+      const pathname = new URL(req.url()).pathname;
+      if (req.method() === "PATCH" && (pathname === savePath || pathname === path)) patches += 1;
     });
     await page.keyboard.press("Control+s");
     await confirm.getByRole("button", { name: "Discard changes", exact: true }).click();

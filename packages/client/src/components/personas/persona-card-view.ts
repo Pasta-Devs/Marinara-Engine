@@ -65,7 +65,20 @@ const PERSONA_EXTENSION_KEYS = new Set([
 
 /** The persona as the card draft holds it: the shared projection plus the row's comment. */
 export function personaOfCard(data: CharacterData, record: Pick<Persona, "id" | "comment" | "avatarPath">): Persona {
-  return { ...personaFromCard(data), ...record } as Persona;
+  return { ...personaFromCard(readable(data)), ...record } as Persona;
+}
+
+/** An older card may carry no `extensions`: read it as empty (nothing is written back). */
+function readable(data: CharacterData): CharacterData {
+  return data.extensions ? data : ({ ...data, extensions: {} } as CharacterData);
+}
+
+/** The bars part of the projected stats (enabled + bars), or the tab's default for a persona without stats. */
+function shownStats(data: CharacterData): Record<string, unknown> {
+  return (personaFromCard(readable(data)).personaStats ?? {
+    enabled: false,
+    bars: defaultPersonaBars(),
+  }) as unknown as Record<string, unknown>;
 }
 
 function withExtensions(data: CharacterData, entries: Record<string, unknown>): CharacterData {
@@ -104,10 +117,7 @@ export function withPersonaField(data: CharacterData, key: string, value: unknow
       combatIcon: shownCombatIcon,
       rulesetSheets: shownRulesetSheets,
       ...shownBars
-    } = (personaFromCard(data).personaStats ?? { enabled: false, bars: defaultPersonaBars() }) as unknown as Record<
-      string,
-      unknown
-    >;
+    } = shownStats(data);
     const changed: Record<string, unknown> = {};
     const put = (name: string, next: unknown, shown: unknown) => {
       if (!cardFieldValuesEqual(next, shown)) changed[name] = next;
@@ -116,6 +126,17 @@ export function withPersonaField(data: CharacterData, key: string, value: unknow
     put("rpgStats", rpgStats, shownRpgStats);
     put("combatIcon", combatIcon, shownCombatIcon);
     put("rulesetSheets", rulesetSheets, shownRulesetSheets);
+    // Without stored bars the projection derives "on" from the RPG stats: store the bars when a game-settings write
+    // would otherwise change what the status bars show.
+    if (!("personaStats" in changed)) {
+      const {
+        rpgStats: _r,
+        combatIcon: _c,
+        rulesetSheets: _s,
+        ...barsAfter
+      } = shownStats(withExtensions(data, changed));
+      if (!cardFieldValuesEqual(barsAfter, bars)) changed.personaStats = bars;
+    }
     return withExtensions(data, changed);
   }
   if (key === "trackerCardColors") {

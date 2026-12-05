@@ -99,7 +99,9 @@ export function useCardEditorSession(options: {
         if (!loadedId || loadedIdRef.current !== loadedId) return;
         let next = draftRef.current;
         if (!next) return;
-        for (const key of conflicts) next = withCardFieldValue(next, key, cardFieldValue(server, key));
+        // A later refetch may have moved on since the toast: the base holds the newest copy.
+        const latest = baseRef.current ?? server;
+        for (const key of conflicts) next = withCardFieldValue(next, key, cardFieldValue(latest, key));
         commit(next);
       });
     },

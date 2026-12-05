@@ -139,6 +139,16 @@ assert.deepEqual(
     combatIcon: { source: "preset", preset: "bow" },
   });
   assert.deepEqual(changedCardFields(draft(iconOnRpg), draft(rpg)), ["ext.combatIcon"], "the bars stay unstored");
+  // Switching RPG stats on for a persona without stats keeps the status bars off: the bars are stored with it.
+  const rpgOn = withPersonaField(base, "personaStats", {
+    ...shown,
+    rpgStats: { enabled: true, attributes: [], hp: { value: 10, max: 10 } },
+  });
+  assert.equal(formOf(rpgOn).personaStats?.enabled, false, "status bars stay off");
+  assert.deepEqual(changedCardFields(draft(rpgOn), draft(base)).sort(), ["ext.personaStats", "ext.rpgStats"]);
+  // A card with no extensions at all still reads.
+  const bare = { ...base, extensions: undefined } as unknown as CharacterData;
+  assert.equal(formOf(bare).name, "Ava", "a card without extensions reads");
   // Unchanged stats write nothing.
   assert.deepEqual(changedCardFields(draft(withPersonaField(rpg, "personaStats", projected)), draft(rpg)), []);
 }
