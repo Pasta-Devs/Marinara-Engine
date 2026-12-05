@@ -65,7 +65,8 @@ export function CardDetailsSection({
   const { t: localizeUi } = useUiTranslation();
   const copy = COPY[library];
   const versioningEnabled = extensionsOf(data).versioningEnabled !== false;
-  const version = data.character_version ?? "";
+  // A persona without a stored version reads as 1.0, as the persona projection does.
+  const version = data.character_version ?? (library === "persona" ? "1.0" : "");
   const versionField = mariPatchFieldId(library, "character_version");
   const notesField = mariPatchFieldId(library, "creator_notes");
   return (

@@ -37,6 +37,12 @@ for (const editorSource of [characterEditorSource, personaEditorSource]) {
   // The Basics section renders the tags field (CardTagsField) for both.
   assert.match(editorSource, /<CardMetadataSection\b/u);
 }
+// The shared sections render the shared parts, so both editors get them.
+const cardSectionSource = (name: string) =>
+  readFileSync(new URL(`../../../packages/client/src/components/cards/${name}.tsx`, import.meta.url), "utf8");
+assert.match(cardSectionSource("CardStorySection"), /<CardColorsSection\b/u);
+assert.match(cardSectionSource("CardColorsSection"), /<CardColors\b/u);
+assert.match(cardSectionSource("CardMetadataSection"), /<CardTagsField\b/u);
 assert.match(cardGallerySource, /grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 md:grid-cols-4/u);
 assert.match(cardGallerySource, /onDelete=\{\(image\) => void handleDelete\(image\)\}/u);
 assert.match(cardGallerySource, /loading="lazy"\s+decoding="async"/u);
