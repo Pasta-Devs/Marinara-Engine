@@ -119,6 +119,23 @@ export function cardFieldValuesEqual(left: unknown, right: unknown): boolean {
   return left === right || comparableKey(left) === comparableKey(right);
 }
 
+/**
+ * A failed avatar replacement (the upload cleared the crop and failed): the stored crop is the loaded one again, and
+ * the crop the draft keeps as an unsaved edit is the one framed during the upload when the crop was edited since the
+ * upload cleared it (its edit count moved; a refetch never moves it), else the one from before the upload.
+ * `unsaved` is false when that crop is the stored one.
+ */
+export function cropAfterFailedUpload(crops: {
+  stored: unknown;
+  before: unknown;
+  now: unknown;
+  versionAtClear: number;
+  versionNow: number;
+}): { crop: unknown; unsaved: boolean } {
+  const crop = crops.versionNow !== crops.versionAtClear ? crops.now : crops.before;
+  return { crop, unsaved: !cardFieldValuesEqual(crops.stored, crop) };
+}
+
 /** The fields whose values differ between two drafts (the dirty fields, against the loaded card). */
 export function changedCardFields(draft: CardDraft | null, base: CardDraft | null): CardFieldKey[] {
   if (!draft || !base) return [];

@@ -191,7 +191,7 @@ import {
   PROFESSOR_MARI_ID,
 } from "@marinara-engine/shared";
 import { parseTrackerCardColorConfig } from "../../lib/tracker-card-colors";
-import { AVATAR_CROP_FIELD, cardFieldValuesEqual, trackerWithStatIcons } from "../cards/card-editor-fields";
+import { AVATAR_CROP_FIELD, cropAfterFailedUpload, trackerWithStatIcons } from "../cards/card-editor-fields";
 import {
   getStatNameOccurrence,
   remapStatIconAssignments,
@@ -624,15 +624,19 @@ export function CharacterEditor() {
     [adoptServerWrite],
   );
 
-  // A failed avatar replacement: the stored crop is the loaded one again, an unsaved crop edit stays unsaved. The crop
-  // stays editable during the upload: one framed after the upload cleared it (`cropVersion` is the crop's edit count
-  // then) wins over the one from before. A refetch that brought the stored crop back is no edit.
+  // A failed avatar replacement (`cropAfterFailedUpload`): the stored crop is the loaded one again, and an unsaved
+  // crop edit stays unsaved; `cropVersion` is the crop's edit count when the upload cleared it.
   const restoreAvatarCrops = useCallback(
     (stored: unknown, drafted: unknown, cropVersion: number) => {
-      const editedDuring = cardEditVersion(AVATAR_CROP_FIELD) !== cropVersion;
-      const keep = editedDuring ? session.draftRef.current?.data.extensions?.avatarCrop : drafted;
+      const { crop, unsaved } = cropAfterFailedUpload({
+        stored,
+        before: drafted,
+        now: session.draftRef.current?.data.extensions?.avatarCrop,
+        versionAtClear: cropVersion,
+        versionNow: cardEditVersion(AVATAR_CROP_FIELD),
+      });
       mirrorAvatarCrop(stored);
-      if (!cardFieldValuesEqual(stored, keep)) setExtensionValue("avatarCrop", keep);
+      if (unsaved) setExtensionValue("avatarCrop", crop);
     },
     [mirrorAvatarCrop, session.draftRef, cardEditVersion, setExtensionValue],
   );

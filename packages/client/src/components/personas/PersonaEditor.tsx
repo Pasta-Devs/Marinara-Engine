@@ -8,7 +8,7 @@ import { appendNewTags, CardTagsField } from "../cards/CardTagsField";
 import { ClassicCardSection } from "../overhaul/ClassicCardSection";
 import { cardDraftOfRow, useCardEditorSession, type CardEditorRow } from "../../hooks/use-card-editor-session";
 import { useCardWriteLock } from "../../hooks/use-card-write-lock";
-import { AVATAR_CROP_FIELD, cardFieldValuesEqual, type CardDraft } from "../cards/card-editor-fields";
+import { AVATAR_CROP_FIELD, cropAfterFailedUpload, type CardDraft } from "../cards/card-editor-fields";
 import { personaFormFromPersona, personaOfCard, withPersonaField, type PersonaFormData } from "./persona-card-view";
 import { CardEditor } from "../cards/CardEditor";
 import { CardFieldsTab, type CardFieldsTabField } from "../cards/CardFieldsTab";
@@ -531,15 +531,16 @@ export function PersonaEditor() {
       } catch (error) {
         if (stillCurrent()) {
           setAvatarPreview(previousAvatarPreview);
-          // The stored crop is the loaded one again; an unsaved crop edit stays unsaved, and one framed during the
-          // upload (after it cleared the crop) wins over the one from before. Only an edit counts; a refetch that
-          // brought the stored crop back is none.
-          const editedDuring = cardEditVersion(AVATAR_CROP_FIELD) !== cropVersion;
-          const keep = editedDuring ? cardDraftRef.current?.data.extensions?.avatarCrop : previousCrop;
+          // The stored crop is the loaded one again; an unsaved crop edit stays unsaved (`cropAfterFailedUpload`).
+          const { crop, unsaved } = cropAfterFailedUpload({
+            stored: storedCrop,
+            before: previousCrop,
+            now: cardDraftRef.current?.data.extensions?.avatarCrop,
+            versionAtClear: cropVersion,
+            versionNow: cardEditVersion(AVATAR_CROP_FIELD),
+          });
           mirrorAvatarCrop(storedCrop);
-          if (!cardFieldValuesEqual(storedCrop, keep)) {
-            editCard((data) => withPersonaField(data, "avatarCrop", keep ?? null));
-          }
+          if (unsaved) editCard((data) => withPersonaField(data, "avatarCrop", crop ?? null));
         }
         throw error;
       }

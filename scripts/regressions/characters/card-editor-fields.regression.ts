@@ -15,6 +15,7 @@ import {
   cardFieldValue,
   cardSavePatch,
   changedCardFields,
+  cropAfterFailedUpload,
   mergeServerCard,
   savedFieldMerge,
   touchedCardFields,
@@ -170,6 +171,24 @@ const edit = (draft: CardDraft, update: (data: CharacterData) => CharacterData):
   assert.deepEqual(touchedCardFields(stored, adjusted), [AVATAR_CROP_FIELD]);
   assert.deepEqual(touchedCardFields(adjusted, reset), [AVATAR_CROP_FIELD], "a reset to the stored crop is an edit");
   assert.deepEqual(touchedCardFields(reset, structuredClone(reset)), [], "the same crop again is no edit");
+
+  // The rollback itself. Stored crop A, unsaved crop B before the upload; the upload cleared the crop at count 3.
+  const cropB = { x: 0.2, y: 0.2, width: 0.5, height: 0.5 };
+  const failed = (now: unknown, versionNow: number) =>
+    cropAfterFailedUpload({ stored: cropA, before: cropB, now, versionAtClear: 3, versionNow });
+  // A refetch put A back into draft and base, no edit: B comes back as the unsaved edit.
+  assert.deepEqual(failed(cropA, 3), { crop: cropB, unsaved: true });
+  // Nothing happened during the upload (the draft still has no crop): B again.
+  assert.deepEqual(failed(undefined, 3), { crop: cropB, unsaved: true });
+  // Framed C during the upload: C stays unsaved.
+  assert.deepEqual(failed(cropC, 4), { crop: cropC, unsaved: true });
+  // Adjusted, then set back to the stored A (A -> C -> A, two edits): A wins, and it is no unsaved edit.
+  assert.deepEqual(failed(cropA, 5), { crop: cropA, unsaved: false });
+  // No crop edit before the upload either: the stored crop alone, nothing unsaved.
+  assert.deepEqual(
+    cropAfterFailedUpload({ stored: cropA, before: cropA, now: undefined, versionAtClear: 0, versionNow: 0 }),
+    { crop: cropA, unsaved: false },
+  );
 }
 
 // ── The patch: only changed paths; removals clear where the route can ──
