@@ -15,10 +15,17 @@ export const personaCacheKeys = {
 };
 
 /**
+ * The card read of either library (`characterKeys.detail`), which the card editors and the library routing read.
+ * It lives here so a persona write can refresh it without importing the hooks, which import this file.
+ */
+export const cardDetailKey = (id: string) => ["characters", "detail", id] as const;
+
+/**
  * Reconcile an authoritative Persona mutation response with caches that can
  * represent it directly. Paginated lists are intentionally left to targeted
  * invalidation because a response cannot safely place an item across their
- * search, sort, and offset boundaries.
+ * search, sort, and offset boundaries. The card read of the same id is
+ * refetched: it holds the card itself, which the flat Persona can't rebuild.
  */
 export async function syncCachedPersona(qc: QueryClient, persona: Persona) {
   const listState = qc.getQueryState<Persona[]>(personaCacheKeys.list);
@@ -39,6 +46,8 @@ export async function syncCachedPersona(qc: QueryClient, persona: Persona) {
       ...(old ?? completeList).filter((row) => row.id !== persona.id),
     ]);
   }
+
+  void qc.invalidateQueries({ queryKey: cardDetailKey(persona.id), exact: true });
 
   if (listState !== undefined && listState.data === undefined) {
     await qc.invalidateQueries({ queryKey: personaCacheKeys.list, exact: true, refetchType: "all" });
