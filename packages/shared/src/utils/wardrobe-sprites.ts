@@ -21,30 +21,36 @@ export interface WardrobeSpriteFolderChoice {
 }
 
 /**
- * A wardrobe item's sprite menu (#10309): one choice per folder name, faces and full-body alike. A faces folder and a
- * full-body folder with the same name are one choice, because `narrowSpritesToFolder` pairs them anyway.
+ * A wardrobe item's sprite menu (#10309), faces and full-body alike. The first faces folder and the first full-body
+ * folder of a name are one choice, because `narrowSpritesToFolder` pairs them anyway. A further folder of the same
+ * name and kind (an imported catalog can hold two) gets its own choice, so it stays reachable; it still pairs with the
+ * first folder of the other kind, as the narrowing does.
  */
 export function wardrobeSpriteFolderChoices(folders: readonly FolderLike[]): WardrobeSpriteFolderChoice[] {
-  const byName = new Map<string, WardrobeSpriteFolderChoice>();
+  const byName = new Map<string, FolderLike[]>();
   for (const folder of folders) {
     const key = folder.name.trim().toLowerCase();
-    const faces = (folder.category ?? "expressions") === "expressions";
-    const choice = byName.get(key);
-    if (!choice) {
-      byName.set(key, {
-        id: folder.id,
-        name: folder.name,
-        expressions: faces,
-        fullBody: !faces,
-        folderIds: [folder.id],
-      });
-      continue;
-    }
-    choice.folderIds.push(folder.id);
-    if (faces && !choice.expressions) Object.assign(choice, { id: folder.id, name: folder.name, expressions: true });
-    if (!faces) choice.fullBody = true;
+    byName.set(key, [...(byName.get(key) ?? []), folder]);
   }
-  return [...byName.values()];
+  const isFaces = (folder: FolderLike) => (folder.category ?? "expressions") === "expressions";
+  return [...byName.values()].flatMap((group) => {
+    const faces = group.filter(isFaces);
+    const bodies = group.filter((folder) => !isFaces(folder));
+    const pair = [faces[0], bodies[0]].filter((folder): folder is FolderLike => !!folder);
+    const first = pair[0]!;
+    const own = (folder: FolderLike): WardrobeSpriteFolderChoice => ({
+      id: folder.id,
+      name: folder.name,
+      expressions: faces.length > 0,
+      fullBody: bodies.length > 0,
+      folderIds: [folder.id],
+    });
+    return [
+      { ...own(first), folderIds: pair.map((folder) => folder.id) },
+      ...faces.slice(1).map(own),
+      ...bodies.slice(1).map(own),
+    ];
+  });
 }
 
 /** The expression or pose a sprite shows: the first token of its label (`happy_talk_01` is `happy`). */

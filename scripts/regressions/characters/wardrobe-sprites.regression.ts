@@ -173,3 +173,16 @@ assert.equal(
   "a stored full-body link selects its pair",
 );
 assert.deepEqual(wardrobeSpriteFolderChoices([]), []);
+// Two folders of the same name and kind (an import can hold them) stay two choices (CodeRabbit on #10314); the second
+// still pairs with the other kind's folder, as the narrowing does.
+assert.deepEqual(
+  wardrobeSpriteFolderChoices([
+    { id: "g1", name: "Gala", category: "expressions" },
+    { id: "g2", name: "Gala", category: "expressions" },
+    { id: "gb", name: "Gala", category: "full-body" },
+  ]).map((choice) => [choice.id, choice.expressions, choice.fullBody, choice.folderIds]),
+  [
+    ["g1", true, true, ["g1", "gb"]],
+    ["g2", true, true, ["g2"]],
+  ],
+);
