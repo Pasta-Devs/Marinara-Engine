@@ -390,9 +390,12 @@ export function MariReasoningPanel({
   const lines = thinking.trim().split(/\n+/);
   const lineCount = Math.max(1, lines.length);
   const latestThought = lines.at(-1)?.trim() ?? "";
+  // The thought text mounts only while the panel is open (see LazyDetails in MariWorkTimeline).
+  const [opened, setOpened] = useState(Boolean(forceOpen));
   return (
     <details
       open={forceOpen || undefined}
+      onToggle={(event) => setOpened(event.currentTarget.open)}
       className="mari-reasoning-panel group text-[0.8125rem] text-[var(--muted-foreground)]"
       data-live={live ? "true" : "false"}
     >
@@ -433,9 +436,11 @@ export function MariReasoningPanel({
           aria-hidden="true"
         />
       </summary>
-      <pre className="max-h-36 overflow-y-auto whitespace-pre-wrap break-words py-1 pl-5 text-[0.6875rem] italic leading-relaxed text-[var(--muted-foreground)]">
-        {thinking.trimEnd()}
-      </pre>
+      {opened ? (
+        <pre className="max-h-36 overflow-y-auto whitespace-pre-wrap break-words py-1 pl-5 text-[0.6875rem] italic leading-relaxed text-[var(--muted-foreground)]">
+          {thinking.trimEnd()}
+        </pre>
+      ) : null}
     </details>
   );
 }
