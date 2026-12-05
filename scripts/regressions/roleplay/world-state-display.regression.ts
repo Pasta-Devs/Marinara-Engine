@@ -25,6 +25,10 @@ assert.equal(barReading("Around 15°C, windy skies ahead"), "15°C");
 // A range or "degrees" before the unit still reads the unit.
 assert.equal(barReading("68-72°F"), "20°C");
 assert.equal(barReading("68-72°F", "fahrenheit"), "68°F");
+assert.equal(barReading("-5 to +3°F"), "-21°C");
+// A number with a unit wins over an unrelated one before it; a bare number still reads as Celsius.
+assert.equal(barReading("Down 5 degrees to 59°F"), "15°C");
+assert.equal(barReading("22"), "22°C");
 assert.equal(barReading("-5 to 3°C", "fahrenheit"), "23°F");
 assert.equal(barReading("68 degrees Fahrenheit"), "20°C");
 // Words with no number show as they are; an empty value shows nothing.
