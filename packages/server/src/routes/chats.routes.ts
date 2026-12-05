@@ -248,6 +248,7 @@ import { isLocalEmbedderAvailable } from "../services/local-embedder.js";
 import { applyRegexScriptsToPromptMessages } from "../services/regex/regex-application.js";
 import { npcAvatarSlug, sanitizeGameNpcAvatarUrls } from "../services/game/npc-avatar-utils.js";
 import { buildCommittedTrackerContextBlock } from "../services/generation/committed-tracker-context.js";
+import { contentIncludesWholeText } from "../services/generation/character-prompt-context.js";
 import { normalizeBeholderState } from "../services/agents/beholder-state.js";
 import { parseLorebookWriteApprovalText } from "./generate/agent-write-approval.js";
 import { getLorebookNamingScheme, persistLorebookKeeperUpdates } from "./generate/lorebook-keeper-utils.js";
@@ -4724,8 +4725,7 @@ export async function chatsRoutes(app: FastifyInstance) {
                   }).trim()
                 : "";
               if (personaPublicFace) {
-                // Only a full copy counts as sent, as in generation: a shared first line must not drop the face.
-                if (!allContent.includes(personaPublicFace))
+                if (!contentIncludesWholeText(allContent, personaPublicFace))
                   fieldParts.push(wrapContent(personaPublicFace, "public_face", wrapFormat, 2));
               } else {
                 if (personaDescription && !alreadyInPrompt(personaDescription))

@@ -313,6 +313,22 @@ function contentIncludesResolvedField(content: string, fieldValue: string): bool
   return marker.length > 0 && content.includes(marker);
 }
 
+const trimLines = (text: string) =>
+  text
+    .split("\n")
+    .map((line) => line.trim())
+    .join("\n");
+
+/**
+ * Whether the whole text is already in the content, ignoring the indentation a wrapper adds to each line. For a
+ * persona Public Face, which stands in for the whole card: a shared first line, such as the persona's name, must not
+ * count as a copy.
+ */
+export function contentIncludesWholeText(content: string, text: string): boolean {
+  const wanted = trimLines(text).trim();
+  return wanted.length > 0 && trimLines(content).includes(wanted);
+}
+
 function sourceReferencesAnyMacro(sources: readonly string[], aliases: readonly string[]): boolean {
   return sources.some((source) => templateReferencesAnyMacro(source, aliases));
 }
@@ -450,9 +466,10 @@ export function injectIdentityFallbackMessages(args: {
       const value = field.value;
       if (!value.trim()) return [];
       if (sourceReferencesAnyMacro(promptTemplateSources, field.macroAliases)) return [];
-      // The face stands in for the whole card, so only a full copy counts as sent: a short first line such as the
-      // persona's name must not drop it.
-      if (personaPublicFace ? allContent.includes(value) : contentIncludesResolvedField(allContent, value)) return [];
+      const alreadySent = personaPublicFace
+        ? contentIncludesWholeText(allContent, value)
+        : contentIncludesResolvedField(allContent, value);
+      if (alreadySent) return [];
       return [{ label: field.label, value }];
     }),
     args.wrapFormat,

@@ -401,6 +401,32 @@ try {
     (await peekPrompt(await faceChat(bare.id, namedIvy.id, true), "named face")).includes(namedFace),
     "Peek's persona fallback: a face whose first line is known",
   );
+  // A preset section that already sends the face, indented by its wrapper, keeps Peek from adding a second copy.
+  const faceSection = await presets.create({
+    name: "Face section",
+    parameters: { maxTokens: 256, maxContext: 32768 },
+    wrapFormat: "xml",
+  });
+  assert(faceSection);
+  await presets.createSection({
+    presetId: faceSection.id,
+    identifier: "cards",
+    name: "cards",
+    isMarker: true,
+    markerConfig: { type: "character" },
+  });
+  await presets.createSection({
+    presetId: faceSection.id,
+    identifier: "my_look",
+    name: "my_look",
+    content: "{{personaPublicFace}}",
+  });
+  const twoLineIvy = await characters.createPersona({
+    persona: { name: "Ivy", ...ivyFields, publicFace: "IVY_FACE: runs the stables.\nIVY_FACE_TWO: hums." },
+  });
+  assert(twoLineIvy);
+  const facePeek = await peekPrompt(await faceChat(faceSection.id, twoLineIvy.id, true), "face section");
+  assert.equal(facePeek.split("IVY_FACE_TWO").length - 1, 1, "Peek's persona fallback: one copy of an indented face");
 
   // Game chats ignore the switch: the card's own post-history instructions still reach the Game Master, and the
   // saved replay does not claim Public Faces were sent.
