@@ -132,6 +132,7 @@ function fakeDeps(
         metadataWrites.count += 1;
         return chatsStore.patchMetadata(id, patch, patchOptions);
       },
+      getById: (id) => chatsStore.getById(id),
     },
     trackers: {
       db,
@@ -629,15 +630,23 @@ try {
           notes: [],
         };
         await chatsStore.patchMetadata(tracker.chatId, { gameNpcs: [bare, described] });
+        // The run's snapshot predates both NPCs (a portrait saved them mid-run): the fill reads the chat as it is now.
         const run = fakeDeps({}, { chatId: tracker.chatId });
-        run.deps.trackers.characters.gameNpcs = [bare, described] as never;
+        const emitted: Array<Record<string, unknown>> = [];
+        run.deps.trackers.characters.emitMetadataPatch = (patch) => emitted.push(patch);
         const withPronouns = result({
           agentId: "agent-characters",
           agentType: "character-tracker",
           type: "character_tracker_update",
           data: {
             presentCharacters: [
-              { name: "Mira", appearance: "red cloak", gender: "female", pronouns: "she/her", mood: "wary" },
+              // The packaged tracker keeps gender and pronouns in its custom fields.
+              {
+                name: "Mira",
+                appearance: "red cloak",
+                mood: "wary",
+                customFields: { Gender: "female", pronouns: "she/her" },
+              },
               { name: "Ghost", appearance: "translucent", mood: "unseen" },
             ],
           },
@@ -655,6 +664,14 @@ try {
           npcs.find((npc) => npc.name === "Ghost"),
           described,
         );
+        assert.deepEqual(
+          (emitted[0]?.gameNpcs as Array<Record<string, unknown>>)?.find((npc) => npc.name === "Mira"),
+          mira,
+        );
+        // Nothing left to fill: no second write, so the chat's updated time is not bumped every turn.
+        const writesBefore = run.metadataWrites.count;
+        await applyAgentResultEffect(withPronouns, run.deps);
+        assert.equal(run.metadataWrites.count, writesBefore);
       },
     },
     {

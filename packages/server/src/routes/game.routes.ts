@@ -4868,6 +4868,19 @@ function optionalTrimmedString(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
+/** A Character Tracker row's field: top-level, or a custom field of that name (where the packaged tracker keeps it). */
+function trackerRowField(row: Record<string, unknown> | null | undefined, key: string): string | null {
+  if (!row) return null;
+  const direct = optionalTrimmedString(row[key]);
+  if (direct) return direct.slice(0, 80);
+  const custom = row.customFields;
+  if (!custom || typeof custom !== "object" || Array.isArray(custom)) return null;
+  for (const [name, value] of Object.entries(custom as Record<string, unknown>)) {
+    if (name.trim().toLowerCase() === key) return optionalTrimmedString(value)?.slice(0, 80) ?? null;
+  }
+  return null;
+}
+
 function normalizePortraitAppearancePart(value: string): string {
   return value.toLowerCase().replace(/\s+/g, " ").trim();
 }
@@ -16511,9 +16524,14 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
                   metadataNpc?.description ||
                   optionalTrimmedString(presentCharacter?.appearance) ||
                   "",
-                gender: candidate?.gender ?? metadataNpc?.gender ?? optionalTrimmedString(presentCharacter?.gender),
+                gender:
+                  optionalTrimmedString(candidate?.gender) ??
+                  optionalTrimmedString(metadataNpc?.gender) ??
+                  trackerRowField(presentCharacter, "gender"),
                 pronouns:
-                  candidate?.pronouns ?? metadataNpc?.pronouns ?? optionalTrimmedString(presentCharacter?.pronouns),
+                  optionalTrimmedString(candidate?.pronouns) ??
+                  optionalTrimmedString(metadataNpc?.pronouns) ??
+                  trackerRowField(presentCharacter, "pronouns"),
                 location: presentCharacter ? optionalTrimmedString(latestState?.location) : null,
               };
             })(),

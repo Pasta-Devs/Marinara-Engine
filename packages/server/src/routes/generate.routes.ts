@@ -14913,6 +14913,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 settings: characterTrackerSettings,
                 agentSettings: (trackerResult) => findResultAgent(trackerResult, resolvedAgents)?.settings ?? null,
                 emitWardrobeChanged: (changes) => sendSseEvent(reply, { type: "wardrobe_changed", data: { changes } }),
+                emitMetadataPatch: (patch) => sendSseEvent(reply, { type: "metadata_patch", data: patch }),
                 loadBaseline: async () =>
                   (await readTargetRow()) ??
                   trackerBaseGameStateSnapshot ??

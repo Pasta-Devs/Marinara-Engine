@@ -442,6 +442,18 @@ function trackedText(value: unknown, max: number): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
 
+/** A tracker row's field: top-level, or a custom field of that name (the packaged tracker keeps gender there). */
+function trackedField(character: TrackedCharacter, key: string, max: number): string {
+  const direct = trackedText(character[key], max);
+  if (direct) return direct;
+  const custom = character.customFields;
+  if (!custom || typeof custom !== "object" || Array.isArray(custom)) return "";
+  for (const [name, value] of Object.entries(custom as Record<string, unknown>)) {
+    if (name.trim().toLowerCase() === key) return trackedText(value, max);
+  }
+  return "";
+}
+
 /**
  * Fills a game's tracked NPCs that are missing who they are from the tracker's rows for them. An NPC met mid-session
  * reaches the game's NPC list by name only (a portrait asked for from the narration, say), and nothing else comes
@@ -463,14 +475,27 @@ async function fillBlankGameNpcs(characters: TrackedCharacter[], deps: AgentResu
     if (appearance && !npc.description?.trim()) {
       next = { ...next, description: appearance, descriptionSource: "narration" };
     }
-    const gender = trackedText(character.gender, 80);
+    const gender = trackedField(character, "gender", 80);
     if (gender && !npc.gender) next = { ...next, gender };
-    const pronouns = trackedText(character.pronouns, 80);
+    const pronouns = trackedField(character, "pronouns", 80);
     if (pronouns && !npc.pronouns) next = { ...next, pronouns };
     return next;
   };
-  if (!deps.trackers.characters.gameNpcs.some((npc) => fill(npc) !== npc)) return;
   deps.signal?.throwIfAborted();
+  // Decided on the chat's metadata as it is now, not the run's snapshot: a portrait saved during this run may have
+  // added the NPC. Read first, because a metadata patch writes the row (and its updated time) even when empty.
+  const stored = (await deps.chats.getById(deps.chatId))?.metadata;
+  let storedMeta: Record<string, unknown> = {};
+  try {
+    storedMeta =
+      typeof stored === "string" ? (JSON.parse(stored) as Record<string, unknown>) : ((stored ?? {}) as never);
+  } catch {
+    return;
+  }
+  const storedNpcs = Array.isArray(storedMeta.gameNpcs) ? (storedMeta.gameNpcs as GameNpc[]) : [];
+  if (!storedNpcs.some((npc) => fill(npc) !== npc)) return;
+  deps.signal?.throwIfAborted();
+  let filledNpcs: GameNpc[] | null = null;
   await deps.chats.patchMetadata(deps.chatId, (current) => {
     const npcs = Array.isArray(current.gameNpcs) ? (current.gameNpcs as GameNpc[]) : [];
     let changed = false;
@@ -479,8 +504,10 @@ async function fillBlankGameNpcs(characters: TrackedCharacter[], deps: AgentResu
       if (filled !== npc) changed = true;
       return filled;
     });
+    filledNpcs = changed ? next : null;
     return changed ? { gameNpcs: next } : {};
   });
+  if (filledNpcs) deps.trackers.characters.emitMetadataPatch?.({ gameNpcs: filledNpcs });
 }
 
 /** Newly present NPCs (not chat cards) go into the journal; `addNpcEntry` skips an entry it already has. */
