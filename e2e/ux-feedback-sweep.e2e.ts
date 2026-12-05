@@ -125,12 +125,12 @@ test("UX sweep: achievement highlights stay inside the widget with padding", asy
 });
 
 for (const spec of [
-  // Onboarding added a section (#7308); one Images section replaced Sprites and Gallery (#9193); Card details holds
-  // the ID, version and creator notes.
+  // Onboarding added a section (#7308); one Images section replaced Sprites and Gallery (#9193); Colors and Voice
+  // have their own sections (#10288); Card details holds the ID, version and creator notes.
   {
     kind: "Character",
     path: "/api/characters",
-    sections: 11,
+    sections: 13,
     first: "Basics",
     firstId: "metadata",
     last: "Card details",
@@ -139,7 +139,7 @@ for (const spec of [
   {
     kind: "Persona",
     path: "/api/characters/personas",
-    sections: 9,
+    sections: 10,
     first: "Basics",
     firstId: "metadata",
     last: "Card details",
