@@ -325,7 +325,8 @@ test("persona avatar removal preserves unsaved fields and survives reload", asyn
     const pendingSave = new Promise<void>((resolve) => {
       releaseSave = resolve;
     });
-    const saveUrl = `**${paths.persona}/${id}`;
+    // Persona saves go through the card door (#10015 D4d-2a), like character saves.
+    const saveUrl = `**${paths.character}/${id}`;
     await page.route(saveUrl, async (route) => {
       if (route.request().method() === "PATCH") await pendingSave;
       await route.continue();
@@ -399,7 +400,11 @@ test("persona avatar removal progress belongs to the active editor session", asy
     const owner = ids[0]!;
     const next = ids[1]!;
     await prepare(page);
+    // Load the next persona's card once, so the forced switch below renders its editor in the first frame instead
+    // of the loading view (personas read their card per id since #10015 D4d-2a).
+    await open(page, "persona", next);
     const editor = await open(page, "persona", owner);
+    await expect(editor.locator(".mari-editor-title-input")).toHaveValue("Removal owner");
     await page.route(`**${paths.persona}/${owner}/avatar`, async (route) => {
       if (route.request().method() === "DELETE") await pendingRemoval;
       await route.continue();
