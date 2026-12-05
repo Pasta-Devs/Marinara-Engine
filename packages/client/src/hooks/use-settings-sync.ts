@@ -22,7 +22,13 @@ import {
   type AppSettingsResponse,
 } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
-import { applySharedBrowserKeys, readSharedBrowserKeys, watchSharedBrowserKeys } from "../lib/shared-browser-keys";
+import {
+  applyServerBrowserKeys,
+  applySharedBrowserKeys,
+  markSharedBrowserKeysMerged,
+  readSharedBrowserKeys,
+  watchSharedBrowserKeys,
+} from "../lib/shared-browser-keys";
 import { applyOverhaulPrefs, pickOverhaulPrefs, useOverhaulStore } from "../stores/overhaul.store";
 import { normalizeBasicPanelSort, normalizeLibrarySort } from "../lib/panel-sort";
 import { translate } from "../localization/i18n";
@@ -283,7 +289,7 @@ export function useSettingsSync() {
       pendingUpdatedAt = null;
       writeLocalUpdatedAt(updatedAt);
       lastPushed = settingsFingerprint;
-      putServerSettingsValue(buildServerSettingsValue(settings, updatedAt)).catch(() => {
+      putServerSettingsValue(buildServerSettingsValue(settings, updatedAt)).then(markSharedBrowserKeysMerged, () => {
         // Server unreachable — next change will retry. We keep `lastPushed`
         // as the failed payload so we only re-send when the user actually
         // changes something again.
@@ -560,6 +566,7 @@ export function useSettingsSync() {
                 try {
                   await putServerSettingsValue(buildServerSettingsValue(syncedPayload(), rewriteUpdatedAt));
                   keepNewerLocalUpdatedAt(rewriteUpdatedAt);
+                  markSharedBrowserKeysMerged();
                 } catch {
                   // Best-effort recovery. The in-memory merge still protects
                   // server-present preferences for this session.
@@ -575,19 +582,25 @@ export function useSettingsSync() {
                   connectionTestFailures: useUIStore.getState().connectionTestFailures,
                 });
                 // An older server copy has none of these yet: this browser's stay and are sent with the rewrite below.
-                if (incomingBrowserKeys !== undefined) applySharedBrowserKeys(incomingBrowserKeys);
+                // The first time, this browser's own tours, tips and the like that the server lacks are kept and sent.
+                const keptLocalBrowserKeys =
+                  incomingBrowserKeys !== undefined && applyServerBrowserKeys(incomingBrowserKeys).keptLocal;
+                if (incomingBrowserKeys !== undefined && !keptLocalBrowserKeys) markSharedBrowserKeysMerged();
                 if (incomingOverhaulPrefs !== undefined) applyOverhaulPrefs(incomingOverhaulPrefs);
                 lastPushed = serialize();
                 if (serverUpdatedAt !== null) writeLocalUpdatedAt(serverUpdatedAt);
                 // The server copy is applied: a change made while the rewrite below is on its way is the user's,
                 // so it is timestamped and pushed after it instead of being dropped.
                 ready = true;
-                if (hadLocalOnlySettings || hadMissingSyncedSettings || staleSyncedShape) {
+                if (hadLocalOnlySettings || hadMissingSyncedSettings || staleSyncedShape || keptLocalBrowserKeys) {
                   try {
                     const rewriteUpdatedAt =
-                      hadMissingSyncedSettings || staleSyncedShape ? Date.now() : (serverUpdatedAt ?? Date.now());
+                      hadMissingSyncedSettings || staleSyncedShape || keptLocalBrowserKeys
+                        ? Date.now()
+                        : (serverUpdatedAt ?? Date.now());
                     await putServerSettingsValue(buildServerSettingsValue(syncedPayload(), rewriteUpdatedAt));
                     keepNewerLocalUpdatedAt(rewriteUpdatedAt);
+                    markSharedBrowserKeysMerged();
                   } catch {
                     // Rewriting legacy/incomplete blobs is best-effort. This
                     // browser still ignores removed keys and retains local
@@ -610,6 +623,7 @@ export function useSettingsSync() {
           lastPushed = payload;
           try {
             await putServerSettingsValue(buildServerSettingsValue(settings, updatedAt));
+            markSharedBrowserKeysMerged();
           } catch {
             // Seed failed; leave `lastPushed` set so the next change triggers a retry.
           }

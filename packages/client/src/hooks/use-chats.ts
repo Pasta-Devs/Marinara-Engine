@@ -356,6 +356,10 @@ function withPendingName(chat: Chat, names: Map<string, string>): Chat {
   return name === undefined || name === chat.name ? chat : { ...chat, name };
 }
 
+/** When the list first showed a chat still being counted (null once every row has its number). */
+let messageCountWaitStartedAt: number | null = null;
+const MESSAGE_COUNT_WAIT_MS = 90_000;
+
 export function useChats(options: { enabled?: boolean; refetchOnMount?: boolean | "always" } = {}) {
   const pendingNames = usePendingChatNames();
   return useQuery({
@@ -376,10 +380,16 @@ export function useChats(options: { enabled?: boolean; refetchOnMount?: boolean 
     // another device or window come in when the app comes back to the front.
     staleTime: Infinity,
     refetchOnMount: options.refetchOnMount ?? true,
-    // Chats saved before message counts existed are counted by the server in the background: ask again a few times
-    // until every row has its Messages number (lib/chat-message-total.ts), then stop.
-    refetchInterval: (query) =>
-      query.state.data?.some(chatAwaitsMessageCount) && query.state.dataUpdateCount < 12 ? 5_000 : false,
+    // Chats saved before message counts existed are counted by the server in the background: ask again every few
+    // seconds, for at most a minute and a half, until every row has its Messages number (lib/chat-message-total.ts).
+    refetchInterval: (query) => {
+      if (!query.state.data?.some(chatAwaitsMessageCount)) {
+        messageCountWaitStartedAt = null;
+        return false;
+      }
+      messageCountWaitStartedAt ??= Date.now();
+      return Date.now() - messageCountWaitStartedAt < MESSAGE_COUNT_WAIT_MS ? 5_000 : false;
+    },
     refetchOnWindowFocus: "always",
     refetchOnReconnect: true,
     retry: (failureCount, error) => {
@@ -639,7 +649,8 @@ export function startRemoteTurnSync(
     if (cancelled || checking || document.visibilityState !== "visible") return;
     if (hasLocalGeneration(useChatStore.getState(), chatId)) return;
     if (useAgentStore.getState().processingChatIds.includes(chatId)) return;
-    if (queryClient.isMutating() > 0 || queryClient.isFetching({ queryKey: chatKeys.messages(chatId) }) > 0) return;
+    if (busyOtherThanChatDelete(queryClient) || queryClient.isFetching({ queryKey: chatKeys.messages(chatId) }) > 0)
+      return;
     const cached = queryClient.getQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId));
     if (!cached) return;
     checking = true;
@@ -652,7 +663,7 @@ export function startRemoteTurnSync(
       );
       if (serverSignature === shownSignature || serverSignature === lastReloadedSignature.current) return;
       // A local stream or save may have started while the check was out; the next check picks it up then.
-      if (hasLocalGeneration(useChatStore.getState(), chatId) || queryClient.isMutating() > 0) return;
+      if (hasLocalGeneration(useChatStore.getState(), chatId) || busyOtherThanChatDelete(queryClient)) return;
       lastReloadedSignature.current = serverSignature;
       for (const queryKey of [
         chatKeys.messages(chatId),
@@ -1218,9 +1229,15 @@ export function useCreateChat() {
   });
 }
 
+/** A chat delete waits out its Undo toast while pending: it must not hold up anything else meanwhile. */
+const CHAT_DELETE_KEY = ["chat-delete"] as const;
+const busyOtherThanChatDelete = (queryClient: QueryClient) =>
+  queryClient.isMutating({ predicate: (mutation) => mutation.options.mutationKey?.[0] !== CHAT_DELETE_KEY[0] }) > 0;
+
 export function useDeleteChat() {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: CHAT_DELETE_KEY,
     mutationFn: async (input: DeleteChatInput) => {
       const force = getDeleteChatForce(input) ? "?force=true" : "";
       const undo = getDeleteChatUndo(input);

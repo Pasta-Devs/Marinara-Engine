@@ -47,7 +47,9 @@ export async function themesRoutes(app: FastifyInstance) {
           );
           continue;
         }
-        await storage.saveStarter(update);
+        // The gallery's version is the one compared next time: a package that doesn't name its own would otherwise be
+        // downloaded again on every check.
+        await storage.saveStarter({ ...update, meta: { ...update.meta, version: entry.version } });
         logger.info(`[themes] Updated starter theme ${entry.id} to ${entry.version}`);
       } catch (error) {
         logger.warn(error, `[themes] Could not update starter theme ${entry.id}`);

@@ -356,6 +356,8 @@ export function SplitSide({ split, size, hidden = false }: { split: OverhaulSpli
     const b = pane.getBoundingClientRect();
     const left = Math.min(a.left, b.left);
     const width = Math.max(a.right, b.right) - left;
+    // Where the second page sits on screen (a right-to-left page puts the "left" side on the right).
+    const paneOnLeft = b.left < a.left;
     const handle = event.currentTarget;
     handle.setPointerCapture(event.pointerId);
     setResizing(true);
@@ -364,7 +366,7 @@ export function SplitSide({ split, size, hidden = false }: { split: OverhaulSpli
     let frame = 0;
     const apply = (clientX: number) => {
       const x = clientX - left;
-      const share = useOverhaulStore.getState().split?.side === "left" ? x / width : 1 - x / width;
+      const share = paneOnLeft ? x / width : 1 - x / width;
       const current = useOverhaulStore.getState().split;
       if (current) useOverhaulStore.getState().setSplit({ ...current, size: clampSplitSize(share, width) });
     };
@@ -388,15 +390,27 @@ export function SplitSide({ split, size, hidden = false }: { split: OverhaulSpli
   };
   const nudge = (event: React.KeyboardEvent<HTMLDivElement>) => {
     const step = event.shiftKey ? 0.1 : 0.03;
-    const towardSecond = split.side === "left" ? "ArrowLeft" : "ArrowRight";
-    const towardMain = split.side === "left" ? "ArrowRight" : "ArrowLeft";
+    // The arrows move the divider the way they point, wherever the second page sits on screen (right to left too).
+    const main = document.getElementById("mari-main")?.getBoundingClientRect();
+    const pane = paneRef.current?.getBoundingClientRect();
+    const paneOnLeft = main && pane ? pane.left < main.left : split.side === "left";
+    const towardSecond = paneOnLeft ? "ArrowLeft" : "ArrowRight";
+    const towardMain = paneOnLeft ? "ArrowRight" : "ArrowLeft";
     let next: number | null = null;
     if (event.key === towardMain) next = split.size + step;
     else if (event.key === towardSecond) next = split.size - step;
     if (next === null) return;
     event.preventDefault();
-    useOverhaulStore.getState().setSplit({ ...split, size: Math.min(0.85, Math.max(0.15, next)) });
+    const room = main && pane ? Math.max(main.right, pane.right) - Math.min(main.left, pane.left) : window.innerWidth;
+    useOverhaulStore.getState().setSplit({ ...split, size: clampSplitSize(next, room) });
   };
+  // A split that closes mid-drag never gets its pointerup: don't leave the page marked as resizing.
+  useEffect(() => () => document.documentElement.removeAttribute("data-ov-split-resizing"), []);
+  const sizeRange = (() => {
+    const main = typeof document === "undefined" ? null : document.getElementById("mari-main");
+    const room = main ? main.getBoundingClientRect().width + (paneRef.current?.getBoundingClientRect().width ?? 0) : 0;
+    return room > 0 ? [clampSplitSize(0, room), clampSplitSize(1, room)] : [0, 1];
+  })();
 
   const left = split.side === "left";
   return (
@@ -405,8 +419,8 @@ export function SplitSide({ split, size, hidden = false }: { split: OverhaulSpli
         role="separator"
         aria-orientation="vertical"
         aria-label={localize("Resize split view")}
-        aria-valuemin={20}
-        aria-valuemax={80}
+        aria-valuemin={Math.round(sizeRange[0]! * 100)}
+        aria-valuemax={Math.round(sizeRange[1]! * 100)}
         aria-valuenow={Math.round(size * 100)}
         tabIndex={0}
         className={cn("ov-split-divider", resizing && "is-resizing")}

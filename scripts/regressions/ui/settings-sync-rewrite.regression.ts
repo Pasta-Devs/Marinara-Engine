@@ -20,5 +20,5 @@ assert.match(
 // A setting changed while the rewrite is on its way is timestamped and pushed, not dropped.
 assert.match(
   settingsSyncSource,
-  /ready = true;\s*if \(hadLocalOnlySettings \|\| hadMissingSyncedSettings \|\| staleSyncedShape\) \{[\s\S]*?keepNewerLocalUpdatedAt\(rewriteUpdatedAt\)/u,
+  /ready = true;\s*if \(hadLocalOnlySettings \|\| hadMissingSyncedSettings \|\| staleSyncedShape \|\| keptLocalBrowserKeys\) \{[\s\S]*?keepNewerLocalUpdatedAt\(rewriteUpdatedAt\)/u,
 );

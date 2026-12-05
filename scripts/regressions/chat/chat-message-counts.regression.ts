@@ -53,10 +53,16 @@ async function listRow(id: string) {
 }
 
 test("a fork's copied history is everything up to the fork message, and nothing for a non-branch", () => {
-  assert.equal(branchCopiedMessageCount({}, ["a", "b"]), null);
-  assert.equal(branchCopiedMessageCount({ branchParentChatId: "p", branchMessageId: "b" }, ["a", "b", "c"]), 2);
-  assert.equal(branchCopiedMessageCount(JSON.stringify({ branchParentChatId: "p" }), ["a"]), 0);
-  assert.equal(branchCopiedMessageCount({ branchParentChatId: "p", branchMessageId: "gone" }, ["a"]), 0);
+  const at = (id: string, createdAt: string) => ({ id, createdAt });
+  const branch = { branchParentChatId: "p", branchMessageId: "b" };
+  assert.equal(branchCopiedMessageCount({}, [at("a", "1")]), null);
+  assert.equal(branchCopiedMessageCount(branch, [at("a", "1"), at("b", "2"), at("c", "3")]), 2);
+  // Copies that share one time (an import) are all copied history, whatever order their new ids sort in.
+  assert.equal(branchCopiedMessageCount(branch, [at("z", "1"), at("b", "1"), at("a", "1"), at("n", "2")]), 3);
+  assert.equal(branchCopiedMessageCount(JSON.stringify({ branchParentChatId: "p" }), [at("a", "1")]), 0);
+  // The fork message deleted since: the count saved before stays, capped at what is left.
+  assert.equal(branchCopiedMessageCount({ ...branch, branchMessageId: "gone" }, [at("a", "1"), at("x", "2")], 5), 2);
+  assert.equal(branchCopiedMessageCount({ ...branch, branchMessageId: "gone" }, [at("a", "1"), at("x", "2")], 1), 1);
 });
 
 test("the chat list carries each chat's message count and keeps it in step with sends and deletes", async () => {

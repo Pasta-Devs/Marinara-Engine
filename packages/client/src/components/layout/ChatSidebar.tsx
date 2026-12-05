@@ -2562,12 +2562,9 @@ export const ChatSidebar = memo(function ChatSidebar() {
               <option value="oldest">{localize("Oldest")}</option>
               <option value="name-asc">{localize("A to Z")}</option>
               <option value="name-desc">{localize("Z to A")}</option>
-              {overhaulActive ? (
-                <>
-                  <option value="messages-desc">{localizeUi("ui.layout.chatsidebar.sortMessagesDesc")}</option>
-                  <option value="messages-asc">{localizeUi("ui.layout.chatsidebar.sortMessagesAsc")}</option>
-                </>
-              ) : null}
+              {/* Offered in both layouts: the sort follows you, so a device on the classic layout can be showing it. */}
+              <option value="messages-desc">{localizeUi("ui.layout.chatsidebar.sortMessagesDesc")}</option>
+              <option value="messages-asc">{localizeUi("ui.layout.chatsidebar.sortMessagesAsc")}</option>
             </select>
             <ArrowUpDown
               size="0.625rem"

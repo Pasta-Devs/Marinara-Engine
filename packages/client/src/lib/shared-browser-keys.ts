@@ -153,12 +153,39 @@ export function watchSharedBrowserKeys(onChange: () => void): () => void {
 }
 
 const LOCAL_UPDATED_AT_KEY = "marinara-engine-ui-updated-at";
+const MERGED_ONCE_KEY = "marinara:shared-browser-keys:merged";
 
 /**
  * Before the first paint: takes the shared values when the server's settings are newer than this browser's, so a
  * tour or What's new you already saw on another device doesn't open here first. Gives up after `timeoutMs` (the app
  * then starts with what this browser has; Settings sync takes them a moment later).
  */
+/**
+ * The server's shared keys, applied. Until this browser's own keys have reached the server once, it keeps the ones
+ * only it has (and says so, so they are sent); after that it follows the server, removals included.
+ */
+export function applyServerBrowserKeys(incoming: unknown): { keptLocal: boolean } {
+  if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) return { keptLocal: false };
+  const server = incoming as Record<string, unknown>;
+  if (storage()?.getItem(MERGED_ONCE_KEY) === "1") {
+    applySharedBrowserKeys(server);
+    return { keptLocal: false };
+  }
+  const local = readSharedBrowserKeys();
+  const keptLocal = Object.keys(local).some((key) => !(key in server));
+  applySharedBrowserKeys({ ...local, ...server });
+  return { keptLocal };
+}
+
+/** This browser's keys are on the server now: from here on it follows the server. */
+export function markSharedBrowserKeysMerged(): void {
+  try {
+    storage()?.setItem(MERGED_ONCE_KEY, "1");
+  } catch {
+    // Full storage: the next start merges again, which loses nothing.
+  }
+}
+
 export async function preloadSharedBrowserKeys(timeoutMs = 1_200): Promise<void> {
   try {
     const { api } = await import("./api-client");
@@ -171,7 +198,9 @@ export async function preloadSharedBrowserKeys(timeoutMs = 1_200): Promise<void>
     const serverAt = typeof parsed.__updatedAt === "number" ? parsed.__updatedAt : null;
     const localAt = Number.parseInt(storage()?.getItem(LOCAL_UPDATED_AT_KEY) ?? "", 10);
     if (serverAt === null || (Number.isFinite(localAt) && localAt >= serverAt)) return;
-    applySharedBrowserKeys(parsed.browserKeys);
+    const incoming = parsed.browserKeys;
+    if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) return;
+    applyServerBrowserKeys(incoming);
   } catch {
     // Offline, slow or an older server: start with this browser's values.
   }

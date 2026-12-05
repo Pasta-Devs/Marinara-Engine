@@ -219,7 +219,6 @@ const DOC_ORDER: Record<string, string[]> = {
     "coming-from-sillytavern.md",
     "coming-from-character-ai.md",
     "importing-from-sillytavern.md",
-    "coming-from-character-ai.md",
     "backup-and-restore.md",
     "where-data-is-stored.md",
     "clearing-data.md",

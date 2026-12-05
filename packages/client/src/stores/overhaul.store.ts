@@ -571,15 +571,14 @@ export const useOverhaulStore = create<OverhaulState>()(
     })),
     {
       name: "marinara-overhaul-layout",
-      version: 3,
+      version: 4,
       // v2: Library sections no longer get tabs (they are one click away in the Library pane).
       // v3: neither do the Docs (one click away on the Docs button).
+      // v4: a tab group left with none of its tabs by that clean-up goes too.
       migrate: (persisted) => {
-        const state = (persisted ?? {}) as { tabs?: OverhaulTab[] };
-        return {
-          ...state,
-          tabs: (state.tabs ?? []).filter((tab) => tab.kind !== "library" && tab.kind !== "docs"),
-        } as never;
+        const state = (persisted ?? {}) as { tabs?: OverhaulTab[]; tabGroups?: Record<string, OverhaulTabGroup> };
+        const tabs = (state.tabs ?? []).filter((tab) => tab.kind !== "library" && tab.kind !== "docs");
+        return { ...state, ...withoutEmptyGroups({ tabs, tabGroups: state.tabGroups ?? {} }) } as never;
       },
       partialize: (state) => ({
         enabled: state.enabled,

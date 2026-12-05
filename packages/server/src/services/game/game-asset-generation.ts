@@ -2224,11 +2224,7 @@ export function saveUploadedChatBackgroundVersion(
   const baseTags = meta[baseFilename]?.tags ?? [];
   meta[filename] = {
     tags: Array.from(
-      new Set([
-        ...baseTags,
-        ...(version ? ["weather version", version] : []),
-        ...(time ? ["time version", time] : []),
-      ]),
+      new Set([...baseTags, ...(version ? ["weather version", version] : []), ...(time ? ["time version", time] : [])]),
     ).slice(0, 24),
   };
   writeChatBackgroundMeta(meta);
@@ -2283,12 +2279,35 @@ function readChatBackgroundMasks(): ChatBackgroundMasks {
  */
 export function removeChatBackgroundVersionsOf(stem: string, deletedPlain?: string): string[] {
   try {
-    const versions = readdirSync(CHAT_BACKGROUND_DIR).filter((file) => {
+    const files = readdirSync(CHAT_BACKGROUND_DIR);
+    // Another plain picture with this name (cabin.jpg beside a deleted cabin.png) still owns the versions and mask.
+    // (A remade picture, called without `deletedPlain`, replaces its own versions whatever else shares the name.)
+    const otherPlain =
+      !!deletedPlain &&
+      files.some((file) => {
+        if (file === deletedPlain) return false;
+        const parsed = parseBackgroundWeatherVersionName(file);
+        return !parsed.version && !parsed.time && parsed.baseStem === stem && GAME_BACKGROUND_EXT_SET.has(parsed.ext);
+      });
+    if (otherPlain && deletedPlain) {
+      const scenes = readChatBackgroundScenes();
+      if (scenes[deletedPlain]) {
+        delete scenes[deletedPlain];
+        writeFileAtomicSync(CHAT_BACKGROUND_SCENES_PATH, JSON.stringify(scenes, null, 2));
+      }
+      return [];
+    }
+    const meta = readChatBackgroundMeta();
+    const versions = files.filter((file) => {
       const parsed = parseBackgroundWeatherVersionName(file);
-      return (parsed.version || parsed.time) && parsed.baseStem === stem && GAME_BACKGROUND_EXT_SET.has(parsed.ext);
+      if (!(parsed.version || parsed.time) || parsed.baseStem !== stem || !GAME_BACKGROUND_EXT_SET.has(parsed.ext)) {
+        return false;
+      }
+      // A picture uploaded under a version-like name is its own picture; only made versions are tagged as such.
+      const tags: unknown = meta[file]?.tags;
+      return !Array.isArray(tags) || tags.includes("weather version") || tags.includes("time version");
     });
     for (const file of versions) unlinkSync(join(CHAT_BACKGROUND_DIR, file));
-    const meta = readChatBackgroundMeta();
     const scenes = readChatBackgroundScenes();
     for (const file of versions) {
       delete meta[file];

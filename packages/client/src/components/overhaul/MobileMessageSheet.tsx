@@ -164,7 +164,8 @@ function SwipeRows({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const { data } = useQuery({
-    queryKey: [...chatKeys.all, "swipes", messageId],
+    // Keyed by how many swipes the message has, so a swipe added a moment ago is never missing from the list.
+    queryKey: [...chatKeys.all, "swipes", messageId, count],
     queryFn: () => api.get<MessageSwipe[]>(`/chats/${chatId}/messages/${messageId}/swipes`),
     staleTime: 10_000,
   });

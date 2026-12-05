@@ -1957,7 +1957,9 @@ export async function connectionsRoutes(app: FastifyInstance) {
       // and only on the Connection's own server, since the request carries its key.
       if (req.query.address !== undefined && isChatProvider(conn.provider)) {
         const serverAddress = (conn as { connectionBaseUrl?: string | null }).connectionBaseUrl ?? conn.baseUrl;
-        const resolved = resolveModelAddress(req.query.address, serverAddress);
+        // A repeated ?address= arrives as a list: that's no address.
+        const resolved =
+          typeof req.query.address === "string" ? resolveModelAddress(req.query.address, serverAddress) : null;
         if (!resolved) return reply.status(400).send({ error: MODEL_ADDRESS_ORIGIN_ERROR });
         const atAddress = { ...conn, baseUrl: resolved };
         const discovered = await discoverConnectionModels(atAddress, reply);

@@ -10,7 +10,7 @@ import type { DB } from "../../db/connection.js";
 import { chats, messages } from "../../db/schema/index.js";
 import { eq } from "../../db/file-query.js";
 
-type CountDb = Pick<DB, "select" | "update">;
+type CountDb = Pick<DB, "select" | "update" | "count">;
 
 function readMetadata(raw: unknown): Record<string, unknown> {
   if (raw && typeof raw === "object" && !Array.isArray(raw)) return raw as Record<string, unknown>;
@@ -31,26 +31,37 @@ export function isBranchChat(metadata: unknown): boolean {
 }
 
 /**
- * How many of a branch's messages are copied history: everything up to and including its fork message. A branch of an
- * empty chat copied nothing. A fork message that is gone (deleted since) can't be placed: then nothing counts as
- * copied rather than guessing. Null for a chat that is not a branch.
+ * How many of a branch's messages are copied history: everything up to and including its fork message. The copies keep
+ * their original times and the branch's own messages come later, so this counts by time, which holds even when several
+ * copied messages share one time. A fork message that is gone (deleted since) can't be placed: the count saved before
+ * stays (capped at what is left). Null for a chat that is not a branch.
  */
-export function branchCopiedMessageCount(metadata: unknown, orderedMessageIds: readonly string[]): number | null {
+export function branchCopiedMessageCount(
+  metadata: unknown,
+  orderedMessages: readonly { id: string; createdAt: string | null }[],
+  previous?: number | null,
+): number | null {
   const meta = readMetadata(metadata);
   if (!readId(meta.branchParentChatId)) return null;
-  const fork = readId(meta.branchMessageId);
-  if (!fork) return 0;
-  const index = orderedMessageIds.indexOf(fork);
-  return index >= 0 ? index + 1 : 0;
+  const forkId = readId(meta.branchMessageId);
+  if (!forkId) return 0;
+  const fork = orderedMessages.find((message) => message.id === forkId);
+  if (!fork) return typeof previous === "number" ? Math.min(previous, orderedMessages.length) : 0;
+  const forkAt = fork.createdAt ?? "";
+  return orderedMessages.filter((message) => (message.createdAt ?? "") <= forkAt).length;
 }
 
 /** Counts one chat's messages again and saves both numbers on its row. */
 export async function refreshChatMessageCounts(db: CountDb, chatId: string): Promise<void> {
-  const chatRows = await db.select({ metadata: chats.metadata }).from(chats).where(eq(chats.id, chatId)).limit(1);
+  const chatRows = await db
+    .select({ metadata: chats.metadata, branchCopiedCount: chats.branchCopiedCount })
+    .from(chats)
+    .where(eq(chats.id, chatId))
+    .limit(1);
   const chat = chatRows[0];
   if (!chat) return;
   const rows = await db
-    .select({ id: messages.id })
+    .select({ id: messages.id, createdAt: messages.createdAt })
     .from(messages)
     .where(eq(messages.chatId, chatId))
     .orderBy(messages.createdAt, messages.id);
@@ -58,22 +69,21 @@ export async function refreshChatMessageCounts(db: CountDb, chatId: string): Pro
     .update(chats)
     .set({
       messageCount: rows.length,
-      branchCopiedCount: branchCopiedMessageCount(
-        chat.metadata,
-        rows.map((row) => row.id),
-      ),
+      branchCopiedCount: branchCopiedMessageCount(chat.metadata, rows, chat.branchCopiedCount),
     })
     .where(eq(chats.id, chatId));
 }
 
-/** One more message in the chat: adds it to a counted chat (an uncounted one is counted later in full). */
-export async function bumpChatMessageCount(db: CountDb, chatId: string, added = 1): Promise<void> {
+/**
+ * One more message in the chat: a counted chat is counted again from its messages (a count, not a read-and-add, so two
+ * sends at once can't lose one). An uncounted chat is counted later in full.
+ */
+export async function bumpChatMessageCount(db: CountDb, chatId: string): Promise<void> {
   const rows = await db.select({ messageCount: chats.messageCount }).from(chats).where(eq(chats.id, chatId)).limit(1);
-  const current = rows[0]?.messageCount;
-  if (typeof current !== "number") return;
+  if (typeof rows[0]?.messageCount !== "number") return;
   await db
     .update(chats)
-    .set({ messageCount: current + added })
+    .set({ messageCount: db.count(messages, eq(messages.chatId, chatId)) })
     .where(eq(chats.id, chatId));
 }
 

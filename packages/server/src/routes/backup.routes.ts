@@ -4665,7 +4665,10 @@ export async function backupRoutes(app: FastifyInstance) {
     if (!requirePrivilegedAccess(req, reply, { feature: undo ? "Undo profile import" : "Profile import" })) return;
 
     const wantsProgressStream = String(req.headers.accept ?? "").includes("text/event-stream");
-    const importTags = readImportTagOptions(req.headers[PROFILE_IMPORT_TAGS_HEADER]);
+    // Undo puts back what was there before the import: it never tags those rows as imported.
+    const importTags: ImportTagOptions = undo
+      ? { imported: false, source: false }
+      : readImportTagOptions(req.headers[PROFILE_IMPORT_TAGS_HEADER]);
     const query = req.query as { preview?: unknown; keepExisting?: unknown } | undefined;
     const previewOnly = !undo && query?.preview === "true";
     // "Keep my current versions, only add what's missing": nothing already here is written over.

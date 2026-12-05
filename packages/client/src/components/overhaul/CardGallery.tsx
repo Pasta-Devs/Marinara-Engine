@@ -324,11 +324,19 @@ export function CardGallery({
   const searching = !!search.trim() || favoritesOnly || pickedTags.length > 0;
   const opened = useOpenFolder(folders);
   // Owners that filter only loaded cards (Personas) load the rest as soon as a filter is on.
+  // One try per filter: a load that stops early (a page failed) leaves `hasMore` on, and retrying at once would keep
+  // asking a failing server in a loop. Changing the search or filters tries again; so does Load all.
+  const autoLoadTriedFor = useRef<string | null>(null);
+  const filterKey = `${search.trim()}\u0000${favoritesOnly}\u0000${pickedTags.join("\u0001")}`;
   useEffect(() => {
     if (!loadAllWhenFiltering || !searching || !hasMore || loadingAll || !onLoadAll) return;
+    if (autoLoadTriedFor.current === filterKey) return;
+    autoLoadTriedFor.current = filterKey;
     setLoadingAll(true);
-    void onLoadAll().finally(() => setLoadingAll(false));
-  }, [hasMore, loadAllWhenFiltering, loadingAll, onLoadAll, searching]);
+    void onLoadAll()
+      .catch(() => {})
+      .finally(() => setLoadingAll(false));
+  }, [filterKey, hasMore, loadAllWhenFiltering, loadingAll, onLoadAll, searching]);
   const byId = useMemo(() => new Map(cards.map((card) => [card.id, card])), [cards]);
   const exportBase = isCharacters ? "/characters" : "/characters/personas";
   const cardExport = useCardExport(isCharacters ? "character" : "persona");
@@ -1118,7 +1126,9 @@ export function CardGallery({
                 disabled={loadingAll}
                 onClick={() => {
                   setLoadingAll(true);
-                  void onLoadAll().finally(() => setLoadingAll(false));
+                  void onLoadAll()
+                    .catch(() => {})
+                    .finally(() => setLoadingAll(false));
                 }}
               >
                 {localize(loadingAll || loadingMore ? "Loading…" : "Load all")}
