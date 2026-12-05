@@ -73,17 +73,22 @@ function WardrobeTagChip({
       {keyword && !onTriggerChange && <span className="sr-only">{t("ui.cards.wardrobe.tagsKeywordStatus")}</span>}
     </>
   );
-  const remove = onRemove && (
+  // Inside the split chip below, the chip has no padding, so the × needs no negative margins to reach its edge.
+  const removeButton = (split: boolean) => (
     <button
       type="button"
       onClick={onRemove}
-      className="-my-1 -mr-2.5 self-stretch rounded-r-[0.625rem] py-1 pr-2 pl-1 transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
+      className={cn(
+        "self-stretch rounded-r-[0.625rem] py-1 pr-2 pl-1 transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]",
+        !split && "-my-1 -mr-2.5",
+      )}
       title={t("ui.cards.wardrobe.tagsRemove", { tag })}
       aria-label={t("ui.cards.wardrobe.tagsRemove", { tag })}
     >
       <X size="0.625rem" aria-hidden />
     </button>
   );
+  const remove = onRemove && removeButton(false);
   if (!onTriggerChange) {
     return (
       <span className={chip}>
@@ -100,9 +105,10 @@ function WardrobeTagChip({
       </button>
     );
   }
-  // The toggle fills the chip up to the remove button, its padding included.
+  // The toggle fills the chip up to the remove button, its padding included. `!`: the chip's padding and gap come from
+  // unlayered CSS, which beats plain Tailwind utilities.
   return (
-    <span className={cn(chip, "gap-0 p-0")}>
+    <span className={cn(chip, "gap-0! p-0!")}>
       <button
         type="button"
         onClick={toggle}
@@ -113,7 +119,7 @@ function WardrobeTagChip({
       >
         {content}
       </button>
-      {remove}
+      {removeButton(true)}
     </span>
   );
 }
