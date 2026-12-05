@@ -324,10 +324,12 @@ assert.equal(
 
 // ── 7. The editor never shows unreadable onboarding as empty defaults ──
 // If it did, the next edit would replace the author's data (#7308 review).
-const editorSource = readFileSync(
-  new URL("../../packages/client/src/components/characters/CharacterEditor.tsx", import.meta.url),
-  "utf8",
-);
+// The tab lives in CharacterOnboardingTab.tsx and the save guard in the editor shell (#10015 D4d-2b): read both.
+const editorSource = ["CharacterOnboardingTab.tsx", "CharacterEditor.tsx"]
+  .map((name) =>
+    readFileSync(new URL(`../../packages/client/src/components/characters/${name}`, import.meta.url), "utf8"),
+  )
+  .join("\n");
 assert.match(editorSource, /const unreadable = !parsedOnboarding\.success;/, "the tab must know when it can't read");
 assert.match(
   editorSource,
