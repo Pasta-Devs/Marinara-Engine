@@ -94,7 +94,9 @@ export type MarkerType =
   | "world_info_before"
   | "world_info_after"
   | "dialogue_examples"
-  | "agent_data";
+  | "agent_data"
+  /** Where `<current_wardrobe>` goes. Without one, after the chat history; a hidden one leaves it out. */
+  | "current_wardrobe";
 
 /** Configuration for marker-type sections. */
 export interface MarkerConfig {

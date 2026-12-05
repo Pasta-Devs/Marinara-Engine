@@ -1427,7 +1427,9 @@ try {
         await applyAgentResultEffect(wardrobeResult([{ character: "Wren", form: null }]), deps);
         const quiet = wardrobeEvents.length;
         await applyAgentResultEffect(wardrobeResult([{ character: "Wren", outfit: "Casual" }]), deps);
-        assert.equal(wardrobeEvents.length, quiet, "the default by hand is still the default");
+        assert.equal(wardrobeEvents.length, quiet, "naming what is worn sends no toast");
+        // An explicit pick of the default is kept, reminder and all, not turned back into the quiet default (#10286).
+        assert.deepEqual(await wrenPick(), { outfitId: "wren-casual" }, "the pick by name stays a pick");
 
         // Taking the outfit off under a Form with prose wears the same (nothing) but is stored (CodeRabbit on #10256):
         // when the Form ends, the default stays off.

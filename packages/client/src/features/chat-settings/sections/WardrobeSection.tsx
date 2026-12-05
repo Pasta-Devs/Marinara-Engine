@@ -146,7 +146,8 @@ export function WardrobeSection({
             const pick = readChatWardrobePick(chat.metadata, entity.kind, entity.id);
             const forms = entity.items.filter((item) => item.mode === "transformation");
             // With no outfit picked, or a pick of a deleted one, the card's default outfit (#10170) is what the chat
-            // wears, unless a Form with its own text is on (#10255). There a pick of it is a real pick, so it is listed.
+            // wears, quietly, unless a Form with its own text is on (#10255). Picking it by name is a full outfit
+            // (#10286), so it is listed by name too.
             const pickedForm = forms.find((item) => item.id === pick?.formId);
             const outfits = entity.items.filter((item) => item.mode === "outfit");
             const fallback = wardrobeFormReplacesAppearance(pickedForm)
@@ -169,14 +170,9 @@ export function WardrobeSection({
                     {
                       slot: "outfit" as const,
                       all: outfits,
-                      // Listed once: as "Default (…)", not again under its own name.
-                      items: outfits.filter((item) => item !== fallback),
-                      // A pick of the default where it is worn anyway reads as the default.
-                      saved: pick?.outfitOff
-                        ? OUTFIT_OFF_VALUE
-                        : pick?.outfitId && pick.outfitId !== fallback?.id
-                          ? itemValue(pick.outfitId)
-                          : "",
+                      // "Default (…)" is no pick, the quiet default; the same outfit by name is an explicit pick.
+                      items: outfits,
+                      saved: pick?.outfitOff ? OUTFIT_OFF_VALUE : pick?.outfitId ? itemValue(pick.outfitId) : "",
                       empty: "none",
                     },
                   ]
@@ -221,8 +217,6 @@ export function WardrobeSection({
                               label: slotFallback
                                 ? t("ui.chatSettings.wardrobe.defaultOutfit", { name: numbered(slotFallback) })
                                 : t(`ui.chatSettings.wardrobe.${empty}`),
-                              // The default's one line stays with it, now that it is listed only here.
-                              description: slotFallback?.description?.trim() || undefined,
                             },
                             // With a default, "None" is its own choice: no outfit at all, the card as written.
                             ...(slotFallback

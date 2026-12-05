@@ -76,3 +76,20 @@ assert.equal(
   1,
   "The shared header avatar inside its upload target must not intercept page clicks",
 );
+
+// Colors (both editors) and Voice (characters) are tabs of their own, not subsections of Appearance and Conversation
+// (#10288). Each tab renders through its own editor.tabs.* key: "Appearance", "Conversation" and "Voice" are also
+// other keys' English text, and the lookup by English text would pick one of those.
+const enMessages = JSON.parse(
+  readFileSync(new URL("../../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
+) as Record<string, string>;
+// The tab ids, groups and sections are proved in the browser (e2e/shared-card-editor.e2e.ts); this pins the catalog.
+for (const label of ["Appearance", "Colors", "Conversation", "Voice"]) {
+  assert.equal(enMessages[`editor.tabs.${label.toLowerCase()}`], label, `editor.tabs.${label.toLowerCase()} label`);
+}
+assert.doesNotMatch(enMessages["editor.keywords.cardConversation"]!, /voice|tts/u);
+assert.doesNotMatch(enMessages["editor.keywords.cardAppearance"]!, /color/u);
+for (const [key, text] of Object.entries(enMessages)) {
+  if (typeof text !== "string") continue;
+  assert.doesNotMatch(text, /Appearance & colors|Conversation & voice/u, `${key} names a tab that no longer exists`);
+}

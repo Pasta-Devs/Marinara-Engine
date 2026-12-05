@@ -357,6 +357,9 @@ function WardrobeItemField({
         <WardrobeItemTagChips
           tags={item.tags ?? []}
           triggerTags={item.triggerTags}
+          onTriggerChange={(triggerTags: string[]) =>
+            update({ triggerTags: triggerTags.length ? triggerTags : undefined })
+          }
           leading={kindBadge("inline-flex sm:hidden")}
         />
       )}

@@ -103,7 +103,7 @@ Uninstalling a package removes its code and settings but keeps your chat message
 
 ### Read an agent's guides
 
-Open the agent's page in **Agent Organizer** and click **Read how this agent works**. Its overview opens in the documentation window. Choose a topic in the list to read more. On a phone, use the back arrow to return to the topic list. Close the window to return to the agent's page.
+Open the agent's page in **Agent Organizer** and click **Read how this agent works**. Its overview opens in the documentation window. You can also open the same window from the book button in the header of a downloaded agent's page. Choose a topic in the list to read more. On a phone, use the back arrow to return to the topic list. Close the window to return to the agent's page.
 
 **View source** opens the original guide. Some agents still have only a short summary or an external link while their authors add topic guides. If a guide cannot load, try again when you are online. Previously opened guides can be available for up to seven days; a saved guide may be out of date.
 

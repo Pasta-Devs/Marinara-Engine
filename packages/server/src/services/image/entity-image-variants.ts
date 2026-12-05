@@ -16,11 +16,13 @@ export type EntityImageKind = "character" | "persona";
 const queues = new Map<string, Promise<unknown>>();
 
 export async function withEntityImageVariantLock<T>(
-  kind: EntityImageKind,
+  _kind: EntityImageKind,
   ownerId: string,
   operation: () => Promise<T>,
 ) {
-  const key = JSON.stringify([kind, ownerId]);
+  // Keyed by the card alone: both libraries' rows share one table, and a card keeps its id when it moves library,
+  // so an edit through either route family must wait for the other.
+  const key = ownerId;
   const next = (queues.get(key) ?? Promise.resolve()).catch(() => undefined).then(operation);
   queues.set(key, next);
   try {

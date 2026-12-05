@@ -199,11 +199,15 @@ export async function applyTrackerWardrobeChanges(
           return slot === "form" ? active.form : active.outfit;
         };
         // The default is what no pick wears, so naming it clears the pick and stays quiet (#10170). Under a Form with
-        // prose no pick wears nothing (#10255), so there it is put on as a pick.
+        // prose no pick wears nothing (#10255), so there it is put on as a pick. A chat that already picked it by name
+        // keeps that pick (#10286): it is the same outfit, worn with its reminder.
         const value =
           item === "off"
             ? WARDROBE_OUTFIT_OFF
-            : isDefault && item && !wardrobeFormReplacesAppearance(resolveActiveWardrobe(wardrobe, before).form)
+            : isDefault &&
+                item &&
+                before?.outfitId !== item.id &&
+                !wardrobeFormReplacesAppearance(resolveActiveWardrobe(wardrobe, before).form)
               ? null
               : (item?.id ?? null);
         const after = setChatWardrobePick(next, "character", card.id, slot, value);

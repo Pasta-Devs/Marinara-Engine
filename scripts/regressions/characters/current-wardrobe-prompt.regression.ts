@@ -100,7 +100,12 @@ try {
   });
 
   const storage = createCharactersStorage(await getDB());
-  async function assembleFor(chat: { id: string; characterIds: string[] }) {
+  type ProofSection = { id: string; markerType: string; enabled?: boolean; groupId?: string | null; depth?: number };
+  async function assembleFor(
+    chat: { id: string; characterIds: string[] },
+    proof: { sections?: ProofSection[]; groups?: Array<{ id: string; enabled: boolean }> } = {},
+  ) {
+    const proofSections = proof.sections ?? [{ id: "history", markerType: "chat_history" }];
     const fresh = await request("GET", `/api/chats/${chat.id}`);
     const identity = await resolveChatUserIdentity(storage, fresh);
     const assembled = await assemblePrompt({
@@ -108,32 +113,38 @@ try {
       preset: {
         id: "wardrobe-proof",
         name: "Wardrobe proof",
-        sectionOrder: JSON.stringify(["history"]),
-        groupOrder: "[]",
+        sectionOrder: JSON.stringify(proofSections.map((section) => section.id)),
+        groupOrder: JSON.stringify((proof.groups ?? []).map((group) => group.id)),
         wrapFormat: "xml",
         parameters: "{}",
         variableGroups: "[]",
         variableValues: "{}",
       },
-      sections: [
-        {
-          id: "history",
-          presetId: "wardrobe-proof",
-          identifier: "history",
-          name: "history",
-          content: "",
-          role: "system",
-          enabled: "true",
-          isMarker: "true",
-          groupId: null,
-          markerConfig: JSON.stringify({ type: "chat_history" }),
-          injectionPosition: "relative",
-          injectionDepth: 0,
-          injectionOrder: 0,
-          forbidOverrides: "false",
-        },
-      ],
-      groups: [],
+      sections: proofSections.map((section) => ({
+        id: section.id,
+        presetId: "wardrobe-proof",
+        identifier: section.id,
+        name: section.markerType === "current_wardrobe" ? "Current Wardrobe" : section.id,
+        content: "",
+        role: "system",
+        enabled: section.enabled === false ? "false" : "true",
+        isMarker: "true",
+        groupId: section.groupId ?? null,
+        markerConfig: JSON.stringify({ type: section.markerType }),
+        injectionPosition: section.depth === undefined ? "relative" : "depth",
+        injectionDepth: section.depth ?? 0,
+        injectionOrder: 0,
+        forbidOverrides: "false",
+      })),
+      groups: (proof.groups ?? []).map((group) => ({
+        id: group.id,
+        presetId: "wardrobe-proof",
+        name: group.id,
+        parentGroupId: null,
+        order: 0,
+        enabled: group.enabled ? "true" : "false",
+        createdAt: "",
+      })),
       choiceBlocks: [],
       chatChoices: {},
       chatId: chat.id,
@@ -189,6 +200,36 @@ try {
 
   const plainText = (await assembleFor(plain)).map((message) => message.content).join("\n");
   assert.doesNotMatch(plainText, /current_wardrobe/, "a chat with nothing worn gets no note");
+
+  // #10283: a Current Wardrobe marker places the note, and a hidden one leaves it out.
+  const history = { id: "history", markerType: "chat_history" };
+  const wardrobeMarker = { id: "wardrobe", markerType: "current_wardrobe" };
+  const noteCount = (list: Array<{ content: string }>) =>
+    list.filter((message) => message.content.includes("<current_wardrobe>")).length;
+  const placed = await assembleFor(dressed, { sections: [wardrobeMarker, history] });
+  assert.equal(noteCount(placed), 1, `a marker holds the note once: ${JSON.stringify(placed)}`);
+  const placedAt = placed.findIndex((message) => message.content.includes("<current_wardrobe>"));
+  assert.ok(placedAt < placed.findIndex((message) => message.content.includes("Hello.")), "where the marker sits");
+  assert.match(placed[placedAt]!.content, /Crow is wearing the "Coat" outfit/, "the whole cast, as before");
+  assert.match(placed[placedAt]!.content, /Fel is wearing the "Suit" outfit/, "and the persona");
+  const twice = await assembleFor(dressed, { sections: [wardrobeMarker, history, { ...wardrobeMarker, id: "again" }] });
+  assert.equal(noteCount(twice), 1, "a second marker adds nothing");
+  const deep = await assembleFor(dressed, { sections: [history, { ...wardrobeMarker, depth: 0 }] });
+  assert.equal(noteCount(deep), 1, "a depth marker holds it once");
+  assert.ok(
+    deep.findIndex((message) => message.content.includes("<current_wardrobe>")) >
+      deep.findIndex((message) => message.content.includes("Hello.")),
+    "at depth 0, after the history",
+  );
+  const hidden = await assembleFor(dressed, { sections: [history, { ...wardrobeMarker, enabled: false }] });
+  assert.equal(noteCount(hidden), 0, `a hidden marker leaves the note out: ${JSON.stringify(hidden)}`);
+  const hiddenGroup = await assembleFor(dressed, {
+    sections: [history, { ...wardrobeMarker, groupId: "off" }],
+    groups: [{ id: "off", enabled: false }],
+  });
+  assert.equal(noteCount(hiddenGroup), 0, "so does a marker in a hidden group");
+  const nothingWorn = await assembleFor(plain, { sections: [wardrobeMarker, history] });
+  assert.equal(noteCount(nothingWorn), 0, "nothing worn: the marker drops out");
 
   // #10170: a card's soft default outfit is worn in a chat that picks none, through the real storage projection,
   // and adds no note.

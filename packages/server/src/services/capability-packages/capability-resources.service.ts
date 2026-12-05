@@ -38,7 +38,7 @@ function personaRecord(row: PersonaCardRow): CapabilityPersonaRecord {
   };
 }
 import type { DB } from "../../db/connection.js";
-import { createCharactersStorage } from "../storage/characters.storage.js";
+import { createCharactersStorage, withCardUpdateQueue } from "../storage/characters.storage.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
 import { LIBRARY_PAGE_LIMIT } from "../../utils/list-pagination.js";
 
@@ -212,7 +212,8 @@ export function createCapabilityResourceHost(db: DB, permissions: readonly strin
     },
 
     async updatePersona(personaId: string, updates: CapabilityPersonaUpdateInput): Promise<void> {
-      await characters.updatePersona(personaId, personaWriteFromEncoded(updates));
+      // On the card's queue, like every other writer of the card.
+      await withCardUpdateQueue(personaId, () => characters.updatePersona(personaId, personaWriteFromEncoded(updates)));
     },
 
     async createLorebook(input: CapabilityLorebookCreateInput): Promise<CapabilityLorebookRecord> {
