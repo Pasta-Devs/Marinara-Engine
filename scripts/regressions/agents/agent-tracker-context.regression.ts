@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import {
   characterTrackerLockKey,
+  removeCharacterTrackerFieldsFromPrompt,
   resolveCharacterTrackerFieldSettings,
   serializeCharacterTrackerFieldSettings,
   type AgentContext,
@@ -384,6 +385,27 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "a switched-off field's schema entry goes whole when it spans lines, and the example still parses (#10266)",
+    run() {
+      const example = [
+        "{",
+        '  "name": "string",',
+        '  "mood": "string",',
+        '  "thoughts": "string|null — {aside [unclosed",',
+        '  "stats": [',
+        '    { "name": "HP", "value": 1 }',
+        "  ]",
+        "",
+        "}",
+      ].join("\n");
+      const kept = removeCharacterTrackerFieldsFromPrompt(example, ["thoughts", "stats"]);
+      assert.equal(kept, '{\n  "name": "string",\n  "mood": "string"\n\n}');
+      assert.deepEqual(JSON.parse(kept), { name: "string", mood: "string" });
+      // An entry whose brackets never close loses only its key line.
+      assert.equal(removeCharacterTrackerFieldsFromPrompt('"stats": [\nRules follow.', ["stats"]), "Rules follow.");
+    },
+  },
+  {
     name: "a Character Tracker field switched off leaves every agent-facing copy of the tracker state (#10266)",
     async run() {
       const context = canaryContext();
@@ -416,7 +438,7 @@ const cases: RegressionCase[] = [
       assert.deepEqual(
         serializeCharacterTrackerFieldSettings({
           fieldsOff: ["stats", "thoughts", "position"],
-          defaultCustomFields: " Goal \nRelationship\ngoal\n",
+          defaultCustomFields: " Goal \nRelationship\ngoal\nMood\n Name \n",
         }),
         { characterFieldsOff: ["thoughts", "stats"], defaultCustomFields: ["Goal", "Relationship"] },
       );

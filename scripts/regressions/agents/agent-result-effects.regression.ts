@@ -866,7 +866,7 @@ try {
             { name: "Old Tobin", mood: "grumpy" },
             { name: "Pell", mood: "curious", customFields: { goal: "Find the key" } },
           ],
-          { defaultCustomFields: ["Relationship", "Goal"] },
+          { defaultCustomFields: ["Relationship", "Goal", "Mood"] },
         );
         const [mira, tobin, pell] = await presentCharactersOf(tracker);
         assert.deepEqual(mira!.customFields, { Secret: "the key" }, "a character already tracked is unchanged");

@@ -30,10 +30,13 @@ function comparableFieldName(name: string): string {
   return name.normalize("NFKC").trim().toLocaleLowerCase("en-US").replace(/\s+/gu, " ");
 }
 
-/** Trimmed, unique names in their order, from a list or from text with one name per line. */
+/**
+ * Trimmed, unique names in their order, from a list or from text with one name per line. A built-in field's name
+ * (and `name`) is skipped: the tracker state other prompts read leaves such a custom field out.
+ */
 export function normalizeDefaultCustomFieldNames(value: unknown): string[] {
   const entries = typeof value === "string" ? value.split("\n") : Array.isArray(value) ? value : [];
-  const seen = new Set<string>();
+  const seen = new Set<string>(["name", ...CHARACTER_TRACKER_FIELDS]);
   const names: string[] = [];
   for (const entry of entries) {
     if (typeof entry !== "string") continue;
@@ -91,25 +94,53 @@ export function omitCharacterTrackerFields<T>(presentCharacters: T, fieldsOff: r
   return presentCharacters;
 }
 
+/** Net `{`/`[` minus `}`/`]` on a line, outside JSON strings. */
+function bracketDepth(line: string): number {
+  let depth = 0;
+  let inString = false;
+  for (let index = 0; index < line.length; index++) {
+    const char = line[index];
+    if (inString) {
+      if (char === "\\") index++;
+      else if (char === '"') inString = false;
+    } else if (char === '"') inString = true;
+    else if (char === "{" || char === "[") depth++;
+    else if (char === "}" || char === "]") depth--;
+  }
+  return depth;
+}
+
+const BLANK_OR_COMMENT_LINE = /^\s*(?:\/\/.*)?$/u;
+
 /**
- * The tracker's prompt without the output-schema lines of switched-off fields: each line that starts with the field's
- * JSON key, such as `"thoughts": "string|null — …",`. Nothing else changes, so a custom prompt that still names the
- * field keeps working; the field is just not asked for or saved. A comma left before a closing brace goes too.
+ * The tracker's prompt without the output-schema entries of switched-off fields: each entry that starts with the
+ * field's JSON key, such as `"thoughts": "string|null — …",`, through the line that closes its brackets when it spans
+ * several. Nothing else changes, so a custom prompt that still names the field keeps working; the field is just not
+ * asked for or saved. A comma left before a closing brace goes too.
  */
 export function removeCharacterTrackerFieldsFromPrompt(template: string, fieldsOff: readonly string[]): string {
   if (fieldsOff.length === 0) return template;
   const fieldLine = new RegExp(`^\\s*"(?:${fieldsOff.join("|")})"\\s*:`, "u");
+  const lines = template.split("\n");
   const kept: string[] = [];
   let afterRemoved = false;
-  for (const line of template.split("\n")) {
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index]!;
     if (fieldLine.test(line)) {
+      let depth = bracketDepth(line);
+      let end = index;
+      while (depth > 0 && end + 1 < lines.length) depth += bracketDepth(lines[++end]!);
+      // An entry whose brackets never close loses only its key line, so the rest of the prompt stays.
+      if (depth <= 0) index = end;
       afterRemoved = true;
       continue;
     }
-    if (afterRemoved && /^\s*[}\]]/u.test(line) && kept.length > 0) {
-      kept[kept.length - 1] = kept[kept.length - 1]!.replace(/,(\s*)$/u, "$1");
+    if (afterRemoved && /^\s*[}\]]/u.test(line)) {
+      let last = kept.length - 1;
+      while (last >= 0 && BLANK_OR_COMMENT_LINE.test(kept[last]!)) last--;
+      if (last >= 0) kept[last] = kept[last]!.replace(/,(\s*)$/u, "$1");
     }
-    afterRemoved = false;
+    if (!BLANK_OR_COMMENT_LINE.test(line)) afterRemoved = false;
     kept.push(line);
   }
   return kept.join("\n");

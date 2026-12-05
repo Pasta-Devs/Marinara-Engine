@@ -1249,6 +1249,8 @@ export function AgentEditor() {
       setLocalRewritePortraitPrompts(false);
       setLocalChangeOutfitsFromStory(false);
       setLocalWardrobeInstruction("");
+      setLocalCharacterFieldsOff([]);
+      setLocalDefaultCustomFields("");
       setPortraitRewritePromptDraft("");
       setEditingPortraitRewritePrompt(false);
       setLocalUseAvatarReferences(defaultSettings.useAvatarReferences === true);
@@ -1332,6 +1334,8 @@ export function AgentEditor() {
       setLocalRewritePortraitPrompts(false);
       setLocalChangeOutfitsFromStory(false);
       setLocalWardrobeInstruction("");
+      setLocalCharacterFieldsOff([]);
+      setLocalDefaultCustomFields("");
       setPortraitRewritePromptDraft("");
       setEditingPortraitRewritePrompt(false);
       setLocalUseAvatarReferences(false);
