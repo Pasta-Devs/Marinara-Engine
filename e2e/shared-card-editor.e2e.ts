@@ -288,6 +288,9 @@ for (const kind of ["characters", "personas"] as const) {
       await expect(value).toHaveValue("50");
       await save.click();
       await expect.poll(savedPool).toBe("50/50");
+      await open();
+      await expect(value).toHaveValue("50");
+      await expect(max).toHaveValue("50");
       // A value typed above the maximum stops at it.
       await value.fill("90");
       await expect(value).toHaveValue("50");
