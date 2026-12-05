@@ -48,6 +48,7 @@ import {
 import { newId, now } from "../../utils/id-generator.js";
 import { parseSourceMessageRefs } from "./lorebook-provenance.js";
 import { removeSwipeKeyedRows } from "./swipe-state.js";
+import { bumpChatMessageCount, refreshChatMessageCounts } from "./chat-message-counts.js";
 import { existsSync, rmSync } from "fs";
 import { join } from "path";
 import { DATA_DIR } from "../../utils/data-dir.js";
@@ -1541,6 +1542,8 @@ export function createChatsStorage(db: DB) {
   async function refreshChatLastMessageAt(chatId: string): Promise<string | null> {
     const lastMessageAt = await readLatestMessageAt(chatId);
     await db.update(chats).set({ lastMessageAt }).where(eq(chats.id, chatId));
+    // Every delete path comes through here: the chat lists' Messages count follows.
+    await refreshChatMessageCounts(db, chatId);
     return lastMessageAt;
   }
 
@@ -1966,6 +1969,7 @@ export function createChatsStorage(db: DB) {
         connectionId: input.connectionId,
         metadata: JSON.stringify(sealChatMetadataSecrets(metadata)),
         lastMessageAt: null,
+        messageCount: 0,
         createdAt: timestamp.createdAt,
         updatedAt: timestamp.updatedAt,
       });
@@ -2658,7 +2662,15 @@ export function createChatsStorage(db: DB) {
     },
 
     async countMessages(chatId: string): Promise<number> {
-      return db.count(messages, eq(messages.chatId, chatId));
+      const count = db.count(messages, eq(messages.chatId, chatId));
+      // The open chat counts itself: a list count that drifted (a write path that missed it) is put right here.
+      const rows = await db
+        .select({ messageCount: chats.messageCount })
+        .from(chats)
+        .where(eq(chats.id, chatId))
+        .limit(1);
+      if (rows[0] && rows[0].messageCount !== count) await refreshChatMessageCounts(db, chatId);
+      return count;
     },
 
     async hasGameDeletePayload(chatId: string): Promise<boolean> {
@@ -2817,6 +2829,7 @@ export function createChatsStorage(db: DB) {
         createdAt: timestamp,
       });
       await db.update(chats).set({ lastMessageAt: timestamp, updatedAt: timestamp }).where(eq(chats.id, input.chatId));
+      await bumpChatMessageCount(db, input.chatId);
       return this.getMessage(id);
     },
 
@@ -2932,6 +2945,7 @@ export function createChatsStorage(db: DB) {
         .update(chats)
         .set({ lastMessageAt: lastTimestamp, updatedAt: lastTimestamp })
         .where(eq(chats.id, chatId));
+      await refreshChatMessageCounts(db, chatId);
       return createdIds;
     },
 

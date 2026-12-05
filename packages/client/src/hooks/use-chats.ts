@@ -79,6 +79,7 @@ import { defaultNewChatPersonaId } from "../lib/new-chat-persona";
 import { personaCacheKeys } from "../lib/persona-cache";
 import { markThingTried } from "../lib/things-to-try-progress";
 import { bumpChatRowForMessage, chatUpdateRefetches } from "../lib/chat-update-cache";
+import { chatAwaitsMessageCount, withChatMessageCount } from "../lib/chat-message-total";
 
 export { chatKeys } from "../lib/chat-keys";
 
@@ -363,7 +364,9 @@ export function useChats(options: { enabled?: boolean; refetchOnMount?: boolean 
     queryFn: () =>
       api
         .get<Chat[]>("/chats")
-        .then((chats) => (chatsAwaitingDelete.size ? chats.filter((chat) => !chatsAwaitingDelete.has(chat.id)) : chats)),
+        .then((chats) =>
+          chatsAwaitingDelete.size ? chats.filter((chat) => !chatsAwaitingDelete.has(chat.id)) : chats,
+        ),
     select: (chats) => (pendingNames.size ? chats.map((chat) => withPendingName(chat, pendingNames)) : chats),
     enabled: options.enabled ?? true,
     placeholderData: (previousData) => previousData,
@@ -373,6 +376,10 @@ export function useChats(options: { enabled?: boolean; refetchOnMount?: boolean 
     // another device or window come in when the app comes back to the front.
     staleTime: Infinity,
     refetchOnMount: options.refetchOnMount ?? true,
+    // Chats saved before message counts existed are counted by the server in the background: ask again a few times
+    // until every row has its Messages number (lib/chat-message-total.ts), then stop.
+    refetchInterval: (query) =>
+      query.state.data?.some(chatAwaitsMessageCount) && query.state.dataUpdateCount < 12 ? 5_000 : false,
     refetchOnWindowFocus: "always",
     refetchOnReconnect: true,
     retry: (failureCount, error) => {
@@ -639,9 +646,7 @@ export function startRemoteTurnSync(
     try {
       const [latest] = await api.get<Message[]>(`/chats/${chatId}/messages?limit=1`);
       if (cancelled) return;
-      const serverSignature = newestMessageSignature(
-        latest ? preserveRecentMessageContentEdit(chatId, latest) : null,
-      );
+      const serverSignature = newestMessageSignature(latest ? preserveRecentMessageContentEdit(chatId, latest) : null);
       const shownSignature = newestMessageSignature(
         newestCachedMessage(queryClient.getQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId))),
       );
@@ -747,9 +752,16 @@ export function useSummaryBacklog(chatId: string, enabled: boolean, coverageKey:
 }
 
 export function useChatMessageCount(chatId: string | null) {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: chatKeys.messageCount(chatId ?? ""),
-    queryFn: () => api.get<{ count: number }>(`/chats/${chatId}/message-count`),
+    queryFn: async () => {
+      const result = await api.get<{ count: number }>(`/chats/${chatId}/message-count`);
+      // The open chat's count is fresh after every send, reply and delete: the chat list's Messages number follows it
+      // without refetching the whole list.
+      if (chatId) qc.setQueryData<Chat[]>(chatKeys.list(), (rows) => withChatMessageCount(rows, chatId, result.count));
+      return result;
+    },
     enabled: !!chatId,
     staleTime: 30_000,
   });

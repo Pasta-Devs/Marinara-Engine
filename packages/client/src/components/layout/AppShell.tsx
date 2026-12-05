@@ -24,6 +24,7 @@ import {
   RIGHT_PANEL_WIDTH_MAX,
   RIGHT_PANEL_WIDTH_MIN,
   selectSidebarShown,
+  SHARED_SIDEBAR_WIDTH_DEFAULT,
   sidebarScaleForFontSize,
   sidebarWindowShare,
   SIDEBAR_WIDTH_MAX,
@@ -79,6 +80,7 @@ import {
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
 } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { SkipLinks } from "./SkipLinks";
@@ -1427,8 +1429,8 @@ export function AppShell({
   );
 
   const startRightPanelResize = useCallback(
-    (event: ReactMouseEvent<HTMLDivElement>) => {
-      if (shellOverlayMode) return;
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (shellOverlayMode || event.button !== 0) return;
       event.preventDefault();
       const originalUserSelect = document.body.style.userSelect;
       // The drag leaves the thin handle; the page keeps the resize cursor until it ends (globals.css, #8621).
@@ -1437,7 +1439,7 @@ export function AppShell({
       rightPanelDragWidthRef.current = scaledSidebarWidth;
       setRightPanelDragWidth(scaledSidebarWidth);
 
-      const onMove = (moveEvent: MouseEvent) => {
+      const onMove = (moveEvent: PointerEvent) => {
         const nextWidth = clampWidth(
           window.innerWidth - moveEvent.clientX,
           SHARED_SIDEBAR_WIDTH_MIN,
@@ -1457,13 +1459,15 @@ export function AppShell({
         setRightPanelDragWidth(null);
         delete document.documentElement.dataset.marinaraResizing;
         document.body.style.userSelect = originalUserSelect;
-        window.removeEventListener("mousemove", onMove);
-        window.removeEventListener("mouseup", finishResize);
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", finishResize);
+        window.removeEventListener("pointercancel", finishResize);
         window.removeEventListener("blur", finishResize);
       };
 
-      window.addEventListener("mousemove", onMove);
-      window.addEventListener("mouseup", finishResize);
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", finishResize);
+      window.addEventListener("pointercancel", finishResize);
       window.addEventListener("blur", finishResize);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- storedSidebarWidth follows sidebarScale
@@ -2609,11 +2613,23 @@ export function AppShell({
             aria-valuemin={SHARED_SIDEBAR_WIDTH_MIN}
             aria-valuemax={SHARED_SIDEBAR_WIDTH_MAX}
             aria-valuenow={Math.round(liveRightPanelWidth)}
+            aria-valuetext={localizeUi("ui.layout.appshell.sidebarWidthValue", {
+              width: Math.round(liveRightPanelWidth),
+            })}
+            title={localizeUi("ui.layout.appshell.resizeSidebarHint")}
             tabIndex={0}
-            onMouseDown={startRightPanelResize}
+            data-dragging={rightPanelDragWidth != null ? "" : undefined}
+            onPointerDown={startRightPanelResize}
             onKeyDown={adjustRightPanelWidth}
-            className="absolute inset-y-0 z-40 hidden w-1 cursor-col-resize bg-transparent transition-colors hover:bg-[var(--primary)]/30 focus-visible:bg-[var(--primary)] focus-visible:outline-none md:block"
-            style={{ right: rightPanelOpen ? Math.max(0, liveRightPanelWidth - 4) : 0 }}
+            // Double-click: back to the default width, as the split view's handle does.
+            onDoubleClick={() => {
+              setSidebarWidth(SHARED_SIDEBAR_WIDTH_DEFAULT);
+              setRightPanelWidth(SHARED_SIDEBAR_WIDTH_DEFAULT);
+            }}
+            // A wider grab strip on the sidebar's edge with a grip in its middle, so it can be found (tester, Dec 5:
+            // "adjustable width of the Library"; it was a bare 4px strip with nothing to see).
+            className="mari-sidebar-resize absolute inset-y-0 z-40 hidden cursor-col-resize focus-visible:outline-none md:block"
+            style={{ right: rightPanelOpen ? Math.max(0, liveRightPanelWidth - 5) : 0 }}
           />
         )}
       </div>

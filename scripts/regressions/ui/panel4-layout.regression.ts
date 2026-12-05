@@ -15,7 +15,10 @@ assert.match(
   wideBlock,
   /\[data-chat-mode="conversation"\] \[data-composer="conversation"\] \{[^}]*max-width: var\(--mari-convo-column, var\(--ov-page-max, 82rem\)\);[^}]*margin-left: auto;[^}]*margin-right: auto;/u,
 );
-assert.doesNotMatch(ultrawide.slice(0, ultrawide.indexOf("@container mari-main (min-width: 120rem)")), /--mari-convo-column/u);
+assert.doesNotMatch(
+  ultrawide.slice(0, ultrawide.indexOf("@container mari-main (min-width: 120rem)")),
+  /--mari-convo-column/u,
+);
 
 // #3: Connections never gets more (narrower) columns than it needs, and the parameters grid gets short cells.
 const masonry = source("components/overhaul/MasonryColumns.tsx");
@@ -27,18 +30,17 @@ assert.match(
 );
 assert.match(css, /\.ov-vw:not\(\.has-item\) \{\s*--ov-vw-list-width: clamp\(17rem, 30%, 26rem\);/u);
 
-// Tab widths stable: Chat settings keeps its place on every tab (disabled with no chat on screen), its summary is a
-// fixed box and the game pane button has a held place, so the strip only re-fits when the window changes.
+// Tab widths stable: Chat settings keeps its place on every tab (disabled with no chat on screen) and the game pane
+// button has a held place while a game tab is open. The button shows only its name (the mode and model are in its
+// tooltip), so it never takes room from the tabs.
 const topBar = source("components/overhaul/OverhaulTopBar.tsx");
 assert.match(topBar, /className="ov-topbar__chat" data-chat-settings-slot=""/u);
 assert.match(topBar, /disabled\s+title=\{localize\("Open a chat to use Chat settings"\)\}/u);
-assert.match(topBar, /<small data-chat-settings-summary="">\{localize\("No chat open"\)\}<\/small>/u);
-assert.match(topBar, /ov-topbar__chat-spacer/u);
-assert.match(css, /\.ov-topbar__chat \[data-chat-settings-summary\] \{\s*display: inline-block;\s*width: 12rem;/u);
-assert.match(
-  source("components/overhaul/DesktopTabStrip.tsx"),
-  /summary && getComputedStyle\(summary\)\.display !== "none"/u,
-);
+assert.doesNotMatch(topBar, /localize\("No chat open"\)/u);
+assert.match(topBar, /aria-description=\{summary \|\| undefined\}/u);
+assert.match(topBar, /gameTabOpen \? \(\s*<span className="ov-icon-btn ov-topbar__chat-spacer"/u);
+assert.doesNotMatch(css, /\.ov-topbar__chat \[data-chat-settings-summary\]/u);
+assert.doesNotMatch(source("components/overhaul/DesktopTabStrip.tsx"), /data-tabs-full/u);
 
 // #19: the viewer landings reserve the gallery pages' scrollbar gutter; Regex and Custom tools explain themselves and
 // offer + New; a sideways tablet keeps Lorebooks' and Characters' header on one row.
@@ -63,7 +65,10 @@ assert.match(
   css,
   /:root\[data-overhaul\]:not\(\[data-overhaul="mobile"\]\) \[data-component="HomeBrowserHub\.HomePage"\] > \.relative \{\s*padding: 1\.5rem 2rem;/u,
 );
-assert.match(css, /:root\[data-overhaul\]:not\(\[data-overhaul="mobile"\]\) \.mari-home-hero h1 \{\s*font-size: 2\.25rem !important;/u);
+assert.match(
+  css,
+  /:root\[data-overhaul\]:not\(\[data-overhaul="mobile"\]\) \.mari-home-hero h1 \{\s*font-size: 2\.25rem !important;/u,
+);
 assert.match(
   source("components/panels/SettingsPanel.tsx"),
   /overhaulLook \? undefined : "rounded-lg border border-\[var\(--border\)\]\/70 bg-\[var\(--secondary\)\]\/35 p-2\.5"/u,
@@ -75,13 +80,31 @@ assert.match(personaRow, /ml-auto flex shrink-0 items-center gap-2"/u);
 // #46: light-style off switches share one 3:1 token; the swipe counter gets a backing over a chat picture; the New
 // tile has a visible edge in light styles.
 const globals = source("styles/globals.css");
-assert.match(globals, /\[data-theme="light"\] \{\s*color-scheme: light;[^}]*--ov-switch-off: color-mix\(in srgb, var\(--foreground\) 52%, var\(--background\)\);/u);
-assert.match(globals, /\.mari-chat-option-switch \{\s*background: var\(--ov-switch-off, var\(--marinara-chat-option-switch-off\)\);/u);
+assert.match(
+  globals,
+  /\[data-theme="light"\] \{\s*color-scheme: light;[^}]*--ov-switch-off: color-mix\(in srgb, var\(--foreground\) 52%, var\(--background\)\);/u,
+);
+assert.match(
+  globals,
+  /\.mari-chat-option-switch \{\s*background: var\(--ov-switch-off, var\(--marinara-chat-option-switch-off\)\);/u,
+);
 assert.match(css, /\.ov-switch \{[^}]*background: var\(--ov-switch-off, /u);
-assert.match(source("components/panels/settings/SettingControls.tsx"), /: "bg-\[var\(--ov-switch-off,var\(--border\)\)\]"/u);
-assert.match(source("components/chat/ChatRoleplaySurface.tsx"), /data-chat-background=\{shownChatBackground \? "" : undefined\}/u);
-assert.match(css, /\[data-chat-mode="roleplay"\]\[data-chat-background\]\)\s*\.ov-rpf\.ov-rpf--below\s*:is\(\.ov-rpf__swipes, \.ov-rpf__meta\) \{/u);
-assert.match(css, /:root\[data-theme="light"\] \.ov-card__art--new \{\s*border-color: color-mix\(in srgb, var\(--foreground\) 30%, transparent\);/u);
+assert.match(
+  source("components/panels/settings/SettingControls.tsx"),
+  /: "bg-\[var\(--ov-switch-off,var\(--border\)\)\]"/u,
+);
+assert.match(
+  source("components/chat/ChatRoleplaySurface.tsx"),
+  /data-chat-background=\{shownChatBackground \? "" : undefined\}/u,
+);
+assert.match(
+  css,
+  /\[data-chat-mode="roleplay"\]\[data-chat-background\]\)\s*\.ov-rpf\.ov-rpf--below\s*:is\(\.ov-rpf__swipes, \.ov-rpf__meta\) \{/u,
+);
+assert.match(
+  css,
+  /:root\[data-theme="light"\] \.ov-card__art--new \{\s*border-color: color-mix\(in srgb, var\(--foreground\) 30%, transparent\);/u,
+);
 
 // #18: Settings uses the app's Select, not a native <select> (Colour scheme, Font, Made for, Look on this device,
 // the Accessibility dropdowns, an extension's Runtime).
@@ -128,8 +151,14 @@ assert.equal(en["ui.panels.appearancesettings.visualStyleDesc.default"], "Plum a
 assert.doesNotMatch(en["ui.panels.appearancesettings.chooseHowTheEntireAppLooksMarinaraUsesA"]!, /Y2K/u);
 const find = source("features/chat-settings/ChatSettingsFind.tsx");
 assert.equal(find.match(/markFound\(header \?\? root, sectionToggle, mayFocus\(\), "start"\)/gu)?.length, 3);
-assert.match(globals, /\[data-conversation-media-picker\] \[role="tablist"\] > \[role="tab"\] > span \{[^}]*white-space: nowrap;/u);
-assert.match(css, /\[id\^="settings-control-"\]\.ov-flash\.ov-flash \{\s*border-radius: 0\.375rem;\s*outline-offset: 3px !important;/u);
+assert.match(
+  globals,
+  /\[data-conversation-media-picker\] \[role="tablist"\] > \[role="tab"\] > span \{[^}]*white-space: nowrap;/u,
+);
+assert.match(
+  css,
+  /\[id\^="settings-control-"\]\.ov-flash\.ov-flash \{\s*border-radius: 0\.375rem;\s*outline-offset: 3px !important;/u,
+);
 
 // #29 (app side): a pinned name line falls back to the page colour when a theme sets no bubble paint.
 assert.match(
@@ -142,7 +171,10 @@ assert.match(
 assert.match(source("components/ui/Checkbox.tsx"), /cn\("mari-checkbox h-4 w-4 /u);
 assert.doesNotMatch(source("components/ui/Checkbox.tsx"), /accent-/u);
 assert.match(globals, /\.mari-checkbox \{[^}]*appearance: none;/u);
-assert.match(globals, /\.mari-checkbox:is\(:checked, :indeterminate\) \{[^}]*var\(--mari-checkbox-on, var\(--primary\)\)/u);
+assert.match(
+  globals,
+  /\.mari-checkbox:is\(:checked, :indeterminate\) \{[^}]*var\(--mari-checkbox-on, var\(--primary\)\)/u,
+);
 for (const file of [
   "components/panels/settings/ProfileImportChoices.tsx",
   "components/panels/settings/ThemeImportPreview.tsx",
@@ -153,7 +185,10 @@ for (const file of [
 assert.match(css, /\.ov-switch \{[^}]*width: 2\.25rem;/u);
 assert.match(css, /\[data-ov-settings-sections\] \.omnibar-settings-menu__segmented \{/u);
 assert.match(source("components/ui/DraftNumberInput.tsx"), /data-number-field=""/u);
-assert.match(css, /:is\(\[data-ov-settings-sections\], \.ov-cs\) :is\(\[data-number-field\], input\[type="number"\]\) \{[^}]*text-align: right;/u);
+assert.match(
+  css,
+  /:is\(\[data-ov-settings-sections\], \.ov-cs\) :is\(\[data-number-field\], input\[type="number"\]\) \{[^}]*text-align: right;/u,
+);
 assert.match(source("components/chat/ChatSummaryPanel.tsx"), /data-summary-empty=""/u);
 assert.match(css, /button\.border-dashed\[data-summary-empty\] \{/u);
 assert.equal(en["ui.chat.summarypopover.summaryScope"], "Summary scope");

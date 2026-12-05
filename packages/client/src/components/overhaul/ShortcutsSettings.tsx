@@ -114,6 +114,7 @@ export function TouchGesturesSection({ anchorId, toggleAnchorId }: { anchorId: s
     >
       <div className="ov-shortcuts" data-component="TouchGesturesList">
         <ToggleSetting
+          scope="device"
           anchorId={toggleAnchorId}
           label={t("settings.controls.phoneSwipeGestures.label")}
           checked={swipeGestures}

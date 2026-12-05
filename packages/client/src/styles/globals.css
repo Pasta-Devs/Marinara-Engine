@@ -2005,7 +2005,7 @@
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
 }
 :root[data-marinara-touch-device="true"] .mari-connection-scope .mari-editor-navigation-tabs .mari-editor-tab {
-    min-height: 2.5rem;
+  min-height: 2.5rem;
 }
 
 .mari-connection-chip {
@@ -5356,8 +5356,8 @@ strong {
   opacity: 0.7 !important;
 }
 :root[data-marinara-touch-device="true"] .mari-remote-image-load {
-    min-height: 2.5rem !important;
-    padding: 0 0.75rem !important;
+  min-height: 2.5rem !important;
+  padding: 0 0.75rem !important;
 }
 
 /* Markdown heading sizes inside chat messages — mirrors Discord / ST sizing */
@@ -5757,6 +5757,48 @@ strong {
 :root[data-marinara-resizing="col"],
 :root:root[data-marinara-resizing="col"] * {
   cursor: col-resize !important;
+}
+
+/* The right sidebar's width handle (AppShell): a 10px grab strip on the sidebar's edge with a grip in its middle.
+   The grip is faint at rest so it doesn't sit on top of every page, and turns the accent colour on hover, while
+   dragging and when focused from the keyboard (tester, Dec 5: the bare 4px strip was never found). */
+.mari-sidebar-resize {
+  width: 10px;
+  background: transparent;
+  touch-action: none;
+}
+.mari-sidebar-resize::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 2px;
+  background: var(--primary);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.mari-sidebar-resize::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  width: 4px;
+  height: 2.5rem;
+  border-radius: 999px;
+  background: var(--muted-foreground);
+  opacity: 0.35;
+  transform: translateY(-50%);
+  transition:
+    opacity 120ms ease,
+    background-color 120ms ease;
+}
+.mari-sidebar-resize:is(:hover, :focus-visible, [data-dragging])::before {
+  opacity: 0.45;
+}
+.mari-sidebar-resize:is(:hover, :focus-visible, [data-dragging])::after {
+  background: var(--primary);
+  opacity: 1;
 }
 
 /* ─────────────────────────────────────────────
@@ -10129,14 +10171,14 @@ html[data-mari-ios-webkit][data-mari-software-keyboard-open] .mari-window.ov-cs-
     outline-offset: 1px;
   }
   :root[data-marinara-touch-device="true"] .mari-guide-card__button {
-      min-height: 2.75rem;
+    min-height: 2.75rem;
     padding-left: 1rem;
     padding-right: 1rem;
-    }
+  }
   :root[data-marinara-touch-device="true"] .mari-guide-card__close {
-      width: 2.75rem;
-      height: 2.75rem;
-    }
+    width: 2.75rem;
+    height: 2.75rem;
+  }
 }
 
 /* Links in chat messages, Mari replies and Markdown previews follow the theme instead of a fixed blue.

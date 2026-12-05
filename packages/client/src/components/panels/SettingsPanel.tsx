@@ -2475,6 +2475,7 @@ function GeneralSettings() {
           >
             <div className="flex items-center gap-2">
               <span className="text-xs">{localizeUi("settings.controls.sendOnEnter.label")}</span>
+              <DeviceScopeTag />
               <HelpTooltip text={localizeUi("settings.controls.sendOnEnter.help")} />
             </div>
             {/* A tick marks each mode where Enter sends, besides the filled chip (panel 4 #18: which were on was unclear). */}
@@ -4194,7 +4195,10 @@ function AppearanceSettings({
                       className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs ring-1 ring-[var(--border)]"
                     />
                     <span className="text-xs text-[var(--muted-foreground)]">
-                      {localizeUi(VISUAL_STYLE_OPTIONS.find((opt) => opt.id === visualTheme)?.descKey ?? VISUAL_STYLE_OPTIONS[0].descKey)}
+                      {localizeUi(
+                        VISUAL_STYLE_OPTIONS.find((opt) => opt.id === visualTheme)?.descKey ??
+                          VISUAL_STYLE_OPTIONS[0].descKey,
+                      )}
                     </span>
                   </>
                 ) : (
@@ -4218,6 +4222,7 @@ function AppearanceSettings({
               </div>
 
               <ToggleSetting
+                scope="device"
                 anchorId={getSettingsControlAnchorId("overhaul-layout")}
                 label={localize("New layout")}
                 checked={overhaulLayoutEnabled}
@@ -4351,6 +4356,7 @@ function AppearanceSettings({
               />
 
               <ToggleSetting
+                scope="device"
                 anchorId={getSettingsControlAnchorId("rgb-mode")}
                 label={
                   <span className={cn(appAccentRgbMode && "mari-logo-gradient-text mari-logo-gradient-text--active")}>
@@ -4683,9 +4689,12 @@ function AppearanceSettings({
           >
             <div className="flex flex-col gap-3">
               <div className="flex min-w-0 flex-col gap-2" id={getSettingsControlAnchorId("desktop-sidebar-width")}>
-                <label htmlFor="desktop-sidebar-width" className="text-xs font-medium">
-                  {localizeUi("settings.appearance.sidebarWidth")}
-                </label>
+                <span className="flex items-center gap-1.5">
+                  <label htmlFor="desktop-sidebar-width" className="text-xs font-medium">
+                    {localizeUi("settings.appearance.sidebarWidth")}
+                  </label>
+                  <DeviceScopeTag />
+                </span>
                 <span className="text-[0.625rem] text-[var(--muted-foreground)]">
                   {localizeUi("settings.appearance.sidebarWidthHelp")}
                 </span>
@@ -4744,14 +4753,14 @@ function AppearanceSettings({
                 </p>
               </div>
               <div>
-              <ToggleSetting
-                anchorId={getSettingsControlAnchorId("reduce-ambient-effects")}
-                label={localizeUi("settings.controls.reduceAmbientEffects.label")}
+                <ToggleSetting
+                  anchorId={getSettingsControlAnchorId("reduce-ambient-effects")}
+                  label={localizeUi("settings.controls.reduceAmbientEffects.label")}
                   checked={reduceAmbientEffects || a11yReduceMotion}
-                onChange={setReduceAmbientEffects}
+                  onChange={setReduceAmbientEffects}
                   disabled={a11yReduceMotion}
-                help={localizeUi("settings.controls.reduceAmbientEffects.help")}
-              />
+                  help={localizeUi("settings.controls.reduceAmbientEffects.help")}
+                />
                 {a11yReduceMotion ? (
                   <p className="pl-6 text-[0.625rem] text-[var(--muted-foreground)]">
                     {localizeUi("settings.controls.reduceAmbientEffects.lockedByReduceMotion")}
@@ -4766,6 +4775,7 @@ function AppearanceSettings({
                 help={localizeUi("settings.controls.diceRollsAsText.help")}
               />
               <ToggleSetting
+                scope="device"
                 anchorId={getSettingsControlAnchorId("roleplay-reduced-paint-effects")}
                 label={localizeUi("settings.controls.reducedPaintEffects.label")}
                 checked={roleplayReducedPaintEffects}
@@ -9407,6 +9417,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
         </SearchableSettingTarget>
         <div className="mt-2 flex flex-col gap-2.5">
           <ToggleSetting
+            scope="device"
             anchorId={getSettingsControlAnchorId("debug-mode")}
             label={localizeUi("settings.controls.debugMode.label")}
             checked={debugMode}
@@ -9414,6 +9425,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
             help={localizeUi("settings.controls.debugMode.help")}
           />
           <ToggleSetting
+            scope="device"
             anchorId={getSettingsControlAnchorId("tap-timings")}
             label={localizeUi("settings.controls.tapTimings.label")}
             checked={tapTimings}

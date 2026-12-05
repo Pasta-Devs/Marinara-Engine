@@ -5,6 +5,7 @@ import "./lib/zod-jitless";
 // Split view: only the side you clicked last plays sound. Installed before anything can start a sound.
 import "./lib/split-sound-gate";
 import { followSavedSettings } from "./lib/follow-saved-settings";
+import { preloadSharedBrowserKeys } from "./lib/shared-browser-keys";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -134,8 +135,12 @@ function registerServiceWorker() {
 }
 
 async function renderApplication() {
+  // Preferences saved in browser storage that follow you (What's new seen, tours, Home widgets...): taken from the
+  // server before the first paint, alongside the language load (lib/shared-browser-keys.ts).
+  const sharedKeysReady = SPLIT_PANE ? null : preloadSharedBrowserKeys();
   const requestedLanguage = useUIStore.getState().language;
   const activeLanguage = await initializeLocalization(requestedLanguage);
+  await sharedKeysReady;
   if (activeLanguage !== requestedLanguage) {
     useUIStore.getState().setLanguage(activeLanguage);
   }

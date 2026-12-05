@@ -55,6 +55,7 @@ import { handleConversationScheduleCommand } from "../generation/conversation-sc
 import type { ScheduleUpdateCommand } from "../conversation/character-commands.js";
 import { resolveCharacterNameMap } from "../../routes/generate/generate-route-utils.js";
 import { conversationPromptHistoryContent } from "../../routes/generate/conversation-prompt-formatting.js";
+import { bumpChatMessageCount } from "../storage/chat-message-counts.js";
 
 function parseStringArray(value: unknown): string[] {
   if (Array.isArray(value)) return value.filter((entry): entry is string => typeof entry === "string");
@@ -774,6 +775,7 @@ function createPersistenceSession(db: DB, assertPermission: PersistencePermissio
           .update(chats)
           .set({ lastMessageAt: createdAt, updatedAt: createdAt })
           .where(eq(chats.id, input.chatId));
+        await bumpChatMessageCount(tx, input.chatId);
         return mapMessage(message as typeof messages.$inferSelect);
       });
     },

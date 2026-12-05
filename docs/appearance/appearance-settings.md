@@ -83,7 +83,7 @@ On a phone at the larger sizes, the screens make room for the bigger text. The t
 
 ## Layout
 
-- **Desktop sidebar width** sets the width of both sidebars on a computer. **Reset width** restores it. Phones keep their layout.
+- **Desktop sidebar width** sets the width of both sidebars on a computer. You can also drag the inner edge of a sidebar, or focus that edge and press the arrow keys. Double-click the edge, or press **Reset width**, for the default width. This setting is for this device only. Phones keep their layout.
 - **Show Android status bar** shows the phone's status bar in the Android app.
 
 ## Effects

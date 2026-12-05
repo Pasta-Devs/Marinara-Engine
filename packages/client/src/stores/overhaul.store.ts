@@ -605,6 +605,67 @@ export const useOverhaulStore = create<OverhaulState>()(
   ),
 );
 
+/**
+ * The new layout's settings that follow you to every device (Settings sync, hooks/use-settings-sync.ts): Message
+ * buttons, Chat settings' section order / hidden / Quick pins, and the Library pages' List view and Folders switch.
+ * Tabs, split view, panes and where you are stay on each device.
+ */
+export function pickOverhaulPrefs(state: OverhaulState) {
+  return {
+    chatSettingsLayouts: state.chatSettingsLayouts,
+    galleryListView: state.galleryListView,
+    libraryFlatPages: state.libraryFlatPages,
+    messageButtons: state.messageButtons,
+    messageButtonsAlways: state.messageButtonsAlways,
+  };
+}
+
+const stringList = (value: unknown): string[] | null =>
+  Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : null;
+
+/** Takes another device's new-layout settings; a value of the wrong shape is skipped. */
+export function applyOverhaulPrefs(incoming: unknown): void {
+  if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) return;
+  const prefs = incoming as Record<string, unknown>;
+  const next: Partial<OverhaulState> = {};
+  if (
+    prefs.chatSettingsLayouts &&
+    typeof prefs.chatSettingsLayouts === "object" &&
+    !Array.isArray(prefs.chatSettingsLayouts)
+  ) {
+    const layouts: Record<string, OverhaulChatSettingsLayout> = {};
+    for (const [mode, raw] of Object.entries(prefs.chatSettingsLayouts as Record<string, unknown>)) {
+      const layout = raw as Record<string, unknown> | null;
+      const order = stringList(layout?.order);
+      const hidden = stringList(layout?.hidden);
+      if (!order || !hidden) continue;
+      const quick = stringList(layout?.quick);
+      layouts[mode] = quick ? { order, hidden, quick } : { order, hidden };
+    }
+    next.chatSettingsLayouts = layouts;
+  }
+  if (typeof prefs.galleryListView === "boolean") next.galleryListView = prefs.galleryListView;
+  const flat = stringList(prefs.libraryFlatPages);
+  if (flat) next.libraryFlatPages = flat;
+  if (prefs.messageButtons === null) next.messageButtons = null;
+  else if (prefs.messageButtons && typeof prefs.messageButtons === "object" && !Array.isArray(prefs.messageButtons)) {
+    const buttons: Partial<Record<MessageButtonMode, MessageButtonId[]>> = {};
+    for (const [mode, ids] of Object.entries(prefs.messageButtons as Record<string, unknown>)) {
+      const list = stringList(ids);
+      if (list) buttons[mode as MessageButtonMode] = list as MessageButtonId[];
+    }
+    next.messageButtons = buttons;
+  }
+  if (typeof prefs.messageButtonsAlways === "boolean") next.messageButtonsAlways = prefs.messageButtonsAlways;
+  const current = pickOverhaulPrefs(useOverhaulStore.getState());
+  if (
+    Object.entries(next).some(
+      ([key, value]) => JSON.stringify(value) !== JSON.stringify(current[key as keyof typeof current]),
+    )
+  )
+    useOverhaulStore.setState(next);
+}
+
 /** True when the overhaul layout is on and the desktop shell is showing. */
 export function useOverhaulActive() {
   return useOverhaulStore((state) => state.enabled && state.desktop);

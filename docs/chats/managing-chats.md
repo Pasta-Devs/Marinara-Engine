@@ -108,6 +108,9 @@ The sort menu (**Sort chats**) has these options:
 | **Newest** | Most recently created first. |
 | **Oldest** | Oldest first. |
 | **A to Z** and **Z to A** | By name. |
+| **Most messages** and **Fewest messages** | By the number of messages in the chat, branches included.                                                                                 |
+
+Each row shows its number of messages after its age. A chat with branches counts the messages it shares with its branches once, and a collapsed row shows the total for the chat and all its branches. The sort you pick follows you to your other devices.
 
 The list shows 40 chats at first and adds the next 40 as you scroll near the end.
 

@@ -36,6 +36,16 @@ export const chats = fileTable("chats", {
   sortOrder: integer("sort_order").notNull().default(0),
   /** Timestamp of the newest saved message; null until the chat has messages. */
   lastMessageAt: text("last_message_at"),
+  /**
+   * How many messages the chat holds (the chat lists' Messages column and sort). Kept in step by every message write;
+   * null until counted (chats from before Dec 2026 are counted once, in the background: chat-message-counts.ts).
+   */
+  messageCount: integer("message_count"),
+  /**
+   * A branch: how many of its messages are the history it copied from its parent at the fork, so a group's total
+   * counts each message once. Null when the chat is not a branch, or not counted yet.
+   */
+  branchCopiedCount: integer("branch_copied_count"),
   /** Pre-computed semantic embedding of the chat's name/tags/summary (JSON float[]), null until vectorized (#4768) */
   embedding: text("embedding"),
   /**

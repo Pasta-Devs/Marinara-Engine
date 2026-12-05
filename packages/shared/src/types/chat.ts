@@ -203,6 +203,10 @@ export interface Chat {
   sortOrder: number;
   /** Timestamp of the newest saved message; null until the chat has messages. */
   lastMessageAt?: string | null;
+  /** How many messages the chat holds (chat lists); null until the server has counted it. */
+  messageCount?: number | null;
+  /** A branch: how many of its messages it copied from its parent at the fork; null for other chats. */
+  branchCopiedCount?: number | null;
   createdAt: string;
   updatedAt: string;
   metadata: ChatMetadata;

@@ -234,10 +234,23 @@ Marinara saves most settings on the server, so they follow you between browsers 
 
 The newest change wins. If you open Marinara on a second device soon after a change, its older copy can replace your change. Wait a moment before you switch devices.
 
-Two settings never sync. Set them again on each device, at **Settings → Appearance → Fonts & Text Size**:
+Besides **Settings**, these follow you too: how each list is sorted (the chat list and the Library pages), **Message Buttons**, the order and Quick pins of **Chat settings** sections, the Library's **List** view and **Folders** switch, your **Home** widgets, the Agents page's view, recent colours in the colour picker, the AIO viewer's options, and which tours, tips and **What's New** you have already seen.
 
-- **Display Size**, the interface text size
-- **Chat Font Size**, the chat text size
+### Settings that stay on one device
+
+A setting marked **This device only** next to its name is saved in this browser only. Set it again on each device. These are:
+
+| Setting                                                             | Where                                         |
+| ------------------------------------------------------------------- | --------------------------------------------- |
+| **Display Size**, **Chat Font Size**                                | **Settings → Appearance → Fonts & Text Size** |
+| **Desktop sidebar width** (also set by dragging the sidebar's edge) | **Settings → Appearance → Layout**            |
+| **New layout**, **Accent pulse**, **RGB Mode**                      | **Settings → Appearance → Theme**             |
+| **Reduced paint effects**                                           | **Settings → Appearance → Effects**           |
+| **Send on Enter**                                                   | **Settings → Chatting → Message Box**         |
+| **Swipe gestures on touch screens**                                 | **Settings → Shortcuts**                      |
+| **Debug mode**, **Show tap timings**                                | **Settings → Advanced → Troubleshooting**     |
+
+Your device's own layout also stays on it: open tabs and tab groups, split view, which panes are open, window sizes, unsent drafts, the game's sound, and your search history. A device with its own look (**Settings → Appearance → Theme**) keeps that look.
 
 See [Appearance Settings](../appearance/appearance-settings.md). If the server cannot be reached, the app keeps working from your local settings and tries again at your next change.
 

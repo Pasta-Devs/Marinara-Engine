@@ -1,6 +1,7 @@
 // ──────────────────────────────────────────────
 // Routes: Chats
 // ──────────────────────────────────────────────
+import { chatNeedsMessageCount, startChatMessageCountBackfill } from "../services/storage/chat-message-counts.js";
 import { readPeekPromptParts, type PeekPromptPart } from "../services/prompt/peek-injected-parts.js";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
@@ -1189,6 +1190,13 @@ export async function chatsRoutes(app: FastifyInstance) {
     if (queryError) return reply.status(400).send({ error: queryError });
     await cleanupEmptyRoleplayDmChats();
     const chats = await storage.list();
+    // Chats saved before message counts existed (or a branch whose copied history isn't counted yet) are counted in
+    // the background; the list shows them once the client asks again.
+    startChatMessageCountBackfill(
+      app.db,
+      chats.filter(chatNeedsMessageCount).map((chat) => chat.id),
+      () => app.db._fileStore?.trimResidentChatUnits?.(Number.MAX_SAFE_INTEGER) ?? Promise.resolve(),
+    );
     const response = pageChatList(
       chats.filter((chat) => !shouldHideProfessorMariChat(chat)),
       req.query,
@@ -1209,6 +1217,8 @@ export async function chatsRoutes(app: FastifyInstance) {
         folderId: normalized.folderId,
         sortOrder: normalized.sortOrder,
         lastMessageAt: normalized.lastMessageAt,
+        messageCount: typeof normalized.messageCount === "number" ? normalized.messageCount : null,
+        branchCopiedCount: typeof normalized.branchCopiedCount === "number" ? normalized.branchCopiedCount : null,
         createdAt: normalized.createdAt,
         updatedAt: normalized.updatedAt,
         metadata: normalized.metadata,

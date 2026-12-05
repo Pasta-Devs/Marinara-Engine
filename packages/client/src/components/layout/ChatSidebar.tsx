@@ -45,6 +45,7 @@ import {
   ArrowUpDown,
   Tag,
   Loader2,
+  MessageSquare,
   PhoneIncoming,
   CalendarClock,
   TextSearch,
@@ -90,7 +91,14 @@ import { useCharacterSummaries } from "../../hooks/use-characters";
 import { handleFolderRenameKeyDown, useFolderRenameGesture } from "../../hooks/use-folder-rename-gesture";
 import { useChatStore } from "../../stores/chat.store";
 import { confirmNonEmptyFolderDelete, showConfirmDialog, showPromptDialog } from "../../lib/app-dialogs";
-import { isMobileShellViewport, selectSidebarShown, useUIStore, type UserStatus } from "../../stores/ui.store";
+import {
+  isMobileShellViewport,
+  selectSidebarShown,
+  useUIStore,
+  type ChatListSort,
+  type UserStatus,
+} from "../../stores/ui.store";
+import { chatRowMessageTotal, formatMessageTotal, groupMessageTotals } from "../../lib/chat-message-total";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { chatBackgroundMetadataToUrl } from "../../lib/backgrounds";
 import { formatRelativeContact } from "../../lib/relative-time";
@@ -173,7 +181,7 @@ const CharacterScheduleManagerModal = lazy(async () => ({
   default: (await import("../chat/CharacterScheduleManagerModal")).CharacterScheduleManagerModal,
 }));
 
-type ChatSortOption = "recent" | "newest" | "oldest" | "name-asc" | "name-desc";
+type ChatSortOption = ChatListSort;
 
 /** One row of the list: the chat, plus its branches when the group has recorded lineage. */
 type ChatListEntry = {
@@ -370,7 +378,7 @@ const NO_TAGS: string[] = [];
 
 /** Memo: it takes no props, so the shell redrawing for a new chat leaves the list to its own store reads. */
 export const ChatSidebar = memo(function ChatSidebar() {
-  const { t: localizeUi } = useUiTranslation();
+  const { t: localizeUi, i18n } = useUiTranslation();
   const { t } = useTranslation();
   const localize = useLocalizedUiText();
   const overhaulDesktop = useOverhaulActive();
@@ -490,7 +498,9 @@ export const ChatSidebar = memo(function ChatSidebar() {
   const searchAllOffer = searchAllChatsOffer(searchQuery);
   const manualOrder = useLibraryOrder("chat");
   const { active: manualOrderActive, orderItems: orderLibraryItems } = manualOrder;
-  const [sort, setSort] = useState<ChatSortOption>("recent");
+  // Remembered and the same on every device (Settings sync), like the Library pages' sorts.
+  const sort = useUIStore((s) => s.chatListSort);
+  const setSort = useUIStore((s) => s.setChatListSort);
   // Picked tags: the classic layout picks one chip at a time, the new layout's Tags selector several
   // (chats carrying all of them, or "Untagged").
   const [pickedTags, setPickedTags] = useState<string[]>(NO_TAGS);
@@ -710,9 +720,14 @@ export const ChatSidebar = memo(function ChatSidebar() {
     });
   }, []);
 
+  // Messages column: each group's total, every message counted once (branches included).
+  const groupTotals = useMemo(() => groupMessageTotals(chats ?? []), [chats]);
+
   // ── Collapse chats that share a groupId into one entry ──
   const displayChats = useMemo(() => {
     if (!filtered) return [];
+    const messageSortKey = (chat: Chat) =>
+      (chatRowMessageTotal(chat, groupTotals, Boolean(chat.groupId)) ?? -1) as number;
 
     // Total group sizes from unfiltered chats (for accurate branch count)
     const totalGroupSizes = new Map<string, number>();
@@ -734,6 +749,10 @@ export const ChatSidebar = memo(function ChatSidebar() {
           return toSearchText(b.name).localeCompare(toSearchText(a.name));
         case "newest":
           return compareChatsByCreatedAtDesc(a, b);
+        case "messages-desc":
+          return messageSortKey(b) - messageSortKey(a) || compareChatsByActivityDesc(a, b);
+        case "messages-asc":
+          return messageSortKey(a) - messageSortKey(b) || compareChatsByActivityDesc(a, b);
         case "recent":
         default:
           return compareChatsByActivityDesc(a, b);
@@ -764,7 +783,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
     // Pinned chats (phone row swipe > Pin) lead the list, in the list's own order.
     const pinned = ordered.filter((entry) => isChatPinned(entry.chat));
     return pinned.length ? [...pinned, ...ordered.filter((entry) => !isChatPinned(entry.chat))] : ordered;
-  }, [chats, filtered, sort, orderLibraryItems, branchTreesByGroup]);
+  }, [chats, filtered, sort, orderLibraryItems, branchTreesByGroup, groupTotals]);
 
   // Detect if active chat belongs to a group so its group row highlights and stays mounted.
   const activeChat = chats?.find((c) => c.id === activeChatId);
@@ -804,7 +823,8 @@ export const ChatSidebar = memo(function ChatSidebar() {
   const modeFolders = useMemo(() => {
     const list = sortPanelFolders(
       (folders ?? []).filter((f) => f.mode === activeTab),
-      sort === "recent" ? "name-asc" : sort,
+      // Folders have no messages of their own: by name under the Messages sorts.
+      sort === "recent" || sort === "messages-desc" || sort === "messages-asc" ? "name-asc" : sort,
     );
     if (sort !== "recent") return list;
     const activity = new Map(list.map((folder) => [folder.id, getChatActivityTime(folder)]));
@@ -1343,6 +1363,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
           relativeTime={
             row.chat.lastMessageAt ? formatRelativeContact(row.chat.lastMessageAt, presenceNow.getTime()) : null
           }
+          messageTotal={overhaulActive && typeof row.chat.messageCount === "number" ? row.chat.messageCount : null}
           isActive={shownChatId === row.chat.id}
           isSelected={selectedChatIds.has(row.chat.id)}
           multiSelectMode={multiSelectMode}
@@ -1481,6 +1502,17 @@ export const ChatSidebar = memo(function ChatSidebar() {
       (chat.mode === "conversation" || overhaulActive) && chat.lastMessageAt
         ? formatRelativeContact(chat.lastMessageAt, presenceNow.getTime())
         : null;
+    // Messages: collapsed, a row with branches (or a game's sessions) counts its whole group, each message once.
+    const messageTotal = overhaulActive ? chatRowMessageTotal(chat, groupTotals, branchCount > 1 && !isExpanded) : null;
+    const messageTotalLabel =
+      messageTotal === null
+        ? null
+        : localizeUi(
+            branchCount > 1 && !isExpanded
+              ? "ui.layout.chatsidebar.messageCountGroup"
+              : "ui.layout.chatsidebar.messageCount",
+            { count: messageTotal },
+          );
 
     // Collapsed, the row speaks for its whole group: the lineage root is not necessarily the branch
     // that is typing, generating or unread.
@@ -1550,6 +1582,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
       rowPreview && !(subtitle && !liveInTimeSlot)
         ? `${rowPreviewWho ? `${rowPreviewWho} ` : ""}${rowPreview.text}`
         : null,
+      messageTotalLabel,
       !liveInTimeSlot ? relativeTime : null,
       rowTags.length ? rowTags.join(", ") : null,
       unreadCount > 0 && !isActive ? localizeUi("ui.layout.chatsidebar.unreadCount", { count: unreadCount }) : null,
@@ -2133,6 +2166,20 @@ export const ChatSidebar = memo(function ChatSidebar() {
               </span>
             ) : null}
 
+            {/* Messages (tester, Dec 5): last on the row, in a narrow right-aligned column so the numbers line up
+                down the list whether or not a row has a time. */}
+            {messageTotal !== null ? (
+              <span
+                data-chat-row-messages=""
+                title={messageTotalLabel ?? undefined}
+                className="ov-chat-row-messages flex shrink-0 items-center justify-end gap-0.5 text-[0.625rem] tabular-nums text-[var(--muted-foreground)]"
+                aria-hidden="true"
+              >
+                <MessageSquare size="0.5625rem" aria-hidden="true" />
+                {formatMessageTotal(messageTotal, i18n.resolvedLanguage)}
+              </span>
+            ) : null}
+
             {/* Rename and Tags at the row's end, where the time is: shown on hover or keyboard focus, so a click
                 in the middle of a short name's row opens the chat (QC panel 7, M6). Touch uses swipe/long-press. */}
             {showRowTools ? (
@@ -2515,6 +2562,12 @@ export const ChatSidebar = memo(function ChatSidebar() {
               <option value="oldest">{localize("Oldest")}</option>
               <option value="name-asc">{localize("A to Z")}</option>
               <option value="name-desc">{localize("Z to A")}</option>
+              {overhaulActive ? (
+                <>
+                  <option value="messages-desc">{localizeUi("ui.layout.chatsidebar.sortMessagesDesc")}</option>
+                  <option value="messages-asc">{localizeUi("ui.layout.chatsidebar.sortMessagesAsc")}</option>
+                </>
+              ) : null}
             </select>
             <ArrowUpDown
               size="0.625rem"
@@ -2580,6 +2633,8 @@ export const ChatSidebar = memo(function ChatSidebar() {
                       ["oldest", localize("Oldest")],
                       ["name-asc", localize("A to Z")],
                       ["name-desc", localize("Z to A")],
+                      ["messages-desc", localizeUi("ui.layout.chatsidebar.sortMessagesDesc")],
+                      ["messages-asc", localizeUi("ui.layout.chatsidebar.sortMessagesAsc")],
                     ] as const
                   ).map(([value, label]) => {
                     const checked = (manualOrderActive ? "manual" : sort) === value;
@@ -3037,6 +3092,7 @@ function BranchRow({
   name,
   nameSuffix = "",
   relativeTime,
+  messageTotal = null,
   isActive,
   isSelected,
   multiSelectMode,
@@ -3052,6 +3108,7 @@ function BranchRow({
   name: string;
   nameSuffix?: string;
   relativeTime: string | null;
+  messageTotal?: number | null;
   isActive: boolean;
   isSelected: boolean;
   multiSelectMode: boolean;
@@ -3066,6 +3123,9 @@ function BranchRow({
   // Same click semantics as every other row: multi-select selects, otherwise it opens the chat.
   const handleClick = multiSelectMode ? onToggleSelect : onSelect;
   const [nameHead, nameTail] = splitAtDisplaySuffix(name, nameSuffix);
+  const { t, i18n } = useUiTranslation();
+  const messageLabel = messageTotal === null ? null : t("ui.layout.chatsidebar.messageCount", { count: messageTotal });
+  const description = [messageLabel, relativeTime].filter(Boolean).join(", ");
   return (
     <div
       data-chat-id={chatId}
@@ -3085,14 +3145,14 @@ function BranchRow({
         type="button"
         data-chat-row-main=""
         aria-label={name}
-        aria-describedby={relativeTime ? `chat-branch-desc-${chatId}` : undefined}
+        aria-describedby={description ? `chat-branch-desc-${chatId}` : undefined}
         aria-current={isActive ? "true" : undefined}
         aria-pressed={multiSelectMode ? isSelected : undefined}
         className="ov-chat-row-main absolute inset-0 -z-[5] cursor-[inherit] rounded-[inherit] border-0 bg-transparent p-0"
       />
-      {relativeTime ? (
+      {description ? (
         <span id={`chat-branch-desc-${chatId}`} hidden>
-          {relativeTime}
+          {description}
         </span>
       ) : null}
       {multiSelectMode && (
@@ -3126,6 +3186,17 @@ function BranchRow({
           {relativeTime}
         </span>
       )}
+      {messageTotal !== null ? (
+        <span
+          data-chat-row-messages=""
+          title={messageLabel ?? undefined}
+          className="ov-chat-row-messages flex shrink-0 items-center justify-end gap-0.5 text-[0.625rem] tabular-nums text-[var(--muted-foreground)]"
+          aria-hidden="true"
+        >
+          <MessageSquare size="0.5625rem" aria-hidden="true" />
+          {formatMessageTotal(messageTotal, i18n.resolvedLanguage)}
+        </span>
+      ) : null}
       {!multiSelectMode && showDelete && (
         <button
           type="button"

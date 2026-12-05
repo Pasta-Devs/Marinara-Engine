@@ -13452,6 +13452,10 @@ input.ov-edhead__title:focus {
     display: none;
   }
 }
+/* Messages on chat rows (tester, Dec 5): a narrow right-aligned column, so the times after it line up down the list. */
+.ov-chat-row-messages {
+  min-width: 3.5em;
+}
 /* The row's tag field: the height of the line it replaces with a mouse, a full finger target on touch. */
 .mari-chrome-field.ov-chat-tags-field {
   height: 1.375rem;
@@ -14424,22 +14428,14 @@ input.ov-edhead__title:not(#ov-x) {
 .ov-topbar :is(button, a) {
   white-space: nowrap;
 }
-/* A full tab strip takes the room of Chat settings' "Mode · model" line before chat tabs lose their mode letters or
-   go to the overflow menu (DesktopTabStrip sets data-tabs-full; QC Nov 28, panel 7 H2). */
-.ov-topbar[data-tabs-full] [data-chat-settings-summary] {
-  display: none;
-}
 /* Chat settings' place holds one width on every tab (OverhaulTopBar), so the tabs never re-truncate when only the
-   open tab changes: the "Mode · model" line is a fixed box, and the game pane button has a held place. */
+   open tab changes: the game pane button has a held place. Its "Mode · model" line is the button's tooltip now, so
+   that room goes to the tabs (tester, Dec 5). */
 .ov-topbar__chat {
   display: flex;
   flex: none;
   align-items: center;
   gap: 0.25rem;
-}
-.ov-topbar__chat [data-chat-settings-summary] {
-  display: inline-block;
-  width: 12rem;
 }
 .ov-topbar__chat-spacer {
   visibility: hidden;

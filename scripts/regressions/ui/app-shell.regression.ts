@@ -41,10 +41,11 @@ const chatSidebarSource = readFileSync(
   "utf8",
 );
 assert.match(
-  chatSidebarSource,
-  /useState<ChatSortOption>\("recent"\)/u,
+  readFileSync(join(REPOSITORY_ROOT, "packages/client/src/stores/ui.store.ts"), "utf8"),
+  /chatListSort: "recent" as ChatListSort/u,
   "Recent activity must be the default chat sort",
 );
+assert.match(chatSidebarSource, /useUIStore\(\(s\) => s\.chatListSort\)/u, "the chat sort is a saved setting");
 assert.match(
   appShellSource,
   /handleTrackerPanelWindowClosed[\s\S]{0,500}trackerPanelWindowTargetRef\.current\?\.popup !== closedTarget\.popup[\s\S]{0,300}closeTrackerPanel\(\)/u,

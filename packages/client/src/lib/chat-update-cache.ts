@@ -19,7 +19,8 @@ export function chatUpdateRefetches(
   cached: Pick<Chat, "groupId"> | null,
 ): ChatUpdateRefetch[] {
   const refetch: ChatUpdateRefetch[] = cached ? [] : ["detail", "list"];
-  const persona = vars.personaId !== undefined || vars.personaCharacterId !== undefined || vars.playerCardId !== undefined;
+  const persona =
+    vars.personaId !== undefined || vars.personaCharacterId !== undefined || vars.playerCardId !== undefined;
   if (vars.characterIds !== undefined || persona) refetch.push("messages", "messageCount");
   if (persona) refetch.push("messagePeek");
   if (!cached) refetch.push("groups");
@@ -41,7 +42,13 @@ export function bumpChatRowForMessage(
   const next = rows.map((row) => {
     if (row.id !== chatId) return row;
     changed = true;
-    return { ...row, lastMessageAt: at, updatedAt: at > row.updatedAt ? at : row.updatedAt };
+    return {
+      ...row,
+      lastMessageAt: at,
+      updatedAt: at > row.updatedAt ? at : row.updatedAt,
+      // The chat lists' Messages number counts the new one too (an uncounted chat waits for the server's count).
+      ...(typeof row.messageCount === "number" ? { messageCount: row.messageCount + 1 } : {}),
+    };
   });
   return changed ? next : rows;
 }

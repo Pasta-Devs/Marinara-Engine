@@ -359,17 +359,8 @@ export function nameOf(record: unknown): string | null {
  * "Roleplay · Claude Opus": the chat's mode and the model it talks to. `modelOnly` drops the mode, for the phone's
  * title, where the symbol and CO / RP / GM in front of the name already say it.
  */
-export function ChatSettingsSummary({
-  chat,
-  fallback,
-  modelOnly = false,
-}: {
-  chat: Chat;
-  fallback: string;
-  modelOnly?: boolean;
-}) {
-  // One fixed format everywhere: "Mode · model" (panel 3, PV14/N10a). The preset and agent count made the
-  // label change while things loaded and from chat to chat; both are one click away in Chat settings.
+/** The chat's model as Chat settings names it: a tried model, the server's loaded "Default", or the saved Model. */
+export function useChatModelName(chat: Chat): { modelName: string | null | undefined; loaded: boolean } {
   const { t } = useTranslation();
   const { data: connections } = useConnections();
   const list = Array.isArray(connections) ? (connections as Array<Record<string, unknown>>) : [];
@@ -391,9 +382,28 @@ export function ChatSettingsSummary({
     : loadedModelAccount && connectionName
       ? t("connections.loadedModel.ofAccount", { model: connectionName, account: loadedModelAccount })
       : connectionName;
+  return { modelName, loaded: Boolean(connections) };
+}
+
+/**
+ * The "Mode · model" line (split view's own bar) or, with `modelOnly`, the model alone (the phone title, where the
+ * symbol and CO / RP / GM in front of the name already say the mode). The desktop top bar shows neither: the mode is
+ * on the tab and the model in Chat settings and the button's tooltip, so the room goes to the tabs (tester, Dec 5).
+ */
+export function ChatSettingsSummary({
+  chat,
+  fallback,
+  modelOnly = false,
+}: {
+  chat: Chat;
+  fallback: string;
+  modelOnly?: boolean;
+}) {
+  const { t } = useTranslation();
+  const { modelName, loaded } = useChatModelName(chat);
   if (modelOnly) {
     // Nothing while the Models load, so the line doesn't flash "No model" first.
-    const model = modelName ?? (connections ? t("ui.overhaul.chatSummary.noModel") : "");
+    const model = modelName ?? (loaded ? t("ui.overhaul.chatSummary.noModel") : "");
     // The phone title reads "Conversation, Wren, <model>": the comma comes only with a model, never trailing.
     return model ? (
       <>
@@ -403,8 +413,46 @@ export function ChatSettingsSummary({
     ) : null;
   }
   const parts = [fallback, modelName].filter(Boolean);
-  // The top bar's tab strip takes this line's room when it is full (DesktopTabStrip, data-tabs-full).
   return <small data-chat-settings-summary="">{parts.join(" · ")}</small>;
+}
+
+/** Desktop top bar: Chat settings with "Mode · model" as its tooltip and description, not as a line of its own. */
+function TopBarChatSettingsButton({
+  chat,
+  modeLabel,
+  on,
+  onToggle,
+}: {
+  chat: Chat;
+  modeLabel: string;
+  on: boolean;
+  onToggle: (opener: HTMLButtonElement) => void;
+}) {
+  const { t: localizeUi } = useUiTranslation();
+  const localize = useLocalizedUiText();
+  const { modelName } = useChatModelName(chat);
+  const summary = [modeLabel, modelName].filter(Boolean).join(" · ");
+  return (
+    <button
+      type="button"
+      className={cn("ov-text-btn", on && "is-on")}
+      aria-expanded={on}
+      aria-description={summary || undefined}
+      title={
+        summary
+          ? localizeUi("ui.agents.featureagentdetailhost.value1Value2", {
+              value1: localize("Chat settings"),
+              value2: summary,
+            })
+          : localize("Chat settings")
+      }
+      data-window-opener={CHAT_SETTINGS_WINDOW_ID}
+      onClick={(event) => onToggle(event.currentTarget)}
+    >
+      <Settings2 size={15} aria-hidden="true" />
+      <span>{localize("Chat settings")}</span>
+    </button>
+  );
 }
 
 /** Installed Home apps (Noodle, Slurp...) with their tab label and icon. */
@@ -1007,6 +1055,13 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
   const activeChatId = useChatStore((s) => s.activeChatId);
   const chatSettingsOpen = useFloatingWindowStore((s) => s.open[CHAT_SETTINGS_WINDOW_ID] === true);
   const { data: chats = [] } = useChats();
+  // The game pane button's place is held only while a game is among the tabs: switching to it then doesn't resize
+  // the tab strip (owner, Dec 3), and without one there is no empty gap before Docs (tester, Dec 5).
+  const tabs = useOverhaulStore((s) => s.tabs);
+  const gameTabOpen = useMemo(() => {
+    const gameIds = new Set(chats.filter((chat) => chat.mode === "game").map((chat) => chat.id));
+    return tabs.some((tab) => tab.kind === "chat" && gameIds.has(tab.id));
+  }, [chats, tabs]);
   const current = useCurrentTab();
   const currentKey = current ? overhaulTabKey(current) : null;
   // Tabs keep their scroll place. Chats are left out: they manage their own scroll (stick to the newest message).
@@ -1106,21 +1161,17 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
         <div className="ov-topbar__right">
           <MariTopbarStatus state={mariEdgeGlow} />
           {/* Chat settings keeps one width on every tab, so moving between a chat, AIO and Home never resizes
-              the tab strip: the "Mode · model" line has a fixed box (it truncates inside it), the game pane button
-              has a held place, and with no chat on screen the button stays, switched off (owner, Dec 3). */}
+              the tab strip: the game pane button has a held place, and with no chat on screen the button stays,
+              switched off (owner, Dec 3). Its "Mode · model" line moved to the tooltip: the tabs use that room
+              (tester, Dec 5). */}
           <div className="ov-topbar__chat" data-chat-settings-slot="">
             {chatOnScreen && activeChat ? (
-              <button
-                type="button"
-                className={cn("ov-text-btn", chatSettingsOn && "is-on")}
-                aria-expanded={chatSettingsOn}
-                data-window-opener={CHAT_SETTINGS_WINDOW_ID}
-                onClick={(event) => toggleChatSettings(event.currentTarget)}
-              >
-                <Settings2 size={15} aria-hidden="true" />
-                <span>{localize("Chat settings")}</span>
-                <ChatSettingsSummary chat={activeChat} fallback={modeLabel} />
-              </button>
+              <TopBarChatSettingsButton
+                chat={activeChat}
+                modeLabel={modeLabel}
+                on={chatSettingsOn}
+                onToggle={toggleChatSettings}
+              />
             ) : (
               <button
                 type="button"
@@ -1130,15 +1181,13 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
               >
                 <Settings2 size={15} aria-hidden="true" />
                 <span>{localize("Chat settings")}</span>
-                {/* Fills the same box as a chat's "Mode · model" line, so the slot never reads as a gap. */}
-                <small data-chat-settings-summary="">{localize("No chat open")}</small>
               </button>
             )}
             {chatOnScreen && activeChat?.mode === "game" ? (
               <GamePaneToggle />
-            ) : (
+            ) : gameTabOpen ? (
               <span className="ov-icon-btn ov-topbar__chat-spacer" aria-hidden="true" />
-            )}
+            ) : null}
           </div>
           <span className="ov-vsep" aria-hidden="true" />
           <PersonalExtensionTopbarButtons />

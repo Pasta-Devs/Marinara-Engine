@@ -591,17 +591,19 @@ export type SettingsChoiceOption<T extends string> = {
  * cards (avatar style, Chat widget style) stay cards.
  */
 /**
- * A muted "This device" after a setting's name: the setting stays on this device and does not follow you to your
- * other devices (QC panel 4 #45). It used to say so only in its "?" tip.
+ * A muted "This device only" after a setting's name: the setting stays on this device and does not follow you to
+ * your other devices (QC panel 4 #45). Every other setting is saved on the server and is the same everywhere
+ * (tester, Dec 5: say which is which).
  */
 export function DeviceScopeTag({ className }: { className?: string }) {
   const { t } = useTranslation();
   return (
     <span
       data-settings-scope="device"
+      title={t("settings.scope.deviceOnlyHelp")}
       className={cn("shrink-0 text-[0.625rem] font-normal text-[var(--muted-foreground)]", className)}
     >
-      · {t("settings.accessStatus.devices.thisDevice")}
+      · {t("settings.scope.deviceOnly")}
     </span>
   );
 }

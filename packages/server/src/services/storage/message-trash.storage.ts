@@ -15,6 +15,7 @@ import {
   type MessageTrashEntry,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
+import { refreshChatMessageCounts } from "./chat-message-counts.js";
 import { encodeShardKey, isLazyUnitTable } from "../../db/file-backed-store.js";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lte } from "../../db/file-query.js";
 import {
@@ -423,6 +424,7 @@ export function createMessageTrashStorage(db: DB) {
         if (chat && (!chat.lastMessageAt || chat.lastMessageAt < latest)) {
           await db.update(chats).set({ lastMessageAt: latest }).where(eq(chats.id, chatId));
         }
+        await refreshChatMessageCounts(db, chatId);
         // Deleting undid any roleplay interruption this message applied; re-apply it where still valid.
         // The chat variables (#6923) and lorebook timing (#10188) these replies changed come back the same way,
         // oldest first.

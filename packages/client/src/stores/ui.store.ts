@@ -327,10 +327,26 @@ export interface GameSetupRememberedText {
   preferences: string;
 }
 
+/** The chat list's sort (Chats sidebar): Recent, Newest, Oldest, A to Z, Z to A, Most / Fewest messages. */
+export type ChatListSort = "recent" | "newest" | "oldest" | "name-asc" | "name-desc" | "messages-desc" | "messages-asc";
+const CHAT_LIST_SORTS: readonly ChatListSort[] = [
+  "recent",
+  "newest",
+  "oldest",
+  "name-asc",
+  "name-desc",
+  "messages-desc",
+  "messages-asc",
+];
+export function normalizeChatListSort(value: unknown): ChatListSort {
+  return CHAT_LIST_SORTS.includes(value as ChatListSort) ? (value as ChatListSort) : "recent";
+}
+
 export const SIDEBAR_WIDTH_MIN = 240;
-export const SIDEBAR_WIDTH_MAX = 480;
+/** Room for a wide Library or Chat settings on a big screen; the window share below still keeps the page usable. */
+export const SIDEBAR_WIDTH_MAX = 640;
 export const RIGHT_PANEL_WIDTH_MIN = 280;
-export const RIGHT_PANEL_WIDTH_MAX = 520;
+export const RIGHT_PANEL_WIDTH_MAX = 640;
 /** The one desktop sidebar's width range: both stored widths are kept equal inside it. */
 export const SHARED_SIDEBAR_WIDTH_MIN = Math.max(SIDEBAR_WIDTH_MIN, RIGHT_PANEL_WIDTH_MIN);
 export const SHARED_SIDEBAR_WIDTH_MAX = Math.min(SIDEBAR_WIDTH_MAX, RIGHT_PANEL_WIDTH_MAX);
@@ -1215,6 +1231,8 @@ export interface UIState {
   botBrowserPanelSort: ResourcePanelSort;
   /** Sort order for the compact Presets panel */
   presetPanelSort: LibrarySort;
+  /** Sort order of the Chats list (every mode) */
+  chatListSort: ChatListSort;
   /** Sort order for the compact Connections panel */
   /** Sort order for the compact Agents panel */
   agentPanelSort: ResourcePanelSort;
@@ -1735,6 +1753,7 @@ export interface UIState {
   setLorebookPanelTagsExpanded: (expanded: boolean) => void;
   setBotBrowserPanelSort: (sort: ResourcePanelSort) => void;
   setPresetPanelSort: (sort: LibrarySort) => void;
+  setChatListSort: (sort: ChatListSort) => void;
   setAgentPanelSort: (sort: ResourcePanelSort) => void;
   setLibraryManualOrder: (kind: string, order: { active: boolean; ids: string[] }) => void;
   openCharacterDetail: (
@@ -2240,6 +2259,18 @@ function clampA11y(value: unknown, min: number, max: number, fallback: number) {
 export function pickSyncedSettings(state: UIState) {
   return {
     libraryManualOrders: state.libraryManualOrders,
+    // How lists are sorted is a preference like any other: the same on every device (tester, Dec 5).
+    chatListSort: state.chatListSort,
+    characterLibrarySort: state.characterLibrarySort,
+    personaLibrarySort: state.personaLibrarySort,
+    lorebookLibrarySort: state.lorebookLibrarySort,
+    lorebookPanelSort: state.lorebookPanelSort,
+    presetPanelSort: state.presetPanelSort,
+    agentPanelSort: state.agentPanelSort,
+    botBrowserPanelSort: state.botBrowserPanelSort,
+    customCursorEnabled: state.customCursorEnabled,
+    sidebarSide: state.sidebarSide,
+    recentChatBackgrounds: state.recentChatBackgrounds,
     showHomeBrowserAddressBar: state.showHomeBrowserAddressBar,
     // sidebarOpen and the pane widths stay on each device (see LOCAL_ONLY_SETTING_KEYS in use-settings-sync).
     trackerPanelEnabled: state.trackerPanelEnabled,
@@ -2541,6 +2572,7 @@ export function pickPersistedUIState(state: UIState) {
     lorebookPanelTagsExpanded: state.lorebookPanelTagsExpanded,
     botBrowserPanelSort: state.botBrowserPanelSort,
     presetPanelSort: state.presetPanelSort,
+    chatListSort: state.chatListSort,
     agentPanelSort: state.agentPanelSort,
     libraryManualOrders: state.libraryManualOrders,
     trackerPanelEnabled: state.trackerPanelEnabled,
@@ -2980,6 +3012,7 @@ export const useUIStore = create<UIState>()(
         lorebookPanelTagsExpanded: false,
         botBrowserPanelSort: "name-asc" as ResourcePanelSort,
         presetPanelSort: "name-asc" as LibrarySort,
+        chatListSort: "recent" as ChatListSort,
         agentPanelSort: "name-asc" as ResourcePanelSort,
         libraryManualOrders: {},
         editorDirty: false,
@@ -3518,6 +3551,7 @@ export const useUIStore = create<UIState>()(
         setLorebookPanelTagsExpanded: (expanded) => set({ lorebookPanelTagsExpanded: expanded }),
         setBotBrowserPanelSort: (sort) => set({ botBrowserPanelSort: normalizeBasicPanelSort(sort) }),
         setPresetPanelSort: (sort) => set({ presetPanelSort: normalizeLibrarySort(sort) }),
+        setChatListSort: (sort) => set({ chatListSort: normalizeChatListSort(sort) }),
         setAgentPanelSort: (sort) => set({ agentPanelSort: normalizeBasicPanelSort(sort) }),
         setLibraryManualOrder: (kind, order) =>
           set((state) => ({ libraryManualOrders: { ...state.libraryManualOrders, [kind]: order } })),
@@ -4868,6 +4902,7 @@ export const useUIStore = create<UIState>()(
         persisted.lorebookPanelTagsExpanded = persisted.lorebookPanelTagsExpanded === true;
         persisted.botBrowserPanelSort = normalizeBasicPanelSort(persisted.botBrowserPanelSort);
         persisted.presetPanelSort = normalizeLibrarySort(persisted.presetPanelSort);
+        persisted.chatListSort = normalizeChatListSort(persisted.chatListSort);
         persisted.agentPanelSort = normalizeBasicPanelSort(persisted.agentPanelSort);
         persisted.connectionPanelSort =
           persisted.connectionPanelSort === "custom"

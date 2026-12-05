@@ -177,7 +177,6 @@ export function DesktopTabStrip({
     const measure = () => {
       const elements = [...strip.querySelectorAll<HTMLElement>(":scope > [data-item-key]")];
       if (!elements.length) {
-        strip.closest(".ov-topbar")?.removeAttribute("data-tabs-full");
         setFit((before) => (before.hidden.size === 0 && !before.promoted && !before.crowded ? before : EMPTY_FIT));
         return;
       }
@@ -199,36 +198,14 @@ export function DesktopTabStrip({
           const style = getComputedStyle(element);
           return style.flexShrink === "0" ? element.offsetWidth : parseFloat(style.minWidth) || element.offsetWidth;
         });
-      // Everything fits at full size: no overflow, Chat settings keeps its "Mode · model" line and chat tabs keep
-      // their CO / RP / GM letters. A full strip first takes the room of that line (the bar sets
-      // data-tabs-full; the mode is on the tab already, the model one click away), then drops the letters (the
-      // mode's symbol stays), so more tabs fit before any go to the overflow menu and about as many fit on a chat
-      // as on any other page (QC Nov 28, panel 7 H2).
+      // Everything fits at full size: no overflow, and chat tabs keep their CO / RP / GM letters. A full strip
+      // drops the letters (the mode's symbol stays) before any tab goes to the overflow menu (QC Nov 28, panel 7 H2).
+      // Chat settings has no "Mode · model" line in the bar any more (tester, Dec 5), so there is no room to take back.
       strip.removeAttribute("data-crowded");
-      const bar = strip.closest<HTMLElement>(".ov-topbar");
-      const summary = bar?.querySelector<HTMLElement>("[data-chat-settings-summary]");
-      bar?.removeAttribute("data-tabs-full");
-      // Each tab at its own full width (title not cut), read in one pass with shrinking switched off.
-      const natural = () => {
-        const before = elements.map((element) => element.style.flexShrink);
-        elements.forEach((element) => (element.style.flexShrink = "0"));
-        const widths = elements.map((element) => element.offsetWidth);
-        elements.forEach((element, index) => (element.style.flexShrink = before[index]!));
-        return widths;
-      };
       let sizes = narrowest();
       let room = roomNow();
       const fits = () => countFitting(sizes, gap, room + moreRoom) >= elements.length;
-      let full = !fits();
-      // The line is always there (empty when no chat is on screen), so a full strip makes the same room on every tab.
-      // It goes before any tab title is cut, so that is judged on the tabs' full widths; only the overflow menu waits
-      // until even the narrowest tabs don't fit (QC panel 4 #51: tabs squeezed to a few letters beside a whole summary line).
-      const cut = countFitting(natural(), gap, room + moreRoom) < elements.length;
-      if (cut && bar && summary && getComputedStyle(summary).display !== "none") {
-        bar.setAttribute("data-tabs-full", "");
-        room = roomNow();
-        full = !fits();
-      }
+      const full = !fits();
       const crowded = full;
       if (crowded) {
         strip.setAttribute("data-crowded", "");

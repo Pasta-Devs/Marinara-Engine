@@ -22,6 +22,9 @@ import {
   type AppSettingsResponse,
 } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
+import { applySharedBrowserKeys, readSharedBrowserKeys, watchSharedBrowserKeys } from "../lib/shared-browser-keys";
+import { applyOverhaulPrefs, pickOverhaulPrefs, useOverhaulStore } from "../stores/overhaul.store";
+import { normalizeBasicPanelSort, normalizeLibrarySort } from "../lib/panel-sort";
 import { translate } from "../localization/i18n";
 import { normalizeConversationTimeZone } from "../lib/conversation-time-zone";
 import { normalizeApprovedRemoteImageUrls } from "../lib/remote-images";
@@ -46,6 +49,9 @@ import {
   normalizeMariCompanionWidthRem,
   normalizeRoleplayChatWidthPercent,
   normalizeSidebarSide,
+  normalizeChatListSort,
+  normalizeCharacterLibrarySort,
+  normalizeLorebookPanelSort,
   normalizeOmnibarWindowWidthRem,
   normalizeOmnibarWindowHeightRem,
   pickSyncedSettings,
@@ -66,7 +72,14 @@ const LOCAL_UPDATED_AT_KEY = "marinara-engine-ui-updated-at";
 const DEBOUNCE_MS = 1000;
 const SETTINGS_TOO_LARGE_TOAST_ID = "settings-sync-too-large";
 
-type SyncedSettingsObject = ReturnType<typeof pickSyncedSettings>;
+type SyncedSettingsObject = ReturnType<typeof pickSyncedSettings> & {
+  /** Preferences their own code saves in browser storage (lib/shared-browser-keys.ts). */
+  browserKeys?: Record<string, string>;
+  /** The new layout's own settings (Message buttons, Chat settings sections, Library views): overhaul.store. */
+  overhaulPrefs?: ReturnType<typeof pickOverhaulPrefs>;
+};
+/** Sent alongside the UI store's settings; checked for like them so an older server copy gets them once. */
+const EXTRA_SYNCED_KEYS = ["browserKeys", "overhaulPrefs"] as const;
 type ServerSettingsPayload = SyncedSettingsObject & { __updatedAt?: number };
 type ParsedSettings = Partial<SyncedSettingsObject> & Record<string, unknown>;
 
@@ -143,6 +156,25 @@ export function omitLocalOnlySettings(settings: ParsedSettings): ParsedSettings 
   return sanitized;
 }
 
+/** The synced list sorts and small preferences, made safe whatever a server blob holds. */
+export function normalizeSyncedSorts(settings: ParsedSettings): void {
+  const fix = <K extends string>(key: K, normalize: (value: unknown) => unknown) => {
+    if (key in settings) settings[key] = normalize(settings[key]);
+  };
+  fix("chatListSort", normalizeChatListSort);
+  fix("characterLibrarySort", normalizeCharacterLibrarySort);
+  fix("personaLibrarySort", normalizeLibrarySort);
+  fix("lorebookLibrarySort", normalizeLibrarySort);
+  fix("presetPanelSort", normalizeLibrarySort);
+  fix("lorebookPanelSort", normalizeLorebookPanelSort);
+  fix("agentPanelSort", normalizeBasicPanelSort);
+  fix("botBrowserPanelSort", normalizeBasicPanelSort);
+  fix("customCursorEnabled", (value) => value !== false);
+  fix("recentChatBackgrounds", (value) =>
+    Array.isArray(value) ? value.filter((url): url is string => typeof url === "string").slice(0, 4) : [],
+  );
+}
+
 export function hasMissingSyncedSettings(settings: Record<string, unknown>, expectedKeys: readonly string[]): boolean {
   return expectedKeys.some((key) => !(key in settings));
 }
@@ -181,7 +213,11 @@ function hasLocalPersistedUiState(): boolean {
 
 /** What this device sends: the synced settings, with the shared look kept in place while the device has its own. */
 function syncedPayload(state = useUIStore.getState()): SyncedSettingsObject {
-  const payload = withSharedLook(pickSyncedSettings(state));
+  const payload: SyncedSettingsObject = {
+    ...withSharedLook(pickSyncedSettings(state)),
+    browserKeys: readSharedBrowserKeys(),
+    overhaulPrefs: pickOverhaulPrefs(useOverhaulStore.getState()),
+  };
   // Follow time of day / Follow system decide Dark or Light on each device by its own clock and
   // system setting, so the scheme they pick isn't sent (one device's night would overwrite
   // another's day). A fixed value keeps the payload from changing at every switch.
@@ -278,6 +314,18 @@ export function useSettingsSync() {
       }
     });
 
+    // The new layout's settings and the browser-saved preferences change outside the UI store: same timestamped push.
+    const markChanged = () => {
+      if (!ready || disposed) return;
+      pendingUpdatedAt = Date.now();
+      writeLocalUpdatedAt(pendingUpdatedAt);
+      schedulePush();
+    };
+    const unsubscribeOverhaul = useOverhaulStore.subscribe((state, prev) => {
+      if (JSON.stringify(pickOverhaulPrefs(state)) !== JSON.stringify(pickOverhaulPrefs(prev))) markChanged();
+    });
+    const unwatchBrowserKeys = watchSharedBrowserKeys(markChanged);
+
     // Flush any pending edits before the tab closes so they reach the server.
     const handleBeforeUnload = () => flushNow();
     const handleVisibilityChange = () => {
@@ -323,8 +371,16 @@ export function useSettingsSync() {
             const parsed = parseServerSettingsValue(data.value);
             if (parsed.settings && typeof parsed.settings === "object") {
               const hadLocalOnlySettings = LOCAL_ONLY_SETTING_KEYS.some((key) => key in parsed.settings);
-              const hadMissingSyncedSettings = hasMissingSyncedSettings(parsed.settings, Object.keys(localSettings));
+              const hadMissingSyncedSettings = hasMissingSyncedSettings(parsed.settings, [
+                ...Object.keys(localSettings),
+                ...EXTRA_SYNCED_KEYS,
+              ]);
               parsed.settings = omitLocalOnlySettings(parsed.settings);
+              // Not UI store fields: taken below, each into its own place.
+              const incomingBrowserKeys = parsed.settings.browserKeys;
+              const incomingOverhaulPrefs = parsed.settings.overhaulPrefs;
+              delete parsed.settings.browserKeys;
+              delete parsed.settings.overhaulPrefs;
               // A device with its own look remembers the shared one and keeps its own values.
               if (useDeviceLookStore.getState().enabled) {
                 useDeviceLookStore.getState().setSharedLook(pickLook(parsed.settings));
@@ -407,6 +463,9 @@ export function useSettingsSync() {
                   parsed.settings.trackerTemperatureUnit,
                 );
               }
+              // List sorts and the other preferences that follow you since Dec 2026: a value another build sent
+              // that this one doesn't know falls back to the default instead of breaking the list.
+              normalizeSyncedSorts(parsed.settings);
               if ("quoteFormat" in parsed.settings) {
                 parsed.settings.quoteFormat = normalizeQuoteFormat(parsed.settings.quoteFormat);
               }
@@ -485,6 +544,15 @@ export function useSettingsSync() {
                 // Keep its values only for keys absent from the server, then
                 // rewrite the merged complete profile with a real timestamp.
                 useUIStore.setState(mergeUndatedSyncedSettings(localSettings, parsed.settings));
+                // Same rule for the browser-saved preferences and the new layout's settings: the server's win where it
+                // has them, this browser keeps the rest.
+                if (incomingBrowserKeys && typeof incomingBrowserKeys === "object") {
+                  applySharedBrowserKeys({
+                    ...readSharedBrowserKeys(),
+                    ...(incomingBrowserKeys as Record<string, string>),
+                  });
+                }
+                if (incomingOverhaulPrefs !== undefined) applyOverhaulPrefs(incomingOverhaulPrefs);
                 lastPushed = serialize();
                 // The server copy is applied: a change made while the rewrite below is on its way is the user's.
                 ready = true;
@@ -506,6 +574,9 @@ export function useSettingsSync() {
                   ...parsed.settings,
                   connectionTestFailures: useUIStore.getState().connectionTestFailures,
                 });
+                // An older server copy has none of these yet: this browser's stay and are sent with the rewrite below.
+                if (incomingBrowserKeys !== undefined) applySharedBrowserKeys(incomingBrowserKeys);
+                if (incomingOverhaulPrefs !== undefined) applyOverhaulPrefs(incomingOverhaulPrefs);
                 lastPushed = serialize();
                 if (serverUpdatedAt !== null) writeLocalUpdatedAt(serverUpdatedAt);
                 // The server copy is applied: a change made while the rewrite below is on its way is the user's,
@@ -571,6 +642,8 @@ export function useSettingsSync() {
       flushNow();
       disposed = true;
       unsubscribe();
+      unsubscribeOverhaul();
+      unwatchBrowserKeys();
       window.removeEventListener("beforeunload", handleBeforeUnload);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       document.removeEventListener("visibilitychange", handleReturn);
