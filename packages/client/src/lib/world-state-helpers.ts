@@ -159,8 +159,14 @@ export function classifyWorldWeather(weather: string | null | undefined): WorldW
   return "atmosphere";
 }
 
+// The first number that has a unit (after it, its range's as in "68-72°F", or after "degrees"), else the first number.
 function parseTemperatureValue(temperature: string | null | undefined) {
-  const match = (temperature ?? "").match(/(-?\d+(?:\.\d+)?)(?:\s*°?\s*(f(?:ahrenheit)?|c(?:elsius)?)\b)?/i);
+  const matches = [
+    ...(temperature ?? "").matchAll(
+      /([+-]?\d+(?:\.\d+)?)(?:\s*(?:-|–|to)\s*[+-]?\d+(?:\.\d+)?)?(?:\s*°?\s*(?:deg(?:ree)?s?\s*)?(f(?:ahrenheit)?|c(?:elsius)?)\b)?/gi,
+    ),
+  ];
+  const match = matches.find((item) => item[2]) ?? matches[0];
   if (!match) return null;
   const numeric = parseFloat(match[1]!);
   const unit = match[2]?.toLowerCase();
@@ -189,9 +195,12 @@ export function getTemperatureGaugeDisplay(
   temperature: string | null | undefined,
   unit: TrackerTemperatureUnit = "celsius",
 ) {
-  const numericCelsius = parseTemperatureValue(temperature);
-  const pureParsed = parsePureTemperatureValue(temperature);
-  const value = numericCelsius ?? getTemperatureKeywordHint(temperature);
+  const text = (temperature ?? "").trim();
+  const numericCelsius = parseTemperatureValue(text);
+  const pureParsed = parsePureTemperatureValue(text);
+  const format = (celsius: number) =>
+    unit === "fahrenheit" ? `${Math.round(celsius * (9 / 5) + 32)}°F` : `${Math.round(celsius)}°C`;
+  const value = numericCelsius ?? getTemperatureKeywordHint(text);
   const percent =
     value === null ? 42 : Math.max(8, Math.min(96, Math.round(((Math.max(-12, Math.min(42, value)) + 12) / 54) * 100)));
   const color =
@@ -206,13 +215,9 @@ export function getTemperatureGaugeDisplay(
             : "rgb(248 113 113)";
   return {
     color,
-    isPure: pureParsed !== null,
-    label:
-      pureParsed !== null
-        ? unit === "fahrenheit"
-          ? `${Math.round(pureParsed * (9 / 5) + 32)}°F`
-          : `${Math.round(pureParsed)}°C`
-        : (temperature ?? "").trim() || "--",
+    label: pureParsed !== null ? format(pureParsed) : text || "--",
+    /** The floating bar's reading: the number in the chosen unit when there is one, else the words; "" when unset. */
+    compactLabel: numericCelsius !== null ? format(numericCelsius) : text,
     percent,
     value,
   };
