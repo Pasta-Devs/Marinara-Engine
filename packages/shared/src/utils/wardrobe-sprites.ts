@@ -9,6 +9,50 @@ export interface WardrobeSpriteLink {
 type FolderLike = { id: string; name: string; category?: "expressions" | "full-body" | null };
 type SpriteLike = { expression: string; label?: string | null; folderId?: string | null };
 
+/** One choice in a wardrobe item's sprite menu: a folder name, which may hold a faces folder, a full-body one or both. */
+export interface WardrobeSpriteFolderChoice {
+  /** The id to store: the faces folder's when there is one (what links made before #10309 point to), else the body's. */
+  id: string;
+  name: string;
+  expressions: boolean;
+  fullBody: boolean;
+  /** Every folder of this name; a stored link to any of them selects this choice. */
+  folderIds: string[];
+}
+
+/**
+ * A wardrobe item's sprite menu (#10309), faces and full-body alike. The first faces folder and the first full-body
+ * folder of a name are one choice, because `narrowSpritesToFolder` pairs them anyway. A further folder of the same
+ * name and kind (an imported catalog can hold two) gets its own choice, so it stays reachable; it still pairs with the
+ * first folder of the other kind, as the narrowing does.
+ */
+export function wardrobeSpriteFolderChoices(folders: readonly FolderLike[]): WardrobeSpriteFolderChoice[] {
+  const byName = new Map<string, FolderLike[]>();
+  for (const folder of folders) {
+    const key = folder.name.trim().toLowerCase();
+    byName.set(key, [...(byName.get(key) ?? []), folder]);
+  }
+  const isFaces = (folder: FolderLike) => (folder.category ?? "expressions") === "expressions";
+  return [...byName.values()].flatMap((group) => {
+    const faces = group.filter(isFaces);
+    const bodies = group.filter((folder) => !isFaces(folder));
+    const pair = [faces[0], bodies[0]].filter((folder): folder is FolderLike => !!folder);
+    const first = pair[0]!;
+    const own = (folder: FolderLike): WardrobeSpriteFolderChoice => ({
+      id: folder.id,
+      name: folder.name,
+      expressions: faces.length > 0,
+      fullBody: bodies.length > 0,
+      folderIds: [folder.id],
+    });
+    return [
+      { ...own(first), folderIds: pair.map((folder) => folder.id) },
+      ...faces.slice(1).map(own),
+      ...bodies.slice(1).map(own),
+    ];
+  });
+}
+
 /** The expression or pose a sprite shows: the first token of its label (`happy_talk_01` is `happy`). */
 function spriteGroupKey(sprite: SpriteLike): string {
   return spriteExpressionFacetKey((sprite.label || sprite.expression).replace(/^full_/iu, "")).split("_")[0] ?? "";
