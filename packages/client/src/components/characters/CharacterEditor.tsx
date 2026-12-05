@@ -1377,7 +1377,7 @@ export function CharacterEditor() {
   ];
 
   return (
-    <MariFieldReviewProvider value={mariReview.value}>
+    <MariFieldReviewProvider value={mariReview.value} entityId={characterId}>
       <div className="mari-editor-shell mari-editor-legacy-bridge flex flex-1 flex-col overflow-hidden">
         {cardUpdate.element}
         <ExportFormatDialog

@@ -1086,7 +1086,11 @@ export function PersonaEditor() {
         contentRef={contentRef}
         workingOffscreen={workingOffscreen}
         onRevealWorkingField={revealWorkingField}
-        wrapContent={(content) => <MariFieldReviewProvider value={mariReview.value}>{content}</MariFieldReviewProvider>}
+        wrapContent={(content) => (
+          <MariFieldReviewProvider value={mariReview.value} entityId={personaId}>
+            {content}
+          </MariFieldReviewProvider>
+        )}
         menuItems={headerMenuItems}
       >
         <section data-editor-section="metadata">
