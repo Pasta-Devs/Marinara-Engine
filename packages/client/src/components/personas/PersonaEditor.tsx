@@ -530,9 +530,11 @@ export function PersonaEditor() {
         if (stillCurrent()) {
           setAvatarPreview(previousAvatarPreview);
           // The stored crop is the loaded one again; an unsaved crop edit stays unsaved, and one framed during the
-          // upload (after it cleared the crop) wins over the one from before.
+          // upload (after it cleared the crop) wins over the one from before. Only an edit counts (the draft differs
+          // from the loaded crop); a refetch that brought the stored crop back into both isn't one.
           const during = cardDraftRef.current?.data.extensions?.avatarCrop;
-          const keep = during !== undefined ? during : previousCrop;
+          const loaded = card.baseRef.current?.data.extensions?.avatarCrop;
+          const keep = cardFieldValuesEqual(during, loaded) ? previousCrop : during;
           mirrorAvatarCrop(storedCrop);
           if (!cardFieldValuesEqual(storedCrop, keep)) {
             editCard((data) => withPersonaField(data, "avatarCrop", keep ?? null));

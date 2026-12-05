@@ -624,15 +624,17 @@ export function CharacterEditor() {
   );
 
   // A failed avatar replacement: the stored crop is the loaded one again, an unsaved crop edit stays unsaved. The crop
-  // stays editable during the upload: one framed after the upload cleared it wins over the one from before.
+  // stays editable during the upload: one framed after the upload cleared it wins over the one from before. Only an
+  // edit counts (the draft differs from the loaded crop); a refetch that brought the stored crop back into both isn't.
   const restoreAvatarCrops = useCallback(
     (stored: unknown, drafted: unknown) => {
       const during = session.draftRef.current?.data.extensions?.avatarCrop;
-      const keep = during !== undefined ? during : drafted;
+      const loaded = session.baseRef.current?.data.extensions?.avatarCrop;
+      const keep = cardFieldValuesEqual(during, loaded) ? drafted : during;
       mirrorAvatarCrop(stored);
       if (!cardFieldValuesEqual(stored, keep)) setExtensionValue("avatarCrop", keep);
     },
-    [mirrorAvatarCrop, session.draftRef, setExtensionValue],
+    [mirrorAvatarCrop, session.baseRef, session.draftRef, setExtensionValue],
   );
 
   // Embedding a lorebook into the card mutates the character server-side

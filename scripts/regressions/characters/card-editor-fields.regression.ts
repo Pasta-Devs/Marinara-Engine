@@ -81,6 +81,12 @@ const edit = (draft: CardDraft, update: (data: CharacterData) => CharacterData):
   assert.equal(next.data.description, "Mine.");
   assert.equal(next.data.personality, "Loud.");
   assert.deepEqual(conflicts, ["data.description"]);
+  // (ported from the removed character-form-rebase cases) Nothing unsaved: the refetch wins as a whole. Both sides
+  // made the same edit: no conflict.
+  assert.deepEqual(mergeServerCard(base, base, server), { draft: server, conflicts: [] });
+  const same = edit(base, (data) => ({ ...data, description: "Theirs." }));
+  assert.deepEqual(mergeServerCard(same, base, server).conflicts, [], "the same edit on both sides is no conflict");
+  assert.equal(mergeServerCard(same, base, server).draft.data.personality, "Loud.");
   // After a save, a sent field not edited again takes the server's canonical value; one edited again keeps the draft.
   const sent = edit(base, (data) => ({ ...data, summary: "  padded  ", description: "Sent." }));
   const typedOn = edit(sent, (data) => ({ ...data, description: "Sent, then more." }));

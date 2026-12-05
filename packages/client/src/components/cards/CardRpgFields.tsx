@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { Plus, X } from "lucide-react";
 
 import {
@@ -82,6 +82,11 @@ export function CardRpgFields({
   poolsClassName = "space-y-3",
   attributesClassName = "space-y-3",
 }: CardRpgFieldsProps) {
+  // The value a pool had when its maximum input took focus. Each keystroke clamps that value, not the current one:
+  // typing "200" over 100 passes through 2 and 20, and clamping the current value would leave 2 behind. The draft
+  // stays within its maximum at every keystroke, so a save mid-typing never sends a value above it.
+  const maxFocusRef = useRef<{ index: number; value: number } | null>(null);
+
   const replacePools = (nextPools: RPGStatPool[]) => {
     onChange({ pools: nextPools, hp: syncRpgHpFromPools(nextPools, hp) });
   };
@@ -192,11 +197,17 @@ export function CardRpgFields({
               <input
                 type="number"
                 value={pool.max}
-                onChange={(e) => updatePool(i, { max: Math.max(1, parseInt(e.target.value) || 1) })}
-                // The card route refuses a value above the maximum: the committed maximum clamps it (not each
-                // keystroke, which would cut the value while "200" is still being typed).
+                onFocus={() => {
+                  maxFocusRef.current = { index: i, value: pool.value };
+                }}
+                onChange={(e) => {
+                  const max = Math.max(1, parseInt(e.target.value) || 1);
+                  const focused = maxFocusRef.current;
+                  const value = focused?.index === i ? focused.value : pool.value;
+                  updatePool(i, { max, value: Math.min(value, max) });
+                }}
                 onBlur={() => {
-                  if (pool.value > pool.max) updatePool(i, { value: pool.max });
+                  maxFocusRef.current = null;
                 }}
                 className="w-full rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-center text-xs"
                 min={1}
