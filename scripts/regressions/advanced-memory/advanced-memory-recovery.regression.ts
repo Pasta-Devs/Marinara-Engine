@@ -716,6 +716,26 @@ try {
     assert.equal((await memory.status(chat.id)).job.status, "ready");
     assert.equal(modelCalls, calls, "neither the deletion nor preparing again calls a model");
   });
+  await test("deleting the end of a chat reopens a cut scene that lost a message earlier", async () => {
+    const { chat, messages, sceneIds } = await prepared();
+    const calls = modelCalls;
+    const inside = await app.inject({ method: "DELETE", url: `/api/chats/${chat.id}/messages/${messages[3]!.id}` });
+    assert.equal(inside.statusCode, 200);
+    const end = await app.inject({
+      method: "POST",
+      url: `/api/chats/${chat.id}/messages/bulk-delete`,
+      payload: { messageIds: messages.slice(4).map((message) => message.id) },
+    });
+    assert.equal(end.statusCode, 200);
+    assert.deepEqual(
+      (await memoryRows(chat.id))
+        .filter((row) => row.sceneId === sceneIds[1])
+        .map((row) => [row.id, row.status, row.endMessageId, JSON.parse(row.messageIds)]),
+      [[sceneIds[1], "open", messages[2]!.id, [messages[2]!.id]]],
+      "the cut scene is the ongoing scene again, without its old summary",
+    );
+    assert.equal(modelCalls, calls);
+  });
   await test("deleting inside a chat removes only the scenes left with no message", async () => {
     const { chat, messages, sceneIds } = await prepared();
     const before = await memoryRows(chat.id);

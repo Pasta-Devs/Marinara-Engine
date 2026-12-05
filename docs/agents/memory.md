@@ -213,10 +213,10 @@ A branch made from a prepared chat, for example with **Branch from here**, keeps
 Deleting messages in a Roleplay chat updates its Advanced Memory the same way, without a model call, whether or not the messages go to the **Trash** tab:
 
 - A scene whose messages are all deleted loses its summary and every other memory of it.
-- Deleting the last messages of the chat inside a finished scene reopens that scene. Its old summary is dropped, and a new one is written when it closes. Earlier scenes keep their summaries.
+- Deleting the last messages of the chat inside a finished scene reopens that scene, even one that lost messages to an earlier delete. Its old summary is dropped, and a new one is written when it closes. Earlier scenes keep their summaries.
 - A scene that loses some messages while later messages remain keeps its summary and shows up as a memory problem. See [Fixing memory problems](#fixing-memory-problems).
 
-A message you restore from the **Trash** tab is processed again like a new message.
+Restoring messages from the **Trash** tab does not bring back the memories the delete removed. Messages restored at the end of the chat join the ongoing scene and are processed like new messages. A message restored earlier in the chat is not checked again for a scene change. Memories a scene kept while some of its messages were deleted can count again once all of those messages are back.
 
 ### Fixing memory problems
 

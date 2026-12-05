@@ -6634,10 +6634,22 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
    * a reset, so nothing races it.
    */
   async function deleteMessages<T>(chatId: string, remove: () => Promise<T>): Promise<T> {
-    const operation = activeOperations.get(chatId);
-    const chat = await chats.getById(chatId);
+    const [chat, records] =
+      (await Promise.all([
+        chats.getById(chatId),
+        db.count(advancedMemoryRecords, eq(advancedMemoryRecords.chatId, chatId)),
+      ]).catch((error: unknown) => {
+        logger.warn(
+          error,
+          "[advanced-memory] Memory was not pruned: chat %s could not be checked before the delete",
+          chatId,
+        );
+        return null;
+      })) ?? [];
     if (chat?.mode !== "roleplay") return remove();
-    const memory = !!operation || !!(await db.count(advancedMemoryRecords, eq(advancedMemoryRecords.chatId, chatId)));
+    // Read after the checks, so a job that started during them stops too.
+    const operation = activeOperations.get(chatId);
+    const memory = !!operation || !!records;
     const summaryEntries = object(chat.metadata).summaryEntries;
     if (!memory && !(Array.isArray(summaryEntries) && summaryEntries.length)) return remove();
     if (!operation?.resetting) operation?.controller.abort(new Error("Chat messages deleted"));
@@ -6734,6 +6746,8 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
       ),
     );
     const last = after.messages.at(-1);
+    // A scene that lost a message to an earlier delete fails its checks, but it reopens all the same: its remaining
+    // messages decide the new scene, and its records go.
     const cut =
       last && deleted.has(before.messages.at(-1)!.id)
         ? current.find(
@@ -6741,8 +6755,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
               record.kind === "scene" &&
               record.id === record.sceneId &&
               record.messageIds.includes(last.id) &&
-              deleted.has(record.endMessageId) &&
-              recordValid(before, record),
+              deleted.has(record.endMessageId),
           )
         : undefined;
     let reopened: StoredRecord | undefined;
