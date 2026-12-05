@@ -39,6 +39,7 @@ import {
   isMistralGlm53Model,
   isNanoGptMiniMaxM31FlashModel,
   isOpenAIGpt56Model,
+  isOpenAIGpt56OrLaterModel,
   isOpenAIGpt56SolProAlias,
   isOpenAIGpt6AlwaysReasoningModel,
   isOpenAIGpt62OrLaterModel,
@@ -430,7 +431,10 @@ function chatCacheKey(): string | undefined {
 }
 
 type OpenRouterCacheControl = { type: "ephemeral"; ttl?: "1h" };
-type OpenRouterCacheFamily = "claude" | "qwen" | "gemini" | "automatic";
+type OpenRouterCacheFamily = "claude" | "qwen" | "gemini" | "openai" | "automatic";
+
+/** How many history messages apart the `openai` family's fixed checkpoints sit. */
+const OPENAI_CACHE_CHECKPOINT_STRIDE = 10;
 
 /**
  * How OpenRouter caches a model (https://openrouter.ai/docs/guides/best-practices/prompt-caching):
@@ -440,33 +444,45 @@ type OpenRouterCacheFamily = "claude" | "qwen" | "gemini" | "automatic";
  * - `qwen`: Alibaba caches only the blocks a request marks, in Anthropic's syntax, for 5 minutes.
  * - `gemini`: only the last marked block counts, and a mark in the first system message caches the whole system
  *   prompt. A second mark makes OpenRouter bill the prompt twice, so a request carries exactly one.
- * - `automatic`: OpenAI, DeepSeek, Grok, Kimi, GLM and the rest cache on their own.
+ * - `openai`: GPT-5.6 and later read the cache only at a request's own breakpoints, with no look-back. Without
+ *   marks of ours, a new turn of a 200k-token chat reread only its system prompt. With explicit mode in
+ *   `prompt_cache_options`, only the text blocks a request marks with `prompt_cache_breakpoint` are cached, for 30
+ *   minutes. Marks go on user text, the input text OpenRouter's guide marks; a moving mark on an assistant turn hit
+ *   nothing. Only OpenAI's own endpoint keeps a history mark: Google Vertex reread only the system prompt with them.
+ * - `automatic`: older GPT models, DeepSeek, Grok, Kimi, GLM and the rest cache on their own.
  */
 function openRouterCacheFamily(model: string): OpenRouterCacheFamily {
   if (looksLikeClaudeModel(model)) return "claude";
   if (isGeminiModel(model)) return "gemini";
+  if (isOpenAIGpt56OrLaterModel(model)) return "openai";
   return capabilityModelId(model).startsWith("qwen/") ? "qwen" : "automatic";
 }
 
-/** The content with `cache_control` on its last text part, or undefined when it has no text to mark. */
-function contentWithCacheBreakpoint(content: unknown, cacheControl: OpenRouterCacheControl): unknown[] | undefined {
+/** The content with `mark` added to its last text part, or undefined when it has no text to mark. */
+function contentWithCacheBreakpoint(content: unknown, mark: Record<string, unknown>): unknown[] | undefined {
   const parts = wireContentParts(content);
   for (let index = parts.length - 1; index >= 0; index--) {
     const part = parts[index];
     if (typeof part !== "object" || part === null) continue;
     const { type, text } = part as Record<string, unknown>;
     if (type === "text" && typeof text === "string" && text) {
-      return parts.map((item, itemIndex) => (itemIndex === index ? { ...part, cache_control: cacheControl } : item));
+      return parts.map((item, itemIndex) => (itemIndex === index ? { ...part, ...mark } : item));
     }
   }
   return undefined;
 }
 
 /**
- * The messages with OpenRouter's block cache breakpoints for `family`. Claude and Qwen get two, where the Anthropic
- * provider puts them: the end of the system prompt, and the newest user or assistant text at least `cachingAtDepth`
- * messages back from the newest message. Gemini gets one, at the end of the system prompt; its leading system messages
- * become one message first, so the mark sits in the first system message as OpenRouter's guide shows.
+ * The messages with OpenRouter's block cache breakpoints for `family`. Every family but Gemini gets one at the end of
+ * the system prompt. Gemini gets only that one; its leading system messages become one message first, so the mark sits
+ * in the first system message as OpenRouter's guide shows. Claude and Qwen also get the newest user or assistant text
+ * at least `cachingAtDepth` messages back from the newest message, where the Anthropic provider puts it.
+ *
+ * A GPT request reads only at its own breakpoints, so a history mark that moves with the newest message never meets
+ * the last turn's. GPT's history marks sit instead at fixed checkpoints, every `OPENAI_CACHE_CHECKPOINT_STRIDE`
+ * messages from the history's start: on the newest user text up to each of the two newest checkpoints at least
+ * `cachingAtDepth` messages back. While the chat grows, the older one is the newer one of a recent turn. A fourth mark
+ * on the newest user text caches the whole prompt for a swipe.
  */
 function withOpenRouterCacheBreakpoints(
   messages: ChatCompletionsWireMessage[],
@@ -477,23 +493,40 @@ function withOpenRouterCacheBreakpoints(
   const result = [...messages];
   const firstTurn = result.findIndex((message) => message.role !== "system" && message.role !== "developer");
   const systemCount = firstTurn < 0 ? result.length : firstTurn;
+  const breakpoint =
+    family === "openai" ? { prompt_cache_breakpoint: { mode: "explicit" } } : { cache_control: cacheControl };
   if (family === "gemini") {
     if (systemCount === 0) return result;
     // Joined as the role-alternation retry joins them: text with a blank line between, other parts kept.
     const joined = result
       .slice(0, systemCount)
       .reduce<unknown>((content, message) => joinWireContent(content, message.content), "");
-    const content = contentWithCacheBreakpoint(joined, cacheControl);
+    const content = contentWithCacheBreakpoint(joined, breakpoint);
     if (content) result.splice(0, systemCount, { ...result[0], content });
     return result;
   }
   const mark = (index: number) => {
-    const content = contentWithCacheBreakpoint(result[index]!.content, cacheControl);
+    const content = contentWithCacheBreakpoint(result[index]!.content, breakpoint);
     if (content) result[index] = { ...result[index]!, content };
     return !!content;
   };
   for (let index = systemCount - 1; index >= 0 && !mark(index); index--);
   const newest = result.length - 1;
+  if (family === "openai") {
+    const markUser = (index: number) => result[index]!.role === "user" && mark(index);
+    for (let index = newest; index >= systemCount && !markUser(index); index--);
+    const stride = OPENAI_CACHE_CHECKPOINT_STRIDE;
+    let checkpoint = systemCount + Math.floor((newest - cachingAtDepth - systemCount) / stride) * stride;
+    for (let marked = 0; marked < 2 && checkpoint > systemCount; checkpoint -= stride) {
+      for (let index = checkpoint; index > checkpoint - stride; index--) {
+        if (markUser(index)) {
+          marked++;
+          break;
+        }
+      }
+    }
+    return result;
+  }
   for (let index = Math.max(systemCount, newest - cachingAtDepth); index >= systemCount && index <= newest; index--) {
     const message = result[index]!;
     // A tool round's shape is the provider's to convert, so the history mark goes on plain text turns only.
@@ -1984,8 +2017,10 @@ export class OpenAIProvider extends BaseLLMProvider {
       family === "claude" && options.anthropicExtendedCacheTtl
         ? { type: "ephemeral", ttl: "1h" }
         : { type: "ephemeral" };
-    // Models that cache on their own keep the top-level field they always had; Gemini and Qwen take block marks only.
-    if (family === "claude" || family === "automatic") body.cache_control = cacheControl;
+    // Models that cache on their own keep the top-level field they always had, as does GPT, which was measured with it;
+    // Gemini and Qwen take block marks only.
+    if (family === "claude" || family === "openai" || family === "automatic") body.cache_control = cacheControl;
+    if (family === "openai") body.prompt_cache_options = { mode: "explicit" };
     if (family !== "automatic" && Array.isArray(body.messages)) {
       body.messages = withOpenRouterCacheBreakpoints(
         body.messages as ChatCompletionsWireMessage[],
