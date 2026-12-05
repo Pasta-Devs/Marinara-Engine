@@ -6640,7 +6640,14 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
     if (!operation?.resetting) operation?.controller.abort(new Error("Chat messages deleted"));
     return serialized(chatId, async () => {
       await operation?.promise.catch(() => undefined);
-      const before = await context(chatId).catch(() => null);
+      const before = await context(chatId).catch((error: unknown) => {
+        logger.warn(
+          error,
+          "[advanced-memory] Memory was not pruned: chat %s could not be read before the delete",
+          chatId,
+        );
+        return null;
+      });
       const result = await remove();
       try {
         if (before) await pruneDeletedMessages(before);
