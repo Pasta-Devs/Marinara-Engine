@@ -248,6 +248,24 @@ for (const kind of ["characters", "personas"] as const) {
           );
           await expect(content.locator(`[data-editor-section="${tab}"]`)).toBeVisible();
         }
+        // Opening the card that is already open on another section moves there, without a reload.
+        await page.evaluate(
+          async ({ character, id }) => {
+            const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+            const state = useUIStore.getState();
+            (character ? state.openCharacterDetail : state.openPersonaDetail)(id, { initialTab: "appearance" });
+          },
+          { character, id },
+        );
+        await expect(content.locator('[data-editor-section="appearance"]')).toBeVisible();
+        await page.evaluate(
+          async ({ character, id }) => {
+            const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+            const state = useUIStore.getState();
+            (character ? state.openCharacterDetail : state.openPersonaDetail)(id, { initialTab: "colors" });
+          },
+          { character, id },
+        );
         const colors = content.locator('[data-editor-section="colors"]');
         await expect(colors).toBeVisible();
         await expect(colors.locator("[data-roleplay-color-preview]")).toBeVisible();
