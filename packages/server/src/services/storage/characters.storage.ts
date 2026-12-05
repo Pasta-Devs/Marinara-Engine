@@ -1219,16 +1219,12 @@ export function createCharactersStorage(db: DB) {
               ? { ...alternative, chatIds: [...alternative.chatIds, toChatId] }
               : alternative,
           );
-          await this.update(
-            id,
-            { extensions: { ...extensions, cardFieldAlternatives } } as CharacterDataUpdate,
-            undefined,
-            {
-              skipVersionSnapshot: true,
-              mergeExtensions: false,
-              versionSource: "extensions",
-            },
-          );
+          // Only this key is sent: `update` merges it into the card it reads in its own transaction, so a save that
+          // skips the card queue (an avatar set by Professor Mari) keeps its changes.
+          await this.update(id, { extensions: { cardFieldAlternatives } } as CharacterDataUpdate, undefined, {
+            skipVersionSnapshot: true,
+            versionSource: "extensions",
+          });
         });
       }
     },

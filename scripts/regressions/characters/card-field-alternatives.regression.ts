@@ -345,6 +345,17 @@ try {
     personaVersionsBefore,
     "copying picks to a branch must not snapshot a persona version",
   );
+  // A save that skips the card queue and lands between the copy's read and its write keeps its change.
+  const racing = createCharactersStorage(await getDB());
+  const realUpdate = racing.update.bind(racing);
+  racing.update = async (...args: Parameters<typeof realUpdate>) => {
+    if (args[0] === character.id) await realUpdate(character.id, { extensions: { talkativeness: 0.123 } });
+    return realUpdate(...args);
+  };
+  await racing.copyCardFieldAlternativePicks(firstChat.id, "racing-chat");
+  const afterRace = await storedCharacter();
+  assert.equal((afterRace.extensions as Record<string, unknown>).talkativeness, 0.123);
+  assert.ok(afterRace.extensions.cardFieldAlternatives.some((entry) => entry.chatIds.includes("racing-chat")));
   // The real assembler reads the same scoped cards for normal markers,
   // custom macros, and referenced cards. Summary stays library metadata.
   const { CARD_FIELD_KEYS } = await import("../../../packages/shared/src/index.js");
