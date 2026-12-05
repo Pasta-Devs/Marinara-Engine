@@ -292,7 +292,7 @@ const writeLock = source("hooks/use-card-write-lock.ts");
 const mutationScope = balanced(writeLock, "const begin = useCallback(", "immediate mutex", "=> {");
 const finishMutationScope = balanced(writeLock, "const finish = useCallback(", "mutex release", "=> {");
 const lockTeardownScope = between(writeLock, "useLayoutEffect(() => {", "}, [cardId]);", "lock teardown");
-const teardownScope = between(editor, "// Forced teardown", "const updateField = useCallback(", "Persona teardown");
+const teardownScope = between(editor, "// Forced teardown", "// Writes to the card's own paths", "Persona teardown");
 assert.match(editor, /begin: beginMutation,\s*finish: finishMutation,\s*\} = useCardWriteLock\(personaId\);/u);
 assert.match(characterEditor, /const writeLock = useCardWriteLock\(characterId\);/u);
 assert.match(mutationScope, /if \(tokenRef\.current\) return null;/u);

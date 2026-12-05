@@ -13,14 +13,15 @@ import {
   type TrackerCardColorConfig,
   type WardrobeItem,
 } from "@marinara-engine/shared";
+import { formFieldValue } from "../../lib/mari-editor-fields";
 import { parseTrackerCardColorConfig } from "../../lib/tracker-card-colors";
 import { cardFieldValuesEqual, trackerWithStatIcons } from "../cards/card-editor-fields";
 
 /**
- * The persona editor's flat view of a card draft (#10015 D4d-2a). The editor holds the card itself (one session for
- * both libraries); its sections still read and write the persona's flat fields, so this module derives the view from
- * the card and writes one field back to its card path. One field at a time, never a whole-persona round trip, so an
- * edit can't move a field the user didn't touch. The flat view goes when D4d-2b makes the sections one file.
+ * The persona's view of a card draft (#10015). The editor holds the card itself (one session for both libraries) and
+ * its sections write card paths. This module maps a persona field to its card path, writes one field at a time with
+ * the persona's rules (never a whole-persona round trip, so an edit can't move a field the user didn't touch), and
+ * derives the flat persona view the editor shell still reads: header, section status, version snapshot, generators.
  */
 
 /** Persona keys and the card `data` key each one is stored under. */
@@ -62,6 +63,23 @@ const PERSONA_EXTENSION_KEYS = new Set([
   "convoBehavior",
   "avatarCrop",
 ]);
+
+/**
+ * A persona field's card path: its `data` key (`creatorNotes` -> `creator_notes`), `extensions.<key>`, or `comment`
+ * (the row's, sent beside the card). Prof. Mari names persona fields by these flat keys; null for a key with no path.
+ */
+export function personaFieldCardPath(key: string): string | null {
+  if (key === "comment") return "comment";
+  if (Object.hasOwn(PERSONA_DATA_KEYS, key)) return PERSONA_DATA_KEYS[key as keyof typeof PERSONA_DATA_KEYS];
+  return PERSONA_EXTENSION_KEYS.has(key) ? `extensions.${key}` : null;
+}
+
+/** A persona field's text in a card draft, by its flat key; "" when unset or not text. */
+export function personaFieldText(draft: { data: CharacterData; comment: string } | null, key: string): string {
+  const path = personaFieldCardPath(key);
+  if (!draft || !path) return "";
+  return path === "comment" ? draft.comment : formFieldValue(draft.data, path);
+}
 
 /** The persona as the card draft holds it: the shared projection plus the row's comment. */
 export function personaOfCard(data: CharacterData, record: Pick<Persona, "id" | "comment" | "avatarPath">): Persona {
@@ -153,7 +171,7 @@ export function withPersonaField(data: CharacterData, key: string, value: unknow
   throw new Error(`persona field "${key}" has no card path`);
 }
 
-/** The persona editor's flat form (until D4d-2b). */
+/** The flat persona view of a card draft, read-only: edits go to card paths. */
 export interface PersonaFormData {
   name: string;
   comment: string;

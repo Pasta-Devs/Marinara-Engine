@@ -6,7 +6,22 @@ import { CardVersionHistoryPanel } from "../cards/CardVersionHistoryPanel";
 import { cardDraftOfRow, useCardEditorSession, type CardEditorRow } from "../../hooks/use-card-editor-session";
 import { useCardWriteLock } from "../../hooks/use-card-write-lock";
 import { AVATAR_CROP_FIELD, cropAfterFailedUpload, type CardDraft } from "../cards/card-editor-fields";
-import { personaFormFromPersona, personaOfCard, withPersonaField, type PersonaFormData } from "./persona-card-view";
+import {
+  personaFieldCardPath,
+  personaFieldText,
+  personaFormFromPersona,
+  personaOfCard,
+  withPersonaField,
+} from "./persona-card-view";
+import {
+  PERSONA_QUOTE_FIELD_KEYS,
+  PERSONA_VERSION_COMPARE_FIELDS,
+  buildCurrentPersonaSnapshot,
+  characterDataFromPersona,
+  formatPersonaVersionValue,
+  personaImageAppearanceGeneratorSeed,
+  personaSectionStatus,
+} from "./persona-editor-helpers";
 import { CardEditor } from "../cards/CardEditor";
 import { useWardrobeSpriteJumps } from "../cards/use-wardrobe-sprite-jumps";
 import { CardConvoSection } from "../cards/CardConvoSection";
@@ -58,7 +73,6 @@ import {
   Hash,
 } from "lucide-react";
 import { estimatePersonaTokens } from "@marinara-engine/shared";
-import { cardFromPersona, independentCardFields } from "@marinara-engine/shared";
 import { cn, generateClientId, getAvatarCropStyle } from "../../lib/utils";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { dataImageUrlToFile } from "../../lib/data-image-file";
@@ -67,14 +81,12 @@ import { api, formatFirstApiValidationIssue } from "../../lib/api-client";
 import { EntityAvatarLightbox } from "../ui/EntityAvatarLightbox";
 import { usePrepareAvatarEdit, type EntityEditableImage } from "../../hooks/use-entity-image-edit";
 import type { GalleryImageUploadMetadata } from "../../hooks/use-characters";
-import { serializeTrackerCardColorConfig } from "../../lib/tracker-card-colors";
 import { useCharacterSprites } from "../../hooks/use-characters";
 import { AvatarGenerationModal, type GalleryCreateResult } from "../ui/AvatarGenerationModal";
 import { galleryCreateSeeds, saveGalleryCreation } from "../../lib/gallery-create-save";
 import { EditorAvatarTileActions } from "../ui/EditorAvatarTileActions";
 import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
 import { requestProfessorMariOpen } from "../../lib/professor-mari-open";
-import { formFieldValue } from "../../lib/mari-editor-fields";
 import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mari-editor-fields";
 import { MariFieldReviewProvider, useMariFieldReview } from "../characters/MariFieldReview";
 import { useEditorSections } from "../../hooks/use-editor-sections";
@@ -154,38 +166,6 @@ type TabId = (typeof TABS)[number]["id"];
 
 const PERSONA_LOREBOOK_HELP =
   "Attach lorebook/world-info entries to this persona. Entries can be used as extra context when your persona needs private background, abilities, or relationships.";
-
-const PERSONA_QUOTE_FIELD_KEYS = new Set<string>([
-  "description",
-  "personality",
-  "scenario",
-  "backstory",
-  "appearance",
-  "publicFace",
-]);
-
-function formatPersonaFieldValue<K extends keyof PersonaFormData>(
-  key: K,
-  value: PersonaFormData[K],
-  formatQuotes: (value: string) => string,
-): PersonaFormData[K] {
-  if (PERSONA_QUOTE_FIELD_KEYS.has(String(key)) && typeof value === "string") {
-    return formatQuotes(value) as PersonaFormData[K];
-  }
-  return value;
-}
-
-function createCharacterDataFromPersona(formData: PersonaFormData): CharacterData {
-  return cardFromPersona(
-    independentCardFields({
-      ...formData,
-      name: formData.name.trim(),
-      phoneticName: formData.phoneticName.trim() || undefined,
-      personaStats: formData.personaStats ?? undefined,
-      convoBehavior: formData.convoBehavior?.instruction?.trim() ? formData.convoBehavior : undefined,
-    }),
-  );
-}
 
 export function PersonaEditor() {
   const { t: localizeUi } = useUiTranslation();
@@ -350,16 +330,6 @@ export function PersonaEditor() {
     };
   }, [personaId]);
 
-  const updateField = useCallback(
-    <K extends keyof PersonaFormData>(key: K, value: PersonaFormData[K]) => {
-      const nextValue = formatPersonaFieldValue(key, value, formatQuotes);
-      // The row's comment rides beside the card; every other field has a card path.
-      if (key === "comment") editComment(nextValue as string);
-      else editCard((data) => withPersonaField(data, key, nextValue));
-    },
-    [editCard, editComment, formatQuotes],
-  );
-
   // Writes to the card's own paths, as the character editor's setters do. Extensions keep the persona's write rules.
   const updateCardField = useCallback(
     <K extends keyof CharacterData>(key: K, value: CharacterData[K]) => {
@@ -375,6 +345,16 @@ export function PersonaEditor() {
     },
     [editCard, formatQuotes],
   );
+  /** A persona field by its flat id (Prof. Mari's ids, `creatorNotes`, `backstory`), written to its card path. */
+  const editPersonaField = useCallback(
+    (fieldId: string, text: string) => {
+      const path = personaFieldCardPath(fieldId);
+      if (path === "comment") editComment(text);
+      else if (path?.startsWith("extensions.")) updateCardExtension(path.slice("extensions.".length), text);
+      else if (path) updateCardField(path as keyof CharacterData, text as never);
+    },
+    [editComment, updateCardExtension, updateCardField],
+  );
 
   const handleGeneratedCharacterSheet = useCallback(
     async (dataUrl: string, metadata?: GalleryImageUploadMetadata) => {
@@ -387,10 +367,10 @@ export function PersonaEditor() {
       const uploaded = await uploadCharacterSheet.mutateAsync({ files: [file], ...metadata });
       const image = uploaded[0];
       if (!image) throw new Error(localizeUi("ui.characters.charactersheet.generatedSaveFailed"));
-      updateField("characterSheetImageId", image.id);
+      updateCardExtension("characterSheetImageId", image.id);
       toast.success(localizeUi("ui.characters.charactersheet.created"));
     },
-    [formData?.name, localizeUi, updateField, uploadCharacterSheet],
+    [formData?.name, localizeUi, updateCardExtension, uploadCharacterSheet],
   );
 
   const handleGalleryCreation = useCallback(
@@ -772,7 +752,7 @@ export function PersonaEditor() {
     try {
       const created = (await createCharacter.mutateAsync({
         comment: formData.comment ?? "",
-        data: createCharacterDataFromPersona(formData),
+        data: characterDataFromPersona(formData),
       })) as { id?: string };
 
       const characterId = created?.id;
@@ -850,16 +830,16 @@ export function PersonaEditor() {
   }, [personaId]);
   const mariReview = useMariFieldReview({
     entityId: personaId,
-    current: (fieldId) => formFieldValue(formData, fieldId),
-    touched: (fieldId) => formFieldValue(formData, fieldId) !== formFieldValue(baselineForm, fieldId),
-    edit: (fieldId, text) => updateField(fieldId as keyof PersonaFormData, text as never),
+    current: (fieldId) => personaFieldText(card.draft, fieldId),
+    touched: (fieldId) => personaFieldText(card.draft, fieldId) !== personaFieldText(card.base, fieldId),
+    edit: editPersonaField,
     beforeKeep: async (takenOver) => {
       if (takenOver)
         takenOverRef.current = personaId
           ? {
               personaId,
               values: Object.fromEntries(
-                takenOver.map((fieldId) => [fieldId, formFieldValue(formDataRef.current, fieldId)]),
+                takenOver.map((fieldId) => [fieldId, personaFieldText(cardDraftRef.current, fieldId)]),
               ),
             }
           : null;
@@ -884,7 +864,7 @@ export function PersonaEditor() {
     if (!fresh || fresh.id !== personaId || !isCurrentEditorSession(session)) return;
     const server = cardDraftOfRow(fresh);
     if (server) card.adoptServer(server);
-    for (const [fieldId, text] of Object.entries(mine)) updateField(fieldId as keyof PersonaFormData, text as never);
+    for (const [fieldId, text] of Object.entries(mine)) editPersonaField(fieldId, text);
   });
   useEffect(() => {
     const review = mariReview.review;
@@ -910,6 +890,8 @@ export function PersonaEditor() {
     );
   }
 
+  const getSectionStatus = (id: TabId) => personaSectionStatus(id, formData, localizeUi);
+
   const sectionHelp: Partial<Record<TabId, string>> = {
     metadata: localizeUi("ui.cardFields.personaBasicsHelp"),
     card: localizeUi("ui.cardFields.personaCardHelp"),
@@ -925,43 +907,6 @@ export function PersonaEditor() {
       </span>
     ),
   });
-  const getSectionStatus = (id: TabId) => {
-    const filled = (...values: unknown[]) => values.filter((value) => typeof value === "string" && value.trim()).length;
-    const switched = (on: boolean) => localizeUi(on ? "editor.status.on" : "editor.status.off");
-    switch (id) {
-      case "metadata":
-        return formData.name.trim()
-          ? localizeUi("editor.status.done")
-          : { text: localizeUi("editor.status.needsName"), tone: "bad" as const };
-      case "card":
-        return localizeUi("editor.status.ofTotal", {
-          value: filled(
-            formData.summary,
-            formData.description,
-            formData.personality,
-            formData.backstory,
-            formData.scenario,
-          ),
-          total: 5,
-        });
-      case "appearance":
-        return localizeUi(filled(formData.appearance) ? "editor.status.written" : "editor.status.empty");
-      case "greetings":
-        return localizeUi(filled(formData.mes_example) ? "editor.status.written" : "editor.status.empty");
-      case "convo":
-        return localizeUi(
-          filled(formData.convoDisplayName, formData.aboutMe, formData.convoBehavior?.instruction)
-            ? "editor.status.set"
-            : "editor.status.notSet",
-        );
-      case "stats":
-        return switched(formData.personaStats?.enabled === true || formData.personaStats?.rpgStats?.enabled === true);
-      case "details":
-        return formData.personaVersion ? localizeUi("editor.status.version", { value: formData.personaVersion }) : null;
-      default:
-        return null;
-    }
-  };
 
   const saveDisabled = !saveState.canSave;
   const saveLabel = localizeUi(saving ? "editor.save.saving" : "editor.save.action");
@@ -1108,9 +1053,9 @@ export function PersonaEditor() {
         onBack={handleClose}
         busy={mutationBusy}
         name={formData.name}
-        onNameChange={(value) => updateField("name", value)}
+        onNameChange={(value) => updateCardField("name", value)}
         comment={formData.comment}
-        onCommentChange={(value) => updateField("comment", value)}
+        onCommentChange={editComment}
         creator={formData.creator}
         version={formData.personaVersion}
         avatarUrl={avatarPreview}
@@ -1200,10 +1145,10 @@ export function PersonaEditor() {
                   useAsReference={formData.useCharacterSheetAsReference}
                   onChange={(patch) => {
                     if (patch.characterSheetImageId !== undefined) {
-                      updateField("characterSheetImageId", patch.characterSheetImageId);
+                      updateCardExtension("characterSheetImageId", patch.characterSheetImageId);
                     }
                     if (patch.useCharacterSheetAsReference !== undefined) {
-                      updateField("useCharacterSheetAsReference", patch.useCharacterSheetAsReference);
+                      updateCardExtension("useCharacterSheetAsReference", patch.useCharacterSheetAsReference);
                     }
                   }}
                   onCreateCharacterSheet={() => setCharacterSheetGeneratorOpen(true)}
@@ -1240,7 +1185,7 @@ export function PersonaEditor() {
             library="persona"
             cardId={personaId}
             data={card.draft.data}
-            onFieldChange={(key, value) => updateField(key as keyof PersonaFormData, value as never)}
+            onFieldChange={updateCardExtension}
           />
         </section>
         <LazyEditorSection key={`lorebook:${personaId}`} id="lorebook">
@@ -1286,118 +1231,6 @@ export function PersonaEditor() {
 // ──────────────────────────────────────────────
 // Sub-components
 // ──────────────────────────────────────────────
-
-const PERSONA_VERSION_COMPARE_FIELDS: Array<{ key: keyof PersonaCardSnapshot; label: string; labelKey?: string }> = [
-  { key: "name", label: "Name" },
-  { key: "creator", label: "Creator" },
-  { key: "creatorNotes", label: "Creator Notes" },
-  { key: "summary", label: "Summary", labelKey: "ui.characters.summary.label" },
-  { key: "mes_example", label: "Example Dialogue", labelKey: "chat.settings.inlineEditor.fields.exampleDialogue" },
-  { key: "description", label: "Description" },
-  { key: "personality", label: "Personality" },
-  { key: "scenario", label: "Scenario" },
-  { key: "backstory", label: "Backstory" },
-  { key: "appearance", label: "Appearance" },
-  { key: "publicFace", label: "Public Face", labelKey: "chat.settings.inlineEditor.fields.publicFace" },
-  { key: "imageAppearance", label: "Image Appearance Override" },
-  { key: "imageAppearanceEnabled", label: "Use Image Appearance Override" },
-  { key: "imageNegativeTags", label: "Negative Image Tags", labelKey: "ui.cards.appearanceImageTags.negativeTags" },
-  { key: "wardrobe", label: "Wardrobe", labelKey: "ui.cards.wardrobe.title" },
-  { key: "characterSheetImageId", label: "Character Sheet" },
-  { key: "useCharacterSheetAsReference", label: "Use Character Sheet as Reference" },
-  { key: "avatarCrop", label: "Avatar Crop" },
-  { key: "nameColor", label: "Name Color" },
-  { key: "dialogueColor", label: "Dialogue Color" },
-  { key: "boxColor", label: "Box Color" },
-  { key: "personaStats", label: "Persona Stats" },
-  { key: "tags", label: "Tags" },
-  { key: "nameAliases", label: "Other names", labelKey: "ui.cards.otherNames.label" },
-  { key: "savedStatusOptions", label: "Saved Status Options" },
-  { key: "convoDisplayName", label: "Convo Display Name" },
-  { key: "aboutMe", label: "About Me" },
-];
-
-function buildCurrentPersonaSnapshot(formData: PersonaFormData): PersonaCardSnapshot {
-  return {
-    name: formData.name,
-    creator: formData.creator,
-    personaVersion: formData.personaVersion,
-    versioningEnabled: String(formData.versioningEnabled),
-    creatorNotes: formData.creatorNotes,
-    cardFieldAlternatives: JSON.stringify(formData.cardFieldAlternatives),
-    wardrobe: JSON.stringify(formData.wardrobe),
-    summary: formData.summary,
-    mes_example: formData.mes_example,
-    description: formData.description,
-    personality: formData.personality,
-    scenario: formData.scenario,
-    backstory: formData.backstory,
-    appearance: formData.appearance,
-    publicFace: formData.publicFace,
-    imageAppearanceEnabled: String(formData.imageAppearanceEnabled),
-    imageAppearance: formData.imageAppearance,
-    imageNegativeTags: formData.imageNegativeTags,
-    characterSheetImageId: formData.characterSheetImageId ?? "",
-    useCharacterSheetAsReference: String(formData.useCharacterSheetAsReference),
-    avatarCrop: formData.avatarCrop ? JSON.stringify(formData.avatarCrop) : "",
-    nameColor: formData.nameColor,
-    dialogueColor: formData.dialogueColor,
-    boxColor: formData.boxColor,
-    trackerCardColors: serializeTrackerCardColorConfig(formData.trackerCardColors),
-    personaStats: formData.personaStats ? JSON.stringify(formData.personaStats) : "",
-    tags: JSON.stringify(formData.tags),
-    savedStatusOptions: JSON.stringify(formData.savedStatusOptions),
-    nameAliases: JSON.stringify(formData.nameAliases),
-    convoDisplayName: formData.convoDisplayName,
-    aboutMe: formData.aboutMe,
-    convoBehavior:
-      formData.convoBehavior && formData.convoBehavior.instruction?.trim()
-        ? JSON.stringify(formData.convoBehavior)
-        : "",
-  };
-}
-
-/**
- * #7053: the avatar / character-sheet generator seeds its editable prompt with
- * the persona appearance. Seed the image override instead when it is on and
- * filled, or the generated portrait ignores the tags the user wrote for image
- * models. Personas store the flag as a real boolean in the editor draft.
- */
-function personaImageAppearanceGeneratorSeed(
-  persona: { imageAppearanceEnabled?: boolean; imageAppearance?: string },
-  fallback: string | undefined,
-): string {
-  const override = typeof persona.imageAppearance === "string" ? persona.imageAppearance.trim() : "";
-  if (persona.imageAppearanceEnabled === true && override) return override;
-  return fallback ?? "";
-}
-
-function formatPersonaVersionValue(data: PersonaCardSnapshot, key: keyof PersonaCardSnapshot): string {
-  const value = data[key];
-  if (typeof value !== "string") return "";
-  // #7053: the image-appearance switch is snapshotted as the string "true"/"false".
-  // Render it as On/Off so a comparison shows the toggle change that decides which
-  // text image prompts use, instead of the raw storage string. Resolve this BEFORE
-  // the generic empty-value bail-out: a snapshot written before this field existed
-  // has "" here, and that means Off — rendering it blank would make an old version
-  // look unchanged against a new one that explicitly stores "false".
-  if (key === "imageAppearanceEnabled") return value === "true" ? "On" : "Off";
-  if (!value.trim()) return "";
-  if (
-    key === "avatarCrop" ||
-    key === "trackerCardColors" ||
-    key === "personaStats" ||
-    key === "tags" ||
-    key === "nameAliases"
-  ) {
-    try {
-      return JSON.stringify(JSON.parse(value), null, 2);
-    } catch {
-      return value;
-    }
-  }
-  return value;
-}
 
 function PersonaLorebookTab({ personaId, personaName }: { personaId: string; personaName: string }) {
   return <LorebookAssignmentSection ownerType="persona" ownerId={personaId} ownerName={personaName} />;
