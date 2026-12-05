@@ -157,6 +157,68 @@ try {
     assert.equal(marks(body), 2);
   });
 
+  await test("GPT-5.6 and later: explicit marks that the next turn's request still carries", async () => {
+    // A GPT request reads the cache only at its own marks, so a new turn hits only where it marks what the last turn
+    // marked. A chat that grows by a reply and a user turn at a time:
+    const chat = (turns: number): ChatMessage[] => [
+      { role: "system", content: "Stable rules" },
+      { role: "system", content: "Character card" },
+      ...Array.from({ length: turns * 2 }, (_, index): ChatMessage => {
+        const role = index % 2 === 0 ? "user" : "assistant";
+        return { role, content: `${role} ${index}` };
+      }),
+      { role: "user", content: "<context>changes every turn</context> newest" },
+    ];
+    const explicit = { mode: "explicit" };
+    const marked = (body: Record<string, any>) =>
+      body.messages.flatMap((message: Record<string, any>, index: number) =>
+        Array.isArray(message.content) && message.content.some((part: any) => part.prompt_cache_breakpoint)
+          ? [index]
+          : [],
+      ) as number[];
+    let previous: number[] = [];
+    for (let turns = 3; turns <= 30; turns++) {
+      const messages = chat(turns);
+      const body = await send(
+        messages,
+        { model: "openai/gpt-6.2-sol", enableCaching: true, cachingAtDepth: 5 },
+        { streaming: turns % 2 === 0 },
+      );
+      assert.deepEqual(body.prompt_cache_options, explicit, "only marked blocks are cached");
+      assert.deepEqual(body.cache_control, fiveMinutes, "the top-level field it was measured with");
+      assert.equal(marks(body), 0, "no Anthropic marks in the messages");
+      const at = marked(body);
+      assert.ok(at.length <= 4, `four marks at most, got ${at}`);
+      assert.deepEqual(body.messages[1].content, [{ ...text("Character card"), prompt_cache_breakpoint: explicit }]);
+      assert.equal(at.at(-1), messages.length - 1, "the newest turn is marked, so a swipe rereads everything");
+      for (const index of at.slice(1)) assert.equal(body.messages[index].role, "user", `turn ${turns}: user text only`);
+      const history = at.slice(1, -1);
+      assert.ok(
+        history.every((index) => index <= messages.length - 1 - 5),
+        "history marks keep the cache depth",
+      );
+      // Checkpoints sit every 10 history messages, so a chat this long has two at least 5 messages back.
+      if (turns >= 13) assert.equal(history.length, 2, `turn ${turns} marks two checkpoints`);
+      if (previous.length) {
+        assert.ok(
+          history.some((index) => previous.includes(index)),
+          `turn ${turns} marks a message the turn before marked (${history} after ${previous})`,
+        );
+      }
+      previous = history;
+    }
+    // Every tier from GPT-5.6 on takes the marks, those not in the sampling lists too.
+    for (const model of ["openai/gpt-6.1-terra", "openai/gpt-5.6-terra", "openai/gpt-7"]) {
+      const later = await send(roleplay, { model, enableCaching: true });
+      assert.deepEqual(later.prompt_cache_options, explicit, model);
+    }
+    // Older GPT models cache on their own, as before.
+    const older = await send(roleplay, { model: "openai/gpt-5.5", enableCaching: true });
+    assert.equal(older.prompt_cache_options, undefined);
+    assert.equal(JSON.stringify(older.messages).includes("prompt_cache_breakpoint"), false);
+    assert.deepEqual(older.cache_control, fiveMinutes);
+  });
+
   await test("Models that cache on their own keep only the top-level field", async () => {
     const body = await send(roleplay, { model: "deepseek/deepseek-chat", enableCaching: true });
     assert.deepEqual(body.cache_control, fiveMinutes);
@@ -168,10 +230,12 @@ try {
       "anthropic/claude-sonnet-4.5",
       "google/gemini-3.5-flash",
       "qwen/qwen3-max",
+      "openai/gpt-6.2-sol",
       "deepseek/deepseek-chat",
     ]) {
       const body = await send(roleplay, { model, enableCaching: false, anthropicExtendedCacheTtl: true });
       assert.equal(JSON.stringify(body).includes("cache_control"), false, model);
+      assert.equal(JSON.stringify(body).includes("prompt_cache"), false, model);
       assert.equal(body.messages[0].content, "Stable rules", model);
     }
   });

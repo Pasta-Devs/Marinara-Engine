@@ -16,6 +16,7 @@ import type {
   CapabilityPersonaUpdateInput,
   CapabilityResourceHost,
 } from "@marinara-engine/shared";
+import { collectEffectivelyDisabledFolderIds } from "@marinara-engine/shared";
 import { personaWriteFromEncoded } from "../personas/persona-card-storage.js";
 import type { PersonaCardRow } from "../storage/characters.storage.js";
 
@@ -146,12 +147,19 @@ export function createCapabilityResourceHost(db: DB, permissions: readonly strin
           ? await Promise.all(requestedIds.map((lorebookId) => lorebooks.getById(lorebookId)))
           : await lorebooks.list()
       ) as Array<({ id: string } & Record<string, unknown>) | null>;
+      const books = records.filter((record): record is NonNullable<typeof record> => record !== null);
       return Promise.all(
-        records
-          .flatMap((record) =>
-            record ? [{ id: record.id, data: record, entries: lorebooks.listEntries(record.id) }] : [],
-          )
-          .map(async (record) => ({ ...record, entries: await record.entries })),
+        books.map(async (record) => {
+          const [entries, folders] = await Promise.all([
+            lorebooks.listEntries(record.id),
+            lorebooks.listFolders(record.id),
+          ]);
+          // 1.847: a switched-off folder skips its entries in play, so packages are told which folders are off.
+          const off = collectEffectivelyDisabledFolderIds(
+            folders as unknown as Array<{ id: string; parentFolderId: string | null; enabled: boolean }>,
+          );
+          return { id: record.id, data: record, entries, disabledFolderIds: [...off] };
+        }),
       );
     },
 

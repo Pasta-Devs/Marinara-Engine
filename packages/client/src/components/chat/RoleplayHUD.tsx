@@ -706,6 +706,7 @@ export function getWorldTrackerDisplay(world: WorldTrackerValues, trackerTempera
     [location, date, time, weather, temperature].some((value) => value.trim().length > 0) ||
     worldCustomFields.some((field) => field.name.trim().length > 0 || field.value.trim().length > 0);
   return {
+    world,
     hasWorldState,
     weatherEmoji: weatherStyle.emoji,
     weatherColor: weatherFamily === "atmosphere" && !weather ? "text-[var(--muted-foreground)]/70" : weatherStyle.color,
@@ -823,43 +824,72 @@ export function WorldStateBanner({ world, display }: { world: WorldTrackerValues
 }
 
 export function WorldStateMiniature({ display }: { display: WorldTrackerDisplay }) {
-  const { hasWorldState, dateDisplay, timeDisplay, timeColor, weatherColor, weatherEmoji, temperatureDisplay } =
+  const { t } = useUiTranslation();
+  const { world, hasWorldState, dateDisplay, timeDisplay, timeColor, weatherColor, weatherEmoji, temperatureDisplay } =
     display;
+  const location = world.location.trim();
+  const date = world.date.trim();
+  const time = world.time.trim();
+  const weather = world.weather.trim();
+  const temperature = temperatureDisplay.compactLabel;
+  // Each icon's hover text is its value; an empty field keeps the button's own hint.
   return !hasWorldState ? (
     <MapPin size="0.875rem" className="shrink-0 max-md:h-3.5 max-md:w-3.5" />
   ) : (
     <>
       {/* Location pin */}
-      <MapPin size="0.9375rem" className="shrink-0 drop-shadow-sm" />
+      <span
+        className="inline-flex shrink-0"
+        title={location ? t("ui.chat.worldstateminiature.location", { value: location }) : undefined}
+      >
+        <MapPin size="0.9375rem" className="shrink-0 drop-shadow-sm" />
+      </span>
 
       {/* Mini calendar with day number */}
-      <WorldCalendarIcon
-        day={dateDisplay.day}
-        className={cn("h-4 w-4 shrink-0 drop-shadow-sm", dateDisplay.iconColor)}
-      />
+      <span
+        className="inline-flex shrink-0"
+        title={date ? t("ui.chat.worldstateminiature.date", { value: date }) : undefined}
+      >
+        <WorldCalendarIcon
+          day={dateDisplay.day}
+          className={cn("h-4 w-4 shrink-0 drop-shadow-sm", dateDisplay.iconColor)}
+        />
+      </span>
 
-      <WorldClockIcon
-        display={timeDisplay}
-        variant="monochrome"
-        className={cn("h-4 w-4 shrink-0 drop-shadow-sm", timeColor)}
-      />
+      <span
+        className="inline-flex shrink-0"
+        title={time ? t("ui.chat.worldstateminiature.time", { value: time }) : undefined}
+      >
+        <WorldClockIcon
+          display={timeDisplay}
+          variant="monochrome"
+          className={cn("h-4 w-4 shrink-0 drop-shadow-sm", timeColor)}
+        />
+      </span>
 
       {/* Weather emoji */}
       <span
         className={cn("text-sm leading-none shrink-0 drop-shadow-sm [text-shadow:0_0_8px_currentColor]", weatherColor)}
+        title={weather ? t("ui.chat.worldstateminiature.weather", { value: weather }) : undefined}
       >
         {weatherEmoji}
       </span>
 
-      <WorldThermometerIcon display={temperatureDisplay} variant="solid-bulb" className="h-4 w-[0.625rem] shrink-0" />
-      {temperatureDisplay.isPure && (
-        <span
-          className="shrink-0 text-[0.5rem] font-bold leading-none md:text-[0.5625rem]"
-          style={{ color: display.tempColor }}
-        >
-          {temperatureDisplay.label}
-        </span>
-      )}
+      <span
+        className="inline-flex shrink-0 items-center gap-1"
+        title={temperature ? t("ui.chat.worldstateminiature.temperature", { value: temperature }) : undefined}
+      >
+        <WorldThermometerIcon display={temperatureDisplay} variant="solid-bulb" className="h-4 w-[0.625rem] shrink-0" />
+        {/* A number shows in the chosen unit; words are cut short so the bar fits a phone. */}
+        {temperature && (
+          <span
+            className="max-w-16 shrink-0 truncate text-[0.5rem] font-bold leading-normal md:max-w-20 md:text-[0.5625rem]"
+            style={{ color: display.tempColor }}
+          >
+            {temperature}
+          </span>
+        )}
+      </span>
     </>
   );
 }
