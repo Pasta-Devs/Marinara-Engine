@@ -20,6 +20,8 @@ import {
   lorebookImagesDirectory,
   embedCharacterBookImages,
   embedLorebookImages,
+  decodeLorebookImages,
+  saveDecodedLorebookImages,
 } from "../../../packages/server/src/services/lorebook/lorebook-images.js";
 import { ZodError } from "../../../packages/server/node_modules/zod/index.js";
 import { characterDataSchema, createLorebookEntrySchema } from "../../../packages/shared/dist/index.js";
@@ -218,6 +220,24 @@ try {
   );
   const portableCharacter = await embedCharacterBookImages({ character_book: embedded.characterBook });
   assert.equal(portableCharacter.character_book.entries[0]!.extensions.marinaraImages[0].dataUrl, dataUrl);
+  // #10274: a wardrobe picture's avatar mark, its crop and "not a reference" survive export and import.
+  const avatarCrop = { srcX: 0.1, srcY: 0, srcWidth: 0.5, srcHeight: 0.5 };
+  const [marked] = await embedLorebookImages([
+    { images: [{ ...image, asAvatar: true, avatarCrop, notReference: true }] },
+  ]);
+  const markedImages = marked!.images as Array<Record<string, unknown>>;
+  assert.deepEqual(
+    [markedImages[0]!.asAvatar, markedImages[0]!.avatarCrop, markedImages[0]!.notReference],
+    [true, avatarCrop, true],
+    "exported with marks",
+  );
+  const [reimported] = await saveDecodedLorebookImages(await decodeLorebookImages(markedImages));
+  assert.deepEqual(
+    [reimported!.asAvatar, reimported!.avatarCrop, reimported!.notReference],
+    [true, avatarCrop, true],
+    "imported with marks",
+  );
+  await unlink(join(lorebookImagesDirectory(), reimported!.path.split("/").at(-1)!));
   const exportBudget = { remainingBytes: png.length * 2 };
   await embedLorebookImages([{ images: [image] }], exportBudget);
   await embedCharacterBookImages({ character_book: embedded.characterBook }, exportBudget);

@@ -7,8 +7,18 @@ import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 export type EditorTabItem<T extends string> = {
   id: T;
   label: string;
+  /** Catalog key of the label. Set it where the English label also belongs to other keys ("Appearance", "Voice"),
+   *  because the reverse lookup by English text picks the first of them. */
+  labelKey?: string;
   icon: LucideIcon;
 };
+
+/** Returns the localized label of a tab: its own catalog key when it has one, else the reverse lookup by English text. */
+export function useEditorTabLabel() {
+  const { t } = useTranslation();
+  const localize = useLocalizedUiText();
+  return (tab: { label: string; labelKey?: string }) => (tab.labelKey ? t(tab.labelKey) : localize(tab.label));
+}
 
 export function EditorTabNavigation<T extends string>({
   tabs,
@@ -24,7 +34,7 @@ export function EditorTabNavigation<T extends string>({
   className?: string;
 }) {
   const { t } = useTranslation();
-  const localize = useLocalizedUiText();
+  const localizeTab = useEditorTabLabel();
   const navigationLabel = t("editor.navigation.sections");
   const compactMenuId = useId();
   const compactMenuRef = useRef<HTMLDivElement>(null);
@@ -69,8 +79,8 @@ export function EditorTabNavigation<T extends string>({
           return (
             <button
               type="button"
-              aria-label={localize(tab.label)}
-              title={localize(tab.label)}
+              aria-label={localizeTab(tab)}
+              title={localizeTab(tab)}
               aria-current={active ? "page" : undefined}
               data-active={active ? "true" : undefined}
               key={tab.id}
@@ -78,7 +88,7 @@ export function EditorTabNavigation<T extends string>({
               className="mari-editor-action mari-editor-tab flex min-w-0 shrink items-center justify-center whitespace-nowrap px-2.5 text-center"
             >
               <Icon size="1rem" className="shrink-0" />
-              <span className="mari-editor-tab-label min-w-0 truncate">{localize(tab.label)}</span>
+              <span className="mari-editor-tab-label min-w-0 truncate">{localizeTab(tab)}</span>
               {badge != null && <span className="mari-editor-tab-badge ml-0.5">{badge}</span>}
             </button>
           );
@@ -96,7 +106,7 @@ export function EditorTabNavigation<T extends string>({
           onClick={() => setCompactMenuOpen((open) => !open)}
           className="mari-editor-action mari-editor-navigation-select flex w-full min-w-0 items-center gap-1 px-2 text-xs font-medium"
         >
-          <span className="min-w-0 flex-1 truncate text-left">{activeTab ? localize(activeTab.label) : ""}</span>
+          <span className="min-w-0 flex-1 truncate text-left">{activeTab ? localizeTab(activeTab) : ""}</span>
           <ChevronDown
             aria-hidden="true"
             size="0.875rem"
@@ -127,7 +137,7 @@ export function EditorTabNavigation<T extends string>({
                 <button
                   type="button"
                   role="menuitemradio"
-                  aria-label={localize(tab.label)}
+                  aria-label={localizeTab(tab)}
                   aria-checked={active}
                   key={tab.id}
                   onClick={() => {
@@ -137,7 +147,7 @@ export function EditorTabNavigation<T extends string>({
                   }}
                   className="mari-editor-navigation-menu-item flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium"
                 >
-                  <span className="min-w-0 flex-1 truncate">{localize(tab.label)}</span>
+                  <span className="min-w-0 flex-1 truncate">{localizeTab(tab)}</span>
                   {badge != null && <span className="mari-editor-tab-badge">{badge}</span>}
                   <Check size="0.75rem" className={active ? "opacity-100" : "opacity-0"} />
                 </button>

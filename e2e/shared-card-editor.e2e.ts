@@ -175,3 +175,52 @@ for (const kind of ["characters", "personas"] as const) {
     }
   });
 }
+
+for (const kind of ["characters", "personas"] as const) {
+  test(
+    kind + " editor gives Colors" + (kind === "characters" ? " and Voice" : "") + " their own tabs",
+    async ({ page, request }, testInfo) => {
+      const character = kind === "characters";
+      const name = (character ? "Wren Vale " : "Ash Vale ") + testInfo.project.name;
+      const url = character ? "/api/characters" : "/api/characters/personas";
+      const res = await request.post(url, { data: character ? { data: { name } } : { name } });
+      expect(res.ok(), await res.text()).toBeTruthy();
+      const { id } = await res.json();
+      try {
+        await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
+        await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
+        const content = page.locator(".mari-editor-content");
+        // A tab id from a saved link or Prof. Mari lands on its own section.
+        for (const tab of character ? ["voice", "colors"] : ["colors"]) {
+          await page.goto("/");
+          await page.evaluate(
+            async ({ character, id, tab }) => {
+              const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+              const state = useUIStore.getState();
+              (character ? state.openCharacterDetail : state.openPersonaDetail)(id, { initialTab: tab });
+            },
+            { character, id, tab },
+          );
+          await expect(content.locator(`[data-editor-section="${tab}"]`)).toBeVisible();
+        }
+        const colors = content.locator('[data-editor-section="colors"]');
+        await expect(colors).toBeVisible();
+        await expect(colors.locator("[data-roleplay-color-preview]")).toBeVisible();
+        // The appearance text no longer carries the colors with it.
+        await openEditorSection(page, "Appearance");
+        await expect(content.locator('[data-editor-section="appearance"]')).toBeVisible();
+        await expect(content.locator('[data-editor-section="colors"]')).toBeHidden();
+        await expect(content.locator('[data-editor-subsection="colors"]')).toHaveCount(0);
+        if (character) {
+          await openEditorSection(page, "Voice");
+          await expect(content.locator('[data-editor-section="voice"]')).toBeVisible();
+          await openEditorSection(page, "Conversation");
+          await expect(page.locator('[data-component="ConvoProfileFields"]')).toBeVisible();
+          await expect(content.locator('[data-editor-subsection="voice"]')).toHaveCount(0);
+        }
+      } finally {
+        await request.delete(url + "/" + id);
+      }
+    },
+  );
+}

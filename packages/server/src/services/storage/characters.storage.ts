@@ -26,6 +26,7 @@ import {
   lorebooks,
   lorebookCharacterLinks,
   regexScripts,
+  lorebookPersonaLinks,
 } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
 import {
@@ -181,6 +182,60 @@ function mergeNestedRecord(current: Record<string, unknown>, patch: Record<strin
 }
 
 type CharacterDataUpdate = Partial<CharacterData> | UpdateCharacterInput["data"];
+
+/**
+ * Extension keys whose value is one whole setting, for either library: a write replaces it instead of merging into
+ * it, so a key dropped from it (a ruleset sheet, a tracker paint field, a status bar) is really gone. `null` clears.
+ */
+export const WHOLE_VALUE_CARD_EXTENSIONS = [
+  "trackerCardColors",
+  "personaStats",
+  "rpgStats",
+  "rulesetSheets",
+  "classic",
+  "combatIcon",
+  "avatarCrop",
+] as const;
+
+/** A saved version whose stored JSON can't be read (the format-12 migration kept such rows as they were). */
+export class UnreadableCardVersionError extends Error {
+  readonly statusCode = 409;
+  constructor() {
+    super("This saved version can't be read, so it can't be restored.");
+    this.name = "UnreadableCardVersionError";
+  }
+}
+
+/**
+ * A saved version's card, or null when its stored JSON is not a readable card: an object with a string name (restore
+ * trims it). Other fields may be missing, as in older snapshots.
+ */
+function readableVersionCard(text: string): CharacterData | null {
+  try {
+    const parsed = JSON.parse(text) as unknown;
+    return isRecord(parsed) && typeof parsed.name === "string" ? parseCardData(parsed) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A stored version's text with a new label, the rest kept as stored (no read-time defaults), or undefined when the
+ * text is not a JSON object: an unreadable version keeps its text, and only its label changes.
+ */
+function relabelledVersionText(text: string | undefined, versionLabel: string): string | undefined {
+  try {
+    const parsed = JSON.parse(text ?? "") as unknown;
+    return isRecord(parsed) ? JSON.stringify({ ...parsed, character_version: versionLabel }) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** A blank version label counts as "1.0", as a persona's always did. */
+export function cardVersionLabel(version: unknown): string {
+  return typeof version === "string" && version.trim() ? version.trim() : "1.0";
+}
 const defaultCharacterExtensions = characterExtensionsSchema.parse({});
 const defaultCharacterBook = characterBookSchema.parse({});
 
@@ -191,10 +246,19 @@ function mergeCharacterData(
 ): CharacterData {
   const merged = { ...current, ...data } as CharacterData;
   if ((options?.mergeExtensions ?? true) !== false && isRecord(data.extensions)) {
-    merged.extensions = mergeNestedRecord(
+    const patch = data.extensions as Record<string, unknown>;
+    const extensions = mergeNestedRecord(
       isRecord(current.extensions) ? current.extensions : defaultCharacterExtensions,
-      data.extensions,
-    ) as CharacterData["extensions"];
+      patch,
+    );
+    for (const key of WHOLE_VALUE_CARD_EXTENSIONS) {
+      if (!Object.hasOwn(patch, key)) continue;
+      if (patch[key] === null) delete extensions[key];
+      else extensions[key] = patch[key];
+    }
+    // Conversation behavior merges sparsely (the update schema allows a partial one); null clears it.
+    if (patch.convoBehavior === null) delete extensions.convoBehavior;
+    merged.extensions = extensions as CharacterData["extensions"];
   }
   if (isRecord(data.character_book)) {
     merged.character_book = mergeNestedRecord(
@@ -353,7 +417,7 @@ export type PersonaCardWrite = {
 const PERSONA_LIBRARY: CardLibrary = "persona";
 
 /** A persona-library `characters` row as the persona card row. Personas have no active flag on the card. */
-function personaCardRowFromStored(stored: typeof characters.$inferSelect): PersonaCardRow {
+export function personaCardRowFromStored(stored: typeof characters.$inferSelect): PersonaCardRow {
   return {
     id: stored.id,
     data: parseCardData(stored.data),
@@ -721,7 +785,7 @@ async function insertCharacterVersionSnapshot(database: DB, existing: CharacterR
     data: JSON.stringify(currentData),
     comment: existing.comment ?? "",
     avatarPath: existing.avatarPath ?? null,
-    version: currentData.character_version ?? "",
+    version: cardVersionLabel(currentData.character_version),
     source: options?.source ?? "manual",
     reason: options?.reason ?? "",
     createdAt: options?.createdAt ?? existing.updatedAt ?? now(),
@@ -745,38 +809,31 @@ async function insertPersonaVersionSnapshot(database: DB, existing: PersonaCardR
   return id;
 }
 
-// One queue per character for read-modify-write saves, shared by the character routes and the capability host
-// (api.runtime.resources.updateCharacterExtensions), so a package write and a UI save of the same card can't
-// interleave and drop one of them. Never call a queued storage method from inside a callback on the same id: the
-// callback would wait on itself.
-const characterUpdateQueues = new Map<string, Promise<unknown>>();
+// One queue per card for read-modify-write saves, whichever library the card is in and whichever route family
+// writes it (character routes, persona routes, the capability host, Professor Mari commands), so two writers of
+// the same card can't interleave and drop a change. A card keeps its id when it moves library, so the queue must
+// not depend on it.
+//
+// Lock order: this queue first, then `withCardLock` / the avatar file lock, then a storage transaction. Never call a
+// queued storage method (e.g. `updateExtensions`) from inside a callback on the same id: it would wait on itself.
+const cardUpdateQueues = new Map<string, Promise<unknown>>();
 
-export function withCharacterUpdateQueue<T>(id: string, update: () => Promise<T>): Promise<T> {
-  const previous = characterUpdateQueues.get(id);
+export function withCardUpdateQueue<T>(id: string, update: () => Promise<T>): Promise<T> {
+  const previous = cardUpdateQueues.get(id);
   const next = previous ? previous.catch(() => undefined).then(update) : update();
-  characterUpdateQueues.set(id, next);
+  cardUpdateQueues.set(id, next);
   void next
     .finally(() => {
-      if (characterUpdateQueues.get(id) === next) characterUpdateQueues.delete(id);
+      if (cardUpdateQueues.get(id) === next) cardUpdateQueues.delete(id);
     })
     .catch(() => undefined);
   return next;
 }
 
-// The same for persona cards: the persona routes and the capability wardrobe host share it.
-const personaUpdateQueues = new Map<string, Promise<unknown>>();
-
-export function withPersonaUpdateQueue<T>(id: string, update: () => Promise<T>): Promise<T> {
-  const previous = personaUpdateQueues.get(id);
-  const next = previous ? previous.catch(() => undefined).then(update) : update();
-  personaUpdateQueues.set(id, next);
-  void next
-    .finally(() => {
-      if (personaUpdateQueues.get(id) === next) personaUpdateQueues.delete(id);
-    })
-    .catch(() => undefined);
-  return next;
-}
+/** The card queue, under the name the character routes and services use. */
+export const withCharacterUpdateQueue = withCardUpdateQueue;
+/** The card queue, under the name the persona routes use. */
+export const withPersonaUpdateQueue = withCardUpdateQueue;
 
 export function createCharactersStorage(db: DB) {
   async function moveCardToLibraryLocked(id: string, library: CardLibrary) {
@@ -816,11 +873,27 @@ export function createCharactersStorage(db: DB) {
     const rows = await db.select().from(chats).where(eq(chats.id, chatId));
     return rows[0] && cardEntityBelongsToChat(rows[0], kind, entityId) ? rows[0] : undefined;
   }
+  /**
+   * The role a card plays in a chat (#10015, one door): "persona" when it is the player, "character" when it is in the
+   * cast; undefined when it doesn't play there. A moved card keeps its place, so the role, not the library, decides.
+   */
+  async function cardRoleInChat(chatId: string | undefined, entityId: string) {
+    if (!chatId) return undefined;
+    const [chat] = await db.select().from(chats).where(eq(chats.id, chatId));
+    if (!chat) return undefined;
+    if (cardEntityBelongsToChat(chat, "persona", entityId)) return { chat, kind: "persona" as const };
+    if (cardEntityBelongsToChat(chat, "character", entityId)) return { chat, kind: "character" as const };
+    return undefined;
+  }
   return {
-    async listCardFieldChats(kind: "character" | "persona", entityId: string) {
+    /** The chats a card plays in, as cast member or player: the ones its Card Field Alternatives can be used in. */
+    async listCardFieldChats(entityId: string) {
       const rows = await db.select().from(chats);
       return rows
-        .filter((chat) => cardEntityBelongsToChat(chat, kind, entityId))
+        .filter(
+          (chat) =>
+            cardEntityBelongsToChat(chat, "character", entityId) || cardEntityBelongsToChat(chat, "persona", entityId),
+        )
         .map(({ id, name }) => ({ id, name }))
         .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
     },
@@ -928,19 +1001,19 @@ export function createCharactersStorage(db: DB) {
       const rows = await db.select().from(characters).where(eq(characters.id, id));
       const row = rows[0];
       if (!row || !chatId) return row ?? null;
-      const scope = await eligibleChat(chatId, "character", id);
-      if (!scope) return row;
+      const role = await cardRoleInChat(chatId, id);
+      if (!role) return row;
       try {
         const data = parseCharacterData(row.data);
-        const projected = projectCardForChat(data, scope, "character", id);
+        const projected = projectCardForChat(data, role.chat, role.kind, id);
         return projected === data ? row : { ...row, data: JSON.stringify(projected) };
       } catch (error) {
-        if (takeRateLimitedSlot(`storage.card-field-alternatives:character:${id}`) !== null) {
+        if (takeRateLimitedSlot(`storage.card-field-alternatives:${role.kind}:${id}`) !== null) {
           // JSON parse errors can quote private card text; log only fixed categories.
           logger.debug(
             {
               event: "storage.card-field-alternatives",
-              kind: "character",
+              kind: role.kind,
               entityId: id,
               errorCategory: error instanceof SyntaxError ? "invalid-json" : "projection-failed",
               outcome: "failed",
@@ -962,9 +1035,10 @@ export function createCharactersStorage(db: DB) {
           .orderBy(desc(characterCardVersions.createdAt)),
         this.getById(characterId),
       ]);
+      // An unreadable saved version lists as an empty card, as the persona list always showed it.
       const saved = rows.map((row, index) => ({
         ...row,
-        data: parseCharacterData(row.data),
+        data: readableVersionCard(row.data) ?? parseCardData(null),
         revision: rows.length - index,
         isCurrent: false,
       }));
@@ -977,7 +1051,7 @@ export function createCharactersStorage(db: DB) {
           data: currentData,
           comment: current.comment ?? "",
           avatarPath: current.avatarPath ?? null,
-          version: currentData.character_version ?? "",
+          version: cardVersionLabel(currentData.character_version),
           source: "current",
           reason: "",
           createdAt: current.updatedAt,
@@ -995,9 +1069,11 @@ export function createCharactersStorage(db: DB) {
         .where(and(eq(characterCardVersions.characterId, characterId), eq(characterCardVersions.id, versionId)));
       const row = rows[0];
       if (!row) return null;
+      const card = readableVersionCard(row.data);
       return {
         ...row,
-        data: parseCharacterData(row.data),
+        readable: card !== null,
+        data: card ?? parseCardData(null),
       };
     },
 
@@ -1065,55 +1141,60 @@ export function createCharactersStorage(db: DB) {
           this.update(id, data, avatarPath, { ...options, _avatarLifecycleLocked: true }),
         );
       }
-      const existing = await this.getById(id);
-      if (!existing) return null;
-      const currentData = parseCharacterData(existing.data);
-      let merged = mergeCharacterData(currentData, data, {
-        mergeExtensions: options?.mergeExtensions,
-      });
-      const nextComment = options?.comment !== undefined ? (options.comment ?? "") : (existing.comment ?? "");
-      const nextAvatarPath = avatarPath !== undefined ? avatarPath : existing.avatarPath;
-      // Storage normalization alone is not an authored card revision.
-      const versionedContentChanged =
-        characterVersionedContentChanged(normalizeCharacterData(currentData), merged) ||
-        nextComment !== (existing.comment ?? "") ||
-        nextAvatarPath !== existing.avatarPath;
-      const releaseContentChanged =
-        characterReleaseContentChanged(normalizeCharacterData(currentData), merged) ||
-        nextComment !== (existing.comment ?? "");
-      const requestedVersionChanged =
-        Object.hasOwn(data, "character_version") && merged.character_version !== currentData.character_version;
-      const shouldSnapshot =
-        !options?.skipVersionSnapshot &&
-        characterVersioningEnabled(merged) &&
-        (versionedContentChanged || requestedVersionChanged);
-      if (shouldSnapshot) {
-        await this.createVersionSnapshot(id, {
-          source: options?.versionSource ?? "manual",
-          reason: options?.versionReason ?? "",
-          // Timestamp the snapshot with when the card being replaced was last
-          // saved (its own edit time), not when this newer save happens, so a
-          // restored version keeps its real date in history (#4040).
-          createdAt: existing.updatedAt ?? options?.updatedAt ?? null,
+      // Read, snapshot and write in one transaction, as a persona save always did: no other write lands between
+      // the read and the write, and a stop after the version snapshot leaves no orphan version behind.
+      return db.transaction(async () => {
+        const existing = await this.getById(id);
+        if (!existing) return null;
+        const currentData = parseCharacterData(existing.data);
+        let merged = mergeCharacterData(currentData, data, {
+          mergeExtensions: options?.mergeExtensions,
         });
-        if (options?.bumpVersion && releaseContentChanged && !requestedVersionChanged) {
-          merged = { ...merged, character_version: bumpCardVersion(currentData.character_version) };
+        const nextComment = options?.comment !== undefined ? (options.comment ?? "") : (existing.comment ?? "");
+        const nextAvatarPath = avatarPath !== undefined ? avatarPath : existing.avatarPath;
+        // Storage normalization alone is not an authored card revision.
+        const versionedContentChanged =
+          characterVersionedContentChanged(normalizeCharacterData(currentData), merged) ||
+          nextComment !== (existing.comment ?? "") ||
+          nextAvatarPath !== existing.avatarPath;
+        const releaseContentChanged =
+          characterReleaseContentChanged(normalizeCharacterData(currentData), merged) ||
+          nextComment !== (existing.comment ?? "");
+        const requestedVersionChanged =
+          Object.hasOwn(data, "character_version") && merged.character_version !== currentData.character_version;
+        const shouldSnapshot =
+          !options?.skipVersionSnapshot &&
+          characterVersioningEnabled(merged) &&
+          (versionedContentChanged || requestedVersionChanged);
+        if (shouldSnapshot) {
+          await this.createVersionSnapshot(id, {
+            source: options?.versionSource ?? "manual",
+            reason: options?.versionReason ?? "",
+            // Timestamp the snapshot with when the card being replaced was last
+            // saved (its own edit time), not when this newer save happens, so a
+            // restored version keeps its real date in history (#4040).
+            createdAt: existing.updatedAt ?? options?.updatedAt ?? null,
+          });
+          // Only a deliberate Save raises the public version number.
+          if (options?.bumpVersion && releaseContentChanged && !requestedVersionChanged) {
+            merged = { ...merged, character_version: bumpCardVersion(cardVersionLabel(currentData.character_version)) };
+          }
         }
-      }
-      const updatedAt = normalizeTimestampOverrides({
-        createdAt: options?.updatedAt,
-        updatedAt: options?.updatedAt,
-      })?.updatedAt;
-      await db
-        .update(characters)
-        .set({
-          data: JSON.stringify(merged),
-          ...(options?.comment !== undefined && { comment: nextComment }),
-          ...(avatarPath !== undefined && { avatarPath }),
-          updatedAt: updatedAt ?? now(),
-        })
-        .where(eq(characters.id, id));
-      return this.getById(id);
+        const updatedAt = normalizeTimestampOverrides({
+          createdAt: options?.updatedAt,
+          updatedAt: options?.updatedAt,
+        })?.updatedAt;
+        await db
+          .update(characters)
+          .set({
+            data: JSON.stringify(merged),
+            ...(options?.comment !== undefined && { comment: nextComment }),
+            ...(avatarPath !== undefined && { avatarPath }),
+            updatedAt: updatedAt ?? now(),
+          })
+          .where(eq(characters.id, id));
+        return this.getById(id);
+      });
     },
 
     /**
@@ -1157,15 +1238,25 @@ export function createCharactersStorage(db: DB) {
       });
     },
 
-    async updateAvatar(id: string, avatarPath: string | null) {
+    /**
+     * Point the card at another avatar file (or none). With `clearCrop`, the saved crop goes too: it was framed for the
+     * old picture, and a card without an avatar keeps none.
+     */
+    async updateAvatar(id: string, avatarPath: string | null, options: { clearCrop?: boolean } = {}) {
       return withAvatarFileLifecycleLock(() =>
         db.transaction(async (tx) => {
           const rows = await tx.select().from(characters).where(eq(characters.id, id));
           const existing = rows[0];
           if (!existing) return null;
-          const currentData = normalizeCharacterData(parseCharacterData(existing.data));
+          let currentData = normalizeCharacterData(parseCharacterData(existing.data));
+          const changed = existing.avatarPath !== avatarPath;
+          const clearCrop = !!options.clearCrop && currentData.extensions?.avatarCrop !== undefined;
+          if (clearCrop) {
+            const { avatarCrop: _crop, ...extensions } = currentData.extensions;
+            currentData = { ...currentData, extensions: extensions as CharacterData["extensions"] };
+          }
           const versioningEnabled = characterVersioningEnabled(currentData);
-          if (existing.avatarPath !== avatarPath && versioningEnabled) {
+          if (changed && versioningEnabled) {
             await insertCharacterVersionSnapshot(tx, existing, {
               source: "manual",
               reason: avatarPath ? "Avatar update" : "Avatar removed",
@@ -1176,6 +1267,8 @@ export function createCharactersStorage(db: DB) {
             .update(characters)
             .set({
               avatarPath,
+              // A new avatar keeps the card's version number: only a deliberate Save raises it.
+              ...(clearCrop ? { data: JSON.stringify(currentData) } : {}),
               updatedAt: now(),
             })
             .where(eq(characters.id, id));
@@ -1186,8 +1279,18 @@ export function createCharactersStorage(db: DB) {
     },
 
     async restoreVersion(characterId: string, versionId: string) {
+      const [card] = await db
+        .select({ library: characters.library })
+        .from(characters)
+        .where(eq(characters.id, characterId));
+      // A persona card restores the way it always did: a version rebuilt from an old flat persona snapshot overlays
+      // only the persona's fields, so greetings, lorebook and foreign extensions the version never held stay.
+      if (card?.library === PERSONA_LIBRARY) {
+        return (await this.restorePersonaVersion(characterId, versionId)) ? this.getById(characterId) : null;
+      }
       const version = await this.getVersionById(characterId, versionId);
       if (!version) return null;
+      if (!version.readable) throw new UnreadableCardVersionError();
       // Snapshot the current card and overwrite it atomically, so restoring an
       // older version never permanently discards the newer one and can't leave
       // a half-applied state if interrupted (git-style history, #4040). The
@@ -1240,13 +1343,14 @@ export function createCharactersStorage(db: DB) {
     },
 
     async renameVersion(characterId: string, versionId: string, versionLabel: string) {
-      const version = await this.getVersionById(characterId, versionId);
-      if (!version) return null;
-      const data = { ...version.data, character_version: versionLabel };
+      const where = and(eq(characterCardVersions.characterId, characterId), eq(characterCardVersions.id, versionId));
+      const [stored] = await db.select().from(characterCardVersions).where(where);
+      if (!stored) return null;
+      const data = relabelledVersionText(stored.data, versionLabel);
       await db
         .update(characterCardVersions)
-        .set({ version: versionLabel, data: JSON.stringify(data) })
-        .where(and(eq(characterCardVersions.characterId, characterId), eq(characterCardVersions.id, versionId)));
+        .set({ version: versionLabel, ...(data !== undefined && { data }) })
+        .where(where);
       return this.getVersionById(characterId, versionId);
     },
 
@@ -1270,32 +1374,59 @@ export function createCharactersStorage(db: DB) {
       return this.getById(characterId);
     },
 
+    /**
+     * Delete a card from either library (#10015, one door). A card can be a cast member in one chat and the player in
+     * another, so this clears both roles' traces: lorebook links of both kinds, chat member lists, Game party slots and
+     * every group. A chat that played it keeps its player field and falls back to no persona. Returns whether a card
+     * was deleted.
+     */
     async remove(id: string) {
-      await db.transaction(async (tx) => {
-        const affectedLorebookLinks = await tx
-          .select()
-          .from(lorebookCharacterLinks)
-          .where(eq(lorebookCharacterLinks.characterId, id));
-        const legacyLorebooks = await tx.select().from(lorebooks).where(eq(lorebooks.characterId, id));
+      return db.transaction(async (tx) => {
+        const [existing] = await tx.select({ id: characters.id }).from(characters).where(eq(characters.id, id));
+        if (!existing) return false;
+        const [characterLinks, personaLinks, legacyLorebooks] = await Promise.all([
+          tx.select().from(lorebookCharacterLinks).where(eq(lorebookCharacterLinks.characterId, id)),
+          tx.select().from(lorebookPersonaLinks).where(eq(lorebookPersonaLinks.personaId, id)),
+          tx
+            .select()
+            .from(lorebooks)
+            .where(or(eq(lorebooks.characterId, id), eq(lorebooks.personaId, id))),
+        ]);
         await tx.delete(lorebookCharacterLinks).where(eq(lorebookCharacterLinks.characterId, id));
+        await tx.delete(lorebookPersonaLinks).where(eq(lorebookPersonaLinks.personaId, id));
         const affectedLorebookIds = new Set([
-          ...affectedLorebookLinks.map((link) => link.lorebookId),
+          ...characterLinks.map((link) => link.lorebookId),
+          ...personaLinks.map((link) => link.lorebookId),
           ...legacyLorebooks.map((lorebook) => lorebook.id),
         ]);
         for (const lorebookId of affectedLorebookIds) {
-          const remainingLinks = await tx
-            .select()
-            .from(lorebookCharacterLinks)
-            .where(eq(lorebookCharacterLinks.lorebookId, lorebookId))
-            .orderBy(asc(lorebookCharacterLinks.createdAt));
-          const lorebookRows = await tx.select().from(lorebooks).where(eq(lorebooks.id, lorebookId));
+          const [remainingCharacterLinks, remainingPersonaLinks, lorebookRows] = await Promise.all([
+            tx
+              .select()
+              .from(lorebookCharacterLinks)
+              .where(eq(lorebookCharacterLinks.lorebookId, lorebookId))
+              .orderBy(asc(lorebookCharacterLinks.createdAt)),
+            tx
+              .select()
+              .from(lorebookPersonaLinks)
+              .where(eq(lorebookPersonaLinks.lorebookId, lorebookId))
+              .orderBy(asc(lorebookPersonaLinks.createdAt)),
+            tx.select().from(lorebooks).where(eq(lorebooks.id, lorebookId)),
+          ]);
           const lorebook = lorebookRows[0];
-          const becameUnowned =
-            remainingLinks.length === 0 && !lorebook?.personaId && !lorebook?.chatId && lorebook?.isGlobal !== "true";
+          if (!lorebook) continue;
+          // An owner column that named the deleted card takes the first remaining link. One that names another card
+          // stays: it may be a legacy owner with no link row, and the column is its only ownership record.
+          const characterId =
+            lorebook.characterId === id ? (remainingCharacterLinks[0]?.characterId ?? null) : lorebook.characterId;
+          const personaId =
+            lorebook.personaId === id ? (remainingPersonaLinks[0]?.personaId ?? null) : lorebook.personaId;
+          const becameUnowned = !characterId && !personaId && !lorebook.chatId && lorebook.isGlobal !== "true";
           await tx
             .update(lorebooks)
             .set({
-              characterId: remainingLinks[0]?.characterId ?? null,
+              characterId,
+              personaId,
               ...(becameUnowned ? { enabled: "false", hiddenFromLibrary: "false" } : {}),
               updatedAt: now(),
             })
@@ -1347,13 +1478,16 @@ export function createCharactersStorage(db: DB) {
             !memberIds.includes(id) &&
             !partyIds.includes(id) &&
             !setupPartyIds.includes(id) &&
-            setup?.gmCharacterId !== id
+            setup?.gmCharacterId !== id &&
+            metadata.gameGmCharacterId !== id
           )
             continue;
           if (partyIds.includes(id)) metadata.gamePartyCharacterIds = partyIds.filter((memberId) => memberId !== id);
           if (setup && setupPartyIds.includes(id))
             setup.partyCharacterIds = setupPartyIds.filter((memberId) => memberId !== id);
           if (setup?.gmCharacterId === id) setup.gmCharacterId = null;
+          // Dropped, not nulled: readers take a present top-level key over the set-up's GM.
+          if (metadata.gameGmCharacterId === id) delete metadata.gameGmCharacterId;
           await tx
             .update(chats)
             .set({
@@ -1380,6 +1514,7 @@ export function createCharactersStorage(db: DB) {
             })
             .where(eq(characterGroups.id, group.id));
         }
+        return true;
       });
     },
 
@@ -1536,29 +1671,10 @@ export function createCharactersStorage(db: DB) {
       return this.getPersona(id);
     },
 
-    /**
-     * Delete a persona card (its saved versions and gallery rows cascade). Unlike a character delete,
-     * the chats that played it stay: a chat keeps its `personaId` and falls back to no persona.
-     */
+    /** Delete a persona card through the one card delete (`remove`); a card in the character library stays. */
     async removePersona(id: string) {
-      await db.transaction(async (tx) => {
-        if (!(await selectPersonaCardRow(tx, id))) return;
-        await tx.delete(characters).where(isPersonaCard(id));
-        const groups = await tx.select().from(characterGroups).where(eq(characterGroups.library, PERSONA_LIBRARY));
-        for (const group of groups) {
-          let memberIds: string[];
-          try {
-            memberIds = JSON.parse(group.characterIds) as string[];
-          } catch {
-            continue;
-          }
-          if (!Array.isArray(memberIds) || !memberIds.includes(id)) continue;
-          await tx
-            .update(characterGroups)
-            .set({ characterIds: JSON.stringify(memberIds.filter((personaId) => personaId !== id)), updatedAt: now() })
-            .where(eq(characterGroups.id, group.id));
-        }
-      });
+      if (!(await selectPersonaCardRow(db, id))) return false;
+      return this.remove(id);
     },
 
     async duplicatePersona(id: string) {
@@ -1672,6 +1788,8 @@ export function createCharactersStorage(db: DB) {
           .where(and(eq(characterCardVersions.id, versionId), eq(characterCardVersions.characterId, personaId)));
         // Deleted since it was read above: nothing to restore.
         if (!storedVersion) return false;
+        // Restoring an unreadable version would write an empty persona over this one.
+        if (!readableVersionCard(storedVersion.data)) throw new UnreadableCardVersionError();
         const fullCard = fullCardOfPersonaVersion(storedVersion);
         const alreadyMatches =
           !personaSnapshotChanged(currentSnapshot, data) &&
@@ -1752,17 +1870,12 @@ export function createCharactersStorage(db: DB) {
       // so card fields the flat persona snapshot doesn't carry are kept as stored.
       const where = and(eq(characterCardVersions.characterId, personaId), eq(characterCardVersions.id, versionId));
       const [stored] = await db.select().from(characterCardVersions).where(where);
-      let card: Record<string, unknown> | null = null;
-      try {
-        const parsed = JSON.parse(stored?.data ?? "") as unknown;
-        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) card = parsed as Record<string, unknown>;
-      } catch {
-        card = null;
-      }
-      const data = card
-        ? JSON.stringify({ ...card, character_version: versionLabel })
-        : cardFromPersonaSnapshot({ ...version.data, personaVersion: versionLabel }, personaId, version.createdAt);
-      await db.update(characterCardVersions).set({ version: versionLabel, data }).where(where);
+      // An unreadable version keeps its text: rebuilding it from the empty projection would make it restorable.
+      const data = relabelledVersionText(stored?.data, versionLabel);
+      await db
+        .update(characterCardVersions)
+        .set({ version: versionLabel, ...(data !== undefined && { data }) })
+        .where(where);
       return this.getPersonaVersionById(personaId, versionId);
     },
 

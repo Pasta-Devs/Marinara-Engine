@@ -58,18 +58,10 @@ import {
   spriteLabelForFile,
   useCharacterGalleryImages,
   useCharacterSheetImageUrl,
-  useCharacterGalleryClips,
   useUploadCharacterGalleryImage,
   useBakeCharacterGalleryImages,
-  useDeleteCharacterGalleryImage,
   useSetCharacterGalleryImageAsAvatar,
-  useDeleteCharacterGalleryClip,
-  useUpdateCharacterGalleryClipTrim,
-  useUploadCharacterGalleryClip,
-  useUploadCharacterGalleryVideo,
   useTagCharacterGalleryImage,
-  useGenerateCharacterCallVideoClips,
-  useGenerateCharacterCustomCallVideoClip,
   useUploadSprite,
   useDeleteSprite,
   useRenameSprite,
@@ -77,17 +69,25 @@ import {
   useCleanupSavedSprites,
   useRestoreSpriteCleanupBackup,
   useSpriteCapabilities,
-  useCharacterVersions,
-  useRestoreCharacterVersion,
-  useDeleteCharacterVersion,
-  useRenameCharacterVersion,
-  useResetCharacterVersions,
   characterKeys,
   spriteKeys,
   type CharacterCallVideoGenerationInput,
   type CharacterGalleryClip,
   type CharacterGalleryImage,
   type SpriteInfo,
+  useCardGalleryClips,
+  useCardVersions,
+  useDeleteCardGalleryClip,
+  useDeleteCardGalleryImage,
+  useDeleteCardVersion,
+  useGenerateCardCallVideoClips,
+  useGenerateCardCustomCallVideoClip,
+  useRenameCardVersion,
+  useResetCardVersions,
+  useRestoreCardVersion,
+  useUpdateCardGalleryClipTrim,
+  useUploadCardGalleryClip,
+  useUploadCardGalleryVideo,
 } from "../../hooks/use-characters";
 import { ConvoProfileFields } from "./ConvoProfileFields";
 import { CharacterGreetingWand } from "./CharacterGreetingWand";
@@ -2121,7 +2121,7 @@ export function CharacterEditor() {
           </section>
           {showSection("onboarding") && (
             <section data-editor-section="onboarding">
-              <OnboardingTab formData={formData} updateExtension={updateExtension} />
+              <OnboardingTab characterId={characterId} formData={formData} updateExtension={updateExtension} />
             </section>
           )}
           {showSection("convo") && (
@@ -2610,9 +2610,11 @@ function createOnboardingVariable(
  * everything written here; only `enabled` changes.
  */
 function OnboardingTab({
+  characterId,
   formData,
   updateExtension,
 }: {
+  characterId: string | null;
   formData: CharacterData;
   updateExtension: (key: string, value: unknown) => void;
 }) {
@@ -2972,6 +2974,7 @@ function OnboardingTab({
               return (
                 <div key={field}>
                   <TextareaTab
+                    cardId={characterId}
                     title={localizeUi(copy.title)}
                     subtitle={localizeUi(copy.subtitle)}
                     value={onboarding[field]}
@@ -3755,11 +3758,11 @@ function CharacterVersionHistoryPanel({
   hasUnsavedChanges: boolean;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const { data: versions = [], isLoading } = useCharacterVersions(characterId);
-  const restoreVersion = useRestoreCharacterVersion();
-  const deleteVersion = useDeleteCharacterVersion();
-  const renameVersion = useRenameCharacterVersion();
-  const resetVersions = useResetCharacterVersions();
+  const { data: versions = [], isLoading } = useCardVersions<CharacterCardVersion>("character", characterId);
+  const restoreVersion = useRestoreCardVersion("character");
+  const deleteVersion = useDeleteCardVersion("character");
+  const renameVersion = useRenameCardVersion("character");
+  const resetVersions = useResetCardVersions("character");
   const [selectedVersion, setSelectedVersion] = useState<CharacterCardVersion | null>(null);
   // The compare window lists only the fields that changed unless asked for all (panel 4 #49).
   const [changesOnly, setChangesOnly] = useState(COMPARE_CHANGES_ONLY_BY_DEFAULT);
@@ -4319,6 +4322,7 @@ function DialogueTab({
 
       {/* First Message, with its Alternate Greetings: every new chat offers them as swipes. */}
       <TextareaTab
+        cardId={selfCharacterId}
         title={localizeUi("ui.characters.dialoguetab.firstMessage")}
         subtitle={localizeUi("ui.characters.dialoguetab.greetingsRoleplayOnly")}
         helpText={localizeUi("ui.characters.dialoguetab.theCharacterSOpeningMessageWhenANewChat")}
@@ -4597,6 +4601,7 @@ function DialogueTab({
       {showDialogueField("mes_example") ? (
         <div id="character-card-mes_example">
           <TextareaTab
+            cardId={selfCharacterId}
             title={localizeUi("chat.settings.inlineEditor.fields.exampleDialogue")}
             subtitle={localizeUi("ui.characters.dialoguetab.useStartToSeparateExchangesUseUserAndChar", {
               startTag: EXAMPLE_START_TAG,
@@ -4834,9 +4839,14 @@ function handleCharacterCallClipTimeUpdate(
   clip: CharacterGalleryClip,
   options?: { loop?: boolean },
 ) {
+  const start = readClipTrimStart(clip);
+  // The looping trim preview wraps to 0 at the natural end; a playing preview goes back to the trim start.
+  if (options?.loop && !video.paused && video.currentTime < start - 0.03) {
+    video.currentTime = start;
+    return;
+  }
   const end = readClipTrimEnd(clip);
   if (end === null || video.currentTime < end - 0.03) return;
-  const start = readClipTrimStart(clip);
   video.currentTime = start;
   if (options?.loop) {
     void video.play().catch(() => undefined);
@@ -5061,7 +5071,7 @@ function CharacterGalleryTab({
   );
   const { data: images, isLoading } = useCharacterGalleryImages(characterId);
   const upload = useUploadCharacterGalleryImage(characterId);
-  const remove = useDeleteCharacterGalleryImage(characterId);
+  const remove = useDeleteCardGalleryImage("character", characterId);
   const setAvatar = useSetCharacterGalleryImageAsAvatar(characterId);
   const tag = useTagCharacterGalleryImage(characterId);
   const saveDescription = useSaveGalleryDescription(
@@ -5494,9 +5504,9 @@ function CharacterGalleryTab({
 
 function CharacterVideosGallery({ characterId, characterName }: { characterId: string; characterName?: string }) {
   const { t: localizeUi } = useUiTranslation();
-  const { data, isLoading } = useCharacterGalleryClips(characterId);
-  const deleteClip = useDeleteCharacterGalleryClip(characterId);
-  const uploadVideo = useUploadCharacterGalleryVideo(characterId);
+  const { data, isLoading } = useCardGalleryClips("character", characterId);
+  const deleteClip = useDeleteCardGalleryClip("character", characterId);
+  const uploadVideo = useUploadCardGalleryVideo("character", characterId);
   const [deletingClipId, setDeletingClipId] = useState<string | null>(null);
   const clips = (data?.clips ?? []).filter(isCharacterGalleryVideoClip);
 
@@ -5617,12 +5627,12 @@ function CharacterVideosGallery({ characterId, characterName }: { characterId: s
 
 function CharacterCallClipsGallery({ characterId, characterName }: { characterId: string; characterName?: string }) {
   const { t: localizeUi } = useUiTranslation();
-  const { data, isLoading } = useCharacterGalleryClips(characterId);
-  const generateCallClips = useGenerateCharacterCallVideoClips(characterId);
-  const generateCustomCallClip = useGenerateCharacterCustomCallVideoClip(characterId);
-  const deleteClip = useDeleteCharacterGalleryClip(characterId);
-  const updateClipTrim = useUpdateCharacterGalleryClipTrim(characterId);
-  const uploadClip = useUploadCharacterGalleryClip(characterId);
+  const { data, isLoading } = useCardGalleryClips("character", characterId);
+  const generateCallClips = useGenerateCardCallVideoClips("character", characterId);
+  const generateCustomCallClip = useGenerateCardCustomCallVideoClip("character", characterId);
+  const deleteClip = useDeleteCardGalleryClip("character", characterId);
+  const updateClipTrim = useUpdateCardGalleryClipTrim("character", characterId);
+  const uploadClip = useUploadCardGalleryClip("character", characterId);
   const [deletingClipId, setDeletingClipId] = useState<string | null>(null);
   const [generatingClipId, setGeneratingClipId] = useState<string | null>(null);
   const [uploadingClipId, setUploadingClipId] = useState<string | null>(null);
@@ -6053,6 +6063,7 @@ function CharacterClipTrimModal({
             key={clip.id}
             src={clip.url}
             controls
+            loop
             muted
             playsInline
             preload="metadata"

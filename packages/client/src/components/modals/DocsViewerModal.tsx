@@ -418,6 +418,7 @@ function highlightTermNodes(text: string, term: string): ReactNode[] {
 // Session memory so reopening the viewer resumes where the user left off
 // (people bounce in and out while referencing macros, CSS, etc.).
 const PLACE_KEY = "marinara-docs-viewer-place";
+const PACKAGE_GUIDE_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/u;
 
 interface SavedPlace {
   doc: string | null;
@@ -469,7 +470,11 @@ export function DocsViewerModal({
   // "guide.md#heading" opens the guide at that heading.
   const initialTarget = initialDoc ? splitDocTarget(initialDoc) : null;
   const [selected, setSelectedState] = useState<string | null>(
-    packageId ? "overview" : (initialTarget?.path ?? savedPlaceRef.current.doc),
+    packageId
+      ? initialDoc && PACKAGE_GUIDE_ID_RE.test(initialDoc)
+        ? initialDoc
+        : "overview"
+      : (initialTarget?.path ?? savedPlaceRef.current.doc),
   );
   const [searchQuery, setSearchQuery] = useState(initialSearchTerm);
   const [debouncedQuery, setDebouncedQuery] = useState(initialSearchTerm);

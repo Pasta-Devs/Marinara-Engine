@@ -46,27 +46,27 @@ import {
   useRemovePersonaAvatar,
   useDeletePersona,
   useDuplicatePersona,
-  usePersonaVersions,
-  useRestorePersonaVersion,
-  useDeletePersonaVersion,
-  useRenamePersonaVersion,
-  useResetPersonaVersions,
   usePersonaGalleryImages,
   useCharacterSheetImageUrl,
-  usePersonaGalleryClips,
   useUploadPersonaGalleryImage,
-  useUploadPersonaGalleryClip,
-  useUploadPersonaGalleryVideo,
-  useDeletePersonaGalleryImage,
   useSetPersonaGalleryImageAsAvatar,
-  useDeletePersonaGalleryClip,
-  useGeneratePersonaCallVideoClips,
-  useGeneratePersonaCustomCallVideoClip,
   useTagPersonaGalleryImage,
   characterKeys,
   type CharacterCallVideoGenerationInput,
   type CharacterGalleryClip,
   type PersonaGalleryImage,
+  useCardGalleryClips,
+  useCardVersions,
+  useDeleteCardGalleryClip,
+  useDeleteCardGalleryImage,
+  useDeleteCardVersion,
+  useGenerateCardCallVideoClips,
+  useGenerateCardCustomCallVideoClip,
+  useRenameCardVersion,
+  useResetCardVersions,
+  useRestoreCardVersion,
+  useUploadCardGalleryClip,
+  useUploadCardGalleryVideo,
 } from "../../hooks/use-characters";
 import { useConnections } from "../../hooks/use-connections";
 import { useUIStore } from "../../stores/ui.store";
@@ -549,7 +549,7 @@ function PersonaGalleryTab({
   );
   const { data: images, isLoading } = usePersonaGalleryImages(personaId);
   const upload = useUploadPersonaGalleryImage(personaId);
-  const remove = useDeletePersonaGalleryImage(personaId);
+  const remove = useDeleteCardGalleryImage("persona", personaId);
   const tag = useTagPersonaGalleryImage(personaId);
   const saveDescription = useSaveGalleryDescription(
     { scope: "persona", ownerId: personaId },
@@ -936,9 +936,9 @@ function PersonaGalleryTab({
 
 function PersonaVideosGallery({ personaId, personaName }: { personaId: string; personaName?: string }) {
   const { t: localizeUi } = useUiTranslation();
-  const { data, isLoading } = usePersonaGalleryClips(personaId);
-  const uploadVideo = useUploadPersonaGalleryVideo(personaId);
-  const deleteClip = useDeletePersonaGalleryClip(personaId);
+  const { data, isLoading } = useCardGalleryClips("persona", personaId);
+  const uploadVideo = useUploadCardGalleryVideo("persona", personaId);
+  const deleteClip = useDeleteCardGalleryClip("persona", personaId);
   const [deletingClipId, setDeletingClipId] = useState<string | null>(null);
   const clips = (data?.clips ?? []).filter((clip) => !isPersonaCallVideoClip(clip));
 
@@ -1048,11 +1048,11 @@ function PersonaVideosGallery({ personaId, personaName }: { personaId: string; p
 
 function PersonaCallClipsGallery({ personaId, personaName }: { personaId: string; personaName?: string }) {
   const { t: localizeUi } = useUiTranslation();
-  const { data, isLoading } = usePersonaGalleryClips(personaId);
-  const uploadClip = useUploadPersonaGalleryClip(personaId);
-  const deleteClip = useDeletePersonaGalleryClip(personaId);
-  const generateCallClips = useGeneratePersonaCallVideoClips(personaId);
-  const generateCustomCallClip = useGeneratePersonaCustomCallVideoClip(personaId);
+  const { data, isLoading } = useCardGalleryClips("persona", personaId);
+  const uploadClip = useUploadCardGalleryClip("persona", personaId);
+  const deleteClip = useDeleteCardGalleryClip("persona", personaId);
+  const generateCallClips = useGenerateCardCallVideoClips("persona", personaId);
+  const generateCustomCallClip = useGenerateCardCustomCallVideoClip("persona", personaId);
   const [deletingClipId, setDeletingClipId] = useState<string | null>(null);
   const [generationDialogOpen, setGenerationDialogOpen] = useState(false);
   const clipUploadInputRef = useRef<HTMLInputElement | null>(null);
@@ -4556,11 +4556,11 @@ function PersonaVersionHistoryPanel({
   hasUnsavedChanges: boolean;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const { data: versions = [], isLoading } = usePersonaVersions(personaId);
-  const restoreVersion = useRestorePersonaVersion();
-  const deleteVersion = useDeletePersonaVersion();
-  const renameVersion = useRenamePersonaVersion();
-  const resetVersions = useResetPersonaVersions();
+  const { data: versions = [], isLoading } = useCardVersions<PersonaCardVersion>("persona", personaId);
+  const restoreVersion = useRestoreCardVersion("persona");
+  const deleteVersion = useDeleteCardVersion("persona");
+  const renameVersion = useRenameCardVersion("persona");
+  const resetVersions = useResetCardVersions("persona");
   const [selectedVersion, setSelectedVersion] = useState<PersonaCardVersion | null>(null);
   const savedVersionCount = versions.filter((version) => !version.isCurrent).length;
   const getPersonaVersionTitle = (version: PersonaCardVersion) => getCardVersionTitle(version, localizeUi);

@@ -15,12 +15,15 @@ test.beforeEach(async ({ page }, info) => {
   await page.setViewportSize({ width: info.project.name.startsWith("desktop") ? 1440 : 390, height: 900 });
 });
 
-async function openFixture(
+async function setupPackageRoutes(
   page: Page,
   options: {
     theme?: "light" | "dark";
     visualTheme?: "default" | "sillytavern";
     status?: "available" | "cached" | "unavailable";
+    tapTimings?: boolean;
+    catalogFails?: boolean;
+    withHeaderAgents?: boolean;
   } = {},
 ) {
   await isolateSyncedUISettings(page);
@@ -32,12 +35,12 @@ async function openFixture(
     visualTheme: options.visualTheme ?? "default",
   });
   await page.addInitScript(
-    ({ version, savedPlace }) => {
+    ({ version, savedPlace, tapTimings }) => {
       localStorage.setItem("marinara:whats-new:seen-version", version);
       sessionStorage.setItem("marinara-docs-viewer-place", JSON.stringify(savedPlace));
-      localStorage.setItem("marinara-tap-timings", "1");
+      if (tapTimings) localStorage.setItem("marinara-tap-timings", "1");
     },
-    { version, savedPlace },
+    { version, savedPlace, tapTimings: options.tapTimings ?? true },
   );
   const manifest = {
     schemaVersion: 1,
@@ -47,34 +50,139 @@ async function openFixture(
     description: "A package with topic guides.",
     engine: { min: "2.3.0", maxExclusive: "4.0.0" },
     kind: ["agent"],
-    entrypoints: { agents: "agents.json" },
-    files: [{ path: "agents.json", sha256: "0".repeat(64), bytes: 1 }],
+    entrypoints: options.withHeaderAgents ? { client: "client.js", agents: "agents.json" } : { agents: "agents.json" },
+    ...(options.withHeaderAgents
+      ? { contributions: { agentDetail: { agentIds: ["guide-feature-agent"], header: "engine" } } }
+      : {}),
+    files: options.withHeaderAgents
+      ? [
+          { path: "client.js", sha256: "0".repeat(64), bytes: 1 },
+          { path: "agents.json", sha256: "0".repeat(64), bytes: 1 },
+        ]
+      : [{ path: "agents.json", sha256: "0".repeat(64), bytes: 1 }],
     permissions: ["ui"],
     restartRequired: false,
   };
   await page.route("**/api/capability-packages/catalog", (route) =>
-    route.fulfill({
-      json: {
-        schemaVersion: 1,
-        generatedAt: "2026-11-25T00:00:00.000Z",
-        packages: [
-          {
-            manifest,
-            category: "misc",
-            artifact: { url: "https://example.org/fixture.zip", sha256: "a".repeat(64), bytes: 100 },
-            documentationUrl: source,
+    options.catalogFails
+      ? route.fulfill({ status: 500, json: { error: "Catalog unavailable" } })
+      : route.fulfill({
+          json: {
+            schemaVersion: 1,
+            generatedAt: "2026-11-25T00:00:00.000Z",
+            packages: [
+              {
+                manifest,
+                category: "misc",
+                artifact: { url: "https://example.org/fixture.zip", sha256: "a".repeat(64), bytes: 100 },
+                documentationUrl: source,
+              },
+            ],
           },
-        ],
-      },
+        }),
+  );
+  await page.route("**/api/capability-packages/installed", (route) =>
+    route.fulfill({
+      json: options.withHeaderAgents
+        ? [
+            {
+              id: manifest.id,
+              version: manifest.version,
+              status: "active",
+              readiness: "ready",
+              readinessError: null,
+              error: null,
+              installedAt: "2026-11-25T00:00:00.000Z",
+              manifest,
+            },
+          ]
+        : [],
     }),
   );
-  for (const endpoint of [
-    "capability-packages/installed",
-    "capability-packages/agents",
-    "agents",
-    "library-folders/agents",
-  ]) {
-    await page.route(`**/api/${endpoint}`, (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/capability-packages/agents", (route) =>
+    route.fulfill({
+      json: options.withHeaderAgents
+        ? [
+            {
+              id: "guide-agent",
+              packageId: manifest.id,
+              name: "Guide Agent",
+              description: "Package pipeline agent.",
+              phase: "post_processing",
+              enabledByDefault: false,
+              category: "misc",
+              execution: "pipeline",
+            },
+            {
+              id: "guide-feature-agent",
+              packageId: manifest.id,
+              name: "Guide Feature Agent",
+              description: "Custom-UI feature agent.",
+              author: "Pasta Devs",
+              phase: "post_processing",
+              enabledByDefault: false,
+              category: "misc",
+              execution: "feature",
+            },
+          ]
+        : [],
+    }),
+  );
+  await page.route("**/api/agents", (route) =>
+    route.fulfill({
+      json: options.withHeaderAgents
+        ? [
+            {
+              id: "custom-agent-1",
+              type: "custom-agent-1",
+              name: "My Custom Agent",
+              description: "User-created custom agent.",
+              phase: "post_processing",
+              enabled: "true",
+              connectionId: null,
+              imagePath: null,
+              promptTemplate: "Help",
+              settings: "{}",
+              createdAt: "2026-11-25T00:00:00.000Z",
+              updatedAt: "2026-11-25T00:00:00.000Z",
+            },
+          ]
+        : [],
+    }),
+  );
+  await page.route("**/api/library-folders/agents", (route) => route.fulfill({ json: [] }));
+  if (options.withHeaderAgents) {
+    await page.route("**/api/capability-packages/guide-fixture/client?*", (route) =>
+      route.fulfill({
+        contentType: "application/javascript",
+        body: `
+          class GuideFixtureDetail extends HTMLElement {
+            set capabilityProps(props) { this._props = props; this.render(); }
+            get capabilityProps() { return this._props; }
+            connectedCallback() { this.render(); }
+            render() {
+              const props = this._props || {};
+              this.innerHTML = '';
+              const wrap = document.createElement('div');
+              wrap.className = 'p-4 flex flex-wrap gap-2';
+              const topicBtn = document.createElement('button');
+              topicBtn.type = 'button';
+              topicBtn.textContent = 'Open Set up topic';
+              topicBtn.addEventListener('click', () => props.onOpenDocs && props.onOpenDocs('setup'));
+              const invalidBtn = document.createElement('button');
+              invalidBtn.type = 'button';
+              invalidBtn.textContent = 'Open invalid topic';
+              invalidBtn.addEventListener('click', () => props.onOpenDocs && props.onOpenDocs('../bad'));
+              wrap.append(topicBtn, invalidBtn);
+              this.append(wrap);
+            }
+          }
+          if (!customElements.get('marinara-capability-guide-fixture')) {
+            customElements.define('marinara-capability-guide-fixture', GuideFixtureDetail);
+          }
+        `,
+      }),
+    );
   }
   await page.route("**/api/capability-packages/guide-fixture/release-notes", (route) =>
     route.fulfill({
@@ -107,6 +215,17 @@ async function openFixture(
       },
     });
   });
+}
+
+async function openFixture(
+  page: Page,
+  options: {
+    theme?: "light" | "dark";
+    visualTheme?: "default" | "sillytavern";
+    status?: "available" | "cached" | "unavailable";
+  } = {},
+) {
+  await setupPackageRoutes(page, options);
   await page.goto("/");
   await clickTopbarPanel(page, "agents", page.viewportSize()!.width < 640 ? "tap" : "click");
   await page
@@ -119,6 +238,24 @@ async function openFixture(
     .first()
     .click();
   return catalog;
+}
+
+async function openAgentsPanelFixture(
+  page: Page,
+  options: {
+    theme?: "light" | "dark";
+    catalogFails?: boolean;
+  } = {},
+) {
+  await setupPackageRoutes(page, {
+    theme: options.theme ?? "dark",
+    tapTimings: false,
+    catalogFails: options.catalogFails,
+    withHeaderAgents: true,
+  });
+  await page.goto("/");
+  await clickTopbarPanel(page, "agents", page.viewportSize()!.width < 640 ? "tap" : "click");
+  return page.getByRole("region", { name: "Agents", exact: true });
 }
 
 for (const visualTheme of ["default", "sillytavern"] as const)
@@ -200,3 +337,61 @@ test("package guide links preserve code examples, GitHub aliases and headings", 
   await dialog.getByRole("link", { name: "Return to start", exact: true }).click();
   await expect(dialog.getByRole("heading", { name: "Set up", exact: true })).toBeInViewport();
 });
+
+for (const theme of ["dark", "light"] as const) {
+  test(`AgentEditor header opens package guides offline, keeps unsaved edits, and skips custom agents (${theme})`, async ({
+    page,
+  }, info) => {
+    const panel = await openAgentsPanelFixture(page, { theme, catalogFails: true });
+    await activate(page, panel.getByRole("button", { name: /Guide Agent/u }).first());
+    const nameInput = page.getByPlaceholder("Agent name");
+    await expect(nameInput).toHaveValue("Guide Agent");
+    await nameInput.fill("Guide Agent Edited");
+    await expect(page.getByText("Unsaved", { exact: true })).toBeVisible();
+    await page.screenshot({ path: info.outputPath(`agent-editor-header-${theme}.png`) });
+
+    const helpButton = page.getByRole("button", { name: "Read how this agent works" });
+    await expect(helpButton).toBeVisible();
+    await activate(page, helpButton);
+
+    const dialog = page.getByRole("dialog", { name: "Guide Agent guides", exact: true });
+    await expect(dialog.getByRole("heading", { name: "Guide fixture", exact: true })).toBeVisible();
+    await activate(page, dialog.getByRole("button", { name: /^Close /u }));
+    await expect(nameInput).toHaveValue("Guide Agent Edited");
+    await expect(page.getByText("Unsaved", { exact: true })).toBeVisible();
+
+    if (page.viewportSize()!.width < 768) {
+      await activate(page, page.getByRole("button", { name: /^Back/u }));
+      await activate(page, page.getByRole("button", { name: "Discard", exact: true }));
+      if (!(await panel.isVisible())) await clickTopbarPanel(page, "agents", "tap");
+    }
+    await activate(page, panel.getByRole("button", { name: /My Custom Agent/u }).first());
+    await expect(page.getByPlaceholder("Agent name")).toHaveValue("My Custom Agent");
+    await expect(page.getByRole("button", { name: "Read how this agent works" })).toHaveCount(0);
+  });
+
+  test(`FeatureAgentDetailHost header button and onOpenDocs topic callback (${theme})`, async ({ page }, info) => {
+    const panel = await openAgentsPanelFixture(page, { theme });
+    await activate(page, panel.getByRole("button", { name: /Guide Feature Agent/u }).first());
+
+    const detail = page.locator('[data-component="FeatureAgentDetailHost"]');
+    await expect(detail.getByRole("heading", { name: "Guide Feature Agent", exact: true })).toBeVisible();
+    const helpButton = detail.getByRole("button", { name: "Read how this agent works" });
+    await expect(helpButton).toBeVisible();
+    await expect(detail.getByRole("button", { name: "Manage package" })).toBeVisible();
+    await page.screenshot({ path: info.outputPath(`feature-agent-header-${theme}.png`) });
+
+    await activate(page, helpButton);
+    const dialog = page.getByRole("dialog", { name: "Guide fixture guides", exact: true });
+    await expect(dialog.getByRole("heading", { name: "Guide fixture", exact: true })).toBeVisible();
+    await activate(page, dialog.getByRole("button", { name: /^Close /u }));
+
+    await activate(page, detail.getByRole("button", { name: "Open Set up topic", exact: true }));
+    await expect(dialog.getByText("Choose a character.", { exact: true })).toBeVisible();
+    await page.screenshot({ path: info.outputPath(`feature-agent-topic-modal-${theme}.png`) });
+    await activate(page, dialog.getByRole("button", { name: /^Close /u }));
+
+    await activate(page, detail.getByRole("button", { name: "Open invalid topic", exact: true }));
+    await expect(dialog.getByRole("heading", { name: "Guide fixture", exact: true })).toBeVisible();
+  });
+}

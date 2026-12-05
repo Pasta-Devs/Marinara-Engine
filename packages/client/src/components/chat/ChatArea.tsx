@@ -134,10 +134,13 @@ import { useScene } from "../../hooks/use-scene";
 import { useEncounterStore } from "../../stores/encounter.store";
 import { useTranslationStore } from "../../stores/translation.store";
 import {
+  cardWardrobe,
+  chatWardrobeAvatar,
   chatWardrobeSpriteLink,
   getChatTranslationConfig,
   parseCombatIconChoice,
   type ChatMode,
+  type WardrobeAvatar,
   type WardrobeSpriteLink,
   type ReplyCheckupLink,
 } from "@marinara-engine/shared";
@@ -223,6 +226,7 @@ import type {
   MessageSelectionToggle,
   MessageWithSwipes,
   PeekPromptData,
+  PersonaInfo,
 } from "./chat-area.types";
 import { HomeCreditsModal } from "./HomeCreditsModal";
 import { ReplyCheckup } from "./ReplyCheckup";
@@ -491,6 +495,22 @@ function toCharacterMapValue(char: CharacterRow): CharacterMapValue {
   } catch {
     return { library: char.library, name: "Unknown", avatarUrl: char.avatarPath ?? null };
   }
+}
+
+/**
+ * The worn item's picture in place of the avatar (#10274), display only: the card keeps its avatar, so other chats
+ * and the library don't change. Expression sprites still win where they replace avatars.
+ */
+function withWardrobeAvatar<T extends { avatarUrl?: string | null; avatarCrop?: CharacterMapValue["avatarCrop"] }>(
+  value: T,
+  avatar: WardrobeAvatar | null,
+): T {
+  return avatar ? { ...value, avatarUrl: avatar.path, avatarCrop: avatar.crop } : value;
+}
+
+/** The persona's worn picture, marked so user messages show it over their frozen snapshot (#10274). */
+function personaWithWardrobeAvatar<T extends PersonaInfo>(info: T, avatar: WardrobeAvatar | null): T {
+  return avatar ? { ...withWardrobeAvatar(info, avatar), wardrobeAvatar: true } : info;
 }
 
 // [#3164] Value comparators so the characterMap memo can keep its previous
@@ -1478,7 +1498,8 @@ const LocalChatArea = memo(function LocalChatArea({
   const characterMap: CharacterMap = useMemo(() => {
     const map: CharacterMap = new Map();
     for (const char of chatCharacterRows) {
-      map.set(char.id, toCharacterMapValue(char));
+      const avatar = chatWardrobeAvatar(chat?.metadata, "character", char.id, cardWardrobe(char.data));
+      map.set(char.id, withWardrobeAvatar(toCharacterMapValue(char), avatar));
     }
     const convoMeta = parseChatMetadata(chat?.metadata);
     const archivedSnapshots = convoMeta.archivedCharacterSnapshots as Record<string, unknown> | undefined;
@@ -1626,7 +1647,7 @@ const LocalChatArea = memo(function LocalChatArea({
             extensions.conversationStatus === "offline"
               ? extensions.conversationStatus
               : undefined;
-          return {
+          const info = {
             id: row.id,
             source: "character" as const,
             library: row.library,
@@ -1651,6 +1672,10 @@ const LocalChatArea = memo(function LocalChatArea({
             conversationActivity:
               typeof extensions.conversationActivity === "string" ? extensions.conversationActivity : undefined,
           };
+          return personaWithWardrobeAvatar(
+            info,
+            chatWardrobeAvatar(chat.metadata, "character", row.id, extensions.wardrobe),
+          );
         } catch {
           return undefined;
         }
@@ -1659,43 +1684,38 @@ const LocalChatArea = memo(function LocalChatArea({
     }
     const persona = chatPersona;
     if (!persona) return undefined;
-    return {
-      id: persona.id,
-      source: "persona" as const,
-      library: personaCard?.library,
-      name: persona.name,
-      convoDisplayName: persona.convoDisplayName || undefined,
-      phoneticName: persona.phoneticName || undefined,
-      description: persona.description,
-      personality: persona.personality || undefined,
-      scenario: persona.scenario || undefined,
-      backstory: persona.backstory || undefined,
-      appearance: persona.appearance || undefined,
-      avatarUrl: persona.avatarPath || undefined,
-      avatarCrop: persona.avatarCrop ?? null,
-      combatIcon: parseCombatIconChoice(persona.personaStats?.combatIcon),
-      nameAliases: persona.nameAliases?.length ? persona.nameAliases : undefined,
-      nameColor: persona.nameColor || undefined,
-      dialogueColor: persona.dialogueColor || undefined,
-      boxColor: persona.boxColor || undefined,
-    };
+    return personaWithWardrobeAvatar(
+      {
+        id: persona.id,
+        source: "persona" as const,
+        library: personaCard?.library,
+        name: persona.name,
+        convoDisplayName: persona.convoDisplayName || undefined,
+        phoneticName: persona.phoneticName || undefined,
+        description: persona.description,
+        personality: persona.personality || undefined,
+        scenario: persona.scenario || undefined,
+        backstory: persona.backstory || undefined,
+        appearance: persona.appearance || undefined,
+        avatarUrl: persona.avatarPath || undefined,
+        avatarCrop: persona.avatarCrop ?? null,
+        combatIcon: parseCombatIconChoice(persona.personaStats?.combatIcon),
+        nameAliases: persona.nameAliases?.length ? persona.nameAliases : undefined,
+        nameColor: persona.nameColor || undefined,
+        dialogueColor: persona.dialogueColor || undefined,
+        boxColor: persona.boxColor || undefined,
+      },
+      chatWardrobeAvatar(chat?.metadata, "persona", persona.id, persona.wardrobe),
+    );
   }, [chat, chatPersona, identityCharacterRow, personaCard?.library]);
 
   // What each sprite owner wears in this chat (#10076), so the overlay shows that folder's sprites even before
   // the Expression Engine runs (and while a reply loads). Same rule as the server's Expression Engine list.
   const spriteWardrobeLinks = useMemo(() => {
     const links: Record<string, WardrobeSpriteLink> = {};
-    const wardrobeOf = (data: unknown) => {
-      try {
-        const parsed = typeof data === "string" ? JSON.parse(data) : data;
-        return (parsed as { extensions?: { wardrobe?: unknown } } | null)?.extensions?.wardrobe;
-      } catch {
-        return undefined;
-      }
-    };
     const metadata = chat?.metadata;
     for (const row of [...chatCharacterRows, ...(identityCharacterRow ? [identityCharacterRow] : [])]) {
-      const link = chatWardrobeSpriteLink(metadata, "character", row.id, wardrobeOf(row.data));
+      const link = chatWardrobeSpriteLink(metadata, "character", row.id, cardWardrobe(row.data));
       if (link) links[row.id] = link;
     }
     if (chatPersona) {

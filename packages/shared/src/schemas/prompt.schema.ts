@@ -108,6 +108,7 @@ export const markerTypeSchema = z.enum([
   "world_info_after",
   "dialogue_examples",
   "agent_data",
+  "current_wardrobe",
 ]);
 
 export const markerConfigSchema = z.object({

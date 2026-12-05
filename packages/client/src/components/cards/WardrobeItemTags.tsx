@@ -5,8 +5,9 @@
  * other wardrobe items only.
  * On an outfit a tag can also be a keyword (#10176): clicking the chip toggles it, and a keyword chip takes the selected
  * chip style (`mari-chrome-control--selected`, as on the Add button) with a key icon. The help text says so.
+ * The whole chip is the toggle, on folded and open items alike (#10286); only the open item's remove button sits apart.
  */
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { KeyRound, Tag, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { normalizeWardrobeTags, WARDROBE_TAG_MAX, WARDROBE_TAGS_MAX } from "@marinara-engine/shared";
@@ -35,28 +36,116 @@ function TagIcon({ keyword }: { keyword: boolean }) {
   return keyword ? <KeyRound size="0.625rem" aria-hidden /> : <Tag size="0.625rem" aria-hidden />;
 }
 
-/** The chips shown on a folded item, so a long wardrobe can be scanned by tag; keywords glow here too. */
-export function WardrobeItemTagChips({ tags, triggerTags }: { tags: string[]; triggerTags?: string[] }) {
+/** The keyword list with `tag` switched on or off. */
+function toggledKeyword(triggerTags: string[] | undefined, tag: string, keyword: boolean): string[] {
+  return keyword
+    ? (triggerTags ?? []).filter((entry) => entry.toLocaleLowerCase() !== tag.toLocaleLowerCase())
+    : [...(triggerTags ?? []), tag];
+}
+
+/**
+ * One tag chip. With `onTriggerChange` the chip itself is the keyword toggle, edge to edge (the press animation
+ * already played on the whole chip while only its icon and word took the click, #10286), with no text selection on
+ * quick clicks. `onRemove` adds the remove button at the chip's end, outside the toggle.
+ */
+function WardrobeTagChip({
+  tag,
+  triggerTags,
+  onTriggerChange,
+  onRemove,
+}: {
+  tag: string;
+  triggerTags?: string[];
+  onTriggerChange?: (triggerTags: string[]) => void;
+  onRemove?: () => void;
+}) {
   const { t } = useTranslation();
-  if (tags.length === 0) return null;
+  const keyword = isKeyword(triggerTags, tag);
+  const label = t(keyword ? "ui.cards.wardrobe.tagsKeywordOn" : "ui.cards.wardrobe.tagsKeywordOff", { tag });
+  const chip = cn(
+    "mari-chrome-control mari-chrome-control--compact select-none",
+    keyword && "mari-chrome-control--selected",
+  );
+  const content = (
+    <>
+      <TagIcon keyword={keyword} />
+      {tag}
+      {keyword && !onTriggerChange && <span className="sr-only">{t("ui.cards.wardrobe.tagsKeywordStatus")}</span>}
+    </>
+  );
+  // Inside the split chip below, the chip has no padding, so the × needs no negative margins to reach its edge.
+  const removeButton = (split: boolean) => (
+    <button
+      type="button"
+      onClick={onRemove}
+      className={cn(
+        "self-stretch rounded-r-[0.625rem] py-1 pr-2 pl-1 transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]",
+        !split && "-my-1 -mr-2.5",
+      )}
+      title={t("ui.cards.wardrobe.tagsRemove", { tag })}
+      aria-label={t("ui.cards.wardrobe.tagsRemove", { tag })}
+    >
+      <X size="0.625rem" aria-hidden />
+    </button>
+  );
+  const remove = onRemove && removeButton(false);
+  if (!onTriggerChange) {
+    return (
+      <span className={chip}>
+        {content}
+        {remove}
+      </span>
+    );
+  }
+  const toggle = () => onTriggerChange(toggledKeyword(triggerTags, tag, keyword));
+  if (!onRemove) {
+    return (
+      <button type="button" onClick={toggle} aria-pressed={keyword} title={label} aria-label={label} className={chip}>
+        {content}
+      </button>
+    );
+  }
+  // The toggle fills the chip up to the remove button, its padding included. `!`: the chip's padding and gap come from
+  // unlayered CSS, which beats plain Tailwind utilities.
   return (
-    <div className="flex flex-wrap gap-1.5 pl-[2.875rem]">
-      {tags.map((tag) => {
-        const keyword = isKeyword(triggerTags, tag);
-        return (
-          <span
-            key={tag}
-            className={cn(
-              "mari-chrome-control mari-chrome-control--compact",
-              keyword && "mari-chrome-control--selected",
-            )}
-          >
-            <TagIcon keyword={keyword} />
-            {tag}
-            {keyword && <span className="sr-only">{t("ui.cards.wardrobe.tagsKeywordStatus")}</span>}
-          </span>
-        );
-      })}
+    <span className={cn(chip, "gap-0! p-0!")}>
+      <button
+        type="button"
+        onClick={toggle}
+        aria-pressed={keyword}
+        title={label}
+        aria-label={label}
+        className="inline-flex items-center gap-1 self-stretch rounded-l-[0.625rem] py-1 pr-1 pl-2.5"
+      >
+        {content}
+      </button>
+      {removeButton(true)}
+    </span>
+  );
+}
+
+/**
+ * A folded item's tags, toggled as keywords right there when `onTriggerChange` is passed (#10286). `leading` goes
+ * first (the kind badge, which leaves the row on phones, #10274); with no tags the line shows only on phones.
+ */
+export function WardrobeItemTagChips({
+  tags,
+  triggerTags,
+  onTriggerChange,
+  leading,
+}: {
+  tags: string[];
+  triggerTags?: string[];
+  onTriggerChange?: (triggerTags: string[]) => void;
+  leading?: ReactNode;
+}) {
+  if (tags.length === 0 && !leading) return null;
+  return (
+    <div className={cn("flex flex-wrap gap-1.5 sm:pl-[5.25rem]", tags.length === 0 && "sm:hidden")}>
+      {leading}
+      {tags.map((tag) => (
+        <WardrobeTagChip key={tag} tag={tag} triggerTags={triggerTags} onTriggerChange={onTriggerChange} />
+      ))}
     </div>
   );
 }
@@ -122,61 +211,15 @@ export function WardrobeItemTags({
         <div className="min-w-0 flex-1 space-y-1.5">
           {tags.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
-              {tags.map((tag) => {
-                const keyword = isKeyword(triggerTags, tag);
-                return (
-                  <span
-                    key={tag}
-                    className={cn(
-                      "mari-chrome-control mari-chrome-control--compact",
-                      keyword && "mari-chrome-control--selected",
-                    )}
-                  >
-                    {onTriggerChange ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onTriggerChange(
-                            keyword
-                              ? (triggerTags ?? []).filter(
-                                  (entry) => entry.toLocaleLowerCase() !== tag.toLocaleLowerCase(),
-                                )
-                              : [...(triggerTags ?? []), tag],
-                          )
-                        }
-                        aria-pressed={keyword}
-                        title={t(keyword ? "ui.cards.wardrobe.tagsKeywordOn" : "ui.cards.wardrobe.tagsKeywordOff", {
-                          tag,
-                        })}
-                        aria-label={t(
-                          keyword ? "ui.cards.wardrobe.tagsKeywordOn" : "ui.cards.wardrobe.tagsKeywordOff",
-                          {
-                            tag,
-                          },
-                        )}
-                        className="inline-flex items-center gap-1"
-                      >
-                        <TagIcon keyword={keyword} />
-                        {tag}
-                      </button>
-                    ) : (
-                      <>
-                        <Tag size="0.625rem" aria-hidden />
-                        {tag}
-                      </>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => onChange(tags.filter((entry) => entry !== tag))}
-                      className="ml-0.5 rounded-full p-0.5 transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
-                      title={t("ui.cards.wardrobe.tagsRemove", { tag })}
-                      aria-label={t("ui.cards.wardrobe.tagsRemove", { tag })}
-                    >
-                      <X size="0.625rem" aria-hidden />
-                    </button>
-                  </span>
-                );
-              })}
+              {tags.map((tag) => (
+                <WardrobeTagChip
+                  key={tag}
+                  tag={tag}
+                  triggerTags={triggerTags}
+                  onTriggerChange={onTriggerChange}
+                  onRemove={() => onChange(tags.filter((entry) => entry !== tag))}
+                />
+              ))}
             </div>
           )}
           <div className="flex gap-1.5">

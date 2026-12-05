@@ -193,6 +193,8 @@ const MARKER_LABELS: Record<MarkerType, string> = {
   world_info_after: "Lorebook Marker (After)",
   dialogue_examples: "Dialogue Examples",
   agent_data: "Agent Data",
+  // A locale key: `markerLabel` shows it through `localizeUi`.
+  current_wardrobe: "ui.presets.sectionstab.currentWardrobe",
 };
 
 function lorebookWarningDismissalKey(presetId: string) {
@@ -2160,6 +2162,7 @@ function SectionsTab({
       return localizeUi("ui.presets.sectionstab.recalledScenes");
     if (type === "memory_recall") return localizeUi("ui.presets.sectionstab.memoryRecall");
     if (type === "recent_history") return localizeUi("ui.presets.sectionstab.recentHistory");
+    if (type === "current_wardrobe") return localizeUi("ui.presets.sectionstab.currentWardrobe");
     return MARKER_LABELS[type];
   };
 
@@ -3264,7 +3267,9 @@ function SectionsTab({
                                     ? localizeUi("ui.presets.sectionstab.idMacroCardsDescription")
                                     : mc.type === "current_scene_summary"
                                       ? localizeUi("ui.presets.sectionstab.currentSceneSummaryDescription")
-                                      : mc.type === "recalled_scenes" || mc.type === "recalled_messages"
+                                      : mc.type === "current_wardrobe"
+                                        ? localizeUi("ui.presets.sectionstab.currentWardrobeDescription")
+                                        : mc.type === "recalled_scenes" || mc.type === "recalled_messages"
                                         ? localizeUi("ui.presets.sectionstab.recalledScenesDescription")
                                         : mc.type === "memory_recall"
                                           ? localizeUi("ui.presets.sectionstab.memoryRecallDescription")

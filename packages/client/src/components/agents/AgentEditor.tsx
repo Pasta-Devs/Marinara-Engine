@@ -742,6 +742,7 @@ export function AgentEditor() {
   const { t: localizeUi } = useUiTranslation();
   const agentDetailId = useUIStore((s) => s.agentDetailId);
   const closeAgentDetail = useUIStore((s) => s.closeAgentDetail);
+  const openModal = useUIStore((s) => s.openModal);
 
   const { data: agentConfigs, refetch: refetchAgentConfigs } = useAgentConfigs();
   const { data: connections } = useConnections();
@@ -812,11 +813,15 @@ export function AgentEditor() {
   // Downloaded agents show their store logo and banner, like their Organizer page.
   const { data: capabilityAgents } = useCapabilityAgentRegistry();
   const capabilityCatalog = useCapabilityCatalog();
-  const storeEntry = useMemo(() => {
+  const packageId = useMemo(() => {
+    if (isCustomAgent || isNewCustomAgent) return undefined;
     const type = dbConfig?.type ?? builtIn?.id ?? agentDetailId;
-    const packageId = capabilityAgents?.find((agent) => agent.id === type)?.packageId;
-    return packageId ? capabilityCatalog.data?.packages.find((entry) => entry.manifest.id === packageId) : undefined;
-  }, [agentDetailId, builtIn, capabilityAgents, capabilityCatalog.data, dbConfig]);
+    return capabilityAgents?.find((agent) => agent.id === type)?.packageId;
+  }, [agentDetailId, builtIn, capabilityAgents, dbConfig, isCustomAgent, isNewCustomAgent]);
+  const storeEntry = useMemo(
+    () => (packageId ? capabilityCatalog.data?.packages.find((entry) => entry.manifest.id === packageId) : undefined),
+    [capabilityCatalog.data, packageId],
+  );
   const hasBanner = Boolean(storeEntry?.store?.bannerSmallUrl ?? storeEntry?.store?.bannerUrl);
   const customRunIntervalMeta =
     isCustomAgent || isNewCustomAgent
@@ -2916,6 +2921,23 @@ export function AgentEditor() {
             save={{ dirty: dirty || isNewCustomAgent, saving: isPending, error: !!saveError, onSave: handleSave }}
             actions={
               <>
+                {packageId && (
+                  <button
+                    type="button"
+                    className="ov-edbtn"
+                    onClick={() =>
+                      openModal("docs-viewer", {
+                        packageId,
+                        packageName: storeEntry?.manifest.name ?? builtIn?.name ?? (localName.trim() || packageId),
+                      })
+                    }
+                    title={localizeUi("ui.agents.agentcatalogview.readHowThisAgentWorks")}
+                    aria-label={localizeUi("ui.agents.agentcatalogview.readHowThisAgentWorks")}
+                  >
+                    <BookOpen size={13} aria-hidden="true" />
+                    {localizeUi("ui.agents.agenteditor.guide")}
+                  </button>
+                )}
                 <button type="button" className="ov-edbtn" onClick={handleExportAgent}>
                   <Upload size={13} aria-hidden="true" />
                   {localizeUi("chat.advancedMemory.export")}

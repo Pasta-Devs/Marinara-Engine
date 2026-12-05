@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { PROFESSOR_MARI_ID, personaViewOfCard, type Character } from "@marinara-engine/shared";
+import { PROFESSOR_MARI_ID, personaViewOfCard, type CardLibrary, type Character } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
 import { flushEditorSave } from "../lib/editor-leave";
 import { useUIStore } from "../stores/ui.store";
@@ -10,8 +10,6 @@ import { characterKeys } from "./use-characters";
 
 // Move a card between Characters and Personas (#10015, D4c). The card keeps its id, so its chats, lorebooks and
 // voices follow it; the move refuses nothing it can't undo, so it asks no question and offers Undo instead.
-
-export type CardLibrary = "character" | "persona";
 
 export type MoveCardRequest = { id: string; name: string; from: CardLibrary };
 

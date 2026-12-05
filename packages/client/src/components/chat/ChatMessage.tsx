@@ -171,6 +171,7 @@ import {
 import { resolveMessageReasoningDisplay } from "../../lib/message-reasoning";
 import { CHARACTER_COLOR_CLASS, FALLBACK_DIALOGUE_CLASS } from "../../lib/chat-widget-colors";
 import type { CharacterMap, ExpressionAvatarResolver, MessageSelectionToggle, PersonaInfo } from "./chat-area.types";
+import { userMessageAvatar } from "./user-message-avatar";
 import {
   MESSAGE_SELECTION_CHECKBOX_CLASS,
   MESSAGE_SELECTION_CHECKBOX_SELECTED_CLASS,
@@ -3242,11 +3243,13 @@ export const ChatMessage = memo(function ChatMessage({
   // picture fills in, so the stock placeholder only shows when the persona really has none.
   const snapshotIsCurrentPersona = !!msgPersona && (!msgPersona.personaId || msgPersona.personaId === personaInfo?.id);
   const personaFallsBack = !!msgPersona && !msgPersona.avatarUrl && snapshotIsCurrentPersona;
-  const avatarUrl = isUser
-    ? msgPersona
-      ? (msgPersona.avatarUrl ?? (personaFallsBack ? (personaInfo?.avatarUrl ?? null) : null))
-      : (personaInfo?.avatarUrl ?? null)
-    : (resolvedCharacterInfo?.avatarUrl ?? null);
+  // The snapshot's picture, or the current persona's when the snapshot predates it or a worn wardrobe picture shows.
+  const userAvatar = isUser
+    ? personaFallsBack
+      ? { url: personaInfo?.avatarUrl ?? null, crop: personaInfo?.avatarCrop ?? null }
+      : userMessageAvatar(msgPersona, personaInfo)
+    : null;
+  const avatarUrl = userAvatar ? userAvatar.url : (resolvedCharacterInfo?.avatarUrl ?? null);
   const personaExpressionId =
     isUser && typeof msgPersona?.personaId === "string" ? msgPersona.personaId : personaInfo?.id;
   const expressionAvatarUrl =
@@ -3267,11 +3270,7 @@ export const ChatMessage = memo(function ChatMessage({
           : personaInfo?.nameColor,
       })
     : undefined;
-  const personaAvatarCrop = isUser
-    ? msgPersona && !personaFallsBack
-      ? (normalizeAvatarCrop(msgPersona.avatarCrop) ?? null)
-      : (personaInfo?.avatarCrop ?? null)
-    : null;
+  const personaAvatarCrop = userAvatar?.crop ?? null;
   const avatarCropStyle = expressionAvatarUrl
     ? {}
     : isUser
@@ -3402,10 +3401,17 @@ export const ChatMessage = memo(function ChatMessage({
         const expressionUrl = expressionAvatarResolver?.(message, id) ?? null;
         const url = expressionUrl ?? info?.avatarUrl ?? reference?.avatarUrl;
         if (!url) return null;
+        // The crop comes with its picture: a worn wardrobe picture (#10274) without a crop must not take the
+        // reference avatar's.
+        const crop = expressionUrl
+          ? null
+          : info?.avatarUrl
+            ? (info.avatarCrop ?? null)
+            : normalizeAvatarCrop(reference?.avatarCrop);
         return {
           id,
           url,
-          crop: expressionUrl ? null : (info?.avatarCrop ?? normalizeAvatarCrop(reference?.avatarCrop)),
+          crop,
           nameColor: info?.nameColor || fallbackPalette[index % fallbackPalette.length]!,
         };
       })

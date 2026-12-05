@@ -150,6 +150,12 @@ export interface LorebookEntryImage {
   caption: string;
   /** Wardrobe Outfit pictures (#10229): someone else wears the clothes, so NovelAI V5 gets only the outfit. */
   outfitOnly?: true;
+  /** Wardrobe pictures (#10274): stands in for the wearer's avatar in a chat that wears this item. */
+  asAvatar?: true;
+  /** The avatar crop of an `asAvatar` picture (#10274). */
+  avatarCrop?: AvatarCrop;
+  /** Wardrobe pictures (#10274): not sent to image generation as a reference. */
+  notReference?: true;
 }
 
 /**

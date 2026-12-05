@@ -404,6 +404,13 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     }
   });
 
+  // Any Current Wardrobe marker takes `<current_wardrobe>` from its default slot after the history: a visible one
+  // places it, and a hidden one (or one in a hidden group) leaves it out (#10283).
+  const hasCurrentWardrobeMarker = sectionOrder.some((sectionId) => {
+    const section = sectionMap.get(sectionId);
+    return section?.isMarker === "true" && markerTypeOf(section) === "current_wardrobe";
+  });
+
   // Inject choice variable values into variableValues
   // chatChoices is { variableName: value | value[] } — resolve and merge into variables so {{varName}} resolves
   for (const cb of input.choiceBlocks) {
@@ -722,6 +729,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     agentHistoryMessageId: input.agentHistoryMessageId,
     characterIds: input.characterIds,
     lorebookCharacterIds: input.lorebookCharacterIds,
+    wardrobeCharacterIds: input.groupCharacterIds ?? input.characterIds,
     personaId: input.personaId ?? null,
     personaName: input.personaName,
     personaDescription: input.personaDescription,
@@ -800,6 +808,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
   const usedImageOutlets = new Set<string>();
   let idMacroCardMarkerSection: ResolvedSection | null = null;
   let memoryRecallMarkerPlaced = false;
+  let currentWardrobeMarkerPlaced = false;
   const runtimeAgentTypesUsed = new Set<string>();
 
   for (const sectionId of sectionOrder) {
@@ -858,6 +867,12 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
         resolved,
       );
       continue;
+    }
+
+    // Current Wardrobe marker: only the first visible one holds the block.
+    if (section.isMarker === "true" && markerTypeOf(section) === "current_wardrobe") {
+      if (currentWardrobeMarkerPlaced) continue;
+      currentWardrobeMarkerPlaced = true;
     }
 
     // Outlet macros can appear before a lorebook marker, or without one. Scan
@@ -1039,7 +1054,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     input.onCharacterPostHistoryResolved,
     markerCtx.impersonatePublicFaces,
     cardTexts,
-    input.groupCharacterIds ?? input.characterIds,
+    hasCurrentWardrobeMarker ? null : (input.groupCharacterIds ?? input.characterIds),
     input.lorebookScanMessages ?? input.chatMessages,
   );
   if (characterAdvancedPromptEntries.length > 0) {
@@ -1376,7 +1391,8 @@ async function resolveSection(
         markerConfig.type === "agent_data" ||
         markerConfig.type === "world_info_before" ||
         markerConfig.type === "world_info_after" ||
-        markerConfig.type === "lorebook";
+        markerConfig.type === "lorebook" ||
+        markerConfig.type === "current_wardrobe";
       if (contentMacrosResolved) {
         macroOptions = undefined;
       }
