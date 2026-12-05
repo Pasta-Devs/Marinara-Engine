@@ -8,11 +8,11 @@ import { cardDraftOfRow, useCardEditorSession, type CardSaveOutcome } from "../.
 import { useCardWriteLock } from "../../hooks/use-card-write-lock";
 import { CardEditor } from "../cards/CardEditor";
 import { useWardrobeSpriteJumps } from "../cards/use-wardrobe-sprite-jumps";
-import { CardRpgFields, DEFAULT_RPG_STATS } from "../cards/CardRpgFields";
 import { CardConvoSection } from "../cards/CardConvoSection";
 import { CardDetailsSection } from "../cards/CardDetailsSection";
 import { CardMetadataSection } from "../cards/CardMetadataSection";
 import { CardStorySection } from "../cards/CardStorySection";
+import { CardStatsSection } from "../cards/CardStatsSection";
 import { VariableChip } from "../cards/VariableChip";
 // ──────────────────────────────────────────────
 // Character Editor — Full-page detail view
@@ -52,8 +52,6 @@ import { ONBOARDING_FIELD_COPY } from "./onboarding-field-copy";
 import { useUIStore } from "../../stores/ui.store";
 import { lorebookKeys, useLorebook, useUpdateLorebook } from "../../hooks/use-lorebooks";
 import { useConnections } from "../../hooks/use-connections";
-import { RulesetSheetsSection } from "../rulesets/RulesetSheetsSection";
-import { CharacterCombatIconSection } from "./GameModeIconSection";
 import { showChoiceDialog, showConfirmDialog } from "../../lib/app-dialogs";
 import { estimateCharacterCardTokens, formatEstimatedTokens } from "../../lib/character-token-count";
 import { dataImageUrlToFile } from "../../lib/data-image-file";
@@ -76,7 +74,6 @@ import {
   Trash2,
   Star,
   StarOff,
-  X,
   AlertTriangle,
   Upload,
   Plus,
@@ -134,7 +131,6 @@ import { api } from "../../lib/api-client";
 import { EntityAvatarLightbox } from "../ui/EntityAvatarLightbox";
 import { usePrepareAvatarEdit, type EntityEditableImage } from "../../hooks/use-entity-image-edit";
 import type { GalleryImageUploadMetadata } from "../../hooks/use-characters";
-import { StatIconPicker } from "../ui/StatIconPicker";
 import { MacroTextarea } from "../ui/MacroTextarea";
 import { Select } from "../ui/Select";
 import { useCharacterCardUpdate } from "./useCharacterCardUpdate";
@@ -156,7 +152,6 @@ import {
   getRelevantOnboardingVariables,
   hasOnboardingContent,
   MAX_CARD_VARIABLES,
-  normalizeRpgStatPools,
   ONBOARDING_MAX_QUESTIONS,
   ONBOARDING_PERSONA_FIELDS,
   ONBOARDING_PLAYER_VARIABLE,
@@ -175,22 +170,14 @@ import {
   type OnboardingCardFields,
   type OnboardingIssue,
   type OnboardingPersonaField,
-  type CharacterTrackerCustomFieldDefault,
   type ConvoBehaviorConfig,
   type RPGStatsConfig,
   PROFESSOR_MARI_ID,
 } from "@marinara-engine/shared";
 import { parseTrackerCardColorConfig } from "../../lib/tracker-card-colors";
-import { AVATAR_CROP_FIELD, cropAfterFailedUpload, trackerWithStatIcons } from "../cards/card-editor-fields";
-import {
-  getStatNameOccurrence,
-  remapStatIconAssignments,
-  resolveStatIconAssignment,
-  setStatIconAssignment,
-} from "../../lib/stat-icon-assignments";
+import { AVATAR_CROP_FIELD, cropAfterFailedUpload } from "../cards/card-editor-fields";
 import { useQuoteFormatter } from "../../hooks/use-quote-formatter";
 import { LorebookAssignmentSection } from "../lorebooks/LorebookAssignmentSection";
-import { ClassicCardSection } from "../overhaul/ClassicCardSection";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 
@@ -1728,13 +1715,14 @@ export function CharacterEditor() {
             )}
           </section>
           <section data-editor-section="stats">
-            <StatsTab
+            <CardStatsSection
               key={revertEpoch}
-              formData={formData}
+              library="character"
+              cardId={characterId}
+              data={formData}
               updateExtension={updateExtension}
               onDraftChange={markStagedInput}
               onDraftCommit={commitStagedInput}
-              characterId={characterId}
               avatarUrl={avatarPreview}
             />
           </section>
@@ -2923,205 +2911,6 @@ function AdvancedTab({
 }
 
 // ── Stats Tab ──
-
-function StatsTab({
-  formData,
-  updateExtension,
-  onDraftChange,
-  onDraftCommit,
-  characterId,
-  avatarUrl,
-}: {
-  formData: CharacterData;
-  updateExtension: (key: string, value: unknown) => void;
-  onDraftChange: () => void;
-  onDraftCommit: () => void;
-  characterId: string | null;
-  avatarUrl: string | null;
-}) {
-  const { t: localizeUi } = useUiTranslation();
-  const stats: RPGStatsConfig = (formData.extensions.rpgStats as RPGStatsConfig) ?? DEFAULT_RPG_STATS;
-  const pools = normalizeRpgStatPools(stats);
-  const trackerCustomFieldDefaults = Array.isArray(formData.extensions.trackerCustomFieldDefaults)
-    ? (formData.extensions.trackerCustomFieldDefaults as CharacterTrackerCustomFieldDefault[])
-    : [];
-  const trackerCardAppearance = parseTrackerCardColorConfig(formData.extensions.trackerCardColors);
-
-  const updateStatIcons = (statIcons: NonNullable<typeof trackerCardAppearance.statIcons>) => {
-    // Only the icons: the paint is saved in Tracker card settings and stays as stored.
-    updateExtension("trackerCardColors", trackerWithStatIcons(formData.extensions.trackerCardColors, statIcons, true));
-  };
-
-  const update = (patch: Partial<RPGStatsConfig>) => {
-    updateExtension("rpgStats", { ...stats, ...patch });
-  };
-
-  const updateTrackerCustomFieldDefault = (index: number, patch: Partial<CharacterTrackerCustomFieldDefault>) => {
-    updateExtension(
-      "trackerCustomFieldDefaults",
-      trackerCustomFieldDefaults.map((field, fieldIndex) => (fieldIndex === index ? { ...field, ...patch } : field)),
-    );
-  };
-
-  return (
-    <div className="mari-editor-stack">
-      <SettingsSwitch
-        label={<span className="font-medium">{localizeUi("ui.characters.statstab.enableRpgStats")}</span>}
-        description={localizeUi("ui.characters.statstab.statsWillBeInjectedIntoThePromptAndTracked")}
-        checked={stats.enabled}
-        onChange={(checked) => update({ enabled: checked })}
-        labelPosition="start"
-        className="justify-between rounded-xl border border-[var(--border)] bg-[var(--card)] p-4"
-        labelClassName="text-sm"
-      />
-
-      <div className="mari-editor-grid">
-        <div className="mari-editor-stack">
-          {stats.enabled && (
-            <CardRpgFields
-              attributes={stats.attributes}
-              pools={pools}
-              hp={stats.hp}
-              onChange={update}
-              poolNameMode="draft"
-              onDraftChange={onDraftChange}
-              onDraftCommit={onDraftCommit}
-              labels={{
-                pools: localizeUi("ui.characters.statstab.pools"),
-                attributes: localizeUi("ui.characters.statstab.attributes"),
-                add: localizeUi("ui.characters.metadatatab.add"),
-                name: localizeUi("ui.characters.metadatatab.name"),
-                poolFallback: localizeUi("ui.characters.statstab.pool"),
-                removePoolFallback: localizeUi("ui.characters.statstab.pool_51a4b13"),
-                poolAria: {
-                  color: (value1) => localizeUi("ui.characters.statstab.value1Color", { value1 }),
-                  value: (value1) => localizeUi("ui.characters.statstab.value1Value", { value1 }),
-                  max: (value1) => localizeUi("ui.characters.statstab.value1Max", { value1 }),
-                  remove: (value1) => localizeUi("ui.characters.statstab.removeValue1", { value1 }),
-                },
-              }}
-              poolIcons={{
-                render: (pool, index) => (
-                  <StatIconPicker
-                    value={resolveStatIconAssignment(
-                      trackerCardAppearance.statIcons ?? [],
-                      pool.name,
-                      getStatNameOccurrence(pools, index),
-                    )}
-                    statName={pool.name}
-                    onSelect={(icon) =>
-                      updateStatIcons(
-                        setStatIconAssignment(
-                          trackerCardAppearance.statIcons ?? [],
-                          pool.name,
-                          getStatNameOccurrence(pools, index),
-                          icon ?? undefined,
-                        ),
-                      )
-                    }
-                  />
-                ),
-                onRemap: (previousPools, nextPools, mapIndex) =>
-                  updateStatIcons(
-                    remapStatIconAssignments(trackerCardAppearance.statIcons ?? [], previousPools, nextPools, mapIndex),
-                  ),
-              }}
-            />
-          )}
-
-          <CharacterCombatIconSection
-            characterId={characterId}
-            name={formData.name}
-            avatarUrl={avatarUrl}
-            value={formData.extensions.combatIcon}
-            onChange={(choice) => updateExtension("combatIcon", choice ?? null)}
-          />
-
-          {/* MRPG: the card's starting tree and strong and weak stats for MRPG games. */}
-          <ClassicCardSection
-            value={formData.extensions.classic}
-            onChange={(classic) => updateExtension("classic", classic)}
-            description={[formData.description, formData.personality].filter(Boolean).join(" ")}
-          />
-        </div>
-        <div className="mari-editor-stack">
-          <div className="mari-editor-card">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="mari-editor-card-title">{localizeUi("ui.characters.statstab.trackerCustomFields")}</h3>
-                <p className="mt-0.5 text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]">
-                  {localizeUi("ui.characters.statstab.trackerCustomFieldsDescription")}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  updateExtension("trackerCustomFieldDefaults", [
-                    ...trackerCustomFieldDefaults,
-                    { name: "", value: "" },
-                  ])
-                }
-                className="mari-chrome-accent-surface mari-accent-animated flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[0.6875rem] font-medium transition-colors"
-              >
-                <Plus size="0.75rem" />
-                {localizeUi("ui.characters.metadatatab.add")}
-              </button>
-            </div>
-
-            {trackerCustomFieldDefaults.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-[var(--border)] px-3 py-4 text-center text-xs text-[var(--muted-foreground)]">
-                {localizeUi("ui.characters.statstab.noTrackerCustomFields")}
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {trackerCustomFieldDefaults.map((field, index) => (
-                  <div
-                    key={index}
-                    className="grid gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto] sm:items-center"
-                  >
-                    <input
-                      value={field.name}
-                      onChange={(event) => updateTrackerCustomFieldDefault(index, { name: event.target.value })}
-                      className="min-w-0 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs font-medium"
-                      placeholder={localizeUi("ui.characters.statstab.trackerFieldName")}
-                      aria-label={localizeUi("ui.characters.statstab.trackerFieldName")}
-                    />
-                    <input
-                      value={field.value}
-                      onChange={(event) => updateTrackerCustomFieldDefault(index, { value: event.target.value })}
-                      className="min-w-0 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs"
-                      placeholder={localizeUi("ui.characters.statstab.initialValue")}
-                      aria-label={localizeUi("ui.characters.statstab.initialValue")}
-                    />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateExtension(
-                          "trackerCustomFieldDefaults",
-                          trackerCustomFieldDefaults.filter((_, fieldIndex) => fieldIndex !== index),
-                        )
-                      }
-                      className="rounded-lg p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
-                      title={localizeUi("ui.characters.statstab.removeTrackerField")}
-                      aria-label={localizeUi("ui.characters.statstab.removeTrackerField")}
-                    >
-                      <X size="0.75rem" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <RulesetSheetsSection
-            sheets={formData.extensions.rulesetSheets as Record<string, unknown> | undefined}
-            onChange={(sheets) => updateExtension("rulesetSheets", sheets)}
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function VoiceTab({
   characterId,

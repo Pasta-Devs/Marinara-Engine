@@ -1,21 +1,19 @@
-import { CardProseSectionHeader as SectionHeader } from "../cards/CardProse";
 import { CardImagesTab } from "../cards/CardImagesTab";
 import { CardGalleryTab } from "../cards/CardGalleryTab";
 import { CardSpritesTab } from "../cards/CardSpritesTab";
 import { CardCharacterSheetSection } from "../cards/CardCharacterSheet";
 import { CardVersionHistoryPanel } from "../cards/CardVersionHistoryPanel";
-import { ClassicCardSection } from "../overhaul/ClassicCardSection";
 import { cardDraftOfRow, useCardEditorSession, type CardEditorRow } from "../../hooks/use-card-editor-session";
 import { useCardWriteLock } from "../../hooks/use-card-write-lock";
 import { AVATAR_CROP_FIELD, cropAfterFailedUpload, type CardDraft } from "../cards/card-editor-fields";
 import { personaFormFromPersona, personaOfCard, withPersonaField, type PersonaFormData } from "./persona-card-view";
 import { CardEditor } from "../cards/CardEditor";
 import { useWardrobeSpriteJumps } from "../cards/use-wardrobe-sprite-jumps";
-import { CardRpgFields, DEFAULT_RPG_STATS } from "../cards/CardRpgFields";
 import { CardConvoSection } from "../cards/CardConvoSection";
 import { CardDetailsSection } from "../cards/CardDetailsSection";
 import { CardMetadataSection } from "../cards/CardMetadataSection";
 import { CardStorySection } from "../cards/CardStorySection";
+import { CardStatsSection } from "../cards/CardStatsSection";
 // ──────────────────────────────────────────────
 // Persona Editor — Full-page detail view
 // Replaces the chat area when editing a persona.
@@ -51,8 +49,6 @@ import {
   Swords,
   Info,
   Trash2,
-  Plus,
-  X,
   Upload,
   Copy,
   UserPlus,
@@ -62,25 +58,16 @@ import {
   Hash,
 } from "lucide-react";
 import { estimatePersonaTokens } from "@marinara-engine/shared";
-import { cardFromPersona, defaultPersonaBars, independentCardFields } from "@marinara-engine/shared";
+import { cardFromPersona, independentCardFields } from "@marinara-engine/shared";
 import { cn, generateClientId, getAvatarCropStyle } from "../../lib/utils";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { dataImageUrlToFile } from "../../lib/data-image-file";
 import type { ContextMenuItem } from "../ui/ContextMenu";
-import { RulesetSheetsSection } from "../rulesets/RulesetSheetsSection";
-import { PersonaCombatIconSection } from "../characters/GameModeIconSection";
-import { StatIconPicker } from "../ui/StatIconPicker";
 import { api, formatFirstApiValidationIssue } from "../../lib/api-client";
 import { EntityAvatarLightbox } from "../ui/EntityAvatarLightbox";
 import { usePrepareAvatarEdit, type EntityEditableImage } from "../../hooks/use-entity-image-edit";
 import type { GalleryImageUploadMetadata } from "../../hooks/use-characters";
 import { serializeTrackerCardColorConfig } from "../../lib/tracker-card-colors";
-import {
-  getStatNameOccurrence,
-  remapStatIconAssignments,
-  resolveStatIconAssignment,
-  setStatIconAssignment,
-} from "../../lib/stat-icon-assignments";
 import { useCharacterSprites } from "../../hooks/use-characters";
 import { AvatarGenerationModal, type GalleryCreateResult } from "../ui/AvatarGenerationModal";
 import { galleryCreateSeeds, saveGalleryCreation } from "../../lib/gallery-create-save";
@@ -96,21 +83,11 @@ import { useEditorSaveState } from "../../hooks/use-editor-save-state";
 import { useMoveCard } from "../../hooks/use-move-card";
 import { LazyEditorSection } from "../ui/LazyEditorSection";
 import { leaveWithoutSaving } from "../../lib/editor-leave";
-import { SettingsSwitch } from "../panels/settings/SettingControls";
-import {
-  normalizeRpgStatPools,
-  type CharacterData,
-  type PersonaCardSnapshot,
-  type PersonaStatBar,
-  type PersonaStatsConfig,
-  type RPGStatsConfig,
-  type TrackerCardColorConfig,
-} from "@marinara-engine/shared";
+import { type CharacterData, type PersonaCardSnapshot } from "@marinara-engine/shared";
 import { useQuoteFormatter } from "../../hooks/use-quote-formatter";
 import { LorebookAssignmentSection } from "../lorebooks/LorebookAssignmentSection";
 import { formatEstimatedTokens } from "../../lib/character-token-count";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { ColorField } from "../ui/ColorPicker";
 
 // ── Tabs ──
 // One section at a time, grouped like the Character editor. Old ids such as `sprites` and `gallery` are
@@ -177,12 +154,6 @@ type TabId = (typeof TABS)[number]["id"];
 
 const PERSONA_LOREBOOK_HELP =
   "Attach lorebook/world-info entries to this persona. Entries can be used as extra context when your persona needs private background, abilities, or relationships.";
-
-const PERSONA_STATS_HELP =
-  "Status bars represent your persona's physical and mental state, such as hunger, energy, or mood. The Persona Stats agent adjusts values realistically based on what happens in the narrative. Bars are displayed in the HUD widget during chat with color-coded gradients. Values set here serve as the initial defaults for new conversations.";
-
-const PERSONA_RPG_ATTRIBUTES_HELP =
-  "HP is injected into the prompt so the AI knows your persona's current health. Attributes are custom stats, like STR or DEX, that define your persona's capabilities. The Character Tracker agent can adjust values based on combat, healing, and narrative events. Values set here serve as the initial/default state for new conversations.";
 
 const PERSONA_QUOTE_FIELD_KEYS = new Set<string>([
   "description",
@@ -1276,10 +1247,11 @@ export function PersonaEditor() {
           {personaId && <PersonaLorebookTab personaId={personaId} personaName={formData.name} />}
         </LazyEditorSection>
         <section data-editor-section="stats">
-          <PersonaStatsTab
-            formData={formData}
-            updateField={updateField}
-            personaId={personaId}
+          <CardStatsSection
+            library="persona"
+            cardId={personaId}
+            data={card.draft.data}
+            updateExtension={updateCardExtension}
             avatarUrl={avatarPreview}
           />
         </section>
@@ -1307,243 +1279,6 @@ export function PersonaEditor() {
           />
         </section>
       </CardEditor>
-    </div>
-  );
-}
-
-// ── Persona Stats Tab ──
-
-// The tab's view of a persona without stats (the RPG stats show their own defaults, unsaved).
-const DEFAULT_PERSONA_STATS: PersonaStatsConfig = {
-  enabled: false,
-  bars: defaultPersonaBars(),
-};
-
-function PersonaStatsTab({
-  formData,
-  updateField,
-  personaId,
-  avatarUrl,
-}: {
-  formData: PersonaFormData;
-  updateField: <K extends keyof PersonaFormData>(key: K, value: PersonaFormData[K]) => void;
-  personaId: string | null;
-  avatarUrl: string | null;
-}) {
-  const { t: localizeUi } = useUiTranslation();
-  // Form state keeps personaStats decoded (hydrated from the projected Persona);
-  // serialization happens only at the save/snapshot boundaries.
-  const parsed = formData.personaStats ?? DEFAULT_PERSONA_STATS;
-
-  const save = (next: PersonaStatsConfig) => {
-    updateField("personaStats", next);
-  };
-
-  const updateStatIcons = (statIcons: NonNullable<TrackerCardColorConfig["statIcons"]>) => {
-    updateField("trackerCardColors", { ...formData.trackerCardColors, statIcons });
-  };
-
-  const updateBar = <K extends keyof PersonaStatBar>(index: number, field: K, value: PersonaStatBar[K]) => {
-    const next = [...parsed.bars];
-    next[index] = { ...next[index], [field]: value };
-    if (field === "name" && value !== parsed.bars[index]?.name) {
-      updateStatIcons(
-        remapStatIconAssignments(
-          formData.trackerCardColors.statIcons ?? [],
-          parsed.bars,
-          next,
-          (nextIndex) => nextIndex,
-        ),
-      );
-    }
-    save({ ...parsed, bars: next });
-  };
-
-  const addBar = () => {
-    save({
-      ...parsed,
-      bars: [...parsed.bars, { name: "New Stat", value: 100, max: 100, color: "#38bdf8" }],
-    });
-  };
-
-  const removeBar = (index: number) => {
-    const nextBars = parsed.bars.filter((_, i) => i !== index);
-    updateStatIcons(
-      remapStatIconAssignments(formData.trackerCardColors.statIcons ?? [], parsed.bars, nextBars, (nextIndex) =>
-        nextIndex < index ? nextIndex : nextIndex + 1,
-      ),
-    );
-    save({ ...parsed, bars: nextBars });
-  };
-
-  // RPG Attributes helpers
-  const rpgStats: RPGStatsConfig = parsed.rpgStats ?? DEFAULT_RPG_STATS;
-  const rpgPools = normalizeRpgStatPools(rpgStats);
-
-  const updateRpg = (patch: Partial<RPGStatsConfig>) => {
-    save({ ...parsed, rpgStats: { ...rpgStats, ...patch } });
-  };
-
-  return (
-    <div className="space-y-6">
-      {/* MRPG: the persona's starting tree and strong and weak stats for MRPG games. */}
-      <ClassicCardSection
-        value={parsed.classic}
-        onChange={(classic) => {
-          const { classic: _old, ...rest } = parsed;
-          save(classic ? { ...rest, classic } : rest);
-        }}
-        description={formData.description ?? ""}
-      />
-      <SectionHeader
-        title={localizeUi("ui.personas.personastatstab.personaStatusBars")}
-        subtitle={localizeUi("ui.personas.personastatstab.trackYourPersonaSPhysicalAndMentalNeedsThese")}
-        helpText={PERSONA_STATS_HELP}
-      />
-
-      <SettingsSwitch
-        label={<span className="font-medium">{localizeUi("ui.personas.personastatstab.enablePersonaStats")}</span>}
-        description={localizeUi("ui.personas.personastatstab.trackedByThePersonaStatsAgentStatsAppearIn")}
-        checked={parsed.enabled}
-        onChange={(checked) => save({ ...parsed, enabled: checked })}
-        labelPosition="start"
-        className="justify-between rounded-xl border border-[var(--border)] bg-[var(--card)] p-4"
-        labelClassName="text-sm"
-      />
-
-      {parsed.enabled && (
-        <>
-          {/* Stat bars */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold">{localizeUi("ui.personas.personastatstab.statusBars")}</h3>
-              <button
-                type="button"
-                onClick={addBar}
-                className="mari-chrome-accent-surface mari-accent-animated flex items-center gap-1 rounded-lg px-2.5 py-1 text-[0.6875rem] font-medium transition-colors"
-              >
-                <Plus size="0.75rem" />
-                {localizeUi("ui.personas.personastatstab.add")}
-              </button>
-            </div>
-
-            <div className="space-y-2">
-              {parsed.bars.map((bar, i) => (
-                <div key={i} className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 space-y-2">
-                  <div className="flex items-center gap-2">
-                    <ColorField value={bar.color} onChange={(color) => updateBar(i, "color", color)} label={bar.name} />
-                    <StatIconPicker
-                      value={resolveStatIconAssignment(
-                        formData.trackerCardColors.statIcons ?? [],
-                        bar.name,
-                        getStatNameOccurrence(parsed.bars, i),
-                      )}
-                      statName={bar.name}
-                      onSelect={(icon) =>
-                        updateStatIcons(
-                          setStatIconAssignment(
-                            formData.trackerCardColors.statIcons ?? [],
-                            bar.name,
-                            getStatNameOccurrence(parsed.bars, i),
-                            icon ?? undefined,
-                          ),
-                        )
-                      }
-                    />
-                    <input
-                      value={bar.name}
-                      onChange={(e) => updateBar(i, "name", e.target.value)}
-                      className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs font-medium"
-                      placeholder={localizeUi("ui.personas.personastatstab.statName")}
-                    />
-                    <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                      {localizeUi("ui.personas.personastatstab.max")}
-                    </span>
-                    <input
-                      type="number"
-                      value={bar.max}
-                      onChange={(e) => updateBar(i, "max", parseInt(e.target.value) || 1)}
-                      className="w-14 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-center text-xs"
-                      min={1}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => removeBar(i)}
-                      className="rounded-lg p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
-                    >
-                      <X size="0.75rem" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </>
-      )}
-
-      {/* ── RPG Attributes ── */}
-      <div className="border-t border-[var(--border)] pt-6">
-        <SectionHeader
-          title={localizeUi("ui.personas.personastatstab.rpgAttributes")}
-          subtitle={localizeUi("ui.personas.personastatstab.defineYourPersonaSRpgStatsStrDexEtc")}
-          helpText={PERSONA_RPG_ATTRIBUTES_HELP}
-        />
-
-        <SettingsSwitch
-          label={<span className="font-medium">{localizeUi("ui.personas.personastatstab.enableRpgAttributes")}</span>}
-          description={localizeUi("ui.personas.personastatstab.attributesAreInjectedIntoThePromptAndTrackedVia")}
-          checked={rpgStats.enabled}
-          onChange={(checked) => updateRpg({ enabled: checked })}
-          labelPosition="start"
-          className="justify-between rounded-xl border border-[var(--border)] bg-[var(--card)] p-4"
-          labelClassName="text-sm"
-        />
-
-        {rpgStats.enabled && (
-          <CardRpgFields
-            attributes={rpgStats.attributes}
-            pools={rpgPools}
-            hp={rpgStats.hp}
-            onChange={updateRpg}
-            poolNameMode="live"
-            poolsClassName="mt-4 space-y-3"
-            attributesClassName="mt-4 space-y-3"
-            labels={{
-              pools: localizeUi("ui.personas.personastatstab.pools"),
-              attributes: localizeUi("ui.personas.personastatstab.attributes"),
-              add: localizeUi("ui.personas.personastatstab.add"),
-              name: localizeUi("ui.personas.personastatstab.name"),
-              poolFallback: localizeUi("ui.personas.personastatstab.pool"),
-              removePoolFallback: localizeUi("ui.personas.personastatstab.pool_51a4b13"),
-              poolAria: {
-                color: (value1) => localizeUi("ui.personas.personastatstab.value1Color", { value1 }),
-                value: (value1) => localizeUi("ui.personas.personastatstab.value1Value", { value1 }),
-                max: (value1) => localizeUi("ui.personas.personastatstab.value1Max", { value1 }),
-                remove: (value1) => localizeUi("ui.personas.personastatstab.removeValue1", { value1 }),
-              },
-            }}
-          />
-        )}
-      </div>
-
-      <PersonaCombatIconSection
-        personaId={personaId}
-        name={formData.name}
-        avatarUrl={avatarUrl}
-        value={parsed.combatIcon}
-        onChange={(combatIcon) => {
-          const { combatIcon: _previous, ...rest } = parsed;
-          save(combatIcon ? { ...rest, combatIcon } : rest);
-        }}
-      />
-
-      <RulesetSheetsSection
-        sheets={parsed.rulesetSheets}
-        onChange={(rulesetSheets) => {
-          const { rulesetSheets: _previous, ...rest } = parsed;
-          save(rulesetSheets ? { ...rest, rulesetSheets } : rest);
-        }}
-      />
     </div>
   );
 }
