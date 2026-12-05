@@ -4717,7 +4717,11 @@ export async function chatsRoutes(app: FastifyInstance) {
               const alreadyInPrompt = (text: string) =>
                 !!text.trim() && allContent.includes(text.split("\n")[0]!.trim().slice(0, 80));
               const personaPublicFace = sendsPersonaPublicFace(chatMode, chatMeta, { impersonate: false })
-                ? resolvePromptMacros(personaFields.publicFace ?? "").trim()
+                ? resolveMacros(personaFields.publicFace ?? "", {
+                    ...promptMacroContext,
+                    variables: assembled.macroVariables,
+                    agentData: assembled.macroAgentData,
+                  }).trim()
                 : "";
               if (personaPublicFace) {
                 if (!alreadyInPrompt(personaPublicFace))

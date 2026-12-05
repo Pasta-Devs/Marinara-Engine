@@ -314,36 +314,68 @@ try {
       markerConfig: { type },
     });
   }
-  for (const [presetId, label] of [
-    [preset.id, "Persona marker"],
-    [bare.id, "Peek's persona fallback"],
-  ] as const) {
-    const peekChat = await chats.create({
-      name: "Peek faces",
+  // A fresh Roleplay chat, so chat variables start empty.
+  const faceChat = async (presetId: string, personaId: string, personaPublicFaceEnabled: boolean) => {
+    const created = await chats.create({
+      name: "Persona faces",
       mode: "roleplay",
       characterIds: [alice.id],
       connectionId: connection.id,
       promptPresetId: presetId,
-      personaId: ivy.id,
+      personaId,
     });
-    assert(peekChat);
-    await chats.patchMetadata(peekChat.id, {
+    assert(created);
+    await chats.patchMetadata(created.id, {
       enableAgents: false,
       enableTools: false,
       enableMemoryRecall: false,
-      personaPublicFaceEnabled: true,
+      personaPublicFaceEnabled,
     });
-    await chats.createMessage({
-      chatId: peekChat.id,
-      role: "assistant",
-      characterId: alice.id,
-      content: "Welcome in.",
-    });
-    const peek = await app.inject({ method: "POST", url: `/api/chats/${peekChat.id}/peek-prompt`, payload: {} });
+    await chats.createMessage({ chatId: created.id, role: "assistant", characterId: alice.id, content: "Welcome in." });
+    return created.id;
+  };
+  const peekPrompt = async (chatId: string, label: string) => {
+    const peek = await app.inject({ method: "POST", url: `/api/chats/${chatId}/peek-prompt`, payload: {} });
     assert.equal(peek.statusCode, 200, peek.body);
     assert.equal(peek.json().source, "live_preview", `Peek Prompt, ${label}: a live preview`);
-    assertPersonaFace(JSON.stringify(peek.json().messages), `Peek Prompt, ${label}`);
+    return JSON.stringify(peek.json().messages);
+  };
+  for (const [presetId, label] of [
+    [preset.id, "Persona marker"],
+    [bare.id, "Peek's persona fallback"],
+  ] as const) {
+    assertPersonaFace(await peekPrompt(await faceChat(presetId, ivy.id, true), label), `Peek Prompt, ${label}`);
   }
+
+  // A Public Face's macros run before the preset assembles only on turns that send it. Peek's own fallback resolves
+  // the face with the preset's own variables.
+  const varIvy = await characters.createPersona({
+    persona: { name: "Ivy", ...ivyFields, publicFace: "{{setvar::faceVar::FACE_SET}}IVY_FACE: {{presetVar}}" },
+  });
+  assert(varIvy);
+  await presets.createSection({
+    presetId: preset.id,
+    identifier: "variables",
+    name: "variables",
+    content: "FACE_VAR=[{{getvar::faceVar}}]",
+  });
+  await presets.update(bare.id, { variableValues: { presetVar: "PRESET_SET" } });
+  const offChatId = await faceChat(preset.id, varIvy.id, false);
+  const generateIn = async (chatId: string) => {
+    outputs = ["A reply."];
+    const response = await app.inject({ method: "POST", url: "/api/generate/", payload: { chatId } });
+    assert.equal(response.statusCode, 200, response.body);
+    return JSON.stringify(prompts.at(-1));
+  };
+  assert(
+    (await generateIn(offChatId)).includes("FACE_VAR=[]"),
+    "switch off: the unsent Public Face sets no variable before the preset reads it",
+  );
+  const presetVarPeek = await peekPrompt(await faceChat(bare.id, varIvy.id, true), "preset variables");
+  assert(
+    presetVarPeek.includes("IVY_FACE: PRESET_SET"),
+    "Peek's persona fallback resolves the Public Face with the preset's variables",
+  );
 
   // Game chats ignore the switch: the card's own post-history instructions still reach the Game Master, and the
   // saved replay does not claim Public Faces were sent.
