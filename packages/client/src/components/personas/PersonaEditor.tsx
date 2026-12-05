@@ -202,7 +202,18 @@ export function PersonaEditor() {
   // depends on a render having happened; the state is what re-renders the UI.
   // One card draft against the loaded card; the sections read the persona's flat form derived from it and write one
   // field at a time back to its card path. Dirty compares values, a save sends only the changed fields.
-  const card = useCardEditorSession({ id: personaId, row: rawCard });
+  const card = useCardEditorSession({
+    id: personaId,
+    row: rawCard,
+    // A refetch that changed a field the user also changed keeps the user's text, and says so, as for characters.
+    onConflict: (_conflicts, useServerValues) => {
+      toast.warning(localizeUi("ui.personas.personaeditor.changedElsewhereKeptYourEdits"), {
+        id: `persona-rebase-${personaId}`,
+        duration: 12_000,
+        action: { label: localizeUi("ui.personas.personaeditor.useTheNewVersion"), onClick: useServerValues },
+      });
+    },
+  });
   const formOf = useCallback(
     (draft: CardDraft | null) =>
       draft && personaId
@@ -875,6 +886,7 @@ export function PersonaEditor() {
     if (!fresh || fresh.id !== personaId || !isCurrentEditorSession(session)) return;
     const server = cardDraftOfRow(fresh);
     if (server) card.adoptServer(server);
+    toast.dismiss(`persona-rebase-${personaId}`);
     for (const [fieldId, text] of Object.entries(mine)) editPersonaField(fieldId, text);
   });
   useEffect(() => {
