@@ -119,10 +119,29 @@ assert.equal(
 );
 assert.deepEqual(currentWardrobeLines("Raven", picked), ['Raven is wearing the "Swimsuit" outfit: A black one-piece.']);
 assert.equal(wardrobeOutfitChoices(picked, 80).wornOutfitIsDefault, false);
-// Picking the default by hand with no Form is still the default (#10255): no reminder, the tracker sees the default.
+// Picking the default by name is a full outfit (#10286): the same Appearance line, plus its reminder, and the tracker
+// sees a pick, not the default.
 const pickedDefault = applyCardWardrobe(card, { outfitId: "casual" });
-assert.deepEqual(currentWardrobeLines("Raven", pickedDefault), []);
-assert.equal(wardrobeOutfitChoices(pickedDefault, 80).wornOutfitIsDefault, true);
+assert.equal(
+  (pickedDefault.extensions as Record<string, unknown>).appearance,
+  "Tall, dark hair.\n\nOutfit (Casual): Jeans and a hoodie.",
+);
+assert.deepEqual(currentWardrobeLines("Raven", pickedDefault), [
+  'Raven is wearing the "Casual" outfit: jeans, hoodie.',
+]);
+assert.equal(wardrobeOutfitChoices(pickedDefault, 80).wornOutfitIsDefault, false);
+assert.equal(resolveActiveWardrobe(card.extensions.wardrobe, { outfitId: "casual" }).outfitIsDefault, undefined);
+// It stays a pick under a Form without prose too, where the quiet default would also be worn.
+assert.deepEqual(
+  currentWardrobeLines(
+    "Raven",
+    applyCardWardrobe(
+      { ...card, extensions: { ...card.extensions, wardrobe: { items: bareFormItems } } },
+      { formId: "wolf", outfitId: "casual" },
+    ),
+  ),
+  ['Raven has taken the "Wolf" form.', 'Raven is wearing the "Casual" outfit: jeans, hoodie.'],
+);
 
 // An explicit "None" takes the default off too: the card as written (Ylli, 2026-12-03).
 const off = setChatWardrobePick({}, "character", "raven", "outfit", WARDROBE_OUTFIT_OFF);

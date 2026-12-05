@@ -193,8 +193,9 @@ export function resolveActiveWardrobe(wardrobe: unknown, pick: WardrobePick | nu
   const form = find(pick?.formId, "transformation");
   const fallback = wardrobeFormReplacesAppearance(form) ? null : (items.find((item) => item.default === true) ?? null);
   const picked = find(pick?.outfitId, "outfit");
-  // Picking the default by hand is still the default where it would be worn anyway: no reminder, no tracker change.
-  if (picked) return picked === fallback ? { form, outfit: picked, outfitIsDefault: true } : { form, outfit: picked };
+  // A pick is a full outfit, the default's own item included (#10286): it gets its reminder line and stays on under
+  // any Form. Only no pick wears the quiet default.
+  if (picked) return { form, outfit: picked };
   // Taken off in this chat: the card as written, the default too.
   if (pick?.outfitOff) return { form, outfit: null };
   return fallback ? { form, outfit: fallback, outfitIsDefault: true } : { form, outfit: null };
