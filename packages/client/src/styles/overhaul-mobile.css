@@ -1102,7 +1102,7 @@
     padding-left: 2rem;
   }
   :root[data-mari-large-text]
-    .ov-cs.ov-cs
+    .ov-cs.ov-cs.ov-cs.ov-cs.ov-cs.ov-cs
     .ovm-cs-row--inline
     .ovm-cs-row__control
     :is(button, select).mari-preset-native-select {
@@ -1753,16 +1753,25 @@
 .ovm-cs-row--inline .ovm-cs-row__control > * {
   min-width: 0;
 }
-.ov-cs.ov-cs .ovm-cs-row--inline .ovm-cs-row__control :is(button, select).mari-preset-native-select {
+/* Outranks Chat settings' "one dropdown look" padding, which matched the picker's ring class. */
+.ov-cs.ov-cs.ov-cs.ov-cs.ov-cs.ov-cs
+  .ovm-cs-row--inline
+  .ovm-cs-row__control
+  :is(button, select).mari-preset-native-select {
   min-height: 2.75rem;
-  padding: 0 0.25rem 0 0.5rem !important;
+  /* Ends flush like Connection's value above it, in the same size (Dec 5: the two chevrons did not line up). */
+  padding: 0 0 0 0.5rem !important;
   margin: -0.25rem 0;
   border: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
   color: var(--ov-muted);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   justify-content: flex-end;
+}
+/* The preset's art tile is plain like the model's icon beside Connection: no glow under it. */
+.ov-cs.ov-cs [data-chat-settings-preset-field] > button > :first-child:not(.flex-col) {
+  box-shadow: none;
 }
 [data-ovm-cs-view="all"] > [data-ovm-quick] {
   margin-top: 1px;

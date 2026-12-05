@@ -3,6 +3,7 @@ import {
   MAX_MANAGED_GENERATION_PARAMETER_DEFINITIONS,
 } from "../schemas/app-settings.schema.js";
 import type { ManagedGenerationParameterDefinition, ManagedGenerationParameterValueMap } from "../types/prompt.js";
+import { PROVIDERS } from "../constants/providers.js";
 import { isLocalServerAddress } from "./local-server-address.js";
 
 const RESERVED_REQUEST_KEYS = new Set(
@@ -119,9 +120,8 @@ const selfHosted = (
 
 /**
  * Samplers that servers you run yourself (llama.cpp, KoboldCpp, TabbyAPI, text-generation-webui, vLLM) take beside
- * the OpenAI ones. They show only for a server on this computer or network (or one marked "Treat as local/custom
- * endpoint"), never for a hosted service, and each is off
- * (not sent) until it is turned on. The English names are the fallback; the editor shows localized ones.
+ * the OpenAI ones. They show only for a server of your own (on this computer, your network or the internet), never
+ * for a known online service, and each is off (not sent) until it is turned on. The English names are the fallback; the editor shows localized ones.
  */
 export const SELF_HOSTED_PARAMETER_DEFINITIONS: readonly ManagedGenerationParameterDefinition[] = [
   selfHosted("repetition_penalty", "Repetition penalty", 1, 2, 0.01, 1.05),
@@ -139,21 +139,90 @@ export const SELF_HOSTED_PARAMETER_DEFINITIONS: readonly ManagedGenerationParame
 ];
 
 /**
- * Whether a connection gets the self-hosted samplers: a custom or OpenAI-compatible connection pointed at a server on
- * this computer or network, or marked "Treat as local/custom endpoint" (a server of your own somewhere else). A hosted
- * custom endpoint does not: its long list of samplers it mostly ignores hid the settings that matter (Dec 5).
+ * Online services that speak the OpenAI API but are not a server of your own: the built-in providers' addresses, the
+ * hosted services offered when adding a connection (LinkAPI, AI Horde, BeaverNet), and other common ones people enter
+ * as a custom address. A name matches itself and its subdomains.
+ * ponytail: a hand list; a hosted service missing here shows the samplers (each off until turned on), which is harmless.
+ */
+const HOSTED_API_HOSTS: readonly string[] = [
+  ...Object.values(PROVIDERS).flatMap((definition) => {
+    try {
+      return definition.defaultBaseUrl ? [new URL(definition.defaultBaseUrl).hostname.toLowerCase()] : [];
+    } catch {
+      return [];
+    }
+  }),
+  "openai.com",
+  "openai.azure.com",
+  "googleapis.com",
+  "linkapi.ai",
+  "aihorde.net",
+  "beaverai.org",
+  "together.xyz",
+  "together.ai",
+  "groq.com",
+  "fireworks.ai",
+  "chutes.ai",
+  "novita.ai",
+  "moonshot.ai",
+  "moonshot.cn",
+  "bigmodel.cn",
+  "siliconflow.cn",
+  "siliconflow.com",
+  "aliyuncs.com",
+  "perplexity.ai",
+  "cerebras.ai",
+  "hyperbolic.xyz",
+  "nvidia.com",
+  "github.ai",
+  "azure.com",
+  "deepinfra.com",
+  "featherless.ai",
+  "infermatic.ai",
+  "sambanova.ai",
+  "minimax.io",
+  "minimaxi.com",
+  "volces.com",
+  "electronhub.ai",
+  "electronhub.top",
+  "pollinations.ai",
+  "kluster.ai",
+  "nebius.com",
+  "studio.nebius.ai",
+  "lambda.ai",
+  "lambdalabs.com",
+  "requesty.ai",
+  "huggingface.co",
+];
+
+/** Whether an address belongs to one of the online services above. */
+function isHostedApiAddress(address: string | null | undefined): boolean {
+  const trimmed = address?.trim();
+  if (!trimmed) return false;
+  let host: string;
+  try {
+    host = new URL(trimmed.includes("://") ? trimmed : `https://${trimmed}`).hostname.toLowerCase().replace(/\.$/u, "");
+  } catch {
+    return false;
+  }
+  return HOSTED_API_HOSTS.some((hosted) => host === hosted || host.endsWith(`.${hosted}`));
+}
+
+/**
+ * Whether a connection gets the self-hosted samplers: a custom or OpenAI-compatible connection pointed at a server of
+ * your own, on this computer, your network or the internet (a rented GPU, a tunnel), or marked "Treat as local/custom
+ * endpoint". A known online service does not: its long list of samplers it mostly ignores hid the settings that
+ * matter (Dec 5). OpenAI with no address of its own is OpenAI's service.
  */
 export function takesSelfHostedParameters(connection: {
   provider?: string | null;
   baseUrl?: string | null;
   treatAsLocalEndpoint?: unknown;
 }): boolean {
-  return (
-    (connection.provider === "custom" || connection.provider === "openai") &&
-    (isLocalServerAddress(connection.baseUrl) ||
-      connection.treatAsLocalEndpoint === true ||
-      connection.treatAsLocalEndpoint === "true")
-  );
+  if (connection.provider !== "custom" && connection.provider !== "openai") return false;
+  if (connection.treatAsLocalEndpoint === true || connection.treatAsLocalEndpoint === "true") return true;
+  if (!connection.baseUrl?.trim()) return false;
+  return isLocalServerAddress(connection.baseUrl) || !isHostedApiAddress(connection.baseUrl);
 }
 
 /**

@@ -372,7 +372,7 @@ export function GenerationParametersFields({
       </p>
     ) : null;
   const { data: ownDefinitions = [] } = useCustomGenerationParameters();
-  // A server on this computer or network (or marked "Treat as local") also gets the self-hosted samplers, each off until turned on.
+  // A server of your own (not a known online service) also gets the self-hosted samplers, each off until turned on.
   const managedDefinitions = definitionsForConnection(
     ownDefinitions,
     !!provider && takesSelfHostedParameters({ provider, baseUrl, treatAsLocalEndpoint }),

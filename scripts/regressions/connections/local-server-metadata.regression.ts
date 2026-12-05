@@ -148,14 +148,24 @@ try {
 }
 
 // ── Built-in self-hosted samplers ──
-// A hosted custom endpoint no longer gets them (Dec 5): only a server on this computer or network, or one marked
-// "Treat as local/custom endpoint".
-assert.equal(takesSelfHostedParameters({ provider: "custom", baseUrl: "https://llm.example.com/v1" }), false);
+// Your own server anywhere gets them; a known online service does not (Dec 5).
+assert.equal(takesSelfHostedParameters({ provider: "custom", baseUrl: "https://llm.example.com/v1" }), true);
+assert.equal(takesSelfHostedParameters({ provider: "custom", baseUrl: "https://abc-5000.proxy.runpod.net/v1" }), true);
 assert.equal(takesSelfHostedParameters({ provider: "custom", baseUrl: "http://192.168.1.20:5001/v1" }), true);
+assert.equal(
+  takesSelfHostedParameters({ provider: "openai", baseUrl: "https://my-tunnel.trycloudflare.com/v1" }),
+  true,
+);
+assert.equal(takesSelfHostedParameters({ provider: "custom", baseUrl: "https://openrouter.ai/api/v1" }), false);
+assert.equal(takesSelfHostedParameters({ provider: "custom", baseUrl: "https://api.deepseek.com/v1" }), false);
+assert.equal(takesSelfHostedParameters({ provider: "custom", baseUrl: "https://llm.chutes.ai/v1" }), false);
+assert.equal(takesSelfHostedParameters({ provider: "custom", baseUrl: "https://linkapi.ai/v1" }), false);
+assert.equal(takesSelfHostedParameters({ provider: "custom", baseUrl: "" }), false);
+assert.equal(takesSelfHostedParameters({ provider: "openai", baseUrl: "" }), false);
 assert.equal(
   takesSelfHostedParameters({
     provider: "custom",
-    baseUrl: "https://llm.example.com/v1",
+    baseUrl: "https://api.deepseek.com/v1",
     treatAsLocalEndpoint: "true",
   }),
   true,

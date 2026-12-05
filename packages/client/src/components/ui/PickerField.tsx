@@ -208,7 +208,8 @@ export function PickerField({
             {selectedLabel}
           </span>
         )}
-        {inline ? (
+        {/* A field with art is drawn like the Connection field, chevron included (Dec 5). */}
+        {inline || triggerIcon ? (
           <ChevronDown
             size="0.875rem"
             aria-hidden="true"
