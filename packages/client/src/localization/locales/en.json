@@ -2240,6 +2240,7 @@
   "connections.builtinTts.voicesHint": "Characters can each have their own voice in their Voice settings. Mixes you save show up there too.",
   "connections.check.again": "Check again",
   "connections.check.blocked": "Marinara does not connect to this address from the server.",
+  "connections.check.blockedLocal": "Marinara blocks private network addresses by default. Set {{flag}}=true in the server .env or container environment to allow it.",
   "connections.check.busy": "The server is busy ({{status}}). Check again in a moment.",
   "connections.check.checking": "Checking…",
   "connections.check.keyRejected": "Key not accepted ({{status}}). Check that you copied all of it.",

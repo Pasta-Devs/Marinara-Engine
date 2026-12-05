@@ -1855,11 +1855,14 @@ export async function connectionsRoutes(app: FastifyInstance) {
       const cause = err instanceof Error ? err.cause : undefined;
       const code = isRecord(cause) && typeof cause.code === "string" ? cause.code : undefined;
       const detail = err instanceof Error ? err.message : "Unknown error";
+      const blocked = detail.startsWith("Refused to fetch");
+      const rawFlagName = blocked && err instanceof Error ? (err as { flagName?: unknown }).flagName : undefined;
+      const blockedFlag = typeof rawFlagName === "string" ? rawFlagName : undefined;
       return reply.status(502).send({
         error: `Failed to fetch models: ${detail}${code && /^[A-Z0-9_]+$/.test(code) ? ` (${code})` : ""}. The connection is made from the Marinara server; check that the provider is reachable there.`,
         // Nothing answered: the live check reads this instead of guessing from the text.
         // A policy refusal ("Refused to fetch ...") never left the server, so it is not "no answer".
-        ...(detail.startsWith("Refused to fetch") ? { blocked: true } : { unreachable: true }),
+        ...(blocked ? { blocked: true, ...(blockedFlag ? { blockedFlag } : {}) } : { unreachable: true }),
       });
     }
   };
@@ -1966,15 +1969,17 @@ export async function connectionsRoutes(app: FastifyInstance) {
     };
     const discovered = await discoverConnectionModels(conn, sink as unknown as FastifyReply);
     if ((discovered as unknown) === sink) {
-      const body = sink.body as { error?: unknown; unreachable?: boolean; blocked?: boolean } | undefined;
+      const body = sink.body as
+        { error?: unknown; unreachable?: boolean; blocked?: boolean; blockedFlag?: unknown } | undefined;
       const error = String(body?.error ?? "Model list request failed");
       const unreachable = body?.unreachable === true;
       const blocked = body?.blocked === true;
+      const blockedFlag = typeof body?.blockedFlag === "string" ? body.blockedFlag : undefined;
       // The provider's own status is inside the message ("Provider returned 429: ..."); a network failure has none.
       const providerStatus = Number(/returned (\d{3})/.exec(error)?.[1]) || undefined;
       const status = providerStatus ?? (Number(unreachable || blocked ? 0 : sink.code) || undefined);
       const transient = providerStatus === 429 || (providerStatus ?? 0) >= 500;
-      return { ok: false as const, status, error, unreachable, blocked, transient };
+      return { ok: false as const, status, error, unreachable, blocked, blockedFlag, transient };
     }
     return { ok: true as const, ...(discovered as Exclude<typeof discovered, FastifyReply>) };
   };
@@ -2039,6 +2044,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
       error: "No answer in time",
       unreachable: true,
       blocked: false,
+      blockedFlag: undefined as string | undefined,
       transient: false,
     };
     const discovered = await Promise.race([
@@ -2059,6 +2065,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
         // Any HTTP answer means the address is right; no answer means nothing listens there.
         reachable: !discovered.unreachable,
         blocked: discovered.blocked || undefined,
+        blockedFlag: discovered.blocked ? discovered.blockedFlag : undefined,
         transient: discovered.transient || undefined,
         keyOk: apiKey && rejected ? false : null,
         modelCount: null,
