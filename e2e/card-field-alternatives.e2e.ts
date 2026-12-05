@@ -103,7 +103,7 @@ async function openCard(page: Page, owner: Owner, id: string) {
 }
 // The editor shows one section at a time: the section that holds each card field (the persona calls the dialogue one "Dialogue").
 async function showField(page: Page, owner: Owner, field: Field) {
-  if (field === "appearance") await openEditorSection(page, "Appearance & colors");
+  if (field === "appearance") await openEditorSection(page, "Appearance");
   else if (field === "mes_example")
     await openEditorSection(page, owner === "character" ? "Greetings & dialogue" : "Dialogue");
   else await openEditorSection(page, "Personality & story");

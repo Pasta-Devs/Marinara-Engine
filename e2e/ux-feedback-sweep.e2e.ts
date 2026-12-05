@@ -125,12 +125,12 @@ test("UX sweep: achievement highlights stay inside the widget with padding", asy
 });
 
 for (const spec of [
-  // Onboarding added a section (#7308); one Images section replaced Sprites and Gallery (#9193); Card details holds
-  // the ID, version and creator notes.
+  // Onboarding added a section (#7308); one Images section replaced Sprites and Gallery (#9193); Colors and Voice
+  // have their own sections (#10288); Card details holds the ID, version and creator notes.
   {
     kind: "Character",
     path: "/api/characters",
-    sections: 11,
+    sections: 13,
     first: "Basics",
     firstId: "metadata",
     last: "Card details",
@@ -139,7 +139,7 @@ for (const spec of [
   {
     kind: "Persona",
     path: "/api/characters/personas",
-    sections: 9,
+    sections: 10,
     first: "Basics",
     firstId: "metadata",
     last: "Card details",
@@ -268,9 +268,8 @@ test("UX sweep: Character Voice names a same-name card's voice and keeps typing 
     await page.goto("/");
     await openEditor(page, "Character", auId);
     const editor = page.locator(".mari-editor-shell");
-    // Voice sits inside Conversation since the editors show one section at a time.
-    await openEditorSection(page, "Conversation & voice");
-    const input = editor.locator('[data-editor-subsection="voice"]').getByTestId("character-voice-input");
+    await openEditorSection(page, "Voice");
+    const input = editor.locator('[data-editor-section="voice"]').getByTestId("character-voice-input");
     // Without a voice of its own, the copy speaks with the original card's voice, so it must not say "Default voice".
     await expect(input).toHaveAttribute("placeholder", "echo (from a card with a matching name)");
 

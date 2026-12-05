@@ -98,6 +98,8 @@ import {
   ChevronUp,
   FileText,
   Shirt,
+  Palette,
+  Volume2,
   Smile,
   MessagesSquare,
   CircleHelp,
@@ -214,10 +216,19 @@ const TABS = [
   },
   {
     id: "appearance",
-    label: "Appearance & colors",
+    label: "Appearance",
+    labelKey: "editor.tabs.appearance",
     icon: Shirt,
     group: "How they look",
     keywordsKey: "editor.keywords.cardAppearance",
+  },
+  {
+    id: "colors",
+    label: "Colors",
+    labelKey: "editor.tabs.colors",
+    icon: Palette,
+    group: "How they look",
+    keywordsKey: "editor.keywords.cardColors",
   },
   { id: "images", label: "Images", icon: Smile, group: "How they look", keywordsKey: "editor.keywords.cardImages" },
   {
@@ -236,10 +247,19 @@ const TABS = [
   },
   {
     id: "convo",
-    label: "Conversation & voice",
+    label: "Conversation",
+    labelKey: "editor.tabs.conversation",
     icon: MessageCircle,
     group: "How they talk",
     keywordsKey: "editor.keywords.cardConversation",
+  },
+  {
+    id: "voice",
+    label: "Voice",
+    labelKey: "editor.tabs.voice",
+    icon: Volume2,
+    group: "How they talk",
+    keywordsKey: "editor.keywords.cardVoice",
   },
   {
     id: "lorebook",
@@ -1680,14 +1700,14 @@ export function CharacterEditor() {
               removingAvatar={removeAvatar.isPending}
             />
           </section>
-          {/* Renders the "card", "appearance" and "greetings" sections: one Prof. Mari draft covers them all. */}
+          {/* Renders the "card", "appearance", "colors" and "greetings" sections: one Prof. Mari draft covers them all. */}
           <CharacterCardTab
             formData={formData}
             updateField={updateField}
             updateExtension={updateExtension}
             updateExtensionVerbatim={updateExtensionVerbatim}
             updateFormData={updateFormData}
-            colors={<ColorsTab formData={formData} updateExtension={updateExtension} avatarUrl={avatarPreview} />}
+            avatarUrl={avatarPreview}
             wardrobeJumps={wardrobeJumps.wardrobe}
           />
           <section data-editor-section="onboarding">
@@ -1699,20 +1719,18 @@ export function CharacterEditor() {
               updateExtension={updateExtension}
               kind="character"
               characterId={characterId ?? undefined}
-              voice={
-                <LazyEditorSection key={`voice:${characterId}`} id="voice" nested>
-                  {characterId && (
-                    <VoiceTab
-                      characterId={characterId}
-                      characterName={persistedCharacterName ?? formData.name}
-                      formData={formData}
-                      updateExtension={updateExtension}
-                    />
-                  )}
-                </LazyEditorSection>
-              }
             />
           </section>
+          <LazyEditorSection key={`voice:${characterId}`} id="voice">
+            {characterId && (
+              <VoiceTab
+                characterId={characterId}
+                characterName={persistedCharacterName ?? formData.name}
+                formData={formData}
+                updateExtension={updateExtension}
+              />
+            )}
+          </LazyEditorSection>
           <LazyEditorSection key={`lorebook:${characterId}`} id="lorebook">
             <LorebookTab
               characterId={characterId}
@@ -1877,7 +1895,7 @@ function CharacterCardTab({
   updateExtension,
   updateExtensionVerbatim,
   updateFormData,
-  colors,
+  avatarUrl,
   wardrobeJumps,
 }: {
   formData: CharacterData;
@@ -1886,8 +1904,7 @@ function CharacterCardTab({
   /** `updateExtension` without quote normalisation, for chip inserts. */
   updateExtensionVerbatim: (key: string, value: unknown) => void;
   updateFormData: (update: (data: CharacterData) => CharacterData) => void;
-  /** The color controls, shown beside the appearance text. */
-  colors: ReactNode;
+  avatarUrl: string | null;
   wardrobeJumps: CardWardrobeJumps;
 }) {
   const { t: localizeUi } = useUiTranslation();
@@ -2098,11 +2115,9 @@ function CharacterCardTab({
               {renderFields("publicFace")}
             </div>
           </section>
-          <section data-editor-section="appearance">
-            <div className="mari-editor-grid">
-              {renderFields("appearance")}
-              <section data-editor-subsection="colors">{colors}</section>
-            </div>
+          <section data-editor-section="appearance">{renderFields("appearance")}</section>
+          <section data-editor-section="colors">
+            <ColorsTab formData={formData} updateExtension={updateExtension} avatarUrl={avatarUrl} />
           </section>
           <section data-editor-section="greetings">{renderFields("mes_example")}</section>
         </>
@@ -2627,13 +2642,11 @@ function ConvoTab({
   updateExtension,
   kind,
   characterId,
-  voice,
 }: {
   formData: CharacterData;
   updateExtension: (key: string, value: unknown) => void;
   kind: "character" | "persona";
   characterId?: string;
-  voice: ReactNode;
 }) {
   const ext = formData.extensions;
   const { t: localizeUi } = useUiTranslation();
@@ -2727,7 +2740,6 @@ function ConvoTab({
         }
       />
       <div className="mari-editor-stack">
-        {voice}
         {characterId && <WeeklySchedulePanel schedule={schedule} onEdit={() => setScheduleOpen(true)} />}
       </div>
       {/* No chatId: the schedule belongs to the character, so the editor works
@@ -3902,14 +3914,11 @@ function VoiceTab({
 
   return (
     <div className="mari-editor-card">
-      <SectionHeader
-        title={localizeUi("editor.tabs.voice")}
-        subtitle={localizeUi("ui.characters.voice.subtitle")}
-        helpText={localizeUi("ui.characters.voice.help")}
-      />
+      <p className="text-xs text-[var(--muted-foreground)]">{localizeUi("ui.characters.voice.subtitle")}</p>
       <div className="space-y-1.5">
         <span className="mari-editor-label inline-flex items-center gap-1">
           {localizeUi("ui.characters.voice.label")}
+          <HelpTooltip text={localizeUi("ui.characters.voice.help")} side="bottom" />
         </span>
         <CharacterVoicePicker
           characterId={characterId}
