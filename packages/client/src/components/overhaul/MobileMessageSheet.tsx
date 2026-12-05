@@ -168,6 +168,8 @@ function SwipeRows({
     queryKey: [...chatKeys.all, "swipes", messageId, count],
     queryFn: () => api.get<MessageSwipe[]>(`/chats/${chatId}/messages/${messageId}/swipes`),
     staleTime: 10_000,
+    // While the list with the new swipe loads, the one from before stays up instead of blank rows.
+    placeholderData: (previous) => previous,
   });
   const rows = data?.length ? [...data].sort((a, b) => a.index - b.index) : null;
   return (
