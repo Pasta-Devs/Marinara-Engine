@@ -14,7 +14,8 @@ import { CardEditor } from "../cards/CardEditor";
 import { CardFieldsTab, type CardFieldsTabField } from "../cards/CardFieldsTab";
 import { useWardrobeSpriteJumps, type CardWardrobeJumps } from "../cards/use-wardrobe-sprite-jumps";
 import { CardRpgFields, DEFAULT_RPG_STATS } from "../cards/CardRpgFields";
-import { CardColors } from "../cards/CardColors";
+import { CardColorsSection } from "../cards/CardColorsSection";
+import { CardConvoSection } from "../cards/CardConvoSection";
 import { CardIdentityFields } from "../cards/CardIdentityFields";
 import { CardPictureBand } from "../cards/CardPictureBand";
 import { NameAliasesSection } from "../ui/NameAliasesSection";
@@ -113,7 +114,6 @@ import {
 import { useQuoteFormatter } from "../../hooks/use-quote-formatter";
 import { LorebookAssignmentSection } from "../lorebooks/LorebookAssignmentSection";
 import { formatEstimatedTokens } from "../../lib/character-token-count";
-import { ConvoProfileFields } from "../characters/ConvoProfileFields";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { ColorField } from "../ui/ColorPicker";
 
@@ -196,9 +196,6 @@ const PERSONA_SCENARIO_HELP =
 
 const PERSONA_LOREBOOK_HELP =
   "Attach lorebook/world-info entries to this persona. Entries can be used as extra context when your persona needs private background, abilities, or relationships.";
-
-const PERSONA_COLORS_HELP =
-  "Name color is applied to your persona's display name in chat. Gradients use CSS linear-gradient. Dialogue color applies to text inside dialogue quotation marks and can optionally be bolded from Settings. Box color sets the background color of your persona's message bubble. An empty dialogue color uses the default from Settings > Appearance; other empty fields use theme colors.";
 
 const PERSONA_STATS_HELP =
   "Status bars represent your persona's physical and mental state, such as hunger, energy, or mood. The Persona Stats agent adjusts values realistically based on what happens in the narrative. Bars are displayed in the HUD widget during chat with color-coded gradients. Values set here serve as the initial defaults for new conversations.";
@@ -934,7 +931,7 @@ export function PersonaEditor() {
     if (review.fields.some((field) => field.entityId === personaId)) void restoreTakenOver();
   }, [mariReview.review, personaId]);
 
-  if (isLoading || !formData) {
+  if (isLoading || !formData || !card.draft) {
     return (
       <div className="flex flex-1 items-center justify-center">
         <div className="flex flex-col items-center gap-3">
@@ -1205,6 +1202,7 @@ export function PersonaEditor() {
           />
         </section>
         <PersonaCardTab
+          data={card.draft.data}
           formData={formData}
           updateField={updateField}
           avatarUrl={avatarPreview}
@@ -1261,11 +1259,11 @@ export function PersonaEditor() {
           )}
         </section>
         <section data-editor-section="convo">
-          <PersonaConvoTab
-            key={personaId ?? "new-persona"}
-            personaId={personaId}
-            formData={formData}
-            updateField={updateField}
+          <CardConvoSection
+            library="persona"
+            cardId={personaId}
+            data={card.draft.data}
+            onFieldChange={(key, value) => updateField(key as keyof PersonaFormData, value as never)}
           />
         </section>
         <LazyEditorSection key={`lorebook:${personaId}`} id="lorebook">
@@ -1290,32 +1288,6 @@ export function PersonaEditor() {
         </section>
       </CardEditor>
     </div>
-  );
-}
-
-// ── Persona Colors Tab ──
-
-function PersonaColorsTab({
-  formData,
-  updateField,
-  avatarUrl,
-}: {
-  formData: PersonaFormData;
-  updateField: <K extends keyof PersonaFormData>(key: K, value: PersonaFormData[K]) => void;
-  avatarUrl: string | null;
-}) {
-  return (
-    <CardColors
-      variant="persona"
-      help={PERSONA_COLORS_HELP}
-      name={formData.name}
-      avatarUrl={avatarUrl}
-      avatarStyle={getAvatarCropStyle(formData.avatarCrop)}
-      nameColor={formData.nameColor}
-      dialogueColor={formData.dialogueColor}
-      boxColor={formData.boxColor}
-      onColorChange={(key, value) => updateField(key, value)}
-    />
   );
 }
 
@@ -1898,36 +1870,14 @@ function formatPersonaVersionValue(data: PersonaCardSnapshot, key: keyof Persona
   return value;
 }
 
-function PersonaConvoTab({
-  personaId,
-  formData,
-  updateField,
-}: {
-  personaId: string | null;
-  formData: PersonaFormData;
-  updateField: <K extends keyof PersonaFormData>(key: K, value: PersonaFormData[K]) => void;
-}) {
-  return (
-    <ConvoProfileFields
-      kind="persona"
-      entityKey={personaId ?? "new-persona"}
-      baseName={formData.name}
-      displayName={formData.convoDisplayName}
-      onDisplayNameChange={(v) => updateField("convoDisplayName", v)}
-      aboutMe={formData.aboutMe}
-      onAboutMeChange={(v) => updateField("aboutMe", v)}
-      behavior={formData.convoBehavior}
-      onBehaviorChange={(b) => updateField("convoBehavior", b)}
-    />
-  );
-}
-
 function PersonaCardTab({
+  data,
   formData,
   updateField,
   avatarUrl,
   wardrobeJumps,
 }: {
+  data: CharacterData;
   formData: PersonaFormData;
   updateField: <K extends keyof PersonaFormData>(key: K, value: PersonaFormData[K]) => void;
   avatarUrl: string | null;
@@ -2058,7 +2008,12 @@ function PersonaCardTab({
           </section>
           <section data-editor-section="appearance">{renderFields("appearance")}</section>
           <section data-editor-section="colors">
-            <PersonaColorsTab formData={formData} updateField={updateField} avatarUrl={avatarUrl} />
+            <CardColorsSection
+              library="persona"
+              data={data}
+              avatarUrl={avatarUrl}
+              onColorChange={(key, value) => updateField(key, value)}
+            />
           </section>
           <section data-editor-section="greetings">{renderFields("mes_example")}</section>
         </>

@@ -11,7 +11,9 @@ import { CardEditor } from "../cards/CardEditor";
 import { CardFieldsTab, type CardFieldsTabField } from "../cards/CardFieldsTab";
 import { useWardrobeSpriteJumps, type CardWardrobeJumps } from "../cards/use-wardrobe-sprite-jumps";
 import { CardRpgFields, DEFAULT_RPG_STATS } from "../cards/CardRpgFields";
-import { CardColors } from "../cards/CardColors";
+import { CardColorsSection } from "../cards/CardColorsSection";
+import { CardConvoSection } from "../cards/CardConvoSection";
+import { VariableChip } from "../cards/VariableChip";
 import { CardIdentityFields } from "../cards/CardIdentityFields";
 // ──────────────────────────────────────────────
 // Character Editor — Full-page detail view
@@ -34,7 +36,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   useCharacter,
   useUpdateCharacter,
-  useGenerateCharacterConvoProfile,
   useUploadAvatar,
   useRemoveAvatar,
   useDeleteCharacter,
@@ -48,10 +49,8 @@ import {
   useTagCharacterGalleryImage,
   characterKeys,
 } from "../../hooks/use-characters";
-import { ConvoProfileFields, WeeklySchedulePanel } from "./ConvoProfileFields";
 import { CharacterGreetingWand } from "./CharacterGreetingWand";
 import { ONBOARDING_FIELD_COPY } from "./onboarding-field-copy";
-import { CharacterScheduleEditorModal } from "../chat/CharacterScheduleEditorModal";
 import { useUIStore } from "../../stores/ui.store";
 import { lorebookKeys, useLorebook, useUpdateLorebook } from "../../hooks/use-lorebooks";
 import { useConnections } from "../../hooks/use-connections";
@@ -135,7 +134,6 @@ import {
   restoreBakedGreetingImages,
   splitCharacterDescription,
   type DescriptionSplitResult,
-  type WeekSchedule,
 } from "@marinara-engine/shared";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { api } from "../../lib/api-client";
@@ -156,7 +154,7 @@ import { useMoveCard } from "../../hooks/use-move-card";
 import { LazyEditorSection } from "../ui/LazyEditorSection";
 import { leaveWithoutSaving } from "../../lib/editor-leave";
 import { EditorSectionAnchor } from "../ui/EditorSectionJumps";
-import { SETTINGS_BUTTON_CLASS, SettingsSwitch } from "../panels/settings/SettingControls";
+import { SettingsSwitch } from "../panels/settings/SettingControls";
 import {
   characterOnboardingSchema,
   findPersonaVariableUses,
@@ -341,9 +339,6 @@ const CHARACTER_ADVANCED_HELP =
 const CHARACTER_STATS_HELP =
   "HP is injected into the prompt so the AI knows the character's current health. Attributes are custom stats, like STR or DEX, that define the character's capabilities. The Character Tracker agent can adjust values based on combat, healing, and narrative events. Values set here serve as the initial/default state for new conversations.";
 
-const CHARACTER_COLORS_HELP =
-  "Name color is applied to the character's display name in chat. Gradients use CSS linear-gradient. Dialogue color applies to text inside dialogue quotation marks and can optionally be bolded from Settings. Box color sets the background color of the character's message bubble in roleplay mode. An empty dialogue color uses the default from Settings > Appearance; other empty fields use theme colors.";
-
 const CHARACTER_LOREBOOK_HELP =
   "Attach lorebook/world-info entries to this character. Entries trigger from keywords during conversation; embedded card lorebooks can be imported into Marinara as linked lorebooks for deeper editing.";
 
@@ -377,16 +372,6 @@ const CHARACTER_QUOTE_FIELD_KEYS = new Set<string>([
 ]);
 
 const CHARACTER_QUOTE_EXTENSION_KEYS = new Set(["appearance", "backstory", "publicFace"]);
-
-function readSavedCardData(row: unknown): CharacterData | undefined {
-  const raw = (row as { data?: unknown } | null)?.data;
-  try {
-    const data = typeof raw === "string" ? JSON.parse(raw) : raw;
-    return data && typeof data === "object" && typeof data.name === "string" ? (data as CharacterData) : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 function formatCharacterFieldValue<K extends keyof CharacterData>(
   key: K,
@@ -1716,11 +1701,11 @@ export function CharacterEditor() {
             <OnboardingTab characterId={characterId} formData={formData} updateExtension={updateExtension} />
           </section>
           <section data-editor-section="convo">
-            <ConvoTab
-              formData={formData}
-              updateExtension={updateExtension}
-              kind="character"
-              characterId={characterId ?? undefined}
+            <CardConvoSection
+              library="character"
+              cardId={characterId}
+              data={formData}
+              onFieldChange={updateExtension}
             />
           </section>
           <LazyEditorSection key={`voice:${characterId}`} id="voice">
@@ -1839,25 +1824,6 @@ export function CharacterEditor() {
 // ──────────────────────────────────────────────
 // Sub-tab components
 // ──────────────────────────────────────────────
-
-function VariableChip({ name, onInsert }: { name: string; onInsert: (name: string) => void }) {
-  const { t: localizeUi } = useUiTranslation();
-  return (
-    <button
-      type="button"
-      onClick={() => onInsert(name)}
-      title={name}
-      aria-label={localizeUi("ui.characters.onboarding.insertCardVariable", { value1: `{{${name}}}` })}
-      className={cn(
-        SETTINGS_BUTTON_CLASS,
-        "mari-chrome-control--chip mari-chrome-control--regular-label font-mono text-[0.6rem]",
-      )}
-    >
-      <Code2 size="0.625rem" />
-      {"{{" + name + "}}"}
-    </button>
-  );
-}
 
 /** A greeting resolves both kinds of answer, so its chips list both, split by who answers them. */
 function GreetingVariableChips({
@@ -2120,7 +2086,12 @@ function CharacterCardTab({
           </section>
           <section data-editor-section="appearance">{renderFields("appearance")}</section>
           <section data-editor-section="colors">
-            <ColorsTab formData={formData} updateExtension={updateExtension} avatarUrl={avatarUrl} />
+            <CardColorsSection
+              library="character"
+              data={formData}
+              avatarUrl={avatarUrl}
+              onColorChange={updateExtension}
+            />
           </section>
           <section data-editor-section="greetings">{renderFields("mes_example")}</section>
         </>
@@ -2640,140 +2611,6 @@ function CharacterSummaryField({
 }
 
 /** Connects the character editor's unsaved card draft to Conversation profile controls. */
-function ConvoTab({
-  formData,
-  updateExtension,
-  kind,
-  characterId,
-}: {
-  formData: CharacterData;
-  updateExtension: (key: string, value: unknown) => void;
-  kind: "character" | "persona";
-  characterId?: string;
-}) {
-  const ext = formData.extensions;
-  const { t: localizeUi } = useUiTranslation();
-  // The Conversation prompt resolves About me and Behavior like the Card tab's
-  // fields, so the card's character questions are offered here too (#10001).
-  const chipNames = useMemo(() => {
-    if (kind !== "character") return [];
-    const parsed = characterOnboardingSchema.safeParse(ext.onboarding ?? {});
-    return getCardVariableChipNames(parsed.success ? parsed.data : null);
-  }, [ext.onboarding, kind]);
-  const generateCharacterConvoProfile = useGenerateCharacterConvoProfile();
-  const currentCharacterIdRef = useRef(characterId);
-  currentCharacterIdRef.current = characterId;
-  const currentConvoProfileDraft = {
-    name: formData.name,
-    description: formData.description,
-    personality: formData.personality,
-    scenario: formData.scenario,
-    backstory: (ext.backstory as string) ?? "",
-    appearance: (ext.appearance as string) ?? "",
-  };
-  const currentConvoProfileDraftRef = useRef(currentConvoProfileDraft);
-  currentConvoProfileDraftRef.current = currentConvoProfileDraft;
-  const [scheduleOpen, setScheduleOpen] = useState(false);
-  // The schedule is runtime state, not card content, so it saves on its own
-  // rather than through the editor form. Routing it through `updateExtension`
-  // would mark the card dirty and raise a discard prompt for a routine that is
-  // regenerated every week.
-  const updateCharacter = useUpdateCharacter();
-  const savedCharacter = useCharacter(characterId ?? null);
-  const savedData = readSavedCardData(savedCharacter.data);
-  const savedExtensions = savedData?.extensions;
-  // Read the saved card, not the form: the schedule saves on its own, so the
-  // in-progress form copy goes stale as soon as the editor writes one.
-  const schedule =
-    (savedExtensions?.conversationSchedule as WeekSchedule | undefined) ??
-    (ext.conversationSchedule as WeekSchedule | undefined);
-  return (
-    // Key by the edited character so transient edit state resets on switch. The
-    // editor reuses this component instance while moving between characters.
-    <div className="mari-editor-grid">
-      <ConvoProfileFields
-        key={characterId ?? "new-character"}
-        kind={kind}
-        entityKey={characterId ?? "new-character"}
-        baseName={formData.name}
-        displayName={(ext.convoDisplayName as string) ?? ""}
-        onDisplayNameChange={(v) => updateExtension("convoDisplayName", v)}
-        displayNameInCard={ext.convoDisplayNameInCard === true}
-        onDisplayNameInCardChange={(v) => updateExtension("convoDisplayNameInCard", v)}
-        aboutMe={(ext.aboutMe as string) ?? ""}
-        onAboutMeChange={(v) => updateExtension("aboutMe", v)}
-        behavior={ext.convoBehavior as ConvoBehaviorConfig | undefined}
-        onBehaviorChange={(b) => updateExtension("convoBehavior", b)}
-        renderVariableChips={
-          chipNames.length > 0
-            ? (insert) => (
-                <div className="flex flex-col gap-1">
-                  <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-                    {localizeUi("ui.panels.promptoverrideseditorbody.availableVariables")}
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {chipNames.map((name) => (
-                      <VariableChip key={name} name={name} onInsert={insert} />
-                    ))}
-                  </div>
-                </div>
-              )
-            : undefined
-        }
-        generateConvoProfile={
-          characterId
-            ? (target) =>
-                (() => {
-                  const draft = currentConvoProfileDraftRef.current;
-                  return generateCharacterConvoProfile
-                    .mutateAsync({
-                      id: characterId,
-                      target,
-                      draft,
-                    })
-                    .then((result) => {
-                      const currentDraft = currentConvoProfileDraftRef.current;
-                      const draftUnchanged = Object.keys(draft).every(
-                        (key) => draft[key as keyof typeof draft] === currentDraft[key as keyof typeof currentDraft],
-                      );
-                      return currentCharacterIdRef.current === characterId && draftUnchanged ? result : null;
-                    });
-                })()
-            : undefined
-        }
-      />
-      <div className="mari-editor-stack">
-        {characterId && <WeeklySchedulePanel schedule={schedule} onEdit={() => setScheduleOpen(true)} />}
-      </div>
-      {/* No chatId: the schedule belongs to the character, so the editor works
-        without a chat open. The draft routes fall back to the default connection. */}
-      <CharacterScheduleEditorModal
-        open={scheduleOpen && !!characterId}
-        characterId={characterId ?? ""}
-        characterName={formData.name}
-        schedule={schedule}
-        onClose={() => setScheduleOpen(false)}
-        onSave={(savedCharacterId, updated) =>
-          updateCharacter.mutate(
-            {
-              id: savedCharacterId,
-              data: { extensions: { conversationSchedule: updated } },
-              skipVersionSnapshot: true,
-            },
-            {
-              onError: (error) =>
-                toast.error(
-                  error instanceof Error
-                    ? error.message
-                    : localizeUi("ui.chat.characterscheduleeditormodal.failedToSaveSchedule"),
-                ),
-            },
-          )
-        }
-      />
-    </div>
-  );
-}
 
 function MetadataTab({
   characterId,
@@ -3874,34 +3711,6 @@ function StatsTab({
         </div>
       </div>
     </div>
-  );
-}
-
-// ── Colors Tab ──
-
-function ColorsTab({
-  formData,
-  updateExtension,
-  avatarUrl,
-}: {
-  formData: CharacterData;
-  updateExtension: (key: string, value: unknown) => void;
-  avatarUrl: string | null;
-}) {
-  const nameColor = (formData.extensions.nameColor as string) ?? "";
-
-  return (
-    <CardColors
-      variant="character"
-      help={CHARACTER_COLORS_HELP}
-      name={formData.name}
-      avatarUrl={avatarUrl}
-      avatarStyle={getAvatarCropStyle(normalizeAvatarCrop(formData.extensions.avatarCrop))}
-      nameColor={nameColor}
-      dialogueColor={(formData.extensions.dialogueColor as string) ?? ""}
-      boxColor={(formData.extensions.boxColor as string) ?? ""}
-      onColorChange={(key, value) => updateExtension(key, value)}
-    />
   );
 }
 

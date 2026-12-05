@@ -42,7 +42,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-function extensionsOf(data: CharacterData | null | undefined): Record<string, unknown> {
+/** A card's extensions, or none: an older card may carry no `extensions` object. */
+export function extensionsOf(data: CharacterData | null | undefined): Record<string, unknown> {
   return isRecord(data?.extensions) ? (data.extensions as Record<string, unknown>) : {};
 }
 

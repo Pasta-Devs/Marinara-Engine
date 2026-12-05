@@ -16,6 +16,7 @@ import {
   cardSavePatch,
   changedCardFields,
   cropAfterFailedUpload,
+  extensionsOf,
   mergeServerCard,
   savedFieldMerge,
   touchedCardFields,
@@ -350,6 +351,9 @@ try {
       `${library}: the icon is saved`,
     );
   }
+  // An older card may carry no `extensions`: the shared sections read it as empty instead of throwing.
+  assert.deepEqual(extensionsOf({ name: "Old" } as CharacterData), {});
+  assert.deepEqual(extensionsOf({ name: "Old", extensions: null } as unknown as CharacterData), {});
   console.log("card-editor-fields: ok");
 } finally {
   await app?.close();
