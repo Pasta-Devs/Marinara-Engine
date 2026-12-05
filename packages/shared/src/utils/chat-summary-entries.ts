@@ -264,8 +264,8 @@ export function chatSummaryEntriesWithin(
 /**
  * The entries a chat keeps once some of its messages are deleted (#10270). `messageIds` is the chat before the delete,
  * in order, and `kept` the messages that remain. An entry whose messages were all deleted goes. A delete that cuts off
- * the end of the chat also drops each entry a branch from the new last message would drop over the messages cut off,
- * though an entry written with no messages stays. Every other entry stays as it is.
+ * the end of the chat also drops each entry that covers or hides a cut-off message, though an entry written with no
+ * messages stays. Every other entry stays as it is.
  */
 export function chatSummaryEntriesAfterDelete(
   entries: ChatSummaryEntry[],
@@ -276,13 +276,10 @@ export function chatSummaryEntriesAfterDelete(
   while (end > 0 && !kept.has(messageIds[end - 1]!)) end--;
   const deleted = new Set(messageIds.filter((id) => !kept.has(id)));
   const cut = new Set(messageIds.slice(end));
-  const within = new Set(
-    chatSummaryEntriesWithin(entries, { has: (id) => !cut.has(id) }, end).map((entry) => entry.id),
-  );
   return entries.filter((entry) => {
     const covered = entry.messageIds ?? [];
     if (covered.some((id) => deleted.has(id)) && !covered.some((id) => kept.has(id))) return false;
-    return !covered.length || !cut.size || within.has(entry.id);
+    return !covered.length || !cut.size || ![...covered, ...(entry.hiddenMessageIds ?? [])].some((id) => cut.has(id));
   });
 }
 

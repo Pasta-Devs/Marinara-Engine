@@ -717,24 +717,36 @@ try {
     assert.equal(modelCalls, calls, "neither the deletion nor preparing again calls a model");
   });
   await test("deleting the end of a chat reopens a cut scene that lost a message earlier", async () => {
-    const { chat, messages, sceneIds } = await prepared();
-    const calls = modelCalls;
-    const inside = await app.inject({ method: "DELETE", url: `/api/chats/${chat.id}/messages/${messages[3]!.id}` });
-    assert.equal(inside.statusCode, 200);
-    const end = await app.inject({
-      method: "POST",
-      url: `/api/chats/${chat.id}/messages/bulk-delete`,
-      payload: { messageIds: messages.slice(4).map((message) => message.id) },
-    });
-    assert.equal(end.statusCode, 200);
-    assert.deepEqual(
-      (await memoryRows(chat.id))
-        .filter((row) => row.sceneId === sceneIds[1])
-        .map((row) => [row.id, row.status, row.endMessageId, JSON.parse(row.messageIds)]),
-      [[sceneIds[1], "open", messages[2]!.id, [messages[2]!.id]]],
-      "the cut scene is the ongoing scene again, without its old summary",
-    );
-    assert.equal(modelCalls, calls);
+    for (const [first, second] of [
+      [3, [4, 5, 6, 7]],
+      [4, [3, 5, 6, 7]],
+    ] as const) {
+      const { chat, messages, sceneIds } = await prepared();
+      const calls = modelCalls;
+      const inside = await app.inject({
+        method: "DELETE",
+        url: `/api/chats/${chat.id}/messages/${messages[first]!.id}`,
+      });
+      assert.equal(inside.statusCode, 200);
+      assert(
+        (await memoryRows(chat.id)).some((row) => row.sceneId === sceneIds[1] && row.content),
+        "the scene keeps its records while later messages remain",
+      );
+      const end = await app.inject({
+        method: "POST",
+        url: `/api/chats/${chat.id}/messages/bulk-delete`,
+        payload: { messageIds: second.map((index) => messages[index]!.id) },
+      });
+      assert.equal(end.statusCode, 200);
+      assert.deepEqual(
+        (await memoryRows(chat.id))
+          .filter((row) => row.sceneId === sceneIds[1])
+          .map((row) => [row.id, row.status, row.endMessageId, JSON.parse(row.messageIds)]),
+        [[sceneIds[1], "open", messages[2]!.id, [messages[2]!.id]]],
+        "the cut scene is the ongoing scene again, without its old summary",
+      );
+      assert.equal(modelCalls, calls);
+    }
   });
   await test("deleting inside a chat removes only the scenes left with no message", async () => {
     const { chat, messages, sceneIds } = await prepared();
@@ -839,6 +851,69 @@ try {
     assert.equal(cut.statusCode, 200);
     assert.deepEqual(await entryIds(rewound.id), ["first"]);
     assert.deepEqual((await metadata(rewound.id)).advancedMemoryState.constantSummarySceneIds, [handled[0]]);
+
+    // A Range entry keeps its saved rangeEndIndex after earlier messages go; deleting the tail later still keeps it.
+    const rangeChat = await chats.create({ name: "RangeSummaries", mode: "roleplay", characterIds: ["maukie"] });
+    assert(rangeChat);
+    await chats.createMessagesBatch(
+      rangeChat.id,
+      ["One", "Two", "Three", "Four", "Five", "Six"].map((content) => ({ role: "user" as const, content })),
+    );
+    const rangeIds = (await chats.listMessages(rangeChat.id)).map((message) => message.id);
+    await chats.patchMetadata(rangeChat.id, {
+      summaryEntries: [
+        {
+          id: "range-4-5",
+          content: "range-4-5",
+          origin: "manual",
+          sourceMode: "range",
+          rangeStartIndex: 4,
+          rangeEndIndex: 5,
+          messageIds: [rangeIds[3], rangeIds[4]],
+        },
+      ],
+    });
+    const earlyDelete = await app.inject({
+      method: "POST",
+      url: `/api/chats/${rangeChat.id}/messages/bulk-delete`,
+      payload: { messageIds: [rangeIds[0], rangeIds[1]] },
+    });
+    assert.equal(earlyDelete.statusCode, 200);
+    const tailDelete = await app.inject({
+      method: "DELETE",
+      url: `/api/chats/${rangeChat.id}/messages/${rangeIds[5]}`,
+    });
+    assert.equal(tailDelete.statusCode, 200);
+    assert.deepEqual(
+      await entryIds(rangeChat.id),
+      ["range-4-5"],
+      "a Range entry whose covered messages remain survives a tail delete after earlier deletions",
+    );
+
+    // An automatic-summary anchor is still cleared when deleted even after every summary entry was removed.
+    const anchorChat = await chats.create({ name: "AnchorOnly", mode: "roleplay", characterIds: ["maukie"] });
+    assert(anchorChat);
+    await chats.createMessagesBatch(
+      anchorChat.id,
+      ["One", "Two", "Three"].map((content) => ({ role: "user" as const, content })),
+    );
+    const anchorIds = (await chats.listMessages(anchorChat.id)).map((message) => message.id);
+    await chats.patchMetadata(anchorChat.id, {
+      summaryEntries: [],
+      lastAutomaticSummaryMessageId: anchorIds[1],
+    });
+    const keepAnchor = await app.inject({
+      method: "DELETE",
+      url: `/api/chats/${anchorChat.id}/messages/${anchorIds[0]}`,
+    });
+    assert.equal(keepAnchor.statusCode, 200);
+    assert.equal((await metadata(anchorChat.id)).lastAutomaticSummaryMessageId, anchorIds[1]);
+    const clearAnchor = await app.inject({
+      method: "DELETE",
+      url: `/api/chats/${anchorChat.id}/messages/${anchorIds[1]}`,
+    });
+    assert.equal(clearAnchor.statusCode, 200);
+    assert.equal((await metadata(anchorChat.id)).lastAutomaticSummaryMessageId, null);
   });
   await test("a native export imported again, here or on another install, recalls its memories from the start", async () => {
     const { chat, messages, sceneId } = await fixture();

@@ -6650,8 +6650,15 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
     // Read after the checks, so a job that started during them stops too.
     const operation = activeOperations.get(chatId);
     const memory = !!operation || !!records;
-    const summaryEntries = object(chat.metadata).summaryEntries;
-    if (!memory && !(Array.isArray(summaryEntries) && summaryEntries.length)) return remove();
+    const metadata = object(chat.metadata);
+    const summaryEntries = metadata.summaryEntries;
+    const summaryAnchor = metadata.lastAutomaticSummaryMessageId;
+    if (
+      !memory &&
+      !(Array.isArray(summaryEntries) && summaryEntries.length) &&
+      !(typeof summaryAnchor === "string" && summaryAnchor)
+    )
+      return remove();
     if (!operation?.resetting) operation?.controller.abort(new Error("Chat messages deleted"));
     return serialized(chatId, async () => {
       await operation?.promise.catch(() => undefined);
@@ -6755,7 +6762,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
               record.kind === "scene" &&
               record.id === record.sceneId &&
               record.messageIds.includes(last.id) &&
-              deleted.has(record.endMessageId),
+              !kept.has(record.endMessageId),
           )
         : undefined;
     let reopened: StoredRecord | undefined;
