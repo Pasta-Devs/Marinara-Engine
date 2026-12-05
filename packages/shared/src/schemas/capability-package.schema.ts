@@ -1674,7 +1674,9 @@ const capabilityPackageManifestBaseSchema = z
 // 1.846: `view="detail"` receives `onOpenDocs(guideId?: string)` in `capabilityProps` to open the Engine's package
 //        guide modal (overview by default, or a registered topic ID; invalid slugs fall back to overview).
 //        Soft seam: an older Engine leaves it undefined, so a package checks `props.onOpenDocs?.(...)`.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 846 } as const);
+// 1.847: each runtime.resources.listLorebooks record carries `disabledFolderIds`, the folders switched off directly or
+//        through a parent, whose entries play skips (#2637). Soft seam: older Engines leave it out.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 847 } as const);
 
 const capabilityApiVersionSchema = z
   .object({
