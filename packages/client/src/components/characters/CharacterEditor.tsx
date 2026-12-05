@@ -503,11 +503,11 @@ export function CharacterEditor() {
     stagedEpochRef.current += 1;
     setStagedInput(true);
   }, []);
-  // A switch starts clean, and the pool name's blur commit takes over from the flag (a refetch of other fields doesn't).
-  const committedRpgStats = session.draft?.data.extensions?.rpgStats;
+  // A switch starts clean; the pool name's blur commit (or Revert) clears the flag, never a refetch.
+  const commitStagedInput = useCallback(() => setStagedInput(false), []);
   useEffect(() => {
     setStagedInput(false);
-  }, [characterId, committedRpgStats]);
+  }, [characterId]);
   const dirty = session.dirty || stagedInput;
   const activeCharacterIdRef = useRef<string | null>(characterId);
   const formatQuotes = useQuoteFormatter();
@@ -623,13 +623,16 @@ export function CharacterEditor() {
     [adoptServerWrite],
   );
 
-  // A failed avatar replacement: the stored crop is the loaded one again, an unsaved crop edit stays unsaved.
+  // A failed avatar replacement: the stored crop is the loaded one again, an unsaved crop edit stays unsaved. The crop
+  // stays editable during the upload: one framed after the upload cleared it wins over the one from before.
   const restoreAvatarCrops = useCallback(
     (stored: unknown, drafted: unknown) => {
+      const during = session.draftRef.current?.data.extensions?.avatarCrop;
+      const keep = during !== undefined ? during : drafted;
       mirrorAvatarCrop(stored);
-      if (!cardFieldValuesEqual(stored, drafted)) setExtensionValue("avatarCrop", drafted);
+      if (!cardFieldValuesEqual(stored, keep)) setExtensionValue("avatarCrop", keep);
     },
-    [mirrorAvatarCrop, setExtensionValue],
+    [mirrorAvatarCrop, session.draftRef, setExtensionValue],
   );
 
   // Embedding a lorebook into the card mutates the character server-side
@@ -1793,6 +1796,7 @@ export function CharacterEditor() {
               formData={formData}
               updateExtension={updateExtension}
               onDraftChange={markStagedInput}
+              onDraftCommit={commitStagedInput}
               characterId={characterId}
               avatarUrl={avatarPreview}
             />
@@ -3669,12 +3673,14 @@ function StatsTab({
   formData,
   updateExtension,
   onDraftChange,
+  onDraftCommit,
   characterId,
   avatarUrl,
 }: {
   formData: CharacterData;
   updateExtension: (key: string, value: unknown) => void;
   onDraftChange: () => void;
+  onDraftCommit: () => void;
   characterId: string | null;
   avatarUrl: string | null;
 }) {
@@ -3724,6 +3730,7 @@ function StatsTab({
               onChange={update}
               poolNameMode="draft"
               onDraftChange={onDraftChange}
+              onDraftCommit={onDraftCommit}
               labels={{
                 pools: localizeUi("ui.characters.statstab.pools"),
                 attributes: localizeUi("ui.characters.statstab.attributes"),

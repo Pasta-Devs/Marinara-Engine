@@ -529,10 +529,13 @@ export function PersonaEditor() {
       } catch (error) {
         if (stillCurrent()) {
           setAvatarPreview(previousAvatarPreview);
-          // The stored crop is the loaded one again; an unsaved crop edit stays unsaved.
+          // The stored crop is the loaded one again; an unsaved crop edit stays unsaved, and one framed during the
+          // upload (after it cleared the crop) wins over the one from before.
+          const during = cardDraftRef.current?.data.extensions?.avatarCrop;
+          const keep = during !== undefined ? during : previousCrop;
           mirrorAvatarCrop(storedCrop);
-          if (!cardFieldValuesEqual(storedCrop, previousCrop)) {
-            editCard((data) => withPersonaField(data, "avatarCrop", previousCrop ?? null));
+          if (!cardFieldValuesEqual(storedCrop, keep)) {
+            editCard((data) => withPersonaField(data, "avatarCrop", keep ?? null));
           }
         }
         throw error;

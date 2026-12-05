@@ -52,6 +52,8 @@ export interface CardRpgFieldsProps {
   /** Character commits a trimmed name on blur; Persona edits live. */
   poolNameMode?: "draft" | "live";
   onDraftChange?: () => void;
+  /** A draft pool name was committed (its blur): the typed text is in the stats now. */
+  onDraftCommit?: () => void;
   poolIcons?: CardRpgPoolIcons;
   poolsClassName?: string;
   attributesClassName?: string;
@@ -75,6 +77,7 @@ export function CardRpgFields({
   labels,
   poolNameMode = "live",
   onDraftChange,
+  onDraftCommit,
   poolIcons,
   poolsClassName = "space-y-3",
   attributesClassName = "space-y-3",
@@ -165,6 +168,7 @@ export function CardRpgFields({
                     const name = e.currentTarget.value.trim() || pool.name;
                     e.currentTarget.value = name;
                     if (name !== pool.name) updatePool(i, { name });
+                    onDraftCommit?.();
                   }}
                   className="min-w-0 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs font-medium"
                   placeholder={labels.name}
