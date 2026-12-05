@@ -117,8 +117,8 @@ export type ResolveGenerationToolsArgs = {
   activeLorebookIds: string[];
   excludedLorebookIds: string[];
   excludedSourceAgentIds: string[];
-  gameState: unknown;
   gameSpotifyMusicEnabled: boolean;
+  /** Its tracker state is what tools read, so a Character Tracker field switched off stays out (#10266). */
   agentContext: AgentContext;
   /**
    * `{{input}}` for the main reply's custom tools. They act for the character responding, so in Roleplay it
@@ -350,7 +350,6 @@ function buildCustomToolHiddenContext(args: {
   promptCharacterIds: string[];
   personaId: string | null;
   agentContext: AgentContext;
-  gameState: unknown;
   input?: string;
 }): CustomToolHiddenContext {
   const characters = args.agentContext.characters.map((character) => ({
@@ -437,7 +436,7 @@ function buildCustomToolHiddenContext(args: {
       role: message.role,
       characterId: message.characterId ?? null,
     })),
-    gameState: args.gameState ?? null,
+    gameState: args.agentContext.gameState ?? null,
   };
 }
 
@@ -930,7 +929,6 @@ async function resolveToolRuntime(
     activeLorebookIds,
     excludedLorebookIds,
     excludedSourceAgentIds,
-    gameState,
     gameSpotifyMusicEnabled,
     agentContext,
     responderInput,
@@ -1155,12 +1153,11 @@ async function resolveToolRuntime(
     promptCharacterIds,
     personaId,
     agentContext,
-    gameState,
   };
   const agentHiddenContext = buildCustomToolHiddenContext(hiddenContextArgs);
   const baseToolExecutionContext: ToolExecutionContext = {
     chatId,
-    gameState: gameState ? (gameState as Record<string, unknown>) : undefined,
+    gameState: agentContext.gameState ? (agentContext.gameState as unknown as Record<string, unknown>) : undefined,
     hiddenContext:
       responderInput === undefined
         ? agentHiddenContext

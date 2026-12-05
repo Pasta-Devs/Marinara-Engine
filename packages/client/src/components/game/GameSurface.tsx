@@ -48,6 +48,7 @@ import {
   GAME_LOOT_GIVEN_LINE,
   GAME_REWARD_PROMPT_LINE,
   marinaraGameWorldKit,
+  omitCharacterTrackerFields,
 } from "@marinara-engine/shared";
 // ──────────────────────────────────────────────
 // Game: Main Surface (rendered by ChatArea when mode === "game")
@@ -157,6 +158,7 @@ import {
 } from "../../hooks/use-chats";
 import { useConnections } from "../../hooks/use-connections";
 import { useAgentConfigs } from "../../hooks/use-agents";
+import { useCharacterTrackerFieldsOff } from "../../features/tracker-panel/hooks/use-character-tracker-fields-off";
 import {
   capabilityPackageKeys,
   rulesetCatalogQuery,
@@ -10994,6 +10996,8 @@ function GameSurfaceComponent({
     sessionNumber,
   ]);
 
+  // Fields switched off in the Character Tracker's settings stay off the party cards (#10266).
+  const characterFieldsOff = useCharacterTrackerFieldsOff();
   const partyCards = useMemo(() => {
     const cards: Record<
       string,
@@ -11083,7 +11087,9 @@ function GameSurfaceComponent({
     }
 
     // Overlay game-state data from snapshot (stats, mood, etc.)
-    const presentCharacters = gameSnapshot?.presentCharacters ?? [];
+    const presentCharacters = omitCharacterTrackerFields(gameSnapshot?.presentCharacters ?? [], [
+      ...characterFieldsOff,
+    ]);
     for (const pc of presentCharacters) {
       const existing = cards[pc.characterId];
       cards[pc.characterId] = {
@@ -11236,6 +11242,7 @@ function GameSurfaceComponent({
     chatCharacterIds,
     chatMeta,
     gameSnapshot,
+    characterFieldsOff,
     personaInfo,
     characters,
     npcs,

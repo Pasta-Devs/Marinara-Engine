@@ -30,6 +30,7 @@ import {
   extractLeadingThinkingBlocks,
   normalizeCharacterLookupName,
   type AdvancedMemoryJob,
+  type CharacterTrackerField,
   type AdvancedMemoryDecisionDiagnostics,
   type AdvancedMemoryRecord,
   type AdvancedMemorySettings,
@@ -47,6 +48,8 @@ import { createCharactersStorage } from "./storage/characters.storage.js";
 import { createConnectionsStorage } from "./storage/connections.storage.js";
 import { createAppSettingsStorage } from "./storage/app-settings.storage.js";
 import { createGameStateStorage } from "./storage/game-state.storage.js";
+import { createAgentsStorage } from "./storage/agents.storage.js";
+import { loadCharacterTrackerFieldsOff } from "./agents/agent-tracker-context.js";
 import {
   buildPromptMacroContext,
   normalizeChatMacroVariables,
@@ -1307,6 +1310,56 @@ function readStored(raw: Record<string, unknown>): StoredRecord {
     createdAt: String(raw.createdAt),
     updatedAt: String(raw.updatedAt),
   };
+}
+
+function trackerCharacters(row: Record<string, unknown>): Record<string, unknown>[] {
+  let value = row.presentCharacters;
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return [];
+    }
+  }
+  return Array.isArray(value) ? value.map(object) : [];
+}
+
+/**
+ * Words from the current tracker that nudge recall ranking: each character's mood and relationship-like custom fields.
+ * Hidden fields stay out, and so does a mood switched off in the Character Tracker's settings (#10266).
+ */
+export function trackerRankingHint(
+  ctx: Pick<Context, "individual">,
+  row: Record<string, unknown> | undefined,
+  audience: string[],
+  characterFieldsOff: readonly CharacterTrackerField[],
+) {
+  if (!row) return "";
+  const hidden = parseTrackerHiddenFields(row.hiddenTrackerFields);
+  const moodOn = !characterFieldsOff.includes("mood");
+  return trackerCharacters(row)
+    .flatMap((character, index) => {
+      if (ctx.individual && audience.length && !audience.includes(String(character.characterId))) return [];
+      const identity = { characterId: String(character.characterId ?? ""), name: String(character.name ?? "") };
+      return [
+        ...(moodOn &&
+        !isTrackerFieldHidden(hidden, characterTrackerLockKey(identity, index, "mood")) &&
+        typeof character.mood === "string"
+          ? [character.mood]
+          : []),
+        ...Object.entries(object(character.customFields))
+          .filter(
+            ([name, value]) =>
+              /relationship|affection|trust|bond/iu.test(name) &&
+              typeof value === "string" &&
+              !isTrackerFieldHidden(hidden, characterCustomFieldTrackerLockKey(identity, index, name, "value")),
+          )
+          .slice(0, 3)
+          .map(([, value]) => String(value)),
+      ];
+    })
+    .join(" ")
+    .slice(0, 400);
 }
 
 export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = true } = {}) {
@@ -3093,18 +3146,6 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
     }
   }
 
-  function trackerCharacters(row: Record<string, unknown>): Record<string, unknown>[] {
-    let value = row.presentCharacters;
-    if (typeof value === "string") {
-      try {
-        value = JSON.parse(value);
-      } catch {
-        return [];
-      }
-    }
-    return Array.isArray(value) ? value.map(object) : [];
-  }
-
   function sceneTrackerHint(row: Record<string, unknown> | undefined) {
     if (!row) return undefined;
     const hidden = parseTrackerHiddenFields(row.hiddenTrackerFields);
@@ -3131,33 +3172,6 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
         .slice(0, 12)
         .map((character) => String(character.characterId ?? character.name ?? "").slice(0, 64)),
     };
-  }
-
-  function trackerRankingHint(ctx: Context, row: Record<string, unknown> | undefined, audience: string[]) {
-    if (!row) return "";
-    const hidden = parseTrackerHiddenFields(row.hiddenTrackerFields);
-    return trackerCharacters(row)
-      .flatMap((character, index) => {
-        if (ctx.individual && audience.length && !audience.includes(String(character.characterId))) return [];
-        const identity = { characterId: String(character.characterId ?? ""), name: String(character.name ?? "") };
-        return [
-          ...(!isTrackerFieldHidden(hidden, characterTrackerLockKey(identity, index, "mood")) &&
-          typeof character.mood === "string"
-            ? [character.mood]
-            : []),
-          ...Object.entries(object(character.customFields))
-            .filter(
-              ([name, value]) =>
-                /relationship|affection|trust|bond/iu.test(name) &&
-                typeof value === "string" &&
-                !isTrackerFieldHidden(hidden, characterCustomFieldTrackerLockKey(identity, index, name, "value")),
-            )
-            .slice(0, 3)
-            .map(([, value]) => String(value)),
-        ];
-      })
-      .join(" ")
-      .slice(0, 400);
   }
 
   async function classify(
@@ -5658,7 +5672,9 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
       .reverse()
       .map((message) => currentTrackers.get(message.id))
       .find(Boolean);
-    const rankingTerms = recallTerms(trackerRankingHint(ctx, currentTracker, audience));
+    const rankingTerms = recallTerms(
+      trackerRankingHint(ctx, currentTracker, audience, await loadCharacterTrackerFieldsOff(createAgentsStorage(db))),
+    );
     const candidateWords = candidateTexts.map(recallTerms);
     const responders = audience.map((id) => ctx.names.get(id) ?? id);
     // Names those user messages mention, like a pet's, weigh most. Their lowercase words are no names,

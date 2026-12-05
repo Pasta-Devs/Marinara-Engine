@@ -7927,7 +7927,6 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           activeLorebookIds: chatActiveLorebookIds,
           excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
           excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
-          gameState,
           gameSpotifyMusicEnabled,
           agentContext,
           responderInput: responderToolInput,

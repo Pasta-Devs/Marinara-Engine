@@ -9,8 +9,15 @@ import {
   serializeCharacterTrackerFieldSettings,
   type AgentContext,
 } from "../../../packages/shared/src/index.js";
-import { executeAgent, executeAgentBatch } from "../../../packages/server/src/services/agents/agent-executor.js";
+import {
+  effectiveAgentPromptTemplate,
+  executeAgent,
+  executeAgentBatch,
+} from "../../../packages/server/src/services/agents/agent-executor.js";
 import { omitCharacterTrackerFieldsFromAgentContext } from "../../../packages/server/src/services/agents/agent-tracker-context.js";
+import { resolveAgentGenerationTools } from "../../../packages/server/src/services/generation/tool-resolution-runtime.js";
+import { trackerRankingHint } from "../../../packages/server/src/services/advanced-memory.js";
+import { buildGameStateContext } from "../../../packages/server/src/routes/encounter.routes.js";
 import { buildManualIllustratorPromptMessages } from "../../../packages/server/src/services/generation/illustrator-manual-prompt-generation.js";
 import { buildKnowledgeRouterQuery } from "../../../packages/server/src/services/agents/knowledge-router.js";
 import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";
@@ -299,6 +306,15 @@ const cases: RegressionCase[] = [
       assert.match(text, /<current_game_state>[\s\S]*CHARACTER_VALUE[\s\S]*<\/current_game_state>/u);
       assertNoCanary(text, "manual Illustrator");
 
+      // #10266: both routes hand it the context with the switched-off fields left out, and it reads nothing else.
+      const outfitOff = canaryContext();
+      omitCharacterTrackerFieldsFromAgentContext(outfitOff, ["outfit"]);
+      const outfitOffText = buildManualIllustratorPromptMessages({ context: outfitOff, contextSize: 5 })
+        .map((message) => String(message.content))
+        .join("\n");
+      assert.match(outfitOffText, /<current_game_state>[\s\S]*Mira/u);
+      assert.doesNotMatch(outfitOffText, /CHARACTER_VALUE/u);
+
       // The newest reply moves to <assistant_response>; its committed state follows it once, compacted.
       const replyLast = canaryContext();
       replyLast.recentMessages = [
@@ -381,7 +397,27 @@ const cases: RegressionCase[] = [
       const today = await promptWith({});
       assert.ok(today.includes(schema), "the template is sent as written");
       assert.equal(await promptWith({ characterFieldsOff: [], defaultCustomFields: [] }), today);
-      assert.equal(await promptWith({ defaultCustomFields: ["Relationship"] }), today, "seeding adds no prompt line");
+      assert.ok(
+        (await promptWith({ defaultCustomFields: ["Relationship"] })).includes(
+          `${schema}\nCharacters who arrive in this reply also get these customFields: "Relationship".`,
+        ),
+        "the default custom fields are asked for after the tracker's own prompt",
+      );
+    },
+  },
+  {
+    name: "default custom fields add one line after the default or custom tracker prompt, names in saved order (#10266)",
+    run() {
+      const config = (promptTemplate: string, settings: Record<string, unknown>) => ({
+        type: "character-tracker",
+        promptTemplate,
+        settings: { resultType: "character_tracker_update", ...settings },
+      });
+      const line = 'Characters who arrive in this reply also get these customFields: "Relationship", "The \\"Goal\\"".';
+      const names = { defaultCustomFields: ["Relationship", 'The "Goal"'] };
+      assert.equal(effectiveAgentPromptTemplate(config("", names)), `Run the character-tracker agent.\n${line}`);
+      assert.equal(effectiveAgentPromptTemplate(config("Custom prompt.\n\n", names)), `Custom prompt.\n${line}`);
+      assert.equal(effectiveAgentPromptTemplate(config("", {})), "Run the character-tracker agent.");
     },
   },
   {
@@ -429,6 +465,50 @@ const cases: RegressionCase[] = [
       assert.equal(untouched.gameState, gameState);
       assert.equal(untouched.recentMessages, recentMessages);
       assert.equal(untouched.characterTrackerHistory, characterTrackerHistory);
+    },
+  },
+  {
+    name: "a switched-off field leaves the combat mood line, the memory ranking hint and the tools' tracker state (#10266)",
+    async run() {
+      const row = {
+        presentCharacters: JSON.stringify([
+          { characterId: "npc-mira", name: "Mira", mood: "OFF_MOOD", action: "waits", customFields: { Bond: "ally" } },
+        ]),
+        hiddenTrackerFields: null,
+      };
+      const storage = { getLatest: async () => row } as any;
+      assert.match(await buildGameStateContext(storage, "chat", "Ana", null), /Mira \(OFF_MOOD\): waits/u);
+      const combat = await buildGameStateContext(storage, "chat", "Ana", null, ["mood"]);
+      assert.match(combat, /Mira \(\): waits/u);
+      assert.doesNotMatch(combat, /OFF_MOOD/u);
+
+      assert.equal(trackerRankingHint({ individual: false }, row, [], []), "OFF_MOOD ally");
+      assert.equal(trackerRankingHint({ individual: false }, row, [], ["mood"]), "ally");
+
+      const context = canaryContext();
+      omitCharacterTrackerFieldsFromAgentContext(context, ["outfit"]);
+      const tools = await resolveAgentGenerationTools({
+        requestBody: {},
+        chatId: "chat",
+        chatMetadata: {},
+        chats: {} as any,
+        agentsStore: {} as any,
+        customToolsStore: { listEnabled: async () => [] } as any,
+        lorebooksStore: {} as any,
+        resolvedAgents: [],
+        enabledConfigs: [],
+        promptCharacterIds: [],
+        personaId: null,
+        activeLorebookIds: [],
+        excludedLorebookIds: [],
+        excludedSourceAgentIds: [],
+        gameSpotifyMusicEnabled: false,
+        agentContext: context,
+        emitMetadataPatch: () => {},
+      });
+      const toolState = JSON.stringify(tools.baseToolExecutionContext.hiddenContext?.gameState);
+      assert.match(toolState, /"name":"Mira"/u);
+      assert.doesNotMatch(toolState, /CHARACTER_VALUE/u, "a custom tool does not get the switched-off outfit");
     },
   },
   {

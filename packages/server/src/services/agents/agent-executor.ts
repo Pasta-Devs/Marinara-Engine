@@ -250,17 +250,18 @@ function getDefaultPromptForAgent(config: Pick<AgentExecConfig, "type" | "settin
 
 /**
  * The template an agent is actually run with: its own, or its default when empty. A Character Tracker leaves out the
- * schema lines of the fields switched off in its settings (#10266).
+ * schema lines of the fields switched off in its settings, and asks for its default custom fields after it (#10266).
  */
 export function effectiveAgentPromptTemplate(
   config: Pick<AgentExecConfig, "type" | "settings"> & { promptTemplate?: string | null },
 ): string {
   const template = config.promptTemplate || getDefaultPromptForAgent(config);
   if (resolveAgentResultType(config) !== "character_tracker_update") return template;
-  return removeCharacterTrackerFieldsFromPrompt(
-    template,
-    resolveCharacterTrackerFieldSettings(config.settings).fieldsOff,
-  );
+  const { fieldsOff, defaultCustomFields } = resolveCharacterTrackerFieldSettings(config.settings);
+  const prompt = removeCharacterTrackerFieldsFromPrompt(template, fieldsOff);
+  if (defaultCustomFields.length === 0) return prompt;
+  const names = defaultCustomFields.map((name) => JSON.stringify(name)).join(", ");
+  return `${prompt.trimEnd()}\nCharacters who arrive in this reply also get these customFields: ${names}.`;
 }
 
 function stringifyAgentSettingMacroValue(value: unknown): string {

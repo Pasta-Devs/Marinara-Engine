@@ -5614,7 +5614,6 @@ export async function registerRetryAgentsRoute(
           activeLorebookIds,
           excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
           excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
-          gameState: context.gameState,
           gameSpotifyMusicEnabled: activeMusicPlayerSource !== null,
           agentContext: context,
           getLorebookSourceMessageRefs: (agent) => {
