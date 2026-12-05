@@ -17,6 +17,8 @@ for (const kind of ["characters", "personas"] as const) {
     expect(res.ok(), await res.text()).toBeTruthy();
     const { id } = await res.json();
     const path = url + "/" + id;
+    // Both editors save through the card route and read the card back from it (#10015 D4d-2a).
+    const savePath = "/api/characters/" + id;
     let release: () => void = () => {};
     const gate = new Promise<void>((resolve) => {
       release = resolve;
@@ -48,16 +50,20 @@ for (const kind of ["characters", "personas"] as const) {
       }
       await page.screenshot({ path: testInfo.outputPath("card.png"), animations: "disabled" });
       const finalDescription = "A cartographer who maps the tide caves.";
-      await page.route("**" + path, async (route) => {
+      await page.route("**" + savePath, async (route) => {
         if (route.request().method() === "PATCH") await gate;
         await route.continue();
       });
       const summary = page.locator('#character-card-summary [data-mari-field="summary"] textarea');
       if (character) await summary.fill("A knight. Brave ");
       await title.fill(name + " first");
-      const started = page.waitForRequest((req) => new URL(req.url()).pathname === path && req.method() === "PATCH");
+      const started = page.waitForRequest(
+        (req) => new URL(req.url()).pathname === savePath && req.method() === "PATCH",
+      );
       await save.click();
-      await started;
+      // Only the changed fields travel.
+      const sent = (await started).postDataJSON() as { data: Record<string, unknown> };
+      expect(Object.keys(sent.data).sort()).toEqual(character ? ["name", "summary"] : ["name"]);
       if (character) {
         // Keep and pre-send call the same registered editor save. Start it while the PATCH is held.
         await page.evaluate(async () => {
@@ -70,12 +76,12 @@ for (const kind of ["characters", "personas"] as const) {
       await title.fill(finalName);
       await description.fill(finalDescription);
       const done = page.waitForResponse(
-        (res) => new URL(res.url()).pathname === path && res.request().method() === "PATCH",
+        (res) => new URL(res.url()).pathname === savePath && res.request().method() === "PATCH",
       );
-      // The character editor refetches the card after a save.
-      const echo = character
-        ? page.waitForResponse((res) => new URL(res.url()).pathname === path && res.request().method() === "GET")
-        : null;
+      // Both editors refetch the card after a save.
+      const echo = page.waitForResponse(
+        (res) => new URL(res.url()).pathname === savePath && res.request().method() === "GET",
+      );
       release();
       expect((await done).ok()).toBeTruthy();
       await echo;
@@ -220,4 +226,76 @@ for (const kind of ["characters", "personas"] as const) {
       }
     },
   );
+}
+
+for (const kind of ["characters", "personas"] as const) {
+  test(kind + " editor keeps a pool's value while its maximum is retyped", async ({ page, request }, testInfo) => {
+    const character = kind === "characters";
+    const name = (character ? "Hale Pike " : "Wren Pike ") + testInfo.project.name;
+    const url = character ? "/api/characters" : "/api/characters/personas";
+    const res = await request.post(url, { data: character ? { data: { name } } : { name } });
+    expect(res.ok(), await res.text()).toBeTruthy();
+    const { id } = await res.json();
+    const path = "/api/characters/" + id;
+    const rpgStats = {
+      enabled: true,
+      attributes: [],
+      hp: { value: 80, max: 100 },
+      pools: [{ name: "HP", value: 80, max: 100, color: "#ef4444" }],
+    };
+    const seeded = await request.patch(path, { data: { data: { extensions: { rpgStats } } } });
+    expect(seeded.ok(), await seeded.text()).toBeTruthy();
+    const savedPool = async () => {
+      const row = await (await request.get(path)).json();
+      const data = typeof row.data === "string" ? JSON.parse(row.data) : row.data;
+      const pool = data.extensions?.rpgStats?.pools?.[0];
+      return pool ? `${pool.value}/${pool.max}` : null;
+    };
+    try {
+      await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
+      await page.route("**/api/app-settings/ui", (route) =>
+        route.fulfill({ json: route.request().method() === "GET" ? { value: null } : { success: true } }),
+      );
+      await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
+      const value = page.getByRole("spinbutton", { name: "HP value", exact: true });
+      const max = page.getByRole("spinbutton", { name: "HP max", exact: true });
+      const open = async () => {
+        await page.goto("/");
+        await clickTopbarPanel(page, kind);
+        await page.getByText(name, { exact: true }).first().click();
+        await expect(page.locator(".mari-editor-shell .mari-editor-title-input")).toHaveValue(name);
+        await openEditorSection(page, "Game stats");
+        await expect(max).toBeVisible();
+      };
+      const save = page.locator(".mari-editor-header .mari-editor-action--save");
+      await open();
+      await expect(value).toHaveValue("80");
+      // Clear, then type 200: the field passes through 2 and 20, and the value stays 80.
+      await max.fill("");
+      await expect(max).toHaveValue("");
+      await max.pressSequentially("200");
+      await expect(max).toHaveValue("200");
+      await expect(value).toHaveValue("80");
+      await save.click();
+      await expect.poll(savedPool).toBe("80/200");
+      await open();
+      await expect(value).toHaveValue("80");
+      await expect(max).toHaveValue("200");
+      // A lower maximum clamps the value.
+      await max.click();
+      await max.press("ControlOrMeta+a");
+      await max.pressSequentially("50");
+      await expect(value).toHaveValue("50");
+      await save.click();
+      await expect.poll(savedPool).toBe("50/50");
+      await open();
+      await expect(value).toHaveValue("50");
+      await expect(max).toHaveValue("50");
+      // A value typed above the maximum stops at it.
+      await value.fill("90");
+      await expect(value).toHaveValue("50");
+    } finally {
+      await request.delete(url + "/" + id);
+    }
+  });
 }

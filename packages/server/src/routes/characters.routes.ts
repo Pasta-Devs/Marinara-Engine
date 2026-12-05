@@ -19,6 +19,9 @@ import {
   updatePersonaGroupSchema,
   personaCreateInputSchema,
   personaLocalPaintSchema,
+  cardPersonaStatsSchema,
+  rpgStatsSchema,
+  normalizeNameAliases,
   personaUpdateInputSchema,
   avatarCropSchema,
   normalizeTrackerCardColorConfig,
@@ -283,6 +286,37 @@ function mergePersonaTrackerCardColors(currentValue: unknown, patch: Record<stri
     else delete next[key];
   }
   return next;
+}
+
+/** Optional texts a blank clears instead of storing `""`, as the persona route always did. */
+const BLANK_CLEARED_CARD_TEXTS = ["phoneticName", "publicFace", "convoDisplayName", "aboutMe"] as const;
+const TRACKER_CARD_PORTRAIT_FIELDS = ["portraitFocusX", "portraitFocusY", "portraitZoom"] as const;
+
+/**
+ * A card save (`PATCH /characters/:id`) stored as the persona route stored it, in both libraries (#10015 D4d-2a): a
+ * blank optional text clears its key (a stored `""` would count as an edit and make a version), name aliases are
+ * cleaned, and tracker colours keep the stored portrait framing. Only the tracker route moves the framing; an
+ * editor's copy of the colours may predate it.
+ */
+function normalizedCardDataUpdate<T extends { extensions?: unknown }>(update: T, currentExtensions: unknown): T {
+  if (!update.extensions || typeof update.extensions !== "object" || Array.isArray(update.extensions)) return update;
+  const extensions: Record<string, unknown> = { ...(update.extensions as Record<string, unknown>) };
+  for (const key of BLANK_CLEARED_CARD_TEXTS) {
+    const value = extensions[key];
+    if (typeof value === "string" && !value.trim()) extensions[key] = undefined;
+  }
+  if (Array.isArray(extensions.nameAliases)) extensions.nameAliases = normalizeNameAliases(extensions.nameAliases);
+  const tracker = extensions.trackerCardColors;
+  if (tracker !== undefined && tracker !== null && tracker !== "") {
+    const stored = parseCharacterDataRecord(parseCharacterDataRecord(currentExtensions).trackerCardColors);
+    const next: Record<string, unknown> = { ...parseCharacterDataRecord(tracker) };
+    for (const key of TRACKER_CARD_PORTRAIT_FIELDS) {
+      if (Object.hasOwn(stored, key)) next[key] = stored[key];
+      else delete next[key];
+    }
+    extensions.trackerCardColors = typeof tracker === "string" ? JSON.stringify(next) : next;
+  }
+  return { ...update, extensions };
 }
 
 function buildTrackerCardPortraitClear(currentValue: unknown): Record<string, unknown> {
@@ -1486,7 +1520,20 @@ export function refusedCardExtensionWrite(currentValue: unknown, patchValue: unk
   if (changed("avatarCrop") && !avatarCropSchema.safeParse(decodedJson(patch.avatarCrop)).success) {
     return "avatarCrop is not a valid crop";
   }
+  // Checked as the persona route checks them (#10015 D4d-2a): the persona editor saves through this route too. Only
+  // on a save to an existing card, so a create or import keeps taking the stats an older card carries.
+  if (currentValue === undefined) return null;
+  const personaStats = changed("personaStats") ? cardPersonaStatsSchema.safeParse(patch.personaStats) : null;
+  if (personaStats && !personaStats.success) return issueMessage("personaStats", personaStats.error);
+  const rpgStats = changed("rpgStats") ? rpgStatsSchema.safeParse(patch.rpgStats) : null;
+  if (rpgStats && !rpgStats.success) return issueMessage("rpgStats", rpgStats.error);
   return null;
+}
+
+/** "rpgStats.hp.value: Value cannot exceed maximum": the first issue, with its path. */
+function issueMessage(key: string, error: { issues: Array<{ path: PropertyKey[]; message: string }> }) {
+  const issue = error.issues[0];
+  return issue ? [[key, ...issue.path.map(String)].join("."), issue.message].join(": ") : `${key} is not valid`;
 }
 
 type TrackerCardColorsWrite = { paint: Record<string, unknown> } | { portrait: Record<string, unknown> };
@@ -2448,11 +2495,12 @@ export async function charactersRoutes(app: FastifyInstance) {
       if (requireEmptySummary) {
         if (typeof currentData?.summary === "string" && currentData.summary.trim()) return "summary-exists" as const;
       }
-      const refused = refusedCardExtensionWrite(currentData?.extensions, characterDataUpdate.extensions);
+      if (!current) return null;
+      const refused = refusedCardExtensionWrite(currentData?.extensions ?? {}, characterDataUpdate.extensions);
       if (refused) return { refused };
       const validatedDataUpdate = await validateCharacterGalleryReferences(
         req.params.id,
-        characterDataUpdate,
+        normalizedCardDataUpdate(characterDataUpdate, currentData?.extensions),
         (imageId) => characterGallery.getById(imageId),
       );
       return storage.update(req.params.id, validatedDataUpdate, avatarPath, {
@@ -2463,7 +2511,8 @@ export async function charactersRoutes(app: FastifyInstance) {
       });
     });
     if (result === "summary-exists") return reply.status(409).send({ error: "Character already has a summary" });
-    if (result && "refused" in result) return reply.status(400).send({ error: result.refused });
+    if (!result) return notFound(reply, "Character not found");
+    if ("refused" in result) return reply.status(400).send({ error: result.refused });
     return result;
   });
 
@@ -3661,7 +3710,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       const updated = await withCardUpdateQueue(id, async () => {
         const current = await storage.getById(id);
         const refused = refusedCardExtensionWrite(
-          current ? parseCharacterDataRecord(current.data).extensions : undefined,
+          current ? (parseCharacterDataRecord(current.data).extensions ?? {}) : undefined,
           characterData.extensions,
         );
         if (refused) return { refused };

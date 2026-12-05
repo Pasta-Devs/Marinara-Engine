@@ -12,6 +12,8 @@ test("editor save states: clean, unsaved, reverted, failed and retried", async (
   expect(res.ok(), await res.text()).toBeTruthy();
   const { id } = await res.json();
   const path = "/api/characters/personas/" + id;
+  // The persona editor saves through the card route, like the character editor (#10015 D4d-2a).
+  const savePath = "/api/characters/" + id;
   try {
     await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
     await page.route("**/api/app-settings/ui", (route) =>
@@ -47,7 +49,8 @@ test("editor save states: clean, unsaved, reverted, failed and retried", async (
     // The confirmation owns the keyboard: Ctrl+S must not save behind it.
     let patches = 0;
     page.on("request", (req) => {
-      if (req.method() === "PATCH" && new URL(req.url()).pathname === path) patches += 1;
+      const pathname = new URL(req.url()).pathname;
+      if (req.method() === "PATCH" && (pathname === savePath || pathname === path)) patches += 1;
     });
     await page.keyboard.press("Control+s");
     await confirm.getByRole("button", { name: "Discard changes", exact: true }).click();
@@ -59,7 +62,7 @@ test("editor save states: clean, unsaved, reverted, failed and retried", async (
     expect(patches).toBe(0);
 
     let fail = true;
-    await page.route("**" + path, (route) =>
+    await page.route("**" + savePath, (route) =>
       fail && route.request().method() === "PATCH"
         ? route.fulfill({ status: 500, json: { error: "Synthetic save failure" } })
         : route.continue(),

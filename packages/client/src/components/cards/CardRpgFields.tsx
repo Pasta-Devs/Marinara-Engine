@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Plus, X } from "lucide-react";
 
 import {
@@ -52,6 +52,8 @@ export interface CardRpgFieldsProps {
   /** Character commits a trimmed name on blur; Persona edits live. */
   poolNameMode?: "draft" | "live";
   onDraftChange?: () => void;
+  /** A draft pool name was committed (its blur): the typed text is in the stats now. */
+  onDraftCommit?: () => void;
   poolIcons?: CardRpgPoolIcons;
   poolsClassName?: string;
   attributesClassName?: string;
@@ -75,10 +77,25 @@ export function CardRpgFields({
   labels,
   poolNameMode = "live",
   onDraftChange,
+  onDraftCommit,
   poolIcons,
   poolsClassName = "space-y-3",
   attributesClassName = "space-y-3",
 }: CardRpgFieldsProps) {
+  // A pool's maximum input keeps its own text while focused (a cleared field shows empty, not 1). Each valid keystroke
+  // writes the maximum and clamps the value the pool had before the edit (`value`), not the current one: typing "200"
+  // over 100 passes through 2 and 20, and clamping the current value would leave 2 behind. The draft stays within its
+  // maximum at every keystroke, so a save mid-typing sends a valid pool. Until the first keystroke the field shows the
+  // pool's maximum as it is (a refetch shows through). A value that changed from elsewhere (it isn't
+  // the one this input last wrote) becomes the new value to keep.
+  const [maxEdit, setMaxEdit] = useState<{
+    index: number;
+    text: string;
+    typed: boolean;
+    value: number;
+    wrote: number | null;
+  } | null>(null);
+
   const replacePools = (nextPools: RPGStatPool[]) => {
     onChange({ pools: nextPools, hp: syncRpgHpFromPools(nextPools, hp) });
   };
@@ -165,6 +182,7 @@ export function CardRpgFields({
                     const name = e.currentTarget.value.trim() || pool.name;
                     e.currentTarget.value = name;
                     if (name !== pool.name) updatePool(i, { name });
+                    onDraftCommit?.();
                   }}
                   className="min-w-0 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs font-medium"
                   placeholder={labels.name}
@@ -180,15 +198,34 @@ export function CardRpgFields({
               <input
                 type="number"
                 value={pool.value}
-                onChange={(e) => updatePool(i, { value: Math.max(0, parseInt(e.target.value) || 0) })}
+                // The card route refuses a value above the maximum.
+                onChange={(e) =>
+                  updatePool(i, { value: Math.min(pool.max, Math.max(0, parseInt(e.target.value) || 0)) })
+                }
                 className="w-full rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-center text-xs"
                 min={0}
                 aria-label={labels.poolAria.value(pool.name || labels.poolFallback)}
               />
               <input
                 type="number"
-                value={pool.max}
-                onChange={(e) => updatePool(i, { max: Math.max(1, parseInt(e.target.value) || 1) })}
+                value={maxEdit?.index === i && maxEdit.typed ? maxEdit.text : pool.max}
+                onFocus={() =>
+                  setMaxEdit({ index: i, text: String(pool.max), typed: false, value: pool.value, wrote: null })
+                }
+                onChange={(e) => {
+                  const text = e.target.value;
+                  const current = maxEdit?.index === i ? maxEdit : { value: pool.value, wrote: null };
+                  const value = pool.value === (current.wrote ?? current.value) ? current.value : pool.value;
+                  const parsed = parseInt(text);
+                  if (!Number.isFinite(parsed) || parsed < 1) {
+                    setMaxEdit({ index: i, text, typed: true, value, wrote: current.wrote });
+                    return;
+                  }
+                  const next = Math.min(value, parsed);
+                  setMaxEdit({ index: i, text, typed: true, value, wrote: next });
+                  updatePool(i, { max: parsed, value: next });
+                }}
+                onBlur={() => setMaxEdit(null)}
                 className="w-full rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-center text-xs"
                 min={1}
                 aria-label={labels.poolAria.max(pool.name || labels.poolFallback)}

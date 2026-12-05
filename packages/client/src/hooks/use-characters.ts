@@ -34,7 +34,7 @@ import {
 } from "../lib/list-pagination";
 import { achievementKeys, trackAchievementEvent } from "./use-achievements";
 import { cleanTrackerCardColorConfig } from "../lib/tracker-card-colors";
-import { personaCacheKeys, syncCachedPersona } from "../lib/persona-cache";
+import { cardDetailKey, personaCacheKeys, syncCachedPersona } from "../lib/persona-cache";
 import {
   GREETING_IMAGE_BAKE_MAX_PER_REQUEST,
   type CharacterData,
@@ -78,7 +78,7 @@ export const characterKeys = {
   ) => [...characterKeys.list(), "page", includeBuiltIn, search, sort, favoriteFilter, filters] as const,
   summariesRoot: () => [...characterKeys.all, "summaries"] as const,
   summaries: (idsKey: string) => [...characterKeys.all, "summaries", idsKey] as const,
-  detail: (id: string) => [...characterKeys.all, "detail", id] as const,
+  detail: cardDetailKey,
   versions: (id: string) => [...characterKeys.detail(id), "versions"] as const,
   gallery: (id: string) => [...characterKeys.all, "gallery", id] as const,
   /** Every character's pictures labeled "background" (the background library's All characters). */
@@ -375,31 +375,47 @@ export function useUpdateCharacter() {
             paint: cleanTrackerCardPaintConfig(trackerCardPaint),
           })
         : api.patch(`/characters/${id}`, data),
-    onSuccess: (updatedCharacter, variables) => {
-      const updatedRow = isRecord(updatedCharacter) ? updatedCharacter : null;
-      const updatedId = typeof updatedRow?.id === "string" ? updatedRow.id : variables.id;
-      if (updatedRow) {
-        qc.setQueryData<unknown[] | undefined>(characterKeys.list(), (old) => {
-          if (!Array.isArray(old)) return old;
-
-          return old.map((character) => {
-            if (!isRecord(character) || character.id !== updatedId) return character;
-            return { ...character, ...updatedRow };
-          });
-        });
-        qc.setQueryData(characterKeys.detail(updatedId), (old: unknown) => {
-          if (!isRecord(old)) return updatedRow;
-          return { ...old, ...updatedRow };
-        });
-      }
-      qc.invalidateQueries({ queryKey: characterKeys.list() });
-      qc.invalidateQueries({ queryKey: characterKeys.summariesRoot() });
-      qc.invalidateQueries({ queryKey: characterKeys.detail(updatedId) });
-      qc.invalidateQueries({ queryKey: characterKeys.versions(updatedId) });
-      // A chat may play this card as its persona after a move to Characters (#10015).
-      qc.invalidateQueries({ queryKey: personaCacheKeys.inChat(updatedId), exact: true });
-    },
+    onSuccess: (updatedCharacter, variables) => reconcileUpdatedCard(qc, updatedCharacter, variables.id),
   });
+}
+
+/**
+ * Adopts the answer of a card write (`PATCH /characters/:id` or its tracker colours) in either library. A persona
+ * card also refreshes the persona caches, which about 20 readers use and Agents packages mirror. Returned to
+ * `onSuccess`, so a caller that awaits the save finds them settled.
+ */
+export async function reconcileUpdatedCard(qc: QueryClient, updatedCharacter: unknown, requestedId: string) {
+  const updatedRow = isRecord(updatedCharacter) ? updatedCharacter : null;
+  const updatedId = typeof updatedRow?.id === "string" ? updatedRow.id : requestedId;
+  const persona = updatedRow?.library === "persona";
+  if (updatedRow) {
+    if (!persona) {
+      qc.setQueryData<unknown[] | undefined>(characterKeys.list(), (old) => {
+        if (!Array.isArray(old)) return old;
+
+        return old.map((character) => {
+          if (!isRecord(character) || character.id !== updatedId) return character;
+          return { ...character, ...updatedRow };
+        });
+      });
+    }
+    qc.setQueryData(characterKeys.detail(updatedId), (old: unknown) => {
+      if (!isRecord(old)) return updatedRow;
+      return { ...old, ...updatedRow };
+    });
+  }
+  qc.invalidateQueries({ queryKey: characterKeys.summariesRoot() });
+  qc.invalidateQueries({ queryKey: characterKeys.detail(updatedId) });
+  qc.invalidateQueries({ queryKey: characterKeys.versions(updatedId) });
+  if (persona) {
+    await syncCachedPersona(qc, personaViewOfCard(updatedRow as unknown as Character));
+    void invalidatePersonaPages(qc);
+    void invalidatePersonaVersions(qc, updatedId);
+    return;
+  }
+  qc.invalidateQueries({ queryKey: characterKeys.list() });
+  // A chat may play this card as its persona after a move to Characters (#10015).
+  qc.invalidateQueries({ queryKey: personaCacheKeys.inChat(updatedId), exact: true });
 }
 
 export interface CharacterSummaryDraft {
@@ -1029,7 +1045,7 @@ export function useSetCardGalleryImageAsAvatar<T = unknown>(library: CardLibrary
     onSuccess: async (updated) => {
       if (library === "persona") {
         const persona = updated as unknown as Persona;
-        await syncCachedPersona(qc, persona);
+        await syncCachedPersona(qc, persona, { awaitCardRead: true });
         invalidatePersonaPages(qc);
         invalidatePersonaVersions(qc, persona.id);
         return;
@@ -1422,15 +1438,16 @@ export function cardVersionsKey(library: CardLibrary, id: string) {
   return library === "persona" ? characterKeys.personaVersions(id) : characterKeys.versions(id);
 }
 
-/** Restore and reset change the card itself, so its list and detail caches refresh too. */
+/** Restore and reset change the card itself, so its list and detail caches refresh too. The card read refreshes
+ *  for both libraries: it is what an open editor reads. */
 function invalidateCardAfterVersionChange(qc: QueryClient, library: CardLibrary, id: string) {
   if (library === "persona") {
     qc.invalidateQueries({ queryKey: characterKeys.personas });
     qc.invalidateQueries({ queryKey: characterKeys.personaDetail(id) });
   } else {
     qc.invalidateQueries({ queryKey: characterKeys.list() });
-    qc.invalidateQueries({ queryKey: characterKeys.detail(id) });
   }
+  qc.invalidateQueries({ queryKey: characterKeys.detail(id) });
   qc.invalidateQueries({ queryKey: cardVersionsKey(library, id) });
 }
 
@@ -1492,6 +1509,7 @@ export function useDeletePersona() {
     onSuccess: (_data, id) => {
       qc.invalidateQueries({ queryKey: characterKeys.personas });
       qc.removeQueries({ queryKey: characterKeys.personaDetail(id) });
+      qc.removeQueries({ queryKey: characterKeys.detail(id) });
     },
   });
 }
@@ -1510,7 +1528,7 @@ export function useUploadPersonaAvatar() {
     mutationFn: ({ id, avatar, filename }: { id: string; avatar: string; filename?: string }) =>
       api.post<Persona>(`/characters/personas/${id}/avatar`, { avatar, filename }),
     onSuccess: async (updatedPersona) => {
-      await syncCachedPersona(qc, updatedPersona);
+      await syncCachedPersona(qc, updatedPersona, { awaitCardRead: true });
       invalidatePersonaPages(qc);
       void invalidatePersonaVersions(qc, updatedPersona.id);
     },
@@ -1522,7 +1540,7 @@ export function useRemovePersonaAvatar() {
   return useMutation({
     mutationFn: (id: string) => api.delete<Persona>(`/characters/personas/${id}/avatar`),
     onSuccess: async (updatedPersona) => {
-      await syncCachedPersona(qc, updatedPersona);
+      await syncCachedPersona(qc, updatedPersona, { awaitCardRead: true });
       invalidatePersonaPages(qc);
       void invalidatePersonaVersions(qc, updatedPersona.id);
     },
