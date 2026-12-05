@@ -308,7 +308,8 @@ function legacyPersonaValue(key: string, value: unknown): unknown {
 }
 
 /**
- * A card write's extensions stored as the persona route stored them, for every door that writes card data (#10321):
+ * A card write's extensions stored as the persona route stored them, for the card route's three doors (create, save,
+ * avatar upload; #10321):
  * the persona-typed keys clear on `null` or `""` and are stored decoded (aliases cleaned), and tracker colours are
  * stored clamped and rounded, in the form they were sent (JSON text for a character). Only values the write changes
  * are touched, so a resave of an older card stores it as it was. Runs after `refusedCardExtensionWrite`.

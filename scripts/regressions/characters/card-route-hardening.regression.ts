@@ -169,6 +169,13 @@ try {
     const stored = await extensionsOf(createdPersona.id);
     assert.deepEqual(pick(stored.trackerCardColors), CLAMPED, "a persona create clamps");
     assert.deepEqual(stored.nameAliases, ["Nu"], "a persona create decodes");
+    const cleared = await ok("POST", "/", {
+      data: { name: "New", extensions: { phoneticName: null, nameAliases: "", savedStatusOptions: null } },
+    });
+    const clearedExtensions = await extensionsOf(cleared.id);
+    for (const key of ["phoneticName", "nameAliases", "savedStatusOptions"]) {
+      assert.equal(Object.hasOwn(clearedExtensions, key), false, `${key}: a create stores no cleared key`);
+    }
     await ok("POST", `/${character}/avatar`, { avatar: PNG, data: { extensions: { trackerCardColors: WILD } } });
     assert.deepEqual(pick((await extensionsOf(character)).trackerCardColors), CLAMPED, "the avatar door clamps");
   }
