@@ -1388,8 +1388,11 @@ export async function collectCharacterAdvancedPromptEntries(
   /** #9427: leave out the depth prompt and post-history instructions of a card that sends its Public Face. */
   impersonatePublicFaces?: boolean,
   cardTexts?: PromptCardTexts,
-  /** The whole active cast for `<current_wardrobe>` (an Individual turn scopes `characterIds` to the speaker). */
-  wardrobeCharacterIds: string[] = characterIds,
+  /**
+   * The whole active cast for `<current_wardrobe>` (an Individual turn scopes `characterIds` to the speaker).
+   * `null` leaves the block out: the preset's Current Wardrobe marker places it, or hides it (#10283).
+   */
+  wardrobeCharacterIds: string[] | null = characterIds,
   /** The messages the lorebook scan reads; their last 2 bring up keyword-tagged outfits (#10176). */
   wardrobeScanMessages: ReadonlyArray<{ role: string; content: string }> = [],
 ): Promise<PromptDepthEntry[]> {
@@ -1404,20 +1407,13 @@ export async function collectCharacterAdvancedPromptEntries(
       impersonatePublicFaces,
       cardTexts,
     ),
-    collectCurrentWardrobeEntries(db, wardrobeCharacterIds, macroCtx, wrapFormat, wardrobeScanMessages),
+    wardrobeCharacterIds
+      ? collectCurrentWardrobeEntries(db, wardrobeCharacterIds, macroCtx, wrapFormat, wardrobeScanMessages)
+      : [],
   ]);
   return [...depthEntries, ...postHistoryEntries, ...wardrobeEntries];
 }
 
-/**
- * `<current_wardrobe>` after the chat history (#10097): what this chat has each character and the user wear, so the
- * narrator doesn't keep describing the clothing an older Appearance line or reply mentions. Nothing when nothing is
- * worn. Cards come wardrobe-projected (`getById` with the chat), the user's lines from `personaFields`.
- * Built from the whole active cast and not recorded as card text, on purpose: what someone wears is visible to
- * everyone in the scene, so a character's Individual turn sees what the others wear too.
- * Outfits with keyword tags (#10176) that the last 2 scanned messages name follow as one group per person; with no
- * worn lines the block holds only those groups.
- */
 /** `personaFields.wardrobeTriggers` back into candidates; anything malformed gives none. */
 function parseTriggerCandidates(json: string | undefined): WardrobeTriggerCandidate[] {
   if (!json) return [];
@@ -1437,6 +1433,15 @@ function parseTriggerCandidates(json: string | undefined): WardrobeTriggerCandid
   }
 }
 
+/**
+ * `<current_wardrobe>` after the chat history (#10097): what this chat has each character and the user wear, so the
+ * narrator doesn't keep describing the clothing an older Appearance line or reply mentions. Nothing when nothing is
+ * worn. Cards come wardrobe-projected (`getById` with the chat), the user's lines from `personaFields`.
+ * Built from the whole active cast and not recorded as card text, on purpose: what someone wears is visible to
+ * everyone in the scene, so a character's Individual turn sees what the others wear too.
+ * Outfits with keyword tags (#10176) that the last 2 scanned messages name follow as one group per person; with no
+ * worn lines the block holds only those groups.
+ */
 export async function collectCurrentWardrobeEntries(
   db: DB,
   characterIds: string[],
@@ -1444,7 +1449,23 @@ export async function collectCurrentWardrobeEntries(
   wrapFormat: WrapFormat,
   scanMessages: ReadonlyArray<{ role: string; content: string }> = [],
 ): Promise<PromptDepthEntry[]> {
-  if (!macroCtx.chatId) return [];
+  const content = wrapContent(
+    await currentWardrobeText(db, characterIds, macroCtx, wrapFormat, scanMessages),
+    "current wardrobe",
+    wrapFormat,
+  );
+  return content ? [{ content, role: "system", depth: 0 }] : [];
+}
+
+/** The `<current_wardrobe>` body, unwrapped and escaped; also what the preset's Current Wardrobe marker holds (#10283). */
+export async function currentWardrobeText(
+  db: DB,
+  characterIds: string[],
+  macroCtx: MacroContext,
+  wrapFormat: WrapFormat,
+  scanMessages: ReadonlyArray<{ role: string; content: string }> = [],
+): Promise<string> {
+  if (!macroCtx.chatId) return "";
   const chars = createCharactersStorage(db);
   const lines = new Set<string>();
   // Groups, not lines: two people can own outfits with the same name and description (a Set of lines would drop one).
@@ -1516,8 +1537,7 @@ export async function collectCurrentWardrobeEntries(
   // The replace rule once for everyone, not after each line (Ylli, #10170).
   const worn = lines.size > 0 ? [CURRENT_WARDROBE_HEADER, ...lines].join("\n") : "";
   const body = [worn, ...hints].filter(Boolean).join("\n\n");
-  const content = wrapContent(sanitizePromptLeaf(body, wrapFormat), "current wardrobe", wrapFormat);
-  return content ? [{ content, role: "system", depth: 0 }] : [];
+  return body ? sanitizePromptLeaf(body, wrapFormat) : "";
 }
 
 export function resolveCharacterAdvancedPromptIds(
