@@ -173,6 +173,9 @@ for (const owner of ["character", "persona"] as const) {
     page,
     request,
   }, info) => {
+    // Since the one-section editor (#10218) this walks the sections; on a phone, three of those switches wait for
+    // the previous wand's 6s toast to leave the section switcher. That is ~55s on a usual CI runner.
+    test.setTimeout(120_000);
     const id = await createEntity(request, owner, `Wand ${owner} ${info.testId}`);
     const sent: GenerationRequest[] = [];
     await page.route(`**${endpoint(owner, id)}/card-field/generate`, async (route) => {

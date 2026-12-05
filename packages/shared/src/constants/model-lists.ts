@@ -301,6 +301,17 @@ export function isOpenAIGpt62OrLaterModel(model: string): boolean {
   );
 }
 
+/**
+ * GPT-5.6 and later, every tier (GPT-6.1 Terra and versions not listed yet included). On OpenRouter these read the
+ * prompt cache only at a request's own breakpoints (https://openrouter.ai/docs/guides/best-practices/prompt-caching).
+ * Caching only: isOpenAIGpt6Model also gates sampling and reasoning rules.
+ */
+export function isOpenAIGpt56OrLaterModel(model: string): boolean {
+  return /^(?:openai\/)?gpt-(?:5\.(?:[6-9]|[1-9]\d)|(?:[6-9]|[1-9]\d)(?:\.\d+)?)(?:$|[-:])/u.test(
+    capabilityModelId(model),
+  );
+}
+
 export function isOpenAIGpt6Model(model: string): boolean {
   return /^(?:openai\/)?gpt-6(?:-(?:astra|sol|luna)|\.1-sol|\.2-(?:sol|astra))(?:$|[-:])/u.test(
     capabilityModelId(model),

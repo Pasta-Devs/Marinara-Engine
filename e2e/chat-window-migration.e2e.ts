@@ -146,7 +146,9 @@ for (const mode of ["conversation", "roleplay", "game"] as const) {
       await expect(settings.locator(`[data-drawer="${mode}-chat-branches"]`)).toBeVisible();
 
       await resetChatView(page);
-      await expect.poll(async () => (await readChat(request, chat.id)).metadata.windowLayout).toBeNull();
+      // A phone reset keeps the popped-out tools and clears only the phone's own button and menu places (#10271).
+      const resetLayout = desktop ? null : { version: 1, windows: {}, detached: ids.filter((id) => id !== branchesId) };
+      await expect.poll(async () => (await readChat(request, chat.id)).metadata.windowLayout).toEqual(resetLayout);
       await page.reload();
       await expect(page.locator(`[data-chat-mode="${mode}"]`)).toBeVisible();
       for (const id of ids) await expect(bubble(page, id)).toHaveCount(0);

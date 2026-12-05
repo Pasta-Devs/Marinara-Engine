@@ -461,12 +461,16 @@ test("Game controls dock as usable Settings sections, persist and pop out again"
     }
     await openChatSettings(page);
     await resetChatView(page);
+    // A phone reset keeps docked controls in Chat Settings and clears only the phone's button and menu places (#10271).
+    const stillDocked = desktop ? [] : ids.filter((id) => id !== VOLUME);
+    for (const id of stillDocked) await expect(settings.locator(`[data-docked-chat-control="${id}"]`)).toBeVisible();
     await settings.locator('[data-window-control="close"]').click();
     if (desktop) {
       for (const id of ids) await expect(bubble(page, id)).toBeVisible();
     } else {
       await page.locator("[data-chat-tools-menu-button]").click();
-      for (const id of ids) await expect(page.locator(`[data-chat-tools-menu-item="${id}"]`)).toBeVisible();
+      await expect(page.locator(`[data-chat-tools-menu-item="${VOLUME}"]`)).toBeVisible();
+      for (const id of stillDocked) await expect(page.locator(`[data-chat-tools-menu-item="${id}"]`)).toHaveCount(0);
     }
     await page.screenshot({
       path: testInfo.outputPath("game-controls-docked-and-restored.png"),
