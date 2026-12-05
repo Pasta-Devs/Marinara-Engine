@@ -7,13 +7,12 @@ import { CardVersionHistoryPanel } from "../cards/CardVersionHistoryPanel";
 import { cardDraftOfRow, useCardEditorSession, type CardSaveOutcome } from "../../hooks/use-card-editor-session";
 import { useCardWriteLock } from "../../hooks/use-card-write-lock";
 import { CardEditor } from "../cards/CardEditor";
-import { CardFieldsTab, type CardFieldsTabField } from "../cards/CardFieldsTab";
-import { useWardrobeSpriteJumps, type CardWardrobeJumps } from "../cards/use-wardrobe-sprite-jumps";
+import { useWardrobeSpriteJumps } from "../cards/use-wardrobe-sprite-jumps";
 import { CardRpgFields, DEFAULT_RPG_STATS } from "../cards/CardRpgFields";
-import { CardColorsSection } from "../cards/CardColorsSection";
 import { CardConvoSection } from "../cards/CardConvoSection";
 import { CardDetailsSection } from "../cards/CardDetailsSection";
 import { CardMetadataSection } from "../cards/CardMetadataSection";
+import { CardStorySection } from "../cards/CardStorySection";
 import { VariableChip } from "../cards/VariableChip";
 // ──────────────────────────────────────────────
 // Character Editor — Full-page detail view
@@ -121,7 +120,6 @@ import {
   applyDescriptionSplit,
   DESCRIPTION_SPLIT_VERSION,
   findGreetingImageUrls,
-  getCardVariableChipNames,
   readConvoBehaviorInstruction,
   getGreetingVariableChipNames,
   normalizeAvatarCrop,
@@ -166,9 +164,7 @@ import {
   resolveOnboardingQuestions,
   withUniqueOnboardingIds,
   validateOnboarding,
-  normalizeCardFieldAlternatives,
   normalizeWardrobeItems,
-  type CardFieldKey,
   type CardFieldDraft,
   independentCardFields,
   personaFromCard,
@@ -281,18 +277,6 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]["id"];
 
-/**
- * The Card-tab fields that offer card-variable chips. `description`,
- * `personality` and `scenario` are top-level character fields; `backstory` and
- * `appearance` live under `extensions`, which is why inserting into those two
- * goes through `updateExtension` instead of `updateField`.
- */
-type CardVariableField = "description" | "personality" | "backstory" | "appearance" | "scenario";
-
-function isCardVariableField(field: CardFieldKey): field is CardVariableField {
-  return field !== "summary" && field !== "mes_example" && field !== "publicFace";
-}
-
 const ONBOARDING_ISSUE_KEYS: Record<Exclude<OnboardingIssue["code"], "plainIf" | "unknownName">, string> = {
   emptyName: "ui.characters.onboarding.issueEmptyName",
   invalidName: "ui.characters.onboarding.issueInvalidName",
@@ -310,21 +294,6 @@ const ONBOARDING_ISSUE_KEYS: Record<Exclude<OnboardingIssue["code"], "plainIf" |
 // Its wording names the lists rather than saying "the questions above": Character
 // Questions render first, and their answers are the ones that never become a
 // persona, so a positional phrase here would say the opposite of the truth.
-
-const CHARACTER_DESCRIPTION_HELP =
-  "The character's general identity and role. This is sent in every prompt as part of who the character is.";
-
-const CHARACTER_PERSONALITY_HELP =
-  "A concise summary of temperament, behavior, speech habits, preferences, and emotional patterns.";
-
-const CHARACTER_BACKSTORY_HELP =
-  "History, origin, important relationships, and formative events that explain how the character became who they are.";
-
-const CHARACTER_APPEARANCE_HELP =
-  "Physical description, clothing, posture, distinguishing marks, and visual details the model should remember.";
-
-const CHARACTER_SCENARIO_HELP =
-  "The default setting or situation for new interactions. Use it to establish where the scene starts and what is already happening.";
 
 const CHARACTER_DIALOGUE_HELP =
   "First Message opens a new chat. Alternate Greetings provide other opening options. Example Dialogue teaches voice and formatting; use <START> to separate examples and {{user}} / {{char}} as placeholders.";
@@ -677,18 +646,6 @@ export function CharacterEditor() {
       setExtensionValue(key, formatCharacterExtensionValue(key, value, formatQuotes));
     },
     [formatQuotes, setExtensionValue],
-  );
-
-  // Same write, WITHOUT the quote normalisation. `formatQuotes` converts a field
-  // to the user's preferred quote style, which is right when they type into it
-  // but wrong for a chip click: inserting `{{name}}` would also rewrite every
-  // quote already in the author's backstory or appearance, an edit they did not
-  // ask for and cannot see why they got. The chip only appends a tag.
-  const updateExtensionVerbatim = useCallback(
-    (key: string, value: unknown) => {
-      setExtensionValue(key, value);
-    },
-    [setExtensionValue],
   );
 
   // Slice 5: Prof. Mari's in-field review. Keep in a field first saves the user's unsaved text, so
@@ -1663,14 +1620,25 @@ export function CharacterEditor() {
             />
           </section>
           {/* Renders the "card", "appearance", "colors" and "greetings" sections: one Prof. Mari draft covers them all. */}
-          <CharacterCardTab
-            formData={formData}
+          <CardStorySection
+            library="character"
+            cardId={characterId}
+            data={formData}
             updateField={updateField}
             updateExtension={updateExtension}
-            updateExtensionVerbatim={updateExtensionVerbatim}
-            updateFormData={updateFormData}
+            editData={updateFormData}
             avatarUrl={avatarPreview}
             wardrobeJumps={wardrobeJumps.wardrobe}
+            renderDialogue={({ card, actions, footer }) => (
+              <DialogueTab
+                formData={formData}
+                updateField={updateField}
+                updateFormData={updateFormData}
+                card={card}
+                exampleActions={actions}
+                exampleFooter={footer}
+              />
+            )}
           />
           <section data-editor-section="onboarding">
             <OnboardingTab characterId={characterId} formData={formData} updateExtension={updateExtension} />
@@ -1842,248 +1810,6 @@ function GreetingVariableChips({
         </div>
       ))}
     </div>
-  );
-}
-
-function CharacterCardTab({
-  formData,
-  updateField,
-  updateExtension,
-  updateExtensionVerbatim,
-  updateFormData,
-  avatarUrl,
-  wardrobeJumps,
-}: {
-  formData: CharacterData;
-  updateField: <K extends keyof CharacterData>(key: K, value: CharacterData[K]) => void;
-  updateExtension: (key: string, value: unknown) => void;
-  /** `updateExtension` without quote normalisation, for chip inserts. */
-  updateExtensionVerbatim: (key: string, value: unknown) => void;
-  updateFormData: (update: (data: CharacterData) => CharacterData) => void;
-  avatarUrl: string | null;
-  wardrobeJumps: CardWardrobeJumps;
-}) {
-  const { t: localizeUi } = useUiTranslation();
-  const characterId = useUIStore((state) => state.characterDetailId);
-  const seedHint = localizeUi("ui.cardFields.seedPlaceholder");
-  const values: Record<CardFieldKey, string> = {
-    summary: formData.summary ?? "",
-    description: formData.description,
-    personality: formData.personality,
-    backstory: String(formData.extensions.backstory ?? ""),
-    appearance: String(formData.extensions.appearance ?? ""),
-    scenario: formData.scenario,
-    publicFace: String(formData.extensions.publicFace ?? ""),
-    mes_example: formData.mes_example,
-  };
-  const updateCardField = (key: CardFieldKey, value: string) => {
-    if (key === "backstory" || key === "appearance" || key === "publicFace") updateExtension(key, value);
-    else updateField(key, value);
-  };
-  const alternatives = useMemo(
-    () => normalizeCardFieldAlternatives(formData.extensions.cardFieldAlternatives),
-    [formData.extensions.cardFieldAlternatives],
-  );
-  const wardrobe = useMemo(() => normalizeWardrobeItems(formData.extensions.wardrobe), [formData.extensions.wardrobe]);
-  // Read from this tab's own draft: the onboarding block is edited on a sibling
-  // tab, and `safeParse` (not `parse`) is what keeps a malformed or null block
-  // from throwing during render — the Onboarding tab reads it the same way, so
-  // the two cannot disagree about what is readable.
-  const parsedOnboarding = useMemo(
-    () => characterOnboardingSchema.safeParse(formData.extensions.onboarding ?? {}),
-    [formData.extensions.onboarding],
-  );
-  const onboarding = parsedOnboarding.success ? parsedOnboarding.data : null;
-  // Shared with the regression, so the "which names are offered" rule has one
-  // home: a question may legitimately be inserted in more than one field, and the
-  // unused warning already reports the "nothing reads this" case on the
-  // Onboarding tab. Offering every declared name is what makes a freshly written
-  // question insertable at all.
-  const chipNames = useMemo(() => getCardVariableChipNames(onboarding), [onboarding]);
-  // Which field last had the caret, so its chips are the ones on screen — the
-  // Onboarding tab's fields behave this way, and the Card tab should not differ.
-  const [activeField, setActiveField] = useState<CardFieldKey | null>(null);
-  const fieldRefs = useRef<Partial<Record<CardFieldKey, HTMLTextAreaElement | null>>>({});
-
-  const insertVariable = (field: CardVariableField, name: string) => {
-    const token = "{{" + name + "}}";
-    const textarea = fieldRefs.current[field];
-    const current = values[field];
-    const start = textarea?.selectionStart ?? current.length;
-    const end = textarea?.selectionEnd ?? current.length;
-    const next = current.slice(0, start) + token + current.slice(end);
-    // Written WITHOUT quote normalisation: `description`, `personality` and
-    // `scenario` normalise through `updateField`, and `backstory` / `appearance`
-    // through the extension setter, so both paths would otherwise rewrite every
-    // quote already in the author's text as a side effect of inserting one tag.
-    if (field === "backstory" || field === "appearance") updateExtensionVerbatim(field, next);
-    else updateFormData((data) => ({ ...data, [field]: next }));
-    requestAnimationFrame(() => {
-      textarea?.focus();
-      textarea?.setSelectionRange(start + token.length, start + token.length);
-    });
-  };
-
-  const chipsFor = (field: CardFieldKey) => {
-    if (!isCardVariableField(field) || activeField !== field || chipNames.length === 0) return undefined;
-    return (
-      <div className="flex flex-col gap-1">
-        <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-          {localizeUi("ui.panels.promptoverrideseditorbody.availableVariables")}
-        </span>
-        <div className="flex flex-wrap gap-1.5">
-          {chipNames.map((name) => (
-            <VariableChip key={name} name={name} onInsert={(chip) => insertVariable(field, chip)} />
-          ))}
-        </div>
-      </div>
-    );
-  };
-
-  const fields: CardFieldsTabField[] = [
-    {
-      key: "summary",
-      sectionId: "character-card-summary",
-      render: ({ actions, footer }) => (
-        <CharacterSummaryField formData={formData} updateField={updateField} actions={actions} footer={footer} />
-      ),
-    },
-    {
-      key: "description",
-      sectionId: "character-card-description",
-      title: localizeUi("chat.settings.inlineEditor.fields.description"),
-      subtitle: localizeUi("ui.characters.characterdescriptiontab.theCharacterSGeneralDescriptionThisIsSentIn"),
-      helpText: CHARACTER_DESCRIPTION_HELP,
-      placeholder:
-        localizeUi("ui.characters.characterdescriptiontab.describeWhoThisCharacterIsTheirRoleAndTheir") +
-        " " +
-        seedHint,
-    },
-    {
-      key: "personality",
-      sectionId: "character-card-personality",
-      mariField: "personality",
-      title: localizeUi("chat.settings.inlineEditor.fields.personality"),
-      subtitle: localizeUi("ui.characters.charactercardtab.aConciseSummaryOfTheCharacterSPersonalityTraits"),
-      helpText: CHARACTER_PERSONALITY_HELP,
-      placeholder:
-        localizeUi("ui.characters.charactercardtab.energeticCuriousAndFiercelyLoyalSpeaksInShortBursts") +
-        " " +
-        seedHint,
-      rows: 8,
-    },
-    {
-      key: "backstory",
-      sectionId: "character-card-backstory",
-      mariField: "extensions.backstory",
-      title: localizeUi("chat.settings.inlineEditor.fields.backstory"),
-      subtitle: localizeUi("ui.characters.charactercardtab.theCharacterSHistoryOriginStoryAndFormativeLife"),
-      helpText: CHARACTER_BACKSTORY_HELP,
-      placeholder: localizeUi("ui.characters.charactercardtab.bornInASmallVillageOnTheOutskirtsOf") + " " + seedHint,
-      rows: 12,
-    },
-    {
-      key: "appearance",
-      sectionId: "character-card-appearance",
-      mariField: "extensions.appearance",
-      title: localizeUi("chat.settings.inlineEditor.fields.appearance"),
-      subtitle: localizeUi(
-        "ui.characters.charactercardtab.detailedPhysicalDescriptionHeightBuildHairEyesClothingDistinguishing",
-      ),
-      helpText: CHARACTER_APPEARANCE_HELP,
-      placeholder:
-        localizeUi("ui.characters.charactercardtab.tallAndWillowyWithSilverStreakedDarkHairWears") + " " + seedHint,
-      rows: 8,
-    },
-    {
-      key: "scenario",
-      sectionId: "character-card-scenario",
-      mariField: "scenario",
-      title: localizeUi("chat.settings.inlineEditor.fields.scenario"),
-      subtitle: localizeUi("ui.characters.charactercardtab.theDefaultSettingOrSituationWhereInteractionsTakePlace"),
-      helpText: CHARACTER_SCENARIO_HELP,
-      placeholder:
-        localizeUi("ui.characters.charactercardtab.aBustlingPortCityDuringATradeFestivalThe") + " " + seedHint,
-      rows: 8,
-    },
-    {
-      key: "publicFace",
-      sectionId: "character-card-public-face",
-      mariField: "extensions.publicFace",
-      title: localizeUi("chat.settings.inlineEditor.fields.publicFace"),
-      subtitle: localizeUi("ui.cardFields.publicFace.subtitle"),
-      helpText: localizeUi("ui.cardFields.publicFace.help"),
-      placeholder: localizeUi("ui.cardFields.publicFace.placeholder"),
-      rows: 8,
-    },
-    {
-      key: "mes_example",
-      sectionId: "character-card-dialogue",
-      // The dialogue section also owns the greetings and onboarding.
-      render: ({ card, actions, footer }) => (
-        <DialogueTab
-          formData={formData}
-          updateField={updateField}
-          updateFormData={updateFormData}
-          card={card}
-          exampleActions={actions}
-          exampleFooter={footer}
-        />
-      ),
-    },
-  ];
-
-  return (
-    <CardFieldsTab
-      variant="character"
-      entityId={characterId}
-      name={formData.name}
-      values={values}
-      onFieldChange={updateCardField}
-      fields={fields}
-      imageAppearance={{
-        enabled: formData.extensions.imageAppearanceEnabled === true,
-        onToggle: (enabled) => updateExtension("imageAppearanceEnabled", enabled),
-        value: String(formData.extensions.imageAppearance ?? ""),
-        onChange: (value) => updateExtension("imageAppearance", value),
-        negative: String(formData.extensions.imageNegativeTags ?? ""),
-        onNegativeChange: (value) => updateExtension("imageNegativeTags", value),
-      }}
-      alternatives={alternatives}
-      onAlternativesChange={(next) => updateExtension("cardFieldAlternatives", next)}
-      wardrobe={wardrobe}
-      onWardrobeChange={(items) => updateExtension("wardrobe", { items })}
-      wardrobeJumps={wardrobeJumps}
-      renderFooter={chipsFor}
-      onTextareaRef={(key, element) => {
-        fieldRefs.current[key] = element;
-      }}
-      onFieldFocus={setActiveField}
-    >
-      {(renderFields) => (
-        <>
-          <section data-editor-section="card">
-            <div className="mari-editor-stack">
-              {renderFields("summary")}
-              <div className="mari-editor-grid">
-                {renderFields("description", "personality", "backstory", "scenario")}
-              </div>
-              {renderFields("publicFace")}
-            </div>
-          </section>
-          <section data-editor-section="appearance">{renderFields("appearance")}</section>
-          <section data-editor-section="colors">
-            <CardColorsSection
-              library="character"
-              data={formData}
-              avatarUrl={avatarUrl}
-              onColorChange={updateExtension}
-            />
-          </section>
-          <section data-editor-section="greetings">{renderFields("mes_example")}</section>
-        </>
-      )}
-    </CardFieldsTab>
   );
 }
 
@@ -2550,49 +2276,6 @@ function OnboardingTab({
           </div>
         </>
       )}
-    </div>
-  );
-}
-
-function CharacterSummaryField({
-  formData,
-  updateField,
-  actions,
-  footer,
-}: {
-  formData: CharacterData;
-  updateField: <K extends keyof CharacterData>(key: K, value: CharacterData[K]) => void;
-  actions: ReactNode;
-  footer?: ReactNode;
-}) {
-  const { t: localizeUi } = useUiTranslation();
-  const characterId = useUIStore((state) => state.characterDetailId);
-  return (
-    <div className="mari-editor-panel space-y-3 p-3" data-mari-field="summary">
-      <div className="flex items-start justify-between gap-3">
-        <SectionHeader
-          title={localizeUi("ui.characters.summary.label")}
-          subtitle={localizeUi("ui.characters.summary.help")}
-        />
-        {actions}
-      </div>
-      <MariFieldReview field="summary">
-        <MacroTextarea
-          value={formData.summary ?? ""}
-          onChange={(value) => updateField("summary", value)}
-          rows={4}
-          title={localizeUi("ui.characters.summary.label")}
-          ariaLabel={localizeUi("ui.characters.summary.label")}
-          placeholder={
-            localizeUi("ui.characters.summary.placeholder") + " " + localizeUi("ui.cardFields.seedPlaceholder")
-          }
-          showMarkdownPreview
-          showTokenCount
-          selfCharacterId={characterId}
-          className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm leading-relaxed outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
-        />
-      </MariFieldReview>
-      {footer}
     </div>
   );
 }

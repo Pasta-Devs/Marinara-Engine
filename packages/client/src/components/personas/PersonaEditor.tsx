@@ -10,13 +10,12 @@ import { useCardWriteLock } from "../../hooks/use-card-write-lock";
 import { AVATAR_CROP_FIELD, cropAfterFailedUpload, type CardDraft } from "../cards/card-editor-fields";
 import { personaFormFromPersona, personaOfCard, withPersonaField, type PersonaFormData } from "./persona-card-view";
 import { CardEditor } from "../cards/CardEditor";
-import { CardFieldsTab, type CardFieldsTabField } from "../cards/CardFieldsTab";
-import { useWardrobeSpriteJumps, type CardWardrobeJumps } from "../cards/use-wardrobe-sprite-jumps";
+import { useWardrobeSpriteJumps } from "../cards/use-wardrobe-sprite-jumps";
 import { CardRpgFields, DEFAULT_RPG_STATS } from "../cards/CardRpgFields";
-import { CardColorsSection } from "../cards/CardColorsSection";
 import { CardConvoSection } from "../cards/CardConvoSection";
 import { CardDetailsSection } from "../cards/CardDetailsSection";
 import { CardMetadataSection } from "../cards/CardMetadataSection";
+import { CardStorySection } from "../cards/CardStorySection";
 // ──────────────────────────────────────────────
 // Persona Editor — Full-page detail view
 // Replaces the chat area when editing a persona.
@@ -175,20 +174,6 @@ const TABS = [
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
-
-const PERSONA_DESCRIPTION_HELP =
-  "Your persona's general identity and role. This is sent in prompts so the AI knows who you are in the scene.";
-
-const PERSONA_PERSONALITY_HELP = "Your temperament, behavior, speech habits, preferences, and emotional patterns.";
-
-const PERSONA_BACKSTORY_HELP =
-  "History, origin, important relationships, and formative events that explain your persona.";
-
-const PERSONA_APPEARANCE_HELP =
-  "Physical description, clothing, posture, distinguishing marks, and visual details the model should remember.";
-
-const PERSONA_SCENARIO_HELP =
-  "Your default situation or context for roleplays. Use it to establish where your persona starts and what is already true.";
 
 const PERSONA_LOREBOOK_HELP =
   "Attach lorebook/world-info entries to this persona. Entries can be used as extra context when your persona needs private background, abilities, or relationships.";
@@ -1219,10 +1204,13 @@ export function PersonaEditor() {
             }}
           />
         </section>
-        <PersonaCardTab
+        <CardStorySection
+          library="persona"
+          cardId={personaId}
           data={card.draft.data}
-          formData={formData}
-          updateField={updateField}
+          updateField={updateCardField}
+          updateExtension={updateCardExtension}
+          editData={editCard}
           avatarUrl={avatarPreview}
           wardrobeJumps={wardrobeJumps.wardrobe}
         />
@@ -1674,158 +1662,6 @@ function formatPersonaVersionValue(data: PersonaCardSnapshot, key: keyof Persona
     }
   }
   return value;
-}
-
-function PersonaCardTab({
-  data,
-  formData,
-  updateField,
-  avatarUrl,
-  wardrobeJumps,
-}: {
-  data: CharacterData;
-  formData: PersonaFormData;
-  updateField: <K extends keyof PersonaFormData>(key: K, value: PersonaFormData[K]) => void;
-  avatarUrl: string | null;
-  wardrobeJumps: CardWardrobeJumps;
-}) {
-  const { t: localizeUi } = useUiTranslation();
-  const personaId = useUIStore((state) => state.personaDetailId);
-  const seedHint = localizeUi("ui.cardFields.seedPlaceholder");
-  const fields: CardFieldsTabField[] = [
-    {
-      key: "summary",
-      sectionId: "persona-card-summary",
-      mariField: "summary",
-      title: localizeUi("ui.characters.summary.label"),
-      subtitle: localizeUi("ui.cardFields.personaSummaryHelp"),
-      placeholder: localizeUi("ui.characters.summary.placeholder") + " " + seedHint,
-      rows: 4,
-    },
-    {
-      key: "description",
-      sectionId: "persona-card-description",
-      title: localizeUi("chat.settings.inlineEditor.fields.description"),
-      subtitle: localizeUi("ui.personas.descriptiontab.yourGeneralDescriptionThisIsSentInEveryPrompt"),
-      helpText: PERSONA_DESCRIPTION_HELP,
-      placeholder: localizeUi("ui.personas.descriptiontab.describeWhoYouAreYourRoleInTheStory") + " " + seedHint,
-    },
-    {
-      key: "personality",
-      sectionId: "persona-card-personality",
-      mariField: "personality",
-      title: localizeUi("chat.settings.inlineEditor.fields.personality"),
-      subtitle: localizeUi("ui.personas.personacardtab.yourPersonalityTraitsTemperamentAndBehavioralPatterns"),
-      helpText: PERSONA_PERSONALITY_HELP,
-      placeholder: localizeUi("ui.personas.personacardtab.calmAndAnalyticalButQuickToActWhenSomeone") + " " + seedHint,
-      rows: 8,
-    },
-    {
-      key: "backstory",
-      sectionId: "persona-card-backstory",
-      mariField: "backstory",
-      title: localizeUi("chat.settings.inlineEditor.fields.backstory"),
-      subtitle: localizeUi("ui.personas.personacardtab.yourCharacterSHistoryOriginStoryAndFormativeLife"),
-      helpText: PERSONA_BACKSTORY_HELP,
-      placeholder: localizeUi("ui.personas.personacardtab.grewUpInAFrontierTownApprenticedUnderA") + " " + seedHint,
-      rows: 12,
-    },
-    {
-      key: "appearance",
-      sectionId: "persona-card-appearance",
-      mariField: "appearance",
-      title: localizeUi("chat.settings.inlineEditor.fields.appearance"),
-      subtitle: localizeUi(
-        "ui.personas.personacardtab.physicalDescriptionHeightBuildHairEyesClothingDistinguishingFeatures",
-      ),
-      helpText: PERSONA_APPEARANCE_HELP,
-      placeholder:
-        localizeUi("ui.personas.personacardtab.averageHeightDarkHairWornLoosePrefersPracticalClothing") +
-        " " +
-        seedHint,
-      rows: 8,
-    },
-    {
-      key: "scenario",
-      sectionId: "persona-card-scenario",
-      mariField: "scenario",
-      title: localizeUi("chat.settings.inlineEditor.fields.scenario"),
-      subtitle: localizeUi("ui.personas.personacardtab.yourDefaultSituationOrContextWithinRoleplays"),
-      helpText: PERSONA_SCENARIO_HELP,
-      placeholder:
-        localizeUi("ui.personas.personacardtab.aWanderingAdventurerSeekingAnswersAboutAMysteriousArtifact") +
-        " " +
-        seedHint,
-      rows: 8,
-    },
-    {
-      key: "publicFace",
-      sectionId: "persona-card-public-face",
-      mariField: "publicFace",
-      title: localizeUi("chat.settings.inlineEditor.fields.publicFace"),
-      subtitle: localizeUi("ui.cardFields.publicFace.subtitle"),
-      helpText: localizeUi("ui.cardFields.publicFace.help"),
-      placeholder: localizeUi("ui.cardFields.publicFace.placeholder"),
-      rows: 8,
-    },
-    {
-      key: "mes_example",
-      sectionId: "persona-card-dialogue",
-      mariField: "mes_example",
-      title: localizeUi("chat.settings.inlineEditor.fields.exampleDialogue"),
-      subtitle: localizeUi("ui.cardFields.personaDialogueHelp"),
-      placeholder: localizeUi("ui.cardFields.personaDialoguePlaceholder") + " " + seedHint,
-      rows: 10,
-    },
-  ];
-  return (
-    <CardFieldsTab
-      variant="persona"
-      entityId={personaId}
-      name={formData.name}
-      values={formData}
-      onFieldChange={(key, value) => updateField(key, value)}
-      fields={fields}
-      imageAppearance={{
-        enabled: formData.imageAppearanceEnabled,
-        onToggle: (enabled) => updateField("imageAppearanceEnabled", enabled),
-        value: formData.imageAppearance,
-        onChange: (value) => updateField("imageAppearance", value),
-        negative: formData.imageNegativeTags,
-        onNegativeChange: (value) => updateField("imageNegativeTags", value),
-        mariField: "imageAppearance",
-      }}
-      alternatives={formData.cardFieldAlternatives}
-      wardrobe={formData.wardrobe.items}
-      onWardrobeChange={(items) => updateField("wardrobe", { items })}
-      wardrobeJumps={wardrobeJumps}
-      onAlternativesChange={(next) => updateField("cardFieldAlternatives", next)}
-    >
-      {(renderFields) => (
-        <>
-          <section data-editor-section="card">
-            <div className="mari-editor-stack">
-              {renderFields("summary")}
-              <div className="mari-editor-grid">
-                {renderFields("description", "personality", "backstory", "scenario")}
-              </div>
-              {renderFields("publicFace")}
-            </div>
-          </section>
-          <section data-editor-section="appearance">{renderFields("appearance")}</section>
-          <section data-editor-section="colors">
-            <CardColorsSection
-              library="persona"
-              data={data}
-              avatarUrl={avatarUrl}
-              onColorChange={(key, value) => updateField(key, value)}
-            />
-          </section>
-          <section data-editor-section="greetings">{renderFields("mes_example")}</section>
-        </>
-      )}
-    </CardFieldsTab>
-  );
 }
 
 function PersonaLorebookTab({ personaId, personaName }: { personaId: string; personaName: string }) {

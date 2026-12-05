@@ -29,7 +29,8 @@ const cardSpritesSource = readFileSync(
 );
 for (const editorSource of [characterEditorSource, personaEditorSource]) {
   assert.match(editorSource, /<CardEditor\b/u);
-  assert.match(editorSource, /<CardColorsSection\b/u);
+  // The story section renders the Colors section (CardColorsSection) for both.
+  assert.match(editorSource, /<CardStorySection\b/u);
   assert.match(editorSource, /<CardConvoSection\b/u);
   assert.match(editorSource, /<CardGalleryTab\b/u);
   assert.match(editorSource, /<CardSpritesTab\b/u);
