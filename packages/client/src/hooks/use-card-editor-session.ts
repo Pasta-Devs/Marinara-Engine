@@ -123,10 +123,11 @@ export function useCardEditorSession(options: {
 
   // A switch drops the previous card at once: until the next row loads, nothing can save its diff to the new id.
   useLayoutEffect(() => {
+    const versions = versionsRef.current;
     return () => {
       loadedIdRef.current = null;
       pendingRef.current = null;
-      versionsRef.current.clear();
+      versions.clear();
       commit(null, null);
     };
   }, [id, commit]);

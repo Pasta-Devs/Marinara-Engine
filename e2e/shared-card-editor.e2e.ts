@@ -17,6 +17,8 @@ for (const kind of ["characters", "personas"] as const) {
     expect(res.ok(), await res.text()).toBeTruthy();
     const { id } = await res.json();
     const path = url + "/" + id;
+    // Both editors save through the card route and read the card back from it (#10015 D4d-2a).
+    const savePath = "/api/characters/" + id;
     let release: () => void = () => {};
     const gate = new Promise<void>((resolve) => {
       release = resolve;
@@ -48,16 +50,20 @@ for (const kind of ["characters", "personas"] as const) {
       }
       await page.screenshot({ path: testInfo.outputPath("card.png"), animations: "disabled" });
       const finalDescription = "A cartographer who maps the tide caves.";
-      await page.route("**" + path, async (route) => {
+      await page.route("**" + savePath, async (route) => {
         if (route.request().method() === "PATCH") await gate;
         await route.continue();
       });
       const summary = page.locator('#character-card-summary [data-mari-field="summary"] textarea');
       if (character) await summary.fill("A knight. Brave ");
       await title.fill(name + " first");
-      const started = page.waitForRequest((req) => new URL(req.url()).pathname === path && req.method() === "PATCH");
+      const started = page.waitForRequest(
+        (req) => new URL(req.url()).pathname === savePath && req.method() === "PATCH",
+      );
       await save.click();
-      await started;
+      // Only the changed fields travel.
+      const sent = (await started).postDataJSON() as { data: Record<string, unknown> };
+      expect(Object.keys(sent.data).sort()).toEqual(character ? ["name", "summary"] : ["name"]);
       if (character) {
         // Keep and pre-send call the same registered editor save. Start it while the PATCH is held.
         await page.evaluate(async () => {
@@ -70,12 +76,12 @@ for (const kind of ["characters", "personas"] as const) {
       await title.fill(finalName);
       await description.fill(finalDescription);
       const done = page.waitForResponse(
-        (res) => new URL(res.url()).pathname === path && res.request().method() === "PATCH",
+        (res) => new URL(res.url()).pathname === savePath && res.request().method() === "PATCH",
       );
-      // The character editor refetches the card after a save.
-      const echo = character
-        ? page.waitForResponse((res) => new URL(res.url()).pathname === path && res.request().method() === "GET")
-        : null;
+      // Both editors refetch the card after a save.
+      const echo = page.waitForResponse(
+        (res) => new URL(res.url()).pathname === savePath && res.request().method() === "GET",
+      );
       release();
       expect((await done).ok()).toBeTruthy();
       await echo;

@@ -1,0 +1,198 @@
+import {
+  normalizeAvatarCrop,
+  normalizeCardFieldAlternatives,
+  normalizeWardrobeItems,
+  personaFromCard,
+  type AvatarCrop,
+  type CardFieldAlternative,
+  type CharacterData,
+  type ConvoBehaviorConfig,
+  type Persona,
+  type PersonaStatsConfig,
+  type TrackerCardColorConfig,
+  type WardrobeItem,
+} from "@marinara-engine/shared";
+import { parseTrackerCardColorConfig } from "../../lib/tracker-card-colors";
+
+/**
+ * The persona editor's flat view of a card draft (#10015 D4d-2a). The editor holds the card itself (one session for
+ * both libraries); its sections still read and write the persona's flat fields, so this module derives the view from
+ * the card and writes one field back to its card path. One field at a time, never a whole-persona round trip, so an
+ * edit can't move a field the user didn't touch. The flat view goes when D4d-2b makes the sections one file.
+ */
+
+/** Persona keys and the card `data` key each one is stored under. */
+const PERSONA_DATA_KEYS = {
+  name: "name",
+  description: "description",
+  personality: "personality",
+  scenario: "scenario",
+  summary: "summary",
+  mes_example: "mes_example",
+  creator: "creator",
+  tags: "tags",
+  personaVersion: "character_version",
+  creatorNotes: "creator_notes",
+} as const;
+
+/** Persona keys stored under the same name in `data.extensions`. */
+const PERSONA_EXTENSION_KEYS = new Set([
+  "phoneticName",
+  "versioningEnabled",
+  "cardFieldAlternatives",
+  "wardrobe",
+  "backstory",
+  "appearance",
+  "publicFace",
+  "imageAppearanceEnabled",
+  "imageAppearance",
+  "imageNegativeTags",
+  "characterSheetImageId",
+  "useCharacterSheetAsReference",
+  "nameColor",
+  "dialogueColor",
+  "boxColor",
+  "trackerCardColors",
+  "savedStatusOptions",
+  "nameAliases",
+  "convoDisplayName",
+  "aboutMe",
+  "convoBehavior",
+  "avatarCrop",
+]);
+
+/** The persona as the card draft holds it: the shared projection plus the row's comment. */
+export function personaOfCard(data: CharacterData, record: Pick<Persona, "id" | "comment" | "avatarPath">): Persona {
+  return { ...personaFromCard(data), ...record } as Persona;
+}
+
+function withExtensions(data: CharacterData, entries: Record<string, unknown>): CharacterData {
+  const extensions = { ...(data.extensions ?? {}) } as Record<string, unknown>;
+  for (const [key, value] of Object.entries(entries)) {
+    if (value === undefined) delete extensions[key];
+    else extensions[key] = value;
+  }
+  return { ...data, extensions: extensions as CharacterData["extensions"] };
+}
+
+/**
+ * The card with one persona field set (the row's `comment` is not card data: the editor sends it beside the card).
+ * Values arrive as the editor holds them; the clears follow the persona save: a blank conversation behaviour and a null
+ * crop remove the key, null stats remove the stats with their game settings, a null sheet id stays null.
+ */
+export function withPersonaField(data: CharacterData, key: string, value: unknown): CharacterData {
+  if (key in PERSONA_DATA_KEYS) {
+    return { ...data, [PERSONA_DATA_KEYS[key as keyof typeof PERSONA_DATA_KEYS]]: value } as CharacterData;
+  }
+  if (key === "personaStats") {
+    if (!value)
+      return withExtensions(data, {
+        personaStats: undefined,
+        rpgStats: undefined,
+        combatIcon: undefined,
+        rulesetSheets: undefined,
+      });
+    const { rpgStats, combatIcon, rulesetSheets, ...bars } = value as Record<string, unknown>;
+    return withExtensions(data, { personaStats: bars, rpgStats, combatIcon, rulesetSheets });
+  }
+  if (key === "convoBehavior") {
+    const behavior = value as { instruction?: string } | null | undefined;
+    return withExtensions(data, { convoBehavior: behavior?.instruction?.trim() ? behavior : undefined });
+  }
+  if (key === "avatarCrop") return withExtensions(data, { avatarCrop: value ?? undefined });
+  if (PERSONA_EXTENSION_KEYS.has(key)) return withExtensions(data, { [key]: value });
+  throw new Error(`persona field "${key}" has no card path`);
+}
+
+/** The persona editor's flat form (until D4d-2b). */
+export interface PersonaFormData {
+  name: string;
+  comment: string;
+  phoneticName: string;
+  creator: string;
+  personaVersion: string;
+  versioningEnabled: boolean;
+  creatorNotes: string;
+  cardFieldAlternatives: CardFieldAlternative[];
+  wardrobe: { items: WardrobeItem[] };
+  summary: string;
+  mes_example: string;
+  description: string;
+  personality: string;
+  scenario: string;
+  backstory: string;
+  appearance: string;
+  publicFace: string;
+  /** Mirrors the card's image-prompt override: `imageAppearance` is used instead of
+   *  `appearance` in image prompts while `imageAppearanceEnabled` is on. */
+  imageAppearanceEnabled: boolean;
+  imageAppearance: string;
+  /** Negative image tags (#10009), under the same checkmark. */
+  imageNegativeTags: string;
+  characterSheetImageId: string | null;
+  useCharacterSheetAsReference: boolean;
+  nameColor: string;
+  dialogueColor: string;
+  boxColor: string;
+  trackerCardColors: TrackerCardColorConfig;
+  /** Status bars + RPG stats, kept decoded in form state; serialized at save/snapshot boundaries. */
+  personaStats: PersonaStatsConfig | null;
+  tags: string[];
+  /** Saved Conversation mode activity/status options, kept decoded in form state. */
+  savedStatusOptions: string[];
+  /** Other names the persona goes by (Metadata → Other names): inline name coloring in chats. */
+  nameAliases: string[];
+  /** Conversation-mode-only fields. */
+  convoDisplayName: string;
+  aboutMe: string;
+  convoBehavior: ConvoBehaviorConfig | null;
+  /** Avatar crop region (hydrated from the decoded Persona; kept decoded in form
+   *  state and serialized back to JSON at save/snapshot boundaries).
+   *  May be the current source-relative shape, the legacy zoom+offset shape (held
+   *  through until the user re-edits via the cropper), or null when unset. */
+  avatarCrop: AvatarCrop | null;
+}
+
+/** The authoritative projected Persona, expressed in the editor's form shape. */
+export function personaFormFromPersona(persona: Persona): PersonaFormData {
+  return {
+    name: persona.name,
+    comment: persona.comment ?? "",
+    phoneticName: persona.phoneticName ?? "",
+    creator: persona.creator ?? "",
+    personaVersion: persona.personaVersion ?? "1.0",
+    versioningEnabled: persona.versioningEnabled !== false,
+    creatorNotes: persona.creatorNotes ?? "",
+    cardFieldAlternatives: normalizeCardFieldAlternatives(persona.cardFieldAlternatives),
+    wardrobe: { items: normalizeWardrobeItems(persona.wardrobe) },
+    summary: persona.summary ?? "",
+    mes_example: persona.mes_example ?? "",
+    description: persona.description,
+    personality: persona.personality ?? "",
+    scenario: persona.scenario ?? "",
+    backstory: persona.backstory ?? "",
+    appearance: persona.appearance ?? "",
+    publicFace: persona.publicFace ?? "",
+    imageAppearanceEnabled: persona.imageAppearanceEnabled === true,
+    imageAppearance: persona.imageAppearance ?? "",
+    imageNegativeTags: persona.imageNegativeTags ?? "",
+    characterSheetImageId: persona.characterSheetImageId ?? null,
+    useCharacterSheetAsReference: persona.useCharacterSheetAsReference === true,
+    nameColor: persona.nameColor ?? "",
+    dialogueColor: persona.dialogueColor ?? "",
+    boxColor: persona.boxColor ?? "",
+    trackerCardColors: parseTrackerCardColorConfig(persona.trackerCardColors),
+    personaStats: persona.personaStats ?? null,
+    tags: persona.tags ?? [],
+    savedStatusOptions: persona.savedStatusOptions ?? [],
+    nameAliases: persona.nameAliases ?? [],
+    convoDisplayName: persona.convoDisplayName ?? "",
+    aboutMe: persona.aboutMe ?? "",
+    convoBehavior: persona.convoBehavior ?? null,
+    // Defensive: accept either the current source-relative shape or the legacy
+    // zoom+offset shape (already decoded by the persona projector). Anything
+    // malformed is silently dropped so the editor falls back to defaults instead
+    // of producing NaN transforms or an off-screen overlay.
+    avatarCrop: normalizeAvatarCrop(persona.avatarCrop),
+  };
+}

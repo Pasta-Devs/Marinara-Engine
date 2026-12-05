@@ -1,0 +1,145 @@
+// The persona editor's flat form over a card draft (#10015 D4d-2a). The editor holds the card; each persona field
+// writes back to its own card path and nothing else, so an edit can't move a field the user didn't touch, and the
+// form derived from the edited card reads the edit back.
+import assert from "node:assert/strict";
+import { cardFromPersona, type AuthoredPersona } from "../../../packages/shared/src/utils/authored-card.js";
+import type { CharacterData } from "@marinara-engine/shared";
+import {
+  personaFormFromPersona,
+  personaOfCard,
+  withPersonaField,
+} from "../../../packages/client/src/components/personas/persona-card-view.js";
+import { changedCardFields } from "../../../packages/client/src/components/cards/card-editor-fields.js";
+
+const record = { id: "p1", comment: "", avatarPath: null };
+const base: CharacterData = cardFromPersona({ name: "Ava", description: "Before." } as AuthoredPersona);
+const draft = (data: CharacterData) => ({ data, comment: "" });
+const formOf = (data: CharacterData) => personaFormFromPersona(personaOfCard(data, record));
+
+// ── Every form field has a card path (the comment rides beside the card) ──
+const formKeys = Object.keys(formOf(base)).filter((key) => key !== "comment");
+for (const key of formKeys) {
+  assert.doesNotThrow(
+    () => withPersonaField(base, key, (formOf(base) as Record<string, unknown>)[key]),
+    `${key} has a card path`,
+  );
+}
+assert.throws(() => withPersonaField(base, "notAField", "x"), /no card path/);
+
+// ── Each edit lands on its own card field and nothing else; the form reads it back ──
+type Case = { key: string; value: unknown; fields: string[]; readBack?: boolean };
+const CASES: Case[] = [
+  { key: "name", value: "Bea", fields: ["data.name"] },
+  { key: "description", value: "After.", fields: ["data.description"] },
+  { key: "personality", value: "Calm.", fields: ["data.personality"] },
+  { key: "scenario", value: "A room.", fields: ["data.scenario"] },
+  { key: "summary", value: "Short.", fields: ["data.summary"] },
+  { key: "mes_example", value: "<START>", fields: ["data.mes_example"] },
+  { key: "creator", value: "Me", fields: ["data.creator"] },
+  { key: "tags", value: ["a", "b"], fields: ["data.tags"] },
+  { key: "personaVersion", value: "2.0", fields: ["data.character_version"] },
+  { key: "creatorNotes", value: "Notes.", fields: ["data.creator_notes"] },
+  { key: "phoneticName", value: "Ay-va", fields: ["ext.phoneticName"] },
+  { key: "versioningEnabled", value: false, fields: ["ext.versioningEnabled"] },
+  { key: "backstory", value: "Long ago.", fields: ["ext.backstory"] },
+  { key: "appearance", value: "Tall.", fields: ["ext.appearance"] },
+  { key: "publicFace", value: "Smiles.", fields: ["ext.publicFace"] },
+  { key: "imageAppearanceEnabled", value: true, fields: ["ext.imageAppearanceEnabled"] },
+  { key: "imageAppearance", value: "red coat", fields: ["ext.imageAppearance"] },
+  { key: "imageNegativeTags", value: "blurry", fields: ["ext.imageNegativeTags"] },
+  { key: "characterSheetImageId", value: "img1", fields: ["ext.characterSheetImageId"] },
+  { key: "useCharacterSheetAsReference", value: true, fields: ["ext.useCharacterSheetAsReference"] },
+  { key: "nameColor", value: "#111111", fields: ["ext.nameColor"] },
+  { key: "dialogueColor", value: "#222222", fields: ["ext.dialogueColor"] },
+  { key: "boxColor", value: "#333333", fields: ["ext.boxColor"] },
+  { key: "savedStatusOptions", value: ["Busy"], fields: ["ext.savedStatusOptions"] },
+  { key: "nameAliases", value: ["Bo"], fields: ["ext.nameAliases"] },
+  { key: "convoDisplayName", value: "Avi", fields: ["ext.convoDisplayName"] },
+  { key: "aboutMe", value: "Hi.", fields: ["ext.aboutMe"] },
+  {
+    key: "convoBehavior",
+    value: { instruction: "Brief.", insertionStrategy: "constant_after" },
+    fields: ["ext.convoBehavior"],
+  },
+  {
+    key: "avatarCrop",
+    value: { srcX: 0.1, srcY: 0.1, srcWidth: 0.5, srcHeight: 0.5 },
+    fields: ["ext.avatarCrop"],
+    readBack: false,
+  },
+  {
+    key: "wardrobe",
+    value: { items: [{ id: "w1", name: "Coat", prompt: "red coat" }] },
+    fields: ["ext.wardrobe"],
+    readBack: false,
+  },
+  {
+    key: "trackerCardColors",
+    value: { mode: "custom", nameColor: "#111111", statIcons: { hp: "heart" } },
+    fields: ["ext.trackerCardColors", "ext.trackerCardColors.statIcons"],
+    readBack: false,
+  },
+  {
+    key: "personaStats",
+    value: {
+      enabled: true,
+      bars: [{ name: "Energy", value: 50, max: 100, color: "#22c55e" }],
+      rpgStats: { enabled: true, attributes: [], hp: { value: 10, max: 10 } },
+    },
+    fields: ["ext.personaStats", "ext.rpgStats"],
+    readBack: false,
+  },
+];
+for (const { key, value, fields, readBack = true } of CASES) {
+  const edited = withPersonaField(base, key, value);
+  assert.deepEqual(
+    changedCardFields(draft(edited), draft(base)).sort(),
+    [...fields].sort(),
+    `${key}: only its card field`,
+  );
+  if (readBack) {
+    assert.deepEqual((formOf(edited) as Record<string, unknown>)[key], value, `${key}: the form reads the edit back`);
+  }
+}
+// Every form field is covered by a case (or by the clears below).
+assert.deepEqual(
+  formKeys.filter((key) => !CASES.some((entry) => entry.key === key)).sort(),
+  ["cardFieldAlternatives"],
+  "a new form field needs a case here",
+);
+
+// ── Clears follow the persona save ──
+{
+  const behaved = withPersonaField(base, "convoBehavior", {
+    instruction: "Brief.",
+    insertionStrategy: "constant_after",
+  });
+  const blank = withPersonaField(behaved, "convoBehavior", { instruction: "  ", insertionStrategy: "constant_after" });
+  assert.equal(blank.extensions.convoBehavior, undefined, "a blank conversation behaviour clears it");
+
+  const cropped = withPersonaField(base, "avatarCrop", { srcX: 0.1, srcY: 0.1, srcWidth: 0.5, srcHeight: 0.5 });
+  assert.equal(
+    Object.hasOwn(withPersonaField(cropped, "avatarCrop", null).extensions, "avatarCrop"),
+    false,
+    "a null crop removes it",
+  );
+
+  const statted = withPersonaField(base, "personaStats", {
+    enabled: true,
+    bars: [],
+    rpgStats: { enabled: true, attributes: [], hp: { value: 10, max: 10 } },
+    combatIcon: { source: "preset", preset: "sword" },
+  });
+  const cleared = withPersonaField(statted, "personaStats", null).extensions as Record<string, unknown>;
+  for (const key of ["personaStats", "rpgStats", "combatIcon", "rulesetSheets"]) {
+    assert.equal(Object.hasOwn(cleared, key), false, `null stats remove ${key}`);
+  }
+
+  const sheet = withPersonaField(base, "characterSheetImageId", "img1");
+  assert.equal(
+    withPersonaField(sheet, "characterSheetImageId", null).extensions.characterSheetImageId,
+    null,
+    "a removed sheet stays null (the card route takes it)",
+  );
+}
+console.log("persona-card-view: ok");

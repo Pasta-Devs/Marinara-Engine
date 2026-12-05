@@ -263,6 +263,37 @@ try {
     assert.ok(!stored.backstory, `${library}: a cleared text is gone (sent as "")`);
     assert.equal(stored.convoBehavior ?? null, null, `${library}: a cleared object is gone (sent as null)`);
   }
+  // Tracker paint saved in Tracker card settings while the editor is open, then a stat-icon edit saved from the
+  // editor: the stored card keeps the new paint and takes the new icon (paint and stat icons are separate fields).
+  for (const library of ["character", "persona"] as const) {
+    const id = await fresh(library);
+    const tracker = library === "persona" ? `/personas/${id}/tracker-card-colors` : `/${id}/tracker-card-colors`;
+    await ok("PATCH", tracker, { paint: { mode: "custom", nameColor: "#111111" } });
+    const loaded = await load(id);
+    // The editor's stat-icon edit, typed before the paint change reaches it.
+    const iconEdit = withCardFieldValue(loaded, TRACKER_STAT_ICONS_FIELD, [
+      { name: "HP", occurrence: 0, icon: "battery" },
+    ]);
+    await ok("PATCH", tracker, { paint: { mode: "custom", nameColor: "#222222" } });
+    // The refetch after the settings write merges into the draft; the paint is untouched there, so it comes in.
+    const refetched = await load(id);
+    const merged = mergeServerCard(iconEdit, loaded, refetched);
+    assert.deepEqual(merged.conflicts, [], `${library}: no conflict`);
+    const keys = changedCardFields(merged.draft, refetched);
+    assert.deepEqual(keys, [TRACKER_STAT_ICONS_FIELD], `${library}: only the stat icons are unsaved`);
+    await ok("PATCH", `/${id}`, cardSavePatch(merged.draft, refetched, keys));
+    const stored = await load(id);
+    assert.equal(
+      (cardFieldValue(stored, TRACKER_PAINT_FIELD) as Record<string, unknown>).nameColor,
+      "#222222",
+      `${library}: the paint saved in Tracker card settings survives the editor's save`,
+    );
+    assert.deepEqual(
+      cardFieldValue(stored, TRACKER_STAT_ICONS_FIELD),
+      [{ name: "HP", occurrence: 0, icon: "battery" }],
+      `${library}: the icon is saved`,
+    );
+  }
   console.log("card-editor-fields: ok");
 } finally {
   await app?.close();

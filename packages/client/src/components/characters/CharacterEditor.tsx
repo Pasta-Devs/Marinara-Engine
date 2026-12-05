@@ -6,6 +6,7 @@ import { CardCharacterSheetSection, type CardCharacterSheetUpdate } from "../car
 import { CardVersionHistoryPanel } from "../cards/CardVersionHistoryPanel";
 import { appendNewTags, CardTagsField } from "../cards/CardTagsField";
 import { cardDraftOfRow, useCardEditorSession, type CardSaveOutcome } from "../../hooks/use-card-editor-session";
+import { useCardWriteLock } from "../../hooks/use-card-write-lock";
 import { CardEditor } from "../cards/CardEditor";
 import { CardFieldsTab, type CardFieldsTabField } from "../cards/CardFieldsTab";
 import { useWardrobeSpriteJumps, type CardWardrobeJumps } from "../cards/use-wardrobe-sprite-jumps";
@@ -454,6 +455,11 @@ export function CharacterEditor() {
   } = session;
   const formData = session.draft?.data ?? null;
   const formDataRef = session.dataRef;
+  // One write at a time on this card (save, avatar, avatar removal, delete), as in the persona editor.
+  const writeLock = useCardWriteLock(characterId);
+  const { begin: beginWrite, finish: finishWrite } = writeLock;
+  const avatarWriteTokenRef = useRef<string | null>(null);
+  const saveRunRef = useRef<Promise<CardSaveOutcome> | null>(null);
   // Same rule as the Onboarding tab: only a missing block is empty, so a block
   // the schema can't read blocks saving until the author starts over.
   const storedOnboarding = formData?.extensions?.onboarding;
@@ -702,7 +708,8 @@ export function CharacterEditor() {
             }
           : null;
       if (!isDirty()) return "clean";
-      const pending = pendingSave.current;
+      // Wait for the whole save run (it releases the write lock), not only the PATCH.
+      const pending = saveRunRef.current ?? pendingSave.current;
       const previous = pending && (await pending);
       if (previous !== "failed" && (isDirty() ? await latestSave.current?.() : previous === "saved")) {
         return "saved";
@@ -828,10 +835,13 @@ export function CharacterEditor() {
 
   const beginAvatarUpload = useCallback(() => {
     if (avatarUploadInFlightRef.current) return false;
+    const token = beginWrite("avatar");
+    if (!token) return false;
+    avatarWriteTokenRef.current = token;
     avatarUploadInFlightRef.current = true;
     setAvatarUploading(true);
     return true;
-  }, []);
+  }, [beginWrite]);
 
   const isCurrentAvatarUpload = useCallback((uploadToken: string, uploadCharacterId: string) => {
     const upload = latestAvatarUploadRef.current;
@@ -842,13 +852,18 @@ export function CharacterEditor() {
     );
   }, []);
 
-  const finishAvatarUpload = useCallback((uploadToken: string, uploadCharacterId: string) => {
-    const upload = latestAvatarUploadRef.current;
-    if (upload?.token !== uploadToken || upload.characterId !== uploadCharacterId) return;
-    latestAvatarUploadRef.current = null;
-    avatarUploadInFlightRef.current = false;
-    setAvatarUploading(false);
-  }, []);
+  const finishAvatarUpload = useCallback(
+    (uploadToken: string, uploadCharacterId: string) => {
+      const upload = latestAvatarUploadRef.current;
+      if (upload?.token !== uploadToken || upload.characterId !== uploadCharacterId) return;
+      latestAvatarUploadRef.current = null;
+      avatarUploadInFlightRef.current = false;
+      setAvatarUploading(false);
+      if (avatarWriteTokenRef.current) finishWrite(avatarWriteTokenRef.current);
+      avatarWriteTokenRef.current = null;
+    },
+    [finishWrite],
+  );
 
   const handleSave = async () => (await saveCard()) === "saved";
   // A Keep or pre-send can outlast a render while it waits for the first PATCH.
@@ -877,23 +892,39 @@ export function CharacterEditor() {
       toast.error(localizeUi("ui.characters.charactereditor.waitForTheEmbeddedLorebookUpdateToFinishBefore_5148080"));
       return "failed";
     }
-    const outcome = await session.save(
-      (patch) =>
-        updateCharacter.mutateAsync({
-          id: characterId,
-          data: patch.data,
-          ...(patch.comment !== undefined && { comment: patch.comment }),
-          ...(version && { versionSource: version.source, versionReason: version.reason }),
-        }),
-      (error) => {
-        console.error("[CharacterEditor] Save failed:", error);
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.characters.charactereditor.failedToSaveCharacterCheckTheConsoleForDetails"),
+    const writeToken = beginWrite("save");
+    if (!writeToken) return "failed";
+    // The run settles only after the lock is released, so a Keep or pre-send that waits on it can save again.
+    const run = (async () => {
+      try {
+        return await session.save(
+          (patch) =>
+            updateCharacter.mutateAsync({
+              id: characterId,
+              data: patch.data,
+              ...(patch.comment !== undefined && { comment: patch.comment }),
+              ...(version && { versionSource: version.source, versionReason: version.reason }),
+            }),
+          (error) => {
+            console.error("[CharacterEditor] Save failed:", error);
+            toast.error(
+              error instanceof Error
+                ? error.message
+                : localizeUi("ui.characters.charactereditor.failedToSaveCharacterCheckTheConsoleForDetails"),
+            );
+          },
         );
-      },
-    );
+      } finally {
+        finishWrite(writeToken);
+      }
+    })();
+    saveRunRef.current = run;
+    let outcome: CardSaveOutcome;
+    try {
+      outcome = await run;
+    } finally {
+      if (saveRunRef.current === run) saveRunRef.current = null;
+    }
     if (outcome === "saved") setStagedInput(false);
     return outcome;
   };
@@ -902,7 +933,7 @@ export function CharacterEditor() {
     `characterDetailId:${characterId}`,
     dirty,
     handleSave,
-    saving || updateSheet.isPending || avatarUploading || lorebookEmbedding,
+    saving || updateSheet.isPending || avatarUploading || lorebookEmbedding || writeLock.busy,
   );
 
   // A save that went through while the user typed on is neither saved nor "Not saved".
@@ -920,7 +951,7 @@ export function CharacterEditor() {
   const saveState = useEditorSaveState({
     itemId: characterId,
     dirty,
-    saving: saving || updateSheet.isPending || avatarUploading || lorebookEmbedding,
+    saving: saving || updateSheet.isPending || avatarUploading || lorebookEmbedding || writeLock.busy,
     save: saveForState,
     revert: revertForm,
   });
@@ -1117,6 +1148,8 @@ export function CharacterEditor() {
       tone: "destructive",
     });
     if (!confirmed) return;
+    const writeToken = beginWrite("remove-avatar");
+    if (!writeToken) return;
 
     try {
       await removeAvatar.mutateAsync(characterId);
@@ -1127,8 +1160,10 @@ export function CharacterEditor() {
       toast.error(
         error instanceof Error ? error.message : localizeUi("ui.characters.charactereditor.failedToRemoveAvatar"),
       );
+    } finally {
+      finishWrite(writeToken);
     }
-  }, [avatarPreview, characterId, formData?.name, removeAvatar, saving, localizeUi]);
+  }, [avatarPreview, beginWrite, characterId, finishWrite, formData?.name, removeAvatar, saving, localizeUi]);
 
   const handleDelete = async () => {
     if (!characterId) return;
@@ -1146,8 +1181,14 @@ export function CharacterEditor() {
     ) {
       return;
     }
-    await deleteCharacter.mutateAsync(characterId);
-    leaveWithoutSaving(closeDetail);
+    const writeToken = beginWrite("delete");
+    if (!writeToken) return;
+    try {
+      await deleteCharacter.mutateAsync(characterId);
+      leaveWithoutSaving(closeDetail);
+    } finally {
+      finishWrite(writeToken);
+    }
   };
 
   const getAvatarDataUrl = useCallback(async (src: string) => {

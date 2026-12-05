@@ -8,13 +8,6 @@ import { join } from "node:path";
 import type { Persona } from "@marinara-engine/shared";
 import { ApiError, formatFirstApiValidationIssue } from "../../../packages/client/src/lib/api-client.js";
 import { personaCacheKeys, syncCachedPersona } from "../../../packages/client/src/lib/persona-cache.js";
-import {
-  mergeAuthoritativePersonaEditorDraft,
-  personaEditorFieldsDifferingFromBaseline,
-  personaEditorValuesEqual,
-  pickPersonaEditorFields,
-  reconcileVersionedPersonaEditorSave,
-} from "../../../packages/client/src/components/personas/persona-editor-transitions.js";
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const clientRoot = join(repoRoot, "packages/client");
 const clientRequire = createRequire(join(clientRoot, "package.json"));
@@ -286,116 +279,26 @@ await assertAuthoritativePersonaCacheOrdering();
 await assertUnknownPersonaQueriesSettle();
 await assertInChatPersonaStaysFresh();
 
-// Sparse save and response precedence execute the production transition helpers.
-type Form = { name: string; comment: string; structured: { alpha: number; beta: number } };
-const baseline: Form = { name: "A", comment: "old", structured: { alpha: 1, beta: 2 } };
-let sameReferenceSerializationCount = 0;
-const sameReference = {
-  toJSON() {
-    sameReferenceSerializationCount += 1;
-    return { alpha: 1 };
-  },
-};
-assert.equal(personaEditorValuesEqual(sameReference, sameReference), true);
-assert.equal(sameReferenceSerializationCount, 0, "identical values avoid stable serialization");
-assert.equal(personaEditorValuesEqual(Number.NaN, Number.NaN), true, "NaN preserves stable-key fallback equality");
-assert.equal(personaEditorValuesEqual(undefined, undefined), true, "undefined preserves stable-key fallback equality");
-assert.equal(
-  personaEditorValuesEqual(
-    () => undefined,
-    () => undefined,
-  ),
-  true,
-  "functions preserve stable-key fallback equality",
-);
-assert.equal(
-  personaEditorValuesEqual({ beta: 2, alpha: 1 }, { alpha: 1, beta: 2 }),
-  true,
-  "distinct objects retain stable-key comparison",
-);
-assert.deepEqual(
-  personaEditorFieldsDifferingFromBaseline({ ...baseline, structured: { beta: 2, alpha: 1 } }, baseline),
-  [],
-);
-const changed = { ...baseline, name: "B" };
-const keys = personaEditorFieldsDifferingFromBaseline(changed, baseline);
-assert.deepEqual(keys, ["name"]);
-assert.deepEqual(pickPersonaEditorFields(changed, keys), { name: "B" });
-assert.deepEqual(
-  personaEditorFieldsDifferingFromBaseline({ ...changed, name: "A" }, baseline),
-  [],
-  "reverted fields omit from PATCH",
-);
-const authoritative = { ...baseline, name: "Canonical B", comment: "server comment" };
-const submitted = new Map<keyof Form, number>([["name", 1]]);
-const adoptedDraft = reconcileVersionedPersonaEditorSave({
-  draft: { ...baseline, name: "  b  " },
-  baseline,
-  authoritative,
-  submittedVersions: submitted,
-  currentVersions: new Map<keyof Form, number>([["name", 1]]),
-});
-assert.equal(adoptedDraft.name, "Canonical B");
-assert.equal(adoptedDraft.comment, "server comment", "untouched fields adopt authority");
-assert.deepEqual(personaEditorFieldsDifferingFromBaseline(adoptedDraft, authoritative), []);
-const secondAuthority = { ...authoritative, name: "Canonical second" };
-const laterEditDraft = reconcileVersionedPersonaEditorSave({
-  draft: { ...adoptedDraft, name: "C" },
-  baseline: authoritative,
-  authoritative: secondAuthority,
-  submittedVersions: new Map<keyof Form, number>([["name", 2]]),
-  currentVersions: new Map<keyof Form, number>([["name", 3]]),
-});
-assert.equal(laterEditDraft.name, "C", "newer edit after canonical adoption survives response");
-assert.deepEqual(personaEditorFieldsDifferingFromBaseline(laterEditDraft, secondAuthority), ["name"]);
-const revertAuthority = { ...baseline, name: "B" };
-const laterRevertDraft = reconcileVersionedPersonaEditorSave({
-  draft: baseline,
-  baseline,
-  authoritative: revertAuthority,
-  submittedVersions: submitted,
-  currentVersions: new Map<keyof Form, number>([["name", 2]]),
-});
-assert.equal(laterRevertDraft.name, "A");
-assert.equal(revertAuthority.name, "B");
-const hydrated = mergeAuthoritativePersonaEditorDraft({ ...baseline, name: "local" }, baseline, {
-  ...baseline,
-  name: "external",
-  comment: "external",
-});
-assert.equal(hydrated.name, "local");
-assert.equal(hydrated.comment, "external", "authoritative untouched fields merge into the draft");
+// Sparse saves, value equality and save-answer precedence are the card session's now (#10015 D4d-2a):
+// card-editor-fields covers them for both libraries.
 
 // The immediate mutex and Delete paths remain source-level browser-proof gaps.
-const mutationScope = balanced(editor, "const beginMutation = useCallback(", "immediate mutex", "=> {");
-const finishMutationScope = balanced(editor, "const finishMutation = useCallback(", "mutex release", "=> {");
-const hydrationScope = between(
-  editor,
-  "// Hydrate the form from the shared decoded persona.",
-  "// Forced teardown",
-  "Persona hydration",
-);
+// The lock is shared with the character editor (#10015 D4d-2a): use-card-write-lock.
+const writeLock = source("hooks/use-card-write-lock.ts");
+const mutationScope = balanced(writeLock, "const begin = useCallback(", "immediate mutex", "=> {");
+const finishMutationScope = balanced(writeLock, "const finish = useCallback(", "mutex release", "=> {");
+const lockTeardownScope = between(writeLock, "useLayoutEffect(() => {", "}, [cardId]);", "lock teardown");
 const teardownScope = between(editor, "// Forced teardown", "const updateField = useCallback(", "Persona teardown");
-assert.match(editor, /const mutationKindRef = useRef<PersonaMutationKind \| null>\(null\);/u);
-assert.match(mutationScope, /if \(mutationTokenRef\.current\) return null;/u);
-assert.match(
-  mutationScope,
-  /mutationTokenRef\.current = token;\s*mutationKindRef\.current = kind;\s*setMutationKind\(kind\);/u,
-);
-assert.match(finishMutationScope, /if \(mutationTokenRef\.current !== token\) return;/u);
-assert.match(
-  finishMutationScope,
-  /mutationTokenRef\.current = null;\s*mutationKindRef\.current = null;\s*setMutationKind\(null\);/u,
-);
-assert.match(
-  hydrationScope,
-  /mutationTokenRef\.current = null;\s*mutationKindRef\.current = null;\s*setMutationKind\(null\);/u,
-);
-assert.match(
-  hydrationScope,
-  /const avatarOperationActive =\s*mutationKindRef\.current === "avatar" \|\|\s*mutationKindRef\.current === "gallery-avatar" \|\|\s*mutationKindRef\.current === "remove-avatar";/u,
-);
-assert.match(teardownScope, /mutationTokenRef\.current = null;\s*mutationKindRef\.current = null;/u);
+assert.match(editor, /begin: beginMutation,\s*finish: finishMutation,\s*\} = useCardWriteLock\(personaId\);/u);
+assert.match(characterEditor, /const writeLock = useCardWriteLock\(characterId\);/u);
+assert.match(mutationScope, /if \(tokenRef\.current\) return null;/u);
+assert.match(mutationScope, /tokenRef\.current = token;\s*kindRef\.current = next;\s*setKind\(next\);/u);
+assert.match(finishMutationScope, /if \(tokenRef\.current !== token\) return;/u);
+assert.match(finishMutationScope, /tokenRef\.current = null;\s*kindRef\.current = null;\s*setKind\(null\);/u);
+assert.match(lockTeardownScope, /tokenRef\.current = null;\s*kindRef\.current = null;/u);
+// Loading and merging the card is the card session's (use-card-editor-session); a switch releases the mutex in the
+// teardown below.
+assert.match(teardownScope, /editorSessionRef\.current = generateClientId\(\);/u);
 for (const kind of ["save", "avatar", "gallery-avatar", "remove-avatar", "delete"])
   assert.ok(editor.includes(`beginMutation("${kind}")`));
 const deleteScope = balanced(editor, "const handleDelete = async () =>", "Delete");
@@ -408,7 +311,7 @@ const deleteIdCapture = deleteScope.indexOf("const deletedPersonaId = personaId;
 const deleteSessionCapture = deleteScope.indexOf("const session = editorSessionRef.current;");
 const deleteConfirmation = deleteScope.indexOf("await showConfirmDialog(");
 const deleteRevalidation = deleteScope.indexOf(
-  "if (!isCurrentEditorSession(session) || loadedPersonaIdRef.current !== deletedPersonaId) return;",
+  "if (!isCurrentEditorSession(session) || useUIStore.getState().personaDetailId !== deletedPersonaId) return;",
 );
 const deleteMutex = deleteScope.indexOf('const deleteToken = beginMutation("delete");');
 const deleteRequest = deleteScope.indexOf("await deletePersona.mutateAsync(deletedPersonaId);");
@@ -424,13 +327,13 @@ assert.ok(
 assert.match(deleteScope, /if \(!deleteToken\) return;/u);
 assert.match(
   deleteSuccessScope,
-  /if \(isCurrentEditorSession\(session\) && loadedPersonaIdRef\.current === deletedPersonaId\)\s+leaveWithoutSaving\(closeDetail\);/u,
+  /if \(isCurrentEditorSession\(session\) && useUIStore\.getState\(\)\.personaDetailId === deletedPersonaId\)\s+leaveWithoutSaving\(closeDetail\);/u,
 );
 assert.doesNotMatch(deleteFinallyScope, /closeDetail\(\)/u);
 assert.match(deleteFinallyScope, /finishMutation\(deleteToken\);/u);
 assert.match(
   deleteFailureScope,
-  /if \(!isCurrentEditorSession\(session\) \|\| loadedPersonaIdRef\.current !== deletedPersonaId\) return;/u,
+  /if \(!isCurrentEditorSession\(session\) \|\| useUIStore\.getState\(\)\.personaDetailId !== deletedPersonaId\) return;/u,
 );
 assert.match(deleteFailureScope, /console\.error\("\[PersonaEditor\] Delete failed:", error\);/u);
 assert.match(
@@ -446,7 +349,7 @@ assert.match(closeScope, /closeDetail\(\);/u);
 assert.match(editor, /useEditorLeaveSave\(`personaDetailId:\$\{personaId\}`, dirty, handleSave, mutationBusy\);/u);
 assert.doesNotMatch(
   balanced(saveScope, "(error) => {", "save failure"),
-  /adoptAuthoritativePersona|commitBaseline|reconcileVersionedPersonaEditorSave/u,
+  /adoptServer|adoptServerWrite|reconcileVersionedPersonaEditorSave/u,
 );
 
 process.stdout.write("Persona client contract regression passed.\n");
