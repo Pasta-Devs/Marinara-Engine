@@ -16532,7 +16532,9 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
                   optionalTrimmedString(candidate?.pronouns) ??
                   optionalTrimmedString(metadataNpc?.pronouns) ??
                   trackerRowField(presentCharacter, "pronouns"),
-                location: presentCharacter ? optionalTrimmedString(latestState?.location) : null,
+                // The scene's location for an NPC new to the list (it was just asked for here) or one in the
+                // scene now; never for a known NPC whose portrait is redrawn from elsewhere.
+                location: presentCharacter || !metadataNpc ? optionalTrimmedString(latestState?.location) : null,
               };
             })(),
           }));
