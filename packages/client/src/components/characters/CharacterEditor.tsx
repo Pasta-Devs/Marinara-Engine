@@ -277,6 +277,7 @@ function formatCharacterExtensionValue(key: string, value: unknown, formatQuotes
 export function CharacterEditor() {
   const { t: localizeUi, i18n } = useUiTranslation();
   const characterId = useUIStore((s) => s.characterDetailId);
+  const characterInitialTab = useUIStore((s) => s.characterDetailInitialTab);
   const closeDetail = useUIStore((s) => s.closeCharacterDetail);
   const { data: rawCharacter, isLoading, refetch: refetchCharacter } = useCharacter(characterId);
   const updateCharacter = useUpdateCharacter();
@@ -292,9 +293,14 @@ export function CharacterEditor() {
   const uploadCharacterSheet = useUploadCharacterGalleryImage(characterId ?? "");
   const { data: connectionsList } = useConnections();
 
+  // An old tab id or an unknown one is not a section: start on the first. Opening the same card again on another
+  // section moves there, as in the persona editor.
   const [activeTab, setActiveTab] = useState<TabId>(
-    () => TABS.find((tab) => tab.id === useUIStore.getState().characterDetailInitialTab)?.id ?? "metadata",
+    () => TABS.find((tab) => tab.id === characterInitialTab)?.id ?? "metadata",
   );
+  useEffect(() => {
+    setActiveTab(TABS.find((tab) => tab.id === characterInitialTab)?.id ?? "metadata");
+  }, [characterId, characterInitialTab]);
   // One draft against the loaded card (#10015 D4d-2a): dirty by value, refetches merged field by field, a save sends
   // only the changed fields.
   const session = useCardEditorSession({
@@ -335,7 +341,7 @@ export function CharacterEditor() {
   const { contentRef, scrollToSection, scrollToElement } = useEditorSections(
     characterId,
     !!formData,
-    (useUIStore.getState().characterDetailInitialTab as TabId | null) ?? "metadata",
+    (characterInitialTab as TabId | null) ?? "metadata",
     activeTab,
     setActiveTab,
   );
