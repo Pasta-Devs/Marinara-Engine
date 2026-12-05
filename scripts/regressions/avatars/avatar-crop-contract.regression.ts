@@ -293,12 +293,12 @@ const personaEditorSource = readFileSync(
 );
 assert.match(
   personaEditorSource,
-  /const mutationBusy = mutationKind !== null;/u,
-  "Persona mutation kind must derive the editor's live busy state",
+  /const writeLock = useCardWriteLock\(personaId\);/u,
+  "PersonaEditor must own the card's one write lock",
 );
 assert.match(
   personaEditorSource,
-  /busy: mutationBusy,/u,
+  /busy: writeLock\.busy,/u,
   "PersonaEditor must pass its live mutation state to the metadata crop owner",
 );
 assert.match(

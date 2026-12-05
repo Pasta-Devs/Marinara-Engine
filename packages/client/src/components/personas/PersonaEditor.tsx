@@ -202,7 +202,7 @@ export function PersonaEditor() {
   // depends on a render having happened; the state is what re-renders the UI.
   // One card draft against the loaded card; the sections read the persona's flat form derived from it and write one
   // field at a time back to its card path. Dirty compares values, a save sends only the changed fields.
-  const card = useCardEditorSession({
+  const session = useCardEditorSession({
     id: personaId,
     row: rawCard,
     // A refetch that changed a field the user also changed keeps the user's text, and says so, as for characters.
@@ -221,12 +221,12 @@ export function PersonaEditor() {
         : null,
     [personaId],
   );
-  const formData = useMemo(() => formOf(card.draft), [formOf, card.draft]);
-  const baselineForm = useMemo(() => formOf(card.base), [formOf, card.base]);
-  const cardDraftRef = card.draftRef;
-  const cardEditVersion = card.editVersion;
+  const personaForm = useMemo(() => formOf(session.draft), [formOf, session.draft]);
+  const personaBaseForm = useMemo(() => formOf(session.base), [formOf, session.base]);
+  const cardDraftRef = session.draftRef;
+  const cardEditVersion = session.editVersion;
   /** The form as of now, for handlers that outlive a render. */
-  const formDataRef = useMemo(
+  const personaFormRef = useMemo(
     () => ({
       get current() {
         return formOf(cardDraftRef.current);
@@ -234,11 +234,18 @@ export function PersonaEditor() {
     }),
     [formOf, cardDraftRef],
   );
-  const { setData: editCard, setComment: editComment, adoptServerWrite, revert: revertCard, isDirty, saving } = card;
-  const saveCard = card.save;
+  const {
+    setData: editCard,
+    setComment: editComment,
+    adoptServerWrite,
+    revert: revertSession,
+    isDirty,
+    saving,
+  } = session;
+  const saveCard = session.save;
   const { contentRef, scrollToSection, scrollToElement } = useEditorSections(
     personaId,
-    !!formData,
+    !!personaForm,
     (personaInitialTab as TabId | null) ?? "metadata",
     activeTab,
     setActiveTab,
@@ -255,7 +262,7 @@ export function PersonaEditor() {
   const [avatarEditImage, setAvatarEditImage] = useState<{ ownerId: string; image: EntityEditableImage } | null>(null);
   const prepareAvatarEdit = usePrepareAvatarEdit({ kind: "persona", id: personaId ?? "" });
   const openAvatarEditor = async () => {
-    if (!personaId || prepareAvatarEdit.isPending || mutationBusy) return;
+    if (!personaId || prepareAvatarEdit.isPending || writeLock.busy) return;
     const editingOwnerId = personaId;
     const editingSession = editorSessionRef.current;
     try {
@@ -277,14 +284,9 @@ export function PersonaEditor() {
   /** Identity token invalidated on Persona switch and unmount, so a stale
    *  completion can still update shared caches but never local editor state. */
   const editorSessionRef = useRef<string>(generateClientId());
-  /** The single write lock, shared with the character editor (use-card-write-lock). */
-  const {
-    tokenRef: mutationTokenRef,
-    kindRef: mutationKindRef,
-    kind: mutationKind,
-    begin: beginMutation,
-    finish: finishMutation,
-  } = useCardWriteLock(personaId);
+  // One write at a time on this card (save, avatar, avatar removal, delete), as in the character editor.
+  const writeLock = useCardWriteLock(personaId);
+  const { begin: beginWrite, finish: finishWrite } = writeLock;
   const formatQuotes = useQuoteFormatter();
   const setEditorDirty = useUIStore((s) => s.setEditorDirty);
 
@@ -292,7 +294,7 @@ export function PersonaEditor() {
 
   // Dirty is a value comparison against the loaded card, so a field edited and then reverted stops being dirty and
   // stops being sent.
-  const dirty = card.dirty;
+  const dirty = session.dirty;
   useEffect(() => {
     setEditorDirty(dirty);
   }, [dirty, setEditorDirty]);
@@ -308,12 +310,11 @@ export function PersonaEditor() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  const mutationBusy = mutationKind !== null;
-  const avatarUploading = mutationKind === "avatar" || mutationKind === "gallery-avatar";
+  const avatarUploading = writeLock.kind === "avatar" || writeLock.kind === "gallery-avatar";
 
   /** True while the completion still belongs to the mounted editor session.
    *  Anything else may touch caches but not local state. */
-  const isCurrentEditorSession = useCallback((session: string) => editorSessionRef.current === session, []);
+  const isCurrentEditorSession = useCallback((sessionToken: string) => editorSessionRef.current === sessionToken, []);
   const imageGenerationAvailable =
     Array.isArray(connectionsList) &&
     (connectionsList as Array<{ provider?: string }>).some((connection) => connection.provider === "image_generation");
@@ -382,7 +383,7 @@ export function PersonaEditor() {
     async (dataUrl: string, metadata?: GalleryImageUploadMetadata) => {
       let file: File;
       try {
-        file = dataImageUrlToFile(dataUrl, `${formData?.name || "persona"}-sheet`);
+        file = dataImageUrlToFile(dataUrl, `${personaForm?.name || "persona"}-sheet`);
       } catch {
         throw new Error(localizeUi("ui.characters.charactersheet.generatedSaveFailed"));
       }
@@ -392,19 +393,19 @@ export function PersonaEditor() {
       updateCardExtension("characterSheetImageId", image.id);
       toast.success(localizeUi("ui.characters.charactersheet.created"));
     },
-    [formData?.name, localizeUi, updateCardExtension, uploadCharacterSheet],
+    [personaForm?.name, localizeUi, updateCardExtension, uploadCharacterSheet],
   );
 
   const handleGalleryCreation = useCallback(
     (result: GalleryCreateResult) =>
       saveGalleryCreation(result, {
-        fileStem: formData?.name || "persona",
+        fileStem: personaForm?.name || "persona",
         upload: (files) => uploadCharacterSheet.mutateAsync(files),
         tag: (args) => tagGalleryCreation.mutateAsync(args),
         saveCharacterSheet: handleGeneratedCharacterSheet,
         localizeUi,
       }),
-    [formData?.name, handleGeneratedCharacterSheet, localizeUi, tagGalleryCreation, uploadCharacterSheet],
+    [personaForm?.name, handleGeneratedCharacterSheet, localizeUi, tagGalleryCreation, uploadCharacterSheet],
   );
 
   /**
@@ -412,7 +413,7 @@ export function PersonaEditor() {
    * typed during it. "failed": the request was refused, invalid or rejected.
    */
   const saveRequest = useCallback(async (): Promise<"saved" | "edited" | "failed"> => {
-    const draft = formDataRef.current;
+    const draft = personaFormRef.current;
     if (!personaId || !draft) return "failed";
     // Rejected locally: an empty name never reaches the network and the draft is kept.
     if (!draft.name.trim()) {
@@ -421,7 +422,7 @@ export function PersonaEditor() {
     }
     if (!isDirty()) return "saved";
 
-    const saveToken = beginMutation("save");
+    const saveToken = beginWrite("save");
     if (!saveToken) return "failed";
     const editorSession = editorSessionRef.current;
     const savedPersonaId = personaId;
@@ -443,12 +444,12 @@ export function PersonaEditor() {
         },
       );
     } finally {
-      finishMutation(saveToken);
+      finishWrite(saveToken);
     }
   }, [
-    formDataRef,
-    beginMutation,
-    finishMutation,
+    personaFormRef,
+    beginWrite,
+    finishWrite,
     isCurrentEditorSession,
     isDirty,
     localizeUi,
@@ -471,7 +472,7 @@ export function PersonaEditor() {
       filename,
       operationToken,
       uploadPersonaId,
-      session,
+      session: sessionToken,
       previousAvatarPreview,
     }: {
       avatar: string;
@@ -481,12 +482,12 @@ export function PersonaEditor() {
       session: string;
       previousAvatarPreview: string | null;
     }) => {
-      const stillCurrent = () => isCurrentEditorSession(session) && mutationTokenRef.current === operationToken;
+      const stillCurrent = () => isCurrentEditorSession(sessionToken) && writeLock.tokenRef.current === operationToken;
       if (!stillCurrent()) return false;
 
       // The server drops the crop framed for the old picture; so does the editor, at once.
       const previousCrop = cardDraftRef.current?.data.extensions?.avatarCrop;
-      const storedCrop = card.baseRef.current?.data.extensions?.avatarCrop;
+      const storedCrop = session.baseRef.current?.data.extensions?.avatarCrop;
       setAvatarPreview(avatar);
       mirrorAvatarCrop(undefined);
       const cropVersion = cardEditVersion(AVATAR_CROP_FIELD);
@@ -513,49 +514,49 @@ export function PersonaEditor() {
       }
     },
     [
-      card.baseRef,
+      session.baseRef,
       cardEditVersion,
       cardDraftRef,
       editCard,
       mirrorAvatarCrop,
       isCurrentEditorSession,
-      mutationTokenRef,
+      writeLock.tokenRef,
       uploadAvatar,
     ],
   );
 
   const handleAvatarRemove = useCallback(async () => {
     if (!personaId || !avatarPreview) return;
-    const token = beginMutation("remove-avatar");
+    const token = beginWrite("remove-avatar");
     if (!token) return;
-    const session = editorSessionRef.current;
+    const sessionToken = editorSessionRef.current;
     try {
       const confirmed = await showConfirmDialog({
         title: localizeUi("ui.ui.avatarcropwidget.removeAvatar"),
-        message: localizeUi("persona.avatar.removeConfirm", { name: formDataRef.current?.name ?? "" }),
+        message: localizeUi("persona.avatar.removeConfirm", { name: personaFormRef.current?.name ?? "" }),
         confirmLabel: localizeUi("settings.notifications.customSound.actions.remove"),
         tone: "destructive",
       });
-      if (!confirmed || !isCurrentEditorSession(session)) return;
+      if (!confirmed || !isCurrentEditorSession(sessionToken)) return;
       await removeAvatar.mutateAsync(personaId);
-      if (!isCurrentEditorSession(session)) return;
+      if (!isCurrentEditorSession(sessionToken)) return;
       mirrorAvatarCrop(undefined);
       // A just-uploaded avatar can still be the preview before the card read catches up.
       setAvatarPreview(null);
       toast.success(localizeUi("persona.avatar.removed"));
     } catch (error) {
-      if (isCurrentEditorSession(session)) {
+      if (isCurrentEditorSession(sessionToken)) {
         toast.error(error instanceof Error ? error.message : localizeUi("persona.avatar.removeFailed"));
       }
     } finally {
-      finishMutation(token);
+      finishWrite(token);
     }
   }, [
-    formDataRef,
+    personaFormRef,
     mirrorAvatarCrop,
     avatarPreview,
-    beginMutation,
-    finishMutation,
+    beginWrite,
+    finishWrite,
     isCurrentEditorSession,
     localizeUi,
     personaId,
@@ -568,11 +569,11 @@ export function PersonaEditor() {
     if (!file || !personaId) return;
     // Reserved before the asynchronous file read starts, not after it resolves:
     // the editor must already read as busy while the picture is being decoded.
-    const mutationToken = beginMutation("avatar");
+    const mutationToken = beginWrite("avatar");
     if (!mutationToken) return;
 
     const uploadPersonaId = personaId;
-    const session = editorSessionRef.current;
+    const sessionToken = editorSessionRef.current;
     const fallbackAvatarPreview = avatarPreview;
 
     const reader = new FileReader();
@@ -582,22 +583,22 @@ export function PersonaEditor() {
         filename: `persona-${uploadPersonaId}-${Date.now()}.${file.name.split(".").pop()}`,
         operationToken: mutationToken,
         uploadPersonaId,
-        session,
+        session: sessionToken,
         previousAvatarPreview: fallbackAvatarPreview,
       })
         .catch((error: unknown) => {
-          if (!isCurrentEditorSession(session)) return;
+          if (!isCurrentEditorSession(sessionToken)) return;
           toast.error(
             formatFirstApiValidationIssue(error, localizeUi("ui.personas.personaeditor.failedToSavePersona")),
           );
         })
-        .finally(() => finishMutation(mutationToken));
+        .finally(() => finishWrite(mutationToken));
     };
     reader.onerror = () => {
-      if (isCurrentEditorSession(session)) {
+      if (isCurrentEditorSession(sessionToken)) {
         toast.error(localizeUi("ui.personas.personaeditor.failedToSavePersona"));
       }
-      finishMutation(mutationToken);
+      finishWrite(mutationToken);
     };
     reader.readAsDataURL(file);
   };
@@ -605,12 +606,12 @@ export function PersonaEditor() {
   const handleGeneratedAvatar = useCallback(
     async (avatarDataUrl: string, metadata?: GalleryImageUploadMetadata & { sourceImageId?: string }) => {
       if (!personaId) return;
-      const mutationToken = beginMutation("avatar");
+      const mutationToken = beginWrite("avatar");
       // The generator modal can outlive the click that opened it, so a write that
       // started meanwhile is reported instead of silently dropping the picture.
       if (!mutationToken) throw new Error(localizeUi("ui.personas.personaeditor.failedToSavePersona"));
       const uploadPersonaId = personaId;
-      const session = editorSessionRef.current;
+      const sessionToken = editorSessionRef.current;
       try {
         let sourceImageId = metadata?.sourceImageId;
         if (!sourceImageId && metadata?.generation) {
@@ -621,10 +622,10 @@ export function PersonaEditor() {
           if (!saved) throw new Error(localizeUi("images.entity.openFailed"));
           sourceImageId = saved.id;
         }
-        if (!isCurrentEditorSession(session) || mutationTokenRef.current !== mutationToken) return;
+        if (!isCurrentEditorSession(sessionToken) || writeLock.tokenRef.current !== mutationToken) return;
         if (sourceImageId) {
           await setGalleryImageAsAvatar.mutateAsync(sourceImageId);
-          if (isCurrentEditorSession(session) && mutationTokenRef.current === mutationToken) {
+          if (isCurrentEditorSession(sessionToken) && writeLock.tokenRef.current === mutationToken) {
             mirrorAvatarCrop(undefined);
             toast.success(localizeUi("ui.personas.personaeditor.personaAvatarGenerated"));
           }
@@ -635,19 +636,19 @@ export function PersonaEditor() {
           filename: `persona-${uploadPersonaId}-${Date.now()}.png`,
           operationToken: mutationToken,
           uploadPersonaId,
-          session,
+          session: sessionToken,
           previousAvatarPreview: avatarPreview,
         });
         if (replaced) toast.success(localizeUi("ui.personas.personaeditor.personaAvatarGenerated"));
       } finally {
-        finishMutation(mutationToken);
+        finishWrite(mutationToken);
       }
     },
     [
       avatarPreview,
-      mutationTokenRef,
-      beginMutation,
-      finishMutation,
+      writeLock.tokenRef,
+      beginWrite,
+      finishWrite,
       localizeUi,
       personaId,
       replaceAvatar,
@@ -663,21 +664,21 @@ export function PersonaEditor() {
   const handleSetGalleryAvatar = useCallback(
     (image: CardGalleryImage) => {
       if (!personaId) return;
-      const mutationToken = beginMutation("gallery-avatar");
+      const mutationToken = beginWrite("gallery-avatar");
       if (!mutationToken) return;
-      const session = editorSessionRef.current;
+      const sessionToken = editorSessionRef.current;
 
       void setGalleryImageAsAvatar
         .mutateAsync(image.id)
         .then(() => {
-          if (!isCurrentEditorSession(session)) return;
-          if (mutationTokenRef.current !== mutationToken) return;
+          if (!isCurrentEditorSession(sessionToken)) return;
+          if (writeLock.tokenRef.current !== mutationToken) return;
           // The server dropped the old crop; a dirty one is dropped too, never reapplied to the new picture.
           mirrorAvatarCrop(undefined);
           toast.success(localizeUi("ui.personas.personagallerytab.personaAvatarUpdated"));
         })
         .catch((error: unknown) => {
-          if (!isCurrentEditorSession(session)) return;
+          if (!isCurrentEditorSession(sessionToken)) return;
           toast.error(
             formatFirstApiValidationIssue(
               error,
@@ -685,12 +686,12 @@ export function PersonaEditor() {
             ),
           );
         })
-        .finally(() => finishMutation(mutationToken));
+        .finally(() => finishWrite(mutationToken));
     },
     [
-      mutationTokenRef,
-      beginMutation,
-      finishMutation,
+      writeLock.tokenRef,
+      beginWrite,
+      finishWrite,
       isCurrentEditorSession,
       localizeUi,
       mirrorAvatarCrop,
@@ -704,12 +705,12 @@ export function PersonaEditor() {
     // Confirmation belongs to the currently loaded Persona epoch, not whichever
     // Persona happens to occupy this reused editor when the dialog later settles.
     const deletedPersonaId = personaId;
-    const session = editorSessionRef.current;
+    const sessionToken = editorSessionRef.current;
     if (
       !(await showConfirmDialog({
         title: localizeUi("ui.personas.personaeditor.deletePersona_0b2415a"),
         message: localizeUi("dialog.delete.namedPermanent", {
-          name: baselineForm?.name || localizeUi("ui.characters.cardlibrarydetailcard.persona"),
+          name: personaBaseForm?.name || localizeUi("ui.characters.cardlibrarydetailcard.persona"),
         }),
         confirmLabel: localizeUi("lorebook.editor.batch.delete"),
         tone: "destructive",
@@ -721,21 +722,21 @@ export function PersonaEditor() {
     // A programmatic navigation can replace the editor while confirmation waits.
     // Stale confirmations silently do nothing; only the original owner may acquire
     // Delete's immediate mutex and issue the destructive request.
-    if (!isCurrentEditorSession(session) || useUIStore.getState().personaDetailId !== deletedPersonaId) return;
-    const deleteToken = beginMutation("delete");
+    if (!isCurrentEditorSession(sessionToken) || useUIStore.getState().personaDetailId !== deletedPersonaId) return;
+    const deleteToken = beginWrite("delete");
     if (!deleteToken) return;
     try {
       await deletePersona.mutateAsync(deletedPersonaId);
-      if (isCurrentEditorSession(session) && useUIStore.getState().personaDetailId === deletedPersonaId)
+      if (isCurrentEditorSession(sessionToken) && useUIStore.getState().personaDetailId === deletedPersonaId)
         leaveWithoutSaving(closeDetail);
     } catch (error) {
-      if (!isCurrentEditorSession(session) || useUIStore.getState().personaDetailId !== deletedPersonaId) return;
+      if (!isCurrentEditorSession(sessionToken) || useUIStore.getState().personaDetailId !== deletedPersonaId) return;
       console.error("[PersonaEditor] Delete failed:", error);
       toast.error(formatFirstApiValidationIssue(error, localizeUi("ui.personas.personaeditor.failedToDeletePersona")));
     } finally {
       // A failure retains the editor and draft; success closes once above. An old
       // completion cannot clear a newer session's operation token.
-      finishMutation(deleteToken);
+      finishWrite(deleteToken);
     }
   };
 
@@ -763,9 +764,9 @@ export function PersonaEditor() {
   }, []);
 
   const handleAddAsCharacter = useCallback(async () => {
-    if (!formData) return;
+    if (!personaForm) return;
 
-    const characterName = formData.name.trim();
+    const characterName = personaForm.name.trim();
     if (!characterName) {
       toast.error(localizeUi("ui.personas.personaeditor.personaNeedsANameBeforeItCanBeAdded"));
       return;
@@ -773,8 +774,8 @@ export function PersonaEditor() {
 
     try {
       const created = (await createCharacter.mutateAsync({
-        comment: formData.comment ?? "",
-        data: characterDataFromPersona(formData),
+        comment: personaForm.comment ?? "",
+        data: characterDataFromPersona(personaForm),
       })) as { id?: string };
 
       const characterId = created?.id;
@@ -802,15 +803,15 @@ export function PersonaEditor() {
         error instanceof Error ? error.message : localizeUi("ui.personas.personaeditor.failedToAddPersonaAsCharacter"),
       );
     }
-  }, [avatarPreview, createCharacter, formData, getAvatarDataUrl, uploadCharacterAvatar, localizeUi]);
+  }, [avatarPreview, createCharacter, personaForm, getAvatarDataUrl, uploadCharacterAvatar, localizeUi]);
 
   const handleClose = useCallback(() => {
     // Read immediate refs so a local Back click cannot race a write or draft update.
-    if (mutationTokenRef.current) return;
+    if (writeLock.tokenRef.current) return;
     closeDetail();
-  }, [closeDetail, mutationTokenRef]);
+  }, [closeDetail, writeLock.tokenRef]);
 
-  useEditorLeaveSave(`personaDetailId:${personaId}`, dirty, handleSave, mutationBusy);
+  useEditorLeaveSave(`personaDetailId:${personaId}`, dirty, handleSave, writeLock.busy);
 
   // handleSave also resolves false when the save went through but the user typed during it; only a refusal or a
   // failed request is a "Not saved", whatever the baseline became meanwhile.
@@ -822,22 +823,22 @@ export function PersonaEditor() {
   // The Tags box draft lives here, not in the metadata tab, so Revert can clear it like the Character editor.
   const [newTag, setNewTag] = useState("");
   const revertForm = useCallback(() => {
-    if (mutationKindRef.current) return;
+    if (writeLock.kindRef.current) return;
     takenOverRef.current = null;
-    revertCard();
+    revertSession();
     setNewTag("");
-  }, [mutationKindRef, revertCard]);
+  }, [writeLock.kindRef, revertSession]);
   const saveState = useEditorSaveState({
     itemId: personaId,
     dirty,
-    saving: mutationBusy || saving,
+    saving: writeLock.busy || saving,
     save: saveForState,
     revert: revertForm,
   });
 
   // Prof. Mari and the persona's fields, as in the Character editor: focused field, reveal and
   // working glow, the companion panel or sheet, and her change reviewed in the fields.
-  const editorReady = !isLoading && !!formData;
+  const editorReady = !isLoading && !!personaForm;
   const { workingOffscreen, revealWorkingField } = useMariEditorFields(
     contentRef,
     personaId,
@@ -852,8 +853,8 @@ export function PersonaEditor() {
   }, [personaId]);
   const mariReview = useMariFieldReview({
     entityId: personaId,
-    current: (fieldId) => personaFieldText(card.draft, fieldId),
-    touched: (fieldId) => personaFieldText(card.draft, fieldId) !== personaFieldText(card.base, fieldId),
+    current: (fieldId) => personaFieldText(session.draft, fieldId),
+    touched: (fieldId) => personaFieldText(session.draft, fieldId) !== personaFieldText(session.base, fieldId),
     edit: editPersonaField,
     beforeKeep: async (takenOver) => {
       if (takenOver)
@@ -881,11 +882,11 @@ export function PersonaEditor() {
     takenOverRef.current = null;
     const mine = taken?.personaId === personaId ? taken.values : {};
     if (!personaId || Object.keys(mine).length === 0) return;
-    const session = editorSessionRef.current;
+    const sessionToken = editorSessionRef.current;
     const fresh = (await refetchCard()).data as CardEditorRow | undefined;
-    if (!fresh || fresh.id !== personaId || !isCurrentEditorSession(session)) return;
+    if (!fresh || fresh.id !== personaId || !isCurrentEditorSession(sessionToken)) return;
     const server = cardDraftOfRow(fresh);
-    if (server) card.adoptServer(server);
+    if (server) session.adoptServer(server);
     toast.dismiss(`persona-rebase-${personaId}`);
     for (const [fieldId, text] of Object.entries(mine)) editPersonaField(fieldId, text);
   });
@@ -902,7 +903,7 @@ export function PersonaEditor() {
     if (review.fields.some((field) => field.entityId === personaId)) void restoreTakenOver();
   }, [mariReview.review, personaId]);
 
-  if (isLoading || !formData || !card.draft) {
+  if (isLoading || !personaForm || !session.draft) {
     return (
       <div className="flex flex-1 items-center justify-center">
         <div className="flex flex-col items-center gap-3">
@@ -913,7 +914,7 @@ export function PersonaEditor() {
     );
   }
 
-  const getSectionStatus = (id: TabId) => personaSectionStatus(id, formData, localizeUi);
+  const getSectionStatus = (id: TabId) => personaSectionStatus(id, personaForm, localizeUi);
 
   const sectionHelp: Partial<Record<TabId, string>> = {
     metadata: localizeUi("ui.cardFields.personaBasicsHelp"),
@@ -926,7 +927,7 @@ export function PersonaEditor() {
     aside: (
       <span className="inline-flex items-center gap-1 tabular-nums">
         <Hash size="0.75rem" aria-hidden="true" />
-        {formatEstimatedTokens(estimatePersonaTokens(formData), localizeUi)}
+        {formatEstimatedTokens(estimatePersonaTokens(personaForm), localizeUi)}
       </span>
     ),
   });
@@ -951,7 +952,7 @@ export function PersonaEditor() {
           context: {
             source: "persona-editor",
             capability: "explain",
-            resource: { kind: "persona", id: personaId, label: formData.name },
+            resource: { kind: "persona", id: personaId, label: personaForm.name },
           },
         });
       },
@@ -965,9 +966,9 @@ export function PersonaEditor() {
     {
       label: localizeUi("ui.cards.move.toCharacters"),
       icon: <ArrowRightLeft size="0.75rem" />,
-      disabled: !personaId || mutationBusy,
+      disabled: !personaId || writeLock.busy,
       onSelect: () => {
-        if (personaId) void moveCard({ id: personaId, name: formData.name, from: "persona" });
+        if (personaId) void moveCard({ id: personaId, name: personaForm.name, from: "persona" });
       },
     },
     {
@@ -993,7 +994,7 @@ export function PersonaEditor() {
       label: localizeUi("ui.personas.personaeditor.deletePersona"),
       icon: <Trash2 size="0.75rem" />,
       destructive: true,
-      disabled: mutationBusy,
+      disabled: writeLock.busy,
       onSelect: () => void handleDelete(),
     },
   ];
@@ -1026,12 +1027,12 @@ export function PersonaEditor() {
       <AvatarGenerationModal
         open={avatarGeneratorOpen}
         title={localizeUi("ui.personas.personaeditor.generatePersonaAvatar")}
-        entityName={formData.name}
+        entityName={personaForm.name}
         defaultAppearance={personaImageAppearanceGeneratorSeed(
-          formData,
-          formData.appearance || formData.description || formData.personality,
+          personaForm,
+          personaForm.appearance || personaForm.description || personaForm.personality,
         )}
-        negativeTags={formData.imageAppearanceEnabled ? formData.imageNegativeTags.trim() : ""}
+        negativeTags={personaForm.imageAppearanceEnabled ? personaForm.imageNegativeTags.trim() : ""}
         defaultAvatarUrl={avatarPreview}
         onClose={() => setAvatarGeneratorOpen(false)}
         onUseAvatar={handleGeneratedAvatar}
@@ -1040,10 +1041,10 @@ export function PersonaEditor() {
         open={characterSheetGeneratorOpen}
         mode="character-sheet"
         title={localizeUi("ui.characters.charactersheet.createTitle")}
-        entityName={formData.name || localizeUi("ui.characters.charactersheet.characterFallback")}
+        entityName={personaForm.name || localizeUi("ui.characters.charactersheet.characterFallback")}
         defaultAppearance={personaImageAppearanceGeneratorSeed(
-          formData,
-          formData.appearance || formData.description || formData.personality,
+          personaForm,
+          personaForm.appearance || personaForm.description || personaForm.personality,
         )}
         defaultAvatarUrl={avatarPreview}
         neutralFullBodyReferenceUrl={characterSheetSprites?.find((sprite) => sprite.expression === "full_neutral")?.url}
@@ -1053,15 +1054,15 @@ export function PersonaEditor() {
       <AvatarGenerationModal
         open={galleryCreateOpen}
         title={localizeUi("ui.characters.charactersheet.createWithAi")}
-        entityName={formData.name || localizeUi("ui.characters.charactersheet.characterFallback")}
+        entityName={personaForm.name || localizeUi("ui.characters.charactersheet.characterFallback")}
         galleryCreate={{
           seeds: galleryCreateSeeds(
             personaImageAppearanceGeneratorSeed(
-              formData,
-              formData.appearance || formData.description || formData.personality,
+              personaForm,
+              personaForm.appearance || personaForm.description || personaForm.personality,
             ),
-            formData.scenario || formData.description || formData.personality,
-            formData.name,
+            personaForm.scenario || personaForm.description || personaForm.personality,
+            personaForm.name,
           ),
           onSave: handleGalleryCreation,
         }}
@@ -1074,20 +1075,20 @@ export function PersonaEditor() {
       <CardEditor
         variant="persona"
         onBack={handleClose}
-        busy={mutationBusy}
-        name={formData.name}
+        busy={writeLock.busy}
+        name={personaForm.name}
         onNameChange={(value) => updateCardField("name", value)}
-        comment={formData.comment}
+        comment={personaForm.comment}
         onCommentChange={editComment}
-        creator={formData.creator}
-        version={formData.personaVersion}
+        creator={personaForm.creator}
+        version={personaForm.personaVersion}
         avatarUrl={avatarPreview}
-        avatarCropStyle={getAvatarCropStyle(formData.avatarCrop)}
+        avatarCropStyle={getAvatarCropStyle(personaForm.avatarCrop)}
         avatarActions={
           <EditorAvatarTileActions
             generationAvailable={imageGenerationAvailable}
             onGenerate={() => {
-              if (!mutationBusy) setAvatarGeneratorOpen(true);
+              if (!writeLock.busy) setAvatarGeneratorOpen(true);
             }}
           />
         }
@@ -1099,8 +1100,8 @@ export function PersonaEditor() {
         getSectionStatus={getSectionStatus}
         getSectionHead={getSectionHead}
         previewText={`${localizeUi("ui.personas.personacolorstab.iTurnAroundAndRaiseMyHand")} ${localizeUi("ui.personas.personacolorstab.ldquoGeneralKenobiRdquo")}`}
-        nameColor={formData.nameColor}
-        dialogueColor={formData.dialogueColor}
+        nameColor={personaForm.nameColor}
+        dialogueColor={personaForm.dialogueColor}
         saveLabel={saveLabel}
         saveDisabled={saveDisabled}
         saveButtonClassName={saveButtonClass}
@@ -1120,8 +1121,8 @@ export function PersonaEditor() {
           <CardMetadataSection
             library="persona"
             cardId={personaId}
-            data={card.draft.data}
-            comment={card.draft.comment}
+            data={session.draft.data}
+            comment={session.draft.comment}
             onCommentChange={editComment}
             updateField={updateCardField}
             updateExtension={updateCardExtension}
@@ -1130,27 +1131,27 @@ export function PersonaEditor() {
             avatar={{
               preview: avatarPreview,
               onUpload: () => {
-                if (!mutationBusy) fileInputRef.current?.click();
+                if (!writeLock.busy) fileInputRef.current?.click();
               },
               onRemove: () => void handleAvatarRemove(),
               onEdit: avatarPreview && personaId ? () => void openAvatarEditor() : undefined,
               editing: prepareAvatarEdit.isPending,
               onOpenGallery: personaId ? () => scrollToSection("gallery") : undefined,
               onGenerate: () => {
-                if (!mutationBusy) setAvatarGeneratorOpen(true);
+                if (!writeLock.busy) setAvatarGeneratorOpen(true);
               },
               generationAvailable: imageGenerationAvailable,
               uploading: avatarUploading,
               removing:
-                mutationKind === "remove-avatar" && removeAvatar.isPending && removeAvatar.variables === personaId,
-              busy: mutationBusy,
+                writeLock.kind === "remove-avatar" && removeAvatar.isPending && removeAvatar.variables === personaId,
+              busy: writeLock.busy,
             }}
           />
         </section>
         <CardStorySection
           library="persona"
           cardId={personaId}
-          data={card.draft.data}
+          data={session.draft.data}
           updateField={updateCardField}
           updateExtension={updateCardExtension}
           editData={editCard}
@@ -1167,9 +1168,9 @@ export function PersonaEditor() {
                 <CardCharacterSheetSection
                   library="persona"
                   cardId={personaId}
-                  cardName={formData.name ?? ""}
-                  characterSheetImageId={formData.characterSheetImageId}
-                  useAsReference={formData.useCharacterSheetAsReference}
+                  cardName={personaForm.name ?? ""}
+                  characterSheetImageId={personaForm.characterSheetImageId}
+                  useAsReference={personaForm.useCharacterSheetAsReference}
                   onChange={(patch) => {
                     if (patch.characterSheetImageId !== undefined) {
                       updateCardExtension("characterSheetImageId", patch.characterSheetImageId);
@@ -1185,21 +1186,21 @@ export function PersonaEditor() {
                 <CardSpritesTab
                   library="persona"
                   cardId={personaId}
-                  cardName={formData.name}
-                  defaultAppearance={formData.appearance || formData.description}
+                  cardName={personaForm.name}
+                  defaultAppearance={personaForm.appearance || personaForm.description}
                   defaultAvatarUrl={avatarPreview}
-                  wardrobe={wardrobeJumps.sprites(formData.wardrobe.items)}
+                  wardrobe={wardrobeJumps.sprites(personaForm.wardrobe.items)}
                 />
               }
               gallery={
                 <CardGalleryTab
                   library="persona"
                   cardId={personaId}
-                  cardName={formData.name}
+                  cardName={personaForm.name}
                   onCreateCharacterSheet={() => setGalleryCreateOpen(true)}
                   avatarControl={{
-                    busy: mutationBusy,
-                    pending: mutationKind === "gallery-avatar",
+                    busy: writeLock.busy,
+                    pending: writeLock.kind === "gallery-avatar",
                     onSetAvatar: handleSetGalleryAvatar,
                   }}
                 />
@@ -1211,18 +1212,18 @@ export function PersonaEditor() {
           <CardConvoSection
             library="persona"
             cardId={personaId}
-            data={card.draft.data}
+            data={session.draft.data}
             onFieldChange={updateCardExtension}
           />
         </section>
         <LazyEditorSection key={`lorebook:${personaId}`} id="lorebook">
-          {personaId && <PersonaLorebookTab personaId={personaId} personaName={formData.name} />}
+          {personaId && <PersonaLorebookTab personaId={personaId} personaName={personaForm.name} />}
         </LazyEditorSection>
         <section data-editor-section="stats">
           <CardStatsSection
             library="persona"
             cardId={personaId}
-            data={card.draft.data}
+            data={session.draft.data}
             updateExtension={updateCardExtension}
             avatarUrl={avatarPreview}
           />
@@ -1231,17 +1232,17 @@ export function PersonaEditor() {
           <CardDetailsSection
             library="persona"
             cardId={personaId}
-            data={card.draft.data}
+            data={session.draft.data}
             updateField={updateCardField}
             updateExtension={updateCardExtension}
             history={
               <CardVersionHistoryPanel
                 library="persona"
                 cardId={personaId}
-                cardName={formData.name}
-                currentData={buildCurrentPersonaSnapshot(formData)}
-                currentVersionLabel={formData.personaVersion}
-                currentComment={formData.comment}
+                cardName={personaForm.name}
+                currentData={buildCurrentPersonaSnapshot(personaForm)}
+                currentVersionLabel={personaForm.personaVersion}
+                currentComment={personaForm.comment}
                 currentAvatarPath={avatarPreview}
                 hasUnsavedChanges={dirty}
                 compareFields={PERSONA_VERSION_COMPARE_FIELDS}
