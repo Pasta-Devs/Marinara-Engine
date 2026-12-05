@@ -6104,9 +6104,11 @@ function GameSurfaceComponent({
       if (res.generatedNpcAvatars?.length) {
         useGameModeStore.getState().patchNpcAvatars(res.generatedNpcAvatars);
         clearFailedNpcAvatars(res.generatedNpcAvatars.map((avatar) => avatar.name));
+        // The server saved who each NPC is with the portrait (#10307): reload the NPC list it wrote.
+        if (activeChatId) void queryClient.invalidateQueries({ queryKey: chatKeys.detail(activeChatId) });
       }
     },
-    [clearFailedNpcAvatars, fetchManifest, installGeneratedIllustration],
+    [activeChatId, clearFailedNpcAvatars, fetchManifest, installGeneratedIllustration, queryClient],
   );
 
   async function applySceneResult(incomingResult: SceneAnalysis, msg: { id: string; content?: string | null }) {
@@ -6240,6 +6242,7 @@ function GameSurfaceComponent({
     if (result.generatedNpcAvatars?.length) {
       useGameModeStore.getState().patchNpcAvatars(result.generatedNpcAvatars);
       clearFailedNpcAvatars(result.generatedNpcAvatars.map((avatar) => avatar.name));
+      if (activeChatId) void queryClient.invalidateQueries({ queryKey: chatKeys.detail(activeChatId) });
     }
 
     const inlinePresentation = parseGmTags(msg.content || "");

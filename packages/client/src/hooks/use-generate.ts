@@ -3316,6 +3316,10 @@ export function useGenerate() {
               } else if (actionData.action === "persona_updated") {
                 toast(`Updated persona: ${actionData.name}`, { icon: "🎭" });
                 qc.invalidateQueries({ queryKey: personaCacheKeys.list });
+                if (typeof actionData.id === "string" && actionData.id.length > 0) {
+                  qc.invalidateQueries({ queryKey: personaCacheKeys.detail(actionData.id) });
+                  qc.invalidateQueries({ queryKey: characterKeys.detail(actionData.id) });
+                }
               } else if (actionData.action === "character_created") {
                 toast(`Created character: ${actionData.name}`, { icon: "✨" });
                 qc.invalidateQueries({ queryKey: characterKeys.list() });

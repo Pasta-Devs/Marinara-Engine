@@ -1856,6 +1856,21 @@ On a connection with **Enable prompt caching** off the option changes nothing, s
 
 Older Engines ignore the option, so a package can always pass it. Declare 1.815 when the package relies on it.
 
+### Capability API 1.847: switched-off lorebook folders
+
+Each record from `runtime.resources.listLorebooks()` carries `disabledFolderIds`: the ids of the folders that are
+switched off, and of every folder inside one. Play skips an entry whose `folderId` is in the list, whatever the
+entry's own `enabled` says, so a package that builds prompts from lorebook entries should skip it too. Older Engines
+leave the field out: treat a missing list as no folder switched off, or declare 1.847.
+
+```ts
+const books = await api.runtime.resources.listLorebooks(ids);
+for (const book of books) {
+  const off = new Set(book.disabledFolderIds ?? []);
+  const entries = book.entries.filter((entry) => !off.has((entry as { folderId?: string | null }).folderId ?? ""));
+}
+```
+
 ### Capability API 1.846: open package guides from an agent page
 
 Every installed package detail view (`view="detail"`) receives `onOpenDocs?: (guideId?: string) => void`

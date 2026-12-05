@@ -169,6 +169,8 @@ export interface CharacterTrackerTarget {
   agentSettings: (result: AgentResult) => Record<string, unknown> | null;
   /** Tells the client which Wardrobe outfits and Forms the tracker changed (a toast, and the chat reloads). */
   emitWardrobeChanged: (changes: TrackerWardrobeChangeEvent[]) => void;
+  /** Tells the client the chat's metadata changed (a `metadata_patch`), so an open Journal shows filled-in NPCs. */
+  emitMetadataPatch?: (patch: Record<string, unknown>) => void;
   /** The snapshot the new character list merges onto. Reads only; `save` creates the row when needed. */
   loadBaseline: () => Promise<TrackerSnapshotRow | null>;
   /** `movedKeys` only when an NPC row was handed over to its card: the lock and hidden maps under the card id. */
@@ -195,7 +197,7 @@ export interface AgentResultEffectDeps {
   swipeIndex: number;
   chats: Pick<
     ReturnType<typeof createChatsStorage>,
-    "updateMessageExtraForSwipe" | "updateMessageExtra" | "patchMetadata"
+    "updateMessageExtraForSwipe" | "updateMessageExtra" | "patchMetadata" | "getById"
   >;
   trackers: TrackerEffectTarget;
   sprites: SpriteEffectTarget;

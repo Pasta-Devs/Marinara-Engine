@@ -60,6 +60,11 @@ export const CHAT_SETTINGS_CATALOG: readonly ChatSettingsCatalogEntry[] = [
     description: "ui.chat.chatsettingsdrawer.colorPersonaNameInTextDescription",
   },
   {
+    section: "roleplay-persona",
+    label: "ui.chat.chatsettingsdrawer.sendPersonaPublicFace",
+    description: "ui.chat.chatsettingsdrawer.sendPersonaPublicFaceOff",
+  },
+  {
     section: "roleplay-characters",
     label: "ui.chat.chatsettingsdrawer.colorCharacterNamesInText",
     description: "ui.chat.chatsettingsdrawer.colorCharacterNamesInTextDescription",

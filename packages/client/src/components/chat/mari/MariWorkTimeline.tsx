@@ -3,7 +3,7 @@ import { useMariAppearancePack } from "../../../hooks/use-mari-appearance-pack";
 import { useMariSpriteSource } from "../../../lib/mari-sprite-ready";
 import { MariStorySprite } from "../MariStorySprite";
 import { MariHold } from "./MariHold";
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ComponentProps, type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { AlertTriangle, ChevronRight, MinusCircle, Pencil, Search, Terminal, type LucideIcon } from "lucide-react";
 import { isDryRunOutput, type MariWorkspaceActionResult } from "@marinara-engine/shared";
@@ -220,6 +220,35 @@ export function MariAnswer({
       ) : null}
       {children}
     </div>
+  );
+}
+
+/**
+ * A `<details>` that mounts its body the first time it is opened, and keeps it after that, so what was opened inside
+ * it stays opened when it is closed and opened again. A long thread holds thousands of never-opened bodies (a
+ * run's phases, each phase's steps, their technical details), and Firefox repeats work for all of them every
+ * time her floating window moves, even though a closed body is never drawn.
+ */
+function LazyDetails({
+  summary,
+  children,
+  open,
+  onToggle,
+  ...rest
+}: Omit<ComponentProps<"details">, "children" | "summary"> & { summary: ReactNode; children: ReactNode }) {
+  const [opened, setOpened] = useState(Boolean(open));
+  return (
+    <details
+      {...rest}
+      open={open}
+      onToggle={(event) => {
+        if (event.currentTarget.open) setOpened(true);
+        onToggle?.(event);
+      }}
+    >
+      {summary}
+      {opened ? children : null}
+    </details>
   );
 }
 
@@ -526,21 +555,29 @@ export function MariWorkTimeline({
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 transition={reduceMotion ? { duration: 0 } : { type: "spring", visualDuration: 0.22, bounce: 0.25 }}
               >
-                <details className="mari-live-work__step-details group">
-                  <summary>
-                    {/* Slice 72: the row's state leads it - the green check, an amber or red warning. */}
-                    {tool.status === "error" ? (
-                      <AlertTriangle className="mari-step__glyph" aria-hidden="true" />
-                    ) : described.previewed ? (
-                      <MinusCircle className="mari-step__glyph" aria-hidden="true" />
-                    ) : (
-                      <MariDoneMark className="mari-step__glyph" />
-                    )}
-                    {stepText(described)}
-                    <ChevronRight size="0.7rem" className="mari-live-work__step-chevron shrink-0" aria-hidden="true" />
-                  </summary>
+                <LazyDetails
+                  className="mari-live-work__step-details group"
+                  summary={
+                    <summary>
+                      {/* Slice 72: the row's state leads it - the green check, an amber or red warning. */}
+                      {tool.status === "error" ? (
+                        <AlertTriangle className="mari-step__glyph" aria-hidden="true" />
+                      ) : described.previewed ? (
+                        <MinusCircle className="mari-step__glyph" aria-hidden="true" />
+                      ) : (
+                        <MariDoneMark className="mari-step__glyph" />
+                      )}
+                      {stepText(described)}
+                      <ChevronRight
+                        size="0.7rem"
+                        className="mari-live-work__step-chevron shrink-0"
+                        aria-hidden="true"
+                      />
+                    </summary>
+                  }
+                >
                   {technicalDetails(tool)}
-                </details>
+                </LazyDetails>
               </motion.li>
             );
           })}
@@ -634,13 +671,20 @@ export function MariWorkTimeline({
       // Slice 72: a phase of one step is that step on the phase line, not "Changed 1 thing" over one row.
       const rest = buildWorkTimelineBlocks<WorkspaceToolCall>(phase.items.filter((item) => item.type !== "tool"));
       return (
-        <details key={phase.id} className="mari-phase" data-single="true" data-state="done">
-          <summary className="mari-disclosure">
-            <PhaseIcon size="0.85rem" className="shrink-0" aria-hidden="true" />
-            {stepText(describeStep(only, t, characterPreviews, lorebookPreviews))}
-            {status}
-            <ChevronRight size="0.7rem" className="mari-disclosure__chevron shrink-0" aria-hidden="true" />
-          </summary>
+        <LazyDetails
+          key={phase.id}
+          className="mari-phase"
+          data-single="true"
+          data-state="done"
+          summary={
+            <summary className="mari-disclosure">
+              <PhaseIcon size="0.85rem" className="shrink-0" aria-hidden="true" />
+              {stepText(describeStep(only, t, characterPreviews, lorebookPreviews))}
+              {status}
+              <ChevronRight size="0.7rem" className="mari-disclosure__chevron shrink-0" aria-hidden="true" />
+            </summary>
+          }
+        >
           <div className="mari-phase__body">
             {phase.caption ? (
               <div className="mari-phase__caption">
@@ -650,7 +694,7 @@ export function MariWorkTimeline({
             {rest.map(renderBlock)}
             {technicalDetails(only)}
           </div>
-        </details>
+        </LazyDetails>
       );
     }
     // The faces of what a look phase read, stacked on its line, so a folded phase still says what it read.
@@ -668,31 +712,38 @@ export function MariWorkTimeline({
           ].slice(0, 3)
         : [];
     return (
-      <details key={phase.id} className="mari-phase" open={phase.open} data-state={phase.live ? "live" : "done"}>
-        <summary className="mari-disclosure">
-          <PhaseIcon size="0.85rem" className="shrink-0" aria-hidden="true" />
-          <span>
-            {phase.live
-              ? t(`mari.workCard.phase.${phase.kind}Live`)
-              : t(`mari.workCard.phase.${phase.kind}`, { count: phase.steps - phaseMissed.length })}
-          </span>
-          {faces.length > 0 ? (
-            <span className="mari-face-stack">
-              {faces.map((face) => (
-                <MariFace
-                  key={face.name}
-                  type={face.type}
-                  name={face.name}
-                  src={face.src}
-                  avatarCropStyle={face.avatarCropStyle}
-                />
-              ))}
+      <LazyDetails
+        key={phase.id}
+        className="mari-phase"
+        open={phase.open}
+        data-state={phase.live ? "live" : "done"}
+        summary={
+          <summary className="mari-disclosure">
+            <PhaseIcon size="0.85rem" className="shrink-0" aria-hidden="true" />
+            <span>
+              {phase.live
+                ? t(`mari.workCard.phase.${phase.kind}Live`)
+                : t(`mari.workCard.phase.${phase.kind}`, { count: phase.steps - phaseMissed.length })}
             </span>
-          ) : null}
-          {phase.live ? <span className="mari-phase__count">{phase.steps}</span> : null}
-          {status}
-          <ChevronRight size="0.7rem" className="mari-disclosure__chevron shrink-0" aria-hidden="true" />
-        </summary>
+            {faces.length > 0 ? (
+              <span className="mari-face-stack">
+                {faces.map((face) => (
+                  <MariFace
+                    key={face.name}
+                    type={face.type}
+                    name={face.name}
+                    src={face.src}
+                    avatarCropStyle={face.avatarCropStyle}
+                  />
+                ))}
+              </span>
+            ) : null}
+            {phase.live ? <span className="mari-phase__count">{phase.steps}</span> : null}
+            {status}
+            <ChevronRight size="0.7rem" className="mari-disclosure__chevron shrink-0" aria-hidden="true" />
+          </summary>
+        }
+      >
         <div className="mari-phase__body">
           {phase.caption ? (
             <div className="mari-phase__caption">
@@ -701,7 +752,7 @@ export function MariWorkTimeline({
           ) : null}
           {buildWorkTimelineBlocks(phase.items).map(renderBlock)}
         </div>
-      </details>
+      </LazyDetails>
     );
   };
   const work = (
@@ -732,15 +783,20 @@ export function MariWorkTimeline({
         {active || toolItems.length === 0 ? (
           work
         ) : (
-          <details className="mari-run" open={restStory !== null}>
-            <summary className="mari-work-timeline__header">
-              {workedForMark}
-              <span className="mari-work-timeline__status">{workedFor}</span>
-              {missedTools.length > 0 ? <span className="mari-run__missed">· {missedLabel(missedTools)}</span> : null}
-              <ChevronRight size="0.7rem" className="mari-disclosure__chevron shrink-0" aria-hidden="true" />
-            </summary>
+          <LazyDetails
+            className="mari-run"
+            open={restStory !== null}
+            summary={
+              <summary className="mari-work-timeline__header">
+                {workedForMark}
+                <span className="mari-work-timeline__status">{workedFor}</span>
+                {missedTools.length > 0 ? <span className="mari-run__missed">· {missedLabel(missedTools)}</span> : null}
+                <ChevronRight size="0.7rem" className="mari-disclosure__chevron shrink-0" aria-hidden="true" />
+              </summary>
+            }
+          >
             {work}
-          </details>
+          </LazyDetails>
         )}
         {answerBlocks.length > 0 || children ? (
           <MariAnswer restStory={spriteBesideAnswer ? restStory : null} pullTarget={pullTarget}>

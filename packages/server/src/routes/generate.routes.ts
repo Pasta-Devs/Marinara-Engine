@@ -983,7 +983,7 @@ import {
   type RuntimeAgentSectionType,
 } from "../services/generation/runtime-agent-sections.js";
 import { applySpotifyAgentPlaybackFallbacks } from "../services/generation/spotify-agent-runtime.js";
-import { cardPromptText, createPromptCardTexts } from "../services/prompt/card-text.js";
+import { cardPromptText, createPromptCardTexts, sendsPersonaPublicFace } from "../services/prompt/card-text.js";
 import {
   getHiddenCompletionTokens,
   getVisibleCompletionTokens,
@@ -4019,6 +4019,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         const resolvePromptMacros = (value: string) => resolveMacros(value, promptMacroContext);
         const resolvePersonaPromptMacros = (value: string) =>
           resolveMacros(value, promptMacroContext, deferCharacterMacros ? { deferCharacterMacros: "all" } : undefined);
+        // A regenerated user message is written as the persona too.
+        const sendPersonaPublicFace = sendsPersonaPublicFace(chatMode, chatMeta, {
+          impersonate: input.impersonate === true || regenMsg?.role === "user",
+        });
         personaDescription = resolvePersonaPromptMacros(personaDescription);
         personaFields = {
           ...personaFields,
@@ -4027,6 +4031,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           scenario: resolvePersonaPromptMacros(personaFields.scenario ?? ""),
           backstory: resolvePersonaPromptMacros(personaFields.backstory ?? ""),
           appearance: resolvePersonaPromptMacros(personaFields.appearance ?? ""),
+          // Only a face this turn sends resolves before the preset; otherwise its macros keep running with the
+          // agent context, after assembly.
+          ...(sendPersonaPublicFace ? { publicFace: resolvePersonaPromptMacros(personaFields.publicFace ?? "") } : {}),
         };
         const resolvePromptMacrosWithoutVariableWrites = (value: string) =>
           resolveMacrosForPreview(value, promptMacroContext, { trimResult: false });
@@ -4344,6 +4351,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             personaPhoneticName,
             personaDescription,
             personaFields,
+            sendPersonaPublicFace,
             personaStats: (() => {
               if (!persona?.personaStats) return undefined;
               if (typeof persona.personaStats !== "string") return persona.personaStats;
@@ -5478,6 +5486,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             personaName,
             personaDescription,
             personaFields,
+            sendPersonaPublicFace,
             persona,
             promptTemplateSources: identityFallbackPromptTemplateSources,
             resolvePromptMacros,
@@ -14923,6 +14932,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 fieldSettings: characterTrackerFieldSettings,
                 agentSettings: (trackerResult) => findResultAgent(trackerResult, resolvedAgents)?.settings ?? null,
                 emitWardrobeChanged: (changes) => sendSseEvent(reply, { type: "wardrobe_changed", data: { changes } }),
+                emitMetadataPatch: (patch) => sendSseEvent(reply, { type: "metadata_patch", data: patch }),
                 loadBaseline: async () =>
                   (await readTargetRow()) ??
                   trackerBaseGameStateSnapshot ??

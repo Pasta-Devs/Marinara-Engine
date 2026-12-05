@@ -5533,10 +5533,10 @@ html[data-marinara-effects-paused="true"] .mari-workspace-portrait img {
    the overlay around her lets presses through to the app. */
 [data-component="GlobalOmnibar"][data-pane="mari"][data-mari-float] > .mari-float-panel {
   position: fixed;
-  left: var(--mari-float-left, 12px);
-  top: var(--mari-float-top, 12px);
-  width: var(--mari-float-width, 44rem);
-  height: var(--mari-float-height, 48rem);
+  left: 12px;
+  top: 12px;
+  width: 44rem;
+  height: 48rem;
   max-width: none;
   max-height: none;
   border-radius: 1rem;
@@ -5616,10 +5616,10 @@ html[data-marinara-effects-paused="true"] .mari-workspace-portrait img {
    panel so they sit on its border like theirs; the panel clips its rounded corners. Above her, under nothing. */
 [data-mari-float] > .mari-float-frame {
   position: fixed;
-  left: var(--mari-float-left, 12px);
-  top: var(--mari-float-top, 12px);
-  width: var(--mari-float-width, 44rem);
-  height: var(--mari-float-height, 48rem);
+  left: 12px;
+  top: 12px;
+  width: 44rem;
+  height: 48rem;
   pointer-events: none;
 }
 .mari-float-frame > .mari-window__resize-handle {
@@ -5636,10 +5636,10 @@ html[data-marinara-effects-paused="true"] .mari-workspace-portrait img {
    --mari-float-* rect), so the first zone grows out of her and not out of the screen corner. */
 .mari-float-zone-preview {
   z-index: -1;
-  left: var(--mari-snap-zone-left, var(--mari-float-left, 0));
-  top: var(--mari-snap-zone-top, var(--mari-float-top, 0));
-  width: var(--mari-snap-zone-width, var(--mari-float-width, 0));
-  height: var(--mari-snap-zone-height, var(--mari-float-height, 0));
+  left: var(--mari-snap-zone-left, 0);
+  top: var(--mari-snap-zone-top, 0);
+  width: var(--mari-snap-zone-width, 0);
+  height: var(--mari-snap-zone-height, 0);
 }
 
 @media (prefers-reduced-motion: reduce) {

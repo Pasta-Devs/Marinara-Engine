@@ -3603,6 +3603,7 @@ async function applyRetryResultEffects(args: {
           (entry) => entry.resolved.id === trackerResult.agentId || entry.resolved.type === trackerResult.agentType,
         )?.resolved.settings ?? null,
       emitWardrobeChanged: (changes) => sendSseEvent(reply, { type: "wardrobe_changed", data: { changes } }),
+      emitMetadataPatch: (patch) => sendSseEvent(reply, { type: "metadata_patch", data: patch }),
       loadBaseline: loadRetryTargetGameStateSnapshot,
       save: (presentCharacters, movedKeys) => updateRetryTargetGameStateSnapshot({ presentCharacters, ...movedKeys }),
       // The portraits finish after this route has answered and its signal has fired, so these skip the abort checks.

@@ -1089,7 +1089,8 @@
   }
 
   /* #10004: a window that floats like Prof. Mari's (use-snap-float), first Settings. The hook writes its rectangle
-     on the host as --mari-float-left/top/width/height; panel, resize frame and zone outline are fixed there.
+     inline on the panel and the resize frame (not on the host: a custom property there restyles the whole window on
+     every move); the outline is positioned by its own variables.
      Themes: .mari-snap-float, [data-snap-float="free|left|right|max"], .mari-snap-float__panel / __header. */
   .mari-snap-float {
     position: fixed;
@@ -1098,10 +1099,10 @@
   }
   .mari-snap-float > :is(.mari-snap-float__panel, .mari-snap-float__frame) {
     position: fixed;
-    left: var(--mari-float-left, 12px);
-    top: var(--mari-float-top, 12px);
-    width: var(--mari-float-width, 44rem);
-    height: var(--mari-float-height, 36rem);
+    left: 12px;
+    top: 12px;
+    width: 44rem;
+    height: 36rem;
   }
   .mari-snap-float > .mari-snap-float__panel {
     overflow: hidden;
@@ -1232,10 +1233,10 @@
   /* The zone outline sits under the window; until a drag first moves it, it sits on the window, so the first zone
      grows out of it and not out of the screen corner. */
   .mari-snap-float > .mari-snap-float__zone-preview {
-    left: var(--mari-snap-zone-left, var(--mari-float-left, 0));
-    top: var(--mari-snap-zone-top, var(--mari-float-top, 0));
-    width: var(--mari-snap-zone-width, var(--mari-float-width, 0));
-    height: var(--mari-snap-zone-height, var(--mari-float-height, 0));
+    left: var(--mari-snap-zone-left, 0);
+    top: var(--mari-snap-zone-top, 0);
+    width: var(--mari-snap-zone-width, 0);
+    height: var(--mari-snap-zone-height, 0);
   }
   @media (prefers-reduced-motion: reduce) {
     .mari-snap-float > .mari-snap-float__panel,

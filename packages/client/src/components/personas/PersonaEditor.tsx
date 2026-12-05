@@ -6,8 +6,10 @@ import { CardCharacterSheetSection } from "../cards/CardCharacterSheet";
 import { CardVersionHistoryPanel } from "../cards/CardVersionHistoryPanel";
 import { appendNewTags, CardTagsField } from "../cards/CardTagsField";
 import { ClassicCardSection } from "../overhaul/ClassicCardSection";
-import { useCardEditorDraft } from "../../hooks/use-card-editor-draft";
-import { useCardEditorSave } from "../../hooks/use-card-editor-save";
+import { cardDraftOfRow, useCardEditorSession, type CardEditorRow } from "../../hooks/use-card-editor-session";
+import { useCardWriteLock } from "../../hooks/use-card-write-lock";
+import { AVATAR_CROP_FIELD, cropAfterFailedUpload, type CardDraft } from "../cards/card-editor-fields";
+import { personaFormFromPersona, personaOfCard, withPersonaField, type PersonaFormData } from "./persona-card-view";
 import { CardEditor } from "../cards/CardEditor";
 import { CardFieldsTab, type CardFieldsTabField } from "../cards/CardFieldsTab";
 import { useWardrobeSpriteJumps, type CardWardrobeJumps } from "../cards/use-wardrobe-sprite-jumps";
@@ -26,8 +28,8 @@ import { useState, useEffect, useLayoutEffect, useRef, useCallback, useEffectEve
 import { toast } from "sonner";
 import {
   useCreateCharacter,
-  usePersonas,
-  useUpdatePersona,
+  useCharacter,
+  useUpdateCharacter,
   useUploadAvatar,
   useUploadPersonaAvatar,
   useRemovePersonaAvatar,
@@ -61,13 +63,8 @@ import {
   MessageCircleQuestion,
   Hash,
 } from "lucide-react";
-import { estimatePersonaTokens, type AvatarCrop } from "@marinara-engine/shared";
-import {
-  cardFromPersona,
-  defaultPersonaBars,
-  independentCardFields,
-  normalizeAvatarCrop,
-} from "@marinara-engine/shared";
+import { estimatePersonaTokens } from "@marinara-engine/shared";
+import { cardFromPersona, defaultPersonaBars, independentCardFields } from "@marinara-engine/shared";
 import { cn, copyToClipboard, generateClientId, getAvatarCropStyle } from "../../lib/utils";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { dataImageUrlToFile } from "../../lib/data-image-file";
@@ -81,7 +78,7 @@ import { api, formatFirstApiValidationIssue } from "../../lib/api-client";
 import { EntityAvatarLightbox } from "../ui/EntityAvatarLightbox";
 import { usePrepareAvatarEdit, type EntityEditableImage } from "../../hooks/use-entity-image-edit";
 import type { GalleryImageUploadMetadata } from "../../hooks/use-characters";
-import { parseTrackerCardColorConfig, serializeTrackerCardColorConfig } from "../../lib/tracker-card-colors";
+import { serializeTrackerCardColorConfig } from "../../lib/tracker-card-colors";
 import {
   getStatNameOccurrence,
   remapStatIconAssignments,
@@ -106,17 +103,10 @@ import { leaveWithoutSaving } from "../../lib/editor-leave";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import {
   normalizeRpgStatPools,
-  normalizeCardFieldAlternatives,
-  normalizeWardrobeItems,
-  type WardrobeItem,
-  type CardFieldAlternative,
   type CharacterData,
-  type ConvoBehaviorConfig,
-  type Persona,
   type PersonaCardSnapshot,
   type PersonaStatBar,
   type PersonaStatsConfig,
-  type PersonaUpdateInput,
   type RPGStatsConfig,
   type TrackerCardColorConfig,
 } from "@marinara-engine/shared";
@@ -125,12 +115,6 @@ import { LorebookAssignmentSection } from "../lorebooks/LorebookAssignmentSectio
 import { formatEstimatedTokens } from "../../lib/character-token-count";
 import { ConvoProfileFields } from "../characters/ConvoProfileFields";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
-import {
-  mergeAuthoritativePersonaEditorDraft,
-  personaEditorFieldsDifferingFromBaseline,
-  pickPersonaEditorFields,
-  reconcileVersionedPersonaEditorSave,
-} from "./persona-editor-transitions";
 import { ColorField } from "../ui/ColorPicker";
 
 // ── Tabs ──
@@ -222,54 +206,6 @@ const PERSONA_STATS_HELP =
 const PERSONA_RPG_ATTRIBUTES_HELP =
   "HP is injected into the prompt so the AI knows your persona's current health. Attributes are custom stats, like STR or DEX, that define your persona's capabilities. The Character Tracker agent can adjust values based on combat, healing, and narrative events. Values set here serve as the initial/default state for new conversations.";
 
-interface PersonaFormData {
-  name: string;
-  comment: string;
-  phoneticName: string;
-  creator: string;
-  personaVersion: string;
-  versioningEnabled: boolean;
-  creatorNotes: string;
-  cardFieldAlternatives: CardFieldAlternative[];
-  wardrobe: { items: WardrobeItem[] };
-  summary: string;
-  mes_example: string;
-  description: string;
-  personality: string;
-  scenario: string;
-  backstory: string;
-  appearance: string;
-  publicFace: string;
-  /** Mirrors the card's image-prompt override: `imageAppearance` is used instead of
-   *  `appearance` in image prompts while `imageAppearanceEnabled` is on. */
-  imageAppearanceEnabled: boolean;
-  imageAppearance: string;
-  /** Negative image tags (#10009), under the same checkmark. */
-  imageNegativeTags: string;
-  characterSheetImageId: string | null;
-  useCharacterSheetAsReference: boolean;
-  nameColor: string;
-  dialogueColor: string;
-  boxColor: string;
-  trackerCardColors: TrackerCardColorConfig;
-  /** Status bars + RPG stats, kept decoded in form state; serialized at save/snapshot boundaries. */
-  personaStats: PersonaStatsConfig | null;
-  tags: string[];
-  /** Saved Conversation mode activity/status options, kept decoded in form state. */
-  savedStatusOptions: string[];
-  /** Other names the persona goes by (Metadata → Other names): inline name coloring in chats. */
-  nameAliases: string[];
-  /** Conversation-mode-only fields. */
-  convoDisplayName: string;
-  aboutMe: string;
-  convoBehavior: ConvoBehaviorConfig | null;
-  /** Avatar crop region (hydrated from the decoded Persona; kept decoded in form
-   *  state and serialized back to JSON at save/snapshot boundaries).
-   *  May be the current source-relative shape, the legacy zoom+offset shape (held
-   *  through until the user re-edits via the cropper), or null when unset. */
-  avatarCrop: AvatarCrop | null;
-}
-
 const PERSONA_QUOTE_FIELD_KEYS = new Set<string>([
   "description",
   "personality",
@@ -290,98 +226,6 @@ function formatPersonaFieldValue<K extends keyof PersonaFormData>(
   return value;
 }
 
-// ── Editor save/reconciliation model ──
-
-/** Persona mutations the editor coordinates. Only one may run at a time,
- *  because each writes or removes the same Persona row. */
-type PersonaMutationKind = "save" | "avatar" | "gallery-avatar" | "remove-avatar" | "delete";
-
-/** The decoded PATCH contract this editor writes: the shared update input plus
- *  the character-sheet fields the Persona route still handles separately. */
-type PersonaUpdatableFields = PersonaUpdateInput & {
-  characterSheetImageId?: string | null;
-  useCharacterSheetAsReference?: boolean;
-};
-
-/** Every form field must map onto the same-named decoded update field. Indexing
- *  the update contract here is what turns a form key with no matching update
- *  field — or an incompatible value type — into a compile error instead of a
- *  silently dropped save. */
-type PersonaUpdateFieldValues = { [K in keyof PersonaFormData]: PersonaUpdatableFields[K] };
-
-/** Draft values as they would be written. The one semantic transform is a blank
- *  conversation behavior, which is an explicit clear rather than an empty object. */
-function personaUpdateValues(formData: PersonaFormData): PersonaUpdateFieldValues {
-  return {
-    ...formData,
-    convoBehavior: formData.convoBehavior?.instruction?.trim() ? formData.convoBehavior : null,
-  };
-}
-
-/**
- * Fields whose decoded write-boundary values differ from the authoritative
- * baseline. A blank conversation behavior and null are therefore equivalent.
- */
-function personaFieldsDifferingFromBaseline(
-  draft: PersonaFormData,
-  baseline: PersonaFormData,
-): (keyof PersonaFormData)[] {
-  return personaEditorFieldsDifferingFromBaseline(personaUpdateValues(draft), personaUpdateValues(baseline));
-}
-
-function pickPersonaUpdateFields(
-  formData: PersonaFormData,
-  keys: Iterable<keyof PersonaFormData>,
-): Partial<PersonaUpdatableFields> {
-  // `PersonaUpdateFieldValues` proves each copied value is legal for the decoded
-  // update contract; the pure helper retains that key/value relationship.
-  return pickPersonaEditorFields(personaUpdateValues(formData), keys);
-}
-
-/** The authoritative projected Persona, expressed in the editor's form shape. */
-function personaFormFromPersona(persona: Persona): PersonaFormData {
-  return {
-    name: persona.name,
-    comment: persona.comment ?? "",
-    phoneticName: persona.phoneticName ?? "",
-    creator: persona.creator ?? "",
-    personaVersion: persona.personaVersion ?? "1.0",
-    versioningEnabled: persona.versioningEnabled !== false,
-    creatorNotes: persona.creatorNotes ?? "",
-    cardFieldAlternatives: normalizeCardFieldAlternatives(persona.cardFieldAlternatives),
-    wardrobe: { items: normalizeWardrobeItems(persona.wardrobe) },
-    summary: persona.summary ?? "",
-    mes_example: persona.mes_example ?? "",
-    description: persona.description,
-    personality: persona.personality ?? "",
-    scenario: persona.scenario ?? "",
-    backstory: persona.backstory ?? "",
-    appearance: persona.appearance ?? "",
-    publicFace: persona.publicFace ?? "",
-    imageAppearanceEnabled: persona.imageAppearanceEnabled === true,
-    imageAppearance: persona.imageAppearance ?? "",
-    imageNegativeTags: persona.imageNegativeTags ?? "",
-    characterSheetImageId: persona.characterSheetImageId ?? null,
-    useCharacterSheetAsReference: persona.useCharacterSheetAsReference === true,
-    nameColor: persona.nameColor ?? "",
-    dialogueColor: persona.dialogueColor ?? "",
-    boxColor: persona.boxColor ?? "",
-    trackerCardColors: parseTrackerCardColorConfig(persona.trackerCardColors),
-    personaStats: persona.personaStats ?? null,
-    tags: persona.tags ?? [],
-    savedStatusOptions: persona.savedStatusOptions ?? [],
-    nameAliases: persona.nameAliases ?? [],
-    convoDisplayName: persona.convoDisplayName ?? "",
-    aboutMe: persona.aboutMe ?? "",
-    convoBehavior: persona.convoBehavior ?? null,
-    // Defensive: accept either the current source-relative shape or the legacy
-    // zoom+offset shape (already decoded by the persona projector). Anything
-    // malformed is silently dropped so the editor falls back to defaults instead
-    // of producing NaN transforms or an off-screen overlay.
-    avatarCrop: normalizeAvatarCrop(persona.avatarCrop),
-  };
-}
-
 function createCharacterDataFromPersona(formData: PersonaFormData): CharacterData {
   return cardFromPersona(
     independentCardFields({
@@ -399,9 +243,11 @@ export function PersonaEditor() {
   const personaId = useUIStore((s) => s.personaDetailId);
   const personaInitialTab = useUIStore((s) => s.personaDetailInitialTab);
   const closeDetail = useUIStore((s) => s.closePersonaDetail);
-  const { data: allPersonas, isLoading, refetch: refetchPersonas } = usePersonas();
+  // The card read: the same door, query and session as the character editor (#10015 D4d-2a).
+  const { data: cardRead, isLoading, refetch: refetchCard } = useCharacter(personaId);
+  const rawCard = cardRead as (CardEditorRow & { avatarPath?: string | null }) | undefined;
   const createCharacter = useCreateCharacter();
-  const updatePersona = useUpdatePersona();
+  const updateCharacter = useUpdateCharacter();
   const uploadCharacterAvatar = useUploadAvatar();
   const uploadAvatar = useUploadPersonaAvatar();
   const removeAvatar = useRemovePersonaAvatar();
@@ -425,7 +271,31 @@ export function PersonaEditor() {
   // state, always written together through the commit helpers below. The refs are
   // what asynchronous save/upload continuations read, so reconciliation never
   // depends on a render having happened; the state is what re-renders the UI.
-  const [formData, commitFormData, formDataRef] = useCardEditorDraft<PersonaFormData>();
+  // One card draft against the loaded card; the sections read the persona's flat form derived from it and write one
+  // field at a time back to its card path. Dirty compares values, a save sends only the changed fields.
+  const card = useCardEditorSession({ id: personaId, row: rawCard });
+  const formOf = useCallback(
+    (draft: CardDraft | null) =>
+      draft && personaId
+        ? personaFormFromPersona(personaOfCard(draft.data, { id: personaId, comment: draft.comment, avatarPath: null }))
+        : null,
+    [personaId],
+  );
+  const formData = useMemo(() => formOf(card.draft), [formOf, card.draft]);
+  const baselineForm = useMemo(() => formOf(card.base), [formOf, card.base]);
+  const cardDraftRef = card.draftRef;
+  const cardEditVersion = card.editVersion;
+  /** The form as of now, for handlers that outlive a render. */
+  const formDataRef = useMemo(
+    () => ({
+      get current() {
+        return formOf(cardDraftRef.current);
+      },
+    }),
+    [formOf, cardDraftRef],
+  );
+  const { setData: editCard, setComment: editComment, adoptServerWrite, revert: revertCard, isDirty, saving } = card;
+  const saveCard = card.save;
   const { contentRef, scrollToSection, scrollToElement } = useEditorSections(
     personaId,
     !!formData,
@@ -434,9 +304,12 @@ export function PersonaEditor() {
     setActiveTab,
   );
   const wardrobeJumps = useWardrobeSpriteJumps(scrollToSection, scrollToElement, personaId);
-  const [baselineForm, setBaselineFormState] = useState<PersonaFormData | null>(null);
-  const baselineFormRef = useRef<PersonaFormData | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  // The preview follows the card's avatar; an upload shows its picture until the new path arrives.
+  const loadedAvatarPath = rawCard?.id === personaId ? (rawCard?.avatarPath ?? null) : null;
+  useEffect(() => {
+    setAvatarPreview(loadedAvatarPath);
+  }, [personaId, loadedAvatarPath]);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [avatarGeneratorOpen, setAvatarGeneratorOpen] = useState(false);
   const [avatarEditImage, setAvatarEditImage] = useState<{ ownerId: string; image: EntityEditableImage } | null>(null);
@@ -461,63 +334,31 @@ export function PersonaEditor() {
   const { data: characterSheetSprites } = useCharacterSprites(
     characterSheetGeneratorOpen || galleryCreateOpen ? personaId : null,
   );
-  const loadedPersonaIdRef = useRef<string | null>(null);
-  /** Authoritative avatar path last reconciled into the editor. */
-  const authoritativeAvatarPathRef = useRef<string | null>(null);
-  /** Which image the *draft* crop is framed against. Crop ownership is bound to
-   *  avatar identity, so a replacement image never inherits the old framing. */
-  const avatarCropOwnerRef = useRef<string | null>(null);
-  /** Per-field monotonic edit versions. Ordering evidence for reconciling an
-   *  in-flight save only — never the source of truth for dirty. */
-  const fieldVersionsRef = useRef<Map<keyof PersonaFormData, number>>(new Map());
   /** Identity token invalidated on Persona switch and unmount, so a stale
    *  completion can still update shared caches but never local editor state. */
   const editorSessionRef = useRef<string>(generateClientId());
-  /** The single operation mutex: an immediate ref so two clicks in one tick
-   *  cannot both pass, plus render state for the disabled/spinner UI. */
-  const mutationTokenRef = useRef<string | null>(null);
-  const mutationKindRef = useRef<PersonaMutationKind | null>(null);
-  const [mutationKind, setMutationKind] = useState<PersonaMutationKind | null>(null);
+  /** The single write lock, shared with the character editor (use-card-write-lock). */
+  const {
+    tokenRef: mutationTokenRef,
+    kindRef: mutationKindRef,
+    kind: mutationKind,
+    begin: beginMutation,
+    finish: finishMutation,
+  } = useCardWriteLock(personaId);
   const formatQuotes = useQuoteFormatter();
   const setEditorDirty = useUIStore((s) => s.setEditorDirty);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const commitBaseline = useCallback((next: PersonaFormData | null) => {
-    baselineFormRef.current = next;
-    setBaselineFormState(next);
-  }, []);
-
-  // Dirty is a value comparison against the authoritative baseline, so a field
-  // edited and then reverted stops being dirty and stops being sent.
-  const changedFieldKeys = useMemo(
-    () => (formData && baselineForm ? personaFieldsDifferingFromBaseline(formData, baselineForm) : []),
-    [formData, baselineForm],
-  );
-  const dirty = changedFieldKeys.length > 0;
+  // Dirty is a value comparison against the loaded card, so a field edited and then reverted stops being dirty and
+  // stops being sent.
+  const dirty = card.dirty;
   useEffect(() => {
     setEditorDirty(dirty);
   }, [dirty, setEditorDirty]);
 
   const mutationBusy = mutationKind !== null;
-  const { saving, runSave } = useCardEditorSave(personaId);
   const avatarUploading = mutationKind === "avatar" || mutationKind === "gallery-avatar";
-
-  const beginMutation = useCallback((kind: PersonaMutationKind) => {
-    if (mutationTokenRef.current) return null;
-    const token = generateClientId();
-    mutationTokenRef.current = token;
-    mutationKindRef.current = kind;
-    setMutationKind(kind);
-    return token;
-  }, []);
-
-  const finishMutation = useCallback((token: string) => {
-    if (mutationTokenRef.current !== token) return;
-    mutationTokenRef.current = null;
-    mutationKindRef.current = null;
-    setMutationKind(null);
-  }, []);
 
   /** True while the completion still belongs to the mounted editor session.
    *  Anything else may touch caches but not local state. */
@@ -526,127 +367,48 @@ export function PersonaEditor() {
     Array.isArray(connectionsList) &&
     (connectionsList as Array<{ provider?: string }>).some((connection) => connection.provider === "image_generation");
 
-  // Find the persona from the decoded list returned by usePersonas.
-  const rawPersona = allPersonas?.find((p) => p.id === personaId);
-
-  /**
-   * Reconcile an authoritative Persona into the editor: untouched fields adopt
-   * server values, local edits survive, and unchanged submitted versions force
-   * canonical response values. The authoritative form becomes the new baseline,
-   * so dirty always means "draft differs from current server truth".
-   */
-  const adoptAuthoritativePersona = useCallback(
-    (
-      persona: Persona,
-      options: {
-        submittedVersions?: ReadonlyMap<keyof PersonaFormData, number>;
-        adoptAvatar?: boolean;
-      } = {},
-    ) => {
-      const authoritative = personaFormFromPersona(persona);
-      const draft = formDataRef.current;
-      const baseline = baselineFormRef.current;
-      let nextDraft = authoritative;
-
-      if (draft && baseline) {
-        nextDraft = options.submittedVersions
-          ? reconcileVersionedPersonaEditorSave({
-              draft,
-              baseline,
-              authoritative,
-              submittedVersions: options.submittedVersions,
-              currentVersions: fieldVersionsRef.current,
-            })
-          : mergeAuthoritativePersonaEditorDraft(draft, baseline, authoritative);
-      }
-
-      if (options.adoptAvatar !== false) {
-        // Crop ownership is bound to avatar identity: when the image behind the
-        // editor changed, a crop framed against the replaced image is discarded
-        // rather than reapplied to a differently framed picture.
-        if (avatarCropOwnerRef.current !== persona.avatarPath) {
-          nextDraft = { ...nextDraft, avatarCrop: authoritative.avatarCrop };
-          fieldVersionsRef.current.delete("avatarCrop");
-          avatarCropOwnerRef.current = persona.avatarPath;
-        }
-        authoritativeAvatarPathRef.current = persona.avatarPath;
-        setAvatarPreview(persona.avatarPath);
-      }
-
-      commitBaseline(authoritative);
-      commitFormData(nextDraft);
+  /** A new or removed avatar: the server already dropped the crop framed for the old picture (or kept it, when the
+   *  upload failed). Draft and loaded card move together, so it is no unsaved edit. */
+  const mirrorAvatarCrop = useCallback(
+    (crop: unknown) => {
+      adoptServerWrite((data) => withPersonaField(data, "avatarCrop", crop ?? null));
     },
-    [formDataRef, commitBaseline, commitFormData],
+    [adoptServerWrite],
   );
 
-  // Hydrate the form from the shared decoded persona. usePersonas returns projected
-  // Persona values, so structured fields are already decoded here.
-  // A Persona switch resets identity, baseline, draft, versions, and preview. A
-  // same-id refetch merges authoritative changes into untouched fields — including
-  // non-avatar fields changed by the inline editor, Tracker settings, or another
-  // client — while every locally edited field survives.
+  // A new picture from anywhere (another tab, Prof. Mari, a gallery): a crop framed for the old one doesn't fit it, so
+  // the stored crop comes in with the new path, unsaved crop edit or not. The same picture keeps an unsaved crop.
+  const seenAvatarRef = useRef<{ id: string; path: string | null } | null>(null);
+  const storedAvatarCrop = rawCard?.id === personaId ? cardDraftOfRow(rawCard)?.data.extensions?.avatarCrop : undefined;
+  const followAvatarPath = useEffectEvent((path: string | null) => {
+    if (!personaId || rawCard?.id !== personaId) return;
+    const seen = seenAvatarRef.current;
+    seenAvatarRef.current = { id: personaId, path };
+    if (seen?.id === personaId && seen.path !== path) mirrorAvatarCrop(storedAvatarCrop);
+  });
   useEffect(() => {
-    if (!rawPersona) return;
-
-    if (loadedPersonaIdRef.current !== rawPersona.id) {
-      const authoritative = personaFormFromPersona(rawPersona);
-      loadedPersonaIdRef.current = rawPersona.id;
-      editorSessionRef.current = generateClientId();
-      mutationTokenRef.current = null;
-      mutationKindRef.current = null;
-      setMutationKind(null);
-      fieldVersionsRef.current.clear();
-      authoritativeAvatarPathRef.current = rawPersona.avatarPath;
-      avatarCropOwnerRef.current = rawPersona.avatarPath;
-      setAvatarPreview(rawPersona.avatarPath);
-      commitBaseline(authoritative);
-      commitFormData(authoritative);
-      return;
-    }
-
-    // An avatar/gallery replacement owns the preview and crop until it settles;
-    // an interim refetch must not flip the image back and forth underneath it.
-    const avatarOperationActive =
-      mutationKindRef.current === "avatar" ||
-      mutationKindRef.current === "gallery-avatar" ||
-      mutationKindRef.current === "remove-avatar";
-    const baseline = baselineFormRef.current;
-    const avatarUnchanged = authoritativeAvatarPathRef.current === rawPersona.avatarPath;
-    if (
-      baseline &&
-      avatarUnchanged &&
-      personaFieldsDifferingFromBaseline(personaFormFromPersona(rawPersona), baseline).length === 0
-    ) {
-      return;
-    }
-    adoptAuthoritativePersona(rawPersona, { adoptAvatar: !avatarOperationActive });
-  }, [rawPersona, mutationKind, adoptAuthoritativePersona, commitBaseline, commitFormData]);
+    followAvatarPath(loadedAvatarPath);
+  }, [personaId, loadedAvatarPath]);
 
   // Forced teardown (unmount, or a Persona switch that never re-hydrates) drops the
   // local identity so an in-flight completion can still update shared caches through
   // the hooks but can no longer write this editor's state.
   useLayoutEffect(() => {
     setAvatarEditImage(null);
+    // The write lock releases itself on the same switch.
     return () => {
       editorSessionRef.current = generateClientId();
-      loadedPersonaIdRef.current = null;
-      mutationTokenRef.current = null;
-      mutationKindRef.current = null;
-      setMutationKind(null);
     };
   }, [personaId]);
 
   const updateField = useCallback(
     <K extends keyof PersonaFormData>(key: K, value: PersonaFormData[K]) => {
-      const previous = formDataRef.current;
-      if (!previous) return;
       const nextValue = formatPersonaFieldValue(key, value, formatQuotes);
-      // Versions record *when* a field was edited, for save-completion ordering.
-      // Whether it is dirty is decided by comparison against the baseline.
-      fieldVersionsRef.current.set(key, (fieldVersionsRef.current.get(key) ?? 0) + 1);
-      commitFormData({ ...previous, [key]: nextValue });
+      // The row's comment rides beside the card; every other field has a card path.
+      if (key === "comment") editComment(nextValue as string);
+      else editCard((data) => withPersonaField(data, key, nextValue));
     },
-    [formDataRef, commitFormData, formatQuotes],
+    [editCard, editComment, formatQuotes],
   );
 
   const handleGeneratedCharacterSheet = useCallback(
@@ -684,69 +446,48 @@ export function PersonaEditor() {
    */
   const saveRequest = useCallback(async (): Promise<"saved" | "edited" | "failed"> => {
     const draft = formDataRef.current;
-    const baseline = baselineFormRef.current;
-    if (!personaId || !draft || !baseline) return "failed";
+    if (!personaId || !draft) return "failed";
     // Rejected locally: an empty name never reaches the network and the draft is kept.
     if (!draft.name.trim()) {
       toast.error(localizeUi("ui.personas.personaeditor.nameIsRequired"));
       return "failed";
     }
-
-    const submittedFields = personaFieldsDifferingFromBaseline(draft, baseline);
-    if (submittedFields.length === 0) return "saved";
+    if (!isDirty()) return "saved";
 
     const saveToken = beginMutation("save");
     if (!saveToken) return "failed";
-    let requestSucceeded = false;
-    const session = editorSessionRef.current;
+    const editorSession = editorSessionRef.current;
     const savedPersonaId = personaId;
-    // Ordering snapshot: which fields went out, and at which edit version. Text
-    // inputs stay editable during the save, so this is what tells a later edit
-    // apart from a field the server may legitimately canonicalize.
-    const submittedVersions = new Map(submittedFields.map((key) => [key, fieldVersionsRef.current.get(key) ?? 0]));
-
     try {
-      const saved = await runSave(
-        async () => {
-          const reply = await updatePersona.mutateAsync({
+      // The card route answers with the card row, which the session merges as this save's answer.
+      return await saveCard(
+        (patch) =>
+          updateCharacter.mutateAsync({
             id: savedPersonaId,
-            ...pickPersonaUpdateFields(draft, submittedFields),
-          });
-          requestSucceeded = true;
-          return reply;
-        },
-        (authoritativePersona) => {
-          if (!isCurrentEditorSession(session)) return false;
-          adoptAuthoritativePersona(authoritativePersona, { submittedVersions });
-          return (
-            !!formDataRef.current &&
-            !!baselineFormRef.current &&
-            personaFieldsDifferingFromBaseline(formDataRef.current, baselineFormRef.current).length === 0
-          );
-        },
+            data: patch.data,
+            ...(patch.comment !== undefined && { comment: patch.comment }),
+          }),
         (error) => {
-          if (!isCurrentEditorSession(session)) return;
+          if (!isCurrentEditorSession(editorSession)) return;
           console.error("[PersonaEditor] Save failed:", error);
           toast.error(
             formatFirstApiValidationIssue(error, localizeUi("ui.personas.personaeditor.failedToSavePersona")),
           );
         },
       );
-      if (saved) return "saved";
-      return requestSucceeded ? "edited" : "failed";
     } finally {
       finishMutation(saveToken);
     }
   }, [
     formDataRef,
-    adoptAuthoritativePersona,
     beginMutation,
     finishMutation,
     isCurrentEditorSession,
+    isDirty,
     localizeUi,
     personaId,
-    runSave,
-    updatePersona,
+    saveCard,
+    updateCharacter,
   ]);
 
   /** Resolves true when the save landed and no later draft change is still unsaved. */
@@ -765,7 +506,6 @@ export function PersonaEditor() {
       uploadPersonaId,
       session,
       previousAvatarPreview,
-      previousAvatarCrop,
     }: {
       avatar: string;
       filename: string;
@@ -773,37 +513,48 @@ export function PersonaEditor() {
       uploadPersonaId: string;
       session: string;
       previousAvatarPreview: string | null;
-      previousAvatarCrop: AvatarCrop | null;
     }) => {
       const stillCurrent = () => isCurrentEditorSession(session) && mutationTokenRef.current === operationToken;
       if (!stillCurrent()) return false;
 
-      // The pending image is its own crop owner, so the incoming picture is never
-      // framed with the replaced image's crop.
-      avatarCropOwnerRef.current = operationToken;
+      // The server drops the crop framed for the old picture; so does the editor, at once.
+      const previousCrop = cardDraftRef.current?.data.extensions?.avatarCrop;
+      const storedCrop = card.baseRef.current?.data.extensions?.avatarCrop;
       setAvatarPreview(avatar);
-      updateField("avatarCrop", null);
-      const clearedCropVersion = fieldVersionsRef.current.get("avatarCrop");
+      mirrorAvatarCrop(undefined);
+      const cropVersion = cardEditVersion(AVATAR_CROP_FIELD);
 
       try {
-        const authoritativePersona = await uploadAvatar.mutateAsync({ id: uploadPersonaId, avatar, filename });
-        if (!stillCurrent()) return false;
-        // Adopt the authoritative avatar path and the crop the server cleared for
-        // the new image, while every unrelated dirty field stays dirty.
-        adoptAuthoritativePersona(authoritativePersona, { adoptAvatar: true });
-        return true;
+        // The new path arrives with the card refetch the upload's cache sync starts.
+        await uploadAvatar.mutateAsync({ id: uploadPersonaId, avatar, filename });
+        return stillCurrent();
       } catch (error) {
-        // Roll back only when nothing newer superseded this operation.
-        if (stillCurrent() && fieldVersionsRef.current.get("avatarCrop") === clearedCropVersion) {
-          const draft = formDataRef.current;
-          avatarCropOwnerRef.current = authoritativeAvatarPathRef.current;
+        if (stillCurrent()) {
           setAvatarPreview(previousAvatarPreview);
-          if (draft) commitFormData({ ...draft, avatarCrop: previousAvatarCrop });
+          // The stored crop is the loaded one again; an unsaved crop edit stays unsaved (`cropAfterFailedUpload`).
+          const { crop, unsaved } = cropAfterFailedUpload({
+            stored: storedCrop,
+            before: previousCrop,
+            now: cardDraftRef.current?.data.extensions?.avatarCrop,
+            versionAtClear: cropVersion,
+            versionNow: cardEditVersion(AVATAR_CROP_FIELD),
+          });
+          mirrorAvatarCrop(storedCrop);
+          if (unsaved) editCard((data) => withPersonaField(data, "avatarCrop", crop ?? null));
         }
         throw error;
       }
     },
-    [formDataRef, adoptAuthoritativePersona, commitFormData, isCurrentEditorSession, updateField, uploadAvatar],
+    [
+      card.baseRef,
+      cardEditVersion,
+      cardDraftRef,
+      editCard,
+      mirrorAvatarCrop,
+      isCurrentEditorSession,
+      mutationTokenRef,
+      uploadAvatar,
+    ],
   );
 
   const handleAvatarRemove = useCallback(async () => {
@@ -819,9 +570,11 @@ export function PersonaEditor() {
         tone: "destructive",
       });
       if (!confirmed || !isCurrentEditorSession(session)) return;
-      const updated = await removeAvatar.mutateAsync(personaId);
+      await removeAvatar.mutateAsync(personaId);
       if (!isCurrentEditorSession(session)) return;
-      adoptAuthoritativePersona(updated, { adoptAvatar: true });
+      mirrorAvatarCrop(undefined);
+      // A just-uploaded avatar can still be the preview before the card read catches up.
+      setAvatarPreview(null);
       toast.success(localizeUi("persona.avatar.removed"));
     } catch (error) {
       if (isCurrentEditorSession(session)) {
@@ -832,7 +585,7 @@ export function PersonaEditor() {
     }
   }, [
     formDataRef,
-    adoptAuthoritativePersona,
+    mirrorAvatarCrop,
     avatarPreview,
     beginMutation,
     finishMutation,
@@ -854,7 +607,6 @@ export function PersonaEditor() {
     const uploadPersonaId = personaId;
     const session = editorSessionRef.current;
     const fallbackAvatarPreview = avatarPreview;
-    const fallbackAvatarCrop = formDataRef.current?.avatarCrop ?? null;
 
     const reader = new FileReader();
     reader.onload = () => {
@@ -865,7 +617,6 @@ export function PersonaEditor() {
         uploadPersonaId,
         session,
         previousAvatarPreview: fallbackAvatarPreview,
-        previousAvatarCrop: fallbackAvatarCrop,
       })
         .catch((error: unknown) => {
           if (!isCurrentEditorSession(session)) return;
@@ -905,9 +656,9 @@ export function PersonaEditor() {
         }
         if (!isCurrentEditorSession(session) || mutationTokenRef.current !== mutationToken) return;
         if (sourceImageId) {
-          const updated = await setGalleryImageAsAvatar.mutateAsync(sourceImageId);
+          await setGalleryImageAsAvatar.mutateAsync(sourceImageId);
           if (isCurrentEditorSession(session) && mutationTokenRef.current === mutationToken) {
-            adoptAuthoritativePersona(updated, { adoptAvatar: true });
+            mirrorAvatarCrop(undefined);
             toast.success(localizeUi("ui.personas.personaeditor.personaAvatarGenerated"));
           }
           return;
@@ -919,7 +670,6 @@ export function PersonaEditor() {
           uploadPersonaId,
           session,
           previousAvatarPreview: avatarPreview,
-          previousAvatarCrop: formDataRef.current?.avatarCrop ?? null,
         });
         if (replaced) toast.success(localizeUi("ui.personas.personaeditor.personaAvatarGenerated"));
       } finally {
@@ -927,8 +677,8 @@ export function PersonaEditor() {
       }
     },
     [
-      formDataRef,
       avatarPreview,
+      mutationTokenRef,
       beginMutation,
       finishMutation,
       localizeUi,
@@ -937,7 +687,7 @@ export function PersonaEditor() {
       uploadCharacterSheet,
       setGalleryImageAsAvatar,
       isCurrentEditorSession,
-      adoptAuthoritativePersona,
+      mirrorAvatarCrop,
     ],
   );
 
@@ -949,23 +699,18 @@ export function PersonaEditor() {
       const mutationToken = beginMutation("gallery-avatar");
       if (!mutationToken) return;
       const session = editorSessionRef.current;
-      // The assigned image becomes the crop owner; an old dirty crop is dropped
-      // rather than reapplied to the newly assigned picture.
-      avatarCropOwnerRef.current = mutationToken;
 
       void setGalleryImageAsAvatar
         .mutateAsync(image.id)
-        .then((authoritativePersona) => {
+        .then(() => {
           if (!isCurrentEditorSession(session)) return;
           if (mutationTokenRef.current !== mutationToken) return;
-          adoptAuthoritativePersona(authoritativePersona, { adoptAvatar: true });
+          // The server dropped the old crop; a dirty one is dropped too, never reapplied to the new picture.
+          mirrorAvatarCrop(undefined);
           toast.success(localizeUi("ui.personas.personagallerytab.personaAvatarUpdated"));
         })
         .catch((error: unknown) => {
           if (!isCurrentEditorSession(session)) return;
-          if (mutationTokenRef.current === mutationToken) {
-            avatarCropOwnerRef.current = authoritativeAvatarPathRef.current;
-          }
           toast.error(
             formatFirstApiValidationIssue(
               error,
@@ -976,11 +721,12 @@ export function PersonaEditor() {
         .finally(() => finishMutation(mutationToken));
     },
     [
-      adoptAuthoritativePersona,
+      mutationTokenRef,
       beginMutation,
       finishMutation,
       isCurrentEditorSession,
       localizeUi,
+      mirrorAvatarCrop,
       personaId,
       setGalleryImageAsAvatar,
     ],
@@ -996,7 +742,7 @@ export function PersonaEditor() {
       !(await showConfirmDialog({
         title: localizeUi("ui.personas.personaeditor.deletePersona_0b2415a"),
         message: localizeUi("dialog.delete.namedPermanent", {
-          name: rawPersona?.name || localizeUi("ui.characters.cardlibrarydetailcard.persona"),
+          name: baselineForm?.name || localizeUi("ui.characters.cardlibrarydetailcard.persona"),
         }),
         confirmLabel: localizeUi("lorebook.editor.batch.delete"),
         tone: "destructive",
@@ -1008,15 +754,15 @@ export function PersonaEditor() {
     // A programmatic navigation can replace the editor while confirmation waits.
     // Stale confirmations silently do nothing; only the original owner may acquire
     // Delete's immediate mutex and issue the destructive request.
-    if (!isCurrentEditorSession(session) || loadedPersonaIdRef.current !== deletedPersonaId) return;
+    if (!isCurrentEditorSession(session) || useUIStore.getState().personaDetailId !== deletedPersonaId) return;
     const deleteToken = beginMutation("delete");
     if (!deleteToken) return;
     try {
       await deletePersona.mutateAsync(deletedPersonaId);
-      if (isCurrentEditorSession(session) && loadedPersonaIdRef.current === deletedPersonaId)
+      if (isCurrentEditorSession(session) && useUIStore.getState().personaDetailId === deletedPersonaId)
         leaveWithoutSaving(closeDetail);
     } catch (error) {
-      if (!isCurrentEditorSession(session) || loadedPersonaIdRef.current !== deletedPersonaId) return;
+      if (!isCurrentEditorSession(session) || useUIStore.getState().personaDetailId !== deletedPersonaId) return;
       console.error("[PersonaEditor] Delete failed:", error);
       toast.error(formatFirstApiValidationIssue(error, localizeUi("ui.personas.personaeditor.failedToDeletePersona")));
     } finally {
@@ -1095,7 +841,7 @@ export function PersonaEditor() {
     // Read immediate refs so a local Back click cannot race a write or draft update.
     if (mutationTokenRef.current) return;
     closeDetail();
-  }, [closeDetail]);
+  }, [closeDetail, mutationTokenRef]);
 
   useEditorLeaveSave(`personaDetailId:${personaId}`, dirty, handleSave, mutationBusy);
 
@@ -1109,13 +855,11 @@ export function PersonaEditor() {
   // The Tags box draft lives here, not in the metadata tab, so Revert can clear it like the Character editor.
   const [newTag, setNewTag] = useState("");
   const revertForm = useCallback(() => {
-    const base = baselineFormRef.current;
-    if (!base || mutationKindRef.current) return;
+    if (mutationKindRef.current) return;
     takenOverRef.current = null;
-    fieldVersionsRef.current.clear();
-    commitFormData(structuredClone(base));
+    revertCard();
     setNewTag("");
-  }, [commitFormData]);
+  }, [mutationKindRef, revertCard]);
   const saveState = useEditorSaveState({
     itemId: personaId,
     dirty,
@@ -1142,7 +886,7 @@ export function PersonaEditor() {
   const mariReview = useMariFieldReview({
     entityId: personaId,
     current: (fieldId) => formFieldValue(formData, fieldId),
-    touched: (fieldId) => dirty && formFieldValue(formData, fieldId) !== formFieldValue(baselineForm, fieldId),
+    touched: (fieldId) => formFieldValue(formData, fieldId) !== formFieldValue(baselineForm, fieldId),
     edit: (fieldId, text) => updateField(fieldId as keyof PersonaFormData, text as never),
     beforeKeep: async (takenOver) => {
       if (takenOver)
@@ -1154,9 +898,7 @@ export function PersonaEditor() {
               ),
             }
           : null;
-      const draft = formDataRef.current;
-      const baseline = baselineFormRef.current;
-      if (!draft || !baseline || personaFieldsDifferingFromBaseline(draft, baseline).length === 0) return "clean";
+      if (!isDirty()) return "clean";
       if (await handleSave()) return "saved";
       if (takenOver) takenOverRef.current = null;
       return "failed";
@@ -1173,9 +915,10 @@ export function PersonaEditor() {
     const mine = taken?.personaId === personaId ? taken.values : {};
     if (!personaId || Object.keys(mine).length === 0) return;
     const session = editorSessionRef.current;
-    const fresh = (await refetchPersonas()).data?.find((persona) => persona.id === personaId);
-    if (!fresh || !isCurrentEditorSession(session)) return;
-    adoptAuthoritativePersona(fresh);
+    const fresh = (await refetchCard()).data as CardEditorRow | undefined;
+    if (!fresh || fresh.id !== personaId || !isCurrentEditorSession(session)) return;
+    const server = cardDraftOfRow(fresh);
+    if (server) card.adoptServer(server);
     for (const [fieldId, text] of Object.entries(mine)) updateField(fieldId as keyof PersonaFormData, text as never);
   });
   useEffect(() => {
@@ -1578,10 +1321,10 @@ function PersonaColorsTab({
 
 // ── Persona Stats Tab ──
 
+// The tab's view of a persona without stats (the RPG stats show their own defaults, unsaved).
 const DEFAULT_PERSONA_STATS: PersonaStatsConfig = {
   enabled: false,
   bars: defaultPersonaBars(),
-  rpgStats: DEFAULT_RPG_STATS,
 };
 
 function PersonaStatsTab({
@@ -2265,7 +2008,7 @@ function PersonaCardTab({
       mariField: "publicFace",
       title: localizeUi("chat.settings.inlineEditor.fields.publicFace"),
       subtitle: localizeUi("ui.cardFields.publicFace.subtitle"),
-      helpText: localizeUi("ui.cardFields.publicFace.help"),
+      helpText: localizeUi("ui.cardFields.publicFace.personaHelp"),
       placeholder: localizeUi("ui.cardFields.publicFace.placeholder"),
       rows: 8,
     },
