@@ -777,7 +777,10 @@ export function AppShell({
     SHARED_SIDEBAR_WIDTH_MIN,
     Math.min(SHARED_SIDEBAR_WIDTH_MAX * sidebarScale, viewportWidth * sidebarWindowShare(viewportWidth)),
   );
-  const scaledSidebarWidth = clampWidth(sharedSidebarWidth * sidebarScale, SHARED_SIDEBAR_WIDTH_MIN, sidebarDisplayMax);
+  // The narrowest a sidebar can be on screen: the stored minimum at this text size, so a drag stops where the width
+  // it saves will be, instead of going narrower and jumping back on release.
+  const sidebarDisplayMin = Math.min(sidebarDisplayMax, Math.round(SHARED_SIDEBAR_WIDTH_MIN * sidebarScale));
+  const scaledSidebarWidth = clampWidth(sharedSidebarWidth * sidebarScale, sidebarDisplayMin, sidebarDisplayMax);
   const storedSidebarWidth = (displayWidth: number) =>
     clampWidth(Math.round(displayWidth / sidebarScale), SHARED_SIDEBAR_WIDTH_MIN, SHARED_SIDEBAR_WIDTH_MAX);
   const liveSidebarWidth = sidebarDragWidth ?? rightPanelDragWidth ?? scaledSidebarWidth;
@@ -1400,7 +1403,7 @@ export function AppShell({
       setSidebarDragWidth(scaledSidebarWidth);
 
       const onMove = (moveEvent: MouseEvent) => {
-        const nextWidth = clampWidth(moveEvent.clientX, SHARED_SIDEBAR_WIDTH_MIN, sidebarDisplayMax);
+        const nextWidth = clampWidth(moveEvent.clientX, sidebarDisplayMin, sidebarDisplayMax);
         sidebarDragWidthRef.current = nextWidth;
         setSidebarDragWidth(nextWidth);
       };
@@ -1425,7 +1428,15 @@ export function AppShell({
       window.addEventListener("blur", finishResize);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- storedSidebarWidth follows sidebarScale
-    [setRightPanelWidth, setSidebarWidth, scaledSidebarWidth, sidebarDisplayMax, sidebarScale, shellOverlayMode],
+    [
+      setRightPanelWidth,
+      setSidebarWidth,
+      scaledSidebarWidth,
+      sidebarDisplayMin,
+      sidebarDisplayMax,
+      sidebarScale,
+      shellOverlayMode,
+    ],
   );
 
   const startRightPanelResize = useCallback(
@@ -1440,11 +1451,7 @@ export function AppShell({
       setRightPanelDragWidth(scaledSidebarWidth);
 
       const onMove = (moveEvent: PointerEvent) => {
-        const nextWidth = clampWidth(
-          window.innerWidth - moveEvent.clientX,
-          SHARED_SIDEBAR_WIDTH_MIN,
-          sidebarDisplayMax,
-        );
+        const nextWidth = clampWidth(window.innerWidth - moveEvent.clientX, sidebarDisplayMin, sidebarDisplayMax);
         rightPanelDragWidthRef.current = nextWidth;
         setRightPanelDragWidth(nextWidth);
       };
@@ -1471,7 +1478,15 @@ export function AppShell({
       window.addEventListener("blur", finishResize);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- storedSidebarWidth follows sidebarScale
-    [setRightPanelWidth, setSidebarWidth, scaledSidebarWidth, sidebarDisplayMax, sidebarScale, shellOverlayMode],
+    [
+      setRightPanelWidth,
+      setSidebarWidth,
+      scaledSidebarWidth,
+      sidebarDisplayMin,
+      sidebarDisplayMax,
+      sidebarScale,
+      shellOverlayMode,
+    ],
   );
 
   const adjustSidebarWidth = useCallback(
@@ -2231,8 +2246,8 @@ export function AppShell({
             role="separator"
             aria-orientation="vertical"
             aria-label={localizeUi("ui.layout.appshell.resizeLeftSidebar")}
-            aria-valuemin={SHARED_SIDEBAR_WIDTH_MIN}
-            aria-valuemax={SHARED_SIDEBAR_WIDTH_MAX}
+            aria-valuemin={sidebarDisplayMin}
+            aria-valuemax={Math.round(sidebarDisplayMax)}
             aria-valuenow={Math.round(liveSidebarWidth)}
             tabIndex={0}
             onMouseDown={startSidebarResize}
@@ -2610,8 +2625,8 @@ export function AppShell({
             role="separator"
             aria-orientation="vertical"
             aria-label={localizeUi("ui.layout.appshell.resizeRightSidebar")}
-            aria-valuemin={SHARED_SIDEBAR_WIDTH_MIN}
-            aria-valuemax={SHARED_SIDEBAR_WIDTH_MAX}
+            aria-valuemin={sidebarDisplayMin}
+            aria-valuemax={Math.round(sidebarDisplayMax)}
             aria-valuenow={Math.round(liveRightPanelWidth)}
             aria-valuetext={localizeUi("ui.layout.appshell.sidebarWidthValue", {
               width: Math.round(liveRightPanelWidth),
@@ -2629,7 +2644,8 @@ export function AppShell({
             // A wider grab strip on the sidebar's edge with a grip in its middle, so it can be found (tester, Dec 5:
             // "adjustable width of the Library"; it was a bare 4px strip with nothing to see).
             className="mari-sidebar-resize absolute inset-y-0 z-40 hidden cursor-col-resize focus-visible:outline-none md:block"
-            style={{ right: rightPanelOpen ? Math.max(0, liveRightPanelWidth - 5) : 0 }}
+            // 11px strip centred on the sidebar's 1px edge line, so the grip sits on top of it (globals.css).
+            style={{ right: rightPanelOpen ? Math.max(0, liveRightPanelWidth - 6) : 0 }}
           />
         )}
       </div>
