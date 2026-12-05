@@ -325,7 +325,16 @@ export function injectIdentityFallbackMessages(args: {
   wrapFormat: WrapFormat;
   personaName: string;
   personaDescription: string;
-  personaFields: { example?: string; personality?: string; scenario?: string; backstory?: string; appearance?: string };
+  personaFields: {
+    example?: string;
+    personality?: string;
+    scenario?: string;
+    backstory?: string;
+    appearance?: string;
+    publicFace?: string;
+  };
+  /** #10252: send the persona's Public Face, when it has one, in place of its card fields. */
+  sendPersonaPublicFace?: boolean;
   persona?: { personaStats?: unknown } | null;
   promptTemplateSources?: readonly string[];
   resolvePromptMacros(value: string): string;
@@ -431,9 +440,14 @@ export function injectIdentityFallbackMessages(args: {
 
   if (hasNamedProfileBlock(allContent, args.personaName)) return;
 
+  const personaPublicFace =
+    args.sendPersonaPublicFace === true ? args.resolvePromptMacros(args.personaFields.publicFace ?? "").trim() : "";
+  const personaFieldEntries = personaPublicFace
+    ? [{ label: "public_face", macroAliases: ["personaPublicFace"], value: personaPublicFace }]
+    : PERSONA_FALLBACK_FIELDS.map((field) => ({ ...field, value: resolvedPersonaFields[field.key] }));
   const fieldParts = wrapFieldEntries(
-    PERSONA_FALLBACK_FIELDS.flatMap((field) => {
-      const value = resolvedPersonaFields[field.key];
+    personaFieldEntries.flatMap((field) => {
+      const value = field.value;
       if (!value.trim()) return [];
       if (sourceReferencesAnyMacro(promptTemplateSources, field.macroAliases)) return [];
       if (contentIncludesResolvedField(allContent, value)) return [];

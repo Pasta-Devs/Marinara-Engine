@@ -1,7 +1,8 @@
 // #9427: with Impersonate's Send Public Faces switch on, an impersonated Roleplay turn sees a character that has a
 // Public Face only as its name and Public Face. Every other part of that card stays out, through a preset and
 // without one, in the preview, and when the impersonated message is regenerated. A character with no Public Face
-// keeps its full card, and turns that are not impersonated are unchanged.
+// keeps its full card, and turns that are not impersonated are unchanged. #10252 does the same for the persona on
+// character replies, through a chat's Send Public Face switch.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
@@ -19,6 +20,7 @@ const requireServer = createRequire(new URL("../../../packages/server/package.js
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
+const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
@@ -64,6 +66,7 @@ const app = Fastify();
 app.decorate("db", db);
 app.decorate("activeGenerations", new Map());
 await app.register(generateRoutes, { prefix: "/api/generate" });
+await app.register(chatsRoutes, { prefix: "/api/chats" });
 try {
   await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
   const address = provider.address();
@@ -205,6 +208,141 @@ try {
       );
       await presets.update(preset.id, { wrapFormat: "xml" });
     }
+  }
+
+  // #10252: with a chat's Send Public Face switch on, character replies see the persona as its name, Public Face and
+  // RPG attributes. Turns written as the persona (impersonated, or a regenerated user message), a blank Public Face
+  // and the switch off keep the full persona.
+  const IVY_PRIVATE = [
+    "IVY_DESCRIPTION",
+    "IVY_PERSONALITY",
+    "IVY_BACKSTORY",
+    "IVY_APPEARANCE",
+    "IVY_SCENARIO",
+    "IVY_EXAMPLE",
+  ];
+  const IVY_FACE = "IVY_FACE: Ivy runs the stables.";
+  const IVY_RPG = "Horsemanship";
+  const ivyFields = {
+    description: "IVY_DESCRIPTION: a runaway heir.",
+    personality: "IVY_PERSONALITY",
+    backstory: "IVY_BACKSTORY",
+    appearance: "IVY_APPEARANCE",
+    scenario: "IVY_SCENARIO",
+    mes_example: "{{user}}: IVY_EXAMPLE",
+    personaStats: {
+      enabled: false,
+      bars: [],
+      rpgStats: { enabled: true, attributes: [{ name: IVY_RPG, value: 7 }], hp: { value: 10, max: 10 } },
+    },
+  };
+  const ivy = await characters.createPersona({
+    persona: { name: "Ivy", ...ivyFields, publicFace: "IVY_FACE: {{user}} runs the stables." },
+  });
+  const blankIvy = await characters.createPersona({ persona: { name: "Ivy", ...ivyFields, publicFace: "  " } });
+  assert(ivy && blankIvy);
+  await presets.createSection({
+    presetId: preset.id,
+    identifier: "persona",
+    name: "persona",
+    isMarker: true,
+    markerConfig: { type: "persona" },
+  });
+  await chats.update(chat.id, { personaId: ivy.id });
+  const assertPersonaFace = (text: string, label: string) => {
+    assert(text.includes(IVY_FACE), `${label}: the persona's Public Face, {{user}} resolved`);
+    for (const marker of IVY_PRIVATE) assert(!text.includes(marker), `${label}: ${marker} stays out`);
+    assert(text.includes(IVY_RPG), `${label}: the persona's RPG attributes are still sent`);
+  };
+  const assertFullPersona = (text: string, label: string) => {
+    assert(!text.includes("IVY_FACE"), `${label}: no persona Public Face`);
+    for (const marker of IVY_PRIVATE) assert(text.includes(marker), `${label}: ${marker} is sent`);
+  };
+  const lastAssistantMessageId = async () => {
+    const row = (await chats.listMessages(chat.id)).filter((message) => message.role === "assistant").at(-1);
+    assert(row);
+    return row.id;
+  };
+  for (const withPreset of [true, false]) {
+    await chats.update(chat.id, { promptPresetId: withPreset ? preset.id : null });
+    const label = withPreset ? "preset" : "no preset";
+    await chats.patchMetadata(chat.id, { personaPublicFaceEnabled: false });
+    assertFullPersona(await generate({}), `${label} persona, switch off`);
+    await chats.patchMetadata(chat.id, { personaPublicFaceEnabled: true });
+    assertPersonaFace(await generate({}), `${label} persona, switch on`);
+    assertPersonaFace(
+      await generate({ regenerateMessageId: await lastAssistantMessageId() }),
+      `${label} persona, regenerated reply`,
+    );
+    assertFullPersona(await generate({ impersonate: true }), `${label} persona, impersonated turn`);
+    // A message you typed has no saved replay, so only its role says the model rewrites it as the persona.
+    const typed = await chats.createMessage({ chatId: chat.id, role: "user", content: "A line I typed." });
+    assert(typed);
+    assertFullPersona(await generate({ regenerateMessageId: typed.id }), `${label} persona, regenerated user message`);
+    if (withPreset) {
+      assertPersonaFace(await preview({}), "persona preview");
+      // The extension preview builds its own persona block, without RPG attributes.
+      const parts = await preview({ promptParts: { includePersona: true } });
+      assert(parts.includes(IVY_FACE), "promptParts preview: the persona's Public Face");
+      for (const marker of IVY_PRIVATE) assert(!parts.includes(marker), `promptParts preview: ${marker} stays out`);
+      await presets.update(preset.id, { wrapFormat: "none" });
+      assert((await generate({})).includes(`Ivy: ${IVY_FACE}`), "the persona's face is named under none");
+      await presets.update(preset.id, { wrapFormat: "xml" });
+    }
+  }
+  await chats.update(chat.id, { personaId: blankIvy.id });
+  assertFullPersona(await generate({}), "a blank persona Public Face keeps the full persona");
+  await chats.update(chat.id, { personaId: null });
+
+  // Peek Prompt's live preview (a new chat has no saved prompt): through the Persona marker, and through Peek's own
+  // persona fallback when the preset has no Persona marker.
+  const bare = await presets.create({
+    name: "No Persona marker",
+    parameters: { maxTokens: 256, maxContext: 32768 },
+    wrapFormat: "xml",
+  });
+  assert(bare);
+  for (const [identifier, type] of [
+    ["cards", "character"],
+    ["history", "chat_history"],
+  ] as const) {
+    await presets.createSection({
+      presetId: bare.id,
+      identifier,
+      name: identifier,
+      isMarker: true,
+      markerConfig: { type },
+    });
+  }
+  for (const [presetId, label] of [
+    [preset.id, "Persona marker"],
+    [bare.id, "Peek's persona fallback"],
+  ] as const) {
+    const peekChat = await chats.create({
+      name: "Peek faces",
+      mode: "roleplay",
+      characterIds: [alice.id],
+      connectionId: connection.id,
+      promptPresetId: presetId,
+      personaId: ivy.id,
+    });
+    assert(peekChat);
+    await chats.patchMetadata(peekChat.id, {
+      enableAgents: false,
+      enableTools: false,
+      enableMemoryRecall: false,
+      personaPublicFaceEnabled: true,
+    });
+    await chats.createMessage({
+      chatId: peekChat.id,
+      role: "assistant",
+      characterId: alice.id,
+      content: "Welcome in.",
+    });
+    const peek = await app.inject({ method: "POST", url: `/api/chats/${peekChat.id}/peek-prompt`, payload: {} });
+    assert.equal(peek.statusCode, 200, peek.body);
+    assert.equal(peek.json().source, "live_preview", `Peek Prompt, ${label}: a live preview`);
+    assertPersonaFace(JSON.stringify(peek.json().messages), `Peek Prompt, ${label}`);
   }
 
   // Game chats ignore the switch: the card's own post-history instructions still reach the Game Master, and the

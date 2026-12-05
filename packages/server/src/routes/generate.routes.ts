@@ -983,7 +983,7 @@ import {
   type RuntimeAgentSectionType,
 } from "../services/generation/runtime-agent-sections.js";
 import { applySpotifyAgentPlaybackFallbacks } from "../services/generation/spotify-agent-runtime.js";
-import { cardPromptText, createPromptCardTexts } from "../services/prompt/card-text.js";
+import { cardPromptText, createPromptCardTexts, sendsPersonaPublicFace } from "../services/prompt/card-text.js";
 import {
   getHiddenCompletionTokens,
   getVisibleCompletionTokens,
@@ -4023,6 +4023,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           scenario: resolvePersonaPromptMacros(personaFields.scenario ?? ""),
           backstory: resolvePersonaPromptMacros(personaFields.backstory ?? ""),
           appearance: resolvePersonaPromptMacros(personaFields.appearance ?? ""),
+          publicFace: resolvePersonaPromptMacros(personaFields.publicFace ?? ""),
         };
         const resolvePromptMacrosWithoutVariableWrites = (value: string) =>
           resolveMacrosForPreview(value, promptMacroContext, { trimResult: false });
@@ -4340,6 +4341,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             personaPhoneticName,
             personaDescription,
             personaFields,
+            // A regenerated user message is written as the persona too.
+            sendPersonaPublicFace: sendsPersonaPublicFace(chatMode, chatMeta, {
+              impersonate: input.impersonate === true || regenMsg?.role === "user",
+            }),
             personaStats: (() => {
               if (!persona?.personaStats) return undefined;
               if (typeof persona.personaStats !== "string") return persona.personaStats;
@@ -5474,6 +5479,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             personaName,
             personaDescription,
             personaFields,
+            // A regenerated user message is written as the persona too.
+            sendPersonaPublicFace: sendsPersonaPublicFace(chatMode, chatMeta, {
+              impersonate: input.impersonate === true || regenMsg?.role === "user",
+            }),
             persona,
             promptTemplateSources: identityFallbackPromptTemplateSources,
             resolvePromptMacros,

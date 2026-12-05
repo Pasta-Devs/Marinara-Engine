@@ -2265,7 +2265,7 @@ function PersonaCardTab({
       mariField: "publicFace",
       title: localizeUi("chat.settings.inlineEditor.fields.publicFace"),
       subtitle: localizeUi("ui.cardFields.publicFace.subtitle"),
-      helpText: localizeUi("ui.cardFields.publicFace.help"),
+      helpText: localizeUi("ui.cardFields.publicFace.personaHelp"),
       placeholder: localizeUi("ui.cardFields.publicFace.placeholder"),
       rows: 8,
     },
