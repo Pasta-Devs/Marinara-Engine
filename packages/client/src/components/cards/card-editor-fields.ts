@@ -67,12 +67,22 @@ export function cardFieldValue(draft: CardDraft, key: CardFieldKey): unknown {
     const tracker = decodedTracker(extensionsOf(draft.data)[TRACKER]);
     if (!tracker) return undefined;
     const { statIcons: _statIcons, ...paint } = tracker;
-    return paint;
+    // Stat icons alone are no paint: a card that gains its first icon has no paint edit.
+    return Object.keys(paint).length > 0 ? paint : undefined;
   }
   if (key.startsWith(EXT_PREFIX)) return extensionsOf(draft.data)[key.slice(EXT_PREFIX.length)];
   if (key.startsWith(DATA_PREFIX))
     return (draft.data as unknown as Record<string, unknown>)[key.slice(DATA_PREFIX.length)];
   return undefined;
+}
+
+/**
+ * The stored tracker colours with only the stat icons replaced: the paint stays as stored, key for key, so an icon edit
+ * never reads as a paint edit. Keeps the stored encoding; `asText` picks JSON text when nothing is stored yet.
+ */
+export function trackerWithStatIcons(stored: unknown, statIcons: unknown, asText: boolean): unknown {
+  const next = { ...(decodedTracker(stored) ?? {}), statIcons };
+  return typeof stored === "string" || (stored === undefined && asText) ? JSON.stringify(next) : next;
 }
 
 /** Every field the draft holds. */
@@ -224,22 +234,20 @@ export function mergeServerCard(
 /**
  * How a server copy that arrives during a save treats the fields that save sent (`submitted`: field → edit version).
  * A field edited again since keeps the draft. Otherwise the save's own answer is adopted (its canonical value, a
- * trimmed summary), but a refetch only where it shows a change from `base`: an older read still holds the old value,
- * and adopting it would undo the edit while the save runs, or for good if the save then fails.
+ * trimmed summary). A refetch never replaces a field being saved: an older read still holds the old value, a newer one
+ * may hold someone else's, and adopting either would lose the edit for good if the save then fails. The answer that
+ * follows brings the stored value.
  */
 export function savedFieldMerge(
   submitted: ReadonlyMap<CardFieldKey, number>,
   versions: ReadonlyMap<CardFieldKey, number>,
-  base: CardDraft,
-  server: CardDraft,
   answer: boolean,
 ): { adopt: Set<CardFieldKey>; preserve: Set<CardFieldKey> } {
   const adopt = new Set<CardFieldKey>();
   const preserve = new Set<CardFieldKey>();
   for (const [key, version] of submitted) {
     const editedAgain = (versions.get(key) ?? 0) !== version;
-    const stale = !answer && cardFieldValuesEqual(cardFieldValue(server, key), cardFieldValue(base, key));
-    if (editedAgain || stale) preserve.add(key);
+    if (editedAgain || !answer) preserve.add(key);
     else adopt.add(key);
   }
   return { adopt, preserve };

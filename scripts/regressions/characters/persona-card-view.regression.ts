@@ -2,18 +2,30 @@
 // writes back to its own card path and nothing else, so an edit can't move a field the user didn't touch, and the
 // form derived from the edited card reads the edit back.
 import assert from "node:assert/strict";
-import { cardFromPersona, type AuthoredPersona } from "../../../packages/shared/src/utils/authored-card.js";
+import {
+  cardFromPersona,
+  defaultPersonaBars,
+  type AuthoredPersona,
+} from "../../../packages/shared/src/utils/authored-card.js";
 import type { CharacterData } from "@marinara-engine/shared";
 import {
   personaFormFromPersona,
   personaOfCard,
   withPersonaField,
 } from "../../../packages/client/src/components/personas/persona-card-view.js";
-import { changedCardFields } from "../../../packages/client/src/components/cards/card-editor-fields.js";
+import {
+  cardFieldValue,
+  changedCardFields,
+  TRACKER_PAINT_FIELD,
+} from "../../../packages/client/src/components/cards/card-editor-fields.js";
 
 const record = { id: "p1", comment: "", avatarPath: null };
 const base: CharacterData = cardFromPersona({ name: "Ava", description: "Before." } as AuthoredPersona);
 const draft = (data: CharacterData) => ({ data, comment: "" });
+const withExtensionsOf = (data: CharacterData, entries: Record<string, unknown>): CharacterData => ({
+  ...data,
+  extensions: { ...data.extensions, ...entries } as CharacterData["extensions"],
+});
 const formOf = (data: CharacterData) => personaFormFromPersona(personaOfCard(data, record));
 
 // ── Every form field has a card path (the comment rides beside the card) ──
@@ -73,10 +85,11 @@ const CASES: Case[] = [
     fields: ["ext.wardrobe"],
     readBack: false,
   },
+  // The editor edits only the stat icons here; the paint (saved in Tracker card settings) is never written.
   {
     key: "trackerCardColors",
-    value: { mode: "custom", nameColor: "#111111", statIcons: { hp: "heart" } },
-    fields: ["ext.trackerCardColors", "ext.trackerCardColors.statIcons"],
+    value: { mode: "custom", nameColor: "#111111", statIcons: [{ name: "HP", occurrence: 0, icon: "heart" }] },
+    fields: ["ext.trackerCardColors.statIcons"],
     readBack: false,
   },
   {
@@ -107,6 +120,45 @@ assert.deepEqual(
   ["cardFieldAlternatives"],
   "a new form field needs a case here",
 );
+
+// ── The stats tab writes only the parts it changed ──
+{
+  // No stats yet: the tab shows its defaults; picking a combat icon stores the icon, no default bars or RPG stats.
+  const shown = formOf(base).personaStats ?? { enabled: false, bars: defaultPersonaBars() };
+  const iconOnly = withPersonaField(base, "personaStats", {
+    ...shown,
+    combatIcon: { source: "preset", preset: "sword" },
+  });
+  assert.deepEqual(changedCardFields(draft(iconOnly), draft(base)), ["ext.combatIcon"], "only the combat icon");
+  // RPG stats on, no status bars (a card moved from Characters): the projected bars show "on", but a combat-icon edit
+  // must not store them and switch the status bars on.
+  const rpg = withExtensionsOf(base, { rpgStats: { enabled: true, attributes: [], hp: { value: 10, max: 10 } } });
+  const projected = formOf(rpg).personaStats!;
+  const iconOnRpg = withPersonaField(rpg, "personaStats", {
+    ...projected,
+    combatIcon: { source: "preset", preset: "bow" },
+  });
+  assert.deepEqual(changedCardFields(draft(iconOnRpg), draft(rpg)), ["ext.combatIcon"], "the bars stay unstored");
+  // Unchanged stats write nothing.
+  assert.deepEqual(changedCardFields(draft(withPersonaField(rpg, "personaStats", projected)), draft(rpg)), []);
+}
+
+// ── A stat icon on a card with stored paint: the paint stays as stored, key for key ──
+{
+  const painted = withExtensionsOf(base, {
+    trackerCardColors: { mode: "custom", nameColor: "#222222", tintIntensity: 40 },
+  });
+  const form = formOf(painted).trackerCardColors;
+  const iconed = withPersonaField(painted, "trackerCardColors", {
+    ...form,
+    statIcons: [{ name: "HP", occurrence: 0, icon: "battery" }],
+  });
+  assert.deepEqual(
+    cardFieldValue(draft(iconed), TRACKER_PAINT_FIELD),
+    cardFieldValue(draft(painted), TRACKER_PAINT_FIELD),
+  );
+  assert.deepEqual(changedCardFields(draft(iconed), draft(painted)), ["ext.trackerCardColors.statIcons"]);
+}
 
 // ── Clears follow the persona save ──
 {

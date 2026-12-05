@@ -190,7 +190,8 @@ import {
   type RPGStatsConfig,
   PROFESSOR_MARI_ID,
 } from "@marinara-engine/shared";
-import { parseTrackerCardColorConfig, serializeTrackerCardColorConfig } from "../../lib/tracker-card-colors";
+import { parseTrackerCardColorConfig } from "../../lib/tracker-card-colors";
+import { trackerWithStatIcons } from "../cards/card-editor-fields";
 import {
   getStatNameOccurrence,
   remapStatIconAssignments,
@@ -497,10 +498,11 @@ export function CharacterEditor() {
   // A stats pool name commits on blur; while it is being typed it still counts as an unsaved edit.
   const [stagedInput, setStagedInput] = useState(false);
   const markStagedInput = useCallback(() => setStagedInput(true), []);
-  // A switch starts clean, and any committed edit (the blur's included) takes over from the flag.
+  // A switch starts clean, and the pool name's blur commit takes over from the flag (a refetch of other fields doesn't).
+  const committedRpgStats = session.draft?.data.extensions?.rpgStats;
   useEffect(() => {
     setStagedInput(false);
-  }, [characterId, session.draft]);
+  }, [characterId, committedRpgStats]);
   const dirty = session.dirty || stagedInput;
   const activeCharacterIdRef = useRef<string | null>(characterId);
   const formatQuotes = useQuoteFormatter();
@@ -1147,12 +1149,16 @@ export function CharacterEditor() {
       confirmLabel: localizeUi("settings.notifications.customSound.actions.remove"),
       tone: "destructive",
     });
-    if (!confirmed) return;
+    // The dialog can outlive a switch to another card.
+    if (!confirmed || useUIStore.getState().characterDetailId !== characterId) return;
     const writeToken = beginWrite("remove-avatar");
     if (!writeToken) return;
 
     try {
       await removeAvatar.mutateAsync(characterId);
+      if (useUIStore.getState().characterDetailId !== characterId) return;
+      // The server cleared the crop with the avatar.
+      mirrorAvatarCrop(undefined);
       setAvatarPreview(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
       toast.success(localizeUi("ui.characters.charactereditor.avatarRemoved"));
@@ -1163,7 +1169,17 @@ export function CharacterEditor() {
     } finally {
       finishWrite(writeToken);
     }
-  }, [avatarPreview, beginWrite, characterId, finishWrite, formData?.name, removeAvatar, saving, localizeUi]);
+  }, [
+    avatarPreview,
+    beginWrite,
+    characterId,
+    finishWrite,
+    formData?.name,
+    mirrorAvatarCrop,
+    removeAvatar,
+    saving,
+    localizeUi,
+  ]);
 
   const handleDelete = async () => {
     if (!characterId) return;
@@ -1181,6 +1197,8 @@ export function CharacterEditor() {
     ) {
       return;
     }
+    // The dialog can outlive a switch to another card: never delete one and close the other.
+    if (useUIStore.getState().characterDetailId !== characterId) return;
     const writeToken = beginWrite("delete");
     if (!writeToken) return;
     try {
@@ -3649,7 +3667,8 @@ function StatsTab({
   const trackerCardAppearance = parseTrackerCardColorConfig(formData.extensions.trackerCardColors);
 
   const updateStatIcons = (statIcons: NonNullable<typeof trackerCardAppearance.statIcons>) => {
-    updateExtension("trackerCardColors", serializeTrackerCardColorConfig({ ...trackerCardAppearance, statIcons }));
+    // Only the icons: the paint is saved in Tracker card settings and stays as stored.
+    updateExtension("trackerCardColors", trackerWithStatIcons(formData.extensions.trackerCardColors, statIcons, true));
   };
 
   const update = (patch: Partial<RPGStatsConfig>) => {

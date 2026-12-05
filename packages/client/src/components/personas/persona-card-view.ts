@@ -1,4 +1,5 @@
 import {
+  defaultPersonaBars,
   normalizeAvatarCrop,
   normalizeCardFieldAlternatives,
   normalizeWardrobeItems,
@@ -13,6 +14,7 @@ import {
   type WardrobeItem,
 } from "@marinara-engine/shared";
 import { parseTrackerCardColorConfig } from "../../lib/tracker-card-colors";
+import { cardFieldValuesEqual, trackerWithStatIcons } from "../cards/card-editor-fields";
 
 /**
  * The persona editor's flat view of a card draft (#10015 D4d-2a). The editor holds the card itself (one session for
@@ -79,6 +81,9 @@ function withExtensions(data: CharacterData, entries: Record<string, unknown>): 
  * The card with one persona field set (the row's `comment` is not card data: the editor sends it beside the card).
  * Values arrive as the editor holds them; the clears follow the persona save: a blank conversation behaviour and a null
  * crop remove the key, null stats remove the stats with their game settings, a null sheet id stays null.
+ * The stats tab hands over bars and game settings as one value: only the parts that differ from what it showed are
+ * written, so changing the combat icon stores no default bars. Tracker colours take only their stat icons here (the
+ * paint is saved in Tracker card settings).
  */
 export function withPersonaField(data: CharacterData, key: string, value: unknown): CharacterData {
   if (key in PERSONA_DATA_KEYS) {
@@ -93,7 +98,30 @@ export function withPersonaField(data: CharacterData, key: string, value: unknow
         rulesetSheets: undefined,
       });
     const { rpgStats, combatIcon, rulesetSheets, ...bars } = value as Record<string, unknown>;
-    return withExtensions(data, { personaStats: bars, rpgStats, combatIcon, rulesetSheets });
+    // What the tab showed: the card's projection, or its default for a persona without stats.
+    const {
+      rpgStats: shownRpgStats,
+      combatIcon: shownCombatIcon,
+      rulesetSheets: shownRulesetSheets,
+      ...shownBars
+    } = (personaFromCard(data).personaStats ?? { enabled: false, bars: defaultPersonaBars() }) as unknown as Record<
+      string,
+      unknown
+    >;
+    const changed: Record<string, unknown> = {};
+    const put = (name: string, next: unknown, shown: unknown) => {
+      if (!cardFieldValuesEqual(next, shown)) changed[name] = next;
+    };
+    put("personaStats", bars, shownBars);
+    put("rpgStats", rpgStats, shownRpgStats);
+    put("combatIcon", combatIcon, shownCombatIcon);
+    put("rulesetSheets", rulesetSheets, shownRulesetSheets);
+    return withExtensions(data, changed);
+  }
+  if (key === "trackerCardColors") {
+    const icons = (value as TrackerCardColorConfig | null | undefined)?.statIcons ?? [];
+    const stored = (data.extensions as Record<string, unknown> | undefined)?.trackerCardColors;
+    return withExtensions(data, { trackerCardColors: trackerWithStatIcons(stored, icons, false) });
   }
   if (key === "convoBehavior") {
     const behavior = value as { instruction?: string } | null | undefined;

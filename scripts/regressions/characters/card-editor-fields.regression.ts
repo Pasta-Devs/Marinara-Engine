@@ -94,7 +94,7 @@ const edit = (draft: CardDraft, update: (data: CharacterData) => CharacterData):
   assert.deepEqual(adopted.conflicts, []);
 }
 
-// ── During a save: the answer is adopted, an older refetch never undoes the sent edit, a re-edit always wins ──
+// ── During a save: the answer is adopted, a refetch never replaces the sent edit, a re-edit always wins ──
 {
   const base = card({ description: "Old.", summary: "" });
   const sent = edit(base, (data) => ({ ...data, description: "New.", summary: "  padded  " }));
@@ -104,21 +104,27 @@ const edit = (draft: CardDraft, update: (data: CharacterData) => CharacterData):
   ]);
   const versions = new Map(submitted);
   // A read that started before the write: still the old card.
-  const stale = savedFieldMerge(submitted, versions, base, base, false);
+  const stale = savedFieldMerge(submitted, versions, false);
   assert.deepEqual([...stale.adopt], []);
   const kept = mergeServerCard(sent, base, base, stale).draft;
   assert.equal(kept.data.description, "New.", "an older refetch keeps the edit being saved");
-  // A refetch after the write shows the change: adopted, canonical value included.
+  // A refetch holding someone else's value (or this write's) waits for the answer: if the save fails, the edit stays.
+  const elsewhere = card({ description: "Other.", summary: "padded" });
+  const during = savedFieldMerge(submitted, versions, false);
+  assert.deepEqual([...during.adopt], []);
+  const held = mergeServerCard(sent, base, elsewhere, during);
+  assert.equal(held.draft.data.description, "New.", "a refetch during the save keeps the edit being saved");
+  assert.deepEqual(held.conflicts, [], "the save's own fields are no conflict");
   const after = card({ description: "New.", summary: "padded" });
-  assert.deepEqual([...savedFieldMerge(submitted, versions, base, after, false).adopt].sort(), [
-    "data.description",
-    "data.summary",
-  ]);
-  // The save's own answer is adopted even where it lands on the old value (normalised back).
-  const normalisedBack = card({ description: "Old.", summary: "padded" });
-  assert.ok(savedFieldMerge(submitted, versions, base, normalisedBack, true).adopt.has("data.description"));
+  // The save's own answer is adopted, even where it lands on the old value (normalised back).
+  assert.ok(savedFieldMerge(submitted, versions, true).adopt.has("data.description"));
+  assert.equal(
+    mergeServerCard(sent, base, after, savedFieldMerge(submitted, versions, true)).draft.data.summary,
+    "padded",
+    "the answer brings the canonical value",
+  );
   // Edited again during the save: the draft wins, answer or not.
-  const typedOn = savedFieldMerge(submitted, new Map([...versions, ["data.description", 2]]), base, after, true);
+  const typedOn = savedFieldMerge(submitted, new Map([...versions, ["data.description", 2]]), true);
   assert.ok(typedOn.preserve.has("data.description"));
   assert.ok(typedOn.adopt.has("data.summary"));
 }

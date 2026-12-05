@@ -87,10 +87,11 @@ export function useCardEditorSession(options: {
         return;
       }
       const pending = pendingRef.current;
-      const sets = pending ? savedFieldMerge(pending, versionsRef.current, loaded, server, answer) : {};
+      const sets = pending ? savedFieldMerge(pending, versionsRef.current, answer) : {};
       const merged = mergeServerCard(current, loaded, server, sets);
       commit(merged.draft, server);
-      if (pending || merged.conflicts.length === 0) return;
+      // The fields a running save sent are adopted or preserved, never conflicts: what is left is someone else's.
+      if (merged.conflicts.length === 0) return;
       const conflicts = merged.conflicts;
       const loadedId = loadedIdRef.current;
       onConflictRef.current?.(conflicts, () => {

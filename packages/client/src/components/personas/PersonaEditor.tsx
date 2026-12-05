@@ -538,6 +538,8 @@ export function PersonaEditor() {
       await removeAvatar.mutateAsync(personaId);
       if (!isCurrentEditorSession(session)) return;
       mirrorAvatarCrop(undefined);
+      // A just-uploaded avatar can still be the preview before the card read catches up.
+      setAvatarPreview(null);
       toast.success(localizeUi("persona.avatar.removed"));
     } catch (error) {
       if (isCurrentEditorSession(session)) {
@@ -1284,10 +1286,10 @@ function PersonaColorsTab({
 
 // ── Persona Stats Tab ──
 
+// The tab's view of a persona without stats (the RPG stats show their own defaults, unsaved).
 const DEFAULT_PERSONA_STATS: PersonaStatsConfig = {
   enabled: false,
   bars: defaultPersonaBars(),
-  rpgStats: DEFAULT_RPG_STATS,
 };
 
 function PersonaStatsTab({
