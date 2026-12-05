@@ -93,9 +93,12 @@ Google 문서를 따른 Marinara 코드의 주석에 따르면, **Gemini 4 Argon
 | Claude | 시스템 프롬프트, **Cache depth**(캐시 깊이)까지의 채팅 기록, 최신 메시지 | 5분, **Extended token caching (1 hour)**(확장 토큰 캐싱, 1시간)를 켜면 1시간 |
 | Qwen | 시스템 프롬프트와 **Cache depth**까지의 채팅 기록 | 5분 |
 | Gemini | 시스템 프롬프트 | 5분 |
-| GPT, DeepSeek, Grok, Kimi 등 | 스위치와 관계없이 서비스가 자체적으로 캐시합니다. | 서비스가 정함 |
+| GPT-5.6 이상 | 시스템 프롬프트, 10개 메시지마다 정해진 지점 중 **Cache depth** 이상 거슬러 올라간 지점까지의 채팅 기록, 최신 메시지 | 30분 |
+| 이전 GPT, DeepSeek, Grok, Kimi 등 | 스위치와 관계없이 서비스가 자체적으로 캐시합니다. | 서비스가 정함 |
 
 Marinara는 이전 메시지의 캐시가 남아 있도록 OpenRouter에 각 채팅을 같은 백엔드에 유지해 달라고 요청합니다. 스위치가 꺼져 있어도 작동합니다. **Preferred provider**를 설정하면 그 백엔드로 고정됩니다.
+OpenAI가 직접 GPT-5.6 이상을 실행하면 채팅 기록이 캐시에 유지됩니다. Google Vertex가 실행하면 새 메시지는 캐시에서 시스템 프롬프트만 읽고, 프롬프트 전체를 캐시에서 읽는 것은 바뀌지 않은 채 다시 보낸 프롬프트뿐입니다. Azure와 Amazon Bedrock처럼 OpenRouter가 GPT를 보내는 다른 서비스는 테스트되지 않았습니다. OpenRouter가 OpenAI를 먼저 시도하게 하려면 모델의 **Preferred provider**를 `openai`로 설정하세요. OpenAI가 요청을 받을 수 없으면 OpenRouter가 다른 서비스로 보낼 수 있으며, 그 메시지는 캐시 없이 채팅 기록을 다시 읽습니다.
+
 
 메시지 사이에 프롬프트 앞부분이 그대로 유지될 때 캐싱으로 가장 많이 절약할 수 있습니다. [프롬프트 캐싱](../prompts/conditional-prompts.md#prompt-caching)을 참고하세요.
 

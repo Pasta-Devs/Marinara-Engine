@@ -13290,7 +13290,7 @@
   "ui.connections.connectioneditor.npmIGOpenaiCodex": "npm i -g @openai/codex",
   "ui.connections.connectioneditor.oneAgentJobAtATime": "Одно задание агента за раз",
   "ui.connections.connectioneditor.onlyUseUrlsFromProvidersYouTrustAMalicious": "Используйте только URL от провайдеров, которым доверяете. Вредоносная конечная точка может перехватить ваши сообщения и API-ключи.",
-  "ui.connections.connectioneditor.onOpenrouterAddsCacheControlForModelsThatSupportExplicitCaching": "В OpenRouter модели Claude и Qwen кешируют системный промпт и историю чата до глубины кеширования, а модели Gemini – системный промпт. Остальные модели кешируют сами. Часовой кеш действует только для Claude, а запись в кеш может стоить дороже обычного ввода.",
+  "ui.connections.connectioneditor.onOpenrouterAddsCacheControlForModelsThatSupportExplicitCaching": "В OpenRouter модели Claude и Qwen кешируют системный промпт и историю чата до глубины кеширования, GPT-5.6 и новее – в фиксированных точках истории, а модели Gemini – системный промпт. Остальные модели кешируют сами. Часовой кеш действует только для Claude, а запись в кеш может стоить дороже обычного ввода.",
   "ui.connections.connectioneditor.onOpenrouterThisCurrentlyTargetsClaudeModelsByAdding": "В OpenRouter это сейчас нацелено на модели Claude и добавляет cache_control верхнего уровня. Чтение из кеша намного дешевле обычных токенов промпта, а первая запись в кеш стоит дороже.",
   "ui.connections.connectioneditor.openaiOrAnyCompatibleAudioSpeechEndpoint": "OpenAI или любая совместимая конечная точка /v1/audio/speech.",
   "ui.connections.connectioneditor.openrouterAiModels": "openrouter.ai/models",

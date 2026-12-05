@@ -93,9 +93,12 @@ Agregator to usługa, w której jeden klucz daje dostęp do modeli wielu firm. A
 | Claude | Prompt systemowy, historia czatu do wartości **Głębokość pamięci podręcznej** i najnowsza wiadomość | 5 minut lub 1 godzina przy opcji **Rozszerzony zapis tokenów w pamięci podręcznej (1 godzina)** |
 | Qwen | Prompt systemowy i historia czatu do wartości **Głębokość pamięci podręcznej** | 5 minut |
 | Gemini | Prompt systemowy | 5 minut |
-| GPT, DeepSeek, Grok, Kimi i inne | Usługa samodzielnie korzysta z pamięci podręcznej, niezależnie od przełącznika | Ustala usługa |
+| GPT-5.6 i nowsze | Prompt systemowy, historia czatu do stałych punktów co 10 wiadomości, położonych co najmniej o wartość **Głębokość pamięci podręcznej** wstecz, i najnowsza wiadomość | 30 minut |
+| Starsze modele GPT, DeepSeek, Grok, Kimi i inne | Usługa samodzielnie korzysta z pamięci podręcznej, niezależnie od przełącznika | Ustala usługa |
 
 Marinara prosi też usługę OpenRouter o kierowanie każdego czatu do tego samego backendu, żeby pamięć podręczna z ostatniej wiadomości nadal była dostępna. Działa to także przy wyłączonym przełączniku. Opcja **Preferowany dostawca** przypina backend zamiast tego mechanizmu.
+Gdy GPT-5.6 lub nowszy uruchamia sama firma OpenAI, historia czatu pozostaje w pamięci podręcznej. Gdy model uruchamia usługa Google Vertex, nowa wiadomość odczytuje z pamięci podręcznej tylko prompt systemowy, a w całości odczytywany jest tylko niezmieniony prompt wysłany ponownie. Inne usługi, do których OpenRouter kieruje GPT, takie jak Azure i Amazon Bedrock, nie zostały przetestowane. Żeby OpenRouter najpierw próbował usługi OpenAI, ustaw opcję **Preferowany dostawca** modelu na `openai`. Gdy OpenAI nie może przyjąć żądania, OpenRouter może mimo to wysłać je do innej usługi, a ta wiadomość ponownie odczyta historię czatu bez pamięci podręcznej.
+
 
 Pamięć podręczna daje największe oszczędności, gdy początek promptu pozostaje taki sam między wiadomościami. Zobacz [Pamięć podręczna promptów](../prompts/conditional-prompts.md#prompt-caching).
 

@@ -92,9 +92,12 @@ Un agregador es un servicio en el que una sola clave da acceso a modelos de much
 | Claude | El prompt del sistema, el historial del chat hasta **Profundidad de caché** y el mensaje más reciente | 5 minutos, o 1 hora con **Caché de tokens extendida (1 hora)** |
 | Qwen | El prompt del sistema y el historial del chat hasta **Profundidad de caché** | 5 minutos |
 | Gemini | El prompt del sistema | 5 minutos |
-| GPT, DeepSeek, Grok, Kimi y otros | El servicio guarda en caché por su cuenta, con el interruptor activado o desactivado | Lo establece el servicio |
+| GPT-5.6 y posteriores | El prompt del sistema, el historial del chat hasta puntos fijos cada 10 mensajes, al menos **Profundidad de caché** mensajes atrás, y el mensaje más reciente | 30 minutos |
+| GPT anteriores, DeepSeek, Grok, Kimi y otros | El servicio guarda en caché por su cuenta, con el interruptor activado o desactivado | Lo establece el servicio |
 
 Marinara también pide a OpenRouter que mantenga cada chat en un mismo backend, para que la caché de tu último mensaje siga ahí. Esto también funciona con el interruptor desactivado. **Proveedor preferido** fija el backend en su lugar.
+Cuando la propia OpenAI ejecuta GPT-5.6 o posteriores, el historial del chat se mantiene en caché. Cuando lo ejecuta Google Vertex, un mensaje nuevo solo lee de la caché el prompt del sistema, y solo un prompt que se vuelve a enviar sin cambios se lee completo. Otros servicios a los que OpenRouter envía GPT, como Azure y Amazon Bedrock, no se han probado. Para que OpenRouter pruebe primero con OpenAI, configura el **Proveedor preferido** del modelo como `openai`. Cuando OpenAI no puede aceptar una solicitud, OpenRouter aún puede enviarla a otro servicio, y ese mensaje vuelve a leer el historial del chat sin la caché.
+
 
 La caché ahorra más cuando el inicio del prompt se mantiene igual entre mensajes. Consulta [Caché de prompts](../prompts/conditional-prompts.md#prompt-caching).
 
