@@ -17,7 +17,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { EditorHeader } from "./EditorHeader";
-import type { EditorTabItem } from "./EditorTabNavigation";
+import { useEditorTabLabel, type EditorTabItem } from "./EditorTabNavigation";
 import { HelpTooltip } from "./HelpTooltip";
 
 /** A section's status: a count or short text, red with `tone: "bad"`. */
@@ -89,6 +89,7 @@ export function EditorShell<T extends string>({
 }: EditorShellProps<T>) {
   const { t } = useTranslation();
   const localize = useLocalizedUiText();
+  const localizeTab = useEditorTabLabel();
   const panelId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const switcherRef = useRef<HTMLButtonElement>(null);
@@ -106,9 +107,7 @@ export function EditorShell<T extends string>({
   const needle = query.trim().toLowerCase();
   const matches = needle
     ? sections.filter((section) =>
-        `${localize(section.label)} ${section.keywordsKey ? t(section.keywordsKey) : ""}`
-          .toLowerCase()
-          .includes(needle),
+        `${localizeTab(section)} ${section.keywordsKey ? t(section.keywordsKey) : ""}`.toLowerCase().includes(needle),
       )
     : sections;
   const groups: { label: string | undefined; items: EditorTabItem<T>[] }[] = [];
@@ -162,7 +161,7 @@ export function EditorShell<T extends string>({
       <div className={cn("mari-editor-content-inner", contentInnerClassName)}>
         {active && (
           <div className="mari-editor-section-head">
-            <h2 className="mari-editor-section-title">{localize(active.label)}</h2>
+            <h2 className="mari-editor-section-title">{localizeTab(active)}</h2>
             {activeHead?.help && <HelpTooltip text={activeHead.help} />}
             {activeStatus && (
               <span className="mari-editor-section-chip" data-tone={activeStatus.tone}>
@@ -250,7 +249,7 @@ export function EditorShell<T extends string>({
                       className="mari-editor-section-item"
                     >
                       <Icon aria-hidden="true" size="1rem" className="mari-editor-section-item-icon shrink-0" />
-                      <span className="mari-editor-section-item-label">{localize(section.label)}</span>
+                      <span className="mari-editor-section-item-label">{localizeTab(section)}</span>
                       {status && (
                         <span className="mari-editor-section-item-status" data-tone={status.tone}>
                           {status.text}
@@ -281,7 +280,7 @@ export function EditorShell<T extends string>({
                 <ActiveIcon aria-hidden="true" size="1rem" className="mari-editor-section-item-icon shrink-0" />
               )}
               <span id={`${panelId}-section`} className="min-w-0 truncate font-semibold">
-                {active ? localize(active.label) : ""}
+                {active ? localizeTab(active) : ""}
               </span>
               <span className="mari-editor-section-item-status" data-tone={activeStatus?.tone}>
                 {activeStatus?.text}

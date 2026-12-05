@@ -19,7 +19,7 @@ import { NameAliasesSection } from "../ui/NameAliasesSection";
 // ──────────────────────────────────────────────
 // Persona Editor — Full-page detail view
 // Replaces the chat area when editing a persona.
-// Sections: Basics, Personality & story, Appearance & colors, Images, Dialogue, Conversation,
+// Sections: Basics, Personality & story, Appearance, Colors, Images, Dialogue, Conversation,
 // Lorebook, Game stats, Card details
 // ──────────────────────────────────────────────
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, useEffectEvent, useMemo } from "react";
@@ -44,6 +44,7 @@ import {
   IdCard,
   FileText,
   Shirt,
+  Palette,
   Smile,
   MessagesSquare,
   BookOpen,
@@ -133,8 +134,8 @@ import {
 import { ColorField } from "../ui/ColorPicker";
 
 // ── Tabs ──
-// One section at a time, grouped like the Character editor. Old ids such as `colors`, `sprites` and
-// `gallery` are subsections now and still resolve, so a saved link or a Prof. Mari jump keeps working.
+// One section at a time, grouped like the Character editor. Old ids such as `sprites` and `gallery` are
+// subsections now and still resolve, so a saved link or a Prof. Mari jump keeps working.
 const TABS = [
   { id: "metadata", label: "Basics", icon: IdCard, group: "Who they are", keywordsKey: "editor.keywords.cardBasics" },
   {
@@ -146,10 +147,19 @@ const TABS = [
   },
   {
     id: "appearance",
-    label: "Appearance & colors",
+    label: "Appearance",
+    labelKey: "editor.tabs.appearance",
     icon: Shirt,
     group: "How they look",
     keywordsKey: "editor.keywords.cardAppearance",
+  },
+  {
+    id: "colors",
+    label: "Colors",
+    labelKey: "editor.tabs.colors",
+    icon: Palette,
+    group: "How they look",
+    keywordsKey: "editor.keywords.cardColors",
   },
   { id: "images", label: "Images", icon: Smile, group: "How they look", keywordsKey: "editor.keywords.cardImages" },
   {
@@ -162,6 +172,7 @@ const TABS = [
   {
     id: "convo",
     label: "Conversation",
+    labelKey: "editor.tabs.conversation",
     icon: MessageCircle,
     group: "How they talk",
     keywordsKey: "editor.keywords.cardConversation",
@@ -401,7 +412,7 @@ export function PersonaEditor() {
   const uploadCharacterSheet = useUploadPersonaGalleryImage(personaId ?? "");
   const { data: connectionsList } = useConnections();
 
-  // An old tab id (`colors`, `sprites`) or an unknown one is not a section: start on the first, and let the
+  // An old tab id (`sprites`) or an unknown one is not a section: start on the first, and let the
   // editor's section hook open the subsection the id names.
   const [activeTab, setActiveTab] = useState<TabId>(
     () => TABS.find((tab) => tab.id === personaInitialTab)?.id ?? "metadata",
@@ -2302,13 +2313,9 @@ function PersonaCardTab({
               {renderFields("publicFace")}
             </div>
           </section>
-          <section data-editor-section="appearance">
-            <div className="mari-editor-grid">
-              {renderFields("appearance")}
-              <section data-editor-subsection="colors">
-                <PersonaColorsTab formData={formData} updateField={updateField} avatarUrl={avatarUrl} />
-              </section>
-            </div>
+          <section data-editor-section="appearance">{renderFields("appearance")}</section>
+          <section data-editor-section="colors">
+            <PersonaColorsTab formData={formData} updateField={updateField} avatarUrl={avatarUrl} />
           </section>
           <section data-editor-section="greetings">{renderFields("mes_example")}</section>
         </>
