@@ -56,6 +56,9 @@ import type {
 } from "@marinara-engine/shared";
 import {
   createCharactersStorage,
+  flatPersonaRow,
+  personaCardRowFromStored,
+  type PersonaCardRow,
   UnreadableCardVersionError,
   withCardUpdateQueue,
   withCharacterUpdateQueue,
@@ -64,11 +67,6 @@ import {
 import { createCharacterCatalog } from "../services/storage/character-catalog.js";
 import { encodePersonaCreate, encodePersonaUpdate, projectPersona } from "../services/personas/persona-projector.js";
 import { personaWriteFromEncoded } from "../services/personas/persona-card-storage.js";
-import {
-  flatPersonaRow,
-  personaCardRowFromStored,
-  type PersonaCardRow,
-} from "../services/storage/characters.storage.js";
 
 /** The REST contract stays the flat `Persona` until the client reads cards (#10015 D4). */
 function personaApi(row: PersonaCardRow) {
