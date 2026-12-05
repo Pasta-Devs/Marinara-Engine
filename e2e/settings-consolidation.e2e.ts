@@ -62,8 +62,16 @@ test("Focused sections keep one title and restore section headings in Show all",
   await expect(pane.locator("#settings-section-application").getByText("App Behavior", { exact: true })).toBeVisible();
   await pane.getByRole("tab", { name: "Data", exact: true }).click();
   await pane.locator("#settings-topic-backup-export").click();
-  await expect(pane.getByText("Backup & Export", { exact: true })).toHaveCount(1);
-  await expect(pane.locator("#settings-section-backup-export button").first()).toBeVisible();
+  await expect(pane.getByRole("heading", { name: "Backup & Restore", exact: true })).toBeVisible();
+  const backup = pane.locator("#settings-section-backup-export");
+  for (const name of ["Download Backup", "Export Profile", "Import Profile (JSON/ZIP)"]) {
+    await expect(backup.getByRole("button", { name, exact: true })).toBeVisible();
+    await expect(pane.getByRole("button", { name, exact: true })).toHaveCount(1);
+  }
+  await expect(backup.getByRole("switch", { name: "Keep my current versions, only add what's missing" })).toBeVisible();
+  await expect(backup.locator(":scope > div").first()).toHaveClass(/mari-settings-section__content/);
+  await pane.getByRole("button", { name: "Back to topics", exact: true }).click();
+  await expect(pane.locator("#settings-topic-profile-marinara")).toHaveCount(0);
 });
 
 test("Empty Personal Extensions shows its guidance once and retains External Extensions", async ({ page }) => {

@@ -2202,6 +2202,8 @@ function GeneralSettings() {
   const setEnterToSendConvo = useUIStore((s) => s.setEnterToSendConvo);
   const enterToSendGame = useUIStore((s) => s.enterToSendGame);
   const setEnterToSendGame = useUIStore((s) => s.setEnterToSendGame);
+  const guideGenerations = useUIStore((s) => s.guideGenerations);
+  const setGuideGenerations = useUIStore((s) => s.setGuideGenerations);
   const keepGuidanceAfterRegenerate = useUIStore((s) => s.keepGuidanceAfterRegenerate);
   const setKeepGuidanceAfterRegenerate = useUIStore((s) => s.setKeepGuidanceAfterRegenerate);
   const addCyoaChoicesToMessage = useUIStore((s) => s.addCyoaChoicesToMessage);
@@ -2438,6 +2440,13 @@ function GeneralSettings() {
             </div>
           </div>
 
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("guide-generations")}
+            label={localizeUi("settings.controls.guideGenerations.label")}
+            checked={guideGenerations}
+            onChange={setGuideGenerations}
+            help={localizeUi("settings.controls.guideGenerations.help")}
+          />
           <ToggleSetting
             anchorId={getSettingsControlAnchorId("keep-guidance-after-regenerating")}
             label={localizeUi("settings.controls.keepGuidanceAfterRegenerate.label")}
@@ -5586,7 +5595,6 @@ function ThemesSettings() {
     >
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
-          <HelpTooltip text={localizeUi("ui.panels.themessettings.createOrImportCustomCssThemesThemesSyncAcross")} />
           <button type="button" onClick={openNewTheme} className={cn(SETTINGS_BUTTON_CLASS, "flex-1")}>
             <Plus size="0.75rem" />
             {localizeUi("ui.panels.themessettings.createTheme")}
@@ -5611,7 +5619,10 @@ function ThemesSettings() {
 
         {/* Active theme: None option */}
         <div className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium">{localizeUi("ui.panels.themessettings.installedThemes")}</span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs font-medium">{localizeUi("ui.panels.themessettings.installedThemes")}</span>
+            <HelpTooltip text={localizeUi("ui.panels.themessettings.createOrImportCustomCssThemesThemesSyncAcross")} />
+          </div>
           <button
             onClick={() =>
               setActiveTheme.mutate(null, {
@@ -6126,12 +6137,10 @@ async function* readProfileImportStream(res: Response): AsyncGenerator<ProfileIm
   }
 }
 
-function ImportSettings() {
+function ProfileImportSettings() {
   const { t: localizeUi } = useUiTranslation();
   const profileImportWarningCopy = getProfileImportWarningCopy(localizeUi);
-  const openModal = useUIStore((s) => s.openModal);
   const qc = useQueryClient();
-  const setActiveChatId = useChatStore((s) => s.setActiveChatId);
   const [profileImportProgress, setProfileImportProgress] = useState<ProfileImportProgressState | null>(null);
   const [profileUndoRunning, setProfileUndoRunning] = useState(false);
   const [profileKeepExisting, setProfileKeepExisting] = useState(false);
@@ -6501,166 +6510,171 @@ function ImportSettings() {
   };
 
   return (
-    <div className="flex flex-col gap-3">
-      <SettingsSection
-        title={localizeUi("settings.sections.profileMarinara.title")}
-        description={localizeUi("ui.panels.importsettings.importDataFromMarinaraExportsSillytavernOrAssetFolders")}
-        icon={<Download size="0.875rem" />}
-        {...getSettingsSectionAnchorProps("profile-marinara")}
+    <div className="flex flex-col gap-2.5">
+      <ToggleSetting
+        label={localizeUi("ui.panels.importsettings.keepCurrentVersions")}
+        checked={profileKeepExisting}
+        onChange={setProfileKeepExisting}
+        help={localizeUi("ui.panels.importsettings.keepCurrentVersionsHelp")}
+        disabled={profileImportBusy}
+      />
+      <button
+        type="button"
+        onClick={() => profileImportInputRef.current?.click()}
+        disabled={profileImportBusy}
+        className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
       >
-        <div className="flex flex-col gap-2.5">
-          <ToggleSetting
-            label={localizeUi("ui.panels.importsettings.keepCurrentVersions")}
-            checked={profileKeepExisting}
-            onChange={setProfileKeepExisting}
-            help={localizeUi("ui.panels.importsettings.keepCurrentVersionsHelp")}
-            disabled={profileImportBusy}
-          />
+        {profileImportBusy && !profileUndoRunning ? <Spinner size="sm" /> : <Download size="0.8125rem" />}
+        {profileImportBusy && !profileUndoRunning
+          ? profileImportProgress?.status === "reading" || profileImportProgress?.status === "preview"
+            ? localizeUi("ui.panels.importsettings.scanningProfile")
+            : localizeUi("ui.panels.importsettings.importingProfile")
+          : localizeUi("ui.panels.importsettings.importProfileJsonZip")}
+      </button>
+      <input
+        ref={profileImportInputRef}
+        type="file"
+        accept=".json,.zip,application/json,application/zip"
+        onChange={handleProfileImport}
+        disabled={profileImportBusy}
+        className="hidden"
+        tabIndex={-1}
+        aria-hidden="true"
+      />
+      {safetyCopySavedAt && (
+        <div className="flex flex-col gap-1">
+          {undoSavedAt && (
+            <button
+              type="button"
+              onClick={() => void handleUndoProfileImport()}
+              disabled={profileImportBusy}
+              className={cn(SETTINGS_BUTTON_CLASS, "w-full")}
+            >
+              {profileUndoRunning ? <Spinner size="sm" /> : <RotateCcw size="0.8125rem" />}
+              {profileUndoRunning
+                ? localizeUi("ui.panels.importsettings.undoingLastImport")
+                : localizeUi("ui.panels.importsettings.undoLastImport")}
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => profileImportInputRef.current?.click()}
+            onClick={() => void handleDeleteSafetyCopy()}
             disabled={profileImportBusy}
-            className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+            className={cn(SETTINGS_BUTTON_CLASS, "mari-chrome-control--danger w-full")}
           >
-            {profileImportBusy && !profileUndoRunning ? <Spinner size="sm" /> : <Download size="0.8125rem" />}
-            {profileImportBusy && !profileUndoRunning
-              ? profileImportProgress?.status === "reading" || profileImportProgress?.status === "preview"
-                ? localizeUi("ui.panels.importsettings.scanningProfile")
-                : localizeUi("ui.panels.importsettings.importingProfile")
-              : localizeUi("ui.panels.importsettings.importProfileJsonZip")}
+            <Trash2 size="0.8125rem" />
+            {localizeUi("ui.panels.importsettings.deleteSafetyCopy")}
           </button>
-          <input
-            ref={profileImportInputRef}
-            type="file"
-            accept=".json,.zip,application/json,application/zip"
-            onChange={handleProfileImport}
-            disabled={profileImportBusy}
-            className="hidden"
-            tabIndex={-1}
-            aria-hidden="true"
-          />
-          {safetyCopySavedAt && (
-            <div className="flex flex-col gap-1">
-              {undoSavedAt && (
-                <button
-                  type="button"
-                  onClick={() => void handleUndoProfileImport()}
-                  disabled={profileImportBusy}
-                  className={cn(SETTINGS_BUTTON_CLASS, "w-full")}
-                >
-                  {profileUndoRunning ? <Spinner size="sm" /> : <RotateCcw size="0.8125rem" />}
-                  {profileUndoRunning
-                    ? localizeUi("ui.panels.importsettings.undoingLastImport")
-                    : localizeUi("ui.panels.importsettings.undoLastImport")}
-                </button>
+          <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
+            {localizeUi("ui.panels.importsettings.undoLastImportSavedAt", {
+              savedAt: new Date(safetyCopySavedAt).toLocaleString(),
+            })}
+          </span>
+        </div>
+      )}
+
+      {profileImportProgress && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={cn(
+            "flex flex-col gap-2 rounded-lg border px-3 py-2 text-xs",
+            profileImportProgress.status === "error"
+              ? "border-[var(--destructive)]/40 bg-[var(--destructive)]/10 text-[var(--destructive)]"
+              : profileImportProgress.status === "success" && profileImportProgress.warnings?.length
+                ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-200"
+                : profileImportProgress.status === "success"
+                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"
+                  : "border-emerald-500/30 bg-emerald-500/10 text-[var(--foreground)]",
+          )}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2">
+              {profileImportProgress.status === "success" && profileImportProgress.warnings?.length ? (
+                <AlertTriangle size="0.875rem" className="shrink-0" />
+              ) : profileImportProgress.status === "success" ? (
+                <Check size="0.875rem" className="shrink-0" />
+              ) : profileImportProgress.status === "error" ? (
+                <AlertTriangle size="0.875rem" className="shrink-0" />
+              ) : (
+                <Spinner size="sm" className="shrink-0 text-emerald-500" />
               )}
-              <button
-                type="button"
-                onClick={() => void handleDeleteSafetyCopy()}
-                disabled={profileImportBusy}
-                className={cn(SETTINGS_BUTTON_CLASS, "mari-chrome-control--danger w-full")}
-              >
-                <Trash2 size="0.8125rem" />
-                {localizeUi("ui.panels.importsettings.deleteSafetyCopy")}
-              </button>
-              <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
-                {localizeUi("ui.panels.importsettings.undoLastImportSavedAt", {
-                  savedAt: new Date(safetyCopySavedAt).toLocaleString(),
-                })}
-              </span>
+              <span className="truncate font-medium">{profileImportProgress.label}</span>
             </div>
+            <span className="shrink-0 text-[0.6875rem] text-[var(--muted-foreground)]">
+              {formatProfileImportDuration(profileImportProgress.elapsedSeconds)}
+            </span>
+          </div>
+
+          {profileImportProgress.status !== "error" && (
+            <>
+              <div className="h-1.5 overflow-hidden rounded-full bg-[var(--border)]">
+                <div
+                  className={cn(
+                    "h-full rounded-full transition-all duration-300",
+                    profileImportProgress.status === "success" && profileImportProgress.warnings?.length
+                      ? "bg-amber-500"
+                      : profileImportProgress.status === "success"
+                        ? "bg-emerald-500"
+                        : "bg-emerald-400",
+                  )}
+                  style={{ width: `${getProfileImportPercent(profileImportProgress)}%` }}
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[0.6875rem] text-[var(--muted-foreground)]">
+                <span>
+                  {profileImportProgress.completedItems}/{profileImportProgress.totalItems}{" "}
+                  {localizeUi("ui.panels.importsettings.items")}
+                </span>
+                {estimateProfileImportRemainingSeconds(profileImportProgress) !== null && (
+                  <span>
+                    {localizeUi("ui.panels.importsettings.eta")}{" "}
+                    {formatProfileImportDuration(estimateProfileImportRemainingSeconds(profileImportProgress) ?? 0)}
+                  </span>
+                )}
+              </div>
+              {formatProfileImportStats(profileImportProgress.imported, localizeUi) && (
+                <div className="text-[0.6875rem] text-[var(--muted-foreground)]">
+                  {profileImportProgress.status === "preview"
+                    ? localizeUi("ui.panels.importsettings.found")
+                    : localizeUi("ui.panels.importsettings.importedSoFar")}
+                  : {formatProfileImportStats(profileImportProgress.imported, localizeUi)}
+                </div>
+              )}
+              {profileImportProgress.warnings?.length ? (
+                <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-1.5 text-[0.6875rem] text-amber-700 dark:text-amber-200">
+                  <div className="font-medium">
+                    {formatProfileImportWarningSummary(profileImportProgress.warnings, profileImportWarningCopy)}
+                  </div>
+                  {formatProfileImportWarningDetails(profileImportProgress.warnings, profileImportWarningCopy) && (
+                    <div className="mt-0.5 break-words text-amber-700/80 dark:text-amber-100/80">
+                      {formatProfileImportWarningDetails(profileImportProgress.warnings, profileImportWarningCopy)}
+                    </div>
+                  )}
+                </div>
+              ) : null}
+            </>
           )}
 
-          {profileImportProgress && (
-            <div
-              role="status"
-              aria-live="polite"
-              className={cn(
-                "flex flex-col gap-2 rounded-lg border px-3 py-2 text-xs",
-                profileImportProgress.status === "error"
-                  ? "border-[var(--destructive)]/40 bg-[var(--destructive)]/10 text-[var(--destructive)]"
-                  : profileImportProgress.status === "success" && profileImportProgress.warnings?.length
-                    ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-200"
-                    : profileImportProgress.status === "success"
-                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"
-                      : "border-emerald-500/30 bg-emerald-500/10 text-[var(--foreground)]",
-              )}
-            >
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-2">
-                  {profileImportProgress.status === "success" && profileImportProgress.warnings?.length ? (
-                    <AlertTriangle size="0.875rem" className="shrink-0" />
-                  ) : profileImportProgress.status === "success" ? (
-                    <Check size="0.875rem" className="shrink-0" />
-                  ) : profileImportProgress.status === "error" ? (
-                    <AlertTriangle size="0.875rem" className="shrink-0" />
-                  ) : (
-                    <Spinner size="sm" className="shrink-0 text-emerald-500" />
-                  )}
-                  <span className="truncate font-medium">{profileImportProgress.label}</span>
-                </div>
-                <span className="shrink-0 text-[0.6875rem] text-[var(--muted-foreground)]">
-                  {formatProfileImportDuration(profileImportProgress.elapsedSeconds)}
-                </span>
-              </div>
-
-              {profileImportProgress.status !== "error" && (
-                <>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-[var(--border)]">
-                    <div
-                      className={cn(
-                        "h-full rounded-full transition-all duration-300",
-                        profileImportProgress.status === "success" && profileImportProgress.warnings?.length
-                          ? "bg-amber-500"
-                          : profileImportProgress.status === "success"
-                            ? "bg-emerald-500"
-                            : "bg-emerald-400",
-                      )}
-                      style={{ width: `${getProfileImportPercent(profileImportProgress)}%` }}
-                    />
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[0.6875rem] text-[var(--muted-foreground)]">
-                    <span>
-                      {profileImportProgress.completedItems}/{profileImportProgress.totalItems}{" "}
-                      {localizeUi("ui.panels.importsettings.items")}
-                    </span>
-                    {estimateProfileImportRemainingSeconds(profileImportProgress) !== null && (
-                      <span>
-                        {localizeUi("ui.panels.importsettings.eta")}{" "}
-                        {formatProfileImportDuration(estimateProfileImportRemainingSeconds(profileImportProgress) ?? 0)}
-                      </span>
-                    )}
-                  </div>
-                  {formatProfileImportStats(profileImportProgress.imported, localizeUi) && (
-                    <div className="text-[0.6875rem] text-[var(--muted-foreground)]">
-                      {profileImportProgress.status === "preview"
-                        ? localizeUi("ui.panels.importsettings.found")
-                        : localizeUi("ui.panels.importsettings.importedSoFar")}
-                      : {formatProfileImportStats(profileImportProgress.imported, localizeUi)}
-                    </div>
-                  )}
-                  {profileImportProgress.warnings?.length ? (
-                    <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-1.5 text-[0.6875rem] text-amber-700 dark:text-amber-200">
-                      <div className="font-medium">
-                        {formatProfileImportWarningSummary(profileImportProgress.warnings, profileImportWarningCopy)}
-                      </div>
-                      {formatProfileImportWarningDetails(profileImportProgress.warnings, profileImportWarningCopy) && (
-                        <div className="mt-0.5 break-words text-amber-700/80 dark:text-amber-100/80">
-                          {formatProfileImportWarningDetails(profileImportProgress.warnings, profileImportWarningCopy)}
-                        </div>
-                      )}
-                    </div>
-                  ) : null}
-                </>
-              )}
-
-              {profileImportProgress.status === "error" && profileImportProgress.error && (
-                <div className="text-[0.6875rem]">{profileImportProgress.error}</div>
-              )}
-            </div>
+          {profileImportProgress.status === "error" && profileImportProgress.error && (
+            <div className="text-[0.6875rem]">{profileImportProgress.error}</div>
           )}
         </div>
-      </SettingsSection>
+      )}
+    </div>
+  );
+}
+
+function ImportSettings() {
+  const { t: localizeUi } = useUiTranslation();
+  const openModal = useUIStore((s) => s.openModal);
+  const qc = useQueryClient();
+  const setActiveChatId = useChatStore((s) => s.setActiveChatId);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <BackupRestoreSettings />
+      <GameAssetsSettings />
 
       <SettingsSection
         title={localizeUi("settings.sections.sillyTavernImport.title")}
@@ -6710,9 +6724,6 @@ function ImportSettings() {
         </div>
       </SettingsSection>
 
-      <GameAssetsSettings />
-
-      <BackupExportSettings />
       <StorageOptimizationSettings />
     </div>
   );
@@ -6805,7 +6816,7 @@ function ManualUpdateCommand({ command }: { command: string }) {
   );
 }
 
-function BackupExportSettings() {
+function BackupRestoreSettings() {
   const { t: localizeUi } = useUiTranslation();
   const [exportingProfile, setExportingProfile] = useState(false);
   const [exportProfileDialogOpen, setExportProfileDialogOpen] = useState(false);
@@ -6964,11 +6975,47 @@ function BackupExportSettings() {
       />
       <SettingsSection
         title={localizeUi("settings.sections.backupExport.title")}
-        help={localizeUi("settings.transfer.fullBackup.help")}
         icon={<Download size="0.875rem" />}
         {...getSettingsSectionAnchorProps("backup-export")}
       >
         <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={handleCreateBackup}
+            disabled={creatingBackup}
+            className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+          >
+            {creatingBackup ? (
+              <>
+                <Spinner size="sm" />
+                {localizeUi("ui.panels.advancedsettings.creatingBackup")}
+              </>
+            ) : (
+              <>
+                <Download size="0.8125rem" />
+                {localizeUi("ui.panels.advancedsettings.downloadBackup")}
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setExportProfileDialogOpen(true)}
+            disabled={exportingProfile}
+            className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+          >
+            {exportingProfile ? (
+              <>
+                <Spinner size="sm" />
+                {localizeUi("ui.panels.advancedsettings.exporting")}
+              </>
+            ) : (
+              <>
+                <Upload size="0.8125rem" />
+                {localizeUi("settings.transfer.exportProfile.title")}
+              </>
+            )}
+          </button>
+          <ProfileImportSettings />
           {automaticBackupQuery.data && (
             <div className="rounded-lg border border-[var(--border)]/70 bg-[var(--secondary)]/35 p-2.5">
               <ToggleSetting
@@ -7038,42 +7085,6 @@ function BackupExportSettings() {
               </div>
             </div>
           )}
-          <button
-            type="button"
-            onClick={handleCreateBackup}
-            disabled={creatingBackup}
-            className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
-          >
-            {creatingBackup ? (
-              <>
-                <Spinner size="sm" />
-                {localizeUi("ui.panels.advancedsettings.creatingBackup")}
-              </>
-            ) : (
-              <>
-                <Download size="0.8125rem" />
-                {localizeUi("ui.panels.advancedsettings.downloadBackup")}
-              </>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => setExportProfileDialogOpen(true)}
-            disabled={exportingProfile}
-            className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
-          >
-            {exportingProfile ? (
-              <>
-                <Spinner size="sm" />
-                {localizeUi("ui.panels.advancedsettings.exporting")}
-              </>
-            ) : (
-              <>
-                <Upload size="0.8125rem" />
-                {localizeUi("settings.transfer.exportProfile.title")}
-              </>
-            )}
-          </button>
           {backups && backups.length > 0 && (
             <div className="flex flex-col gap-1 mt-1">
               <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
@@ -7224,8 +7235,6 @@ function AdvancedSettings() {
   const setShowHistoryTrimNotice = useUIStore((s) => s.setShowHistoryTrimNotice);
   const showCharactersInPersonaPickers = useUIStore((s) => s.showCharactersInPersonaPickers);
   const setShowCharactersInPersonaPickers = useUIStore((s) => s.setShowCharactersInPersonaPickers);
-  const guideGenerations = useUIStore((s) => s.guideGenerations);
-  const setGuideGenerations = useUIStore((s) => s.setGuideGenerations);
   const includeReasoningInExports = useUIStore((s) => s.includeReasoningInExports);
   const setIncludeReasoningInExports = useUIStore((s) => s.setIncludeReasoningInExports);
   const includePrivateNotesInExports = useUIStore((s) => s.includePrivateNotesInExports);
@@ -8016,13 +8025,6 @@ function AdvancedSettings() {
             checked={showHistoryTrimNotice}
             onChange={setShowHistoryTrimNotice}
             help={localizeUi("settings.controls.showHistoryTrimNotice.help")}
-          />
-          <ToggleSetting
-            anchorId={getSettingsControlAnchorId("guide-generations")}
-            label={localizeUi("settings.controls.guideGenerations.label")}
-            checked={guideGenerations}
-            onChange={setGuideGenerations}
-            help={localizeUi("settings.controls.guideGenerations.help")}
           />
           <ToggleSetting
             anchorId={getSettingsControlAnchorId("include-reasoning-in-exports")}

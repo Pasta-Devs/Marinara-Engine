@@ -1619,7 +1619,7 @@ assert.ok(!("mariDetailId" in mariSession));
     {
       path: "docs/FAQ.md",
       heading: "Export a chat",
-      excerpt: "Use Settings > Backup & Export.",
+      excerpt: "Use Settings > Backup & Restore.",
       startLine: 4,
       score: 80,
     },
@@ -1679,7 +1679,7 @@ assert.ok(!("mariDetailId" in mariSession));
   // labels and lists real section labels - no ids, no descriptions, no aliases -
   // so it stays small and only ever names things the user can actually see.
   assert.ok(QUICK_ANSWER_SETTINGS_LABELS.includes("General:"), "a real tab label heads its group");
-  assert.ok(QUICK_ANSWER_SETTINGS_LABELS.includes("Backup & Export"), "a real section label is present");
+  assert.ok(QUICK_ANSWER_SETTINGS_LABELS.includes("Backup & Restore"), "a real section label is present");
   assert.ok(
     !QUICK_ANSWER_SETTINGS_LABELS.includes("backup-export"),
     "the internal section id does not leak into the prompt",

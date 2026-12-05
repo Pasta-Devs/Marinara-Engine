@@ -28,6 +28,7 @@ test.beforeEach(async ({ page }) => {
 test("Moved settings retain their controls and old section destinations", async ({ page }) => {
   expect(SETTINGS_SECTION_BY_ID.get("text-rules")?.id).toBe("text-scale");
   expect(SETTINGS_SECTION_BY_ID.get("game-playback")?.id).toBe("game-presentation");
+  expect(SETTINGS_SECTION_BY_ID.get("profile-marinara")?.id).toBe("backup-export");
   await page.goto("/");
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.getByRole("tab", { name: "General", exact: true }).click();
@@ -42,6 +43,8 @@ test("Moved settings retain their controls and old section destinations", async 
   for (const [query, section, control] of [
     ["Quote style", "text-scale", "quote-style"],
     ["Game auto-play segment delay", "game-presentation", "game-auto-play-delay"],
+    ["Import Profile", "backup-export", ""],
+    ["Use drafts to guide replies", "input-editing", "guide-generations"],
     ["Automatic backups", "backup-export", ""],
     ["Optimize avatar storage", "storage-optimization", "avatar-storage-optimization"],
   ] as const) {

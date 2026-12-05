@@ -74,7 +74,6 @@ export function SettingsTopic({
 export function SettingsSection({
   title,
   description,
-  help,
   icon,
   headerAction,
   anchorId,
@@ -85,7 +84,6 @@ export function SettingsSection({
 }: {
   title: string;
   description?: ReactNode;
-  help?: string;
   icon?: ReactNode;
   headerAction?: ReactNode;
   anchorId?: string;
@@ -99,7 +97,7 @@ export function SettingsSection({
   const hidden = useSettingsTopicHidden(anchorId);
   const focused = useContext(SettingsFocusContext);
   const repeatedTitle = !!focused && anchorId === `settings-section-${focused}`;
-  const showHeader = !repeatedTitle || !!(localizedDescription || help || headerAction);
+  const showHeader = !repeatedTitle || !!(localizedDescription || headerAction);
 
   return (
     <section
@@ -124,22 +122,21 @@ export function SettingsSection({
             </span>
           )}
           <div className="min-w-0 flex-1">
-            {(!repeatedTitle || help) && (
+            {!repeatedTitle && (
               <div
                 className={cn(
                   "inline-flex items-center gap-1 text-[0.6875rem] font-semibold uppercase tracking-wide",
                   tone === "danger" ? "text-[var(--destructive)]" : "text-[var(--marinara-chat-chrome-panel-title)]",
                 )}
               >
-                {!repeatedTitle && localize(title)}
-                {help && <HelpTooltip text={localize(help)} />}
+                {localize(title)}
               </div>
             )}
             {localizedDescription && (
               <div
                 className={cn(
                   "text-[0.625rem] leading-relaxed text-[var(--marinara-chat-chrome-panel-muted)]",
-                  (!repeatedTitle || help) && "mt-1",
+                  !repeatedTitle && "mt-1",
                 )}
               >
                 {localizedDescription}

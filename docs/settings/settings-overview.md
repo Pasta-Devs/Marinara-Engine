@@ -17,7 +17,7 @@ The panel has six tabs. Choose a topic within a tab, or select **All settings** 
 | Change the theme or colors | **Settings → Appearance → App Style**            |
 | Set a notification sound   | **Settings → General → Notifications**           |
 | Add quick replies          | **Settings → General → Input & Editing**         |
-| Make a backup              | **Settings → Data → Backup & Export**            |
+| Make a backup              | **Settings → Data → Backup & Restore**            |
 | Delete my data             | **Settings → Advanced → Danger Zone**            |
 | Update Marinara            | **Settings → Advanced → Updates**                |
 
@@ -27,7 +27,7 @@ The panel has six tabs. Choose a topic within a tab, or select **All settings** 
 - **Appearance**: ten topics covering app style, themes, text, each chat mode and backgrounds. See [Appearance Settings](../appearance/appearance-settings.md).
 - **Images & Video**: **Overall Generations**, **Image Generation**, **Video Generation** and **Prompt Overrides**. These controls are available without Illustrator installed.
 - **Addons**: **Revision history** and **Personal Extensions**, with **External Extensions** when unlocked. See [Personal Extensions](../extending/personal-extensions.md).
-- **Data**: **Profile & Marinara**, **SillyTavern Import**, **Game Assets**, **Backup & Export** and **Storage Optimization**. See [Backup and Restore](../data/backup-and-restore.md).
+- **Data**: **Backup & Restore**, **Game Assets**, **SillyTavern Import**, and **Storage Optimization**. See [Backup and Restore](../data/backup-and-restore.md).
 - **Advanced**: access, updates, diagnostics, timeouts, parameters, message tools and data deletion. See [The Advanced tab](#the-advanced-tab).
 
 ### Float a panel beside your work (computer)
@@ -137,6 +137,7 @@ Settings in **Settings → General → Input & Editing**:
 | Setting                              | What it does                                                                                                            |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
 | **Send on Enter**                    | Picks which modes send when you press Enter.                                                                            |
+| **Use drafts to guide replies** | Uses your draft as direction when you regenerate or request a character reply. |
 | **Keep guidance after regenerating** | Leaves your direction in the message box after a guided regenerate. On by default.                                      |
 | **Add CYOA choices to draft**        | Puts a clicked choice in your message box so you can edit it first.                                                     |
 | **Quick replies**                    | Adds draft actions beside the Send button. See [Guided Generation and Impersonate](../chats/guided-and-impersonate.md). |
@@ -179,7 +180,6 @@ With this off, an image from another website in a message, greeting or card prev
 | **Features**        | [Feature Switches](../configuration/features.md)                   |
 | **Updates**         | [Upgrading Marinara Engine](../UPGRADING.md)                       |
 | **Message Tools**   | [Message Tools](#message-tools)                                    |
-| **Backup & Export** | [Backing Up and Restoring Marinara](../data/backup-and-restore.md) |
 | **Danger Zone**     | [Clearing or Resetting Your Data](../data/clearing-data.md)        |
 
 ### Message Tools
@@ -195,7 +195,6 @@ These switches are in **Settings → Advanced → Message Tools**. All are off b
 | **Show context usage**                  | Shows how full the context window was on the last measured request, in the connection switchers and Game chat settings.                                                                                                                                                                                                                                                                                                                           |
 | **Show message numbers**                | Shows a number on each message.                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | **Show "older messages not sent" note** | Shows a note under the newest reply when older messages did not fit the prompt. A cut-off or empty reply still shows its own note.                                                                                                                                                                                                                                                                                                                |
-| **Guide swipes/regens with chat input** | Uses your draft as direction when you regenerate.                                                                                                                                                                                                                                                                                                                                                                                                 |
 | **Include reasoning in exports**        | Adds the model's hidden thinking to chat exports.                                                                                                                                                                                                                                                                                                                                                                                                 |
 | **Include private notes in exports**    | Adds your private message notes to JSONL and text exports. Keep it off when you share a transcript.                                                                                                                                                                                                                                                                                                                                               |
 | **Debug mode**                          | Logs model payloads in the server console for support.                                                                                                                                                                                                                                                                                                                                                                                            |

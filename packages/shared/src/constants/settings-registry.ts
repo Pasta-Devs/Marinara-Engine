@@ -178,6 +178,24 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     aliases: ["video", "clip", "duration", "conversation call", "animated", "scene"],
   },
   {
+    id: "backup-export",
+    tab: "import",
+    label: "Backup & Restore",
+    description: "Download backups, export profiles, or restore Marinara data.",
+    aliases: [
+      "backup & export",
+      "profile & marinara",
+      "download backup",
+      "export profile",
+      "import profile",
+      "archive",
+      "automatic",
+      "scheduled",
+      "json",
+      "zip",
+    ],
+  },
+  {
     id: "game-assets",
     tab: "import",
     label: "Game Assets",
@@ -302,13 +320,6 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     aliases: ["extensions", "addons", "local code", "browser", "server", "professor mari"],
   },
   {
-    id: "profile-marinara",
-    tab: "import",
-    label: "Profile & Marinara",
-    description: "Restore full profiles or import individual Marinara files.",
-    aliases: ["profile", "import", "restore", "marinara", "json", "zip"],
-  },
-  {
     id: "sillytavern-import",
     tab: "import",
     label: "SillyTavern Import",
@@ -379,13 +390,6 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     aliases: ["messages", "tools", "repair", "cleanup"],
   },
   {
-    id: "backup-export",
-    tab: "import",
-    label: "Backup & Export",
-    description: "Backups and manual export tools.",
-    aliases: ["backup", "export", "download", "archive", "automatic", "scheduled"],
-  },
-  {
     id: "storage-optimization",
     tab: "import",
     label: "Storage Optimization",
@@ -410,3 +414,4 @@ export const SETTINGS_SECTION_BY_ID = new Map<string, SettingsSectionMeta>(
 // Older navigation requests still land on the topic that owns these controls.
 SETTINGS_SECTION_BY_ID.set("text-rules", SETTINGS_SECTION_BY_ID.get("text-scale")!);
 SETTINGS_SECTION_BY_ID.set("game-playback", SETTINGS_SECTION_BY_ID.get("game-presentation")!);
+SETTINGS_SECTION_BY_ID.set("profile-marinara", SETTINGS_SECTION_BY_ID.get("backup-export")!);

@@ -18,7 +18,7 @@ Make a backup before any large jump, and always before you might go back to an o
 
 1. Open **Settings**.
 2. Go to the **Data** tab.
-3. Find the **Backup & Export** section.
+3. Find the **Backup & Restore** section.
 4. Click **Download Backup**.
 5. Save the `.zip` file somewhere safe.
 

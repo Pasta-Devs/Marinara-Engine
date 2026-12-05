@@ -630,6 +630,16 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     kind: "Button group",
   },
   {
+    id: "guide-generations",
+    sectionId: "input-editing",
+    labelKey: "settings.controls.guideGenerations.label",
+    label: "Use drafts to guide replies",
+    description: "Uses your unsent draft when you regenerate or request a character reply.",
+    descriptionKey: "settings.search.guideGenerations.description",
+    aliases: ["Guide swipes/regens with chat input", "guided", "regenerate", "swipes"],
+    kind: "Toggle",
+  },
+  {
     id: "keep-guidance-after-regenerating",
     sectionId: "input-editing",
     labelKey: "settings.controls.keepGuidanceAfterRegenerate.label",
@@ -1851,16 +1861,6 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
       "long chat",
       "warning",
     ],
-    kind: "Toggle",
-  },
-  {
-    id: "guide-generations",
-    sectionId: "message-tools",
-    labelKey: "settings.controls.guideGenerations.label",
-    label: "Use drafts to guide replies",
-    description: "Uses your unsent draft when you regenerate or request a character reply.",
-    descriptionKey: "settings.search.guideGenerations.description",
-    aliases: ["Guide swipes/regens with chat input", "guided", "regenerate", "swipes"],
     kind: "Toggle",
   },
   {

@@ -13912,7 +13912,7 @@ test("Storyboard Agent settings stay organized and contained at phone widths", a
   }
 });
 
-test("Backup & Export identifies the automatic backup location", async ({ page }) => {
+test("Backup & Restore identifies the automatic backup location", async ({ page }) => {
   await page.goto("/");
   await clickTopbarPanel(page, "settings");
   await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("automatic backups");
