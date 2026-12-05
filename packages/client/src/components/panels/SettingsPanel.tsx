@@ -4362,7 +4362,6 @@ function AppearanceSettings() {
       >
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-medium">{localizeUi("ui.panels.appearancesettings.chatBackground")}</span>
             <label
               id={getSettingsControlAnchorId("background-blur")}
               className="flex flex-col gap-1 rounded-lg bg-[var(--secondary)]/45 p-3 ring-1 ring-[var(--border)]/70 scroll-mt-3"

@@ -20,7 +20,7 @@ To use your own image, import it first (see [Import a background](#import-a-back
 2. Select **Appearance**.
 3. Select **Backgrounds**.
 
-It has the **Chat Background** picker, the **Background Blur** slider, and the **Chat List Backgrounds** control (see [Appearance Settings](appearance-settings.md)).
+It has the **Choose from library** button, the **Background Blur** slider, and the **Chat List Backgrounds** control (see [Appearance Settings](appearance-settings.md)).
 
 The picker shows a preview of the current background, or **Default background** when none is chosen. Under it, up to three **Recent** backgrounds are one tap away. Click **Choose from library** to open the **Background library** window.
 
@@ -124,7 +124,7 @@ At 0 it reads **Off**, and backgrounds stay sharp. The default is 0.
 
 | Setting | Saved |
 | --- | --- |
-| The **Chat Background** for a chat | With that chat on the server. It follows the chat to any device. |
+| The background image you choose for a chat | With that chat on the server. It follows the chat to any device. |
 | Folders and their assignments | On the server, with the library. |
 | The default Roleplay background and **Background Blur** | Per device. They do not sync between browsers or devices. |
 
