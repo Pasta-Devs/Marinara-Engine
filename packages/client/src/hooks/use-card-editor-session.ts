@@ -58,6 +58,8 @@ export function useCardEditorSession(options: {
   const draftRef = useRef<CardDraft | null>(null);
   const baseRef = useRef<CardDraft | null>(null);
   const loadedIdRef = useRef<string | null>(null);
+  /** Bumped on every open and close: a conflict toast from an earlier open of the same card can't act. */
+  const openRef = useRef(0);
   /** Per-field edit counters: which edits a save carried, never whether a field is dirty. */
   const versionsRef = useRef(new Map<CardFieldKey, number>());
   /** The save in flight: the fields it sent and at which edit. */
@@ -93,12 +95,14 @@ export function useCardEditorSession(options: {
       // The fields a running save sent are adopted or preserved, never conflicts: what is left is someone else's.
       if (merged.conflicts.length === 0) return;
       const conflicts = merged.conflicts;
-      const loadedId = loadedIdRef.current;
+      const open = openRef.current;
       onConflictRef.current?.(conflicts, () => {
-        // The toast can outlive a switch to another card.
-        if (!loadedId || loadedIdRef.current !== loadedId) return;
+        // The toast can outlive a switch to another card, or a reopen of this one.
+        if (openRef.current !== open) return;
         let next = draftRef.current;
         if (!next) return;
+        // The user's choice: a running save's answer must not replace it.
+        for (const key of conflicts) versionsRef.current.set(key, (versionsRef.current.get(key) ?? 0) + 1);
         // A later refetch may have moved on since the toast: the base holds the newest copy.
         const latest = baseRef.current ?? server;
         for (const key of conflicts) next = withCardFieldValue(next, key, cardFieldValue(latest, key));
@@ -116,6 +120,7 @@ export function useCardEditorSession(options: {
     const server = cardDraftOfRow(row);
     if (loadedIdRef.current !== row.id) {
       loadedIdRef.current = row.id;
+      openRef.current += 1;
       versionsRef.current.clear();
       pendingRef.current = null;
       commit(server, server);
@@ -127,7 +132,9 @@ export function useCardEditorSession(options: {
   // A switch drops the previous card at once: until the next row loads, nothing can save its diff to the new id.
   useLayoutEffect(() => {
     const versions = versionsRef.current;
+    const opens = openRef;
     return () => {
+      opens.current += 1;
       loadedIdRef.current = null;
       pendingRef.current = null;
       versions.clear();

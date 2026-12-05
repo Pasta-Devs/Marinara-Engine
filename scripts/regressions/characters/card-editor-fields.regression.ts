@@ -129,6 +129,20 @@ const edit = (draft: CardDraft, update: (data: CharacterData) => CharacterData):
   assert.ok(typedOn.adopt.has("data.summary"));
 }
 
+// ── Typed back to the old value during a save (A → B saved, back to A): the answer B doesn't replace it ──
+// (ported from the removed persona-editor-transitions case)
+{
+  const base = card({ description: "A" });
+  const sent = edit(base, (data) => ({ ...data, description: "B" }));
+  const submitted = new Map([["data.description", 1]]);
+  const typedBack = edit(sent, (data) => ({ ...data, description: "A" }));
+  const versions = new Map([["data.description", 2]]);
+  const answer = card({ description: "B" });
+  const merged = mergeServerCard(typedBack, base, answer, savedFieldMerge(submitted, versions, true));
+  assert.equal(merged.draft.data.description, "A", "the later edit stays");
+  assert.deepEqual(changedCardFields(merged.draft, answer), ["data.description"], "and is unsaved against B");
+}
+
 // ── Edit versions: a draft update touches only the fields it changed ──
 {
   const base = card({ description: "Old.", extensions: { backstory: "Long." } });

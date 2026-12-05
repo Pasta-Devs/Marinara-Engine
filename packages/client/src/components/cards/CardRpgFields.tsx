@@ -188,7 +188,11 @@ export function CardRpgFields({
               <input
                 type="number"
                 value={pool.max}
-                onChange={(e) => updatePool(i, { max: Math.max(1, parseInt(e.target.value) || 1) })}
+                onChange={(e) => {
+                  const max = Math.max(1, parseInt(e.target.value) || 1);
+                  // The card route refuses a value above the maximum.
+                  updatePool(i, pool.value > max ? { max, value: max } : { max });
+                }}
                 className="w-full rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-center text-xs"
                 min={1}
                 aria-label={labels.poolAria.max(pool.name || labels.poolFallback)}

@@ -8,7 +8,7 @@ import { appendNewTags, CardTagsField } from "../cards/CardTagsField";
 import { ClassicCardSection } from "../overhaul/ClassicCardSection";
 import { cardDraftOfRow, useCardEditorSession, type CardEditorRow } from "../../hooks/use-card-editor-session";
 import { useCardWriteLock } from "../../hooks/use-card-write-lock";
-import type { CardDraft } from "../cards/card-editor-fields";
+import { cardFieldValuesEqual, type CardDraft } from "../cards/card-editor-fields";
 import { personaFormFromPersona, personaOfCard, withPersonaField, type PersonaFormData } from "./persona-card-view";
 import { CardEditor } from "../cards/CardEditor";
 import { CardFieldsTab, type CardFieldsTabField } from "../cards/CardFieldsTab";
@@ -375,6 +375,20 @@ export function PersonaEditor() {
     [adoptServerWrite],
   );
 
+  // A new picture from anywhere (another tab, Prof. Mari, a gallery): a crop framed for the old one doesn't fit it, so
+  // the stored crop comes in with the new path, unsaved crop edit or not. The same picture keeps an unsaved crop.
+  const seenAvatarRef = useRef<{ id: string; path: string | null } | null>(null);
+  const storedAvatarCrop = rawCard?.id === personaId ? cardDraftOfRow(rawCard)?.data.extensions?.avatarCrop : undefined;
+  const followAvatarPath = useEffectEvent((path: string | null) => {
+    if (!personaId || rawCard?.id !== personaId) return;
+    const seen = seenAvatarRef.current;
+    seenAvatarRef.current = { id: personaId, path };
+    if (seen?.id === personaId && seen.path !== path) mirrorAvatarCrop(storedAvatarCrop);
+  });
+  useEffect(() => {
+    followAvatarPath(loadedAvatarPath);
+  }, [personaId, loadedAvatarPath]);
+
   // Forced teardown (unmount, or a Persona switch that never re-hydrates) drops the
   // local identity so an in-flight completion can still update shared caches through
   // the hooks but can no longer write this editor's state.
@@ -504,6 +518,7 @@ export function PersonaEditor() {
 
       // The server drops the crop framed for the old picture; so does the editor, at once.
       const previousCrop = cardDraftRef.current?.data.extensions?.avatarCrop;
+      const storedCrop = card.baseRef.current?.data.extensions?.avatarCrop;
       setAvatarPreview(avatar);
       mirrorAvatarCrop(undefined);
 
@@ -514,12 +529,16 @@ export function PersonaEditor() {
       } catch (error) {
         if (stillCurrent()) {
           setAvatarPreview(previousAvatarPreview);
-          if (previousCrop !== undefined) mirrorAvatarCrop(previousCrop);
+          // The stored crop is the loaded one again; an unsaved crop edit stays unsaved.
+          mirrorAvatarCrop(storedCrop);
+          if (!cardFieldValuesEqual(storedCrop, previousCrop)) {
+            editCard((data) => withPersonaField(data, "avatarCrop", previousCrop ?? null));
+          }
         }
         throw error;
       }
     },
-    [cardDraftRef, mirrorAvatarCrop, isCurrentEditorSession, mutationTokenRef, uploadAvatar],
+    [card.baseRef, cardDraftRef, editCard, mirrorAvatarCrop, isCurrentEditorSession, mutationTokenRef, uploadAvatar],
   );
 
   const handleAvatarRemove = useCallback(async () => {

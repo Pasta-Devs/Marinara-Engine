@@ -191,7 +191,7 @@ import {
   PROFESSOR_MARI_ID,
 } from "@marinara-engine/shared";
 import { parseTrackerCardColorConfig } from "../../lib/tracker-card-colors";
-import { trackerWithStatIcons } from "../cards/card-editor-fields";
+import { cardFieldValuesEqual, trackerWithStatIcons } from "../cards/card-editor-fields";
 import {
   getStatNameOccurrence,
   remapStatIconAssignments,
@@ -497,7 +497,12 @@ export function CharacterEditor() {
   }, [characterId, loadedAvatarPath]);
   // A stats pool name commits on blur; while it is being typed it still counts as an unsaved edit.
   const [stagedInput, setStagedInput] = useState(false);
-  const markStagedInput = useCallback(() => setStagedInput(true), []);
+  // Counts staged input, so a save clears the flag only when nothing was typed into a staged input meanwhile.
+  const stagedEpochRef = useRef(0);
+  const markStagedInput = useCallback(() => {
+    stagedEpochRef.current += 1;
+    setStagedInput(true);
+  }, []);
   // A switch starts clean, and the pool name's blur commit takes over from the flag (a refetch of other fields doesn't).
   const committedRpgStats = session.draft?.data.extensions?.rpgStats;
   useEffect(() => {
@@ -618,6 +623,15 @@ export function CharacterEditor() {
     [adoptServerWrite],
   );
 
+  // A failed avatar replacement: the stored crop is the loaded one again, an unsaved crop edit stays unsaved.
+  const restoreAvatarCrops = useCallback(
+    (stored: unknown, drafted: unknown) => {
+      mirrorAvatarCrop(stored);
+      if (!cardFieldValuesEqual(stored, drafted)) setExtensionValue("avatarCrop", drafted);
+    },
+    [mirrorAvatarCrop, setExtensionValue],
+  );
+
   // Embedding a lorebook into the card mutates the character server-side
   // (data.character_book + the embeddedLorebook pointer). Mirror that mutation
   // in local formData immediately. Besides preserving dirty edits, this lets
@@ -709,11 +723,12 @@ export function CharacterEditor() {
               ),
             }
           : null;
-      if (!isDirty()) return "clean";
-      // Wait for the whole save run (it releases the write lock), not only the PATCH.
+      // Wait for the whole save run (it releases the write lock), not only the PATCH. A draft typed back to the old
+      // value during the save is clean only against the old card: what counts is the card after the save.
       const pending = saveRunRef.current ?? pendingSave.current;
-      const previous = pending && (await pending);
-      if (previous !== "failed" && (isDirty() ? await latestSave.current?.() : previous === "saved")) {
+      if (!pending && !isDirty()) return "clean";
+      const previous = pending ? await pending : undefined;
+      if (previous !== "failed" && (isDirty() ? await latestSave.current?.() : true)) {
         return "saved";
       }
       if (takenOver) takenOverRef.current = null;
@@ -896,6 +911,7 @@ export function CharacterEditor() {
     }
     const writeToken = beginWrite("save");
     if (!writeToken) return "failed";
+    const stagedAt = stagedEpochRef.current;
     // The run settles only after the lock is released, so a Keep or pre-send that waits on it can save again.
     const run = (async () => {
       try {
@@ -927,7 +943,7 @@ export function CharacterEditor() {
     } finally {
       if (saveRunRef.current === run) saveRunRef.current = null;
     }
-    if (outcome === "saved") setStagedInput(false);
+    if (outcome === "saved" && stagedEpochRef.current === stagedAt) setStagedInput(false);
     return outcome;
   };
 
@@ -1035,7 +1051,8 @@ export function CharacterEditor() {
     latestAvatarUploadRef.current = { token: uploadToken, characterId: uploadCharacterId };
     const fallbackAvatarPreview = avatarPreview;
     const fallbackAvatarCrop = formData?.extensions.avatarCrop;
-    const shouldClearAvatarCrop = fallbackAvatarCrop !== undefined;
+    const storedAvatarCrop = session.baseRef.current?.data.extensions?.avatarCrop;
+    const shouldClearAvatarCrop = fallbackAvatarCrop !== undefined || storedAvatarCrop !== undefined;
 
     const reader = new FileReader();
     reader.onload = async () => {
@@ -1052,7 +1069,7 @@ export function CharacterEditor() {
       } catch {
         if (!isCurrentAvatarUpload(uploadToken, uploadCharacterId)) return;
         setAvatarPreview(fallbackAvatarPreview);
-        if (shouldClearAvatarCrop) mirrorAvatarCrop(fallbackAvatarCrop);
+        if (shouldClearAvatarCrop) restoreAvatarCrops(storedAvatarCrop, fallbackAvatarCrop);
       } finally {
         finishAvatarUpload(uploadToken, uploadCharacterId);
       }
@@ -1084,7 +1101,8 @@ export function CharacterEditor() {
       latestAvatarUploadRef.current = { token: uploadToken, characterId: uploadCharacterId };
       const fallbackAvatarPreview = avatarPreview;
       const fallbackAvatarCrop = formData?.extensions.avatarCrop;
-      const shouldClearAvatarCrop = fallbackAvatarCrop !== undefined;
+      const storedAvatarCrop = session.baseRef.current?.data.extensions?.avatarCrop;
+      const shouldClearAvatarCrop = fallbackAvatarCrop !== undefined || storedAvatarCrop !== undefined;
 
       setAvatarPreview(avatarDataUrl);
       if (shouldClearAvatarCrop) mirrorAvatarCrop(undefined);
@@ -1107,7 +1125,7 @@ export function CharacterEditor() {
       } catch (error) {
         if (isCurrentAvatarUpload(uploadToken, uploadCharacterId)) {
           setAvatarPreview(fallbackAvatarPreview);
-          if (shouldClearAvatarCrop) mirrorAvatarCrop(fallbackAvatarCrop);
+          if (shouldClearAvatarCrop) restoreAvatarCrops(storedAvatarCrop, fallbackAvatarCrop);
         }
         throw error;
       } finally {
@@ -1122,7 +1140,9 @@ export function CharacterEditor() {
       formData?.extensions.avatarCrop,
       isCurrentAvatarUpload,
       mirrorAvatarCrop,
+      restoreAvatarCrops,
       saving,
+      session.baseRef,
       uploadAvatar,
       localizeUi,
       applyGalleryAvatar,
