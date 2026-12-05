@@ -62,15 +62,18 @@ assert.match(
   cardSpritesSource,
   /className="grid grid-cols-2 items-stretch gap-2 md:flex md:flex-wrap md:items-center"/u,
 );
-assert.match(
-  characterEditorSource,
-  /<SettingsSwitch\s+checked=\{formData\.extensions\.versioningEnabled !== false\}/u,
-  "Character versioning must use the shared aligned settings switch",
+// Both editors render the one details section (cards/CardDetailsSection.tsx), so versioning shares its switch.
+const cardDetailsSource = readFileSync(
+  new URL("../../../packages/client/src/components/cards/CardDetailsSection.tsx", import.meta.url),
+  "utf8",
 );
+for (const editorSource of [characterEditorSource, personaEditorSource]) {
+  assert.match(editorSource, /<CardDetailsSection\b/u);
+}
 assert.match(
-  personaEditorSource,
-  /<SettingsSwitch\s+checked=\{formData\.versioningEnabled\}/u,
-  "Persona versioning must use the shared aligned settings switch",
+  cardDetailsSource,
+  /<SettingsSwitch\s+checked=\{versioningEnabled\}/u,
+  "Versioning must use the shared aligned settings switch",
 );
 assert.equal(
   cardEditorSource.match(/className="pointer-events-none h-full w-full object-cover"/gu)?.length,

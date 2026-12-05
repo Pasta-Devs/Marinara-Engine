@@ -16,6 +16,7 @@ import { useWardrobeSpriteJumps, type CardWardrobeJumps } from "../cards/use-war
 import { CardRpgFields, DEFAULT_RPG_STATS } from "../cards/CardRpgFields";
 import { CardColorsSection } from "../cards/CardColorsSection";
 import { CardConvoSection } from "../cards/CardConvoSection";
+import { CardDetailsSection } from "../cards/CardDetailsSection";
 import { CardIdentityFields } from "../cards/CardIdentityFields";
 import { CardPictureBand } from "../cards/CardPictureBand";
 import { NameAliasesSection } from "../ui/NameAliasesSection";
@@ -66,15 +67,13 @@ import {
 } from "lucide-react";
 import { estimatePersonaTokens } from "@marinara-engine/shared";
 import { cardFromPersona, defaultPersonaBars, independentCardFields } from "@marinara-engine/shared";
-import { cn, copyToClipboard, generateClientId, getAvatarCropStyle } from "../../lib/utils";
+import { cn, generateClientId, getAvatarCropStyle } from "../../lib/utils";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { dataImageUrlToFile } from "../../lib/data-image-file";
-import { HelpTooltip } from "../ui/HelpTooltip";
 import type { ContextMenuItem } from "../ui/ContextMenu";
 import { RulesetSheetsSection } from "../rulesets/RulesetSheetsSection";
 import { PersonaCombatIconSection } from "../characters/GameModeIconSection";
 import { StatIconPicker } from "../ui/StatIconPicker";
-import { MacroTextarea } from "../ui/MacroTextarea";
 import { api, formatFirstApiValidationIssue } from "../../lib/api-client";
 import { EntityAvatarLightbox } from "../ui/EntityAvatarLightbox";
 import { usePrepareAvatarEdit, type EntityEditableImage } from "../../hooks/use-entity-image-edit";
@@ -94,7 +93,7 @@ import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatD
 import { requestProfessorMariOpen } from "../../lib/professor-mari-open";
 import { formFieldValue } from "../../lib/mari-editor-fields";
 import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mari-editor-fields";
-import { MariFieldReview, MariFieldReviewProvider, useMariFieldReview } from "../characters/MariFieldReview";
+import { MariFieldReviewProvider, useMariFieldReview } from "../characters/MariFieldReview";
 import { useEditorSections } from "../../hooks/use-editor-sections";
 import { useEditorLeaveSave } from "../../hooks/use-editor-leave-save";
 import { useEditorSaveState } from "../../hooks/use-editor-save-state";
@@ -406,6 +405,22 @@ export function PersonaEditor() {
       else editCard((data) => withPersonaField(data, key, nextValue));
     },
     [editCard, editComment, formatQuotes],
+  );
+
+  // Writes to the card's own paths, as the character editor's setters do. Extensions keep the persona's write rules.
+  const updateCardField = useCallback(
+    <K extends keyof CharacterData>(key: K, value: CharacterData[K]) => {
+      const next = PERSONA_QUOTE_FIELD_KEYS.has(String(key)) && typeof value === "string" ? formatQuotes(value) : value;
+      editCard((data) => ({ ...data, [key]: next }));
+    },
+    [editCard, formatQuotes],
+  );
+  const updateCardExtension = useCallback(
+    (key: string, value: unknown) => {
+      const next = PERSONA_QUOTE_FIELD_KEYS.has(key) && typeof value === "string" ? formatQuotes(value) : value;
+      editCard((data) => withPersonaField(data, key, next));
+    },
+    [editCard, formatQuotes],
   );
 
   const handleGeneratedCharacterSheet = useCallback(
@@ -1278,12 +1293,26 @@ export function PersonaEditor() {
           />
         </section>
         <section data-editor-section="details">
-          <PersonaDetailsTab
-            personaId={personaId}
-            formData={formData}
-            updateField={updateField}
-            avatarPreview={avatarPreview}
-            hasUnsavedChanges={dirty}
+          <CardDetailsSection
+            library="persona"
+            cardId={personaId}
+            data={card.draft.data}
+            updateField={updateCardField}
+            updateExtension={updateCardExtension}
+            history={
+              <CardVersionHistoryPanel
+                library="persona"
+                cardId={personaId}
+                cardName={formData.name}
+                currentData={buildCurrentPersonaSnapshot(formData)}
+                currentVersionLabel={formData.personaVersion}
+                currentComment={formData.comment}
+                currentAvatarPath={avatarPreview}
+                hasUnsavedChanges={dirty}
+                compareFields={PERSONA_VERSION_COMPARE_FIELDS}
+                formatField={(data, key) => formatPersonaVersionValue(data, key as keyof PersonaCardSnapshot)}
+              />
+            }
           />
         </section>
       </CardEditor>
@@ -1640,120 +1669,6 @@ function PersonaMetadataTab({
           removeAllTags={removeAllTags}
         />
       </div>
-    </div>
-  );
-}
-
-function PersonaDetailsTab({
-  personaId,
-  formData,
-  updateField,
-  avatarPreview,
-  hasUnsavedChanges,
-}: {
-  personaId: string | null;
-  formData: PersonaFormData;
-  updateField: <K extends keyof PersonaFormData>(key: K, value: PersonaFormData[K]) => void;
-  avatarPreview: string | null;
-  hasUnsavedChanges: boolean;
-}) {
-  const { t: localizeUi } = useUiTranslation();
-
-  return (
-    <div className="mari-editor-grid">
-      <div className="mari-editor-stack">
-        <div className="mari-editor-card">
-          {personaId && (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
-                {localizeUi("ui.personas.personametadatatab.personaId")}
-              </span>
-              <code className="min-w-0 flex-1 break-all rounded-lg bg-[var(--background)] px-2 py-1 text-[0.6875rem] text-[var(--foreground)]">
-                {personaId}
-              </code>
-              <button
-                type="button"
-                onClick={async () => {
-                  const copied = await copyToClipboard(personaId);
-                  if (copied) toast.success(localizeUi("ui.personas.personametadatatab.personaIdCopied"));
-                  else toast.error(localizeUi("ui.personas.personametadatatab.couldNotCopyThePersonaId"));
-                }}
-                className="mari-editor-action inline-flex h-8 px-2 text-[0.6875rem]"
-                title={localizeUi("ui.personas.personametadatatab.copyPersonaId")}
-              >
-                <Copy size="0.75rem" />
-                {localizeUi("lorebook.editor.batch.copy")}
-              </button>
-            </div>
-          )}
-
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-              <span className="mari-editor-label inline-flex items-center gap-1">
-                {localizeUi("ui.personas.personametadatatab.version")}{" "}
-                <HelpTooltip
-                  text={localizeUi(
-                    "ui.personas.personametadatatab.versionNumberForTrackingChangesToThisPersonaDefinition",
-                  )}
-                />
-              </span>
-              <SettingsSwitch
-                checked={formData.versioningEnabled}
-                onChange={(enabled) => {
-                  updateField("versioningEnabled", enabled);
-                  if (enabled && !formData.personaVersion.trim()) {
-                    updateField("personaVersion", "1.0");
-                  }
-                }}
-                label={localizeUi("ui.cardversionhistory.automaticVersioning")}
-                labelPosition="end"
-                title={localizeUi("ui.cardversionhistory.automaticVersioningDescription")}
-                className="min-h-11 gap-2 rounded-md px-1 py-0"
-                labelClassName="text-xs font-medium text-[var(--muted-foreground)]"
-              />
-            </div>
-            <input
-              aria-label={localizeUi("ui.personas.personametadatatab.version")}
-              value={formData.personaVersion}
-              onChange={(e) => updateField("personaVersion", e.target.value)}
-              disabled={!formData.versioningEnabled}
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm outline-none focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20 disabled:cursor-not-allowed disabled:opacity-50"
-              placeholder="1.0"
-            />
-          </div>
-        </div>
-        <div className="mari-editor-card" data-mari-field="creatorNotes">
-          <span className="mari-editor-label inline-flex items-center gap-1">
-            {localizeUi("ui.personas.personametadatatab.creatorNotes")}{" "}
-            <HelpTooltip
-              text={localizeUi("ui.personas.personametadatatab.privateNotesAboutThisPersonaTipsForUseKnown")}
-            />
-          </span>
-          <MariFieldReview field="creatorNotes">
-            <MacroTextarea
-              value={formData.creatorNotes}
-              onChange={(value) => updateField("creatorNotes", value)}
-              rows={4}
-              title={localizeUi("ui.personas.personametadatatab.creatorNotes")}
-              showMarkdownPreview
-              className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
-              placeholder={localizeUi("ui.personas.personametadatatab.notesAboutThisPersonaIntendedUseTipsForBest")}
-            />
-          </MariFieldReview>
-        </div>
-      </div>
-      <CardVersionHistoryPanel
-        library="persona"
-        cardId={personaId}
-        cardName={formData.name}
-        currentData={buildCurrentPersonaSnapshot(formData)}
-        currentVersionLabel={formData.personaVersion}
-        currentComment={formData.comment}
-        currentAvatarPath={avatarPreview}
-        hasUnsavedChanges={hasUnsavedChanges}
-        compareFields={PERSONA_VERSION_COMPARE_FIELDS}
-        formatField={(data, key) => formatPersonaVersionValue(data, key as keyof PersonaCardSnapshot)}
-      />
     </div>
   );
 }

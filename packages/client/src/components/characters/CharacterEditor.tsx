@@ -13,6 +13,7 @@ import { useWardrobeSpriteJumps, type CardWardrobeJumps } from "../cards/use-war
 import { CardRpgFields, DEFAULT_RPG_STATS } from "../cards/CardRpgFields";
 import { CardColorsSection } from "../cards/CardColorsSection";
 import { CardConvoSection } from "../cards/CardConvoSection";
+import { CardDetailsSection } from "../cards/CardDetailsSection";
 import { VariableChip } from "../cards/VariableChip";
 import { CardIdentityFields } from "../cards/CardIdentityFields";
 // ──────────────────────────────────────────────
@@ -89,7 +90,6 @@ import {
   UserPlus,
   Code2,
   RotateCcw,
-  Scissors,
   MessageCircleQuestion,
   MessageCircle,
   Sparkles,
@@ -119,7 +119,7 @@ import {
   splitGreetingHeader,
 } from "../../lib/character-greetings";
 import { GreetingHeaderFields, GreetingListFilter, GreetingRow } from "./CharacterGreetingList";
-import { cn, copyToClipboard, generateClientId, getAvatarCropStyle } from "../../lib/utils";
+import { cn, generateClientId, getAvatarCropStyle } from "../../lib/utils";
 import {
   applyBakedGreetingImages,
   applyDescriptionSplit,
@@ -1804,15 +1804,27 @@ export function CharacterEditor() {
             />
           </section>
           <section data-editor-section="details">
-            <DetailsTab
-              characterId={characterId}
-              formData={formData}
-              characterComment={characterComment}
-              avatarPreview={avatarPreview}
+            <CardDetailsSection
+              library="character"
+              cardId={characterId}
+              data={formData}
               updateField={updateField}
               updateExtension={updateExtension}
-              hasUnsavedChanges={dirty}
               onSplitDescription={() => handleSplitDescription()}
+              history={
+                <CardVersionHistoryPanel
+                  library="character"
+                  cardId={characterId}
+                  cardName={formData.name}
+                  currentData={formData}
+                  currentVersionLabel={formData.character_version}
+                  currentComment={characterComment}
+                  currentAvatarPath={avatarPreview}
+                  hasUnsavedChanges={dirty}
+                  compareFields={VERSION_COMPARE_FIELDS}
+                  formatField={getVersionFieldValue}
+                />
+              }
             />
           </section>
         </CardEditor>
@@ -2748,132 +2760,6 @@ function MetadataTab({
 }
 
 /** Card details: what identifies this card and its versions, and the creator's notes. */
-function DetailsTab({
-  characterId,
-  formData,
-  characterComment,
-  avatarPreview,
-  updateField,
-  updateExtension,
-  hasUnsavedChanges,
-  onSplitDescription,
-}: {
-  characterId: string | null;
-  formData: CharacterData;
-  characterComment: string;
-  avatarPreview: string | null;
-  updateField: <K extends keyof CharacterData>(key: K, value: CharacterData[K]) => void;
-  updateExtension: (key: string, value: unknown) => void;
-  hasUnsavedChanges: boolean;
-  onSplitDescription: () => void;
-}) {
-  const { t: localizeUi } = useUiTranslation();
-  return (
-    <div className="mari-editor-grid">
-      <div className="mari-editor-stack">
-        <div className="mari-editor-card">
-          {characterId && (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
-                {localizeUi("ui.characters.metadatatab.characterId")}
-              </span>
-              <code className="min-w-0 flex-1 break-all rounded-lg bg-[var(--background)] px-2 py-1 text-[0.6875rem] text-[var(--foreground)]">
-                {characterId}
-              </code>
-              <button
-                type="button"
-                onClick={async () => {
-                  const copied = await copyToClipboard(characterId);
-                  if (copied) toast.success(localizeUi("ui.characters.metadatatab.characterIdCopied"));
-                  else toast.error(localizeUi("ui.characters.metadatatab.couldNotCopyTheCharacterId"));
-                }}
-                className="mari-editor-action inline-flex h-8 px-2 text-[0.6875rem]"
-                title={localizeUi("ui.characters.metadatatab.copyCharacterId")}
-              >
-                <Copy size="0.75rem" />
-                {localizeUi("lorebook.editor.batch.copy")}
-              </button>
-            </div>
-          )}
-
-          <div className="space-y-1.5" data-mari-field="character_version">
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-              <span className="mari-editor-label inline-flex items-center gap-1">
-                {localizeUi("ui.characters.metadatatab.version")}{" "}
-                <HelpTooltip
-                  text={localizeUi(
-                    "ui.characters.metadatatab.versionNumberForTrackingChangesToThisCharacterDefinition",
-                  )}
-                />
-              </span>
-              <SettingsSwitch
-                checked={formData.extensions.versioningEnabled !== false}
-                onChange={(enabled) => {
-                  updateExtension("versioningEnabled", enabled);
-                  if (enabled && !formData.character_version.trim()) updateField("character_version", "1.0");
-                }}
-                label={localizeUi("ui.cardversionhistory.automaticVersioning")}
-                labelPosition="end"
-                title={localizeUi("ui.cardversionhistory.automaticVersioningDescription")}
-                className="min-h-11 gap-2 rounded-md px-1 py-0"
-                labelClassName="text-xs font-medium text-[var(--muted-foreground)]"
-              />
-            </div>
-            <MariFieldReview field="character_version">
-              <input
-                value={formData.character_version}
-                onChange={(e) => updateField("character_version", e.target.value)}
-                disabled={formData.extensions.versioningEnabled === false}
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm outline-none focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20 disabled:cursor-not-allowed disabled:opacity-50"
-                placeholder="1.0"
-              />
-            </MariFieldReview>
-            <button
-              type="button"
-              onClick={onSplitDescription}
-              disabled={!formData.description.trim()}
-              title={localizeUi("ui.characters.metadatatab.splitDescriptionHelp")}
-              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-xs font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Scissors size="0.875rem" />
-              {localizeUi("ui.characters.metadatatab.splitDescription")}
-            </button>
-          </div>
-        </div>
-        <div className="mari-editor-card" data-mari-field="creator_notes">
-          <span className="mari-editor-label inline-flex items-center gap-1">
-            {localizeUi("ui.characters.metadatatab.creatorNotes")}{" "}
-            <HelpTooltip text={localizeUi("ui.characters.metadatatab.privateNotesAboutThisCharacterTipsForUseKnown")} />
-          </span>
-          <MariFieldReview field="creator_notes">
-            <MacroTextarea
-              value={formData.creator_notes}
-              onChange={(value) => updateField("creator_notes", value)}
-              rows={4}
-              title={localizeUi("ui.characters.metadatatab.creatorNotes")}
-              showMarkdownPreview
-              selfCharacterId={characterId}
-              className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
-              placeholder={localizeUi("ui.characters.metadatatab.notesAboutThisCharacterIntendedUseTipsForBest")}
-            />
-          </MariFieldReview>
-        </div>
-      </div>
-      <CardVersionHistoryPanel
-        library="character"
-        cardId={characterId}
-        cardName={formData.name}
-        currentData={formData}
-        currentVersionLabel={formData.character_version}
-        currentComment={characterComment}
-        currentAvatarPath={avatarPreview}
-        hasUnsavedChanges={hasUnsavedChanges}
-        compareFields={VERSION_COMPARE_FIELDS}
-        formatField={getVersionFieldValue}
-      />
-    </div>
-  );
-}
 
 const VERSION_COMPARE_FIELDS: Array<{ key: string; label: string; labelKey?: string }> = [
   { key: "name", label: "Name" },
