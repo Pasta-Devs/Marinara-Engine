@@ -450,7 +450,9 @@ export function injectIdentityFallbackMessages(args: {
       const value = field.value;
       if (!value.trim()) return [];
       if (sourceReferencesAnyMacro(promptTemplateSources, field.macroAliases)) return [];
-      if (contentIncludesResolvedField(allContent, value)) return [];
+      // The face stands in for the whole card, so only a full copy counts as sent: a short first line such as the
+      // persona's name must not drop it.
+      if (personaPublicFace ? allContent.includes(value) : contentIncludesResolvedField(allContent, value)) return [];
       return [{ label: field.label, value }];
     }),
     args.wrapFormat,

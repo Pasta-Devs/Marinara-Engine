@@ -315,7 +315,7 @@ try {
     });
   }
   // A fresh Roleplay chat, so chat variables start empty.
-  const faceChat = async (presetId: string, personaId: string, personaPublicFaceEnabled: boolean) => {
+  const faceChat = async (presetId: string | null, personaId: string, personaPublicFaceEnabled: boolean) => {
     const created = await chats.create({
       name: "Persona faces",
       mode: "roleplay",
@@ -375,6 +375,31 @@ try {
   assert(
     presetVarPeek.includes("IVY_FACE: PRESET_SET"),
     "Peek's persona fallback resolves the Public Face with the preset's variables",
+  );
+
+  // A face that starts with a short line, such as the persona's name, still goes out when that line already appears
+  // earlier in the prompt: in the chat history without a preset, and in a preset section for Peek's live preview,
+  // which leaves the history out.
+  const namedIvy = await characters.createPersona({
+    persona: { name: "Ivy", ...ivyFields, publicFace: "Ivy\nIVY_FACE: runs the stables." },
+  });
+  assert(namedIvy);
+  const namedFace = "IVY_FACE: runs the stables.";
+  const noPresetChatId = await faceChat(null, namedIvy.id, true);
+  await chats.createMessage({
+    chatId: noPresetChatId,
+    role: "assistant",
+    characterId: alice.id,
+    content: "Ivy waves.",
+  });
+  assert(
+    (await generateIn(noPresetChatId)).includes(namedFace),
+    "no-preset fallback: a face whose first line is known",
+  );
+  await presets.createSection({ presetId: bare.id, identifier: "stables", name: "stables", content: "Ivy waves." });
+  assert(
+    (await peekPrompt(await faceChat(bare.id, namedIvy.id, true), "named face")).includes(namedFace),
+    "Peek's persona fallback: a face whose first line is known",
   );
 
   // Game chats ignore the switch: the card's own post-history instructions still reach the Game Master, and the

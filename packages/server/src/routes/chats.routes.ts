@@ -4724,7 +4724,8 @@ export async function chatsRoutes(app: FastifyInstance) {
                   }).trim()
                 : "";
               if (personaPublicFace) {
-                if (!alreadyInPrompt(personaPublicFace))
+                // Only a full copy counts as sent, as in generation: a shared first line must not drop the face.
+                if (!allContent.includes(personaPublicFace))
                   fieldParts.push(wrapContent(personaPublicFace, "public_face", wrapFormat, 2));
               } else {
                 if (personaDescription && !alreadyInPrompt(personaDescription))
