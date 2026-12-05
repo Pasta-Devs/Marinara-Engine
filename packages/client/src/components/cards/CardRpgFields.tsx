@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Plus, X } from "lucide-react";
 
 import {
@@ -82,10 +82,14 @@ export function CardRpgFields({
   poolsClassName = "space-y-3",
   attributesClassName = "space-y-3",
 }: CardRpgFieldsProps) {
-  // The value a pool had when its maximum input took focus. Each keystroke clamps that value, not the current one:
-  // typing "200" over 100 passes through 2 and 20, and clamping the current value would leave 2 behind. The draft
-  // stays within its maximum at every keystroke, so a save mid-typing never sends a value above it.
-  const maxFocusRef = useRef<{ index: number; value: number } | null>(null);
+  // A pool's maximum input keeps its own text while focused (a cleared field shows empty, not 1). Each valid keystroke
+  // writes the maximum and clamps the value the pool had before the edit (`value`), not the current one: typing "200"
+  // over 100 passes through 2 and 20, and clamping the current value would leave 2 behind. The draft stays within its
+  // maximum at every keystroke, so a save mid-typing sends a valid pool. A value that changed from elsewhere (it isn't
+  // the one this input last wrote) becomes the new value to keep.
+  const [maxEdit, setMaxEdit] = useState<{ index: number; text: string; value: number; wrote: number | null } | null>(
+    null,
+  );
 
   const replacePools = (nextPools: RPGStatPool[]) => {
     onChange({ pools: nextPools, hp: syncRpgHpFromPools(nextPools, hp) });
@@ -189,26 +193,32 @@ export function CardRpgFields({
               <input
                 type="number"
                 value={pool.value}
-                onChange={(e) => updatePool(i, { value: Math.max(0, parseInt(e.target.value) || 0) })}
+                // The card route refuses a value above the maximum.
+                onChange={(e) =>
+                  updatePool(i, { value: Math.min(pool.max, Math.max(0, parseInt(e.target.value) || 0)) })
+                }
                 className="w-full rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-center text-xs"
                 min={0}
                 aria-label={labels.poolAria.value(pool.name || labels.poolFallback)}
               />
               <input
                 type="number"
-                value={pool.max}
-                onFocus={() => {
-                  maxFocusRef.current = { index: i, value: pool.value };
-                }}
+                value={maxEdit?.index === i ? maxEdit.text : pool.max}
+                onFocus={() => setMaxEdit({ index: i, text: String(pool.max), value: pool.value, wrote: null })}
                 onChange={(e) => {
-                  const max = Math.max(1, parseInt(e.target.value) || 1);
-                  const focused = maxFocusRef.current;
-                  const value = focused?.index === i ? focused.value : pool.value;
-                  updatePool(i, { max, value: Math.min(value, max) });
+                  const text = e.target.value;
+                  const current = maxEdit?.index === i ? maxEdit : { value: pool.value, wrote: null };
+                  const value = pool.value === (current.wrote ?? current.value) ? current.value : pool.value;
+                  const parsed = parseInt(text);
+                  if (!Number.isFinite(parsed) || parsed < 1) {
+                    setMaxEdit({ index: i, text, value, wrote: current.wrote });
+                    return;
+                  }
+                  const next = Math.min(value, parsed);
+                  setMaxEdit({ index: i, text, value, wrote: next });
+                  updatePool(i, { max: parsed, value: next });
                 }}
-                onBlur={() => {
-                  maxFocusRef.current = null;
-                }}
+                onBlur={() => setMaxEdit(null)}
                 className="w-full rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-center text-xs"
                 min={1}
                 aria-label={labels.poolAria.max(pool.name || labels.poolFallback)}
