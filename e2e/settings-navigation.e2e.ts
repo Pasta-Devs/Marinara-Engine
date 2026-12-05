@@ -176,7 +176,7 @@ test("Appearance lists its topics and retains every control in focused and Show 
   const modes = pane.getByRole("group", { name: "Appearance by chat mode", exact: true });
   await pane.getByRole("tab", { name: "Appearance", exact: true }).click();
   const topics = pane.getByRole("navigation", { name: "Settings topics", exact: true }).getByRole("button");
-  await expect(topics).toHaveCount(10);
+  await expect(topics).toHaveCount(9);
   expect(await topics.evaluateAll((buttons) => buttons.map((button) => button.id))).toEqual(
     sections.map((section) => `settings-topic-${section.id}`),
   );
@@ -219,7 +219,7 @@ test("Appearance lists its topics and retains every control in focused and Show 
     await pane.getByRole("button", { name: "Back to topics", exact: true }).focus();
     await page.keyboard.press("Enter");
     await expect(pane.locator(`#settings-topic-${section.id}`)).toBeFocused();
-    await expect(topics).toHaveCount(10);
+    await expect(topics).toHaveCount(9);
   }
 });
 
@@ -270,7 +270,7 @@ test("Floating Settings adapts to its width and keeps the current draft when doc
   await expect(panel).toHaveAttribute("data-settings-layout", "medium");
   await resizeTo(450);
   await expect(panel).toHaveAttribute("data-settings-layout", "narrow");
-  await expect(panel.getByRole("navigation", { name: "Settings topics" }).getByRole("button")).toHaveCount(10);
+  await expect(panel.getByRole("navigation", { name: "Settings topics" }).getByRole("button")).toHaveCount(9);
 
   await resizeTo(1038);
   await expect(panel).toHaveAttribute("data-settings-layout", "medium");
