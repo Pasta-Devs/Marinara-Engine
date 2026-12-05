@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { CharacterData } from "@marinara-engine/shared";
 import {
+  AVATAR_CROP_FIELD,
   CARD_COMMENT_FIELD,
   TRACKER_PAINT_FIELD,
   TRACKER_STAT_ICONS_FIELD,
@@ -159,6 +160,16 @@ const edit = (draft: CardDraft, update: (data: CharacterData) => CharacterData):
     ),
     ["ext.backstory"],
   );
+  // The avatar-upload rollback keeps a crop edited during the upload by these counts: every crop change is an edit,
+  // also one back to the stored crop (A → C → A), so the count moves even where the value ends where it started.
+  const cropA = { x: 0, y: 0, width: 1, height: 1 };
+  const cropC = { x: 0.1, y: 0.1, width: 0.8, height: 0.8 };
+  const stored = card({ extensions: { avatarCrop: cropA } });
+  const adjusted = edit(stored, (data) => ({ ...data, extensions: { ...data.extensions, avatarCrop: cropC } }));
+  const reset = edit(adjusted, (data) => ({ ...data, extensions: { ...data.extensions, avatarCrop: cropA } }));
+  assert.deepEqual(touchedCardFields(stored, adjusted), [AVATAR_CROP_FIELD]);
+  assert.deepEqual(touchedCardFields(adjusted, reset), [AVATAR_CROP_FIELD], "a reset to the stored crop is an edit");
+  assert.deepEqual(touchedCardFields(reset, structuredClone(reset)), [], "the same crop again is no edit");
 }
 
 // ── The patch: only changed paths; removals clear where the route can ──
