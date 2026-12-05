@@ -21,6 +21,7 @@ import {
   type TrackerPortraitStageAction,
   type TrackerPortraitStageMediaKind,
 } from "../controls/TrackerPortraitStage";
+import { useCharacterTrackerFieldOn } from "../TrackerLockContext";
 
 export function FeaturedCharacterPortrait({
   character,
@@ -47,6 +48,7 @@ export function FeaturedCharacterPortrait({
   onPortraitFocusChange: (focusX: number, focusY: number, zoom: number) => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
+  const fieldOn = useCharacterTrackerFieldOn();
   const [generating, setGenerating] = useState<"look" | "outfit" | null>(null);
   const resolvedSpriteCharacterId =
     expressionSpritesEnabled && isSpriteLookupCharacterId(spriteCharacterId) ? (spriteCharacterId ?? null) : null;
@@ -129,7 +131,7 @@ export function FeaturedCharacterPortrait({
       mediaKind={mediaKind}
       outsideSide={outsideSide}
       frameTone="featured"
-      placeholder={getCharacterPortraitFallback(character)}
+      placeholder={getCharacterPortraitFallback(character, { allowEmoji: fieldOn("emoji") })}
       placeholderVariant="avatar"
       uploadAction={
         canEditPortrait && onUploadAvatar

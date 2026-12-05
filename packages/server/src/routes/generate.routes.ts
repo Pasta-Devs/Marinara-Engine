@@ -1135,7 +1135,7 @@ import {
   injectCommittedTrackerContext,
 } from "../services/generation/committed-tracker-context.js";
 import {
-  loadCharacterTrackerFieldsOff,
+  loadCharacterTrackerFieldSettings,
   omitCharacterTrackerFieldsFromAgentContext,
 } from "../services/agents/agent-tracker-context.js";
 import { loadPriorBeholderState } from "../services/agents/beholder-state.js";
@@ -6783,7 +6783,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         };
 
         // Fields switched off in the Character Tracker's settings stay out of every prompt (#10266).
-        const characterFieldsOff = await loadCharacterTrackerFieldsOff(agentsStore);
+        const characterTrackerFieldSettings = await loadCharacterTrackerFieldSettings(agentsStore);
+        const characterFieldsOff = characterTrackerFieldSettings.fieldsOff;
         const agentContext: AgentContext = {
           sequentialExecution: chatMode === "game" && chatMeta.gameSequentialAgents === true,
           decisions: promptMacroContext.decisions,
@@ -14919,6 +14920,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 history: characterTrackerHistory,
                 gameNpcs: Array.isArray(chatMeta.gameNpcs) ? (chatMeta.gameNpcs as GameNpc[]) : [],
                 settings: characterTrackerSettings,
+                fieldSettings: characterTrackerFieldSettings,
                 agentSettings: (trackerResult) => findResultAgent(trackerResult, resolvedAgents)?.settings ?? null,
                 emitWardrobeChanged: (changes) => sendSseEvent(reply, { type: "wardrobe_changed", data: { changes } }),
                 loadBaseline: async () =>

@@ -1,6 +1,7 @@
 import type {
   AgentContext,
   AgentResult,
+  CharacterTrackerFieldSettings,
   GameMap,
   GameNpc,
   LorebookEntry,
@@ -156,6 +157,11 @@ export interface CharacterTrackerTarget {
   gameNpcs: GameNpc[];
   /** The Character Tracker agent's settings (auto-generate avatars, image connection, outfit). */
   settings: Record<string, unknown> | null;
+  /**
+   * Global Character Tracker field settings (#10266), loaded independently of which agents ran so custom agents
+   * returning `character_tracker_update` still respect disabled fields and default custom fields.
+   */
+  fieldSettings?: CharacterTrackerFieldSettings;
   /**
    * The settings of the agent that returned this result: the built-in tracker or a custom agent with the tracker
    * ability. "Change outfits and forms from the story" is read from here (#10134).

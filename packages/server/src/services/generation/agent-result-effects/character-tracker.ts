@@ -40,7 +40,9 @@ import {
   npcAvatarSlug,
   sanitizeGameNpcAvatarUrls,
 } from "../../game/npc-avatar-utils.js";
+import { createAgentsStorage } from "../../storage/agents.storage.js";
 import { createCharactersStorage } from "../../storage/characters.storage.js";
+import { loadCharacterTrackerFieldSettings } from "../../agents/agent-tracker-context.js";
 import { updateJournal } from "../game-journal-runtime.js";
 import { applyTrackerWardrobeChanges } from "./tracker-wardrobe.js";
 import type { AgentResultEffectDeps, AgentResultEffectOrigin } from "./types.js";
@@ -217,7 +219,12 @@ async function applyPresentCharacters(
       );
     }
     // Fields switched off in the tracker's settings are not saved from its reply; the stored values stay (#10266).
-    const fieldSettings = resolveCharacterTrackerFieldSettings(target.settings);
+    const fieldSettings =
+      target.fieldSettings ??
+      (target.settings != null
+        ? resolveCharacterTrackerFieldSettings(target.settings)
+        : await loadCharacterTrackerFieldSettings(createAgentsStorage(deps.trackers.db)));
+    deps.signal?.throwIfAborted();
     let characters =
       resolveTrackerGroupUpdate(
         omitCharacterTrackerFields(stripServerOwnedCharacterFields(data.presentCharacters), fieldSettings.fieldsOff),

@@ -46,6 +46,10 @@ import {
   makeUniqueCharacterCustomFieldName,
   resolveCharacterCustomFieldName,
 } from "../../../packages/client/src/features/tracker-panel/lib/character-custom-field-names.js";
+import {
+  getCharacterPortraitFallback,
+  resolveLoadedCharacterTrackerFieldsOff,
+} from "../../../packages/client/src/features/tracker-panel/lib/character-tracker-data.js";
 import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";
 import {
   makeCapturingProvider,
@@ -1493,6 +1497,35 @@ const cases: RegressionCase[] = [
       assert.match(finalTurn, /<character_tracker_history>/u);
       assert.match(finalTurn, /this list does not mean everyone is present now/u);
       assert.match(finalTurn, /"value":72/u);
+    },
+  },
+  {
+    name: "featured portrait fallback hides emoji when Emoji is off, and unloaded agent configs defer toggleable fields (#10266)",
+    run() {
+      const character = {
+        characterId: "npc-mira",
+        name: "Mira",
+        emoji: "🦊",
+        mood: "calm",
+        appearance: null,
+        outfit: null,
+        thoughts: null,
+        customFields: {},
+        stats: [],
+      };
+      assert.equal(getCharacterPortraitFallback(character), "🦊");
+      assert.equal(getCharacterPortraitFallback(character, { allowEmoji: true }), "🦊");
+      assert.equal(getCharacterPortraitFallback(character, { allowEmoji: false }), "M");
+
+      const unloaded = resolveLoadedCharacterTrackerFieldsOff(undefined);
+      assert.equal(unloaded.has("emoji"), true);
+      assert.equal(unloaded.has("thoughts"), true);
+      assert.equal(unloaded.has("stats"), true);
+      assert.equal(resolveLoadedCharacterTrackerFieldsOff([]).size, 0);
+      assert.deepEqual(
+        [...resolveLoadedCharacterTrackerFieldsOff([{ type: "character-tracker", settings: { characterFieldsOff: ["thoughts"] } }])],
+        ["thoughts"],
+      );
     },
   },
 ];

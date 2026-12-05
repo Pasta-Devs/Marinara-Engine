@@ -94,56 +94,216 @@ export function omitCharacterTrackerFields<T>(presentCharacters: T, fieldsOff: r
   return presentCharacters;
 }
 
-/** Net `{`/`[` minus `}`/`]` on a line, outside JSON strings. */
-function bracketDepth(line: string): number {
-  let depth = 0;
-  let inString = false;
-  for (let index = 0; index < line.length; index++) {
-    const char = line[index];
-    if (inString) {
-      if (char === "\\") index++;
-      else if (char === '"') inString = false;
-    } else if (char === '"') inString = true;
-    else if (char === "{" || char === "[") depth++;
-    else if (char === "}" || char === "]") depth--;
+/** End index (exclusive) of a JSON string starting at `"`, or -1 if unclosed before end of line. */
+function scanJsonStringEnd(text: string, start: number): number {
+  for (let i = start + 1; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === "\\") i++;
+    else if (ch === '"') return i + 1;
+    else if (ch === "\n") return -1;
   }
-  return depth;
+  return -1;
 }
 
-const BLANK_OR_COMMENT_LINE = /^\s*(?:\/\/.*)?$/u;
+/** Skip spaces, tabs, and CR (not newlines) starting at `pos`. */
+function skipHorizontalSpace(text: string, pos: number): number {
+  while (pos < text.length && (text[pos] === " " || text[pos] === "\t" || text[pos] === "\r")) pos++;
+  return pos;
+}
+
+/** Skip whitespace and `//` line comments starting at `pos`. */
+function skipSpaceAndComments(text: string, pos: number): number {
+  let i = pos;
+  while (i < text.length) {
+    const ch = text[i]!;
+    if (ch === " " || ch === "\t" || ch === "\r" || ch === "\n") {
+      i++;
+    } else if (ch === "/" && text[i + 1] === "/") {
+      i += 2;
+      while (i < text.length && text[i] !== "\n") i++;
+    } else {
+      break;
+    }
+  }
+  return i;
+}
+
+/** Index of the last non-whitespace character in `text`, skipping `//` comments, or -1. */
+function previousSignificantIndex(text: string): number {
+  let i = text.length - 1;
+  while (i >= 0) {
+    const lineStart = text.lastIndexOf("\n", i) + 1;
+    let commentStart = -1;
+    let inString = false;
+    for (let j = lineStart; j <= i; j++) {
+      const ch = text[j];
+      if (inString) {
+        if (ch === "\\") j++;
+        else if (ch === '"') inString = false;
+      } else if (ch === '"') {
+        inString = true;
+      } else if (ch === "/" && text[j + 1] === "/") {
+        commentStart = j;
+        break;
+      }
+    }
+    if (commentStart !== -1) {
+      i = commentStart - 1;
+      continue;
+    }
+    const ch = text[i]!;
+    if (ch === " " || ch === "\t" || ch === "\r" || ch === "\n") {
+      i--;
+      continue;
+    }
+    return i;
+  }
+  return -1;
+}
+
+/**
+ * Scan from the start of a property's value (just after `:`) to the end of that value (exclusive).
+ * Stops before `,`, an unmatched `}`/`]`, or a newline at depth 0 once the value has started.
+ */
+function scanPropertyValueEnd(text: string, valueStart: number): { end: number; unclosed: boolean } {
+  let i = skipHorizontalSpace(text, valueStart);
+  let depth = 0;
+  let inString = false;
+  let started = false;
+  for (; i < text.length; i++) {
+    const ch = text[i]!;
+    if (inString) {
+      if (ch === "\\") i++;
+      else if (ch === '"') inString = false;
+      else if (ch === "\n") inString = false;
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+      started = true;
+    } else if (ch === "/" && text[i + 1] === "/") {
+      if (depth === 0) break;
+      i += 2;
+      while (i < text.length && text[i] !== "\n") i++;
+    } else if (ch === "{" || ch === "[") {
+      depth++;
+      started = true;
+    } else if (ch === "}" || ch === "]") {
+      if (depth === 0) break;
+      depth--;
+    } else if (ch === "," && depth === 0) {
+      break;
+    } else if (ch === "\n" && depth === 0) {
+      if (started) break;
+    } else if (ch !== " " && ch !== "\t" && ch !== "\r") {
+      started = true;
+    }
+  }
+  if (depth > 0) return { end: i, unclosed: true };
+  let end = i;
+  while (end > valueStart && (text[end - 1] === " " || text[end - 1] === "\t" || text[end - 1] === "\r")) end--;
+  return { end, unclosed: false };
+}
 
 /**
  * The tracker's prompt without the output-schema entries of switched-off fields: each entry that starts with the
- * field's JSON key, such as `"thoughts": "string|null — …",`, through the line that closes its brackets when it spans
- * several. Nothing else changes, so a custom prompt that still names the field keeps working; the field is just not
- * asked for or saved. A comma left before a closing brace goes too.
+ * field's JSON key, such as `"thoughts": "string|null — …",`, through the end of its value (including multi-line
+ * nested brackets) while keeping adjacent enabled properties and enclosing braces intact. A comma left before a
+ * closing brace goes too.
  */
 export function removeCharacterTrackerFieldsFromPrompt(template: string, fieldsOff: readonly string[]): string {
   if (fieldsOff.length === 0) return template;
-  const fieldLine = new RegExp(`^\\s*"(?:${fieldsOff.join("|")})"\\s*:`, "u");
-  const lines = template.split("\n");
-  const kept: string[] = [];
-  let afterRemoved = false;
-  for (let index = 0; index < lines.length; index++) {
-    const line = lines[index]!;
-    if (fieldLine.test(line)) {
-      let depth = bracketDepth(line);
-      let end = index;
-      while (depth > 0 && end + 1 < lines.length) depth += bracketDepth(lines[++end]!);
-      // An entry whose brackets never close loses only its key line, so the rest of the prompt stays.
-      if (depth <= 0) index = end;
-      afterRemoved = true;
+  const off = new Set(fieldsOff);
+  let out = "";
+  let i = 0;
+  while (i < template.length) {
+    const ch = template[i]!;
+    if (ch === "/" && template[i + 1] === "/") {
+      const nl = template.indexOf("\n", i);
+      const end = nl === -1 ? template.length : nl + 1;
+      out += template.slice(i, end);
+      i = end;
       continue;
     }
-    if (afterRemoved && /^\s*[}\]]/u.test(line)) {
-      let last = kept.length - 1;
-      while (last >= 0 && BLANK_OR_COMMENT_LINE.test(kept[last]!)) last--;
-      if (last >= 0) kept[last] = kept[last]!.replace(/,(\s*)$/u, "$1");
+    if (ch !== '"') {
+      out += ch;
+      i++;
+      continue;
     }
-    if (!BLANK_OR_COMMENT_LINE.test(line)) afterRemoved = false;
-    kept.push(line);
+    const strEnd = scanJsonStringEnd(template, i);
+    if (strEnd === -1) {
+      out += ch;
+      i++;
+      continue;
+    }
+    const key = template.slice(i + 1, strEnd - 1);
+    const afterKey = skipHorizontalSpace(template, strEnd);
+    const prevIdx = previousSignificantIndex(out);
+    const prevChar = prevIdx === -1 ? "" : out[prevIdx]!;
+    const precededByDelimiterOrLineStart =
+      prevIdx === -1 || prevChar === "{" || prevChar === "," || out.slice(prevIdx + 1).includes("\n");
+    if (!off.has(key) || template[afterKey] !== ":" || !precededByDelimiterOrLineStart) {
+      out += template.slice(i, strEnd);
+      i = strEnd;
+      continue;
+    }
+
+    const { end: valueEnd, unclosed } = scanPropertyValueEnd(template, afterKey + 1);
+    const lastNlInOut = out.lastIndexOf("\n");
+    const onlyHorizontalBeforeOnLine = /^[ \t\r]*$/u.test(out.slice(lastNlInOut + 1));
+
+    if (unclosed) {
+      // An entry whose brackets never close loses only its key line, so the rest of the prompt stays.
+      const nextNl = template.indexOf("\n", i);
+      if (onlyHorizontalBeforeOnLine) out = out.slice(0, lastNlInOut + 1);
+      i = nextNl === -1 ? template.length : nextNl + 1;
+      continue;
+    }
+
+    const afterValue = skipHorizontalSpace(template, valueEnd);
+    const hasTrailingComma = template[afterValue] === ",";
+    const afterComma = hasTrailingComma ? afterValue + 1 : valueEnd;
+    const restStart = skipHorizontalSpace(template, afterComma);
+    let lineTail = restStart;
+    if (template[lineTail] === "/" && template[lineTail + 1] === "/") {
+      while (lineTail < template.length && template[lineTail] !== "\n") lineTail++;
+    }
+    const endsAtLineBreak = lineTail === template.length || template[lineTail] === "\n";
+
+    if (hasTrailingComma) {
+      if (onlyHorizontalBeforeOnLine && endsAtLineBreak) {
+        out = out.slice(0, lastNlInOut + 1);
+        i = lineTail < template.length ? lineTail + 1 : template.length;
+      } else {
+        i = restStart;
+      }
+      continue;
+    }
+
+    const nextSig = skipSpaceAndComments(template, afterValue);
+    const beforeClosingBracket = template[nextSig] === "}" || template[nextSig] === "]";
+    if (onlyHorizontalBeforeOnLine && endsAtLineBreak) {
+      out = out.slice(0, lastNlInOut + 1);
+      if (beforeClosingBracket && prevIdx !== -1 && out[prevIdx] === ",") {
+        out = out.slice(0, prevIdx) + out.slice(prevIdx + 1);
+      }
+      i = lineTail < template.length ? lineTail + 1 : template.length;
+      continue;
+    }
+
+    if (beforeClosingBracket && prevIdx !== -1 && out[prevIdx] === ",") {
+      if (out.slice(prevIdx + 1).includes("\n")) {
+        out = out.slice(0, prevIdx) + out.slice(prevIdx + 1);
+        i = restStart;
+      } else {
+        out = out.slice(0, prevIdx);
+        i = valueEnd;
+      }
+    } else {
+      i = restStart;
+    }
   }
-  return kept.join("\n");
+  return out;
 }
 
 /** A new character's custom fields with the default names added, empty. A field it already has keeps its value. */
@@ -154,7 +314,10 @@ export function addDefaultCustomFields(customFields: unknown, names: readonly st
       : {};
   const present = new Set(Object.keys(fields).map(comparableFieldName));
   for (const name of names) {
-    if (!present.has(comparableFieldName(name))) fields[name] = "";
+    const key = comparableFieldName(name);
+    if (!key || present.has(key)) continue;
+    present.add(key);
+    Object.defineProperty(fields, name, { value: "", writable: true, enumerable: true, configurable: true });
   }
   return fields;
 }

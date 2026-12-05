@@ -20,6 +20,7 @@ import {
   type AgentContext,
   type AgentTrackerDataSection,
   type CharacterTrackerField,
+  type CharacterTrackerFieldSettings,
   type PresentCharacter,
   type TrackerHiddenFields,
 } from "@marinara-engine/shared";
@@ -336,11 +337,18 @@ export function buildAgentTrackerKeysLine(agent: TrackerContextAgent): string | 
   return `Your tracker data in <current_game_state>: ${paths.join(", ")}.`;
 }
 
+/** The Character Tracker's field settings (#10266), from its saved settings; global, not per chat. */
+export async function loadCharacterTrackerFieldSettings(agentsStore: {
+  getByType(type: string): Promise<{ settings?: unknown } | null>;
+}): Promise<CharacterTrackerFieldSettings> {
+  return resolveCharacterTrackerFieldSettings((await agentsStore.getByType("character-tracker"))?.settings);
+}
+
 /** The Character Tracker's switched-off fields (#10266), from its saved settings; global, not per chat. */
 export async function loadCharacterTrackerFieldsOff(agentsStore: {
   getByType(type: string): Promise<{ settings?: unknown } | null>;
 }): Promise<CharacterTrackerField[]> {
-  return resolveCharacterTrackerFieldSettings((await agentsStore.getByType("character-tracker"))?.settings).fieldsOff;
+  return (await loadCharacterTrackerFieldSettings(agentsStore)).fieldsOff;
 }
 
 /**

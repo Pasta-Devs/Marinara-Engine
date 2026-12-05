@@ -8793,7 +8793,7 @@
   "ui.agents.agenteditor.characterField.stats": "Stats",
   "ui.agents.agenteditor.characterField.thoughts": "Thoughts",
   "ui.agents.agenteditor.characterFields": "Character fields",
-  "ui.agents.agenteditor.characterFieldsHelp": "Choose what the tracker writes for each character. A field you turn off is left out of the tracker's prompt, the character cards and what other prompts read. Values saved before are kept and come back when you turn the field on again.",
+  "ui.agents.agenteditor.characterFieldsHelp": "Choose what the tracker writes for each character. A field you turn off is left out of the tracker's prompt, the character cards and the tracker state sent to chat, agent and tool prompts (Storyboard still reads saved values). Values saved before are kept and come back when you turn the field on again.",
   "ui.agents.agenteditor.chatsCanPickOneOfTheseWithoutChangingThe": "Chats can pick one of these without changing the agent globally.",
   "ui.agents.agenteditor.chooseWhereTheCustomMusicDjLooksForLocal": "Choose where the Custom Music DJ looks for local audio files.",
   "ui.agents.agenteditor.chooseWhetherContinuityCheckerShouldHoldTheRawResponse": "Wait to show the reply until Continuity Checker has finished fixing it. Each chat can change this in Chat Settings.",

@@ -3,6 +3,7 @@
 // history), and no request, Illustrator prompt or Knowledge Router query may contain it.
 import assert from "node:assert/strict";
 import {
+  addDefaultCustomFields,
   characterTrackerLockKey,
   removeCharacterTrackerFieldsFromPrompt,
   resolveCharacterTrackerFieldSettings,
@@ -439,6 +440,43 @@ const cases: RegressionCase[] = [
       assert.deepEqual(JSON.parse(kept), { name: "string", mood: "string" });
       // An entry whose brackets never close loses only its key line.
       assert.equal(removeCharacterTrackerFieldsFromPrompt('"stats": [\nRules follow.', ["stats"]), "Rules follow.");
+
+      // Compact schemas preserve closing braces and adjacent enabled properties on the same line.
+      const inlineClosing = '{\n  "name": "string",\n  "mood": "string",\n  "thoughts": null }';
+      assert.deepEqual(JSON.parse(removeCharacterTrackerFieldsFromPrompt(inlineClosing, ["thoughts"])), {
+        name: "string",
+        mood: "string",
+      });
+      const mixedLine = '{\n  "thoughts": "string|null", "mood": "string",\n  "name": "string"\n}';
+      assert.deepEqual(JSON.parse(removeCharacterTrackerFieldsFromPrompt(mixedLine, ["thoughts"])), {
+        mood: "string",
+        name: "string",
+      });
+      const singleLine = '{ "name": "string", "thoughts": null, "mood": "string", "stats": [] }';
+      assert.deepEqual(JSON.parse(removeCharacterTrackerFieldsFromPrompt(singleLine, ["thoughts", "stats"])), {
+        name: "string",
+        mood: "string",
+      });
+      const multiLineCompactEnd = '{\n  "name": "string",\n  "stats": [\n    { "name": "HP" }\n  ] }';
+      assert.deepEqual(JSON.parse(removeCharacterTrackerFieldsFromPrompt(multiLineCompactEnd, ["stats"])), {
+        name: "string",
+      });
+    },
+  },
+  {
+    name: "default custom fields create own data properties for every accepted name, including __proto__ (#10266)",
+    run() {
+      const created = addDefaultCustomFields({}, ["__proto__", "Goal"]);
+      assert.equal(Object.hasOwn(created, "__proto__"), true);
+      assert.equal(created["__proto__"], "");
+      assert.equal(created.Goal, "");
+      assert.equal(Object.getPrototypeOf(created), Object.prototype);
+
+      const existing = JSON.parse('{"__proto__": "kept"}') as Record<string, unknown>;
+      const preserved = addDefaultCustomFields(existing, ["__proto__", "Goal"]);
+      assert.equal(Object.hasOwn(preserved, "__proto__"), true);
+      assert.equal(preserved["__proto__"], "kept");
+      assert.equal(preserved.Goal, "");
     },
   },
   {

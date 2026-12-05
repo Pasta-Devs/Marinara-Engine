@@ -44,6 +44,7 @@ const { createLorebooksStorage } = await import("../../../packages/server/src/se
 // The server reads the built-in agent list from the built shared package, so the keeper is registered there.
 const { replaceBuiltInAgentDefinitions } = await import("../../../packages/shared/dist/index.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
 
 const db = await createFileNativeDB();
 const chatsStore = createChatsStorage(db);
@@ -872,6 +873,43 @@ try {
         assert.deepEqual(mira!.customFields, { Secret: "the key" }, "a character already tracked is unchanged");
         assert.equal(tobin!.customFields, undefined, "a character from the tracker history is not new");
         assert.deepEqual(pell!.customFields, { goal: "Find the key", Relationship: "" }, "the model's value stays");
+      },
+    },
+    {
+      name: "a custom agent result with null tracker settings still respects the saved Character Tracker's switched-off fields (#10266)",
+      run: async () => {
+        const agentsStore = createAgentsStorage(db);
+        const trackerAgent = await agentsStore.create({
+          type: "character-tracker",
+          name: "Character Tracker",
+          phase: "post_processing",
+          settings: { characterFieldsOff: ["thoughts"] },
+        });
+        assert(trackerAgent);
+        try {
+          const tracker = await trackerChat();
+          await applyAgentResultEffect(
+            result({
+              ...characterResult,
+              data: { presentCharacters: [{ name: "Mira", mood: "wary", thoughts: "Kept thought" }] },
+            }),
+            fakeDeps({ origin: "retry" }, { chatId: tracker.chatId, portraitSettings: { characterFieldsOff: [] } }).deps,
+          );
+          await applyAgentResultEffect(
+            result({
+              agentId: "custom-tracker-1",
+              agentType: "custom-tracker-1",
+              type: "character_tracker_update",
+              data: { presentCharacters: [{ name: "Mira", mood: "calm", thoughts: "Overwritten thought" }] },
+            }),
+            fakeDeps({ origin: "retry" }, { chatId: tracker.chatId, portraitSettings: null }).deps,
+          );
+          const [mira] = await presentCharactersOf(tracker);
+          assert.equal(mira!.mood, "calm");
+          assert.equal(mira!.thoughts, "Kept thought");
+        } finally {
+          await agentsStore.remove(trackerAgent.id);
+        }
       },
     },
     {
