@@ -188,10 +188,11 @@ export function CardRpgFields({
               <input
                 type="number"
                 value={pool.max}
-                onChange={(e) => {
-                  const max = Math.max(1, parseInt(e.target.value) || 1);
-                  // The card route refuses a value above the maximum.
-                  updatePool(i, pool.value > max ? { max, value: max } : { max });
+                onChange={(e) => updatePool(i, { max: Math.max(1, parseInt(e.target.value) || 1) })}
+                // The card route refuses a value above the maximum: the committed maximum clamps it (not each
+                // keystroke, which would cut the value while "200" is still being typed).
+                onBlur={() => {
+                  if (pool.value > pool.max) updatePool(i, { value: pool.max });
                 }}
                 className="w-full rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-center text-xs"
                 min={1}

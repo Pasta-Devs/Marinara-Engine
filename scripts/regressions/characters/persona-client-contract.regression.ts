@@ -272,7 +272,11 @@ assert.match(
   /function cardRoute\(library: CardLibrary, id: string\) \{\s*return library === "persona" \? `\/characters\/personas\/\$\{id\}` : `\/characters\/\$\{id\}`;/u,
   "persona card routes live under /characters/personas/:id",
 );
-assert.match(galleryAvatarHook, /if \(library === "persona"\) \{[\s\S]*await syncCachedPersona\(qc, persona\)/u);
+// An avatar-path write waits for the card read, so the editor's lock holds until the card shows the new picture.
+assert.match(
+  galleryAvatarHook,
+  /if \(library === "persona"\) \{[\s\S]*await syncCachedPersona\(qc, persona, \{ awaitCardRead: true \}\)/u,
+);
 assert.match(hooks, /useSetCardGalleryImageAsAvatar<Persona>\("persona", personaId\)/u);
 assertMutationTypesCompile();
 await assertAuthoritativePersonaCacheOrdering();

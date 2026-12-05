@@ -1045,7 +1045,7 @@ export function useSetCardGalleryImageAsAvatar<T = unknown>(library: CardLibrary
     onSuccess: async (updated) => {
       if (library === "persona") {
         const persona = updated as unknown as Persona;
-        await syncCachedPersona(qc, persona);
+        await syncCachedPersona(qc, persona, { awaitCardRead: true });
         invalidatePersonaPages(qc);
         invalidatePersonaVersions(qc, persona.id);
         return;
@@ -1528,7 +1528,7 @@ export function useUploadPersonaAvatar() {
     mutationFn: ({ id, avatar, filename }: { id: string; avatar: string; filename?: string }) =>
       api.post<Persona>(`/characters/personas/${id}/avatar`, { avatar, filename }),
     onSuccess: async (updatedPersona) => {
-      await syncCachedPersona(qc, updatedPersona);
+      await syncCachedPersona(qc, updatedPersona, { awaitCardRead: true });
       invalidatePersonaPages(qc);
       void invalidatePersonaVersions(qc, updatedPersona.id);
     },
@@ -1540,7 +1540,7 @@ export function useRemovePersonaAvatar() {
   return useMutation({
     mutationFn: (id: string) => api.delete<Persona>(`/characters/personas/${id}/avatar`),
     onSuccess: async (updatedPersona) => {
-      await syncCachedPersona(qc, updatedPersona);
+      await syncCachedPersona(qc, updatedPersona, { awaitCardRead: true });
       invalidatePersonaPages(qc);
       void invalidatePersonaVersions(qc, updatedPersona.id);
     },
