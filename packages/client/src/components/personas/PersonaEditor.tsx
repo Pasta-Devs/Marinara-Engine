@@ -285,6 +285,17 @@ export function PersonaEditor() {
   useEffect(() => {
     setEditorDirty(dirty);
   }, [dirty, setEditorDirty]);
+  // Reloading or closing the window with unsaved edits asks first, as in the character editor. Leaving through the
+  // editor saves as before.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   const mutationBusy = mutationKind !== null;
   const avatarUploading = mutationKind === "avatar" || mutationKind === "gallery-avatar";
