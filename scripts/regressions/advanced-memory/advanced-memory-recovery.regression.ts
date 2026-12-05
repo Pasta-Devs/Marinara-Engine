@@ -739,6 +739,87 @@ try {
     assert.deepEqual(await checkpoints(chat.id), saved, "checkpoints at a remaining message stay");
     assert.equal(modelCalls, calls);
   });
+  await test("deleting messages drops the summary entries a branch at the new end would drop", async () => {
+    const metadata = async (chatId: string) => {
+      const raw = (await chats.getById(chatId))!.metadata;
+      return (typeof raw === "string" ? JSON.parse(raw) : raw) as Record<string, any>;
+    };
+    const entryIds = async (chatId: string) =>
+      ((await metadata(chatId)).summaryEntries as { id: string }[]).map((entry) => entry.id);
+    // A Roleplay chat without Advanced Memory.
+    const chat = await chats.create({ name: "Summaries", mode: "roleplay", characterIds: ["maukie"] });
+    assert(chat);
+    await chats.createMessagesBatch(
+      chat.id,
+      ["One", "Two", "Three", "Four", "Five", "Six"].map((content) => ({ role: "user" as const, content })),
+    );
+    const ids = (await chats.listMessages(chat.id)).map((message) => message.id);
+    const entry = (id: string, covered: number[], hidden: number[] = []) => ({
+      id,
+      content: id,
+      origin: "manual",
+      messageIds: covered.map((index) => ids[index]),
+      ...(hidden.length ? { hiddenMessageIds: hidden.map((index) => ids[index]) } : {}),
+    });
+    await chats.patchMetadata(chat.id, {
+      summaryEntries: [
+        entry("early", [0, 1]),
+        entry("middle", [2]),
+        entry("late", [3, 4, 5], [3]),
+        { id: "note", content: "note", origin: "manual" },
+      ],
+      lastAutomaticSummaryMessageId: ids[5],
+    });
+    await chats.bulkSetHiddenFromAI(chat.id, [ids[3]!], true);
+    const inside = await app.inject({
+      method: "POST",
+      url: `/api/chats/${chat.id}/messages/bulk-delete`,
+      payload: { messageIds: [ids[1], ids[2]] },
+    });
+    assert.equal(inside.statusCode, 200);
+    assert.deepEqual(
+      await entryIds(chat.id),
+      ["early", "late", "note"],
+      "only the entry whose messages were all deleted goes",
+    );
+    const end = await app.inject({ method: "DELETE", url: `/api/chats/${chat.id}/messages/${ids[5]}` });
+    assert.equal(end.statusCode, 200);
+    const trimmed = await metadata(chat.id);
+    assert.deepEqual(
+      (trimmed.summaryEntries as { id: string }[]).map((item) => item.id),
+      ["early", "note"],
+      "the entry reaching past the new end goes; one with a message deleted earlier and a note with none stay",
+    );
+    assert.equal(trimmed.summary, "early\n\nnote");
+    assert.equal(trimmed.lastAutomaticSummaryMessageId, null, "the automatic summary's deleted last message goes");
+    const shown = (await chats.listMessages(chat.id)).find((message) => message.id === ids[3])!;
+    assert.equal(JSON.parse(shown.extra as string).hiddenFromAI, false, "a message the dropped entry hid is shown");
+
+    // With Advanced Memory, a cut scene's constant summary goes with its scene.
+    const { chat: rewound, messages, sceneIds } = await prepared();
+    const summaryOf = async (sceneId: string) =>
+      (await memoryRows(rewound.id)).find((row) => row.sceneId === sceneId && row.content)!.id;
+    const handled = [await summaryOf(sceneIds[0]!), await summaryOf(sceneIds[1]!)];
+    const covering = (id: string, from: number, to: number) => ({
+      id,
+      content: id,
+      origin: "automated",
+      sourceMode: "range",
+      messageIds: messages.slice(from, to).map((message) => message.id),
+    });
+    await chats.patchMetadata(rewound.id, (fresh) => ({
+      summaryEntries: [covering("first", 0, 2), covering("second", 2, 5)],
+      advancedMemoryState: { ...(fresh.advancedMemoryState as object), constantSummarySceneIds: handled },
+    }));
+    const cut = await app.inject({
+      method: "POST",
+      url: `/api/chats/${rewound.id}/messages/bulk-delete`,
+      payload: { messageIds: messages.slice(4).map((message) => message.id) },
+    });
+    assert.equal(cut.statusCode, 200);
+    assert.deepEqual(await entryIds(rewound.id), ["first"]);
+    assert.deepEqual((await metadata(rewound.id)).advancedMemoryState.constantSummarySceneIds, [handled[0]]);
+  });
   await test("a native export imported again, here or on another install, recalls its memories from the start", async () => {
     const { chat, messages, sceneId } = await fixture();
     await chats.patchMetadata(chat.id, {

@@ -131,6 +131,16 @@ The **Automatic Summaries** panel keeps summaries current as you chat.
 
 The tail limits summarized messages. A summarized message older than the tail is left out of the prompt right away, even before the next summary hides it. An older message that no summary covers yet is still sent, because leaving it out would lose it. When there are such messages, Chat Summary shows how many under **Recent message tail**. Click **Backfill Summary** to summarize them.
 
+### Deleting messages
+
+Deleting messages updates the summary entries too, whether or not the messages go to the **Trash** tab:
+
+- An entry whose messages are all deleted is deleted with them.
+- Deleting the last messages of the chat also deletes each entry that covers one of them, as **Branch from here** leaves such entries out. An entry you typed with **Write** under **Last** covers no messages, so it stays.
+- An entry that loses some of its messages while others remain stays as it is.
+
+Remaining messages that a deleted entry hid are shown again, as when you delete the entry yourself. Restoring messages from the **Trash** tab does not bring their entries back.
+
 ### Merged group chats
 
 In a merged group chat, one reply speaks for every character. A part of an entry written for certain characters, such as `{{#if char == "Kaito"}}…{{/if}}`, is kept for every character it applies to and marked with who knows it, for example "known only to Kaito". Parts only the Advanced Memory **Narrator** gets stay out. In one-by-one group chats and one-character chats, each character reads the entries as before, and the Narrator reads every part.

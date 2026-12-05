@@ -16,6 +16,8 @@ import {
   createChatSummaryEntry,
   combineChatSummaryEntryHistory,
   compileChatSummaryEntries,
+  chatSummaryEntriesAfterDelete,
+  getChatSummaryMessageIdsToUnhideAfterDelete,
   resolveMacros,
   attachConditionalLineBreaks,
   scopeCharacterSummary,
@@ -6627,16 +6629,17 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
   }
 
   /**
-   * Deletes messages through `remove`, then prunes this Roleplay chat's memory in place with no model call (#10270), as
-   * Branch from here treats its branch point. A running memory job stops first, as for a reset, so nothing races it.
+   * Deletes messages through `remove`, then trims this Roleplay chat's summary entries and prunes its memory in place
+   * with no model call (#10270), as Branch from here treats its branch point. A running memory job stops first, as for
+   * a reset, so nothing races it.
    */
   async function deleteMessages<T>(chatId: string, remove: () => Promise<T>): Promise<T> {
     const operation = activeOperations.get(chatId);
-    if (
-      (await chats.getById(chatId))?.mode !== "roleplay" ||
-      (!operation && !(await db.count(advancedMemoryRecords, eq(advancedMemoryRecords.chatId, chatId))))
-    )
-      return remove();
+    const chat = await chats.getById(chatId);
+    if (chat?.mode !== "roleplay") return remove();
+    const memory = !!operation || !!(await db.count(advancedMemoryRecords, eq(advancedMemoryRecords.chatId, chatId)));
+    const summaryEntries = object(chat.metadata).summaryEntries;
+    if (!memory && !(Array.isArray(summaryEntries) && summaryEntries.length)) return remove();
     if (!operation?.resetting) operation?.controller.abort(new Error("Chat messages deleted"));
     return serialized(chatId, async () => {
       await operation?.promise.catch(() => undefined);
@@ -6649,13 +6652,59 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
         return null;
       });
       const result = await remove();
-      try {
-        if (before) await pruneDeletedMessages(before);
-      } catch (error) {
-        logger.warn(error, "[advanced-memory] Memory was not pruned after messages were deleted in chat %s", chatId);
-      }
+      if (!before) return result;
+      // Summaries first: the memory prune then reads the messages a dropped entry shows again.
+      await trimSummaryEntries(before).catch((error: unknown) =>
+        logger.warn(
+          error,
+          "[advanced-memory] Summary entries were not trimmed after messages were deleted in chat %s",
+          chatId,
+        ),
+      );
+      if (memory)
+        await pruneDeletedMessages(before).catch((error: unknown) =>
+          logger.warn(error, "[advanced-memory] Memory was not pruned after messages were deleted in chat %s", chatId),
+        );
       return result;
     });
+  }
+
+  /**
+   * Drops the summary entries a deletion leaves without messages or cuts off at the end, as a branch drops them (see
+   * chatSummaryEntriesAfterDelete), and shows again the remaining messages only a dropped entry hid, as deleting that
+   * entry does. The automatic summary's last message goes if it was deleted, as on a branch.
+   */
+  async function trimSummaryEntries(before: Context) {
+    const { chatId } = before;
+    const messageIds = before.messages.map((message) => message.id);
+    const kept = new Set((await chats.listMessages(chatId)).map((message) => message.id));
+    const trim = (metadata: Metadata) => {
+      const entries = normalizeChatSummaryEntries(metadata.summaryEntries, {
+        legacySummary: typeof metadata.summary === "string" ? metadata.summary : null,
+      });
+      const next = chatSummaryEntriesAfterDelete(entries, messageIds, kept);
+      const dropped = new Set(entries.flatMap((entry) => (next.includes(entry) ? [] : [entry.id])));
+      const anchor = metadata.lastAutomaticSummaryMessageId;
+      const anchorDeleted = typeof anchor === "string" && messageIds.includes(anchor) && !kept.has(anchor);
+      return {
+        shown: getChatSummaryMessageIdsToUnhideAfterDelete(entries, dropped),
+        patch: {
+          ...(dropped.size ? { summaryEntries: next, summary: compileChatSummaryEntries(next) } : {}),
+          ...(anchorDeleted ? { lastAutomaticSummaryMessageId: null } : {}),
+        },
+      };
+    };
+    if (!Object.keys(trim(before.metadata).patch).length) return;
+    await chats.patchMetadata(
+      chatId,
+      async (fresh) => {
+        const { shown, patch } = trim(fresh);
+        // Shown before the entries go, as deleting an entry does, so a failed write hides no message for nothing.
+        await chats.bulkSetHiddenFromAI(chatId, shown, false);
+        return patch;
+      },
+      { touchUpdatedAt: false },
+    );
   }
 
   /**

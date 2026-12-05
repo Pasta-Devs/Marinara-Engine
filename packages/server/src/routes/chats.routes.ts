@@ -38,6 +38,7 @@ import {
   DEFAULT_GAME_SYSTEM_PROMPT,
   estimateChatSummaryTokens,
   getChatSummaryMessageIdsToUnhideAfterDelete,
+  chatSummaryEntriesWithin,
   markAutonomousUnreadSchema,
   reassignMessagePersonaSchema,
   nameToXmlTag,
@@ -5851,12 +5852,11 @@ export async function chatsRoutes(app: FastifyInstance) {
       }
       settingsToKeep.gameWidgetState = restoreBranchHudLists(sourceMeta, sourceMessagesToCopy);
     }
-    const inheritedSourceEntries = sourceSummaryEntries.filter((entry) => {
-      if (!entry.messageIds?.length || !entry.messageIds.every((id) => copiedSourceMessageIds.has(id))) return false;
-      if (entry.rangeEndIndex && entry.rangeEndIndex > sourceMessagesToCopy.length) return false;
-      if (entry.hiddenMessageIds && !entry.hiddenMessageIds.every((id) => entry.messageIds!.includes(id))) return false;
-      return entry.hiddenMessageIds?.every((id) => copiedSourceMessageIds.has(id)) ?? true;
-    });
+    const inheritedSourceEntries = chatSummaryEntriesWithin(
+      sourceSummaryEntries,
+      copiedSourceMessageIds,
+      sourceMessagesToCopy.length,
+    );
     const inheritedHiddenIds = new Set(
       inheritedSourceEntries.flatMap((entry) => entry.hiddenMessageIds ?? entry.messageIds ?? []),
     );
