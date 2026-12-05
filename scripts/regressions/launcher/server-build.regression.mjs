@@ -140,13 +140,14 @@ try {
         return false;
       }
     };
+    // The file can exist before tsc has written its pid into it, and pid 0 would ask about this whole process group.
+    const writtenPid = () => (existsSync(tscPidFile) ? Number(readFileSync(tscPidFile, "utf8")) : 0);
     let tscPid;
     try {
-      for (let waited = 0; !existsSync(tscPidFile); waited += 50) {
+      for (let waited = 0; !(tscPid = writtenPid()); waited += 50) {
         assert.ok(waited < 30_000, `The repair build never started tsc.\n${output}`);
         await sleep(50);
       }
-      tscPid = Number(readFileSync(tscPidFile, "utf8"));
       launcher.kill("SIGTERM");
       const status = await Promise.race([exited, sleep(10_000, "still running", { ref: false })]);
       assert.equal(status, 130, output);
