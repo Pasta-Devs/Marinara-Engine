@@ -106,13 +106,16 @@ test.beforeEach(async ({ request }) => {
 });
 
 test.afterEach(async ({ request }) => {
-  const chats = (await (await request.get("/api/chats/internal/professor-mari/chats")).json()) as Array<{
-    id: string;
-  }>;
-  for (const chat of chats) {
-    await request.delete(`/api/chats/internal/professor-mari/chats/${chat.id}`).catch(() => undefined);
+  try {
+    const chats = (await (await request.get("/api/chats/internal/professor-mari/chats")).json()) as Array<{
+      id: string;
+    }>;
+    for (const chat of chats) {
+      await request.delete(`/api/chats/internal/professor-mari/chats/${chat.id}`).catch(() => undefined);
+    }
+  } finally {
+    releaseMariThreadLock();
   }
-  releaseMariThreadLock();
 });
 
 /**
@@ -167,6 +170,13 @@ async function runDragComparison(page: Page, request: APIRequestContext) {
     expect(posted.ok()).toBe(true);
   }
   await openFloatingMari(page);
+  // The thread loads after the window shows: measure only once the fixture's newest message and its collapsed
+  // run disclosures are on screen, so the drag is not timed on an empty or half-drawn thread.
+  const newest = thread.at(-1)?.content.split("\n")[0]?.split(/\s+/).slice(0, 6).join(" ");
+  if (!newest) throw new Error("the long-thread fixture has no messages");
+  const panel = page.locator(".mari-float-panel");
+  await expect(panel.getByText(newest).first()).toBeVisible({ timeout: 30_000 });
+  await expect(panel.locator("details.mari-run").first()).toBeAttached();
   const longFps = await measureDragFps(page);
 
   console.log(`Prof. Mari drag fps: empty thread ${emptyFps.toFixed(1)}, long thread ${longFps.toFixed(1)}`);

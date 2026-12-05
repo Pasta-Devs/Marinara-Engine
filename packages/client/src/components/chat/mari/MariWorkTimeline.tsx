@@ -224,7 +224,8 @@ export function MariAnswer({
 }
 
 /**
- * A `<details>` that mounts its body only while it is open. A long thread holds thousands of closed bodies (a
+ * A `<details>` that mounts its body the first time it is opened, and keeps it after that, so what was opened inside
+ * it stays opened when it is closed and opened again. A long thread holds thousands of never-opened bodies (a
  * run's phases, each phase's steps, their technical details), and Firefox repeats work for all of them every
  * time her floating window moves, even though a closed body is never drawn.
  */
@@ -241,7 +242,7 @@ function LazyDetails({
       {...rest}
       open={open}
       onToggle={(event) => {
-        setOpened(event.currentTarget.open);
+        if (event.currentTarget.open) setOpened(true);
         onToggle?.(event);
       }}
     >

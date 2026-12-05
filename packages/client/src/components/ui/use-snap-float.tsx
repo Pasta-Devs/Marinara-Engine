@@ -278,9 +278,18 @@ export const readFloatView = (): FloatView => ({
 const DRAWN_BOXES =
   ":scope > .mari-snap-float__panel, :scope > .mari-float-panel, :scope > .mari-snap-float__frame, :scope > .mari-float-frame";
 
+/**
+ * The boxes each host's rectangle was written on. A box can stop matching `DRAWN_BOXES` before it is cleared (Prof.
+ * Mari's panel loses `mari-float-panel` in the same commit that stops her floating), so clearing goes by this list.
+ */
+const writtenBoxes = new WeakMap<HTMLElement, Set<HTMLElement>>();
+
 function writeRect(host: HTMLElement | null, rect: FloatRect) {
   if (!host) return;
+  const written = writtenBoxes.get(host) ?? new Set<HTMLElement>();
+  writtenBoxes.set(host, written);
   for (const box of host.querySelectorAll<HTMLElement>(DRAWN_BOXES)) {
+    written.add(box);
     box.style.left = `${rect.left}px`;
     box.style.top = `${rect.top}px`;
     box.style.width = `${rect.width}px`;
@@ -290,9 +299,10 @@ function writeRect(host: HTMLElement | null, rect: FloatRect) {
 
 function clearRect(host: HTMLElement | null) {
   if (!host) return;
-  for (const box of host.querySelectorAll<HTMLElement>(DRAWN_BOXES)) {
+  for (const box of writtenBoxes.get(host) ?? []) {
     for (const name of ["left", "top", "width", "height"]) box.style.removeProperty(name);
   }
+  writtenBoxes.delete(host);
 }
 
 /** Where a snapping window is: its free rectangle, the zone it snapped to, and its side dock's width. */
