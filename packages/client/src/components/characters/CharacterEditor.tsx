@@ -5,8 +5,7 @@ import { CardSpritesTab } from "../cards/CardSpritesTab";
 import { CardCharacterSheetSection, type CardCharacterSheetUpdate } from "../cards/CardCharacterSheet";
 import { CardVersionHistoryPanel } from "../cards/CardVersionHistoryPanel";
 import { appendNewTags, CardTagsField } from "../cards/CardTagsField";
-import { useCardEditorDraft } from "../../hooks/use-card-editor-draft";
-import { useCardEditorSave } from "../../hooks/use-card-editor-save";
+import { cardDraftOfRow, useCardEditorSession, type CardSaveOutcome } from "../../hooks/use-card-editor-session";
 import { CardEditor } from "../cards/CardEditor";
 import { CardFieldsTab, type CardFieldsTabField } from "../cards/CardFieldsTab";
 import { useWardrobeSpriteJumps, type CardWardrobeJumps } from "../cards/use-wardrobe-sprite-jumps";
@@ -61,7 +60,6 @@ import { showChoiceDialog, showConfirmDialog } from "../../lib/app-dialogs";
 import { estimateCharacterCardTokens, formatEstimatedTokens } from "../../lib/character-token-count";
 import { dataImageUrlToFile } from "../../lib/data-image-file";
 import { galleryCreateSeeds, saveGalleryCreation } from "../../lib/gallery-create-save";
-import { rebaseForm } from "../../lib/form-rebase";
 import { formFieldValue, withFormFieldValue } from "../../lib/mari-editor-fields";
 import { MariFieldReview, MariFieldReviewProvider, useMariFieldReview } from "./MariFieldReview";
 import { listEmbeddedCardChanges, readCharacterCardData } from "../../lib/character-import";
@@ -432,7 +430,30 @@ export function CharacterEditor() {
   const [activeTab, setActiveTab] = useState<TabId>(
     () => TABS.find((tab) => tab.id === useUIStore.getState().characterDetailInitialTab)?.id ?? "metadata",
   );
-  const [formData, setFormData, formDataRef] = useCardEditorDraft<CharacterData>();
+  // One draft against the loaded card (#10015 D4d-2a): dirty by value, refetches merged field by field, a save sends
+  // only the changed fields.
+  const session = useCardEditorSession({
+    id: characterId,
+    row: rawCharacter as ParsedCharacter | undefined,
+    onConflict: (_conflicts, useServerValues) => {
+      toast.warning(localizeUi("ui.characters.charactereditor.changedElsewhereKeptYourEdits"), {
+        id: `character-rebase-${characterId}`,
+        duration: 12_000,
+        action: { label: localizeUi("ui.characters.charactereditor.useTheNewVersion"), onClick: useServerValues },
+      });
+    },
+  });
+  const {
+    setData: editCard,
+    setComment: updateCharacterComment,
+    adoptServerWrite,
+    revert: revertSession,
+    isDirty,
+    saving,
+    pendingSave,
+  } = session;
+  const formData = session.draft?.data ?? null;
+  const formDataRef = session.dataRef;
   // Same rule as the Onboarding tab: only a missing block is empty, so a block
   // the schema can't read blocks saving until the author starts over.
   const storedOnboarding = formData?.extensions?.onboarding;
@@ -458,36 +479,36 @@ export function CharacterEditor() {
     scrollToElement,
   );
   useMariCompanionEditor(contentRef, editorReady);
-  const [characterComment, setCharacterComment] = useState("");
+  const characterComment = session.draft?.comment ?? "";
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
-  const [dirty, setDirty] = useState(false);
-  const loadedCharacterIdRef = useRef<string | null>(null);
+  const loadedAvatarPath =
+    (rawCharacter as ParsedCharacter | undefined)?.id === characterId
+      ? ((rawCharacter as ParsedCharacter).avatarPath ?? null)
+      : null;
+  useEffect(() => {
+    setAvatarPreview(loadedAvatarPath);
+  }, [characterId, loadedAvatarPath]);
+  // A stats pool name commits on blur; while it is being typed it still counts as an unsaved edit.
+  const [stagedInput, setStagedInput] = useState(false);
+  const markStagedInput = useCallback(() => setStagedInput(true), []);
+  // A switch starts clean, and any committed edit (the blur's included) takes over from the flag.
+  useEffect(() => {
+    setStagedInput(false);
+  }, [characterId, session.draft]);
+  const dirty = session.dirty || stagedInput;
   const activeCharacterIdRef = useRef<string | null>(characterId);
   const formatQuotes = useQuoteFormatter();
-  const dirtyRef = useRef(false);
-  const editRevisionRef = useRef(0);
-  // True once the latest save request went through (set when its reply is accepted).
-  const saveRequestSucceededRef = useRef(false);
   // Bumped by Revert so tabs holding uncommitted input text start over from the restored form.
   const [revertEpoch, setRevertEpoch] = useState(0);
   const setEditorDirty = useUIStore((s) => s.setEditorDirty);
   const lorebookEmbedInFlightRef = useRef(false);
   const [lorebookEmbedding, setLorebookEmbedding] = useState(false);
-  const setDirtyState = useCallback((nextDirty: boolean) => {
-    dirtyRef.current = nextDirty;
-    setDirty(nextDirty);
-  }, []);
   const setLorebookEmbedInFlight = useCallback((inFlight: boolean) => {
     lorebookEmbedInFlightRef.current = inFlight;
     setLorebookEmbedding(inFlight);
   }, []);
   const isLorebookEmbeddingInFlight = useCallback(() => lorebookEmbedInFlightRef.current, []);
-  const markDirty = useCallback(() => {
-    editRevisionRef.current += 1;
-    setDirtyState(true);
-  }, [setDirtyState]);
   useEffect(() => {
-    dirtyRef.current = dirty;
     setEditorDirty(dirty);
   }, [dirty, setEditorDirty]);
   // Reloading or closing the window with unsaved edits asks first, rather than dropping them
@@ -501,7 +522,6 @@ export function CharacterEditor() {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
-  const { saving, runSave, pendingSave } = useCardEditorSave(characterId);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [avatarGeneratorOpen, setAvatarGeneratorOpen] = useState(false);
@@ -553,63 +573,6 @@ export function CharacterEditor() {
     }
   }, [characterId]);
 
-  // The card as the form last loaded or saved it: the merge base for refetches.
-  const loadedDataRef = useRef<CharacterData | null>(null);
-  // A refetch while the form has unsaved edits (an approved Professor Mari
-  // change, an avatar upload) is merged in, so Save cannot write old values back.
-  const rebaseUnsavedEdits = useEffectEvent((server: CharacterData) => {
-    const base = loadedDataRef.current;
-    loadedDataRef.current = server;
-    if (!base || !formData) return;
-    const { merged, conflicts } = rebaseForm(base, formData, server);
-    setFormData(merged);
-    if (conflicts.length === 0) return;
-    const id = characterId;
-    toast.warning(localizeUi("ui.characters.charactereditor.changedElsewhereKeptYourEdits"), {
-      id: `character-rebase-${id}`,
-      duration: 12_000,
-      action: {
-        label: localizeUi("ui.characters.charactereditor.useTheNewVersion"),
-        onClick: () => {
-          // The toast can outlive a switch to another character.
-          if (useUIStore.getState().characterDetailId !== id) return;
-          updateFormData((prev) => rebaseForm(base, server, prev).merged);
-        },
-      },
-    });
-  });
-
-  // Parse the character when it first loads, or when switching characters.
-  useEffect(() => {
-    if (!rawCharacter) return;
-    const char = rawCharacter as ParsedCharacter;
-    const isSwitchingCharacter = loadedCharacterIdRef.current !== char.id;
-    if (!isSwitchingCharacter && dirtyRef.current) {
-      try {
-        rebaseUnsavedEdits((typeof char.data === "string" ? JSON.parse(char.data) : char.data) as CharacterData);
-      } catch {
-        // Unreadable refetch: keep the unsaved form as it is.
-      }
-      return;
-    }
-
-    loadedCharacterIdRef.current = char.id;
-
-    try {
-      const parsed = typeof char.data === "string" ? JSON.parse(char.data) : char.data;
-      loadedDataRef.current = parsed as CharacterData;
-      setFormData(parsed as CharacterData);
-      setCharacterComment(char.comment ?? "");
-      setAvatarPreview(char.avatarPath);
-      setDirtyState(false);
-    } catch {
-      loadedDataRef.current = null;
-      setFormData(null);
-      setCharacterComment("");
-      setAvatarPreview(null);
-      setDirtyState(false);
-    }
-  }, [setFormData, rawCharacter, setDirtyState]);
   const persistedCharacterName = useMemo(
     () => getPersistedCharacterName(rawCharacter as ParsedCharacter | undefined),
     [rawCharacter],
@@ -618,37 +581,33 @@ export function CharacterEditor() {
   const updateField = useCallback(
     <K extends keyof CharacterData>(key: K, value: CharacterData[K]) => {
       const nextValue = formatCharacterFieldValue(key, value, formatQuotes);
-      setFormData((prev) => (prev ? { ...prev, [key]: nextValue } : prev));
-      markDirty();
+      editCard((prev) => ({ ...prev, [key]: nextValue }));
     },
-    [setFormData, formatQuotes, markDirty],
+    [editCard, formatQuotes],
   );
 
   // Applies an edit to the latest form state, e.g. once greeting images finish downloading.
-  const updateFormData = useCallback(
-    (update: (data: CharacterData) => CharacterData) => {
-      setFormData((prev) => (prev ? update(prev) : prev));
-      markDirty();
-    },
-    [setFormData, markDirty],
-  );
-
-  const updateCharacterComment = useCallback(
-    (value: string) => {
-      setCharacterComment(value);
-      markDirty();
-    },
-    [markDirty],
-  );
+  const updateFormData = editCard;
 
   const setExtensionValue = useCallback(
     (key: string, value: unknown) => {
-      setFormData((prev) => {
-        if (!prev) return prev;
-        return { ...prev, extensions: { ...(prev.extensions ?? {}), [key]: value } };
+      editCard((prev) => ({ ...prev, extensions: { ...(prev.extensions ?? {}), [key]: value } }));
+    },
+    [editCard],
+  );
+
+  // The server already cleared the crop for a new avatar (or will put it back when the upload fails): the draft and
+  // the loaded card move together, so it is no unsaved edit.
+  const mirrorAvatarCrop = useCallback(
+    (crop: unknown) => {
+      adoptServerWrite((data) => {
+        const extensions = { ...(data.extensions ?? {}) } as Record<string, unknown>;
+        if (crop === undefined || crop === null) delete extensions.avatarCrop;
+        else extensions.avatarCrop = crop;
+        return { ...data, extensions: extensions as CharacterData["extensions"] };
       });
     },
-    [setFormData],
+    [adoptServerWrite],
   );
 
   // Embedding a lorebook into the card mutates the character server-side
@@ -657,8 +616,7 @@ export function CharacterEditor() {
   // the Embed action react before the query refetch.
   const handleLorebookEmbedded = useCallback(
     (lorebookId: string, characterBook: unknown) => {
-      setFormData((prev) => {
-        if (!prev) return prev;
+      adoptServerWrite((prev) => {
         const extensions = { ...(prev.extensions ?? {}) } as Record<string, unknown>;
         const importMetadata = { ...((extensions.importMetadata as Record<string, unknown>) ?? {}) };
         const embeddedLorebook = { ...((importMetadata.embeddedLorebook as Record<string, unknown>) ?? {}) };
@@ -671,7 +629,7 @@ export function CharacterEditor() {
         };
       });
     },
-    [setFormData],
+    [adoptServerWrite],
   );
 
   // "Remove from card" clears the embedded lorebook server-side
@@ -684,8 +642,7 @@ export function CharacterEditor() {
       toast.error(localizeUi("ui.characters.charactereditor.waitForTheEmbeddedLorebookUpdateToFinishBefore"));
       return;
     }
-    setFormData((prev) => {
-      if (!prev) return prev;
+    adoptServerWrite((prev) => {
       const extensions = { ...(prev.extensions ?? {}) } as Record<string, unknown>;
       const importMetadata =
         extensions.importMetadata && typeof extensions.importMetadata === "object"
@@ -701,14 +658,13 @@ export function CharacterEditor() {
         extensions: extensions as CharacterData["extensions"],
       };
     });
-  }, [setFormData, localizeUi]);
+  }, [adoptServerWrite, localizeUi]);
 
   const updateExtension = useCallback(
     (key: string, value: unknown) => {
       setExtensionValue(key, formatCharacterExtensionValue(key, value, formatQuotes));
-      markDirty();
     },
-    [formatQuotes, markDirty, setExtensionValue],
+    [formatQuotes, setExtensionValue],
   );
 
   // Same write, WITHOUT the quote normalisation. `formatQuotes` converts a field
@@ -719,9 +675,8 @@ export function CharacterEditor() {
   const updateExtensionVerbatim = useCallback(
     (key: string, value: unknown) => {
       setExtensionValue(key, value);
-      markDirty();
     },
-    [markDirty, setExtensionValue],
+    [setExtensionValue],
   );
 
   // Slice 5: Prof. Mari's in-field review. Keep in a field first saves the user's unsaved text, so
@@ -734,7 +689,7 @@ export function CharacterEditor() {
   const mariReview = useMariFieldReview({
     entityId: characterId,
     current: (fieldId) => formFieldValue(formData, fieldId),
-    touched: (fieldId) => dirty && formFieldValue(formData, fieldId) !== formFieldValue(loadedDataRef.current, fieldId),
+    touched: (fieldId) => formFieldValue(formData, fieldId) !== formFieldValue(session.base?.data ?? null, fieldId),
     edit: (fieldId, text) => updateFormData((prev) => withFormFieldValue(prev, fieldId, text)),
     beforeKeep: async (takenOver) => {
       if (takenOver)
@@ -746,10 +701,10 @@ export function CharacterEditor() {
               ),
             }
           : null;
-      if (!dirtyRef.current) return "clean";
+      if (!isDirty()) return "clean";
       const pending = pendingSave.current;
       const previous = pending && (await pending);
-      if (previous !== "failed" && (dirtyRef.current ? await latestSave.current?.() : previous === "saved")) {
+      if (previous !== "failed" && (isDirty() ? await latestSave.current?.() : previous === "saved")) {
         return "saved";
       }
       if (takenOver) takenOverRef.current = null;
@@ -768,17 +723,13 @@ export function CharacterEditor() {
     if (!characterId || Object.keys(mine).length === 0) return;
     const fresh = (await refetchCharacter()).data as ParsedCharacter | undefined;
     if (!fresh || fresh.id !== characterId) return;
-    let server: CharacterData;
-    try {
-      server = (typeof fresh.data === "string" ? JSON.parse(fresh.data) : fresh.data) as CharacterData;
-    } catch {
-      return;
-    }
-    let merged = rebaseForm(loadedDataRef.current ?? server, formDataRef.current ?? server, server).merged;
-    for (const [fieldId, text] of Object.entries(mine)) merged = withFormFieldValue(merged, fieldId, text);
-    loadedDataRef.current = server;
+    const server = cardDraftOfRow(fresh);
+    if (!server) return;
+    session.adoptServer(server);
     toast.dismiss(`character-rebase-${characterId}`);
-    updateFormData(() => merged);
+    editCard((prev) =>
+      Object.entries(mine).reduce((data, [fieldId, text]) => withFormFieldValue(data, fieldId, text), prev),
+    );
   });
   useEffect(() => {
     const review = mariReview.review;
@@ -815,7 +766,7 @@ export function CharacterEditor() {
       .filter((field) => field !== "description")
       .map((field) => localizeUi(`ui.characters.descriptionsplitdialog.field.${field}`))
       .join(", ");
-    const saved = await saveCard(next, DESCRIPTION_SPLIT_VERSION);
+    const saved = (await saveCard(DESCRIPTION_SPLIT_VERSION)) !== "failed";
     toast.success(
       localizeUi(
         !saved
@@ -899,7 +850,7 @@ export function CharacterEditor() {
     setAvatarUploading(false);
   }, []);
 
-  const handleSave = () => saveCard(formDataRef.current);
+  const handleSave = async () => (await saveCard()) === "saved";
   // A Keep or pre-send can outlast a render while it waits for the first PATCH.
   const latestSave = useRef<(() => Promise<boolean>) | null>(null);
   useLayoutEffect(() => {
@@ -908,41 +859,32 @@ export function CharacterEditor() {
       latestSave.current = null;
     };
   });
-  // Saves `data` as the card. `version` labels the version snapshot (the default is a manual save).
-  const saveCard = async (data: CharacterData | null, version?: { source: string; reason: string }) => {
-    if (!characterId || !data) return false;
-    if (updateSheet.isPending) return false;
-    // The server would reject the whole card; say why instead (the Onboarding
+  // Saves the changed fields. `version` labels the version snapshot (the default is a manual save).
+  const saveCard = async (version?: { source: string; reason: string }): Promise<CardSaveOutcome> => {
+    if (!characterId || !formDataRef.current) return "failed";
+    if (updateSheet.isPending) return "failed";
+    // The server would reject the card; say why instead (the Onboarding
     // tab offers Start over). Also covers the leave-page save, which stays put.
     if (unreadableOnboarding) {
       toast.error(localizeUi("ui.characters.onboarding.unreadable"));
-      return false;
+      return "failed";
     }
     if (avatarUploadInFlightRef.current) {
       toast.error(localizeUi("ui.characters.charactereditor.waitForTheCurrentAvatarUploadToFinishBefore"));
-      return false;
+      return "failed";
     }
     if (lorebookEmbedInFlightRef.current) {
       toast.error(localizeUi("ui.characters.charactereditor.waitForTheEmbeddedLorebookUpdateToFinishBefore_5148080"));
-      return false;
+      return "failed";
     }
-    const revision = editRevisionRef.current;
-    return runSave(
-      () =>
+    const outcome = await session.save(
+      (patch) =>
         updateCharacter.mutateAsync({
           id: characterId,
-          data: data as unknown as Record<string, unknown>,
-          comment: characterComment,
+          data: patch.data,
+          ...(patch.comment !== undefined && { comment: patch.comment }),
           ...(version && { versionSource: version.source, versionReason: version.reason }),
         }),
-      (reply) => {
-        // Use the persisted values, including server normalization of name and summary.
-        loadedDataRef.current = readSavedCardData(reply) ?? data;
-        saveRequestSucceededRef.current = true;
-        const current = editRevisionRef.current === revision;
-        if (current) setDirtyState(false);
-        return current;
-      },
       (error) => {
         console.error("[CharacterEditor] Save failed:", error);
         toast.error(
@@ -952,6 +894,8 @@ export function CharacterEditor() {
         );
       },
     );
+    if (outcome === "saved") setStagedInput(false);
+    return outcome;
   };
 
   useEditorLeaveSave(
@@ -961,26 +905,18 @@ export function CharacterEditor() {
     saving || updateSheet.isPending || avatarUploading || lorebookEmbedding,
   );
 
-  // handleSave also resolves false when the save went through but the user typed during it; only a refusal or a
-  // failed request is a "Not saved". saveCard's accepted reply says the request went through, whatever else
-  // replaced the baseline meanwhile.
+  // A save that went through while the user typed on is neither saved nor "Not saved".
   const saveForState = async () => {
-    saveRequestSucceededRef.current = false;
-    const saved = await handleSave();
-    if (saved) return true;
-    return saveRequestSucceededRef.current ? undefined : false;
+    const outcome = await saveCard();
+    return outcome === "saved" ? true : outcome === "edited" ? undefined : false;
   };
   const revertForm = useCallback(() => {
-    const loaded = loadedDataRef.current;
-    if (!loaded) return;
     takenOverRef.current = null;
-    editRevisionRef.current += 1;
-    setFormData(structuredClone(loaded));
-    setCharacterComment((rawCharacter as ParsedCharacter | undefined)?.comment ?? "");
-    setDirtyState(false);
+    revertSession();
+    setStagedInput(false);
     setNewTag("");
     setRevertEpoch((epoch) => epoch + 1);
-  }, [rawCharacter, setFormData, setDirtyState]);
+  }, [revertSession]);
   const saveState = useEditorSaveState({
     itemId: characterId,
     dirty,
@@ -1024,7 +960,7 @@ export function CharacterEditor() {
       ),
     });
     // The card update refuses to run over unsaved edits, so with edits pending it isn't offered at all.
-    const hasEdits = dirtyRef.current;
+    const hasEdits = isDirty();
     const choice = await showChoiceDialog({
       title: localizeUi("editor.avatar.cardChoice.title"),
       message: hasEdits ? `${message} ${localizeUi("editor.avatar.cardChoice.saveFirst")}` : message,
@@ -1053,7 +989,7 @@ export function CharacterEditor() {
     // Another character may be open by now; this file was meant for the one it was picked in.
     if (choice === null || useUIStore.getState().characterDetailId !== characterId) return;
     if (choice === "card") {
-      cardUpdate.updateFromFile(file, dirtyRef.current);
+      cardUpdate.updateFromFile(file, isDirty());
       return;
     }
     if (!beginAvatarUpload()) {
@@ -1067,8 +1003,6 @@ export function CharacterEditor() {
     const fallbackAvatarPreview = avatarPreview;
     const fallbackAvatarCrop = formData?.extensions.avatarCrop;
     const shouldClearAvatarCrop = fallbackAvatarCrop !== undefined;
-    const fallbackDirty = dirtyRef.current;
-    const editRevisionAtUploadStart = editRevisionRef.current;
 
     const reader = new FileReader();
     reader.onload = async () => {
@@ -1078,24 +1012,14 @@ export function CharacterEditor() {
       // Clear any saved avatarCrop — the new image almost certainly has different
       // framing, so the prior normalized crop coords are meaningless and would
       // produce a stale framing on the new file.
-      if (shouldClearAvatarCrop) {
-        setExtensionValue("avatarCrop", null);
-      }
-      if (fallbackDirty || shouldClearAvatarCrop) {
-        setDirtyState(true);
-      }
+      if (shouldClearAvatarCrop) mirrorAvatarCrop(undefined);
       try {
         // Image only: an embedded card is applied through the card update instead (askAboutEmbeddedCard).
         await uploadAvatar.mutateAsync({ id: uploadCharacterId, avatar: dataUrl });
       } catch {
         if (!isCurrentAvatarUpload(uploadToken, uploadCharacterId)) return;
         setAvatarPreview(fallbackAvatarPreview);
-        if (shouldClearAvatarCrop) {
-          setExtensionValue("avatarCrop", fallbackAvatarCrop);
-        }
-        if (editRevisionRef.current === editRevisionAtUploadStart) {
-          setDirtyState(fallbackDirty);
-        }
+        if (shouldClearAvatarCrop) mirrorAvatarCrop(fallbackAvatarCrop);
       } finally {
         finishAvatarUpload(uploadToken, uploadCharacterId);
       }
@@ -1128,16 +1052,9 @@ export function CharacterEditor() {
       const fallbackAvatarPreview = avatarPreview;
       const fallbackAvatarCrop = formData?.extensions.avatarCrop;
       const shouldClearAvatarCrop = fallbackAvatarCrop !== undefined;
-      const fallbackDirty = dirtyRef.current;
-      const editRevisionAtUploadStart = editRevisionRef.current;
 
       setAvatarPreview(avatarDataUrl);
-      if (shouldClearAvatarCrop) {
-        setExtensionValue("avatarCrop", null);
-      }
-      if (fallbackDirty || shouldClearAvatarCrop) {
-        setDirtyState(true);
-      }
+      if (shouldClearAvatarCrop) mirrorAvatarCrop(undefined);
       try {
         let sourceImageId = metadata?.sourceImageId;
         if (!sourceImageId && metadata?.generation) {
@@ -1157,12 +1074,7 @@ export function CharacterEditor() {
       } catch (error) {
         if (isCurrentAvatarUpload(uploadToken, uploadCharacterId)) {
           setAvatarPreview(fallbackAvatarPreview);
-          if (shouldClearAvatarCrop) {
-            setExtensionValue("avatarCrop", fallbackAvatarCrop);
-          }
-          if (editRevisionRef.current === editRevisionAtUploadStart) {
-            setDirtyState(fallbackDirty);
-          }
+          if (shouldClearAvatarCrop) mirrorAvatarCrop(fallbackAvatarCrop);
         }
         throw error;
       } finally {
@@ -1176,9 +1088,8 @@ export function CharacterEditor() {
       finishAvatarUpload,
       formData?.extensions.avatarCrop,
       isCurrentAvatarUpload,
+      mirrorAvatarCrop,
       saving,
-      setDirtyState,
-      setExtensionValue,
       uploadAvatar,
       localizeUi,
       applyGalleryAvatar,
@@ -1802,7 +1713,7 @@ export function CharacterEditor() {
               key={revertEpoch}
               formData={formData}
               updateExtension={updateExtension}
-              onDraftChange={markDirty}
+              onDraftChange={markStagedInput}
               characterId={characterId}
               avatarUrl={avatarPreview}
             />

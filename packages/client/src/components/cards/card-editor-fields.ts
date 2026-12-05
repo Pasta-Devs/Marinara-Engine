@@ -221,6 +221,30 @@ export function mergeServerCard(
   return { draft: next, conflicts };
 }
 
+/**
+ * How a server copy that arrives during a save treats the fields that save sent (`submitted`: field → edit version).
+ * A field edited again since keeps the draft. Otherwise the save's own answer is adopted (its canonical value, a
+ * trimmed summary), but a refetch only where it shows a change from `base`: an older read still holds the old value,
+ * and adopting it would undo the edit while the save runs, or for good if the save then fails.
+ */
+export function savedFieldMerge(
+  submitted: ReadonlyMap<CardFieldKey, number>,
+  versions: ReadonlyMap<CardFieldKey, number>,
+  base: CardDraft,
+  server: CardDraft,
+  answer: boolean,
+): { adopt: Set<CardFieldKey>; preserve: Set<CardFieldKey> } {
+  const adopt = new Set<CardFieldKey>();
+  const preserve = new Set<CardFieldKey>();
+  for (const [key, version] of submitted) {
+    const editedAgain = (versions.get(key) ?? 0) !== version;
+    const stale = !answer && cardFieldValuesEqual(cardFieldValue(server, key), cardFieldValue(base, key));
+    if (editedAgain || stale) preserve.add(key);
+    else adopt.add(key);
+  }
+  return { adopt, preserve };
+}
+
 /** Fields a draft update touched, for the session's edit versions. */
 export function touchedCardFields(previous: CardDraft | null, next: CardDraft | null): CardFieldKey[] {
   if (!previous || !next) return [];
