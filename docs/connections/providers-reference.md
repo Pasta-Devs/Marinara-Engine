@@ -97,7 +97,7 @@ An aggregator is a service where one key reaches models from many companies. Ope
 
 Marinara also asks OpenRouter to keep each chat on one backend, so the cache from your last message is still there. This works with the switch off too. A **Preferred provider** pins the backend instead.
 
-GPT-5.6 and later keep the chat history cached only when OpenAI itself runs the model. Other services that OpenRouter sends GPT to, such as Google Vertex, cache only the system prompt and an unchanged prompt sent again. To have OpenRouter try OpenAI first, set the model's **Preferred provider** to `openai`. When OpenAI can't take a request, OpenRouter may still send it to another service, and that message rereads the chat history without the cache.
+When OpenAI itself runs GPT-5.6 or later, the chat history stays cached. When Google Vertex runs it, a new message reads only the system prompt from the cache, and only an unchanged prompt sent again is read in full. Other services that OpenRouter sends GPT to, such as Azure and Amazon Bedrock, haven't been tested. To have OpenRouter try OpenAI first, set the model's **Preferred provider** to `openai`. When OpenAI can't take a request, OpenRouter may still send it to another service, and that message rereads the chat history without the cache.
 
 Caching saves the most when the start of the prompt stays the same between messages. See [Prompt caching](../prompts/conditional-prompts.md#prompt-caching).
 
