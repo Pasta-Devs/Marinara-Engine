@@ -15868,15 +15868,16 @@ input.ov-edhead__title:not(#ov-x) {
 /* The sort names ("Fewest messages") are longer than the old fixed box: it grows to fit the picked one, but the
    search box keeps room to read what you type (the sort box gives way first, then cuts its name short). */
 :root[data-overhaul] .ov-chats-tools > .flex > .relative:first-child {
-  min-width: 8rem;
+  flex: 1 1 8rem;
+  min-width: 4rem;
 }
 :root[data-overhaul] .ov-chats-tools > .flex > .relative:has(> select.mari-chrome-sort-field) {
-  min-width: 6.5rem;
-  flex-shrink: 1;
+  flex: 0 1 auto;
+  min-width: 0;
 }
 :root[data-overhaul] .ov-chats-tools select.mari-chrome-sort-field {
   width: auto;
-  min-width: 6.5rem;
+  min-width: min(6.5rem, 100%);
   max-width: 100%;
   field-sizing: content;
 }
