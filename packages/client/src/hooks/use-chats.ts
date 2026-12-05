@@ -1655,6 +1655,9 @@ export function useDeleteMessage(chatId: string | null) {
         qc.invalidateQueries({ queryKey: chatKeys.list() });
         qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
         qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
+        // The server prunes the chat's Advanced Memory with the messages (#10270).
+        qc.invalidateQueries({ queryKey: ["advanced-memory", chatId] });
+        qc.invalidateQueries({ queryKey: ["advanced-memory-sources", chatId] });
       }
     },
   });
@@ -1687,6 +1690,9 @@ export function useDeleteMessages(chatId: string | null) {
         qc.invalidateQueries({ queryKey: chatKeys.list() });
         qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
         qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
+        // The server prunes the chat's Advanced Memory with the messages (#10270).
+        qc.invalidateQueries({ queryKey: ["advanced-memory", chatId] });
+        qc.invalidateQueries({ queryKey: ["advanced-memory-sources", chatId] });
       }
     },
   });

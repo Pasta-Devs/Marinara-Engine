@@ -200,6 +200,14 @@ If recovered history changes a scene covered by a manual correction, turn that m
 
 A branch made from a prepared chat, for example with **Branch from here**, keeps its Advanced Memory. A branch made inside a scene reopens that scene: its old summary is dropped and a new one is written when it closes. A Roleplay chat imported from a whole-chat Marinara **JSONL** file keeps its Advanced Memory too. Other imported chats are prepared as usual. See [Exporting and Importing Chats](../chats/export-import.md).
 
+Deleting messages in a Roleplay chat updates its Advanced Memory the same way, without a model call, whether or not the messages go to the **Trash** tab:
+
+- A scene whose messages are all deleted loses its summary and every other memory of it.
+- Deleting the last messages of the chat inside a finished scene reopens that scene. Its old summary is dropped, and a new one is written when it closes. Earlier scenes keep their summaries.
+- A scene that loses some messages while later messages remain keeps its summary and shows up as a memory problem. See [Fixing memory problems](#fixing-memory-problems).
+
+A message you restore from the **Trash** tab is processed again like a new message.
+
 ### Fixing memory problems
 
 When something in a chat's memory is broken, a steady dot in your accent color appears on the **Chat Settings** button, and a notice says how many scenes have problems. Each set of problems is announced once, and the dot stays until they are settled. In **Chat Settings → Memory Recall** the problems are listed above the settings. **Access memories for this chat** shows the same dot.
