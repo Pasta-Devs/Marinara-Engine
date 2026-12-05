@@ -1,0 +1,232 @@
+import type { CharacterData } from "@marinara-engine/shared";
+
+/**
+ * The card editor's fields, for both libraries (#10015 D4d-2a). The editor keeps one card-shaped draft; a field is
+ * one top-level `data` key, one top-level `data.extensions` key, or the row's `comment`, which is how the card route
+ * merges a save. The set is read from the cards themselves, so no section can edit a path the save would miss.
+ * Tracker colours are two fields, the paint and the stat icons, so a stat-icon edit in the editor never writes back
+ * paint saved meanwhile in Tracker card settings.
+ *
+ * Kept free of React: the session hook and the regressions use the same rules.
+ */
+
+export interface CardDraft {
+  data: CharacterData;
+  comment: string;
+}
+
+export type CardFieldKey = string;
+export type CardFieldView = Record<CardFieldKey, unknown>;
+
+export const CARD_COMMENT_FIELD = "comment";
+const DATA_PREFIX = "data.";
+const EXT_PREFIX = "ext.";
+const TRACKER = "trackerCardColors";
+export const TRACKER_PAINT_FIELD = `${EXT_PREFIX}${TRACKER}`;
+export const TRACKER_STAT_ICONS_FIELD = `${EXT_PREFIX}${TRACKER}.statIcons`;
+
+/** Extension keys a save may clear with `null` (the card storage replaces them whole, or clears them on null). */
+const NULL_CLEARED_EXTENSIONS = new Set([
+  "trackerCardColors",
+  "personaStats",
+  "rpgStats",
+  "rulesetSheets",
+  "classic",
+  "combatIcon",
+  "avatarCrop",
+  "convoBehavior",
+]);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function extensionsOf(data: CharacterData | null | undefined): Record<string, unknown> {
+  return isRecord(data?.extensions) ? (data.extensions as Record<string, unknown>) : {};
+}
+
+/** Tracker colours are JSON text on characters and an object on personas; the editor compares them decoded. */
+function decodedTracker(value: unknown): Record<string, unknown> | undefined {
+  if (typeof value === "string") {
+    if (!value.trim()) return undefined;
+    try {
+      const parsed = JSON.parse(value) as unknown;
+      return isRecord(parsed) ? parsed : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+  return isRecord(value) ? value : undefined;
+}
+
+/** One field's value as stored in the draft (tracker sub-fields decoded). */
+export function cardFieldValue(draft: CardDraft, key: CardFieldKey): unknown {
+  if (key === CARD_COMMENT_FIELD) return draft.comment;
+  if (key === TRACKER_STAT_ICONS_FIELD) return decodedTracker(extensionsOf(draft.data)[TRACKER])?.statIcons;
+  if (key === TRACKER_PAINT_FIELD) {
+    const tracker = decodedTracker(extensionsOf(draft.data)[TRACKER]);
+    if (!tracker) return undefined;
+    const { statIcons: _statIcons, ...paint } = tracker;
+    return paint;
+  }
+  if (key.startsWith(EXT_PREFIX)) return extensionsOf(draft.data)[key.slice(EXT_PREFIX.length)];
+  if (key.startsWith(DATA_PREFIX))
+    return (draft.data as unknown as Record<string, unknown>)[key.slice(DATA_PREFIX.length)];
+  return undefined;
+}
+
+/** Every field the draft holds. */
+export function cardFieldKeys(draft: CardDraft | null | undefined): CardFieldKey[] {
+  if (!draft) return [];
+  const keys = [CARD_COMMENT_FIELD];
+  for (const key of Object.keys(draft.data ?? {})) if (key !== "extensions") keys.push(`${DATA_PREFIX}${key}`);
+  for (const key of Object.keys(extensionsOf(draft.data))) {
+    if (key === TRACKER) keys.push(TRACKER_PAINT_FIELD, TRACKER_STAT_ICONS_FIELD);
+    else keys.push(`${EXT_PREFIX}${key}`);
+  }
+  return keys;
+}
+
+function unionKeys(...drafts: Array<CardDraft | null | undefined>): CardFieldKey[] {
+  return [...new Set(drafts.flatMap((draft) => cardFieldKeys(draft)))];
+}
+
+/** Order-independent structural key; a blank text and an empty list read as missing, as the card route stores them. */
+function comparableKey(value: unknown): string {
+  return (
+    JSON.stringify(value, (_key, raw: unknown) => {
+      if (raw === "" || (Array.isArray(raw) && raw.length === 0)) return undefined;
+      if (!isRecord(raw)) return raw;
+      return Object.fromEntries(
+        Object.entries(raw).sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)),
+      );
+    }) ?? "undefined"
+  );
+}
+
+export function cardFieldValuesEqual(left: unknown, right: unknown): boolean {
+  return left === right || comparableKey(left) === comparableKey(right);
+}
+
+/** The fields whose values differ between two drafts (the dirty fields, against the loaded card). */
+export function changedCardFields(draft: CardDraft | null, base: CardDraft | null): CardFieldKey[] {
+  if (!draft || !base) return [];
+  return unionKeys(draft, base).filter(
+    (key) => !cardFieldValuesEqual(cardFieldValue(draft, key), cardFieldValue(base, key)),
+  );
+}
+
+/** A copy of the draft with one field set to `value` (`undefined` removes it). Tracker sub-fields keep the draft's
+ *  encoding: JSON text stays text. */
+export function withCardFieldValue(draft: CardDraft, key: CardFieldKey, value: unknown): CardDraft {
+  if (key === CARD_COMMENT_FIELD) return { ...draft, comment: typeof value === "string" ? value : "" };
+  if (key.startsWith(DATA_PREFIX)) {
+    const data = { ...(draft.data as unknown as Record<string, unknown>) };
+    if (value === undefined) delete data[key.slice(DATA_PREFIX.length)];
+    else data[key.slice(DATA_PREFIX.length)] = value;
+    return { ...draft, data: data as unknown as CharacterData };
+  }
+  if (!key.startsWith(EXT_PREFIX)) return draft;
+  const extensions = { ...extensionsOf(draft.data) };
+  if (key === TRACKER_PAINT_FIELD || key === TRACKER_STAT_ICONS_FIELD) {
+    const stored = extensions[TRACKER];
+    const current = decodedTracker(stored) ?? {};
+    const next: Record<string, unknown> =
+      key === TRACKER_PAINT_FIELD
+        ? {
+            ...(isRecord(value) ? value : {}),
+            ...(current.statIcons !== undefined ? { statIcons: current.statIcons } : {}),
+          }
+        : { ...current };
+    if (key === TRACKER_STAT_ICONS_FIELD) {
+      if (value === undefined) delete next.statIcons;
+      else next.statIcons = value;
+    }
+    if (Object.keys(next).length === 0) delete extensions[TRACKER];
+    else extensions[TRACKER] = typeof stored === "string" ? JSON.stringify(next) : next;
+  } else {
+    const name = key.slice(EXT_PREFIX.length);
+    if (value === undefined) delete extensions[name];
+    else extensions[name] = value;
+  }
+  return { ...draft, data: { ...draft.data, extensions: extensions as CharacterData["extensions"] } };
+}
+
+/**
+ * The card-route body for the changed fields: `data` holds only those paths (the route merges them into the stored
+ * card) and `comment` rides beside it. A removed extension clears with `null` where the route allows it, a removed
+ * text with `""`; other removals can't be sent and are left as stored, as a whole-card save left them.
+ */
+export function cardSavePatch(
+  draft: CardDraft,
+  base: CardDraft,
+  keys: readonly CardFieldKey[],
+): { data: Record<string, unknown>; comment?: string } {
+  const data: Record<string, unknown> = {};
+  const extensions: Record<string, unknown> = {};
+  let comment: string | undefined;
+  for (const key of keys) {
+    if (key === CARD_COMMENT_FIELD) {
+      comment = draft.comment;
+    } else if (key === TRACKER_PAINT_FIELD || key === TRACKER_STAT_ICONS_FIELD) {
+      // Both halves travel as the draft's own value: the untouched half equals the stored one.
+      const tracker = extensionsOf(draft.data)[TRACKER];
+      extensions[TRACKER] = tracker === undefined ? null : tracker;
+    } else if (key.startsWith(EXT_PREFIX)) {
+      const name = key.slice(EXT_PREFIX.length);
+      const value = extensionsOf(draft.data)[name];
+      if (value !== undefined) extensions[name] = value;
+      else if (NULL_CLEARED_EXTENSIONS.has(name)) extensions[name] = null;
+      else if (typeof extensionsOf(base.data)[name] === "string") extensions[name] = "";
+    } else if (key.startsWith(DATA_PREFIX)) {
+      const name = key.slice(DATA_PREFIX.length);
+      const value = (draft.data as unknown as Record<string, unknown>)[name];
+      if (value !== undefined) data[name] = value;
+      else if (name === "character_book") data[name] = null;
+      else if (typeof (base.data as unknown as Record<string, unknown>)[name] === "string") data[name] = "";
+    }
+  }
+  if (Object.keys(extensions).length > 0) data.extensions = extensions;
+  return comment === undefined ? { data } : { data, comment };
+}
+
+/**
+ * Merge a server copy of the card into the draft, field by field.
+ * - A field the user hasn't edited (draft equals base) takes the server's value.
+ * - An edited field keeps the user's value, unless it is in `adopt`: a field this save sent that wasn't edited again
+ *   meanwhile takes the server's canonical value (a trimmed summary, cleaned aliases).
+ * - A field in `preserve` (edited again during the save) always keeps the draft.
+ * `conflicts` lists edited fields the server changed to something else: the editor warns about those.
+ */
+export function mergeServerCard(
+  draft: CardDraft,
+  base: CardDraft,
+  server: CardDraft,
+  options: { adopt?: ReadonlySet<CardFieldKey>; preserve?: ReadonlySet<CardFieldKey> } = {},
+): { draft: CardDraft; conflicts: CardFieldKey[] } {
+  let next = draft;
+  const conflicts: CardFieldKey[] = [];
+  for (const key of unionKeys(draft, base, server)) {
+    if (options.preserve?.has(key)) continue;
+    const mine = cardFieldValue(draft, key);
+    const theirs = cardFieldValue(server, key);
+    if (cardFieldValuesEqual(mine, theirs)) continue;
+    const edited = !cardFieldValuesEqual(mine, cardFieldValue(base, key));
+    if (edited && !options.adopt?.has(key)) {
+      if (!cardFieldValuesEqual(theirs, cardFieldValue(base, key))) conflicts.push(key);
+      continue;
+    }
+    next = withCardFieldValue(next, key, theirs);
+  }
+  return { draft: next, conflicts };
+}
+
+/** Fields a draft update touched, for the session's edit versions. */
+export function touchedCardFields(previous: CardDraft | null, next: CardDraft | null): CardFieldKey[] {
+  if (!previous || !next) return [];
+  return unionKeys(previous, next).filter((key) => {
+    const before = cardFieldValue(previous, key);
+    const after = cardFieldValue(next, key);
+    return before !== after && !cardFieldValuesEqual(before, after);
+  });
+}

@@ -1,0 +1,210 @@
+// The card editor's field rules, for both libraries (#10015 D4d-2a). One card-shaped draft; a field is a top-level
+// `data` key, a top-level extension or the comment, read from the cards themselves. The editor sends only the
+// changed fields, and the card route must store the same card as a whole-card save did. A refetch merges into the
+// fields the user hasn't touched; tracker paint and stat icons are separate fields.
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { CharacterData } from "@marinara-engine/shared";
+import {
+  CARD_COMMENT_FIELD,
+  TRACKER_PAINT_FIELD,
+  TRACKER_STAT_ICONS_FIELD,
+  cardFieldValue,
+  cardSavePatch,
+  changedCardFields,
+  mergeServerCard,
+  touchedCardFields,
+  withCardFieldValue,
+  type CardDraft,
+} from "../../../packages/client/src/components/cards/card-editor-fields.js";
+
+const card = (data: Partial<CharacterData> & { extensions?: Record<string, unknown> }, comment = ""): CardDraft => ({
+  data: { name: "Ava", description: "", ...data, extensions: { ...(data.extensions ?? {}) } } as CharacterData,
+  comment,
+});
+const edit = (draft: CardDraft, update: (data: CharacterData) => CharacterData): CardDraft => ({
+  ...draft,
+  data: update(structuredClone(draft.data)),
+});
+
+// ── Dirty is a value comparison: undoing an edit is clean again; key order, "" and [] don't count ──
+{
+  const base = card({ description: "Old.", tags: ["a"], extensions: { depth_prompt: { prompt: "x", depth: 4 } } });
+  assert.deepEqual(changedCardFields(base, base), []);
+  const typed = edit(base, (data) => ({ ...data, description: "New." }));
+  assert.deepEqual(changedCardFields(typed, base), ["data.description"]);
+  assert.deepEqual(
+    changedCardFields(
+      edit(typed, (data) => ({ ...data, description: "Old." })),
+      base,
+    ),
+    [],
+  );
+  const reordered = edit(base, (data) => ({
+    ...data,
+    extensions: { ...data.extensions, depth_prompt: { depth: 4, prompt: "x" } },
+  }));
+  assert.deepEqual(changedCardFields(reordered, base), [], "key order is no edit");
+  const blank = edit(base, (data) => ({ ...data, extensions: { ...data.extensions, aboutMe: "", nameAliases: [] } }));
+  assert.deepEqual(changedCardFields(blank, base), [], "a blank text or an empty list where nothing was is no edit");
+  assert.deepEqual(changedCardFields({ ...base, comment: "Note." }, base), [CARD_COMMENT_FIELD]);
+}
+
+// ── Tracker colours: paint and stat icons are separate fields, compared decoded, written in the draft's encoding ──
+{
+  const text = JSON.stringify({ mode: "custom", nameColor: "#111111", statIcons: { hp: "heart" } });
+  const base = card({ extensions: { trackerCardColors: text } });
+  assert.deepEqual(cardFieldValue(base, TRACKER_PAINT_FIELD), { mode: "custom", nameColor: "#111111" });
+  assert.deepEqual(cardFieldValue(base, TRACKER_STAT_ICONS_FIELD), { hp: "heart" });
+  const icons = withCardFieldValue(base, TRACKER_STAT_ICONS_FIELD, { hp: "shield" });
+  assert.equal(typeof icons.data.extensions.trackerCardColors, "string", "a character's colours stay JSON text");
+  assert.deepEqual(changedCardFields(icons, base), [TRACKER_STAT_ICONS_FIELD]);
+  // Tracker card settings saved new paint meanwhile: the refetch brings it in under the stat-icon edit.
+  const server = card({
+    extensions: { trackerCardColors: { mode: "custom", nameColor: "#222222", statIcons: { hp: "heart" } } },
+  });
+  const merged = mergeServerCard(icons, base, server);
+  assert.deepEqual(merged.conflicts, []);
+  assert.deepEqual(cardFieldValue(merged.draft, TRACKER_PAINT_FIELD), { mode: "custom", nameColor: "#222222" });
+  assert.deepEqual(cardFieldValue(merged.draft, TRACKER_STAT_ICONS_FIELD), { hp: "shield" });
+}
+
+// ── A refetch merges into untouched fields; an edited field keeps the user's text and is named as a conflict ──
+{
+  const base = card({ description: "Old.", personality: "Calm." });
+  const draft = edit(base, (data) => ({ ...data, description: "Mine." }));
+  const server = card({ description: "Theirs.", personality: "Loud." });
+  const { draft: next, conflicts } = mergeServerCard(draft, base, server);
+  assert.equal(next.data.description, "Mine.");
+  assert.equal(next.data.personality, "Loud.");
+  assert.deepEqual(conflicts, ["data.description"]);
+  // After a save, a sent field not edited again takes the server's canonical value; one edited again keeps the draft.
+  const sent = edit(base, (data) => ({ ...data, summary: "  padded  ", description: "Sent." }));
+  const typedOn = edit(sent, (data) => ({ ...data, description: "Sent, then more." }));
+  const answer = card({ description: "Sent.", personality: "Calm.", summary: "padded" });
+  const adopted = mergeServerCard(typedOn, base, answer, {
+    adopt: new Set(["data.summary"]),
+    preserve: new Set(["data.description"]),
+  });
+  assert.equal(adopted.draft.data.summary, "padded");
+  assert.equal(adopted.draft.data.description, "Sent, then more.");
+  assert.deepEqual(adopted.conflicts, []);
+}
+
+// ── Edit versions: a draft update touches only the fields it changed ──
+{
+  const base = card({ description: "Old.", extensions: { backstory: "Long." } });
+  assert.deepEqual(
+    touchedCardFields(
+      base,
+      edit(base, (data) => ({ ...data, extensions: { ...data.extensions, backstory: "Longer." } })),
+    ),
+    ["ext.backstory"],
+  );
+}
+
+// ── The patch: only changed paths; removals clear where the route can ──
+{
+  const base = card({ description: "Old.", extensions: { avatarCrop: { srcX: 0 }, aboutMe: "Hi." } });
+  const draft = edit(base, (data) => {
+    const extensions = { ...data.extensions } as Record<string, unknown>;
+    delete extensions.avatarCrop;
+    delete extensions.aboutMe;
+    return { ...data, description: "New.", extensions: extensions as CharacterData["extensions"] };
+  });
+  const keys = changedCardFields(draft, base);
+  assert.deepEqual(cardSavePatch(draft, base, keys), {
+    data: { description: "New.", extensions: { avatarCrop: null, aboutMe: "" } },
+  });
+  assert.deepEqual(cardSavePatch({ ...base, comment: "Note." }, base, [CARD_COMMENT_FIELD]), {
+    data: {},
+    comment: "Note.",
+  });
+}
+
+// ── Server-backed: a sparse save stores the same card as a whole-card save, in both libraries ──
+const dataDir = mkdtempSync(join(tmpdir(), "marinara-card-editor-fields-"));
+const envKeys = ["DATA_DIR", "FILE_STORAGE_DIR", "MARINARA_FILE_STORAGE_DIR", "NODE_ENV", "MARINARA_LITE"] as const;
+const previousEnv = envKeys.map((key) => [key, process.env[key]] as const);
+let app: { close(): Promise<void>; ready(): Promise<unknown>; inject(options: object): Promise<any> } | null = null;
+try {
+  process.env.DATA_DIR = dataDir;
+  process.env.FILE_STORAGE_DIR = join(dataDir, "file-storage");
+  process.env.MARINARA_FILE_STORAGE_DIR = process.env.FILE_STORAGE_DIR;
+  process.env.NODE_ENV = "test";
+  process.env.MARINARA_LITE = "true";
+  const { buildApp } = await import("../../../packages/server/src/app.js");
+  app = await buildApp();
+  await app.ready();
+  const ok = async (method: string, url: string, payload?: unknown) => {
+    const res = await app!.inject({
+      method,
+      url: `/api/characters${url}`,
+      ...(payload === undefined ? {} : { payload }),
+    });
+    assert.ok(res.statusCode >= 200 && res.statusCode < 300, `${method} ${url} → ${res.statusCode} ${res.body}`);
+    return res.json();
+  };
+  const load = async (id: string): Promise<CardDraft> => {
+    const row = await ok("GET", `/${id}`);
+    return { data: JSON.parse(row.data), comment: row.comment ?? "" };
+  };
+  // A whole-card save of a new persona also sends its stored `avatarCrop: null`, which clears the key; the sparse
+  // save leaves it as stored. Both read as no crop.
+  const withoutVersion = ({ data }: CardDraft) => {
+    const { character_version: _version, ...rest } = data;
+    const extensions = { ...rest.extensions } as Record<string, unknown>;
+    if (extensions.avatarCrop === null) delete extensions.avatarCrop;
+    return { ...rest, extensions };
+  };
+
+  type Edit = { label: string; apply: (data: CharacterData) => CharacterData };
+  const extEdit = (label: string, key: string, value: unknown): Edit => ({
+    label,
+    apply: (data) => ({ ...data, extensions: { ...data.extensions, [key]: value } }),
+  });
+  const EDITS: Edit[] = [
+    { label: "description", apply: (data) => ({ ...data, description: "New." }) },
+    { label: "tags", apply: (data) => ({ ...data, tags: ["x", "y"] }) },
+    { label: "greetings", apply: (data) => ({ ...data, alternate_greetings: ["Hello.", "Hi."] }) },
+    extEdit("backstory", "backstory", "Long ago."),
+    extEdit("depth prompt", "depth_prompt", { prompt: "Stay calm.", depth: 2, role: "system" }),
+    extEdit("aliases", "nameAliases", ["Bo", "Bee"]),
+    extEdit("crop", "avatarCrop", { srcX: 0.1, srcY: 0.1, srcWidth: 0.5, srcHeight: 0.5 }),
+    extEdit("convo behaviour", "convoBehavior", { instruction: "Brief.", insertionStrategy: "constant_after" }),
+    extEdit("wardrobe", "wardrobe", { items: [{ id: "w1", name: "Coat", prompt: "red coat" }] }),
+  ];
+  const fresh = async (library: "character" | "persona") =>
+    library === "persona"
+      ? ((await ok("POST", "/personas", { name: "Twin", description: "Before." })).id as string)
+      : ((await ok("POST", "/", { data: { name: "Twin", description: "Before." } })).id as string);
+
+  for (const library of ["character", "persona"] as const) {
+    for (const { label, apply } of EDITS) {
+      const wholeId = await fresh(library);
+      const sparseId = await fresh(library);
+      const loaded = await load(sparseId);
+      const draft = { ...loaded, data: apply(structuredClone(loaded.data)) };
+      const whole = await load(wholeId);
+      await ok("PATCH", `/${wholeId}`, { data: apply(structuredClone(whole.data)) });
+      const patch = cardSavePatch(draft, loaded, changedCardFields(draft, loaded));
+      assert.ok(Object.keys(patch.data).length > 0, `${library} ${label}: the patch carries the edit`);
+      await ok("PATCH", `/${sparseId}`, patch);
+      assert.deepEqual(
+        withoutVersion(await load(sparseId)),
+        withoutVersion(await load(wholeId)),
+        `${library} ${label}: a sparse save stores what a whole-card save stores`,
+      );
+    }
+  }
+  console.log("card-editor-fields: ok");
+} finally {
+  await app?.close();
+  for (const [key, value] of previousEnv) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+  rmSync(dataDir, { recursive: true, force: true });
+}
