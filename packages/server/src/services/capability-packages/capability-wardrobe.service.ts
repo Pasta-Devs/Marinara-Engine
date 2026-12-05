@@ -14,11 +14,7 @@ import {
   type WardrobeItem,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
-import {
-  createCharactersStorage,
-  withCharacterUpdateQueue,
-  withPersonaUpdateQueue,
-} from "../storage/characters.storage.js";
+import { createCharactersStorage, withCardUpdateQueue } from "../storage/characters.storage.js";
 import { listSpriteCatalog } from "../sprites/sprite-catalog.js";
 import { readLorebookImageDataUrl } from "../lorebook/lorebook-images.js";
 import { createCapabilityPersistenceHost } from "./capability-persistence.service.js";
@@ -132,13 +128,8 @@ export function createCapabilityWardrobeHost(db: DB, permissions: readonly strin
       const next = normalizeWardrobeTags(tags);
       const found = await characters.getById(ownerId);
       if (!found) throw new Error(`[capability] wardrobe.setTags: owner ${ownerId} was not found`);
-      // The same queues as the card's other writers, so none drops another's change: a persona editor saves on the
-      // persona queue, character saves and updateCharacterExtensions (which takes persona ids) on the character
-      // queue. Every card takes both, persona first: the card can move library after the read above, so the choice
-      // can't depend on it. Nothing takes them the other way round.
-      const queue = <T>(id: string, update: () => Promise<T>) =>
-        withPersonaUpdateQueue(id, () => withCharacterUpdateQueue(id, update));
-      return queue(ownerId, async () => {
+      // The card's update queue, shared by every writer of either library, so none drops another's change.
+      return withCardUpdateQueue(ownerId, async () => {
         const row = await characters.getById(ownerId);
         if (!row) throw new Error(`[capability] wardrobe.setTags: owner ${ownerId} was not found`);
         const extensions = { ...(parseCardData(row.data).extensions ?? {}) } as Record<string, unknown>;
