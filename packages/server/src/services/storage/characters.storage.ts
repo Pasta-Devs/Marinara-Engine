@@ -1122,8 +1122,10 @@ export function createCharactersStorage(db: DB) {
           characterVersionedContentChanged(normalizeCharacterData(currentData), merged) ||
           nextComment !== (existing.comment ?? "") ||
           nextAvatarPath !== existing.avatarPath;
+        // Labels compare as shown: a blank label reads "1.0", so sending "" for "1.0" is no new version.
         const requestedVersionChanged =
-          Object.hasOwn(data, "character_version") && merged.character_version !== currentData.character_version;
+          Object.hasOwn(data, "character_version") &&
+          cardVersionLabel(merged.character_version) !== cardVersionLabel(currentData.character_version);
         const shouldSnapshot =
           !options?.skipVersionSnapshot &&
           characterVersioningEnabled(merged) &&
