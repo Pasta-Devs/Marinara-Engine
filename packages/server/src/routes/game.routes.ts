@@ -16549,15 +16549,16 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
 
         // Persist avatar URLs to NPC list in metadata
         if (generatedNpcAvatars.length > 0) {
-          const avatarEntries = buildGeneratedNpcAvatarEntries({
-            generatedAvatars: generatedNpcAvatars,
-            requested: input.npcsNeedingAvatars ?? [],
-            currentNpcs,
-            presentCharacters,
-            sceneLocation: latestState?.location,
-          });
           await chats.patchMetadata(input.chatId, (freshMeta) => {
             const freshNpcs = Array.isArray(freshMeta.gameNpcs) ? (freshMeta.gameNpcs as GameNpc[]) : [];
+            // Built on the NPC list as it is now: one saved while the portraits were drawn is not new.
+            const avatarEntries = buildGeneratedNpcAvatarEntries({
+              generatedAvatars: generatedNpcAvatars,
+              requested: input.npcsNeedingAvatars ?? [],
+              currentNpcs: freshNpcs,
+              presentCharacters,
+              sceneLocation: latestState?.location,
+            });
             const nextNpcs = upsertGameNpcAvatarEntries(freshNpcs, avatarEntries);
             return nextNpcs !== freshNpcs ? { gameNpcs: nextNpcs } : {};
           });
