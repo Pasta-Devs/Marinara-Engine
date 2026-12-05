@@ -38,6 +38,7 @@ import {
   DEFAULT_GAME_SYSTEM_PROMPT,
   estimateChatSummaryTokens,
   getChatSummaryMessageIdsToUnhideAfterDelete,
+  chatSummaryEntriesWithin,
   markAutonomousUnreadSchema,
   reassignMessagePersonaSchema,
   nameToXmlTag,
@@ -3176,11 +3177,15 @@ export async function chatsRoutes(app: FastifyInstance) {
   }>("/:chatId/messages/:messageId", async (req, reply) => {
     const message = await storage.getMessage(req.params.messageId);
     if (!message || message.chatId !== req.params.chatId) return notFound(reply, "Message not found");
-    const trashed =
-      req.query.trash === "false" || !(await chatUsesMessageTrash(req.params.chatId))
-        ? []
-        : await messageTrashStore.trashMessages(req.params.chatId, [req.params.messageId]);
-    if (trashed.length === 0) await storage.removeMessage(req.params.messageId);
+    // Advanced Memory is pruned with the messages, whether they go to the trash or not (#10270).
+    const trashed = await createAdvancedMemoryService(app.db).deleteMessages(req.params.chatId, async () => {
+      const trashed =
+        req.query.trash === "false" || !(await chatUsesMessageTrash(req.params.chatId))
+          ? []
+          : await messageTrashStore.trashMessages(req.params.chatId, [req.params.messageId]);
+      if (trashed.length === 0) await storage.removeMessage(req.params.messageId);
+      return trashed;
+    });
     return reply.send({ trashed: trashed.length > 0, trashedCount: trashed.length });
   });
 
@@ -3191,10 +3196,13 @@ export async function chatsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "messageIds array is required" });
     }
     const ids = messageIds.filter((id): id is string => typeof id === "string");
-    const trashed = (await chatUsesMessageTrash(req.params.chatId))
-      ? await messageTrashStore.trashMessages(req.params.chatId, ids)
-      : [];
-    if (trashed.length === 0) await storage.removeMessages(ids, req.params.chatId);
+    const trashed = await createAdvancedMemoryService(app.db).deleteMessages(req.params.chatId, async () => {
+      const trashed = (await chatUsesMessageTrash(req.params.chatId))
+        ? await messageTrashStore.trashMessages(req.params.chatId, ids)
+        : [];
+      if (trashed.length === 0) await storage.removeMessages(ids, req.params.chatId);
+      return trashed;
+    });
     return reply.send({ trashed: trashed.length > 0, trashedCount: trashed.length });
   });
 
@@ -5864,12 +5872,11 @@ export async function chatsRoutes(app: FastifyInstance) {
       }
       settingsToKeep.gameWidgetState = restoreBranchHudLists(sourceMeta, sourceMessagesToCopy);
     }
-    const inheritedSourceEntries = sourceSummaryEntries.filter((entry) => {
-      if (!entry.messageIds?.length || !entry.messageIds.every((id) => copiedSourceMessageIds.has(id))) return false;
-      if (entry.rangeEndIndex && entry.rangeEndIndex > sourceMessagesToCopy.length) return false;
-      if (entry.hiddenMessageIds && !entry.hiddenMessageIds.every((id) => entry.messageIds!.includes(id))) return false;
-      return entry.hiddenMessageIds?.every((id) => copiedSourceMessageIds.has(id)) ?? true;
-    });
+    const inheritedSourceEntries = chatSummaryEntriesWithin(
+      sourceSummaryEntries,
+      copiedSourceMessageIds,
+      sourceMessagesToCopy.length,
+    );
     const inheritedHiddenIds = new Set(
       inheritedSourceEntries.flatMap((entry) => entry.hiddenMessageIds ?? entry.messageIds ?? []),
     );
