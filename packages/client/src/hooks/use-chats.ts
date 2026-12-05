@@ -38,6 +38,8 @@ import { trackChatMetadataSave, waitForPendingChatMetadataSaves } from "../lib/c
 import { isMessageHidden } from "../lib/message-visibility";
 import { copyLocalSpriteVisualSettings } from "../components/chat/local-sprite-visual-settings";
 import { lorebookKeys } from "./use-lorebooks";
+import { characterKeys } from "./use-characters";
+import { personaCacheKeys } from "../lib/persona-cache";
 import { achievementKeys, trackAchievementEvent } from "./use-achievements";
 import {
   agentLorebookAttachmentPatchesSchema,
@@ -2093,6 +2095,10 @@ export function useBranchChat() {
       if (newChat?.groupId) {
         qc.invalidateQueries({ queryKey: chatKeys.group(newChat.groupId) });
       }
+      // The branch adds itself to the cards' Card Field Alternative picks. A pick saves the card's whole
+      // list from this cache, so a stale copy would erase the branch's picks.
+      qc.invalidateQueries({ queryKey: characterKeys.all });
+      qc.invalidateQueries({ queryKey: personaCacheKeys.list });
     },
   });
 }

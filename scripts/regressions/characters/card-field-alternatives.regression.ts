@@ -317,7 +317,25 @@ try {
     "picker saves must not snapshot a persona version",
   );
   // A branch keeps its source chat's picks, on the character and the persona alike, and leaves the source's alone.
+  type StoredCard = { extensions: { cardFieldAlternatives: Array<{ chatIds: string[] }> } };
+  const storedCharacter = async (): Promise<StoredCard> => JSON.parse((await storage.getById(character.id))!.data);
+  const storedPersona = async () => (await storage.getPersona(persona.id))!.data as unknown as StoredCard;
+  const characterBeforeBranch = await storedCharacter();
+  const personaBeforeBranch = await storedPersona();
   const branch = await request("POST", `/api/chats/${firstChat.id}/branch`, {});
+  // Only the branch id is added, next to the source chat's: other alternatives, other chats' picks and the
+  // card's other settings stay exactly as they were.
+  const withBranchPicks = (card: StoredCard) => ({
+    ...card,
+    extensions: {
+      ...card.extensions,
+      cardFieldAlternatives: card.extensions.cardFieldAlternatives.map((entry) =>
+        entry.chatIds.includes(firstChat.id) ? { ...entry, chatIds: [...entry.chatIds, branch.id] } : entry,
+      ),
+    },
+  });
+  assert.deepEqual(await storedCharacter(), withBranchPicks(characterBeforeBranch));
+  assert.deepEqual(await storedPersona(), withBranchPicks(personaBeforeBranch));
   assert.equal(JSON.parse((await storage.getById(character.id, branch.id))!.data).description, "A CHAT DESCRIPTION");
   assert.equal((await storage.getPersona(persona.id, branch.id))!.data.description, "SECOND PERSONA");
   assert.equal(JSON.parse((await storage.getById(character.id, firstChat.id))!.data).description, "A CHAT DESCRIPTION");
