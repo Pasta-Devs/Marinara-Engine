@@ -13290,7 +13290,7 @@
   "ui.connections.connectioneditor.npmIGOpenaiCodex": "npm i -g @openai/codex",
   "ui.connections.connectioneditor.oneAgentJobAtATime": "エージェントのジョブを1つずつ実行",
   "ui.connections.connectioneditor.onlyUseUrlsFromProvidersYouTrustAMalicious": "信頼できるプロバイダーのURLだけを使ってください。悪意のあるエンドポイントは、メッセージやAPIキーを盗み取る可能性があります。",
-  "ui.connections.connectioneditor.onOpenrouterAddsCacheControlForModelsThatSupportExplicitCaching": "OpenRouterでは、ClaudeとQwenモデルはシステムプロンプトとキャッシュ深度までのチャット履歴をキャッシュし、Geminiモデルはシステムプロンプトをキャッシュします。その他のモデルは独自にキャッシュします。1時間のキャッシュはClaudeにのみ適用され、キャッシュへの書き込みは通常の入力より料金が高くなる場合があります。",
+  "ui.connections.connectioneditor.onOpenrouterAddsCacheControlForModelsThatSupportExplicitCaching": "OpenRouterでは、ClaudeとQwenモデルはシステムプロンプトとキャッシュ深度までのチャット履歴をキャッシュし、GPT-5.6以降は履歴内の固定位置でそれらをキャッシュし、Geminiモデルはシステムプロンプトをキャッシュします。その他のモデルは独自にキャッシュします。1時間のキャッシュはClaudeにのみ適用され、キャッシュへの書き込みは通常の入力より料金が高くなる場合があります。",
   "ui.connections.connectioneditor.onOpenrouterThisCurrentlyTargetsClaudeModelsByAdding": "OpenRouterでは現在、最上位のcache_controlを追加することでClaudeモデルを対象にしています。キャッシュの読み込みは通常のプロンプトトークンよりずっと安く、最初のキャッシュの書き込みは高くなります。",
   "ui.connections.connectioneditor.openaiOrAnyCompatibleAudioSpeechEndpoint": "OpenAI、または互換の/v1/audio/speechエンドポイント。",
   "ui.connections.connectioneditor.openrouterAiModels": "openrouter.ai/models",

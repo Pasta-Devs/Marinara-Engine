@@ -13366,7 +13366,7 @@
   "ui.connections.connectioneditor.npmIGOpenaiCodex": "npm i -g @openai/codex",
   "ui.connections.connectioneditor.oneAgentJobAtATime": "每次运行一个智能体任务",
   "ui.connections.connectioneditor.onlyUseUrlsFromProvidersYouTrustAMalicious": "只使用可信服务商的 URL。恶意端点可能截获你的消息和 API 密钥。",
-  "ui.connections.connectioneditor.onOpenrouterAddsCacheControlForModelsThatSupportExplicitCaching": "在 OpenRouter 上，Claude 和 Qwen 模型会缓存系统提示词，以及缓存深度以内的聊天记录；Gemini 模型会缓存系统提示词。其他模型自行缓存。一小时缓存仅适用于 Claude，写入缓存的费用可能高于常规输入。",
+  "ui.connections.connectioneditor.onOpenrouterAddsCacheControlForModelsThatSupportExplicitCaching": "在 OpenRouter 上，Claude 和 Qwen 模型会缓存系统提示词，以及缓存深度以内的聊天记录；GPT-5.6 及更新版本会在聊天记录中的固定点缓存它们；Gemini 模型会缓存系统提示词。其他模型自行缓存。一小时缓存仅适用于 Claude，写入缓存的费用可能高于常规输入。",
   "ui.connections.connectioneditor.onOpenrouterThisCurrentlyTargetsClaudeModelsByAdding": "在 OpenRouter 上，目前会通过添加顶层 cache_control 作用于 Claude 模型。读取缓存远比普通提示词 token 便宜，但首次写入缓存费用更高。",
   "ui.connections.connectioneditor.openaiOrAnyCompatibleAudioSpeechEndpoint": "OpenAI 或任何兼容的 /v1/audio/speech 端点。",
   "ui.connections.connectioneditor.openrouterAiModels": "openrouter.ai/models",
