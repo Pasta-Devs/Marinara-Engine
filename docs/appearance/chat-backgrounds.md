@@ -2,14 +2,14 @@
 
 The background library holds images you upload and pick by hand to sit behind your chat. For the **Background** agent that picks a backdrop for you each turn, see [Roleplay Backgrounds](../roleplay/backgrounds.md). For AI-generated backgrounds made from the Gallery, see [Scene Backgrounds and the Gallery](../media/scene-backgrounds.md).
 
-A chat background shows in all chat modes. In Conversation chats, **Conversation gradient** tints the image, and **Conversation background image opacity** sets how strongly the image shows. See [Appearance Settings](appearance-settings.md).
+A chat background shows in all chat modes. In **Settings → Appearance → Conversation Presentation**, use **Conversation gradient** to tint the image and **Conversation background image opacity** to set how strongly it shows. See [Appearance Settings](appearance-settings.md).
 
 ## Change the background of a chat
 
 Before you start: open the chat you want to change. The background you pick applies to that chat.
 
 1. Open **Settings → Appearance → Backgrounds**.
-2. Tap **Browse library**.
+2. Tap **Choose from library**.
 3. Tap a picture. It becomes this chat's background, and the window closes.
 
 To use your own image, import it first (see [Import a background](#import-a-background)).
@@ -20,9 +20,9 @@ To use your own image, import it first (see [Import a background](#import-a-back
 2. Select **Appearance**.
 3. Select **Backgrounds**.
 
-It has the **Chat Background** picker, the **Background Blur** slider, and the **Conversation background image opacity**, **Conversation gradient**, and **Chat List Backgrounds** controls (see [Appearance Settings](appearance-settings.md)).
+It has the **Chat Background** picker, the **Background Blur** slider, and the **Chat List Backgrounds** control (see [Appearance Settings](appearance-settings.md)).
 
-The picker shows a preview of the current background, or **Default background** when none is chosen. Under it, up to three **Recent** backgrounds are one tap away. Click **Browse library** to open the **Background Library** window.
+The picker shows a preview of the current background, or **Default background** when none is chosen. Under it, up to three **Recent** backgrounds are one tap away. Click **Choose from library** to open the **Background library** window.
 
 ## The background library
 
@@ -37,7 +37,7 @@ The **Filter by source** buttons, **All sources**, **My uploads** and **Game ass
 
 ### Import a background
 
-1. In the **Background Library** window, find **Import Backgrounds** next to the search box.
+1. In the **Background library** window, find **Import Backgrounds** next to the search box.
 2. Tap or click it and pick image files. You can pick several at once. On a computer you can also drop files on it.
 3. Wait. It shows **Importing…** while it works.
 
@@ -47,7 +47,7 @@ Each file must be JPG, PNG, GIF, WebP or AVIF, up to 20 MB. Marinara checks what
 
 ### Pick a background for the current chat
 
-1. Open **Browse library**.
+1. Click **Choose from library**.
 2. Click a thumbnail. A check mark appears, the image becomes this chat's background, and the window closes.
 3. To go back to the default, click the selected thumbnail again, or click the X (**Clear selection**) on the preview.
 
@@ -106,7 +106,7 @@ If it was the current chat background or the default Roleplay background, Marina
 
 The default Roleplay background is the image every new Roleplay chat starts with.
 
-1. In the **Background Library** window, find the image.
+1. In the **Background library** window, find the image.
 2. Click its pin icon (**Set as default for new Roleplay chats**).
 
 The thumbnail shows a **Default** label. To undo it, click the pin on that image again, or click **Reset Roleplay default** above the grid. That button appears only when your default differs from the built-in one.

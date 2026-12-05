@@ -60,7 +60,18 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.locator("#settings-topic-conversation-theme")).toHaveCount(0);
       await page.locator("#settings-topic-chat-backgrounds").click();
       const backgrounds = page.locator("#settings-section-chat-backgrounds");
-      const gradient = backgrounds.locator("#settings-control-conversation-gradient");
+      for (const id of ["background-blur", "chat-list-backgrounds", "chat-background-picker"]) {
+        await expect(backgrounds.locator("#settings-control-" + id)).toBeVisible();
+      }
+      await expect(
+        backgrounds.locator(
+          "#settings-control-conversation-gradient, #settings-control-conversation-background-image-opacity",
+        ),
+      ).toHaveCount(0);
+      await page.getByRole("button", { name: "Back to topics", exact: true }).click();
+      await page.getByRole("button", { name: "Conversation Presentation", exact: true }).click();
+      const presentation = page.locator("#settings-section-chat-display");
+      const gradient = presentation.locator("#settings-control-conversation-gradient");
       const veil = page.locator("[data-conversation-background-gradient-veil]");
       await expect(gradient.getByRole("button", { name: "Edit color stop 1" })).toBeVisible();
       await expect(gradient.getByRole("button", { name: "Edit color stop 2" })).toBeVisible();
@@ -78,7 +89,7 @@ for (const theme of ["light", "dark"] as const) {
       await expect
         .poll(() => JSON.parse(syncedUi).convoGradient?.[theme === "dark" ? "light" : "dark"])
         .toEqual(convoGradient[theme === "dark" ? "light" : "dark"]);
-      const opacitySlider = backgrounds.getByLabel("Conversation background image opacity", { exact: true });
+      const opacitySlider = presentation.getByLabel("Conversation background image opacity", { exact: true });
       for (const opacity of [0, 100]) {
         await opacitySlider.fill(String(opacity));
         await expect(activeBackground).toHaveCSS("opacity", String(opacity / 100));

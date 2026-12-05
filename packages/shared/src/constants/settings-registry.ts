@@ -241,9 +241,9 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
   {
     id: "chat-display",
     tab: "appearance",
-    label: "Conversation Display",
-    description: "Conversation layout and shared message text presentation.",
-    aliases: ["chat", "conversation", "messages", "timestamps", "token", "model", "grouping"],
+    label: "Conversation Presentation",
+    description: "Conversation layout, avatars, swipe controls, and backgrounds.",
+    aliases: ["Conversation Display", "chat", "conversation", "messages", "timestamps", "token", "model", "grouping"],
   },
   {
     id: "roleplay-tracker",
@@ -288,7 +288,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     id: "chat-backgrounds",
     tab: "appearance",
     label: "Backgrounds",
-    description: "Chat background images, blur, Conversation gradients, and the default Roleplay background.",
+    description: "Chat background images, blur, chat list backgrounds, and the default Roleplay background.",
     aliases: ["background", "blur", "scene", "image", "roleplay background", "chat background"],
   },
   {
@@ -408,4 +408,4 @@ export const SETTINGS_SECTION_BY_ID = new Map<string, SettingsSectionMeta>(
 SETTINGS_SECTION_BY_ID.set("text-rules", SETTINGS_SECTION_BY_ID.get("text-scale")!);
 SETTINGS_SECTION_BY_ID.set("game-playback", SETTINGS_SECTION_BY_ID.get("game-presentation")!);
 SETTINGS_SECTION_BY_ID.set("profile-marinara", SETTINGS_SECTION_BY_ID.get("backup-export")!);
-SETTINGS_SECTION_BY_ID.set("conversation-theme", SETTINGS_SECTION_BY_ID.get("chat-backgrounds")!);
+SETTINGS_SECTION_BY_ID.set("conversation-theme", SETTINGS_SECTION_BY_ID.get("chat-display")!);

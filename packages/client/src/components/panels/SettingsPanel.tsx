@@ -4395,97 +4395,6 @@ function AppearanceSettings() {
                 </span>
               </div>
             </label>
-            <label
-              id={getSettingsControlAnchorId("conversation-background-image-opacity")}
-              className="flex flex-col gap-1 rounded-lg bg-[var(--secondary)]/45 p-3 ring-1 ring-[var(--border)]/70 scroll-mt-3"
-            >
-              <span className="inline-flex items-center gap-1 text-[0.6875rem] font-medium">
-                {localizeUi("settings.controls.conversationBackgroundImageOpacity.label")}
-                <HelpTooltip text={localizeUi("settings.controls.conversationBackgroundImageOpacity.help")} />
-              </span>
-              <div className="flex items-center gap-3">
-                <input
-                  type="range"
-                  aria-label={localizeUi("settings.controls.conversationBackgroundImageOpacity.label")}
-                  min={0}
-                  max={100}
-                  step={5}
-                  value={conversationBackgroundImageOpacity}
-                  onChange={(event) => setConversationBackgroundImageOpacity(Number(event.target.value))}
-                  className="min-w-0 flex-1 accent-[var(--primary)]"
-                />
-                <span className="w-12 text-right text-xs tabular-nums text-[var(--muted-foreground)]">
-                  {conversationBackgroundImageOpacity}%
-                </span>
-              </div>
-            </label>
-            <SearchableSettingTarget
-              controlId="conversation-gradient"
-              className="flex flex-col gap-2 rounded-lg bg-[var(--secondary)]/45 p-3 ring-1 ring-[var(--border)]/70"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-medium">
-                    {localizeUi("settings.controls.conversationGradient.label")}
-                  </span>
-                  <HelpTooltip text={localizeUi("settings.controls.conversationGradient.help")} />
-                </div>
-                {/* Scheme tabs */}
-                <div className="flex gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setActiveGradientScheme("dark")}
-                    aria-pressed={activeGradientScheme === "dark"}
-                    className={SETTINGS_BUTTON_CLASS}
-                  >
-                    {localizeUi("ui.panels.appearancesettings.dark")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveGradientScheme("light")}
-                    aria-pressed={activeGradientScheme === "light"}
-                    className={SETTINGS_BUTTON_CLASS}
-                  >
-                    {localizeUi("ui.panels.appearancesettings.light")}
-                  </button>
-                </div>
-              </div>
-              {/* Preview */}
-              <div
-                className="h-16 rounded-lg ring-1 ring-[var(--border)]"
-                style={{ background: `linear-gradient(135deg, ${currentGradient.from}, ${currentGradient.to})` }}
-              />
-              <div className="grid grid-cols-2 gap-3">
-                <ColorField
-                  value={currentGradient.from}
-                  onChange={(color) => handleGradientColorInput("from", color)}
-                  label={localizeUi("ui.ui.colorpicker.editColorStop", { index: 1 })}
-                />
-                <ColorField
-                  value={currentGradient.to}
-                  onChange={(color) => handleGradientColorInput("to", color)}
-                  label={localizeUi("ui.ui.colorpicker.editColorStop", { index: 2 })}
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  const defaults =
-                    activeGradientScheme === "dark"
-                      ? { from: "#0a0a0e", to: "#1c2133" }
-                      : { from: "#f2eff7", to: "#eae6f0" };
-                  commitConvoGradientField(activeGradientScheme, "from", defaults.from);
-                  commitConvoGradientField(activeGradientScheme, "to", defaults.to);
-                }}
-                className={cn(SETTINGS_BUTTON_CLASS, "self-start")}
-              >
-                {localizeUi("ui.panels.imagestyleprofileseditor.reset")}{" "}
-                {activeGradientScheme === "dark"
-                  ? localizeUi("ui.panels.appearancesettings.dark")
-                  : localizeUi("ui.panels.appearancesettings.light")}{" "}
-                {localizeUi("ui.panels.appearancesettings.toDefault")}
-              </button>
-            </SearchableSettingTarget>
             <div className="flex items-center gap-2">
               <span className="inline-flex shrink-0 items-center gap-1 text-[0.6875rem] font-medium">
                 {localizeUi("ui.panels.appearancesettings.chatListBackgrounds")}
@@ -4638,6 +4547,97 @@ function AppearanceSettings() {
               ))}
             </div>
           </div>
+          <label
+            id={getSettingsControlAnchorId("conversation-background-image-opacity")}
+            className="flex flex-col gap-1 rounded-lg bg-[var(--secondary)]/45 p-3 ring-1 ring-[var(--border)]/70 scroll-mt-3"
+          >
+            <span className="inline-flex items-center gap-1 text-[0.6875rem] font-medium">
+              {localizeUi("settings.controls.conversationBackgroundImageOpacity.label")}
+              <HelpTooltip text={localizeUi("settings.controls.conversationBackgroundImageOpacity.help")} />
+            </span>
+            <div className="flex items-center gap-3">
+              <input
+                type="range"
+                aria-label={localizeUi("settings.controls.conversationBackgroundImageOpacity.label")}
+                min={0}
+                max={100}
+                step={5}
+                value={conversationBackgroundImageOpacity}
+                onChange={(event) => setConversationBackgroundImageOpacity(Number(event.target.value))}
+                className="min-w-0 flex-1 accent-[var(--primary)]"
+              />
+              <span className="w-12 text-right text-xs tabular-nums text-[var(--muted-foreground)]">
+                {conversationBackgroundImageOpacity}%
+              </span>
+            </div>
+          </label>
+          <SearchableSettingTarget
+            controlId="conversation-gradient"
+            className="flex flex-col gap-2 rounded-lg bg-[var(--secondary)]/45 p-3 ring-1 ring-[var(--border)]/70"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-medium">
+                  {localizeUi("settings.controls.conversationGradient.label")}
+                </span>
+                <HelpTooltip text={localizeUi("settings.controls.conversationGradient.help")} />
+              </div>
+              {/* Scheme tabs */}
+              <div className="flex gap-1">
+                <button
+                  type="button"
+                  onClick={() => setActiveGradientScheme("dark")}
+                  aria-pressed={activeGradientScheme === "dark"}
+                  className={SETTINGS_BUTTON_CLASS}
+                >
+                  {localizeUi("ui.panels.appearancesettings.dark")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveGradientScheme("light")}
+                  aria-pressed={activeGradientScheme === "light"}
+                  className={SETTINGS_BUTTON_CLASS}
+                >
+                  {localizeUi("ui.panels.appearancesettings.light")}
+                </button>
+              </div>
+            </div>
+            {/* Preview */}
+            <div
+              className="h-16 rounded-lg ring-1 ring-[var(--border)]"
+              style={{ background: `linear-gradient(135deg, ${currentGradient.from}, ${currentGradient.to})` }}
+            />
+            <div className="grid grid-cols-2 gap-3">
+              <ColorField
+                value={currentGradient.from}
+                onChange={(color) => handleGradientColorInput("from", color)}
+                label={localizeUi("ui.ui.colorpicker.editColorStop", { index: 1 })}
+              />
+              <ColorField
+                value={currentGradient.to}
+                onChange={(color) => handleGradientColorInput("to", color)}
+                label={localizeUi("ui.ui.colorpicker.editColorStop", { index: 2 })}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const defaults =
+                  activeGradientScheme === "dark"
+                    ? { from: "#0a0a0e", to: "#1c2133" }
+                    : { from: "#f2eff7", to: "#eae6f0" };
+                commitConvoGradientField(activeGradientScheme, "from", defaults.from);
+                commitConvoGradientField(activeGradientScheme, "to", defaults.to);
+              }}
+              className={cn(SETTINGS_BUTTON_CLASS, "self-start")}
+            >
+              {localizeUi("ui.panels.imagestyleprofileseditor.reset")}{" "}
+              {activeGradientScheme === "dark"
+                ? localizeUi("ui.panels.appearancesettings.dark")
+                : localizeUi("ui.panels.appearancesettings.light")}{" "}
+              {localizeUi("ui.panels.appearancesettings.toDefault")}
+            </button>
+          </SearchableSettingTarget>
         </div>
       </SettingsSection>
       <SettingsTopic sectionId="roleplay-tracker" className="flex scroll-mt-3 flex-col gap-3">

@@ -130,7 +130,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   },
   {
     id: "conversation-background-image-opacity",
-    sectionId: "chat-backgrounds",
+    sectionId: "chat-display",
     labelKey: "settings.controls.conversationBackgroundImageOpacity.label",
     label: "Conversation background image opacity",
     description: "Changes how strongly the image shows in Conversation chats. The gradient still tints the image.",
@@ -140,7 +140,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   },
   {
     id: "conversation-gradient",
-    sectionId: "chat-backgrounds",
+    sectionId: "chat-display",
     labelKey: "settings.controls.conversationGradient.label",
     label: "Conversation gradient",
     description: "Sets the two background colors for Conversation chats. Dark and Light have separate gradients.",

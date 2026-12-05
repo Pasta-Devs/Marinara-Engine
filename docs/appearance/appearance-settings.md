@@ -15,7 +15,7 @@ Looking for something else?
 2. Select the **Appearance** tab.
 3. Choose a topic, or select **All settings**.
 
-The topics are **App Style**, **Theme Library**, **Text & Scale**, **Conversation Display**, **Tracker Panel**, **Roleplay Presentation**, **Game Presentation**, **Atmosphere** and **Backgrounds**.
+The topics are **App Style**, **Theme Library**, **Text & Scale**, **Conversation Presentation**, **Tracker Panel**, **Roleplay Presentation**, **Game Presentation**, **Atmosphere** and **Backgrounds**.
 
 To start over, click **Reset Appearance** at the top of **App Style**. It resets the whole tab to Marinara defaults, clears the current chat's background, and turns off any active theme from the Theme Library.
 
@@ -104,13 +104,14 @@ Clearing a color field returns it to the scheme default.
 
 ### Backgrounds
 
-Use **Backgrounds** to pick an image and set **Background Blur**. In Conversation mode, **Conversation gradient** sets a two-color background for all Conversation chats, with separate colors for **Dark** and **Light**. **Conversation background image opacity** sets how strongly the image shows through that tint. **Chat List Backgrounds** shows each chat’s image as a muted banner behind its row. Choose **Active & Hovered**, **Every Row** or **Off**. See [Chat Backgrounds](chat-backgrounds.md).
+Use **Backgrounds** to pick an image and set **Background Blur**. **Chat List Backgrounds** shows each chat’s image as a muted banner behind its row. Choose **Active & Hovered**, **Every Row** or **Off**. See [Chat Backgrounds](chat-backgrounds.md).
 
 ## Conversation appearance
 
-- **Chat Layout** (in **Conversation Display**) changes how Conversation messages look, with a live preview. **Linear** (the default) shows chat-style rows. **Bubbles** shows messenger-style bubbles.
+- **Chat Layout** (in **Conversation Presentation**) changes how Conversation messages look, with a live preview. **Linear** (the default) shows chat-style rows. **Bubbles** shows messenger-style bubbles.
 - **Avatar Shape** is **Circular** or **Square**. Avatar size stays the same.
 - **Always display swipe menu** shows swipe arrows and the counter from the first response. Turn it off to show them only after regeneration.
+- **Conversation gradient** sets a two-color background for all Conversation chats, with separate colors for **Dark** and **Light**. **Conversation background image opacity** sets how strongly the image shows through that tint.
 
 ## Roleplay appearance
 

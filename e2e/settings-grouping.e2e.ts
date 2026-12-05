@@ -29,7 +29,7 @@ test("Moved settings retain their controls and old section destinations", async 
   expect(SETTINGS_SECTION_BY_ID.get("text-rules")?.id).toBe("text-scale");
   expect(SETTINGS_SECTION_BY_ID.get("game-playback")?.id).toBe("game-presentation");
   expect(SETTINGS_SECTION_BY_ID.get("profile-marinara")?.id).toBe("backup-export");
-  expect(SETTINGS_SECTION_BY_ID.get("conversation-theme")?.id).toBe("chat-backgrounds");
+  expect(SETTINGS_SECTION_BY_ID.get("conversation-theme")?.id).toBe("chat-display");
   await page.goto("/");
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.getByRole("tab", { name: "General", exact: true }).click();
@@ -43,6 +43,7 @@ test("Moved settings retain their controls and old section destinations", async 
   await expect(pane.locator("#settings-control-speech-to-text").getByRole("switch")).not.toBeChecked();
   for (const [query, section, control] of [
     ["Quote style", "text-scale", "quote-style"],
+    ["Conversation Display", "chat-display", ""],
     ["Game auto-play segment delay", "game-presentation", "game-auto-play-delay"],
     ["Import Profile", "backup-export", ""],
     ["Use drafts to guide replies", "input-editing", "guide-generations"],
