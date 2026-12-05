@@ -4,22 +4,27 @@ import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
 /**
- * Dragging Prof. Mari while floating must keep its frame rate whatever her thread holds. The float wrote its
- * rectangle as custom properties on its host, which every node in her thread inherits, so each move restyled the
- * whole thread and the drag slowed as the thread grew. This compares the frame rate of one drag on an empty thread
- * with one on a long thread.
+ * Dragging Prof. Mari while floating must keep its frame rate whatever her thread holds. Two things made the drag
+ * slow as the thread grew, in Firefox: the float wrote its rectangle as custom properties on its host, which every
+ * node in her thread inherits, so each move restyled the whole thread; and every closed run, phase, step and
+ * reasoning disclosure kept its body mounted (thousands of nodes on a long thread). This compares the frame rate
+ * of one drag on an empty thread with one on a long, real-shaped thread (e2e/fixtures/mari-long-thread.json).
  */
+
+// Playwright's trace and video recorders snapshot the whole DOM on every action, which costs more the longer her
+// thread is and would be measured as the drag's own slowdown.
+test.use({ trace: "off", video: "off", screenshot: "off" });
 
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
 ).version;
-const LONG_THREAD_MESSAGES = 400;
 const DRAG_STEPS = 60;
 /**
  * The long thread's drag keeps at least this share of the empty thread's frame rate. Measured in headed Firefox on a
- * GPU: the unfixed build gave 0.62; the fixed build 0.75 to 0.89 across runs, so 0.7 separates them.
+ * GPU: the unfixed build gives about 8 fps against 60 to 140 on an empty thread (0.06 to 0.13); with only the lazy
+ * disclosure bodies it gives 0.65; with both fixes 0.96 to 1.0 at 60 Hz, and 0.76 to 0.94 at 144 Hz.
  */
-const MIN_FPS_RATIO = 0.7;
+const MIN_FPS_RATIO = 0.75;
 
 async function startFrameSampler(page: Page) {
   await page.evaluate(() => {
@@ -77,10 +82,8 @@ async function dragHeader(page: Page, dx: number, dy: number) {
 /** Frame rate while she is dragged across the screen, then back to where she was. */
 async function measureDragFps(page: Page): Promise<number> {
   await startFrameSampler(page);
-  await dragHeader(page, 260, 90);
-  const fps = await stopFrameSampler(page);
-  await dragHeader(page, -260, -90);
-  return fps;
+  await dragHeader(page, 120, 40);
+  return stopFrameSampler(page);
 }
 
 async function openFloatingMari(page: Page) {
@@ -118,7 +121,7 @@ test.afterEach(async ({ request }) => {
  * on a real display. The Playwright Firefox build must match the installed Playwright.
  */
 test("Prof. Mari keeps her drag frame rate on a long thread", async ({ page: chromiumPage, request, baseURL }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(900_000);
   const firefoxBrowser =
     process.env.MARI_FLOAT_FIREFOX === "1"
       ? await firefox.launch({
@@ -149,13 +152,17 @@ async function runDragComparison(page: Page, request: APIRequestContext) {
   }>;
   const chatId = chats[0]?.id;
   if (!chatId) throw new Error("Prof. Mari has no thread after floating her");
-  const samples = [
-    "Here is the plan:\n\n- **Step one**: read `packages/client/src/App.tsx` and trace the layout.\n- Step two: check every caller before changing it.\n\n```ts\nconst layout = computeLayout(bounds, { minWidth: 320 });\n```",
-    "Sure. The header is her grip, and its buttons keep their own cursors. Resize from a corner, then dock her to a side and back, to cover both drag paths.",
-  ];
-  for (let index = 0; index < LONG_THREAD_MESSAGES; index++) {
+  // A thread shaped like a real one (e2e/fixtures/mari-long-thread.json: generated text, real sizes).
+  const thread = JSON.parse(
+    readFileSync(new URL("./fixtures/mari-long-thread.json", import.meta.url), "utf8"),
+  ) as Array<{
+    role: string;
+    content: string;
+    extra: unknown;
+  }>;
+  for (const message of thread) {
     const posted = await request.post(`/api/chats/${chatId}/messages`, {
-      data: { role: index % 2 === 0 ? "user" : "assistant", content: `${index + 1}. ${samples[index % 2]}` },
+      data: { role: message.role, content: message.content, extra: message.extra },
     });
     expect(posted.ok()).toBe(true);
   }
