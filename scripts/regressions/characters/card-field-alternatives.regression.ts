@@ -316,6 +316,17 @@ try {
     personaVersionsBefore,
     "picker saves must not snapshot a persona version",
   );
+  // A branch keeps its source chat's picks, on the character and the persona alike, and leaves the source's alone.
+  const branch = await request("POST", `/api/chats/${firstChat.id}/branch`, {});
+  assert.equal(JSON.parse((await storage.getById(character.id, branch.id))!.data).description, "A CHAT DESCRIPTION");
+  assert.equal((await storage.getPersona(persona.id, branch.id))!.data.description, "SECOND PERSONA");
+  assert.equal(JSON.parse((await storage.getById(character.id, firstChat.id))!.data).description, "A CHAT DESCRIPTION");
+  assert.equal((await storage.getPersona(persona.id, firstChat.id))!.data.description, "SECOND PERSONA");
+  assert.equal(
+    (await request("GET", `/api/characters/personas/${persona.id}/versions`)).length,
+    personaVersionsBefore,
+    "copying picks to a branch must not snapshot a persona version",
+  );
   // The real assembler reads the same scoped cards for normal markers,
   // custom macros, and referenced cards. Summary stays library metadata.
   const { CARD_FIELD_KEYS } = await import("../../../packages/shared/src/index.js");

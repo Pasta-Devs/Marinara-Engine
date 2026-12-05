@@ -6042,6 +6042,12 @@ export async function chatsRoutes(app: FastifyInstance) {
         ? { lastAutomaticSummaryMessageId: inheritedLastAutomaticSummaryMessageId }
         : {}),
     });
+    try {
+      await createCharactersStorage(app.db).copyCardFieldAlternativePicks(sourceChat.id, newChat.id);
+    } catch (err) {
+      // The branch itself is whole; only its alternative picks fall back to the original fields.
+      logger.error(err, "Failed to copy Card Field Alternative picks while branching chat");
+    }
     // Fix updatedAt: createMessage sets the chat's updatedAt to each message's
     // (preserved) timestamp, so after the loop the branched chat's updatedAt is
     // the last source message's original time. Reset it to now so the branch

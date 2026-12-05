@@ -37,6 +37,7 @@ import {
   isTokenSort,
   normalizeNameAliases,
   applyCharacterCardFieldAlternatives,
+  normalizeCardFieldAlternatives,
   applyCardWardrobe,
   readChatWardrobePick,
   cardEntityBelongsToChat,
@@ -1197,6 +1198,39 @@ export function createCharactersStorage(db: DB) {
         );
         return row ? { row, changedKeys } : null;
       });
+    },
+
+    /**
+     * Give `toChatId` the Card Field Alternative picks of `fromChatId`, on characters and personas alike. Picks live
+     * on the cards, so a branch (a new chat id) would otherwise read every field as the original.
+     */
+    async copyCardFieldAlternativePicks(fromChatId: string, toChatId: string) {
+      const rows = await db.select({ id: characters.id, data: characters.data }).from(characters);
+      // A card the source chat picked on names its id, so the substring test skips parsing every other card.
+      for (const { id } of rows.filter((row) => row.data.includes(fromChatId))) {
+        await withCharacterUpdateQueue(id, async () => {
+          const existing = await this.getById(id);
+          if (!existing) return;
+          const extensions = parseCharacterData(existing.data).extensions ?? {};
+          const alternatives = normalizeCardFieldAlternatives(extensions.cardFieldAlternatives);
+          if (!alternatives.some((alternative) => alternative.chatIds.includes(fromChatId))) return;
+          const cardFieldAlternatives = alternatives.map((alternative) =>
+            alternative.chatIds.includes(fromChatId)
+              ? { ...alternative, chatIds: [...alternative.chatIds, toChatId] }
+              : alternative,
+          );
+          await this.update(
+            id,
+            { extensions: { ...extensions, cardFieldAlternatives } } as CharacterDataUpdate,
+            undefined,
+            {
+              skipVersionSnapshot: true,
+              mergeExtensions: false,
+              versionSource: "extensions",
+            },
+          );
+        });
+      }
     },
 
     /**
