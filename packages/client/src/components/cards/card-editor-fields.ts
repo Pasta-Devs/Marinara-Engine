@@ -24,6 +24,7 @@ const EXT_PREFIX = "ext.";
 const TRACKER = "trackerCardColors";
 export const TRACKER_PAINT_FIELD = `${EXT_PREFIX}${TRACKER}`;
 export const TRACKER_STAT_ICONS_FIELD = `${EXT_PREFIX}${TRACKER}.statIcons`;
+export const AVATAR_CROP_FIELD = `${EXT_PREFIX}avatarCrop`;
 
 /** Extension keys a save may clear with `null` (the card storage replaces them whole, or clears them on null). */
 const NULL_CLEARED_EXTENSIONS = new Set([

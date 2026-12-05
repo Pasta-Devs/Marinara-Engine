@@ -247,6 +247,9 @@ export function useCardEditorSession(options: {
     [id, runSave, pendingSave, mergeServer, isDirty],
   );
 
+  /** How often the user edited a field since the card loaded (a refetch or a mirrored server write doesn't count). */
+  const editVersion = useCallback((key: CardFieldKey) => versionsRef.current.get(key) ?? 0, []);
+
   return {
     draft,
     draftRef,
@@ -264,5 +267,6 @@ export function useCardEditorSession(options: {
     adoptServer,
     revert,
     save,
+    editVersion,
   };
 }

@@ -8,7 +8,7 @@ import { appendNewTags, CardTagsField } from "../cards/CardTagsField";
 import { ClassicCardSection } from "../overhaul/ClassicCardSection";
 import { cardDraftOfRow, useCardEditorSession, type CardEditorRow } from "../../hooks/use-card-editor-session";
 import { useCardWriteLock } from "../../hooks/use-card-write-lock";
-import { cardFieldValuesEqual, type CardDraft } from "../cards/card-editor-fields";
+import { AVATAR_CROP_FIELD, cardFieldValuesEqual, type CardDraft } from "../cards/card-editor-fields";
 import { personaFormFromPersona, personaOfCard, withPersonaField, type PersonaFormData } from "./persona-card-view";
 import { CardEditor } from "../cards/CardEditor";
 import { CardFieldsTab, type CardFieldsTabField } from "../cards/CardFieldsTab";
@@ -284,6 +284,7 @@ export function PersonaEditor() {
   const formData = useMemo(() => formOf(card.draft), [formOf, card.draft]);
   const baselineForm = useMemo(() => formOf(card.base), [formOf, card.base]);
   const cardDraftRef = card.draftRef;
+  const cardEditVersion = card.editVersion;
   /** The form as of now, for handlers that outlive a render. */
   const formDataRef = useMemo(
     () => ({
@@ -521,6 +522,7 @@ export function PersonaEditor() {
       const storedCrop = card.baseRef.current?.data.extensions?.avatarCrop;
       setAvatarPreview(avatar);
       mirrorAvatarCrop(undefined);
+      const cropVersion = cardEditVersion(AVATAR_CROP_FIELD);
 
       try {
         // The new path arrives with the card refetch the upload's cache sync starts.
@@ -530,11 +532,10 @@ export function PersonaEditor() {
         if (stillCurrent()) {
           setAvatarPreview(previousAvatarPreview);
           // The stored crop is the loaded one again; an unsaved crop edit stays unsaved, and one framed during the
-          // upload (after it cleared the crop) wins over the one from before. Only an edit counts (the draft differs
-          // from the loaded crop); a refetch that brought the stored crop back into both isn't one.
-          const during = cardDraftRef.current?.data.extensions?.avatarCrop;
-          const loaded = card.baseRef.current?.data.extensions?.avatarCrop;
-          const keep = cardFieldValuesEqual(during, loaded) ? previousCrop : during;
+          // upload (after it cleared the crop) wins over the one from before. Only an edit counts; a refetch that
+          // brought the stored crop back is none.
+          const editedDuring = cardEditVersion(AVATAR_CROP_FIELD) !== cropVersion;
+          const keep = editedDuring ? cardDraftRef.current?.data.extensions?.avatarCrop : previousCrop;
           mirrorAvatarCrop(storedCrop);
           if (!cardFieldValuesEqual(storedCrop, keep)) {
             editCard((data) => withPersonaField(data, "avatarCrop", keep ?? null));
@@ -543,7 +544,16 @@ export function PersonaEditor() {
         throw error;
       }
     },
-    [card.baseRef, cardDraftRef, editCard, mirrorAvatarCrop, isCurrentEditorSession, mutationTokenRef, uploadAvatar],
+    [
+      card.baseRef,
+      cardEditVersion,
+      cardDraftRef,
+      editCard,
+      mirrorAvatarCrop,
+      isCurrentEditorSession,
+      mutationTokenRef,
+      uploadAvatar,
+    ],
   );
 
   const handleAvatarRemove = useCallback(async () => {

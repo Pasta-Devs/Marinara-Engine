@@ -191,7 +191,7 @@ import {
   PROFESSOR_MARI_ID,
 } from "@marinara-engine/shared";
 import { parseTrackerCardColorConfig } from "../../lib/tracker-card-colors";
-import { cardFieldValuesEqual, trackerWithStatIcons } from "../cards/card-editor-fields";
+import { AVATAR_CROP_FIELD, cardFieldValuesEqual, trackerWithStatIcons } from "../cards/card-editor-fields";
 import {
   getStatNameOccurrence,
   remapStatIconAssignments,
@@ -446,6 +446,7 @@ export function CharacterEditor() {
     },
   });
   const {
+    editVersion: cardEditVersion,
     setData: editCard,
     setComment: updateCharacterComment,
     adoptServerWrite,
@@ -624,17 +625,16 @@ export function CharacterEditor() {
   );
 
   // A failed avatar replacement: the stored crop is the loaded one again, an unsaved crop edit stays unsaved. The crop
-  // stays editable during the upload: one framed after the upload cleared it wins over the one from before. Only an
-  // edit counts (the draft differs from the loaded crop); a refetch that brought the stored crop back into both isn't.
+  // stays editable during the upload: one framed after the upload cleared it (`cropVersion` is the crop's edit count
+  // then) wins over the one from before. A refetch that brought the stored crop back is no edit.
   const restoreAvatarCrops = useCallback(
-    (stored: unknown, drafted: unknown) => {
-      const during = session.draftRef.current?.data.extensions?.avatarCrop;
-      const loaded = session.baseRef.current?.data.extensions?.avatarCrop;
-      const keep = cardFieldValuesEqual(during, loaded) ? drafted : during;
+    (stored: unknown, drafted: unknown, cropVersion: number) => {
+      const editedDuring = cardEditVersion(AVATAR_CROP_FIELD) !== cropVersion;
+      const keep = editedDuring ? session.draftRef.current?.data.extensions?.avatarCrop : drafted;
       mirrorAvatarCrop(stored);
       if (!cardFieldValuesEqual(stored, keep)) setExtensionValue("avatarCrop", keep);
     },
-    [mirrorAvatarCrop, session.baseRef, session.draftRef, setExtensionValue],
+    [mirrorAvatarCrop, session.draftRef, cardEditVersion, setExtensionValue],
   );
 
   // Embedding a lorebook into the card mutates the character server-side
@@ -1068,13 +1068,14 @@ export function CharacterEditor() {
       // framing, so the prior normalized crop coords are meaningless and would
       // produce a stale framing on the new file.
       if (shouldClearAvatarCrop) mirrorAvatarCrop(undefined);
+      const cropVersion = cardEditVersion(AVATAR_CROP_FIELD);
       try {
         // Image only: an embedded card is applied through the card update instead (askAboutEmbeddedCard).
         await uploadAvatar.mutateAsync({ id: uploadCharacterId, avatar: dataUrl });
       } catch {
         if (!isCurrentAvatarUpload(uploadToken, uploadCharacterId)) return;
         setAvatarPreview(fallbackAvatarPreview);
-        if (shouldClearAvatarCrop) restoreAvatarCrops(storedAvatarCrop, fallbackAvatarCrop);
+        if (shouldClearAvatarCrop) restoreAvatarCrops(storedAvatarCrop, fallbackAvatarCrop, cropVersion);
       } finally {
         finishAvatarUpload(uploadToken, uploadCharacterId);
       }
@@ -1111,6 +1112,7 @@ export function CharacterEditor() {
 
       setAvatarPreview(avatarDataUrl);
       if (shouldClearAvatarCrop) mirrorAvatarCrop(undefined);
+      const cropVersion = cardEditVersion(AVATAR_CROP_FIELD);
       try {
         let sourceImageId = metadata?.sourceImageId;
         if (!sourceImageId && metadata?.generation) {
@@ -1130,7 +1132,7 @@ export function CharacterEditor() {
       } catch (error) {
         if (isCurrentAvatarUpload(uploadToken, uploadCharacterId)) {
           setAvatarPreview(fallbackAvatarPreview);
-          if (shouldClearAvatarCrop) restoreAvatarCrops(storedAvatarCrop, fallbackAvatarCrop);
+          if (shouldClearAvatarCrop) restoreAvatarCrops(storedAvatarCrop, fallbackAvatarCrop, cropVersion);
         }
         throw error;
       } finally {
@@ -1140,6 +1142,7 @@ export function CharacterEditor() {
     [
       avatarPreview,
       beginAvatarUpload,
+      cardEditVersion,
       characterId,
       finishAvatarUpload,
       formData?.extensions.avatarCrop,
