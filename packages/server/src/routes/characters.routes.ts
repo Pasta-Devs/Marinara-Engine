@@ -293,6 +293,61 @@ const BLANK_CLEARED_CARD_TEXTS = ["phoneticName", "publicFace", "convoDisplayNam
 const TRACKER_CARD_PORTRAIT_FIELDS = ["portraitFocusX", "portraitFocusY", "portraitZoom"] as const;
 
 /**
+ * Card extensions the character schema passes through unchecked, checked with the persona schema's own definitions so
+ * the card route takes exactly what the persona route took (#10321): a string, and two string arrays.
+ */
+const PERSONA_TYPED_CARD_EXTENSIONS = Object.entries({
+  phoneticName: personaUpdateInputSchema.shape.phoneticName,
+  nameAliases: personaUpdateInputSchema.shape.nameAliases,
+  savedStatusOptions: personaUpdateInputSchema.shape.savedStatusOptions,
+}) as Array<[string, z.ZodType]>;
+
+/** A persona field as the persona route reads it: JSON text of an array or a tracker decoded first. */
+function legacyPersonaValue(key: string, value: unknown): unknown {
+  return (canonicalizeLegacyPersonaInput({ [key]: value }) as Record<string, unknown>)[key];
+}
+
+/**
+ * A card write's extensions stored as the persona route stored them, for the card route's three doors (create, save,
+ * avatar upload; #10321):
+ * the persona-typed keys clear on `null` or `""` and are stored decoded (aliases cleaned), and tracker colours are
+ * stored clamped and rounded, in the form they were sent (JSON text for a character). Only values the write changes
+ * are touched, so a resave of an older card stores it as it was. Runs after `refusedCardExtensionWrite`.
+ */
+function canonicalCardExtensions(extensions: Record<string, unknown>, currentExtensions: unknown) {
+  const current = parseCharacterDataRecord(currentExtensions);
+  const changed = (key: string) =>
+    Object.hasOwn(extensions, key) && JSON.stringify(extensions[key]) !== JSON.stringify(current[key]);
+  const next = { ...extensions };
+  for (const [key, schema] of PERSONA_TYPED_CARD_EXTENSIONS) {
+    if (!changed(key)) continue;
+    if (next[key] === null || next[key] === "") {
+      next[key] = undefined;
+      continue;
+    }
+    const parsed = schema.safeParse(legacyPersonaValue(key, next[key]));
+    if (parsed.success) next[key] = key === "nameAliases" ? normalizeNameAliases(parsed.data) : parsed.data;
+  }
+  const tracker = next.trackerCardColors;
+  if (tracker !== undefined && tracker !== null && tracker !== "" && changed("trackerCardColors")) {
+    const parsed = trackerCardColorConfigSchema.safeParse(legacyPersonaValue("trackerCardColors", tracker));
+    if (parsed.success)
+      next.trackerCardColors = typeof tracker === "string" ? JSON.stringify(parsed.data) : parsed.data;
+  }
+  return next;
+}
+
+/** A card's `data` with its extensions made canonical; anything else passes through. */
+function withCanonicalCardExtensions<T>(data: T, currentExtensions: unknown): T {
+  const extensions = (data as { extensions?: unknown } | null | undefined)?.extensions;
+  if (!extensions || typeof extensions !== "object" || Array.isArray(extensions)) return data;
+  return {
+    ...data,
+    extensions: canonicalCardExtensions(extensions as Record<string, unknown>, currentExtensions),
+  };
+}
+
+/**
  * A card save (`PATCH /characters/:id`) stored as the persona route stored it, in both libraries (#10015 D4d-2a): a
  * blank optional text clears its key (a stored `""` would count as an edit and make a version), name aliases are
  * cleaned, and tracker colours keep the stored portrait framing. Only the tracker route moves the framing; an
@@ -300,12 +355,11 @@ const TRACKER_CARD_PORTRAIT_FIELDS = ["portraitFocusX", "portraitFocusY", "portr
  */
 function normalizedCardDataUpdate<T extends { extensions?: unknown }>(update: T, currentExtensions: unknown): T {
   if (!update.extensions || typeof update.extensions !== "object" || Array.isArray(update.extensions)) return update;
-  const extensions: Record<string, unknown> = { ...(update.extensions as Record<string, unknown>) };
+  const extensions = canonicalCardExtensions(update.extensions as Record<string, unknown>, currentExtensions);
   for (const key of BLANK_CLEARED_CARD_TEXTS) {
     const value = extensions[key];
     if (typeof value === "string" && !value.trim()) extensions[key] = undefined;
   }
-  if (Array.isArray(extensions.nameAliases)) extensions.nameAliases = normalizeNameAliases(extensions.nameAliases);
   const tracker = extensions.trackerCardColors;
   if (tracker !== undefined && tracker !== null && tracker !== "") {
     const stored = parseCharacterDataRecord(parseCharacterDataRecord(currentExtensions).trackerCardColors);
@@ -1513,12 +1567,17 @@ export function refusedCardExtensionWrite(currentValue: unknown, patchValue: unk
   }
   if (
     changed("trackerCardColors") &&
-    !trackerCardColorConfigSchema.safeParse(decodedJson(patch.trackerCardColors)).success
+    !trackerCardColorConfigSchema.safeParse(legacyPersonaValue("trackerCardColors", patch.trackerCardColors)).success
   ) {
     return "trackerCardColors contains invalid values";
   }
   if (changed("avatarCrop") && !avatarCropSchema.safeParse(decodedJson(patch.avatarCrop)).success) {
     return "avatarCrop is not a valid crop";
+  }
+  // On a create too, as `POST /personas` checked them (#10321).
+  for (const [key, schema] of PERSONA_TYPED_CARD_EXTENSIONS) {
+    const parsed = changed(key) ? schema.safeParse(legacyPersonaValue(key, patch[key])) : null;
+    if (parsed && !parsed.success) return issueMessage(key, parsed.error);
   }
   // Checked as the persona route checks them (#10015 D4d-2a): the persona editor saves through this route too. Only
   // on a save to an existing card, so a create or import keeps taking the stats an older card carries.
@@ -2467,14 +2526,14 @@ export async function charactersRoutes(app: FastifyInstance) {
     if (library === "persona") {
       // The sent card over the persona defaults, not the character defaults the create schema fills in.
       const created = await storage.createPersona(
-        { data: parseCharacterDataRecord(body.data), comment, avatarPath },
+        { data: withCanonicalCardExtensions(parseCharacterDataRecord(body.data), undefined), comment, avatarPath },
         { timestampOverrides },
       );
       return created
         ? storage.getById(created.id)
         : reply.code(500).send({ error: "Created card could not be loaded" });
     }
-    return storage.create(input.data, avatarPath, timestampOverrides, comment);
+    return storage.create(withCanonicalCardExtensions(input.data, undefined), avatarPath, timestampOverrides, comment);
   });
 
   app.patch<{ Params: { id: string } }>("/:id", async (req, reply) => {
@@ -3709,12 +3768,11 @@ export async function charactersRoutes(app: FastifyInstance) {
         : { ...parsedData, extensions: { ...sentExtensions, avatarCrop: null } };
       const updated = await withCardUpdateQueue(id, async () => {
         const current = await storage.getById(id);
-        const refused = refusedCardExtensionWrite(
-          current ? (parseCharacterDataRecord(current.data).extensions ?? {}) : undefined,
-          characterData.extensions,
-        );
+        const currentExtensions = current ? (parseCharacterDataRecord(current.data).extensions ?? {}) : undefined;
+        const refused = refusedCardExtensionWrite(currentExtensions, characterData.extensions);
         if (refused) return { refused };
-        const validatedData = await validateCharacterGalleryReferences(id, characterData, (imageId) =>
+        const canonicalData = withCanonicalCardExtensions(characterData, currentExtensions);
+        const validatedData = await validateCharacterGalleryReferences(id, canonicalData, (imageId) =>
           characterGallery.getById(imageId),
         );
         return storage.update(id, validatedData, avatarPath, {
