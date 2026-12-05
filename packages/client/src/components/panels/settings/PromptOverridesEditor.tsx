@@ -2,7 +2,7 @@
 // Settings: registered prompt overrides editor
 // ──────────────────────────────────────────────
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Check, ChevronDown, Code2, FileText, RotateCcw, Save, Sparkles } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Code2, RotateCcw, Save, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { estimateTextTokens } from "@marinara-engine/shared";
 import { formatEstimatedTokens } from "../../../lib/character-token-count";
@@ -131,38 +131,31 @@ export function PromptOverridesEditor({
   };
 
   return (
-    <section className="overflow-hidden rounded-xl bg-[var(--secondary)]/40 ring-1 ring-[var(--border)]">
-      <div className="flex items-start gap-2 p-3">
+    <div className="min-w-0">
+      <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={toggleOpen}
           aria-expanded={isOpen}
           aria-controls={contentId}
-          className="flex min-w-0 flex-1 items-start gap-2 rounded-lg text-left transition-colors hover:text-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg text-left transition-colors hover:text-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
         >
           <ChevronDown
             size="0.875rem"
-            className={cn(
-              "mt-0.5 shrink-0 text-[var(--muted-foreground)] transition-transform",
-              !isOpen && "-rotate-90",
-            )}
+            aria-hidden="true"
+            className={cn("shrink-0 text-[var(--muted-foreground)] transition-transform", !isOpen && "-rotate-90")}
           />
-          <span className="min-w-0">
-            <span className="flex items-center gap-1.5">
-              <FileText size="0.75rem" className="text-[var(--muted-foreground)]" />
-              <span className="text-xs font-medium text-[var(--foreground)]">{title}</span>
-            </span>
-          </span>
+          <span className="min-w-0 text-xs font-medium text-[var(--foreground)]">{title}</span>
         </button>
         <HelpTooltip text={help} />
       </div>
 
       {hasOpened && (
-        <div id={contentId} hidden={!isOpen} className="border-t border-[var(--border)]/70 p-3 pt-2.5">
+        <div id={contentId} hidden={!isOpen} className="pt-2.5">
           <PromptOverridesEditorBody keys={keys} excludeKeys={excludeKeys} preferredKey={preferredKey} />
         </div>
       )}
-    </section>
+    </div>
   );
 }
 

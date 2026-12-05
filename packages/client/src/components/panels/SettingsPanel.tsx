@@ -5223,18 +5223,16 @@ function AppearanceSettings() {
 
 function GenerationsSettings() {
   const { t: localizeUi } = useUiTranslation();
-  const focused = useContext(SettingsFocusContext);
   return (
     <div className="flex flex-col gap-3">
       <OverallGenerationSettings />
       <ImageGenerationSettings />
       <VideoGenerationSettings />
-      <SettingsTopic sectionId="prompt-overrides" className="flex flex-col gap-3">
-        {focused !== "prompt-overrides" && (
-          <div className="rounded-lg border border-[var(--border)]/70 bg-[var(--background)]/35 px-3 py-2 text-xs font-semibold text-[var(--foreground)]">
-            {localizeUi("settings.sections.promptOverrides.title")}
-          </div>
-        )}
+      <SettingsSection
+        title={localizeUi("settings.sections.promptOverrides.title")}
+        icon={<ScrollText size="0.875rem" />}
+        {...getSettingsSectionAnchorProps("prompt-overrides")}
+      >
         <PromptOverridesEditor
           title={localizeUi("settings.prompts.video.title")}
           help={localizeUi("settings.prompts.video.help")}
@@ -5247,7 +5245,7 @@ function GenerationsSettings() {
           excludeKeys={VIDEO_PROMPT_TEMPLATE_KEYS}
           preferredKey="game.npcPortrait"
         />
-      </SettingsTopic>
+      </SettingsSection>
     </div>
   );
 }

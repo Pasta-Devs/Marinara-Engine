@@ -91,9 +91,13 @@ test("Images and video remain configurable without Illustrator and prompt lists 
   for (const id of ["overall-generations", "image-generation", "video-generation", "prompt-overrides"])
     await expect(pane.locator(`#settings-section-${id}`)).toBeVisible();
   await expect(pane.locator("#settings-control-image-background-size input").first()).toBeEnabled();
-  const overrides = pane.locator("#settings-section-prompt-overrides");
-  await overrides.getByRole("button", { name: "Video prompt templates", exact: true }).click();
-  await overrides.getByRole("button", { name: "Image prompt templates", exact: true }).click();
+  const overrides = pane.locator("section#settings-section-prompt-overrides[data-settings-section]");
+  const video = overrides.getByRole("button", { name: "Video prompt templates", exact: true });
+  const image = overrides.getByRole("button", { name: "Image prompt templates", exact: true });
+  await expect(video).toHaveAttribute("aria-expanded", "false");
+  await expect(image).toHaveAttribute("aria-expanded", "false");
+  await video.click();
+  await image.click();
   const lists = overrides.getByRole("combobox");
   await expect(lists).toHaveCount(2);
   expect(await pickerLabels(page, lists.nth(0))).toEqual(["game.video"]);
