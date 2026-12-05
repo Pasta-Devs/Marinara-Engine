@@ -4808,6 +4808,8 @@ type SceneAssetNpcCandidate = {
 
 type SceneAssetNpcAvatarEntry = SceneAssetNpcCandidate & {
   avatarUrl: string;
+  /** Where the scene is; a new or blank journal entry takes it as the NPC's location. */
+  location?: string | null;
 };
 
 const NARRATION_NPC_SPEECH_VERB_PATTERN =
@@ -5141,6 +5143,10 @@ function upsertGameNpcAvatarEntries(currentNpcs: GameNpc[], avatarEntries: Scene
       if (!nextNpc.pronouns && entry.pronouns) {
         nextNpc = { ...nextNpc, pronouns: entry.pronouns };
       }
+      const entryLocation = entry.location?.trim();
+      if (entryLocation && !nextNpc.location?.trim()) {
+        nextNpc = { ...nextNpc, location: entryLocation };
+      }
 
       if (nextNpc !== existing) {
         nextNpcs[existingIndex] = nextNpc;
@@ -5149,18 +5155,20 @@ function upsertGameNpcAvatarEntries(currentNpcs: GameNpc[], avatarEntries: Scene
       continue;
     }
 
+    // A full entry, like the ones setup makes: a portrait is often how an NPC met mid-session first
+    // reaches the journal, and nothing else comes back later to fill a bare one in.
     nextNpcs.push({
-      id: buildGameNpcId(entry.name),
+      id: randomUUID(),
       name: entry.name,
       emoji: "👤",
       description: entry.description,
-      location: "",
+      ...(entry.description ? { descriptionSource: "narration" as const } : {}),
+      gender: entry.gender ?? null,
+      pronouns: entry.pronouns ?? null,
+      location: entry.location?.trim() || "",
       reputation: 0,
       notes: [],
       avatarUrl: entry.avatarUrl,
-      gender: entry.gender,
-      pronouns: entry.pronouns,
-      descriptionSource: entry.description ? "narration" : undefined,
     });
     changed = true;
   }
@@ -16494,10 +16502,19 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
                 (npc) => normalizeJournalMatch(npc.name) === normalizeJournalMatch(generatedAvatar.name),
               );
               const metadataNpc = findNpcRecordByName(currentNpcs, generatedAvatar.name);
+              // The tracker's row for them: who they are when the request (a portrait asked for from
+              // the narration, say) only had a name.
+              const presentCharacter = findRecordByName(presentCharacters, generatedAvatar.name);
               return {
-                description: candidate?.description?.trim() || metadataNpc?.description || "",
-                gender: candidate?.gender ?? metadataNpc?.gender,
-                pronouns: candidate?.pronouns ?? metadataNpc?.pronouns,
+                description:
+                  candidate?.description?.trim() ||
+                  metadataNpc?.description ||
+                  optionalTrimmedString(presentCharacter?.appearance) ||
+                  "",
+                gender: candidate?.gender ?? metadataNpc?.gender ?? optionalTrimmedString(presentCharacter?.gender),
+                pronouns:
+                  candidate?.pronouns ?? metadataNpc?.pronouns ?? optionalTrimmedString(presentCharacter?.pronouns),
+                location: presentCharacter ? optionalTrimmedString(latestState?.location) : null,
               };
             })(),
           }));

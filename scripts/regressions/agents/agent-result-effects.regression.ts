@@ -613,6 +613,51 @@ try {
       },
     },
     {
+      name: "the character tracker fills a bare tracked NPC from its row, and never overwrites what an NPC already has",
+      run: async () => {
+        const tracker = await trackerChat();
+        // Mira as a portrait made her: a name and a picture only. Ghost already has a description of the model's.
+        const bare = { id: "mira", name: "Mira", emoji: "👤", description: "", location: "", reputation: 0, notes: [] };
+        const described = {
+          id: "ghost-id",
+          name: "Ghost",
+          emoji: "👻",
+          description: "A cold draught in the hall.",
+          descriptionSource: "model",
+          location: "Hall",
+          reputation: 0,
+          notes: [],
+        };
+        await chatsStore.patchMetadata(tracker.chatId, { gameNpcs: [bare, described] });
+        const run = fakeDeps({}, { chatId: tracker.chatId });
+        run.deps.trackers.characters.gameNpcs = [bare, described] as never;
+        const withPronouns = result({
+          agentId: "agent-characters",
+          agentType: "character-tracker",
+          type: "character_tracker_update",
+          data: {
+            presentCharacters: [
+              { name: "Mira", appearance: "red cloak", gender: "female", pronouns: "she/her", mood: "wary" },
+              { name: "Ghost", appearance: "translucent", mood: "unseen" },
+            ],
+          },
+        });
+        await applyAgentResultEffect(withPronouns, run.deps);
+        const fresh = await chatsStore.getById(tracker.chatId);
+        const meta = typeof fresh?.metadata === "string" ? JSON.parse(fresh.metadata) : (fresh?.metadata ?? {});
+        const npcs = meta.gameNpcs as Array<Record<string, unknown>>;
+        const mira = npcs.find((npc) => npc.name === "Mira");
+        assert.equal(mira?.description, "red cloak");
+        assert.equal(mira?.descriptionSource, "narration");
+        assert.equal(mira?.gender, "female");
+        assert.equal(mira?.pronouns, "she/her");
+        assert.deepEqual(
+          npcs.find((npc) => npc.name === "Ghost"),
+          described,
+        );
+      },
+    },
+    {
       name: "missing NPC portraits are drawn in the background and saved, never for a card or an NPC with no looks",
       run: async () => {
         const tracker = await trackerChat();

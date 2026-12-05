@@ -283,7 +283,10 @@ async function applyPresentCharacters(
     // Only after the save: the portrait task merges onto the saved row, and must not race the save that creates it.
     if (steps.drawPortraits) drawMissingPortraits(characters, deps);
 
-    if (steps.journal) await journalNewNpcs(characters, previousCharacters, deps);
+    if (steps.journal) {
+      await journalNewNpcs(characters, previousCharacters, deps);
+      await fillBlankGameNpcs(characters, deps);
+    }
     return { characters, fieldLocks: movedKeys?.fieldLocks ?? currentState?.fieldLocks ?? null };
   } catch (err) {
     deps.signal?.throwIfAborted();
@@ -433,6 +436,51 @@ function drawMissingPortraits(characters: TrackedCharacter[], deps: AgentResultE
       for (const key of keys) portraitsInFlight.delete(key);
     }
   })();
+}
+
+function trackedText(value: unknown, max: number): string {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+/**
+ * Fills a game's tracked NPCs that are missing who they are from the tracker's rows for them. An NPC met mid-session
+ * reaches the game's NPC list by name only (a portrait asked for from the narration, say), and nothing else comes
+ * back to say what they look like, so images and the GM kept seeing a bare name. Only blank fields are written:
+ * what setup, the model, the world or the user gave an NPC stays.
+ */
+async function fillBlankGameNpcs(characters: TrackedCharacter[], deps: AgentResultEffectDeps): Promise<void> {
+  const byName = new Map<string, TrackedCharacter>();
+  for (const character of characters) {
+    const key = normalizeTextForMatch(trackedText(character.name, 200));
+    if (key && !byName.has(key)) byName.set(key, character);
+  }
+  if (byName.size === 0) return;
+  const fill = (npc: GameNpc): GameNpc => {
+    const character = byName.get(normalizeTextForMatch(npc.name ?? ""));
+    if (!character) return npc;
+    let next = npc;
+    const appearance = trackedText(character.appearance, 500);
+    if (appearance && !npc.description?.trim()) {
+      next = { ...next, description: appearance, descriptionSource: "narration" };
+    }
+    const gender = trackedText(character.gender, 80);
+    if (gender && !npc.gender) next = { ...next, gender };
+    const pronouns = trackedText(character.pronouns, 80);
+    if (pronouns && !npc.pronouns) next = { ...next, pronouns };
+    return next;
+  };
+  if (!deps.trackers.characters.gameNpcs.some((npc) => fill(npc) !== npc)) return;
+  deps.signal?.throwIfAborted();
+  await deps.chats.patchMetadata(deps.chatId, (current) => {
+    const npcs = Array.isArray(current.gameNpcs) ? (current.gameNpcs as GameNpc[]) : [];
+    let changed = false;
+    const next = npcs.map((npc) => {
+      const filled = fill(npc);
+      if (filled !== npc) changed = true;
+      return filled;
+    });
+    return changed ? { gameNpcs: next } : {};
+  });
 }
 
 /** Newly present NPCs (not chat cards) go into the journal; `addNpcEntry` skips an entry it already has. */
