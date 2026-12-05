@@ -243,7 +243,10 @@ try {
 
     await ok("PATCH", `/${id}`, {
       data: {
-        extensions: { backstory: "Long ago.", convoBehavior: { instruction: "Brief.", insertionStrategy: "constant_after" } },
+        extensions: {
+          backstory: "Long ago.",
+          convoBehavior: { instruction: "Brief.", insertionStrategy: "constant_after" },
+        },
       },
     });
     const filled = await load(id);
