@@ -193,7 +193,10 @@ try {
       assert.equal(at.at(-1), messages.length - 1, "the newest turn is marked, so a swipe rereads everything");
       for (const index of at.slice(1)) assert.equal(body.messages[index].role, "user", `turn ${turns}: user text only`);
       const history = at.slice(1, -1);
-      assert.ok(history.every((index) => index <= messages.length - 1 - 5), "history marks keep the cache depth");
+      assert.ok(
+        history.every((index) => index <= messages.length - 1 - 5),
+        "history marks keep the cache depth",
+      );
       // Checkpoints sit every 10 history messages, so a chat this long has two at least 5 messages back.
       if (turns >= 13) assert.equal(history.length, 2, `turn ${turns} marks two checkpoints`);
       if (previous.length) {
@@ -203,6 +206,11 @@ try {
         );
       }
       previous = history;
+    }
+    // Every tier from GPT-5.6 on takes the marks, those not in the sampling lists too.
+    for (const model of ["openai/gpt-6.1-terra", "openai/gpt-5.6-terra", "openai/gpt-7"]) {
+      const later = await send(roleplay, { model, enableCaching: true });
+      assert.deepEqual(later.prompt_cache_options, explicit, model);
     }
     // Older GPT models cache on their own, as before.
     const older = await send(roleplay, { model: "openai/gpt-5.5", enableCaching: true });

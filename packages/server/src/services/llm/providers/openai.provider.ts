@@ -39,6 +39,7 @@ import {
   isMistralGlm53Model,
   isNanoGptMiniMaxM31FlashModel,
   isOpenAIGpt56Model,
+  isOpenAIGpt56OrLaterModel,
   isOpenAIGpt56SolProAlias,
   isOpenAIGpt6AlwaysReasoningModel,
   isOpenAIGpt62OrLaterModel,
@@ -453,7 +454,7 @@ const OPENAI_CACHE_CHECKPOINT_STRIDE = 10;
 function openRouterCacheFamily(model: string): OpenRouterCacheFamily {
   if (looksLikeClaudeModel(model)) return "claude";
   if (isGeminiModel(model)) return "gemini";
-  if (isOpenAIGpt56Model(model) || isOpenAIGpt6Model(model)) return "openai";
+  if (isOpenAIGpt56OrLaterModel(model)) return "openai";
   return capabilityModelId(model).startsWith("qwen/") ? "qwen" : "automatic";
 }
 
