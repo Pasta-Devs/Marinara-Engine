@@ -9950,7 +9950,7 @@
   "ui.cards.wardrobe.nameLabel": "Name of {{name}}",
   "ui.cards.wardrobe.outfitPlaceholder": "What they wear: cut, colours, materials, shoes, accessories.",
   "ui.cards.wardrobe.sprites": "Sprites",
-  "ui.cards.wardrobe.spritesHint": "While a chat wears this, the chat shows this folder's sprites first. Make folders on the Images tab, under Sprites.",
+  "ui.cards.wardrobe.spritesHint": "While a chat wears this, the chat shows this folder's sprites first, expressions and full-body alike: an expressions folder and a full-body folder with the same name go together. Make folders on the Images tab, under Sprites.",
   "ui.cards.wardrobe.spritesLabel": "Sprite folder for {{name}}",
   "ui.cards.wardrobe.spritesExpressionsOnly": "{{name}} (expressions only)",
   "ui.cards.wardrobe.spritesFullBodyOnly": "{{name}} (full-body only)",
