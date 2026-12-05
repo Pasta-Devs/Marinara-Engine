@@ -15,7 +15,11 @@ import {
   getAgentTrackerDataSections,
   isTrackerFieldHidden,
   normalizeTrackerHiddenFields,
+  omitCharacterTrackerFields,
+  resolveCharacterTrackerFieldSettings,
+  type AgentContext,
   type AgentTrackerDataSection,
+  type CharacterTrackerField,
   type PresentCharacter,
   type TrackerHiddenFields,
 } from "@marinara-engine/shared";
@@ -330,4 +334,34 @@ export function buildAgentTrackerKeysLine(agent: TrackerContextAgent): string | 
   // Game Mode's legacy player sheet rides along with All sections but is not worth naming.
   const paths = AGENT_TRACKER_DATA_SECTIONS.filter((s) => sections.has(s)).flatMap((s) => SECTION_KEY_PATHS[s]);
   return `Your tracker data in <current_game_state>: ${paths.join(", ")}.`;
+}
+
+/** The Character Tracker's switched-off fields (#10266), from its saved settings; global, not per chat. */
+export async function loadCharacterTrackerFieldsOff(agentsStore: {
+  getByType(type: string): Promise<{ settings?: unknown } | null>;
+}): Promise<CharacterTrackerField[]> {
+  return resolveCharacterTrackerFieldSettings((await agentsStore.getByType("character-tracker"))?.settings).fieldsOff;
+}
+
+/**
+ * Leaves the Character Tracker's switched-off fields (#10266) out of every tracker copy agents read: the current
+ * state, each history message's saved state and `<character_tracker_history>`. Swaps in copies, so the rows the route
+ * holds keep their values.
+ */
+export function omitCharacterTrackerFieldsFromAgentContext(
+  context: AgentContext,
+  fieldsOff: readonly CharacterTrackerField[],
+): void {
+  if (fieldsOff.length === 0) return;
+  const omit = <T extends { presentCharacters?: unknown }>(state: T | null | undefined) =>
+    state && Array.isArray(state.presentCharacters)
+      ? { ...state, presentCharacters: omitCharacterTrackerFields(state.presentCharacters, fieldsOff) }
+      : state;
+  context.gameState = omit(context.gameState) ?? null;
+  context.recentMessages = context.recentMessages.map((message) =>
+    message.gameState ? { ...message, gameState: omit(message.gameState) } : message,
+  );
+  if (context.characterTrackerHistory) {
+    context.characterTrackerHistory = omitCharacterTrackerFields(context.characterTrackerHistory, fieldsOff);
+  }
 }
