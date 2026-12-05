@@ -17,6 +17,19 @@ export function impersonatePublicFaceText(
 }
 
 /**
+ * #10252: a Roleplay chat with Send Public Face on sends the persona as its name and Public Face in place of its
+ * card fields, when it has one. Never on a turn the model writes as the persona: pass `impersonate` for impersonated
+ * turns and regenerated user messages alike.
+ */
+export function sendsPersonaPublicFace(
+  chatMode: string,
+  chatMeta: { personaPublicFaceEnabled?: unknown },
+  options: { impersonate?: boolean },
+): boolean {
+  return chatMode === "roleplay" && chatMeta.personaPublicFaceEnabled === true && options.impersonate !== true;
+}
+
+/**
  * The text a prompt holds from each character's card, keyed by character ID, so an Individual group turn
  * leaves out exactly the other characters' cards and keeps lorebook entries, Author's Notes and preset
  * blocks that mention them (#9904).

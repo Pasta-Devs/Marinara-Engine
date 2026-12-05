@@ -26,7 +26,7 @@ import type { DB } from "../db/connection.js";
 import { assemblePrompt, normalizeChatMacroVariables, type AssemblerInput } from "../services/prompt/index.js";
 import { parsePresetParameters } from "../services/prompt/assembler.js";
 import { resolveReasoningMacroValue } from "../services/generation/provider-generation-runtime.js";
-import { cardPromptText } from "../services/prompt/card-text.js";
+import { cardPromptText, sendsPersonaPublicFace } from "../services/prompt/card-text.js";
 import { resolveLorebookScopeExclusions } from "../services/lorebook/game-lorebook-scope.js";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
@@ -571,6 +571,7 @@ export async function promptsRoutes(app: FastifyInstance) {
       personaName,
       personaDescription,
       personaFields,
+      sendPersonaPublicFace: sendsPersonaPublicFace(chat.mode, chatMeta, { impersonate: false }),
       chatMessages: mappedMessages,
       activeLorebookIds: Array.isArray(chatMeta.activeLorebookIds) ? (chatMeta.activeLorebookIds as string[]) : [],
       excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,

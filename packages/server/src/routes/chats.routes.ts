@@ -18,7 +18,7 @@ import {
   resolveChatMetadataSecretPlaceholders,
 } from "../utils/stored-secrets.js";
 import { deletePendingForChat } from "../services/professor-mari/workspace-pending-store.js";
-import { cardPromptText } from "../services/prompt/card-text.js";
+import { cardPromptText, sendsPersonaPublicFace } from "../services/prompt/card-text.js";
 import {
   DECISION_PROMPT_QUESTION_LIMIT_SETTINGS_KEY,
   parseDecisionPromptQuestionLimit,
@@ -248,6 +248,8 @@ import { isLocalEmbedderAvailable } from "../services/local-embedder.js";
 import { applyRegexScriptsToPromptMessages } from "../services/regex/regex-application.js";
 import { npcAvatarSlug, sanitizeGameNpcAvatarUrls } from "../services/game/npc-avatar-utils.js";
 import { buildCommittedTrackerContextBlock } from "../services/generation/committed-tracker-context.js";
+import { contentIncludesWholeText } from "../services/generation/character-prompt-context.js";
+import { sanitizePromptLeaf } from "../services/prompt/prompt-escaping.js";
 import { normalizeBeholderState } from "../services/agents/beholder-state.js";
 import { parseLorebookWriteApprovalText } from "./generate/agent-write-approval.js";
 import { getLorebookNamingScheme, persistLorebookKeeperUpdates } from "./generate/lorebook-keeper-utils.js";
@@ -4521,6 +4523,7 @@ export async function chatsRoutes(app: FastifyInstance) {
             personaName,
             personaDescription,
             personaFields,
+            sendPersonaPublicFace: sendsPersonaPublicFace(chatMode, chatMeta, { impersonate: false }),
             personaStats,
             chatMessages: mappedMessages,
             chatSummary: activeChatSummary,
@@ -4715,54 +4718,71 @@ export async function chatsRoutes(app: FastifyInstance) {
               // covered persona is not injected twice. [PR #5583]
               const alreadyInPrompt = (text: string) =>
                 !!text.trim() && allContent.includes(text.split("\n")[0]!.trim().slice(0, 80));
-              if (personaDescription && !alreadyInPrompt(personaDescription))
-                fieldParts.push(wrapContent(resolvePromptMacros(personaDescription), "description", wrapFormat, 2));
-              if (personaFields.personality && !alreadyInPrompt(personaFields.personality))
-                fieldParts.push(
-                  wrapContent(resolvePromptMacros(personaFields.personality), "personality", wrapFormat, 2),
-                );
-              if (personaFields.backstory && !alreadyInPrompt(personaFields.backstory))
-                fieldParts.push(wrapContent(resolvePromptMacros(personaFields.backstory), "backstory", wrapFormat, 2));
-              if (personaFields.appearance && !alreadyInPrompt(personaFields.appearance))
-                fieldParts.push(
-                  wrapContent(resolvePromptMacros(personaFields.appearance), "appearance", wrapFormat, 2),
-                );
-              // Use actual resolved leaves, not raw preset references: disabled or
-              // unselected branches must still receive the fallback.
-              // ponytail: whitespace/case matching covers wrappers and case macros;
-              // other content transforms would need emitted-field provenance.
-              const normalizedContent = allContent
-                .split("\n")
-                .map((line) => line.trim())
-                .join("\n")
-                .normalize("NFC")
-                .toLowerCase()
-                .toUpperCase()
-                .normalize("NFC");
-              const exampleAlreadyInPrompt = (example: string) => {
-                const normalizedExample = example
+              const personaPublicFace = sendsPersonaPublicFace(chatMode, chatMeta, { impersonate: false })
+                ? resolveMacros(personaFields.publicFace ?? "", {
+                    ...promptMacroContext,
+                    variables: assembled.macroVariables,
+                    agentData: assembled.macroAgentData,
+                  }).trim()
+                : "";
+              if (personaPublicFace) {
+                // The Persona marker sends the escaped face; a preset section using {{personaPublicFace}} sends it as written.
+                const alreadySent =
+                  contentIncludesWholeText(allContent, sanitizePromptLeaf(personaPublicFace, wrapFormat)) ||
+                  contentIncludesWholeText(allContent, personaPublicFace);
+                if (!alreadySent) fieldParts.push(wrapContent(personaPublicFace, "public_face", wrapFormat, 2));
+              } else {
+                if (personaDescription && !alreadyInPrompt(personaDescription))
+                  fieldParts.push(wrapContent(resolvePromptMacros(personaDescription), "description", wrapFormat, 2));
+                if (personaFields.personality && !alreadyInPrompt(personaFields.personality))
+                  fieldParts.push(
+                    wrapContent(resolvePromptMacros(personaFields.personality), "personality", wrapFormat, 2),
+                  );
+                if (personaFields.backstory && !alreadyInPrompt(personaFields.backstory))
+                  fieldParts.push(
+                    wrapContent(resolvePromptMacros(personaFields.backstory), "backstory", wrapFormat, 2),
+                  );
+                if (personaFields.appearance && !alreadyInPrompt(personaFields.appearance))
+                  fieldParts.push(
+                    wrapContent(resolvePromptMacros(personaFields.appearance), "appearance", wrapFormat, 2),
+                  );
+                // Use actual resolved leaves, not raw preset references: disabled or
+                // unselected branches must still receive the fallback.
+                // ponytail: whitespace/case matching covers wrappers and case macros;
+                // other content transforms would need emitted-field provenance.
+                const normalizedContent = allContent
                   .split("\n")
                   .map((line) => line.trim())
                   .join("\n")
-                  .trim()
                   .normalize("NFC")
                   .toLowerCase()
                   .toUpperCase()
                   .normalize("NFC");
-                return !!normalizedExample && normalizedContent.includes(normalizedExample);
-              };
-              const hasEmittedPersonaExample = assembled.resolvedPersonaExamples.some(exampleAlreadyInPrompt);
-              if (!hasEmittedPersonaExample) {
-                const resolvedPersonaExample = resolveMacros(personaFields.example ?? "", {
-                  ...promptMacroContext,
-                  variables: assembled.macroVariables,
-                  agentData: assembled.macroAgentData,
-                });
-                if (resolvedPersonaExample && !exampleAlreadyInPrompt(resolvedPersonaExample))
-                  fieldParts.push(wrapContent(resolvedPersonaExample, "example_dialogue", wrapFormat, 2));
+                const exampleAlreadyInPrompt = (example: string) => {
+                  const normalizedExample = example
+                    .split("\n")
+                    .map((line) => line.trim())
+                    .join("\n")
+                    .trim()
+                    .normalize("NFC")
+                    .toLowerCase()
+                    .toUpperCase()
+                    .normalize("NFC");
+                  return !!normalizedExample && normalizedContent.includes(normalizedExample);
+                };
+                const hasEmittedPersonaExample = assembled.resolvedPersonaExamples.some(exampleAlreadyInPrompt);
+                if (!hasEmittedPersonaExample) {
+                  const resolvedPersonaExample = resolveMacros(personaFields.example ?? "", {
+                    ...promptMacroContext,
+                    variables: assembled.macroVariables,
+                    agentData: assembled.macroAgentData,
+                  });
+                  if (resolvedPersonaExample && !exampleAlreadyInPrompt(resolvedPersonaExample))
+                    fieldParts.push(wrapContent(resolvedPersonaExample, "example_dialogue", wrapFormat, 2));
+                }
+                if (personaFields.scenario && !alreadyInPrompt(personaFields.scenario))
+                  fieldParts.push(wrapContent(resolvePromptMacros(personaFields.scenario), "scenario", wrapFormat, 2));
               }
-              if (personaFields.scenario && !alreadyInPrompt(personaFields.scenario))
-                fieldParts.push(wrapContent(resolvePromptMacros(personaFields.scenario), "scenario", wrapFormat, 2));
               // Include enabled RPG attributes
               if (personaStats?.rpgStats?.enabled) {
                 fieldParts.push(

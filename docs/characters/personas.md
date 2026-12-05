@@ -94,10 +94,10 @@ The **Card** tab holds the fields that describe you to the AI. Each has a live t
 | **Backstory** | History, origin, relationships. | Yes |
 | **Appearance** | Looks, clothing, visual details. | Yes |
 | **Scenario** | Your default situation in roleplays. | Yes |
-| **Public Face** | The card minus its private parts. | Only through `{{personaPublicFace}}`, or an agent's **Persona** source set to **Public Face** |
+| **Public Face** | The card minus its private parts. | Only through `{{personaPublicFace}}`, an agent's **Persona** source set to **Public Face**, or a Roleplay chat's **Send Public Face** |
 | **Example Dialogue** | Sample exchanges. Separate them with `<START>`. Use `{{user}}` for your persona and `{{char}}` for the other character. | Yes |
 
-The **Image tags** tab of **Appearance**, with its **Negative tags**, and **Public Face** work as they do for characters. See [Card tab](creating-and-editing-characters.md#card-tab). The text boxes support macros.
+The **Image tags** tab of **Appearance**, with its **Negative tags**, and **Public Face** work as they do for characters. See [Card tab](creating-and-editing-characters.md#card-tab). A Roleplay chat can also send your **Public Face** in place of the rest of your card. See [Send only your Public Face](choosing-your-persona.md#send-only-your-public-face). The text boxes support macros.
 
 These features work the same as on characters, with the persona as the subject:
 

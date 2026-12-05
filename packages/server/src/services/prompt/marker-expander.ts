@@ -61,7 +61,10 @@ export interface MarkerContext {
     scenario?: string;
     backstory?: string;
     appearance?: string;
+    publicFace?: string;
   };
+  /** #10252: the Persona marker sends the persona's Public Face, when it has one, in place of its card fields. */
+  sendPersonaPublicFace?: boolean;
   /** Raw personaStats JSON (for rpgStats injection) */
   personaStats?: any;
   chatMessages: ChatMLMessage[];
@@ -409,6 +412,37 @@ async function expandPersona(
   const parts: string[] = [];
   const pName = ctx.personaName || "User";
 
+  const publicFace = ctx.sendPersonaPublicFace === true ? cardPromptText(ctx.personaFields?.publicFace) : "";
+  const publicFaceLeaf = publicFace ? resolveSanitizedPromptLeaf(publicFace, ctx).trim() : "";
+  if (publicFaceLeaf) {
+    // "none" drops wrapper labels, so name the face as the Character marker does.
+    parts.push(
+      ctx.wrapFormat === "none"
+        ? `${pName}: ${publicFaceLeaf}`
+        : wrapContent(publicFaceLeaf, "public_face", ctx.wrapFormat, 2),
+    );
+  } else {
+    parts.push(...personaCardFieldParts(ctx, macroOptions));
+  }
+
+  // Include RPG attributes if enabled
+  if (ctx.personaStats?.rpgStats?.enabled) {
+    const rpg = ctx.personaStats.rpgStats as RPGStatsConfig;
+    const statsText = formatRpgStatsForPrompt(rpg);
+    if (statsText) {
+      parts.push(wrapContent(resolveSanitizedPromptLeaf(statsText, ctx), "rpg_attributes", ctx.wrapFormat, 2));
+    }
+  }
+
+  if (parts.length === 0) return { content: "" };
+
+  return {
+    content: wrapContent(parts.join("\n"), pName, ctx.wrapFormat, 1),
+  };
+}
+
+function personaCardFieldParts(ctx: MarkerContext, macroOptions?: ResolveMacroOptions): string[] {
+  const parts: string[] = [];
   const personaDescription = cardPromptText(ctx.personaDescription);
   const personaPersonality = cardPromptText(ctx.personaFields?.personality);
   const personaBackstory = cardPromptText(ctx.personaFields?.backstory);
@@ -440,21 +474,7 @@ async function expandPersona(
     macroOptions?.onPersonaExampleResolved?.(resolvedExample);
     parts.push(wrapContent(resolvedExample, "example_dialogue", ctx.wrapFormat, 2));
   }
-
-  // Include RPG attributes if enabled
-  if (ctx.personaStats?.rpgStats?.enabled) {
-    const rpg = ctx.personaStats.rpgStats as RPGStatsConfig;
-    const statsText = formatRpgStatsForPrompt(rpg);
-    if (statsText) {
-      parts.push(wrapContent(resolveSanitizedPromptLeaf(statsText, ctx), "rpg_attributes", ctx.wrapFormat, 2));
-    }
-  }
-
-  if (parts.length === 0) return { content: "" };
-
-  return {
-    content: wrapContent(parts.join("\n"), pName, ctx.wrapFormat, 1),
-  };
+  return parts;
 }
 
 // ── Lorebook / World Info ──────────────────────
