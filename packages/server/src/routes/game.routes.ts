@@ -4798,7 +4798,7 @@ function normalizeJournalMatch(value: string): string {
   return value.toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
 }
 
-type SceneAssetNpcCandidate = {
+export type SceneAssetNpcCandidate = {
   name: string;
   description: string;
   gender?: string | null;
@@ -4806,8 +4806,10 @@ type SceneAssetNpcCandidate = {
   avatarUrl?: string | null;
 };
 
-type SceneAssetNpcAvatarEntry = SceneAssetNpcCandidate & {
+export type SceneAssetNpcAvatarEntry = SceneAssetNpcCandidate & {
   avatarUrl: string;
+  /** Where the scene is; a new or blank journal entry takes it as the NPC's location. */
+  location?: string | null;
 };
 
 const NARRATION_NPC_SPEECH_VERB_PATTERN =
@@ -4864,6 +4866,19 @@ function buildNpcAvatarUrl(chatId: string, name: string): string | null {
 
 function optionalTrimmedString(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+/** A Character Tracker row's field: top-level, or a custom field of that name (where the packaged tracker keeps it). */
+function trackerRowField(row: Record<string, unknown> | null | undefined, key: string): string | null {
+  if (!row) return null;
+  const direct = optionalTrimmedString(row[key]);
+  if (direct) return direct.slice(0, 80);
+  const custom = row.customFields;
+  if (!custom || typeof custom !== "object" || Array.isArray(custom)) return null;
+  for (const [name, value] of Object.entries(custom as Record<string, unknown>)) {
+    if (name.trim().toLowerCase() === key) return optionalTrimmedString(value)?.slice(0, 80) ?? null;
+  }
+  return null;
 }
 
 function normalizePortraitAppearancePart(value: string): string {
@@ -5113,7 +5128,48 @@ function buildSceneAssetNpcCandidates(
   return [...candidates.values()];
 }
 
-function upsertGameNpcAvatarEntries(currentNpcs: GameNpc[], avatarEntries: SceneAssetNpcAvatarEntry[]): GameNpc[] {
+/**
+ * What generate-assets saves for each portrait it made. A request often has only a name (a portrait asked for from
+ * the narration), so who the NPC is comes from the saved NPC, else the Character Tracker's row for them. The scene's
+ * location goes to an NPC new to the list or one in the scene now, never to a known NPC redrawn from elsewhere.
+ */
+export function buildGeneratedNpcAvatarEntries(args: {
+  generatedAvatars: Array<{ name: string; avatarUrl: string }>;
+  requested: Array<{ name: string; description?: string | null; gender?: string | null; pronouns?: string | null }>;
+  currentNpcs: GameNpc[];
+  presentCharacters: Array<Record<string, unknown>>;
+  sceneLocation: unknown;
+}): SceneAssetNpcAvatarEntry[] {
+  return args.generatedAvatars.map((generatedAvatar) => {
+    const candidate = args.requested.find(
+      (npc) => normalizeJournalMatch(npc.name) === normalizeJournalMatch(generatedAvatar.name),
+    );
+    const metadataNpc = findNpcRecordByName(args.currentNpcs, generatedAvatar.name);
+    const presentCharacter = findRecordByName(args.presentCharacters, generatedAvatar.name);
+    return {
+      ...generatedAvatar,
+      description:
+        candidate?.description?.trim() ||
+        metadataNpc?.description ||
+        optionalTrimmedString(presentCharacter?.appearance) ||
+        "",
+      gender:
+        optionalTrimmedString(candidate?.gender) ??
+        optionalTrimmedString(metadataNpc?.gender) ??
+        trackerRowField(presentCharacter, "gender"),
+      pronouns:
+        optionalTrimmedString(candidate?.pronouns) ??
+        optionalTrimmedString(metadataNpc?.pronouns) ??
+        trackerRowField(presentCharacter, "pronouns"),
+      location: presentCharacter || !metadataNpc ? optionalTrimmedString(args.sceneLocation) : null,
+    };
+  });
+}
+
+export function upsertGameNpcAvatarEntries(
+  currentNpcs: GameNpc[],
+  avatarEntries: SceneAssetNpcAvatarEntry[],
+): GameNpc[] {
   if (avatarEntries.length === 0) return currentNpcs;
 
   const sanitizedCurrentNpcs = sanitizeGameNpcAvatarUrls(currentNpcs);
@@ -5141,6 +5197,10 @@ function upsertGameNpcAvatarEntries(currentNpcs: GameNpc[], avatarEntries: Scene
       if (!nextNpc.pronouns && entry.pronouns) {
         nextNpc = { ...nextNpc, pronouns: entry.pronouns };
       }
+      const entryLocation = entry.location?.trim();
+      if (entryLocation && !nextNpc.location?.trim()) {
+        nextNpc = { ...nextNpc, location: entryLocation };
+      }
 
       if (nextNpc !== existing) {
         nextNpcs[existingIndex] = nextNpc;
@@ -5149,18 +5209,20 @@ function upsertGameNpcAvatarEntries(currentNpcs: GameNpc[], avatarEntries: Scene
       continue;
     }
 
+    // A full entry, like the ones setup makes: a portrait is often how an NPC met mid-session first
+    // reaches the journal, and nothing else comes back later to fill a bare one in.
     nextNpcs.push({
-      id: buildGameNpcId(entry.name),
+      id: randomUUID(),
       name: entry.name,
       emoji: "👤",
       description: entry.description,
-      location: "",
+      ...(entry.description ? { descriptionSource: "narration" as const } : {}),
+      gender: entry.gender ?? null,
+      pronouns: entry.pronouns ?? null,
+      location: entry.location?.trim() || "",
       reputation: 0,
       notes: [],
       avatarUrl: entry.avatarUrl,
-      gender: entry.gender,
-      pronouns: entry.pronouns,
-      descriptionSource: entry.description ? "narration" : undefined,
     });
     changed = true;
   }
@@ -16487,22 +16549,16 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
 
         // Persist avatar URLs to NPC list in metadata
         if (generatedNpcAvatars.length > 0) {
-          const avatarEntries: SceneAssetNpcAvatarEntry[] = generatedNpcAvatars.map((generatedAvatar) => ({
-            ...generatedAvatar,
-            ...(() => {
-              const candidate = input.npcsNeedingAvatars?.find(
-                (npc) => normalizeJournalMatch(npc.name) === normalizeJournalMatch(generatedAvatar.name),
-              );
-              const metadataNpc = findNpcRecordByName(currentNpcs, generatedAvatar.name);
-              return {
-                description: candidate?.description?.trim() || metadataNpc?.description || "",
-                gender: candidate?.gender ?? metadataNpc?.gender,
-                pronouns: candidate?.pronouns ?? metadataNpc?.pronouns,
-              };
-            })(),
-          }));
           await chats.patchMetadata(input.chatId, (freshMeta) => {
             const freshNpcs = Array.isArray(freshMeta.gameNpcs) ? (freshMeta.gameNpcs as GameNpc[]) : [];
+            // Built on the NPC list as it is now: one saved while the portraits were drawn is not new.
+            const avatarEntries = buildGeneratedNpcAvatarEntries({
+              generatedAvatars: generatedNpcAvatars,
+              requested: input.npcsNeedingAvatars ?? [],
+              currentNpcs: freshNpcs,
+              presentCharacters,
+              sceneLocation: latestState?.location,
+            });
             const nextNpcs = upsertGameNpcAvatarEntries(freshNpcs, avatarEntries);
             return nextNpcs !== freshNpcs ? { gameNpcs: nextNpcs } : {};
           });

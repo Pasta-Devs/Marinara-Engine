@@ -132,6 +132,7 @@ function fakeDeps(
         metadataWrites.count += 1;
         return chatsStore.patchMetadata(id, patch, patchOptions);
       },
+      getById: (id) => chatsStore.getById(id),
     },
     trackers: {
       db,
@@ -610,6 +611,67 @@ try {
         }
         const journal = (await tracker.journal()) as unknown as { npcLog: Array<{ npcName: string }> };
         assert.deepEqual(journal.npcLog.map((entry) => entry.npcName).sort(), ["Ghost", "Mira"]);
+      },
+    },
+    {
+      name: "the character tracker fills a bare tracked NPC from its row, and never overwrites what an NPC already has",
+      run: async () => {
+        const tracker = await trackerChat();
+        // Mira as a portrait made her: a name and a picture only. Ghost already has a description of the model's.
+        const bare = { id: "mira", name: "Mira", emoji: "👤", description: "", location: "", reputation: 0, notes: [] };
+        const described = {
+          id: "ghost-id",
+          name: "Ghost",
+          emoji: "👻",
+          description: "A cold draught in the hall.",
+          descriptionSource: "model",
+          location: "Hall",
+          reputation: 0,
+          notes: [],
+        };
+        await chatsStore.patchMetadata(tracker.chatId, { gameNpcs: [bare, described] });
+        // The run's snapshot predates both NPCs (a portrait saved them mid-run): the fill reads the chat as it is now.
+        const run = fakeDeps({}, { chatId: tracker.chatId });
+        const emitted: Array<Record<string, unknown>> = [];
+        run.deps.trackers.characters.emitMetadataPatch = (patch) => emitted.push(patch);
+        const withPronouns = result({
+          agentId: "agent-characters",
+          agentType: "character-tracker",
+          type: "character_tracker_update",
+          data: {
+            presentCharacters: [
+              // The packaged tracker keeps gender and pronouns in its custom fields.
+              {
+                name: "Mira",
+                appearance: "red cloak",
+                mood: "wary",
+                customFields: { Gender: "female", pronouns: "she/her" },
+              },
+              { name: "Ghost", appearance: "translucent", mood: "unseen" },
+            ],
+          },
+        });
+        await applyAgentResultEffect(withPronouns, run.deps);
+        const fresh = await chatsStore.getById(tracker.chatId);
+        const meta = typeof fresh?.metadata === "string" ? JSON.parse(fresh.metadata) : (fresh?.metadata ?? {});
+        const npcs = meta.gameNpcs as Array<Record<string, unknown>>;
+        const mira = npcs.find((npc) => npc.name === "Mira");
+        assert.equal(mira?.description, "red cloak");
+        assert.equal(mira?.descriptionSource, "narration");
+        assert.equal(mira?.gender, "female");
+        assert.equal(mira?.pronouns, "she/her");
+        assert.deepEqual(
+          npcs.find((npc) => npc.name === "Ghost"),
+          described,
+        );
+        assert.deepEqual(
+          (emitted[0]?.gameNpcs as Array<Record<string, unknown>>)?.find((npc) => npc.name === "Mira"),
+          mira,
+        );
+        // Nothing left to fill: no second write, so the chat's updated time is not bumped every turn.
+        const writesBefore = run.metadataWrites.count;
+        await applyAgentResultEffect(withPronouns, run.deps);
+        assert.equal(run.metadataWrites.count, writesBefore);
       },
     },
     {
