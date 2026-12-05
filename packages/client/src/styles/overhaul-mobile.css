@@ -1769,10 +1769,6 @@
   font-size: 1rem;
   justify-content: flex-end;
 }
-/* The preset's art tile is plain like the model's icon beside Connection: no glow under it. */
-.ov-cs.ov-cs [data-chat-settings-preset-field] > button > :first-child:not(.flex-col) {
-  box-shadow: none;
-}
 [data-ovm-cs-view="all"] > [data-ovm-quick] {
   margin-top: 1px;
   border-radius: var(--ov-cs-tile-radius, 0.75rem);

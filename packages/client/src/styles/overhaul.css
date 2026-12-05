@@ -7447,9 +7447,18 @@ input.ov-edhead__title:focus {
   :is([data-chat-settings-model-field], [data-chat-settings-preset-field])
   > button
   > :first-child:not(.flex-col)
-  :is(svg, img) {
-  max-width: 0.75rem;
-  max-height: 0.75rem;
+  > :is(svg, img, .brand-mark) {
+  /* One glyph size with room to the tile's edge: the 70% brand mark touched it (OpenAI's knot looked cut off at the
+     top and right) and a glyph shrunk from its own 0.875rem by a max size landed off centre (Dec 5). */
+  flex: none;
+  width: 0.6875rem;
+  max-width: none;
+  height: 0.6875rem;
+  max-height: none;
+}
+/* The preset's art tile is plain like the model's icon beside Connection: no glow under it. */
+.ov-cs.ov-cs [data-chat-settings-preset-field] > button > :first-child:not(.flex-col) {
+  box-shadow: none;
 }
 .ov-cs.ov-cs :is([data-chat-settings-model-field], [data-chat-settings-preset-field]) > button > .flex-col {
   flex-direction: row;
