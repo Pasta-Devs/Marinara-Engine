@@ -4726,9 +4726,11 @@ export async function chatsRoutes(app: FastifyInstance) {
                   }).trim()
                 : "";
               if (personaPublicFace) {
-                // Compare with the escaped text the Persona marker sends (Markdown turns a line-start "#" into "\#").
-                if (!contentIncludesWholeText(allContent, sanitizePromptLeaf(personaPublicFace, wrapFormat)))
-                  fieldParts.push(wrapContent(personaPublicFace, "public_face", wrapFormat, 2));
+                // The Persona marker sends the escaped face; a preset section using {{personaPublicFace}} sends it as written.
+                const alreadySent =
+                  contentIncludesWholeText(allContent, sanitizePromptLeaf(personaPublicFace, wrapFormat)) ||
+                  contentIncludesWholeText(allContent, personaPublicFace);
+                if (!alreadySent) fieldParts.push(wrapContent(personaPublicFace, "public_face", wrapFormat, 2));
               } else {
                 if (personaDescription && !alreadyInPrompt(personaDescription))
                   fieldParts.push(wrapContent(resolvePromptMacros(personaDescription), "description", wrapFormat, 2));

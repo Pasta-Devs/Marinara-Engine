@@ -437,6 +437,17 @@ try {
   const markdownPeek = await peekPrompt(await faceChat(preset.id, headingIvy.id, true), "markdown heading");
   await presets.update(preset.id, { wrapFormat: "xml" });
   assert.equal(markdownPeek.split("IVY_HEADING").length - 1, 1, "Peek, markdown: one copy of a face with a heading");
+  await presets.update(faceSection.id, { wrapFormat: "markdown" });
+  const markdownSectionPeek = await peekPrompt(
+    await faceChat(faceSection.id, headingIvy.id, true),
+    "markdown face section heading",
+  );
+  await presets.update(faceSection.id, { wrapFormat: "xml" });
+  assert.equal(
+    markdownSectionPeek.split("IVY_HEADING").length - 1,
+    1,
+    "Peek, markdown section: one copy of an unescaped face with a heading",
+  );
 
   // Game chats ignore the switch: the card's own post-history instructions still reach the Game Master, and the
   // saved replay does not claim Public Faces were sent.
