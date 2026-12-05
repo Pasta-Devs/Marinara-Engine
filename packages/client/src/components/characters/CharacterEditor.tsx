@@ -4,7 +4,6 @@ import { CardGalleryTab } from "../cards/CardGalleryTab";
 import { CardSpritesTab } from "../cards/CardSpritesTab";
 import { CardCharacterSheetSection, type CardCharacterSheetUpdate } from "../cards/CardCharacterSheet";
 import { CardVersionHistoryPanel } from "../cards/CardVersionHistoryPanel";
-import { appendNewTags, CardTagsField } from "../cards/CardTagsField";
 import { cardDraftOfRow, useCardEditorSession, type CardSaveOutcome } from "../../hooks/use-card-editor-session";
 import { useCardWriteLock } from "../../hooks/use-card-write-lock";
 import { CardEditor } from "../cards/CardEditor";
@@ -14,8 +13,8 @@ import { CardRpgFields, DEFAULT_RPG_STATS } from "../cards/CardRpgFields";
 import { CardColorsSection } from "../cards/CardColorsSection";
 import { CardConvoSection } from "../cards/CardConvoSection";
 import { CardDetailsSection } from "../cards/CardDetailsSection";
+import { CardMetadataSection } from "../cards/CardMetadataSection";
 import { VariableChip } from "../cards/VariableChip";
-import { CardIdentityFields } from "../cards/CardIdentityFields";
 // ──────────────────────────────────────────────
 // Character Editor — Full-page detail view
 // Replaces the chat area when editing a character.
@@ -26,7 +25,6 @@ import {
   useEffect,
   useRef,
   useCallback,
-  useId,
   useMemo,
   useEffectEvent,
   useLayoutEffect,
@@ -69,8 +67,6 @@ import { AvatarGenerationModal, type GalleryCreateResult } from "../ui/AvatarGen
 import { EditorAvatarTileActions } from "../ui/EditorAvatarTileActions";
 import { CharacterRegexSection } from "./CharacterRegexSection";
 import { CharacterVoicePicker } from "./CharacterVoicePicker";
-import { CardPictureBand } from "../cards/CardPictureBand";
-import { NameAliasesSection } from "../ui/NameAliasesSection";
 import {
   ArrowDown,
   ArrowRightLeft,
@@ -199,7 +195,7 @@ import {
 import { useQuoteFormatter } from "../../hooks/use-quote-formatter";
 import { LorebookAssignmentSection } from "../lorebooks/LorebookAssignmentSection";
 import { ClassicCardSection } from "../overhaul/ClassicCardSection";
-import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
+import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 
 // ── Tabs ──
@@ -1312,27 +1308,6 @@ export function CharacterEditor() {
     closeDetail();
   }, [avatarUploading, closeDetail, lorebookEmbedding, localizeUi]);
 
-  const addTag = (value = newTag) => {
-    if (!formData) return;
-    const nextTags = appendNewTags(formData.tags, value);
-    if (nextTags === formData.tags) return;
-    updateField("tags", nextTags);
-    setNewTag("");
-  };
-
-  const removeTag = (tag: string) => {
-    if (!formData) return;
-    updateField(
-      "tags",
-      formData.tags.filter((t) => t !== tag),
-    );
-  };
-
-  const removeAllTags = () => {
-    if (!formData || formData.tags.length === 0) return;
-    updateField("tags", []);
-  };
-
   if (isLoading || !formData) {
     return (
       <div className="flex flex-1 items-center justify-center">
@@ -1663,28 +1638,28 @@ export function CharacterEditor() {
           menuItems={headerMenuItems}
         >
           <section data-editor-section="metadata">
-            <MetadataTab
-              characterId={characterId}
-              formData={formData}
-              characterComment={characterComment}
-              updateCharacterComment={updateCharacterComment}
+            <CardMetadataSection
+              library="character"
+              cardId={characterId}
+              data={formData}
+              comment={characterComment}
+              onCommentChange={updateCharacterComment}
               updateField={updateField}
               updateExtension={updateExtension}
               newTag={newTag}
               setNewTag={setNewTag}
-              addTag={addTag}
-              removeTag={removeTag}
-              removeAllTags={removeAllTags}
-              avatarPreview={avatarPreview}
-              onSelectAvatar={() => fileInputRef.current?.click()}
-              onEditAvatar={avatarPreview && characterId ? () => void openAvatarEditor() : undefined}
-              avatarEditPreparing={prepareAvatarEdit.isPending}
-              onOpenGallery={characterId ? () => scrollToSection("gallery") : undefined}
-              onGenerateAvatar={() => setAvatarGeneratorOpen(true)}
-              imageGenerationAvailable={imageGenerationAvailable}
-              avatarUploading={avatarUploading}
-              onRemoveAvatar={handleAvatarRemove}
-              removingAvatar={removeAvatar.isPending}
+              avatar={{
+                preview: avatarPreview,
+                onUpload: () => fileInputRef.current?.click(),
+                onEdit: avatarPreview && characterId ? () => void openAvatarEditor() : undefined,
+                editing: prepareAvatarEdit.isPending,
+                onOpenGallery: characterId ? () => scrollToSection("gallery") : undefined,
+                onGenerate: () => setAvatarGeneratorOpen(true),
+                generationAvailable: imageGenerationAvailable,
+                uploading: avatarUploading,
+                onRemove: handleAvatarRemove,
+                removing: removeAvatar.isPending,
+              }}
             />
           </section>
           {/* Renders the "card", "appearance", "colors" and "greetings" sections: one Prof. Mari draft covers them all. */}
@@ -2623,141 +2598,6 @@ function CharacterSummaryField({
 }
 
 /** Connects the character editor's unsaved card draft to Conversation profile controls. */
-
-function MetadataTab({
-  characterId,
-  formData,
-  characterComment,
-  updateCharacterComment,
-  updateField,
-  updateExtension,
-  newTag,
-  setNewTag,
-  addTag,
-  removeTag,
-  removeAllTags,
-  avatarPreview,
-  onSelectAvatar,
-  onGenerateAvatar,
-  onEditAvatar,
-  avatarEditPreparing,
-  onOpenGallery,
-  imageGenerationAvailable,
-  avatarUploading,
-  onRemoveAvatar,
-  removingAvatar,
-}: {
-  characterId: string | null;
-  formData: CharacterData;
-  characterComment: string;
-  updateCharacterComment: (value: string) => void;
-  updateField: <K extends keyof CharacterData>(key: K, value: CharacterData[K]) => void;
-  updateExtension: (key: string, value: unknown) => void;
-  newTag: string;
-  setNewTag: (v: string) => void;
-  addTag: (value?: string) => void;
-  removeTag: (tag: string) => void;
-  removeAllTags: () => void;
-  avatarPreview: string | null;
-  onSelectAvatar: () => void;
-  onGenerateAvatar: () => void;
-  onEditAvatar?: () => void;
-  avatarEditPreparing: boolean;
-  onOpenGallery?: () => void;
-  imageGenerationAvailable: boolean;
-  avatarUploading: boolean;
-  onRemoveAvatar: () => void;
-  removingAvatar: boolean;
-}) {
-  const { t: localizeUi } = useUiTranslation();
-  const { t } = useTranslation();
-  const talkativenessId = useId();
-  // Read existing crop in either current or legacy shape; the widget handles both
-  // and writes back the current shape on first interaction.
-  const savedCrop = normalizeAvatarCrop(formData.extensions.avatarCrop);
-
-  return (
-    <div className="mari-editor-stack">
-      <CardPictureBand
-        key={characterId}
-        help={t("editor.avatar.character.help")}
-        hint={t("editor.avatar.character.cardHint")}
-        name={formData.name}
-        avatarUrl={avatarPreview}
-        crop={savedCrop}
-        onCropChange={(next) => updateExtension("avatarCrop", next)}
-        uploading={avatarUploading}
-        generationAvailable={imageGenerationAvailable}
-        onUpload={onSelectAvatar}
-        onGenerate={onGenerateAvatar}
-        onEdit={onEditAvatar}
-        editing={avatarEditPreparing}
-        onOpenGallery={onOpenGallery}
-        onRemove={onRemoveAvatar}
-        removing={removingAvatar}
-        previewText={formData.first_mes}
-        nameColor={formData.extensions.nameColor}
-        dialogueColor={formData.extensions.dialogueColor}
-      />
-      <div className="mari-editor-grid mari-editor-grid--fields">
-        <CardIdentityFields
-          kind="character"
-          fields={{ name: formData.name, creator: formData.creator, comment: characterComment }}
-          onChange={(key, value) => {
-            if (key === "comment") updateCharacterComment(value);
-            else if (key !== "phoneticName") updateField(key, value);
-          }}
-        />
-        <div className="mari-editor-labeled">
-          <span className="mari-editor-label inline-flex items-center gap-1">
-            <label htmlFor={talkativenessId}>{localizeUi("ui.characters.metadatatab.talkativeness")}</label>{" "}
-            <HelpTooltip text={localizeUi("ui.characters.metadatatab.howOftenThisCharacterSpeaksInGroupChats0")} />
-          </span>
-          <span className="flex min-h-10 items-center gap-2 text-xs text-[var(--muted-foreground)]">
-            {localizeUi("editor.talkativeness.quiet")}
-            <input
-              id={talkativenessId}
-              type="range"
-              min={0}
-              max={1}
-              step={0.05}
-              value={formData.extensions.talkativeness}
-              onChange={(e) => updateExtension("talkativeness", parseFloat(e.target.value))}
-              className="min-w-0 flex-1 accent-[var(--primary)]"
-            />
-            {localizeUi("editor.talkativeness.chatty")}
-            <span className="min-w-9 text-right tabular-nums text-[var(--foreground)]">
-              {Math.round(formData.extensions.talkativeness * 100)}%
-            </span>
-          </span>
-          <span className="mari-editor-hint">{localizeUi("editor.hints.talkativeness")}</span>
-        </div>
-      </div>
-
-      <div className="mari-editor-grid">
-        <NameAliasesSection
-          kind="character"
-          aliases={
-            Array.isArray(formData.extensions.nameAliases)
-              ? formData.extensions.nameAliases.filter((alias): alias is string => typeof alias === "string")
-              : []
-          }
-          onChange={(next) => updateExtension("nameAliases", next)}
-          nameColor={(formData.extensions.nameColor as string | undefined) || undefined}
-        />
-        <CardTagsField
-          library="character"
-          tags={formData.tags}
-          newTag={newTag}
-          setNewTag={setNewTag}
-          addTag={addTag}
-          removeTag={removeTag}
-          removeAllTags={removeAllTags}
-        />
-      </div>
-    </div>
-  );
-}
 
 /** Card details: what identifies this card and its versions, and the creator's notes. */
 

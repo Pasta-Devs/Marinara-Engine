@@ -4,7 +4,6 @@ import { CardGalleryTab } from "../cards/CardGalleryTab";
 import { CardSpritesTab } from "../cards/CardSpritesTab";
 import { CardCharacterSheetSection } from "../cards/CardCharacterSheet";
 import { CardVersionHistoryPanel } from "../cards/CardVersionHistoryPanel";
-import { appendNewTags, CardTagsField } from "../cards/CardTagsField";
 import { ClassicCardSection } from "../overhaul/ClassicCardSection";
 import { cardDraftOfRow, useCardEditorSession, type CardEditorRow } from "../../hooks/use-card-editor-session";
 import { useCardWriteLock } from "../../hooks/use-card-write-lock";
@@ -17,9 +16,7 @@ import { CardRpgFields, DEFAULT_RPG_STATS } from "../cards/CardRpgFields";
 import { CardColorsSection } from "../cards/CardColorsSection";
 import { CardConvoSection } from "../cards/CardConvoSection";
 import { CardDetailsSection } from "../cards/CardDetailsSection";
-import { CardIdentityFields } from "../cards/CardIdentityFields";
-import { CardPictureBand } from "../cards/CardPictureBand";
-import { NameAliasesSection } from "../ui/NameAliasesSection";
+import { CardMetadataSection } from "../cards/CardMetadataSection";
 // ──────────────────────────────────────────────
 // Persona Editor — Full-page detail view
 // Replaces the chat area when editing a persona.
@@ -113,7 +110,7 @@ import {
 import { useQuoteFormatter } from "../../hooks/use-quote-formatter";
 import { LorebookAssignmentSection } from "../lorebooks/LorebookAssignmentSection";
 import { formatEstimatedTokens } from "../../lib/character-token-count";
-import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
+import { useTranslation as useUiTranslation } from "react-i18next";
 import { ColorField } from "../ui/ColorPicker";
 
 // ── Tabs ──
@@ -1192,28 +1189,34 @@ export function PersonaEditor() {
         menuItems={headerMenuItems}
       >
         <section data-editor-section="metadata">
-          <PersonaMetadataTab
-            formData={formData}
+          <CardMetadataSection
+            library="persona"
+            cardId={personaId}
+            data={card.draft.data}
+            comment={card.draft.comment}
+            onCommentChange={editComment}
+            updateField={updateCardField}
+            updateExtension={updateCardExtension}
             newTag={newTag}
             setNewTag={setNewTag}
-            updateField={updateField}
-            avatarPreview={avatarPreview}
-            onSelectAvatar={() => {
-              if (!mutationBusy) fileInputRef.current?.click();
+            avatar={{
+              preview: avatarPreview,
+              onUpload: () => {
+                if (!mutationBusy) fileInputRef.current?.click();
+              },
+              onRemove: () => void handleAvatarRemove(),
+              onEdit: avatarPreview && personaId ? () => void openAvatarEditor() : undefined,
+              editing: prepareAvatarEdit.isPending,
+              onOpenGallery: personaId ? () => scrollToSection("gallery") : undefined,
+              onGenerate: () => {
+                if (!mutationBusy) setAvatarGeneratorOpen(true);
+              },
+              generationAvailable: imageGenerationAvailable,
+              uploading: avatarUploading,
+              removing:
+                mutationKind === "remove-avatar" && removeAvatar.isPending && removeAvatar.variables === personaId,
+              busy: mutationBusy,
             }}
-            onRemoveAvatar={() => void handleAvatarRemove()}
-            onEditAvatar={avatarPreview && personaId ? () => void openAvatarEditor() : undefined}
-            avatarEditPreparing={prepareAvatarEdit.isPending}
-            onOpenGallery={personaId ? () => scrollToSection("gallery") : undefined}
-            onGenerateAvatar={() => {
-              if (!mutationBusy) setAvatarGeneratorOpen(true);
-            }}
-            imageGenerationAvailable={imageGenerationAvailable}
-            avatarUploading={avatarUploading}
-            avatarRemoving={
-              mutationKind === "remove-avatar" && removeAvatar.isPending && removeAvatar.variables === personaId
-            }
-            avatarMutationBusy={mutationBusy}
           />
         </section>
         <PersonaCardTab
@@ -1560,118 +1563,6 @@ function PersonaStatsTab({
 // ──────────────────────────────────────────────
 // Sub-components
 // ──────────────────────────────────────────────
-
-function PersonaMetadataTab({
-  formData,
-  newTag,
-  setNewTag,
-  updateField,
-  avatarPreview,
-  onSelectAvatar,
-  onGenerateAvatar,
-  onEditAvatar,
-  avatarEditPreparing,
-  onOpenGallery,
-  onRemoveAvatar,
-  imageGenerationAvailable,
-  avatarUploading,
-  avatarRemoving,
-  // The editor's live save/avatar/gallery mutex. Replacing or reframing the avatar
-  // while one of those is running would race the image the server is about to
-  // return, so both entry points and the cropper follow the same busy state.
-  avatarMutationBusy,
-}: {
-  formData: PersonaFormData;
-  newTag: string;
-  setNewTag: (value: string) => void;
-  updateField: <K extends keyof PersonaFormData>(key: K, value: PersonaFormData[K]) => void;
-  avatarPreview: string | null;
-  onSelectAvatar: () => void;
-  onGenerateAvatar: () => void;
-  onEditAvatar?: () => void;
-  avatarEditPreparing: boolean;
-  onOpenGallery?: () => void;
-  onRemoveAvatar: () => void;
-  imageGenerationAvailable: boolean;
-  avatarUploading: boolean;
-  avatarRemoving: boolean;
-  avatarMutationBusy: boolean;
-}) {
-  const { t: localizeUi } = useUiTranslation();
-  const { t } = useTranslation();
-
-  const addTag = (value = newTag) => {
-    const nextTags = appendNewTags(formData.tags, value);
-    if (nextTags === formData.tags) return;
-    updateField("tags", nextTags);
-    setNewTag("");
-  };
-
-  const removeTag = (tag: string) => {
-    updateField(
-      "tags",
-      formData.tags.filter((t) => t !== tag),
-    );
-  };
-
-  const removeAllTags = () => {
-    updateField("tags", []);
-  };
-
-  return (
-    <div className="mari-editor-stack">
-      <fieldset
-        disabled={avatarMutationBusy}
-        className="min-w-0 border-0 p-0 disabled:pointer-events-none disabled:opacity-60"
-      >
-        <CardPictureBand
-          help={t("editor.avatar.persona.help")}
-          name={formData.name}
-          avatarUrl={avatarPreview}
-          crop={formData.avatarCrop}
-          onCropChange={(next) => {
-            if (avatarMutationBusy) return;
-            updateField("avatarCrop", next);
-          }}
-          uploading={avatarUploading}
-          generationAvailable={imageGenerationAvailable}
-          onUpload={onSelectAvatar}
-          onGenerate={onGenerateAvatar}
-          onEdit={onEditAvatar}
-          editing={avatarEditPreparing}
-          onOpenGallery={onOpenGallery}
-          onRemove={onRemoveAvatar}
-          removing={avatarRemoving}
-          previewText={`${localizeUi("ui.personas.personacolorstab.iTurnAroundAndRaiseMyHand")} ${localizeUi("ui.personas.personacolorstab.ldquoGeneralKenobiRdquo")}`}
-          nameColor={formData.nameColor}
-          dialogueColor={formData.dialogueColor}
-        />
-      </fieldset>
-
-      <div className="mari-editor-grid mari-editor-grid--fields">
-        <CardIdentityFields kind="persona" fields={formData} onChange={updateField} />
-      </div>
-
-      <div className="mari-editor-grid">
-        <NameAliasesSection
-          kind="persona"
-          aliases={formData.nameAliases}
-          onChange={(next) => updateField("nameAliases", next)}
-          nameColor={formData.nameColor || undefined}
-        />
-        <CardTagsField
-          library="persona"
-          tags={formData.tags}
-          newTag={newTag}
-          setNewTag={setNewTag}
-          addTag={addTag}
-          removeTag={removeTag}
-          removeAllTags={removeAllTags}
-        />
-      </div>
-    </div>
-  );
-}
 
 const PERSONA_VERSION_COMPARE_FIELDS: Array<{ key: keyof PersonaCardSnapshot; label: string; labelKey?: string }> = [
   { key: "name", label: "Name" },
