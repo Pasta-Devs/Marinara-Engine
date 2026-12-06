@@ -4595,9 +4595,10 @@
   min-width: 2.75rem;
   min-height: 2.75rem;
 }
-/* The sheet's primary action (Connect, Done, Start chatting) wears the filled accent of every other dialog's primary
+/* The add flow's primary action (Connect, Done, Start chatting; sheet and the "is connected" dialog) wears the filled accent of every other dialog's primary
    button: through the connection tokens it drew dark grey on grey and read as disabled while it worked (QC Dec 6). */
-:root[data-overhaul="mobile"] .ov-add-sheet .mari-chrome-control--primary:not(:disabled):not(#ovm-x) {
+:root[data-overhaul="mobile"] .ov-add-sheet .mari-chrome-control--primary:not(:disabled):not(#ovm-x),
+:root[data-overhaul="mobile"] .marinara-chat-popover .mari-connection-scope .mari-chrome-control--primary:not(:disabled):not(#ovm-x) {
   border-color: transparent;
   background: var(--ov-accent);
   color: var(--primary-foreground);
