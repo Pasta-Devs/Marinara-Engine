@@ -531,6 +531,26 @@ const cases: RegressionCase[] = [
         "Pantalone sees Powers That Be, Maukie",
       );
 
+      // An empty {{group}} (a one-on-one chat) takes one list comma with it: the default
+      // preset's role line read "the other players, , and User".
+      const solo = { user: "User", char: "Dottore", characters: ["Dottore"], variables: {} };
+      const roleLine = "together with the other players, {{group}}, and {{user}}. Have fun";
+      assert.equal(resolveMacros(roleLine, solo), "together with the other players, and User. Have fun");
+      assert.equal(resolveMacros("{{group}}, and {{user}}", solo), "and User");
+      assert.equal(resolveMacros("with {{user}}, {{group}}", solo), "with User");
+      assert.equal(
+        resolveDeferredCharacterMacros(
+          resolveMacros(roleLine, solo, { deferCharacterMacros: "names" }),
+          { name: "Dottore" },
+          solo,
+        ),
+        "together with the other players, and User. Have fun",
+      );
+      assert.equal(
+        resolveMacros(roleLine, context),
+        "together with the other players, Powers That Be, Maukie, and Powers That Be. Have fun",
+      );
+
       const conditional = resolveMacros('{{#if group contains "Maukie"}}together{{else}}apart{{/if}}', context, {
         deferCharacterMacros: "names",
       });

@@ -846,6 +846,27 @@ function resolveGroupCharacters(ctx: Pick<MacroContext, "characters" | "groupCha
     .join(", ");
 }
 
+function escapeRegExpSource(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Put a list macro's value in, and when it is empty take one list comma with it, so "the other players, {{group}},
+ * and {{user}}" in a one-on-one chat reads "the other players, and User" rather than "the other players, , and User".
+ */
+function replaceListMacro(text: string, pattern: RegExp, resolveValue: () => string): string {
+  // Resolve only when the macro is there: some callers pass a context without the character lists.
+  if (text.search(pattern) < 0) return text;
+  const value = resolveValue();
+  if (value) return text.replace(pattern, () => value);
+  const source = pattern.source;
+  return text
+    .replace(new RegExp(`,[ \\t]*(?:${source})(?=[ \\t]*,)`, "gi"), "")
+    .replace(new RegExp(`(?:${source})[ \\t]*,[ \\t]*`, "gi"), "")
+    .replace(new RegExp(`,[ \\t]*(?:${source})`, "gi"), "")
+    .replace(new RegExp(source, "gi"), "");
+}
+
 function getCharacterFieldValue(profile: CharacterMacroProfile, field: CharacterFieldMacroName): string {
   return stripMacroComments(profile[field] ?? "");
 }
@@ -945,7 +966,9 @@ export function resolveDeferredCharacterMacros(
   let result = resolveDeferredCharacterConditionals(template, scopedContext);
   result = result.split(DEFERRED_CHARACTER_MACRO_TOKENS.char).join(profile.name);
   result = result.split(DEFERRED_CHARACTER_MACRO_TOKENS.charPhonetic).join(profile.phoneticName ?? profile.name);
-  result = result.split(DEFERRED_CHARACTER_MACRO_TOKENS.group).join(resolveGroupCharacters(scopedContext));
+  result = replaceListMacro(result, new RegExp(escapeRegExpSource(DEFERRED_CHARACTER_MACRO_TOKENS.group), "g"), () =>
+    resolveGroupCharacters(scopedContext),
+  );
   for (const field of [
     "description",
     "personality",
@@ -3591,7 +3614,7 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
   result = result.replace(/\{\{char(?:Name)?\}\}/gi, () => characterReplacement("char"));
   result = result.replace(/\{\{char(?:Name)?Phonetic\}\}/gi, () => characterReplacement("charPhonetic"));
   result = result.replace(/\{\{characters\}\}/gi, () => ctx.characters.join(", "));
-  result = result.replace(/\{\{group\}\}/gi, () => characterReplacement("group"));
+  result = replaceListMacro(result, /\{\{group\}\}/gi, () => characterReplacement("group"));
   result = result.replace(/\{\{description\}\}/gi, () => characterReplacement("description"));
   result = result.replace(/\{\{personality\}\}/gi, () => characterReplacement("personality"));
   result = result.replace(/\{\{backstory\}\}/gi, () => characterReplacement("backstory"));
