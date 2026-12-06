@@ -1,6 +1,7 @@
 import type { EffectiveGenerationParameters } from "../../hooks/use-effective-generation-parameters";
 import { useEffect, useId, useRef, useState } from "react";
 import {
+  DEFAULT_GENERATION_PARAMS,
   GENERATION_PARAMETER_SEND_KEYS,
   SELF_HOSTED_PARAMETER_ID_PREFIX,
   definitionsForConnection,
@@ -107,7 +108,8 @@ export const CHAT_PARAMETER_DEFAULTS: EditableGenerationParameters = {
 
 export const ROLEPLAY_PARAMETER_DEFAULTS: EditableGenerationParameters = {
   temperature: 1,
-  maxTokens: 8192,
+  // What is sent when nothing is customized: showing more here would promise output the request never asks for.
+  maxTokens: DEFAULT_GENERATION_PARAMS.maxTokens,
   topP: 1,
   topK: 0,
   minP: 0,

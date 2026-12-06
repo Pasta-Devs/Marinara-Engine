@@ -334,3 +334,17 @@ assert.equal(DEFAULT_GENERATION_PARAMS.reasoningEffort, "maximum");
     connection.managedCustomParameters,
   );
 }
+
+// The Roleplay setup page and a model's Default chat parameters show the max output that is really sent when nothing
+// is customized (4096), not a bigger number that only goes out once a switch is turned on.
+{
+  const editorSource = readFileSync(
+    new URL("../../../packages/client/src/components/ui/GenerationParametersEditor.tsx", import.meta.url),
+    "utf8",
+  );
+  const roleplayDefaults = editorSource.match(/export const ROLEPLAY_PARAMETER_DEFAULTS[^{]*\{([\s\S]*?)\n\};/)?.[1];
+  assert.ok(roleplayDefaults, "ROLEPLAY_PARAMETER_DEFAULTS is declared in GenerationParametersEditor.tsx");
+  assert.match(roleplayDefaults, /\bmaxTokens: DEFAULT_GENERATION_PARAMS\.maxTokens,/);
+  assert.equal(DEFAULT_GENERATION_PARAMS.maxTokens, 4096);
+  assert.match(editorSource, /CONNECTION_PARAMETER_DEFAULTS[^=]*= \{\s*\.\.\.ROLEPLAY_PARAMETER_DEFAULTS,/);
+}

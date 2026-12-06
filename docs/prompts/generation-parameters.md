@@ -80,7 +80,7 @@ These are the values the editor shows, not always what is sent. Without a preset
 | Parameter | Starting value | Sent |
 | --- | --- | --- |
 | Temperature | 1 | Yes |
-| Max Output Tokens | 4096. The Roleplay setup page and a model's **Default chat parameters** show 8192 in the box, which is sent only once you turn on **Customize Parameters** there (or **Use custom defaults for this model**) | Yes: 4096 unless a model or chat saves another value |
+| Max Output Tokens | 4096, also on the Roleplay setup page and in a model's **Default chat parameters** | Yes: 4096 unless a model or chat saves another value |
 | Top P | 1 | Yes |
 | Top K | 0 (off) | Only when not 0 |
 | Min P | 0 (off) | Only when not 0, and only to the built-in model and custom endpoints |
