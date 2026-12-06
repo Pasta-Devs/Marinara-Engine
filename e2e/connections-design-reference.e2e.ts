@@ -225,7 +225,7 @@ test("connections concept A reference renders without overflow", async ({ browse
       const spare = connection("c-standalone-2", "Second standalone", "custom", "local/fixture-2", null);
       await page.route("**/api/connections", (route) => route.fulfill({ json: [...connections, standalone, spare] }));
       await page.reload();
-      const search = panel.getByRole("searchbox", { name: "Search models and accounts" });
+      const search = panel.getByRole("textbox", { name: /^Search \d+ models?$/u });
       const row = panel.locator('[data-connection-id="c-standalone"]');
       // A search lists a Model with no account in place.
       await search.fill("Standalone fixture");

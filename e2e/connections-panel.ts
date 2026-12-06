@@ -20,39 +20,41 @@ export async function hideExistingItems(page: Page, request: APIRequestContext, 
   return { items, hidden };
 }
 
-/** The panel's search box shows from this many Models (#9758). */
-export const PANEL_SEARCH_MIN_MODELS = 8;
-
 /**
- * Checks the panel's search box against the Models the panel holds: visible from 8, absent below. Returns the box
- * when it shows, else null. `container` is the Connections panel or a sidebar that holds it.
+ * Checks the panel's search box on the Accounts tab: always visible from LibraryToolbar. Returns the search input.
+ * `container` is the Connections panel or a sidebar that holds it.
  */
 export async function panelSearch(container: Locator) {
   const panel = container.locator(":scope[data-connections-panel], [data-connections-panel]");
   await expect(panel).toHaveAttribute("data-connections-models", /^\d+$/u);
-  const models = Number(await panel.getAttribute("data-connections-models"));
-  const search = panel.getByRole("searchbox", { name: "Search models and accounts" });
-  if (models >= PANEL_SEARCH_MIN_MODELS) {
-    await expect(search).toBeVisible();
-    return search;
+  const accountsTab = panel
+    .locator('[data-component="ConnectionsTabs"]')
+    .getByRole("tab", { name: "Accounts", exact: true });
+  if ((await accountsTab.count()) && (await accountsTab.getAttribute("aria-selected")) !== "true") {
+    await accountsTab.click();
   }
-  await expect(search).toHaveCount(0);
-  return null;
+  const search = panel.getByRole("textbox", { name: /^Search \d+ models?$/u });
+  await expect(search).toBeVisible();
+  return search;
 }
 
-/** Variant D: a Model shows on its Connection's page; the panel search lists every Model first, when it shows. */
+/** Variant D: a Model shows on its Connection's page; the panel search lists every Model first. */
 export async function openConnectionsPanelModel(panel: Locator, name: string) {
-  await (await panelSearch(panel))?.fill(name);
+  await (await panelSearch(panel)).fill(name);
   await panel.locator("[data-connection-id]").filter({ hasText: name }).first().click();
 }
 
-/** Opens the Jobs page from the summary at the top of the Connections panel, unless it shows already. */
+/** Opens the Jobs tab in the Connections panel, unless it shows already. */
 export async function openJobsPage(page: Page) {
   await openConnectionsPanel(page);
   const jobsPage = page.locator("[data-connections-jobs-page]").filter({ visible: true });
   if (!(await jobsPage.count())) {
-    await showConnectionsList(page);
-    await page.locator("[data-connections-jobs-open]").filter({ visible: true }).first().click();
+    await page
+      .locator('[data-component="ConnectionsTabs"]')
+      .filter({ visible: true })
+      .getByRole("tab", { name: /^Jobs/ })
+      .first()
+      .click();
   }
   await expect(jobsPage).toBeVisible();
   return jobsPage;
@@ -72,9 +74,16 @@ export async function openConnectionsPanel(page: Page) {
   }).toPass({ timeout: 20_000 });
 }
 
-/** A narrow panel keeps the page it showed last; go back to the list first. */
+/** Switches to the Accounts tab and backs out of any narrow detail page. */
 export async function showConnectionsList(page: Page) {
   await openConnectionsPanel(page);
+  const accountsTab = page
+    .locator('[data-component="ConnectionsTabs"]')
+    .filter({ visible: true })
+    .getByRole("tab", { name: "Accounts", exact: true });
+  if ((await accountsTab.count()) && (await accountsTab.first().getAttribute("aria-selected")) !== "true") {
+    await accountsTab.first().click();
+  }
   const back = page.locator("[data-connections-back]").filter({ visible: true });
   if (await back.count()) await back.first().click();
 }

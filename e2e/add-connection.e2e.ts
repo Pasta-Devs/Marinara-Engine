@@ -6,7 +6,7 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
-import { hideExistingItems, panelSearch, showConnectionsList } from "./connections-panel.js";
+import { hideExistingItems, openJobsPage, panelSearch, showConnectionsList } from "./connections-panel.js";
 
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
@@ -559,10 +559,8 @@ test("Defaults: a catalog model picked for Main is saved and becomes Main, and U
       data: { provider: "custom", name: "E2E catalog", baseUrl: provider.baseUrl, model: "local/seed" },
     });
     await openApp(page);
-    await showConnectionsList(page);
+    await openJobsPage(page);
     const mainTile = page.locator('[data-defaults-tile="main"]').filter({ visible: true });
-    if (!(await mainTile.count()))
-      await page.locator('[data-connections-row="defaults"]').filter({ visible: true }).click();
     await mainTile.click();
     // The picker lists the account's catalog; a model nobody saved yet is saved under its account when picked.
     const dialog = page.getByRole("dialog", { name: "Model for Main" });
