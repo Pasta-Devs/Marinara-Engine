@@ -104,7 +104,7 @@ assert.ok(
 assert.ok(fitMs < 10_000, `fitting a long chat took ${Math.round(fitMs)} ms`);
 
 // A preset section after the history (depth 0 or post-history) made the newest user message "removable" history,
-// so it was dropped and the provider sent "Continue." instead. It always stays now.
+// so it was dropped and the provider sent "Continue." instead. A chat send always keeps it now.
 {
   const chat: ChatMessage[] = [
     { role: "system", content: `<instructions>\n${filler(300)}\n</instructions>` },
@@ -117,8 +117,8 @@ assert.ok(fitMs < 10_000, `fitting a long chat took ${Math.round(fitMs)} ms`);
     { role: "user", content: `NEWEST ${filler(200)}`, contextKind: "history" },
     { role: "system", content: `<post_history>\n${filler(50)}\n</post_history>`, contextKind: "injection" },
   ];
-  for (const keepLatestUserTurn of [false, true]) {
-    const fit = fitMessagesToContext(chat, { maxContext: 2200, maxTokens: 300, keepLatestUserTurn });
+  {
+    const fit = fitMessagesToContext(chat, { maxContext: 2200, maxTokens: 300, keepLatestUserTurn: true });
     assert.ok(
       fit.messages.some((message) => message.content.startsWith("NEWEST")),
       "the newest user message is never dropped",

@@ -595,17 +595,19 @@ export function fitMessagesToContext(
   const fittedMessages = cloneMessages(messages);
   let estimatedTokensAfter = estimateMessagesTokens(fittedMessages);
   const hasAnnotatedHistory = hasRemovableHistory;
-  // A block after the history (a depth-0 preset section, post-history instructions) used to make the newest user
-  // message look like removable history, so it was dropped first.
+  // A chat send keeps the turn being answered. A block after the history (a depth-0 preset section, post-history
+  // instructions) used to make the newest user message look like removable history, so it was dropped first.
   // Individual group scoping sends other characters' replies with the user role; those are not the person's turn.
-  const keep =
-    [...fittedMessages]
-      .reverse()
-      .find((message) => message.role === "user" && message.contextKind === "history" && !message.scopedToUserRole) ??
-    // A chat send whose formatting merged the turns (Single user message) has no history message left: the last
-    // message is the transcript that holds the newest turn.
-    (options.keepLatestUserTurn && fittedMessages.at(-1)?.role === "user" ? fittedMessages.at(-1) : undefined);
-  const keepWhole = options.keepLatestUserTurn === true && keep !== undefined;
+  // Other callers (agents, one-off prompts) may still drop an old user message to fit.
+  const keep = options.keepLatestUserTurn
+    ? ([...fittedMessages]
+        .reverse()
+        .find((message) => message.role === "user" && message.contextKind === "history" && !message.scopedToUserRole) ??
+      // Formatting that merged the turns (Single user message) leaves no history message: the last message is the
+      // transcript that holds the newest turn.
+      (fittedMessages.at(-1)?.role === "user" ? fittedMessages.at(-1) : undefined))
+    : undefined;
+  const keepWhole = keep !== undefined;
 
   // The estimate is a sum over messages, so subtract what each pass removes. Recounting the whole prompt after every
   // removal took over a minute for a chat of a few thousand messages far over its window.
