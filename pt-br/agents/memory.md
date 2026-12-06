@@ -133,6 +133,18 @@ O painel **Automatic Summaries** (resumos automáticos) mantém os resumos em di
 
 A cauda de mensagens recentes limita as mensagens resumidas. Uma mensagem resumida mais antiga que a cauda fica de fora do prompt na hora, antes mesmo que o próximo resumo a oculte. Uma mensagem mais antiga que ainda não é coberta por nenhum resumo continua sendo enviada, porque deixá-la de fora faria com que ela se perdesse. Quando há mensagens assim, o Chat Summary mostra, abaixo de **Recent message tail**, quantas são. Clique em **Backfill Summary** para resumi-las.
 
+<a id="deleting-messages"></a>
+
+### Excluir mensagens
+
+Excluir mensagens também atualiza as entradas de resumo, quer as mensagens vão para a aba **Trash** (lixeira) ou não:
+
+- Uma entrada cujas mensagens são todas excluídas é excluída junto com elas.
+- Excluir as últimas mensagens do chat também exclui cada entrada que cobre uma delas, da mesma forma que **Branch from here** (ramificar a partir daqui) deixa essas entradas de fora. Uma entrada que você digitou com **Write** em **Last** não cobre nenhuma mensagem, então ela fica.
+- Uma entrada que perde parte das suas mensagens enquanto outras permanecem continua como está.
+
+As mensagens restantes que uma entrada excluída ocultava voltam a aparecer, como quando você exclui a entrada manualmente. Restaurar mensagens da aba **Trash** não traz as entradas de volta.
+
 ### Chats em grupo mesclados
 
 Em um chat em grupo mesclado, uma única resposta fala por todos os personagens. Uma parte de uma entrada escrita para determinados personagens, como `{{#if char == "Kaito"}}…{{/if}}`, é mantida para todos os personagens a quem ela se aplica e marcada com quem a conhece, por exemplo "known only to Kaito". Partes que só o **Narrator** (narrador) do Advanced Memory recebe ficam de fora. Em chats em grupo em que os personagens respondem um de cada vez e em chats com um só personagem, cada personagem lê as entradas como antes, e o Narrator lê todas as partes.
@@ -203,6 +215,14 @@ Uma chamada ao modelo que falha mantém a memória válida anterior e mostra um 
 Se o histórico recuperado mudar uma cena coberta por uma correção manual, desative essa memória para manter o texto dela como referência, ou exclua-a, e depois prepare de novo. **Fix** (corrigir) pula essa cena e a coloca na lista, em vez de parar.
 
 Uma ramificação criada a partir de um chat preparado, por exemplo com **Branch from here** (ramificar a partir daqui), mantém o Advanced Memory. Uma ramificação criada dentro de uma cena reabre essa cena: o resumo antigo dela é descartado, e um novo é escrito quando ela termina. Um chat de Roleplay importado de um arquivo **JSONL** do Marinara com o chat inteiro também mantém o Advanced Memory. Os outros chats importados são preparados normalmente. Veja [Exportar e importar chats](../chats/export-import.md).
+
+Excluir mensagens em um chat de Roleplay atualiza o Advanced Memory do mesmo jeito, sem chamada ao modelo, quer as mensagens vão para a aba **Trash** ou não:
+
+- Uma cena cujas mensagens são todas excluídas perde o resumo e qualquer outra memória ligada a ela.
+- Excluir as últimas mensagens do chat dentro de uma cena encerrada reabre essa cena, mesmo que ela já tenha perdido mensagens em uma exclusão anterior. O resumo antigo dela é descartado, e um novo é escrito quando ela termina. Cenas anteriores mantêm os seus resumos.
+- Uma cena que perde parte das suas mensagens enquanto mensagens posteriores permanecem mantém o resumo e aparece como um problema de memória. Veja [Corrigir problemas de memória](#fixing-memory-problems).
+
+Restaurar mensagens da aba **Trash** não traz de volta as memórias que a exclusão removeu. Mensagens restauradas no fim do chat entram na cena em andamento e são processadas como mensagens novas. Uma mensagem restaurada antes no chat não é verificada de novo para mudança de cena. Memórias que uma cena manteve enquanto algumas das suas mensagens estavam excluídas podem voltar a contar assim que todas essas mensagens retornarem.
 
 <a id="fixing-memory-problems"></a>
 

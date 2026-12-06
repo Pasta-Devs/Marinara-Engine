@@ -1084,6 +1084,20 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 
 旧版 Engine 会忽略此选项，因此包始终可以传入它。包依赖此选项时，请声明 1.815。
 
+<a id="capability-api-1847-switched-off-lorebook-folders"></a>
+
+### Capability API 1.847：关闭的世界书文件夹
+
+`runtime.resources.listLorebooks()` 返回的每条记录都带有 `disabledFolderIds`：所有已关闭文件夹以及其内部所有子文件夹的 ID。游玩时会跳过 `folderId` 在该列表中的条目，无论条目自身的 `enabled` 是什么值，因此从世界书条目构建提示词的包也应该跳过这些条目。旧版 Engine 不包含该字段：把缺失的列表当作没有任何文件夹关闭，或者声明 1.847。
+
+```ts
+const books = await api.runtime.resources.listLorebooks(ids);
+for (const book of books) {
+  const off = new Set(book.disabledFolderIds ?? []);
+  const entries = book.entries.filter((entry) => !off.has((entry as { folderId?: string | null }).folderId ?? ""));
+}
+```
+
 <a id="capability-api-1840-package-calls-follow-the-connections-prompt-caching"></a>
 
 ### Capability API 1.840：包调用遵循连接的提示词缓存设置

@@ -1550,3 +1550,10 @@ These are translation choices, checked by one review agent per language, not a n
 - `chats/export-import.md`: *search vectors* are **wektory wyszukiwania**; a *range export* is **eksport zakresu**, after **Export a range** (eksport zakresu); characters are matched **po identyfikatorze**, then **po imieniu**.
 
 These are translation choices, not a new native-reader review.
+
+## World State hover, deleting messages in memory, Character fields, API 1.847 (2026-12-06, #10300, #10301, #10304, #10311)
+
+- `ui/pl.json` has no `ui.agents.agenteditor.characterFields` or `ui.agents.agenteditor.defaultCustomFields` value yet. **Character fields** (pola postaci) and **Default custom fields** (domyślne pola własne) are coined; recheck them when the UI pack ships those keys.
+- New headings carry English anchors: `<a id="deleting-messages"></a>` in `agents/memory.md` and `<a id="capability-api-1847-switched-off-lorebook-folders"></a>` in `development/optional-agent-packages.md`.
+
+These are translation choices, not a new native-reader review.

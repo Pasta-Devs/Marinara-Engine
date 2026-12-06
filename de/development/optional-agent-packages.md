@@ -1122,6 +1122,20 @@ Auf einer Verbindung, bei der **Enable prompt caching** aus ist, ändert die Opt
 
 Ältere Engines ignorieren die Option, ein Paket kann sie also immer übergeben. Deklariere 1.815, wenn das Paket darauf angewiesen ist.
 
+<a id="capability-api-1847-switched-off-lorebook-folders"></a>
+
+### Capability API 1.847: ausgeschaltete Lorebook-Ordner
+
+Jeder Datensatz von `runtime.resources.listLorebooks()` enthält `disabledFolderIds`: die IDs der ausgeschalteten Ordner sowie aller darin liegenden Unterordner. Im Spiel wird jeder Eintrag übersprungen, dessen `folderId` in dieser Liste steht, unabhängig vom eigenen `enabled`-Wert des Eintrags; ein Paket, das Prompts aus Lorebook-Einträgen baut, sollte ihn daher ebenfalls überspringen. Ältere Engines lassen das Feld weg: Behandle eine fehlende Liste so, als wäre kein Ordner ausgeschaltet, oder deklariere 1.847.
+
+```ts
+const books = await api.runtime.resources.listLorebooks(ids);
+for (const book of books) {
+  const off = new Set(book.disabledFolderIds ?? []);
+  const entries = book.entries.filter((entry) => !off.has((entry as { folderId?: string | null }).folderId ?? ""));
+}
+```
+
 <a id="capability-api-1840-package-calls-follow-the-connections-prompt-caching"></a>
 
 ### Capability API 1.840: Paketaufrufe folgen dem Prompt-Caching der Verbindung

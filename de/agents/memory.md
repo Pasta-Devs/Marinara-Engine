@@ -133,6 +133,18 @@ Das Panel **Automatic Summaries** hält die Zusammenfassungen aktuell, während 
 
 **Recent message tail** begrenzt zusammengefasste Nachrichten. Eine zusammengefasste Nachricht, die älter ist als diese neuesten Nachrichten, bleibt sofort aus dem Prompt heraus, noch bevor die nächste Zusammenfassung sie ausblendet. Eine ältere Nachricht, die noch keine Zusammenfassung abdeckt, wird weiterhin gesendet, weil sie sonst verloren ginge. Gibt es solche Nachrichten, zeigt Chat Summary unter dieser Einstellung an, wie viele es sind. Klick auf **Backfill Summary**, um sie zusammenzufassen.
 
+<a id="deleting-messages"></a>
+
+### Nachrichten löschen
+
+Das Löschen von Nachrichten aktualisiert auch die Zusammenfassungseinträge, unabhängig davon, ob die Nachrichten im Tab **Trash** (Papierkorb) landen oder nicht:
+
+- Ein Eintrag, dessen Nachrichten alle gelöscht werden, wird mit ihnen zusammen gelöscht.
+- Werden die letzten Nachrichten des Chats gelöscht, verschwindet auch jeder Eintrag, der eine davon abdeckt – genau wie **Branch from here** (ab hier verzweigen) solche Einträge weglässt. Ein Eintrag, den du mit **Write** unter **Last** selbst geschrieben hast, deckt keine Nachrichten ab und bleibt daher erhalten.
+- Ein Eintrag, der einen Teil seiner Nachrichten verliert, während andere bleiben, bleibt unverändert.
+
+Verbleibende Nachrichten, die ein gelöschter Eintrag ausgeblendet hatte, werden wieder sichtbar – genau wie wenn du den Eintrag selbst löschst. Nachrichten aus dem Tab **Trash** wiederherzustellen bringt ihre Einträge nicht zurück.
+
 ### Gruppenchats mit zusammengeführten Antworten
 
 In einem Gruppenchat mit zusammengeführten Antworten spricht eine einzige Antwort für alle Charaktere. Ein Teil eines Eintrags, der für bestimmte Charaktere geschrieben ist, etwa `{{#if char == "Kaito"}}…{{/if}}`, bleibt für jeden Charakter erhalten, für den er gilt, und wird mit den Charakteren gekennzeichnet, die ihn kennen, etwa „known only to Kaito“ (nur Kaito bekannt). Teile, die nur der **Narrator** (Erzähler) von Advanced Memory erhält, bleiben außen vor. In Gruppenchats, in denen die Charaktere einzeln nacheinander antworten, und in Chats mit nur einem Charakter liest jeder Charakter die Einträge wie bisher, und der Narrator liest jeden Teil.
@@ -203,6 +215,14 @@ Ein fehlgeschlagener Modellaufruf behält das bisherige gültige Gedächtnis und
 Ändert wiederhergestellter Verlauf eine Szene, die eine manuelle Korrektur abdeckt, schalte diese Erinnerung aus, um ihren Text als Referenz zu behalten, oder lösche sie, und bereite den Verlauf dann erneut vor. **Fix** (Beheben) überspringt eine solche Szene und listet sie auf, statt anzuhalten.
 
 Eine Verzweigung, die aus einem vorbereiteten Chat entsteht, etwa mit **Branch from here** (ab hier verzweigen), behält ihr Advanced Memory. Eine Verzweigung mitten in einer Szene öffnet diese Szene wieder: Ihre alte Zusammenfassung wird verworfen, und eine neue wird geschrieben, wenn die Szene endet. Ein Roleplay-Chat, der aus einer Marinara-**JSONL**-Datei des ganzen Chats importiert wurde, behält sein Advanced Memory ebenfalls. Andere importierte Chats werden wie gewohnt vorbereitet. Siehe [Chats exportieren und importieren](../chats/export-import.md).
+
+Das Löschen von Nachrichten in einem Roleplay-Chat aktualisiert sein Advanced Memory auf dieselbe Weise, ohne Modellaufruf und unabhängig davon, ob die Nachrichten im Tab **Trash** landen oder nicht:
+
+- Eine Szene, deren Nachrichten alle gelöscht werden, verliert ihre Zusammenfassung und jede andere Erinnerung an sie.
+- Werden die letzten Nachrichten des Chats innerhalb einer abgeschlossenen Szene gelöscht, öffnet sich diese Szene wieder – selbst dann, wenn sie bereits durch ein früheres Löschen Nachrichten verloren hatte. Ihre alte Zusammenfassung wird verworfen, und eine neue wird geschrieben, wenn sie endet. Frühere Szenen behalten ihre Zusammenfassungen.
+- Eine Szene, die einen Teil ihrer Nachrichten verliert, während spätere Nachrichten bestehen bleiben, behält ihre Zusammenfassung und erscheint als Gedächtnisproblem. Siehe [Gedächtnisprobleme beheben](#fixing-memory-problems).
+
+Nachrichten aus dem Tab **Trash** wiederherzustellen bringt die beim Löschen entfernten Erinnerungen nicht zurück. Nachrichten, die am Ende des Chats wiederhergestellt werden, schließen sich der laufenden Szene an und werden wie neue Nachrichten verarbeitet. Eine weiter oben im Chat wiederhergestellte Nachricht wird nicht erneut auf einen Szenenwechsel geprüft. Erinnerungen, die eine Szene behalten hat, während einige ihrer Nachrichten gelöscht waren, zählen wieder mit, sobald alle diese Nachrichten zurück sind.
 
 <a id="fixing-memory-problems"></a>
 
