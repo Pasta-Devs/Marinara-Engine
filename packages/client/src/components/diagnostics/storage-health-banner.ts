@@ -2,14 +2,10 @@
 // Pure storage-health banner state derivation (#10340)
 // ──────────────────────────────────────────────
 
-export type StorageHealthStatus = "ok" | "degraded" | "error";
+import type { StorageHealthStatus, StorageHealthSummary } from "@marinara-engine/shared";
 
-export type StorageHealthInfo = {
-  status: StorageHealthStatus;
-  lastFlushError: string | null;
-  dirtyTableCount: number;
-  quarantinedTables: string[];
-};
+export type { StorageHealthStatus, StorageHealthSummary };
+export type StorageHealthInfo = StorageHealthSummary;
 
 export type StorageBannerState =
   | {

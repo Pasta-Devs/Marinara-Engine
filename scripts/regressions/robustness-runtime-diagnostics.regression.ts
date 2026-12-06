@@ -305,6 +305,24 @@ try {
       assert.equal(combined?.kind, "flush-error");
       assert.equal(combined?.dismissible, false);
       assert.deepEqual(combined?.quarantinedTables, ["chats", "messages"]);
+
+      // /api/health flush errors keep codes/syscalls but never leak filesystem paths.
+      assert.equal(
+        diagnostics.sanitizeStorageHealthError("ENOSPC: no space left on device, write"),
+        "ENOSPC: no space left on device, write",
+      );
+      const openErr = diagnostics.sanitizeStorageHealthError(
+        "EACCES: permission denied, open '/Users/alice/Marinara/data/storage/tables/chats.json.tmp'",
+      );
+      assert.equal(openErr, "EACCES: permission denied, open");
+      assert.ok(!openErr.includes("/Users/alice"));
+      const renameErr = diagnostics.sanitizeStorageHealthError(
+        "EPERM: operation not permitted, rename 'C:\\Users\\Alice\\data\\a.tmp' -> 'C:\\Users\\Alice\\data\\a.json'",
+      );
+      assert.equal(renameErr, "EPERM: operation not permitted, rename");
+      assert.ok(!renameErr.includes("C:\\Users"));
+      const bareErr = diagnostics.sanitizeStorageHealthError("Write failed on /var/lib/marinara/storage/chats.json");
+      assert.ok(!bareErr.includes("/var/lib/marinara"));
     }
   } finally {
     await app.close();
