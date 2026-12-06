@@ -2243,7 +2243,7 @@ import {
   Braces,
   History,
   Feather,
-  Images,
+  Folder,
   Film,
   Image,
   ImagePlus,
@@ -14262,7 +14262,7 @@ function GameSurfaceComponent({
             type="button"
             onClick={() => useFloatingWindowStore.getState().openWindow(CHAT_CONTROL_WINDOW_IDS.assets)}
           >
-            <Images size={13} />
+            <Folder size={13} />
             {t("game.toolbar.assets")}
           </button>
           <button
@@ -15896,7 +15896,7 @@ function GameSurfaceComponent({
             <ChatControlWindow
               id={CHAT_CONTROL_WINDOW_IDS.assets}
               title={t("game.toolbar.assets")}
-              icon={<Images size={14} />}
+              icon={<Folder size={14} />}
               slot={1}
               width={864}
               height={640}
