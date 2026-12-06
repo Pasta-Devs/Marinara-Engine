@@ -210,7 +210,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
         label: "Turn on quick replies",
         step: {
           kind: "target",
-          target: { kind: "settings", tab: "chatting", controlId: "quick-replies" },
+          target: { kind: "settings", tab: "general", controlId: "quick-replies" },
         },
       },
       {

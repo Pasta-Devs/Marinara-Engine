@@ -92,7 +92,7 @@ assert.equal(first("vector storage")?.feature.id, "memory");
   });
   assert.deepEqual(featureShowStep(findFeature("quickReplies")!, false), {
     kind: "target",
-    target: { kind: "settings", tab: "chatting", controlId: "quick-replies" },
+    target: { kind: "settings", tab: "general", controlId: "quick-replies" },
   });
   assert.deepEqual(featureShowStep(findFeature("authorsNotes")!, false), {
     kind: "docs",
