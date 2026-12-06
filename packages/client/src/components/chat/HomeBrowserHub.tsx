@@ -89,7 +89,7 @@ import { executeStateNavigation } from "../../lib/state-navigation";
 import { requestProfessorMariOpen } from "../../lib/professor-mari-open";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { MarinaraWordmark } from "../ui/MarinaraWordmark";
-import { MOBILE_SHELL_MEDIA_QUERY, useUIStore } from "../../stores/ui.store";
+import { MOBILE_SHELL_MEDIA_QUERY, selectIsHomeSurfaceVisible, useUIStore } from "../../stores/ui.store";
 import { startSceneWithPromptPreferences } from "../../lib/scene-generation";
 import { useChatStore } from "../../stores/chat.store";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
@@ -911,10 +911,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   const setHomeTabOrder = useUIStore((s) => s.setHomeTabOrder);
   const fontFamily = useUIStore((s) => s.fontFamily);
   const toggleHomeTabPin = useUIStore((s) => s.toggleHomeTabPin);
+  const activeChatId = useChatStore((s) => s.activeChatId);
   const [compactHeaderHost, setCompactHeaderHost] = useState<HTMLElement | null>(null);
-  useLayoutEffect(() => {
-    setCompactHeaderHost(compactAppHeader && pageActive ? document.getElementById("compact-home-tabs") : null);
-  }, [compactAppHeader, pageActive]);
   const {
     id: mariPackId,
     season: mariPackSeason,
@@ -1096,6 +1094,11 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   const activeBrowserPackageId = pageActive && browserPackages.some((item) => item.id === activeTab) ? activeTab : null;
   const activeBrowserPackageIdRef = useRef(activeBrowserPackageId);
   const browserFullscreen = activeBrowserPackageId !== null && fullscreenPackageId === activeBrowserPackageId;
+  const homeSurfaceVisible = useUIStore((s) => selectIsHomeSurfaceVisible(s, activeChatId, mobileShell));
+  const compactHomeControlsVisible = compactAppHeader && pageActive && homeSurfaceVisible && !browserFullscreen;
+  useLayoutEffect(() => {
+    setCompactHeaderHost(compactHomeControlsVisible ? document.getElementById("compact-home-tabs") : null);
+  }, [compactHomeControlsVisible]);
   // CapabilityElement delivers props in a child layout effect. Publish the committed identity
   // before that delivery, while leaving abandoned renders unable to change the request guard.
   useInsertionEffect(() => {
@@ -1230,10 +1233,12 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     const refresh = () => {
       if (active) setFontRevision((revision) => revision + 1);
     };
+    const frame = requestAnimationFrame(refresh);
     void fonts.ready.then(refresh);
     fonts.addEventListener("loadingdone", refresh);
     return () => {
       active = false;
+      cancelAnimationFrame(frame);
       fonts.removeEventListener("loadingdone", refresh);
     };
   }, [fontFamily]);
@@ -1411,6 +1416,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     hiddenHomeTabIds.join(","),
     mobileShell,
     activeTab,
+    fontFamily,
     t("home.browser.professorTab"),
     ...localizedBrowserPackages.map(
       ({ item, display }) => `${item.id}:${display.homeBrowserTab?.label ?? display.name}`,
@@ -1481,9 +1487,12 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     });
   }, [tabFitKey, compactAppHeader, compactHeaderHost, activeTab, hiddenHomeTabIds]);
   useEffect(() => {
-    if (compactAppHeader && (!pageActive || tabStripWidth === 0 || browserFullscreen)) setTabMenuOpen(false);
-  }, [compactAppHeader, pageActive, tabStripWidth, browserFullscreen]);
+    if (compactAppHeader && browserFullscreen) setTabMenuOpen(false);
+  }, [compactAppHeader, browserFullscreen]);
   useEffect(() => setTabMenuOpen(false), [activeTab, compactAppHeader, browserFullscreen]);
+  useEffect(() => {
+    if (!homeSurfaceVisible || !pageActive) setTabMenuOpen(false);
+  }, [homeSurfaceVisible, pageActive]);
   useEffect(() => {
     if (!compactAppHeader || !tabMenuOpen) return;
     const frame = requestAnimationFrame(() => tabMenuRef.current?.querySelector<HTMLButtonElement>("button")?.focus());
@@ -2198,7 +2207,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
         {!compactAppHeader ? homeTabMenuTrigger : null}
         {compactAppHeader ? (
           <Popover
-            open={tabMenuOpen && showTabMenu && pageActive && tabStripWidth > 0 && !browserFullscreen}
+            open={tabMenuOpen && showTabMenu && compactHomeControlsVisible}
             onClose={() => setTabMenuOpen(false)}
             anchorRef={tabMenuTriggerRef}
             align="start"
@@ -2245,7 +2254,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       className="mari-chrome-token-scope relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-[var(--marinara-app-background-color,var(--background))]"
       data-component="HomeBrowserHub"
     >
-      {compactHeaderHost && !browserFullscreen ? createPortal(homeTabRow, compactHeaderHost) : null}
+      {compactHeaderHost && compactHomeControlsVisible ? createPortal(homeTabRow, compactHeaderHost) : null}
       <div
         className={cn(
           "mari-home-page flex h-full min-h-0 w-full flex-col overflow-hidden bg-[var(--marinara-home-page-wash)]",
