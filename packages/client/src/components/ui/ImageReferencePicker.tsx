@@ -16,7 +16,9 @@ export type PickedImageReference = {
 };
 
 /** 6rem tiles (three and Add fit beside each other); phones fit three to a row across the whole width. */
-const TILE_WIDTH = "w-[6rem] max-sm:w-[calc((100%-1rem)/3)]";
+// A touch tablet's form fields use 16 px text (overhaul-mobile.css), so its tiles are wider: at 6rem the role
+// select cut "Likeness" to "Likene…" (feature discoverability panel, Dec 2026, m-12).
+const TILE_WIDTH = "w-[6rem] sm:touch:w-[7.5rem] max-sm:w-[calc((100%-1rem)/3)]";
 const TILE = "aspect-square w-full";
 const DRAG_START_DISTANCE = 6;
 
