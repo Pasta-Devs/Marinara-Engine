@@ -86,7 +86,11 @@ export function TrackerSlimRail({
                 className={`${TILE_CLASS} py-1.5`}
                 onClick={() => onOpen({ kind: "character", index })}
                 aria-label={t("ui.trackerPanel.slim.openCharacter", { name })}
-                title={mood ? `${name} · ${mood}` : name}
+                title={
+                  mood
+                    ? t("ui.agents.featureagentdetailhost.value1Value2", { value1: name, value2: mood })
+                    : name
+                }
               >
                 <span className="relative block h-14 w-14 shrink-0">
                   <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-lg bg-[var(--muted)] text-lg font-semibold text-[var(--foreground)]/80 ring-1 ring-[var(--border)]/60">
