@@ -143,7 +143,7 @@ import {
   prepareAdvancedMemoryContext,
   type AdvancedMemorySnapshot,
 } from "../services/generation/advanced-memory-context.js";
-import { measureContextBudget } from "../services/llm/base-provider.js";
+import { ContextFitError, measureContextBudget } from "../services/llm/base-provider.js";
 import { localAbortAddress, sendLocalAbort } from "../services/llm/local-context-limit.js";
 import {
   resolveAdvancedMemoryPrompt,
@@ -10037,7 +10037,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   })
                 : undefined;
               if (budget && !budget.fits)
-                throw new Error(
+                throw new ContextFitError(
                   followUp
                     ? "This tool follow-up or continuation exceeds the model's context window. Reduce the tool result or reply space."
                     : "Advanced Memory: the complete request exceeds the context cap. Reduce fixed prompt content, attachments or the reply reserve, or increase the cap.",
@@ -11113,6 +11113,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 );
               } catch (err) {
                 if (generationSignal.aborted) return null;
+                // Only a size failure: anything else (an Advanced Memory snapshot that changed) keeps its own error.
+                if (!(err instanceof ContextFitError)) throw err;
                 logger.warn(
                   err,
                   "[generate/game] The outcome narration prompt does not fit; preserving the resolved rolls for chat %s",

@@ -5,7 +5,11 @@
 // anyway and send only the trailing instruction, which reaches the model as a request with no
 // content to work from — and no error anywhere.
 import assert from "node:assert/strict";
-import { estimateMessagesTokens, fitMessagesToContext } from "../../packages/server/src/services/llm/base-provider.js";
+import {
+  ContextFitError,
+  estimateMessagesTokens,
+  fitMessagesToContext,
+} from "../../packages/server/src/services/llm/base-provider.js";
 import type { ChatMessage } from "../../packages/server/src/services/llm/base-provider.js";
 import { scopeIndividualGroupMessagesForTarget } from "../../packages/server/src/services/generation/prompt-message-scope.js";
 import { postProcessMessages } from "../../packages/server/src/routes/generate/generate-route-utils.js";
@@ -146,7 +150,8 @@ assert.ok(fitMs < 10_000, `fitting a long chat took ${Math.round(fitMs)} ms`);
   ];
   assert.throws(
     () => fitMessagesToContext(huge, { maxContext: 2000, maxTokens: 200, keepLatestUserTurn: true }),
-    /Max context window/,
+    // A distinct error type: the Game dice rewrite recovers from this one only, not from other failures.
+    (error: unknown) => error instanceof ContextFitError && /Max context window/.test(error.message),
   );
   // Other callers (agents, one-off prompts) keep their last-resort truncation.
   assert.doesNotThrow(() => fitMessagesToContext(huge, { maxContext: 2000, maxTokens: 200 }));

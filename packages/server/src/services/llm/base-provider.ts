@@ -153,6 +153,11 @@ export function yieldToEventLoop(): Promise<void> {
   return new Promise((resolve) => setImmediate(resolve));
 }
 
+/** The prompt does not fit in the model's context window, so the request was not sent. */
+export class ContextFitError extends Error {
+  override name = "ContextFitError";
+}
+
 /**
  * Structured HTTP failure from a provider call. Plain `Error`s only carry the status in their
  * message text, so a 429 is not distinguishable from any other failure without regexing strings.
@@ -778,7 +783,7 @@ export function fitMessagesToContext(
   }
 
   if (keepWhole && estimatedTokensAfter > inputBudget) {
-    throw new Error(
+    throw new ContextFitError(
       `The prompt does not fit in this model's Max context window even with every older message left out: it needs about ${estimatedTokensAfter} tokens, and ${inputBudget} are free after the reply space. Shorten your newest message, lower Max output tokens, or raise Max context window on the model's page.`,
     );
   }
