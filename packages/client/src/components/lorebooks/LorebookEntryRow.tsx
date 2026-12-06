@@ -2168,7 +2168,12 @@ function ExpandedDrawer({
     );
     const matchSummary =
       [
-        (form.secondaryKeys ?? []).length ? `${(form.secondaryKeys ?? []).length} secondary` : null,
+        // With secondary keys, the logic that joins them ("AND Any") leads, so the drill names the whole trigger.
+        (form.secondaryKeys ?? []).length
+          ? (SELECTIVE_LOGIC_OPTIONS.find(
+              (option) => option.value === (form.selectiveLogic === "or" ? "and" : (form.selectiveLogic ?? "and")),
+            )?.label ?? null)
+          : null,
         ov.useRegex ? "Regex" : null,
         form.matchWholeWords ? "Whole words" : null,
         form.caseSensitive ? "Case" : null,
@@ -2729,11 +2734,12 @@ function ExpandedDrawer({
                   placeholder={localizeUi("ui.lorebooks.expandeddrawer.key")}
                 />
               </div>
-              {overhaulMobile ? null : secondaryKeysField}
+              {/* Secondary keys sit beside the primary ones on every device, so an entry's whole trigger reads at a
+                  glance on a phone too (QC panel 5, p3-11). */}
+              {secondaryKeysField}
             </div>
             <OvmDrillGroup label={localizeUi("ui.lorebooks.expandeddrawer.matching")} />
             <OvmDrill title={localizeUi("ui.lorebooks.expandeddrawer.matchOptions")} summary={matchSummary}>
-              {overhaulMobile ? secondaryKeysField : null}
               <div className="ov-lentry__inline">
                 <div className="ov-lf">
                   <span>{localizeUi("ui.lorebooks.expandeddrawer.secondaryLogic")}</span>
