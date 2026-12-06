@@ -280,17 +280,16 @@ const metadataSectionSource = readFileSync(
 );
 for (const [path, pattern] of [
   ["components/cards/CardEditorScreen.tsx", /<CardMetadataSection\b/u],
-  ["components/personas/PersonaEditor.tsx", /<CardMetadataSection\b/u],
+  ["components/personas/use-persona-card-actions.tsx", /<CardMetadataSection\b/u],
   ["components/cards/CardPictureBand.tsx", /<AvatarCropWidget\b[^>]*onChange=\{onCropChange\}/u],
 ] as const) {
   assert.match(readFileSync(join(repoRoot, "packages/client/src", path), "utf8"), pattern);
 }
 
 // ── 9b. Persona crop interaction follows the editor's live mutation-busy state ──
-const personaEditorSource = readFileSync(
-  join(repoRoot, "packages/client/src/components/personas/PersonaEditor.tsx"),
-  "utf8",
-);
+const personaEditorSource = ["PersonaEditor.tsx", "use-persona-card-actions.tsx"]
+  .map((name) => readFileSync(join(repoRoot, "packages/client/src/components/personas", name), "utf8"))
+  .join("\n");
 assert.match(
   personaEditorSource,
   /const writeLock = useCardWriteLock\(personaId\);/u,

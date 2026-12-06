@@ -207,7 +207,11 @@ assert.equal(
 );
 
 // Every changed first-party create/PATCH scope keeps structured values decoded.
-const editor = source("components/personas/PersonaEditor.tsx");
+// The persona's screen spine and its handlers (use-persona-card-actions), read as one (#10015 D4d-2b).
+const editor = [
+  source("components/personas/PersonaEditor.tsx"),
+  source("components/personas/use-persona-card-actions.tsx"),
+].join("\n");
 const characterEditor = source("components/cards/CardEditorScreen.tsx");
 const panel = source("components/panels/PersonasPanel.tsx");
 const importer = source("components/modals/ImportPersonaModal.tsx");
@@ -293,7 +297,9 @@ const mutationScope = balanced(writeLock, "const begin = useCallback(", "immedia
 const finishMutationScope = balanced(writeLock, "const finish = useCallback(", "mutex release", "=> {");
 const lockTeardownScope = between(writeLock, "useLayoutEffect(() => {", "}, [cardId]);", "lock teardown");
 const teardownScope = between(editor, "// Forced teardown", "// Writes to the card's own paths", "Persona teardown");
-assert.match(editor, /const writeLock = useCardWriteLock\(personaId\);\s*const \{ begin: beginWrite, finish: finishWrite \} = writeLock;/u);
+// The screen spine owns the lock; the persona's handlers take it in.
+assert.match(editor, /const writeLock = useCardWriteLock\(personaId\);/u);
+assert.match(editor, /const \{ begin: beginWrite, finish: finishWrite \} = writeLock;/u);
 assert.match(characterEditor, /const writeLock = useCardWriteLock\(characterId\);/u);
 assert.match(mutationScope, /if \(tokenRef\.current\) return null;/u);
 assert.match(mutationScope, /tokenRef\.current = token;\s*kindRef\.current = next;\s*setKind\(next\);/u);

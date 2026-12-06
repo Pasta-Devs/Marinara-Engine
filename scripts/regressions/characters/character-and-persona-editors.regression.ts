@@ -9,10 +9,11 @@ const characterEditorSource = readFileSync(
   new URL("../../../packages/client/src/components/cards/CardEditorScreen.tsx", import.meta.url),
   "utf8",
 );
-const personaEditorSource = readFileSync(
-  new URL("../../../packages/client/src/components/personas/PersonaEditor.tsx", import.meta.url),
-  "utf8",
-);
+const personaEditorSource = ["PersonaEditor.tsx", "use-persona-card-actions.tsx"]
+  .map((name) =>
+    readFileSync(new URL(`../../../packages/client/src/components/personas/${name}`, import.meta.url), "utf8"),
+  )
+  .join("\n");
 const convoProfileFieldsSource = readFileSync(
   new URL("../../../packages/client/src/components/characters/ConvoProfileFields.tsx", import.meta.url),
   "utf8",

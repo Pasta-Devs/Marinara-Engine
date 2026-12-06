@@ -12,7 +12,7 @@ import type { ContextMenuItem } from "../ui/ContextMenu";
 import { EditorRevertButton, EditorSaveFailedBanner, EditorSaveStatus } from "../ui/EditorSaveState";
 import type { EditorSaveState } from "../../hooks/use-editor-save-state";
 
-interface CardEditorProps<T extends string> {
+export interface CardEditorProps<T extends string> {
   variant: "character" | "persona";
 
   onBack: () => void;
