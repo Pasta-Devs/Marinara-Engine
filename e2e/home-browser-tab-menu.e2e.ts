@@ -32,7 +32,7 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/app-settings/ui", (route) =>
     route.fulfill({ json: route.request().method() === "GET" ? { value: null } : { success: true } }),
   );
-  await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
+  await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false }, "if-missing");
   await page.addInitScript((version) => {
     localStorage.removeItem("marinara-active-chat-id");
     localStorage.setItem("marinara:whats-new:seen-version", version);

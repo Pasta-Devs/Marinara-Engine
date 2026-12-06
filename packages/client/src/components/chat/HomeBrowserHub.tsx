@@ -695,12 +695,21 @@ function useHeaderMenuDismiss(
   );
 }
 
+function bookmarkRowSurface(current: boolean) {
+  return cn(
+    "border border-[color-mix(in_srgb,var(--bookmark-tone)_24%,var(--border))] bg-[color-mix(in_srgb,var(--bookmark-tone)_7%,var(--card))] hover:border-[color-mix(in_srgb,var(--bookmark-tone)_46%,var(--border))] hover:bg-[color-mix(in_srgb,var(--bookmark-tone)_13%,var(--card))]",
+    current &&
+      "border-[color-mix(in_srgb,var(--bookmark-tone)_58%,var(--border))] bg-[color-mix(in_srgb,var(--bookmark-tone)_16%,var(--card))]",
+  );
+}
+
 function MobileBrowserBookmark({
   href,
   onClick,
   icon,
   tone,
   current = false,
+  embedded = false,
   children,
 }: {
   href?: string;
@@ -709,13 +718,14 @@ function MobileBrowserBookmark({
   tone: string;
   /** The tab already open, in the folded tab menu. */
   current?: boolean;
+  /** Compact app rows share their colored surface with the drag and pin controls. */
+  embedded?: boolean;
   children: ReactNode;
 }) {
   const style = { "--bookmark-tone": tone } as CSSProperties;
   const className = cn(
-    "group flex min-h-9 w-full items-center gap-2 rounded-lg border border-[color-mix(in_srgb,var(--bookmark-tone)_24%,var(--border))] bg-[color-mix(in_srgb,var(--bookmark-tone)_7%,var(--card))] px-2.5 py-1 text-left text-xs font-semibold text-[var(--foreground)] transition-[background-color,border-color,transform] hover:border-[color-mix(in_srgb,var(--bookmark-tone)_46%,var(--border))] hover:bg-[color-mix(in_srgb,var(--bookmark-tone)_13%,var(--card))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bookmark-tone)] active:scale-[0.985]",
-    current &&
-      "border-[color-mix(in_srgb,var(--bookmark-tone)_58%,var(--border))] bg-[color-mix(in_srgb,var(--bookmark-tone)_16%,var(--card))]",
+    "group flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 py-1 text-left text-xs font-semibold text-[var(--foreground)] transition-[background-color,border-color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--bookmark-tone)] active:scale-[0.985]",
+    embedded ? "hover:bg-[var(--accent)]" : bookmarkRowSurface(current),
   );
   const content = (
     <>
@@ -1945,6 +1955,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
             icon={<BrowserPackageTabIcon packageId={item.id} version={item.version} iconPaths={tab?.iconPaths} />}
             tone={HOME_TAB_MENU_TONES[(index + 1) % HOME_TAB_MENU_TONES.length]!}
             current={activeTab === item.id}
+            embedded={compactAppHeader}
           >
             {tab?.label ?? display.name}
             {item.id === "noodle" && noodleRefreshUnread ? (
@@ -1960,7 +1971,14 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
             key={item.id}
             data-touch-reorder-item="home-tab"
             data-touch-reorder-index={index}
-            className={cn("flex items-center gap-1", draggedHomeTabId === item.id && "opacity-40")}
+            style={
+              { "--bookmark-tone": HOME_TAB_MENU_TONES[(index + 1) % HOME_TAB_MENU_TONES.length]! } as CSSProperties
+            }
+            className={cn(
+              "flex items-center rounded-lg",
+              bookmarkRowSurface(activeTab === item.id),
+              draggedHomeTabId === item.id && "opacity-40",
+            )}
           >
             <div className="min-w-0 flex-1">{destination}</div>
             <button
@@ -1997,7 +2015,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                 name: tab?.label ?? display.name,
               })}
               onClick={() => toggleHomeTabPin(item.id)}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--accent)] aria-pressed:bg-[var(--accent)] aria-pressed:text-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--accent)] aria-pressed:text-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--primary)]"
             >
               <Pin
                 size={16}
