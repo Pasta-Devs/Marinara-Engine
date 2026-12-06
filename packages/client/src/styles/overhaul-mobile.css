@@ -57,8 +57,7 @@
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
-  /* Round, like Search and the All Tabs buttons (owner, Dec 6: no rounded squares). */
-  border-radius: 999px;
+  border-radius: 0.75rem;
   color: color-mix(in srgb, var(--foreground) 82%, transparent);
   background: none;
   border: 0;

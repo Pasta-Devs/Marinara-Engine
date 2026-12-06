@@ -78,7 +78,9 @@ export function getChatSettingsDefaultLayout(bounds: WindowBounds): WindowLayout
     area.chatRoot && useUIStore.getState().trackerPanelSide === "right"
       ? readCssPixels(area.chatRoot, TRACKER_CLEARANCE_VARIABLE)
       : 0;
-  const right = Math.min(bounds.right - trackerClearance, area.right);
+  // Flush with the chat's edge, against the sidebar or the screen: no strip of chat beside it (owner, Dec 6). A
+  // right-side Tracker Panel still keeps it clear.
+  const right = trackerClearance > 0 ? Math.min(bounds.right - trackerClearance, area.right) : bounds.right;
   const width = Math.min(CHAT_SETTINGS_WINDOW_WIDTH_REM * remPx, right - bounds.left);
   const button = document.querySelector<HTMLElement>("[data-chat-settings-button]")?.getBoundingClientRect();
   if (button && button.width > 1 && button.height > 1) {
