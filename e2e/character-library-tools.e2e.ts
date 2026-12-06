@@ -60,6 +60,9 @@ test("character library restores New Folder and bulk tags persist across reload"
       (response) => response.url().endsWith("/api/characters/groups") && response.request().method() === "POST",
     );
     await newFolder.click();
+    const newFolderDialog = page.getByRole("dialog", { name: "New folder", exact: true });
+    await newFolderDialog.getByRole("textbox").fill("Restored folder");
+    await newFolderDialog.getByRole("button", { name: "Create", exact: true }).click();
     const folderResponse = await folderCreated;
     expect(folderResponse.ok()).toBeTruthy();
     createdFolderId = ((await folderResponse.json()) as { id: string }).id;
