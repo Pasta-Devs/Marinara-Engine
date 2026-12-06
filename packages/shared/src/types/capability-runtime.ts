@@ -72,7 +72,10 @@ export type CapabilityLorebookProviderFn = (
 
 export interface CapabilityServerPackageApi {
   runtime: CapabilityRuntimeHost;
-  /** Requires `prompt-context` and an active `registerLorebookClaims` claim for this chat. */
+  /**
+   * Registering needs `prompt-context`. The Engine calls the handler only for a chat this package claims books in
+   * (`registerLorebookClaims`), with those books.
+   */
   registerLorebookProvider?(handler: CapabilityLorebookProviderFn, options?: { timeoutMs?: number }): () => void;
 }
 

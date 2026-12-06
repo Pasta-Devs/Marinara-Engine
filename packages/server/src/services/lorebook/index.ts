@@ -1315,6 +1315,7 @@ export async function rescanLorebooks(
     ...(budget > 0 ? { tokenBudget: budget - usedTokens } : {}),
     previewOnly: true,
     resolveDecisions: undefined,
+    capabilityProvider: undefined,
   });
 }
 
@@ -1476,6 +1477,8 @@ async function scanLorebooks(
     : [];
   const providerEntriesById = new Map(eligibleProviderEntries.map((entry) => [entry.id, entry]));
   const providerActivatedById = new Map<string, ActivatedEntry>();
+  /** Stored entries a package named without sending text: they read as the active swipe's version below. */
+  const providerStoredTextIds = new Set<string>();
   const positions = { before: 0, after: 1, depth: 2, outlet: 7 } as const;
   for (const [index, contribution] of provided.contributions.entries()) {
     const book = allLorebooks.find((book) => book.id === contribution.lorebookId);
@@ -1509,7 +1512,7 @@ async function scanLorebooks(
       }
       synthetic = {
         ...parsed.data,
-        id: `capability:${contribution.packageId}:${contribution.id ?? index}`,
+        id: `capability:${contribution.packageId}:${contribution.id !== undefined ? `id:${contribution.id}` : `#${index}`}`,
         embedding: null,
         sourceAgentId: null,
         sourceMessageRefs: [],
@@ -1531,6 +1534,8 @@ async function scanLorebooks(
       order: contribution.order ?? synthetic.order,
       ephemeral: stored ? (ephemeralOverride !== undefined ? ephemeralOverride : stored.ephemeral) : null,
     };
+    if (stored && contribution.content === undefined) providerStoredTextIds.add(entry.id);
+    else providerStoredTextIds.delete(entry.id);
     providerActivatedById.set(entry.id, {
       entry,
       groupTag: contribution.groupTag?.trim() || null,
@@ -1602,18 +1607,25 @@ async function scanLorebooks(
         })
       : [],
   );
-  // A package's entries go by the same rule, but keep the text the package sent: it read the entry through
-  // runtime.resources, which already shows the active swipe's version. Only an entry hidden here drops out.
+  // A package's entries go by the same rule. Text the package sent is kept: it read the entry through
+  // runtime.resources, which already shows the active swipe's version. A bare `entryId` reads as that version here.
+  // An entry hidden here drops out.
   if (providerActivated.length > 0) {
-    const viewedProviderIds = new Set(
+    const viewedProvider = new Map(
       (
         await storage.withActiveSwipes(
           providerActivated.map(({ entry }) => entry),
           options?.swipeOverride,
         )
-      ).map((entry) => entry.id),
+      ).map((entry) => [entry.id, entry]),
     );
-    providerActivated = providerActivated.filter(({ entry }) => viewedProviderIds.has(entry.id));
+    providerActivated = providerActivated.flatMap((activated) => {
+      const viewed = viewedProvider.get(activated.entry.id);
+      if (!viewed) return [];
+      return providerStoredTextIds.has(activated.entry.id)
+        ? [{ ...activated, entry: { ...activated.entry, content: viewed.content } }]
+        : [activated];
+    });
   }
 
   // Apply per-chat entry state overrides — an entry that was disabled by ephemeral
@@ -1656,7 +1668,16 @@ async function scanLorebooks(
       // ponytail: reads every lorebook once per scan, and only when an entry uses include. If chats
       // with includes get slow, load this once per request and pass it in through the scan options.
       const includes = await loadLorebookIncludes(db, undefined, {
-        expand: expandAll,
+        // Provider entries' includes count too when finding the attributed entries an include reaches.
+        expand: (source) => {
+          for (const { entry } of providerActivated) {
+            expandLorebookIncludes(entry.content, source, {
+              currentBookIds: [entry.lorebookId],
+              seen: new Set([entry.id]),
+            });
+          }
+          return expandAll(source);
+        },
         swipeOverride: options?.swipeOverride,
       });
       for (const activated of providerActivated) {

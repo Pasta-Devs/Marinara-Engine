@@ -43,6 +43,7 @@ const {
   registerCapabilityLorebookClaims,
   collectCapabilityLorebookClaims,
   registerCapabilityLorebookProvider,
+  hasCapabilityLorebookProvider,
   hasCapabilityLorebookProviders,
   collectCapabilityLorebookContributions,
 } = await import("../../../packages/server/src/services/capability-packages/capability-lorebook-claims.service.js");
@@ -434,7 +435,7 @@ try {
   releaseClaim();
 
   // 1.850 providers use Engine placement, not a second prompt-context block.
-  assert.ok(supportedCapabilityApi.major === 1 && supportedCapabilityApi.minor >= 840);
+  assert.ok(supportedCapabilityApi.major === 1 && supportedCapabilityApi.minor >= 850);
   const chatId = "placement-chat";
   const meta = { mode: "roleplay", excludedLorebookIds: [] as string[] };
   const releasePlacementClaim = registerCapabilityLorebookClaims("placement", (request) =>
@@ -670,7 +671,14 @@ try {
     ]) {
       assert.doesNotMatch(text, /<empty>|## empty/);
       assert.ok(text.indexOf("A Mari") < text.indexOf("B") && text.indexOf("B") < text.indexOf("separator"));
-      if (wrapFormat === "xml") assert.equal(text.match(/<locations>/g)?.length, 2);
+      assert.ok(text.indexOf("separator") < text.indexOf("C"));
+      if (wrapFormat === "xml") {
+        // The first wrapper holds A and B, the second C after the separator.
+        assert.match(
+          text,
+          /<locations>\s*A Mari[\s\S]*B\s*<\/locations>[\s\S]*separator[\s\S]*<locations>\s*C\s*<\/locations>/,
+        );
+      }
       if (wrapFormat === "markdown") assert.equal(text.match(/## locations/g)?.length, 2);
       if (wrapFormat === "none") assert.doesNotMatch(text, /locations|<|##/);
     }
@@ -760,6 +768,38 @@ try {
   assert.equal((await run()).activatedEntryIds.includes(anchoredProvider.id), false, "missing source fails closed");
   await lorebooks.removeEntry(anchoredProvider.id);
   await lorebooks.removeEntry(anchoredNative.id);
+
+  // A bare entryId whose stored text came from a swipe no longer shown reads as its earlier version; text the package
+  // sends is kept as sent.
+  const earlierAnchor = await chatsForAnchors.createMessage({
+    chatId: anchorChat.id,
+    role: "assistant",
+    content: "Earlier",
+    characterId: null,
+  });
+  assert(earlierAnchor);
+  const rewritten = await lorebooks.createEntry({
+    lorebookId: managed.id,
+    name: "Rewritten",
+    content: "Earlier provider text.",
+    sourceAgentId: "placement",
+    sourceMessageRefs: [{ id: earlierAnchor.id, swipeIndex: 0 }],
+  });
+  assert(rewritten);
+  await lorebooks.updateEntry(rewritten.id, {
+    content: "Later provider text.",
+    sourceAgentId: "placement",
+    sourceMessageRefs: [{ id: anchor.id, swipeIndex: 0 }],
+  });
+  await chatsForAnchors.setActiveSwipe(anchor.id, 1);
+  entries = [{ lorebookId: managed.id, entryId: rewritten.id }];
+  const bareRef = (await run()).worldInfoBefore;
+  assert.match(bareRef, /Earlier provider text\./, "a bare reference reads as the active swipe's version");
+  assert.doesNotMatch(bareRef, /Later provider text/);
+  entries = [{ lorebookId: managed.id, entryId: rewritten.id, content: "Package's own text." }];
+  assert.match((await run()).worldInfoBefore, /Package's own text\./, "text the package sent is kept");
+  await chatsForAnchors.setActiveSwipe(anchor.id, 0);
+  await lorebooks.removeEntry(rewritten.id);
 
   // Empty text keeps stored images; a truly empty contribution rolls back its macro effects.
   await lorebooks.updateEntry(court.id, { content: "" });
@@ -1034,6 +1074,28 @@ try {
   assert.deepEqual(forNarrator.activatedEntryIds, []);
   await lorebooks.removeEntry(restricted.id);
   await lorebooks.update(plain.id, { enabled: true });
+
+  // A provider package whose prompt-context then fails: the scan already placed (or natively re-scanned) its books,
+  // so the prompt-context fallback must not put them in a second time.
+  assert.equal(hasCapabilityLorebookProvider("placement"), true);
+  const releasePlacementContext = registerCapabilityPromptContext("placement", () => {
+    throw new Error("state lines crashed");
+  });
+  let placementRescans = 0;
+  await injectCapabilityContexts(
+    [{ role: "system", content: "System." }],
+    { chatId, chatMeta: meta, mode: "roleplay", wrapFormat: "xml" },
+    db,
+    new Map(),
+    {
+      rescanClaimedLorebooks: async () => {
+        placementRescans += 1;
+        return "duplicate";
+      },
+    },
+  );
+  assert.equal(placementRescans, 0, "provider-placed books are not re-scanned");
+  releasePlacementContext();
   releaseProvider();
 
   releasePlacementClaim();

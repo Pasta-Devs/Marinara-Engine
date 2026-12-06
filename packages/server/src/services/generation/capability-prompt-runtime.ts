@@ -4,6 +4,7 @@ import {
   collectCapabilityPromptContext,
   type CapabilityPromptContextRequest,
 } from "../capability-packages/capability-prompt-context.service.js";
+import { hasCapabilityLorebookProvider } from "../capability-packages/capability-lorebook-claims.service.js";
 import type { ResolvedOwnerSpatialProjection } from "@marinara-engine/shared";
 import { formatOwnerSpatialBreadcrumb } from "../spatial-context/projection.js";
 import { collectRoleplayEventContext } from "../capability-packages/capability-roleplay-events.service.js";
@@ -124,7 +125,9 @@ export async function injectCapabilityContexts(
       fallback.claims.filter((claim) => completed.has(claim.packageId)).flatMap((claim) => claim.lorebookIds),
     );
     for (const claim of fallback.claims) {
-      if (completed.has(claim.packageId)) continue;
+      // A package with a lorebook provider had its books placed by the scan (or re-scanned there when the provider
+      // failed); scanning them again here would put the same lore in twice.
+      if (completed.has(claim.packageId) || hasCapabilityLorebookProvider(claim.packageId)) continue;
       // Two failed packages claiming one book put it back once.
       const lorebookIds = claim.lorebookIds.filter((id) => !restored.has(id));
       if (lorebookIds.length === 0) continue;

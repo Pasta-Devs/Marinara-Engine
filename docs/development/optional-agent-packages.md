@@ -1916,7 +1916,8 @@ All contributions respect the book's chat scope. Stored entries with missing or 
 Provider entries are deduplicated by entry id, with provider placement taking precedence, and retain stored images.
 Image-only stored entries remain active when resolved text is empty. Stored provider entries use per-chat ephemeral
 overrides and consume one count when included in a live turn; previews leave countdowns unchanged. Inline entries
-have no persisted countdown. Providers do not advance native sticky, cooldown or delay state.
+have no persisted countdown. Providers do not advance native sticky, cooldown or delay state. Provider entries don't
+count against the Engine's lorebook token budget: the package chose them and budgets its own retrieval.
 
 Providers share prompt-context's default 2 s deadline. The registration's `timeoutMs` can extend it to 5 s; a caller's
 explicit timeout takes precedence, with the same limits.

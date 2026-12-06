@@ -68,6 +68,11 @@ export function registerCapabilityLorebookProvider(owner: CapabilityLorebookProv
   };
 }
 
+/** Whether this package places its claimed books itself (1.850): the scan already covered them, fallback included. */
+export function hasCapabilityLorebookProvider(packageId: string): boolean {
+  return providersByPackage.has(packageId);
+}
+
 export function hasCapabilityLorebookProviders(): boolean {
   return providersByPackage.size > 0;
 }

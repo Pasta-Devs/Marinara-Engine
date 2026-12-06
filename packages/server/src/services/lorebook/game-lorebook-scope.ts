@@ -48,11 +48,13 @@ export function resolveLorebookScopeExclusions(
   const hideGameKeeper = chatMode === "game" && metadata?.gameLorebookKeeperEnabled !== true;
   const gameLorebookId = hideGameKeeper ? readTrimmedString(metadata?.gameLorebookKeeperLorebookId) : null;
 
+  // Provider dispatch resolves claims from this same metadata, so both see the same answer.
+  const capabilityContext = { ...metadata, mode: chatMode };
   const claims = options?.chatId
     ? collectCapabilityLorebookClaims({
         chatId: options.chatId,
         chatMode: normalizedChatMode,
-        chatMeta: metadata ?? {},
+        chatMeta: capabilityContext,
       })
     : { lorebookIds: [], byPackage: [] };
   const unclaimedExcludedLorebookIds = [
@@ -66,7 +68,7 @@ export function resolveLorebookScopeExclusions(
             mode: normalizedChatMode,
             regenerateMessageId: options.regenerateMessageId,
             currentLocation: options.currentLocation,
-            capabilityContext: { ...metadata, mode: chatMode },
+            capabilityContext,
             userExcludedLorebookIds: unclaimedExcludedLorebookIds,
           },
         }
