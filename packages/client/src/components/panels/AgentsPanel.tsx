@@ -30,6 +30,7 @@ import {
   Store,
   MessageSquare,
   SlidersHorizontal,
+  FolderInput,
 } from "lucide-react";
 import { toast } from "sonner";
 import { NeedsModelChip, agentModelNeed } from "../connections/NeedsModelChip";
@@ -81,7 +82,13 @@ import {
   type AgentModelSummary,
   type RulesetDefinition,
 } from "@marinara-engine/shared";
-import { confirmNonEmptyFolderDelete, showChoiceDialog, showConfirmDialog } from "../../lib/app-dialogs";
+import {
+  confirmNonEmptyFolderDelete,
+  promptMoveToFolder,
+  promptNewFolderName,
+  showChoiceDialog,
+  showConfirmDialog,
+} from "../../lib/app-dialogs";
 import { cn } from "../../lib/utils";
 import { usePanelListColumns } from "../layout/panel-layout";
 import { notifyDecisionImport } from "../../lib/decision-import-notice";
@@ -106,7 +113,6 @@ import {
 import { isZipFile, readTextFilesFromZip } from "../../lib/read-zip-text";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import {
-  getNextUnnamedLibraryFolderName,
   useCreateLibraryFolder,
   useDeleteLibraryFolder,
   useLibraryFolders,
@@ -338,6 +344,7 @@ export function AgentsPanel() {
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedAgentIds, setSelectedAgentIds] = useState<Set<string>>(new Set());
   const [exportingSelected, setExportingSelected] = useState(false);
+  const [movingSelected, setMovingSelected] = useState(false);
   const agentFolderIds = useMemo(() => agentFolders.map((folder) => folder.id), [agentFolders]);
   const folderExpansion = useFolderExpansion(agentFolderIds);
   const [editingFolderId, setEditingFolderId] = useState<string | null>(null);
@@ -731,6 +738,29 @@ export function AgentsPanel() {
     setSelectedAgentIds(new Set());
   }, []);
 
+  const handleMoveSelected = useCallback(async () => {
+    const ids = selectedAgents.map((agent) => agent.id);
+    if (ids.length === 0 || movingSelected) return;
+
+    setMovingSelected(true);
+    try {
+      const targetFolderId = await promptMoveToFolder({
+        folders: agentFolders,
+        message: localizeUi("ui.folders.chooseFolderForItems", { count: ids.length }),
+      });
+      if (targetFolderId === undefined) return;
+
+      try {
+        await moveAgentItem.mutateAsync({ itemIds: ids, folderId: targetFolderId });
+        exitSelectionMode();
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : localizeUi("ui.folders.moveFailed"));
+      }
+    } finally {
+      setMovingSelected(false);
+    }
+  }, [agentFolders, exitSelectionMode, localizeUi, moveAgentItem, movingSelected, selectedAgents]);
+
   const toggleAgentSelection = useCallback((agentId: string) => {
     setSelectedAgentIds((prev) => {
       const next = new Set(prev);
@@ -752,14 +782,16 @@ export function AgentsPanel() {
     [getDraggedAgentIds, selectableAgentById],
   );
 
-  const handleCreateFolder = useCallback(() => {
+  const handleCreateFolder = useCallback(async () => {
+    const name = await promptNewFolderName(localizeUi);
+    if (!name) return;
     createAgentFolder.mutate(
-      { name: getNextUnnamedLibraryFolderName(agentFolders) },
+      { name },
       {
         onSuccess: (folder) => folderExpansion.expand(folder.id),
       },
     );
-  }, [agentFolders, createAgentFolder, folderExpansion]);
+  }, [createAgentFolder, folderExpansion, localizeUi]);
 
   const handleRenameFolder = useCallback(
     (folderId: string) => {
@@ -1538,7 +1570,7 @@ export function AgentsPanel() {
         }}
         folder={{
           label: localizeUi("ui.panels.backgroundpicker.newFolder"),
-          onCreate: handleCreateFolder,
+          onCreate: () => void handleCreateFolder(),
           helper:
             agentFolders.length > 0
               ? localizeUi("ui.panels.agentspanel.dragAndDropAgentsToFoldersDoubleClickOr")
@@ -2012,6 +2044,18 @@ export function AgentsPanel() {
         <SelectionActionBar
           placement="panel"
           selectedCount={selectedAgents.length}
+          extraAction={
+            <button
+              type="button"
+              onClick={() => void handleMoveSelected()}
+              disabled={selectedAgents.length === 0 || agentFolders.length === 0 || movingSelected}
+              className="mari-chrome-control flex-1 px-3 py-2 text-xs"
+              title={localizeUi("lorebook.editor.batch.move")}
+            >
+              <FolderInput size="0.75rem" />
+              {localizeUi("lorebook.editor.batch.move")}
+            </button>
+          }
           onExport={() => void handleExportSelectedAgents()}
           onDelete={handleDeleteSelectedAgents}
           deleteDisabled={!capabilityAgentRegistryReady}

@@ -30,7 +30,12 @@ import {
 } from "../../hooks/use-characters";
 import { api } from "../../lib/api-client";
 import { EXPORT_FAILED_TOAST_ID } from "../../lib/file-download";
-import { confirmNonEmptyFolderDelete, showChoiceDialog, showConfirmDialog } from "../../lib/app-dialogs";
+import {
+  confirmNonEmptyFolderDelete,
+  promptMoveToFolder,
+  promptNewFolderName,
+  showConfirmDialog,
+} from "../../lib/app-dialogs";
 import {
   Trash2,
   User,
@@ -89,14 +94,6 @@ type ParsedCharacterRow = CharacterRow & {
   };
 };
 type ParsedGroupRow = GroupRow & { memberIds: string[] };
-
-function getNextUnnamedFolderName(folders: Array<{ name: string }>) {
-  const names = new Set(folders.map((folder) => folder.name.toLowerCase()));
-  if (!names.has("unnamed")) return "unnamed";
-  let index = 2;
-  while (names.has(`unnamed ${index}`)) index++;
-  return `unnamed ${index}`;
-}
 
 function parseDroppedCharacterIds(payload: string): unknown {
   if (!payload) return undefined;
@@ -602,9 +599,11 @@ export function CharactersPanel() {
     [],
   );
 
-  const handleCreateFolder = useCallback(() => {
-    createGroup.mutate({ name: getNextUnnamedFolderName(parsedGroups), characterIds: [] });
-  }, [createGroup, parsedGroups]);
+  const handleCreateFolder = useCallback(async () => {
+    const name = await promptNewFolderName(localizeUi);
+    if (!name) return;
+    createGroup.mutate({ name, characterIds: [] });
+  }, [createGroup, localizeUi]);
 
   const handleRenameGroup = useCallback(
     (groupId: string) => {
@@ -772,22 +771,18 @@ export function CharactersPanel() {
 
     setMovingSelected(true);
     try {
-      const choice = await showChoiceDialog({
-        title: localizeUi("lorebook.editor.batch.move"),
+      const targetFolderId = await promptMoveToFolder({
+        folders: parsedGroups,
         message: localizeUi("ui.panels.characterspanel.chooseFolderForValue1Character", {
           value1: ids.length,
           value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
         }),
-        choices: [
-          // Uniform tone: no folder is a recommended target, so none gets the primary highlight.
-          ...parsedGroups.map((folder) => ({ key: folder.id, label: folder.name, tone: "accent" as const })),
-          { key: "__none__", label: localizeUi("ui.panels.characterspanel.noFolder"), tone: "accent" as const },
-        ],
+        noFolderLabel: localizeUi("ui.panels.characterspanel.noFolder"),
       });
-      if (!choice) return;
+      if (targetFolderId === undefined) return;
 
       try {
-        await moveCharactersToFolder(ids, choice === "__none__" ? null : choice);
+        await moveCharactersToFolder(ids, targetFolderId);
         exitSelectionMode();
       } catch (error) {
         toast.error(
@@ -916,7 +911,7 @@ export function CharactersPanel() {
         }}
         folder={{
           label: localizeUi("ui.panels.backgroundpicker.newFolder"),
-          onCreate: handleCreateFolder,
+          onCreate: () => void handleCreateFolder(),
           helper:
             parsedGroups.length > 0
               ? localizeUi("ui.panels.characterspanel.dragAndDropCharactersToFoldersDoubleClickOr")
@@ -1834,7 +1829,7 @@ export function CharactersPanel() {
         <SelectionActionBar
           placement="panel"
           selectedCount={selectedCharacterIds.size}
-          extraAction={
+          secondaryActions={
             <>
               <button
                 type="button"

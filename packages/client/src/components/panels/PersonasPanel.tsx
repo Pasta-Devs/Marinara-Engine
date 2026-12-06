@@ -33,12 +33,18 @@ import {
   Copy,
   X,
   Check,
+  FolderInput,
   UserMinus,
   Tag,
   Bot,
   Hash,
 } from "lucide-react";
-import { confirmNonEmptyFolderDelete, showConfirmDialog } from "../../lib/app-dialogs";
+import {
+  confirmNonEmptyFolderDelete,
+  promptMoveToFolder,
+  promptNewFolderName,
+  showConfirmDialog,
+} from "../../lib/app-dialogs";
 import { handleFolderRenameKeyDown, useFolderRenameGesture } from "../../hooks/use-folder-rename-gesture";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
@@ -67,14 +73,6 @@ type PersonaGroupRow = { id: string; name: string; description: string; personaI
 type ParsedPersonaGroupRow = PersonaGroupRow & { memberIds: string[] };
 
 type SortOption = LibrarySort;
-
-function getNextUnnamedFolderName(folders: Array<{ name: string }>) {
-  const names = new Set(folders.map((folder) => folder.name.toLowerCase()));
-  if (!names.has("unnamed")) return "unnamed";
-  let index = 2;
-  while (names.has(`unnamed ${index}`)) index++;
-  return `unnamed ${index}`;
-}
 
 function parseDroppedPersonaIds(payload: string): unknown {
   if (!payload) return undefined;
@@ -153,6 +151,7 @@ export function PersonasPanel() {
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedPersonaIds, setSelectedPersonaIds] = useState<Set<string>>(new Set());
   const [exportingSelected, setExportingSelected] = useState(false);
+  const [movingSelected, setMovingSelected] = useState(false);
   const clientOnlyPersonaFilterActive = activeTag !== null;
   const [completeFilteredPersonas, setCompleteFilteredPersonas] = useState<Persona[] | null>(null);
   const [completePersonasLoading, setCompletePersonasLoading] = useState(false);
@@ -305,9 +304,11 @@ export function PersonasPanel() {
     return ids;
   }, [parsedGroups]);
 
-  const handleCreateFolder = useCallback(() => {
-    createPGroup.mutate({ name: getNextUnnamedFolderName(parsedGroups), personaIds: [] });
-  }, [createPGroup, parsedGroups]);
+  const handleCreateFolder = useCallback(async () => {
+    const name = await promptNewFolderName(localizeUi);
+    if (!name) return;
+    createPGroup.mutate({ name, personaIds: [] });
+  }, [createPGroup, localizeUi]);
 
   const handleRenameGroup = useCallback(
     (groupId: string) => {
@@ -499,6 +500,29 @@ export function PersonasPanel() {
     setSelectedPersonaIds(new Set());
   }, []);
 
+  const handleMoveSelected = useCallback(async () => {
+    const ids = [...selectedPersonaIds];
+    if (ids.length === 0 || movingSelected) return;
+
+    setMovingSelected(true);
+    try {
+      const targetFolderId = await promptMoveToFolder({
+        folders: parsedGroups,
+        message: localizeUi("ui.folders.chooseFolderForItems", { count: ids.length }),
+      });
+      if (targetFolderId === undefined) return;
+
+      try {
+        await movePersonasToFolder(ids, targetFolderId);
+        exitSelectionMode();
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : localizeUi("ui.folders.moveFailed"));
+      }
+    } finally {
+      setMovingSelected(false);
+    }
+  }, [exitSelectionMode, localizeUi, movePersonasToFolder, movingSelected, parsedGroups, selectedPersonaIds]);
+
   const toggleSelection = useCallback((personaId: string) => {
     setSelectedPersonaIds((prev) => {
       const next = new Set(prev);
@@ -642,7 +666,7 @@ export function PersonasPanel() {
         }}
         folder={{
           label: localizeUi("ui.panels.backgroundpicker.newFolder"),
-          onCreate: handleCreateFolder,
+          onCreate: () => void handleCreateFolder(),
           helper:
             parsedGroups.length > 0
               ? localizeUi("ui.panels.personaspanel.dragAndDropPersonasToFoldersDoubleClickOr")
@@ -1306,6 +1330,18 @@ export function PersonasPanel() {
         <SelectionActionBar
           placement="panel"
           selectedCount={selectedPersonaIds.size}
+          extraAction={
+            <button
+              type="button"
+              onClick={() => void handleMoveSelected()}
+              disabled={selectedPersonaIds.size === 0 || parsedGroups.length === 0 || movingSelected}
+              className="mari-chrome-control flex-1 px-3 py-2 text-xs"
+              title={localizeUi("lorebook.editor.batch.move")}
+            >
+              <FolderInput size="0.75rem" />
+              {localizeUi("lorebook.editor.batch.move")}
+            </button>
+          }
           onExport={() => void handleExportSelected()}
           onDelete={handleDeleteSelected}
           exporting={exportingSelected}
