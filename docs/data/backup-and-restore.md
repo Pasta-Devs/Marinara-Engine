@@ -11,7 +11,7 @@ Save a copy of your Marinara Engine data, and put it back later. Do this before 
 
 A `.zip` is one file that holds many files. You can download, export, and restore in **Settings → Data → Backup & Restore**.
 
-**Before you start:** on the computer that runs Marinara, these tools work right away. From a phone, a tablet or any other device, set the admin secret on the server and enter the same value in **Settings → Advanced → Admin Access**. The admin secret is a password in the server's `.env` file, as the setting `ADMIN_SECRET`. See the "Privileged APIs (ADMIN_SECRET)" section of the [Server Configuration Reference](../CONFIGURATION.md) and [Remote Access](../REMOTE_ACCESS.md).
+**Before you start:** on the computer that runs Marinara, these tools work right away. From a phone, a tablet or any other device, set the admin secret on the server and enter the same value in **Settings → Advanced → Server & Updates → Admin Access**. The admin secret is a password in the server's `.env` file, as the setting `ADMIN_SECRET`. See the "Privileged APIs (ADMIN_SECRET)" section of the [Server Configuration Reference](../CONFIGURATION.md) and [Remote Access](../REMOTE_ACCESS.md).
 
 ## Download Backup
 

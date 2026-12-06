@@ -80,7 +80,7 @@ This page covers starting, trying and sharing a ruleset. The other pages cover o
 
 ## Try your ruleset
 
-Before you start, turn on **Allow custom Agent imports** under **Settings → Advanced → Danger Zone**. Imported rulesets use the same safety switch as imported agents, so it is off until you turn it on. Importing also needs localhost access or the admin secret (**Settings → Advanced → Admin Access**).
+Before you start, turn on **Allow custom Agent imports** under **Settings → Advanced → Danger Zone**. Imported rulesets use the same safety switch as imported agents, so it is off until you turn it on. Importing also needs localhost access or the admin secret (**Settings → Advanced → Server & Updates → Admin Access**).
 
 1. Open the **Agents** panel and choose the **Import agents** button (the download icon in the row of buttons at the top of the panel).
 2. Pick **Game Mode ruleset** and choose your JSON file, or a ruleset package file ending in `.ruleset.json` (see [Sharing your ruleset](#sharing-your-ruleset)).

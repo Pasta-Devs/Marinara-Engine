@@ -19,7 +19,7 @@ The panel has six tabs. Choose a topic within a tab, or select **All settings** 
 | Add quick replies          | **Settings → General → Input & Editing**         |
 | Make a backup              | **Settings → Data → Backup & Restore**            |
 | Delete my data             | **Settings → Advanced → Danger Zone**            |
-| Update Marinara            | **Settings → Advanced → Updates**                |
+| Update Marinara            | **Settings → Advanced → Server & Updates**                |
 
 ### What each tab holds
 
@@ -176,9 +176,9 @@ With this off, an image from another website in a message, greeting or card prev
 
 | Section             | Read more                                                          |
 | ------------------- | ------------------------------------------------------------------ |
-| **Admin Access**    | [Remote Access](../REMOTE_ACCESS.md)                               |
+| **Server & Updates** | [Remote Access](../REMOTE_ACCESS.md) and [Upgrading Marinara Engine](../UPGRADING.md) |
 | **Features**        | [Feature Switches](../configuration/features.md)                   |
-| **Updates**         | [Upgrading Marinara Engine](../UPGRADING.md)                       |
+| **Debug & Support** | [Debug and support](#debug-and-support) |
 | **Message Tools**   | [Message Tools](#message-tools)                                    |
 | **Danger Zone**     | [Clearing or Resetting Your Data](../data/clearing-data.md)        |
 
@@ -188,7 +188,7 @@ These switches are in **Settings → Advanced → Message Tools**. All are off b
 
 | Switch                                  | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Show message timestamps**             | Shows the date and time on each message.                                                                                                                                                                                                                                                                                                                                                                                                          |
+| **Show message timestamps**             | Shows message times in Conversation and Classic Roleplay. Grouped messages share a time.                                                                                                                                                                                                                                                                                                                                                                                                          |
 | **Show characters in Persona pickers**  | Lists your characters in persona pickers so you can play as one.                                                                                                                                                                                                                                                                                                                                                                                  |
 | **Show model name on messages**         | Shows which model wrote each reply.                                                                                                                                                                                                                                                                                                                                                                                                               |
 | **Show token usage on messages**        | Shows prompt and reply token counts per message.                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -197,10 +197,14 @@ These switches are in **Settings → Advanced → Message Tools**. All are off b
 | **Show "older messages not sent" note** | Shows a note under the newest reply when older messages did not fit the prompt. A cut-off or empty reply still shows its own note.                                                                                                                                                                                                                                                                                                                |
 | **Include reasoning in exports**        | Adds the model's hidden thinking to chat exports.                                                                                                                                                                                                                                                                                                                                                                                                 |
 | **Include private notes in exports**    | Adds your private message notes to JSONL and text exports. Keep it off when you share a transcript.                                                                                                                                                                                                                                                                                                                                               |
-| **Debug mode**                          | Logs model payloads in the server console for support.                                                                                                                                                                                                                                                                                                                                                                                            |
-| **Open Console**                        | Opens the server's recent log lines in a movable window, read-only. Works from any device on this computer, or with the admin secret saved in **Admin Access**. Turn on **Debug mode** inside it to see your prompts and responses, or set `LOG_LEVEL=debug` in `.env` for everything. On a computer, its pop-out button moves it into a separate browser window, to keep it beside Marinara or on another screen; press it again to put it back. |
 
 For more, see [Message Actions](../chats/messages.md), [Personas](../characters/personas.md), [Choosing a model for one chat](../connections/connecting-to-a-provider.md#choosing-a-model-for-one-chat), [Peek Prompt](../chats/peek-prompt.md), [Guided Generation and Impersonate](../chats/guided-and-impersonate.md), [Exporting and Importing Chats](../chats/export-import.md) and [Troubleshooting](../TROUBLESHOOTING.md).
+
+### Debug and support
+
+Open **Settings → Advanced → Debug & Support**. **Copy Support Diagnostics** copies details for a support request. **Debug mode** logs model requests and replies. **Show tap timings** measures how quickly this device responds to taps and clicks.
+
+**Open Console** shows recent server logs in a movable, read-only window. Use it on the server computer or save the admin secret under **Server & Updates → Admin Access**. On a computer, use the pop-out button to open the console in a separate window.
 
 ## How settings sync across devices
 

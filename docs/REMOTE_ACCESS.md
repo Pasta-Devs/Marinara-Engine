@@ -279,9 +279,9 @@ Installed agents, such as the ones on the Home screen, do not need the admin sec
 
 ### Make the admin secret in the app
 
-1. On the computer that runs Marinara, open **Settings**, then the **Advanced** tab, then the **Admin Access** section.
+1. On the computer that runs Marinara, open **Settings**, then **Advanced → Server & Updates → Admin Access**.
 2. Click **Make admin secret**. Marinara shows the new secret once and saves it in this browser.
-3. On each remote device, open **Settings** → **Advanced** → **Admin Access**, type the secret into the box, then click **Save**. Case, spaces and dashes do not matter.
+3. On each remote device, open **Settings** → **Advanced** → **Server & Updates** → **Admin Access**, type the secret into the box, then click **Save**. Case, spaces and dashes do not matter.
 
 A device that already has the secret can also make it. A device that is only signed in with the login cannot. This stops a stolen sign-in from taking over the risky actions.
 
@@ -297,7 +297,7 @@ To change the secret, click **Replace admin secret**. The old secret stops worki
 ADMIN_SECRET=some-long-random-string
 ```
 
-2. On the remote device, open **Settings** → **Advanced** → **Admin Access**.
+2. On the remote device, open **Settings** → **Advanced** → **Server & Updates** → **Admin Access**.
 3. Paste the same value into the box (its placeholder reads **ADMIN_SECRET**), then click **Save**.
 4. You should see the message **Admin secret saved for this browser**.
 

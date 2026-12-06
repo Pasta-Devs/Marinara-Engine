@@ -1,5 +1,6 @@
 import { chatSettingsDrawer, drawerToggle, openChatSettings } from "./chat-settings-tools.js";
 import { expect, test } from "@playwright/test";
+import { clickTopbarPanel } from "./topbar-navigation.js";
 import { readFileSync } from "node:fs";
 import { mockLoopbackAccess, seedUIState } from "./ui-state-fixture.js";
 
@@ -172,3 +173,83 @@ test("Chat Image and Video shortcuts open their specific generation topics", asy
       expect((await request.delete(`/api/chats/${id}?force=true`, { timeout: 10000 })).ok()).toBeTruthy();
   }
 });
+
+test("Advanced topics put debugging and maintenance in their own places", async ({ page }) => {
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: true,
+    rightPanel: "settings",
+    settingsTab: "advanced",
+  });
+  await page.goto("/");
+  const pane = page.locator(".mari-settings-panel-chrome");
+  await expect(pane.getByRole("button", { name: "Multiplayer", exact: true })).toBeVisible();
+  await expect(pane.getByRole("button", { name: "Model Request Parameters", exact: true })).toBeVisible();
+  await expect(pane.locator("#settings-topic-admin-access")).toHaveCount(0);
+  await pane.getByRole("button", { name: "Server & Updates", exact: true }).click();
+  const maintenance = pane.locator("#settings-section-updates");
+  await expect(maintenance.getByText("Admin Access", { exact: true })).toBeVisible();
+  await expect(maintenance.getByRole("button", { name: "Refresh App", exact: true })).toBeVisible();
+  await expect(maintenance.getByRole("button", { name: "Restart Server", exact: true })).toBeVisible();
+  await pane.getByRole("button", { name: "Back to topics", exact: true }).click();
+  await pane.getByRole("button", { name: "Debug & Support", exact: true }).click();
+  const support = pane.locator("#settings-section-support-diagnostics");
+  for (const name of ["Debug mode", "Show tap timings"]) {
+    await expect(support.getByRole("switch", { name, exact: true })).toBeVisible();
+  }
+  await expect(support.getByRole("button", { name: "Open Console", exact: true })).toBeVisible();
+  const row = support.locator("#settings-control-copy-support-diagnostics");
+  const copy = row.getByRole("button", { name: "Copy Support Diagnostics", exact: true });
+  const help = row.getByRole("button", { name: "Show help", exact: true });
+  await expect(copy).toBeVisible();
+  await expect(help).toBeInViewport();
+  const [rowBounds, helpBounds] = await Promise.all([row.boundingBox(), help.boundingBox()]);
+  expect(rowBounds).not.toBeNull();
+  expect(helpBounds).not.toBeNull();
+  expect(helpBounds!.x + helpBounds!.width).toBeLessThanOrEqual(rowBounds!.x + rowBounds!.width + 1);
+  await help.click();
+  await expect(page.getByText(/Copies app version, system, GPU/)).toBeVisible();
+});
+
+for (const mode of ["conversation", "roleplay"] as const) {
+  test("Show message timestamps controls the " + mode + " transcript", async ({ page, request }) => {
+    await seedUIState(page, {
+      hasCompletedOnboarding: true,
+      sidebarOpen: false,
+      rightPanelOpen: false,
+      settingsTab: "advanced",
+      roleplayDisplayStyle: "classic",
+      chatHelpSeenModes: ["conversation", "roleplay", "game"],
+      showTimestamps: false,
+    });
+    const created = await request.post("/api/chats", { data: { name: "Timestamp fixture", mode, characterIds: [] } });
+    expect(created.ok()).toBeTruthy();
+    const { id } = await created.json();
+    try {
+      expect(
+        (
+          await request.post("/api/chats/" + id + "/messages", {
+            data: { role: "user", content: "A message with a saved time." },
+          })
+        ).ok(),
+      ).toBeTruthy();
+      await page.addInitScript((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), id);
+      await page.goto("/");
+      const transcript = page.locator('[data-chat-mode="' + mode + '"]');
+      await expect(transcript.getByText("A message with a saved time.", { exact: true })).toBeVisible();
+      const timestamps = transcript.locator(".mari-message-timestamp");
+      await expect(timestamps).toHaveCount(0);
+      await clickTopbarPanel(page, "settings");
+      const pane = page.locator(".mari-settings-panel-chrome");
+      await pane.locator("#settings-topic-message-tools").click();
+      const toggle = pane.getByRole("switch", { name: "Show message timestamps", exact: true });
+      await toggle.click();
+      await expect(timestamps).toHaveCount(1);
+      await toggle.click();
+      await expect(timestamps).toHaveCount(0);
+    } finally {
+      await request.delete("/api/chats/" + id + "?force=true");
+    }
+  });
+}

@@ -7639,56 +7639,6 @@ function AdvancedSettings() {
       <AccessStatusSettings {...getSettingsSectionAnchorProps("access-status")} />
 
       <SettingsSection
-        title={localizeUi("settings.sections.adminAccess.title")}
-
-        icon={<Power size="0.875rem" />}
-        {...getSettingsSectionAnchorProps("admin-access")}
-      >
-        <div className="flex min-w-0 flex-col gap-2">
-          <input
-            type="password"
-            value={adminSecret}
-            onChange={(e) => setAdminSecret(e.target.value)}
-            placeholder={localizeUi("ui.panels.advancedsettings.adminSecret")}
-            className="w-full min-w-0 rounded-lg bg-[var(--background)] px-3 py-2 text-xs outline-none ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)]"
-          />
-          <button
-            type="button"
-            onClick={saveAdminSecret}
-            className={cn(SETTINGS_PRIMARY_FULL_BUTTON_CLASS, "whitespace-nowrap")}
-          >
-            <Save size="0.8125rem" />
-            {localizeUi("ui.noodle.noodlehome.save")}
-          </button>
-          <AdminSecretMaker
-            onSaved={(secret) => {
-              setAdminSecret(secret);
-              if (secret) localStorage.setItem(ADMIN_SECRET_STORAGE_KEY, secret);
-              else localStorage.removeItem(ADMIN_SECRET_STORAGE_KEY);
-            }}
-          />
-          <SearchableSettingTarget controlId="restart-server" className="flex flex-col gap-1.5">
-            <button
-              type="button"
-              onClick={() => void handleRestartServer()}
-              disabled={restartServer.isPending || !canRestartServer}
-              className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
-            >
-              {restartServer.isPending ? <Spinner size="sm" /> : <Power size="0.8125rem" />}
-              {restartServer.isPending
-                ? localizeUi("settings.serverRestart.restarting")
-                : localizeUi("settings.serverRestart.action")}
-            </button>
-            <p className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
-              {localizeUi(
-                canRestartServer ? "settings.serverRestart.description" : "settings.serverRestart.unavailable",
-              )}
-            </p>
-          </SearchableSettingTarget>
-        </div>
-      </SettingsSection>
-
-      <SettingsSection
         title={localizeUi("settings.sections.features.title")}
         icon={<ToggleRight size="0.875rem" />}
         {...getSettingsSectionAnchorProps("features")}
@@ -7703,6 +7653,31 @@ function AdvancedSettings() {
         {...getSettingsSectionAnchorProps("updates")}
       >
         <div className="flex flex-col gap-2">
+          <div className="flex min-w-0 flex-col gap-2">
+            <div className="text-xs font-semibold">{localizeUi("settings.sections.adminAccess.title")}</div>
+            <input
+              type="password"
+              value={adminSecret}
+              onChange={(e) => setAdminSecret(e.target.value)}
+              placeholder={localizeUi("ui.panels.advancedsettings.adminSecret")}
+              className="w-full min-w-0 rounded-lg bg-[var(--background)] px-3 py-2 text-xs outline-none ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)]"
+            />
+            <button
+              type="button"
+              onClick={saveAdminSecret}
+              className={cn(SETTINGS_PRIMARY_FULL_BUTTON_CLASS, "whitespace-nowrap")}
+            >
+              <Save size="0.8125rem" />
+              {localizeUi("ui.noodle.noodlehome.save")}
+            </button>
+            <AdminSecretMaker
+              onSaved={(secret) => {
+                setAdminSecret(secret);
+                if (secret) localStorage.setItem(ADMIN_SECRET_STORAGE_KEY, secret);
+                else localStorage.removeItem(ADMIN_SECRET_STORAGE_KEY);
+              }}
+            />
+          </div>
           <div className="flex flex-col gap-2">
             <div
               id={getSettingsControlAnchorId("release-channel")}
@@ -7921,6 +7896,24 @@ function AdvancedSettings() {
               text={localizeUi("ui.panels.advancedsettings.manualRefreshUnregistersTheActiveServiceWorkerAndClears")}
             />
           </div>
+          <SearchableSettingTarget controlId="restart-server" className="flex flex-col gap-1.5">
+            <button
+              type="button"
+              onClick={() => void handleRestartServer()}
+              disabled={restartServer.isPending || !canRestartServer}
+              className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+            >
+              {restartServer.isPending ? <Spinner size="sm" /> : <Power size="0.8125rem" />}
+              {restartServer.isPending
+                ? localizeUi("settings.serverRestart.restarting")
+                : localizeUi("settings.serverRestart.action")}
+            </button>
+            <p className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
+              {localizeUi(
+                canRestartServer ? "settings.serverRestart.description" : "settings.serverRestart.unavailable",
+              )}
+            </p>
+          </SearchableSettingTarget>
         </div>
       </SettingsSection>
 
@@ -7929,18 +7922,50 @@ function AdvancedSettings() {
         icon={<LifeBuoy size="0.875rem" />}
         {...getSettingsSectionAnchorProps("support-diagnostics")}
       >
-        <SearchableSettingTarget controlId="copy-support-diagnostics" className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void handleCopySupportDiagnostics()}
-            disabled={supportDiagnosticsPending}
-            className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
-          >
-            <Copy size="0.8125rem" />
-            {localizeUi("ui.panels.advancedsettings.copySupportDiagnostics")}
-          </button>
-          <HelpTooltip text={localizeUi("ui.panels.advancedsettings.supportDiagnosticsDescription")} />
-        </SearchableSettingTarget>
+        <div className="flex flex-col gap-2.5">
+          <SearchableSettingTarget controlId="copy-support-diagnostics" className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <button
+                type="button"
+                onClick={() => void handleCopySupportDiagnostics()}
+                disabled={supportDiagnosticsPending}
+                className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+              >
+                <Copy size="0.8125rem" />
+                {localizeUi("ui.panels.advancedsettings.copySupportDiagnostics")}
+              </button>
+            </div>
+            <HelpTooltip text={localizeUi("ui.panels.advancedsettings.supportDiagnosticsDescription")} />
+          </SearchableSettingTarget>
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("debug-mode")}
+            label={localizeUi("settings.controls.debugMode.label")}
+            checked={debugMode}
+            onChange={setDebugMode}
+            help={localizeUi("settings.controls.debugMode.help")}
+          />
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("tap-timings")}
+            label={localizeUi("settings.controls.tapTimings.label")}
+            checked={tapTimings}
+            onChange={setTapTimingsEnabled}
+            help={localizeUi("settings.controls.tapTimings.help")}
+          />
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1" title={consoleHelp}>
+              <button
+                type="button"
+                data-window-opener={SERVER_CONSOLE_WINDOW_ID}
+                onClick={handleOpenConsole}
+                className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+              >
+                <Terminal size="0.8125rem" className="shrink-0" />
+                <span>{localizeUi("ui.panels.advancedsettings.openConsole")}</span>
+              </button>
+            </div>
+            <HelpTooltip side="bottom" text={consoleHelp} />
+          </div>
+        </div>
       </SettingsSection>
 
       <SettingsSection
@@ -7974,6 +7999,7 @@ function AdvancedSettings() {
             label={localizeUi("settings.controls.showTimestamps.label")}
             checked={showTimestamps}
             onChange={setShowTimestamps}
+            help={localizeUi("settings.controls.showTimestamps.help")}
           />
           <ToggleSetting
             anchorId={getSettingsControlAnchorId("show-characters-in-persona-pickers")}
@@ -8030,34 +8056,6 @@ function AdvancedSettings() {
             onChange={setIncludePrivateNotesInExports}
             help={localizeUi("settings.controls.includePrivateNotes.help")}
           />
-          <ToggleSetting
-            anchorId={getSettingsControlAnchorId("debug-mode")}
-            label={localizeUi("settings.controls.debugMode.label")}
-            checked={debugMode}
-            onChange={setDebugMode}
-            help={localizeUi("settings.controls.debugMode.help")}
-          />
-          <ToggleSetting
-            anchorId={getSettingsControlAnchorId("tap-timings")}
-            label={localizeUi("settings.controls.tapTimings.label")}
-            checked={tapTimings}
-            onChange={setTapTimingsEnabled}
-            help={localizeUi("settings.controls.tapTimings.help")}
-          />
-          <div className="flex items-center gap-2">
-            <div className="min-w-0 flex-1" title={consoleHelp}>
-              <button
-                type="button"
-                data-window-opener={SERVER_CONSOLE_WINDOW_ID}
-                onClick={handleOpenConsole}
-                className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
-              >
-                <Terminal size="0.8125rem" className="shrink-0" />
-                <span>{localizeUi("ui.panels.advancedsettings.openConsole")}</span>
-              </button>
-            </div>
-            <HelpTooltip side="bottom" text={consoleHelp} />
-          </div>
         </div>
       </SettingsSection>
 

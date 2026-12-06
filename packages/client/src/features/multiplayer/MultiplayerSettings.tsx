@@ -40,6 +40,7 @@ export function MultiplayerSettings() {
       anchorId="settings-section-multiplayer"
     >
       <div className="space-y-3">
+        <p className="text-xs text-[var(--muted-foreground)]">{t("multiplayer.settingsExperimental")}</p>
         <button
           type="button"
           className={SETTINGS_BUTTON_CLASS}

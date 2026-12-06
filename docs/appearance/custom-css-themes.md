@@ -5,7 +5,7 @@ A custom CSS theme repaints the whole of Marinara. Use the **Theme Library** to 
 Before you start: if you open Marinara from another device, such as a phone, the server needs an admin secret before you can create, edit, import, activate or remove themes. On the computer that runs the server, no secret is needed.
 
 1. On the server, set `ADMIN_SECRET` in the `.env` file.
-2. In the app, open **Settings → Advanced → Admin Access** and enter the same value.
+2. In the app, open **Settings → Advanced → Server & Updates → Admin Access** and enter the same value.
 
 See the [Server Configuration Reference](../CONFIGURATION.md) and the [Remote Access guide](../REMOTE_ACCESS.md). To switch to a theme someone gave you, go to [Activating a theme](#activating-a-theme).
 

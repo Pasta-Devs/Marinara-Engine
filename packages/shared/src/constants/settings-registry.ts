@@ -327,18 +327,11 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     aliases: ["password", "login", "remote", "network", "security", "exposed"],
   },
   {
-    id: "admin-access",
-    tab: "advanced",
-    label: "Admin Access",
-    description: "Admin authorization for privileged actions.",
-    aliases: ["admin", "secret", "access", "authorization"],
-  },
-  {
     id: "multiplayer",
     tab: "advanced",
-    label: "Multiplayer WIP",
+    label: "Multiplayer",
     description: "Optional shared roleplay, conversation and game sessions.",
-    aliases: ["multiplayer", "host", "join", "players", "invite", "shared", "online"],
+    aliases: ["multiplayer wip", "host", "join", "players", "invite", "shared", "online"],
   },
   {
     id: "features",
@@ -350,16 +343,16 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
   {
     id: "updates",
     tab: "advanced",
-    label: "Updates",
-    description: "Version and update controls.",
-    aliases: ["update", "version", "refresh", "release"],
+    label: "Server & Updates",
+    description: "Admin access, server restart, updates, and browser refresh.",
+    aliases: ["updates", "admin access", "admin secret", "restart server", "refresh app", "version", "release"],
   },
   {
     id: "support-diagnostics",
     tab: "advanced",
-    label: "Support Diagnostics",
-    description: "Copy technical details for support tickets.",
-    aliases: ["support", "diagnostics", "system info", "gpu", "model", "ticket", "bug report"],
+    label: "Debug & Support",
+    description: "Open the server console, log model requests, time interactions, or copy support diagnostics.",
+    aliases: ["support diagnostics", "debugging", "console", "logs", "system info", "gpu", "ticket", "bug report"],
   },
   {
     id: "request-timeouts",
@@ -371,9 +364,18 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
   {
     id: "parameters",
     tab: "advanced",
-    label: "Parameters",
+    label: "Model Request Parameters",
     description: "Reusable numeric controls for provider-specific request fields.",
-    aliases: ["custom parameters", "generation", "provider", "min p", "min_p"],
+    aliases: [
+      "parameters",
+      "custom parameters",
+      "generation",
+      "provider",
+      "api parameters",
+      "connection parameters",
+      "min p",
+      "min_p",
+    ],
   },
   {
     id: "message-tools",
@@ -409,3 +411,4 @@ SETTINGS_SECTION_BY_ID.set("text-rules", SETTINGS_SECTION_BY_ID.get("text-scale"
 SETTINGS_SECTION_BY_ID.set("game-playback", SETTINGS_SECTION_BY_ID.get("game-presentation")!);
 SETTINGS_SECTION_BY_ID.set("profile-marinara", SETTINGS_SECTION_BY_ID.get("backup-export")!);
 SETTINGS_SECTION_BY_ID.set("conversation-theme", SETTINGS_SECTION_BY_ID.get("chat-display")!);
+SETTINGS_SECTION_BY_ID.set("admin-access", SETTINGS_SECTION_BY_ID.get("updates")!);

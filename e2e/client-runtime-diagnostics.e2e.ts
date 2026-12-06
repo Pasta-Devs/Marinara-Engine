@@ -69,6 +69,8 @@ test("support diagnostics persists private-safe client errors and marks the exis
     error.stack = "TypeError: PRIVATE_CHAT_TEXT\n at https://private-host.test/assets/ChatArea-probe.js:1:42";
     window.dispatchEvent(new ErrorEvent("error", { error }));
   });
+  await page.getByRole("button", { name: "Back to topics", exact: true }).click();
+  await page.locator("#settings-topic-updates").click();
   await page.getByRole("button", { name: "Refresh App", exact: true }).click();
   await expect(page).toHaveURL(/spa_refresh=/);
   const { report, runtime } = await copyReport(page);
