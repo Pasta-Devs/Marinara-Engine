@@ -208,7 +208,7 @@ assert.equal(
 
 // Every changed first-party create/PATCH scope keeps structured values decoded.
 const editor = source("components/personas/PersonaEditor.tsx");
-const characterEditor = source("components/characters/CharacterEditor.tsx");
+const characterEditor = source("components/cards/CardEditorScreen.tsx");
 const panel = source("components/panels/PersonasPanel.tsx");
 const importer = source("components/modals/ImportPersonaModal.tsx");
 const botBrowser = source("components/bot-browser/BotBrowserView.tsx");

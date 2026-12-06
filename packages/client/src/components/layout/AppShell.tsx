@@ -84,8 +84,8 @@ import { isModalOverlayOpen } from "../../lib/layer-stack";
 import { useCardEditorLibraryRouting } from "../../hooks/use-card-editor-library-routing";
 
 const ChatArea = preloadedLazy(() => import("../chat/ChatArea").then((module) => module.ChatArea));
-const CharacterEditor = preloadedLazy(() =>
-  import("../characters/CharacterEditor").then((module) => module.CharacterEditor),
+const CardEditorScreen = preloadedLazy(() =>
+  import("../cards/CardEditorScreen").then((module) => module.CardEditorScreen),
 );
 const CharacterLibraryView = preloadedLazy(() =>
   import("../characters/CharacterLibraryView").then((module) => module.CharacterLibraryView),
@@ -693,7 +693,7 @@ export function AppShell({
     if (!rightPanelEverOpened) return;
     const preload = () => {
       for (const view of [
-        CharacterEditor,
+        CardEditorScreen,
         CharacterLibraryView,
         PersonaEditor,
         LorebookEditor,
@@ -1072,7 +1072,7 @@ export function AppShell({
   ) : profileDetailId ? (
     <ProfileEditor />
   ) : characterDetailId ? (
-    <CharacterEditor />
+    <CardEditorScreen key={`character:${characterDetailId}`} library="character" id={characterDetailId} />
   ) : characterLibraryOpen ? (
     <CharacterLibraryView key={cardLibraryKind} />
   ) : agentCatalogOpen ? (

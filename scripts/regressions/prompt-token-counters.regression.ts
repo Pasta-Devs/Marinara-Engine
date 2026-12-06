@@ -80,7 +80,7 @@ assert.match(
   "the read-only agent default must also show its help beside the token count",
 );
 for (const path of [
-  "components/characters/CharacterEditor.tsx",
+  "components/cards/CardEditorScreen.tsx",
   "components/characters/CharacterDialogueTab.tsx",
   "components/characters/CharacterAdvancedTab.tsx",
 ]) {

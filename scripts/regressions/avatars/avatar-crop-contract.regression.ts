@@ -279,7 +279,7 @@ const metadataSectionSource = readFileSync(
   "utf8",
 );
 for (const [path, pattern] of [
-  ["components/characters/CharacterEditor.tsx", /<CardMetadataSection\b/u],
+  ["components/cards/CardEditorScreen.tsx", /<CardMetadataSection\b/u],
   ["components/personas/PersonaEditor.tsx", /<CardMetadataSection\b/u],
   ["components/cards/CardPictureBand.tsx", /<AvatarCropWidget\b[^>]*onChange=\{onCropChange\}/u],
 ] as const) {

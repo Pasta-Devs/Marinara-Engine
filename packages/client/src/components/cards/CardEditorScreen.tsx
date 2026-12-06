@@ -1,17 +1,17 @@
-import { CardImagesTab, SelfieInstructionsField } from "../cards/CardImagesTab";
-import { CardGalleryTab } from "../cards/CardGalleryTab";
-import { CardSpritesTab } from "../cards/CardSpritesTab";
-import { CardCharacterSheetSection, type CardCharacterSheetUpdate } from "../cards/CardCharacterSheet";
-import { CardVersionHistoryPanel } from "../cards/CardVersionHistoryPanel";
+import { CardImagesTab, SelfieInstructionsField } from "./CardImagesTab";
+import { CardGalleryTab } from "./CardGalleryTab";
+import { CardSpritesTab } from "./CardSpritesTab";
+import { CardCharacterSheetSection, type CardCharacterSheetUpdate } from "./CardCharacterSheet";
+import { CardVersionHistoryPanel } from "./CardVersionHistoryPanel";
 import { cardDraftOfRow, useCardEditorSession, type CardSaveOutcome } from "../../hooks/use-card-editor-session";
 import { useCardWriteLock } from "../../hooks/use-card-write-lock";
-import { CardEditor } from "../cards/CardEditor";
-import { useWardrobeSpriteJumps } from "../cards/use-wardrobe-sprite-jumps";
-import { CardConvoSection } from "../cards/CardConvoSection";
-import { CardDetailsSection } from "../cards/CardDetailsSection";
-import { CardMetadataSection } from "../cards/CardMetadataSection";
-import { CardStorySection } from "../cards/CardStorySection";
-import { CardStatsSection } from "../cards/CardStatsSection";
+import { CardEditor } from "./CardEditor";
+import { useWardrobeSpriteJumps } from "./use-wardrobe-sprite-jumps";
+import { CardConvoSection } from "./CardConvoSection";
+import { CardDetailsSection } from "./CardDetailsSection";
+import { CardMetadataSection } from "./CardMetadataSection";
+import { CardStorySection } from "./CardStorySection";
+import { CardStatsSection } from "./CardStatsSection";
 // ──────────────────────────────────────────────
 // Character Editor — Full-page detail view
 // Replaces the chat area when editing a character.
@@ -40,7 +40,7 @@ import { estimateCharacterCardTokens, formatEstimatedTokens } from "../../lib/ch
 import { dataImageUrlToFile } from "../../lib/data-image-file";
 import { galleryCreateSeeds, saveGalleryCreation } from "../../lib/gallery-create-save";
 import { formFieldValue, withFormFieldValue } from "../../lib/mari-editor-fields";
-import { MariFieldReviewProvider, useMariFieldReview } from "./MariFieldReview";
+import { MariFieldReviewProvider, useMariFieldReview } from "../characters/MariFieldReview";
 import { listEmbeddedCardChanges, readCharacterCardData } from "../../lib/character-import";
 import { parsePngCharacterCard } from "../../lib/png-parser";
 import { AvatarGenerationModal, type GalleryCreateResult } from "../ui/AvatarGenerationModal";
@@ -71,7 +71,7 @@ import {
 } from "lucide-react";
 import { requestProfessorMariOpen } from "../../lib/professor-mari-open";
 import { MariContextChip } from "../chat/MariContextChip";
-import { DescriptionSplitDialog } from "./DescriptionSplitDialog";
+import { DescriptionSplitDialog } from "../characters/DescriptionSplitDialog";
 import { requestMariDescriptionSplit } from "../../lib/description-split-mari";
 import { cn, generateClientId, getAvatarCropStyle } from "../../lib/utils";
 import {
@@ -85,7 +85,7 @@ import { api } from "../../lib/api-client";
 import { EntityAvatarLightbox } from "../ui/EntityAvatarLightbox";
 import { usePrepareAvatarEdit, type EntityEditableImage } from "../../hooks/use-entity-image-edit";
 import type { GalleryImageUploadMetadata } from "../../hooks/use-characters";
-import { useCharacterCardUpdate } from "./useCharacterCardUpdate";
+import { useCharacterCardUpdate } from "../characters/useCharacterCardUpdate";
 import { type ContextMenuItem } from "../ui/ContextMenu";
 import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
 import { useEditorSections } from "../../hooks/use-editor-sections";
@@ -100,6 +100,7 @@ import {
   normalizeWardrobeItems,
   independentCardFields,
   personaFromCard,
+  type CardLibrary,
   type CharacterData,
   type CharacterOnboarding,
   type ConvoBehaviorConfig,
@@ -107,14 +108,14 @@ import {
   PROFESSOR_MARI_ID,
 } from "@marinara-engine/shared";
 import { parseTrackerCardColorConfig } from "../../lib/tracker-card-colors";
-import { AVATAR_CROP_FIELD, cropAfterFailedUpload } from "../cards/card-editor-fields";
+import { AVATAR_CROP_FIELD, cropAfterFailedUpload } from "./card-editor-fields";
 import { useQuoteFormatter } from "../../hooks/use-quote-formatter";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { OnboardingTab } from "./CharacterOnboardingTab";
-import { DialogueTab } from "./CharacterDialogueTab";
-import { AdvancedTab } from "./CharacterAdvancedTab";
-import { VoiceTab } from "./CharacterVoiceTab";
-import { LorebookTab } from "./CharacterLorebookTab";
+import { OnboardingTab } from "../characters/CharacterOnboardingTab";
+import { DialogueTab } from "../characters/CharacterDialogueTab";
+import { AdvancedTab } from "../characters/CharacterAdvancedTab";
+import { VoiceTab } from "../characters/CharacterVoiceTab";
+import { LorebookTab } from "../characters/CharacterLorebookTab";
 
 // ── Tabs ──
 const TABS = [
@@ -274,9 +275,13 @@ function formatCharacterExtensionValue(key: string, value: unknown, formatQuotes
   return value;
 }
 
-export function CharacterEditor() {
+/**
+ * The card editor (#10015 D4d-2b). AppShell mounts one per `${library}:${id}`, so a switch to another card is a
+ * fresh screen: every in-flight guard below must also turn false on unmount.
+ */
+export function CardEditorScreen({ library, id }: { library: CardLibrary; id: string }) {
   const { t: localizeUi, i18n } = useUiTranslation();
-  const characterId = useUIStore((s) => s.characterDetailId);
+  const characterId: string | null = library === "character" ? id : null;
   const characterInitialTab = useUIStore((s) => s.characterDetailInitialTab);
   const closeDetail = useUIStore((s) => s.closeCharacterDetail);
   const { data: rawCharacter, isLoading, refetch: refetchCharacter } = useCharacter(characterId);
@@ -454,6 +459,10 @@ export function CharacterEditor() {
       avatarUploadInFlightRef.current = false;
       setAvatarUploading(false);
     }
+    // Unmounted (a switch remounts the screen): an upload still reading or sending is no longer this editor's.
+    return () => {
+      activeCharacterIdRef.current = null;
+    };
   }, [characterId]);
 
   const persistedCharacterName = useMemo(

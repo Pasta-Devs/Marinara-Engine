@@ -402,7 +402,7 @@ assert.match(
 );
 
 const characterEditorSource = readFileSync(
-  join(repositoryRoot, "packages/client/src/components/characters/CharacterEditor.tsx"),
+  join(repositoryRoot, "packages/client/src/components/cards/CardEditorScreen.tsx"),
   "utf8",
 );
 const lorebookCallbacks = /const handleLorebookEmbedded[\s\S]*?\n  const updateExtension/u.exec(

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const characterEditorSource = readFileSync(
-  new URL("../../../packages/client/src/components/characters/CharacterEditor.tsx", import.meta.url),
+  new URL("../../../packages/client/src/components/cards/CardEditorScreen.tsx", import.meta.url),
   "utf8",
 );
 const personaEditorSource = readFileSync(
