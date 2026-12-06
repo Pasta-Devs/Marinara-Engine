@@ -80,7 +80,7 @@ export function AppBanner({
           tone === "accent"
             ? "text-[var(--marinara-chat-chrome-accent)]"
             : critical
-              ? "text-[var(--marinara-app-accent-static)]"
+              ? "text-[var(--foreground)]"
               : "text-amber-600",
         )}
       />
