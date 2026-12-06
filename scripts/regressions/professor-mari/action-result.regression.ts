@@ -182,3 +182,32 @@ Command: app_data chat.updateMessage`,
   startedAt: 0,
 });
 assert.match(previewedRepair.title, /^Previewing .* · not saved$/);
+
+// A read of one record names it; a read of a card's wardrobe or alternatives is about the card, not the first outfit
+// or chat its result lists, so the step falls back to the card's own name.
+function readStep(action: string, output: string) {
+  return inferToolPresentation({
+    id: "t1",
+    name: "app_data",
+    status: "done",
+    input: { action, characterId: "c1" },
+    detail: null,
+    output,
+    startedAt: 0,
+  });
+}
+assert.equal(readStep("character.get", '{"id":"c1","name":"Miyu"}').detail, "Miyu");
+assert.equal(readStep("lorebook.getEntry", '{"id":"e1","name":"The pier"}').detail, "The pier");
+assert.equal(readStep("lorebook.entry.get", '{"id":"e1","name":"The pier"}').detail, "The pier");
+assert.equal(readStep("lorebook.entries.get", '{"id":"e1","name":"The pier"}').detail, "The pier");
+assert.equal(
+  readStep(
+    "character.alternatives.get",
+    '{"characterId":"c1","alternatives":[],"count":0,"chats":[{"id":"chat-1","name":"Beach day"}]}',
+  ).detail,
+  null,
+);
+assert.equal(
+  readStep("character.wardrobe.get", '{"characterId":"c1","items":[{"id":"w1","name":"Swimsuit"}],"count":1}').detail,
+  null,
+);

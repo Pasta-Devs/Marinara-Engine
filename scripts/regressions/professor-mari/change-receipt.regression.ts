@@ -106,6 +106,36 @@ assert.deepEqual(book.added, ["Onion field"], "a lorebook entry is named, never 
 assert.deepEqual(book.edited, ["Swamp"]);
 assert.ok(!JSON.stringify(shrek.changes).includes('"content"'), "no row JSON in the record");
 
+// A Card Field Alternative is named by its label, else its text.
+const rainy = { id: "alt-1", field: "description", label: "Rainy", value: "Wet.", chatIds: [] };
+const alternatives = buildMariWorkspaceActionResult(
+  "character.alternatives.update",
+  applied([
+    {
+      table: "characters",
+      id: "shrek",
+      action: "update",
+      before: { id: "shrek", data: { name: "Shrek", extensions: { cardFieldAlternatives: [rainy] } } },
+      after: {
+        id: "shrek",
+        data: {
+          name: "Shrek",
+          extensions: {
+            cardFieldAlternatives: [
+              { ...rainy, value: "Soaked." },
+              { id: "alt-2", field: "appearance", value: "Red parka, scarf.", chatIds: [] },
+            ],
+          },
+        },
+      },
+    },
+  ]),
+);
+const alternativesChange = alternatives?.changes?.find((change) => change.kind === "list");
+assert.ok(alternativesChange?.kind === "list", JSON.stringify(alternatives?.changes));
+assert.deepEqual(alternativesChange.edited, ["Rainy"], "a labelled alternative is named by its label");
+assert.deepEqual(alternativesChange.added, ["Red parka, scarf."], "an unlabelled one by its text, never raw JSON");
+
 // A change with no restore copy (no review on the result) is saved and has no undo.
 const unreviewed = buildMariWorkspaceActionResult(
   "character.update",

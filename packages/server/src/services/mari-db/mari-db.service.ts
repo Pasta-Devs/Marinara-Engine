@@ -86,6 +86,13 @@ import { normalizeThemeCss } from "../../utils/theme-css.js";
 import { getMariImagesService } from "./mari-images.service.js";
 import { buildOnboardingUpdate, describeCharacterOnboarding } from "./character-onboarding.js";
 import { buildWardrobeUpdate, describeCharacterWardrobe } from "./character-wardrobe-ops.js";
+import {
+  buildCardFieldAlternativesUpdate,
+  describeCardFieldAlternatives,
+  dropChatPicks,
+  parseCardFieldAlternatives,
+  removedAlternativesNotice,
+} from "./card-field-alternative-ops.js";
 import { applyRulesetSheetPatch, describeRulesetSheet, withRulesetSheet } from "./ruleset-sheets.js";
 import { readRulesetRegistry } from "../game/ruleset-registry.service.js";
 import { executeWikiCli } from "../professor-mari/fandom-mediawiki/wiki-cli.js";
@@ -1334,6 +1341,8 @@ export function normalizeAppDataActionName(action: string): string {
     "character.linklorebook": "lorebook.linkcharacter",
     "persona.wardrobe.get": "character.wardrobe.get",
     "persona.wardrobe.update": "character.wardrobe.update",
+    "persona.alternatives.get": "character.alternatives.get",
+    "persona.alternatives.update": "character.alternatives.update",
     "character.unlinklorebook": "lorebook.unlinkcharacter",
     "theme.set": "theme.setactive",
     "theme.activate": "theme.setactive",
@@ -1359,6 +1368,8 @@ const CHARACTER_ACTIONS = [
   "onboarding.update",
   "wardrobe.get",
   "wardrobe.update",
+  "alternatives.get",
+  "alternatives.update",
   "moveToFolder",
 ] as const;
 const PERSONA_ACTIONS = ["list", "active", "get", "search", "create", "update"] as const;
@@ -2024,6 +2035,21 @@ function cardPatchNotices(patch: Row, existing: Row): string[] {
     }
   }
   if (extensions?.wardrobe !== undefined) notices.push(...wardrobePatchNotices(extensions.wardrobe, existing));
+  const storedExtensions = isRecord(existing.extensions) ? (existing.extensions as Row) : {};
+  if (
+    extensions?.cardFieldAlternatives !== undefined &&
+    stableJson(extensions.cardFieldAlternatives) === stableJson(storedExtensions.cardFieldAlternatives)
+  ) {
+    // An echo of the stored list changes nothing, so it can't block the rest of the edit (even a list already broken).
+    // Key order doesn't count: a model may resend the list with its keys rearranged.
+    delete extensions.cardFieldAlternatives;
+  }
+  if (extensions?.cardFieldAlternatives !== undefined) {
+    // Refused, not noticed: the app reads this list all or nothing, so a bad item would hide every alternative.
+    const sent = parseCardFieldAlternatives(extensions.cardFieldAlternatives, "Card");
+    const removed = removedAlternativesNotice(sent, existing);
+    if (removed) notices.push(removed);
+  }
   return notices;
 }
 
@@ -4092,6 +4118,8 @@ export class MariDbService {
         const comment = firstString(data, ["comment"]) ?? "";
         delete data.comment;
         const notices = cardPatchNotices(data, {});
+        const droppedPicks = isRecord(data.extensions) ? dropChatPicks(data.extensions) : null;
+        if (droppedPicks) notices.push(droppedPicks);
         const timestamp = now();
         const id = firstString(args, ["id", "characterId"]) ?? newId();
         const row: Row = {
@@ -4250,7 +4278,7 @@ export class MariDbService {
       }
       case "wardrobe.get": {
         const id = requiredString(args, ["id", "characterId", "personaId"], "character id");
-        const card = await this.wardrobeCard(id);
+        const card = await this.cardForExtensionOps(id);
         return {
           ok: true,
           mode: "read",
@@ -4261,51 +4289,49 @@ export class MariDbService {
       case "wardrobe.update": {
         // #10212: item-by-item edits, so one outfit's fix doesn't resend (and risk) every other item.
         const id = requiredString(args, ["id", "characterId", "personaId"], "character id");
-        const card = await this.wardrobeCard(id);
+        const card = await this.cardForExtensionOps(id);
         const { wardrobe, counts, notices } = buildWardrobeUpdate(card.data, args.itemOps);
-        const extensions = isRecord(card.data.extensions) ? card.data.extensions : {};
-        const name = typeof card.data.name === "string" ? card.data.name : "";
-        const nextData = { ...card.data, extensions: { ...extensions, wardrobe } };
-        const existing = card.row;
-        // A persona card is stored the way persona.update stores it; a character the way character.update does.
-        const row: Row = card.persona
-          ? {
-              id,
-              data: normalizePersonaCard({ ...nextData, name }),
-              comment: typeof existing.comment === "string" ? existing.comment : "",
-              avatarPath: existing.avatarPath ?? null,
-              spriteFolderPath: null,
-              library: "persona",
-              embedding: existing.embedding ?? null,
-              createdAt: existing.createdAt,
-              updatedAt: now(),
-            }
-          : {
-              id,
-              data: buildMinimalCharacterData(name, nextData, new Map()),
-              comment: typeof existing.comment === "string" ? existing.comment : "",
-              avatarPath: existing.avatarPath ?? null,
-              spriteFolderPath: existing.spriteFolderPath ?? null,
-              createdAt: existing.createdAt,
-              updatedAt: now(),
-            };
-        const result = await this.executeMutation(
-          {
-            kind: "replace",
-            table: "characters",
-            id,
-            row,
-            apply: firstBoolean(args, ["apply"]) === true,
-            cascade: false,
-            reason: firstString(args, ["reason"]) ?? null,
-            cwd: context.cwd,
-          },
-          context.command,
-          context.sessionId,
-        );
+        const result = await this.replaceCardExtension(id, card, { wardrobe }, args, context);
         return {
           ...withNotices(result, "characters", id, notices),
           output: { ...(isRecord(result.output) ? result.output : { message: result.output }), itemCounts: counts },
+        };
+      }
+      case "alternatives.get": {
+        const id = requiredString(args, ["id", "characterId", "personaId"], "character id");
+        const card = await this.cardForExtensionOps(id);
+        const chats = await createCharactersStorage(this.db).listCardFieldChats(id);
+        return {
+          ok: true,
+          mode: "read",
+          command: context.command,
+          output: { characterId: id, ...describeCardFieldAlternatives(card.data, chats, { persona: card.persona }) },
+        };
+      }
+      case "alternatives.update": {
+        // One alternative at a time: a whole-list rewrite drops the ones left out, and one bad item hides them all.
+        const id = requiredString(args, ["id", "characterId", "personaId"], "character id");
+        const card = await this.cardForExtensionOps(id);
+        const chats = await createCharactersStorage(this.db).listCardFieldChats(id);
+        const { alternatives, counts, notices } = buildCardFieldAlternativesUpdate(
+          card.data,
+          args.alternativeOps,
+          chats,
+          { persona: card.persona },
+        );
+        const result = await this.replaceCardExtension(
+          id,
+          card,
+          { cardFieldAlternatives: alternatives },
+          args,
+          context,
+        );
+        return {
+          ...withNotices(result, "characters", id, notices),
+          output: {
+            ...(isRecord(result.output) ? result.output : { message: result.output }),
+            alternativeCounts: counts,
+          },
         };
       }
       case "movetofolder": {
@@ -4428,6 +4454,8 @@ export class MariDbService {
         const comment = firstString(data, ["comment"]) ?? "";
         delete data.comment;
         const notices = cardPatchNotices(data, {});
+        const droppedPicks = isRecord(data.extensions) ? dropChatPicks(data.extensions) : null;
+        if (droppedPicks) notices.push(droppedPicks);
         const timestamp = now();
         const id = firstString(args, ["id", "personaId"]) ?? newId();
         const row: Row = {
@@ -11833,8 +11861,59 @@ export class MariDbService {
     return (await this.rawRows("characters")).filter((row) => row.library === "persona").map(personaCardRow);
   }
 
-  /** A card for character.wardrobe.*: a persona read as persona.get reads it, else a character row (#10212). */
-  private async wardrobeCard(id: string): Promise<{ row: Row; data: Row; persona: boolean }> {
+  /**
+   * Saves new values for some of a card's extensions, as character.update or persona.update would store the card.
+   * Used by the item-by-item actions (wardrobe, alternatives), which build the whole extension value themselves.
+   */
+  private async replaceCardExtension(
+    id: string,
+    card: { row: Row; data: Row; persona: boolean },
+    values: Row,
+    args: Row,
+    context: { command: string; sessionId: string; cwd?: string },
+  ): Promise<MariDbCommandResult> {
+    const extensions = isRecord(card.data.extensions) ? card.data.extensions : {};
+    const name = typeof card.data.name === "string" ? card.data.name : "";
+    const nextData = { ...card.data, extensions: { ...extensions, ...values } };
+    const existing = card.row;
+    const shared = {
+      id,
+      comment: typeof existing.comment === "string" ? existing.comment : "",
+      avatarPath: existing.avatarPath ?? null,
+      createdAt: existing.createdAt,
+      updatedAt: now(),
+    };
+    const row: Row = card.persona
+      ? {
+          ...shared,
+          data: normalizePersonaCard({ ...nextData, name }),
+          spriteFolderPath: null,
+          library: "persona",
+          embedding: existing.embedding ?? null,
+        }
+      : {
+          ...shared,
+          data: buildMinimalCharacterData(name, nextData, new Map()),
+          spriteFolderPath: existing.spriteFolderPath ?? null,
+        };
+    return this.executeMutation(
+      {
+        kind: "replace",
+        table: "characters",
+        id,
+        row,
+        apply: firstBoolean(args, ["apply"]) === true,
+        cascade: false,
+        reason: firstString(args, ["reason"]) ?? null,
+        cwd: context.cwd,
+      },
+      context.command,
+      context.sessionId,
+    );
+  }
+
+  /** A card for the item-by-item actions: a persona read as persona.get reads it, else a character row (#10212). */
+  private async cardForExtensionOps(id: string): Promise<{ row: Row; data: Row; persona: boolean }> {
     const persona = await this.personaRawById(id);
     if (persona) {
       const stored = storedPersonaRow(persona);

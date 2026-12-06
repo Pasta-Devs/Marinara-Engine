@@ -19,9 +19,15 @@ await withHandbook("builtin-characters", async ({ commands, mari, run }) => {
   );
   // #10212: then two Wardrobe edits, and nothing else.
   assert.deepEqual(
-    commands.slice(3).map((command) => command.action),
+    commands.slice(3, 5).map((command) => command.action),
     ["character.wardrobe.update", "character.wardrobe.update"],
     "the example ends with the two wardrobe edits",
+  );
+  // #10338: after them, one Card Field Alternative, and nothing else.
+  assert.deepEqual(
+    commands.slice(5).map((command) => command.action),
+    ["character.alternatives.update"],
+    "the example ends with one alternative edit",
   );
   assert.equal(commands[2]!.field, undefined, "character.get has no field selector");
   assert.equal(commands[0]!.apply, undefined, "the create relies on creates writing by default");
@@ -73,6 +79,16 @@ await withHandbook("builtin-characters", async ({ commands, mari, run }) => {
   assert.equal(afterUpdate[1]!.description, "wool skirt, green knit shawl", "the named outfit changed");
   assert.equal(afterUpdate[1]!.prose, afterAdd[1]!.prose, "its other fields stayed");
   assert.deepEqual(afterUpdate[0], afterAdd[0], "the other outfit is untouched");
+
+  // The alternative lands where the editor reads it, with an id and no chats yet.
+  const alternative = await run(5);
+  assert.equal(alternative.ok, true, `the alternative add failed: ${String(alternative.error ?? "")}`);
+  const alternatives = (await readCard()).data?.extensions?.cardFieldAlternatives as Array<Record<string, unknown>>;
+  assert.equal(alternatives.length, 1);
+  assert.equal(alternatives[0]!.label, "Storm watch");
+  assert.equal(alternatives[0]!.field, "appearance");
+  assert.deepEqual(alternatives[0]!.chatIds, []);
+  assert.ok(alternatives[0]!.id, "the alternative got an id");
 
   // Fixture, not an example line: null is not a clear — it is dropped before the patch is built.
   const probe = (await mari.executeAction({

@@ -579,6 +579,8 @@ export const PROFESSOR_MARI_APP_DATA_ACTIONS = [
   "character.onboarding.update",
   "character.wardrobe.get",
   "character.wardrobe.update",
+  "character.alternatives.get",
+  "character.alternatives.update",
   "character.rulesetSheet.get",
   "character.rulesetSheet.update",
   "character.mrpg.get",
@@ -592,6 +594,8 @@ export const PROFESSOR_MARI_APP_DATA_ACTIONS = [
   "persona.update",
   "persona.wardrobe.get",
   "persona.wardrobe.update",
+  "persona.alternatives.get",
+  "persona.alternatives.update",
   "persona.rulesetSheet.get",
   "persona.rulesetSheet.update",
   "persona.mrpg.get",
@@ -925,6 +929,11 @@ export const WORKSPACE_TOOL_DEFINITIONS: WorkspaceToolDefinition[] = [
           type: "object",
           description:
             "For character.wardrobe.update: change single Wardrobe items without resending the rest. add (whole items; id is made from the name when left out), update (partial items matched by id, else by name; omitted fields stay, null clears one, a sent tags/triggerTags/images list replaces that list), remove (ids or names), after (id or name to insert the add batch after; add appends by default). default: true on one outfit takes it off the others. Items you don't name stay exactly as stored. Read builtin-characters.",
+        },
+        alternativeOps: {
+          type: "object",
+          description:
+            "For character.alternatives.update: change single Card Field Alternatives without resending the rest. add (field, value, optional label and chatIds; an id is made), update (partial alternatives matched by id, else by label; omitted keys stay, null clears label or the image keys), remove (ids or labels). A sent chatIds replaces that alternative's chats and takes them off the same field's other alternatives; only chats from character.alternatives.get are accepted. Read builtin-characters.",
         },
         onboarding: {
           type: "object",
