@@ -8,7 +8,7 @@
 // ──────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import {
-  ChevronDown,
+  Briefcase,
   ChevronLeft,
   ChevronRight,
   ChevronsDownUp,
@@ -78,7 +78,7 @@ import {
   useReorderConnectionFolders,
   useReorderConnections,
 } from "../../hooks/use-connection-folders";
-import { ConnectionRow, ROW_BUTTON, type ConnectionRowData } from "../connections/ConnectionRow";
+import { ConnectionRow, type ConnectionRowData } from "../connections/ConnectionRow";
 import { ModelRow, mediaService } from "../connections/ModelRow";
 import {
   ConnectionGroup,
@@ -91,8 +91,8 @@ import {
 } from "../connections/ConnectionGroup";
 import { SearchInput } from "../ui/SearchInput";
 import { ServiceRow } from "../connections/ServiceRow";
-import { ConnectionHeading, ConnectionHeadingMeta } from "../connections/ConnectionHeading";
-import { ConnectionJobsPage, ConnectionJobsSummary } from "../connections/ConnectionDefaults";
+import { ConnectionHeading } from "../connections/ConnectionHeading";
+import { ConnectionJobsPage, useJobsHasAttention } from "../connections/ConnectionDefaults";
 import { ConnectionFolderGroup, useFolderChooser } from "../connections/ConnectionFolderGroup";
 import { DeviceDetail, SMALL_ACTION, useDeviceEngines, useLocalModelUsedBy } from "../connections/DeviceDetail";
 import { ProviderIcon } from "../connections/ProviderIcon";
@@ -101,10 +101,11 @@ import { openAddConnection } from "../../lib/add-connection";
 import { newLocalServers } from "../../lib/local-servers";
 import { useChatModelPick } from "../connections/ConnectionSwitcherBody";
 import { PanelSection } from "../ui/PanelSection";
+import { SegmentedButtons } from "../ui/LibraryToolbar";
 import { ContextMenu } from "../ui/ContextMenu";
 import { PictureMenu } from "../connections/PictureMenu";
 import { MoveConnectionDialog } from "../connections/MoveConnectionDialog";
-import type { ConnectionPanelSort } from "../../stores/ui.store";
+import type { ConnectionPanelSort, ConnectionsPanelTab } from "../../stores/ui.store";
 
 type ConnectionGroupData = {
   account: ComponentProps<typeof ConnectionGroup>["account"];
@@ -130,8 +131,6 @@ const FIRST_RUN_TAGS: Partial<Record<ServiceId, string>> = {
   openrouter: "connections.add.tag.free",
   local_model: "connections.add.tag.offline",
 };
-/** The fold id the On this device card keeps among the folded Connections. */
-const DEVICE_FOLD_ID = "device";
 
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]";
@@ -219,6 +218,8 @@ export function ConnectionsPanel() {
   const chooseFolder = useFolderChooser();
   const sort = useUIStore((s) => s.connectionPanelSort);
   const setSort = useUIStore((s) => s.setConnectionPanelSort);
+  const activeTab = useUIStore((s) => s.connectionsPanelTab);
+  const setActiveTab = useUIStore((s) => s.setConnectionsPanelTab);
   const reorderFolders = useReorderConnectionFolders();
   const reorderConnections = useReorderConnections();
   const testFailures = useUIStore((s) => s.connectionTestFailures);
@@ -528,12 +529,12 @@ export function ConnectionsPanel() {
 
   const validKey = (key: string | null) => {
     if (!key) return false;
-    if (key === "jobs") return !isLoading && !loadFailed;
-    if (key === "other") return grouped.standalone.length > 0;
+    if (key === "other") return activeTab === "accounts" && grouped.standalone.length > 0;
     // Text to speech stays open while it is on: its page saves the Base URL as it is typed, and a half-typed
     // address can read as a cloud voice for a moment, which takes its row off On this device (#8921).
-    if (key === "device:tts" && deviceSetup.tts.setUp) return true;
-    if (key.startsWith("device:")) return engines.some((engine) => `device:${engine.item}` === key);
+    if (key === "device:tts" && activeTab === "builtin" && deviceSetup.tts.setUp) return true;
+    if (key.startsWith("device:"))
+      return activeTab === "builtin" && engines.some((engine) => `device:${engine.item}` === key);
     return false;
   };
   const current = validKey(selected) ? selected : null;
@@ -545,6 +546,13 @@ export function ConnectionsPanel() {
     },
     [wide],
   );
+  const switchTab = useCallback(
+    (tab: ConnectionsPanelTab) => {
+      if (tab !== activeTab) setSelected(null);
+      setActiveTab(tab);
+    },
+    [activeTab, setActiveTab],
+  );
   // A button elsewhere (Memories, Jobs) asked for one of this panel's pages. "#Name" after the key scrolls to
   // that part of the page (data-component="Name"), such as the embedding model further down the built-in model page.
   const requestedPage = useUIStore((s) => s.connectionsPanelPage);
@@ -555,7 +563,18 @@ export function ConnectionsPanel() {
     if (!requestedPage) return;
     stopPageScrollRef.current?.();
     const [key, part] = requestedPage.split("#");
-    select(key ?? null);
+    if (key === "jobs") {
+      setActiveTab("jobs");
+      select(null);
+    } else if (key?.startsWith("device:")) {
+      setActiveTab("builtin");
+      select(key);
+    } else if (key === "other") {
+      setActiveTab("accounts");
+      select("other");
+    } else {
+      select(key ?? null);
+    }
     useUIStore.getState().clearConnectionsPanelPage();
     if (!part) return;
     // The page can still be loading and growing, so keep it in view until it stops moving (or about 8 s pass),
@@ -767,75 +786,33 @@ export function ConnectionsPanel() {
   );
 
   // An engine without its page yet (its state still loading) opens its set-up screen instead.
-  const openDevice = (item: DeviceItem) => select(`device:${item}`);
-  const jobsSummary = !isLoading && !loadFailed && (
-    <ConnectionJobsSummary
-      key="jobs"
-      connectionsList={connectionsList}
-      onOpenJobs={() => select("jobs")}
-      onOpenDevice={openDevice}
-      current={wide && current === "jobs"}
-    />
-  );
-  // On this device: one card like a Connection's, its engines as rows, a Local Model's jobs as role badges.
-  const deviceOpen = !collapsedConnections.includes(DEVICE_FOLD_ID);
+  const openDevice = (item: DeviceItem) => {
+    setActiveTab("builtin");
+    select(`device:${item}`);
+  };
+  const jobsHasAttention = useJobsHasAttention(connectionsList);
   const deviceTitle = t("connections.accounts.section.device");
-  const deviceEngines = visible.engines;
-  // Found servers need nothing yet; hidden while a search or the needs-attention filter narrows the list, or before both lists load.
+  // Found servers need nothing yet; hidden before both lists load so existing connections aren't duplicated.
   const servers =
-    query || needsAttention || !accountsQuery.isSuccess || !connectionsQuery.isSuccess
+    !accountsQuery.isSuccess || !connectionsQuery.isSuccess
       ? []
       : newLocalServers(localServers ?? [], [
           ...(accounts ?? []),
           ...((connections as ConnectionRowData[] | undefined) ?? []),
         ]);
-  const [onlyEngine] = deviceEngines;
-  const deviceGroup = deviceEngines.length + servers.length > 0 && (
-    <div
-      role="group"
-      aria-label={deviceTitle}
-      data-connection-device-card
-      className="mari-connection-group flex min-w-0 flex-col"
-    >
-      <div className="mari-connection-card-head flex min-w-0 items-center rounded-lg">
-        <button
-          type="button"
-          onClick={() => toggleConnectionCollapsed(DEVICE_FOLD_ID)}
-          aria-expanded={deviceOpen}
-          aria-controls="connection-device-engines"
-          className={cn("flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg py-1 pe-1 text-left", FOCUS)}
-        >
-          <span aria-hidden className="mari-provider-icon flex shrink-0 items-center justify-center">
-            <HardDrive size="1.125rem" />
-          </span>
-          <ConnectionHeading title={deviceTitle}>
-            <ConnectionHeadingMeta>
-              {(deviceEngines.length === 1
-                ? [onlyEngine.name, onlyEngine.state]
-                : deviceEngines.map((engine) => engine.name)
-              ).join(" · ")}
-            </ConnectionHeadingMeta>
-          </ConnectionHeading>
-        </button>
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-hidden
-          onClick={() => toggleConnectionCollapsed(DEVICE_FOLD_ID)}
-          className={ROW_BUTTON}
-        >
-          <ChevronDown
-            size="0.875rem"
-            className={cn(
-              "text-[var(--muted-foreground)] transition-transform motion-reduce:transition-none",
-              !deviceOpen && "-rotate-90",
-            )}
-          />
-        </button>
-      </div>
-      {deviceOpen && (
+  const builtinList = (
+    <div className="flex flex-col gap-2">
+      <div
+        role="group"
+        aria-label={deviceTitle}
+        data-connection-device-card
+        className="mari-connection-group flex min-w-0 flex-col gap-2"
+      >
+        <div className="px-1.5 pt-0.5">
+          <ConnectionHeading title={deviceTitle} />
+        </div>
         <div id="connection-device-engines" className="mari-connection-model-well min-w-0">
-          {deviceEngines.map((engine) => {
+          {engines.map((engine) => {
             const key = `device:${engine.item}`;
             return (
               <div key={key} className="mari-connection-model-slot min-w-0">
@@ -893,7 +870,7 @@ export function ConnectionsPanel() {
             </div>
           ))}
         </div>
-      )}
+      </div>
     </div>
   );
 
@@ -902,7 +879,6 @@ export function ConnectionsPanel() {
   const foldIds = byFolder ? folderGroups.map((group) => group.key) : grouped.all.map((group) => group.account.id);
   const nothingShown =
     (!!query || needsAttention) &&
-    visible.engines.length === 0 &&
     (byFolder ? folderGroups.length === 0 : visible.groups.length === 0 && visible.standalone.length === 0);
   // The attention filter is offered only while it has something to show, or while it is on.
   const anyNotReady = grouped.all.some((group) => !accountReady(group.account, testFailures));
@@ -991,12 +967,9 @@ export function ConnectionsPanel() {
               </button>
             </div>
           </section>
-          {jobsSummary}
         </>
       ) : (
         <>
-          {jobsSummary}
-          {deviceGroup}
           <p
             className={nothingShown ? "px-2 py-6 text-center text-xs text-[var(--muted-foreground)]" : "sr-only"}
             role="status"
@@ -1091,9 +1064,7 @@ export function ConnectionsPanel() {
   );
 
   let detail: ReactNode = null;
-  if (current === "jobs") {
-    detail = <ConnectionJobsPage connectionsList={connectionsList} onOpenDevice={openDevice} />;
-  } else if (current?.startsWith("device:")) {
+  if (current?.startsWith("device:")) {
     detail = <DeviceDetail key={current} item={current.slice("device:".length) as DeviceItem} />;
   } else if (current === "other") {
     detail = (
@@ -1245,12 +1216,47 @@ export function ConnectionsPanel() {
   };
   useBackDismiss(panelShowing && !wide && !!current && !!detail, showList);
 
+  const tabsBar = (
+    <SegmentedButtons
+      groupLabel={t("connections.tabs.groupLabel")}
+      dataComponent="ConnectionsTabs"
+      buttons={[
+        {
+          label: t("connections.tabs.accounts"),
+          icon: Link,
+          pressed: activeTab === "accounts",
+          onClick: () => switchTab("accounts"),
+        },
+        {
+          label: t("connections.tabs.jobs"),
+          title: jobsHasAttention ? t("connections.tabs.jobsAttention") : t("connections.tabs.jobs"),
+          icon: Briefcase,
+          pressed: activeTab === "jobs",
+          attention: jobsHasAttention,
+          onClick: () => switchTab("jobs"),
+        },
+        {
+          label: t("connections.tabs.builtin"),
+          icon: HardDrive,
+          pressed: activeTab === "builtin",
+          onClick: () => switchTab("builtin"),
+        },
+      ]}
+    />
+  );
+
+  const activeList = activeTab === "builtin" ? builtinList : list;
+  const activeHeader = activeTab === "accounts" ? header : null;
+  const backLabel = activeTab === "builtin" ? t("connections.tabs.builtin") : t("connections.list.back");
+
   const body =
-    wide && detail ? (
+    activeTab === "jobs" ? (
+      <ConnectionJobsPage connectionsList={connectionsList} onOpenDevice={openDevice} />
+    ) : wide && detail ? (
       <>
-        {header}
+        {activeHeader}
         <div className="flex min-h-0 gap-3">
-          <div className="w-80 shrink-0">{list}</div>
+          <div className="w-80 shrink-0">{activeList}</div>
           <div className="min-w-0 flex-1 border-l border-[var(--border)]/50 pl-3">{detail}</div>
         </div>
       </>
@@ -1269,15 +1275,15 @@ export function ConnectionsPanel() {
             )}
           >
             <ChevronLeft size="0.875rem" />
-            {t("connections.list.back")}
+            {backLabel}
           </button>
         </div>
         {detail}
       </>
     ) : (
       <>
-        {header}
-        {list}
+        {activeHeader}
+        {activeList}
       </>
     );
 
@@ -1289,6 +1295,7 @@ export function ConnectionsPanel() {
       // How many Models the list holds once loaded: the search box shows from 8 (tests read it).
       data-connections-models={isLoading ? undefined : connectionsList.length}
     >
+      {tabsBar}
       {body}
       {chooseFolder.dialog}
       {pictureMenu && (

@@ -101,6 +101,7 @@ export const CHARACTER_LIBRARY_SORT_OPTIONS = [
   "tokens-asc",
 ] as const;
 export type CharacterLibrarySort = (typeof CHARACTER_LIBRARY_SORT_OPTIONS)[number];
+export type ConnectionsPanelTab = "accounts" | "jobs" | "builtin";
 export type CardLibraryKind = "characters" | "personas" | "lorebooks";
 export type BotBrowserKind = "cards" | "lorebooks";
 /** A Card Browser card to open: `source` is the provider id ("chub"), `id` its card id there, `name` for a search. */
@@ -1384,6 +1385,8 @@ export interface UIState {
   showCostBadges: boolean;
   /** The Connections list and quick picker group Models by Connection or by the user's folders. */
   connectionsGroupBy: "connection" | "folder";
+  connectionsPanelTab: ConnectionsPanelTab;
+  setConnectionsPanelTab: (tab: ConnectionsPanelTab) => void;
   connectionPanelSort: ConnectionPanelSort;
   setConnectionPanelSort: (sort: ConnectionPanelSort) => void;
   /** The Chat Settings "drag to place it" tip was dismissed on this device. */
@@ -2225,6 +2228,7 @@ export function pickSyncedSettings(state: UIState) {
     connectionsCollapsed: state.connectionsCollapsed,
     showCostBadges: state.showCostBadges,
     connectionsGroupBy: state.connectionsGroupBy,
+    connectionsPanelTab: state.connectionsPanelTab,
     connectionPanelSort: state.connectionPanelSort,
     chatSettingsMoveTipDismissed: state.chatSettingsMoveTipDismissed,
     chatWindowIntroDismissed: state.chatWindowIntroDismissed,
@@ -2786,6 +2790,7 @@ export function pickPersistedUIState(current: UIState) {
     recentModelPicks: state.recentModelPicks,
     showCostBadges: state.showCostBadges,
     connectionsGroupBy: state.connectionsGroupBy,
+    connectionsPanelTab: state.connectionsPanelTab,
     connectionPanelSort: state.connectionPanelSort,
     chatSettingsMoveTipDismissed: state.chatSettingsMoveTipDismissed,
     chatWindowIntroDismissed: state.chatWindowIntroDismissed,
@@ -3173,6 +3178,7 @@ export const useUIStore = create<UIState>()(
         recentModelPicks: [],
         showCostBadges: true,
         connectionsGroupBy: "connection",
+        connectionsPanelTab: "accounts" as ConnectionsPanelTab,
         connectionPanelSort: "name-asc",
         chatSettingsMoveTipDismissed: false,
         chatWindowIntroDismissed: false,
@@ -4303,6 +4309,8 @@ export const useUIStore = create<UIState>()(
           set((state) => ({ recentModelPicks: addRecentModelPick(state.recentModelPicks, pick) })),
         setShowCostBadges: (v) => set({ showCostBadges: v }),
         setConnectionsGroupBy: (v) => set({ connectionsGroupBy: v }),
+        setConnectionsPanelTab: (tab) =>
+          set({ connectionsPanelTab: tab === "jobs" || tab === "builtin" ? tab : "accounts" }),
         setConnectionPanelSort: (sort) =>
           set({ connectionPanelSort: sort === "custom" ? sort : normalizeBasicPanelSort(sort) }),
         dismissChatSettingsMoveTip: () => set({ chatSettingsMoveTipDismissed: true }),
@@ -4856,6 +4864,10 @@ export const useUIStore = create<UIState>()(
           persisted.connectionPanelSort === "custom"
             ? "custom"
             : normalizeBasicPanelSort(persisted.connectionPanelSort);
+        persisted.connectionsPanelTab =
+          persisted.connectionsPanelTab === "jobs" || persisted.connectionsPanelTab === "builtin"
+            ? persisted.connectionsPanelTab
+            : "accounts";
         normalizePersistedMainSurface(persisted);
         if (Array.isArray(persisted.recentUserActivities)) {
           persisted.recentUserActivities = persisted.recentUserActivities
