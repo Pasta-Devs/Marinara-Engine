@@ -210,7 +210,8 @@ export interface AssemblerInput {
   sendOtherPublicFaces?: boolean;
   /**
    * #10335: without an Others' Public Faces marker, also leave the slot in the default place, right after the first
-   * system message. Peek's live preview merges messages here, before it can add the block, so the slot keeps its spot.
+   * system message, when the prompt has one before depth sections go in. Peek's live preview merges messages here,
+   * before it can add the block, so the slot keeps its spot.
    */
   otherPublicFacesDefaultSlot?: boolean;
   /** Whether agents are enabled for this chat */
@@ -994,8 +995,15 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     messages.splice(historyIndex >= 0 ? historyIndex : messages.length, 0, ...fallbackMessages);
   }
 
-  if (input.sendOtherPublicFaces && input.otherPublicFacesDefaultSlot && !placedSlots.has(otherPublicFacesSlot)) {
-    const firstSystem = messages.findIndex((message) => message.role === "system");
+  // Only after an existing system message: without one, the first may be a depth section added in Phase 5, so the
+  // caller places the block after assembly instead.
+  const firstSystem = messages.findIndex((message) => message.role === "system");
+  if (
+    input.sendOtherPublicFaces &&
+    input.otherPublicFacesDefaultSlot &&
+    !placedSlots.has(otherPublicFacesSlot) &&
+    firstSystem >= 0
+  ) {
     messages.splice(firstSystem + 1, 0, { role: "system", content: otherPublicFacesSlot.token, contextKind: "prompt" });
   }
 

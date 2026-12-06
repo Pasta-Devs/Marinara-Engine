@@ -414,7 +414,21 @@ try {
   defaultPlace((await peek()).messages, "Peek");
   await presets.update(preset.id, { parameters: { maxTokens: 256, maxContext: 32768, singleUserMessage: true } });
   defaultPlace((await peek()).messages, "Peek with Single User Message");
-  await presets.update(preset.id, { parameters: { maxTokens: 256, maxContext: 32768 } });
+  await presets.update(preset.id, { parameters: { maxTokens: 256, maxContext: 32768, singleUserMessage: false } });
+  // With no system section but one placed at a depth in the history, the block follows that one, in Peek too.
+  const rules = (await presets.listSections(preset.id)).find((section) => section.identifier === "rules");
+  assert(rules);
+  await presets.updateSection(rules.id, { role: "user" });
+  await presets.updateSection(scene.id, { injectionPosition: "depth", injectionDepth: 0 });
+  for (const [label, messages] of [
+    ["a reply", (await generate(maukie.id))[0]!],
+    ["Peek", (await peek()).messages],
+  ] as const) {
+    const text = JSON.stringify(messages);
+    assert(text.indexOf(facesBlock) > text.indexOf("SCENE_RULE"), `${label}: after a depth system section`);
+    assert(noSlot(messages), `${label}: no placeholder`);
+  }
+  await presets.updateSection(rules.id, { role: "system" });
   await presets.removeSection(scene.id);
   await presets.updateSection(facesMarker.id, { enabled: true });
   // A duplicated marker: only the first one places the block, and the second sends nothing.
