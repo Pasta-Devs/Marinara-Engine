@@ -561,8 +561,6 @@ export function ConnectionEditor({
   const [localMaxContext, setLocalMaxContext] = useState(128000);
   // Where the size came from ("user", "server", "catalog" or "" when not recorded); typing it makes it the user's.
   const [localMaxContextSource, setLocalMaxContextSource] = useState("");
-  // A blur without typing must not claim a server- or catalog-sourced size as the user's.
-  const maxContextTypedRef = useRef(false);
   const [localMaxParallelJobs, setLocalMaxParallelJobs] = useState(DEFAULT_MAX_PARALLEL_JOBS);
   const [localMaxRequestsPerMinute, setLocalMaxRequestsPerMinute] = useState<number | null>(null);
   const [localEnableCaching, setLocalEnableCaching] = useState(false);
@@ -4054,15 +4052,10 @@ export function ConnectionEditor({
                   value={localMaxContext}
                   min={1}
                   selectOnFocus
-                  onDraftEdit={() => {
-                    maxContextTypedRef.current = true;
-                  }}
-                  onCommit={(nextValue) => {
+                  onCommit={(nextValue, typed) => {
                     setLocalMaxContext(nextValue);
-                    if (maxContextTypedRef.current) {
-                      maxContextTypedRef.current = false;
-                      setLocalMaxContextSource("user");
-                    }
+                    // A blur without typing must not claim a server- or catalog-sourced size as the user's.
+                    if (typed) setLocalMaxContextSource("user");
                     markDirty();
                   }}
                   className="mari-chrome-field h-11 w-40 px-3 text-xs md:h-9"

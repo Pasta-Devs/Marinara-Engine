@@ -13,14 +13,13 @@ interface DraftNumberInputOptions {
   placeholder?: string;
   title?: string;
   id?: string;
-  /** Called on every keystroke, so a caller can tell a typed value from a focus that only passed through. */
-  onDraftEdit?: () => void;
 }
 
 type DraftNumberInputProps = DraftNumberInputOptions &
+  // `typed` is true when the user changed the draft since the last commit, false when a focus only passed through.
   (
-    | { allowEmpty: true; value: number | null; onCommit: (value: number | null) => void }
-    | { allowEmpty?: false; value: number; onCommit: (value: number) => void }
+    | { allowEmpty: true; value: number | null; onCommit: (value: number | null, typed: boolean) => void }
+    | { allowEmpty?: false; value: number; onCommit: (value: number, typed: boolean) => void }
   );
 
 export function DraftNumberInput({
@@ -39,10 +38,11 @@ export function DraftNumberInput({
   placeholder,
   title,
   id,
-  onDraftEdit,
 }: DraftNumberInputProps) {
   const [draft, setDraft] = useState(value === null ? "" : String(value));
   const focusedRef = useRef(false);
+  // Whether the user changed the draft since the last commit or abandoned draft.
+  const typedRef = useRef(false);
 
   useLayoutEffect(() => {
     // While the user is editing, the draft belongs to them: a value-prop
@@ -76,8 +76,10 @@ export function DraftNumberInput({
   };
 
   const commit = () => {
+    const typed = typedRef.current;
+    typedRef.current = false;
     if (allowEmpty && !draft.trim()) {
-      onCommit(null);
+      onCommit(null, typed);
       setDraft("");
       return;
     }
@@ -85,7 +87,7 @@ export function DraftNumberInput({
 
     if (parsed !== null) {
       const next = clampValue(parsed);
-      onCommit(next);
+      onCommit(next, typed);
       setDraft(String(next));
       return;
     }
@@ -113,6 +115,7 @@ export function DraftNumberInput({
     // rather than flashing back to the not-yet-echoed prop.
     if (!disabled || !focusedRef.current) return;
     focusedRef.current = false;
+    typedRef.current = false;
     setDraft(value === null ? "" : String(value));
   }, [disabled, value]);
 
@@ -147,10 +150,10 @@ export function DraftNumberInput({
       onChange={(e) => {
         const nextDraft = e.target.value;
         setDraft(nextDraft);
-        onDraftEdit?.();
+        typedRef.current = true;
         if (commitOnValidChange) {
           const parsed = parseDraft(nextDraft);
-          if (parsed !== null) onCommit(clampValue(parsed));
+          if (parsed !== null) onCommit(clampValue(parsed), true);
         }
       }}
       onBlur={() => {
