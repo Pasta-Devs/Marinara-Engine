@@ -2460,6 +2460,53 @@ export function selectOneSidebarOpen(state: Pick<UIState, "sidebarOpen" | "sideb
   return state.rightPanelOpen || selectSidebarShown(state);
 }
 
+/**
+ * Whether the Home surface (Home page or an open Home browser experience) is visible and uncovered.
+ * Shared by TopBar and HomeBrowserHub so the compact header host and its app menu stay in lockstep.
+ */
+export function selectIsHomeSurfaceVisible(
+  state: Pick<
+    UIState,
+    | "sidebarOpen"
+    | "sidebarHiddenForFight"
+    | "rightPanelOpen"
+    | "characterDetailId"
+    | "lorebookDetailId"
+    | "presetDetailId"
+    | "profileDetailId"
+    | "connectionDetailId"
+    | "agentDetailId"
+    | "toolDetailId"
+    | "personaDetailId"
+    | "regexDetailId"
+    | "botBrowserOpen"
+    | "gameAssetsBrowserOpen"
+    | "characterLibraryOpen"
+    | "agentCatalogOpen"
+  >,
+  activeChatId: string | null,
+  mobileOverlayMode: boolean,
+): boolean {
+  const isMobileOverlayActive = mobileOverlayMode && (selectSidebarShown(state) || state.rightPanelOpen);
+  return (
+    !activeChatId &&
+    !isMobileOverlayActive &&
+    !state.characterDetailId &&
+    !state.lorebookDetailId &&
+    !state.presetDetailId &&
+    !state.profileDetailId &&
+    !state.connectionDetailId &&
+    !state.agentDetailId &&
+    !state.toolDetailId &&
+    !state.personaDetailId &&
+    !state.regexDetailId &&
+    !state.botBrowserOpen &&
+    !state.gameAssetsBrowserOpen &&
+    !state.characterLibraryOpen &&
+    !state.agentCatalogOpen
+  );
+}
+
 /** The one sidebar's width: both stored widths are kept equal, the panel's first as it always was. */
 export function selectSharedSidebarWidth(state: Pick<UIState, "sidebarWidth" | "rightPanelWidth">) {
   return Math.max(

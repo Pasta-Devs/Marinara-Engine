@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { HOME_CHAT_MODE_ACCENTS } from "../../../packages/client/src/lib/home-chat-mode-style.js";
 import { fitHomeTabs } from "../../../packages/client/src/lib/home-tab-overflow.js";
+import { selectIsHomeSurfaceVisible } from "../../../packages/client/src/stores/ui.store.js";
 
 const tabs = [
   { id: "a", width: 100 },
@@ -35,6 +36,50 @@ assert.match(recentChatsSource, /data-narrow-desktop-limit="4"/u);
 assert.match(recentChatsSource, /md:auto-rows-fr md:grid-rows-none/u);
 assert.match(recentChatsSource, /index === 3 && "hidden md:block"/u);
 assert.match(recentChatsSource, /index >= 4 && "hidden"/u);
+
+// Shared Home visibility helper keeps compact TopBar host and app menu popover in lockstep.
+{
+  const base = {
+    sidebarOpen: false,
+    sidebarHiddenForFight: false,
+    rightPanelOpen: false,
+    characterDetailId: null,
+    lorebookDetailId: null,
+    presetDetailId: null,
+    profileDetailId: null,
+    connectionDetailId: null,
+    agentDetailId: null,
+    toolDetailId: null,
+    personaDetailId: null,
+    regexDetailId: null,
+    botBrowserOpen: false,
+    gameAssetsBrowserOpen: false,
+    characterLibraryOpen: false,
+    agentCatalogOpen: false,
+  };
+  assert.equal(selectIsHomeSurfaceVisible(base, null, true), true, "Home is visible with no overlays or chat");
+  assert.equal(
+    selectIsHomeSurfaceVisible({ ...base, sidebarOpen: true }, null, true),
+    false,
+    "Opening mobile Chats sidebar hides Home controls",
+  );
+  assert.equal(
+    selectIsHomeSurfaceVisible({ ...base, sidebarOpen: true }, null, false),
+    true,
+    "Desktop sidebar keeps Home controls visible",
+  );
+  assert.equal(
+    selectIsHomeSurfaceVisible({ ...base, rightPanelOpen: true }, null, true),
+    false,
+    "Opening a mobile right panel hides Home controls",
+  );
+  assert.equal(selectIsHomeSurfaceVisible(base, "chat-1", false), false, "Active chat hides Home controls");
+  assert.equal(
+    selectIsHomeSurfaceVisible({ ...base, characterDetailId: "char-1" }, null, false),
+    false,
+    "Detail editor hides Home controls",
+  );
+}
 
 // Each chat mode keeps its accent colour on Home.
 {

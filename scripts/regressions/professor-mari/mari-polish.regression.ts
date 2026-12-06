@@ -200,8 +200,26 @@ assert.ok(browserHubFlat.includes('{mobileShell && mobileBookmarksOpen && active
 assert.doesNotMatch(browserHub, /BookmarksOnOtherTabs/u);
 assert.ok("home.browser.bookmarksCompact" in enJson);
 
-// Tab fitting, active destinations, Professor visibility and menu structure are exercised in
-// e2e/home-browser-tab-menu.e2e.ts for both the original and compact layouts. JSX source order is not DOM order.
+// Tabs that overflow fold into a three-dots menu instead of scrolling. Home has no tab (the top bar has it), the
+// open tab stays in the row, and in the legacy header the trigger follows the tablist (which may only contain tabs).
+const tabListStart = browserHubFlat.indexOf('data-component="HomeBrowserHub.TabList"');
+const legacyTabMenuTrigger = browserHubFlat.indexOf("{!compactAppHeader ? homeTabMenuTrigger : null}");
+assert.ok(browserHubFlat.includes('data-component="HomeBrowserHub.TabMenuTrigger"'), "the tab-menu trigger exists");
+assert.ok(tabListStart > 0 && legacyTabMenuTrigger > tabListStart, "the legacy folded-tab trigger follows the tablist");
+assert.ok(
+  browserHubFlat.includes(
+    "if (compactAppHeader ? compactVisibleIds && !compactVisibleIds.has(item.id) : tabsCollapsed && !tabActive) return null;",
+  ),
+  "the open package tab stays",
+);
+assert.ok(
+  browserHubFlat.includes('{!compactAppHeader && (!tabsCollapsed || activeTab === "professor") ? ('),
+  "Professor folds unless open",
+);
+assert.ok(
+  browserHubFlat.includes("{!compactAppHeader && tabsCollapsed && tabMenuOpen ? ("),
+  "the legacy menu only exists while folded",
+);
 assert.match(globalsCss, /\[data-component="HomeBrowserHub\.TabMenuTrigger"\]/u, "short landscape sizes the trigger");
 assert.ok("home.browser.tabMenu" in enJson);
 

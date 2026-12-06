@@ -87,7 +87,7 @@ import { executeStateNavigation } from "../../lib/state-navigation";
 import { requestProfessorMariOpen } from "../../lib/professor-mari-open";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { MarinaraWordmark } from "../ui/MarinaraWordmark";
-import { MOBILE_SHELL_MEDIA_QUERY, useUIStore } from "../../stores/ui.store";
+import { MOBILE_SHELL_MEDIA_QUERY, selectIsHomeSurfaceVisible, useUIStore } from "../../stores/ui.store";
 import { startSceneWithPromptPreferences } from "../../lib/scene-generation";
 import { useChatStore } from "../../stores/chat.store";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
@@ -904,12 +904,30 @@ function ShortcutIcon({ tone, children }: { tone: string; children: ReactNode })
 
 export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProps) {
   const compactAppHeader = useUIStore((s) => s.compactAppHeader);
+  const fontFamily = useUIStore((s) => s.fontFamily);
   const pinnedHomeTabIds = useUIStore((s) => s.pinnedHomeTabIds);
   const toggleHomeTabPin = useUIStore((s) => s.toggleHomeTabPin);
+  const activeChatId = useChatStore((s) => s.activeChatId);
   const [compactHeaderHost, setCompactHeaderHost] = useState<HTMLElement | null>(null);
-  useLayoutEffect(() => {
-    setCompactHeaderHost(compactAppHeader && pageActive ? document.getElementById("compact-home-tabs") : null);
-  }, [compactAppHeader, pageActive]);
+  const [fontMeasureEpoch, setFontMeasureEpoch] = useState(0);
+  const prevFontFamilyRef = useRef(fontFamily);
+  useEffect(() => {
+    if (prevFontFamilyRef.current === fontFamily) return;
+    prevFontFamilyRef.current = fontFamily;
+    let cancelled = false;
+    const bump = () => {
+      if (!cancelled) setFontMeasureEpoch((n) => n + 1);
+    };
+    // App applies --font-user in a parent useEffect (after child effects), so re-measure after the next frame
+    // and again once any newly selected webfont finishes loading.
+    const frame = window.requestAnimationFrame(bump);
+    const fontsReady = typeof document !== "undefined" ? document.fonts?.ready : undefined;
+    void fontsReady?.then(bump);
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(frame);
+    };
+  }, [fontFamily]);
   const {
     id: mariPackId,
     season: mariPackSeason,
@@ -1082,6 +1100,11 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   const activeBrowserPackageId = pageActive && browserPackages.some((item) => item.id === activeTab) ? activeTab : null;
   const activeBrowserPackageIdRef = useRef(activeBrowserPackageId);
   const browserFullscreen = activeBrowserPackageId !== null && fullscreenPackageId === activeBrowserPackageId;
+  const homeSurfaceVisible = useUIStore((s) => selectIsHomeSurfaceVisible(s, activeChatId, mobileShell));
+  const compactHomeControlsVisible = compactAppHeader && pageActive && homeSurfaceVisible && !browserFullscreen;
+  useLayoutEffect(() => {
+    setCompactHeaderHost(compactHomeControlsVisible ? document.getElementById("compact-home-tabs") : null);
+  }, [compactHomeControlsVisible]);
   // CapabilityElement delivers props in a child layout effect. Publish the committed identity
   // before that delivery, while leaving abandoned renders unable to change the request guard.
   useInsertionEffect(() => {
@@ -1356,6 +1379,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     pinnedHomeTabIds.join(","),
     mobileShell,
     activeTab,
+    fontFamily,
+    fontMeasureEpoch,
     t("home.browser.professorTab"),
     ...localizedBrowserPackages.map(
       ({ item, display }) => `${item.id}:${display.homeBrowserTab?.label ?? display.name}`,
@@ -1426,6 +1451,9 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     });
   }, [tabFitKey, compactAppHeader, compactHeaderHost, activeTab, pinnedHomeTabIds]);
   useEffect(() => setTabMenuOpen(false), [activeTab, compactAppHeader, browserFullscreen]);
+  useEffect(() => {
+    if (!homeSurfaceVisible || !pageActive) setTabMenuOpen(false);
+  }, [homeSurfaceVisible, pageActive]);
   useEffect(() => {
     if (!compactAppHeader || !tabMenuOpen) return;
     const frame = requestAnimationFrame(() => tabMenuRef.current?.querySelector<HTMLButtonElement>("button")?.focus());
@@ -2109,7 +2137,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
         {!compactAppHeader ? homeTabMenuTrigger : null}
         {compactAppHeader ? (
           <Popover
-            open={tabMenuOpen && showTabMenu && !browserFullscreen}
+            open={tabMenuOpen && showTabMenu && compactHomeControlsVisible}
             onClose={() => setTabMenuOpen(false)}
             anchorRef={tabMenuTriggerRef}
             align="start"
@@ -2156,7 +2184,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       className="mari-chrome-token-scope relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-[var(--marinara-app-background-color,var(--background))]"
       data-component="HomeBrowserHub"
     >
-      {compactHeaderHost && !browserFullscreen ? createPortal(homeTabRow, compactHeaderHost) : null}
+      {compactHeaderHost && compactHomeControlsVisible ? createPortal(homeTabRow, compactHeaderHost) : null}
       <div
         className={cn(
           "mari-home-page flex h-full min-h-0 w-full flex-col overflow-hidden bg-[var(--marinara-home-page-wash)]",

@@ -3870,7 +3870,7 @@ function AppearanceSettings({ group = "app" }: { group?: AppearanceGroup }) {
                 </div>
               </div>
               <ToggleSetting
-                anchorId="compact-app-header"
+                anchorId={getSettingsControlAnchorId("compact-app-header")}
                 label={localizeUi("settings.appearance.compactAppHeader")}
                 help={localizeUi("settings.appearance.compactAppHeaderHelp")}
                 checked={compactAppHeader}
