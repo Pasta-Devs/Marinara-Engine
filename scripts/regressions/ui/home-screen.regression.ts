@@ -4,6 +4,19 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { HOME_CHAT_MODE_ACCENTS } from "../../../packages/client/src/lib/home-chat-mode-style.js";
+import { fitHomeTabs } from "../../../packages/client/src/lib/home-tab-overflow.js";
+
+const tabs = [
+  { id: "a", width: 100 },
+  { id: "b", width: 110 },
+  { id: "c", width: 80 },
+];
+assert.deepEqual(fitHomeTabs(tabs, 400, 10, "home", []), ["a", "b", "c"], "All apps show when they fit");
+assert.deepEqual(fitHomeTabs(tabs, 215, 10, "home", []), ["a", "c"], "Overflow removes only what does not fit");
+assert.deepEqual(fitHomeTabs(tabs, 215, 10, "c", ["b"]), ["b", "c"], "Active and pinned apps take priority");
+assert.deepEqual(fitHomeTabs(tabs, 120, 10, "home", ["b"]), ["b"], "A pinned app gets the limited room first");
+assert.deepEqual(fitHomeTabs(tabs, 10, 10, "c", []), ["c"], "The active app remains available even in a tight row");
+assert.deepEqual(fitHomeTabs([], 0, 0, "home", ["uninstalled"]), [], "Stale pins do not add uninstalled apps");
 
 const homeBrowserHubSource = readFileSync(
   new URL("../../../packages/client/src/components/chat/HomeBrowserHub.tsx", import.meta.url),

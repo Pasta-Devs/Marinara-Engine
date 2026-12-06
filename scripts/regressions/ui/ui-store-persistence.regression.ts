@@ -17,6 +17,27 @@ Object.defineProperty(globalThis, "localStorage", {
   },
 });
 const { pickSyncedSettings, useUIStore } = await import("../../../packages/client/src/stores/ui.store.js");
+assert.equal(useUIStore.getState().compactAppHeader, false, "Compact navigation must be opt-in");
+useUIStore.getState().setCompactAppHeader(true);
+assert.equal(pickSyncedSettings(useUIStore.getState()).compactAppHeader, true);
+assert.equal(
+  useUIStore.persist.getOptions().partialize(useUIStore.getState()).compactAppHeader,
+  true,
+  "The compact header must survive a browser reload",
+);
+useUIStore.getState().resetAppearanceSettings();
+assert.equal(useUIStore.getState().compactAppHeader, false, "Reset appearance restores the two-row header");
+useUIStore.getState().toggleHomeTabPin("story-writer");
+assert.deepEqual(pickSyncedSettings(useUIStore.getState()).pinnedHomeTabIds, ["story-writer"]);
+assert.deepEqual(useUIStore.persist.getOptions().partialize(useUIStore.getState()).pinnedHomeTabIds, ["story-writer"]);
+useUIStore.getState().resetAppearanceSettings();
+assert.deepEqual(
+  useUIStore.getState().pinnedHomeTabIds,
+  ["story-writer"],
+  "Appearance reset preserves favorite destinations",
+);
+useUIStore.getState().toggleHomeTabPin("story-writer");
+assert.deepEqual(useUIStore.getState().pinnedHomeTabIds, [], "An app can be unpinned");
 const migrateUiSettings = useUIStore.persist.getOptions().migrate;
 assert.ok(migrateUiSettings, "The UI store must retain its persisted-state migration");
 const representativeTrackerSettings = {

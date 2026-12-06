@@ -46,6 +46,7 @@ import { SpotifyMiniPlayer } from "../spotify/SpotifyMiniPlayer";
 import { YouTubePlayer } from "../chat/YouTubePlayer";
 import { LocalMusicPlayer } from "../chat/LocalMusicPlayer";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
+import { useMariAppearancePack } from "../../hooks/use-mari-appearance-pack";
 import { usePullToOpenOmnibar } from "../../hooks/use-pull-to-open-omnibar";
 import { useMariEdgeGlow } from "../../hooks/use-mari-presence";
 import type { MariEdgeGlow } from "../../lib/mari-presence-seen";
@@ -136,6 +137,9 @@ const HOME_LONG_PRESS_MS = 550;
 
 export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boolean }) {
   const localize = useLocalizedUiText();
+  const { t } = useTranslation();
+  const { poses: mariPoses } = useMariAppearancePack();
+  const compactAppHeader = useUIStore((s) => s.compactAppHeader);
   const mariEdgeGlow = useMariEdgeGlow();
   const { contributions } = usePersonalExtensionContributions();
   const sidebarOpen = useUIStore(selectSidebarShown);
@@ -170,6 +174,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
   const botBrowserOpen = useUIStore((s) => s.botBrowserOpen);
   const gameAssetsBrowserOpen = useUIStore((s) => s.gameAssetsBrowserOpen);
   const characterLibraryOpen = useUIStore((s) => s.characterLibraryOpen);
+  const agentCatalogOpen = useUIStore((s) => s.agentCatalogOpen);
   const cardLibraryKind = useUIStore((s) => s.cardLibraryKind);
   const headerRef = useRef<HTMLElement | null>(null);
   const leftControlsRef = useRef<HTMLDivElement | null>(null);
@@ -208,8 +213,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
   };
   const isMobileOverlayActive = mobileTopbarNavigation && (sidebarOpen || rightPanelOpen);
   // Lit only on Home's own page: in an experience tab (Otome Hearth, another agent's), Home still takes you back.
-  const isHomeActive =
-    homeTab === "home" &&
+  const isHomeSurface =
     !activeChatId &&
     !isMobileOverlayActive &&
     !characterDetailId &&
@@ -223,7 +227,9 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     !regexDetailId &&
     !botBrowserOpen &&
     !gameAssetsBrowserOpen &&
-    !characterLibraryOpen;
+    !characterLibraryOpen &&
+    !agentCatalogOpen;
+  const isHomeActive = homeTab === "home" && isHomeSurface;
 
   const isTopbarHovered = (key: string) => hoveredTopbarKey === key;
   const phoneTopbar = usePhoneTopbar();
@@ -284,7 +290,11 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     [handleOmnibarClick],
   );
 
-  const pull = usePullToOpenOmnibar({ onPullStart: clearHomeLongPress, onOpen: handlePullOpen });
+  const pull = usePullToOpenOmnibar({
+    onPullStart: clearHomeLongPress,
+    onOpen: handlePullOpen,
+    nativeHeaderRef: compactAppHeader ? headerRef : undefined,
+  });
 
   const handleRightPanelClick = useCallback(
     (panel: Parameters<typeof toggleRightPanel>[0], event?: ReactMouseEvent<HTMLElement>) => {
@@ -514,6 +524,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
       onPointerCancel={clearHomeLongPress}
       onPointerLeave={clearHomeLongPress}
       aria-pressed={isHomeActive}
+      data-topbar-pull-control={compactAppHeader ? "" : undefined}
       data-topbar-hover-key="home"
       className={cn(
         TOPBAR_BUTTON_CLASS,
@@ -528,7 +539,19 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
       title={localize("Home")}
       aria-label={localize("Home")}
     >
-      <Home size={15} className={TOPBAR_ACCENT_ICON_CLASS} />
+      {compactAppHeader ? (
+        <img
+          src="/logo-splash.gif"
+          alt=""
+          draggable={false}
+          className={cn(
+            "h-8 w-8 object-contain",
+            isHomeActive && "drop-shadow-[0_0_4px_color-mix(in_srgb,var(--marinara-app-accent-solid)_40%,transparent)]",
+          )}
+        />
+      ) : (
+        <Home size={15} className={TOPBAR_ACCENT_ICON_CLASS} />
+      )}
       {isHomeActive && (
         <span className="mari-topbar-active-underline absolute -bottom-0.5 left-1/2 h-0.5 w-3 -translate-x-1/2 rounded-full" />
       )}
@@ -540,7 +563,8 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
       ref={headerRef}
       data-component="TopBar"
       data-sidebar-side={sidebarOnLeft ? "left" : undefined}
-      {...pull.handlers}
+      {...(compactAppHeader ? { [pull.zoneAttribute]: "" } : pull.handlers)}
+      data-compact-app-header={compactAppHeader ? "" : undefined}
       onPointerLeave={clearTopbarHover}
       onPointerOver={handleTopbarPointerOver}
       className={cn(
@@ -569,10 +593,40 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
       >
         <div
           ref={leftControlsRef}
-          className="mari-topbar-left-controls mari-rgb-icon-scope flex shrink-0 items-center gap-2"
+          className={cn(
+            "mari-topbar-left-controls mari-rgb-icon-scope flex shrink-0 items-center gap-2",
+            compactAppHeader && sidebarOnLeft && "flex-row-reverse",
+          )}
         >
           {homeButton}
+          {compactAppHeader ? (
+            <button
+              type="button"
+              data-component="TopBar.Professor"
+              data-topbar-pull-control=""
+              onClick={() => requestProfessorMariOpen()}
+              aria-label={t("home.browser.professorTab")}
+              title={t("home.browser.professorTab")}
+              className={TOPBAR_BUTTON_CLASS}
+            >
+              <img
+                src={mariPoses.profile}
+                width={20}
+                height={20}
+                alt=""
+                draggable={false}
+                className="h-5 w-5 rounded-sm object-cover"
+              />
+            </button>
+          ) : null}
         </div>
+        {compactAppHeader ? (
+          <div
+            id="compact-home-tabs"
+            data-component="TopBar.HomeTabs"
+            className={cn("relative min-w-0 flex-1 items-center", isHomeSurface ? "flex" : "hidden")}
+          />
+        ) : null}
         {musicDjInstalled ? (
           <>
             {spotifyDesktopViewport && <SpotifyMiniPlayer forceFloating={spotifyUseFloatingFallback} />}

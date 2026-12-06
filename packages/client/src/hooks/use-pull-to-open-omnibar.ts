@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { animate, cancelFrame, frame, motionValue, useReducedMotion, type MotionValue } from "framer-motion";
 import {
   PULL_CIRCLE_MAX,
@@ -246,7 +246,9 @@ export interface PullDropVisuals {
 export function usePullToOpenOmnibar({
   onPullStart,
   onOpen,
+  nativeHeaderRef,
 }: {
+  nativeHeaderRef?: RefObject<HTMLElement | null>;
   onPullStart: () => void;
   onOpen: (target: PullTarget) => void;
 }) {
@@ -897,10 +899,13 @@ export function usePullToOpenOmnibar({
         return;
       }
       if (!event.isPrimary || g.mode === "land" || pullBlocked()) return;
-      // Touch pulls on a phone; on desktop the mouse drags from empty bar space, never from a control (M18).
+      // Touch pulls on a phone; desktop mouse pulls start on empty space or compact Home navigation.
+      // Panel buttons retain their own drag-to-float gesture.
       if (event.pointerType === "mouse") {
         const onControl = event.target instanceof Element && event.target.closest(BAR_CONTROL_SELECTOR);
-        if (isMobileShellViewport() || event.button !== 0 || onControl) return;
+        const compactControl = event.target instanceof Element && event.target.closest("[data-topbar-pull-control]");
+        if ((isMobileShellViewport() && !nativeHeaderRef) || event.button !== 0 || (onControl && !compactControl))
+          return;
       } else if (event.pointerType !== "touch" || !isMobileShellViewport()) return;
       g.width = window.innerWidth;
       g.height = window.innerHeight;
@@ -910,7 +915,7 @@ export function usePullToOpenOmnibar({
       const bar = document.querySelector('[data-component="TopBar"]');
       g.originY = bar?.getBoundingClientRect().bottom ?? 0;
     },
-    [g, snapBack],
+    [g, snapBack, nativeHeaderRef],
   );
 
   const onPointerMove = useCallback(
@@ -1086,8 +1091,28 @@ export function usePullToOpenOmnibar({
     };
   }, [g, onClickCapture, onPointerCancel, onPointerDown, onPointerMove, onPointerUp]);
 
+  // Home's existing tabs are portaled into the compact bar. Native listeners follow their DOM ancestry,
+  // including click capture; React portal events would bubble back through Home instead of the bar.
+  useEffect(() => {
+    const header = nativeHeaderRef?.current;
+    if (!header) return;
+    header.addEventListener("pointerdown", onPointerDown);
+    header.addEventListener("pointermove", onPointerMove);
+    header.addEventListener("pointerup", onPointerUp);
+    header.addEventListener("pointercancel", onPointerCancel);
+    header.addEventListener("click", onClickCapture, true);
+    return () => {
+      header.removeEventListener("pointerdown", onPointerDown);
+      header.removeEventListener("pointermove", onPointerMove);
+      header.removeEventListener("pointerup", onPointerUp);
+      header.removeEventListener("pointercancel", onPointerCancel);
+      header.removeEventListener("click", onClickCapture, true);
+    };
+  }, [nativeHeaderRef, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onClickCapture]);
+
   const visuals: PullDropVisuals = { shown, labelOnly, target, armed, retract: retractPhase, els };
   return {
+    zoneAttribute: PULL_ZONE_ATTRIBUTE,
     handlers: {
       [PULL_ZONE_ATTRIBUTE]: "",
       onPointerDown,

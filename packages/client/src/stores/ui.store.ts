@@ -757,6 +757,10 @@ export interface UIState {
   /** Transient: the initial cross-device settings fetch has settled. */
   settingsSyncReady: boolean;
   showHomeBrowserAddressBar: boolean;
+  compactAppHeader: boolean;
+  pinnedHomeTabIds: string[];
+  toggleHomeTabPin: (id: string) => void;
+  setCompactAppHeader: (compact: boolean) => void;
   sidebarOpen: boolean;
   /** Transient: a fight on a board hides the chat list while its screen is up. `sidebarOpen` stays the
    *  player's own choice; what is drawn is `selectSidebarShown`. Opening or closing the list clears it. */
@@ -2054,6 +2058,8 @@ export function pickSyncedSettings(state: UIState) {
   return {
     libraryManualOrders: state.libraryManualOrders,
     showHomeBrowserAddressBar: state.showHomeBrowserAddressBar,
+    compactAppHeader: state.compactAppHeader,
+    pinnedHomeTabIds: state.pinnedHomeTabIds,
     sidebarOpen: state.sidebarOpen,
     sidebarWidth: state.sidebarWidth,
     rightPanelWidth: state.rightPanelWidth,
@@ -2546,6 +2552,8 @@ export function pickPersistedUIState(current: UIState) {
   return {
     connectionTestFailures: state.connectionTestFailures,
     showHomeBrowserAddressBar: state.showHomeBrowserAddressBar,
+    compactAppHeader: state.compactAppHeader,
+    pinnedHomeTabIds: state.pinnedHomeTabIds,
     sidebarOpen: state.sidebarOpen,
     sidebarWidth: state.sidebarWidth,
     // A floating panel never reopens as the sidebar: after a narrow-screen fallback it would come back docked.
@@ -2838,6 +2846,15 @@ export const useUIStore = create<UIState>()(
       return {
         settingsSyncReady: false,
         showHomeBrowserAddressBar: true,
+        compactAppHeader: false,
+        pinnedHomeTabIds: [],
+        toggleHomeTabPin: (id) =>
+          set((state) => ({
+            pinnedHomeTabIds: state.pinnedHomeTabIds.includes(id)
+              ? state.pinnedHomeTabIds.filter((pinnedId) => pinnedId !== id)
+              : normalizePanelStringArray([...state.pinnedHomeTabIds, id]),
+          })),
+        setCompactAppHeader: (compactAppHeader) => set({ compactAppHeader }),
         sidebarOpen: true,
         sidebarHiddenForFight: false,
         sidebarWidth: 320,
@@ -4108,6 +4125,7 @@ export const useUIStore = create<UIState>()(
           );
           set({
             sidebarSide: "right" as SidebarSide,
+            compactAppHeader: false,
             trackerPanelEnabled: true,
             trackerPanelOpen: false,
             trackerPanelOpenByChatId: {},
@@ -5076,6 +5094,7 @@ export const useUIStore = create<UIState>()(
           chatWidgetPreset: normalizeChatWidgetPreset(persisted.chatWidgetPreset),
           roleplayChatPosition: normalizeRoleplayChatPosition(persisted.roleplayChatPosition),
           sidebarSide: normalizeSidebarSide(persisted.sidebarSide),
+          pinnedHomeTabIds: normalizePanelStringArray(persisted.pinnedHomeTabIds),
           // One sidebar: a chat list saved open beside a panel (the old two-sidebar layout) gives the panel its place.
           ...(persisted.rightPanelOpen === true && persisted.sidebarOpen === true ? { sidebarOpen: false } : {}),
           roleplayChatWidthPercent: normalizeRoleplayChatWidthPercent(persisted.roleplayChatWidthPercent),
