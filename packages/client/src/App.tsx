@@ -217,8 +217,23 @@ const DERIVED_SURFACES: readonly [string, number][] = [
   ["--sidebar-border", 16],
 ];
 
-export class AppRecoveryBoundary extends Component<{ children: ReactNode }, { error: unknown; hasError: boolean }> {
-  state: { error: unknown; hasError: boolean } = { error: null, hasError: false };
+type RecoveryState = { error: unknown; hasError: boolean; componentStack: string };
+
+/**
+ * The innermost components the crash happened in, one per line ("at CardEditor (…/index.js:1:2)"), so a report of the
+ * crash card says where it happened, not only what (QC panel 5, p2-08).
+ */
+function recoveryComponentTrail(componentStack: string | null | undefined, limit = 4): string {
+  return (componentStack ?? "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, limit)
+    .join("\n");
+}
+
+export class AppRecoveryBoundary extends Component<{ children: ReactNode }, RecoveryState> {
+  state: RecoveryState = { error: null, hasError: false, componentStack: "" };
 
   static getDerivedStateFromError(error: unknown) {
     return { error, hasError: true };
@@ -229,6 +244,7 @@ export class AppRecoveryBoundary extends Component<{ children: ReactNode }, { er
     if (isPageUnloading()) return;
     recordClientError("render-error", error);
     console.error("[AppRecoveryBoundary] Unhandled render error", error, info.componentStack);
+    this.setState({ componentStack: recoveryComponentTrail(info.componentStack) });
   }
 
   private resetLocalUiState = () => {
@@ -257,7 +273,8 @@ export class AppRecoveryBoundary extends Component<{ children: ReactNode }, { er
 
   render() {
     if (!this.state.hasError) return this.props.children;
-    const errorMessage = formatRecoveryError(this.state.error);
+    const trail = this.state.componentStack;
+    const errorMessage = formatRecoveryError(this.state.error) + (trail ? `\n\n${trail}` : "");
     const recoveryChromeStyle = getRecoveryChromeStyle();
 
     return (
