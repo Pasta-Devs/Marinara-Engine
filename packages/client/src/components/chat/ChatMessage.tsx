@@ -2567,7 +2567,7 @@ export const ChatMessage = memo(function ChatMessage({
   }, [editSavePending, editing, isUser, message.activeSwipeIndex]);
 
   // Apply regex scripts to AI output (assistant/narrator roles)
-  const { applyToAIOutput } = useApplyRegex();
+  const { applyToAIOutput, applyToUserDisplay } = useApplyRegex();
   // Per-chat scoped-regex mode — gates character-scoped scripts at display time.
   // Select the raw metadata (stable while tokens stream) and parse it in a memo so
   // we don't JSON-parse the whole chat metadata on every store tick during streaming.
@@ -2707,19 +2707,23 @@ export const ChatMessage = memo(function ChatMessage({
       // chunk (visible churn) and on every edit. Swipes keep distinct picks.
       const macroRandomSeed = `${message.id}:${message.activeSwipeIndex ?? 0}`;
       const resolveDisplayMacros = createMessageMacroResolver(displayMacroContext, { randomSeed: macroRandomSeed });
-      const text =
-        isUser || isSystem
-          ? content
-          : applyToAIOutput(content, {
-              depth: messageDepth,
-              resolveMacros: resolveDisplayMacros,
-              scopedMode: scopedRegexMode,
-              characterId: message.characterId,
-            });
+      const regexOptions = {
+        depth: messageDepth,
+        resolveMacros: resolveDisplayMacros,
+        scopedMode: scopedRegexMode,
+        characterId: message.characterId,
+      };
+      const text = isSystem
+        ? content
+        : isUser
+          ? applyToUserDisplay(content, message.extra, regexOptions)
+          : applyToAIOutput(content, regexOptions);
       return resolveDisplayMacros(text);
     },
     [
       applyToAIOutput,
+      applyToUserDisplay,
+      message.extra,
       displayMacroContext,
       isSystem,
       isUser,

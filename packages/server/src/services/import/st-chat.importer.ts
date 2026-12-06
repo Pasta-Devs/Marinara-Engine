@@ -615,6 +615,9 @@ async function importSTChatInto(
         messageExtra.hiddenFromAI = true;
         hiddenMessages += 1;
       }
+      // SillyTavern saves the user's message as typed, so Only Display regex scripts apply as it is drawn. A
+      // Marinara export keeps its own flag: older Marinara messages already hold those scripts' rewrite.
+      if (role === "user" && typeof stMsg.extra?.marinara_role !== "string") messageExtra.displayRegexAtRender = true;
       const exportedThinking =
         normalizeImportedThinking(stMsg.thinking) ??
         normalizeImportedThinking(stMsg.reasoning) ??

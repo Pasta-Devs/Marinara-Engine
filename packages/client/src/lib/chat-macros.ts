@@ -478,7 +478,8 @@ export async function expandMessageIncludes(text: string, chatId: string | null 
 }
 
 /**
- * What a composer send stores as the user's message: user-input regex scripts, optional
+ * What a composer send stores as the user's message: the text as typed (Only Display and Both
+ * user-input regex scripts run as the message is drawn), quote formatting, optional
  * input translation, then the macros. Send, Post Only and /send all store this text, so
  * a stored message holds the resolved macros the chat shows and the model reads (#7585),
  * lorebook includes too (#7607).

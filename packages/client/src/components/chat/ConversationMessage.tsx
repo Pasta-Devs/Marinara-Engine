@@ -212,7 +212,7 @@ export const ConversationMessage = memo(function ConversationMessage({
   const presetVariables = useMessagePresetVariables(`${message.id}:${message.activeSwipeIndex ?? 0}`);
   const scopedRegexMode = useMemo(() => parseChatMetadata(activeChatMetadata).scopedRegexMode, [activeChatMetadata]);
   const chatVariables = useMemo(() => readChatVariables(activeChatMetadata), [activeChatMetadata]);
-  const { applyToAIOutput } = useApplyRegex();
+  const { applyToAIOutput, applyToUserDisplay } = useApplyRegex();
 
   // ── Translation ──
   const { translate, translations, translationSources, translating } = useTranslate();
@@ -429,9 +429,19 @@ export const ConversationMessage = memo(function ConversationMessage({
         }),
       );
     }
-    return formatTextQuotes(resolveDisplayMacros(message.content), quoteFormat);
+    const userText = isUser
+      ? applyToUserDisplay(message.content, message.extra, {
+          depth: messageDepth,
+          resolveMacros: resolveDisplayMacros,
+          scopedMode: scopedRegexMode,
+          characterId: message.characterId,
+        })
+      : message.content;
+    return formatTextQuotes(resolveDisplayMacros(userText), quoteFormat);
   }, [
     applyToAIOutput,
+    applyToUserDisplay,
+    message.extra,
     isSystem,
     isUser,
     macroContext,
@@ -459,10 +469,20 @@ export const ConversationMessage = memo(function ConversationMessage({
           }),
         );
       }
-      return formatTextQuotes(resolveDisplayMacros(part), quoteFormat);
+      const userPart = isUser
+        ? applyToUserDisplay(part, message.extra, {
+            depth: messageDepth,
+            resolveMacros: resolveDisplayMacros,
+            scopedMode: scopedRegexMode,
+            characterId: message.characterId,
+          })
+        : part;
+      return formatTextQuotes(resolveDisplayMacros(userPart), quoteFormat);
     });
   }, [
     applyToAIOutput,
+    applyToUserDisplay,
+    message.extra,
     contentParts,
     isSystem,
     isUser,

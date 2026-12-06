@@ -30,7 +30,7 @@ function getApplyMode(row: RegexScriptRow): RegexApplyMode {
 /**
  * Parses a RegexScriptRow from DB into a usable form.
  */
-function parseScript(row: RegexScriptRow) {
+export function parseScript(row: RegexScriptRow) {
   const placements: RegexPlacement[] = (() => {
     try {
       const parsed = JSON.parse(row.placement) as unknown;
@@ -101,12 +101,29 @@ export function compileRegexScriptPattern(source: string, flags: string): RegExp
   return compiled;
 }
 
+/** Whether a user message is saved as typed, so Only Display and Both scripts apply as it is drawn. */
+export function userMessageTakesDisplayRegex(extra: unknown): boolean {
+  let record = extra;
+  if (typeof record === "string") {
+    try {
+      record = JSON.parse(record) as unknown;
+    } catch {
+      return false;
+    }
+  }
+  return (
+    !!record &&
+    typeof record === "object" &&
+    (record as { displayRegexAtRender?: unknown }).displayRegexAtRender === true
+  );
+}
+
 /**
  * Applies all enabled regex scripts for a given placement to the input text.
  * @param depth — message depth (0 = latest message, 1 = one before, etc.). When
  *   undefined, depth range filtering is skipped (all scripts apply).
  */
-function applyScripts(
+export function applyScripts(
   text: string,
   scripts: ReturnType<typeof parseScript>[],
   placement: RegexPlacement,
@@ -119,13 +136,17 @@ function applyScripts(
     scopedMode?: ScopedRegexMode | null;
     characterId?: string | null;
     promptPresetId?: string | null;
+    /** The user's message as it is sent and saved: no script runs, so it is saved as typed. */
+    sending?: boolean;
   },
 ): string {
+  if (options?.sending) return text;
   let result = text;
   for (const script of scripts) {
     if (!script.enabledBool) continue;
     if (!script.placements.includes(placement)) continue;
-    // Prompt context is opt-in. Display context runs visual scripts only.
+    // Prompt context is opt-in. Display context runs visual scripts only, on AI replies and the user's own messages
+    // alike, as SillyTavern does; the server runs Only Prompt and Both scripts on the text the model receives.
     if (options?.promptOnly) {
       if (script.applyMode !== "prompt" && script.applyMode !== "both") continue;
     } else if (script.applyMode !== "display" && script.applyMode !== "both") {
@@ -222,6 +243,8 @@ export function useApplyRegex() {
     [activePromptPresetId, parsedScripts, presetScopedRegexMode, quoteFormat],
   );
 
+  // The user's message as it is sent: saved as typed, apart from quote formatting. Only Display and Both scripts run
+  // as the message is drawn (applyToUserDisplay); the server runs Only Prompt and Both on what the model receives.
   const applyToUserInput = useCallback(
     (
       text: string,
@@ -230,12 +253,36 @@ export function useApplyRegex() {
       formatTextQuotes(
         applyScripts(text, parsedScripts, "user_input", {
           ...options,
+          sending: true,
           scopedMode: resolveScopedRegexMode(options?.scopedMode, presetScopedRegexMode),
           promptPresetId: activePromptPresetId,
         }),
         quoteFormat,
       ),
     [activePromptPresetId, parsedScripts, presetScopedRegexMode, quoteFormat],
+  );
+
+  // The user's own message as it is drawn: Only Display and Both scripts, like AI replies. A message sent before
+  // these ran at draw time already holds their rewrite, so it is left as saved (see userMessageTakesDisplayRegex).
+  const applyToUserDisplay = useCallback(
+    (
+      text: string,
+      extra: unknown,
+      options?: {
+        depth?: number;
+        resolveMacros?: (value: string) => string;
+        scopedMode?: ScopedRegexMode | null;
+        characterId?: string | null;
+      },
+    ) =>
+      userMessageTakesDisplayRegex(extra)
+        ? applyScripts(text, parsedScripts, "user_input", {
+            ...options,
+            scopedMode: resolveScopedRegexMode(options?.scopedMode, presetScopedRegexMode),
+            promptPresetId: activePromptPresetId,
+          })
+        : text,
+    [activePromptPresetId, parsedScripts, presetScopedRegexMode],
   );
 
   // Depth counts back from the newest message, so a new message changes it for every older one. Callers
@@ -245,5 +292,5 @@ export function useApplyRegex() {
     [parsedScripts],
   );
 
-  return { applyToAIOutput, applyToUserInput, usesDepthRange };
+  return { applyToAIOutput, applyToUserInput, applyToUserDisplay, usesDepthRange };
 }
