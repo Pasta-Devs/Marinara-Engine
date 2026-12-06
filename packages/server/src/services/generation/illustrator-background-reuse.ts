@@ -11,6 +11,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { isBackgroundWeatherVersionName, parseBackgroundWeatherVersionName } from "@marinara-engine/shared";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { isUsableGeneratedImagePath } from "../game/game-asset-generation.js";
 
 const LIBRARY_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 
@@ -152,8 +153,11 @@ export function readBackgroundLibrary(dir = join(DATA_DIR, "backgrounds")): Back
       if (tags.includes("weather version") || tags.includes("time version")) return true;
       return stems.has(parseBackgroundWeatherVersionName(file).baseStem);
     };
+    // A remake that failed to save must not outrank the earlier picture of its place (see generatedBackgroundTake).
+    const isBrokenRemake = (file: string): boolean =>
+      generatedBackgroundTake(file) > 1 && !isUsableGeneratedImagePath(join(dir, file));
     return pictures
-      .filter((file) => !isVersion(file))
+      .filter((file) => !isVersion(file) && !isBrokenRemake(file))
       .map((filename) => ({
         filename,
         tags: Array.isArray(meta[filename]?.tags)

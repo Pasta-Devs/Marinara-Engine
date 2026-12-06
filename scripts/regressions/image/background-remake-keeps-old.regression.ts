@@ -42,5 +42,11 @@ const original = { filename: "generated-cabin.png" };
 const remake = { filename: "generated-cabin--2.webp" };
 assert.equal(matchLibraryBackgroundForPlace("The cabin", [original, remake]), remake.filename);
 assert.equal(matchLibraryBackgroundForPlace("The cabin", [remake, original]), remake.filename);
+// A remake that failed to save (generated-cabin--3.png above is empty) is left out of the library, so it never wins.
+const { readBackgroundLibrary } =
+  await import("../../../packages/server/src/services/generation/illustrator-background-reuse.js");
+const library = readBackgroundLibrary(bgDir);
+assert.ok(!library.some((item) => item.filename === "generated-cabin--3.png"));
+assert.equal(matchLibraryBackgroundForPlace("The cabin", library), "generated-cabin--2.webp");
 
 console.log("background-remake-keeps-old: ok");
