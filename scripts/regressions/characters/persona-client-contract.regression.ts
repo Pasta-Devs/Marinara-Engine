@@ -207,8 +207,15 @@ assert.equal(
 );
 
 // Every changed first-party create/PATCH scope keeps structured values decoded.
-const editor = source("components/personas/PersonaEditor.tsx");
-const characterEditor = source("components/characters/CharacterEditor.tsx");
+// The card editor screen (the spine both libraries share) plus each library's handlers, read as one (#10015 D4d-2b).
+const editor = [
+  source("components/cards/CardEditorScreen.tsx"),
+  source("components/personas/use-persona-card-actions.tsx"),
+].join("\n");
+const characterEditor = [
+  source("components/cards/CardEditorScreen.tsx"),
+  source("components/characters/use-character-card-actions.tsx"),
+].join("\n");
 const panel = source("components/panels/PersonasPanel.tsx");
 const importer = source("components/modals/ImportPersonaModal.tsx");
 const botBrowser = source("components/bot-browser/BotBrowserView.tsx");
@@ -292,9 +299,11 @@ const writeLock = source("hooks/use-card-write-lock.ts");
 const mutationScope = balanced(writeLock, "const begin = useCallback(", "immediate mutex", "=> {");
 const finishMutationScope = balanced(writeLock, "const finish = useCallback(", "mutex release", "=> {");
 const lockTeardownScope = between(writeLock, "useLayoutEffect(() => {", "}, [cardId]);", "lock teardown");
-const teardownScope = between(editor, "// Forced teardown", "const updateField = useCallback(", "Persona teardown");
-assert.match(editor, /begin: beginMutation,\s*finish: finishMutation,\s*\} = useCardWriteLock\(personaId\);/u);
-assert.match(characterEditor, /const writeLock = useCardWriteLock\(characterId\);/u);
+const teardownScope = between(editor, "// Forced teardown", "// Writes to the card's own paths", "Persona teardown");
+// The screen spine owns the one lock for both libraries; each library's handlers take it in.
+assert.match(editor, /const writeLock = useCardWriteLock\(id\);/u);
+assert.match(editor, /const \{ begin: beginWrite, finish: finishWrite \} = writeLock;/u);
+assert.match(characterEditor, /const \{ begin: beginWrite, finish: finishWrite \} = writeLock;/u);
 assert.match(mutationScope, /if \(tokenRef\.current\) return null;/u);
 assert.match(mutationScope, /tokenRef\.current = token;\s*kindRef\.current = next;\s*setKind\(next\);/u);
 assert.match(finishMutationScope, /if \(tokenRef\.current !== token\) return;/u);
@@ -304,7 +313,7 @@ assert.match(lockTeardownScope, /tokenRef\.current = null;\s*kindRef\.current = 
 // teardown below.
 assert.match(teardownScope, /editorSessionRef\.current = generateClientId\(\);/u);
 for (const kind of ["save", "avatar", "gallery-avatar", "remove-avatar", "delete"])
-  assert.ok(editor.includes(`beginMutation("${kind}")`));
+  assert.ok(editor.includes(`beginWrite("${kind}")`));
 const deleteScope = balanced(editor, "const handleDelete = async () =>", "Delete");
 const deleteSuccessScope = between(deleteScope, "try {", "} finally {", "Delete success");
 const deleteFailureScope = between(deleteScope, "} catch (error) {", "} finally {", "Delete failure");
@@ -312,12 +321,12 @@ const deleteFinallyStart = deleteScope.indexOf("} finally {");
 assert.notEqual(deleteFinallyStart, -1, "Delete cleanup must exist");
 const deleteFinallyScope = deleteScope.slice(deleteFinallyStart);
 const deleteIdCapture = deleteScope.indexOf("const deletedPersonaId = personaId;");
-const deleteSessionCapture = deleteScope.indexOf("const session = editorSessionRef.current;");
+const deleteSessionCapture = deleteScope.indexOf("const sessionToken = editorSessionRef.current;");
 const deleteConfirmation = deleteScope.indexOf("await showConfirmDialog(");
 const deleteRevalidation = deleteScope.indexOf(
-  "if (!isCurrentEditorSession(session) || useUIStore.getState().personaDetailId !== deletedPersonaId) return;",
+  "if (!isCurrentEditorSession(sessionToken) || useUIStore.getState().personaDetailId !== deletedPersonaId) return;",
 );
-const deleteMutex = deleteScope.indexOf('const deleteToken = beginMutation("delete");');
+const deleteMutex = deleteScope.indexOf('const deleteToken = beginWrite("delete");');
 const deleteRequest = deleteScope.indexOf("await deletePersona.mutateAsync(deletedPersonaId);");
 assert.ok(
   deleteIdCapture > deleteScope.indexOf("if (!personaId) return;") &&
@@ -331,13 +340,13 @@ assert.ok(
 assert.match(deleteScope, /if \(!deleteToken\) return;/u);
 assert.match(
   deleteSuccessScope,
-  /if \(isCurrentEditorSession\(session\) && useUIStore\.getState\(\)\.personaDetailId === deletedPersonaId\)\s+leaveWithoutSaving\(closeDetail\);/u,
+  /if \(isCurrentEditorSession\(sessionToken\) && useUIStore\.getState\(\)\.personaDetailId === deletedPersonaId\)\s+leaveWithoutSaving\(closeDetail\);/u,
 );
 assert.doesNotMatch(deleteFinallyScope, /closeDetail\(\)/u);
-assert.match(deleteFinallyScope, /finishMutation\(deleteToken\);/u);
+assert.match(deleteFinallyScope, /finishWrite\(deleteToken\);/u);
 assert.match(
   deleteFailureScope,
-  /if \(!isCurrentEditorSession\(session\) \|\| useUIStore\.getState\(\)\.personaDetailId !== deletedPersonaId\) return;/u,
+  /if \(!isCurrentEditorSession\(sessionToken\) \|\| useUIStore\.getState\(\)\.personaDetailId !== deletedPersonaId\) return;/u,
 );
 assert.match(deleteFailureScope, /console\.error\("\[PersonaEditor\] Delete failed:", error\);/u);
 assert.match(
@@ -348,9 +357,11 @@ assert.doesNotMatch(deleteFailureScope, /closeDetail\(\)/u);
 
 // Local Back blocks in-flight writes; the shared leave handler saves dirty drafts.
 const closeScope = balanced(editor, "const handleClose = useCallback(", "local Back", "=> {");
-assert.match(closeScope, /if \(mutationTokenRef\.current\) return;/u);
+assert.match(closeScope, /if \(writeLock\.tokenRef\.current\) return;/u);
 assert.match(closeScope, /closeDetail\(\);/u);
-assert.match(editor, /useEditorLeaveSave\(`personaDetailId:\$\{personaId\}`, dirty, handleSave, mutationBusy\);/u);
+assert.match(editor, /leaveSaveKey: "personaDetailId",/u);
+assert.match(editor, /const busy = saving \|\| writeLock\.busy \|\| !!actions\.extraBusy;/u);
+assert.match(editor, /useEditorLeaveSave\(`\$\{config\.leaveSaveKey\}:\$\{id\}`, dirty, handleSave, busy\);/u);
 assert.doesNotMatch(
   balanced(saveScope, "(error) => {", "save failure"),
   /adoptServer|adoptServerWrite|reconcileVersionedPersonaEditorSave/u,

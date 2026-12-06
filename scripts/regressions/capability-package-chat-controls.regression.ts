@@ -13,7 +13,9 @@ const roleplayAgents = ["RoleplayAgentsSection.tsx", "GameAgentsSection.tsx", "a
 const agentRenderers = read("packages/client/src/features/chat-settings/agents/agent-settings-renderers.tsx");
 const connectedChats = read("packages/client/src/features/chat-settings/sections/ConnectedChatsSection.tsx");
 const convoFields = read("packages/client/src/components/characters/ConvoProfileFields.tsx");
-const characterEditor = read("packages/client/src/components/characters/CharacterEditor.tsx");
+const characterEditor = ["cards/CardEditorScreen.tsx", "characters/use-character-card-actions.tsx"]
+  .map((name) => read(`packages/client/src/components/${name}`))
+  .join("\n");
 const homeBrowserHub = read("packages/client/src/components/chat/HomeBrowserHub.tsx");
 const promptContext = read("packages/server/src/services/capability-packages/capability-prompt-context.service.ts");
 const chatsRoutes = read("packages/server/src/routes/chats.routes.ts");

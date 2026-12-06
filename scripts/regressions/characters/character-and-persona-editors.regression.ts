@@ -5,14 +5,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const characterEditorSource = readFileSync(
-  new URL("../../../packages/client/src/components/characters/CharacterEditor.tsx", import.meta.url),
-  "utf8",
-);
-const personaEditorSource = readFileSync(
-  new URL("../../../packages/client/src/components/personas/PersonaEditor.tsx", import.meta.url),
-  "utf8",
-);
+// One screen, two libraries (#10015 D4d-2b): each editor is the shared spine plus its library's card actions hook.
+const readEditor = (names: string[]) =>
+  names
+    .map((name) => readFileSync(new URL(`../../../packages/client/src/components/${name}`, import.meta.url), "utf8"))
+    .join("\n");
+const characterEditorSource = readEditor(["cards/CardEditorScreen.tsx", "characters/use-character-card-actions.tsx"]);
+const personaEditorSource = readEditor(["cards/CardEditorScreen.tsx", "personas/use-persona-card-actions.tsx"]);
 const convoProfileFieldsSource = readFileSync(
   new URL("../../../packages/client/src/components/characters/ConvoProfileFields.tsx", import.meta.url),
   "utf8",
@@ -29,11 +28,20 @@ const cardSpritesSource = readFileSync(
 );
 for (const editorSource of [characterEditorSource, personaEditorSource]) {
   assert.match(editorSource, /<CardEditor\b/u);
-  assert.match(editorSource, /<CardColors\b/u);
+  // The story section renders the Colors section (CardColorsSection) for both.
+  assert.match(editorSource, /<CardStorySection\b/u);
+  assert.match(editorSource, /<CardConvoSection\b/u);
   assert.match(editorSource, /<CardGalleryTab\b/u);
   assert.match(editorSource, /<CardSpritesTab\b/u);
-  assert.match(editorSource, /<CardTagsField\b/u);
+  // The Basics section renders the tags field (CardTagsField) for both.
+  assert.match(editorSource, /<CardMetadataSection\b/u);
 }
+// The shared sections render the shared parts, so both editors get them.
+const cardSectionSource = (name: string) =>
+  readFileSync(new URL(`../../../packages/client/src/components/cards/${name}.tsx`, import.meta.url), "utf8");
+assert.match(cardSectionSource("CardStorySection"), /<CardColorsSection\b/u);
+assert.match(cardSectionSource("CardColorsSection"), /<CardColors\b/u);
+assert.match(cardSectionSource("CardMetadataSection"), /<CardTagsField\b/u);
 assert.match(cardGallerySource, /grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 md:grid-cols-4/u);
 assert.match(cardGallerySource, /onDelete=\{\(image\) => void handleDelete\(image\)\}/u);
 assert.match(cardGallerySource, /loading="lazy"\s+decoding="async"/u);
@@ -61,15 +69,24 @@ assert.match(
   cardSpritesSource,
   /className="grid grid-cols-2 items-stretch gap-2 md:flex md:flex-wrap md:items-center"/u,
 );
+// Both editors render the one details section (cards/CardDetailsSection.tsx), so versioning shares its switch.
+const cardDetailsSource = readFileSync(
+  new URL("../../../packages/client/src/components/cards/CardDetailsSection.tsx", import.meta.url),
+  "utf8",
+);
+for (const editorSource of [characterEditorSource, personaEditorSource]) {
+  assert.match(editorSource, /<CardDetailsSection\b/u);
+}
+// Both libraries store versioning on the card's extensions; unset means on, as on characters before the merge.
 assert.match(
-  characterEditorSource,
-  /<SettingsSwitch\s+checked=\{formData\.extensions\.versioningEnabled !== false\}/u,
-  "Character versioning must use the shared aligned settings switch",
+  cardDetailsSource,
+  /const versioningEnabled = extensionsOf\(data\)\.versioningEnabled !== false;/u,
+  "Versioning reads the card's own setting and defaults to on for both libraries",
 );
 assert.match(
-  personaEditorSource,
-  /<SettingsSwitch\s+checked=\{formData\.versioningEnabled\}/u,
-  "Persona versioning must use the shared aligned settings switch",
+  cardDetailsSource,
+  /<SettingsSwitch\s+checked=\{versioningEnabled\}/u,
+  "Versioning must use the shared aligned settings switch",
 );
 assert.equal(
   cardEditorSource.match(/className="pointer-events-none h-full w-full object-cover"/gu)?.length,

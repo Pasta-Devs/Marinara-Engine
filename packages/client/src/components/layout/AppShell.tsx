@@ -84,8 +84,8 @@ import { isModalOverlayOpen } from "../../lib/layer-stack";
 import { useCardEditorLibraryRouting } from "../../hooks/use-card-editor-library-routing";
 
 const ChatArea = preloadedLazy(() => import("../chat/ChatArea").then((module) => module.ChatArea));
-const CharacterEditor = preloadedLazy(() =>
-  import("../characters/CharacterEditor").then((module) => module.CharacterEditor),
+const CardEditorScreen = preloadedLazy(() =>
+  import("../cards/CardEditorScreen").then((module) => module.CardEditorScreen),
 );
 const CharacterLibraryView = preloadedLazy(() =>
   import("../characters/CharacterLibraryView").then((module) => module.CharacterLibraryView),
@@ -103,7 +103,6 @@ const ConnectionEditor = preloadedLazy(() =>
 );
 const AgentEditor = preloadedLazy(() => import("../agents/AgentEditor").then((module) => module.AgentEditor));
 const ToolEditor = preloadedLazy(() => import("../agents/ToolEditor").then((module) => module.ToolEditor));
-const PersonaEditor = preloadedLazy(() => import("../personas/PersonaEditor").then((module) => module.PersonaEditor));
 const RegexScriptEditor = preloadedLazy(() =>
   import("../agents/RegexScriptEditor").then((module) => module.RegexScriptEditor),
 );
@@ -693,9 +692,8 @@ export function AppShell({
     if (!rightPanelEverOpened) return;
     const preload = () => {
       for (const view of [
-        CharacterEditor,
+        CardEditorScreen,
         CharacterLibraryView,
-        PersonaEditor,
         LorebookEditor,
         PresetEditor,
         ProfileEditor,
@@ -1038,7 +1036,7 @@ export function AppShell({
   const detailView = regexDetailId ? (
     <RegexScriptEditor />
   ) : personaDetailId ? (
-    <PersonaEditor />
+    <CardEditorScreen key={`persona:${personaDetailId}`} library="persona" id={personaDetailId} />
   ) : toolDetailId ? (
     <ToolEditor />
   ) : agentDetailId ? (
@@ -1072,7 +1070,7 @@ export function AppShell({
   ) : profileDetailId ? (
     <ProfileEditor />
   ) : characterDetailId ? (
-    <CharacterEditor />
+    <CardEditorScreen key={`character:${characterDetailId}`} library="character" id={characterDetailId} />
   ) : characterLibraryOpen ? (
     <CharacterLibraryView key={cardLibraryKind} />
   ) : agentCatalogOpen ? (

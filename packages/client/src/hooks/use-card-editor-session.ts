@@ -26,7 +26,12 @@ export function cardDraftOfRow(row: CardEditorRow | null | undefined): CardDraft
   try {
     const data = typeof row.data === "string" ? (JSON.parse(row.data) as unknown) : row.data;
     if (!data || typeof data !== "object" || Array.isArray(data)) return null;
-    return { data: data as CharacterData, comment: row.comment ?? "" };
+    // An older card may have no extensions record; the editor reads `data.extensions.*` throughout. Adds no field, so
+    // the card stays clean and a save sends nothing for it.
+    const { extensions } = data as { extensions?: unknown };
+    const withExtensions =
+      extensions && typeof extensions === "object" && !Array.isArray(extensions) ? data : { ...data, extensions: {} };
+    return { data: withExtensions as CharacterData, comment: row.comment ?? "" };
   } catch {
     return null;
   }

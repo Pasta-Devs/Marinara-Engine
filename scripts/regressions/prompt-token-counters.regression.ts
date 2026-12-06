@@ -6,8 +6,8 @@ function source(path: string): string {
 }
 
 const fields: Record<string, string[]> = {
-  "components/characters/CharacterEditor.tsx": [
-    "greetingText",
+  "components/characters/CharacterDialogueTab.tsx": ["greetingText"],
+  "components/characters/CharacterAdvancedTab.tsx": [
     "formData.system_prompt",
     "formData.post_history_instructions",
     "depthPrompt.prompt",
@@ -47,7 +47,7 @@ assert.match(
 // These two count through TextareaTab, an alias of the CardProse textarea checked above.
 for (const field of ["first_mes", "mes_example"]) {
   assert.match(
-    source("components/characters/CharacterEditor.tsx"),
+    source("components/characters/CharacterDialogueTab.tsx"),
     new RegExp(`mariField="${field}"\\s+value=\\{formData\\.${field}\\}`),
     `${field} must render through TextareaTab to keep the shared token counter`,
   );
@@ -67,7 +67,7 @@ const presetEditor = source("components/presets/PresetEditor.tsx");
 assert.equal((presetEditor.match(/tokenCountFooter=\{positionControls\}/gu) ?? []).length, 2);
 assert.match(presetEditor, /!hasContentTextarea && positionControls/u, "generated markers must keep position controls");
 for (const path of [
-  "components/characters/CharacterEditor.tsx",
+  "components/characters/CharacterAdvancedTab.tsx",
   "components/chat/ChatRoleplayPanels.tsx",
   "features/chat-settings/sections/ImpersonatePromptTemplateField.tsx",
   "components/agents/AgentEditor.tsx",
@@ -79,10 +79,13 @@ assert.match(
   /\{promptTemplateHelp\}[\s\S]*estimateTextTokens\(defaultPrompt \|\| ""\)/u,
   "the read-only agent default must also show its help beside the token count",
 );
-assert.doesNotMatch(
-  source("components/characters/CharacterEditor.tsx"),
-  /\{(?:formData\.description|value)\.length\}/u,
-);
+for (const path of [
+  "components/characters/use-character-card-actions.tsx",
+  "components/characters/CharacterDialogueTab.tsx",
+  "components/characters/CharacterAdvancedTab.tsx",
+]) {
+  assert.doesNotMatch(source(path), /\{(?:formData\.description|value)\.length\}/u);
+}
 // Translation live counters are covered behaviorally in e2e/translation-prompt-editing.e2e.ts.
 assert.match(source("components/panels/settings/PromptOverridesEditor.tsx"), /estimateTextTokens\(draft\)/u);
 

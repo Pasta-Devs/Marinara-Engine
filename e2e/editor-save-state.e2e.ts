@@ -37,10 +37,19 @@ test("editor save states: clean, unsaved, reverted, failed and retried", async (
     // With nothing to revert, the phone header drops the button.
     if (testInfo.project.name.includes("mobile")) await expect(revert).toBeHidden();
     else await expect(revert).toBeDisabled();
+    // Reloading or closing the window asks first only while there are unsaved edits, as for characters.
+    const unloadBlocked = () =>
+      page.evaluate(() => {
+        const event = new Event("beforeunload", { cancelable: true });
+        window.dispatchEvent(event);
+        return event.defaultPrevented;
+      });
+    expect(await unloadBlocked()).toBe(false);
 
     await title.fill(name + " edited");
     await expect(status).toHaveAttribute("data-state", "dirty");
     await expect(save).toBeEnabled();
+    expect(await unloadBlocked()).toBe(true);
     // A tag typed but not yet added is a draft too; Revert clears it.
     const tagBox = page.getByRole("combobox", { name: "Tags", exact: true });
     await tagBox.fill("villain");
@@ -60,6 +69,7 @@ test("editor save states: clean, unsaved, reverted, failed and retried", async (
     await expect(status).toBeEmpty();
     await expect(save).toBeDisabled();
     expect(patches).toBe(0);
+    expect(await unloadBlocked()).toBe(false);
 
     let fail = true;
     await page.route("**" + savePath, (route) =>

@@ -272,39 +272,45 @@ assert.doesNotMatch(
   "AvatarCropWidget must not use removed aliases",
 );
 
+// Both editors render the one Basics section (cards/CardMetadataSection.tsx), which writes the crop to the card's
+// `extensions.avatarCrop` through the editor's setter; the shared picture band hands the change to the widget.
+const metadataSectionSource = readFileSync(
+  join(repoRoot, "packages/client/src/components/cards/CardMetadataSection.tsx"),
+  "utf8",
+);
 for (const [path, pattern] of [
-  ["components/characters/CharacterEditor.tsx", /onCropChange=\{\(next\) => updateExtension\("avatarCrop", next\)\}/u],
-  ["components/personas/PersonaEditor.tsx", /updateField\("avatarCrop", next\)/u],
-  // Both editors show the crop through the shared picture band, which hands the change to the widget.
+  ["components/characters/use-character-card-actions.tsx", /<CardMetadataSection\b/u],
+  ["components/personas/use-persona-card-actions.tsx", /<CardMetadataSection\b/u],
   ["components/cards/CardPictureBand.tsx", /<AvatarCropWidget\b[^>]*onChange=\{onCropChange\}/u],
 ] as const) {
   assert.match(readFileSync(join(repoRoot, "packages/client/src", path), "utf8"), pattern);
 }
 
 // ── 9b. Persona crop interaction follows the editor's live mutation-busy state ──
-const personaEditorSource = readFileSync(
-  join(repoRoot, "packages/client/src/components/personas/PersonaEditor.tsx"),
-  "utf8",
+// The card editor screen (the spine both libraries share) and the persona's handlers (#10015 D4d-2b).
+const personaEditorSource = ["cards/CardEditorScreen.tsx", "personas/use-persona-card-actions.tsx"]
+  .map((name) => readFileSync(join(repoRoot, "packages/client/src/components", name), "utf8"))
+  .join("\n");
+assert.match(
+  personaEditorSource,
+  /const writeLock = useCardWriteLock\(id\);/u,
+  "the card editor screen must own the card's one write lock",
 );
 assert.match(
   personaEditorSource,
-  /const mutationBusy = mutationKind !== null;/u,
-  "Persona mutation kind must derive the editor's live busy state",
-);
-assert.match(
-  personaEditorSource,
-  /avatarMutationBusy=\{mutationBusy\}/u,
+  // Scoped to the Basics section's avatar prop: the gallery's own avatarControl passes the same busy state.
+  /<CardMetadataSection\b(?:(?!<[A-Z])[\s\S])*?\bavatar=\{\{(?:(?!<[A-Z]|\}\})[\s\S])*?\bbusy: writeLock\.busy,/u,
   "PersonaEditor must pass its live mutation state to the metadata crop owner",
 );
 assert.match(
-  personaEditorSource,
-  /<fieldset\b(?=[^>]*disabled=\{avatarMutationBusy\})[^>]*>(?:(?!<\/fieldset>)[\s\S])*?<CardPictureBand\b/u,
-  "the Persona crop fieldset must be disabled by the passed mutation state",
+  metadataSectionSource,
+  /<fieldset\b(?=[^>]*disabled=\{avatar\.busy\})[^>]*>(?:(?!<\/fieldset>)[\s\S])*?<CardPictureBand\b/u,
+  "the crop fieldset must be disabled by the passed mutation state",
 );
 assert.match(
-  personaEditorSource,
-  /onCropChange=\{\(next\) => \{\s*if \(avatarMutationBusy\) return;\s*updateField\("avatarCrop", next\);/u,
-  "the Persona crop change handler must reject writes while a mutation is busy",
+  metadataSectionSource,
+  /onCropChange=\{\(next\) => \{\s*if \(avatar\.busy\) return;\s*updateExtension\("avatarCrop", next\);/u,
+  "the crop change handler must reject writes while a mutation is busy",
 );
 
 // ── 10. Drawer/wizard reuse decoded crop boundaries ──

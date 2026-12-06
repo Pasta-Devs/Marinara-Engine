@@ -1,0 +1,178 @@
+import { useMemo, useRef, useState } from "react";
+import { useTranslation as useUiTranslation } from "react-i18next";
+import { toast } from "sonner";
+import {
+  characterOnboardingSchema,
+  getCardVariableChipNames,
+  type CardLibrary,
+  type CharacterData,
+  type ConvoBehaviorConfig,
+  type WeekSchedule,
+} from "@marinara-engine/shared";
+import { useCharacter, useGenerateCharacterConvoProfile, useUpdateCharacter } from "../../hooks/use-characters";
+import { CharacterScheduleEditorModal } from "../chat/CharacterScheduleEditorModal";
+import { ConvoProfileFields, WeeklySchedulePanel } from "../characters/ConvoProfileFields";
+import { extensionsOf } from "./card-editor-fields";
+import { VariableChip } from "./VariableChip";
+
+export type CardConvoField = "convoDisplayName" | "convoDisplayNameInCard" | "aboutMe" | "convoBehavior";
+
+/** The saved card's data, or none when the row can't be read. */
+function readSavedCardData(row: unknown): CharacterData | undefined {
+  const raw = (row as { data?: unknown } | null)?.data;
+  try {
+    const data = typeof raw === "string" ? JSON.parse(raw) : raw;
+    return data && typeof data === "object" && typeof data.name === "string" ? (data as CharacterData) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function textOf(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+/**
+ * The Conversation-mode profile of a card, for either library. Characters add the "show in card" switch, the card's
+ * variable chips, the profile generator and the weekly schedule.
+ */
+export function CardConvoSection({
+  library,
+  cardId,
+  data,
+  onFieldChange,
+}: {
+  library: CardLibrary;
+  cardId: string | null;
+  data: CharacterData;
+  onFieldChange: (key: CardConvoField, value: unknown) => void;
+}) {
+  const ext = extensionsOf(data);
+  const isCharacter = library === "character";
+  const characterId = isCharacter ? cardId : null;
+  const entityKey = cardId ?? (isCharacter ? "new-character" : "new-persona");
+  const { t: localizeUi } = useUiTranslation();
+  // The Conversation prompt resolves About me and Behavior like the Card tab's
+  // fields, so the card's character questions are offered here too (#10001).
+  const chipNames = useMemo(() => {
+    if (!isCharacter) return [];
+    const parsed = characterOnboardingSchema.safeParse(ext.onboarding ?? {});
+    return getCardVariableChipNames(parsed.success ? parsed.data : null);
+  }, [ext.onboarding, isCharacter]);
+  const generateCharacterConvoProfile = useGenerateCharacterConvoProfile();
+  const currentCharacterIdRef = useRef(characterId);
+  currentCharacterIdRef.current = characterId;
+  const currentConvoProfileDraft = {
+    name: data.name,
+    description: data.description,
+    personality: data.personality,
+    scenario: data.scenario,
+    backstory: textOf(ext.backstory),
+    appearance: textOf(ext.appearance),
+  };
+  const currentConvoProfileDraftRef = useRef(currentConvoProfileDraft);
+  currentConvoProfileDraftRef.current = currentConvoProfileDraft;
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  // The schedule is runtime state, not card content, so it saves on its own
+  // rather than through the editor form. Routing it through the draft
+  // would mark the card dirty and raise a discard prompt for a routine that is
+  // regenerated every week.
+  const updateCharacter = useUpdateCharacter();
+  const savedCharacter = useCharacter(characterId);
+  const savedExtensions = readSavedCardData(savedCharacter.data)?.extensions;
+  // Read the saved card, not the draft: the schedule saves on its own, so the
+  // in-progress draft goes stale as soon as the editor writes one.
+  const schedule =
+    (savedExtensions?.conversationSchedule as WeekSchedule | undefined) ??
+    (ext.conversationSchedule as WeekSchedule | undefined);
+  const fields = (
+    // Key by the edited card so transient edit state resets on switch.
+    <ConvoProfileFields
+      key={entityKey}
+      kind={library}
+      entityKey={entityKey}
+      baseName={data.name}
+      displayName={textOf(ext.convoDisplayName)}
+      onDisplayNameChange={(v) => onFieldChange("convoDisplayName", v)}
+      displayNameInCard={ext.convoDisplayNameInCard === true}
+      onDisplayNameInCardChange={(v) => onFieldChange("convoDisplayNameInCard", v)}
+      aboutMe={textOf(ext.aboutMe)}
+      onAboutMeChange={(v) => onFieldChange("aboutMe", v)}
+      behavior={ext.convoBehavior as ConvoBehaviorConfig | undefined}
+      onBehaviorChange={(b) => onFieldChange("convoBehavior", b)}
+      renderVariableChips={
+        chipNames.length > 0
+          ? (insert) => (
+              <div className="flex flex-col gap-1">
+                <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
+                  {localizeUi("ui.panels.promptoverrideseditorbody.availableVariables")}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {chipNames.map((name) => (
+                    <VariableChip key={name} name={name} onInsert={insert} />
+                  ))}
+                </div>
+              </div>
+            )
+          : undefined
+      }
+      generateConvoProfile={
+        characterId
+          ? (target) =>
+              (() => {
+                const draft = currentConvoProfileDraftRef.current;
+                return generateCharacterConvoProfile
+                  .mutateAsync({
+                    id: characterId,
+                    target,
+                    draft,
+                  })
+                  .then((result) => {
+                    const currentDraft = currentConvoProfileDraftRef.current;
+                    const draftUnchanged = Object.keys(draft).every(
+                      (key) => draft[key as keyof typeof draft] === currentDraft[key as keyof typeof currentDraft],
+                    );
+                    return currentCharacterIdRef.current === characterId && draftUnchanged ? result : null;
+                  });
+              })()
+          : undefined
+      }
+    />
+  );
+  // Personas have only the profile fields.
+  if (!isCharacter) return fields;
+  return (
+    <div className="mari-editor-grid">
+      {fields}
+      <div className="mari-editor-stack">
+        {characterId && <WeeklySchedulePanel schedule={schedule} onEdit={() => setScheduleOpen(true)} />}
+      </div>
+      {/* No chatId: the schedule belongs to the character, so the editor works
+        without a chat open. The draft routes fall back to the default connection. */}
+      <CharacterScheduleEditorModal
+        open={scheduleOpen && !!characterId}
+        characterId={characterId ?? ""}
+        characterName={data.name}
+        schedule={schedule}
+        onClose={() => setScheduleOpen(false)}
+        onSave={(savedCharacterId, updated) =>
+          updateCharacter.mutate(
+            {
+              id: savedCharacterId,
+              data: { extensions: { conversationSchedule: updated } },
+              skipVersionSnapshot: true,
+            },
+            {
+              onError: (error) =>
+                toast.error(
+                  error instanceof Error
+                    ? error.message
+                    : localizeUi("ui.chat.characterscheduleeditormodal.failedToSaveSchedule"),
+                ),
+            },
+          )
+        }
+      />
+    </div>
+  );
+}

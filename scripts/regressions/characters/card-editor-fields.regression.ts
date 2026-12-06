@@ -16,12 +16,14 @@ import {
   cardSavePatch,
   changedCardFields,
   cropAfterFailedUpload,
+  extensionsOf,
   mergeServerCard,
   savedFieldMerge,
   touchedCardFields,
   withCardFieldValue,
   type CardDraft,
 } from "../../../packages/client/src/components/cards/card-editor-fields.js";
+import { cardDraftOfRow } from "../../../packages/client/src/hooks/use-card-editor-session.js";
 
 const card = (data: Partial<CharacterData> & { extensions?: Record<string, unknown> }, comment = ""): CardDraft => ({
   data: { name: "Ava", description: "", ...data, extensions: { ...(data.extensions ?? {}) } } as CharacterData,
@@ -350,6 +352,24 @@ try {
       `${library}: the icon is saved`,
     );
   }
+  // An older card may carry no `extensions`: the shared sections read it as empty instead of throwing.
+  assert.deepEqual(extensionsOf({ name: "Old" } as CharacterData), {});
+  assert.deepEqual(extensionsOf({ name: "Old", extensions: null } as unknown as CharacterData), {});
+  // The editor reads such a card's row with an empty extensions record: it opens clean and a save sends nothing.
+  for (const data of [{ name: "Old" }, JSON.stringify({ name: "Old", extensions: null })]) {
+    const loaded = cardDraftOfRow({ id: "old", data });
+    assert.ok(loaded, "a card without extensions still loads");
+    assert.deepEqual(loaded.data.extensions, {});
+    const again = cardDraftOfRow({ id: "old", data })!;
+    assert.deepEqual(changedCardFields(again, loaded), [], "the loaded card is clean");
+    assert.deepEqual(
+      cardSavePatch(again, loaded, changedCardFields(again, loaded)).data,
+      {},
+      "a clean save sends no data",
+    );
+  }
+  const kept = { name: "Ava", extensions: { fav: true } };
+  assert.equal(cardDraftOfRow({ id: "ava", data: kept })!.data, kept, "a card with extensions is read as it is");
   console.log("card-editor-fields: ok");
 } finally {
   await app?.close();

@@ -11,6 +11,7 @@ import { CardGalleryUploadError, useCardGalleryImages, useUploadCardGalleryImage
 import { FullImageView } from "../ui/AvatarCropWidget";
 import { ImageUploadDropzone } from "../ui/ImageUploadDropzone";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
+import { CardProseSectionHeader as SectionHeader } from "./CardProse";
 
 export type CardCharacterSheetUpdate = {
   characterSheetImageId?: string | null;
@@ -86,7 +87,8 @@ export function CardCharacterSheetSection({
   );
 
   return (
-    <section className="space-y-4 border-y border-[var(--border)] py-3">
+    // The section header pattern of its siblings (sprites, gallery): no frame of its own inside the editor card.
+    <section className="space-y-5">
       <div className="flex items-center gap-3">
         {selectedImage ? (
           <button
@@ -101,15 +103,12 @@ export function CardCharacterSheetSection({
           >
             <img src={selectedImage.url} alt="" className="h-11 w-11 rounded-lg object-contain" />
           </button>
-        ) : (
-          <Image size={20} className="shrink-0 text-[var(--muted-foreground)]" />
-        )}
-        <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-semibold">{localizeUi("ui.characters.charactersheet.title")}</h3>
-          <p className="text-xs text-[var(--muted-foreground)]">
-            {localizeUi("ui.characters.charactersheet.description")}
-          </p>
-        </div>
+        ) : null}
+        <SectionHeader
+          className="min-w-0 flex-1"
+          title={localizeUi("ui.characters.charactersheet.title")}
+          subtitle={localizeUi("ui.characters.charactersheet.description")}
+        />
         <button
           type="button"
           className="mari-editor-action min-h-[44px]! shrink-0 px-3 md:min-h-9!"
@@ -122,10 +121,7 @@ export function CardCharacterSheetSection({
         </button>
       </div>
       {expanded && (
-        <div
-          id={referenceId}
-          className="grid gap-5 border-t border-[var(--border)] pt-4 @2xl:grid-cols-[minmax(0,1.2fr)_minmax(18rem,0.8fr)]"
-        >
+        <div id={referenceId} className="grid gap-5 @2xl:grid-cols-[minmax(0,1.2fr)_minmax(18rem,0.8fr)]">
           <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]">
             {selectedImage ? (
               <button
@@ -190,7 +186,7 @@ export function CardCharacterSheetSection({
               disabled={!selectedImage || pending}
               onChange={(checked) => void handleChange({ useCharacterSheetAsReference: checked })}
               labelPosition="start"
-              className="justify-between rounded-xl border border-[var(--border)] bg-[var(--card)] p-4"
+              className="justify-between"
             />
 
             {(selectedImage || selectionMissing) && (

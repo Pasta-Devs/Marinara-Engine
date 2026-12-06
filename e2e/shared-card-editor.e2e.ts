@@ -116,6 +116,48 @@ for (const kind of ["characters", "personas"] as const) {
 }
 
 for (const kind of ["characters", "personas"] as const) {
+  test(kind + " editor keeps typed text when the card changes elsewhere", async ({ page, request }, testInfo) => {
+    const character = kind === "characters";
+    const name = (character ? "Tide Clerk " : "Tide Pilot ") + testInfo.project.name;
+    const url = character ? "/api/characters" : "/api/characters/personas";
+    const card = { name, description: "Keeps the harbour ledger." };
+    const res = await request.post(url, { data: character ? { data: card } : card });
+    expect(res.ok(), await res.text()).toBeTruthy();
+    const { id } = await res.json();
+    try {
+      await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
+      await page.route("**/api/app-settings/ui", (route) =>
+        route.fulfill({ json: route.request().method() === "GET" ? { value: null } : { success: true } }),
+      );
+      await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
+      await page.goto("/");
+      await clickTopbarPanel(page, kind);
+      await page.getByText(name, { exact: true }).first().click();
+      await expect(page.locator(".mari-editor-shell .mari-editor-title-input")).toHaveValue(name);
+      await openEditorSection(page, "Personality & story");
+      const description = page.locator(
+        (character ? "#character" : "#persona") + '-card-description [data-mari-field="description"] textarea',
+      );
+      await description.fill("Mine: keeps two ledgers.");
+      // Someone else (another tab, Prof. Mari, an import) changes the same field, and the editor refetches.
+      const theirs = await request.patch("/api/characters/" + id, { data: { data: { description: "Theirs." } } });
+      expect(theirs.ok(), await theirs.text()).toBeTruthy();
+      await page.evaluate(async () => {
+        const { queryClient } = await import("/src/lib/query-client.ts" as string);
+        await queryClient.invalidateQueries();
+      });
+      const notice = page.getByText("changed while you were editing", { exact: false });
+      await expect(notice).toBeVisible();
+      await expect(description).toHaveValue("Mine: keeps two ledgers.");
+      await page.getByRole("button", { name: "Use the new version", exact: true }).click();
+      await expect(description).toHaveValue("Theirs.");
+    } finally {
+      await request.delete(url + "/" + id);
+    }
+  });
+}
+
+for (const kind of ["characters", "personas"] as const) {
   test(kind + " editor saves Other names under Name in Metadata", async ({ page, request }, testInfo) => {
     const character = kind === "characters";
     const name = (character ? "Lois Vale " : "Clark Vale ") + testInfo.project.name;
@@ -206,6 +248,24 @@ for (const kind of ["characters", "personas"] as const) {
           );
           await expect(content.locator(`[data-editor-section="${tab}"]`)).toBeVisible();
         }
+        // Opening the card that is already open on another section moves there, without a reload.
+        await page.evaluate(
+          async ({ character, id }) => {
+            const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+            const state = useUIStore.getState();
+            (character ? state.openCharacterDetail : state.openPersonaDetail)(id, { initialTab: "appearance" });
+          },
+          { character, id },
+        );
+        await expect(content.locator('[data-editor-section="appearance"]')).toBeVisible();
+        await page.evaluate(
+          async ({ character, id }) => {
+            const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+            const state = useUIStore.getState();
+            (character ? state.openCharacterDetail : state.openPersonaDetail)(id, { initialTab: "colors" });
+          },
+          { character, id },
+        );
         const colors = content.locator('[data-editor-section="colors"]');
         await expect(colors).toBeVisible();
         await expect(colors.locator("[data-roleplay-color-preview]")).toBeVisible();

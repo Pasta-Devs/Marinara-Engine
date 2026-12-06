@@ -4379,11 +4379,11 @@ test("Character and Persona avatar actions stay separated and visually balanced"
     const switcher = editor.locator(".mari-editor-body .mari-editor-section-switcher");
     const compactMenuButton = switcher.getByRole("button", { name: "Editor sections", exact: true });
     const desktopTabs = editor.getByRole("navigation", { name: "Editor sections", exact: true });
-    const sectionCount = panel === "characters" ? 11 : 9;
+    const sectionCount = panel === "characters" ? 13 : 10;
     const verifyCompactNavigation = async () => {
       await expect(compactMenuButton).toBeVisible();
       await expect(desktopTabs).toBeHidden();
-      // The button shows the section and its place in the list ("Basics", "1 of 11").
+      // The button shows the section and its place in the list ("Basics", "1 of 13").
       await expect(compactMenuButton).toContainText(new RegExp(`\\d+ of ${sectionCount}`, "u"));
       const [headerBox, editorBox, menuButtonBox] = await Promise.all([
         header.boundingBox(),

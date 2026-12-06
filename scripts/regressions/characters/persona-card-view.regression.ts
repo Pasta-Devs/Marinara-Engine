@@ -8,7 +8,11 @@ import {
   type AuthoredPersona,
 } from "../../../packages/shared/src/utils/authored-card.js";
 import type { CharacterData } from "@marinara-engine/shared";
+import { MARI_EDITOR_KINDS, mariPatchFieldId } from "../../../packages/shared/src/utils/mari-editor-fields.js";
+import { formFieldValue } from "../../../packages/client/src/lib/mari-editor-fields.js";
 import {
+  personaFieldCardPath,
+  personaFieldText,
   personaFormFromPersona,
   personaOfCard,
   withPersonaField,
@@ -203,5 +207,39 @@ assert.deepEqual(
     null,
     "a removed sheet stays null (the card route takes it)",
   );
+}
+// Prof. Mari names persona fields by flat ids. Each one has a card path, the path maps back to the same id, and the
+// card read gives the text the flat form showed, so her review reads and writes the card directly.
+{
+  const filled = cardFromPersona({
+    name: "Ava",
+    phoneticName: "AH-va",
+    creator: "Me",
+    creatorNotes: "Notes",
+    summary: "Sum",
+    description: "Desc",
+    personality: "Pers",
+    backstory: "Back",
+    appearance: "Look",
+    imageAppearance: "tags",
+    imageNegativeTags: "neg",
+    scenario: "Scene",
+    publicFace: "Face",
+    mes_example: "Ex",
+    tags: ["a"],
+  } as AuthoredPersona);
+  const card = { data: filled, comment: "AU" };
+  const form = personaFormFromPersona(personaOfCard(filled, { ...record, comment: "AU" }));
+  for (const id of MARI_EDITOR_KINDS.persona.fieldIds) {
+    const path = personaFieldCardPath(id);
+    assert.ok(path, `${id} has a card path`);
+    assert.equal(mariPatchFieldId("persona", path), id, `${path} maps back to ${id}`);
+    assert.equal(personaFieldText(card, id), formFieldValue(form, id), `${id} reads as the flat form did`);
+  }
+  assert.equal(personaFieldCardPath("creatorNotes"), "creator_notes");
+  assert.equal(personaFieldCardPath("backstory"), "extensions.backstory");
+  assert.equal(personaFieldText(card, "comment"), "AU");
+  assert.equal(personaFieldText(null, "name"), "");
+  assert.equal(personaFieldCardPath("nope"), null);
 }
 console.log("persona-card-view: ok");
