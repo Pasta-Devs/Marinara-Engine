@@ -36,6 +36,8 @@ export const KEYBOARD_SHORTCUT_GROUPS: readonly KeyboardShortcutGroup[] = [
       { keys: [["Tab"]], labelKey: "shortcuts.general.omnibarComplete" },
       // QuickConnectionSwitcher (the composer's model chip; not while a dialog is open)
       { keys: [["Alt", "M"]], labelKey: "shortcuts.general.quickPicker" },
+      // ChatCommonOverlays (roleplay chats whose preset has variables; toggles popped-out window or modal)
+      { keys: [["Alt", "V"]], labelKey: "shortcuts.general.presetVariables" },
       // GlobalOmnibarHost (ignored while typing or while a dialog is open)
       { keys: [["?"]], labelKey: "shortcuts.general.help" },
       // Modal.tsx and every popover's Escape listener
@@ -116,6 +118,14 @@ export function isShortcutsHelpKey(event: HelpKeyEvent): boolean {
  */
 export function isQuickPickerShortcut(event: HelpKeyEvent & { code?: string; shiftKey?: boolean }): boolean {
   return event.code === "KeyM" && event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.repeat;
+}
+
+/**
+ * Alt+V (Option+V on a Mac). Read from the key's position, since Option+V types "√".
+ * Free in browsers without colliding with Paste (Mod+V) or Paste without formatting (Mod+Shift+V).
+ */
+export function isPresetVariablesShortcut(event: HelpKeyEvent & { code?: string; shiftKey?: boolean }): boolean {
+  return event.code === "KeyV" && event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.repeat;
 }
 
 interface TargetLike {

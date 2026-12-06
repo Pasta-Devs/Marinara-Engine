@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useLayoutEffect, type ComponentProps } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useState, type ComponentProps } from "react";
 import { preloadedLazy } from "../../lib/preloaded-lazy";
 import type { SpriteSide } from "@marinara-engine/shared";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
@@ -17,7 +17,16 @@ import {
 import { type ChatToolbarFloatingPanelAnchor } from "./ChatToolbarControls";
 import { FloatingWindow } from "../ui/FloatingWindow";
 import { useMatchMedia } from "../../hooks/use-match-media";
-import { CHAT_SETTINGS_WINDOW_ID } from "../../stores/floating-window.store";
+import {
+  CHAT_SETTINGS_WINDOW_ID,
+  isPhoneWindowLayout,
+  useFloatingWindowStore,
+} from "../../stores/floating-window.store";
+import { getDrawerWindowId } from "../../lib/floating-window-layout";
+import { isPresetVariablesShortcut, shortcutKeyTypesText } from "../../lib/keyboard-shortcuts";
+import { isModalOverlayOpen } from "../../lib/layer-stack";
+import { useUIStore } from "../../stores/ui.store";
+import { usePresetFull } from "../../hooks/use-presets";
 import { getChatSettingsWindowProps } from "./chat-settings-window";
 import { ChatBranchGraphWindow } from "./ChatBranchGraphWindow";
 import { parseChatMetadata } from "../../lib/chat-display";
@@ -99,6 +108,11 @@ const PeekPromptModal = lazy(async () => {
 const RoleplayRulesetSheet = lazy(async () => {
   const module = await import("./RoleplayRulesetSheet");
   return { default: module.RoleplayRulesetSheet };
+});
+
+const ChoiceSelectionModal = lazy(async () => {
+  const module = await import("../presets/ChoiceSelectionModal");
+  return { default: module.ChoiceSelectionModal };
 });
 
 type ChatData = ComponentProps<typeof ChatSettingsDrawer>["chat"];
@@ -415,6 +429,49 @@ export function ChatCommonOverlays({
   const settingsSectionsPoppedOut = useHostHasDetachedDrawers(CHAT_SETTINGS_WINDOW_ID) && !wizardOpen;
   const roleplaySheetChatId = useRoleplaySheetStore((state) => state.open?.chatId);
   const chatOpen = !!chat;
+  const isRoleplayMode = chat?.mode === "roleplay";
+  const parsedMetadata = useMemo(() => (chat ? parseChatMetadata(chat.metadata) : null), [chat]);
+  const { data: currentPromptPresetFull } = usePresetFull(isRoleplayMode ? (chat?.promptPresetId ?? null) : null);
+  const currentPromptPresetHasVariables = (currentPromptPresetFull?.choiceBlocks?.length ?? 0) > 0;
+  const [choiceModalPresetId, setChoiceModalPresetId] = useState<string | null>(null);
+  useEffect(() => {
+    setChoiceModalPresetId(null);
+  }, [chat?.id]);
+
+  // Alt+V toggles the popped-out Preset Variables window, or opens/closes the Preset Variables modal (#10344).
+  // Lives in ChatCommonOverlays so the shortcut works even when Chat Settings is closed.
+  useEffect(() => {
+    if (!isRoleplayMode || !chat?.promptPresetId || !currentPromptPresetHasVariables) return;
+    const presetId = chat.promptPresetId;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || !isPresetVariablesShortcut(event)) return;
+      if (shortcutKeyTypesText(event)) return;
+      const ui = useUIStore.getState();
+      if (ui.omnibarOpen || ui.modal) return;
+      if (choiceModalPresetId) {
+        event.preventDefault();
+        setChoiceModalPresetId(null);
+        return;
+      }
+      if (isModalOverlayOpen()) return;
+      event.preventDefault();
+      const windows = useFloatingWindowStore.getState();
+      const windowId = getDrawerWindowId(CHAT_SETTINGS_WINDOW_ID, "preset-variables");
+      if (windows.detached[windowId]) {
+        if (windows.open[windowId]) {
+          if (isPhoneWindowLayout()) windows.dismissWindow(windowId, { force: true });
+          else windows.minimizeWindow(windowId);
+        } else {
+          windows.openWindow(windowId);
+        }
+      } else {
+        setChoiceModalPresetId(presetId);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [chat?.promptPresetId, choiceModalPresetId, currentPromptPresetHasVariables, isRoleplayMode]);
+
   useEffect(() => (chatOpen ? preloadChatSettingsDrawerWhenIdle() : undefined), [chatOpen]);
   return (
     <>
@@ -441,8 +498,21 @@ export function ChatCommonOverlays({
             onSpriteVisualSettingsChange={sceneSettings.onSpriteVisualSettingsChange}
             avatarLayout={sceneSettings.avatarLayout}
             onOpenScheduleEditor={onOpenScheduleEditor}
+            onOpenChoiceModal={setChoiceModalPresetId}
           />
           <ContinueChatSettingsEnter />
+        </Suspense>
+      )}
+      {chat && isRoleplayMode && choiceModalPresetId && (
+        <Suspense fallback={null}>
+          <ChoiceSelectionModal
+            open
+            onClose={() => setChoiceModalPresetId(null)}
+            presetId={choiceModalPresetId}
+            chatId={chat.id}
+            existingChoices={parsedMetadata?.presetChoices ?? {}}
+            chatFloatingPanel
+          />
         </Suspense>
       )}
       {chat && <ChatBranchGraphWindow chatId={chat.id} groupId={chat.groupId ?? null} />}

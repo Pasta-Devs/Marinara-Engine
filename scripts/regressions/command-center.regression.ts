@@ -20,12 +20,20 @@ import {
 import { createSystemCommandDefinitions } from "../../packages/client/src/lib/command-center-system-commands.js";
 import {
   formatShortcutKey,
+  isPresetVariablesShortcut,
   isQuickPickerShortcut,
   isShortcutsHelpKey,
   isTypingTarget,
+  KEYBOARD_SHORTCUT_GROUPS,
   takesLetterKeys,
   shortcutKeyTypesText,
 } from "../../packages/client/src/lib/keyboard-shortcuts.js";
+import {
+  fallbackChoiceSelection,
+  parsePresetChoiceBlocks,
+  parsePresetDefaultChoices,
+  resolvePresetChoiceSelections,
+} from "../../packages/client/src/lib/preset-choice-selection.js";
 import {
   createOmnibarContext,
   resolveOmnibarScreen,
@@ -1326,6 +1334,109 @@ assert.ok(!("mariDetailId" in mariSession));
   assert.equal(isQuickPickerShortcut({ ...keys, ctrlKey: true }), false);
   assert.equal(isQuickPickerShortcut({ ...keys, shiftKey: true }), false, "Ctrl/Cmd+Shift+M stay with the browser");
   assert.equal(isQuickPickerShortcut({ ...keys, altKey: false }), false);
+
+  // #10344: Alt+V opens/toggles Preset Variables (Option+V types "√" on a Mac); never steals Cmd/Ctrl+V paste.
+  const pvKeys = { key: "√", code: "KeyV", altKey: true, ctrlKey: false, metaKey: false };
+  assert.equal(isPresetVariablesShortcut(pvKeys), true);
+  assert.equal(isPresetVariablesShortcut({ ...pvKeys, ctrlKey: true }), false);
+  assert.equal(isPresetVariablesShortcut({ ...pvKeys, metaKey: true }), false);
+  assert.equal(isPresetVariablesShortcut({ ...pvKeys, shiftKey: true }), false);
+  assert.equal(isPresetVariablesShortcut({ ...pvKeys, altKey: false }), false);
+  assert.equal(isPresetVariablesShortcut({ ...pvKeys, repeat: true }), false);
+  assert.ok(
+    KEYBOARD_SHORTCUT_GROUPS.some((group) =>
+      group.shortcuts.some((shortcut) => shortcut.labelKey === "shortcuts.general.presetVariables"),
+    ),
+    "Preset Variables hotkey is listed in the keyboard shortcuts catalog",
+  );
+
+  // #10344: shared preset variable parsing and selection resolution used by both ChoiceSelectionModal and PresetVariablesSection.
+  const parsedVars = parsePresetChoiceBlocks([
+    {
+      id: "cb-len",
+      variable_name: "reply_length",
+      question: "Reply length",
+      options: JSON.stringify([
+        { label: "Short", value: "short" },
+        { label: "Long", value: "long" },
+      ]),
+      multi_select: "false",
+    },
+    {
+      id: "cb-tags",
+      variableName: "tags",
+      question: "Tags",
+      options: [
+        { label: "Slow burn", value: "slow" },
+        { label: "Banter", value: "banter" },
+      ],
+      multiSelect: true,
+    },
+  ]);
+  assert.equal(parsedVars.length, 2);
+  assert.equal(parsedVars[0]?.variableName, "reply_length");
+  assert.equal(parsedVars[1]?.multiSelect, true);
+  const defaults = parsePresetDefaultChoices({ default_choices: JSON.stringify({ reply_length: "long" }) });
+  const fallbacks = Object.fromEntries(
+    parsedVars.map((v) => [v.variableName, fallbackChoiceSelection(v, () => 0) ?? ""]),
+  );
+  assert.deepEqual(resolvePresetChoiceSelections(parsedVars, {}, defaults, fallbacks), {
+    reply_length: "long",
+    tags: [],
+  });
+  assert.deepEqual(
+    resolvePresetChoiceSelections(
+      parsedVars,
+      { reply_length: "short", tags: ["banter", "stale", "banter"] },
+      defaults,
+      fallbacks,
+    ),
+    { reply_length: "short", tags: ["banter"] },
+  );
+
+  // Single-option switch OFF ("") is preserved, and live Preset Variables honours saved defaults even for randomPick.
+  const switchAndRandomVars = parsePresetChoiceBlocks([
+    {
+      id: "cb-toggle",
+      variableName: "nsfw_flag",
+      question: "Enable flag",
+      options: [{ label: "On", value: "on" }],
+      multiSelect: false,
+    },
+    {
+      id: "cb-rand",
+      variableName: "mood",
+      question: "Mood",
+      options: [
+        { label: "Calm", value: "calm" },
+        { label: "Tense", value: "tense" },
+      ],
+      multiSelect: false,
+      randomPick: true,
+    },
+  ]);
+  assert.deepEqual(
+    resolvePresetChoiceSelections(
+      switchAndRandomVars,
+      { nsfw_flag: "" },
+      { mood: "tense" },
+      { nsfw_flag: "on", mood: "calm" },
+      { useSavedDefaultsForRandomPick: true },
+    ),
+    { nsfw_flag: "", mood: "tense" },
+    "explicit OFF stays empty for single-option switches and live section matches saved default for randomPick",
+  );
+  assert.deepEqual(
+    resolvePresetChoiceSelections(
+      switchAndRandomVars,
+      {},
+      { nsfw_flag: "" },
+      { nsfw_flag: "on", mood: "calm" },
+      { useSavedDefaultsForRandomPick: true },
+    ),
+    { nsfw_flag: "", mood: "calm" },
+    "saved default OFF stays empty and unset randomPick falls back to first option to match generation",
+  );
 }
 
 {
