@@ -49,8 +49,8 @@
     },
     {
       "path": "agents/built-in-agents.md",
-      "sha256": "48fec77031c6eec3e9071d606ab507b4a6db295a6cf9f6773b9c09d7c31327f0",
-      "bytes": 43251
+      "sha256": "dde4c7f612ab40bb14fb9bddfa436c1cb5f158dee8e323dc25dcbc783be9db94",
+      "bytes": 44285
     },
     {
       "path": "agents/custom-agents.md",
@@ -69,8 +69,8 @@
     },
     {
       "path": "agents/memory.md",
-      "sha256": "9aaea78799ffbcc9978b576c5d28fb6fdd611590a3bb96c561aa93587cb89a71",
-      "bytes": 57648
+      "sha256": "f6d70818d1451e60705043ac15e42f21046521b4ec9832e382fa4465846dd287",
+      "bytes": 59895
     },
     {
       "path": "agents/noodle-settings.md",
@@ -394,8 +394,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "6f147f9dc5c63670a47d8385748dc0ea8f92eafec1dd44f0ab91fb3e448bde44",
-      "bytes": 213900
+      "sha256": "66875115c84a1789cbc53fbec7c722232d55215617fdd7bc3b91c356f21d5af5",
+      "bytes": 214875
     },
     {
       "path": "development/overworld-games.md",
@@ -739,8 +739,8 @@
     },
     {
       "path": "roleplay/hud-and-trackers.md",
-      "sha256": "556349b874d59802577d3bf4b6c7f2fc13d01e95775f9afa2d85baa69bc9bf43",
-      "bytes": 21147
+      "sha256": "c57e5f352a81b4bf85486b2d8cde888330f53b0713f3746dcbc226d58e8dd841",
+      "bytes": 21485
     },
     {
       "path": "roleplay/narrative-director.md",

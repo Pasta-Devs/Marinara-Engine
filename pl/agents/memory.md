@@ -133,6 +133,18 @@ Panel **Automatic Summaries** (automatyczne podsumowania) dba o aktualność pod
 
 Końcówka ogranicza podsumowane wiadomości. Podsumowana wiadomość starsza niż końcówka od razu przestaje trafiać do promptu, jeszcze zanim ukryje ją następne podsumowanie. Starsza wiadomość, której nie obejmuje jeszcze żadne podsumowanie, nadal jest wysyłana, bo jej pominięcie oznaczałoby jej utratę. Gdy są takie wiadomości, Chat Summary pokazuje ich liczbę pod **Recent message tail**. Kliknij **Backfill Summary**, żeby je podsumować.
 
+<a id="deleting-messages"></a>
+
+### Usuwanie wiadomości
+
+Usuwanie wiadomości aktualizuje również wpisy podsumowań, niezależnie od tego, czy wiadomości trafiają na zakładkę **Trash** (Kosz), czy nie:
+
+- Wpis, którego wszystkie wiadomości zostały usunięte, znika razem z nimi.
+- Usunięcie ostatnich wiadomości czatu usuwa także każdy wpis obejmujący którąkolwiek z nich, tak jak **Branch from here** (utworzenie gałęzi stąd) pomija takie wpisy. Wpis dodany samodzielnie przyciskiem **Write** w opcji **Last** nie obejmuje żadnych wiadomości, więc zostaje na miejscu.
+- Wpis, który traci część swoich wiadomości, podczas gdy inne pozostają, nie zmienia się.
+
+Pozostałe wiadomości ukrywane dotąd przez usunięty wpis znowu stają się widoczne, tak jak przy ręcznym usunięciu wpisu. Przywrócenie wiadomości z zakładki **Trash** nie przywraca ich wpisów.
+
 ### Scalone czaty grupowe
 
 W scalonym czacie grupowym jedna odpowiedź przemawia w imieniu wszystkich postaci. Część wpisu napisana dla określonych postaci, na przykład `{{#if char == "Kaito"}}…{{/if}}`, jest zachowywana dla każdej postaci, której dotyczy, i oznaczana informacją, kto ją zna, na przykład "known only to Kaito". Części, które dostaje tylko **Narrator** (narrator) z Advanced Memory, pozostają pominięte. W czatach grupowych, w których postacie odpowiadają po kolei, oraz w czatach z jedną postacią każda postać czyta wpisy tak jak dotychczas, a Narrator czyta każdą część.
@@ -203,6 +215,14 @@ Nieudane wywołanie modelu zachowuje wcześniejszą poprawną pamięć i pokazuj
 Jeśli odzyskana historia zmieni scenę objętą ręczną poprawką, wyłącz tę pamięć, żeby zachować jej tekst do wglądu, albo ją usuń, a potem ponownie przygotuj historię. **Fix** (napraw) pomija taką scenę i pokazuje ją na liście, zamiast się zatrzymać.
 
 Gałąź utworzona z przygotowanego czatu, na przykład przyciskiem **Branch from here** (utworzenie gałęzi stąd), zachowuje jego Advanced Memory. Gałąź utworzona w środku sceny ponownie otwiera tę scenę: jej stare podsumowanie zostaje odrzucone, a nowe powstaje, gdy scena się zamknie. Czat Roleplay zaimportowany z pliku **JSONL** z całym czatem, wyeksportowanego z aplikacji Marinara Engine, również zachowuje swoje Advanced Memory. Pozostałe zaimportowane czaty są przygotowywane jak zwykle. Zobacz [Eksport i import czatów](../chats/export-import.md).
+
+Usuwanie wiadomości na czacie Roleplay aktualizuje jego Advanced Memory w ten sam sposób, bez wywołania modelu, niezależnie od tego, czy wiadomości trafiają na zakładkę **Trash**, czy nie:
+
+- Scena, której wszystkie wiadomości zostały usunięte, traci swoje podsumowanie i wszystkie pozostałe wspomnienia z niej.
+- Usunięcie ostatnich wiadomości czatu w obrębie zakończonej sceny ponownie otwiera tę scenę, nawet jeśli straciła już wcześniej wiadomości przy wcześniejszym usunięciu. Jej stare podsumowanie zostaje odrzucone, a nowe powstaje, gdy scena się zamknie. Wcześniejsze sceny zachowują swoje podsumowania.
+- Scena, która traci część swoich wiadomości, podczas gdy późniejsze wiadomości pozostają, zachowuje swoje podsumowanie i pojawia się jako problem z pamięcią. Zobacz [Naprawianie problemów z pamięcią](#fixing-memory-problems).
+
+Przywrócenie wiadomości z zakładki **Trash** nie przywraca wspomnień usuniętych przez skasowanie. Wiadomości przywrócone na końcu czatu dołączają do bieżącej sceny i są przetwarzane jak nowe wiadomości. Wiadomość przywrócona wcześniej na czacie nie jest ponownie sprawdzana pod kątem zmiany sceny. Wspomnienia, które scena zachowała, gdy brakowało części jej wiadomości, mogą ponownie się liczyć, kiedy wszystkie te wiadomości wrócą.
 
 <a id="fixing-memory-problems"></a>
 

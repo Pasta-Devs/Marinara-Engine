@@ -103,7 +103,7 @@ Okno przesuwasz za pasek tytułu, a jego rozmiar zmieniasz za krawędzie. W praw
 
 Każdy tracker ma własną zwijaną sekcję. Kliknij jej nagłówek, żeby zwinąć ją do małego podglądu, i kliknij ponownie, żeby ją otworzyć. Marinara zapamiętuje, które sekcje są zwinięte.
 
-Aby dać jednemu trackerowi własne okno, kliknij przycisk wydzielania obok jego strzałki albo przeciągnij jego tytuł poza okno Trackers. Nowe okno nie jest początkowo przypięte. Przypnij je, żeby pozostało otwarte. **X** zwija je do małego przycisku z ikoną trackera. **World State** zwija się natomiast do banera z tą samą lokalizacją, datą, godziną i pogodą co na telefonie, więc możesz przeciągnąć go w dowolne miejsce, na przykład na środek górnej krawędzi czatu. Aby przywrócić tracker, kliknij **Put back in Trackers** (zakrzywiona strzałka tuż po lewej od **X**) albo przeciągnij go na okno Trackers. Każdy czat zapamiętuje, które trackery są wydzielone i gdzie leżą.
+Aby dać jednemu trackerowi własne okno, kliknij przycisk wydzielania obok jego strzałki albo przeciągnij jego tytuł poza okno Trackers. Nowe okno nie jest początkowo przypięte. Przypnij je, żeby pozostało otwarte. **X** zwija je do małego przycisku z ikoną trackera. **World State** zwija się natomiast do banera z tą samą lokalizacją, datą, godziną, pogodą i temperaturą co na telefonie, więc możesz przeciągnąć go w dowolne miejsce, na przykład na środek górnej krawędzi czatu. Najedź kursorem na ikonę na banerze, żeby zobaczyć jej wartość. Aby przywrócić tracker, kliknij **Put back in Trackers** (zakrzywiona strzałka tuż po lewej od **X**) albo przeciągnij go na okno Trackers. Każdy czat zapamiętuje, które trackery są wydzielone i gdzie leżą.
 
 <a id="the-tracker-panel"></a>
 
@@ -124,7 +124,7 @@ Przyciski w nagłówku panelu zmieniają strukturę trackera:
 - **+** włącza tryb dodawania. W sekcji World pojawia się **Add world field** (dodanie pola świata), a na karcie każdej obecnej postaci – **Add custom field** (dodanie własnego pola). Nazwy pól pozostają widoczne w trybie normalnym.
 - Ikona kosza włącza tryb usuwania, w którym usuwasz własne pola świata lub postaci. Usunięcie pola usuwa też jego blokady.
 - Ikona kłódki włącza tryb blokady. Własne pola blokują się tak samo jak wbudowane.
-- Ikona przekreślonego oka włącza tryb ukrywania. Wybierz **Mood**, **Look**, **Outfit** albo **Thoughts** na karcie postaci. Ukryte pole znika z Tracker Panel i z paska HUD, zostaje wyczyszczone i pozostaje zablokowane, więc agenci go nie uzupełniają. Włącz tryb ukrywania ponownie, żeby pokazać je jako puste pole.
+- Ikona przekreślonego oka włącza tryb ukrywania. Wybierz **Mood**, **Look**, **Outfit** albo **Thoughts** na karcie postaci. Ukryte pole znika z Tracker Panel i z paska HUD, zostaje wyczyszczone i pozostaje zablokowane, więc agenci go nie uzupełniają. Włącz tryb ukrywania ponownie, żeby pokazać je jako puste pole. Aby tracker przestał zapisywać pole dla wszystkich postaci na wszystkich czatach, wyłącz je w sekcji **Character fields** (pola postaci) w ustawieniach agenta [Character Tracker](../agents/built-in-agents.md#character-tracker).
 
 Agenci aktualizują wartości twoich własnych pól. Nigdy nie usuwają utworzonych przez ciebie pól.
 

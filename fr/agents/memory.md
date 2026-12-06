@@ -131,6 +131,18 @@ Le panneau **Automatic Summaries** (résumés automatiques) maintient les résum
 
 Le nombre de derniers messages conservés limite les messages résumés. Un message résumé plus ancien que ces derniers messages est exclu du prompt tout de suite, avant même que le prochain résumé ne le masque. Un message plus ancien qui n'est encore couvert par aucun résumé est toujours envoyé, car l'exclure reviendrait à le perdre. Quand il y a de tels messages, Chat Summary en affiche le nombre sous **Recent message tail**. Clique sur **Backfill Summary** pour les résumer.
 
+<a id="deleting-messages"></a>
+
+### Supprimer des messages
+
+La suppression de messages met aussi à jour les entrées de résumé, que les messages aillent ou non dans l'onglet **Trash** (corbeille) :
+
+- Une entrée dont tous les messages sont supprimés est supprimée avec eux.
+- Supprimer les derniers messages du chat supprime aussi chaque entrée qui couvre l'un d'eux, de la même façon que **Branch from here** (créer une branche ici) laisse ces entrées de côté. Une entrée que tu as saisie avec **Write** sous **Last** ne couvre aucun message : elle reste donc en place.
+- Une entrée qui perd certains de ses messages alors que d'autres restent ne change pas.
+
+Les messages restants qu'une entrée supprimée masquait s'affichent de nouveau, comme quand tu supprimes l'entrée toi-même. Restaurer des messages depuis l'onglet **Trash** ne ramène pas leurs entrées.
+
 ### Chats de groupe fusionnés
 
 Dans un chat de groupe fusionné, une seule réponse parle pour tous les personnages. Une partie d'une entrée rédigée pour certains personnages, comme `{{#if char == "Kaito"}}…{{/if}}`, est conservée pour chaque personnage qu'elle concerne et indique qui la connaît, par exemple "known only to Kaito". Les parties que seul le **Narrator** (narrateur) d'Advanced Memory reçoit restent exclues. Dans les chats de groupe où les personnages répondent l'un après l'autre et dans les chats à un seul personnage, chaque personnage lit les entrées comme avant, et le Narrator lit toutes les parties.
@@ -201,6 +213,14 @@ Un appel au modèle qui échoue conserve la mémoire valide précédente et affi
 Si l'historique récupéré change une scène couverte par une correction manuelle, désactive ce souvenir pour garder son texte comme référence, ou supprime-le, puis prépare de nouveau l'historique. **Fix** (corriger) ignore cette scène et la liste au lieu de s'arrêter.
 
 Une branche créée à partir d'un chat préparé, par exemple avec **Branch from here** (créer une branche ici), garde son Advanced Memory. Une branche créée à l'intérieur d'une scène rouvre cette scène : son ancien résumé est supprimé et un nouveau est écrit à sa fermeture. Un chat Roleplay importé depuis un fichier **JSONL** Marinara du chat entier garde lui aussi son Advanced Memory. Les autres chats importés sont préparés comme d'habitude. Voir [Exporter et importer des chats](../chats/export-import.md).
+
+Supprimer des messages dans un chat Roleplay met à jour son Advanced Memory de la même façon, sans appel au modèle, que les messages aillent ou non dans l'onglet **Trash** :
+
+- Une scène dont tous les messages sont supprimés perd son résumé et tous les autres souvenirs qui s'y rapportent.
+- Supprimer les derniers messages du chat à l'intérieur d'une scène terminée rouvre cette scène, même si elle avait déjà perdu des messages lors d'une suppression précédente. Son ancien résumé est écarté, et un nouveau est rédigé quand elle se referme. Les scènes antérieures gardent leurs résumés.
+- Une scène qui perd certains messages alors que des messages ultérieurs subsistent garde son résumé et apparaît comme un problème de mémoire. Voir [Corriger les problèmes de mémoire](#fixing-memory-problems).
+
+Restaurer des messages depuis l'onglet **Trash** ne ramène pas les souvenirs retirés par la suppression. Les messages restaurés à la fin du chat rejoignent la scène en cours et sont traités comme de nouveaux messages. Un message restauré plus tôt dans le chat n'est pas revérifié pour un changement de scène. Les souvenirs qu'une scène a conservés pendant que certains de ses messages étaient supprimés peuvent de nouveau compter une fois tous ces messages revenus.
 
 <a id="fixing-memory-problems"></a>
 

@@ -103,7 +103,7 @@ Mova a janela pela barra de título e redimensione-a pelas bordas. Os botões no
 
 Cada tracker tem uma seção recolhível. Clique no cabeçalho dela para recolhê-la até uma pequena prévia, e clique de novo para abri-la. Marinara lembra quais você recolheu.
 
-Para dar a um tracker uma janela própria, clique no botão de destacar ao lado da seta dele, ou arraste o título dele para fora da janela Trackers. A nova janela começa sem fixação. Fixe-a para mantê-la aberta. O **X** a reduz a um pequeno botão com o ícone do tracker. Já **World State** vira um banner, com o mesmo local, data, hora e clima do celular, para que você possa arrastá-lo para qualquer lugar, como o centro do topo do chat. Para devolvê-lo, clique em **Put back in Trackers** (a seta curva à esquerda do **X**) ou arraste-o sobre a janela Trackers. Cada chat lembra quais trackers estão fora e onde.
+Para dar a um tracker uma janela própria, clique no botão de destacar ao lado da seta dele, ou arraste o título dele para fora da janela Trackers. A nova janela começa sem fixação. Fixe-a para mantê-la aberta. O **X** a reduz a um pequeno botão com o ícone do tracker. Já **World State** vira um banner, com o mesmo local, data, hora, clima e temperatura do celular, para que você possa arrastá-lo para qualquer lugar, como o centro do topo do chat. Passe o cursor sobre um ícone do banner para ver o valor dele. Para devolvê-lo, clique em **Put back in Trackers** (a seta curva à esquerda do **X**) ou arraste-o sobre a janela Trackers. Cada chat lembra quais trackers estão fora e onde.
 
 <a id="the-tracker-panel"></a>
 
@@ -124,7 +124,7 @@ Os botões no cabeçalho do painel mudam a estrutura do tracker:
 - **+** entra no modo de adição. A seção World ganha **Add world field** (adicionar campo de mundo), e cada cartão de personagem presente ganha **Add custom field** (adicionar campo personalizado). Os nomes dos campos continuam visíveis no modo normal.
 - O ícone de lixeira entra no modo de exclusão, em que você remove campos personalizados de mundo ou de personagem. Remover um campo também remove os bloqueios dele.
 - O ícone de cadeado entra no modo de bloqueio. Os campos personalizados seguem o mesmo comportamento de bloqueio dos campos nativos.
-- O ícone de olho riscado entra no modo de ocultação. Escolha **Mood**, **Look**, **Outfit** ou **Thoughts** em um cartão de personagem. Um campo oculto desaparece do Tracker Panel e do HUD, é limpo e continua bloqueado, para que os agentes não o preencham de novo. Entre de novo no modo de ocultação para mostrá-lo como um campo vazio.
+- O ícone de olho riscado entra no modo de ocultação. Escolha **Mood**, **Look**, **Outfit** ou **Thoughts** em um cartão de personagem. Um campo oculto desaparece do Tracker Panel e do HUD, é limpo e continua bloqueado, para que os agentes não o preencham de novo. Entre de novo no modo de ocultação para mostrá-lo como um campo vazio. Para impedir que o tracker escreva um campo para todos os personagens em todos os chats, desative-o em **Character fields** (campos de personagem) nas configurações do [Character Tracker](../agents/built-in-agents.md#character-tracker).
 
 Os agentes atualizam os valores dos seus campos personalizados. Eles nunca excluem um campo que você criou.
 

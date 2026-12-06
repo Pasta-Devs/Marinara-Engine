@@ -197,7 +197,7 @@ Knowledge Retrieval 的省钱替代方案。它读取世界书条目的简短描
 
 - **阶段**：Post-Processing。
 - **适用范围**：Roleplay。
-- **主要设置**：**Add as Prompt Section**(默认开启)，以及可选的 **Auto-Generate NPC Avatars**(自动生成 NPC 头像) 设置，它有自己的图像连接选择器。**Include the outfit in portraits**(在肖像中包含服装) 默认开启。关闭后，肖像只按外貌来画。
+- **主要设置**：**Add as Prompt Section**(默认开启)，以及可选的 **Auto-Generate NPC Avatars**(自动生成 NPC 头像) 设置，它有自己的图像连接选择器。**Include the outfit in portraits**(在肖像中包含服装) 默认开启。关闭后，肖像只按外貌来画。**Character fields**(角色字段) 为 **Emoji**、**Mood**、**Look**、**Outfit**、**Thoughts** 和 **Stats** 各提供了一个开关，默认全部开启。你关闭的字段，在所有聊天中都会从追踪器的提示词、角色卡、Game Mode 的队伍卡片，以及发送给聊天、智能体和自定义工具提示词的追踪器状态中排除（Storyboard 仍会读取已保存的值）。之前保存的值会保留下来，重新开启该字段后就会恢复。新的 NPC 肖像依据 **Look** 绘制，所以如果你使用 **Auto-Generate NPC Avatars**，请保持它开启。**Default custom fields**(默认自定义字段) 每行填写一个名称。此后追踪器新加入的角色都会带上这些自定义字段，并且会在加入他们的那次更新中让追踪器填写它们。已经在追踪中的角色保留原有字段。
 
 ### Beholder
 

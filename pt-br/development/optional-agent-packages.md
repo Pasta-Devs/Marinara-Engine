@@ -1112,6 +1112,20 @@ Em uma conexão com a configuração **Enable prompt caching** desligada, a opç
 
 Engines mais antigos ignoram a opção, então um pacote sempre pode passá-la. Declare 1.815 quando o pacote depender dela.
 
+<a id="capability-api-1847-switched-off-lorebook-folders"></a>
+
+### Capability API 1.847: pastas de lorebook desativadas
+
+Cada registro retornado por `runtime.resources.listLorebooks()` traz `disabledFolderIds`: os IDs das pastas que estão desativadas e de todas as pastas dentro de uma delas. Durante o jogo, toda entrada cujo `folderId` esteja na lista é ignorada, seja qual for o próprio `enabled` da entrada; portanto, um pacote que monta prompts a partir de entradas de lorebook também deve ignorá-la. Engines mais antigos omitem o campo: trate uma lista ausente como nenhuma pasta desativada, ou declare 1.847.
+
+```ts
+const books = await api.runtime.resources.listLorebooks(ids);
+for (const book of books) {
+  const off = new Set(book.disabledFolderIds ?? []);
+  const entries = book.entries.filter((entry) => !off.has((entry as { folderId?: string | null }).folderId ?? ""));
+}
+```
+
 <a id="capability-api-1840-package-calls-follow-the-connections-prompt-caching"></a>
 
 ### Capability API 1.840: as chamadas de pacote seguem o cache de prompt da conexão

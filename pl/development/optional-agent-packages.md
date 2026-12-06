@@ -1112,6 +1112,20 @@ W połączeniu z wyłączonym ustawieniem **Enable prompt caching** opcja niczeg
 
 Starsze wersje silnika ignorują tę opcję, więc pakiet może ją zawsze przekazywać. Zadeklaruj wersję 1.815, gdy pakiet na niej polega.
 
+<a id="capability-api-1847-switched-off-lorebook-folders"></a>
+
+### Capability API 1.847: wyłączone foldery lorebooka
+
+Każdy rekord zwracany przez `runtime.resources.listLorebooks()` zawiera pole `disabledFolderIds`: identyfikatory wyłączonych folderów oraz wszystkich folderów znajdujących się w jednym z nich. Podczas gry pomijany jest każdy wpis, którego `folderId` znajduje się na tej liście, niezależnie od własnej wartości `enabled` wpisu, więc pakiet budujący prompty z wpisów lorebooka również powinien go pomijać. Starsze wersje silnika pomijają to pole: traktuj brak listy tak, jakby żaden folder nie był wyłączony, albo zadeklaruj wersję 1.847.
+
+```ts
+const books = await api.runtime.resources.listLorebooks(ids);
+for (const book of books) {
+  const off = new Set(book.disabledFolderIds ?? []);
+  const entries = book.entries.filter((entry) => !off.has((entry as { folderId?: string | null }).folderId ?? ""));
+}
+```
+
 <a id="capability-api-1840-package-calls-follow-the-connections-prompt-caching"></a>
 
 ### Capability API 1.840: wywołania pakietów stosują się do ustawień pamięci podręcznej promptu w połączeniu
