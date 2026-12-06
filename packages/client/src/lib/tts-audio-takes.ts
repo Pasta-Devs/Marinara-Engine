@@ -1,0 +1,587 @@
+// ──────────────────────────────────────────────
+// Per-line TTS audio takes store (#10313)
+// Keeps multiple regenerated audio takes cached per voice line without
+// discarding previous attempts, and selects which take Speak plays by default.
+// ──────────────────────────────────────────────
+import { deleteCachedTTSAudioKeys, moveCachedTTSAudioFamily } from "./tts-audio-cache";
+import type { CachedTTSVoiceRequest } from "./tts-dialogue";
+
+const STORAGE_KEY = "marinara:tts-audio-takes-v1";
+const MAX_TRACKED_LINES = 300;
+export const TTS_AUDIO_TAKE_DELIMITER = ":take:";
+
+export interface TTSLineTakeState {
+  /** Available take indices, sorted ascending (e.g. [0, 1, 2]). */
+  takes: number[];
+  /** Selected take index (always present in `takes`). */
+  activeTake: number;
+}
+
+type PersistedTakeMap = Record<string, TTSLineTakeState>;
+
+const DEFAULT_TAKE_STATE: TTSLineTakeState = Object.freeze({ takes: [0], activeTake: 0 });
+const listeners = new Set<() => void>();
+let loaded = false;
+let storageListenerAttached = false;
+let takeMap = new Map<string, TTSLineTakeState>();
+/** Keys modified locally whose changes have not yet been successfully persisted to localStorage. */
+const pendingLocalKeys = new Set<string>();
+let snapshotVersion = 0;
+
+function normalizeTakeState(raw: unknown): TTSLineTakeState | null {
+  if (!raw || typeof raw !== "object") return null;
+  const record = raw as { takes?: unknown; activeTake?: unknown };
+  const takes = Array.isArray(record.takes)
+    ? [
+        ...new Set(record.takes.filter((n): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0)),
+      ].sort((a, b) => a - b)
+    : [];
+  if (takes.length === 0) return null;
+  const activeTake =
+    typeof record.activeTake === "number" && takes.includes(record.activeTake) ? record.activeTake : takes[0]!;
+  if (takes.length === 1 && takes[0] === 0 && activeTake === 0) return null;
+  return { takes, activeTake };
+}
+
+function parsePersistedTakeMap(raw: string | null): Map<string, TTSLineTakeState> | null {
+  if (!raw) return new Map();
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return null;
+    const map = new Map<string, TTSLineTakeState>();
+    for (const [key, value] of Object.entries(parsed as PersistedTakeMap)) {
+      const normalized = normalizeTakeState(value);
+      if (normalized) map.set(key, normalized);
+    }
+    return map;
+  } catch {
+    return null;
+  }
+}
+
+function readStorageTakeMap(): Map<string, TTSLineTakeState> | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return parsePersistedTakeMap(window.localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return null;
+  }
+}
+
+function attachStorageListener() {
+  if (storageListenerAttached || typeof window === "undefined" || typeof window.addEventListener !== "function") return;
+  storageListenerAttached = true;
+  window.addEventListener("storage", (event) => {
+    if (event.key !== STORAGE_KEY) return;
+    // Read the current stored value instead of event.newValue so a queued older storage event
+    // cannot overwrite a newer take selection already persisted by this tab.
+    const external = readStorageTakeMap();
+    if (!external) return;
+    if (pendingLocalKeys.size > 0) {
+      const merged = new Map<string, TTSLineTakeState>();
+      for (const [key, value] of external) {
+        if (!pendingLocalKeys.has(key)) merged.set(key, value);
+      }
+      for (const key of pendingLocalKeys) {
+        const local = takeMap.get(key);
+        if (local) merged.set(key, local);
+      }
+      takeMap = merged;
+    } else {
+      takeMap = external;
+    }
+    snapshotVersion += 1;
+    for (const listener of listeners) listener();
+  });
+}
+
+function ensureLoaded() {
+  attachStorageListener();
+  if (loaded) return;
+  loaded = true;
+  const stored = readStorageTakeMap();
+  if (stored) takeMap = stored;
+}
+
+/**
+ * Merge the latest persisted map from localStorage before writing so updates to one message
+ * in this tab never overwrite selections made for other messages in another tab.
+ */
+function mergeFromLatestStorage(touchedKeys: ReadonlySet<string>): void {
+  const latest = readStorageTakeMap();
+  if (!latest) return;
+  const merged = new Map<string, TTSLineTakeState>();
+  // Keep other tabs' entries for untouched keys in their latest order.
+  for (const [key, value] of latest) {
+    if (!touchedKeys.has(key)) merged.set(key, value);
+  }
+  // Apply this tab's exact state (present or deleted) for touched keys.
+  for (const key of touchedKeys) {
+    const local = takeMap.get(key);
+    if (local) merged.set(key, local);
+  }
+  takeMap = merged;
+}
+
+function persistAndNotify(options?: {
+  evict?: boolean;
+  protectedKeys?: ReadonlySet<string>;
+  touchedKeys?: ReadonlySet<string>;
+}) {
+  if (options?.touchedKeys) {
+    for (const key of options.touchedKeys) pendingLocalKeys.add(key);
+  }
+  if (pendingLocalKeys.size > 0) {
+    mergeFromLatestStorage(pendingLocalKeys);
+  }
+  const evictedAudioKeys: string[] = [];
+  if (options?.evict && takeMap.size > MAX_TRACKED_LINES) {
+    for (const [key, state] of takeMap) {
+      if (takeMap.size <= MAX_TRACKED_LINES) break;
+      if (options.protectedKeys?.has(key)) continue;
+      takeMap.delete(key);
+      pendingLocalKeys.add(key);
+      for (const take of state.takes) {
+        if (take > 0) evictedAudioKeys.push(takeCacheKey(key, take));
+      }
+    }
+  }
+  if (evictedAudioKeys.length > 0) {
+    void deleteCachedTTSAudioKeys(evictedAudioKeys).catch(() => {});
+  }
+  snapshotVersion += 1;
+  if (typeof window !== "undefined") {
+    try {
+      const out: PersistedTakeMap = {};
+      for (const [key, value] of takeMap) out[key] = value;
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(out));
+      pendingLocalKeys.clear();
+    } catch {
+      // Storage quota or private-mode failure: keep pendingLocalKeys so future merges preserve unpersisted takes.
+    }
+  } else {
+    pendingLocalKeys.clear();
+  }
+  for (const listener of listeners) listener();
+}
+
+export function subscribeTTSTakes(listener: () => void): () => void {
+  ensureLoaded();
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function getTTSTakesSnapshotVersion(): number {
+  ensureLoaded();
+  return snapshotVersion;
+}
+
+export function takeCacheKey(baseKey: string, take: number): string {
+  return take <= 0 ? baseKey : `${baseKey}${TTS_AUDIO_TAKE_DELIMITER}${take}`;
+}
+
+export function stripTakeFromCacheKey(cacheKey: string): string {
+  const idx = cacheKey.lastIndexOf(TTS_AUDIO_TAKE_DELIMITER);
+  if (idx < 0) return cacheKey;
+  const suffix = cacheKey.slice(idx + TTS_AUDIO_TAKE_DELIMITER.length);
+  return /^\d+$/.test(suffix) ? cacheKey.slice(0, idx) : cacheKey;
+}
+
+export function getLineTakeState(baseKey: string): TTSLineTakeState {
+  ensureLoaded();
+  const normalizedBase = stripTakeFromCacheKey(baseKey);
+  return takeMap.get(normalizedBase) ?? DEFAULT_TAKE_STATE;
+}
+
+export function getActiveLineTake(baseKey: string): number {
+  return getLineTakeState(baseKey).activeTake;
+}
+
+/**
+ * Apply a specific take index to a keyed voice request.
+ * Take 0 preserves the original key and text-hash aliases so existing caches stay valid;
+ * Take 1+ uses a take-scoped key with no aliases so it never collides with Take 0.
+ */
+export function applyTakeToTTSVoiceRequest<T extends CachedTTSVoiceRequest>(request: T, take: number): T {
+  const baseKey = stripTakeFromCacheKey(request.cacheKey);
+  if (take <= 0) {
+    return baseKey === request.cacheKey ? request : { ...request, cacheKey: baseKey };
+  }
+  return {
+    ...request,
+    cacheKey: takeCacheKey(baseKey, take),
+    cacheAliases: [],
+  };
+}
+
+/** Apply each line's selected active take to a message's keyed voice requests. */
+export function applyActiveTTSTakes<T extends CachedTTSVoiceRequest>(requests: readonly T[]): T[] {
+  ensureLoaded();
+  return requests.map((request) => {
+    const active = getActiveLineTake(request.cacheKey);
+    return active > 0 ? applyTakeToTTSVoiceRequest(request, active) : request;
+  });
+}
+
+/** Allocate and select a brand-new take index for a line without discarding earlier takes. */
+export function allocateNextLineTake(baseKey: string): { nextTake: number; previousActiveTake: number } {
+  ensureLoaded();
+  const key = stripTakeFromCacheKey(baseKey);
+  // Refresh from storage in case another tab allocated a take for this same line.
+  const latest = readStorageTakeMap();
+  const current = latest?.get(key) ?? takeMap.get(key) ?? DEFAULT_TAKE_STATE;
+  const nextTake = Math.max(0, ...current.takes) + 1;
+  const nextState: TTSLineTakeState = {
+    takes: [...current.takes, nextTake],
+    activeTake: nextTake,
+  };
+  takeMap.delete(key);
+  takeMap.set(key, nextState);
+  const touched = new Set([key]);
+  persistAndNotify({ evict: true, protectedKeys: touched, touchedKeys: touched });
+  return { nextTake, previousActiveTake: current.activeTake };
+}
+
+/**
+ * Allocate brand-new takes for an entire batch of lines at once, protecting every line in the
+ * batch from LRU eviction even on scripts larger than `MAX_TRACKED_LINES`.
+ */
+export function allocateNextLineTakes(
+  baseKeys: readonly string[],
+): Array<{ baseKey: string; nextTake: number; previousActiveTake: number }> {
+  ensureLoaded();
+  const latest = readStorageTakeMap();
+  const protectedKeys = new Set<string>();
+  const results: Array<{ baseKey: string; nextTake: number; previousActiveTake: number }> = [];
+  for (const rawKey of baseKeys) {
+    const key = stripTakeFromCacheKey(rawKey);
+    protectedKeys.add(key);
+    const current = latest?.get(key) ?? takeMap.get(key) ?? DEFAULT_TAKE_STATE;
+    const nextTake = Math.max(0, ...current.takes) + 1;
+    takeMap.delete(key);
+    takeMap.set(key, {
+      takes: [...current.takes, nextTake],
+      activeTake: nextTake,
+    });
+    results.push({ baseKey: key, nextTake, previousActiveTake: current.activeTake });
+  }
+  if (results.length > 0) {
+    persistAndNotify({ evict: true, protectedKeys, touchedKeys: protectedKeys });
+  }
+  return results;
+}
+
+export interface MigrateLineTakesOptions {
+  /**
+   * Optional surviving-row mapping: `originIndices[nextIndex]` gives the index in `previousRequests`
+   * that row `nextIndex` came from (or `undefined` for newly added rows). Disambiguates repeated
+   * identical lines when an earlier copy is deleted.
+   */
+  originIndices?: readonly (number | undefined)[];
+  /** Remove takes and Take 1+ cached audio for previous requests that did not carry over. */
+  purgeObsolete?: boolean;
+}
+
+/**
+ * Carry take inventory, active take selection, and Take 1+ cached audio blobs from old
+ * index-keyed requests to new index-keyed requests when unchanged lines shift position
+ * after a script edit (#10313).
+ */
+export async function migrateLineTakesForRequests(
+  previousRequests: readonly CachedTTSVoiceRequest[],
+  nextRequests: readonly CachedTTSVoiceRequest[],
+  options: MigrateLineTakesOptions = {},
+): Promise<void> {
+  ensureLoaded();
+  if (previousRequests.length === 0) return;
+
+  const latest = readStorageTakeMap();
+  if (latest) {
+    for (const [k, v] of latest) {
+      if (!takeMap.has(k)) takeMap.set(k, v);
+    }
+  }
+
+  const prevKeys = previousRequests.map((req) => stripTakeFromCacheKey(req.cacheKey));
+  const nextKeys = nextRequests.map((req) => stripTakeFromCacheKey(req.cacheKey));
+
+  // Build planned moves: (prevIndex -> nextIndex).
+  const moves: Array<{ prevIndex: number; nextIndex: number }> = [];
+  const consumedPrev = new Set<number>();
+  const matchedNext = new Set<number>();
+
+  if (options.originIndices && options.originIndices.length === nextRequests.length) {
+    for (let nextIndex = 0; nextIndex < nextRequests.length; nextIndex += 1) {
+      const origin = options.originIndices[nextIndex];
+      if (origin === undefined || origin < 0 || origin >= previousRequests.length || consumedPrev.has(origin)) continue;
+      const prevReq = previousRequests[origin]!;
+      const nextReq = nextRequests[nextIndex]!;
+      // Only carry takes when the line's spoken content/voice signature stayed identical.
+      const prevAlias = prevReq.cacheAliases?.[0];
+      const nextAlias = nextReq.cacheAliases?.[0];
+      if (prevKeys[origin] === nextKeys[nextIndex] || (prevAlias && prevAlias === nextAlias)) {
+        consumedPrev.add(origin);
+        matchedNext.add(nextIndex);
+        moves.push({ prevIndex: origin, nextIndex });
+      }
+    }
+  } else {
+    // Fallback when no row-origin map is provided (for example Re-extract): exact key match first, then alias FIFO.
+    const nextByKey = new Map<string, number[]>();
+    nextKeys.forEach((key, idx) => {
+      const list = nextByKey.get(key);
+      if (list) list.push(idx);
+      else nextByKey.set(key, [idx]);
+    });
+    for (let prevIndex = 0; prevIndex < previousRequests.length; prevIndex += 1) {
+      const exactNext = nextByKey.get(prevKeys[prevIndex]!)?.shift();
+      if (exactNext !== undefined) {
+        consumedPrev.add(prevIndex);
+        matchedNext.add(exactNext);
+        moves.push({ prevIndex, nextIndex: exactNext });
+      }
+    }
+    const unmatchedByAlias = new Map<string, number[]>();
+    for (let prevIndex = 0; prevIndex < previousRequests.length; prevIndex += 1) {
+      if (consumedPrev.has(prevIndex)) continue;
+      const alias = previousRequests[prevIndex]!.cacheAliases?.[0];
+      if (!alias) continue;
+      const bucket = unmatchedByAlias.get(alias);
+      if (bucket) bucket.push(prevIndex);
+      else unmatchedByAlias.set(alias, [prevIndex]);
+    }
+    for (let nextIndex = 0; nextIndex < nextRequests.length; nextIndex += 1) {
+      if (matchedNext.has(nextIndex)) continue;
+      const alias = nextRequests[nextIndex]!.cacheAliases?.[0];
+      if (!alias) continue;
+      const prevIndex = unmatchedByAlias.get(alias)?.shift();
+      if (prevIndex !== undefined) {
+        consumedPrev.add(prevIndex);
+        matchedNext.add(nextIndex);
+        moves.push({ prevIndex, nextIndex });
+      }
+    }
+  }
+
+  // Snapshot previous states so cyclic/overlapping key renames (for example deleting row 0 of [A, A])
+  // never overwrite a source entry before it is moved.
+  const prevSnapshots = new Map<string, TTSLineTakeState>();
+  for (const prevKey of prevKeys) {
+    const state = takeMap.get(prevKey);
+    if (state) prevSnapshots.set(prevKey, { takes: [...state.takes], activeTake: state.activeTake });
+  }
+
+  const touchedKeys = new Set<string>();
+  const protectedKeys = new Set<string>(nextKeys);
+  const stagingToken = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  const stagedMoves: Array<{
+    fromKey: string;
+    toKey: string;
+    tempKey: string;
+    state: TTSLineTakeState;
+  }> = [];
+
+  for (const { prevIndex, nextIndex } of moves) {
+    const fromKey = prevKeys[prevIndex]!;
+    const toKey = nextKeys[nextIndex]!;
+    const state = prevSnapshots.get(fromKey);
+    if (!state || fromKey === toKey) continue;
+    stagedMoves.push({
+      fromKey,
+      toKey,
+      tempKey: `${fromKey}:migrate:${stagingToken}:${nextIndex}`,
+      state,
+    });
+  }
+
+  // Phase 1: move source Take 1+ blobs to temporary staging keys so overlapping targets cannot collide.
+  for (const move of stagedMoves) {
+    for (const take of move.state.takes) {
+      if (take <= 0) continue;
+      await moveCachedTTSAudioFamily(takeCacheKey(move.fromKey, take), takeCacheKey(move.tempKey, take));
+    }
+  }
+
+  // Phase 2: purge obsolete (unmigrated) previous take families if requested.
+  let changed = false;
+  if (options.purgeObsolete) {
+    for (let prevIndex = 0; prevIndex < previousRequests.length; prevIndex += 1) {
+      if (consumedPrev.has(prevIndex)) continue;
+      const obsoleteKey = prevKeys[prevIndex]!;
+      const obsoleteState = prevSnapshots.get(obsoleteKey);
+      if (!obsoleteState) continue;
+      const deleteKeys = obsoleteState.takes.filter((take) => take > 0).map((take) => takeCacheKey(obsoleteKey, take));
+      if (deleteKeys.length > 0) {
+        await deleteCachedTTSAudioKeys(deleteKeys);
+      }
+      if (takeMap.delete(obsoleteKey)) {
+        touchedKeys.add(obsoleteKey);
+        changed = true;
+      }
+    }
+  }
+
+  // Remove old keys of moved entries before writing their new keys.
+  for (const move of stagedMoves) {
+    if (takeMap.delete(move.fromKey)) {
+      touchedKeys.add(move.fromKey);
+      changed = true;
+    }
+  }
+
+  // Phase 3: move staged blobs to their final target keys and record their new take state.
+  for (const move of stagedMoves) {
+    for (const take of move.state.takes) {
+      if (take <= 0) continue;
+      await moveCachedTTSAudioFamily(takeCacheKey(move.tempKey, take), takeCacheKey(move.toKey, take));
+    }
+    takeMap.set(move.toKey, move.state);
+    touchedKeys.add(move.toKey);
+    changed = true;
+  }
+
+  if (changed) {
+    persistAndNotify({ evict: false, protectedKeys, touchedKeys });
+  }
+}
+
+/** Switch which take is active (played by default by Speak) for a line. */
+export function selectLineTake(baseKey: string, take: number): void {
+  ensureLoaded();
+  const key = stripTakeFromCacheKey(baseKey);
+  const latest = readStorageTakeMap();
+  const current = latest?.get(key) ?? takeMap.get(key);
+  if (!current || !current.takes.includes(take) || current.activeTake === take) return;
+  takeMap.delete(key);
+  takeMap.set(key, { takes: current.takes, activeTake: take });
+  persistAndNotify({ touchedKeys: new Set([key]) });
+}
+
+/** Roll back an uncommitted take (for example when synthesis fails or is aborted). */
+export function rollbackLineTake(baseKey: string, take: number, previousActiveTake: number): void {
+  ensureLoaded();
+  const key = stripTakeFromCacheKey(baseKey);
+  const latest = readStorageTakeMap();
+  const current = latest?.get(key) ?? takeMap.get(key);
+  if (!current) return;
+  const remaining = current.takes.filter((entry) => entry !== take);
+  if (remaining.length === 0 || (remaining.length === 1 && remaining[0] === 0)) {
+    takeMap.delete(key);
+  } else {
+    const active =
+      current.activeTake !== take
+        ? current.activeTake
+        : remaining.includes(previousActiveTake)
+          ? previousActiveTake
+          : remaining[remaining.length - 1]!;
+    takeMap.set(key, { takes: remaining, activeTake: active });
+  }
+  persistAndNotify({ touchedKeys: new Set([key]) });
+}
+
+/** Delete one take's cached audio blob and remove it from the line's take list. */
+export async function removeLineTake(
+  baseKey: string,
+  take: number,
+  baseAliases: readonly string[] = [],
+): Promise<void> {
+  ensureLoaded();
+  const key = stripTakeFromCacheKey(baseKey);
+  const deleteKeys = [takeCacheKey(key, take), ...(take <= 0 ? baseAliases : [])];
+  await deleteCachedTTSAudioKeys(deleteKeys);
+  const latest = readStorageTakeMap();
+  const current = latest?.get(key) ?? takeMap.get(key);
+  if (!current) return;
+  const remaining = current.takes.filter((entry) => entry !== take);
+  if (remaining.length === 0 || (remaining.length === 1 && remaining[0] === 0)) {
+    takeMap.delete(key);
+  } else {
+    const active = remaining.includes(current.activeTake)
+      ? current.activeTake
+      : remaining[Math.max(0, remaining.length - 1)]!;
+    takeMap.set(key, { takes: remaining, activeTake: active });
+  }
+  persistAndNotify({ touchedKeys: new Set([key]) });
+}
+
+/** Collect every take cache key (Take 0 + aliases + Take 1..N) so Clear cached voice removes all takes. */
+export function collectAllTakeCacheRequests(
+  requests: readonly CachedTTSVoiceRequest[],
+): Array<Pick<CachedTTSVoiceRequest, "cacheKey" | "cacheAliases">> {
+  ensureLoaded();
+  const latest = readStorageTakeMap();
+  const expanded: Array<Pick<CachedTTSVoiceRequest, "cacheKey" | "cacheAliases">> = [];
+  for (const request of requests) {
+    const baseKey = stripTakeFromCacheKey(request.cacheKey);
+    expanded.push({ cacheKey: baseKey, cacheAliases: request.cacheAliases });
+    const state = latest?.get(baseKey) ?? takeMap.get(baseKey);
+    if (state) {
+      for (const take of state.takes) {
+        if (take > 0) expanded.push({ cacheKey: takeCacheKey(baseKey, take), cacheAliases: [] });
+      }
+    }
+  }
+  return expanded;
+}
+
+/** Clear take metadata for the given base keys (called after Clear cached voice). */
+export function clearLineTakes(baseKeys: readonly string[]): void {
+  ensureLoaded();
+  const touched = new Set<string>();
+  let changed = false;
+  for (const rawKey of baseKeys) {
+    const key = stripTakeFromCacheKey(rawKey);
+    touched.add(key);
+    if (takeMap.delete(key)) changed = true;
+  }
+  if (changed) persistAndNotify({ touchedKeys: touched });
+}
+
+/**
+ * Clear all tracked takes (including those belonging to earlier edited script versions) for a
+ * message and delete their Take 1+ cached audio clips (#10313).
+ */
+export async function clearLineTakesForMessage(messageId: string): Promise<void> {
+  ensureLoaded();
+  if (!messageId) return;
+  const prefix = `chat-voice-line-v2:${messageId}:`;
+  const latest = readStorageTakeMap();
+  const combined = new Map<string, TTSLineTakeState>(latest ?? takeMap);
+  for (const [k, v] of takeMap) combined.set(k, v);
+
+  const deleteAudioKeys: string[] = [];
+  const touched = new Set<string>();
+  for (const [key, state] of combined) {
+    if (!key.startsWith(prefix)) continue;
+    touched.add(key);
+    for (const take of state.takes) {
+      if (take > 0) deleteAudioKeys.push(takeCacheKey(key, take));
+    }
+    takeMap.delete(key);
+  }
+  if (deleteAudioKeys.length > 0) {
+    await deleteCachedTTSAudioKeys(deleteAudioKeys);
+  }
+  if (touched.size > 0) {
+    persistAndNotify({ touchedKeys: touched });
+  }
+}
+
+/** Test helper for resetting module state between assertions. */
+export function __resetTTSTakesForTests() {
+  takeMap = new Map();
+  pendingLocalKeys.clear();
+  loaded = true;
+  storageListenerAttached = false;
+  snapshotVersion = 0;
+  listeners.clear();
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore storage errors in tests.
+    }
+  }
+}

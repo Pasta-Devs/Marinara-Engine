@@ -2,7 +2,12 @@
 // TTS Service — Server-proxied audio playback
 // ──────────────────────────────────────────────
 import { TTS_DIALOGUE_PAUSE_MAX_SECONDS } from "@marinara-engine/shared";
-import { deleteCachedTTSAudioKeys, getOrCreateCachedTTSAudioBlob } from "./tts-audio-cache";
+import {
+  deleteCachedTTSAudioKeys,
+  getCachedTTSAudioBlob,
+  getOrCreateCachedTTSAudioBlob,
+  ttsRequestCacheKey,
+} from "./tts-audio-cache";
 import { SILENT_AUDIO_DATA_URI } from "./silent-audio";
 import { translate } from "../localization/i18n";
 
@@ -52,6 +57,8 @@ export interface TTSSpeakSequenceOptions extends Pick<
   "signal" | "throwOnError" | "volume" | "muted" | "chatId" | "audioConnectionId"
 > {
   progressive?: boolean;
+  /** Called once a chunk's audio blob has been synthesized or read from cache (with its index in `requests`). */
+  onChunkReady?: (request: TTSSpeakRequest, index: number) => void;
   onChunkStart?: (request: TTSSpeakRequest, index: number) => void;
   onChunkEnd?: (request: TTSSpeakRequest, index: number) => void;
   /** The sounds to play between these lines, asked for once the lines are known (Roleplay sound cues, #10011). */
@@ -492,6 +499,16 @@ class TTSService {
     await this.getAudioBlob(text, options);
   }
 
+  /** Check whether a clip for this request is currently stored in the audio cache. */
+  async hasCachedAudio(
+    request: Pick<TTSSpeakRequest, "cacheKey" | "voice" | "speaker" | "tone" | "narrator">,
+    audioConnectionId?: string,
+  ): Promise<boolean> {
+    if (!request.cacheKey) return false;
+    const key = ttsRequestCacheKey(request.cacheKey, speechCacheIdentity({ ...request, audioConnectionId }));
+    return (await getCachedTTSAudioBlob(key)) !== null;
+  }
+
   /**
    * Drop every cached clip belonging to these requests (primary keys and
    * aliases) so the next speak regenerates them instead of replaying audio
@@ -834,6 +851,12 @@ class TTSService {
             if (options.throwOnError) throw result.error;
             return;
           }
+          try {
+            options.onChunkReady?.(result.request, playableIndexes[index]!);
+          } catch (err) {
+            console.warn("[TTS] Chunk ready callback failed:", err);
+          }
+          if (!this.isCurrentSequence(sequence)) return;
 
           nextFetch = index + 1 < playableRequests.length ? fetchChunk(playableRequests[index + 1]!, index + 1) : null;
 
@@ -884,6 +907,12 @@ class TTSService {
           if (options.throwOnError) throw result.error;
           return;
         }
+        try {
+          options.onChunkReady?.(result.request, playableIndexes[index]!);
+        } catch (err) {
+          console.warn("[TTS] Chunk ready callback failed:", err);
+        }
+        if (!this.isCurrentSequence(sequence)) return;
         playableChunks.push(result);
       }
 
