@@ -285,6 +285,23 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
       },
     ],
   }),
+  // Feature discoverability panel (Dec 2026, m-11): "transparent" found nothing; the setting is per image model.
+  feature({
+    id: "transparentBackgrounds",
+    name: "Transparent backgrounds",
+    summary:
+      "Whether an image model draws see-through backgrounds for sprites and sticker sheets. Each image model has its own Transparent backgrounds setting in Connections.",
+    sillyTavern: [],
+    plain: ["transparent", "transparency", "see through", "alpha channel", "remove background"],
+    guide: "media/image-providers.md#transparent-backgrounds",
+    actions: [
+      {
+        id: "open",
+        label: "Open Connections",
+        step: { kind: "target", target: { kind: "panel", panel: "connections" } },
+      },
+    ],
+  }),
   feature({
     id: "swipes",
     name: "Swipes",
