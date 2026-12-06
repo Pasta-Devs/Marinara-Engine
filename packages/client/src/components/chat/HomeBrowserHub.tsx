@@ -14,6 +14,8 @@ import {
 import { createPortal, flushSync } from "react-dom";
 import { Popover, handleMenuKeyDown } from "../ui/Popover";
 import { fitHomeTabs } from "../../lib/home-tab-overflow";
+import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
+import { getTouchReorderDropIndex } from "../../lib/touch-reorder";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -904,7 +906,10 @@ function ShortcutIcon({ tone, children }: { tone: string; children: ReactNode })
 
 export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProps) {
   const compactAppHeader = useUIStore((s) => s.compactAppHeader);
-  const pinnedHomeTabIds = useUIStore((s) => s.pinnedHomeTabIds);
+  const hiddenHomeTabIds = useUIStore((s) => s.hiddenHomeTabIds);
+  const homeTabOrder = useUIStore((s) => s.homeTabOrder);
+  const setHomeTabOrder = useUIStore((s) => s.setHomeTabOrder);
+  const fontFamily = useUIStore((s) => s.fontFamily);
   const toggleHomeTabPin = useUIStore((s) => s.toggleHomeTabPin);
   const [compactHeaderHost, setCompactHeaderHost] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -1065,11 +1070,20 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   );
   const localizedBrowserPackages = useMemo(
     () =>
-      browserPackages.map((item) => ({
-        item,
-        display: resolveCapabilityPackageDisplay(item.manifest, i18n.resolvedLanguage ?? i18n.language),
-      })),
-    [browserPackages, i18n.language, i18n.resolvedLanguage],
+      [...browserPackages]
+        .sort((a, b) => {
+          if (!compactAppHeader) return 0;
+          const rank = (id: string) => {
+            const index = homeTabOrder.indexOf(id);
+            return index < 0 ? homeTabOrder.length : index;
+          };
+          return rank(a.id) - rank(b.id);
+        })
+        .map((item) => ({
+          item,
+          display: resolveCapabilityPackageDisplay(item.manifest, i18n.resolvedLanguage ?? i18n.language),
+        })),
+    [browserPackages, i18n.language, i18n.resolvedLanguage, compactAppHeader, homeTabOrder],
   );
   const noodleBrowserPackage = useMemo(
     () => browserPackages.find((item) => item.id === "noodle") ?? null,
@@ -1184,6 +1198,45 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   const tabListRef = useRef<HTMLDivElement | null>(null);
   const tabMenuRef = useRef<HTMLDivElement | null>(null);
   const tabMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const [draggedHomeTabId, setDraggedHomeTabId] = useState<string | null>(null);
+  const reorderHomeTab = (id: string, destination: number) => {
+    const ids = localizedBrowserPackages.map(({ item }) => item.id);
+    const source = ids.indexOf(id);
+    if (source < 0) return;
+    ids.splice(source, 1);
+    ids.splice(Math.max(0, Math.min(destination, ids.length)), 0, id);
+    setHomeTabOrder(ids);
+  };
+  const { startTouchDrag: startHomeTabTouchDrag, startMouseDrag: startHomeTabMouseDrag } = useTouchFolderDrag({
+    onActivate: setDraggedHomeTabId,
+    onCancel: () => setDraggedHomeTabId(null),
+    onDrop: (id, x, y) => {
+      setDraggedHomeTabId(null);
+      const source = localizedBrowserPackages.findIndex(({ item }) => item.id === id);
+      const destination = getTouchReorderDropIndex({
+        x,
+        y,
+        itemSelector: '[data-touch-reorder-item="home-tab"]',
+        rootSelector: '[data-component="HomeBrowserHub.TabMenu"]',
+        itemCount: localizedBrowserPackages.length,
+      });
+      if (destination !== null) reorderHomeTab(id, destination > source ? destination - 1 : destination);
+    },
+  });
+  const [fontRevision, setFontRevision] = useState(0);
+  useEffect(() => {
+    const fonts = document.fonts;
+    let active = true;
+    const refresh = () => {
+      if (active) setFontRevision((revision) => revision + 1);
+    };
+    void fonts.ready.then(refresh);
+    fonts.addEventListener("loadingdone", refresh);
+    return () => {
+      active = false;
+      fonts.removeEventListener("loadingdone", refresh);
+    };
+  }, [fontFamily]);
   const [draggedWidgetId, setDraggedWidgetId] = useState<HomeWidgetId | null>(null);
   const draggedWidgetIdRef = useRef<HomeWidgetId | null>(null);
   const lastDragTargetRef = useRef<string | null>(null);
@@ -1348,12 +1401,14 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   );
   useHeaderMenuDismiss(!compactAppHeader && tabMenuOpen, setTabMenuOpen, tabMenuRef, tabMenuTriggerRef);
 
-  // Compact tabs fill the available room, keeping the active app and pinned favorites first. The original
+  // Compact tabs fill the available room with pinned apps, keeping the active app first. The original
   // header folds as a group. A changed width or tab set is measured in full before paint.
   const tabFitKey = [
     tabStripWidth,
+    fontFamily,
+    fontRevision,
     browserFullscreen,
-    pinnedHomeTabIds.join(","),
+    hiddenHomeTabIds.join(","),
     mobileShell,
     activeTab,
     t("home.browser.professorTab"),
@@ -1422,9 +1477,12 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     }));
     setCompactTabFit({
       key: tabFitKey,
-      ids: fitHomeTabs(tabs, strip.clientWidth - menuWidth - stripGap, gap, activeTab, pinnedHomeTabIds),
+      ids: fitHomeTabs(tabs, strip.clientWidth - menuWidth - stripGap, gap, activeTab, hiddenHomeTabIds),
     });
-  }, [tabFitKey, compactAppHeader, compactHeaderHost, activeTab, pinnedHomeTabIds]);
+  }, [tabFitKey, compactAppHeader, compactHeaderHost, activeTab, hiddenHomeTabIds]);
+  useEffect(() => {
+    if (compactAppHeader && (!pageActive || tabStripWidth === 0 || browserFullscreen)) setTabMenuOpen(false);
+  }, [compactAppHeader, pageActive, tabStripWidth, browserFullscreen]);
   useEffect(() => setTabMenuOpen(false), [activeTab, compactAppHeader, browserFullscreen]);
   useEffect(() => {
     if (!compactAppHeader || !tabMenuOpen) return;
@@ -1889,13 +1947,44 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
           </MobileBrowserBookmark>
         );
         return compactAppHeader ? (
-          <div key={item.id} className="flex items-center gap-1">
+          <div
+            key={item.id}
+            data-touch-reorder-item="home-tab"
+            data-touch-reorder-index={index}
+            className={cn("flex items-center gap-1", draggedHomeTabId === item.id && "opacity-40")}
+          >
             <div className="min-w-0 flex-1">{destination}</div>
             <button
               type="button"
-              aria-pressed={pinnedHomeTabIds.includes(item.id)}
+              aria-label={t("home.browser.reorderTab", { name: tab?.label ?? display.name })}
+              title={t("home.browser.reorderTabHint")}
+              className="flex h-11 w-11 shrink-0 touch-none cursor-grab items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--accent)] active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+              onMouseDown={(event) =>
+                startHomeTabMouseDrag(event, item.id, {
+                  allowInteractiveTarget: true,
+                  sourceElement: event.currentTarget.parentElement,
+                })
+              }
+              onTouchStart={(event) =>
+                startHomeTabTouchDrag(event, item.id, {
+                  allowInteractiveTarget: true,
+                  sourceElement: event.currentTarget.parentElement,
+                })
+              }
+              onKeyDown={(event) => {
+                if (!event.altKey || !["ArrowUp", "ArrowDown"].includes(event.key)) return;
+                event.preventDefault();
+                event.stopPropagation();
+                reorderHomeTab(item.id, index + (event.key === "ArrowUp" ? -1 : 1));
+              }}
+            >
+              <GripVertical size={16} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-pressed={!hiddenHomeTabIds.includes(item.id)}
               aria-label={t("home.browser.pinTab", { name: tab?.label ?? display.name })}
-              title={t(pinnedHomeTabIds.includes(item.id) ? "home.browser.unpinTab" : "home.browser.pinTab", {
+              title={t(!hiddenHomeTabIds.includes(item.id) ? "home.browser.unpinTab" : "home.browser.pinTab", {
                 name: tab?.label ?? display.name,
               })}
               onClick={() => toggleHomeTabPin(item.id)}
@@ -1904,7 +1993,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
               <Pin
                 size={16}
                 aria-hidden="true"
-                className={pinnedHomeTabIds.includes(item.id) ? "fill-current" : undefined}
+                className={!hiddenHomeTabIds.includes(item.id) ? "fill-current" : undefined}
               />
             </button>
           </div>
@@ -2109,12 +2198,12 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
         {!compactAppHeader ? homeTabMenuTrigger : null}
         {compactAppHeader ? (
           <Popover
-            open={tabMenuOpen && showTabMenu && !browserFullscreen}
+            open={tabMenuOpen && showTabMenu && pageActive && tabStripWidth > 0 && !browserFullscreen}
             onClose={() => setTabMenuOpen(false)}
             anchorRef={tabMenuTriggerRef}
             align="start"
             gap={6}
-            className="mari-chrome-token-scope mari-compact-home-menu w-72 rounded-xl p-1.5"
+            className="mari-chrome-token-scope mari-compact-home-menu w-80 rounded-xl p-1.5"
             style={{
               backgroundColor: "var(--background)",
               backgroundImage: "linear-gradient(var(--card), var(--card))",

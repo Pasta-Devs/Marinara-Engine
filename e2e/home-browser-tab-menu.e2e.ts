@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
+import { clickTopbarPanel } from "./topbar-navigation.js";
 
 const appVersion = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 
@@ -85,6 +86,25 @@ async function tabRow(page: Page) {
 
 const topBarHome = (page: Page) =>
   page.locator('[data-component="TopBar"]').getByRole("button", { name: "Home", exact: true });
+
+test("settings search focuses the compact header preference and can enable it", async ({ page }) => {
+  await seedUIState(page, { settingsTab: "general", compactAppHeader: false }, "merge");
+  await page.goto("/");
+  await clickTopbarPanel(page, "settings");
+  await page.getByPlaceholder("Search settings").fill("Compact app header");
+  await page.getByRole("button", { name: /^Compact app header/ }).click();
+  const preference = page.getByRole("switch", { name: "Compact app header", exact: true });
+  const row = page.locator("#settings-control-compact-app-header");
+  await expect(row).toBeInViewport();
+  await expect.poll(() => row.evaluate((el) => el.contains(el.ownerDocument.activeElement))).toBe(true);
+  // Settings with help may focus that button first; the switch is its next keyboard stop.
+  if (!(await preference.evaluate((el) => el === el.ownerDocument.activeElement))) await page.keyboard.press("Tab");
+  await expect(preference).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(preference).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("button", { name: "Close panel", exact: true }).click();
+  await expect(page.locator('[data-component="TopBar"] img[src="/logo-splash.gif"]')).toBeVisible();
+});
 
 test("compact header keeps navigation in one row and hides experiences in editors and chats", async ({
   page,
@@ -311,7 +331,7 @@ test.describe("compact pulls with a touch-capable desktop", () => {
   }
 });
 
-test("compact tabs fill progressively, pins get priority, and their popover stays above Home", async ({
+test("compact tabs fill progressively, pins control visibility, and their popover stays above Home", async ({
   page,
 }, testInfo) => {
   await seedUIState(page, { compactAppHeader: true }, "merge");
@@ -341,17 +361,74 @@ test("compact tabs fill progressively, pins get priority, and their popover stay
       );
     }),
   ).toBe(true);
-  await menu.getByRole("button", { name: "Pin Story Writer", exact: true }).click();
-  await expect(menu.getByRole("button", { name: "Pin Story Writer", exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  const pin = menu.getByRole("button", { name: "Pin Story Writer", exact: true });
+  await expect(pin).toHaveAttribute("aria-pressed", "true");
+  await page.setViewportSize({ width: 1920, height: 1000 });
+  await pin.click();
+  await expect(pin).toHaveAttribute("aria-pressed", "false");
   await expect(menu).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
-  await expect(bar.getByRole("tab", { name: "Story Writer", exact: true })).toBeVisible();
-  await page.setViewportSize({ width: 1920, height: 1000 });
+  await expect(bar.getByRole("tab", { name: "Story Writer", exact: true })).toHaveCount(0);
+  await expect(bar.getByRole("tab")).toHaveCount(EXPERIENCES.length - 1);
+  await trigger.click();
+  await menu.getByRole("button", { name: "Story Writer", exact: true }).click();
+  await expect(bar.getByRole("tab", { name: "Story Writer", exact: true })).toHaveAttribute("aria-selected", "true");
+  await topBarHome(page).click();
+  await expect(bar.getByRole("tab", { name: "Story Writer", exact: true })).toHaveCount(0);
+  await page.reload();
+  await expect(bar.getByRole("tab", { name: "Story Writer", exact: true })).toHaveCount(0);
+  await trigger.click();
+  await pin.click();
+  await expect(pin).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
   await expect(bar.getByRole("tab")).toHaveCount(EXPERIENCES.length);
+});
+
+test("compact app order can be dragged and adjusted by keyboard and survives reload", async ({ page }) => {
+  await seedUIState(page, { compactAppHeader: true }, "merge");
+  await page.setViewportSize({ width: 900, height: 844 });
+  await page.goto("/");
+  const trigger = page.getByRole("button", { name: "Show all experiences" });
+  await trigger.click();
+  const menu = page.locator('[data-component="HomeBrowserHub.TabMenu"]');
+  const handle = menu.getByRole("button", { name: "Reorder Story Writer", exact: true });
+  const source = (await handle.boundingBox())!;
+  const target = (await menu.locator('[data-touch-reorder-item="home-tab"]').first().boundingBox())!;
+  await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(target.x + target.width / 2, target.y + 2, { steps: 20 });
+  await page.mouse.up();
+  await expect(menu.locator('[data-touch-reorder-item="home-tab"]').first()).toContainText("Story Writer");
+  await handle.focus();
+  await handle.press("Alt+ArrowDown");
+  await expect(menu.locator('[data-touch-reorder-item="home-tab"]').nth(1)).toContainText("Story Writer");
+  await page.reload();
+  await trigger.click();
+  await expect(menu.locator('[data-touch-reorder-item="home-tab"]').nth(1)).toContainText("Story Writer");
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 1920, height: 1000 });
+  await expect(page.locator('[data-component="TopBar"]').getByRole("tab").nth(1)).toHaveAccessibleName("Story Writer");
+});
+
+test("compact phone controls fit through the tablet breakpoint and dismiss covered menus", async ({ page }) => {
+  await seedUIState(page, { compactAppHeader: true }, "merge");
+  await page.goto("/");
+  const bar = page.locator('[data-component="TopBar"]');
+  for (const width of [390, 640, 767, 768, 900]) {
+    await page.setViewportSize({ width, height: 844 });
+    const professor = bar.locator('[data-component="TopBar.Professor"]');
+    await expect(professor).toBeVisible();
+    await expect(professor.locator("span")).toBeVisible({ visible: width >= 768 });
+    expect(await bar.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    expect(await professor.evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThanOrEqual(44);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await bar.getByRole("button", { name: "Show all experiences" }).click();
+  const menu = page.locator('[data-component="HomeBrowserHub.TabMenu"]');
+  await expect(menu).toBeVisible();
+  await clickTopbarPanel(page, "characters");
+  await expect(menu).toHaveCount(0);
 });
 
 test("tabs that do not fit fold into a menu, and the open tab stays", async ({ page }, testInfo) => {

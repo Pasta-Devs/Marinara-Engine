@@ -758,7 +758,10 @@ export interface UIState {
   settingsSyncReady: boolean;
   showHomeBrowserAddressBar: boolean;
   compactAppHeader: boolean;
-  pinnedHomeTabIds: string[];
+  /** All installed apps start pinned; only explicit hides need to be saved. */
+  hiddenHomeTabIds: string[];
+  homeTabOrder: string[];
+  setHomeTabOrder: (ids: string[]) => void;
   toggleHomeTabPin: (id: string) => void;
   setCompactAppHeader: (compact: boolean) => void;
   sidebarOpen: boolean;
@@ -2059,7 +2062,8 @@ export function pickSyncedSettings(state: UIState) {
     libraryManualOrders: state.libraryManualOrders,
     showHomeBrowserAddressBar: state.showHomeBrowserAddressBar,
     compactAppHeader: state.compactAppHeader,
-    pinnedHomeTabIds: state.pinnedHomeTabIds,
+    hiddenHomeTabIds: state.hiddenHomeTabIds,
+    homeTabOrder: state.homeTabOrder,
     sidebarOpen: state.sidebarOpen,
     sidebarWidth: state.sidebarWidth,
     rightPanelWidth: state.rightPanelWidth,
@@ -2553,7 +2557,8 @@ export function pickPersistedUIState(current: UIState) {
     connectionTestFailures: state.connectionTestFailures,
     showHomeBrowserAddressBar: state.showHomeBrowserAddressBar,
     compactAppHeader: state.compactAppHeader,
-    pinnedHomeTabIds: state.pinnedHomeTabIds,
+    hiddenHomeTabIds: state.hiddenHomeTabIds,
+    homeTabOrder: state.homeTabOrder,
     sidebarOpen: state.sidebarOpen,
     sidebarWidth: state.sidebarWidth,
     // A floating panel never reopens as the sidebar: after a narrow-screen fallback it would come back docked.
@@ -2847,12 +2852,14 @@ export const useUIStore = create<UIState>()(
         settingsSyncReady: false,
         showHomeBrowserAddressBar: true,
         compactAppHeader: false,
-        pinnedHomeTabIds: [],
+        hiddenHomeTabIds: [],
+        homeTabOrder: [],
+        setHomeTabOrder: (ids) => set({ homeTabOrder: normalizePanelStringArray(ids) }),
         toggleHomeTabPin: (id) =>
           set((state) => ({
-            pinnedHomeTabIds: state.pinnedHomeTabIds.includes(id)
-              ? state.pinnedHomeTabIds.filter((pinnedId) => pinnedId !== id)
-              : normalizePanelStringArray([...state.pinnedHomeTabIds, id]),
+            hiddenHomeTabIds: state.hiddenHomeTabIds.includes(id)
+              ? state.hiddenHomeTabIds.filter((hiddenId) => hiddenId !== id)
+              : normalizePanelStringArray([...state.hiddenHomeTabIds, id]),
           })),
         setCompactAppHeader: (compactAppHeader) => set({ compactAppHeader }),
         sidebarOpen: true,
@@ -5094,7 +5101,8 @@ export const useUIStore = create<UIState>()(
           chatWidgetPreset: normalizeChatWidgetPreset(persisted.chatWidgetPreset),
           roleplayChatPosition: normalizeRoleplayChatPosition(persisted.roleplayChatPosition),
           sidebarSide: normalizeSidebarSide(persisted.sidebarSide),
-          pinnedHomeTabIds: normalizePanelStringArray(persisted.pinnedHomeTabIds),
+          hiddenHomeTabIds: normalizePanelStringArray(persisted.hiddenHomeTabIds),
+          homeTabOrder: normalizePanelStringArray(persisted.homeTabOrder),
           // One sidebar: a chat list saved open beside a panel (the old two-sidebar layout) gives the panel its place.
           ...(persisted.rightPanelOpen === true && persisted.sidebarOpen === true ? { sidebarOpen: false } : {}),
           roleplayChatWidthPercent: normalizeRoleplayChatWidthPercent(persisted.roleplayChatWidthPercent),

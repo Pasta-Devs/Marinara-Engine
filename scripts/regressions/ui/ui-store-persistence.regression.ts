@@ -28,16 +28,28 @@ assert.equal(
 useUIStore.getState().resetAppearanceSettings();
 assert.equal(useUIStore.getState().compactAppHeader, false, "Reset appearance restores the two-row header");
 useUIStore.getState().toggleHomeTabPin("story-writer");
-assert.deepEqual(pickSyncedSettings(useUIStore.getState()).pinnedHomeTabIds, ["story-writer"]);
-assert.deepEqual(useUIStore.persist.getOptions().partialize(useUIStore.getState()).pinnedHomeTabIds, ["story-writer"]);
+assert.deepEqual(pickSyncedSettings(useUIStore.getState()).hiddenHomeTabIds, ["story-writer"]);
+assert.deepEqual(useUIStore.persist.getOptions().partialize(useUIStore.getState()).hiddenHomeTabIds, ["story-writer"]);
 useUIStore.getState().resetAppearanceSettings();
 assert.deepEqual(
-  useUIStore.getState().pinnedHomeTabIds,
+  useUIStore.getState().hiddenHomeTabIds,
   ["story-writer"],
-  "Appearance reset preserves favorite destinations",
+  "Appearance reset preserves hidden destinations",
 );
 useUIStore.getState().toggleHomeTabPin("story-writer");
-assert.deepEqual(useUIStore.getState().pinnedHomeTabIds, [], "An app can be unpinned");
+assert.deepEqual(useUIStore.getState().hiddenHomeTabIds, [], "An app can be pinned again");
+useUIStore.getState().setHomeTabOrder(["story-writer", "noodle", "story-writer"]);
+assert.deepEqual(pickSyncedSettings(useUIStore.getState()).homeTabOrder, ["story-writer", "noodle"]);
+assert.deepEqual(useUIStore.persist.getOptions().partialize(useUIStore.getState()).homeTabOrder, [
+  "story-writer",
+  "noodle",
+]);
+useUIStore.getState().resetAppearanceSettings();
+assert.deepEqual(
+  useUIStore.getState().homeTabOrder,
+  ["story-writer", "noodle"],
+  "Appearance reset preserves app order",
+);
 const migrateUiSettings = useUIStore.persist.getOptions().migrate;
 assert.ok(migrateUiSettings, "The UI store must retain its persisted-state migration");
 const representativeTrackerSettings = {

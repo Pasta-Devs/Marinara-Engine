@@ -13,9 +13,13 @@ const tabs = [
 ];
 assert.deepEqual(fitHomeTabs(tabs, 400, 10, "home", []), ["a", "b", "c"], "All apps show when they fit");
 assert.deepEqual(fitHomeTabs(tabs, 215, 10, "home", []), ["a", "c"], "Overflow removes only what does not fit");
-assert.deepEqual(fitHomeTabs(tabs, 215, 10, "c", ["b"]), ["b", "c"], "Active and pinned apps take priority");
-assert.deepEqual(fitHomeTabs(tabs, 120, 10, "home", ["b"]), ["b"], "A pinned app gets the limited room first");
-assert.deepEqual(fitHomeTabs(tabs, 10, 10, "c", []), ["c"], "The active app remains available even in a tight row");
+assert.deepEqual(fitHomeTabs(tabs, 215, 10, "c", ["b"]), ["a", "c"], "Hidden apps do not consume room");
+assert.deepEqual(
+  fitHomeTabs(tabs, 400, 10, "home", ["b"]),
+  ["a", "c"],
+  "Unpinning hides an app even when there is room",
+);
+assert.deepEqual(fitHomeTabs(tabs, 10, 10, "c", ["c"]), ["c"], "An unpinned active app stays visible until left");
 assert.deepEqual(fitHomeTabs([], 0, 0, "home", ["uninstalled"]), [], "Stale pins do not add uninstalled apps");
 
 const homeBrowserHubSource = readFileSync(

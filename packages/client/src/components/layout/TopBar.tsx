@@ -48,6 +48,7 @@ import { LocalMusicPlayer } from "../chat/LocalMusicPlayer";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { useMariAppearancePack } from "../../hooks/use-mari-appearance-pack";
 import { usePullToOpenOmnibar } from "../../hooks/use-pull-to-open-omnibar";
+import { useMatchMedia } from "../../hooks/use-match-media";
 import { useMariEdgeGlow } from "../../hooks/use-mari-presence";
 import type { MariEdgeGlow } from "../../lib/mari-presence-seen";
 import type { PullTarget } from "../../lib/pull-to-open";
@@ -232,7 +233,8 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
   const isHomeActive = homeTab === "home" && isHomeSurface;
 
   const isTopbarHovered = (key: string) => hoveredTopbarKey === key;
-  const phoneTopbar = usePhoneTopbar();
+  const compactPhoneTopbar = useMatchMedia("(max-width: 767px)");
+  const phoneTopbar = usePhoneTopbar() || (compactAppHeader && compactPhoneTopbar);
 
   const prepareMobileTopbarNavigation = useCallback(() => {
     if (!mobileTopbarNavigation) return;
@@ -617,6 +619,9 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
                 draggable={false}
                 className="h-5 w-5 rounded-sm object-cover"
               />
+              <span className="mari-compact-professor-label text-xs font-semibold whitespace-nowrap">
+                {t("home.browser.professorTab")}
+              </span>
             </button>
           ) : null}
         </div>
