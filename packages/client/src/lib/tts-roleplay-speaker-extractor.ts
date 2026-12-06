@@ -86,6 +86,81 @@ export function computeTTSSpeakerSegmentsCacheKey(
   return { extractorInput, speakersCacheKey };
 }
 
+const EDITED_SCRIPTS_STORAGE_KEY = "marinara:tts-edited-scripts-v1";
+// In-memory store used only when running outside a browser (Node regressions) where window.localStorage is absent.
+const editedScriptsFallback = new Map<string, TTSRoleplaySpeakerSegment[]>();
+
+function readAllPersistedEditedScripts(): Record<string, TTSRoleplaySpeakerSegment[]> {
+  if (typeof window === "undefined") {
+    return Object.fromEntries(editedScriptsFallback.entries());
+  }
+  const raw = window.localStorage.getItem(EDITED_SCRIPTS_STORAGE_KEY);
+  if (!raw) return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return {};
+    return parsed as Record<string, TTSRoleplaySpeakerSegment[]>;
+  } catch {
+    return {};
+  }
+}
+
+function readEditedScript(editedKey: string): TTSRoleplaySpeakerSegment[] | null {
+  try {
+    const map = readAllPersistedEditedScripts();
+    const raw = map[editedKey];
+    if (!raw) return null;
+    return ttsRoleplaySpeakerExtractorResponseSchema.parse({ segments: raw }).segments;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Persist a manual edited script outside the evictable audio cache so iOS's 150-entry memory cap
+ * cannot drop user edits, and throw loudly if the browser cannot persist the edit.
+ */
+function writeEditedScript(editedKey: string, segments: TTSRoleplaySpeakerSegment[]): void {
+  if (typeof window === "undefined") {
+    editedScriptsFallback.set(editedKey, segments);
+    return;
+  }
+  const next = readAllPersistedEditedScripts();
+  next[editedKey] = segments;
+  window.localStorage.setItem(EDITED_SCRIPTS_STORAGE_KEY, JSON.stringify(next));
+}
+
+function deleteEditedScript(editedKey: string): void {
+  if (typeof window === "undefined") {
+    editedScriptsFallback.delete(editedKey);
+    return;
+  }
+  try {
+    const next = readAllPersistedEditedScripts();
+    if (!(editedKey in next)) return;
+    delete next[editedKey];
+    if (Object.keys(next).length === 0) {
+      window.localStorage.removeItem(EDITED_SCRIPTS_STORAGE_KEY);
+    } else {
+      window.localStorage.setItem(EDITED_SCRIPTS_STORAGE_KEY, JSON.stringify(next));
+    }
+  } catch {
+    // Ignore cleanup errors when storage is unavailable.
+  }
+}
+
+/** Test helper for resetting non-evictable manual script edits between regression cases. */
+export function __resetEditedTTSScriptsForTests(): void {
+  editedScriptsFallback.clear();
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.removeItem(EDITED_SCRIPTS_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors in tests.
+    }
+  }
+}
+
 /** Separate cache key for user-edited speaker scripts so Clear cached voice preserves manual edits. */
 export function editedTTSSpeakerSegmentsCacheKey(speakersCacheKey: string): string {
   const suffix = speakersCacheKey.startsWith(TTS_SPEAKER_SEGMENTS_KEY_PREFIX)
@@ -98,8 +173,11 @@ export function editedTTSSpeakerSegmentsCacheKey(speakersCacheKey: string): stri
 export async function readCachedRoleplayTTSSegments(
   speakersCacheKey: string,
 ): Promise<TTSRoleplaySpeakerSegment[] | null> {
-  const edited = await getCachedTTSAudioBlob(editedTTSSpeakerSegmentsCacheKey(speakersCacheKey));
-  const saved = edited ?? (await getCachedTTSAudioBlob(speakersCacheKey));
+  const editedKey = editedTTSSpeakerSegmentsCacheKey(speakersCacheKey);
+  const storedEdit = readEditedScript(editedKey);
+  if (storedEdit) return storedEdit;
+  const legacyEdited = await getCachedTTSAudioBlob(editedKey);
+  const saved = legacyEdited ?? (await getCachedTTSAudioBlob(speakersCacheKey));
   if (!saved) return null;
   try {
     const { segments } = ttsRoleplaySpeakerExtractorResponseSchema.parse(JSON.parse(await saved.text()));
@@ -110,12 +188,13 @@ export async function readCachedRoleplayTTSSegments(
 }
 
 /**
- * Validate and save speaker segments back into the cache (#10313).
+ * Validate and save speaker segments back into storage (#10313).
  *
- * - `userEdited: true` (default) writes to the dedicated edited-script key so
- *   Clear cached voice drops audio clips and auto-extractions without losing manual edits.
+ * - `userEdited: true` (default) writes to the dedicated non-evictable edited-script store so
+ *   Clear cached voice and iOS's 150-entry audio memory cap never discard manual edits, and
+ *   throws if browser persistence fails.
  * - `userEdited: false` (used by Extract / Re-extract) replaces the auto-extracted cache
- *   entry and clears any prior manual edit key.
+ *   entry (failing if persistent IndexedDB writes fail when enabled) and clears any prior manual edit.
  */
 export async function saveCachedRoleplayTTSSegments(
   speakersCacheKey: string,
@@ -123,15 +202,16 @@ export async function saveCachedRoleplayTTSSegments(
   options: { userEdited?: boolean } = {},
 ): Promise<TTSRoleplaySpeakerSegment[]> {
   const parsed = ttsRoleplaySpeakerExtractorResponseSchema.parse({ segments });
-  const blob = new Blob([JSON.stringify(parsed)], { type: "application/json" });
   const editedKey = editedTTSSpeakerSegmentsCacheKey(speakersCacheKey);
   if (options.userEdited === false) {
+    const blob = new Blob([JSON.stringify(parsed)], { type: "application/json" });
+    deleteEditedScript(editedKey);
     await deleteCachedTTSAudioKeys([editedKey]);
-    await setCachedTTSAudioBlob(speakersCacheKey, blob);
+    await setCachedTTSAudioBlob(speakersCacheKey, blob, { throwOnPersistError: true });
   } else {
-    // Drop any in-flight or stale auto-extracted copy and store the manual edit under its own key.
-    await deleteCachedTTSAudioKeys([speakersCacheKey]);
-    await setCachedTTSAudioBlob(editedKey, blob);
+    // Persist the manual edit first so a storage failure aborts before touching the auto-extracted cache.
+    writeEditedScript(editedKey, parsed.segments);
+    await deleteCachedTTSAudioKeys([speakersCacheKey, editedKey]);
   }
   return parsed.segments;
 }
@@ -140,7 +220,7 @@ export async function saveCachedRoleplayTTSSegments(
  * The voice requests for one chat message. Auto-play and the Speak button both build them here, so they reach the same
  * cached clips. The speaker extractor's answer is kept beside the clips: reading the reply again asks neither the
  * extractor nor the voice provider. `speakersCacheKey` names the auto-extracted answer, so clearing the message's voice
- * forgets it while preserving any user-edited script stored under its dedicated key.
+ * forgets it while preserving any user-edited script stored in the dedicated non-evictable store.
  */
 export async function buildMessageTTSVoiceRequests(
   input: MessageTTSVoiceRequestsInput,
@@ -158,9 +238,14 @@ export async function buildMessageTTSVoiceRequests(
   if (!computed) return { requests: standardRequests() };
   const { extractorInput, speakersCacheKey } = computed;
   try {
-    const edited = await getCachedTTSAudioBlob(editedTTSSpeakerSegmentsCacheKey(speakersCacheKey));
+    const editedKey = editedTTSSpeakerSegmentsCacheKey(speakersCacheKey);
+    const storedEdit = readEditedScript(editedKey);
+    if (storedEdit) {
+      return { requests: buildExtractedRoleplayTTSVoiceRequests(storedEdit, config, ...voiceArgs), speakersCacheKey };
+    }
+    const legacyEdited = await getCachedTTSAudioBlob(editedKey);
     const saved =
-      edited ??
+      legacyEdited ??
       (input.cachedOnly
         ? await getCachedTTSAudioBlob(speakersCacheKey)
         : await getOrCreateCachedTTSAudioBlob(
@@ -234,10 +319,12 @@ export function buildExtractedRoleplayTTSVoiceRequests(
     if (config.source === "elevenlabs" && !voice && !narrator) return [];
 
     const chunks = splitTTSChunks(segment.text, config);
+    const tone = segment.tone?.trim();
     return chunks.map((text, chunkIndex) => ({
       text,
       speaker,
       ...(characterId ? { characterId } : {}),
+      ...(tone ? { tone } : {}),
       voice,
       ...(narrator ? { narrator } : {}),
       ...(config.dialogueOnly &&

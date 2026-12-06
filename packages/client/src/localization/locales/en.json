@@ -13075,6 +13075,8 @@
   "ui.chat.ttslinevolumecontrol.lineVolume": "Line volume",
   "ui.chat.ttsscriptmodal.addLine": "Add line",
   "ui.chat.ttsscriptmodal.audioTakesHeading": "Audio takes",
+  "ui.chat.ttsscriptmodal.batchEvictedNotice_one": "Generated all takes, but {{count}} earlier line exceeded this browser's audio cache limit and reverted to its previous take.",
+  "ui.chat.ttsscriptmodal.batchEvictedNotice_other": "Generated all takes, but {{count}} earlier lines exceeded this browser's audio cache limit and reverted to their previous takes.",
   "ui.chat.ttsscriptmodal.clearAllTakes": "Clear all takes",
   "ui.chat.ttsscriptmodal.clearAllTakesFailed": "Could not clear audio takes. Please try again.",
   "ui.chat.ttsscriptmodal.clearAllTakesSuccess": "Cleared all cached takes for this message.",

@@ -255,7 +255,7 @@ async function getPersistentBlob(key: string): Promise<Blob | null> {
   }
 }
 
-async function putPersistentBlob(key: string, blob: Blob, epoch: number): Promise<void> {
+async function putPersistentBlob(key: string, blob: Blob, epoch: number, throwOnError = false): Promise<void> {
   const db = await openDb();
   if (!db || epoch !== (cachePurgeEpochs.get(key) ?? 0)) return;
 
@@ -280,7 +280,8 @@ async function putPersistentBlob(key: string, blob: Blob, epoch: number): Promis
     }
     await transactionDone(tx);
     void prunePersistentCache(db).catch(() => {});
-  } catch {
+  } catch (err) {
+    if (throwOnError) throw err;
     // Memory cache still protects this runtime even if IndexedDB is unavailable.
   }
 }
@@ -301,13 +302,17 @@ export async function getCachedTTSAudioBlob(key: string): Promise<Blob | null> {
 }
 
 /** Write or replace a cached entry in both memory and persistent storage (for edited speaker scripts, #10313). */
-export async function setCachedTTSAudioBlob(key: string, blob: Blob): Promise<void> {
+export async function setCachedTTSAudioBlob(
+  key: string,
+  blob: Blob,
+  options?: { throwOnPersistError?: boolean },
+): Promise<void> {
   if (!key) return;
   const nextEpoch = (cachePurgeEpochs.get(key) ?? 0) + 1;
   cachePurgeEpochs.set(key, nextEpoch);
   inFlight.delete(key);
   rememberInMemory(key, blob);
-  await putPersistentBlob(key, blob, nextEpoch);
+  await putPersistentBlob(key, blob, nextEpoch, options?.throwOnPersistError === true);
 }
 
 function remapFamilyKey(key: string, fromFamily: string, toFamily: string): string | null {

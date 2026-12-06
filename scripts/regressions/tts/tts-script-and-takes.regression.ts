@@ -16,6 +16,7 @@ import {
   applyActiveTTSTakes,
   applyTakeToTTSVoiceRequest,
   clearLineTakes,
+  clearLineTakesForMessage,
   collectAllTakeCacheRequests,
   getActiveLineTake,
   getLineTakeState,
@@ -30,6 +31,7 @@ import {
 } from "../../../packages/client/src/lib/tts-audio-takes.js";
 import { withTTSVoiceRequestCacheKeys } from "../../../packages/client/src/lib/tts-dialogue.js";
 import {
+  __resetEditedTTSScriptsForTests,
   buildExtractedRoleplayTTSVoiceRequests,
   buildMessageTTSVoiceRequests,
   computeTTSSpeakerSegmentsCacheKey,
@@ -99,6 +101,7 @@ async function withMockAudioAndFetch(
 
   __resetTTSMemoryCacheForTests();
   __resetTTSTakesForTests();
+  __resetEditedTTSScriptsForTests();
   try {
     await fn({
       getSynthCalls: () => synthCalls,
@@ -110,6 +113,7 @@ async function withMockAudioAndFetch(
     ttsService.stop();
     __resetTTSMemoryCacheForTests();
     __resetTTSTakesForTests();
+    __resetEditedTTSScriptsForTests();
     globalThis.fetch = originalFetch;
     if (originalAudio) Object.defineProperty(globalThis, "Audio", originalAudio);
     else delete (globalThis as Record<string, unknown>).Audio;
@@ -514,6 +518,264 @@ await runNamedCases([
       } finally {
         __resetTTSMemoryCacheForTests();
         __resetTTSTakesForTests();
+      }
+    },
+  },
+  {
+    name: "Dialogue segment tone is forwarded into voice requests and cache keys",
+    run: () => {
+      const whisperSegments: TTSRoleplaySpeakerSegment[] = [
+        { kind: "dialogue", speaker: "Mira", text: "Stay close.", tone: "whispered" },
+      ];
+      const urgentSegments: TTSRoleplaySpeakerSegment[] = [
+        { kind: "dialogue", speaker: "Mira", text: "Stay close.", tone: "urgent" },
+      ];
+      const whisperReqs = withTTSVoiceRequestCacheKeys(
+        buildExtractedRoleplayTTSVoiceRequests(whisperSegments, config, "Mira"),
+        config,
+        "msg-tone-1",
+      );
+      const urgentReqs = withTTSVoiceRequestCacheKeys(
+        buildExtractedRoleplayTTSVoiceRequests(urgentSegments, config, "Mira"),
+        config,
+        "msg-tone-1",
+      );
+
+      assert.equal(whisperReqs[0]?.tone, "whispered");
+      assert.equal(urgentReqs[0]?.tone, "urgent");
+      assert.notEqual(
+        whisperReqs[0]?.cacheKey,
+        urgentReqs[0]?.cacheKey,
+        "changing tone produces a distinct voice request cache key",
+      );
+    },
+  },
+  {
+    name: "Manual edited speaker scripts survive audio cache eviction and fail loudly when browser storage throws",
+    run: async () => {
+      __resetTTSMemoryCacheForTests();
+      __resetEditedTTSScriptsForTests();
+      const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+      const backing = new Map<string, string>();
+      let throwOnWrite = false;
+
+      const mockLocalStorage = {
+        getItem: (key: string) => backing.get(key) ?? null,
+        setItem: (key: string, value: string) => {
+          if (throwOnWrite) {
+            throw new Error("QuotaExceededError");
+          }
+          backing.set(key, value);
+        },
+        removeItem: (key: string) => {
+          backing.delete(key);
+        },
+      };
+
+      Object.defineProperty(globalThis, "window", {
+        configurable: true,
+        value: { localStorage: mockLocalStorage },
+      });
+
+      try {
+        const key = "tts-speaker-segments-v1:non-evictable";
+        const edited: TTSRoleplaySpeakerSegment[] = [
+          { kind: "dialogue", speaker: "Mira", text: "[quietly] Hold the lantern.", tone: "soft" },
+        ];
+        await saveCachedRoleplayTTSSegments(key, edited, { userEdited: true });
+
+        // Overflow the 150-entry audio memory cache with unrelated clips.
+        for (let i = 0; i < 165; i += 1) {
+          await setCachedTTSAudioBlob(`chat-voice-line-v2:flood:${i}:hash`, new Blob([`clip-${i}`]));
+        }
+
+        assert.deepEqual(
+          await readCachedRoleplayTTSSegments(key),
+          edited,
+          "manual edited script survives audio cache eviction",
+        );
+
+        throwOnWrite = true;
+        await assert.rejects(
+          () => saveCachedRoleplayTTSSegments(key, [{ kind: "narration", text: "Should fail." }], { userEdited: true }),
+          /QuotaExceededError/,
+          "failed persistent write for manual script throws instead of silently succeeding",
+        );
+      } finally {
+        __resetTTSMemoryCacheForTests();
+        __resetEditedTTSScriptsForTests();
+        if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
+        else delete (globalThis as Record<string, unknown>).window;
+      }
+    },
+  },
+  {
+    name: "Repeated identical lines migrate takes via originIndices and purge obsolete takes",
+    run: async () => {
+      __resetTTSMemoryCacheForTests();
+      __resetTTSTakesForTests();
+      try {
+        const beforeRequests = withTTSVoiceRequestCacheKeys(
+          [
+            { text: "Yes.", speaker: "Mira", voice: "alloy" },
+            { text: "Yes.", speaker: "Mira", voice: "alloy" },
+            { text: "Goodbye.", speaker: "Mira", voice: "alloy" },
+          ],
+          config,
+          "msg-dup-1",
+        );
+        const row0 = beforeRequests[0]!;
+        const row1 = beforeRequests[1]!;
+        const row2 = beforeRequests[2]!;
+
+        // Row 1 has Take 1; Row 2 has Take 1 (and will be edited/deleted).
+        allocateNextLineTake(row1.cacheKey);
+        allocateNextLineTake(row2.cacheKey);
+        const row1Take1Blob = new Blob(["row1-take-1"]);
+        const row2Take1Blob = new Blob(["row2-take-1"]);
+        await setCachedTTSAudioBlob(takeCacheKey(row1.cacheKey, 1), row1Take1Blob);
+        await setCachedTTSAudioBlob(takeCacheKey(row2.cacheKey, 1), row2Take1Blob);
+
+        // User deletes row 0 and row 2 -> surviving row 0 originated from row 1.
+        const afterRequests = withTTSVoiceRequestCacheKeys(
+          [{ text: "Yes.", speaker: "Mira", voice: "alloy" }],
+          config,
+          "msg-dup-1",
+        );
+        const surviving = afterRequests[0]!;
+        assert.equal(surviving.cacheKey, row0.cacheKey, "surviving identical line now occupies index 0's cacheKey");
+
+        await migrateLineTakesForRequests(beforeRequests, afterRequests, {
+          originIndices: [1],
+          purgeObsolete: true,
+        });
+
+        assert.deepEqual(
+          getLineTakeState(surviving.cacheKey),
+          { takes: [0, 1], activeTake: 1 },
+          "row 1's takes migrate unambiguously onto surviving row 0",
+        );
+        assert.equal(
+          await getCachedTTSAudioBlob(takeCacheKey(surviving.cacheKey, 1)),
+          row1Take1Blob,
+          "row 1's Take 1 audio blob moves onto surviving row 0",
+        );
+        assert.deepEqual(
+          getLineTakeState(row2.cacheKey),
+          { takes: [0], activeTake: 0 },
+          "deleted row 2's take metadata is purged",
+        );
+        assert.equal(
+          await getCachedTTSAudioBlob(takeCacheKey(row2.cacheKey, 1)),
+          null,
+          "deleted row 2's Take 1 audio blob is purged",
+        );
+      } finally {
+        __resetTTSMemoryCacheForTests();
+        __resetTTSTakesForTests();
+      }
+    },
+  },
+  {
+    name: "rollbackLineTake preserves a newer user selection and clearLineTakesForMessage clears earlier script versions",
+    run: async () => {
+      __resetTTSMemoryCacheForTests();
+      __resetTTSTakesForTests();
+      try {
+        const [line0] = createBaseRequests("msg-rollback-1");
+        assert.ok(line0);
+        allocateNextLineTake(line0.cacheKey); // take 1
+        const pending = allocateNextLineTake(line0.cacheKey); // take 2, previousActiveTake = 1
+        assert.equal(pending.nextTake, 2);
+
+        // User manually switches to Take 0 while Take 2 is still generating.
+        selectLineTake(line0.cacheKey, 0);
+        rollbackLineTake(line0.cacheKey, pending.nextTake, pending.previousActiveTake);
+        assert.deepEqual(
+          getLineTakeState(line0.cacheKey),
+          { takes: [0, 1], activeTake: 0 },
+          "rolling back a non-active failed take keeps the user's current active take",
+        );
+
+        // Seed an earlier script version's key for the same message plus another message's key.
+        const staleVersionKey = "chat-voice-line-v2:msg-rollback-1:4:old-hash";
+        const otherMessageKey = "chat-voice-line-v2:msg-other:0:other-hash";
+        allocateNextLineTake(staleVersionKey);
+        allocateNextLineTake(otherMessageKey);
+        await setCachedTTSAudioBlob(takeCacheKey(staleVersionKey, 1), new Blob(["stale-take-1"]));
+        await setCachedTTSAudioBlob(takeCacheKey(otherMessageKey, 1), new Blob(["other-take-1"]));
+
+        await clearLineTakesForMessage("msg-rollback-1");
+        assert.deepEqual(getLineTakeState(line0.cacheKey), { takes: [0], activeTake: 0 });
+        assert.deepEqual(getLineTakeState(staleVersionKey), { takes: [0], activeTake: 0 });
+        assert.equal(await getCachedTTSAudioBlob(takeCacheKey(staleVersionKey, 1)), null);
+        assert.deepEqual(
+          getLineTakeState(otherMessageKey),
+          { takes: [0, 1], activeTake: 1 },
+          "clearing one message leaves other messages' takes intact",
+        );
+      } finally {
+        __resetTTSMemoryCacheForTests();
+        __resetTTSTakesForTests();
+      }
+    },
+  },
+  {
+    name: "Multi-tab take persistence merges with latest localStorage instead of overwriting another tab",
+    run: () => {
+      __resetTTSTakesForTests();
+      const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+      const backing = new Map<string, string>();
+      const listeners = new Map<string, Set<(event: { key?: string | null }) => void>>();
+
+      Object.defineProperty(globalThis, "window", {
+        configurable: true,
+        value: {
+          localStorage: {
+            getItem: (key: string) => backing.get(key) ?? null,
+            setItem: (key: string, value: string) => {
+              backing.set(key, value);
+            },
+            removeItem: (key: string) => {
+              backing.delete(key);
+            },
+          },
+          addEventListener: (type: string, fn: (event: { key?: string | null }) => void) => {
+            if (!listeners.has(type)) listeners.set(type, new Set());
+            listeners.get(type)!.add(fn);
+          },
+        },
+      });
+
+      try {
+        const keyTabA = "chat-voice-line-v2:msg-tab-a:0:hash-a";
+        const keyTabB = "chat-voice-line-v2:msg-tab-b:0:hash-b";
+
+        // Tab A writes its take.
+        allocateNextLineTake(keyTabA);
+
+        // Simulate Tab B writing a take for a different message directly to localStorage.
+        const raw = backing.get("marinara:tts-audio-takes-v1");
+        assert.ok(raw);
+        const parsed = JSON.parse(raw) as Record<string, { takes: number[]; activeTake: number }>;
+        parsed[keyTabB] = { takes: [0, 1], activeTake: 1 };
+        backing.set("marinara:tts-audio-takes-v1", JSON.stringify(parsed));
+
+        // Tab A allocates another take on msg-tab-a -> must preserve Tab B's entry.
+        allocateNextLineTake(keyTabA);
+        const afterRaw = backing.get("marinara:tts-audio-takes-v1");
+        assert.ok(afterRaw);
+        const afterParsed = JSON.parse(afterRaw) as Record<string, { takes: number[]; activeTake: number }>;
+        assert.deepEqual(afterParsed[keyTabA]?.takes, [0, 1, 2]);
+        assert.deepEqual(
+          afterParsed[keyTabB]?.takes,
+          [0, 1],
+          "another tab's take selection for a different message is preserved on write",
+        );
+      } finally {
+        __resetTTSTakesForTests();
+        if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
+        else delete (globalThis as Record<string, unknown>).window;
       }
     },
   },

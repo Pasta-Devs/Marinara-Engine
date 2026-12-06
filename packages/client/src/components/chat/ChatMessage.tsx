@@ -142,7 +142,12 @@ import {
   type CachedTTSVoiceRequest,
   type TTSVoiceRequest,
 } from "../../lib/tts-dialogue";
-import { applyActiveTTSTakes, clearLineTakes, collectAllTakeCacheRequests } from "../../lib/tts-audio-takes";
+import {
+  applyActiveTTSTakes,
+  clearLineTakes,
+  clearLineTakesForMessage,
+  collectAllTakeCacheRequests,
+} from "../../lib/tts-audio-takes";
 import {
   buildExtractedRoleplayTTSVoiceRequests,
   buildMessageTTSVoiceRequests,
@@ -3089,6 +3094,7 @@ export const ChatMessage = memo(function ChatMessage({
           ...(extracted?.speakersCacheKey ? [{ cacheKey: extracted.speakersCacheKey }] : []),
         ]);
         clearLineTakes(allBaseRequests.map((request) => request.cacheKey));
+        await clearLineTakesForMessage(message.id);
       } catch (err) {
         console.warn("[TTS] Clearing the cached voice failed:", err);
         toast.error(localizeUi("ui.chat.chatmessage.clearCachedVoiceFailed"));

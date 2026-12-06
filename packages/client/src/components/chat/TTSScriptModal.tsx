@@ -26,6 +26,7 @@ import {
   applyActiveTTSTakes,
   applyTakeToTTSVoiceRequest,
   clearLineTakes,
+  clearLineTakesForMessage,
   collectAllTakeCacheRequests,
   getLineTakeState,
   getTTSTakesSnapshotVersion,
@@ -44,6 +45,8 @@ import {
 
 interface EditableSegment {
   id: string;
+  /** Index in `savedSegments` this row originated from (absent for newly added rows). */
+  originIndex?: number;
   kind: "dialogue" | "narration";
   speaker: string;
   text: string;
@@ -73,16 +76,18 @@ export interface TTSScriptModalProps {
 }
 
 function toEditableSegments(segments: readonly TTSRoleplaySpeakerSegment[]): EditableSegment[] {
-  return segments.map((segment) =>
+  return segments.map((segment, index) =>
     segment.kind === "narration"
       ? {
           id: generateClientId(),
+          originIndex: index,
           kind: "narration",
           speaker: "",
           text: segment.text,
         }
       : {
           id: generateClientId(),
+          originIndex: index,
           kind: "dialogue",
           speaker: segment.speaker,
           text: segment.text,
@@ -250,21 +255,35 @@ export function TTSScriptModal({
       }
 
       const opId = (saveOpIdRef.current += 1);
+      const submittedOrigins = draftSegments.map((segment) => segment.originIndex);
       setSavingScript(true);
       try {
         const saved = await saveCachedRoleplayTTSSegments(targetKey, nextSegments, { userEdited: true });
+        if (activeSpeakersCacheKeyRef.current === targetKey) {
+          setSavedSegments(saved);
+          setScriptResolvedKey(targetKey);
+          if (draftRevisionRef.current === submittedRevision) {
+            draftRevisionRef.current += 1;
+            setDraftSegments(toEditableSegments(saved));
+          }
+          if (showSuccessToast) {
+            toast.success(localizeUi("ui.chat.ttsscriptmodal.saveSuccess"));
+          }
+        }
         if (previousBaseRequests.length > 0) {
-          await migrateLineTakesForRequests(previousBaseRequests, buildBaseRequestsFromSegments(saved));
-        }
-        if (activeSpeakersCacheKeyRef.current !== targetKey) return saved;
-        setSavedSegments(saved);
-        setScriptResolvedKey(targetKey);
-        if (draftRevisionRef.current === submittedRevision) {
-          draftRevisionRef.current += 1;
-          setDraftSegments(toEditableSegments(saved));
-        }
-        if (showSuccessToast) {
-          toast.success(localizeUi("ui.chat.ttsscriptmodal.saveSuccess"));
+          const nextBaseRequests = buildBaseRequestsFromSegments(saved);
+          const canMapByOrigin =
+            savedSegments !== null &&
+            previousBaseRequests.length === savedSegments.length &&
+            nextBaseRequests.length === submittedOrigins.length;
+          try {
+            await migrateLineTakesForRequests(previousBaseRequests, nextBaseRequests, {
+              ...(canMapByOrigin ? { originIndices: submittedOrigins } : {}),
+              purgeObsolete: true,
+            });
+          } catch (migrationErr) {
+            console.warn("[TTS] Migrating line takes after script save failed:", migrationErr);
+          }
         }
         return saved;
       } catch (err) {
@@ -294,15 +313,22 @@ export function TTSScriptModal({
       // Discard extraction if another save/edit changed the draft while waiting on the LLM.
       if (draftRevisionRef.current !== submittedRevision) return null;
       const saved = await saveCachedRoleplayTTSSegments(targetKey, response.segments, { userEdited: false });
-      if (previousBaseRequests.length > 0) {
-        await migrateLineTakesForRequests(previousBaseRequests, buildBaseRequestsFromSegments(saved));
+      if (activeSpeakersCacheKeyRef.current === targetKey) {
+        draftRevisionRef.current += 1;
+        setSavedSegments(saved);
+        setDraftSegments(toEditableSegments(saved));
+        setScriptResolvedKey(targetKey);
+        toast.success(localizeUi("ui.chat.ttsscriptmodal.extractSuccess"));
       }
-      if (activeSpeakersCacheKeyRef.current !== targetKey) return saved;
-      draftRevisionRef.current += 1;
-      setSavedSegments(saved);
-      setDraftSegments(toEditableSegments(saved));
-      setScriptResolvedKey(targetKey);
-      toast.success(localizeUi("ui.chat.ttsscriptmodal.extractSuccess"));
+      if (previousBaseRequests.length > 0) {
+        try {
+          await migrateLineTakesForRequests(previousBaseRequests, buildBaseRequestsFromSegments(saved), {
+            purgeObsolete: true,
+          });
+        } catch (migrationErr) {
+          console.warn("[TTS] Migrating line takes after script extraction failed:", migrationErr);
+        }
+      }
       return saved;
     } catch (err) {
       console.warn("[TTS] Extracting speaker script failed:", err);
@@ -482,8 +508,10 @@ export function TTSScriptModal({
     const nextRequests = allocated.map(({ baseReq, nextTake }) => applyTakeToTTSVoiceRequest(baseReq, nextTake));
 
     setRegeneratingAll(true);
+    let batchSucceeded = false;
     try {
       await onPlayMessage(nextRequests, { throwOnError: true });
+      batchSucceeded = true;
     } catch (err) {
       if (!isAbortError(err)) {
         console.warn("[TTS] Generating new takes for all lines failed:", err);
@@ -492,12 +520,17 @@ export function TTSScriptModal({
         );
       }
     } finally {
+      let evictedCount = 0;
       for (const { baseReq, nextTake, previousActiveTake } of allocated) {
         const nextReq = applyTakeToTTSVoiceRequest(baseReq, nextTake);
         const cached = await ttsService.hasCachedAudio(nextReq);
         if (!cached) {
           rollbackLineTake(baseReq.cacheKey, nextTake, previousActiveTake);
+          if (batchSucceeded) evictedCount += 1;
         }
+      }
+      if (evictedCount > 0) {
+        toast.info(localizeUi("ui.chat.ttsscriptmodal.batchEvictedNotice", { count: evictedCount }));
       }
       setRegeneratingAll(false);
     }
@@ -523,6 +556,7 @@ export function TTSScriptModal({
       const allBase = [...baseVoiceRequests, ...activeBaseRequests];
       await ttsService.clearCachedAudio(collectAllTakeCacheRequests(allBase));
       clearLineTakes(allBase.map((request) => request.cacheKey));
+      await clearLineTakesForMessage(messageId);
       toast.success(localizeUi("ui.chat.ttsscriptmodal.clearAllTakesSuccess"));
     } catch (err) {
       console.warn("[TTS] Clearing all takes failed:", err);
