@@ -220,6 +220,8 @@ export interface ContextFitResult {
   estimatedTokensBefore: number;
   estimatedTokensAfter: number;
   trimmed: boolean;
+  /** Names of preset blocks (system messages) left out to make the prompt fit, oldest first. */
+  droppedPromptSections?: string[];
 }
 
 /** What a context fit cut from a prompt, saved alongside a generation so the UI can explain it later. */
@@ -227,6 +229,8 @@ export interface ContextFitSummary {
   trimmed: boolean;
   /** Messages tagged `contextKind: "history"` removed to make the prompt fit; excludes lorebook/system drops. */
   droppedHistory: number;
+  /** Preset blocks left out to make the prompt fit, by name (their XML tag or heading). */
+  droppedPromptSections?: string[];
   tokensBefore: number;
   tokensAfter: number;
   inputBudget: number;

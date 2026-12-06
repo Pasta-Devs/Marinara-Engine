@@ -26,13 +26,13 @@ Marinara clears the box and opens the window instead of sending a message. `{{pr
 
 A badge next to the title says which version of the prompt you are reading.
 
-| Badge | Meaning |
-| --- | --- |
-| **Exact Text Model Request** | The literal request that was sent to the model. |
-| **Live Preview** | A preview built right now. |
-| **Raw Messages** | The raw list of messages. |
-| **Prompt Preview** | A general preview. |
-| **Decision test preview** | A prompt built with the answers from a decision test. It was not sent to the chat model. |
+| Badge                        | Meaning                                                                                  |
+| ---------------------------- | ---------------------------------------------------------------------------------------- |
+| **Exact Text Model Request** | The literal request that was sent to the model.                                          |
+| **Live Preview**             | A preview built right now.                                                               |
+| **Raw Messages**             | The raw list of messages.                                                                |
+| **Prompt Preview**           | A general preview.                                                                       |
+| **Decision test preview**    | A prompt built with the answers from a decision test. It was not sent to the chat model. |
 
 Below it, an info panel can show the account and model (a server of your own shows the name it has on the **Connections** page, such as KoboldCpp), an estimated token count, and the real prompt token count after a reply finishes. For a reply it also shows how many tokens the reply took and why it ended: **Cut off at the output limit (Max output tokens)**, **Finished: end of reply or a stop string**, **Stopped at a stop string**, and the like. Most local servers report a stop string as a normal finish. A token is a small chunk of text that models count instead of words. It also shows tags for the values used, such as **Temperature**, **Max Output Tokens**, **Thinking**, **Reasoning**, **Verbosity**, **Service Tier** and **Assistant Prefill**, and sampling values like **Top P**, **Top K** and **Min P**. Tags such as **Service Tier** and **Assistant Prefill**, and the sampling values, are advanced model settings. You can ignore them at first. If the first model failed and your fallback wrote the reply, the panel names the failed model and a short reason, such as "key rejected" or "rate limited".
 
@@ -59,7 +59,8 @@ When Marinara spots a likely cause for a poor reply, the window shows a **Reply 
 - The character card is large and takes a big share of the prompt budget (**Large character card**).
 - The reply hit its token limit and stopped mid-sentence (**Cut off**).
 - The model sent back no visible text (**Empty reply**).
-- Older messages were not sent because the prompt did not fit (**N older messages not sent**).
+- Older messages were not sent because the prompt did not fit (**N older messages not sent**). Your newest message is always sent. If even that does not fit, the reply stops with an error that says so.
+- Preset sections were left out because the prompt still did not fit after the older messages went (**N preset sections left out**). The checkup names them.
 - Lorebook entries matched but did not fit the budget (**N lorebook entries left out**).
 - The reply limit was lowered to make room for the prompt (**Reply limit cut**).
 

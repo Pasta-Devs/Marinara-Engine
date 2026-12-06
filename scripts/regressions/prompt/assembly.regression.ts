@@ -612,7 +612,7 @@ const cases: RegressionCase[] = [
       const messages: SimpleMessage[] = [{ role: "system", content: "Stable system prompt." }];
       messages.push({
         role: "user",
-        content: `old user anchor ${"x ".repeat(450)}`,
+        content: `old user anchor ${"x ".repeat(20)}`,
         contextKind: "history",
       });
       for (let index = 0; index < 6; index += 1) {
@@ -633,7 +633,9 @@ const cases: RegressionCase[] = [
       }).messages;
       const promptText = fitted.map((message) => message.content).join("\n");
 
-      assert.equal(promptText.includes("old user anchor"), false);
+      // The newest user message is the turn being answered, so it stays (user panel p4-02); older replies go.
+      assert.match(promptText, /old user anchor/);
+      assert.equal(promptText.includes("assistant history tail 0"), false);
       assert.match(promptText, /ROUTER_SURVIVOR_CONTEXT/);
     },
   },

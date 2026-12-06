@@ -73,6 +73,26 @@ assert.deepEqual(trimmed[0]!.link, { kind: "resource", resource: "connection", i
 // Trimmed but no history dropped (only lore/system cut) is not this finding.
 assert.deepEqual(codes(reply({ generationInfo: info({ contextFit: fit({ trimmed: true }) }) })), []);
 
+// prompt_sections_dropped (user panel p4-02): preset sections left out to fit are named, not silent.
+const sectionsDropped = diagnoseReply({
+  ...reply({
+    generationInfo: info({
+      contextFit: fit({
+        trimmed: true,
+        droppedHistory: 6,
+        droppedPromptSections: ["Npc Playbook", "Instructions"],
+      }),
+    }),
+  }),
+  connectionId: "conn-1",
+});
+assert.deepEqual(
+  sectionsDropped.map((finding) => finding.code),
+  ["history_trimmed", "prompt_sections_dropped"],
+);
+assert.equal(sectionsDropped[1]!.values.names, "Npc Playbook, Instructions");
+assert.equal(sectionsDropped[1]!.values.count, 2);
+
 // reply_budget_cut: the fit shrank the reply budget to make room for the prompt.
 const budgetCut = diagnoseReply(
   reply({ generationInfo: info({ contextFit: fit({ replyBudgetFrom: 4096, replyBudgetTo: 900 }) }) }),
