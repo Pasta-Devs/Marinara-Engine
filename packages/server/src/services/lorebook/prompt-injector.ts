@@ -169,6 +169,12 @@ export function injectAtDepth(
   const baseLength = messages.length;
   const minIndex = Math.min(Math.max(0, options.minIndex ?? 0), baseLength);
   const anchorIndex = Math.min(Math.max(minIndex, options.anchorIndex ?? baseLength), baseLength);
+  // Without placement options, a depth of 1 or more counts chat messages (tagged "history") when the prompt has
+  // them, so a depth-0 preset section or a block after the history does not push the entry one message too late.
+  const historyIndexes =
+    options.minIndex === undefined && options.anchorIndex === undefined
+      ? messages.flatMap((message, index) => (message.contextKind === "history" ? [index] : []))
+      : [];
 
   // Group entries by the final original-array insertion index. Computing
   // all targets before splicing keeps depth 0 anchored after the original
@@ -176,7 +182,10 @@ export function injectAtDepth(
   const byIndex = new Map<number, Array<{ content: string; role: LorebookRole; depth: number; order: number }>>();
   for (const [order, entry] of depthEntries.entries()) {
     const depth = Number.isFinite(entry.depth) ? Math.max(0, Math.floor(entry.depth)) : 0;
-    const insertionIndex = Math.max(minIndex, anchorIndex - depth);
+    const insertionIndex =
+      historyIndexes.length > 0 && depth > 0
+        ? historyIndexes[Math.max(0, historyIndexes.length - depth)]!
+        : Math.max(minIndex, anchorIndex - depth);
     const list = byIndex.get(insertionIndex) ?? [];
     list.push({ content: entry.content, role: entry.role, depth, order });
     byIndex.set(insertionIndex, list);

@@ -74,6 +74,7 @@ import { FunctionCallingSection } from "./sections/FunctionCallingSection";
 import { GameExtraPromptSection } from "./sections/GameExtraPromptSection";
 import { ImpersonateSection } from "./sections/ImpersonateSection";
 import { LorebooksSection } from "./sections/LorebooksSection";
+import { PresetVariablesSection } from "./sections/PresetVariablesSection";
 import { PromptPresetSection } from "./sections/PromptPresetSection";
 import { SceneInstructionsSection } from "./sections/SceneInstructionsSection";
 import { TranslationSection } from "./sections/TranslationSection";
@@ -259,6 +260,8 @@ interface ChatSettingsDrawerProps {
   /** The Avatars drawer's controls, in chats whose stage can show avatars. */
   avatarLayout?: AvatarLayoutControls;
   onOpenScheduleEditor?: (characterId: string, options?: { initialDay?: string | null }) => void;
+  /** Optional host-managed handler for the Preset Variables modal (used by ChatCommonOverlays). */
+  onOpenChoiceModal?: (presetId: string | null) => void;
 }
 
 // Opening Chat settings read every card's onboarding JSON again; cache it per card object (the
@@ -290,6 +293,7 @@ export function ChatSettingsDrawer({
   onSpriteVisualSettingsChange,
   avatarLayout,
   onOpenScheduleEditor,
+  onOpenChoiceModal,
 }: ChatSettingsDrawerProps) {
   const { t: localizeUi } = useUiTranslation();
   const { t } = useTranslation();
@@ -1100,13 +1104,24 @@ export function ChatSettingsDrawer({
     hasScopedOrGlobalLorebooks &&
     !currentPromptPresetHasLorebookMarker;
 
-  const [choiceModalPresetId, setChoiceModalPresetId] = useState<string | null>(null);
+  const [localChoiceModalPresetId, setLocalChoiceModalPresetId] = useState<string | null>(null);
+  const setChoiceModalPresetId = onOpenChoiceModal ?? setLocalChoiceModalPresetId;
+  const activeChatIdRef = useRef(chat.id);
+  const presetLookupSeqRef = useRef(0);
+  useEffect(() => {
+    activeChatIdRef.current = chat.id;
+    presetLookupSeqRef.current += 1;
+    setLocalChoiceModalPresetId(null);
+  }, [chat.id]);
   const setPreset = useCallback(
     (presetId: string | null) => {
+      const targetChatId = chat.id;
+      const lookupSeq = (presetLookupSeqRef.current += 1);
       updateChat.mutate(
-        { id: chat.id, promptPresetId: presetId },
+        { id: targetChatId, promptPresetId: presetId },
         {
           onSuccess: async () => {
+            if (activeChatIdRef.current !== targetChatId || presetLookupSeqRef.current !== lookupSeq) return;
             if (!presetId || !isRoleplayMode) {
               setChoiceModalPresetId(null);
               return;
@@ -1114,19 +1129,21 @@ export function ChatSettingsDrawer({
 
             try {
               const presetFull = await api.get<{ choiceBlocks?: unknown[] }>(`/prompts/${presetId}/full`);
+              if (activeChatIdRef.current !== targetChatId || presetLookupSeqRef.current !== lookupSeq) return;
               if ((presetFull.choiceBlocks?.length ?? 0) > 0) {
                 setChoiceModalPresetId(presetId);
               } else {
                 setChoiceModalPresetId(null);
               }
             } catch {
+              if (activeChatIdRef.current !== targetChatId || presetLookupSeqRef.current !== lookupSeq) return;
               setChoiceModalPresetId(null);
             }
           },
         },
       );
     },
-    [chat.id, isRoleplayMode, updateChat],
+    [chat.id, isRoleplayMode, setChoiceModalPresetId, updateChat],
   );
 
   const setConnection = (connectionId: string | null) => {
@@ -1879,6 +1896,18 @@ export function ChatSettingsDrawer({
             />
           )}
 
+          {/* Pop-outable Preset Variables section (#10344) */}
+          {modeSettingsSurfaces.promptSettingsSurface === "roleplay" &&
+            !!chat.promptPresetId &&
+            currentPromptPresetHasVariables && (
+              <PresetVariablesSection
+                key={`preset-variables:${chat.id}:${chat.promptPresetId}`}
+                chatId={chat.id}
+                presetId={chat.promptPresetId}
+                existingChoices={metadata.presetChoices ?? {}}
+              />
+            )}
+
           {/* Conversation/Game prompt preset */}
           {modeSettingsSurfaces.promptSettingsSurface === "conversation" && (
             <ConversationPromptSection
@@ -2352,15 +2381,17 @@ export function ChatSettingsDrawer({
         </div>
       </FloatingWindow>
 
-      {/* Choice selection modal for preset variables */}
-      <ChoiceSelectionModal
-        open={isRoleplayMode && !!choiceModalPresetId}
-        onClose={() => setChoiceModalPresetId(null)}
-        presetId={choiceModalPresetId}
-        chatId={chat.id}
-        existingChoices={metadata.presetChoices ?? {}}
-        chatFloatingPanel
-      />
+      {/* Choice selection modal fallback when hosted outside ChatCommonOverlays (e.g. multiplayer) */}
+      {!onOpenChoiceModal && (
+        <ChoiceSelectionModal
+          open={isRoleplayMode && !!localChoiceModalPresetId}
+          onClose={() => setLocalChoiceModalPresetId(null)}
+          presetId={localChoiceModalPresetId}
+          chatId={chat.id}
+          existingChoices={metadata.presetChoices ?? {}}
+          chatFloatingPanel
+        />
+      )}
 
       {/* Create a persona from a card's onboarding questions (#7796). Persona
           questions only: `cards` is empty on purpose, so opening this window in a
