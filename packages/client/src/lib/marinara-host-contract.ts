@@ -5,6 +5,7 @@
 // (docs/development/optional-agent-packages.md, "Host client namespace"). This module is the published contract:
 // types and constant lists only, with no runtime import, so a regression and package tooling can read it.
 // The namespace only grows. A later member gets a capability API minor; `version` changes only when the shape breaks.
+import type { FC, ReactNode } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 import type { useUIStore } from "../stores/ui.store";
 import type { useChatStore } from "../stores/chat.store";
@@ -69,6 +70,47 @@ export const MARINARA_HOST_STORE_NAMES = [
   "backfill",
 ] as const;
 export type MarinaraHostStoreName = (typeof MARINARA_HOST_STORE_NAMES)[number];
+
+/** Capability API 1.848. A persona pick: a persona, a character played as the persona, or `null` for None. */
+export type MarinaraHostPersonaChoice = { persona: string } | { character: string } | null;
+
+/**
+ * Capability API 1.848. The props a package passes to `components.CharacterSelect`. The component takes a few more
+ * that only the Engine uses. Written out here rather than read from CharacterSelect.tsx, so this contract stays
+ * types-only and loads none of the app; marinara-host.ts `satisfies` it, so the real component must still accept them.
+ */
+export type MarinaraHostCharacterSelectProps = {
+  /** `picker` (default): a field. `menu`: a Settings label/value row. `controlled`: no trigger. */
+  variant?: "picker" | "menu" | "controlled";
+  label?: ReactNode;
+  title?: string;
+  placeholder?: string;
+  disabled?: boolean;
+  className?: string;
+  id?: string;
+  "aria-label"?: string;
+  /** Ids left out of the list. */
+  exclude?: readonly string[];
+  /** Persona kind: `true` always offers "Play as a character", `false` never; unset follows the user setting. */
+  withCharacters?: boolean;
+} & (
+  | {
+      kind: "character";
+      multiple?: false;
+      value: string | null;
+      onChange: (id: string | null) => void;
+      allowNone?: boolean;
+    }
+  | { kind: "character"; multiple: true; value: readonly string[]; onChange: (ids: string[]) => void }
+  | {
+      kind: "persona";
+      multiple?: false;
+      value: MarinaraHostPersonaChoice;
+      onChange: (value: MarinaraHostPersonaChoice) => void;
+      allowNone?: boolean;
+    }
+  | { kind: "persona"; multiple: true; value: readonly string[]; onChange: (ids: string[]) => void }
+);
 
 /**
  * Major versions of the host modules, which packages are built against. Their mapped dependencies must match packages/client/package.json,
@@ -156,6 +198,22 @@ export interface MarinaraHostV1 {
     /** Capability API 1.836. A layer anchored to `anchorRef`: `open`, `onClose`, `side`, `align`; flips, stays inside
      *  the window, and closes on Escape, an outside press and back, topmost layer first. */
     readonly Popover: typeof import("../components/ui/Popover").Popover;
+    /** Capability API 1.848. The shared character and persona picker (`kind`, `multiple`, `variant`, `value`, `onChange`). */
+    readonly CharacterSelect: FC<MarinaraHostCharacterSelectProps>;
+    /** Capability API 1.848. The shared single-lorebook searchable picker field. */
+    readonly LorebookPickerField: typeof import("../components/ui/LibraryPickers").LorebookPickerField;
+    /** Capability API 1.848. The shared multi-lorebook searchable field with selected list and saved-set support. */
+    readonly LorebookListField: typeof import("../components/ui/LibraryPickers").LorebookListField;
+    /** Capability API 1.848. The shared lorebook picker window anchored to `anchorRef`. */
+    readonly LorebookPickerWindow: typeof import("../components/ui/LibraryPickers").LorebookPickerWindow;
+    /** Capability API 1.848. The generic single-item searchable picker field over foldered lists. */
+    readonly PickerField: typeof import("../components/ui/PickerField").PickerField;
+    /** Capability API 1.848. The generic multi-item searchable picker field over foldered lists. */
+    readonly PickerListField: typeof import("../components/ui/PickerField").PickerListField;
+    /** Capability API 1.848. The generic multi-item searchable picker window anchored to `anchorRef`. */
+    readonly PickerListWindow: typeof import("../components/ui/PickerField").PickerListWindow;
+    /** Capability API 1.848. The shared floating window (move, resize, pin, lock, minimize bubble, pop out). */
+    readonly FloatingWindow: typeof import("../components/ui/FloatingWindow").FloatingWindow;
   };
   readonly data: { readonly emojiCatalog: typeof import("./emoji-catalog.generated") };
   /** The module namespace of lib/api-client.ts (api, ApiError, getApiErrorMessage, ...). */
