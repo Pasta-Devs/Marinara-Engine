@@ -9,11 +9,11 @@ In the app, this kind of account is called **OpenAI-compatible**. It means the s
 Before you start, install a model server, start it, and load a model in it. For example, download Ollama from `ollama.com` and follow its steps to pull a model. Marinara connects to the server and does not start it for you. The server answers requests at a web address on your computer, called an endpoint.
 
 1. Open **Library → Connections** and click **New connection**. The list of services opens on the **Text** tab.
-2. Under **Self-hosted**, click your server: **Ollama**, **LM Studio**, **KoboldCpp**, or **llama.cpp**. These have the tag **Self-hosted**. The first time, the list shows only a few services: click **Show all services** at the bottom, or type the server's name in **Search services**. For any other server, click **OpenAI-compatible address**.
+2. The list shows only a few services at first, so click **Show all services (N more)** at the bottom, or type the server's name in **Search providers**. Then, under **Self-hosted**, click your server: **Ollama**, **LM Studio**, **KoboldCpp**, or **llama.cpp**. These have the tag **Self-hosted**. For any other server, click **OpenAI-compatible address**.
 3. Check **Server address**. For the four named servers it is filled in. For another server, type its address. See the table below. A full chat address that ends in `/chat/completions` also works. Marinara uses the part before it. Marinara checks the address as you type and says under the field whether the server answers.
 4. Leave **API key (optional)** empty. Most local servers need no key. **More options** holds **Requests per minute** and **Parallel requests** (see [Requests go in task order](#requests-go-in-task-order)).
 5. Click **Connect**. If the check failed, the button reads **Continue anyway** and saves the account without a passing check.
-6. A sheet opens: "Found in _your account_ — use it for:". Tick **Main** to answer your chats with this server; the line under it names the model it will use. Click **Done**. **Skip for now** (or closing the sheet) adds the account without giving it a job; give it one later in the **Main model** box at the top of **Connections**.
+6. The window now reads "_Your account_ is connected", then "Found N models in _your account_. Use them for:" (or "Found in _your account_ — use it for:"). Tick **Main** to answer your chats with this server. When the server lists more than one model, pick the model in the dropdown under **Main**; otherwise the line under it names the model it will use. Click **Done**. **Skip for now** (or closing the sheet) adds the account without giving it a job; give it one later in the **Main model** box at the top of **Connections**.
 
 The account now shows in **Connections** with its models. To rename it, click its title.
 
@@ -30,7 +30,7 @@ A local or self-hosted server can answer with the model it has loaded, so its ac
 
 - llama.cpp and KoboldCpp run one model and answer with it whatever the request names, so Default sends no model name.
 - Ollama and LM Studio need a name. For them, Default asks the server which model is running (Ollama's `/api/ps`, LM Studio's loaded model) and sends that name. If Ollama runs no model, the reply stops with "Ollama has no model running": start one with `ollama run <model>`, or add a named model.
-- A new account for a server on your computer or network starts with a **Default** model. To add one later, click **⋯** on the account and choose **Add model**. **Default** is the first row.
+- A new account for a server on your computer or network can start with a **Default** model, depending on the server. If yours has none, or to add one later, click **⋯** on the account and choose **Add model**. **Default** is the first row.
 - Use **Default** like any other model: make it **Main** in the **Main model** box, or pick it in **Model for this chat**.
 - Click **Default** to give it its own settings, such as its parameters and prompt preset, as you would for a named model.
 
