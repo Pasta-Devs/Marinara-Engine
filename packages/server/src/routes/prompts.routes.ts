@@ -504,14 +504,22 @@ export async function promptsRoutes(app: FastifyInstance) {
       chatId,
       currentLocation: capabilityPromptLocation(ownerSpatialProjection, chat.mode),
     });
+    // One selection for both exclusion and dispatch: a provider registered after this point isn't in the list, so
+    // the scan neither runs it nor loses the book from the native scan it was never excluded from.
+    const providerClaims = lorebookScopeExclusions.claims.filter((claim) =>
+      hasCapabilityLorebookProvider(claim.packageId),
+    );
     const previewExcludedLorebookIds = [
       ...new Set([
         ...lorebookScopeExclusions.unclaimedExcludedLorebookIds,
-        ...lorebookScopeExclusions.claims
-          .filter((claim) => hasCapabilityLorebookProvider(claim.packageId))
-          .flatMap((claim) => claim.lorebookIds),
+        ...providerClaims.flatMap((claim) => claim.lorebookIds),
       ]),
     ];
+    const capabilityLorebookContext = lorebookScopeExclusions.capabilityProvider && {
+      ...lorebookScopeExclusions.capabilityProvider,
+      claims: providerClaims,
+      claimsAreProviders: true,
+    };
     const mappedMessages = chatMessages.map((m: any) => ({
       role: m.role === "narrator" ? ("system" as const) : (m.role as "user" | "assistant" | "system"),
       content: m.content as string,
@@ -594,7 +602,7 @@ export async function promptsRoutes(app: FastifyInstance) {
       activeLorebookIds: Array.isArray(chatMeta.activeLorebookIds) ? (chatMeta.activeLorebookIds as string[]) : [],
       excludedLorebookIds: previewExcludedLorebookIds,
       excludedLorebookSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
-      capabilityLorebookContext: lorebookScopeExclusions.capabilityProvider,
+      capabilityLorebookContext,
       chatEmbedding: null,
       entryStateOverrides:
         (chatMeta.entryStateOverrides ?? chatMeta.lorebookEntryStateOverrides) &&

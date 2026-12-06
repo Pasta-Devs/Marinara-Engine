@@ -27,7 +27,7 @@ const { createChatsStorage, settleLorebookScanCompactions } =
 const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
 const { lorebooksRoutes } = await import("../../../packages/server/src/routes/lorebooks.routes.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
-const { compactLorebookScan, lorebookScanHasContent, storedContentForTextlessScanEntries } =
+const { compactLorebookScan, inlineProviderScanContent, lorebookScanHasContent, storedContentForTextlessScanEntries } =
   await import("../../../packages/server/src/services/lorebook/lorebook-scan-compaction.js");
 
 const scan = (label: string, entryId = "entry-1") => ({
@@ -71,6 +71,45 @@ const stored = await storedContentForTextlessScanEntries(
 );
 assert.deepEqual([...stored], [["entry-1", "Stored text"]]);
 assert.deepEqual(lookups, ["entry-1", "gone"], "only textless entries are looked up, once each");
+
+// A package's provider entries (1.850) keep one copy of their text: a stored entry is read back from its row, an inline
+// one (no row) keeps its resolved text on providerEntry, which retries read.
+const providerScan = {
+  activatedEntries: [
+    {
+      id: "stored-1",
+      content: "Stored resolved",
+      providerEntry: { id: "stored-1", name: "S", content: "Stored resolved" },
+    },
+    {
+      id: "capability:pkg:#0",
+      content: "Inline resolved",
+      providerEntry: { id: "capability:pkg:#0", name: "I", content: "Inline resolved" },
+    },
+  ],
+};
+const compactProvider = compactLorebookScan(providerScan);
+const [compactStored, compactInline] = compactProvider.activatedEntries as Array<Record<string, any>>;
+assert.equal(
+  JSON.stringify(compactStored).includes("Stored resolved"),
+  false,
+  "no copy of a stored provider entry's text",
+);
+assert.equal(compactStored.providerEntry.name, "S", "its other provider fields stay");
+assert.equal(compactInline.content, undefined);
+assert.equal(inlineProviderScanContent(compactInline), "Inline resolved", "the inline entry keeps one readable copy");
+assert.equal(JSON.stringify(compactInline).split("Inline resolved").length - 1, 1, "and only one");
+const providerLookups: string[] = [];
+const providerStored = await storedContentForTextlessScanEntries(compactProvider, async (id) => {
+  providerLookups.push(id);
+  return { content: "Stored raw" };
+});
+assert.deepEqual(
+  [...providerStored],
+  [["stored-1", "Stored raw"]],
+  "retry reads the stored row, and the inline text as kept",
+);
+assert.deepEqual(providerLookups, ["stored-1"], "an inline entry needs no lookup");
 
 const db = await getDB();
 const chats = createChatsStorage(db);

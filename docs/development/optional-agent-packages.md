@@ -1890,9 +1890,12 @@ The handler receives `(request, context)` and returns `{ entries, handledLoreboo
 `scanMessages`, `presetOutletNames`, `previewOnly` and `generationTriggers`. Exclusions here contain user and host
 exclusions, without package claims. `presetOutletNames` lists unique, trimmed names from `{{outlet::name}}` macros
 in enabled preset sections; disabled sections and groups are omitted. Names remain case-sensitive.
-`context` identifies the package and version and carries the caller's capability context.
+`context` identifies the package and version and carries the caller's capability context. Each provider gets its own
+copy of `request`, arrays and `chatMeta` included, so changing it affects neither the Engine's scan nor another
+provider; the claim lists and other host scan state are not part of it.
 `request.mode` is the authoritative chat mode, ahead of `chatMeta.chatMode` and `chatMeta.mode`. `regenerateMessageId`
-identifies the message a swipe replaces, or is null for a new reply. `currentLocation` is null without a map owned
+identifies the message a swipe replaces, and is always `null` (never `undefined`) when there is none: a new reply, or a
+scan with no reply at all such as the preset editor's preview. `currentLocation` is null without a map owned
 by the current mode; otherwise it contains `{ locationId, path, lorebookEntryIds }` from the resolved World Maps location.
 Previews run the same provider with `previewOnly: true`; the handler should return its picks without recording state.
 Providers do not run in hosted multiplayer rooms or for exact player-selected entry lists. A Conversation chat's
@@ -1926,8 +1929,12 @@ Providers share prompt-context's default 2 s deadline. The registration's `timeo
 explicit timeout takes precedence, with the same limits.
 A throw, timeout, malformed non-array `entries`, or a provider released or replaced before its turn, or while its
 handler ran (a stale result is discarded), restores only that package's claimed books to the native scan.
-Providers answer for the claims the scan itself excluded, not a fresh resolver answer. The preset preview runs no
-contributors and no fallback, so books claimed by a package without a provider stay in its native scan. User and host exclusions remain in force. A successful `{ entries: [] }` handles the claimed books
+Providers answer for the claims the scan itself excluded, not a fresh resolver answer. The one exception to the native
+hand-back: a book that a package without a provider also claims stays with that package's prompt-context contributor
+(and its claimed-book fallback if it fails), so a failing provider doesn't put it in the prompt a second time. The preset preview runs no
+contributors and no fallback, so it selects the claims of packages that have a provider once, for both the exclusion and
+the dispatch: books claimed by a package without a provider stay in its native scan, a provider registered after the
+selection is not run for this scan, and one released after it hands its books back. User and host exclusions remain in force. A successful `{ entries: [] }` handles the claimed books
 without a fallback scan. `handledLorebookIds` defaults to all of the package's claims; an explicit subset leaves the
 other claimed books to native scanning. API 1.849 prompt-context contributors keep their existing claimed-book rescan.
 

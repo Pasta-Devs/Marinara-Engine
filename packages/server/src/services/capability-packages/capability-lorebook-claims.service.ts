@@ -57,6 +57,12 @@ export type CapabilityLorebookContext = Pick<
   userExcludedLorebookIds?: string[];
   /** The per-package claims the scan resolved and excluded; providers answer for exactly these. */
   claims: ReadonlyArray<{ packageId: string; lorebookIds: string[] }>;
+  /**
+   * Every claim in `claims` was selected because its package had a provider, and nothing else delivers them (the
+   * preset preview runs no contributors). A claim whose provider is gone by collection hands its books back to the
+   * native scan; without this flag such a claim belongs to a contributor-only package, whose books stay excluded.
+   */
+  claimsAreProviders?: boolean;
 };
 
 const providersByPackage = new Map<string, CapabilityLorebookProviderRegistration>();
@@ -97,6 +103,29 @@ const contributionSchema = z
   })
   .refine((entry) => entry.entryId !== undefined || entry.content !== undefined);
 
+/** What a provider is handed: its own copy of every field it could change, and none of the host's scan state. */
+function providerRequestFor(request: CapabilityLorebookProviderRequest): CapabilityLorebookProviderRequest {
+  return {
+    chatId: request.chatId,
+    chatMeta: request.chatMeta && structuredClone(request.chatMeta),
+    mode: request.mode,
+    // A scan with no swipe to replace (the preset preview) leaves it out; providers always read null for "none".
+    regenerateMessageId: request.regenerateMessageId ?? null,
+    currentLocation: request.currentLocation && {
+      ...request.currentLocation,
+      lorebookEntryIds: [...request.currentLocation.lorebookEntryIds],
+    },
+    characterIds: [...request.characterIds],
+    personaId: request.personaId,
+    activeLorebookIds: [...request.activeLorebookIds],
+    excludedLorebookIds: [...request.excludedLorebookIds],
+    scanMessages: request.scanMessages.map((message) => ({ ...message })),
+    presetOutletNames: request.presetOutletNames && [...request.presetOutletNames],
+    previewOnly: request.previewOnly,
+    generationTriggers: request.generationTriggers && [...request.generationTriggers],
+  };
+}
+
 /** Active registrations use the same per-chat claims and multiplayer guard as prompt context. */
 export async function collectCapabilityLorebookContributions(
   request: CapabilityLorebookProviderRequest & CapabilityLorebookContext & { timeoutMs?: number },
@@ -121,6 +150,20 @@ export async function collectCapabilityLorebookContributions(
   const claims = { byPackage: request.claims };
   // The providers this turn's claims were resolved against, as collectCapabilityPromptContext snapshots contributors.
   const providerSnapshot = new Map(providersByPackage);
+  // Books a package without a provider also claims: its prompt-context contributor delivers them, and the claimed-book
+  // fallback restores them if that fails. A provider that doesn't deliver them must not hand them to the native scan
+  // as well, or they would reach the prompt twice. When every claim is a provider claim (the preset preview), a claim
+  // with no provider left was released since selection, and its books go back to the native scan.
+  const contributorBookIds = new Set<string>();
+  for (const { packageId, lorebookIds } of claims.byPackage) {
+    if (providerSnapshot.has(packageId)) continue;
+    for (const id of lorebookIds) (request.claimsAreProviders ? unhandledLorebookIds : contributorBookIds).add(id);
+  }
+  // Books handed to a contributor claimant instead: not delivered by a provider, so not "covered" either.
+  const contributorBooks = new Set<string>();
+  const handBack = (ids: string[], into: Set<string>) => {
+    for (const id of ids) (contributorBookIds.has(id) ? contributorBooks : into).add(id);
+  };
   for (const { packageId, lorebookIds } of claims.byPackage) {
     const provider = providerSnapshot.get(packageId);
     if (!provider) continue;
@@ -128,12 +171,12 @@ export async function collectCapabilityLorebookContributions(
     // Released or replaced while an earlier provider ran: its books were already excluded from the native scan,
     // so they come back to it rather than going missing this turn.
     if (providersByPackage.get(packageId) !== provider) {
-      for (const id of lorebookIds) unhandledLorebookIds.add(id);
+      handBack(lorebookIds, unhandledLorebookIds);
       continue;
     }
     try {
       const result = await withDeadline(
-        provider.handler(request, {
+        provider.handler(providerRequestFor(request), {
           packageId,
           version: provider.version,
           capabilityContext: request.capabilityContext,
@@ -145,7 +188,7 @@ export async function collectCapabilityLorebookContributions(
       );
       // Released or replaced while the handler ran: its answer is stale, so its books go back to the native scan.
       if (providersByPackage.get(packageId) !== provider) {
-        for (const id of lorebookIds) unhandledLorebookIds.add(id);
+        handBack(lorebookIds, unhandledLorebookIds);
         continue;
       }
       if (!result || !Array.isArray(result.entries)) throw new Error("Lorebook provider entries must be an array");
@@ -169,15 +212,18 @@ export async function collectCapabilityLorebookContributions(
         const handledSet = new Set(result.handledLorebookIds);
         for (const id of lorebookIds) {
           if (handledSet.has(id)) handledLorebookIds.add(id);
-          else unhandledLorebookIds.add(id);
         }
+        handBack(
+          lorebookIds.filter((id) => !handledSet.has(id)),
+          unhandledLorebookIds,
+        );
       } else {
         for (const id of lorebookIds) handledLorebookIds.add(id);
       }
       handledPackageIds.push(packageId);
     } catch (error) {
       failedPackageIds.push(packageId);
-      for (const id of lorebookIds) failedLorebookIds.add(id);
+      handBack(lorebookIds, failedLorebookIds);
       logger.warn(error, "[capability] Lorebook provider failed for %s; using native scan", packageId);
     }
   }
@@ -187,7 +233,7 @@ export async function collectCapabilityLorebookContributions(
     handledPackageIds,
     failedLorebookIds: [...failedLorebookIds].filter((id) => !handledLorebookIds.has(id)),
     unhandledLorebookIds: [...unhandledLorebookIds].filter((id) => !handledLorebookIds.has(id)),
-    coveredLorebookIds: [...coveredLorebookIds],
+    coveredLorebookIds: [...coveredLorebookIds].filter((id) => !contributorBooks.has(id) || handledLorebookIds.has(id)),
   };
 }
 

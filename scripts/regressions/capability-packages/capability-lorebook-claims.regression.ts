@@ -697,11 +697,12 @@ try {
       assert.ok(text.indexOf("A Mari") < text.indexOf("B") && text.indexOf("B") < text.indexOf("separator"));
       assert.ok(text.indexOf("separator") < text.indexOf("C"));
       if (wrapFormat === "xml") {
-        // The first wrapper holds A and B, the second C after the separator.
-        assert.match(
-          text,
-          /<locations>\s*A Mari[\s\S]*B\s*<\/locations>[\s\S]*separator[\s\S]*<locations>\s*C\s*<\/locations>/,
-        );
+        // Exactly two wrappers per bucket: the first holds A and B (no split group), the second C after the separator.
+        const wrappers = [...text.matchAll(/<locations>([\s\S]*?)<\/locations>/g)];
+        assert.equal(wrappers.length, 2, "two locations wrappers per bucket");
+        assert.match(wrappers[0]![1]!, /^\s*A Mari[\s\S]*B\s*$/, "the first wrapper holds both A and B");
+        assert.match(wrappers[1]![1]!, /^\s*C\s*$/, "the second wrapper holds C alone");
+        assert.ok(wrappers[0]!.index! < text.indexOf("separator") && text.indexOf("separator") < wrappers[1]!.index!);
       }
       if (wrapFormat === "markdown") assert.equal(text.match(/## locations/g)?.length, 2);
       if (wrapFormat === "none") assert.doesNotMatch(text, /locations|<|##/);
@@ -1208,23 +1209,50 @@ try {
   await lorebooks.removeEntry(restricted.id);
   releaseProvider();
 
-  // Another claimant's fallback follows what the scan covered, not who is registered now. Provider "placement" fails,
-  // so the scan re-scans its book natively; legacy claimant B claims that book and one of its own the scan skipped.
-  // B's contributor fails too: the book the scan restored is not scanned twice, B's own book still comes back.
-  releaseProvider = register(() => {
-    throw new Error("provider failed");
-  });
+  // A book a failing provider shares with a contributor-only package is not handed to the native scan: that
+  // contributor delivers it, so the native copy would be a second one. Provider "placement" fails; legacy claimant B
+  // claims its book and one of its own. B's contributor delivers: the scan and the fallback leave both books alone.
   const releaseLegacyClaim = registerCapabilityLorebookClaims("legacy-b", (request) =>
     request.chatId === chatId ? [managed.id, plain.id] : null,
   );
+  releaseProvider = register(() => {
+    throw new Error("provider failed");
+  });
+  const deliveredScope = resolveLorebookScopeExclusions("roleplay", meta, { chatId });
+  const deliveredScan = await run();
+  assert.deepEqual(deliveredScan.activatedEntryIds, [], "the shared book is left to the contributor, not scanned");
+  assert.deepEqual(deliveredScan.providerCoveredLorebookIds ?? [], [], "and the provider did not cover it");
+  const releaseDelivering = registerCapabilityPromptContext("legacy-b", () => "B picks.");
+  const deliveredRescans: string[][] = [];
+  const deliveredFallback = claimedLorebookFallback(deliveredScan, deliveredScope)!;
+  const deliveredMessages = [{ role: "system" as const, content: "System." }];
+  await injectCapabilityContexts(
+    deliveredMessages,
+    { chatId, chatMeta: meta, mode: "roleplay", wrapFormat: "xml" },
+    db,
+    new Map(),
+    {
+      claimedLorebooks: {
+        ...deliveredFallback,
+        rescan: (ids) => {
+          deliveredRescans.push(ids);
+          return deliveredFallback.rescan(ids);
+        },
+      },
+    },
+  );
+  assert.deepEqual(deliveredRescans, [], "a delivering claimant needs no fallback");
+  assert.doesNotMatch(deliveredMessages[0]!.content, /Unseelie Court lore|Rain lore/);
+  releaseDelivering();
+  // Its contributor fails: the fallback restores the shared book once, and B's own book.
   const releaseLegacyContext = registerCapabilityPromptContext("legacy-b", () => {
     throw new Error("legacy contributor failed");
   });
   const legacyScope = resolveLorebookScopeExclusions("roleplay", meta, { chatId });
   const legacyScan = await run();
-  assert.deepEqual(legacyScan.activatedEntryIds, [court.id], "the failed provider's book was scanned natively");
+  assert.deepEqual(legacyScan.activatedEntryIds, [], "neither claimed book is scanned natively");
   const legacyFallback = claimedLorebookFallback(legacyScan, legacyScope)!;
-  assert.deepEqual([...legacyFallback.covered], [managed.id]);
+  assert.deepEqual([...legacyFallback.covered], [], "the failed provider covered nothing");
   const legacyRescans: string[][] = [];
   const legacyMessages = [{ role: "system" as const, content: "System." }];
   const legacyTurn = await injectCapabilityContexts(
@@ -1242,13 +1270,13 @@ try {
       },
     },
   );
-  assert.deepEqual(legacyRescans, [[plain.id]], "only the book the scan did not cover is re-scanned");
-  assert.match(legacyMessages[0]!.content, /Rain lore\./);
-  assert.doesNotMatch(legacyMessages[0]!.content, /Unseelie Court lore/, "the restored book is not added twice");
-  assert.deepEqual(
+  assert.deepEqual(legacyRescans, [[managed.id], [plain.id]], "each book is restored once, the shared one first");
+  assert.match(legacyMessages[0]!.content, /Rain lore./);
+  assert.equal(legacyMessages[0]!.content.match(/Unseelie Court lore/g)?.length, 1, "the shared book is added once");
+  assert.equal(
     withRestoredLorebookEntries(legacyScan, legacyTurn.restoredLorebookScans)?.providerCoveredLorebookIds,
-    [managed.id],
-    "a scan merged with its restored entries keeps what the provider covered",
+    undefined,
+    "a scan merged with its restored entries still covers nothing",
   );
   releaseLegacyContext();
   releaseLegacyClaim();
@@ -1382,6 +1410,102 @@ try {
   releaseGone();
   releaseGoneClaim();
   releaseProvider();
+
+  // Each provider is handed its own copy of the request: one that edits it changes neither the native scan nor the
+  // next provider. A scan with no swipe to replace reads regenerateMessageId as null, not undefined.
+  const manual = (await lorebooks.create({ name: "Manual", isGlobal: false } as Parameters<
+    typeof lorebooks.create
+  >[0])) as unknown as { id: string };
+  const manualEntry = await entry(manual.id, "Manual Court", ["court"]);
+  const releaseSeerClaim = registerCapabilityLorebookClaims("seer", (request) =>
+    request.chatId === chatId ? [plain.id] : null,
+  );
+  const seerRequests: CapabilityLorebookProviderRequest[] = [];
+  const releaseSeer = registerCapabilityLorebookProvider({
+    packageId: "seer",
+    version: "1",
+    handler: (request) => {
+      seerRequests.push(request);
+      return { entries: [] };
+    },
+  });
+  const editedRequests: CapabilityLorebookProviderRequest[] = [];
+  releaseProvider = register((request) => {
+    editedRequests.push(request);
+    request.activeLorebookIds.splice(0);
+    request.characterIds.push("intruder");
+    request.scanMessages[0]!.content = "edited";
+    request.scanMessages.push({ role: "user", content: "extra" });
+    request.excludedLorebookIds.push(manual.id);
+    request.generationTriggers?.push("edited");
+    (request.chatMeta as Record<string, unknown>).edited = true;
+    return { entries: [] };
+  });
+  const noSwipeScope = resolveLorebookScopeExclusions("roleplay", meta, { chatId });
+  const isolated = await processLorebooks(db, [{ role: "user", content: "court" }], null, {
+    chatId,
+    characterIds: [],
+    activeLorebookIds: [manual.id],
+    generationTriggers: ["chat"],
+    ...noSwipeScope,
+  });
+  assert.ok(isolated.activatedEntryIds.includes(manualEntry.id), "a provider editing its request can't drop a book");
+  assert.equal(editedRequests.at(-1)?.regenerateMessageId, null, "no swipe reads as null, not undefined");
+  assert.deepEqual(
+    Object.keys(editedRequests.at(-1)!).filter((key) => ["claims", "capabilityContext", "timeoutMs"].includes(key)),
+    [],
+    "host-only scan state is not handed to the provider",
+  );
+  const seerSaw = seerRequests.at(-1)!;
+  assert.deepEqual(seerSaw.activeLorebookIds, [manual.id]);
+  assert.deepEqual(seerSaw.characterIds, []);
+  assert.deepEqual(seerSaw.scanMessages, [{ role: "user", content: "court" }]);
+  assert.deepEqual(seerSaw.excludedLorebookIds, []);
+  assert.deepEqual(seerSaw.generationTriggers, ["chat"]);
+  assert.equal("edited" in (seerSaw.chatMeta ?? {}), false, "chat metadata is copied too");
+  releaseProvider();
+
+  // The preset preview selects its provider claims once, for exclusion and dispatch alike: a provider that only
+  // appears afterwards is never run, and one released after selection hands its books back to the native scan.
+  const previewScope = resolveLorebookScopeExclusions("roleplay", meta, { chatId });
+  const claimsOf = (packageId: string) => previewScope.claims.filter((claim) => claim.packageId === packageId);
+  let lateCalls = 0;
+  const releaseLateProvider = registerCapabilityLorebookProvider({
+    packageId: "seer",
+    version: "2",
+    handler: () => {
+      lateCalls++;
+      return { entries: [{ lorebookId: plain.id, content: "late lore" }] };
+    },
+  });
+  const previewScan = (claims: typeof previewScope.claims, claimsAreProviders: boolean) =>
+    processLorebooks(db, [{ role: "user", content: "court" }], null, {
+      chatId,
+      characterIds: [],
+      activeLorebookIds: [],
+      excludedLorebookIds: [...new Set(claims.flatMap((claim) => claim.lorebookIds))],
+      capabilityProvider: { ...previewScope.capabilityProvider!, claims, claimsAreProviders },
+    });
+  const unselected = await previewScan([], true);
+  assert.equal(lateCalls, 0, "a provider registered after selection is not dispatched");
+  assert.doesNotMatch(JSON.stringify(unselected), /late lore/);
+  assert.ok(unselected.activatedEntryIds.includes(rain.id), "its book was never excluded from the native scan");
+  releaseLateProvider();
+  releaseSeer();
+  const releasedAfterSelection = await previewScan(claimsOf("seer"), true);
+  assert.ok(
+    releasedAfterSelection.activatedEntryIds.includes(rain.id),
+    "a provider released after selection hands back",
+  );
+  assert.deepEqual(releasedAfterSelection.providerCoveredLorebookIds ?? [], []);
+  const contributorOnly = await previewScan(claimsOf("seer"), false);
+  assert.equal(
+    contributorOnly.activatedEntryIds.includes(rain.id),
+    false,
+    "without the flag, a claim with no provider is a contributor's book and stays excluded",
+  );
+  releaseSeerClaim();
+  await lorebooks.update(manual.id, { enabled: false });
 
   releasePlacementClaim();
   assert.equal(hasCapabilityLorebookProviders(), false);

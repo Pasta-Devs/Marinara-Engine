@@ -31,6 +31,7 @@ import { createChatsStorage } from "../storage/chats.storage.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
 import type { SwipeOverride } from "../storage/lorebook-provenance.js";
 import { resolveLorebookScopeExclusions } from "./game-lorebook-scope.js";
+import { INLINE_PROVIDER_ENTRY_ID_PREFIX } from "./lorebook-scan-compaction.js";
 import {
   recursiveScan,
   scanForActivatedEntries,
@@ -1438,7 +1439,10 @@ async function scanLorebooks(
   const effectiveUserExcludedLorebookIds =
     providerOptions?.userExcludedLorebookIds ?? options?.excludedLorebookIds ?? [];
   const provided =
-    providerOptions && !options?.forcedEntriesOnly && hasCapabilityLorebookProviders()
+    providerOptions &&
+    !options?.forcedEntriesOnly &&
+    // With every claim selected for a provider, the collector also hands back the books of one released since.
+    (hasCapabilityLorebookProviders() || providerOptions.claimsAreProviders)
       ? await collectCapabilityLorebookContributions({
           ...providerOptions,
           chatId: options?.chatId,
@@ -1535,7 +1539,7 @@ async function scanLorebooks(
       }
       synthetic = {
         ...parsed.data,
-        id: `capability:${contribution.packageId}:${contribution.id !== undefined ? `id:${contribution.id}` : `#${index}`}`,
+        id: `${INLINE_PROVIDER_ENTRY_ID_PREFIX}${contribution.packageId}:${contribution.id !== undefined ? `id:${contribution.id}` : `#${index}`}`,
         embedding: null,
         sourceAgentId: null,
         sourceMessageRefs: [],
