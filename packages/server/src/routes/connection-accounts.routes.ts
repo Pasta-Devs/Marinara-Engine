@@ -169,7 +169,8 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
           baseUrl: account.baseUrl,
           model,
           accountId: account.id,
-          ...(maxContext !== undefined ? { maxContext } : {}),
+          // The add flow takes the size from the model list: the app-open refresh may still correct it.
+          ...(maxContext !== undefined ? { maxContext, maxContextSource: "catalog" } : {}),
           ...(input.provider === "audio_generation" && audioGenerationSource ? { audioGenerationSource } : {}),
         }),
       );
@@ -394,7 +395,7 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
           baseUrl: found.provider === found.account.provider ? found.account.baseUrl : "",
           model: body.model,
           accountId: found.account.id,
-          ...pickLimits(body, found.catalog),
+          ...withCatalogSource(pickLimits(body, found.catalog)),
         }),
       );
       return row ? { connectionId: row.id, created: true } : "failed";
@@ -407,6 +408,11 @@ export async function connectionAccountsRoutes(app: FastifyInstance) {
     if (result.created) reply.status(201);
     return { connectionId: result.connectionId };
   });
+
+  /** A picked size comes from the model list, so the app-open refresh may still correct it. */
+  function withCatalogSource<T extends { maxContext?: number }>(limits: T) {
+    return limits.maxContext !== undefined ? { ...limits, maxContextSource: "catalog" as const } : limits;
+  }
 
   /** The account's saved Model with this id, or null. */
   async function linkedModel(accountId: string, connectionId: string) {

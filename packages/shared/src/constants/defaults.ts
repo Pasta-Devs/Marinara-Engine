@@ -57,6 +57,27 @@ export function resolveTranslationSystemPrompt(prompt: string, targetLanguage: s
   return prompt.replaceAll("{{targetLanguage}}", targetLanguage.trim());
 }
 
+/** The size a connection gets when it is saved with no context size of its own. */
+export const FALLBACK_CONNECTION_MAX_CONTEXT = 128000;
+
+/**
+ * Where a connection's saved context size came from: typed by the user, reported by its own server when the app
+ * opened, or taken from the model list. "" = not recorded (saved before this was kept).
+ */
+export const CONNECTION_MAX_CONTEXT_SOURCES = ["user", "server", "catalog"] as const;
+export type ConnectionMaxContextSource = (typeof CONNECTION_MAX_CONTEXT_SOURCES)[number];
+
+/**
+ * Whether the app-open refresh may replace a saved context size with what the connection's server reports. A size
+ * the user set is never replaced. Neither is an unrecorded one other than the fallback, since the user may have
+ * typed it before sources were recorded.
+ */
+export function mayRefreshConnectionMaxContext(maxContext: number | null | undefined, source: unknown): boolean {
+  if (source === "user") return false;
+  if (source === "server" || source === "catalog") return true;
+  return maxContext === FALLBACK_CONNECTION_MAX_CONTEXT;
+}
+
 /** Default generation parameters for new presets. */
 export const DEFAULT_GENERATION_PARAMS: GenerationParameters = {
   temperature: 1,

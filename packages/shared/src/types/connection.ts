@@ -217,6 +217,8 @@ export interface APIConnection {
   imagePath: string | null;
   /** Maximum context window size for this model */
   maxContext: number;
+  /** Where maxContext came from: "user", "server", "catalog", or "" (not recorded). See `connectionMaxContextOrigin`. */
+  maxContextSource?: string;
   /** Whether this connection is the default */
   isDefault: boolean;
   /** Whether this language connection is the fallback for main generations */

@@ -559,6 +559,8 @@ export function ConnectionEditor({
   const [localShowUsageWeekly, setLocalShowUsageWeekly] = useState(true);
   const [localModel, setLocalModel] = useState("");
   const [localMaxContext, setLocalMaxContext] = useState(128000);
+  // Where the size came from ("user", "server", "catalog" or "" when not recorded); typing it makes it the user's.
+  const [localMaxContextSource, setLocalMaxContextSource] = useState("");
   const [localMaxParallelJobs, setLocalMaxParallelJobs] = useState(DEFAULT_MAX_PARALLEL_JOBS);
   const [localMaxRequestsPerMinute, setLocalMaxRequestsPerMinute] = useState<number | null>(null);
   const [localEnableCaching, setLocalEnableCaching] = useState(false);
@@ -713,6 +715,7 @@ export function ConnectionEditor({
     setLocalShowUsageWeekly(!isConnectionFlagFalse(c.showUsageWeekly));
     setLocalModel(normalizeGrokCliEditorModel(provider, model));
     setLocalMaxContext(normalizeConnectionMaxContext(provider, c.maxContext));
+    setLocalMaxContextSource(typeof c.maxContextSource === "string" ? c.maxContextSource : "");
     setLocalMaxParallelJobs(normalizeMaxParallelJobs(c.maxParallelJobs));
     setLocalMaxRequestsPerMinute(
       typeof c.maxRequestsPerMinute === "number" && c.maxRequestsPerMinute > 0 ? c.maxRequestsPerMinute : null,
@@ -1152,6 +1155,7 @@ export function ConnectionEditor({
       baseUrl: isLocalAuthProvider ? "" : baseUrlValidation.value,
       model: normalizedModel,
       maxContext: localMaxContext,
+      maxContextSource: localMaxContextSource,
       maxParallelJobs: localMaxParallelJobs,
       maxRequestsPerMinute: localMaxRequestsPerMinute,
       enableCaching: localEnableCaching,
@@ -1362,6 +1366,7 @@ export function ConnectionEditor({
     localShowUsageWeekly,
     localModel,
     localMaxContext,
+    localMaxContextSource,
     localMaxParallelJobs,
     localMaxRequestsPerMinute,
     localEnableCaching,
@@ -1498,6 +1503,7 @@ export function ConnectionEditor({
       baseUrl: isLocalAuthProvider ? "" : localBaseUrl,
       model: normalizeGrokCliEditorModel(localProvider, localModel),
       maxContext: localMaxContext,
+      maxContextSource: localMaxContextSource,
       maxTokensOverride: localMaxTokensOverride ?? null,
       maxParallelJobs: localMaxParallelJobs,
       maxRequestsPerMinute: localMaxRequestsPerMinute,
@@ -1594,6 +1600,7 @@ export function ConnectionEditor({
     localBaseUrl,
     localModel,
     localMaxContext,
+    localMaxContextSource,
     localMaxTokensOverride,
     localMaxParallelJobs,
     localMaxRequestsPerMinute,
@@ -1924,7 +1931,10 @@ export function ConnectionEditor({
         setLocalVideoGenerationSource(provider);
         setLocalVideoService(videoProviderServiceForModel(provider, model, localBaseUrl));
       }
-      if (fields.maxContext) setLocalMaxContext(fields.maxContext);
+      if (fields.maxContext) {
+        setLocalMaxContext(fields.maxContext);
+        setLocalMaxContextSource("catalog");
+      }
       if (fields.maxTokensOverride) setLocalMaxTokensOverride(fields.maxTokensOverride);
       testScopeRef.current++;
       clearAudioTest();
@@ -3000,6 +3010,7 @@ export function ConnectionEditor({
                           ? GROK_CLI_DEFAULT_CONTEXT_TOKENS
                           : Number(defaultModel?.context) || 128000,
                       );
+                      setLocalMaxContextSource(defaultModel?.context ? "catalog" : "");
                       setLocalMaxTokensOverride(null);
                       setLocalDefaultParametersEnabled(false);
                       setLocalDefaultParameters(
@@ -4041,8 +4052,10 @@ export function ConnectionEditor({
                   value={localMaxContext}
                   min={1}
                   selectOnFocus
-                  onCommit={(nextValue) => {
+                  onCommit={(nextValue, typed) => {
                     setLocalMaxContext(nextValue);
+                    // A blur without typing must not claim a server- or catalog-sourced size as the user's.
+                    if (typed) setLocalMaxContextSource("user");
                     markDirty();
                   }}
                   className="mari-chrome-field h-11 w-40 px-3 text-xs md:h-9"

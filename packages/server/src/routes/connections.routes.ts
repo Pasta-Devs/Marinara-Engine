@@ -72,6 +72,7 @@ import {
   normalizeCustomRequestHeaders,
   OUTSIDE_READS_SETTINGS_KEY,
   rankModelMoveCandidates,
+  mayRefreshConnectionMaxContext,
   normalizeVideoGenerationProfile,
   updateConnectionAccountSchema,
   speaksOpenAIChat,
@@ -740,8 +741,12 @@ export async function connectionsRoutes(app: FastifyInstance) {
         candidates.slice(index, index + 3).map(async (candidate) => {
           const connection = await storage.getWithKey(candidate.id);
           if (!connection) return;
+          // A context size the user set is never replaced (nor an unrecorded one that is not a fallback).
+          if (!mayRefreshConnectionMaxContext(connection.maxContext, connection.maxContextSource)) return;
           const maxContext = await fetchLocalContextLimit(connection);
-          if (maxContext === null || maxContext === connection.maxContext) return;
+          // The same value still gets recorded as the server's, so later refreshes may keep correcting it.
+          if (maxContext === null) return;
+          if (maxContext === connection.maxContext && connection.maxContextSource === "server") return;
           if (await storage.updateContextIfUnchanged(connection, maxContext)) {
             updated.push(connection.id);
           }
