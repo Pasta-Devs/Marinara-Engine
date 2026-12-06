@@ -4595,6 +4595,13 @@
   min-width: 2.75rem;
   min-height: 2.75rem;
 }
+/* The sheet's primary action (Connect, Done, Start chatting) wears the filled accent of every other dialog's primary
+   button: through the connection tokens it drew dark grey on grey and read as disabled while it worked (QC Dec 6). */
+:root[data-overhaul="mobile"] .ov-add-sheet .mari-chrome-control--primary:not(:disabled):not(#ovm-x) {
+  border-color: transparent;
+  background: var(--ov-accent);
+  color: var(--primary-foreground);
+}
 :root[data-overhaul="mobile"] .ov-add-sheet .ov-add-list__top {
   gap: 0.625rem;
   padding: 0 0.75rem 0.625rem;

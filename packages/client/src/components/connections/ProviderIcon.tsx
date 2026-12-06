@@ -266,6 +266,7 @@ export function ProviderIcon({
   icon: iconChoice,
   imagePath,
   className,
+  unbrandedServer = false,
 }: {
   /** An API provider, or a device engine / service id of the Add window. */
   provider: string;
@@ -285,6 +286,8 @@ export function ProviderIcon({
   /** An uploaded picture; the service logo shows when it fails to load. */
   imagePath?: string | null;
   className?: string;
+  /** A custom endpoint without a known brand shows the server glyph, not its name's first letter. */
+  unbrandedServer?: boolean;
 }) {
   const [failed, setFailed] = useState<string | null>(null);
   const chosen = resolveConnectionPicture({ icon: iconChoice, imagePath });
@@ -328,7 +331,7 @@ export function ProviderIcon({
       ) : Icon ? (
         <Icon size={icon} className="mari-rgb-static-icon" />
       ) : provider === "custom" ? (
-        name ? (
+        name && !unbrandedServer ? (
           initialOf(name)
         ) : (
           <Server size={icon} className="mari-rgb-static-icon" />

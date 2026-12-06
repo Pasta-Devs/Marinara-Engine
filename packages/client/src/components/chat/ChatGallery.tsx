@@ -680,7 +680,7 @@ export function ChatGallery({
                   onClick={() => void handleGenerateSelfie()}
                   disabled={isGeneratingSelfie}
                   aria-busy={isGeneratingSelfie}
-                  className="flex min-w-0 items-center justify-center gap-2 rounded-xl bg-[var(--primary)]/15 px-3 py-3 text-xs font-medium text-[var(--primary)] transition-all hover:bg-[var(--primary)]/25 disabled:cursor-wait disabled:opacity-75"
+                  className="flex w-full min-w-0 items-center justify-center gap-2 rounded-xl bg-[var(--primary)]/15 px-3 py-3 text-xs font-medium text-[var(--primary)] transition-all hover:bg-[var(--primary)]/25 disabled:cursor-wait disabled:opacity-75"
                 >
                   {isGeneratingSelfie ? (
                     <Spinner size="md" className="shrink-0" />
@@ -702,7 +702,7 @@ export function ChatGallery({
                 onClick={() => void handleGenerateStoryboard()}
                 disabled={isGeneratingStoryboard}
                 aria-busy={isGeneratingStoryboard}
-                className="flex min-w-0 items-center justify-center gap-2 rounded-xl bg-[var(--primary)]/15 px-3 py-3 text-xs font-medium text-[var(--primary)] transition-all hover:bg-[var(--primary)]/25 disabled:cursor-wait disabled:opacity-75"
+                className="flex w-full min-w-0 items-center justify-center gap-2 rounded-xl bg-[var(--primary)]/15 px-3 py-3 text-xs font-medium text-[var(--primary)] transition-all hover:bg-[var(--primary)]/25 disabled:cursor-wait disabled:opacity-75"
               >
                 {isGeneratingStoryboard ? (
                   <Spinner size="md" className="shrink-0" />
@@ -723,7 +723,7 @@ export function ChatGallery({
                   onClick={() => void handleGenerateVideo()}
                   disabled={isGeneratingVideo}
                   aria-busy={isGeneratingVideo}
-                  className="flex min-w-0 items-center justify-center gap-2 rounded-xl bg-[var(--primary)]/15 px-3 py-3 text-xs font-medium text-[var(--primary)] transition-all hover:bg-[var(--primary)]/25 disabled:cursor-wait disabled:opacity-75"
+                  className="flex w-full min-w-0 items-center justify-center gap-2 rounded-xl bg-[var(--primary)]/15 px-3 py-3 text-xs font-medium text-[var(--primary)] transition-all hover:bg-[var(--primary)]/25 disabled:cursor-wait disabled:opacity-75"
                 >
                   {isGeneratingVideo ? (
                     <Spinner size="md" className="shrink-0" />
@@ -746,7 +746,7 @@ export function ChatGallery({
                 disabled
                 title={localizeUi("ui.chat.chatgallery.needsTheIllustratorAgent")}
                 aria-describedby={illustratorHintId}
-                className="flex min-w-0 cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-[var(--primary)]/15 px-3 py-3 text-xs font-medium text-[var(--primary)] opacity-50"
+                className="flex w-full min-w-0 cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-[var(--primary)]/15 px-3 py-3 text-xs font-medium text-[var(--primary)] opacity-50"
               >
                 <Image size="1rem" className="shrink-0" />
                 <span className="min-w-0 truncate">{localizeUi("ui.chat.chatgallery.background")}</span>
@@ -758,7 +758,7 @@ export function ChatGallery({
                 onClick={() => void handleGenerateBackground()}
                 disabled={isGeneratingBackground}
                 aria-busy={isGeneratingBackground}
-                className="flex min-w-0 items-center justify-center gap-2 rounded-xl bg-[var(--primary)]/15 px-3 py-3 text-xs font-medium text-[var(--primary)] transition-all hover:bg-[var(--primary)]/25 disabled:cursor-wait disabled:opacity-75"
+                className="flex w-full min-w-0 items-center justify-center gap-2 rounded-xl bg-[var(--primary)]/15 px-3 py-3 text-xs font-medium text-[var(--primary)] transition-all hover:bg-[var(--primary)]/25 disabled:cursor-wait disabled:opacity-75"
               >
                 {isGeneratingBackground ? (
                   <Spinner size="md" className="shrink-0" />

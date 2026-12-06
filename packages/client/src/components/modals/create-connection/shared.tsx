@@ -17,6 +17,7 @@ import {
 } from "@marinara-engine/shared";
 import { ProviderIcon } from "../../connections/ProviderIcon";
 import { JOB } from "../../../lib/connection-jobs";
+import { localPresetOf } from "../../../lib/local-server-presets";
 import { buildOfflineModelIndex, type ModelKind } from "../../../lib/add-model-search";
 import type { DeviceItem } from "../../../hooks/use-device-setup";
 
@@ -426,7 +427,18 @@ export function ServiceTile({ service, baseUrl, name }: { service: ServiceId; ba
   // A custom address: its brand comes from the URL.
   const hosted = hostedServiceOf(service);
   if (hosted) return <ProviderIcon provider="custom" baseUrl={hosted.baseUrl} name={hosted.name} size="add" />;
-  if (service === "custom") return <ProviderIcon provider="custom" baseUrl={baseUrl} name={name} size="add" />;
+  // A self-hosted server without a bundled mark (TabbyAPI, text-generation-webui) shows the server glyph beside the
+  // others' logos, not a bare first letter.
+  if (service === "custom")
+    return (
+      <ProviderIcon
+        provider="custom"
+        baseUrl={baseUrl}
+        name={name}
+        unbrandedServer={localPresetOf(name) !== null}
+        size="add"
+      />
+    );
   if (service === DECISION_BUILTIN) return <ProviderIcon provider="decision" size="add" />;
   // Not OpenAI's logo: the "openai" source only names the protocol the server speaks.
   if (service === OWN_SPEECH_SERVER) return <ProviderIcon provider="audio" size="add" />;

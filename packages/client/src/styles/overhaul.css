@@ -4017,14 +4017,17 @@
   min-width: 0;
   overflow: hidden;
 }
+/* Up to two lines before "…", like the chat list, so chats named alike can be told apart (QC Dec 6). */
 .ov-recent__text strong {
-  display: block;
+  display: -webkit-box;
   overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   color: var(--ov-text);
   font-size: 0.875rem;
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .ov-recent__text small {
   display: block;
@@ -4042,8 +4045,7 @@
   font-size: 0.75rem;
 }
 /* The row's width in rem: at large text sizes (Extra large on a phone) the mode's word would squeeze the chat's name
-   to a letter, so the badge shows the mode's symbol, the word stays for screen readers and the name may take two
-   lines (QC panel 3 p7-04). */
+   to a letter, so the badge shows the mode's symbol and the word stays for screen readers (QC panel 3 p7-04). */
 .ov-recent li {
   container-type: inline-size;
 }
@@ -4067,14 +4069,6 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-  .ov-recent__text strong {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    white-space: normal;
-    overflow-wrap: anywhere;
   }
 }
 .ov-recent button.ov-recent__all {
@@ -21236,6 +21230,12 @@ button.ov-conn-card__name:hover b {
 :root[data-marinara-touch-device="true"] .ov-deleted-chats__actions > .ov-icon-btn:not(#ovm-x) {
   width: 2.75rem;
   height: 2.75rem;
+}
+/* The page title wraps on a phone instead of ending in "Recently del…" at Display size Larger (QC Dec 6). */
+:root[data-overhaul="mobile"] .ov-deleted-chats .ov-gallery__head > h1:not(#ovm-x) {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 /* Empty trash keeps its words on a phone: as a bare bin it read like the rows' own Delete now. */
 :root[data-overhaul="mobile"] .ov-deleted-chats .ov-gallery__head > .ov-btn--danger:not(#ovm-x):not(#ovm-y) {

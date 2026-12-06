@@ -191,6 +191,7 @@ export function ServiceListStep({
   const needle = query.trim().toLowerCase();
   const matches = (name: string, key?: ServiceId) =>
     !needle || `${name} ${key ? (SEARCH_ALIASES[key] ?? "") : ""}`.toLowerCase().includes(needle);
+  const selfHostedTag = t("connections.add.tag.selfHosted");
   const tagOf = (key: ServiceId) => {
     const media = mediaBackendOf(key);
     if (key === "local_model") return t("connections.add.tag.offline");
@@ -198,7 +199,7 @@ export function ServiceListStep({
     if (key === "openrouter" || key === "beavernet") return t("connections.add.tag.free");
     if (key === "openai_chatgpt" || key === "claude_subscription" || key === "grok_subscription")
       return t("connections.add.tag.signIn");
-    if (media && isSelfHosted(media)) return t("connections.add.tag.selfHosted");
+    if (media && isSelfHosted(media)) return selfHostedTag;
     return null;
   };
   // Engines on this device run on the computer that runs Marinara, which is not this one on a phone or another
@@ -342,7 +343,7 @@ export function ServiceListStep({
           groupTiles.push({
             id: preset.label,
             name: preset.label,
-            tag: t("connections.add.tag.selfHosted"),
+            tag: selfHostedTag,
             icon: <ServiceTile service="custom" baseUrl={preset.url} name={preset.label} />,
             open: () => void choosePreset(preset),
             types: ["text"],
@@ -459,7 +460,10 @@ export function ServiceListStep({
                   >
                     {tile.icon}
                     <span className="ov-add-list__name">{tile.name}</span>
-                    {tile.tag && <span className={cn("ov-add-list__tag", tile.good && "is-good")}>{tile.tag}</span>}
+                    {/* Under the Self-hosted heading, every row saying "Self-hosted" again is noise. */}
+                    {tile.tag && !(group.id === "local" && tile.tag === selfHostedTag) && (
+                      <span className={cn("ov-add-list__tag", tile.good && "is-good")}>{tile.tag}</span>
+                    )}
                   </button>
                 ))
               )}
