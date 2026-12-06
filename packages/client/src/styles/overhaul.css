@@ -21309,3 +21309,35 @@ button.ov-conn-card__name:hover b {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
 }
+
+/* The card's token total in the character and persona editors' header (QC panel 5, p3-01): a quiet figure that opens
+   the field-by-field budget, the ultrawide Inspector's Tokens tab, under it (a sheet along the bottom on phones). */
+.ov-token-total {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--ov-line);
+  border-radius: 999px;
+  color: var(--ov-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ov-token-total[aria-expanded="true"] {
+  border-color: var(--ov-accent);
+  color: var(--ov-text);
+}
+@media (hover: hover) {
+  .ov-token-total:hover {
+    color: var(--ov-text);
+  }
+}
+.ov-menu.ov-token-pop {
+  display: block;
+  max-height: min(28rem, calc(100vh - 6rem));
+  overflow-y: auto;
+  padding: 0.75rem 0.875rem;
+  color: var(--ov-text);
+  font-size: 0.8125rem;
+}

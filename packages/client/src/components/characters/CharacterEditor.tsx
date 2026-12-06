@@ -290,6 +290,7 @@ import { GameModeSheet } from "../overhaul/GameModeSheet";
 import { ClassicCardSection } from "../overhaul/ClassicCardSection";
 import { AddFieldChips, EditorRail } from "../overhaul/EditorRail";
 import { CardInspector } from "../overhaul/ultrawide/CardInspector";
+import { CardTokenTotal } from "../overhaul/CardTokenTotal";
 import { OvEditorHead } from "../overhaul/EditorChrome";
 import { CopyIdLine } from "../overhaul/CopyIdLine";
 import { openLibrarySection } from "../overhaul/library-navigation";
@@ -1746,6 +1747,7 @@ export function CharacterEditor() {
       title={formData.name}
       onTitleChange={(value) => updateField("name", value)}
       titlePlaceholder={localizeUi("ui.characters.charactereditor.characterName")}
+      meta={<CardTokenTotal kind="character" data={formData} />}
       actions={
         characterId ? (
           <>

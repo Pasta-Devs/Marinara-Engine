@@ -19445,6 +19445,8 @@
   "ui.overhaul.cardgallery.noPersonasHere": "No personas here.",
   "ui.overhaul.cardgallery.noPersonasMatch": "No personas match.",
   "ui.overhaul.cardgallery.value1": "#{{value1}}",
+  "ui.overhaul.cardTokens.show": "Token budget: see where the tokens go",
+  "ui.overhaul.cardTokens.total": "~{{value}} tokens",
   "ui.overhaul.characterChatButton.continueChat": "Continue a chat",
   "ui.overhaul.characterChatButton.newChat": "New chat…",
   "ui.overhaul.characters": "Characters",

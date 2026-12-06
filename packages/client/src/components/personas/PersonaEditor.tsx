@@ -186,6 +186,7 @@ import { leaveWithoutSaving } from "../../lib/editor-leave";
 import { isOverhaulLook, useOverhaulLook } from "../../stores/overhaul.store";
 import { AddFieldChips, EditorRail } from "../overhaul/EditorRail";
 import { CardInspector } from "../overhaul/ultrawide/CardInspector";
+import { CardTokenTotal } from "../overhaul/CardTokenTotal";
 import { OvEditorHead } from "../overhaul/EditorChrome";
 import { MariContextChip } from "../chat/MariContextChip";
 import { CopyIdLine } from "../overhaul/CopyIdLine";
@@ -2278,6 +2279,7 @@ export function PersonaEditor() {
       title={formData.name}
       onTitleChange={(value) => updateField("name", value)}
       titlePlaceholder={localizeUi("ui.personas.personaeditor.personaName")}
+      meta={<CardTokenTotal kind="persona" data={formData as unknown as Record<string, unknown>} />}
       save={{ dirty, onSave: handleSave, disabled: saveDisabled }}
       menu={headerMenuItems.map((item) => ({
         label: item.label,
