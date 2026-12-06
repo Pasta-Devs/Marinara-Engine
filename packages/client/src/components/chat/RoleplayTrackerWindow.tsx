@@ -231,7 +231,10 @@ function TrackerDrawer({
       }
       bodyClassName="px-0 pb-1 pt-0"
     >
-      {children(() => setOpen(false))}
+      {/* The drawer (or its popped-out window) already shows the tracker's name: the panel keeps only its actions. */}
+      <div data-tracker-drawer-body="" className="contents">
+        {children(() => setOpen(false))}
+      </div>
     </Drawer>
   );
 }
@@ -381,7 +384,7 @@ function TrackerWindow({
               }
               banner={worldDisplay.hasWorldState && <WorldStateBanner world={world} display={worldDisplay} />}
             >
-              {(collapse) => (
+              {() => (
                 <CombinedWorldPanel
                   {...world}
                   onSaveLocation={(v) => patchField("location", v)}
@@ -396,7 +399,6 @@ function TrackerWindow({
                   timeColor={worldDisplay.timeColor}
                   weatherColor={worldDisplay.weatherColor}
                   tempColor={worldDisplay.tempColor}
-                  onClose={collapse}
                   onRerunSingleTracker={onRerunSingleTracker}
                   isTrackerRetryBusy={busy}
                 />

@@ -305,7 +305,7 @@ export const HOME_FAQ_ITEMS: HomeFaqItem[] = [
     answer: "Yes. Open Settings, then Appearance.",
     bullets: [
       "Accent Color controls the shared chat chrome accents, including many button borders and icon states.",
-      "Tracker Panel background and Chat Chrome Text Color control tracker and expandable-window surfaces separately.",
+      "Tracker panel background and Chat Chrome Text Color control tracker and expandable-window surfaces separately.",
       "Light mode should swap chrome text and surfaces to readable light-theme colors automatically.",
     ],
   },

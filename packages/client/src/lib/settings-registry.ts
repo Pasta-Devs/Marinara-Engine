@@ -1597,7 +1597,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     labelKey: "settings.controls.roleplayChatWidth.label",
     label: "Chat area width",
     description:
-      "Set text width while leaving room for avatars and Tracker Panel, or turn this off to restore the default.",
+      "Set text width while leaving room for avatars and the Tracker panel, or turn this off to restore the default.",
     descriptionKey: "settings.controls.roleplayChatWidth.help",
     aliases: ["roleplay", "text", "width", "resize", "reading", "column", "percentage"],
     kind: "Slider",

@@ -91,7 +91,7 @@ For a longer note, drag the bottom corner of the box on a computer. Author's Not
 
 ## Agent activity
 
-**Agent activity** shows what the chat's agents did. It appears once the chat uses agents or Advanced Memory. You find it as its own section directly below **Agents** in **Chat settings**, at the bottom of the Tracker Panel, and on a computer at the bottom of the Trackers window.
+**Agent activity** shows what the chat's agents did. It appears once the chat uses agents or Advanced Memory. You find it as its own section directly below **Agents** in **Chat settings**, at the bottom of the Tracker panel, and on a computer at the bottom of the Trackers window.
 
 - **Activity** tab: the outputs agents saved, called thought bubbles. Dismiss one, or use **Clear all**. Custom agent outputs show here too.
 - While agents work, its icon turns into a spinner. If an agent fails, a dot shows on the icon until you open it.

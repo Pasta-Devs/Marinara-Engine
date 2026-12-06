@@ -64,7 +64,7 @@ export const OVERHAUL_SETTINGS_TABS: {
   {
     id: "roleplay",
     label: "Roleplay",
-    blurb: "The Tracker Panel, Roleplay messages, avatars and Visual Novel",
+    blurb: "The Tracker panel, Roleplay messages, avatars and Visual Novel",
     sections: ["roleplay-tracker", "roleplay-messages", "roleplay-avatars", "visual-novel"],
   },
   {

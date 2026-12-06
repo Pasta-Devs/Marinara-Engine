@@ -1114,7 +1114,7 @@ function TrackerPanelAppearanceDrawer() {
           anchorId={getSettingsControlAnchorId("tracker-panel")}
           checked={trackerPanelEnabled}
           onChange={setTrackerPanelEnabled}
-          ariaLabel={trackerPanelEnabled ? "Disable Tracker Panel" : "Enable Tracker Panel"}
+          ariaLabel={trackerPanelEnabled ? "Disable Tracker panel" : "Enable Tracker panel"}
           className="p-0 hover:bg-transparent"
         />
       </div>

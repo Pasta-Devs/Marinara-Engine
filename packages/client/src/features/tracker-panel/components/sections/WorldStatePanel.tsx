@@ -321,7 +321,7 @@ function WorldCustomFieldPlate({
             label={localizeUi("ui.trackerPanel.worldcustomfieldplate.value1Value", { value1: name })}
             value={field.value}
             onSave={(value) => onUpdate({ ...field, value })}
-            placeholder={localizeUi("ui.trackerPanel.worldcustomfieldplate.notRecorded")}
+            placeholder={localizeUi("ui.trackerPanel.empty.notSetYet")}
             className="min-h-8 min-w-0 max-w-full pr-3 text-left font-bold text-[var(--foreground)]/92 drop-shadow-sm"
             inputClassName="text-left text-[0.75rem]"
             showEditHint={!deleteMode}

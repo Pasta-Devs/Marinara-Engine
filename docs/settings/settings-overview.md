@@ -44,7 +44,7 @@ Settings has ten tabs. On a tablet with no keyboard it has nine: there is no **S
 | **Shortcuts** | **Keyboard Shortcuts**, **Touch Gestures**. See [Keyboard Shortcuts and Touch Gestures](../home/shortcuts-and-gestures.md). |
 | **Appearance** | **Theme**, **Fonts & Text Size**, **Accessibility**, **Text Colors**, **Layout**, **Effects**, **Backgrounds**, **Chat Buttons & Windows**, **CSS Themes**. See [Appearance Settings](../appearance/appearance-settings.md). |
 | **Conversation** | **Conversation Layout**, **Conversation Background** |
-| **Roleplay** | **Tracker Panel**, **Roleplay Messages**, **Avatars**, **Visual Novel** |
+| **Roleplay** | **Tracker panel**, **Roleplay Messages**, **Avatars**, **Visual Novel** |
 | **Game** | **Game Text**, **Game Art**, **Game Assets**. See [Game Assets](../game/game-assets.md). |
 | **Media** | **Generation Defaults**, **Image Generation**, **Video Generation**, **Prompt Overrides**. Until you install the Illustrator agent, this tab only offers to download it. See [Style Profiles](../media/style-profiles.md) and [Prompt Overrides](../prompts/prompt-overrides.md). |
 | **Data** | **SillyTavern Import**, **Backup & Restore**, **Chat Exports**, **Storage Cleanup**, **Delete Data**. See [Backing Up and Restoring Marinara](../data/backup-and-restore.md) and [Clearing or Resetting Your Data](../data/clearing-data.md). |

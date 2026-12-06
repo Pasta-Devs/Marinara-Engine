@@ -654,3 +654,15 @@
     var(--mari-widget-custom-border-solid, var(--mari-widget-accent, var(--marinara-chat-chrome-accent)))
   );
 }
+
+/* Trackers window: a drawer (or its popped-out window) already names its tracker, so the panel inside keeps only its
+   actions row (re-run, lock, add) and does not repeat the name. */
+[data-tracker-drawer-body] > .marinara-chat-popover__header {
+  justify-content: flex-end;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+
+[data-tracker-drawer-body] > .marinara-chat-popover__header > .marinara-chat-popover__title {
+  display: none;
+}

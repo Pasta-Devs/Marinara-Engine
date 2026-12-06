@@ -22,7 +22,7 @@ export function OverhaulMobileTrackerStrip({ chatId }: { chatId: string }) {
     .map((value) => (typeof value === "string" ? value.trim() : ""))
     .filter(Boolean)
     .join(" · ");
-  const label = t("chat.trackerWindow.title");
+  const label = t("ui.panels.trackerpanelappearancedrawer.trackerPanel");
 
   return (
     <button

@@ -32,8 +32,8 @@ On a phone or tablet, the field is at the top of the Quick page and **All settin
 Pin the sections you use most so they are one tap away.
 
 - **Pin a section:** On a computer, point at a section's title and click the pin beside it. On a phone or tablet, open the section's page and tap the pin in its header, beside the close button. In **Edit**, each row has a pin beside the eye.
-- **Phone and tablet:** the Quick page shows your pinned sections, then the Agents, Trackers and Translate switches and **All settings**. It starts with Connection, Prompt Preset, Persona and Lorebooks.
-- **Computer:** switch between **Quick** and **All** beside the search field. Quick shows only your pinned sections, with **All settings** at the end. All is the default.
+- **Phone and tablet:** the Quick page shows your pinned sections, then the **Agents**, **Tracker panel** and **Translate** switches and **All settings**. It starts with Connection, Prompt Preset, Persona and Lorebooks.
+- **Computer:** switch between **Quick** and **All** beside the search field. Quick shows only your pinned sections, then the same **Agents**, **Tracker panel** and **Translate** switches as on a phone, with **All settings** at the end. All is the default.
 - **Order:** drag sections in **Edit**. Quick follows the same order.
 
 Pins are kept per chat mode, like Edit's order and hidden sections. **Reset view** puts the starting pins back too.
@@ -124,9 +124,9 @@ These buttons are in the title bar.
 - **Help** (the **?**) shows labels that explain the chat's controls. On a phone it closes Chat settings first. To hide it, turn on **Settings → General → Confirmations & Help → Hide chat Help button**.
 - **Reset view** (the circular arrow) asks you to confirm, then restores this chat's starting layout: popped-out sections go back, and window sizes, positions, pins and locks reset.
 - **Favorite layout** (the star) saves this arrangement for new chats. See [Choosing a layout for new chats](#choosing-a-layout-for-new-chats).
-- **Tracker Panel** (the die) turns the panel on or off in a Roleplay chat that uses agents or Advanced Memory. On a computer it opens beside the chat. On a phone or tablet, a movable button opens it. It also changes the Tracker Panel preference in **Settings → Roleplay → Tracker Panel**.
+- **Tracker panel** (the die) turns the panel on or off in a Roleplay chat that uses agents or Advanced Memory. It is in the title bar whether Chat settings is docked or floating. The **Tracker panel** switch in the **Quick** view (next to **Agents** and **Translate**) and the **Tracker panel** row in **Agents → Trackers Control** are the same switch, and "tracker" in **Find a setting** or **Ctrl+K** finds it. On a computer the panel opens beside the chat (over the chat's edge on an iPad held sideways). On a phone or upright tablet, the scene strip under the top bar opens it. It also changes the Tracker panel preference in **Settings → Roleplay → Tracker panel**.
 
-When the Tracker Panel is not shown, desktop trackers use the [Trackers window](../roleplay/hud-and-trackers.md#the-trackers-window). With little room beside your messages, it starts as a small **Trackers** button. Use the die to show the Tracker Panel again.
+When the Tracker panel is not shown, desktop trackers use the [Trackers window](../roleplay/hud-and-trackers.md#the-trackers-window). With little room beside your messages, it starts as a small **Trackers** button. Use the die to show the Tracker panel again.
 
 ## Popping a section out into its own window
 

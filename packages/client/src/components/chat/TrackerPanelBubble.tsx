@@ -86,7 +86,7 @@ export function TrackerPanelBubble({ chatId, phoneSlot = 0 }: { chatId: string; 
         onClick={() => useFloatingWindowStore.getState().openWindow(TRACKER_PANEL_BUBBLE_ID, null, { focus: false })}
       >
         <TrackerPanelIcon size="1rem" className="shrink-0" aria-hidden="true" />
-        <span className="ov-trk-tab__label">{t("chat.trackerWindow.title")}</span>
+        <span className="ov-trk-tab__label">{t("ui.panels.trackerpanelappearancedrawer.trackerPanel")}</span>
       </button>
     );
   }
@@ -105,9 +105,9 @@ export function TrackerPanelBubble({ chatId, phoneSlot = 0 }: { chatId: string; 
       size={phoneLayout ? PHONE_BUBBLE_SIZE_PX : WINDOW_BUBBLE_SIZE_PX}
       onSizeChange={setSize}
       icon={<TrackerPanelIcon size="1.05rem" className="shrink-0" />}
-      label={t("chat.trackerWindow.title")}
-      ariaLabel={t("chat.trackerWindow.title")}
-      tooltip={t("chat.trackerWindow.title")}
+      label={t("ui.panels.trackerpanelappearancedrawer.trackerPanel")}
+      ariaLabel={t("ui.panels.trackerpanelappearancedrawer.trackerPanel")}
+      tooltip={t("ui.panels.trackerpanelappearancedrawer.trackerPanel")}
       expanded={open}
       zIndex={phoneLayout ? PHONE_BUBBLE_Z_INDEX : FLOATING_WINDOW_Z_BASE}
       attributes={{

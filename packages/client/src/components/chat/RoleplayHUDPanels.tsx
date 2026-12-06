@@ -1498,7 +1498,8 @@ interface CombinedWorldPanelProps {
   timeColor: string;
   weatherColor: string;
   tempColor: string;
-  onClose: () => void;
+  /** The HUD popover's close; a tracker drawer collapses from its own header instead. */
+  onClose?: () => void;
   onRerunSingleTracker?: (agentType: string) => void;
   isTrackerRetryBusy?: boolean;
 }
@@ -1549,12 +1550,17 @@ export function CombinedWorldPanel({
             title={localizeUi("ui.chat.combinedworldpanel.reRunWorldStateTrackerOnly")}
           />
           <HudLockModeToggle />
-          <button
-            onClick={onClose}
-            className="text-[var(--muted-foreground)]/50 hover:text-[var(--foreground)] transition-colors"
-          >
-            <X size="0.75rem" />
-          </button>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={localizeUi("common.close")}
+              title={localizeUi("common.close")}
+              className="text-[var(--muted-foreground)]/50 hover:text-[var(--foreground)] transition-colors"
+            >
+              <X size="0.75rem" />
+            </button>
+          )}
         </span>
       </div>
       <div className="divide-y divide-[var(--border)]">
@@ -2337,7 +2343,7 @@ function WorldFieldRow({
               locked && HUD_LOCKED_FIELD_INSET_CLASS,
             )}
           >
-            {value || `Set ${label.toLowerCase()}…`}
+            {value || localizeUi("ui.trackerPanel.empty.notSetYet")}
           </button>
         )}
       </div>

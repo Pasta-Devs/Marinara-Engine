@@ -197,7 +197,7 @@ export function TrackerSidebarHeader({
         aria-hidden="true"
       />
       <span className="ml-1.5 min-w-0 flex-1 truncate text-[0.8125rem] font-semibold text-[var(--foreground)] @max-[8rem]:ml-0">
-        <span className="@max-[11rem]:sr-only">{t("chat.trackerWindow.title")}</span>
+        <span className="@max-[11rem]:sr-only">{t("ui.panels.trackerpanelappearancedrawer.trackerPanel")}</span>
       </span>
       {launchers ? (
         <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_[data-capability-client-state]]:h-7 [&_[data-capability-client-state]]:w-7">

@@ -229,7 +229,7 @@ The classes, data attributes and variables below let a theme style these parts t
 | Title bar                                                                                       | `.mari-window__header`                                            |
 | Title and its icon                                                                              | `.mari-window__title-row`                                         |
 | Title                                                                                           | `.mari-window__title`                                             |
-| Title bar buttons (Reset view, favorite layout star, Tracker Panel, pin, lock, close, Put back) | `.mari-window__controls` (each button is `.mari-window__control`) |
+| Title bar buttons (Reset view, favorite layout star, Tracker panel, pin, lock, close, Put back) | `.mari-window__controls` (each button is `.mari-window__control`) |
 | Window content                                                                                  | `.mari-window__body`                                              |
 | Resize edges and corners                                                                        | `.mari-window__resize-handle`                                     |
 | The corner mark shown while the pointer or focus is in a window                                 | `.mari-window__resize-grip`                                       |
@@ -262,7 +262,7 @@ The classes, data attributes and variables below let a theme style these parts t
 - `data-dragging` is `"true"` on a drawer while its title is dragged, and `data-drop-target` is `"true"` on a window while a popped-out drawer is held over it, ready to go back.
 - A bubble has the `data-window` of its window and `data-minimized="true"`, for example `.mari-window-bubble[data-window="control:volume"]`. Control windows are named `control:game`, `control:session`, `control:volume`, `control:assets`, `control:connected-chat`, `control:package:<package>` and `control:beholder:<package>`. `data-dragging` is `"true"` on a bubble while it is dragged. A bubble that shows a live summary instead of its icon, such as a minimized World State tracker, has `data-banner="true"` and grows as wide as the summary.
 - A locked bubble has `data-locked="true"`, including the Chat settings button. It still opens its window, but cannot be moved until the window is unlocked. Use `.mari-window-bubble[data-locked="true"]` to give these buttons a distinct appearance.
-- On a phone, windows have `data-presentation="sheet"`, and so do their bubbles, which are slightly larger. The Tracker Panel's bubble is `.mari-window-bubble[data-tracker-panel-toggle="bubble"]`.
+- On a phone, windows have `data-presentation="sheet"`, and so do their bubbles, which are slightly larger. The Tracker panel's bubble is `.mari-window-bubble[data-tracker-panel-toggle="bubble"]`.
 - The Chat settings button is a bubble too: `.mari-window-bubble[data-chat-settings-button]`, with `data-open="true"` while Chat settings is open.
 - A popped-out section shrinks to a bubble with `data-drawer-host` (the window it came from), and its window's **Put back** button is `[data-window-control="put-back"]`.
 
