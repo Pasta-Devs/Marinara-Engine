@@ -106,15 +106,70 @@ binding.set(false);
 assert.equal(binding.get(useUIStore.getState()), false);
 assert.equal(keys().enterToSendRP || keys().intuitiveSwipeNavigation, false);
 
-// The row itself, beside Send on Enter.
-const panel = readFileSync(
-  new URL("../../../packages/client/src/components/panels/SettingsPanel.tsx", import.meta.url),
-  "utf8",
-);
-assert.match(
-  panel,
-  /anchorId=\{getSettingsControlAnchorId\("sillytavern-keys"\)\}[\s\S]{0,200}checked=\{enterToSendRP && intuitiveSwipeNavigation\}[\s\S]{0,80}onChange=\{setSillyTavernKeys\}/u,
-  "Message box has the one-click row",
-);
+// The row itself, in Message box: drawn with the real Settings page, it shows both keys' state and sets both.
+{
+  const { createRequire } = await import("node:module");
+  await import("../fixtures/vite-module-shim.js");
+  const clientRequire = createRequire(new URL("../../../packages/client/package.json", import.meta.url));
+  const React = clientRequire("react");
+  const { renderToStaticMarkup } = clientRequire("react-dom/server");
+  // The id Settings search and Ctrl+K scroll to.
+  const anchorId = "settings-control-sillytavern-keys";
+  // The Node regression host compiles JSX in classic mode through this React; it keeps the row's props.
+  let row: { checked?: boolean; onChange?: (on: boolean) => void } | undefined;
+  Object.assign(globalThis, {
+    React: {
+      ...React,
+      createElement: (type: unknown, props: Record<string, unknown> | null, ...children: unknown[]) => {
+        if (props?.anchorId === anchorId) row ??= props as typeof row;
+        return React.createElement(type, props, ...children);
+      },
+    },
+  });
+  const { I18nextProvider } = await import("../../../packages/client/node_modules/react-i18next/dist/es/index.js");
+  const { QueryClient, QueryClientProvider } =
+    await import("../../../packages/client/node_modules/@tanstack/react-query/build/modern/index.js");
+  const { OverhaulSettingsSections } = await import("../../../packages/client/src/components/panels/SettingsPanel.js");
+  const en = JSON.parse(
+    readFileSync(new URL("../../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
+  ) as Record<string, string>;
+  const i18n = clientRequire("i18next").createInstance();
+  await i18n.init({ lng: "en", keySeparator: false, nsSeparator: false, resources: { en: { translation: en } } });
+  const draw = () => {
+    row = undefined;
+    // Server rendering reads a store's first state rather than its current one, so the page is drawn with the
+    // current state copied there.
+    const { enterToSendRP, intuitiveSwipeNavigation } = useUIStore.getState();
+    Object.assign(useUIStore.getInitialState(), { enterToSendRP, intuitiveSwipeNavigation });
+    const html: string = renderToStaticMarkup(
+      React.createElement(
+        I18nextProvider,
+        { i18n },
+        React.createElement(
+          QueryClientProvider,
+          { client: new QueryClient() },
+          React.createElement(OverhaulSettingsSections, { sectionIds: ["input-editing"] }),
+        ),
+      ),
+    );
+    return html;
+  };
+  clearSillyTavernKeys();
+  const html = draw();
+  assert.match(html, new RegExp(`id="${anchorId}"`, "u"), "Message box has the row Settings search scrolls to");
+  assert.ok(html.includes(en["settings.controls.sillyTavernKeys.label"]!), "named Use SillyTavern keys");
+  assert.equal(row?.checked, false, "off with neither key set");
+  useUIStore.getState().setEnterToSendRP(true);
+  draw();
+  assert.equal(row?.checked, false, "off while only one of the two is set");
+  useUIStore.getState().setIntuitiveSwipeNavigation(true);
+  draw();
+  assert.equal(row?.checked, true, "on once both are set");
+  row!.onChange!(false);
+  assert.equal(keys().enterToSendRP || keys().intuitiveSwipeNavigation, false, "turning it off clears both");
+  row!.onChange!(true);
+  assert.equal(keys().enterToSendRP && keys().intuitiveSwipeNavigation, true, "turning it on sets both");
+  assert.equal(keys().enterToSendConvo, false, "and leaves the other modes alone");
+}
 
 console.log("sillytavern-keys-import: ok");

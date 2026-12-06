@@ -803,6 +803,7 @@ import { applyMessageTextRewrite } from "../lib/message-rewrite-versions";
 import type { APIConnection, Chat, GameMap, Message } from "@marinara-engine/shared";
 import { combatSetupFailureKind } from "../lib/combat-setup-failures";
 import { openConnectionToastAction } from "../lib/reply-error-toast";
+import { agentRetryNotice } from "../lib/agent-retry-notice";
 
 function sortMessagesByCreatedAt(messages: Message[]): Message[] {
   return [...messages].sort((a, b) => {
@@ -4652,20 +4653,21 @@ export function useGenerate() {
           }
         }
         if (!hasError && !imagePromptReviewRequested) {
-          if (customLorebookBackfillEmpty) {
-            // The status event already explained that there was no work to do.
-          } else if (options?.lorebookKeeperBackfill) {
-            toast.success("Lorebook Keeper backfill completed");
-          } else if (options?.customLorebookBackfill) {
-            toast.success(translate("ui.chat.customAgentBackfill.completed"));
-          } else if (agentResultCount === 0) {
-            toast.warning("No agents ran. Add tracker agents to this chat or check their connection settings.");
-          } else if (isTrackerRetry && trackerPatchCount === 0 && !wardrobeChangeReceived) {
-            toast.warning("Agent run finished, but no tracker changes were returned.");
-          } else if (generatedBackground) {
-            notifyGeneratedBackground(generatedBackground);
-          } else {
-            toast.success("Agent retry completed");
+          const notice = agentRetryNotice({
+            customLorebookBackfillEmpty,
+            lorebookKeeperBackfill: !!options?.lorebookKeeperBackfill,
+            customLorebookBackfill: !!options?.customLorebookBackfill,
+            agentResultCount,
+            isTrackerRetry,
+            trackerPatchCount,
+            wardrobeChangeReceived,
+            generatedBackground,
+          });
+          if (notice?.tone === "background") notifyGeneratedBackground(notice.chosen);
+          else if (notice) {
+            const message = notice.key ? translate(notice.message) : notice.message;
+            if (notice.tone === "warning") toast.warning(message);
+            else toast.success(message);
           }
         }
       } catch (error) {

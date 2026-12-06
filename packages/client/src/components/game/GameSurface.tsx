@@ -211,7 +211,12 @@ import {
   keepSetupForLater,
   setupDraftHasInput,
 } from "../../hooks/use-setup-drafts";
-import { CHAT_FLOATING_UI_DISMISS_EVENT, requestChatSettingsSectionOpen } from "../../lib/chat-floating-ui-events";
+import { CHAT_FLOATING_UI_DISMISS_EVENT } from "../../lib/chat-floating-ui-events";
+import {
+  gameAssetsIllustratorHintKey,
+  gameImageGenerationOn,
+  openGameIllustratorSettings,
+} from "./game-illustrator-hint";
 import { cn, generateClientId } from "../../lib/utils";
 import { GAME_DIALOG_CLASS, GAME_SECTION_CLASS } from "../../lib/chat-widget-colors";
 import { describeGameInventoryRefusal, gameInventoryRefusalKeys } from "../../lib/game-inventory-refusal";
@@ -4673,10 +4678,8 @@ function GameSurfaceComponent({
     return buildNpcAvatarRequests(sceneAssetNpcs, npcAvatarLookup, failedNpcAvatarNames);
   }, [failedNpcAvatarNames, npcAvatarLookup, sceneAssetNpcs]);
 
-  const gameImageGenerationEnabled =
-    chatMeta.enableSpriteGeneration === true &&
-    ((typeof chatMeta.gameImageConnectionId === "string" && chatMeta.gameImageConnectionId.trim().length > 0) ||
-      illustratorImageConnectionId.length > 0);
+  const gameImageGenerationEnabled = gameImageGenerationOn(chatMeta, illustratorImageConnectionId);
+  const gameAssetsIllustratorHint = gameAssetsIllustratorHintKey(chatMeta, illustratorImageConnectionId);
   const storyboardImageGenerationEnabled =
     storyboardAgentActive && (gameImageGenerationEnabled || Boolean(storyboardAgentSettings.imageConnectionId));
   const gameSceneVideosEnabled = chatMeta.gameSceneVideosEnabled !== false;
@@ -14082,20 +14085,16 @@ function GameSurfaceComponent({
             </button>
           )}
         </div>
-        {!gameImageGenerationEnabled && (
+        {gameAssetsIllustratorHint && (
           // A greyed-out button alone gives no reason: say what is missing and open the Illustrator card.
           <p
             data-game-assets-illustrator-hint
             className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-[var(--marinara-chat-chrome-panel-divider)] px-3 py-2 text-[0.6875rem] text-[var(--marinara-chat-chrome-panel-muted)]"
           >
-            <span>
-              {chatMeta.enableSpriteGeneration === true
-                ? localizeUi("ui.game.gamesurfacecomponent.backgroundsNeedAnImageModel")
-                : localizeUi("ui.game.gamesurfacecomponent.backgroundsNeedGameIllustrator")}
-            </span>
+            <span>{localizeUi(gameAssetsIllustratorHint)}</span>
             <button
               type="button"
-              onClick={() => requestChatSettingsSectionOpen(activeChatId, "agent:illustrator")}
+              onClick={() => openGameIllustratorSettings(activeChatId)}
               className="rounded font-medium text-[var(--primary)] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary)]/60"
             >
               {localizeUi("ui.game.gamesurfacecomponent.openIllustratorSettings")}
@@ -14293,32 +14292,32 @@ function GameSurfaceComponent({
   /** The inventory: a window over the scene in the old layout, the game pane's Inventory tab in the new one. */
   const renderInventory = (embedded: boolean) => (
     <Suspense fallback={null}>
-    <GameInventory
-      items={inventoryShown}
-      bags={inventoryBags}
-      open={embedded || inventoryOpen}
-      embedded={embedded}
-      onClose={() => setInventoryOpen(false)}
-      onAddItem={handleAddInventoryItem}
-      itemBook={inventoryItemBook}
-      rulesetDefinition={gameRuleset.status === "ok" ? gameRuleset.definition : undefined}
-      marinaraPlace={inventoryMarinaraPlace}
-      onAddRulesetItems={handleAddRulesetItems}
-      placeAmong={inventoryPlaceAmong}
-      onWearItem={handleWearInventoryStack}
-      onSwitchItem={handleSwitchInventoryStack}
-      onFormItem={handleFormInventoryStack}
-      onRenameItem={handleRenameInventoryItem}
-      onSetItemQuantity={handleSetInventoryStackQuantity}
-      onSplitItem={handleSplitInventoryStack}
-      onMergeItems={handleMergeInventoryStacks}
-      onGiveItem={handleGiveInventoryStack}
-      onSwapItems={handleSwapInventoryStacks}
-      canInteract={sessionInteractive && narrationDone && !isStreaming}
-      onUseItem={handleUseInventoryStack}
-      onInspectItem={inventorySpotsFakes ? handleInspectInventoryStack : undefined}
-      startingGear={inventoryStartingGear}
-    />
+      <GameInventory
+        items={inventoryShown}
+        bags={inventoryBags}
+        open={embedded || inventoryOpen}
+        embedded={embedded}
+        onClose={() => setInventoryOpen(false)}
+        onAddItem={handleAddInventoryItem}
+        itemBook={inventoryItemBook}
+        rulesetDefinition={gameRuleset.status === "ok" ? gameRuleset.definition : undefined}
+        marinaraPlace={inventoryMarinaraPlace}
+        onAddRulesetItems={handleAddRulesetItems}
+        placeAmong={inventoryPlaceAmong}
+        onWearItem={handleWearInventoryStack}
+        onSwitchItem={handleSwitchInventoryStack}
+        onFormItem={handleFormInventoryStack}
+        onRenameItem={handleRenameInventoryItem}
+        onSetItemQuantity={handleSetInventoryStackQuantity}
+        onSplitItem={handleSplitInventoryStack}
+        onMergeItems={handleMergeInventoryStacks}
+        onGiveItem={handleGiveInventoryStack}
+        onSwapItems={handleSwapInventoryStacks}
+        canInteract={sessionInteractive && narrationDone && !isStreaming}
+        onUseItem={handleUseInventoryStack}
+        onInspectItem={inventorySpotsFakes ? handleInspectInventoryStack : undefined}
+        startingGear={inventoryStartingGear}
+      />
     </Suspense>
   );
 
@@ -14696,16 +14695,16 @@ function GameSurfaceComponent({
                     {gameRuleset?.status === "ok" && gameRuleset.definition.party && (
                       <div className="order-last w-full md:order-none md:w-64">
                         <Suspense fallback={null}>
-                        <GameRulesetPartySheet
-                          definition={gameRuleset.definition}
-                          stored={chatMeta.gamePartySheet}
-                          live={gameSnapshot?.rulesetLive?.[RULESET_PARTY_KEY]}
-                          chatId={activeChatId}
-                          revision={
-                            typeof chatMeta.gamePartySheetRevision === "number" ? chatMeta.gamePartySheetRevision : 0
-                          }
-                          memberBuilds={partySheetMemberBuilds}
-                        />
+                          <GameRulesetPartySheet
+                            definition={gameRuleset.definition}
+                            stored={chatMeta.gamePartySheet}
+                            live={gameSnapshot?.rulesetLive?.[RULESET_PARTY_KEY]}
+                            chatId={activeChatId}
+                            revision={
+                              typeof chatMeta.gamePartySheetRevision === "number" ? chatMeta.gamePartySheetRevision : 0
+                            }
+                            memberBuilds={partySheetMemberBuilds}
+                          />
                         </Suspense>
                       </div>
                     )}
@@ -14717,16 +14716,16 @@ function GameSurfaceComponent({
                     (gameSnapshot?.weather || gameSnapshot?.time || metaTime) && (
                       <div className="pointer-events-none absolute inset-0 z-[1]">
                         <Suspense fallback={null}>
-                        <WeatherEffects
-                          weather={gameSnapshot?.weather ?? null}
-                          timeOfDay={heldHour ?? gameSnapshot?.time ?? metaTime ?? null}
-                          showCelestial={false}
-                          shelter={gameSceneShelter}
-                          paintedWeather={gamePaintedWeather}
-                          paintedTime={gamePaintedTime}
-                          windowMask={gameWindowMask}
-                          paused={isStreaming || scenePreparing || sceneAnalysis.isPending || agentsProcessing}
-                        />
+                          <WeatherEffects
+                            weather={gameSnapshot?.weather ?? null}
+                            timeOfDay={heldHour ?? gameSnapshot?.time ?? metaTime ?? null}
+                            showCelestial={false}
+                            shelter={gameSceneShelter}
+                            paintedWeather={gamePaintedWeather}
+                            paintedTime={gamePaintedTime}
+                            windowMask={gameWindowMask}
+                            paused={isStreaming || scenePreparing || sceneAnalysis.isPending || agentsProcessing}
+                          />
                         </Suspense>
                       </div>
                     )}
@@ -15559,41 +15558,41 @@ function GameSurfaceComponent({
         {/* Character sheet modal */}
         {characterSheetOpen && characterSheetCharId && partyCards[characterSheetCharId] && (
           <Suspense fallback={null}>
-          <GameCharacterSheet
-            key={`${activeChatId}:${characterSheetCharId}`}
-            card={partyCards[characterSheetCharId]}
-            onClose={closeCharacterSheet}
-            onRegenerate={async () => {
-              const result = await regenerateCharacterSheet.mutateAsync({
-                chatId: activeChatId,
-                characterId: characterSheetCharId,
-                characterName: partyCards[characterSheetCharId].title,
-                debugMode: useUIStore.getState().debugMode,
-              });
-              return result.gameCard;
-            }}
-            isRegenerating={regenerateCharacterSheet.isPending}
-            onSave={(gameCard: GameCharacterSheetGameCard | undefined) =>
-              handleSaveCharacterSheet(partyCards[characterSheetCharId].title, gameCard)
-            }
-            onAvatarSelect={(file) =>
-              handlePartyPortraitUpload(characterSheetCharId, partyCards[characterSheetCharId].title, file)
-            }
-            ruleset={characterSheetRuleset}
-            rulesetPinned={gameRuleset.status !== "none"}
-            {...((chatMeta.gameSetupConfig as { marinaraClasses?: boolean } | undefined)?.marinaraClasses === true &&
-            gameRuleset.status === "none" &&
-            activeChatId
-              ? {
-                  marinara: {
-                    chatId: activeChatId,
-                    stored: findStoredGameCard(partyCards[characterSheetCharId].title).cards[
-                      findStoredGameCard(partyCards[characterSheetCharId].title).index
-                    ]?.marinara,
-                  },
-                }
-              : {})}
-          />
+            <GameCharacterSheet
+              key={`${activeChatId}:${characterSheetCharId}`}
+              card={partyCards[characterSheetCharId]}
+              onClose={closeCharacterSheet}
+              onRegenerate={async () => {
+                const result = await regenerateCharacterSheet.mutateAsync({
+                  chatId: activeChatId,
+                  characterId: characterSheetCharId,
+                  characterName: partyCards[characterSheetCharId].title,
+                  debugMode: useUIStore.getState().debugMode,
+                });
+                return result.gameCard;
+              }}
+              isRegenerating={regenerateCharacterSheet.isPending}
+              onSave={(gameCard: GameCharacterSheetGameCard | undefined) =>
+                handleSaveCharacterSheet(partyCards[characterSheetCharId].title, gameCard)
+              }
+              onAvatarSelect={(file) =>
+                handlePartyPortraitUpload(characterSheetCharId, partyCards[characterSheetCharId].title, file)
+              }
+              ruleset={characterSheetRuleset}
+              rulesetPinned={gameRuleset.status !== "none"}
+              {...((chatMeta.gameSetupConfig as { marinaraClasses?: boolean } | undefined)?.marinaraClasses === true &&
+              gameRuleset.status === "none" &&
+              activeChatId
+                ? {
+                    marinara: {
+                      chatId: activeChatId,
+                      stored: findStoredGameCard(partyCards[characterSheetCharId].title).cards[
+                        findStoredGameCard(partyCards[characterSheetCharId].title).index
+                      ]?.marinara,
+                    },
+                  }
+                : {})}
+            />
           </Suspense>
         )}
 

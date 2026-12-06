@@ -55,6 +55,27 @@ export function taglineOf(entry: OrganizerEntry, description = entry.manifest.de
   return sentence.length > 90 ? `${sentence.slice(0, 89)}…` : sentence;
 }
 
+/**
+ * How many agents an Installed search matches that aren't installed, so an empty Installed search can offer the same
+ * search on Available. Zero without a search or off the Installed tab. `needle` is the trimmed, lowercased search.
+ */
+export function availableSearchMatchCount(
+  entries: readonly OrganizerEntry[],
+  installedIds: { has(id: string): boolean },
+  needle: string,
+  tab: string,
+): number {
+  if (!needle || tab !== "installed") return 0;
+  return entries.filter(
+    (entry) =>
+      !installedIds.has(entry.manifest.id) &&
+      [entry.manifest.name, entry.manifest.id, entry.manifest.description, taglineOf(entry)]
+        .join(" ")
+        .toLowerCase()
+        .includes(needle),
+  ).length;
+}
+
 /** The store logo first; an installed app without one shows its Home tab icon, then the cover. */
 export function iconOf(entry: OrganizerEntry, installed?: InstalledCapabilityPackage): string | undefined {
   if (entry.store?.iconUrl) return entry.store.iconUrl;

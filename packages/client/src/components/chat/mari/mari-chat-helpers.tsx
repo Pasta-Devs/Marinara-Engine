@@ -255,6 +255,36 @@ export function toMessageExtra(message: Message): Message["extra"] {
   return message.extra;
 }
 
+/**
+ * #5748: her last answer held changes back until you accept them. Read from the saved flag on the loaded thread's
+ * last reply, because the chips slot is ephemeral and a reload or unrelated run clears it.
+ */
+export function mariHasDeferredMutations({
+  chatId,
+  loadedMessagesChatId,
+  isBusy,
+  lastMessage,
+}: {
+  chatId: string | null;
+  loadedMessagesChatId: string | null;
+  isBusy: boolean;
+  lastMessage: Pick<Message, "role" | "extra"> | undefined;
+}): boolean {
+  const extra = lastMessage && typeof lastMessage.extra === "object" ? lastMessage.extra : null;
+  return (
+    chatId !== null &&
+    loadedMessagesChatId === chatId &&
+    !isBusy &&
+    lastMessage?.role === "assistant" &&
+    extra?.mariDeferredMutations === true
+  );
+}
+
+/** Her run is paused for your approval (a change to review, or changes held back), not over (QC Dec 6, m-10). */
+export function mariAwaitingApproval(pendingApprovals: readonly unknown[], deferredMutations: boolean): boolean {
+  return pendingApprovals.length > 0 || deferredMutations;
+}
+
 export function getProfessorMariAttachments(message: Message): ProfessorMariAttachment[] {
   const extra = toMessageExtra(message);
   const rawAttachments =

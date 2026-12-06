@@ -216,6 +216,8 @@ import {
   MARI_PANEL_SLOT_CLASS,
   retryOf,
   isSavedUserMessage,
+  mariAwaitingApproval,
+  mariHasDeferredMutations,
 } from "./mari/mari-chat-helpers";
 import {
   WorkspaceTimelineItem,
@@ -913,12 +915,12 @@ export function HomeProfessorMariChat({
   const lastLoadedMessage = messages.length > 0 ? messages[messages.length - 1] : undefined;
   const lastLoadedMessageExtra =
     lastLoadedMessage && typeof lastLoadedMessage.extra === "object" ? lastLoadedMessage.extra : null;
-  const pendingDeferredMutations =
-    chatId !== null &&
-    loadedMessagesChatId === chatId &&
-    !isBusy &&
-    lastLoadedMessage?.role === "assistant" &&
-    lastLoadedMessageExtra?.mariDeferredMutations === true;
+  const pendingDeferredMutations = mariHasDeferredMutations({
+    chatId,
+    loadedMessagesChatId,
+    isBusy,
+    lastMessage: lastLoadedMessage,
+  });
   // Slice 70: the chips her last answer offered are saved on it, so a reload keeps them.
   const savedChips = useMemo(
     () =>
@@ -3417,10 +3419,10 @@ export function HomeProfessorMariChat({
           todos={shownTodos.todos}
           stale={shownTodos.stale}
           running={workspaceTimelineActive}
-          awaitingApproval={pendingChangeReviews.length > 0 || pendingDeferredMutations}
+          awaitingApproval={mariAwaitingApproval(pendingChangeReviews, pendingDeferredMutations)}
         />
       ) : null,
-    [pendingChangeReviews.length, pendingDeferredMutations, shownTodos, workspaceTimelineActive],
+    [pendingChangeReviews, pendingDeferredMutations, shownTodos, workspaceTimelineActive],
   );
   const questionCardNode = useMemo(
     () =>

@@ -238,10 +238,25 @@ assert.match(
 // orphaned by navigation.
 const mariChat = readSource("packages/client/src/components/chat/HomeProfessorMariChat.tsx");
 const mariChatFlat = mariChat.replace(/\s+/gu, " ");
-assert.ok(
-  mariChatFlat.includes("lastLoadedMessageExtra?.mariDeferredMutations === true"),
+const { mariHasDeferredMutations } =
+  await import("../../../packages/client/src/components/chat/mari/mari-chat-helpers.js");
+const deferredReply = (extra: unknown, overrides: Record<string, unknown> = {}) =>
+  mariHasDeferredMutations({
+    chatId: "mari-chat",
+    loadedMessagesChatId: "mari-chat",
+    isBusy: false,
+    lastMessage: { role: "assistant", extra } as never,
+    ...overrides,
+  });
+assert.equal(
+  deferredReply({ mariDeferredMutations: true }),
+  true,
   "the derivation must read the same persisted flag the server arms the next run from",
 );
+assert.equal(deferredReply({ mariDeferredMutations: false }), false);
+assert.equal(deferredReply({}), false);
+assert.equal(deferredReply({ mariDeferredMutations: true }, { isBusy: true }), false, "not while a run goes");
+assert.equal(deferredReply({ mariDeferredMutations: true }, { loadedMessagesChatId: "other" }), false);
 assert.ok(
   mariChatFlat.includes(
     "pendingDeferredMutations && !storeChipsForChat.some((chip) => chip.id === MARI_AUTHORIZATION_ACCEPT_CHIP.id)",

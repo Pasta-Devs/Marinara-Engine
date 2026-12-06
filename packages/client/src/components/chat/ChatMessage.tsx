@@ -61,7 +61,12 @@ import { useCharacterSummaries, useChatGalleryFilenameIndex } from "../../hooks/
 import { useReducedAmbientEffects } from "../../hooks/use-reduced-ambient-effects";
 import { PendingTypingDots } from "./PendingTypingDots";
 import { ChatImagePreview } from "./ChatImagePreview";
-import { actingMergedCharacterIds, isMergedNarratorReply, resolveMergedAvatarRoster } from "./merged-avatar-roster";
+import {
+  isMergedNarratorReply,
+  mergedReplyCharacters,
+  mergedReplyPictures,
+  resolveMergedAvatarRoster,
+} from "./merged-avatar-roster";
 import { ChatVideoAttachment, isAttachmentHiddenByImageText, isVideoAttachment } from "./ChatVideoAttachment";
 import { recordClientRuntimeEvent } from "../../lib/client-runtime-diagnostics";
 import { isDiceRollResult, readRoleplayDiceRolls } from "../../lib/dice-roll-result";
@@ -3375,16 +3380,17 @@ export const ChatMessage = memo(function ChatMessage({
   );
   // Only the members who do something in this reply (named in its text) show their picture, not the whole roster
   // (owner call on #8762, QC Dec 6 p2-11). Nobody named: the neutral narrator picture below.
-  const mergedCharacterIds = useMemo(
-    () => [
-      ...(isMergedGroup
-        ? actingMergedCharacterIds(message.content, mergedRosterIds, (id) => characterMap?.get(id)?.name)
-        : mergedRosterIds),
-      ...referencedAvatarIds,
-    ],
+  const { ids: mergedCharacterIds, nobodyActs: mergedNobodyActs } = useMemo(
+    () =>
+      mergedReplyCharacters({
+        isMergedGroup: !!isMergedGroup,
+        content: message.content,
+        rosterIds: mergedRosterIds,
+        referencedIds: referencedAvatarIds,
+        nameOf: (id) => characterMap?.get(id)?.name,
+      }),
     [characterMap, isMergedGroup, mergedRosterIds, message.content, referencedAvatarIds],
   );
-  const mergedNobodyActs = mergedCharacterIds.length === 0 && mergedRosterIds.length > 0;
   const mergedCycleKey = JSON.stringify(mergedCharacterIds);
   const reduceAmbientEffects = useReducedAmbientEffects();
   const cycleMergedNarratorAvatars = (!isRoleplay || roleplayNarratorAvatarCycling) && !reduceAmbientEffects;
@@ -3398,8 +3404,19 @@ export const ChatMessage = memo(function ChatMessage({
       "#60a5fa",
       "#facc15",
     ];
-    const pictured = mergedCharacterIds
-      .map((id, index) => {
+    type MergedAvatar = {
+      id: string;
+      /** Whose picture it is, for its alt text (it read "Group" over one character's face, QC Dec 6, p2-11). */
+      name: string;
+      url: string;
+      crop?: AvatarCrop | null;
+      nameColor: string;
+    };
+    return mergedReplyPictures<MergedAvatar>({
+      ids: mergedCharacterIds,
+      nobodyActs: mergedNobodyActs,
+      cycle: cycleMergedNarratorAvatars,
+      pictureOf: (id, index) => {
         const info = characterMap.get(id);
         // Query placeholder data may belong to the previous swipe; only the
         // current mergedCharacterIds may contribute an avatar.
@@ -3421,36 +3438,26 @@ export const ChatMessage = memo(function ChatMessage({
           crop,
           nameColor: info?.nameColor || fallbackPalette[index % fallbackPalette.length]!,
         };
-      })
-      .filter(Boolean) as {
-      id: string;
-      /** Whose picture it is, for its alt text (it read "Group" over one character's face, QC Dec 6, p2-11). */
-      name: string;
-      url: string;
-      crop?: AvatarCrop | null;
-      nameColor: string;
-    }[];
-    // The reply names nobody in the roster: one neutral narrator picture rather than everyone's faces.
-    if (mergedNobodyActs) {
-      return [{ id: "narrator", name: "", url: NARRATOR_TILE_URL, crop: null, nameColor: fallbackPalette[0]! }];
-    }
-    if (pictured.length > 0 || mergedCharacterIds.length === 0) return pictured;
-    // Nobody in the reply has a picture: never fall back to the first member's face (QC panel 3, F4). The members'
-    // initials take turns, or one neutral narrator tile stands for them when nothing cycles.
-    if (!cycleMergedNarratorAvatars) {
-      return [{ id: "narrator", name: "", url: NARRATOR_TILE_URL, crop: null, nameColor: fallbackPalette[0]! }];
-    }
-    return mergedCharacterIds.map((id, index) => {
-      const info = characterMap.get(id);
-      const reference = referencedAvatarCharacters?.find((character) => character.id === id);
-      const nameColor = info?.nameColor || fallbackPalette[index % fallbackPalette.length]!;
-      return {
-        id,
-        name: info?.name ?? reference?.name ?? "",
-        url: initialsTileUrl(info?.name ?? reference?.name ?? "?", nameColor, index),
+      },
+      initialsOf: (id, index) => {
+        const info = characterMap.get(id);
+        const reference = referencedAvatarCharacters?.find((character) => character.id === id);
+        const nameColor = info?.nameColor || fallbackPalette[index % fallbackPalette.length]!;
+        return {
+          id,
+          name: info?.name ?? reference?.name ?? "",
+          url: initialsTileUrl(info?.name ?? reference?.name ?? "?", nameColor, index),
+          crop: null,
+          nameColor,
+        };
+      },
+      narrator: () => ({
+        id: "narrator",
+        name: "",
+        url: NARRATOR_TILE_URL,
         crop: null,
-        nameColor,
-      };
+        nameColor: fallbackPalette[0]!,
+      }),
     });
   }, [
     isMergedGroup,

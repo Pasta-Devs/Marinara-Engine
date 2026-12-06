@@ -51,6 +51,7 @@ import {
   sectionLabelKey,
   sectionOf,
   taglineOf,
+  availableSearchMatchCount,
   type CatalogMode,
   type OrganizerEntry,
   type OrganizerPage,
@@ -496,17 +497,7 @@ export function OvAgentOrganizer(props: OvAgentOrganizerProps) {
 
   // Agents the search matches that aren't installed, offered from an empty Installed search.
   const availableMatchCount = useMemo(
-    () =>
-      needle && tab === "installed"
-        ? entries.filter(
-            (entry) =>
-              !installedById.has(entry.manifest.id) &&
-              [entry.manifest.name, entry.manifest.id, entry.manifest.description, taglineOf(entry)]
-                .join(" ")
-                .toLowerCase()
-                .includes(needle),
-          ).length
-        : 0,
+    () => availableSearchMatchCount(entries, installedById, needle, tab),
     [entries, installedById, needle, tab],
   );
 
@@ -789,7 +780,7 @@ export function OvAgentOrganizer(props: OvAgentOrganizerProps) {
               <button type="button" className="ov-btn" onClick={() => setTab("available")}>
                 {localize("Browse available agents")}
               </button>
-            ) : needle && tab === "installed" && availableMatchCount > 0 ? (
+            ) : availableMatchCount > 0 ? (
               // The agent searched for isn't installed yet: the same search on Available finds it.
               <button type="button" className="ov-btn" onClick={() => setTab("available")}>
                 {localizeUi("ui.agents.organizer.searchAvailableCount", { count: availableMatchCount })}

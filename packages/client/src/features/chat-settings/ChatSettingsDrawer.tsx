@@ -255,6 +255,7 @@ import { extractCreatorNotesCss } from "../../lib/creator-notes-css";
 import { isLorebookScopeActiveForChat } from "../../lib/lorebook-scope";
 import { addSilentGreetingSwipes } from "../../lib/message-swipes";
 import { isMobileShellViewport, ROLEPLAY_AVATAR_STYLES, useUIStore } from "../../stores/ui.store";
+import { openIllustratorCatalog, showsNoAgentsDownloaded } from "./missing-agent";
 import { blurActiveChatFloatingUiControl } from "../../lib/chat-floating-ui-events";
 import { requestChatHelp } from "../../lib/chat-help-events";
 import { CHAT_SETTINGS_WINDOW_ID, useFloatingWindowStore } from "../../stores/floating-window.store";
@@ -455,7 +456,6 @@ interface ChatSettingsDrawerProps {
 function getMusicProviderLabel(provider: MusicProvider): string {
   return provider === "spotify" ? "Spotify" : provider === "youtube" ? "YouTube" : "Custom";
 }
-
 
 const CLASSIC_CHAT_SETTINGS_ORDER = {
   settingsPresets: -1600,
@@ -867,10 +867,9 @@ export function ChatSettingsDrawer({
     onClose();
   }, [onClose, rememberSettingsReturn]);
   // Gallery's greyed-out Illustrate and Background: open the agent catalog at Illustrator to install it.
-  const openIllustratorCatalog = useCallback(() => {
+  const getIllustrator = useCallback(() => {
     closeForSurface();
-    if (!isMobileShellViewport()) useUIStore.getState().openRightPanel("agents");
-    useUIStore.getState().openAgentCatalog("illustrator");
+    openIllustratorCatalog();
   }, [closeForSurface]);
   const inactiveCharacterIds = useMemo<string[]>(
     () =>
@@ -3767,7 +3766,7 @@ export function ChatSettingsDrawer({
                   contentClassName="pt-2"
                 >
                   <Suspense fallback={<ChatToolLoading />}>
-                    <ChatGalleryPanel chat={chat} onGetIllustrator={openIllustratorCatalog} />
+                    <ChatGalleryPanel chat={chat} onGetIllustrator={getIllustrator} />
                   </Suspense>
                 </Section>
               )}
@@ -3841,7 +3840,7 @@ export function ChatSettingsDrawer({
                   )}
                   {/* Game mode's own features (Game Illustrator, Music DJ, Session Keeper) are built in,
                       so a game never swaps its list for the "no agents downloaded" empty state. */}
-                  {availableAgents.length === 0 && !isGame ? (
+                  {showsNoAgentsDownloaded(availableAgents.length, isGame) ? (
                     <div className="rounded-lg border border-dashed border-[var(--border)] bg-[var(--secondary)]/35 px-4 py-5 text-center">
                       <p className="text-xs font-medium text-[var(--foreground)]">
                         {localizeUi("ui.chat.chatsettingsdrawer.noAgentsDownloadedYet")}

@@ -2,16 +2,19 @@
 // overwrite "generated-<place>.png" and delete its weather and time of day versions, so chats and saved layouts
 // that showed them got a missing file. A remake now gets a name of its own and nothing earlier is removed.
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const dataDir = mkdtempSync(join(tmpdir(), "bg-remake-"));
 process.env.DATA_DIR = dataDir;
+process.env.LOG_LEVEL = "silent";
+process.env.IMAGE_LOCAL_URLS_ENABLED = "true"; // The generator reaches the local provider fixture.
 const bgDir = join(dataDir, "backgrounds");
 mkdirSync(bgDir, { recursive: true });
 
-const { latestGeneratedBackgroundPath, nextGeneratedBackgroundSlug } =
+const { generateChatBackground, latestGeneratedBackgroundPath, nextGeneratedBackgroundSlug } =
   await import("../../../packages/server/src/services/game/game-asset-generation.js");
 
 const png = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
@@ -36,14 +39,57 @@ writeFileSync(join(bgDir, "generated-cabin--3.png"), "");
 assert.equal(latestGeneratedBackgroundPath(bgDir, "generated-cabin"), join(bgDir, "generated-cabin--2.webp"));
 assert.equal(nextGeneratedBackgroundSlug(bgDir, "generated-cabin"), "generated-cabin--4");
 
-// The remake path no longer deletes the earlier picture's versions.
-const source = readFileSync(
-  new URL("../../../packages/server/src/services/game/game-asset-generation.ts", import.meta.url),
-  "utf8",
-);
-const start = source.indexOf("export async function generateChatBackground(");
-const body = source.slice(start, source.indexOf("\n}\n", start));
-assert.ok(start >= 0 && body.includes("nextGeneratedBackgroundSlug(CHAT_BACKGROUND_DIR, placeSlug)"));
-assert.ok(!body.includes("removeChatBackgroundVersionsOf("), "a remake keeps the earlier picture's versions");
+// A forced remake through the real generator writes the next name and leaves the earlier picture and its versions.
+{
+  const { getSharp } = await import("../../../packages/server/src/services/image/sharp-runtime.js");
+  const sharp = await getSharp();
+  const picture = await sharp({ create: { width: 32, height: 32, channels: 3, background: "#3a6" } })
+    .png()
+    .toBuffer();
+  const provider = createServer(async (request, response) => {
+    for await (const _chunk of request);
+    response.setHeader("content-type", "application/json");
+    response.end(JSON.stringify({ data: [{ b64_json: picture.toString("base64") }] }));
+  });
+  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
+  const address = provider.address();
+  assert.ok(address && typeof address !== "string");
+  try {
+    const before = readdirSync(bgDir).filter((file) => file.startsWith("generated-cabin"));
+    const earlier = new Map(before.map((file) => [file, readFileSync(join(bgDir, file))]));
+    const filename = await generateChatBackground({
+      chatId: "remake",
+      imgSource: "openai",
+      imgModel: "gpt-image-1",
+      imgBaseUrl: `http://127.0.0.1:${address.port}/v1`,
+      imgApiKey: "fixture-key",
+      size: { width: 32, height: 32 },
+      locationSlug: "cabin",
+      sceneDescription: "a cabin",
+      force: true,
+    });
+    assert.match(String(filename), /^generated-cabin--4\.(?:png|webp)$/u, "the remake gets a name of its own");
+    assert.ok(existsSync(join(bgDir, String(filename))));
+    for (const [file, bytes] of earlier) {
+      assert.ok(existsSync(join(bgDir, file)), `${file} is kept`);
+      assert.deepEqual(readFileSync(join(bgDir, file)), bytes, `${file} is not written over`);
+    }
+    assert.equal(
+      await generateChatBackground({
+        chatId: "remake",
+        imgSource: "openai",
+        imgModel: "gpt-image-1",
+        imgBaseUrl: `http://127.0.0.1:${address.port}/v1`,
+        imgApiKey: "fixture-key",
+        locationSlug: "cabin",
+        sceneDescription: "a cabin",
+      }),
+      filename,
+      "a later lookup without force finds the remake",
+    );
+  } finally {
+    await new Promise<void>((resolve) => provider.close(() => resolve()));
+  }
+}
 
 console.log("background-remake-keeps-old: ok");

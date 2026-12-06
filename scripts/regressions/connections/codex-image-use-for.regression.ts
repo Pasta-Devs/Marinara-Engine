@@ -33,15 +33,60 @@ assert.equal(
   "OpenAI (ChatGPT)",
 );
 
-const source = readFileSync(
-  new URL("../../../packages/client/src/components/modals/create-connection/UseForStep.tsx", import.meta.url),
-  "utf8",
-);
-assert.match(
-  source,
-  /<Checkbox[\s\S]{0,400}aria-label=\{t\(jobLabelKey\(JOB\[use\.job\]\)\)\}/u,
-  "each row's box is named for its job",
-);
-assert.match(source, /use\.kind === "image" \? imageIds/u, "a typed Images ID is offered image models only");
+// The New connection window's Use for step for a server whose list has text models only: the Images row asks for a
+// typed ID and is offered no model from that list, and each row's checkbox is named for its job alone.
+{
+  const { createRequire } = await import("node:module");
+  const clientRequire = createRequire(new URL("../../../packages/client/package.json", import.meta.url));
+  const React = clientRequire("react");
+  (globalThis as { React?: unknown }).React = React;
+  const { renderToStaticMarkup } = clientRequire("react-dom/server");
+  const { I18nextProvider } = await import("../../../packages/client/node_modules/react-i18next/dist/es/index.js");
+  const { QueryClient, QueryClientProvider } =
+    await import("../../../packages/client/node_modules/@tanstack/react-query/build/modern/index.js");
+  const { UseForStep } = await import("../../../packages/client/src/components/modals/create-connection/UseForStep.js");
+  const { connectionKeys } = await import("../../../packages/client/src/hooks/use-connections.js");
+  const en = JSON.parse(
+    readFileSync(new URL("../../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
+  ) as Record<string, string>;
+  const i18n = clientRequire("i18next").createInstance();
+  await i18n.init({ lng: "en", keySeparator: false, nsSeparator: false, resources: { en: { translation: en } } });
+  const client = new QueryClient();
+  client.setQueryData(connectionKeys.list(), []);
+  client.setQueryData(connectionKeys.models("conn"), {
+    models: [
+      { id: "llama-3.3-70b", name: "Llama 3.3 70B" },
+      { id: "qwen3-32b", name: "Qwen3 32B" },
+    ],
+  });
+  const html: string = renderToStaticMarkup(
+    React.createElement(
+      I18nextProvider,
+      { i18n },
+      React.createElement(
+        QueryClientProvider,
+        { client },
+        React.createElement(UseForStep, {
+          target: { accountId: "acc", connectionId: "conn", fresh: true },
+          service: "custom",
+          accounts: [{ id: "acc", provider: "custom", name: "Home server" }],
+          accountName: "Home server",
+          serviceName: (service: string) => service,
+          onFinish() {},
+        }),
+      ),
+    ),
+  );
+  const row = (job: string) => {
+    const start = html.indexOf(`data-add-connection-use="${job}"`);
+    assert.ok(start >= 0, `a ${job} row is drawn`);
+    return html.slice(start, html.indexOf("</label>", start));
+  };
+  const images = row("images");
+  assert.match(images, /<input type="checkbox"[^>]*aria-label="Images"/u, "the Images box is named for its job");
+  assert.match(row("main"), /<input type="checkbox"[^>]*aria-label="Main"/u, "the Main box is named for its job");
+  assert.match(images, new RegExp(`aria-label="${en["connections.add.modelIdLabel"]}"`, "u"), "the ID is typed");
+  assert.doesNotMatch(images, /llama-3\.3-70b|qwen3-32b|<datalist/u, "a typed Images ID is offered no text model");
+}
 
 console.log("codex-image-use-for: ok");

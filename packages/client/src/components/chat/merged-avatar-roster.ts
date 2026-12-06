@@ -195,3 +195,52 @@ export function actingMergedCharacterIds(
     );
   });
 }
+
+/**
+ * The characters a reply pictures. A merged Narrator reply shows the roster members its text names (see
+ * `actingMergedCharacterIds`), any other reply its whole roster, then the characters it references. `nobodyActs`: a
+ * merged reply whose roster named nobody, which shows the neutral narrator picture instead of everyone's faces.
+ */
+export function mergedReplyCharacters({
+  isMergedGroup,
+  content,
+  rosterIds,
+  referencedIds,
+  nameOf,
+}: {
+  isMergedGroup: boolean;
+  content: string;
+  rosterIds: readonly string[];
+  referencedIds: readonly string[];
+  nameOf: (id: string) => string | null | undefined;
+}): { ids: string[]; nobodyActs: boolean } {
+  const ids = [...(isMergedGroup ? actingMergedCharacterIds(content, rosterIds, nameOf) : rosterIds), ...referencedIds];
+  return { ids, nobodyActs: ids.length === 0 && rosterIds.length > 0 };
+}
+
+/**
+ * The pictures a merged reply's avatar slot shows. Nobody acts: one neutral narrator picture rather than everyone's
+ * faces. Nobody pictured has a picture: never the first member's face (QC panel 3, F4), but the members' initials in
+ * turn, or the narrator picture when nothing cycles.
+ */
+export function mergedReplyPictures<Picture>({
+  ids,
+  nobodyActs,
+  cycle,
+  pictureOf,
+  initialsOf,
+  narrator,
+}: {
+  ids: readonly string[];
+  nobodyActs: boolean;
+  cycle: boolean;
+  pictureOf: (id: string, index: number) => Picture | null;
+  initialsOf: (id: string, index: number) => Picture;
+  narrator: () => Picture;
+}): Picture[] {
+  if (nobodyActs) return [narrator()];
+  const pictured = ids.map(pictureOf).filter((picture): picture is Picture => picture !== null);
+  if (pictured.length > 0 || ids.length === 0) return pictured;
+  if (!cycle) return [narrator()];
+  return ids.map(initialsOf);
+}
