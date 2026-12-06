@@ -48,6 +48,7 @@ const EXPECTED_SECTIONS: Record<ChatMode, string[]> = {
     "roleplay-chat-branches",
     "connection",
     "prompt-preset",
+    "preset-variables",
     "advanced-parameters",
     "roleplay-persona",
     "roleplay-characters",

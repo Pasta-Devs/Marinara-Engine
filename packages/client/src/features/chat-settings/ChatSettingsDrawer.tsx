@@ -74,6 +74,7 @@ import { FunctionCallingSection } from "./sections/FunctionCallingSection";
 import { GameExtraPromptSection } from "./sections/GameExtraPromptSection";
 import { ImpersonateSection } from "./sections/ImpersonateSection";
 import { LorebooksSection } from "./sections/LorebooksSection";
+import { PresetVariablesSection } from "./sections/PresetVariablesSection";
 import { PromptPresetSection } from "./sections/PromptPresetSection";
 import { SceneInstructionsSection } from "./sections/SceneInstructionsSection";
 import { TranslationSection } from "./sections/TranslationSection";
@@ -154,8 +155,12 @@ import { requestChatHelp } from "../../lib/chat-help-events";
 import {
   CHAT_SETTINGS_WINDOW_ID,
   PHONE_LAYOUT_QUERY,
+  isPhoneWindowLayout,
   useFloatingWindowStore,
 } from "../../stores/floating-window.store";
+import { getDrawerWindowId } from "../../lib/floating-window-layout";
+import { isPresetVariablesShortcut } from "../../lib/keyboard-shortcuts";
+import { isModalOverlayOpen } from "../../lib/layer-stack";
 import { getChatSettingsWindowProps, useTrackerPanelClearance } from "../../components/chat/chat-settings-window";
 import { useMatchMedia } from "../../hooks/use-match-media";
 import { useChatControlDockStore, useHostHasDetachedDrawers } from "../../components/ui/drawer-host";
@@ -1101,6 +1106,38 @@ export function ChatSettingsDrawer({
     !currentPromptPresetHasLorebookMarker;
 
   const [choiceModalPresetId, setChoiceModalPresetId] = useState<string | null>(null);
+
+  // Alt+V toggles the popped-out Preset Variables window, or opens/closes the Preset Variables modal (#10344).
+  useEffect(() => {
+    if (!isRoleplayMode || !chat.promptPresetId || !currentPromptPresetHasVariables) return;
+    const presetId = chat.promptPresetId;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || !isPresetVariablesShortcut(event)) return;
+      const ui = useUIStore.getState();
+      if (ui.omnibarOpen || ui.modal) return;
+      if (choiceModalPresetId) {
+        event.preventDefault();
+        setChoiceModalPresetId(null);
+        return;
+      }
+      if (isModalOverlayOpen()) return;
+      event.preventDefault();
+      const windows = useFloatingWindowStore.getState();
+      const windowId = getDrawerWindowId(CHAT_SETTINGS_WINDOW_ID, "preset-variables");
+      if (windows.detached[windowId]) {
+        if (windows.open[windowId]) {
+          if (isPhoneWindowLayout()) windows.dismissWindow(windowId, { force: true });
+          else windows.minimizeWindow(windowId);
+        } else {
+          windows.openWindow(windowId);
+        }
+      } else {
+        setChoiceModalPresetId(presetId);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [chat.promptPresetId, choiceModalPresetId, currentPromptPresetHasVariables, isRoleplayMode]);
   const setPreset = useCallback(
     (presetId: string | null) => {
       updateChat.mutate(
@@ -1878,6 +1915,18 @@ export function ChatSettingsDrawer({
               onPromptPresetChange={setPreset}
             />
           )}
+
+          {/* Pop-outable Preset Variables section (#10344) */}
+          {modeSettingsSurfaces.promptSettingsSurface === "roleplay" &&
+            !!chat.promptPresetId &&
+            currentPromptPresetHasVariables && (
+              <PresetVariablesSection
+                key={`preset-variables:${chat.id}:${chat.promptPresetId}`}
+                chatId={chat.id}
+                presetId={chat.promptPresetId}
+                existingChoices={metadata.presetChoices ?? {}}
+              />
+            )}
 
           {/* Conversation/Game prompt preset */}
           {modeSettingsSurfaces.promptSettingsSurface === "conversation" && (
