@@ -360,18 +360,17 @@ export function buildFolderCollapseActions(
     onOpenAll: () => void;
   },
 ): ContextMenuItem[] {
-  if (!hasFolders) return [];
   return [
     {
       label: localizeUi("ui.librarytoolbar.foldAllFolders"),
       icon: <ChevronsDownUp size="0.75rem" />,
-      disabled: forcedOpen || allCollapsed,
+      disabled: !hasFolders || forcedOpen || allCollapsed,
       onSelect: onFoldAll,
     },
     {
       label: localizeUi("ui.librarytoolbar.openAllFolders"),
       icon: <ChevronsUpDown size="0.75rem" />,
-      disabled: forcedOpen || allExpanded,
+      disabled: !hasFolders || forcedOpen || allExpanded,
       onSelect: onOpenAll,
     },
   ];
