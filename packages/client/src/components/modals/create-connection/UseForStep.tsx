@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
+  CODEX_IMAGE_MODEL,
   LOCAL_SIDECAR_CONNECTION_ID,
   MODEL_LISTS,
   speaksOpenAIChat,
@@ -46,6 +47,13 @@ const JOB_OF: Partial<Record<UseKind, JobKey>> = {
   decision: "decision",
 };
 type Use = { kind: UseKind; job: JobKey; model: string; name?: string; rowId?: string; typed?: true };
+/**
+ * The image model of a sign-in service whose model list names only text models: ChatGPT's Codex login draws with
+ * GPT Image 2 (the docs say Marinara fills in gpt-image-2), so its Images row starts on it.
+ */
+const SIGN_IN_IMAGE_MODEL: Partial<Record<string, { id: string; name: string }>> = {
+  openai_chatgpt: { id: CODEX_IMAGE_MODEL, name: "GPT Image 2" },
+};
 
 /**
  * What a new account can do, one row per model type it offers: a saved row of that type, else the
@@ -87,6 +95,10 @@ export function usesOf(
         ? logprobs
         : models.filter((model) => catalogMatchesKind(model.id, model, kind));
     const best = (asText && fits.find((model) => recommended.includes(model.id))) || fits[0];
+    if (!best && kind === "image" && SIGN_IN_IMAGE_MODEL[provider]) {
+      const model = SIGN_IN_IMAGE_MODEL[provider]!;
+      return [{ kind, job, model: model.id, name: model.name }];
+    }
     return best ? [{ kind, job, model: best.id, name: best.name }] : [];
   });
 }
@@ -296,6 +308,8 @@ export function UseForStep({ target, service, accounts, accountName, job, servic
                   checked={isTicked(use)}
                   onChange={() => toggle(use)}
                   disabled={busy}
+                  // The label also holds the model field and its notes: name the box for its job alone.
+                  aria-label={t(jobLabelKey(JOB[use.job]))}
                   className="h-[1.125rem] w-[1.125rem] shrink-0 accent-[var(--primary)]"
                 />
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
