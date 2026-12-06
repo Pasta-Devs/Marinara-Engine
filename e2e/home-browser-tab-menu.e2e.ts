@@ -119,6 +119,18 @@ test("compact header keeps navigation in one row and hides experiences in editor
     await expect(professor).toBeVisible();
     await expect(page.locator('[data-component="HomeBrowserHub.Brand"]')).toHaveCount(0);
     await expect(trigger).toBeVisible();
+    if (mobile) {
+      const targets = await bar.getByRole("tab").evaluateAll((tabs) =>
+        tabs.map((tab) => ({
+          width: tab.getBoundingClientRect().width,
+          height: tab.getBoundingClientRect().height,
+        })),
+      );
+      for (const target of targets) {
+        expect(target.width).toBeGreaterThanOrEqual(44);
+        expect(target.height).toBeGreaterThanOrEqual(44);
+      }
+    }
     await trigger.click();
     await page
       .locator('[data-component="HomeBrowserHub.TabMenu"]')
