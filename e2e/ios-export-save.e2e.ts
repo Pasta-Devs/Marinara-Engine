@@ -26,6 +26,8 @@ for (const owner of ["character", "persona"] as const) {
   test(`${owner} Marinara native export reaches the device`, async ({ page, request }, testInfo) => {
     const ios = testInfo.project.name === "mobile-webkit";
     test.skip(testInfo.project.name === "mobile-chromium", "Android browsers use the desktop download path.");
+    // Five iOS export rounds plus a 7 s toast-persistence check can exceed 60 s on headless Linux WebKit.
+    if (ios) test.slow();
     // No spaces: CI's Linux WebKit turns them into underscores in a download's suggested name, which the app
     // does not choose (it sets anchor.download to the file name as is).
     const name = `Export-${owner}-${Date.now().toString(36)}`;
@@ -122,6 +124,7 @@ for (const owner of ["character", "persona"] as const) {
         // Plain http on the LAN has no share sheet: the toast's tap downloads the file.
         await setShareMode(page, "unavailable");
         await exportNative();
+        await expect(saveFile).toBeVisible();
         const download = page.waitForEvent("download");
         await saveFile.click();
         expect((await download).suggestedFilename()).toBe(filename);
