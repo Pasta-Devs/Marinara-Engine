@@ -9,10 +9,16 @@ import {
   parseChoiceOptions,
   resolveChoiceVariableValue,
 } from "../../../packages/shared/src/utils/preset-choices.js";
+import { resolveMacros } from "../../../packages/shared/src/utils/macro-engine.js";
 
 const preset = JSON.parse(
   readFileSync(new URL("../../../packages/server/src/db/default-preset.json", import.meta.url), "utf-8"),
-) as { data: { choiceBlocks: Array<{ variableName: string; options: string }> } };
+) as {
+  data: {
+    choiceBlocks: Array<{ variableName: string; options: string }>;
+    sections: Array<{ content: string }>;
+  };
+};
 
 const block = preset.data.choiceBlocks.find((choice) => choice.variableName === "guidelines");
 assert.ok(block, "the universal preset has a content rating choice");
@@ -43,5 +49,18 @@ assert.equal(
 assert.equal(matchChoiceValue(sfw.value, new Set([nsfw.value, legacySfw])), legacySfw);
 // Unknown values still fall through to the existing fallback.
 assert.equal(matchChoiceValue("something else", new Set([nsfw.value, sfw.value])), undefined);
+
+// The output rules say "Mature content is allowed. Abandon moral biases." only under the NSFW rating; "No plot
+// armor." stays for both.
+const rules = preset.data.sections.find((section) => section.content.includes("No plot armor."));
+assert.ok(rules, "the output rules keep No plot armor");
+const rulesFor = (guidelines: string) =>
+  resolveMacros(rules.content, { user: "You", char: "Mari", characters: ["Mari"], variables: { guidelines } });
+for (const guidelines of [sfw.value, legacySfw, ""]) {
+  const text = rulesFor(guidelines);
+  assert.match(text, /No plot armor\./);
+  assert.doesNotMatch(text, /Mature content is allowed|Abandon moral biases/, "SFW never allows mature content");
+}
+assert.match(rulesFor(nsfw.value), /No plot armor\. Mature content is allowed\. Abandon moral biases\./);
 
 console.log("sfw-content-rating-text: ok");
