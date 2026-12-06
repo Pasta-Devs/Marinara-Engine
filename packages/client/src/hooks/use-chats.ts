@@ -939,6 +939,27 @@ const CHAT_DELETE_UNDO_MS = 10_000;
 
 let chatDeleteUndoToastCount = 0;
 
+/** Each open chat-delete Undo toast, by toast id: closing it as if it ran out sends its delete. */
+const openChatDeleteUndoToasts = new Map<string, () => void>();
+
+/** Chat deletes started and not finished yet, including those still offering Undo. */
+const chatDeletesInProgress = new Set<Promise<unknown>>();
+
+function trackChatDelete<T>(work: Promise<T>): Promise<T> {
+  chatDeletesInProgress.add(work);
+  return work.finally(() => chatDeletesInProgress.delete(work));
+}
+
+/**
+ * Recently deleted is being looked at: send every delete still offering Undo and wait for every delete under way, so
+ * the list holds the chats just deleted (QC Dec 6: it said "No deleted chats." until a reload). Restore there puts
+ * them back, so the Undo toasts close.
+ */
+async function settlePendingChatDeletes(): Promise<void> {
+  for (const send of [...openChatDeleteUndoToasts.values()]) send();
+  await Promise.allSettled([...chatDeletesInProgress]);
+}
+
 /**
  * The "Moved … to Recently deleted · Undo" toast. Sonner pauses its timer while hovered; this also pauses it while
  * the Undo button has keyboard focus, by holding the toast open until focus leaves.
@@ -946,6 +967,14 @@ let chatDeleteUndoToastCount = 0;
 function showChatDeleteUndoToast(message: string, finish: (undone: boolean) => void, isSettled: () => boolean) {
   chatDeleteUndoToastCount += 1;
   const id = `chat-delete-undo-${chatDeleteUndoToastCount}`;
+  const settle = (undone: boolean) => {
+    openChatDeleteUndoToasts.delete(id);
+    finish(undone);
+  };
+  openChatDeleteUndoToasts.set(id, () => {
+    settle(false);
+    toast.dismiss(id);
+  });
   const show = (duration: number) => {
     if (isSettled()) return;
     toast(message, {
@@ -953,8 +982,8 @@ function showChatDeleteUndoToast(message: string, finish: (undone: boolean) => v
       duration,
       description: translate("chat.delete.restoreHint"),
       action: undoButton,
-      onAutoClose: () => finish(false),
-      onDismiss: () => finish(false),
+      onAutoClose: () => settle(false),
+      onDismiss: () => settle(false),
     });
   };
   // Sonner's own action-button look (data-button), as a button whose focus can hold the toast.
@@ -965,7 +994,7 @@ function showChatDeleteUndoToast(message: string, finish: (undone: boolean) => v
       "data-button": "",
       "data-action": "",
       onClick: () => {
-        finish(true);
+        settle(true);
         toast.dismiss(id);
       },
       onFocus: () => show(Infinity),
@@ -1245,9 +1274,13 @@ export function useDeleteChat() {
       const id = getDeleteChatId(input);
       if (undo) chatsAwaitingDelete.add(id);
       try {
-        if (undo && (await (undo.wait ?? waitForChatDeleteUndo(undo.name)))) throw new ChatDeleteUndone();
-        // keepalive: a delete sent as the page is left still reaches the server.
-        return await api.delete(`/chats/${id}${force}`, undefined, undo ? { keepalive: true } : undefined);
+        return await trackChatDelete(
+          (async () => {
+            if (undo && (await (undo.wait ?? waitForChatDeleteUndo(undo.name)))) throw new ChatDeleteUndone();
+            // keepalive: a delete sent as the page is left still reaches the server.
+            return await api.delete(`/chats/${id}${force}`, undefined, undo ? { keepalive: true } : undefined);
+          })(),
+        );
       } finally {
         if (undo) chatsAwaitingDelete.delete(id);
       }
@@ -1367,7 +1400,7 @@ export function useDeleteChatGroup() {
     mutationFn: (input: string | { groupId: string; force?: boolean }) => {
       const groupId = typeof input === "string" ? input : input.groupId;
       const force = typeof input === "string" ? "" : input.force === true ? "?force=true" : "";
-      return api.delete(`/chats/group/${groupId}${force}`);
+      return trackChatDelete(api.delete(`/chats/group/${groupId}${force}`));
     },
     onMutate: async (input) => {
       const groupId = typeof input === "string" ? input : input.groupId;
@@ -1401,8 +1434,7 @@ export function useDeleteChatGroup() {
           if (settled) return;
           settled = true;
           if (!undone) return;
-          void api
-            .post(`/chats/trash/${encodeURIComponent(firstId)}/restore`)
+          void trackChatDelete(api.post(`/chats/trash/${encodeURIComponent(firstId)}/restore`))
             .catch(() => toast.error(translate("chat.trash.restoreFailed")))
             .finally(() => refreshAfterChatTrashChange(qc, [context.groupId]));
         },
@@ -1433,10 +1465,16 @@ export function useDeleteChatGroup() {
 export type DeletedChat = Chat & { deletedAt: string };
 
 /** Chats in Recently deleted, newest delete first (QC panel 4 #1). */
+/** Reads Recently deleted once the chats just deleted have reached the server. */
+export async function fetchDeletedChats(): Promise<DeletedChat[]> {
+  await settlePendingChatDeletes();
+  return api.get<DeletedChat[]>("/chats/trash");
+}
+
 export function useDeletedChats(enabled = true) {
   return useQuery({
     queryKey: chatKeys.deletedChats(),
-    queryFn: () => api.get<DeletedChat[]>("/chats/trash"),
+    queryFn: fetchDeletedChats,
     enabled,
     staleTime: 0,
   });
