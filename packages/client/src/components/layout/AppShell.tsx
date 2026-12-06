@@ -103,7 +103,6 @@ const ConnectionEditor = preloadedLazy(() =>
 );
 const AgentEditor = preloadedLazy(() => import("../agents/AgentEditor").then((module) => module.AgentEditor));
 const ToolEditor = preloadedLazy(() => import("../agents/ToolEditor").then((module) => module.ToolEditor));
-const PersonaEditor = preloadedLazy(() => import("../personas/PersonaEditor").then((module) => module.PersonaEditor));
 const RegexScriptEditor = preloadedLazy(() =>
   import("../agents/RegexScriptEditor").then((module) => module.RegexScriptEditor),
 );
@@ -695,7 +694,6 @@ export function AppShell({
       for (const view of [
         CardEditorScreen,
         CharacterLibraryView,
-        PersonaEditor,
         LorebookEditor,
         PresetEditor,
         ProfileEditor,
@@ -1038,7 +1036,7 @@ export function AppShell({
   const detailView = regexDetailId ? (
     <RegexScriptEditor />
   ) : personaDetailId ? (
-    <PersonaEditor />
+    <CardEditorScreen key={`persona:${personaDetailId}`} library="persona" id={personaDetailId} />
   ) : toolDetailId ? (
     <ToolEditor />
   ) : agentDetailId ? (

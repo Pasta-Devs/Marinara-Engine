@@ -47,7 +47,6 @@ interface EditorShellProps<T extends string> extends Pick<
   contentInnerClassName?: string;
   /** Floats over the content, such as the "Mari is here" chip. */
   bodyOverlay?: ReactNode;
-  wrapContent?: (content: ReactNode) => ReactNode;
   children: ReactNode;
 }
 
@@ -84,7 +83,6 @@ export function EditorShell<T extends string>({
   contentRef,
   contentInnerClassName,
   bodyOverlay,
-  wrapContent,
   children,
 }: EditorShellProps<T>) {
   const { t } = useTranslation();
@@ -294,7 +292,7 @@ export function EditorShell<T extends string>({
               <ChevronDown aria-hidden="true" size="0.875rem" className="shrink-0" />
             </button>
           </div>
-          {wrapContent ? wrapContent(content) : content}
+          {content}
           {dock && <div className="mari-editor-dock">{dock}</div>}
         </div>
       </div>

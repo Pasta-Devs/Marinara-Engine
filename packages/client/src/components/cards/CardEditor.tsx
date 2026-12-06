@@ -56,7 +56,6 @@ export interface CardEditorProps<T extends string> {
   actionsSlot?: ReactNode;
   /** The rest of the card actions, behind a "…" button so the section pills keep their room. */
   menuItems?: ContextMenuItem[];
-  wrapContent?: (content: ReactNode) => ReactNode;
   /** Shown between the header and the body, such as a failed-save notice. */
   banner?: ReactNode;
   /** The editor's save state: adds the header status, Revert and the failed-save banner. */
@@ -96,7 +95,6 @@ export function CardEditor<T extends string>({
   children,
   actionsSlot,
   menuItems,
-  wrapContent,
   banner,
   saveState,
 }: CardEditorProps<T>) {
@@ -174,7 +172,6 @@ export function CardEditor<T extends string>({
         )
       }
       contentRef={contentRef}
-      wrapContent={wrapContent}
       bodyOverlay={
         workingOffscreen && (
           <button

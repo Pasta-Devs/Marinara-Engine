@@ -35,7 +35,7 @@ assert.deepEqual(cleanTrackerCardColorConfig("{bad"), { mode: "chat" });
 // The editor's form projection lives beside it in persona-card-view.ts (#10015 D4d-2a) and its version snapshot in
 // persona-editor-helpers.ts and its handlers in use-persona-card-actions.tsx (D4d-2b); read them all.
 const personaEditorSource = [
-  "../../../packages/client/src/components/personas/PersonaEditor.tsx",
+  "../../../packages/client/src/components/cards/CardEditorScreen.tsx",
   "../../../packages/client/src/components/personas/use-persona-card-actions.tsx",
   "../../../packages/client/src/components/personas/persona-card-view.ts",
   "../../../packages/client/src/components/personas/persona-editor-helpers.ts",

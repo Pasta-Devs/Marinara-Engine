@@ -207,12 +207,15 @@ assert.equal(
 );
 
 // Every changed first-party create/PATCH scope keeps structured values decoded.
-// The persona's screen spine and its handlers (use-persona-card-actions), read as one (#10015 D4d-2b).
+// The card editor screen (the spine both libraries share) plus each library's handlers, read as one (#10015 D4d-2b).
 const editor = [
-  source("components/personas/PersonaEditor.tsx"),
+  source("components/cards/CardEditorScreen.tsx"),
   source("components/personas/use-persona-card-actions.tsx"),
 ].join("\n");
-const characterEditor = source("components/cards/CardEditorScreen.tsx");
+const characterEditor = [
+  source("components/cards/CardEditorScreen.tsx"),
+  source("components/characters/use-character-card-actions.tsx"),
+].join("\n");
 const panel = source("components/panels/PersonasPanel.tsx");
 const importer = source("components/modals/ImportPersonaModal.tsx");
 const botBrowser = source("components/bot-browser/BotBrowserView.tsx");
@@ -297,10 +300,10 @@ const mutationScope = balanced(writeLock, "const begin = useCallback(", "immedia
 const finishMutationScope = balanced(writeLock, "const finish = useCallback(", "mutex release", "=> {");
 const lockTeardownScope = between(writeLock, "useLayoutEffect(() => {", "}, [cardId]);", "lock teardown");
 const teardownScope = between(editor, "// Forced teardown", "// Writes to the card's own paths", "Persona teardown");
-// The screen spine owns the lock; the persona's handlers take it in.
-assert.match(editor, /const writeLock = useCardWriteLock\(personaId\);/u);
+// The screen spine owns the one lock for both libraries; each library's handlers take it in.
+assert.match(editor, /const writeLock = useCardWriteLock\(id\);/u);
 assert.match(editor, /const \{ begin: beginWrite, finish: finishWrite \} = writeLock;/u);
-assert.match(characterEditor, /const writeLock = useCardWriteLock\(characterId\);/u);
+assert.match(characterEditor, /const \{ begin: beginWrite, finish: finishWrite \} = writeLock;/u);
 assert.match(mutationScope, /if \(tokenRef\.current\) return null;/u);
 assert.match(mutationScope, /tokenRef\.current = token;\s*kindRef\.current = next;\s*setKind\(next\);/u);
 assert.match(finishMutationScope, /if \(tokenRef\.current !== token\) return;/u);
@@ -356,7 +359,9 @@ assert.doesNotMatch(deleteFailureScope, /closeDetail\(\)/u);
 const closeScope = balanced(editor, "const handleClose = useCallback(", "local Back", "=> {");
 assert.match(closeScope, /if \(writeLock\.tokenRef\.current\) return;/u);
 assert.match(closeScope, /closeDetail\(\);/u);
-assert.match(editor, /useEditorLeaveSave\(`personaDetailId:\$\{personaId\}`, dirty, handleSave, writeLock\.busy\);/u);
+assert.match(editor, /leaveSaveKey: "personaDetailId",/u);
+assert.match(editor, /const busy = saving \|\| writeLock\.busy \|\| !!actions\.extraBusy;/u);
+assert.match(editor, /useEditorLeaveSave\(`\$\{config\.leaveSaveKey\}:\$\{id\}`, dirty, handleSave, busy\);/u);
 assert.doesNotMatch(
   balanced(saveScope, "(error) => {", "save failure"),
   /adoptServer|adoptServerWrite|reconcileVersionedPersonaEditorSave/u,

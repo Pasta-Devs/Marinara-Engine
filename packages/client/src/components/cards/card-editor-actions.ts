@@ -24,6 +24,18 @@ export interface CardActionsInput<Row> {
   setAvatarPreview: (preview: string | null) => void;
   loadedAvatarPath: string | null;
   scrollToSection: (id: string) => void;
+  scrollToElement: (element: HTMLElement) => void;
+  /** The open section, for what a library shows per section (the character's Mari chip). */
+  activeTab: string;
+  /** Typed but uncommitted input (a stats pool name) counts as unsaved; a save clears it if nothing new was typed. */
+  stagedInput: {
+    mark: () => void;
+    commit: () => void;
+    epoch: () => number;
+    clearIfAt: (epoch: number) => void;
+  };
+  /** Bumped by Revert, so sections holding uncommitted input text start over from the restored draft. */
+  revertEpoch: number;
   wardrobeJumps: ReturnType<typeof useWardrobeSpriteJumps>;
   closeDetail: () => void;
   imageGenerationAvailable: boolean;
@@ -47,7 +59,6 @@ export type CardEditorLibraryProps<T extends string> = Omit<
   | "contentRef"
   | "workingOffscreen"
   | "onRevealWorkingField"
-  | "wrapContent"
   | "children"
 >;
 
@@ -62,6 +73,12 @@ export interface CardActions<T extends string> {
     /** Before her change lands: "clean" (nothing to save), "saved", or "failed" (keep waiting). */
     saveForKeep: () => Promise<"clean" | "saved" | "failed">;
   };
+  /** Writes the screen counts as running besides the write lock (the character's sheet write, upload, embed). */
+  extraBusy?: boolean;
+  /** The card cannot be saved as it is (the character's unreadable onboarding block). */
+  saveBlocked?: boolean;
+  /** Replaces "Save" while the library waits on something of its own ("Uploading…"). */
+  saveLabel?: string;
   /** Null until the card's view can render. */
   view: null | {
     editor: CardEditorLibraryProps<T>;

@@ -279,7 +279,7 @@ const metadataSectionSource = readFileSync(
   "utf8",
 );
 for (const [path, pattern] of [
-  ["components/cards/CardEditorScreen.tsx", /<CardMetadataSection\b/u],
+  ["components/characters/use-character-card-actions.tsx", /<CardMetadataSection\b/u],
   ["components/personas/use-persona-card-actions.tsx", /<CardMetadataSection\b/u],
   ["components/cards/CardPictureBand.tsx", /<AvatarCropWidget\b[^>]*onChange=\{onCropChange\}/u],
 ] as const) {
@@ -287,13 +287,14 @@ for (const [path, pattern] of [
 }
 
 // ── 9b. Persona crop interaction follows the editor's live mutation-busy state ──
-const personaEditorSource = ["PersonaEditor.tsx", "use-persona-card-actions.tsx"]
-  .map((name) => readFileSync(join(repoRoot, "packages/client/src/components/personas", name), "utf8"))
+// The card editor screen (the spine both libraries share) and the persona's handlers (#10015 D4d-2b).
+const personaEditorSource = ["cards/CardEditorScreen.tsx", "personas/use-persona-card-actions.tsx"]
+  .map((name) => readFileSync(join(repoRoot, "packages/client/src/components", name), "utf8"))
   .join("\n");
 assert.match(
   personaEditorSource,
-  /const writeLock = useCardWriteLock\(personaId\);/u,
-  "PersonaEditor must own the card's one write lock",
+  /const writeLock = useCardWriteLock\(id\);/u,
+  "the card editor screen must own the card's one write lock",
 );
 assert.match(
   personaEditorSource,

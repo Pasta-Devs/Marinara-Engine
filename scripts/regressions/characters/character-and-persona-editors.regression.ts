@@ -5,15 +5,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const characterEditorSource = readFileSync(
-  new URL("../../../packages/client/src/components/cards/CardEditorScreen.tsx", import.meta.url),
-  "utf8",
-);
-const personaEditorSource = ["PersonaEditor.tsx", "use-persona-card-actions.tsx"]
-  .map((name) =>
-    readFileSync(new URL(`../../../packages/client/src/components/personas/${name}`, import.meta.url), "utf8"),
-  )
-  .join("\n");
+// One screen, two libraries (#10015 D4d-2b): each editor is the shared spine plus its library's card actions hook.
+const readEditor = (names: string[]) =>
+  names
+    .map((name) => readFileSync(new URL(`../../../packages/client/src/components/${name}`, import.meta.url), "utf8"))
+    .join("\n");
+const characterEditorSource = readEditor(["cards/CardEditorScreen.tsx", "characters/use-character-card-actions.tsx"]);
+const personaEditorSource = readEditor(["cards/CardEditorScreen.tsx", "personas/use-persona-card-actions.tsx"]);
 const convoProfileFieldsSource = readFileSync(
   new URL("../../../packages/client/src/components/characters/ConvoProfileFields.tsx", import.meta.url),
   "utf8",
