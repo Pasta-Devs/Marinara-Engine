@@ -112,6 +112,7 @@ export type CreateConnectionPayload = {
   model?: string;
   pinnedModels?: string[];
   maxContext?: number;
+  maxContextSource?: "user" | "server" | "catalog" | "";
   isDefault?: boolean;
   fallbackForMain?: boolean;
   useForRandom?: boolean;

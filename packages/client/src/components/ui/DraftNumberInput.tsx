@@ -13,6 +13,8 @@ interface DraftNumberInputOptions {
   placeholder?: string;
   title?: string;
   id?: string;
+  /** Called on every keystroke, so a caller can tell a typed value from a focus that only passed through. */
+  onDraftEdit?: () => void;
 }
 
 type DraftNumberInputProps = DraftNumberInputOptions &
@@ -37,6 +39,7 @@ export function DraftNumberInput({
   placeholder,
   title,
   id,
+  onDraftEdit,
 }: DraftNumberInputProps) {
   const [draft, setDraft] = useState(value === null ? "" : String(value));
   const focusedRef = useRef(false);
@@ -144,6 +147,7 @@ export function DraftNumberInput({
       onChange={(e) => {
         const nextDraft = e.target.value;
         setDraft(nextDraft);
+        onDraftEdit?.();
         if (commitOnValidChange) {
           const parsed = parseDraft(nextDraft);
           if (parsed !== null) onCommit(clampValue(parsed));
