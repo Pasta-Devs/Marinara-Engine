@@ -244,6 +244,45 @@ export function getChatSummaryMessageIdsToUnhideAfterDelete(
   return [...deletedCoverage].filter((messageId) => !retainedCoverage.has(messageId));
 }
 
+/**
+ * The entries a copy of a chat's first `count` messages keeps, as Branch from here copies them: an entry stays only
+ * while it covers messages and every message it covers or hid is `kept`, and its range ends within the copy.
+ */
+export function chatSummaryEntriesWithin(
+  entries: ChatSummaryEntry[],
+  kept: Pick<ReadonlySet<string>, "has">,
+  count: number,
+): ChatSummaryEntry[] {
+  return entries.filter((entry) => {
+    if (!entry.messageIds?.length || !entry.messageIds.every((id) => kept.has(id))) return false;
+    if (entry.rangeEndIndex && entry.rangeEndIndex > count) return false;
+    if (entry.hiddenMessageIds && !entry.hiddenMessageIds.every((id) => entry.messageIds!.includes(id))) return false;
+    return entry.hiddenMessageIds?.every((id) => kept.has(id)) ?? true;
+  });
+}
+
+/**
+ * The entries a chat keeps once some of its messages are deleted (#10270). `messageIds` is the chat before the delete,
+ * in order, and `kept` the messages that remain. An entry whose messages were all deleted goes. A delete that cuts off
+ * the end of the chat also drops each entry that covers or hides a cut-off message, though an entry written with no
+ * messages stays. Every other entry stays as it is.
+ */
+export function chatSummaryEntriesAfterDelete(
+  entries: ChatSummaryEntry[],
+  messageIds: readonly string[],
+  kept: ReadonlySet<string>,
+): ChatSummaryEntry[] {
+  let end = messageIds.length;
+  while (end > 0 && !kept.has(messageIds[end - 1]!)) end--;
+  const deleted = new Set(messageIds.filter((id) => !kept.has(id)));
+  const cut = new Set(messageIds.slice(end));
+  return entries.filter((entry) => {
+    const covered = entry.messageIds ?? [];
+    if (covered.some((id) => deleted.has(id)) && !covered.some((id) => kept.has(id))) return false;
+    return !covered.length || !cut.size || ![...covered, ...(entry.hiddenMessageIds ?? [])].some((id) => cut.has(id));
+  });
+}
+
 export function combineChatSummaryEntryHistory(
   entries: ChatSummaryEntry[],
   sourceEntryIds: ReadonlySet<string>,

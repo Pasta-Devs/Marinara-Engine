@@ -542,6 +542,8 @@ export interface ChatMetadata {
   groupSpeakerNamesInHistory?: boolean;
   /** Roleplay individual mode: add the other active characters' Public Faces to each responder's prompt (#9425). */
   groupPublicFacesEnabled?: boolean;
+  /** Roleplay: send the persona's Public Face, when it has one, in place of its card fields (#10252). */
+  personaPublicFaceEnabled?: boolean;
   /** Group individual mode response order: "sequential" or "smart" (agent-decided) */
   groupResponseOrder?: GroupResponseOrder;
   /** When true/omitted, individual group turns append a responding-character instruction to the prompt. */
