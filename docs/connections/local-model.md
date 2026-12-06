@@ -145,7 +145,9 @@ Marinara downloads only the llama.cpp, MLX, and uv versions approved for your re
 
 ## Local speech model
 
-The **Local speech model** turns your voice into text on your own computer for Conversation calls. It is a Whisper model, a speech-to-text model. It needs the **Calls** agent package, which you install in **Library → Agents**.
+The **Local speech model** turns your voice into text on your own computer for Conversation calls. It is a Whisper model, a speech-to-text model.
+
+Before you start: install the **Calls** agent package in **Library → Agents**. Until Calls is installed, **Dictation** does not show under **On this device** at all.
 
 1. Open **Library → Connections**. Under **On this device**, click **Dictation**. If you do not see it, click **… more on this device** first. Its page is titled **Local speech model**.
 2. Under **Local speech model**, pick a model from the dropdown.

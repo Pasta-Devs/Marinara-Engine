@@ -38,7 +38,18 @@ Your images, audio and other files are in their own folders next to `storage`. T
 | `long-term-memory` | Data for the long-term memory agent |
 | `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | Images attached to lorebooks, presets, agents and accounts |
 
-The data folder also holds `backups/` (your [automatic backups](backup-and-restore.md#automatic-backups)) and the encryption key file. **Download Backup** includes every folder in the table, `storage` and the key file. Developers can read [File-Native Storage](../development/file-storage.md).
+The data folder also holds `backups/` (your [automatic backups](backup-and-restore.md#automatic-backups)) and the encryption key file. **Download Backup** includes every folder in the table, `storage` and the key file.
+
+### Downloaded models
+
+Models that run on this computer live in two more folders of the data folder:
+
+| Folder | What it holds |
+| --- | --- |
+| `models` | Downloaded models: the Sidecar model, the built-in embedding model, the small model behind **Marinara's own search**, the Whisper dictation model, voice models and the mood model for avatars |
+| `sidecar-runtime` | The programs that run them (llama.cpp, and MLX on Apple Silicon) |
+
+These can take several gigabytes. **Download Backup** and automatic backups leave both folders out, so after a restore on another computer Marinara downloads them again when you need them. To free the space, remove a model from its page in **Library → Connections → On this device**, for example **Remove files** on **Embeddings** or the trash button on **Dictation**. Developers can read [File-Native Storage](../development/file-storage.md).
 
 ## Keep the encryption key file
 
