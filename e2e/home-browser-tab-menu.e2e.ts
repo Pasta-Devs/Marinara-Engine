@@ -80,6 +80,143 @@ async function tabRow(page: Page) {
 const topBarHome = (page: Page) =>
   page.locator('[data-component="TopBar"]').getByRole("button", { name: "Home", exact: true });
 
+test("compact header keeps navigation in one row and hides experiences in editors and chats", async ({
+  page,
+  request,
+}, testInfo) => {
+  await seedUIState(page, { compactAppHeader: true }, "merge");
+  const mobile = testInfo.project.name.includes("mobile");
+  await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 900, height: 800 });
+  const character = await (
+    await request.post("/api/characters", {
+      data: { data: { name: `Compact editor ${testInfo.project.name}` } },
+      failOnStatusCode: true,
+    })
+  ).json();
+  const chat = await (
+    await request.post("/api/chats", {
+      data: { name: `Compact chat ${testInfo.project.name}`, mode: "roleplay", characterIds: [] },
+      failOnStatusCode: true,
+    })
+  ).json();
+  try {
+    await page.goto("/");
+    const bar = page.locator('[data-component="TopBar"]');
+    const professor = bar.getByRole("button", { name: "Professor", exact: true });
+    const trigger = bar.getByRole("button", { name: "Show all experiences" });
+    await expect(bar.locator('img[src="/logo-splash.gif"]')).toBeVisible();
+    await expect(topBarHome(page)).toHaveAttribute("aria-pressed", "true");
+    await expect(professor).toBeVisible();
+    await expect(page.locator('[data-component="HomeBrowserHub.Brand"]')).toHaveCount(0);
+    await expect(trigger).toBeVisible();
+    await trigger.click();
+    await page.locator('[data-component="HomeBrowserHub.TabMenu"]').getByRole("button", { name: "Garden" }).click();
+    const garden = bar.getByRole("tab", { name: "Garden" });
+    await expect(garden).toHaveAttribute("aria-selected", "true");
+    await expect(topBarHome(page)).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator("marinara-capability-menu-garden")).toBeVisible();
+    const fit = await bar.evaluate((el) => ({
+      overflow: el.scrollWidth - el.clientWidth,
+      height: el.getBoundingClientRect().height,
+    }));
+    expect(fit.overflow).toBeLessThanOrEqual(1);
+    expect(fit.height).toBeLessThanOrEqual(48);
+    await page.screenshot({ path: testInfo.outputPath("compact-experience.png") });
+    await page.evaluate(async (id) => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().openCharacterDetail(id);
+    }, character.id);
+    await expect(garden).toHaveCount(0);
+    await expect(professor).toBeVisible();
+    await topBarHome(page).click();
+    await expect(topBarHome(page)).toHaveAttribute("aria-pressed", "true");
+    await expect(bar.getByRole("tablist")).toBeVisible();
+    await page.evaluate(async (id) => {
+      const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+      useChatStore.getState().setActiveChatId(id);
+    }, chat.id);
+    await expect(bar.getByRole("tablist")).toHaveCount(0);
+    await expect(professor).toBeVisible();
+    await topBarHome(page).click();
+    await expect(bar.getByRole("tablist")).toBeVisible();
+    await page.evaluate(async () => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().setCompactAppHeader(false);
+    });
+    await expect(bar.getByRole("tablist")).toHaveCount(0);
+    await expect(page.locator('[data-component="HomeBrowserHub.Brand"]')).toBeVisible();
+    await expect(page.getByRole("tablist", { name: "Home destinations" })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("compact-disabled.png") });
+  } finally {
+    await request.delete(`/api/chats/${chat.id}`);
+    await request.delete(`/api/characters/${character.id}`);
+  }
+});
+
+test("pulling the compact Professor button opens search without activating Professor", async ({ page }, testInfo) => {
+  await seedUIState(page, { compactAppHeader: true }, "merge");
+  const mobile = testInfo.project.name.includes("mobile");
+  await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 });
+  await page.goto("/");
+  const professor = page.locator('[data-component="TopBar.Professor"]');
+  await expect(professor).toBeVisible();
+  const box = (await professor.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  if (mobile) {
+    const pointer = { pointerId: 7, pointerType: "touch", isPrimary: true, clientX: x, button: 0 };
+    await professor.dispatchEvent("pointerdown", { ...pointer, clientY: y });
+    for (let step = 1; step <= 20; step++) {
+      await professor.dispatchEvent("pointermove", { ...pointer, clientY: y + step * 15 });
+    }
+    await professor.dispatchEvent("pointerup", { ...pointer, clientY: y + 300 });
+    await professor.dispatchEvent("click");
+  } else {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 300, { steps: 20 });
+    await page.mouse.up();
+  }
+  await expect(page.locator('[data-component="GlobalOmnibar"]')).toBeVisible();
+  await expect(page.locator('[data-component="GlobalOmnibar.Results"]')).toBeVisible();
+  await expect(topBarHome(page)).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a pull from a portaled experience tab keeps the active experience", async ({ page }, testInfo) => {
+  await seedUIState(page, { compactAppHeader: true }, "merge");
+  const mobile = testInfo.project.name.includes("mobile");
+  await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 });
+  await page.goto("/");
+  const bar = page.locator('[data-component="TopBar"]');
+  let draggedTab = bar.getByRole("tab", { name: "Gacha Forge" });
+  if (mobile) {
+    await bar.getByRole("button", { name: "Show all experiences" }).click();
+    await page.locator('[data-component="HomeBrowserHub.TabMenu"]').getByRole("button", { name: "Garden" }).click();
+    draggedTab = bar.getByRole("tab", { name: "Garden" });
+  }
+  await expect(draggedTab).toBeVisible();
+  const box = (await draggedTab.boundingBox())!;
+  const x = box.x + Math.min(box.width / 2, 20);
+  const y = box.y + box.height / 2;
+  if (mobile) {
+    const pointer = { pointerId: 8, pointerType: "touch", isPrimary: true, clientX: x, button: 0 };
+    await draggedTab.dispatchEvent("pointerdown", { ...pointer, clientY: y });
+    for (let step = 1; step <= 20; step++) {
+      await draggedTab.dispatchEvent("pointermove", { ...pointer, clientY: y + step * 15 });
+    }
+    await draggedTab.dispatchEvent("pointerup", { ...pointer, clientY: y + 300 });
+    await draggedTab.dispatchEvent("click");
+  } else {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 300, { steps: 20 });
+    await page.mouse.up();
+  }
+  await expect(page.locator('[data-component="GlobalOmnibar.Results"]')).toBeVisible();
+  await expect(topBarHome(page)).toHaveAttribute("aria-pressed", mobile ? "false" : "true");
+  if (mobile) await expect(draggedTab).toHaveAttribute("aria-selected", "true");
+});
+
 test("tabs that do not fit fold into a menu, and the open tab stays", async ({ page }, testInfo) => {
   const mobile = testInfo.project.name.includes("mobile");
   // A phone held upright, or a narrow desktop window: the row cannot hold every tab.
