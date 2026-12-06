@@ -495,7 +495,10 @@ export function PersonasPanel() {
   const personaOrder = useMemo(() => new Map(list.map((persona, index) => [persona.id, index])), [list]);
   const folderFilterActive = search.trim().length > 0 || activeTag !== null;
 
+  const selectionSessionRef = useRef(0);
+
   const exitSelectionMode = useCallback(() => {
+    selectionSessionRef.current += 1;
     setSelectionMode(false);
     setSelectedPersonaIds(new Set());
   }, []);
@@ -504,17 +507,20 @@ export function PersonasPanel() {
     const ids = [...selectedPersonaIds];
     if (ids.length === 0 || movingSelected) return;
 
+    const session = selectionSessionRef.current;
     setMovingSelected(true);
     try {
       const targetFolderId = await promptMoveToFolder({
         folders: parsedGroups,
         message: localizeUi("ui.folders.chooseFolderForItems", { count: ids.length }),
       });
-      if (targetFolderId === undefined) return;
+      if (targetFolderId === undefined || selectionSessionRef.current !== session) return;
 
       try {
         await movePersonasToFolder(ids, targetFolderId);
-        exitSelectionMode();
+        if (selectionSessionRef.current === session) {
+          exitSelectionMode();
+        }
       } catch (error) {
         toast.error(error instanceof Error ? error.message : localizeUi("ui.folders.moveFailed"));
       }

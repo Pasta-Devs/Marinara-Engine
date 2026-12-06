@@ -95,7 +95,7 @@ const ACTION_CONTROL = "mari-chrome-control mari-chrome-control--primary";
 const SECONDARY_BUTTON = `${ACTION_CONTROL} ${ACTION_BUTTON_LAYOUT}`;
 const FOLDER_BUTTON = "mari-chrome-control mari-chrome-control--small flex-1 justify-start text-[0.6875rem]";
 const SEGMENTED_BUTTON =
-  "mari-chrome-segmented__button min-w-0 justify-center gap-1 overflow-hidden px-1.5 py-2 text-[0.625rem] leading-normal";
+  "mari-chrome-segmented__button min-w-0 justify-center gap-1 overflow-hidden px-1.5 py-2 text-[0.6875rem] leading-normal";
 
 interface SegmentedButton {
   id?: string;

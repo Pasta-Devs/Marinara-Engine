@@ -1002,23 +1002,24 @@ export function ChatSidebar() {
       });
       if (targetFolderId === undefined || multiSelectSessionRef.current !== session) return;
 
-      const idsToMove = ids.filter(
-        (chatId) => (chats?.find((chat) => chat.id === chatId)?.folderId ?? null) !== targetFolderId,
+      const results = await Promise.allSettled(
+        ids.map((chatId) => moveChatMut.mutateAsync({ chatId, folderId: targetFolderId })),
       );
-      try {
-        if (idsToMove.length > 0) {
-          await Promise.all(idsToMove.map((chatId) => moveChatMut.mutateAsync({ chatId, folderId: targetFolderId })));
-        }
+      const failedIds = ids.filter((_, index) => results[index]?.status === "rejected");
+      if (failedIds.length > 0) {
         if (multiSelectSessionRef.current === session) {
-          exitMultiSelect();
+          setSelectedChatIds(new Set(failedIds));
         }
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : localizeUi("ui.folders.moveFailed"));
+        toast.error(localizeUi("ui.folders.moveFailed"));
+        return;
+      }
+      if (multiSelectSessionRef.current === session) {
+        exitMultiSelect();
       }
     } finally {
       setMovingSelected(false);
     }
-  }, [chats, exitMultiSelect, localizeUi, modeFolders, moveChatMut, movingSelected, selectedChatIds]);
+  }, [exitMultiSelect, localizeUi, modeFolders, moveChatMut, movingSelected, selectedChatIds]);
 
   // ── Opening a chat — the row click and the nested branch rows share one path ──
   const openChat = useCallback(

@@ -561,7 +561,10 @@ export function PresetsPanel() {
     }
   }, []);
 
+  const selectionSessionRef = useRef(0);
+
   const exitSelectionMode = () => {
+    selectionSessionRef.current += 1;
     setSelectionTarget((target) => (target === "presets" ? null : target));
     setSelectedPresetIds(new Set());
   };
@@ -979,17 +982,20 @@ export function PresetsPanel() {
     const ids = [...selectedPresetIds];
     if (ids.length === 0 || movingSelected) return;
 
+    const session = selectionSessionRef.current;
     setMovingSelected(true);
     try {
       const targetFolderId = await promptMoveToFolder({
         folders: presetFolders,
         message: localizeUi("ui.folders.chooseFolderForItems", { count: ids.length }),
       });
-      if (targetFolderId === undefined) return;
+      if (targetFolderId === undefined || selectionSessionRef.current !== session) return;
 
       try {
         await movePresetItem.mutateAsync({ itemIds: ids, folderId: targetFolderId });
-        exitSelectionMode();
+        if (selectionSessionRef.current === session) {
+          exitSelectionMode();
+        }
       } catch (error) {
         toast.error(error instanceof Error ? error.message : localizeUi("ui.folders.moveFailed"));
       }

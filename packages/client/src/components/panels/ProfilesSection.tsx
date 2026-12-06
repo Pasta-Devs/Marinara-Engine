@@ -1,7 +1,7 @@
 // ──────────────────────────────────────────────
 // Presets panel → Profiles tab. Game chats have no profiles.
 // ──────────────────────────────────────────────
-import { useMemo, useState, type ChangeEvent } from "react";
+import { useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Copy, Download, FolderInput, SlidersHorizontal, Star, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -57,6 +57,13 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
   const [modeFilter, setModeFilter] = useState<AgentModeFilterValue>("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
+  const selectionSessionRef = useRef(0);
+  const [selectionModeSeen, setSelectionModeSeen] = useState(selectionMode);
+  if (selectionModeSeen !== selectionMode) {
+    setSelectionModeSeen(selectionMode);
+    selectionSessionRef.current += 1;
+    if (!selectionMode) setSelectedIds(new Set());
+  }
 
   const profiles = useMemo(
     () =>
@@ -108,13 +115,15 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
 
   const modeLabel = (mode: ChatMode) => localizeUi(`chat.settingsProfile.builder.mode.${mode}`);
 
-  const toggleSelected = (id: string) =>
+  const toggleSelected = (id: string) => {
+    if (busy) return;
     setSelectedIds((current) => {
       const next = new Set(current);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
+  };
 
   const exportProfiles = async (rows: ChatPreset[]) => {
     // One file per profile: the server's export strips this install's local destinations.
@@ -151,25 +160,36 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
   const handleCreateFolder = async () => {
     const name = await promptNewFolderName(localizeUi);
     if (!name) return;
-    createFolder.mutate({ name }, { onError: reportFolderError });
+    createFolder.mutate(
+      { name },
+      {
+        onSuccess: () => {
+          if (search.trim()) setSearch("");
+        },
+        onError: reportFolderError,
+      },
+    );
   };
 
   const handleMoveSelected = async () => {
     const ids = selected.map((profile) => profile.id);
     if (ids.length === 0 || busy) return;
 
+    const session = selectionSessionRef.current;
     setBusy(true);
     try {
       const targetFolderId = await promptMoveToFolder({
         folders,
         message: localizeUi("ui.folders.chooseFolderForItems", { count: ids.length }),
       });
-      if (targetFolderId === undefined) return;
+      if (targetFolderId === undefined || selectionSessionRef.current !== session) return;
 
       try {
         await moveProfiles.mutateAsync({ itemIds: ids, folderId: targetFolderId });
-        setSelectedIds(new Set());
-        setSelectionMode(false);
+        if (selectionSessionRef.current === session) {
+          setSelectedIds(new Set());
+          setSelectionMode(false);
+        }
       } catch {
         reportFolderError();
       }

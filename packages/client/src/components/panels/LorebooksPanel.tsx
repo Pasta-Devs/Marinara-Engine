@@ -359,7 +359,10 @@ export function LorebooksPanel() {
     [sorted, folderedLorebookIds],
   );
 
+  const selectionSessionRef = useRef(0);
+
   const exitSelectionMode = useCallback(() => {
+    selectionSessionRef.current += 1;
     setSelectionMode(false);
     setSelectedLorebookIds(new Set());
   }, []);
@@ -368,17 +371,20 @@ export function LorebooksPanel() {
     const ids = [...selectedLorebookIds];
     if (ids.length === 0 || movingSelected) return;
 
+    const session = selectionSessionRef.current;
     setMovingSelected(true);
     try {
       const targetFolderId = await promptMoveToFolder({
         folders: lorebookFolders,
         message: localizeUi("ui.folders.chooseFolderForItems", { count: ids.length }),
       });
-      if (targetFolderId === undefined) return;
+      if (targetFolderId === undefined || selectionSessionRef.current !== session) return;
 
       try {
         await moveLorebookItem.mutateAsync({ itemIds: ids, folderId: targetFolderId });
-        exitSelectionMode();
+        if (selectionSessionRef.current === session) {
+          exitSelectionMode();
+        }
       } catch (error) {
         toast.error(error instanceof Error ? error.message : localizeUi("ui.folders.moveFailed"));
       }
