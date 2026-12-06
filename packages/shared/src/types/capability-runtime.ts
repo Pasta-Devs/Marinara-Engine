@@ -9,7 +9,72 @@ import type {
   WeekSummaryEntry,
 } from "./chat.js";
 import type { SessionSummary } from "./game.js";
+import type { LorebookActivationSource } from "./lorebook.js";
 import type { SpatialContextSnapshot, SpatialSnapshotSource } from "./spatial-context.js";
+
+/** Capability API 1.850: Engine-owned placement of a package's claimed lore. */
+export type CapabilityLorebookEntryPosition = "before" | "after" | "depth" | "outlet";
+export type CapabilityLorebookRole = "system" | "user" | "assistant";
+
+export interface CapabilityLorebookContributionEntry {
+  entryId?: string;
+  id?: string;
+  lorebookId: string;
+  name?: string;
+  /** Raw template override for a DB entry; required for an inline entry. */
+  content?: string;
+  position?: CapabilityLorebookEntryPosition;
+  depth?: number;
+  role?: CapabilityLorebookRole;
+  outletName?: string;
+  order?: number;
+  /** Adjacent entries in the same placement share a wrapper after macro resolution. */
+  groupTag?: string | null;
+  score?: number;
+  source?: LorebookActivationSource | string;
+}
+
+export interface CapabilityLorebookProviderRequest {
+  chatId?: string;
+  chatMeta?: Record<string, unknown>;
+  mode?: string;
+  regenerateMessageId?: string | null;
+  currentLocation?: { locationId: string; path: string; lorebookEntryIds: string[] } | null;
+  characterIds: string[];
+  personaId?: string | null;
+  activeLorebookIds: string[];
+  excludedLorebookIds: string[];
+  scanMessages: Array<{ role: "user" | "assistant" | "system"; content: string }>;
+  presetOutletNames?: string[];
+  previewOnly?: boolean;
+  generationTriggers?: string[];
+}
+
+export interface CapabilityLorebookProviderResult {
+  entries: CapabilityLorebookContributionEntry[];
+  handledLorebookIds?: string[];
+  diagnostics?: Record<string, unknown>;
+}
+
+/** Per-call context. Packages retain their activation's runtime host. */
+export interface CapabilityRuntimeContext {
+  packageId: string;
+  version: string;
+  capabilityContext?: Record<string, unknown>;
+  userId?: string | null;
+  ownerScope?: unknown;
+}
+
+export type CapabilityLorebookProviderFn = (
+  request: CapabilityLorebookProviderRequest,
+  context: CapabilityRuntimeContext,
+) => Promise<CapabilityLorebookProviderResult> | CapabilityLorebookProviderResult;
+
+export interface CapabilityServerPackageApi {
+  runtime: CapabilityRuntimeHost;
+  /** Requires `prompt-context` and an active `registerLorebookClaims` claim for this chat. */
+  registerLorebookProvider?(handler: CapabilityLorebookProviderFn, options?: { timeoutMs?: number }): () => void;
+}
 
 export type CapabilityRuntimeLogArgument = unknown;
 

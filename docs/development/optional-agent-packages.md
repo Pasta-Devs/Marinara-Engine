@@ -120,6 +120,7 @@ this page. Package builds declare matching structural types instead of importing
 | `components.LorebookPickerField`, `components.LorebookListField`, `components.LorebookPickerWindow` | From capability API 1.848, the Engine's shared single- and multi-lorebook searchable pickers (with folder `"Add all"` and saved lorebook sets support).                                                                                                                                                                                                                                                                                                                            |
 | `components.PickerField`, `components.PickerListField`, `components.PickerListWindow`               | From capability API 1.848, the generic searchable pickers underneath `LorebookPickerField` / `LorebookListField` for any foldered or custom list of items.                                                                                                                                                                                                                                                                                                                         |
 | `components.FloatingWindow`                                                                         | From capability API 1.848, the Engine's shared floating window (`id`, `title`, `closeLabel`, `getDefaultLayout`, `children`), with move, resize, pin, lock, minimize bubble, and pop-out support.                                                                                                                                                                                                                                                                                  |
+| `components.HelpTooltip`                                                                            | From capability API 1.851, the Engine's `?` help icon (`text`, optional `label`, `ariaLabel`, `side`, `wide`, `icon`). Hover or tap shows the help; only one is open at a time.                                                                                                                                                                                                                                                                                                    |
 | `data.emojiCatalog`                                                                                 | The `lib/emoji-catalog.generated.ts` module.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `api`                                                                                               | The `lib/api-client.ts` module (`api`, `ApiError`, `getApiErrorMessage`, ...).                                                                                                                                                                                                                                                                                                                                                                                                     |
 
@@ -1869,6 +1870,60 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 On a connection with **Enable prompt caching** off the option changes nothing, since nothing is cached. Providers that cache on their own (OpenAI, Gemini, xAI, DeepSeek) ignore it. Claude (Subscription) caches either way: `"1h"` or the connection's 1-hour cache asks the Agent SDK for an hour, `"5m"` asks for 5 minutes, and with no `cacheTtl` Claude's default for the account applies, as in its chats.
 
 Older Engines ignore the option, so a package can always pass it. Declare 1.815 when the package relies on it.
+
+### Capability API 1.851: help icon
+
+`__MARINARA_HOST__.components.HelpTooltip` is the Engine's shared `?` help icon: pass `text` (and optionally
+`label`, `ariaLabel`, `side`, `wide`, or `icon: "info"`). It shows on hover or tap, and opening one closes any other.
+Feature-detect it; no permission is required.
+
+### Capability API 1.850: runtime lorebook placement and grouping
+
+`api.registerLorebookProvider(handler, { timeoutMs })` lets a package return lorebook entries for Engine placement. The options argument is optional. It requires
+the `prompt-context` permission and a `registerLorebookClaims` claim for the current chat. Feature-detect the
+optional method, or declare capability API 1.850 when the package requires it. Registration returns a cleanup
+function; deactivation removes the provider and rejects registrations from the ended activation.
+
+The handler receives `(request, context)` and returns `{ entries, handledLorebookIds?, diagnostics? }`.
+`request` contains `chatId`, `chatMeta`, `characterIds`, `personaId`, `activeLorebookIds`, `excludedLorebookIds`,
+`scanMessages`, `presetOutletNames`, `previewOnly` and `generationTriggers`. Exclusions here contain user and host
+exclusions, without package claims. `presetOutletNames` lists unique, trimmed names from `{{outlet::name}}` macros
+in enabled preset sections; disabled sections and groups are omitted. Names remain case-sensitive.
+`context` identifies the package and version and carries the caller's capability context.
+`request.mode` is the authoritative chat mode, ahead of `chatMeta.chatMode` and `chatMeta.mode`. `regenerateMessageId`
+identifies the message a swipe replaces, or is null for a new reply. `currentLocation` is null without a map owned
+by the current mode; otherwise it contains `{ locationId, path, lorebookEntryIds }` from the resolved World Maps location.
+Previews run the same provider with `previewOnly: true`; the handler should return its picks without recording state.
+Providers do not run in hosted multiplayer rooms or for exact player-selected entry lists.
+
+Every contribution requires `lorebookId`, which must be claimed by the returning package. Engine warns and drops
+unclaimed contributions. With `entryId`, Engine resolves the enabled stored entry and verifies that it belongs to
+that lorebook. Disabled books, entries and ancestor folders, excluded source agents and user exclusions still win.
+Without `entryId`, supply `content`; `id` and `name` are optional, and Engine namespaces the inline id by package.
+Inline contributions also require an existing, enabled, claimed book and respect user and source exclusions.
+All contributions respect the book's chat scope. Stored entries with missing or inactive source-message swipes are excluded.
+
+| Entry field       | Behavior                                                                                                                                                                                                                                                                                                         |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `content`         | Overrides the raw template of an inline or stored entry. Omission uses the stored content. Engine expands includes and resolves macros before placement.                                                                                                                                                         |
+| `position`        | `before`, `after`, `depth` or `outlet`. Defaults to the stored position, or `before` for inline entries.                                                                                                                                                                                                         |
+| `depth`, `role`   | Defaults to the stored values, or depth `4` and role `system`. Roles are `system`, `user` and `assistant`.                                                                                                                                                                                                       |
+| `outletName`      | Named outlet target. Defaults to the stored name. An unnamed outlet has no injection target.                                                                                                                                                                                                                     |
+| `order`           | Interleaves with native entries in the same placement; defaults to the stored order or `100`.                                                                                                                                                                                                                    |
+| `groupTag`        | Adjacent visible entries sharing a trimmed, non-empty tag get one wrapper in the preset's `xml`, `markdown` or `none` format. Each Before, After and named outlet bucket groups separately; depth groups also require equal depth and role. Empty content is dropped after macros, so empty groups emit nothing. |
+| `score`, `source` | Optional activation metadata retained in scan results.                                                                                                                                                                                                                                                           |
+
+Provider entries are deduplicated by entry id, with provider placement taking precedence, and retain stored images.
+Image-only stored entries remain active when resolved text is empty. Stored provider entries use per-chat ephemeral
+overrides and consume one count when included in a live turn; previews leave countdowns unchanged. Inline entries
+have no persisted countdown. Providers do not advance native sticky, cooldown or delay state.
+
+Providers share prompt-context's default 2 s deadline. The registration's `timeoutMs` can extend it to 5 s; a caller's
+explicit timeout takes precedence, with the same limits.
+A throw, timeout or malformed non-array `entries` restores only that package's claimed books to the native scan
+before it runs. User and host exclusions remain in force. A successful `{ entries: [] }` handles the claimed books
+without a fallback scan. `handledLorebookIds` defaults to all of the package's claims; an explicit subset leaves the
+other claimed books to native scanning. API 1.849 prompt-context contributors keep their existing claimed-book rescan.
 
 ### Capability API 1.849: lorebook management for packages
 

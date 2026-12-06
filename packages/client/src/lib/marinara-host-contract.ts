@@ -224,6 +224,8 @@ export interface MarinaraHostV1 {
     readonly PickerListWindow: typeof import("../components/ui/PickerField").PickerListWindow;
     /** Capability API 1.848. The shared floating window (move, resize, pin, lock, minimize bubble, pop out). */
     readonly FloatingWindow: typeof import("../components/ui/FloatingWindow").FloatingWindow;
+    /** Capability API 1.851. The shared `?` help icon (`text`, optional `label`, `ariaLabel`, `side`, `wide`, `icon`). */
+    readonly HelpTooltip: typeof import("../components/ui/HelpTooltip").HelpTooltip;
   };
   readonly data: { readonly emojiCatalog: typeof import("./emoji-catalog.generated") };
   /** The module namespace of lib/api-client.ts (api, ApiError, getApiErrorMessage, ...). */

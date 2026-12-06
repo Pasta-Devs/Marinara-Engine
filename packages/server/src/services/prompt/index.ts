@@ -3,6 +3,7 @@
 // ──────────────────────────────────────────────
 export {
   assemblePrompt,
+  extractPresetOutletNames,
   appendFallbackChatSummaryToSystemPrompt,
   resolveChoiceVariableValue,
   type AssemblerInput,

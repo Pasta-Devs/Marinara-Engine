@@ -882,7 +882,11 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       userMessage,
       attachments: body.attachments,
     });
-    const lorebookScopeExclusions = resolveLorebookScopeExclusions(chatMode, chatMeta, { chatId });
+    const lorebookScopeExclusions = resolveLorebookScopeExclusions(chatMode, chatMeta, {
+      chatId,
+      regenerateMessageId,
+      currentLocation: capabilityPromptLocation(ownerSpatialProjection, chatMode),
+    });
     const lorebookTokenBudget = resolveDryRunLorebookTokenBudget(chatMeta);
     if (!impersonate && rawUserMessage.trim()) {
       chatMessages = [
@@ -1736,6 +1740,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
               forcedEntryIds: ownerSpatialLorebookEntryIds,
               excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
               excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+              capabilityProvider: lorebookScopeExclusions.capabilityProvider,
+              wrapFormat,
               swipeOverride: loreSwipeOverride,
               tokenBudget: lorebookTokenBudget,
               chatEmbedding: null,
@@ -2006,6 +2012,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         forcedLorebookEntryIds: ownerSpatialLorebookEntryIds,
         excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
         excludedLorebookSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+        capabilityLorebookContext: lorebookScopeExclusions.capabilityProvider,
         swipeOverride: loreSwipeOverride,
         chatEmbedding: null,
         entryStateOverrides:
@@ -2200,6 +2207,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         activeLorebookIds,
         excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
         excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+        capabilityProvider: lorebookScopeExclusions.capabilityProvider,
+        wrapFormat,
         swipeOverride: loreSwipeOverride,
         tokenBudget: lorebookTokenBudget,
         chatEmbedding: null,

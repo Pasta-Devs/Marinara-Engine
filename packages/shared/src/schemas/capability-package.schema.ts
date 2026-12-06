@@ -1687,7 +1687,11 @@ const capabilityPackageManifestBaseSchema = z
 //        ask for up to 5 s, and a claiming package whose contributor fails has its claimed books re-scanned that turn. Shared `EntityRef` helpers name relationship targets (`char:`, `persona:`, `book:`,
 //        `loc:`), and duplicating a lorebook keeps those links. Soft seam: the resource methods are optional and the
 //        others feature-detect, so a package declares 1.849 only when it cannot work without them.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 849 } as const);
+// 1.850: registerLorebookProvider places claimed lore through native Before/After/Depth/Outlet buckets,
+//        with post-macro groupTag wrappers and failed-provider native fallback. Requires prompt-context.
+// 1.851: `__MARINARA_HOST__.components.HelpTooltip`, the shared `?` help icon (hover or tap; one open at a time).
+//        Soft seam: feature-detect it. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 851 } as const);
 
 const capabilityApiVersionSchema = z
   .object({

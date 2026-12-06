@@ -28,6 +28,8 @@ import { parsePresetParameters } from "../services/prompt/assembler.js";
 import { resolveReasoningMacroValue } from "../services/generation/provider-generation-runtime.js";
 import { cardPromptText, sendsPersonaPublicFace } from "../services/prompt/card-text.js";
 import { resolveLorebookScopeExclusions } from "../services/lorebook/game-lorebook-scope.js";
+import { capabilityPromptLocation } from "../services/generation/capability-prompt-runtime.js";
+import { resolveOwnerSpatialProjection } from "../services/spatial-context/projection.js";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { createCharactersStorage } from "../services/storage/characters.storage.js";
@@ -493,9 +495,14 @@ export async function promptsRoutes(app: FastifyInstance) {
         advancedMemory: preview.body.prompt?.advancedMemory,
       };
     }
-    // No package context runs in this preview (the advanced-memory branch above forwards to the dry run, which runs
-    // both), so package claims don't hide books here: their lore shows as the Engine's own.
-    const lorebookScopeExclusions = resolveLorebookScopeExclusions(chat.mode, chatMeta);
+    // Lorebook providers run inside this preview's scan, so claims apply. Prompt-context contributors don't run here
+    // (the advanced-memory branch above forwards to the dry run, which runs them), so a book claimed only for a
+    // contributor shows no lore in this preview.
+    const ownerSpatialProjection = await resolveOwnerSpatialProjection(chatId, {}, chatMeta);
+    const lorebookScopeExclusions = resolveLorebookScopeExclusions(chat.mode, chatMeta, {
+      chatId,
+      currentLocation: capabilityPromptLocation(ownerSpatialProjection, chat.mode),
+    });
     const mappedMessages = chatMessages.map((m: any) => ({
       role: m.role === "narrator" ? ("system" as const) : (m.role as "user" | "assistant" | "system"),
       content: m.content as string,
@@ -578,6 +585,7 @@ export async function promptsRoutes(app: FastifyInstance) {
       activeLorebookIds: Array.isArray(chatMeta.activeLorebookIds) ? (chatMeta.activeLorebookIds as string[]) : [],
       excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
       excludedLorebookSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+      capabilityLorebookContext: lorebookScopeExclusions.capabilityProvider,
       chatEmbedding: null,
       entryStateOverrides:
         (chatMeta.entryStateOverrides ?? chatMeta.lorebookEntryStateOverrides) &&
