@@ -61,6 +61,20 @@ await runNamedCases([
     },
   },
   {
+    name: "the stock preset's story choices are found by their plain names, inside Story choices (p2-03)",
+    run: () => {
+      const preset = [{ id: "prompt-preset", title: en["ui.chatSettings.conversationpromptsection.promptPreset"]! }];
+      for (const query of ["length", "reply length", "short"]) {
+        const [first] = searchChatSettings(query, preset, localize, roleplay);
+        assert.equal(first?.label, "Reply length", `"${query}" finds Reply length`);
+        assert.equal(first?.setting?.card, "story-choices");
+        assert.deepEqual(first?.path, [preset[0]!.title, "Story choices"]);
+      }
+      // Story choices are Roleplay's alone.
+      assert.deepEqual(searchChatSettings("reply length", preset, localize, { mode: "conversation" }), []);
+    },
+  },
+  {
     name: "a section is found by its title or its help, and a section result has no setting",
     run: () => {
       const [byTitle] = searchChatSettings("memory recall", roleplaySections, localize, roleplay);

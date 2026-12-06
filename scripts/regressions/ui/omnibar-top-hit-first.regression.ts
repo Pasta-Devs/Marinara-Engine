@@ -103,4 +103,28 @@ for (const query of ["prompt", "preset", "memory", "temperature"]) {
   if (topHitIndex >= 0) assert.equal(topHitIndex, 0, `"${query}": the Top hit is first`);
 }
 
+// Feature discoverability panel p1-04: "light mode" listed the Light theme first, and Enter opened an off-topic guide
+// further down. A first row that writes a setting is not skipped: nothing is preselected, so Enter selects that row.
+const lightOption = {
+  id: "control:theme::choice:light",
+  title: "Light",
+  category: "settings",
+  score: 250,
+} as OmnibarResult;
+const gameGuide = {
+  id: "docs:game/getting-started.md",
+  title: "Game Mode",
+  category: "docs",
+  score: 200,
+} as OmnibarResult;
+assert.equal(pickDefaultOmnibarRow([lightOption, gameGuide]), null, "Enter does not jump past the Light row");
+assert.equal(pickDefaultOmnibarRow([gameGuide, lightOption])?.id, gameGuide.id, "a safe first row is still the pick");
+{
+  const { SETTINGS_SEARCHABLE_CONTROLS } = await import("../../../packages/client/src/lib/settings-registry.js");
+  const { scoreOmnibarText } = await import("../../../packages/client/src/lib/omnibar-search.js");
+  const colorScheme = SETTINGS_SEARCHABLE_CONTROLS.find((control) => control.id === "theme-mode");
+  for (const words of ["light mode", "dark mode"])
+    assert.ok(scoreOmnibarText(words, colorScheme?.keywords ?? []) >= 100, `"${words}" finds Color scheme`);
+}
+
 console.log("omnibar-top-hit-first regression passed");

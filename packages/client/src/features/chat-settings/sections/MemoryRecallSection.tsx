@@ -70,7 +70,12 @@ export function MemoryRecallSection({
       <div className="space-y-2">
         <SettingsSwitch
           label={localizeUi("ui.chat.chatsettingsdrawer.enableMemoryRecall")}
-          description={localizeUi("ui.chat.chatsettingsdrawer.recallRelevantFragmentsFromEarlierInThisChatAnd")}
+          // Where Advanced Memory Recall is offered too, the two are either/or: turning one on turns the other off (p2-02).
+          description={localizeUi(
+            advancedMemoryAvailable
+              ? "chat.memoryRecall.enableEitherOrDescription"
+              : "ui.chat.chatsettingsdrawer.recallRelevantFragmentsFromEarlierInThisChatAnd",
+          )}
           checked={effectiveValue}
           onChange={(enableMemoryRecall) => updateMeta.mutate({ id: chat.id, enableMemoryRecall })}
           labelPosition="start"

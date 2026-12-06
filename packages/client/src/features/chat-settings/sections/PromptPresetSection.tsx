@@ -97,7 +97,12 @@ export function PromptPresetSection({
       )}
       {promptPresetId && storyChoices ? (
         // The preset's questions (role, rating, narration…) are chat settings, so they open here, not in a window.
-        <div data-prompt-preset-story-choices className="mt-2 overflow-hidden rounded-lg border border-[var(--border)]">
+        // The id lets Find a setting open it and land on a choice (chat-settings-find-catalog: card "story-choices").
+        <div
+          id={PRESET_STORY_CHOICES_SECTION_ID}
+          data-prompt-preset-story-choices
+          className="mt-2 overflow-hidden rounded-lg border border-[var(--border)]"
+        >
           <button
             type="button"
             aria-expanded={storyChoicesExpanded}

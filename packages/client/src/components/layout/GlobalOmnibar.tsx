@@ -1247,7 +1247,10 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     const pending = pendingEnterRef.current;
     if (pending === null || pane !== "results") return;
-    if (query !== pending || rawDeferredQuery !== pending || resultsStale(pending) || !activeResult) {
+    // No selection is only final when the list has no default row (its first row writes a setting): Enter then
+    // selects that row, as if pressed now.
+    const selectionPending = !activeResult && pickDefaultOmnibarRow(results) !== null;
+    if (query !== pending || rawDeferredQuery !== pending || resultsStale(pending) || selectionPending) {
       // Loading past the wait no longer holds it: look again then.
       const since = loadingSinceRef.current;
       if (since === null || query !== pending) return;
@@ -1278,7 +1281,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     }
     // resultsStale reads refs; settleTick re-runs this when they change without a render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeResult, loading, pane, query, rawDeferredQuery, settleTick]);
+  }, [activeResult, loading, pane, query, rawDeferredQuery, results, settleTick]);
 
   // Persist the session, but debounced: writing JSON to localStorage on every
   // keystroke is pure jank. A ref holds the latest session so the unmount-only

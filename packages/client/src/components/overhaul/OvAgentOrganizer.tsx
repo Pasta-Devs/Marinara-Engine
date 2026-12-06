@@ -183,7 +183,9 @@ function readGallery() {
 function Modes({ entry }: { entry: OrganizerEntry }) {
   const localize = useLocalizedUiText();
   const modes = packageModes(entry.manifest.id);
-  if (modes.length === 0) return <span className="ov-org__dim">—</span>;
+  // An app works in its own Home tab (p5-07: Otome Hearth, Story Writer and the other apps showed "—").
+  if (modes.length === 0)
+    return <span className="ov-org__dim">{typeOf(entry) === "app" ? localize("Home") : "—"}</span>;
   return (
     <span className="ov-org__modes">
       {modes.map((mode, index) => (
@@ -755,6 +757,16 @@ export function OvAgentOrganizer(props: OvAgentOrganizerProps) {
               : tab === "installed"
                 ? localizeUi("ui.overhaul.text.noAgentsInstalled")
                 : localize("Nothing here yet.")
+          }
+          // p2-07: say what agents are, and where a good first set is.
+          text={
+            !needle && tab === "installed"
+              ? localizeUi(
+                  props.kits.length > 0
+                    ? "ui.overhaul.text.noAgentsInstalledHelpKits"
+                    : "ui.overhaul.text.noAgentsInstalledHelp",
+                )
+              : undefined
           }
           action={
             !needle && tab === "installed" && all.length > 0 ? (

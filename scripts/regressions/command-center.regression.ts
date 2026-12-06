@@ -2811,8 +2811,8 @@ assert.ok(!("mariDetailId" in mariSession));
   );
   const settingsToggleValues: Record<string, boolean> = {};
   for (const id of Object.keys(OMNIBAR_SETTINGS_TOGGLE_BINDINGS)) settingsToggleValues[id] = id === boundId;
-  const controlResults = buildOmnibarControlResults({
-    localize: (text) => text,
+  const controlResultsInput = {
+    localize: (text: string) => text,
     musicPlayerEnabled: false,
     notificationSoundsOnlyWhenUnfocused: false,
     reduceAmbientEffects: false,
@@ -2835,7 +2835,22 @@ assert.ok(!("mariDetailId" in mariSession));
     t,
     theme: "dark",
     userStatus: "active",
-  });
+  } as const;
+  const controlResults = buildOmnibarControlResults(controlResultsInput);
+  // Feature discoverability panel p2-10: without the Illustrator agent, Settings > Media shows only its download, so
+  // that tab's settings say so and open the download instead of a setting that is not on screen.
+  {
+    const withoutIllustrator = buildOmnibarControlResults({
+      ...controlResultsInput,
+      illustratorMissing: true,
+    });
+    const selfie = withoutIllustrator.find((row) => row.id === "settings-control:image-selfie-size");
+    assert.match(String(selfie?.description), /Needs the Illustrator agent/u);
+    assert.deepEqual(selfie?.target, { kind: "settings", tab: "generations", sectionId: "overall-generations" });
+    const installed = controlResults.find((row) => row.id === "settings-control:image-selfie-size");
+    assert.doesNotMatch(String(installed?.description), /Illustrator agent/u);
+    assert.equal((installed?.target as { controlId?: string } | undefined)?.controlId, "image-selfie-size");
+  }
   const boundRow = controlResults.find((row) => row.id === "settings-control:achievements");
   assert.ok(boundRow, "achievements settings-control row should exist");
   assert.equal(boundRow?.control?.type, "toggle", "a bound registry id gets a toggle control, not navigation only");

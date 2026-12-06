@@ -58,11 +58,14 @@ export function changesSomething(result: Pick<RankedOmnibarResult, "id" | "categ
  * The row Enter acts on before the user moves the selection. It never writes a setting: a switch or choice row is
  * one arrow press away, but Enter on a plain query must go somewhere, not turn "Agents in this chat" off (QC panel 3
  * p6-03). QC Nov 21 IA16: Professor Mari's row is only the pick when nothing else matched by name. Null when every
- * real match writes; Enter then selects the first row instead of acting.
+ * real match writes, or when the first row writes; Enter then selects the first row instead of acting. Skipping a
+ * first row that writes to select a lower one put the highlight on an off-topic guide: "light mode" listed the Light
+ * theme first and Enter opened "Game Mode: Getting Started" (feature discoverability panel p1-04).
  */
 export function pickDefaultOmnibarRow<
   T extends Pick<RankedOmnibarResult, "id" | "category" | "control"> & { score?: number },
 >(results: readonly T[]): T | null {
+  if (results[0] && changesSomething(results[0])) return null;
   const safe = results.filter((result) => !changesSomething(result));
   const first = safe[0];
   if (!first || first.id !== "ask-professor-mari") return first ?? null;

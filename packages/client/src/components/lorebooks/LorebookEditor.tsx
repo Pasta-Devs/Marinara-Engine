@@ -62,6 +62,7 @@ import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { useSpatialContext } from "../../hooks/use-spatial-context";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { useUIStore } from "../../stores/ui.store";
+import { EmbeddingModelNote } from "./EmbeddingModelNote";
 import { useChatStore } from "../../stores/chat.store";
 import { useSidecarStore } from "../../stores/sidecar.store";
 import {
@@ -4892,9 +4893,7 @@ function VectorizeSection({
         </p>
         {staleNotice}
         {embeddingConnections.length === 0 ? (
-          <p className="ov-bk__note">
-            {localizeUi("ui.lorebooks.vectorizesection.noConnectionsWithAnEmbeddingModelConfiguredSetAn")}
-          </p>
+          <EmbeddingModelNote className="ov-bk__note" />
         ) : (
           <div className="ov-vec__row">
             <div className="ov-bk__field ov-vec__model">
@@ -5090,9 +5089,7 @@ function VectorizeSection({
           {localizeUi("ui.lorebooks.vectorizesection.semanticSearchIsDisabledByTheLorebookLevelVectors")}
         </p>
       ) : embeddingConnections.length === 0 ? (
-        <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-          {localizeUi("ui.lorebooks.vectorizesection.noConnectionsWithAnEmbeddingModelConfiguredSetAn")}
-        </p>
+        <EmbeddingModelNote className="text-[0.625rem] text-[var(--muted-foreground)]" />
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
