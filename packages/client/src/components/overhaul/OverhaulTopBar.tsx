@@ -82,7 +82,7 @@ import { translate } from "../../localization/i18n";
 import { toast } from "sonner";
 import { useTabScrollMemory } from "./use-tab-scroll-memory";
 import { markThingTried } from "../../lib/things-to-try-progress";
-import { splitDragProps, toggleChatSettingsInMainFrame, useSplitMainFrameStore } from "./split-view";
+import { HOME_PAGE, splitDragProps, toggleChatSettingsInMainFrame, useSplitMainFrameStore } from "./split-view";
 import { goBackPlace, goForwardPlace, usePlaceHistory } from "./place-history";
 import { isApplePlatform } from "../../lib/command-center";
 import { useNavigationKeys } from "./use-navigation-keys";
@@ -1110,6 +1110,21 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
   // The Library button shows on only while the sidebar is open on its Library: open on Chats, it isn't (QC p4-19).
   const sidePane = useOverhaulStore((s) => s.sidePane);
   const libraryOpen = rightPanelOpen && sidePane === "library";
+  // With the sidebar docked left, its Library button moves left too, beside the logo (owner, Dec 6).
+  const libraryLeft = useUIStore((s) => s.sidebarSide) === "left";
+  const libraryButton = (
+    <button
+      type="button"
+      className={cn("ov-text-btn ov-text-btn--library", libraryOpen && "is-on")}
+      aria-pressed={libraryOpen}
+      onClick={pressLibraryButton}
+      title={localize(libraryOpen ? "Hide sidebar" : "Library")}
+      data-tour="panel-buttons"
+    >
+      <Layers size={15} aria-hidden="true" />
+      <span>{localize("Library")}</span>
+    </button>
+  );
   const modeLabel = activeChat
     ? localize(activeChat.mode === "conversation" ? "Conversation" : activeChat.mode === "game" ? "Game" : "Roleplay")
     : "";
@@ -1126,13 +1141,32 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
       >
         <DocumentTitle tab={current} chats={chats} />
         {mariEdgeGlow ? <span aria-hidden="true" data-state={mariEdgeGlow} className="mari-topbar-edge-glow" /> : null}
-        <img
-          className="ov-mark"
-          src="/favicon.png"
-          srcSet="/favicon.png 1x, /icon-192.png 3x"
-          alt=""
-          aria-hidden="true"
-        />
+        {/* The logo goes Home, like a site's logo, and replaces the Home tab (owner, Dec 6). It shows on while
+            Home is on screen and drags into split view as the Home tab did. */}
+        <button
+          type="button"
+          className={cn("ov-mark-btn", current === null && "is-on")}
+          aria-current={current === null ? "page" : undefined}
+          onClick={goHome}
+          title={localize("Home")}
+          aria-label={localize("Home")}
+          data-tour="home-button"
+          {...splitDragProps(() => HOME_PAGE)}
+        >
+          <img
+            className="ov-mark"
+            src="/favicon.png"
+            srcSet="/favicon.png 1x, /icon-192.png 3x"
+            alt=""
+            aria-hidden="true"
+          />
+        </button>
+        {libraryLeft ? (
+          <>
+            {libraryButton}
+            <span className="ov-vsep" aria-hidden="true" />
+          </>
+        ) : null}
         <PlaceArrows />
         <Suspense fallback={<nav className="ov-tabs" aria-label={localize("Open tabs")} />}>
           <DesktopTabStrip chats={chats} current={current} currentKey={currentKey} rowSlot={tabRowSlot} />
@@ -1208,17 +1242,7 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
             <CircleHelp size={15} aria-hidden="true" />
             <span>{localize("Docs")}</span>
           </button>
-          <button
-            type="button"
-            className={cn("ov-text-btn ov-text-btn--library", libraryOpen && "is-on")}
-            aria-pressed={libraryOpen}
-            onClick={pressLibraryButton}
-            title={localize(libraryOpen ? "Hide sidebar" : "Library")}
-            data-tour="panel-buttons"
-          >
-            <Layers size={15} aria-hidden="true" />
-            <span>{localize("Library")}</span>
-          </button>
+          {libraryLeft ? null : libraryButton}
         </div>
       </header>
     </>

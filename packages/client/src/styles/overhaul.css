@@ -103,6 +103,51 @@
   margin: 0.25rem 0.375rem 0.25rem 0.25rem;
   object-fit: contain;
 }
+.ov-mark-btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  margin: 0 0.125rem 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+.ov-mark-btn > .ov-mark {
+  transition:
+    transform 150ms ease,
+    filter 150ms ease;
+}
+/* The logo is the Home button: it lights up under the pointer so it reads as clickable (owner, Dec 6). */
+.ov-mark-btn:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--ov-accent) 16%, transparent);
+}
+.ov-mark-btn:is(:hover, :focus-visible) > .ov-mark {
+  transform: scale(1.12);
+  filter: brightness(1.15) drop-shadow(0 0 0.375rem color-mix(in srgb, var(--ov-accent) 70%, transparent));
+}
+.ov-mark-btn:active > .ov-mark {
+  transform: scale(1.02);
+}
+/* On Home, like the Home tab it replaced. */
+.ov-mark-btn.is-on {
+  background: var(--ov-hover);
+}
+.ov-mark-btn:focus-visible {
+  outline: 2px solid var(--ov-accent);
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ov-mark-btn,
+  .ov-mark-btn > .ov-mark {
+    transition: none;
+  }
+  .ov-mark-btn:is(:hover, :focus-visible, :active) > .ov-mark {
+    transform: none;
+  }
+}
 .ov-icon-btn {
   display: grid;
   flex: none;
@@ -163,12 +208,6 @@
   color: var(--ov-muted);
   font-size: 0.8125rem;
   white-space: nowrap;
-}
-.ov-tab--home {
-  min-width: 0;
-  flex: none;
-  gap: 0.4375rem;
-  padding: 0 0.625rem 0 0.5625rem;
 }
 @media (hover: hover) {
   .ov-tab:hover {

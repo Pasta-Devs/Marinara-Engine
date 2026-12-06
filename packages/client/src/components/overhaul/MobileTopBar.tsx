@@ -364,7 +364,7 @@ export function OverhaulMobileTopBar() {
         {/* Home stays one tap away on Browse online too; the page has its own Back (new-user panel PH-11). */}
         <button
           type="button"
-          className={cn("ovm-icon-btn", !current && !sidebarOpen && !browsingOnline && "is-on")}
+          className={cn("ovm-icon-btn ovm-logo-btn", !current && !sidebarOpen && !browsingOnline && "is-on")}
           aria-label={localize("Home")}
           title={localize("Home")}
           onClick={() => {
@@ -372,7 +372,14 @@ export function OverhaulMobileTopBar() {
             goHome();
           }}
         >
-          <Home size={22} />
+          {/* The logo is the Home button, as on a computer (owner, Dec 6). */}
+          <img
+            className="ovm-logo-btn__mark"
+            src="/favicon.png"
+            srcSet="/favicon.png 1x, /icon-192.png 3x"
+            alt=""
+            aria-hidden="true"
+          />
         </button>
       </div>
       <button
@@ -414,12 +421,10 @@ export function OverhaulMobileTopBar() {
               </span>
             </>
           ) : (
-            <>
-              <img className="ovm-title__logo" src="/favicon.png" srcSet="/favicon.png 1x, /icon-192.png 3x" alt="" />
-              <span className="ovm-title__text">
-                <b>{localize("Home")}</b>
-              </span>
-            </>
+            // The logo lives in the Home button now, so the title is just the word (owner, Dec 6).
+            <span className="ovm-title__text">
+              <b>{localize("Home")}</b>
+            </span>
           )}
         </span>
       </button>

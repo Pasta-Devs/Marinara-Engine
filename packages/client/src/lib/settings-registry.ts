@@ -982,6 +982,16 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     kind: "Select",
   },
   {
+    id: "desktop-sidebar-side",
+    sectionId: "layout",
+    labelKey: "settings.controls.sidebarSide.label",
+    label: "Library side",
+    description: "Dock the Chats and Library sidebar on the right or left of the window on a computer.",
+    descriptionKey: "settings.search.sidebarSide.description",
+    aliases: ["sidebar", "side", "left", "right", "dock", "library", "chats", "panel", "mirror", "flip"],
+    kind: "Button group",
+  },
+  {
     id: "chat-list-show-time",
     sectionId: "layout",
     labelKey: "settings.controls.chatListShowTime.label",

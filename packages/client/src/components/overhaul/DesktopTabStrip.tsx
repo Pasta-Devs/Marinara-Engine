@@ -16,7 +16,7 @@ import { toast } from "sonner";
 import { translate } from "../../localization/i18n";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, Home, Layers } from "lucide-react";
+import { ChevronDown, Layers } from "lucide-react";
 import type { Chat } from "@marinara-engine/shared";
 import { overhaulTabKey, useOverhaulStore, type OverhaulTab } from "../../stores/overhaul.store";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
@@ -34,7 +34,6 @@ import {
   reopenClosedTab,
 } from "./OverhaulTopBar";
 import {
-  HOME_PAGE,
   SPLIT_MIME,
   beginSplitDrag,
   closeSplit,
@@ -723,26 +722,7 @@ export function DesktopTabStrip({
           pinIncoming(null);
         }}
       >
-        <button
-          type="button"
-          className={cn(
-            "ov-tab ov-tab--home",
-            current === null && "is-on",
-            splitKey === splitPageKey(HOME_PAGE) && "is-split",
-          )}
-          aria-current={current === null ? "page" : undefined}
-          onClick={goHome}
-          draggable
-          onDragStart={(event) => {
-            event.dataTransfer.effectAllowed = "copyMove";
-            event.dataTransfer.setData(SPLIT_MIME, "1");
-            beginSplitDrag(HOME_PAGE);
-          }}
-          onDragEnd={endSplitDrag}
-        >
-          <Home size={14} aria-hidden="true" className="ov-tab__icon" />
-          <span className="ov-tab__label">{localize("Home")}</span>
-        </button>
+        {/* No Home tab: the logo goes Home (owner, Dec 6), and it can be dragged into split view like a tab. */}
         {items.map((item) => {
           const hidden = clipped.has(item.itemKey);
           if (item.type === "tab") {

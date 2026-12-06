@@ -838,6 +838,9 @@ export function AppShell({
   const overhaulSchedules = useOverhaulStore((s) => s.activeSchedules);
   const overhaulPromptViewer = useOverhaulStore((s) => s.activePromptViewer);
   const overhaulActive = overhaulEnabled && !shellOverlayMode;
+  // Settings → Appearance → Layout "Library side": on a computer the one sidebar (Chats and Library) can dock left.
+  const sidebarSide = useUIStore((s) => s.sidebarSide);
+  const sidebarOnLeft = sidebarSide === "left" && overhaulActive;
   const overhaulMobile = overhaulEnabled && shellOverlayMode;
   const homeBrowserFullscreen = useUIStore((s) => s.homeBrowserFullscreen);
   // Split view (desktop only): a second page beside the main one, when both fit.
@@ -1451,7 +1454,11 @@ export function AppShell({
       setRightPanelDragWidth(scaledSidebarWidth);
 
       const onMove = (moveEvent: PointerEvent) => {
-        const nextWidth = clampWidth(window.innerWidth - moveEvent.clientX, sidebarDisplayMin, sidebarDisplayMax);
+        const nextWidth = clampWidth(
+          sidebarOnLeft ? moveEvent.clientX : window.innerWidth - moveEvent.clientX,
+          sidebarDisplayMin,
+          sidebarDisplayMax,
+        );
         rightPanelDragWidthRef.current = nextWidth;
         setRightPanelDragWidth(nextWidth);
       };
@@ -1486,6 +1493,7 @@ export function AppShell({
       sidebarDisplayMax,
       sidebarScale,
       shellOverlayMode,
+      sidebarOnLeft,
     ],
   );
 
@@ -1513,8 +1521,11 @@ export function AppShell({
       const step = event.shiftKey ? PANEL_RESIZE_LARGE_STEP : PANEL_RESIZE_STEP;
       let nextWidth: number;
 
-      if (event.key === "ArrowLeft") nextWidth = sharedSidebarWidth + step;
-      else if (event.key === "ArrowRight") nextWidth = sharedSidebarWidth - step;
+      // The arrow toward the page makes the sidebar wider.
+      const grow = sidebarOnLeft ? "ArrowRight" : "ArrowLeft";
+      const shrink = sidebarOnLeft ? "ArrowLeft" : "ArrowRight";
+      if (event.key === grow) nextWidth = sharedSidebarWidth + step;
+      else if (event.key === shrink) nextWidth = sharedSidebarWidth - step;
       else if (event.key === "Home") nextWidth = SHARED_SIDEBAR_WIDTH_MIN;
       else if (event.key === "End") nextWidth = SHARED_SIDEBAR_WIDTH_MAX;
       else return;
@@ -1524,7 +1535,7 @@ export function AppShell({
       setSidebarWidth(clampedWidth);
       setRightPanelWidth(clampedWidth);
     },
-    [setRightPanelWidth, setSidebarWidth, sharedSidebarWidth],
+    [setRightPanelWidth, setSidebarWidth, sharedSidebarWidth, sidebarOnLeft],
   );
 
   // UI overhaul: opening a chat, editor or library page leaves the Docs tab.
@@ -2597,6 +2608,7 @@ export function AppShell({
             style={
               {
                 width: rightPanelOpen ? liveRightPanelWidth : 0,
+                order: sidebarOnLeft ? -10 : undefined,
                 "--mari-right-panel-width": `${liveRightPanelWidth}px`,
               } as CSSProperties
             }
@@ -2607,8 +2619,15 @@ export function AppShell({
                 aria-hidden={!rightPanelOpen}
                 inert={!rightPanelOpen}
                 className={cn(
-                  "mari-right-panel mari-shell-panel-motion mari-shell-panel-edge mari-shell-panel-edge--left absolute inset-y-0 right-0 overflow-hidden bg-[var(--background)]/95",
-                  rightPanelOpen ? "mari-shell-panel-enter-right" : "mari-shell-panel-exit-right pointer-events-none",
+                  "mari-right-panel mari-shell-panel-motion mari-shell-panel-edge absolute inset-y-0 overflow-hidden bg-[var(--background)]/95",
+                  sidebarOnLeft ? "mari-shell-panel-edge--right left-0" : "mari-shell-panel-edge--left right-0",
+                  rightPanelOpen
+                    ? sidebarOnLeft
+                      ? "mari-shell-panel-enter-left"
+                      : "mari-shell-panel-enter-right"
+                    : sidebarOnLeft
+                      ? "mari-shell-panel-exit-left pointer-events-none"
+                      : "mari-shell-panel-exit-right pointer-events-none",
                 )}
                 style={{ width: liveRightPanelWidth }}
               >
@@ -2645,7 +2664,11 @@ export function AppShell({
             // "adjustable width of the Library"; it was a bare 4px strip with nothing to see).
             className="mari-sidebar-resize absolute inset-y-0 z-40 hidden cursor-col-resize focus-visible:outline-none md:block"
             // 11px strip centred on the sidebar's 1px edge line, so the grip sits on top of it (globals.css).
-            style={{ right: rightPanelOpen ? Math.max(0, liveRightPanelWidth - 6) : 0 }}
+            style={
+              sidebarOnLeft
+                ? { left: Math.max(0, liveRightPanelWidth - 6) }
+                : { right: rightPanelOpen ? Math.max(0, liveRightPanelWidth - 6) : 0 }
+            }
           />
         )}
       </div>

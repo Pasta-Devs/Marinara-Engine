@@ -57,7 +57,8 @@
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
-  border-radius: 0.75rem;
+  /* Round, like Search and the All Tabs buttons (owner, Dec 6: no rounded squares). */
+  border-radius: 999px;
   color: color-mix(in srgb, var(--foreground) 82%, transparent);
   background: none;
   border: 0;
@@ -119,9 +120,32 @@
   flex: none;
   color: var(--ov-muted);
 }
-.ovm-title__logo {
+/* The Home button is the logo (owner, Dec 6). It lights up under a pointer and while pressed. */
+.ovm-logo-btn__mark {
   width: 1.625rem;
   height: 1.625rem;
+  object-fit: contain;
+  transition:
+    transform 150ms ease,
+    filter 150ms ease;
+}
+.ovm-logo-btn:active > .ovm-logo-btn__mark {
+  transform: scale(1.1);
+  filter: brightness(1.15) drop-shadow(0 0 0.375rem color-mix(in srgb, var(--ov-accent) 70%, transparent));
+}
+@media (hover: hover) {
+  .ovm-logo-btn:hover > .ovm-logo-btn__mark {
+    transform: scale(1.1);
+    filter: brightness(1.15) drop-shadow(0 0 0.375rem color-mix(in srgb, var(--ov-accent) 70%, transparent));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ovm-logo-btn__mark {
+    transition: none;
+  }
+  .ovm-logo-btn:is(:hover, :active) > .ovm-logo-btn__mark {
+    transform: none;
+  }
 }
 .ovm-title__text {
   display: flex;

@@ -6,7 +6,7 @@ In the new layout, every chat, character, persona, lorebook, preset and app you 
 
 - **Computer and tablet held sideways:** the tabs sit in the top bar. Click one to go back to it.
 - **Phone and tablet held upright:** tap the number button at the top right. **All tabs** shows every tab as a card. Tap a card to open it, or tap **Done** to go back.
-- **Library sections** such as Characters, Presets or Settings don't get a tab by themselves, since they are one click away in the Library. While one is on screen, the top bar shows it as a preview tab with its name in italics, right after **Home**; it goes when you move to another tab. To keep it in the top bar, double-click that preview tab, or drag the section from the Library list onto the tabs on a computer and drop it where you want it. It then stays until you close it, like any other tab.
+- **Library sections** such as Characters, Presets or Settings don't get a tab by themselves, since they are one click away in the Library. While one is on screen, the top bar shows it as a preview tab with its name in italics, at the start of the tabs; it goes when you move to another tab. To keep it in the top bar, double-click that preview tab, or drag the section from the Library list onto the tabs on a computer and drop it where you want it. It then stays until you close it, like any other tab.
 - **The Chat settings button** shows only its name. Point at it to see the open chat's mode and model.
 - **When tabs don't fit** in the top bar, the tabs get narrower, down to their symbol and the first letters of the name. The rest wait in the **More tabs** button (the arrow with a number) at the end of the tabs. Opening one of those shows it in the last spot while you're on it, without changing the order of your tabs.
 - **Swipe the top bar** left or right on a phone to go to the next or previous tab.
@@ -38,7 +38,7 @@ On a phone or an upright tablet, close a tab with the **X** on its card in **All
 
 On a computer, you can show two pages side by side, such as a chat and the character you are editing.
 
-1. Drag a tab to the far left or right edge of the page. You can also drag Home, a Library section (Settings too), a chat from the Chats list, or the **Docs** button.
+1. Drag a tab to the far left or right edge of the page. You can also drag the logo (for Home), a Library section (Settings too), a chat from the Chats list, or the **Docs** button.
 2. Drop it. The page splits: what you dragged on that side, and the page you were on beside it.
 
 Or right-click a tab (press and hold on a touch screen) and choose **Open in split view**.

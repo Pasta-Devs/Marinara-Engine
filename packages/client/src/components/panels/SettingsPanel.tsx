@@ -3716,6 +3716,8 @@ function AppearanceSettings({
   const chatListShowTime = useUIStore((s) => s.chatListShowTime);
   const setChatListShowTime = useUIStore((s) => s.setChatListShowTime);
   const chatListShowMessages = useUIStore((s) => s.chatListShowMessages);
+  const sidebarSide = useUIStore((s) => s.sidebarSide);
+  const setSidebarSide = useUIStore((s) => s.setSidebarSide);
   const setChatListShowMessages = useUIStore((s) => s.setChatListShowMessages);
   const diceRollsAsText = useUIStore((s) => s.diceRollsAsText);
   const setDiceRollsAsText = useUIStore((s) => s.setDiceRollsAsText);
@@ -4732,6 +4734,32 @@ function AppearanceSettings({
                   </button>
                 </span>
               </div>
+              {/* The one sidebar (Chats and Library) docks right or left on a computer, its top bar button with it
+                  (owner, Dec 6). The new layout only: the classic one keeps its own sidebars. */}
+              {overhaulLook ? (
+                <div
+                  className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5"
+                  id={getSettingsControlAnchorId("desktop-sidebar-side")}
+                >
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span id="desktop-sidebar-side-label" className="text-xs font-medium">
+                      {localizeUi("settings.controls.sidebarSide.label")}
+                    </span>
+                    <span className="text-[0.625rem] text-[var(--muted-foreground)]">
+                      {localizeUi("settings.controls.sidebarSide.help")}
+                    </span>
+                  </span>
+                  <OvSeg
+                    value={sidebarSide}
+                    onChange={setSidebarSide}
+                    labelledBy="desktop-sidebar-side-label"
+                    options={[
+                      { value: "left", label: localizeUi("settings.controls.roleplayChatPosition.left") },
+                      { value: "right", label: localizeUi("settings.controls.roleplayChatPosition.right") },
+                    ]}
+                  />
+                </div>
+              ) : null}
               {/* What each chat list row shows at its end (owner, Dec 6): both on by default. */}
               <ToggleSetting
                 anchorId={getSettingsControlAnchorId("chat-list-show-time")}
