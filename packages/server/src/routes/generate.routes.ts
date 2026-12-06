@@ -158,7 +158,7 @@ import { cleanGeneratedReply } from "./generate/reply-text-cleanup.js";
 import { saveHiddenCommandAnchor } from "./generate/hidden-command-anchor.js";
 import { saveGeneratedReply } from "./generate/save-generated-reply.js";
 import { buildGenerationInfoExtra } from "./generate/saved-message-extra.js";
-import { runToolRounds } from "./generate/tool-rounds.js";
+import { errorMessageWithCause, runToolRounds } from "./generate/tool-rounds.js";
 // ──────────────────────────────────────────────
 // Routes: Generation (SSE Streaming with Tool Use + Agent Pipeline)
 // ──────────────────────────────────────────────
@@ -10362,7 +10362,16 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               if (generationSignal.aborted || isAbortLikeError(err)) {
                 return null;
               }
-              throw err;
+              // A provider that drops the connection partway ("terminated: other side closed") keeps the text
+              // that already streamed, like a reply cut at the token limit. Game turns still fail: half a GM
+              // turn in the story is worse than a retry.
+              if (chatMode === "game" || !fullResponse.trim()) throw err;
+              logger.warn(
+                { err, chatId: input.chatId },
+                "[generate] Reply stream dropped partway; keeping the partial reply",
+              );
+              sendSseEvent(reply, { type: "reply_interrupted", data: errorMessageWithCause(err) });
+              finishReason = "error";
             } finally {
               // Abort/disconnect/token-write failures leave this manual loop without forwarding a
               // return to the generator, so the admission wrapper's own finally never runs and the
@@ -16936,13 +16945,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       if (!generationSignal.aborted) {
         abortController.abort();
       }
-      const message =
-        err instanceof Error
-          ? (err as { cause?: unknown }).cause instanceof Error
-            ? `${err.message}: ${(err as { cause?: Error }).cause!.message}`
-            : err.message
-          : "Generation failed";
-      sendSseEvent(reply, { type: "error", data: message });
+      sendSseEvent(reply, { type: "error", data: errorMessageWithCause(err) || "Generation failed" });
     } finally {
       dispatchAutomaticTranslations(translationAfterFailure);
       if (restoredRoleplayInterruption && input.regenerateMessageId) {

@@ -119,6 +119,34 @@ const lookupCall = { id: "c1", type: "function" as const, function: { name: "loo
   assert.deepEqual(outcome, { aborted: true, fullResponse: "Start Partial" });
 }
 
+// (b2) A provider that drops the connection after some text keeps that text, outside game mode (#10312).
+{
+  const dropped = () => new TypeError("terminated", { cause: new Error("other side closed") });
+  const dropAfter =
+    (token: string): Step =>
+    async (_messages, options) => {
+      if (token) await options.onToken!(token);
+      throw dropped();
+    };
+  const { ctx, events } = setup([dropAfter("Half a reply")]);
+  const outcome = await runToolRounds(ctx, "Start ");
+  assert.equal(outcome.aborted, false);
+  assert.equal(outcome.fullResponse, "Start Half a reply");
+  if (!outcome.aborted) assert.equal(outcome.finishReason, "error");
+  assert.deepEqual(
+    events.filter((event) => event.type === "reply_interrupted"),
+    [{ type: "reply_interrupted", data: "terminated: other side closed" }],
+  );
+  // A half Game Master turn would end up in the story, and nothing streamed means nothing to keep: both still fail.
+  for (const [chatMode, token] of [
+    ["game", "Half a turn"],
+    ["conversation", ""],
+  ] as const) {
+    const { ctx: failing } = setup([dropAfter(token)], { chatMode });
+    await assert.rejects(runToolRounds(failing, ""), /terminated/, `${chatMode} with "${token}"`);
+  }
+}
+
 // (c) A roleplay [roll:] cuts the stream: the round's signal aborts and a roll_dice call is made from the text.
 {
   let roundSignal: AbortSignal | undefined;

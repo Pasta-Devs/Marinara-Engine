@@ -2815,6 +2815,16 @@ export function useGenerate() {
               break;
             }
 
+            case "reply_interrupted": {
+              // The provider dropped the stream partway; the server keeps and saves what arrived.
+              const reason = typeof event.data === "string" && event.data ? event.data : "";
+              toast.warning(
+                translate(reason ? "chat.reply.interruptedWithReason" : "chat.reply.interrupted", { reason }),
+                { id: "reply-interrupted", duration: 10000 },
+              );
+              break;
+            }
+
             case "generation_discarded": {
               const discarded = event.data as { characterId?: unknown } | null;
               const discardedCharacterId =

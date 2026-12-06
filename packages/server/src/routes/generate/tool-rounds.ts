@@ -70,6 +70,12 @@ export interface ToolRoundsContext {
   sendAgentResult: (result: AgentResult) => void;
 }
 
+/** An error's message plus its cause's: undici reports a dropped connection as "terminated" with "other side closed" in `cause`. */
+export function errorMessageWithCause(err: unknown): string {
+  if (!(err instanceof Error)) return "";
+  return err.cause instanceof Error ? `${err.message}: ${err.cause.message}` : err.message;
+}
+
 export type ToolRoundsOutcome =
   | { aborted: true; fullResponse: string }
   | {
@@ -181,6 +187,11 @@ export async function runToolRounds(ctx: ToolRoundsContext, fullResponse: string
         result = { content: text.slice(roundTextStart), toolCalls: [], finishReason: "stop" };
       } else if (generationSignal.aborted || (err && err.name === "AbortError")) {
         return aborted();
+      } else if (ctx.chatMode !== "game" && text.trim()) {
+        // The provider dropped the connection partway: keep what streamed and finish like a reply without calls.
+        logger.warn(err, "[generate] Reply stream dropped partway; keeping the partial reply");
+        sendSseEvent(ctx.output, { type: "reply_interrupted", data: errorMessageWithCause(err) });
+        result = { content: text.slice(roundTextStart), toolCalls: [], finishReason: "error" };
       } else throw err;
     }
 
