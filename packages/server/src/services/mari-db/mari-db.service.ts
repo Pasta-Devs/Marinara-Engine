@@ -1343,6 +1343,7 @@ export function normalizeAppDataActionName(action: string): string {
     "persona.wardrobe.update": "character.wardrobe.update",
     "persona.alternatives.get": "character.alternatives.get",
     "persona.alternatives.update": "character.alternatives.update",
+    "persona.movetofolder": "character.movetofolder",
     "character.unlinklorebook": "lorebook.unlinkcharacter",
     "theme.set": "theme.setactive",
     "theme.activate": "theme.setactive",
@@ -1370,9 +1371,30 @@ const CHARACTER_ACTIONS = [
   "wardrobe.update",
   "alternatives.get",
   "alternatives.update",
+  "rulesetSheet.get",
+  "rulesetSheet.update",
+  "mrpg.get",
+  "mrpg.update",
   "moveToFolder",
 ] as const;
-const PERSONA_ACTIONS = ["list", "active", "get", "search", "create", "update"] as const;
+const PERSONA_ACTIONS = [
+  "folder.list",
+  "list",
+  "active",
+  "get",
+  "search",
+  "create",
+  "update",
+  "wardrobe.get",
+  "wardrobe.update",
+  "alternatives.get",
+  "alternatives.update",
+  "rulesetSheet.get",
+  "rulesetSheet.update",
+  "mrpg.get",
+  "mrpg.update",
+  "moveToFolder",
+] as const;
 const LOREBOOK_ACTIONS = [
   "list",
   "get",
@@ -1685,6 +1707,23 @@ function actionDataWithTopLevel(source: Row, recordKeys: string[], scalarKeys: s
   return out;
 }
 
+/** A card's text fields: on `data`, and under `data.extensions`. */
+const CARD_TEXT_FIELDS = [
+  "name",
+  "summary",
+  "description",
+  "personality",
+  "scenario",
+  "first_mes",
+  "mes_example",
+  "creator",
+  "creator_notes",
+  "system_prompt",
+  "post_history_instructions",
+  "character_version",
+] as const;
+const CARD_TEXT_EXTENSIONS = ["backstory", "appearance", "publicFace", "aboutMe"] as const;
+
 export function normalizeCharacterActionData(input: Row): Row {
   const out: Row = { ...input };
   out.first_mes = out.first_mes ?? out.firstMes ?? out.firstMessage ?? out.greeting;
@@ -1715,14 +1754,10 @@ export function normalizeCharacterActionData(input: Row): Row {
   delete out.characterVersion;
   delete out.alternateGreetings;
   const extensions = isRecord(out.extensions) ? { ...(out.extensions as Row) } : {};
-  if (typeof out.backstory === "string") {
-    extensions.backstory = out.backstory;
-    delete out.backstory;
-  }
-  if (typeof out.appearance === "string") {
-    extensions.appearance = out.appearance;
-    delete out.appearance;
-  }
+  if (typeof out.backstory === "string") extensions.backstory = out.backstory;
+  delete out.backstory;
+  if (typeof out.appearance === "string") extensions.appearance = out.appearance;
+  delete out.appearance;
   const publicFace = out.publicFace ?? out.public_face;
   if (typeof publicFace === "string") extensions.publicFace = publicFace;
   delete out.publicFace;
@@ -1739,7 +1774,18 @@ export function normalizeCharacterActionData(input: Row): Row {
     if (extensions.wardrobe === undefined) extensions.wardrobe = wardrobe;
     delete out.wardrobe;
   }
+  // A non-string text value (`null`, a number) is no update, as on a persona: stored, it verified and no screen
+  // rendered it. `""` is the clear.
+  for (const [record, keys] of [
+    [out, CARD_TEXT_FIELDS],
+    [extensions, CARD_TEXT_EXTENSIONS],
+  ] as const) {
+    for (const key of keys) {
+      if (Object.hasOwn(record, key) && typeof record[key] !== "string") delete record[key];
+    }
+  }
   if (Object.keys(extensions).length > 0) out.extensions = extensions;
+  else delete out.extensions;
   // A string here was saved as is, and every character screen crashed on tags.map.
   if (out.tags !== undefined) out.tags = firstStringList(out, ["tags"]) ?? [];
   return out;
@@ -4045,29 +4091,36 @@ export class MariDbService {
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
+  /**
+   * `character.folder.list` and `persona.folder.list`. Both libraries keep their folders in `character_groups`
+   * (#10015), each its own: a persona folder lists its members as `personaIds`, as the persona API does.
+   */
+  private async listCardFolders(persona: boolean, command: string): Promise<MariDbCommandResult> {
+    const rows = (await this.rawRows("character_groups"))
+      .filter((group) => (group.library === "persona") === persona)
+      .map((row) => parseRow("character_groups", row))
+      .sort((a, b) => String(a.name ?? "").localeCompare(String(b.name ?? "")));
+    return {
+      ok: true,
+      mode: "read",
+      command,
+      output: rows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        description: row.description,
+        [persona ? "personaIds" : "characterIds"]: row.characterIds,
+      })),
+    };
+  }
+
   private async executeCharacterAction(
     sub: string,
     args: Row,
     context: { command: string; sessionId: string; cwd?: string },
   ): Promise<MariDbCommandResult> {
     switch (sub) {
-      case "folder.list": {
-        const rows = (await this.rawRows("character_groups"))
-          .filter((group) => group.library !== "persona")
-          .map((row) => parseRow("character_groups", row))
-          .sort((a, b) => String(a.name ?? "").localeCompare(String(b.name ?? "")));
-        return {
-          ok: true,
-          mode: "read",
-          command: context.command,
-          output: rows.map((row) => ({
-            id: row.id,
-            name: row.name,
-            description: row.description,
-            characterIds: row.characterIds,
-          })),
-        };
-      }
+      case "folder.list":
+        return this.listCardFolders(false, context.command);
       case "list": {
         const search = firstString(args, ["search", "query"])?.toLowerCase();
         const rows = (await this.characterCardRows()).sort((a, b) =>
@@ -4180,13 +4233,16 @@ export class MariDbService {
         );
         // A tolerated echo is ignored, not stored: the link table owns it, and its labels were true only at read time.
         delete patchData.lorebooks;
-        const comment =
-          firstString(patchData, ["comment"]) ?? (typeof existing.comment === "string" ? existing.comment : "");
+        // As on a persona, "" clears the comment, and an unchanged one is still a field: it reaches the write and
+        // comes back as "No changes".
+        const commentSent = typeof patchData.comment === "string";
+        const comment = commentSent
+          ? (patchData.comment as string).trim()
+          : typeof existing.comment === "string"
+            ? existing.comment
+            : "";
         delete patchData.comment;
-        if (
-          Object.keys(patchData).length === 0 &&
-          comment === (typeof existing.comment === "string" ? existing.comment : "")
-        ) {
+        if (Object.keys(patchData).length === 0 && !commentSent) {
           throw new Error(
             'character.update needs a patch field such as name, summary, description, personality, scenario, firstMes, creatorNotes, backstory, appearance, aboutMe, publicFace, tags, or comment (no known field arrived). Send them top-level or inside "patch" or "data"; unknown keys are dropped.',
           );
@@ -4336,23 +4392,24 @@ export class MariDbService {
       }
       case "movetofolder": {
         return this.withCharacterFolderMutationLock(async () => {
-          const characterId = requiredString(args, ["characterId", "id"], "character id");
+          const characterId = requiredString(args, ["characterId", "personaId", "id"], "character id");
           const character = await this.getRawById(getMeta("characters"), characterId);
-          // A persona card shares the table, but never joins a character folder.
-          if (!character || character.library === "persona") {
-            throw missingRecord("character", characterId, "character.search (or character.list)");
-          }
+          if (!character) throw missingRecord("character", characterId, "character.search (or character.list)");
+          // A card moves among its own library's folders: both share the table since storage format 12 (#10015).
+          const persona = character.library === "persona";
+          const kind = persona ? "persona" : "character";
 
           const requestedFolderId = firstString(args, ["folderId"]);
           const requestedFolderName = firstString(args, ["folderName", "folder"]);
           if (!requestedFolderId && !requestedFolderName) {
             throw new Error(
-              'character.moveToFolder needs a top-level "folderId" or "folderName" (neither was sent) — not inside "data". List folders with character.folder.list.',
+              `${kind}.moveToFolder needs a top-level "folderId" or "folderName" (neither was sent) — not inside "data". List folders with ${kind}.folder.list.`,
             );
           }
 
-          // Character folders only: persona groups share the table since storage format 12 (#10015).
-          const groups = (await this.rawRows("character_groups")).filter((group) => group.library !== "persona");
+          const groups = (await this.rawRows("character_groups")).filter(
+            (group) => (group.library === "persona") === persona,
+          );
           const matches = requestedFolderId
             ? groups.filter((group) => group.id === requestedFolderId)
             : groups.filter(
@@ -4361,14 +4418,14 @@ export class MariDbService {
                   group.name.trim().toLowerCase() === requestedFolderName!.trim().toLowerCase(),
               );
           if (matches.length === 0) {
-            if (requestedFolderId) throw missingRecord("character folder", requestedFolderId, "character.folder.list");
+            if (requestedFolderId) throw missingRecord(`${kind} folder`, requestedFolderId, `${kind}.folder.list`);
             throw new Error(
-              `No character folder is named "${requestedFolderName}". List folders with character.folder.list; folders are created in the UI only, so ask the user to make it.`,
+              `No ${kind} folder is named "${requestedFolderName}". List folders with ${kind}.folder.list; folders are created in the UI only, so ask the user to make it.`,
             );
           }
           if (matches.length > 1) {
             throw new Error(
-              `More than one character folder is named "${requestedFolderName}"; send the folderId from character.folder.list instead.`,
+              `More than one ${kind} folder is named "${requestedFolderName}"; send the folderId from ${kind}.folder.list instead.`,
             );
           }
 
@@ -4412,6 +4469,8 @@ export class MariDbService {
     // A persona reads and writes as the same card as a character (#10015 D1): `data` is the card,
     // persona-only values sit under `data.extensions`, record columns stay on the row.
     switch (sub) {
+      case "folder.list":
+        return this.listCardFolders(true, context.command);
       case "list": {
         const rows = (await this.personaCardRows()).sort((a, b) =>
           String(b.updatedAt ?? "").localeCompare(String(a.updatedAt ?? "")),
@@ -4494,7 +4553,7 @@ export class MariDbService {
           actionDataWithTopLevel(args, ["patch", "data", "persona"], PERSONA_TOP_LEVEL_KEYS),
         );
         const existingComment = typeof stored.comment === "string" ? stored.comment : "";
-        // A persona's comment has always cleared with ""; a character's does not (see characters.md).
+        // "" clears the comment, as on a character.
         const commentSent = typeof patchData.comment === "string";
         const comment = commentSent ? (patchData.comment as string).trim() : existingComment;
         delete patchData.comment;
@@ -10532,9 +10591,12 @@ export class MariDbService {
     const characterId = String(request.characterId ?? "");
     const targetFolderId = String(request.folderId ?? "");
     const meta = getMeta("character_groups");
-    const groups = (await this.rawRows(meta.name)).filter((group) => group.library !== "persona");
+    // The card's own library's folders only, read from the card so a replayed move stays in it.
+    const persona = (await this.getRawById(getMeta("characters"), characterId))?.library === "persona";
+    const kind = persona ? "persona" : "character";
+    const groups = (await this.rawRows(meta.name)).filter((group) => (group.library === "persona") === persona);
     if (!groups.some((group) => group.id === targetFolderId)) {
-      throw missingRecord("character folder", targetFolderId, "character.folder.list");
+      throw missingRecord(`${kind} folder`, targetFolderId, `${kind}.folder.list`);
     }
 
     return groups

@@ -600,6 +600,8 @@ export const PROFESSOR_MARI_APP_DATA_ACTIONS = [
   "persona.rulesetSheet.update",
   "persona.mrpg.get",
   "persona.mrpg.update",
+  "persona.folder.list",
+  "persona.moveToFolder",
   "lorebook.list",
   "lorebook.get",
   "lorebook.entries",
@@ -1095,7 +1097,7 @@ Workspace defaults:
 - A bare create (a role, a mood, a topic, with no name and no detail) is still a request to build: ask at most two quick questions, then create with your best defaults; never interrogate.
 
 Command families:
-- \`app_data\`: no-shell structured actions for chats, characters, character folders, personas, lorebooks, themes, Personal Extension drafts, agents, presets, and Home widgets. Prefer it for those objects.
+- \`app_data\`: no-shell structured actions for chats, characters, personas and their folders, lorebooks, themes, Personal Extension drafts, agents, presets, and Home widgets. Prefer it for those objects.
 - \`package_service\`: actions that installed Agent packages offer you. Call it with no arguments to see which packages offer which actions and inputs; never guess an action name. Running one (\`package\`, \`action\`, \`input\`) acts inside that package and may spend its AI budget, so run it only for a change the user asked for. The package validates the input; on an error, fix the input or tell the user.
 - \`mari db\`: generic live app data and storage-backed rows, including customization tables such as \`agent_configs\` and \`custom_tools\` when no narrower helper exists.
 - \`mari themes\`: synced custom themes and active theme state.
