@@ -2,7 +2,12 @@
 // TTS Service — Server-proxied audio playback
 // ──────────────────────────────────────────────
 import { TTS_DIALOGUE_PAUSE_MAX_SECONDS } from "@marinara-engine/shared";
-import { deleteCachedTTSAudioKeys, getOrCreateCachedTTSAudioBlob } from "./tts-audio-cache";
+import {
+  deleteCachedTTSAudioKeys,
+  getCachedTTSAudioBlob,
+  getOrCreateCachedTTSAudioBlob,
+  ttsRequestCacheKey,
+} from "./tts-audio-cache";
 import { SILENT_AUDIO_DATA_URI } from "./silent-audio";
 import { translate } from "../localization/i18n";
 
@@ -490,6 +495,16 @@ class TTSService {
   async prepareAudio(text: string, options: TTSSpeakOptions = {}): Promise<void> {
     if (!text.trim() || !options.cacheKey) return;
     await this.getAudioBlob(text, options);
+  }
+
+  /** Check whether a clip for this request is currently stored in the audio cache. */
+  async hasCachedAudio(
+    request: Pick<TTSSpeakRequest, "cacheKey" | "voice" | "speaker" | "tone" | "narrator">,
+    audioConnectionId?: string,
+  ): Promise<boolean> {
+    if (!request.cacheKey) return false;
+    const key = ttsRequestCacheKey(request.cacheKey, speechCacheIdentity({ ...request, audioConnectionId }));
+    return (await getCachedTTSAudioBlob(key)) !== null;
   }
 
   /**
