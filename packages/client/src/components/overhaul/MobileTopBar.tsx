@@ -457,7 +457,7 @@ export function OverhaulMobileTopBar() {
           data-tour="tab-strip"
         >
           <span className="ovm-tabs-icon" aria-hidden="true">
-            {tabCount + 1}
+            <span className="ovm-tabs-icon__count">{tabCount + 1}</span>
           </span>
         </button>
         <MobileLibraryButton />

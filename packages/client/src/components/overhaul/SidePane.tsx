@@ -154,7 +154,7 @@ function MobileLibraryList() {
           onClick={pick(() => useOverhaulStore.getState().setAllTabsOpen(true))}
         >
           <span className="ovm-tabs-icon" aria-hidden="true">
-            {tabCount + 1}
+            <span className="ovm-tabs-icon__count">{tabCount + 1}</span>
           </span>
           <span>{localize("All tabs")}</span>
         </button>

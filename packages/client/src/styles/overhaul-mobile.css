@@ -335,6 +335,13 @@
   font-variant-numeric: lining-nums tabular-nums;
   line-height: 1;
 }
+/* Centre the digits' own height in the box, not the font's line box: with a theme font whose ascent and descent
+   differ (MARI to the Moon's Moon Sans) the count sat high (owner, Dec 6). On its own element, since text-box does
+   not reach the grid's anonymous text box. Browsers without text-box keep line-height 1. */
+.ovm-tabs-icon__count {
+  display: block;
+  text-box: trim-both cap alphabetic;
+}
 
 /* In the Stack footer the tab-count box is the same 22px as the Settings and Docs icons beside it, so
    the three labels share one baseline (audit P10). */
