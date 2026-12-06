@@ -139,6 +139,8 @@ for (const spec of [
   {
     kind: "Persona",
     path: "/api/characters/personas",
+    // Persona saves go through the card route (#10323), like character saves.
+    savePath: "/api/characters",
     sections: 10,
     first: "Basics",
     firstId: "metadata",
@@ -204,7 +206,8 @@ for (const spec of [
       await expect(last).toBeHidden();
       await expect.poll(activeLabel).toBe(spec.first);
       await title.fill(`${name} edited`);
-      await page.route(`**${spec.path}/${entity.id}`, (route) =>
+      const saveRoute = `**${("savePath" in spec && spec.savePath) || spec.path}/${entity.id}`;
+      await page.route(saveRoute, (route) =>
         route.request().method() === "PATCH" || route.request().method() === "PUT"
           ? route.fulfill({ status: 500, json: { error: "Synthetic autosave failure" } })
           : route.continue(),
@@ -215,7 +218,7 @@ for (const spec of [
       });
       await expect(page.getByText(/Synthetic autosave failure|Could not save|Failed to save/i).first()).toBeVisible();
       await expect(title).toHaveValue(`${name} edited`);
-      await page.unroute(`**${spec.path}/${entity.id}`);
+      await page.unroute(saveRoute);
       await page.screenshot({ path: testInfo.outputPath(`${spec.kind.toLowerCase()}-continuous.png`) });
       await page.evaluate(async () => {
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
