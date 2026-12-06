@@ -104,6 +104,8 @@ export async function collectCapabilityLorebookContributions(
   handledPackageIds: string[];
   failedLorebookIds: string[];
   unhandledLorebookIds: string[];
+  /** Every book a provider answered for, however it ended: placed by the provider or handed back to the native scan. */
+  coveredLorebookIds: string[];
 }> {
   const contributions: Array<CapabilityLorebookContributionEntry & { packageId: string }> = [];
   const failedPackageIds: string[] = [];
@@ -111,6 +113,7 @@ export async function collectCapabilityLorebookContributions(
   const handledLorebookIds = new Set<string>();
   const failedLorebookIds = new Set<string>();
   const unhandledLorebookIds = new Set<string>();
+  const coveredLorebookIds = new Set<string>();
   const chatMeta = request.chatMeta ?? {};
   // The scan's caller always passes the chat's mode (game-lorebook-scope.ts), so nothing is read from chat metadata.
   const chatMode = request.mode ?? "";
@@ -121,9 +124,18 @@ export async function collectCapabilityLorebookContributions(
         chatMeta,
       })
     : { byPackage: [] };
+  // The providers this turn's claims were resolved against, as collectCapabilityPromptContext snapshots contributors.
+  const providerSnapshot = new Map(providersByPackage);
   for (const { packageId, lorebookIds } of claims.byPackage) {
-    const provider = providersByPackage.get(packageId);
+    const provider = providerSnapshot.get(packageId);
     if (!provider) continue;
+    for (const id of lorebookIds) coveredLorebookIds.add(id);
+    // Released or replaced while an earlier provider ran: its books were already excluded from the native scan,
+    // so they come back to it rather than going missing this turn.
+    if (providersByPackage.get(packageId) !== provider) {
+      for (const id of lorebookIds) unhandledLorebookIds.add(id);
+      continue;
+    }
     try {
       const result = await withDeadline(
         provider.handler(request, {
@@ -175,6 +187,7 @@ export async function collectCapabilityLorebookContributions(
     handledPackageIds,
     failedLorebookIds: [...failedLorebookIds].filter((id) => !handledLorebookIds.has(id)),
     unhandledLorebookIds: [...unhandledLorebookIds].filter((id) => !handledLorebookIds.has(id)),
+    coveredLorebookIds: [...coveredLorebookIds],
   };
 }
 

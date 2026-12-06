@@ -1921,8 +1921,8 @@ count against the Engine's lorebook token budget: the package chose them and bud
 
 Providers share prompt-context's default 2 s deadline. The registration's `timeoutMs` can extend it to 5 s; a caller's
 explicit timeout takes precedence, with the same limits.
-A throw, timeout or malformed non-array `entries` restores only that package's claimed books to the native scan
-before it runs. User and host exclusions remain in force. A successful `{ entries: [] }` handles the claimed books
+A throw, timeout, malformed non-array `entries`, or a provider released or replaced before its turn restores only
+that package's claimed books to the native scan before it runs. User and host exclusions remain in force. A successful `{ entries: [] }` handles the claimed books
 without a fallback scan. `handledLorebookIds` defaults to all of the package's claims; an explicit subset leaves the
 other claimed books to native scanning. API 1.849 prompt-context contributors keep their existing claimed-book rescan.
 
@@ -1961,7 +1961,8 @@ prompt-context contributor, so they aren't injected twice.
   times out or isn't registered when the turn runs, the Engine re-scans that package's claimed books the way it would
   have without the claim (keywords, constants, current-location entries; no embeddings or decision statements),
   within what the turn's scan left of the lorebook token budget, and puts the result where the package's text would
-  have gone, so no lore is lost. A book another claimant delivered that turn is not re-scanned. The restored entries
+  have gone, so no lore is lost. A book another claimant delivered that turn is not re-scanned, nor is one a 1.850
+  lorebook provider covered in the scan (placed it, or handed it back to the native scan). The restored entries
   count as the turn's own: an Individual group turn still drops those limited to another character, and their images
   go in. One exception: an Individual group conversation that scans lorebooks per responder gets no re-scan that
   turn. Still return your local result when an optional model call fails: the fallback is a safety net, not the

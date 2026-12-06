@@ -4271,10 +4271,17 @@ export async function chatsRoutes(app: FastifyInstance) {
           // Peek drops trailing replies, so providers preview a regenerate of the first one dropped.
           const firstDroppedReplyId: unknown = filteredMessages[mappedMessages.length]?.id;
           const peekRegenerateMessageId = typeof firstDroppedReplyId === "string" ? firstDroppedReplyId : null;
+          // A regenerate reads the reply it replaces as having no swipe and the location before it, as generation does.
+          const peekLoreSwipeOverride = peekRegenerateMessageId
+            ? new Map<string, number>([[peekRegenerateMessageId, -1]])
+            : undefined;
+          const peekLocationProjection = peekRegenerateMessageId
+            ? await resolveOwnerSpatialProjection(req.params.id, { beforeMessageId: peekRegenerateMessageId }, chatMeta)
+            : ownerSpatialProjection;
           const lorebookScopeExclusions = resolveLorebookScopeExclusions(chatMode, chatMeta, {
             chatId: req.params.id,
             regenerateMessageId: peekRegenerateMessageId,
-            currentLocation: capabilityPromptLocation(ownerSpatialProjection, chatMode),
+            currentLocation: capabilityPromptLocation(peekLocationProjection, chatMode),
           });
           const activeLorebookIds = Array.isArray(chatMeta.activeLorebookIds)
             ? (chatMeta.activeLorebookIds as string[])
@@ -4412,7 +4419,7 @@ export async function chatsRoutes(app: FastifyInstance) {
                 personaId,
                 wrapFormat,
                 regenerateMessageId: peekRegenerateMessageId,
-                currentLocation: capabilityPromptLocation(ownerSpatialProjection, chatMode),
+                currentLocation: capabilityPromptLocation(peekLocationProjection, chatMode),
                 preview: true,
               },
               app.db,
@@ -4493,6 +4500,7 @@ export async function chatsRoutes(app: FastifyInstance) {
                 excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
                 capabilityProvider: lorebookScopeExclusions.capabilityProvider,
                 wrapFormat: normalizePromptWrapFormat((preset as Record<string, unknown> | null)?.wrapFormat),
+                swipeOverride: peekLoreSwipeOverride,
                 tokenBudget: lorebookTokenBudget,
                 entryStateOverrides,
                 entryTimingStates,
@@ -4538,6 +4546,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
               capabilityProvider: lorebookScopeExclusions.capabilityProvider,
               wrapFormat: normalizePromptWrapFormat((preset as Record<string, unknown> | null)?.wrapFormat),
+              swipeOverride: peekLoreSwipeOverride,
               tokenBudget: lorebookTokenBudget,
               entryStateOverrides,
               entryTimingStates,
@@ -4636,6 +4645,7 @@ export async function chatsRoutes(app: FastifyInstance) {
             excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
             excludedLorebookSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
             capabilityLorebookContext: lorebookScopeExclusions.capabilityProvider,
+            swipeOverride: peekLoreSwipeOverride,
             entryStateOverrides:
               (chatMeta.entryStateOverrides ?? chatMeta.lorebookEntryStateOverrides) &&
               typeof (chatMeta.entryStateOverrides ?? chatMeta.lorebookEntryStateOverrides) === "object"

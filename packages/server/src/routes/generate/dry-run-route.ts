@@ -1907,14 +1907,6 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           const firstUserIdx = finalMessages.findIndex((m) => m.role === "user" || m.role === "assistant");
           const insertAt = firstUserIdx >= 0 ? firstUserIdx : finalMessages.length;
           finalMessages.splice(insertAt, 0, ...insertChunks);
-          // Depth entries only make sense if there are chat messages already present.
-          if (
-            lorebookPayload.depthEntries.length > 0 &&
-            finalMessages.some((m) => m.role === "user" || m.role === "assistant")
-          ) {
-            finalMessages = injectAtDepth(finalMessages as any, lorebookPayload.depthEntries) as any;
-            noteDepthEntries(lorebookPayload.depthEntries);
-          }
           continue;
         }
         if (key === "trackers") {
@@ -1924,6 +1916,15 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           finalMessages.push({ role: "user", content: trackersBlock, contextKind: "injection" });
           continue;
         }
+      }
+      // Depth entries go in once history is assembled, whatever the order and whether or not the lore block is empty
+      // (a provider can return depth entries alone). They only make sense if chat messages are present.
+      if (
+        lorebookPayload.depthEntries.length > 0 &&
+        finalMessages.some((m) => m.role === "user" || m.role === "assistant")
+      ) {
+        finalMessages = injectAtDepth(finalMessages as any, lorebookPayload.depthEntries) as any;
+        noteDepthEntries(lorebookPayload.depthEntries);
       }
     } else if (effectivePresetId && effectivePreset && chatMode !== "conversation" && chatMode !== "game") {
       assemblerInjectedAdvancedPrompts = true;
@@ -2012,7 +2013,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         forcedLorebookEntryIds: ownerSpatialLorebookEntryIds,
         excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
         excludedLorebookSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
-        capabilityLorebookContext: lorebookScopeExclusions.capabilityProvider,
+        // Provider lore follows the same opt-in as the native lorebooks.
+        capabilityLorebookContext: resolvedInjectLorebook ? lorebookScopeExclusions.capabilityProvider : undefined,
         swipeOverride: loreSwipeOverride,
         chatEmbedding: null,
         entryStateOverrides:

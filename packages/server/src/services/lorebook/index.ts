@@ -86,6 +86,11 @@ export interface LorebookScanResult {
     referenceContent?: string;
   }>;
   budgetSkippedEntries: LorebookBudgetSkippedEntry[];
+  /**
+   * The claimed books a lorebook provider answered for in this scan: placed by it, or handed back to the native scan
+   * because it failed or left them unhandled. A claimed-lorebook fallback never scans these again.
+   */
+  providerCoveredLorebookIds?: string[];
   /** Updated per-chat entry state overrides (ephemeral countdown). Caller should persist to chat metadata. */
   updatedEntryStateOverrides?: Record<string, { ephemeral?: number | null; enabled?: boolean }>;
   /** Updated per-chat timing states for sticky/cooldown/delay. Caller should persist to chat metadata. */
@@ -1438,7 +1443,10 @@ async function scanLorebooks(
           previewOnly: options?.previewOnly,
           generationTriggers: options?.generationTriggers,
         })
-      : { contributions: [], failedLorebookIds: [], unhandledLorebookIds: [] };
+      : { contributions: [], failedLorebookIds: [], unhandledLorebookIds: [], coveredLorebookIds: [] };
+  const providerCovered = provided.coveredLorebookIds.length
+    ? { providerCoveredLorebookIds: provided.coveredLorebookIds }
+    : {};
   const failedLorebookIds = new Set([...provided.failedLorebookIds, ...provided.unhandledLorebookIds]);
   const effectiveExcludedLorebookIds = options?.excludedLorebookIds?.filter(
     (id) => !failedLorebookIds.has(id) || effectiveUserExcludedLorebookIds.includes(id),
@@ -1469,12 +1477,16 @@ async function scanLorebooks(
   const providerEntryIds = uniqueStrings(
     provided.contributions.flatMap((entry) => (entry.entryId ? [entry.entryId] : [])),
   );
-  const eligibleProviderEntries = providerEntryIds.length
-    ? await storage.listEligibleEntriesByIds(providerEntryIds, {
+  // The lookup caps one call at MAX_LOREBOOK_ENTRIES ids, so a package naming more is read in batches, not cut off.
+  const eligibleProviderEntries: LorebookEntry[] = [];
+  for (let start = 0; start < providerEntryIds.length; start += LIMITS.MAX_LOREBOOK_ENTRIES) {
+    eligibleProviderEntries.push(
+      ...(await storage.listEligibleEntriesByIds(providerEntryIds.slice(start, start + LIMITS.MAX_LOREBOOK_ENTRIES), {
         excludedLorebookIds: effectiveUserExcludedLorebookIds,
         excludedSourceAgentIds: options?.excludedSourceAgentIds,
-      })
-    : [];
+      })),
+    );
+  }
   const providerEntriesById = new Map(eligibleProviderEntries.map((entry) => [entry.id, entry]));
   const providerActivatedById = new Map<string, ActivatedEntry>();
   /** Stored entries a package named without sending text: they read as the active swipe's version below. */
@@ -1708,6 +1720,7 @@ async function scanLorebooks(
       activatedEntryIds: [],
       activatedEntries: [],
       budgetSkippedEntries: [],
+      ...providerCovered,
       ...(!previewOnly && hasSerializedTimingStates(options?.entryTimingStates)
         ? { updatedEntryTimingStates: hiddenEntryTiming }
         : {}),
@@ -1977,6 +1990,8 @@ async function scanLorebooks(
   const finalActivated = budgetResult.selected;
 
   const resolvedProviderActivated = providerActivated.flatMap((activated) => {
+    // processActivatedEntries drops an outlet entry with no name, so it must not spend a use or run its macros first.
+    if (activated.entry.position === positions.outlet && !activated.entry.outletName?.trim()) return [];
     const resolved = resolveFinalLorebookContent(activated, resolveContent);
     if (!resolved.content.trim() && !activated.entry.images?.length) {
       resolved.rollback?.();
@@ -2049,6 +2064,7 @@ async function scanLorebooks(
   return {
     ...result,
     ...(options?.wrapFormat ? { wrapFormat: options.wrapFormat } : {}),
+    ...providerCovered,
     activatedEntryIds: combinedActivated.map((a) => a.entry.id),
     activatedEntries: combinedActivated.map((a) => {
       const semanticScore = readSemanticScore(a.matchedKeys);

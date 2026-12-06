@@ -218,6 +218,7 @@ try {
     const inner = claimedLorebookFallback(scan, exclusions)!;
     return {
       claims: inner.claims,
+      covered: inner.covered,
       rescan: (ids: string[]) => {
         rescannedIds.push(ids);
         return inner.rescan(ids);
@@ -388,10 +389,13 @@ try {
   const castTurn = withRestoredLorebookEntries(castScan, cast.result.restoredLorebookScans)!;
   assert.ok(castTurn.activatedEntryIds.includes(secret.id));
   assert.ok((await scopeLorebookScanResultToCharacter(db, castTurn, "char-a")).activatedEntryIds.includes(secret.id));
-  const forB = await scopeLorebookScanResultToCharacter(db, castTurn, "char-b");
-  assert.ok(!forB.activatedEntryIds.includes(secret.id));
-  const bText = scopeLorebookPromptMessagesForCharacter([{ role: "system", content: cast.text }], castTurn, forB)[0]!
-    .content;
+  const castForB = await scopeLorebookScanResultToCharacter(db, castTurn, "char-b");
+  assert.ok(!castForB.activatedEntryIds.includes(secret.id));
+  const bText = scopeLorebookPromptMessagesForCharacter(
+    [{ role: "system", content: cast.text }],
+    castTurn,
+    castForB,
+  )[0]!.content;
   assert.doesNotMatch(bText, /Seelie Secret lore/, "B's turn drops the A-only entry");
   assert.match(bText, /Unseelie Court lore./, "and keeps the rest of the restored lore");
 
@@ -531,6 +535,7 @@ try {
   assert.equal(authoritativeScope.capabilityProvider?.mode, "roleplay");
   const authoritative = await run("xml", [], authoritativeScope);
   assert.match(authoritative.worldInfoBefore, /first Mari/, "DB mode wins over stale metadata when collecting claims");
+  const requestsBeforeDirectCall = seenProviderRequests.length;
   await collectCapabilityLorebookContributions({
     chatId,
     mode: "roleplay",
@@ -540,6 +545,7 @@ try {
     excludedLorebookIds: [],
     scanMessages: [],
   });
+  assert.equal(seenProviderRequests.length, requestsBeforeDirectCall + 1, "the direct call reached the provider");
   assert.equal(
     seenProviderRequests.at(-1)?.mode,
     "roleplay",
@@ -557,6 +563,8 @@ try {
     await lorebooks.listEligibleEntriesByIds([rain.id]),
     { characterId: "reader" },
   );
+  assert.deepEqual(placed.providerCoveredLorebookIds, [managed.id]);
+  assert.deepEqual(scoped.providerCoveredLorebookIds, [managed.id], "and so does a responder's scoped copy");
   assert.equal(scoped.worldInfoAfter, placed.worldInfoAfter, "responder filtering retains provider placement");
   assert.deepEqual(scoped.depthEntries, placed.depthEntries, "responder filtering retains inline entries and groups");
 
@@ -609,6 +617,11 @@ try {
   );
   const requestCount = seenProviderRequests.length;
   const assembled = await assemblePrompt(input);
+  assert.deepEqual(
+    assembled.lorebookScanResult?.providerCoveredLorebookIds,
+    [managed.id],
+    "the assembled turn's scan keeps what its provider covered",
+  );
   assert.equal(seenProviderRequests.length, requestCount + 1, "outlets and lorebook markers share one provider scan");
   assert.deepEqual(seenProviderRequests.at(-1)?.presetOutletNames, ["Cast"]);
   assert.equal(seenProviderRequests.at(-1)?.previewOnly, true);
@@ -670,6 +683,7 @@ try {
       grouped.depthEntries.map(({ content }) => content).join("\n"),
     ]) {
       assert.doesNotMatch(text, /<empty>|## empty/);
+      for (const part of ["A Mari", "B", "separator", "C"]) assert.ok(text.indexOf(part) >= 0, `${part} is placed`);
       assert.ok(text.indexOf("A Mari") < text.indexOf("B") && text.indexOf("B") < text.indexOf("separator"));
       assert.ok(text.indexOf("separator") < text.indexOf("C"));
       if (wrapFormat === "xml") {
@@ -683,6 +697,16 @@ try {
       if (wrapFormat === "none") assert.doesNotMatch(text, /locations|<|##/);
     }
   }
+  // "none" has no wrapper to share, so adjacent tagged depth entries stay separate messages; the others group them.
+  entries = [
+    inline("tagged-one", { position: "depth", depth: 0, role: "assistant", groupTag: "memories", order: 1 }),
+    inline("tagged-two", { position: "depth", depth: 0, role: "assistant", groupTag: "memories", order: 2 }),
+  ];
+  assert.deepEqual(
+    (await run("none")).depthEntries.map(({ content }) => content),
+    ["tagged-one", "tagged-two"],
+  );
+  assert.equal((await run("xml")).depthEntries.length, 1, "a wrapper still groups them");
   entries = [inline("safe wrapper", { groupTag: "<2 Places!>" })];
   assert.match((await run()).worldInfoBefore, /<group_2_places>/, "group tags produce a valid XML name");
 
@@ -845,6 +869,55 @@ try {
   assert.equal((await lorebooks.getEntry(court.id))?.ephemeral, 3, "global default stays untouched");
   const nullEphemeral = await run("xml", [], { entryStateOverrides: { [court.id]: { ephemeral: null } } });
   assert.equal(nullEphemeral.updatedEntryStateOverrides?.[court.id]?.ephemeral, null, "null disables countdown");
+
+  // An outlet with no name has no target: its entry is dropped before it spends a use or runs its macros.
+  const outletProbe = (await lorebooks.createEntry({
+    lorebookId: managed.id,
+    name: "Outlet probe",
+    content: "probe text",
+  })) as unknown as { id: string };
+  let probeCommits = 0;
+  const probeRun = () =>
+    run("xml", [], {
+      onlyLorebookIds: [managed.id],
+      entryStateOverrides: { [outletProbe.id]: { ephemeral: 1 } },
+      resolveContent: (content) => ({
+        content,
+        commit: () => {
+          probeCommits++;
+        },
+      }),
+    });
+  entries = [{ lorebookId: managed.id, entryId: outletProbe.id, position: "outlet", outletName: " " }];
+  const unnamedOutlet = await probeRun();
+  assert.equal(unnamedOutlet.activatedEntryIds.includes(outletProbe.id), false);
+  assert.deepEqual(unnamedOutlet.updatedEntryStateOverrides?.[outletProbe.id], { ephemeral: 1 }, "no use is spent");
+  assert.equal(probeCommits, 0, "and no macros run");
+  entries = [{ lorebookId: managed.id, entryId: outletProbe.id, position: "outlet", outletName: "Cast" }];
+  const namedOutlet = await probeRun();
+  assert.equal(namedOutlet.outlets.Cast, "probe text");
+  assert.deepEqual(namedOutlet.updatedEntryStateOverrides?.[outletProbe.id], { ephemeral: 0, enabled: false });
+  assert.equal(probeCommits, 1);
+  await lorebooks.removeEntry(outletProbe.id);
+
+  // A package naming more stored entries than one lookup returns gets all of them.
+  const bulkIds: string[] = [];
+  for (let index = 0; index <= LIMITS.MAX_LOREBOOK_ENTRIES; index++) {
+    const bulk = (await lorebooks.createEntry({
+      lorebookId: managed.id,
+      name: `Bulk ${index}`,
+      content: `bulk-${index}`,
+    })) as unknown as { id: string };
+    bulkIds.push(bulk.id);
+  }
+  entries = bulkIds.map((entryId) => ({ lorebookId: managed.id, entryId }));
+  const bulkScan = await run("xml", [], { onlyLorebookIds: [managed.id] });
+  assert.equal(
+    bulkScan.activatedEntryIds.filter((id) => bulkIds.includes(id)).length,
+    bulkIds.length,
+    "references past the lookup's page size are not cut off",
+  );
+  for (const id of bulkIds) await lorebooks.removeEntry(id);
 
   const disabledBook = await create("disabled provider book");
   await lorebooks.update(disabledBook.id, { enabled: false });
@@ -1081,21 +1154,112 @@ try {
   const releasePlacementContext = registerCapabilityPromptContext("placement", () => {
     throw new Error("state lines crashed");
   });
-  let placementRescans = 0;
+  // The fallback comes from a real scan: it knows which books the scan's provider covered.
+  const placementScope = resolveLorebookScopeExclusions("roleplay", meta, { chatId });
+  const placementFallback = claimedLorebookFallback(await run(), placementScope)!;
+  assert.deepEqual([...placementFallback.covered], [managed.id]);
+  const placementRescans: string[][] = [];
   await injectCapabilityContexts(
     [{ role: "system", content: "System." }],
     { chatId, chatMeta: meta, mode: "roleplay", wrapFormat: "xml" },
     db,
     new Map(),
     {
-      rescanClaimedLorebooks: async () => {
-        placementRescans += 1;
-        return "duplicate";
+      claimedLorebooks: {
+        ...placementFallback,
+        rescan: (ids) => {
+          placementRescans.push(ids);
+          return placementFallback.rescan(ids);
+        },
       },
     },
   );
-  assert.equal(placementRescans, 0, "provider-placed books are not re-scanned");
+  assert.deepEqual(placementRescans, [], "provider-placed books are not re-scanned");
   releasePlacementContext();
+  releaseProvider();
+
+  // Another claimant's fallback follows what the scan covered, not who is registered now. Provider "placement" fails,
+  // so the scan re-scans its book natively; legacy claimant B claims that book and one of its own the scan skipped.
+  // B's contributor fails too: the book the scan restored is not scanned twice, B's own book still comes back.
+  releaseProvider = register(() => {
+    throw new Error("provider failed");
+  });
+  const releaseLegacyClaim = registerCapabilityLorebookClaims("legacy-b", (request) =>
+    request.chatId === chatId ? [managed.id, plain.id] : null,
+  );
+  const releaseLegacyContext = registerCapabilityPromptContext("legacy-b", () => {
+    throw new Error("legacy contributor failed");
+  });
+  const legacyScope = resolveLorebookScopeExclusions("roleplay", meta, { chatId });
+  const legacyScan = await run();
+  assert.deepEqual(legacyScan.activatedEntryIds, [court.id], "the failed provider's book was scanned natively");
+  const legacyFallback = claimedLorebookFallback(legacyScan, legacyScope)!;
+  assert.deepEqual([...legacyFallback.covered], [managed.id]);
+  const legacyRescans: string[][] = [];
+  const legacyMessages = [{ role: "system" as const, content: "System." }];
+  const legacyTurn = await injectCapabilityContexts(
+    legacyMessages,
+    { chatId, chatMeta: meta, mode: "roleplay", wrapFormat: "xml" },
+    db,
+    new Map(),
+    {
+      claimedLorebooks: {
+        ...legacyFallback,
+        rescan: (ids) => {
+          legacyRescans.push(ids);
+          return legacyFallback.rescan(ids);
+        },
+      },
+    },
+  );
+  assert.deepEqual(legacyRescans, [[plain.id]], "only the book the scan did not cover is re-scanned");
+  assert.match(legacyMessages[0]!.content, /Rain lore\./);
+  assert.doesNotMatch(legacyMessages[0]!.content, /Unseelie Court lore/, "the restored book is not added twice");
+  assert.deepEqual(
+    withRestoredLorebookEntries(legacyScan, legacyTurn.restoredLorebookScans)?.providerCoveredLorebookIds,
+    [managed.id],
+    "a scan merged with its restored entries keeps what the provider covered",
+  );
+  releaseLegacyContext();
+  releaseLegacyClaim();
+  releaseProvider();
+
+  // A provider that is released (or replaced) while an earlier one runs is not called; its claimed books were
+  // already skipped by the scan, so they go back to the native scan instead of going missing for the turn.
+  const releaseGoneClaim = registerCapabilityLorebookClaims("gone", (request) =>
+    request.chatId === chatId ? [plain.id] : null,
+  );
+  let goneCalls = 0;
+  const registerGone = (version: string) =>
+    registerCapabilityLorebookProvider({
+      packageId: "gone",
+      version,
+      handler: () => {
+        goneCalls++;
+        return { entries: [] };
+      },
+    });
+  let releaseGone = registerGone("1");
+  let replaceGone = () => {};
+  releaseProvider = register(() => {
+    releaseGone();
+    replaceGone();
+    return { entries: [] };
+  });
+  const goneScan = await run();
+  assert.equal(goneCalls, 0, "a released provider is not invoked");
+  assert.ok(goneScan.activatedEntryIds.includes(rain.id), "its books are scanned natively");
+  releaseGone = registerGone("1");
+  assert.equal((await run("xml", [plain.id])).activatedEntryIds.includes(rain.id), false, "the user's exclusion wins");
+  releaseGone = registerGone("1");
+  replaceGone = () => {
+    releaseGone = registerGone("2");
+  };
+  const replacedScan = await run();
+  assert.equal(goneCalls, 0, "a replaced provider is not invoked either");
+  assert.ok(replacedScan.activatedEntryIds.includes(rain.id), "and its books are scanned natively");
+  releaseGone();
+  releaseGoneClaim();
   releaseProvider();
 
   releasePlacementClaim();

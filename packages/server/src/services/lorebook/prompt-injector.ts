@@ -134,7 +134,8 @@ export function getDepthInjectedEntries(
   for (let i = 0; i < sorted.length; i++) {
     const current = sorted[i]!;
     const group = [current];
-    const tag = current.groupTag?.trim();
+    // "none" has no wrapper to share, so each entry stays its own message.
+    const tag = wrapFormat === "none" ? undefined : current.groupTag?.trim();
     while (
       tag &&
       sorted[i + 1]?.groupTag?.trim() === tag &&
