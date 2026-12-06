@@ -866,6 +866,12 @@ export function ChatSettingsDrawer({
     rememberSettingsReturn();
     onClose();
   }, [onClose, rememberSettingsReturn]);
+  // Gallery's greyed-out Illustrate and Background: open the agent catalog at Illustrator to install it.
+  const openIllustratorCatalog = useCallback(() => {
+    closeForSurface();
+    if (!isMobileShellViewport()) useUIStore.getState().openRightPanel("agents");
+    useUIStore.getState().openAgentCatalog("illustrator");
+  }, [closeForSurface]);
   const inactiveCharacterIds = useMemo<string[]>(
     () =>
       Array.isArray(metadata.inactiveCharacterIds)
@@ -3761,7 +3767,7 @@ export function ChatSettingsDrawer({
                   contentClassName="pt-2"
                 >
                   <Suspense fallback={<ChatToolLoading />}>
-                    <ChatGalleryPanel chat={chat} />
+                    <ChatGalleryPanel chat={chat} onGetIllustrator={openIllustratorCatalog} />
                   </Suspense>
                 </Section>
               )}
@@ -3833,7 +3839,9 @@ export function ChatSettingsDrawer({
                       labelClassName="text-xs font-medium"
                     />
                   )}
-                  {availableAgents.length === 0 ? (
+                  {/* Game mode's own features (Game Illustrator, Music DJ, Session Keeper) are built in,
+                      so a game never swaps its list for the "no agents downloaded" empty state. */}
+                  {availableAgents.length === 0 && !isGame ? (
                     <div className="rounded-lg border border-dashed border-[var(--border)] bg-[var(--secondary)]/35 px-4 py-5 text-center">
                       <p className="text-xs font-medium text-[var(--foreground)]">
                         {localizeUi("ui.chat.chatsettingsdrawer.noAgentsDownloadedYet")}

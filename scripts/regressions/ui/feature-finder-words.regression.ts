@@ -39,6 +39,9 @@ assert.equal(first("advanced formatting")?.feature.id, "instruct");
 assert.equal(first("getting started")?.feature.id, "gettingStarted");
 assert.equal(first("how do i start")?.feature.id, "gettingStarted");
 assert.equal(first("tokens")?.feature.id, "aiBasics");
+// Feature discoverability panel (Dec 2026, m-11): the per-model setting is found by its everyday word.
+assert.equal(first("transparent")?.feature.id, "transparentBackgrounds");
+assert.equal(first("transparent background")?.feature.id, "transparentBackgrounds");
 // AU-18 / CA-10 / ST-8 / NB-14: everyday questions get the right first answer.
 const expect: [string, string][] = [
   ["change model", "changeModel"],

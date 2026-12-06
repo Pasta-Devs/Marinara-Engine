@@ -49,7 +49,7 @@ Below them, **On this card** lists the parts of the card: **Card** (with **Descr
 
 While you type a tag in **+ tag**, tags your library already uses and that match show under it: click one (or press <kbd>↓</kbd> and <kbd>Enter</kbd>) to add it as it is spelled. A tag typed in other letter case than an existing one takes the existing spelling.
 
-On a phone, a tablet, or a narrow window, the picture is small and sits beside the comment, creator line and tags, with **Crop** and **Replace** under it. The parts of the card are one row of buttons you can scroll sideways, and the **+** parts another, so the first field is near the top of the screen.
+On a tablet or a narrow window, the picture is small and sits beside the comment, creator line and tags, with **Crop**, **Generate** and **Replace** under it. On a phone, tap the picture to show **Crop**, **Generate** and **Replace**; they are also in the **⋯** menu as **Crop picture**, **Generate picture** and **Replace picture**. The parts of the card are one row of buttons you can scroll sideways, and the **+** parts another, so the first field is near the top of the screen.
 
 ### The Inspector on a very wide window
 

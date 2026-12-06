@@ -14,7 +14,7 @@ export function supportsOpenAIAnimatedGif(model?: string | null): boolean {
 
 /**
  * Whether an image connection, given as the server's generateImage receives it, returns a looping GIF for `animation`:
- * GPT Image 2.6 on the OpenAI backend, not ChatGPT (Codex login), OpenRouter, NanoGPT or ToAPIs. generateImage refuses
+ * GPT Image 2.6 on the OpenAI backend, not OpenAI (ChatGPT), OpenRouter, NanoGPT or ToAPIs. generateImage refuses
  * every other GIF request, so a client gate asks this too, with a connection row mapped as the routes map it:
  * `source = row.imageGenerationSource || row.model`, `serviceHint = row.imageService || source`.
  */
@@ -73,7 +73,7 @@ export type ImageTransparencySetting = "supported" | "unsupported" | null | unde
 /**
  * Whether an image connection draws see-through pictures, so a sprite or sticker can ask for one instead of a flat
  * colour Marinara removes afterwards. The Model's own setting wins; Automatic says yes only for the models known to
- * return alpha: GPT Image 1, 1.5, 2.5 and 2.6 on OpenAI (not ToAPIs), OpenRouter and ChatGPT (Codex login).
+ * return alpha: GPT Image 1, 1.5, 2.5 and 2.6 on OpenAI (not ToAPIs), OpenRouter and OpenAI (ChatGPT).
  * GPT Image 2 has no alpha. NovelAI V5 (Full or Curated) on NovelAI's own host draws real alpha when its prompt carries
  * the transparency tags (see imageConnectionUsesTransparencyTags). The connection is given as the routes map a row (see
  * imageConnectionMakesAnimatedGif).

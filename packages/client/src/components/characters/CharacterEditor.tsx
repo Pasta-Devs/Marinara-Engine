@@ -2187,9 +2187,13 @@ export function CharacterEditor() {
                     <SpritesTab
                       characterId={characterId}
                       characterName={formData.name}
+                      // The same look the avatar generator starts from: an empty Appearance falls back to the
+                      // description, which `??` didn't do, so the sprite generator often opened with no look.
                       defaultAppearance={imageAppearanceGeneratorSeed(
                         formData.extensions,
-                        (formData.extensions.appearance as string) ?? formData.description,
+                        (formData.extensions.appearance as string | undefined) ||
+                          formData.description ||
+                          formData.personality,
                       )}
                       defaultAvatarUrl={avatarPreview}
                       characterSheetImageId={

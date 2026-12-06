@@ -2616,7 +2616,11 @@ export function PersonaEditor() {
                   <PersonaSpritesTab
                     personaId={personaId}
                     personaName={formData.name}
-                    defaultAppearance={formData.appearance || formData.description}
+                    // The same look the avatar generator starts from (the image appearance when it is on).
+                    defaultAppearance={personaImageAppearanceGeneratorSeed(
+                      formData,
+                      formData.appearance || formData.description || formData.personality,
+                    )}
                     defaultAvatarUrl={avatarPreview}
                     characterSheetImageId={formData.characterSheetImageId}
                     wardrobe={wardrobeJumps.sprites(formData.wardrobe.items)}

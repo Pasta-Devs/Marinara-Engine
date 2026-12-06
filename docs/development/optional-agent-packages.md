@@ -2051,7 +2051,7 @@ const references =
 
 Only GPT Image 2.6 Flare or Sunburst (`gpt-image-2.6-flare`, `gpt-image-2.6-sunburst`) on an OpenAI connection makes GIFs. A GIF is drawn from the prompt alone: OpenAI makes GIFs on `/v1/images/generations` only, which takes no picture. The Engine refuses these requests before any queue slot or paid call, with an error whose `code` is `"animation-unsupported"`:
 
-- A connection that can't make GIFs (ChatGPT (Codex login), OpenRouter, NanoGPT, ToAPIs, or any other service or model): "This image connection can't make GIFs. Use GPT Image 2.6 Flare or Sunburst on an OpenAI connection."
+- A connection that can't make GIFs (OpenAI (ChatGPT), OpenRouter, NanoGPT, ToAPIs, or any other service or model): "This image connection can't make GIFs. Use GPT Image 2.6 Flare or Sunburst on an OpenAI connection."
 - A picture, meaning a non-empty `referenceImage` or `referenceImages` entry, or `referenceIsCanvas: true`: "A GIF is drawn from the prompt alone, so it can't start from a picture."
 
 An empty `referenceImages` array or an empty string is no picture. `POST /api/characters/avatar-generation` takes the same `animation` in its body and answers these refusals with 400 `{ error, code: "animation-unsupported" }`. Otherwise its `image` is a `data:image/gif;base64,…` URL.

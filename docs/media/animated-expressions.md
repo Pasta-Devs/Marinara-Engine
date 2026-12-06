@@ -28,7 +28,7 @@ You use the same window as for still sprites.
 3. Click **Generate Sprite**. The **Generate Sprites** window opens.
 4. Check **Generate animated portraits**. The window switches to animated mode. The image picker becomes a video picker, the grid controls for sprite sheets disappear, and Marinara makes one expression at a time.
 5. Pick your video account.
-6. Fill in **Appearance Description** so the service knows how the character looks.
+6. Fill in **Appearance description** so the service knows how the character looks.
 7. Pick the expressions to generate.
 8. Click **Generate Animated Portrait** for one expression, or **Generate Animated Portraits** for several.
 
@@ -44,7 +44,7 @@ Every animated expression is a tall portrait clip at 9:16, which you cannot chan
 
 ## Backgrounds are not removed
 
-Still sprites can have their background cleaned away so the character floats over the scene. Animated expressions skip that cleanup. In animated mode the checkbox **Prefer clean transparent-style background** only adds a hint to the video prompt. Its help says "GIF transparency is not guaranteed." The review step notes that background cleanup, sheet slicing and frame cropping are skipped for GIF output. An animated expression may keep a visible background. Ask for a plain background in **Appearance Description** for a cleaner look.
+Still sprites can have their background cleaned away so the character floats over the scene. Animated expressions skip that cleanup. In animated mode the checkbox **Prefer clean transparent-style background** only adds a hint to the video prompt. Its help says "GIF transparency is not guaranteed." The review step notes that background cleanup, sheet slicing and frame cropping are skipped for GIF output. An animated expression may keep a visible background. Ask for a plain background in **Appearance description** for a cleaner look.
 
 ## Troubleshooting
 

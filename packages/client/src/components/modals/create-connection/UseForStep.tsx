@@ -2,6 +2,7 @@ import { useEffect, useId, useState, type MutableRefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
+  CODEX_IMAGE_MODEL,
   LOCAL_SIDECAR_CONNECTION_ID,
   MODEL_LISTS,
   speaksOpenAIChat,
@@ -60,6 +61,13 @@ type Use = {
   typed?: true;
   options?: ModelOption[];
 };
+/**
+ * The image model of a sign-in service whose model list names only text models: ChatGPT's Codex login draws with
+ * GPT Image 2 (the docs' "Marinara fills in the model gpt-image-2"), so its Images row starts on it.
+ */
+const SIGN_IN_IMAGE_MODEL: Partial<Record<string, ModelOption>> = {
+  openai_chatgpt: { id: CODEX_IMAGE_MODEL, name: "GPT Image 2" },
+};
 const optionsOf = (models: readonly { id: string; name: string }[]): Pick<Use, "options"> =>
   models.length > 1 ? { options: models.map((model) => ({ id: model.id, name: model.name })) } : {};
 
@@ -103,6 +111,10 @@ export function usesOf(
         ? logprobs
         : models.filter((model) => catalogMatchesKind(model.id, model, kind));
     const best = (asText && fits.find((model) => recommended.includes(model.id))) || fits[0];
+    if (!best && kind === "image" && SIGN_IN_IMAGE_MODEL[provider]) {
+      const model = SIGN_IN_IMAGE_MODEL[provider]!;
+      return [{ kind, job, model: model.id, name: model.name }];
+    }
     return best ? [{ kind, job, model: best.id, name: best.name, ...optionsOf(fits) }] : [];
   });
 }
@@ -204,7 +216,12 @@ export function UseForStep({
   });
   const catalogIds = (catalog.data?.models ?? []).map((model) => model.id);
   const speechIds = catalogIds.filter((id) => isSpeechModel({ id }));
-  const suggestionsFor = (use: Use) => (use.kind === "audio" && speechIds.length ? speechIds : catalogIds);
+  // A typed Images ID is offered the image models only, never the account's text models.
+  const imageIds = (catalog.data?.models ?? [])
+    .filter((model) => catalogMatchesKind(model.id, model, "image"))
+    .map((model) => model.id);
+  const suggestionsFor = (use: Use) =>
+    use.kind === "audio" && speechIds.length ? speechIds : use.kind === "image" ? imageIds : catalogIds;
   const loading = catalog.isLoading && !uses.length;
   const currentOf = (use: Use) =>
     use.kind === "decision" ? (decisionOptions.data?.selected ?? null) : (modelFor(JOB[use.job])?.value ?? null);
@@ -409,6 +426,8 @@ export function UseForStep({
                   checked={isTicked(use)}
                   onChange={() => toggle(use)}
                   disabled={busy}
+                  // The label also holds the model field and its notes: name the box for its job alone.
+                  aria-label={t(jobLabelKey(JOB[use.job]))}
                   className="h-[1.125rem] w-[1.125rem] shrink-0 accent-[var(--primary)]"
                 />
                 <span className="flex min-w-0 flex-1 flex-col gap-1">

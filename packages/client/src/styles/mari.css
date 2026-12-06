@@ -3849,6 +3849,12 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   content: "";
 }
 
+/* A look-up that found nothing (she then looks elsewhere) is quiet, not a warning. */
+.mari-live-work__steps li[data-status="not-found"] .mari-step__glyph,
+.mari-live-work__steps li[data-status="not-found"] .mari-step__verb {
+  color: var(--muted-foreground);
+}
+
 .mari-live-work__steps li[data-status="missed"] .mari-step__glyph,
 .mari-live-work__steps li[data-status="missed"] .mari-step__verb,
 .mari-live-work__steps li[data-status="previewed"] .mari-step__glyph,

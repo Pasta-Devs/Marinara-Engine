@@ -211,7 +211,7 @@ import {
   keepSetupForLater,
   setupDraftHasInput,
 } from "../../hooks/use-setup-drafts";
-import { CHAT_FLOATING_UI_DISMISS_EVENT } from "../../lib/chat-floating-ui-events";
+import { CHAT_FLOATING_UI_DISMISS_EVENT, requestChatSettingsSectionOpen } from "../../lib/chat-floating-ui-events";
 import { cn, generateClientId } from "../../lib/utils";
 import { GAME_DIALOG_CLASS, GAME_SECTION_CLASS } from "../../lib/chat-widget-colors";
 import { describeGameInventoryRefusal, gameInventoryRefusalKeys } from "../../lib/game-inventory-refusal";
@@ -2238,7 +2238,7 @@ import {
   Braces,
   History,
   Feather,
-  Folder,
+  Images,
   Film,
   Image,
   ImagePlus,
@@ -14082,6 +14082,26 @@ function GameSurfaceComponent({
             </button>
           )}
         </div>
+        {!gameImageGenerationEnabled && (
+          // A greyed-out button alone gives no reason: say what is missing and open the Illustrator card.
+          <p
+            data-game-assets-illustrator-hint
+            className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-[var(--marinara-chat-chrome-panel-divider)] px-3 py-2 text-[0.6875rem] text-[var(--marinara-chat-chrome-panel-muted)]"
+          >
+            <span>
+              {chatMeta.enableSpriteGeneration === true
+                ? localizeUi("ui.game.gamesurfacecomponent.backgroundsNeedAnImageModel")
+                : localizeUi("ui.game.gamesurfacecomponent.backgroundsNeedGameIllustrator")}
+            </span>
+            <button
+              type="button"
+              onClick={() => requestChatSettingsSectionOpen(activeChatId, "agent:illustrator")}
+              className="rounded font-medium text-[var(--primary)] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary)]/60"
+            >
+              {localizeUi("ui.game.gamesurfacecomponent.openIllustratorSettings")}
+            </button>
+          </p>
+        )}
         <div className="min-h-0 flex-1 overflow-y-auto">
           {(latestTurnStoryboard || storyboardGenerating) && (
             <div className="border-b border-[var(--marinara-chat-chrome-panel-divider)] p-3">
@@ -14243,7 +14263,7 @@ function GameSurfaceComponent({
             type="button"
             onClick={() => useFloatingWindowStore.getState().openWindow(CHAT_CONTROL_WINDOW_IDS.assets)}
           >
-            <Folder size={13} />
+            <Images size={13} />
             {t("game.toolbar.assets")}
           </button>
           <button
@@ -15877,7 +15897,7 @@ function GameSurfaceComponent({
             <ChatControlWindow
               id={CHAT_CONTROL_WINDOW_IDS.assets}
               title={t("game.toolbar.assets")}
-              icon={<Folder size={14} />}
+              icon={<Images size={14} />}
               slot={1}
               width={864}
               height={640}

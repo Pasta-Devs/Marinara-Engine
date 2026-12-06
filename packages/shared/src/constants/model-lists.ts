@@ -1206,7 +1206,7 @@ export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
   },
   {
     id: "codex_chatgpt",
-    name: "ChatGPT (Codex login)",
+    name: "OpenAI (ChatGPT)",
     description: "Generate images with your ChatGPT plan instead of API credits.",
     // Saved on the connection so fallbacks and request slots key on the real endpoint. The login
     // token is only ever sent to this fixed URL, never to a stored or edited one.

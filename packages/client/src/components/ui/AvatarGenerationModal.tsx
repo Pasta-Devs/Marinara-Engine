@@ -18,6 +18,7 @@ import { useCharacterGalleryImages, usePersonaGalleryImages } from "../../hooks/
 import { useGlobalGalleryImages } from "../../hooks/use-global-gallery";
 import { useUIStore } from "../../stores/ui.store";
 import { api } from "../../lib/api-client";
+import { scrollBehavior } from "../../lib/reduced-motion";
 import { cn } from "../../lib/utils";
 import { Modal } from "./Modal";
 import { Spinner } from "./Spinner";
@@ -237,6 +238,15 @@ export function AvatarGenerationModal({
   const [dropActive, setDropActive] = useState(false);
   const dragDepthRef = useRef(0);
   const [generatedAvatar, setGeneratedAvatar] = useState<string | null>(null);
+  // On a phone the result sits under the references, below the fold: a finished picture is scrolled into view.
+  const resultPreviewRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!generatedAvatar) return;
+    const frame = window.requestAnimationFrame(() =>
+      resultPreviewRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: "nearest" }),
+    );
+    return () => window.cancelAnimationFrame(frame);
+  }, [generatedAvatar]);
   const [generatedPrompt, setGeneratedPrompt] = useState("");
   const [showFullView, setShowFullView] = useState(false);
   const [generatedMetadata, setGeneratedMetadata] = useState<GalleryImageUploadMetadata>({});
@@ -1067,6 +1077,7 @@ export function AvatarGenerationModal({
                     </div>
                   )}
                   <div
+                    ref={resultPreviewRef}
                     className={cn(
                       "relative overflow-hidden rounded-xl bg-[var(--secondary)] ring-1 ring-[var(--border)]",
                       isWide ? "aspect-video" : "aspect-square",

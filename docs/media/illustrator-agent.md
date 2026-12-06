@@ -34,7 +34,9 @@ An **Illustrator** card with its own options appears. Agents use extra tokens an
 
 ### Game Mode: the Game Illustrator toggle
 
-Game Mode has no **Prompt Mode** or **Prompt Model** options. Open the game's **Chat settings** and turn on **Game Illustrator** ("Auto-generate scene illustrations, NPC portraits, and location backgrounds during gameplay").
+Game Mode has no **Prompt Mode** or **Prompt Model** options. Open the game's **Chat settings**, open **Agents**, and on the **Illustrator** card turn on **Game Illustrator** ("Auto-generate scene illustrations, NPC portraits, and location backgrounds during gameplay").
+
+The switch is there even if you have not downloaded any agents. Then pick an **Image model** on the same card. Until both are set, **Generate background** in the game's **Game Assets** window stays greyed out and says what is missing; its **Open Illustrator settings** link takes you to the card.
 
 ## Pick an art style
 

@@ -241,6 +241,25 @@ export function EditorRail({
   // With no Chat / Save row in the rail (they sit in the page header), the helpers join the tag row.
   const assistBesideTags = Boolean(assist) && !actions && Boolean(tags && onAddTag);
   const tagFold = useTagRowsFold(tags ?? []);
+  // A phone's small picture hides Crop, Generate and Replace; a tap on it opens them under it (m-07).
+  const [portraitMenuOpen, setPortraitMenuOpen] = useState(false);
+  const portraitRef = useRef<HTMLDivElement>(null);
+  const portraitActionsId = useId();
+  useEffect(() => {
+    if (!portraitMenuOpen) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (!portraitRef.current?.contains(event.target as Node)) setPortraitMenuOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPortraitMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [portraitMenuOpen]);
 
   // Enter/comma adds the tag and keeps the box open (and the keyboard up) for the next one;
   // Enter on an empty box, blur or Escape closes it.
@@ -267,8 +286,27 @@ export function EditorRail({
       aria-label={localizeUi("ui.overhaul.editorrail.label")}
     >
       {crumbs}
-      <div className={cn("ov-rail__portrait", !avatarUrl && "is-empty")}>
-        {avatarUrl ? (
+      <div
+        ref={portraitRef}
+        className={cn("ov-rail__portrait", !avatarUrl && "is-empty")}
+        data-actions-open={portraitMenuOpen ? "" : undefined}
+      >
+        {avatarUrl && mobile ? (
+          // On a phone the picture is a button: where its actions are hidden, a tap opens them.
+          <button
+            type="button"
+            className="ov-rail__portrait-frame"
+            aria-label={localizeUi("ui.overhaul.editorrail.pictureOptions")}
+            aria-expanded={portraitMenuOpen}
+            aria-controls={portraitActionsId}
+            onClick={() => {
+              const shown = document.getElementById(portraitActionsId)?.offsetParent;
+              if (portraitMenuOpen || !shown) setPortraitMenuOpen((open) => !open);
+            }}
+          >
+            <img src={avatarUrl} alt="" style={avatarStyle} />
+          </button>
+        ) : avatarUrl ? (
           // The frame clips the picture to its crop; on a narrow page it is the small square beside the name.
           <div className="ov-rail__portrait-frame">
             <img src={avatarUrl} alt="" style={avatarStyle} />
@@ -279,7 +317,12 @@ export function EditorRail({
             <span>{localize("Add a picture")}</span>
           </button>
         )}
-        <div className="ov-rail__portrait-actions">
+        <div
+          id={portraitActionsId}
+          className="ov-rail__portrait-actions"
+          // A picked action closes the opened list after its own click has run.
+          onClick={() => portraitMenuOpen && window.setTimeout(() => setPortraitMenuOpen(false), 0)}
+        >
           {avatarActions}
           <button type="button" className="ov-chip-btn" onClick={onReplaceAvatar}>
             <Upload size={12} aria-hidden="true" />

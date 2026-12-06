@@ -22,7 +22,7 @@ type GalleryChatMetadata = Chat["metadata"] & {
 };
 
 /** The gallery for one chat, with the generate actions its chat surface offers. */
-export function ChatGalleryPanel({ chat }: { chat: Chat }) {
+export function ChatGalleryPanel({ chat, onGetIllustrator }: { chat: Chat; onGetIllustrator?: () => void }) {
   const {
     onIllustrate,
     onIllustrateWithAgent,
@@ -36,7 +36,7 @@ export function ChatGalleryPanel({ chat }: { chat: Chat }) {
   } = useChatGalleryActions(chat.id) ?? {};
   const chatMetadata = useMemo(() => parseChatMetadata(chat.metadata) as GalleryChatMetadata, [chat.metadata]);
   const galleryOwners = useChatGalleryOwners(chat);
-  const { data: installedCapabilities = [] } = useInstalledCapabilityPackages();
+  const { data: installedCapabilities = [], isSuccess: capabilitiesLoaded } = useInstalledCapabilityPackages();
   const { data: capabilityAgents = [] } = useCapabilityAgentRegistry();
   const { data: agentConfigs = [] } = useAgentConfigs();
   const illustratorInstalled = installedCapabilities.some(
@@ -92,6 +92,10 @@ export function ChatGalleryPanel({ chat }: { chat: Chat }) {
       onAnimateImage={videoAvailable ? onAnimateImage : undefined}
       onGenerateBackground={manualIllustratorAvailable ? onGenerateBackground : undefined}
       assignTargets={galleryOwners}
+      // Conversation has no Illustrate or Background buttons, so nothing there is missing without Illustrator.
+      onGetIllustrator={
+        capabilitiesLoaded && !illustratorInstalled && chat.mode !== "conversation" ? onGetIllustrator : undefined
+      }
     />
   );
 }

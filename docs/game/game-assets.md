@@ -37,7 +37,7 @@ The **Asset Browser** is a file manager for game assets. Open it from **Settings
 Or open it from a game:
 
 1. Open a Game Mode chat.
-2. Click or tap the **Game Assets** button (the folder icon) near the top right of the chat. You can drag it elsewhere on a computer or phone.
+2. Click or tap the **Game Assets** button (the pictures icon) near the top right of the chat. You can drag it elsewhere on a computer or phone.
 
 The button appears only in Game Mode chats. It opens **Game Assets** with the **Asset Browser** inside, as a movable window on a computer or a full-width panel on a phone. If you used **Put back in Chat settings** to move it, open the **Game Assets** section in Chat settings instead.
 

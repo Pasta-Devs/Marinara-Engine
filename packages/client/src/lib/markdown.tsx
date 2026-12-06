@@ -120,7 +120,8 @@ export function applyInlineMarkdown(text: string, keyPrefix: string, _depth = 0)
             rel="noopener noreferrer"
             className="mari-md-link"
           >
-            {decodeChatTextHtmlEntities(match[3])}
+            {/* [`name`](url): code in a link's text shows as code, not backticks. */}
+            {match[3].includes("`") ? recurse(match[3], "a") : decodeChatTextHtmlEntities(match[3])}
           </a>,
         );
       }

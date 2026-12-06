@@ -11,7 +11,7 @@ An API key is a secret code a service gives you so Marinara can use your account
 3. Paste your key into the **API key** field. Free and local services need none. For a server you run yourself, fill in the address field.
 4. Click **Connect**. Marinara tests the account.
 5. Under **Found in … — use it for:**, tick **Images**. If the service has no model list, type the model ID in the row. Click **Done**.
-6. Open the image model and click **Test image**. Marinara makes a small test picture.
+6. Open the image model and click **Test image**. Marinara makes one 1024 by 1024 test picture, which uses credit like any other picture.
 7. Ticking **Images** in step 5 also sets the **Images** job. To change it later, click **Jobs ›** under **Main model** on the **Connections** page, then click **Images**.
 
 To add another image model to an account, click **⋯** on the account's row and choose **Add model**. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md) for the full window.
@@ -22,9 +22,11 @@ If it did not work: **Test image** fails when the key or address is wrong. Check
 
 Once an image model is set as the **Images** job, ask for a picture in a chat.
 
-1. Add the Illustrator agent to a Roleplay chat. See [Illustrator Agent](illustrator-agent.md).
-2. Open **Chat settings**, expand **Gallery** and click **Illustrate**.
+1. Install the Illustrator agent: open **Library → Agents**, find **Illustrator** under **Available** and click **Get**. See [Illustrator Agent](illustrator-agent.md).
+2. Open a Roleplay chat, open **Chat settings**, expand **Gallery** and click **Illustrate**. You don't need to add Illustrator to the chat for this.
 3. Wait for **Generating...** to finish. The picture appears in the Gallery.
+
+Until Illustrator is installed, **Illustrate** and **Background** in the Gallery are greyed out with "Illustrate and Background need the Illustrator agent." Click **Get Illustrator** there to open it in **Agents**.
 
 In a Roleplay chat you can also use the `/illustrate` command. See [Slash Commands](../chats/slash-commands.md).
 
@@ -37,7 +39,8 @@ Marinara fills in each service's address for you. Cloud services need an account
 | Service                           | API key                | Where it runs |
 | --------------------------------- | ---------------------- | ------------- |
 | OpenAI (DALL-E)                   | Yes                    | Cloud         |
-| ChatGPT (Codex login)             | No, uses `codex login` | Cloud         |
+| OpenAI (ChatGPT)                  | No, uses `codex login` | Cloud         |
+| Google Gemini                     | Yes                    | Cloud         |
 | Stability AI                      | Yes                    | Cloud         |
 | Together AI                       | Yes                    | Cloud         |
 | Arli AI                           | Yes                    | Cloud         |
@@ -50,6 +53,7 @@ Marinara fills in each service's address for you. Cloud services need an account
 | fal.ai                            | Yes                    | Cloud         |
 | SpicyAPI                          | Yes                    | Cloud         |
 | NanoGPT                           | Yes                    | Cloud         |
+| LinkAPI                           | Yes                    | Cloud         |
 | Block Entropy                     | Yes                    | Cloud         |
 | RunPod Serverless (ComfyUI)       | Yes                    | Cloud         |
 | Pollinations                      | No                     | Free cloud    |
@@ -62,11 +66,13 @@ Marinara fills in each service's address for you. Cloud services need an account
 Notes for the simple services:
 
 - **OpenAI (DALL-E)**: offers DALL-E and GPT Image models. Only GPT Image 2.6 makes looping GIFs. See [GPT Image 2.6](#gpt-image-26).
+- **Google Gemini**: the same Google account as Gemini chat. Its image models, such as `gemini-3.1-flash-image`, draw the pictures.
 - **Stability AI**: Stable Diffusion and Stable Image models.
 - **Together AI**: FLUX and other open image models.
 - **OpenRouter Images**: reaches image models through OpenRouter's chat interface, so the models vary by account.
 - **xAI / Grok Imagine**: uses Grok Imagine.
 - **NanoGPT**: an aggregator, so use its model list. Marinara sends each model the sizes NanoGPT lists for it, for example `1.5k` with an aspect ratio instead of `1344x768`, and only as many reference images as the model takes. If a model refuses a negative prompt, Marinara draws the picture without one and logs a warning on the server.
+- **LinkAPI**: a gateway with its own key, set up from the **Image** tab like the others. Use a model ID from LinkAPI's list.
 - **Pollinations**: the fastest way to try image generation. No account needed.
 - **Stable Horde**: a crowdsourced network. A free key gives higher queue priority.
 - **SD Web UI** and **Draw Things**: start the software with its application interface turned on. Marinara treats Draw Things like an AUTOMATIC1111 server (the app runs on macOS or iOS).
@@ -94,18 +100,18 @@ GPT Image 2.6 can also make a short looping GIF. Marinara asks for one only wher
 | Pictures sent          | None. A GIF is drawn from the prompt alone       |
 | Transparent background | No                                               |
 
-OpenAI allows more frames but does not publish how many pixels one GIF may have, so Marinara keeps to 12 small frames. **ChatGPT (Codex login)**, **OpenRouter Images**, **NanoGPT**, ToAPIs and other services can't make GIFs. Marinara refuses those requests before it sends anything, so you pay nothing. An **OpenAI-compatible** account is tried like OpenAI.
+OpenAI allows more frames but does not publish how many pixels one GIF may have, so Marinara keeps to 12 small frames. **OpenAI (ChatGPT)**, **OpenRouter Images**, **NanoGPT**, ToAPIs and other services can't make GIFs. Marinara refuses those requests before it sends anything, so you pay nothing. An **OpenAI-compatible** account is tried like OpenAI.
 
 A failed GIF is never replaced by a still picture. If the service answers with a still, the request fails. The **Images** job's **If it fails** model is tried only when it can make GIFs.
 
 > **Warning:** OpenAI does not publish the price of a GIF. Expect one GIF to cost several pictures, and a still that comes back instead is charged too.
 
-### ChatGPT (Codex login)
+### OpenAI (ChatGPT)
 
 This service uses your ChatGPT plan instead of an API key, so images need no OpenAI API credit.
 
 1. On the computer that runs Marinara, install the Codex CLI and run `codex login` once. It is the same sign-in the ChatGPT chat account uses. See [Claude, ChatGPT, and Grok Subscription Connections](../connections/subscription-clis.md#openai-chatgpt).
-2. Choose the service. There is no key or address to fill in. Marinara fills in the model `gpt-image-2`, the one Codex uses for images.
+2. In **New connection**, open the **Image** tab and choose **OpenAI (ChatGPT)**. There is no key or address to fill in. Under **Found in … — use it for:**, the **Images** row is filled in with the model `gpt-image-2`, the one Codex uses for images.
 
 **Test provider** only checks that Marinara can read your Codex login. **Test image** makes a real image and counts against your ChatGPT image limits. This service can't make GIFs, even with a GPT Image 2.6 model ID. With reference images, Marinara sends an edit request with up to 16 of them. ChatGPT may return a different pixel size, so Marinara also states the wanted aspect ratio in the prompt. This service uses the ChatGPT image endpoint that Codex uses, not the public OpenAI API, so OpenAI can change it without notice.
 
@@ -219,7 +225,7 @@ NovelAI also has **Background dataset for backgrounds**, off by default. When it
 
 Sprites and sticker or emoji sheets look best with a see-through background. Each image model has a **Transparent backgrounds** setting that says whether it can draw one:
 
-- **Automatic** (the default) uses what Marinara knows about the model. It shows **Automatic (supported)** for GPT Image 1, 1.5, 2.5 and 2.6 on OpenAI, OpenRouter or ChatGPT (Codex login), and for NovelAI V5 (Full or Curated) on NovelAI's own service. It shows **Automatic (not supported)** for everything else, including GPT Image 2.
+- **Automatic** (the default) uses what Marinara knows about the model. It shows **Automatic (supported)** for GPT Image 1, 1.5, 2.5 and 2.6 on OpenAI, OpenRouter or OpenAI (ChatGPT), and for NovelAI V5 (Full or Curated) on NovelAI's own service. It shows **Automatic (not supported)** for everything else, including GPT Image 2.
 - **Supported**: the model or workflow returns pictures with a real see-through background, for example a ComfyUI workflow that removes the background before it saves.
 - **Not supported**: always use the flat color Marinara removes, even on a model that could do better.
 
@@ -236,7 +242,7 @@ A reference image is an existing picture you send with your prompt, so the new i
 | Service                                         | Reference images                                                      |
 | ----------------------------------------------- | --------------------------------------------------------------------- |
 | OpenAI (DALL-E)                                 | Up to 16, GPT Image models only. None for a GIF                       |
-| ChatGPT (Codex login)                           | Up to 16                                                              |
+| OpenAI (ChatGPT)                                | Up to 16                                                              |
 | NovelAI                                         | Up to 16, V4.5 and V5 models only                                     |
 | xAI / Grok Imagine                              | Up to 3                                                               |
 | NanoGPT                                         | Up to 3, within the model's limit. None for text-to-image models      |

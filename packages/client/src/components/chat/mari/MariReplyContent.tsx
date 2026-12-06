@@ -1,5 +1,14 @@
 // The body of one of Mari's replies: streamed words, linked names, compact markdown, files and reasoning.
-import { type CSSProperties, type ReactNode, Children, isValidElement, memo, useMemo, useState } from "react";
+import {
+  type CSSProperties,
+  type MouseEvent,
+  type ReactNode,
+  Children,
+  isValidElement,
+  memo,
+  useMemo,
+  useState,
+} from "react";
 import { ChevronRight, FileText, Sparkles, X } from "lucide-react";
 import { type MariWorkspaceActionResult } from "@marinara-engine/shared";
 import { type CharacterPreviewModel } from "../../../lib/character-preview";
@@ -23,6 +32,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { ProfessorMariAttachment, isProfessorMariImageAttachment } from "./mari-chat-helpers";
 import { WorkspaceToolCall } from "./mari-tool-presentation";
 import { Spinner } from "../../ui/Spinner";
+import { useUIStore } from "../../../stores/ui.store";
 
 /**
  * Text cut off mid-write: a bold or code span she has opened but not closed yet is closed for her, so it shows
@@ -40,6 +50,45 @@ export function closeStreamingMarkers(text: string): string {
     out = /\*\*\s*$/.test(out) ? out.replace(/\*\*\s*$/, "") : `${out.trimEnd()}**`;
   }
   return out;
+}
+
+/**
+ * Her links to a guide, [Image providers](docs/media/image-providers.md#anchor), point at the docs content endpoint
+ * so they render as links (the shared renderer links only web, card and /api addresses) and a click opens the guide
+ * in the app (`openMariDocLink`). Fenced code is left as written.
+ */
+const MARI_DOC_LINK_RE = /\[([^\]\n]*)\]\(\.?\/?docs\/([^()\s#]+\.md)(#[^)\s]*)?\)/gu;
+export function linkMariDocs(content: string): string {
+  if (!content.includes("docs/")) return content;
+  let inFence = false;
+  return content
+    .split("\n")
+    .map((line) => {
+      if (/^\s*(?:`{3,}|~{3,})/u.test(line)) inFence = !inFence;
+      if (inFence) return line;
+      return line.replace(
+        MARI_DOC_LINK_RE,
+        (_match, text: string, path: string, fragment?: string) =>
+          `[${text}](/api/docs/content?path=${encodeURIComponent(path)}${fragment && fragment.length > 1 ? fragment : ""})`,
+      );
+    })
+    .join("\n");
+}
+
+/** A click on one of her guide links opens the guide in the Docs viewer instead of the raw file in a new tab. */
+function openMariDocLink(event: MouseEvent<HTMLElement>) {
+  const anchor = (event.target as HTMLElement | null)?.closest?.("a.mari-md-link");
+  if (!(anchor instanceof HTMLAnchorElement)) return;
+  let url: URL;
+  try {
+    url = new URL(anchor.href, window.location.origin);
+  } catch {
+    return;
+  }
+  const path = url.pathname.endsWith("/api/docs/content") ? url.searchParams.get("path") : null;
+  if (!path) return;
+  event.preventDefault();
+  useUIStore.getState().openModal("docs-viewer", { initialDoc: `${path}${url.hash}` });
 }
 
 /** Slice 72: a name in her answer that opens its record (it replaces the reference cards under the answer). */
@@ -212,7 +261,7 @@ export const CompactMarkdown = memo(function CompactMarkdown({
   /** Your `@` tokens in a sent message, marked as they were in the composer. */
   referenceTokens?: readonly string[];
 }) {
-  const trimmed = content.trim();
+  const trimmed = linkMariDocs(content.trim());
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const rendered = useMemo(() => {
     if (!trimmed) return null;
@@ -250,6 +299,7 @@ export const CompactMarkdown = memo(function CompactMarkdown({
   return (
     <div
       ref={setContainer}
+      onClick={openMariDocLink}
       className="mari-message-content text-[0.8125rem] leading-[1.42] text-[var(--foreground)] [&_.mari-md-codeblock]:my-1.5 [&_.mari-md-codeblock]:max-h-44 [&_.mari-md-codeblock]:pb-12! [&_.mari-md-heading]:mb-0.5 [&_.mari-md-heading]:mt-1 [&_.mari-md-ol]:my-1 [&_.mari-md-ul]:my-1"
     >
       {rendered}

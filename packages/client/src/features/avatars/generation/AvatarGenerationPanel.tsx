@@ -86,7 +86,10 @@ function spriteGeneratorSeed(
   const row = cardRecord(character);
   const data = cardRecord(row.data);
   const extensions = cardRecord(data.extensions);
-  const look = typeof extensions.appearance === "string" ? extensions.appearance : data.description;
+  // An empty Appearance falls back to the description, as in the avatar generator.
+  const look =
+    (typeof extensions.appearance === "string" && extensions.appearance.trim() ? extensions.appearance : "") ||
+    data.description;
   return {
     avatarUrl: typeof row.avatarPath === "string" && row.avatarPath ? row.avatarPath : null,
     appearance: readImageAppearanceOverride(extensions, typeof look === "string" ? look : null) ?? "",
