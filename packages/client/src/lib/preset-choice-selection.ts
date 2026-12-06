@@ -146,8 +146,10 @@ export function arePresetChoiceSelectionsComplete(
     const selection = selections[variable.variableName];
 
     if (variable.multiSelect) return Array.isArray(selection);
-    if (variable.options.length === 1) return typeof selection === "string";
+    if (typeof selection !== "string") return false;
+    if (variable.options.length === 1) return true;
 
-    return typeof selection === "string" && variable.options.some((option) => option.value === selection);
+    // Explicit "" is a valid OFF selection for single-select variables (matching resolveChoiceVariableValue).
+    return selection === "" || variable.options.some((option) => option.value === selection);
   });
 }
