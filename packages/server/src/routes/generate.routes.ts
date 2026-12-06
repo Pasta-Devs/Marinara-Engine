@@ -10050,6 +10050,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               policy: { ...modelAccessPolicy, effectiveMaxContext },
               maxTokens,
               tools: gameToolConnection ? undefined : responderToolDefs,
+              keepLatestUserTurn: true,
             });
             finalPromptSent = fit.messages;
             effectiveMaxTokensForSend = fit.maxTokensForSend;

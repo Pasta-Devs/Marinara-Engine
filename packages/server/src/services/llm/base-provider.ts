@@ -297,7 +297,13 @@ export type {
 type ContextFitOptions = Pick<
   ChatOptions,
   "maxContext" | "maxTokens" | "tools" | "responseFormat" | "suppressModelParameters" | "preserveContext"
->;
+> & {
+  /**
+   * A chat send: the newest user message is never cut, and a prompt that cannot fit with it whole stops with an
+   * error instead of going out without it. Other callers keep their last-resort truncation.
+   */
+  keepLatestUserTurn?: boolean;
+};
 
 const MESSAGE_OVERHEAD_TOKENS = 6;
 const IMAGE_TOKEN_ESTIMATE = 256;
@@ -440,9 +446,12 @@ function truncateContent(content: string, targetTokens: number, preserveStartOnl
 function findOldestRemovableConversationBlock(
   messages: ChatMessage[],
   preferredKind?: ChatMessage["contextKind"],
+  keep?: ChatMessage,
 ): { start: number; deleteCount: number } | null {
   for (let index = 0; index < messages.length - 1; index++) {
     const message = messages[index]!;
+    // The newest user message is the turn being answered: dropping it leaves the model nothing to answer.
+    if (message === keep) continue;
     if (preferredKind) {
       if (message.contextKind !== preferredKind) continue;
     } else if (message.role === "system") {
@@ -586,11 +595,17 @@ export function fitMessagesToContext(
   const fittedMessages = cloneMessages(messages);
   let estimatedTokensAfter = estimateMessagesTokens(fittedMessages);
   const hasAnnotatedHistory = hasRemovableHistory;
+  // A block after the history (a depth-0 preset section, post-history instructions) used to make the newest user
+  // message look like removable history, so it was dropped first.
+  const keep = [...fittedMessages]
+    .reverse()
+    .find((message) => message.role === "user" && message.contextKind === "history");
+  const keepWhole = options.keepLatestUserTurn === true && keep !== undefined;
 
   // The estimate is a sum over messages, so subtract what each pass removes. Recounting the whole prompt after every
   // removal took over a minute for a chat of a few thousand messages far over its window.
   while (estimatedTokensAfter > inputBudget && fittedMessages.length > 1) {
-    const block = findOldestRemovableConversationBlock(fittedMessages, "history");
+    const block = findOldestRemovableConversationBlock(fittedMessages, "history", keep);
     if (!block) break;
     estimatedTokensAfter -= estimateMessagesTokens(fittedMessages.splice(block.start, block.deleteCount));
   }
@@ -600,7 +615,7 @@ export function fitMessagesToContext(
   // lacks history hints; otherwise those messages may be preset/setup blocks.
   if (!hasAnnotatedHistory) {
     while (estimatedTokensAfter > inputBudget && fittedMessages.length > 1) {
-      const block = findOldestRemovableConversationBlock(fittedMessages);
+      const block = findOldestRemovableConversationBlock(fittedMessages, undefined, keep);
       if (!block) break;
       estimatedTokensAfter -= estimateMessagesTokens(fittedMessages.splice(block.start, block.deleteCount));
     }
@@ -617,7 +632,7 @@ export function fitMessagesToContext(
   }
 
   while (estimatedTokensAfter > inputBudget && fittedMessages.length > 1) {
-    const block = findOldestRemovableConversationBlock(fittedMessages);
+    const block = findOldestRemovableConversationBlock(fittedMessages, undefined, keep);
     if (!block) break;
     estimatedTokensAfter -= estimateMessagesTokens(fittedMessages.splice(block.start, block.deleteCount));
   }
@@ -668,12 +683,16 @@ export function fitMessagesToContext(
 
     const historicalIndex = findLargestMessageIndex(
       fittedMessages,
-      (message, index) => message.contextKind === "history" && index < fittedMessages.length - 1,
+      (message, index) =>
+        message.contextKind === "history" && index < fittedMessages.length - 1 && !(keepWhole && message === keep),
     );
     const fallbackHistoricalIndex =
       historicalIndex >= 0
         ? historicalIndex
-        : findLargestMessageIndex(fittedMessages, (_message, index) => index < fittedMessages.length - 1);
+        : findLargestMessageIndex(
+            fittedMessages,
+            (message, index) => index < fittedMessages.length - 1 && !(keepWhole && message === keep),
+          );
     if (fallbackHistoricalIndex >= 0) {
       const message = fittedMessages[fallbackHistoricalIndex]!;
       const nonContentTokens = estimateMessageTokens({ ...message, content: "" });
@@ -688,7 +707,7 @@ export function fitMessagesToContext(
     }
 
     const lastIndex = fittedMessages.length - 1;
-    if (lastIndex >= 0) {
+    if (lastIndex >= 0 && !(keepWhole && fittedMessages[lastIndex] === keep)) {
       const message = fittedMessages[lastIndex]!;
       const nonContentTokens = estimateMessageTokens({ ...message, content: "" });
       const excessTokens = estimatedTokensAfter - inputBudget;
@@ -702,6 +721,12 @@ export function fitMessagesToContext(
     }
 
     break;
+  }
+
+  if (keepWhole && estimatedTokensAfter > inputBudget) {
+    throw new Error(
+      `The prompt does not fit in this model's Max context window even with every older message left out: it needs about ${estimatedTokensAfter} tokens, and ${inputBudget} are free after the reply space. Shorten your newest message, lower Max output tokens, or raise Max context window on the model's page.`,
+    );
   }
 
   return {

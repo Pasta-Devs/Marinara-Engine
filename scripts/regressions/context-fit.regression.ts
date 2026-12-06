@@ -102,4 +102,51 @@ assert.ok(
 );
 assert.ok(fitMs < 10_000, `fitting a long chat took ${Math.round(fitMs)} ms`);
 
+// A preset section after the history (depth 0 or post-history) made the newest user message "removable" history,
+// so it was dropped and the provider sent "Continue." instead. It always stays now.
+{
+  const chat: ChatMessage[] = [
+    { role: "system", content: `<instructions>\n${filler(300)}\n</instructions>` },
+    { role: "system", content: `<npc_playbook>\n${filler(300)}\n</npc_playbook>` },
+    ...Array.from({ length: 6 }, (_, index) => ({
+      role: (index % 2 ? "assistant" : "user") as ChatMessage["role"],
+      content: `old ${index} ${filler(400)}`,
+      contextKind: "history" as const,
+    })),
+    { role: "user", content: `NEWEST ${filler(200)}`, contextKind: "history" },
+    { role: "system", content: `<post_history>\n${filler(50)}\n</post_history>`, contextKind: "injection" },
+  ];
+  for (const keepLatestUserTurn of [false, true]) {
+    const fit = fitMessagesToContext(chat, { maxContext: 2200, maxTokens: 300, keepLatestUserTurn });
+    assert.ok(
+      fit.messages.some((message) => message.content.startsWith("NEWEST")),
+      "the newest user message is never dropped",
+    );
+    assert.ok(fit.messages.some((message) => message.content.startsWith("<post_history>")));
+  }
+  const kept = fitMessagesToContext(chat, { maxContext: 2200, maxTokens: 300, keepLatestUserTurn: true });
+  assert.equal(
+    kept.messages.find((message) => message.content.startsWith("NEWEST"))!.content,
+    chat.at(-2)!.content,
+    "a chat send keeps the newest user message whole",
+  );
+
+  // Even when preset sections have to go, the newest user message stays.
+  const tight = fitMessagesToContext(chat, { maxContext: 1300, maxTokens: 200, keepLatestUserTurn: true });
+  assert.ok(tight.messages.some((message) => message.content.startsWith("NEWEST")));
+
+  // When even the newest message cannot fit, a chat send stops with a clear error instead of cutting it.
+  const huge: ChatMessage[] = [
+    { role: "system", content: filler(100) },
+    { role: "user", content: filler(4000), contextKind: "history" },
+    { role: "system", content: filler(20), contextKind: "injection" },
+  ];
+  assert.throws(
+    () => fitMessagesToContext(huge, { maxContext: 2000, maxTokens: 200, keepLatestUserTurn: true }),
+    /Max context window/,
+  );
+  // Other callers (agents, one-off prompts) keep their last-resort truncation.
+  assert.doesNotThrow(() => fitMessagesToContext(huge, { maxContext: 2000, maxTokens: 200 }));
+}
+
 process.stdout.write("Context fit regression passed.\n");
