@@ -3313,13 +3313,23 @@ export const useUIStore = create<UIState>()(
           }),
         // Device pages live inside the Connections panel, not on the connection editor surface, so they open here.
         openConnectionsPanelPage: (key) =>
-          set(() => {
+          set((state) => {
             dismissChatFloatingUiForMobilePanel(true);
+            const baseKey = key.split("#")[0];
+            const nextTab: ConnectionsPanelTab =
+              baseKey === "jobs"
+                ? "jobs"
+                : baseKey?.startsWith("device:")
+                  ? "builtin"
+                  : baseKey === "other"
+                    ? "accounts"
+                    : state.connectionsPanelTab;
             return {
               rightPanelOpen: true,
               rightPanel: "connections" as Panel,
               sidebarOpen: false,
               sidebarHiddenForFight: false,
+              connectionsPanelTab: nextTab,
               connectionsPanelPage: key,
             };
           }),

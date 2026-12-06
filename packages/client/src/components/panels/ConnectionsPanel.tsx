@@ -224,6 +224,7 @@ export function ConnectionsPanel() {
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
+  const selectionSessionRef = useRef(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [wide, setWide] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -542,6 +543,7 @@ export function ConnectionsPanel() {
     (tab: ConnectionsPanelTab) => {
       if (tab !== activeTab) {
         setSelected(null);
+        selectionSessionRef.current += 1;
         setSelectionMode(false);
         setSelectedIds(new Set());
       }
@@ -600,7 +602,7 @@ export function ConnectionsPanel() {
     for (const name of userEvents) window.addEventListener(name, stop, { capture: true, passive: true });
     stopPageScrollRef.current = stop;
     // No cleanup here: clearing the request above re-runs this effect, and the page still has to be scrolled.
-  }, [requestedPage, select]);
+  }, [requestedPage, select, setActiveTab]);
   // Drill-in moves focus to "‹ Connections", so a keyboard user lands on the new page; going back focuses its row.
   useEffect(() => {
     if (wide) return;
@@ -622,6 +624,7 @@ export function ConnectionsPanel() {
   }, []);
 
   const exitSelectionMode = useCallback(() => {
+    selectionSessionRef.current += 1;
     setSelectionMode(false);
     setSelectedIds(new Set());
   }, []);
@@ -661,6 +664,7 @@ export function ConnectionsPanel() {
       tone: "destructive",
     });
     if (!confirmed) return;
+    const session = selectionSessionRef.current;
     setBulkBusy(true);
     const failedIds = new Set<string>();
     const failedNames: string[] = [];
@@ -673,6 +677,7 @@ export function ConnectionsPanel() {
           failedNames.push(row.name?.trim() || row.model || row.id);
         }
       }
+      if (selectionSessionRef.current !== session) return;
       if (failedIds.size > 0) {
         setSelectedIds(failedIds);
         toast.error(t("connections.accounts.select.partialFailed", { names: failedNames.join(", ") }));

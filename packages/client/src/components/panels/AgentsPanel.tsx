@@ -1530,6 +1530,7 @@ export function AgentsPanel() {
               hasFolders: agentFolders.length > 0,
               allCollapsed: folderExpansion.allCollapsed,
               allExpanded: folderExpansion.allExpanded,
+              forcedOpen: agentFilterActive,
               onFoldAll: folderExpansion.foldAll,
               onOpenAll: folderExpansion.openAll,
             }),

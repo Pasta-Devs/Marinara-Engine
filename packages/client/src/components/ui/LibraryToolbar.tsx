@@ -266,7 +266,7 @@ export function SegmentedButtons({
             <span
               aria-hidden="true"
               data-segmented-attention=""
-              className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500"
+              className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--warning)]"
             />
           ) : null}
         </button>
@@ -321,12 +321,15 @@ export function buildFolderCollapseActions(
     hasFolders,
     allCollapsed,
     allExpanded,
+    forcedOpen = false,
     onFoldAll,
     onOpenAll,
   }: {
     hasFolders: boolean;
     allCollapsed: boolean;
     allExpanded: boolean;
+    /** Active search/filter forces matching folders open, so bulk fold/open cannot take effect. */
+    forcedOpen?: boolean;
     onFoldAll: () => void;
     onOpenAll: () => void;
   },
@@ -336,13 +339,13 @@ export function buildFolderCollapseActions(
     {
       label: localizeUi("ui.librarytoolbar.foldAllFolders"),
       icon: <ChevronsDownUp size="0.75rem" />,
-      disabled: allCollapsed,
+      disabled: forcedOpen || allCollapsed,
       onSelect: onFoldAll,
     },
     {
       label: localizeUi("ui.librarytoolbar.openAllFolders"),
       icon: <ChevronsUpDown size="0.75rem" />,
-      disabled: allExpanded,
+      disabled: forcedOpen || allExpanded,
       onSelect: onOpenAll,
     },
   ];

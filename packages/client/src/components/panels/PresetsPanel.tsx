@@ -1383,6 +1383,7 @@ export function PresetsPanel() {
               hasFolders: presetFolders.length > 0,
               allCollapsed: presetFolderExpansion.allCollapsed,
               allExpanded: presetFolderExpansion.allExpanded,
+              forcedOpen: presetSearchActive,
               onFoldAll: presetFolderExpansion.foldAll,
               onOpenAll: presetFolderExpansion.openAll,
             }),

@@ -807,6 +807,7 @@ export function LorebooksPanel() {
             hasFolders: lorebookFolders.length > 0,
             allCollapsed: folderExpansion.allCollapsed,
             allExpanded: folderExpansion.allExpanded,
+            forcedOpen: folderFilterActive,
             onFoldAll: folderExpansion.foldAll,
             onOpenAll: folderExpansion.openAll,
           }),

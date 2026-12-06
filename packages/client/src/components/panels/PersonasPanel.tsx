@@ -635,6 +635,7 @@ export function PersonasPanel() {
             hasFolders: parsedGroups.length > 0,
             allCollapsed: folderExpansion.allCollapsed,
             allExpanded: folderExpansion.allExpanded,
+            forcedOpen: folderFilterActive,
             onFoldAll: folderExpansion.foldAll,
             onOpenAll: folderExpansion.openAll,
           }),
