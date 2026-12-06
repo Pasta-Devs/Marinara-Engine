@@ -163,7 +163,9 @@ export function toCharacterBook(lorebook: LorebookRow, entries: LoreEntryRow[]):
     scan_depth: asNumber(lorebook.scanDepth, 2),
     token_budget: asNumber(lorebook.tokenBudget, 2048),
     recursive_scanning: lorebook.recursiveScanning === true,
-    extensions: {},
+    // Marinara's own category travels with the card, so a re-import keeps it.
+    extensions:
+      typeof lorebook.category === "string" && lorebook.category ? { marinaraCategory: lorebook.category } : {},
     entries: entries.map((entry, index) => toCharacterBookEntry(entry, index)),
   };
 }
