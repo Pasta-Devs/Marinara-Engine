@@ -117,6 +117,7 @@ import type {
   RulesetLiveStates,
   WorldCustomField,
   HomeFeedSnapshot,
+  CharacterTrackerField,
 } from "@marinara-engine/shared";
 import {
   createChatsStorage,
@@ -249,6 +250,7 @@ import { isLocalEmbedderAvailable } from "../services/local-embedder.js";
 import { applyRegexScriptsToPromptMessages } from "../services/regex/regex-application.js";
 import { npcAvatarSlug, sanitizeGameNpcAvatarUrls } from "../services/game/npc-avatar-utils.js";
 import { buildCommittedTrackerContextBlock } from "../services/generation/committed-tracker-context.js";
+import { loadCharacterTrackerFieldsOff } from "../services/agents/agent-tracker-context.js";
 import { contentIncludesWholeText } from "../services/generation/character-prompt-context.js";
 import { sanitizePromptLeaf } from "../services/prompt/prompt-escaping.js";
 import { normalizeBeholderState } from "../services/agents/beholder-state.js";
@@ -602,6 +604,7 @@ function formatPeekTrackerContextBlock(args: {
   chatMeta: Record<string, unknown>;
   chatEnableAgents: boolean;
   activeAgentIds: string[];
+  characterFieldsOff: readonly CharacterTrackerField[];
 }): string | null {
   return buildCommittedTrackerContextBlock({
     chatEnableAgents: args.chatEnableAgents,
@@ -610,6 +613,7 @@ function formatPeekTrackerContextBlock(args: {
     beholderState: args.beholderState,
     chatMetadata: args.chatMeta,
     wrapFormat: args.wrapFormat,
+    characterFieldsOff: args.characterFieldsOff,
   });
 }
 
@@ -4819,11 +4823,12 @@ export async function chatsRoutes(app: FastifyInstance) {
             impersonateBlockAgents: false,
           });
           if (chatEnableAgents && activeAgentIds.length > 0) {
-            const [gameSnapshot, beholderRun] = await Promise.all([
+            const [gameSnapshot, beholderRun, characterFieldsOff] = await Promise.all([
               readGameSnapshot(),
               activeAgentIds.includes("beholder")
                 ? createAgentsStorage(app.db).getLastSuccessfulRunByType("beholder", req.params.id)
                 : Promise.resolve(null),
+              loadCharacterTrackerFieldsOff(createAgentsStorage(app.db)),
             ]);
             const snap = projectGameSnapshotLocation(gameSnapshot, ownerSpatialProjection);
             const contextBlock = formatPeekTrackerContextBlock({
@@ -4833,6 +4838,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               chatMeta,
               chatEnableAgents,
               activeAgentIds,
+              characterFieldsOff,
             });
 
             if (contextBlock) {

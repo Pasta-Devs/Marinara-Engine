@@ -18,9 +18,15 @@ export function getSpriteExpressionForCharacter(
   return undefined;
 }
 
-export function getCharacterExpressionHint(character: PresentCharacter, spriteExpression?: string | null) {
+export function getCharacterExpressionHint(
+  character: PresentCharacter,
+  spriteExpression?: string | null,
+  options?: { allowMood?: boolean; allowThoughts?: boolean },
+) {
   if (spriteExpression?.trim()) return spriteExpression.trim();
-  const text = [character.mood, character.thoughts].filter(Boolean).join(" ").toLowerCase();
+  const mood = options?.allowMood === false ? null : character.mood;
+  const thoughts = options?.allowThoughts === false ? null : character.thoughts;
+  const text = [mood, thoughts].filter(Boolean).join(" ").toLowerCase();
   if (/\b(angry|furious|rage|snarl|seeth)\b/.test(text)) return "angry";
   if (/\b(sad|sorrow|cry|tears|weep|grief)\b/.test(text)) return "sad";
   if (/\b(happy|joy|laugh|smile|cheer|delight|giggl)\b/.test(text)) return "happy";

@@ -46,6 +46,11 @@ import {
   makeUniqueCharacterCustomFieldName,
   resolveCharacterCustomFieldName,
 } from "../../../packages/client/src/features/tracker-panel/lib/character-custom-field-names.js";
+import {
+  getCharacterPortraitFallback,
+  resolveLoadedCharacterTrackerFieldsOff,
+} from "../../../packages/client/src/features/tracker-panel/lib/character-tracker-data.js";
+import { getCharacterExpressionHint } from "../../../packages/client/src/features/tracker-panel/lib/sprite-expressions.js";
 import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";
 import {
   makeCapturingProvider,
@@ -1115,6 +1120,18 @@ const cases: RegressionCase[] = [
       assert.doesNotMatch(hiddenThoughtsBlock ?? "", /SECRET_THOUGHTS/);
       assert.match(hiddenThoughtsBlock ?? "", /thoughts: VISIBLE_THOUGHTS/);
 
+      // #10266: a field switched off in the Character Tracker's settings leaves every character's line.
+      const thoughtsOffBlock = buildCommittedTrackerContextBlock({
+        chatEnableAgents: true,
+        activeAgentIds: ["character-tracker"],
+        latestGameState: { presentCharacters: [{ name: "Ana", mood: "Wary", thoughts: "VISIBLE_THOUGHTS" }] },
+        chatMetadata: {},
+        wrapFormat: "markdown",
+        characterFieldsOff: ["thoughts"],
+      });
+      assert.match(thoughtsOffBlock ?? "", /mood: Wary/);
+      assert.doesNotMatch(thoughtsOffBlock ?? "", /thoughts/);
+
       // #9658: agents read each tracker's Markdown section without the narrator's note; preset sections keep it.
       const markdownTrackers = {
         chatEnableAgents: true,
@@ -1481,6 +1498,47 @@ const cases: RegressionCase[] = [
       assert.match(finalTurn, /<character_tracker_history>/u);
       assert.match(finalTurn, /this list does not mean everyone is present now/u);
       assert.match(finalTurn, /"value":72/u);
+    },
+  },
+  {
+    name: "featured portrait fallback hides emoji when Emoji is off, and unloaded agent configs defer toggleable fields (#10266)",
+    run() {
+      const character = {
+        characterId: "npc-mira",
+        name: "Mira",
+        emoji: "🦊",
+        mood: "calm",
+        appearance: null,
+        outfit: null,
+        thoughts: null,
+        customFields: {},
+        stats: [],
+      };
+      assert.equal(getCharacterPortraitFallback(character), "🦊");
+      assert.equal(getCharacterPortraitFallback(character, { allowEmoji: true }), "🦊");
+      assert.equal(getCharacterPortraitFallback(character, { allowEmoji: false }), "M");
+
+      const angryCharacter = { ...character, mood: "furious", thoughts: "happy inside" };
+      assert.equal(getCharacterExpressionHint(angryCharacter), "angry");
+      assert.equal(getCharacterExpressionHint(angryCharacter, null, { allowMood: false, allowThoughts: true }), "happy");
+      assert.equal(
+        getCharacterExpressionHint(angryCharacter, null, { allowMood: false, allowThoughts: false }),
+        "neutral",
+      );
+      assert.equal(
+        getCharacterExpressionHint(angryCharacter, "smirk", { allowMood: false, allowThoughts: false }),
+        "smirk",
+      );
+
+      const unloaded = resolveLoadedCharacterTrackerFieldsOff(undefined);
+      assert.equal(unloaded.has("emoji"), true);
+      assert.equal(unloaded.has("thoughts"), true);
+      assert.equal(unloaded.has("stats"), true);
+      assert.equal(resolveLoadedCharacterTrackerFieldsOff([]).size, 0);
+      assert.deepEqual(
+        [...resolveLoadedCharacterTrackerFieldsOff([{ type: "character-tracker", settings: { characterFieldsOff: ["thoughts"] } }])],
+        ["thoughts"],
+      );
     },
   },
 ];

@@ -46,6 +46,8 @@ import {
   previousAgentOutputText,
   publicAgentOutput,
   getDefaultAgentPrompt,
+  removeCharacterTrackerFieldsFromPrompt,
+  resolveCharacterTrackerFieldSettings,
   flattenAgentConditionalMacros,
   normalizeRpgStatPools,
   resolveMacros,
@@ -96,6 +98,7 @@ import {
   buildCommittedTrackerSummary,
   buildCurrentGameStateJson,
   compactCharacterTrackerHistoryForContext,
+  omitCharacterTrackerFieldsFromPreviousOutput,
   resolveAgentTrackerSections,
   trackerSectionsForAgents,
   trackerSectionsForAgentTypes,
@@ -246,11 +249,20 @@ function getDefaultPromptForAgent(config: Pick<AgentExecConfig, "type" | "settin
   return getDefaultAgentPrompt(config.type);
 }
 
-/** The template an agent is actually run with: its own, or its default when empty. */
+/**
+ * The template an agent is actually run with: its own, or its default when empty. A Character Tracker leaves out the
+ * schema lines of the fields switched off in its settings, and asks for its default custom fields after it (#10266).
+ */
 export function effectiveAgentPromptTemplate(
   config: Pick<AgentExecConfig, "type" | "settings"> & { promptTemplate?: string | null },
 ): string {
-  return config.promptTemplate || getDefaultPromptForAgent(config);
+  const template = config.promptTemplate || getDefaultPromptForAgent(config);
+  if (resolveAgentResultType(config) !== "character_tracker_update") return template;
+  const { fieldsOff, defaultCustomFields } = resolveCharacterTrackerFieldSettings(config.settings);
+  const prompt = removeCharacterTrackerFieldsFromPrompt(template, fieldsOff);
+  if (defaultCustomFields.length === 0) return prompt;
+  const names = defaultCustomFields.map((name) => JSON.stringify(name)).join(", ");
+  return `${prompt.trimEnd()}\nCharacters who arrive in this reply also get these customFields: ${names}.`;
 }
 
 function stringifyAgentSettingMacroValue(value: unknown): string {
@@ -432,7 +444,7 @@ function renderAgentTemplatesForOutput(
   for (const config of configs) {
     templates.set(
       config.type,
-      renderAgentPromptTemplate(config.promptTemplate || getDefaultPromptForAgent(config), config.settings, context, {
+      renderAgentPromptTemplate(effectiveAgentPromptTemplate(config), config.settings, context, {
         ...renderOptions,
         agentType: config.type,
       }),
@@ -448,7 +460,7 @@ function getAgentOutputTemplate(
 ): string {
   return (
     renderedTemplates?.get(config.type) ??
-    renderAgentPromptTemplate(config.promptTemplate || getDefaultPromptForAgent(config), config.settings, context, {
+    renderAgentPromptTemplate(effectiveAgentPromptTemplate(config), config.settings, context, {
       escapeValues: normalizeAgentContextWrapFormat(context.wrapFormat) === "xml",
       agentType: config.type,
     })
@@ -912,15 +924,20 @@ async function runAgent(
 
   try {
     if (getAgentContextSources(config).previousOutput) {
-      const data = await context.loadPreviousOutput?.(config.id);
+      const raw = await context.loadPreviousOutput?.(config.id);
+      const data =
+        resolveAgentResultType(config) === "character_tracker_update"
+          ? omitCharacterTrackerFieldsFromPreviousOutput(
+              raw,
+              context.characterTrackerFieldsOff ?? resolveCharacterTrackerFieldSettings(config.settings).fieldsOff,
+            )
+          : raw;
       context = { ...context, previousOutput: { agentType: config.type, text: previousAgentOutputText(data) } };
     }
-    const template = renderAgentPromptTemplate(
-      config.promptTemplate || getDefaultPromptForAgent(config),
-      config.settings,
-      context,
-      { escapeValues: normalizeAgentContextWrapFormat(context.wrapFormat) === "xml", agentType: config.type },
-    );
+    const template = renderAgentPromptTemplate(effectiveAgentPromptTemplate(config), config.settings, context, {
+      escapeValues: normalizeAgentContextWrapFormat(context.wrapFormat) === "xml",
+      agentType: config.type,
+    });
     if (!template) {
       return makeError(config, "No prompt template configured", startTime);
     }

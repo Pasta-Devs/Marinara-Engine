@@ -1,8 +1,31 @@
-// Agent retries: which failed results are retried automatically, and a retry cancelled during setup stops before it
-// writes anything.
+// Agent retries: which failed results are retried automatically, a retry cancelled during setup stops before it
+// writes anything, and Character Tracker retries preserve historical disabled fields and enforce global field toggles.
 import assert from "node:assert/strict";
-import { runRetrySetupPhase } from "../../../packages/server/src/routes/generate/retry-agents-route.js";
-import { shouldAutomaticallyRetryAgentResult } from "../../../packages/server/src/routes/generate/agent-result-capabilities.js";
+import { mkdtempSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const directory = mkdtempSync(join(tmpdir(), "marinara-agent-retry-"));
+process.env.DATA_DIR = directory;
+process.env.FILE_STORAGE_DIR = join(directory, "storage");
+process.env.NODE_ENV = "test";
+process.env.MARINARA_LITE = "true";
+process.env.LOG_LEVEL = "silent";
+
+const require = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
+const { runRetrySetupPhase } = await import("../../../packages/server/src/routes/generate/retry-agents-route.js");
+const { shouldAutomaticallyRetryAgentResult } =
+  await import("../../../packages/server/src/routes/generate/agent-result-capabilities.js");
+const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
+const { createGameStateStorage } = await import("../../../packages/server/src/services/storage/game-state.storage.js");
+const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
+const { OpenAIProvider } = await import("../../../packages/server/src/services/llm/providers/openai.provider.js");
+const { characterDataSchema, replaceBuiltInAgentDefinitions } = await import("../../../packages/shared/dist/index.js");
 
 assert.equal(
   shouldAutomaticallyRetryAgentResult({ success: false, error: "The operation was aborted due to timeout" }),
@@ -49,3 +72,251 @@ await assert.rejects(
   /aborted/iu,
   "A retry cancelled during setup must stop before the next write or event",
 );
+
+replaceBuiltInAgentDefinitions([
+  {
+    id: "character-tracker",
+    name: "Character Tracker",
+    description: "Retry fixture",
+    category: "tracker",
+    phase: "post_processing",
+  },
+]);
+
+const prompts: string[] = [];
+let nextAgentResponse = "{}";
+OpenAIProvider.prototype.chatComplete = async (messages) => {
+  prompts.push(messages.map((message) => String(message.content)).join("\n"));
+  return {
+    content: nextAgentResponse,
+    toolCalls: [],
+    finishReason: "stop",
+    usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 },
+  };
+};
+
+const db = await getDB();
+const chats = createChatsStorage(db);
+const agents = createAgentsStorage(db);
+const gameStates = createGameStateStorage(db);
+const app = require("fastify")();
+app.decorate("db", db);
+app.decorate("activeGenerations", new Map());
+await app.register(generateRoutes, { prefix: "/api/generate" });
+
+try {
+  const connection = await createConnectionsStorage(db).create({
+    name: "Retry fixture",
+    provider: "custom",
+    baseUrl: "http://127.0.0.1:1/v1",
+    model: "fixture",
+    apiKey: "fixture",
+  });
+  const char = await createCharactersStorage(db).create(characterDataSchema.parse({ name: "Alice" }));
+  assert(connection && char);
+
+  const builtInTracker = await agents.create({
+    type: "character-tracker",
+    name: "Character Tracker",
+    phase: "post_processing",
+    connectionId: connection.id,
+    promptTemplate:
+      'Return JSON: { "presentCharacters": [ { "name": "string", "mood": "string", "thoughts": "string|null", "stats": [] } ] }',
+    settings: {
+      resultType: "character_tracker_update",
+      characterFieldsOff: ["stats", "thoughts"],
+      defaultCustomFields: ["Bond"],
+      batchWithOtherAgents: false,
+    },
+  });
+  const customTracker = await agents.create({
+    type: "custom-char-tracker",
+    name: "Custom Char Tracker",
+    phase: "post_processing",
+    connectionId: connection.id,
+    promptTemplate:
+      'CUSTOM_SCHEMA_MARKER Return JSON: { "presentCharacters": [ { "name": "string", "mood": "string", "thoughts": "string" } ] }',
+    settings: {
+      resultType: "character_tracker_update",
+      capabilities: ["edit_trackers"],
+      batchWithOtherAgents: false,
+    },
+  });
+  assert(builtInTracker && customTracker);
+
+  const chat = await chats.create({
+    name: "Tracker retry fields",
+    mode: "roleplay",
+    characterIds: [char.id],
+    connectionId: connection.id,
+  });
+  assert(chat);
+  await chats.patchMetadata(chat.id, {
+    enableAgents: true,
+    enableTools: false,
+    activeAgentIds: ["character-tracker", "custom-char-tracker"],
+  });
+
+  const msg1 = await chats.createMessage({
+    chatId: chat.id,
+    role: "assistant",
+    content: "Old Tobin sits by the fire.",
+  });
+  const msg2 = await chats.createMessage({
+    chatId: chat.id,
+    role: "assistant",
+    content: "Old Tobin returns to the hall.",
+  });
+  assert(msg1 && msg2);
+
+  // Earlier snapshot had Old Tobin with HP stats and thoughts; current target snapshot does not include Old Tobin.
+  await gameStates.create({
+    chatId: chat.id,
+    messageId: msg1.id,
+    swipeIndex: 0,
+    committed: true,
+    date: null,
+    time: null,
+    location: null,
+    weather: null,
+    temperature: null,
+    presentCharacters: [
+      {
+        characterId: "npc-tobin",
+        name: "Old Tobin",
+        emoji: "🧔",
+        mood: "grumpy",
+        appearance: null,
+        outfit: null,
+        thoughts: "Stored Tobin thought",
+        customFields: {},
+        stats: [{ name: "HP", value: 7, max: 10 }],
+      },
+    ],
+    recentEvents: [],
+    playerStats: null,
+    personaStats: null,
+  });
+  await gameStates.create({
+    chatId: chat.id,
+    messageId: msg2.id,
+    swipeIndex: 0,
+    date: null,
+    time: null,
+    location: null,
+    weather: null,
+    temperature: null,
+    presentCharacters: [
+      {
+        characterId: char.id,
+        name: "Alice",
+        emoji: "🙂",
+        mood: "calm",
+        appearance: null,
+        outfit: null,
+        thoughts: "Stored Alice thought",
+        customFields: {},
+        stats: [],
+      },
+    ],
+    recentEvents: [],
+    playerStats: null,
+    personaStats: null,
+  });
+
+  // Case 1 (#10266): Retrying Character Tracker brings back Old Tobin while Stats is off;
+  // prompt history omits stats, but persistence restores historical HP from unfiltered history.
+  prompts.length = 0;
+  nextAgentResponse = JSON.stringify({
+    presentCharacters: [
+      { name: "Alice", mood: "calm" },
+      { name: "Old Tobin", mood: "alert" },
+    ],
+  });
+  const builtInRetry = await app.inject({
+    method: "POST",
+    url: "/api/generate/retry-agents",
+    payload: { chatId: chat.id, messageId: msg2.id, agentTypes: ["character-tracker"] },
+  });
+  assert.equal(builtInRetry.statusCode, 200, builtInRetry.body);
+  assert(!builtInRetry.body.includes('"type":"error"'), builtInRetry.body);
+  assert.equal(prompts.length, 1);
+  assert.match(prompts[0]!, /<character_tracker_history>[\s\S]*Old Tobin/u, "history reaches the tracker prompt");
+  assert.doesNotMatch(prompts[0]!, /"HP"/u, "disabled stats stay out of the prompt history");
+  assert.doesNotMatch(prompts[0]!, /Stored Tobin thought/u, "disabled thoughts stay out of the prompt history");
+
+  const snapAfterBuiltIn = await gameStates.getByChatAndMessage(chat.id, msg2.id, 0);
+  const charsAfterBuiltIn = JSON.parse(String(snapAfterBuiltIn?.presentCharacters ?? "[]")) as Array<
+    Record<string, unknown>
+  >;
+  const tobin = charsAfterBuiltIn.find((entry) => entry.name === "Old Tobin");
+  assert(tobin, "returning NPC should be saved in target snapshot");
+  assert.deepEqual(
+    tobin.stats,
+    [{ name: "HP", value: 7, max: 10 }],
+    "returning NPC must preserve historical disabled stats on retry",
+  );
+  assert.equal(tobin.thoughts, "Stored Tobin thought", "returning NPC must preserve historical disabled thoughts");
+
+  // Case 2 (#10266): Retrying ONLY a custom agent keeps its schema unchanged, blocks overwriting disabled thoughts,
+  // and still loads unfiltered history so a returning NPC absent from the target snapshot keeps disabled stats and is not treated as new.
+  await gameStates.updateByMessage(msg2.id, 0, chat.id, {
+    presentCharacters: [
+      {
+        characterId: char.id,
+        name: "Alice",
+        emoji: "🙂",
+        mood: "calm",
+        appearance: null,
+        outfit: null,
+        thoughts: "Stored Alice thought",
+        customFields: {},
+        stats: [],
+      },
+    ],
+  } as never);
+  prompts.length = 0;
+  nextAgentResponse = JSON.stringify({
+    presentCharacters: [
+      { name: "Alice", mood: "cheerful", thoughts: "Custom overwritten thought" },
+      { name: "Old Tobin", mood: "alert", thoughts: "Custom Tobin thought" },
+    ],
+  });
+  const customRetry = await app.inject({
+    method: "POST",
+    url: "/api/generate/retry-agents",
+    payload: { chatId: chat.id, messageId: msg2.id, agentTypes: ["custom-char-tracker"] },
+  });
+  assert.equal(customRetry.statusCode, 200, customRetry.body);
+  assert(!customRetry.body.includes('"type":"error"'), customRetry.body);
+  assert.equal(prompts.length, 1);
+  assert.match(prompts[0]!, /"thoughts": "string"/u, "custom agent prompt schema stays unchanged");
+
+  const snapAfterCustom = await gameStates.getByChatAndMessage(chat.id, msg2.id, 0);
+  const charsAfterCustom = JSON.parse(String(snapAfterCustom?.presentCharacters ?? "[]")) as Array<
+    Record<string, unknown>
+  >;
+  const aliceAfterCustom = charsAfterCustom.find((entry) => entry.name === "Alice");
+  const tobinAfterCustom = charsAfterCustom.find((entry) => entry.name === "Old Tobin");
+  assert.equal(aliceAfterCustom?.mood, "cheerful");
+  assert.equal(
+    aliceAfterCustom?.thoughts,
+    "Stored Alice thought",
+    "custom-agent-only retry must still respect the global Character Tracker's disabled fields",
+  );
+  assert.deepEqual(
+    tobinAfterCustom?.stats,
+    [{ name: "HP", value: 7, max: 10 }],
+    "custom-agent-only retry must restore historical disabled stats for a returning NPC",
+  );
+  assert.equal(tobinAfterCustom?.thoughts, "Stored Tobin thought");
+  assert.equal(
+    tobinAfterCustom?.customFields && "Bond" in (tobinAfterCustom.customFields as Record<string, unknown>),
+    false,
+    "custom-agent-only retry must recognize a returning NPC from history instead of adding default custom fields",
+  );
+} finally {
+  await app.close();
+  await closeDB();
+  rmSync(directory, { recursive: true, force: true });
+}

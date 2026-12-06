@@ -167,7 +167,6 @@ try {
     activeLorebookIds: [],
     excludedLorebookIds: [],
     excludedSourceAgentIds: [],
-    gameState: null,
     gameSpotifyMusicEnabled: false,
     agentContext: {
       chatId: rangedChatId,

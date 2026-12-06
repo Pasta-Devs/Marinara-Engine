@@ -1,7 +1,9 @@
 import {
   compactQuestProgressForContext,
   formatCustomTrackerFieldForPrompt,
+  omitCharacterTrackerFields,
   parseTrackerHiddenFields,
+  type CharacterTrackerField,
 } from "@marinara-engine/shared";
 import { compactPresentCharactersForHiddenFields } from "../agents/agent-tracker-context.js";
 import { formatBeholderStateForPrompt, normalizeBeholderState } from "../agents/beholder-state.js";
@@ -163,6 +165,8 @@ export function buildCommittedTrackerContextBlock(args: {
   excludeAgentIds?: ReadonlySet<string>;
   /** Leave out the Markdown line telling the narrator not to re-describe this state. */
   omitNarratorNote?: boolean;
+  /** Character Tracker fields switched off in its settings (#10266): left out of the Present Characters lines. */
+  characterFieldsOff?: readonly CharacterTrackerField[];
 }): string | null {
   if (!args.chatEnableAgents || args.activeAgentIds.length === 0) return null;
 
@@ -206,9 +210,9 @@ export function buildCommittedTrackerContextBlock(args: {
     const presentChars = parseJsonOrNull(snap.presentCharacters);
     if (Array.isArray(presentChars) && presentChars.length > 0) {
       // Hidden fields keep their stored text, so they are dropped here, by the row's own index.
-      const visibleChars = compactPresentCharactersForHiddenFields(
-        presentChars,
-        parseTrackerHiddenFields(snap.hiddenTrackerFields),
+      const visibleChars = omitCharacterTrackerFields(
+        compactPresentCharactersForHiddenFields(presentChars, parseTrackerHiddenFields(snap.hiddenTrackerFields)),
+        args.characterFieldsOff ?? [],
       ) as unknown[];
       const charLines = visibleChars.map(formatCharacterLine).filter(isNonEmptyLine);
       if (charLines.length > 0)
@@ -306,6 +310,7 @@ export function buildCommittedTrackerSections(args: {
   beholderState?: unknown;
   wrapFormat: WrapFormat;
   omitNarratorNote?: boolean;
+  characterFieldsOff?: readonly CharacterTrackerField[];
 }): Record<string, string> {
   const sections: Record<string, string> = {};
   for (const agentType of new Set(args.activeAgentIds)) {
@@ -329,6 +334,7 @@ export function injectCommittedTrackerContext(args: {
   beholderState?: unknown;
   chatMetadata: Record<string, unknown>;
   wrapFormat: WrapFormat;
+  characterFieldsOff?: readonly CharacterTrackerField[];
   /** Return true only when an enabled preset section consumed this saved state. */
   placeSection?(agentType: string, content: string): boolean;
   dedupeLastMessageWrappers(messages: PromptMessage[]): void;
@@ -349,6 +355,7 @@ export function injectCommittedTrackerContext(args: {
     chatMetadata: args.chatMetadata,
     wrapFormat: args.wrapFormat,
     excludeAgentIds: placedAgentIds,
+    characterFieldsOff: args.characterFieldsOff,
   });
 
   if (!contextBlock) return;

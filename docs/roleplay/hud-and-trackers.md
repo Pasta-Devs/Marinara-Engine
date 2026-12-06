@@ -118,7 +118,7 @@ The buttons in the panel header change the tracker's structure:
 - **+** enters add mode. The World section gains **Add world field**, and each present-character card gains **Add custom field**. Field names stay visible in normal mode.
 - The trash icon enters delete mode, where you remove custom world or character fields. Removing a field also removes its locks.
 - The lock icon enters lock mode. Custom fields follow the same lock behavior as built-in ones.
-- The crossed-out eye icon enters hide mode. Choose **Mood**, **Look**, **Outfit** or **Thoughts** on a character card. A hidden field disappears from the Tracker Panel and the HUD, is cleared, and stays locked so agents do not refill it. Enter hide mode again to show it as an empty field.
+- The crossed-out eye icon enters hide mode. Choose **Mood**, **Look**, **Outfit** or **Thoughts** on a character card. A hidden field disappears from the Tracker Panel and the HUD, is cleared, and stays locked so agents do not refill it. Enter hide mode again to show it as an empty field. To stop the tracker writing a field for every character in every chat, turn it off under **Character fields** in the [Character Tracker](../agents/built-in-agents.md#character-tracker) settings.
 
 Agents update the values of your custom fields. They never delete a field you made.
 

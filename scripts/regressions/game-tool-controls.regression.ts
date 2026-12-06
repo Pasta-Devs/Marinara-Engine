@@ -726,7 +726,6 @@ try {
     activeLorebookIds: [],
     excludedLorebookIds: [],
     excludedSourceAgentIds: [],
-    gameState: null,
     gameSpotifyMusicEnabled: false,
     agentContext: { chatMode: "game", characters: [], recentMessages: [], memory: {} },
     emitMetadataPatch: () => {},

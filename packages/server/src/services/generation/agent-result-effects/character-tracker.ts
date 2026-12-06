@@ -5,8 +5,11 @@
 // the history says a re-run should skip them. Each extra is its own step below, switched per route in
 // CHARACTER_TRACKER_STEPS, so one can be turned off for re-runs again without unpicking the rest.
 import {
+  addDefaultCustomFields,
   applyTrackerFieldLocksToGameStatePatch,
   isTrackerRowsUpdate,
+  omitCharacterTrackerFields,
+  resolveCharacterTrackerFieldSettings,
   normalizeTrackerFieldLocks,
   normalizeTrackerHiddenFields,
   renameTrackerFieldLockPrefix,
@@ -37,6 +40,7 @@ import {
   npcAvatarSlug,
   sanitizeGameNpcAvatarUrls,
 } from "../../game/npc-avatar-utils.js";
+import { createAgentsStorage } from "../../storage/agents.storage.js";
 import { createCharactersStorage } from "../../storage/characters.storage.js";
 import { updateJournal } from "../game-journal-runtime.js";
 import { applyTrackerWardrobeChanges } from "./tracker-wardrobe.js";
@@ -213,9 +217,25 @@ async function applyPresentCharacters(
         deps.swipeIndex,
       );
     }
+    // Read the live Character Tracker settings when applying the reply, independent of which agent ran (#10266).
+    const storedTracker = await createAgentsStorage(deps.trackers.db).getByType("character-tracker");
+    deps.signal?.throwIfAborted();
+    const fieldSettings = resolveCharacterTrackerFieldSettings(
+      storedTracker ? storedTracker.settings : target.settings,
+    );
+    // Keep stored values when a field was off when the run started and turned back on before the reply arrived,
+    // while still using live settings to block writes to fields that are currently off.
+    const startFieldsOff = [
+      ...(target.fieldsOffAtStart ?? []),
+      ...resolveCharacterTrackerFieldSettings(target.settings).fieldsOff,
+    ];
+    const preserveOmittedFields =
+      startFieldsOff.length === 0
+        ? fieldSettings.fieldsOff
+        : [...new Set([...fieldSettings.fieldsOff, ...startFieldsOff])];
     let characters =
       resolveTrackerGroupUpdate(
-        stripServerOwnedCharacterFields(data.presentCharacters),
+        omitCharacterTrackerFields(stripServerOwnedCharacterFields(data.presentCharacters), fieldSettings.fieldsOff),
         previousCharacters,
         lockState,
         "presentCharacters",
@@ -232,10 +252,19 @@ async function applyPresentCharacters(
     // Only carry scenePortraitPath from the immediate baseline so reverting on turn N stays cleared across turns.
     const preservedFromPrevious = preserveTrackerCharacterUiFields(characters, previousCharacters, {
       preserveScenePortrait: true,
+      keepFields: preserveOmittedFields,
     });
-    preserveTrackerCharacterUiFields(characters, history, {
+    const seenBefore = preserveTrackerCharacterUiFields(characters, history, {
       skipFramingFor: preservedFromPrevious,
+      keepFields: preserveOmittedFields,
     });
+    // A character tracked for the first time starts with the default custom fields, for the tracker to fill (#10266).
+    if (fieldSettings.defaultCustomFields.length > 0) {
+      for (const character of characters) {
+        if (preservedFromPrevious.has(character) || seenBefore.has(character)) continue;
+        character.customFields = addDefaultCustomFields(character.customFields, fieldSettings.defaultCustomFields);
+      }
+    }
     const lockedPatch = applyTrackerFieldLocksToGameStatePatch({ presentCharacters: characters }, lockState);
     characters = Array.isArray(lockedPatch.presentCharacters) ? lockedPatch.presentCharacters : characters;
 
@@ -280,12 +309,13 @@ async function applyPresentCharacters(
       deps.swipeIndex,
     );
     deps.trackers.emitGameStatePatch({ presentCharacters: characters, ...movedKeys });
+    const activeCharacters = omitCharacterTrackerFields(characters, fieldSettings.fieldsOff);
     // Only after the save: the portrait task merges onto the saved row, and must not race the save that creates it.
-    if (steps.drawPortraits) drawMissingPortraits(characters, deps);
+    if (steps.drawPortraits) drawMissingPortraits(characters, deps, fieldSettings.fieldsOff);
 
     if (steps.journal) {
-      await journalNewNpcs(characters, previousCharacters, deps);
-      await fillBlankGameNpcs(characters, deps);
+      await journalNewNpcs(activeCharacters, previousCharacters, deps);
+      await fillBlankGameNpcs(activeCharacters, deps);
     }
     return { characters, fieldLocks: movedKeys?.fieldLocks ?? currentState?.fieldLocks ?? null };
   } catch (err) {
@@ -375,12 +405,18 @@ async function fillAvatars(
  * the snapshot and sends the patch. It runs after the route has answered, so it never throws and never checks the
  * route's abort signal: a retry's signal fires when its connection closes, which would drop a portrait already paid for.
  */
-function drawMissingPortraits(characters: TrackedCharacter[], deps: AgentResultEffectDeps): void {
+function drawMissingPortraits(
+  characters: TrackedCharacter[],
+  deps: AgentResultEffectDeps,
+  fieldsOff: readonly string[] = [],
+): void {
   const target = deps.trackers.characters;
   const settings = target.settings ?? {};
   const connectionId = typeof settings.imageConnectionId === "string" ? settings.imageConnectionId : null;
   if (!settings.autoGenerateAvatars || !connectionId) return;
-  const needingPortraits = characters.filter(
+  // Disabled fields stay stored on the snapshot but do not drive portrait selection or image prompts (#10266).
+  const activeCharacters = omitCharacterTrackerFields(characters, fieldsOff);
+  const needingPortraits = activeCharacters.filter(
     (character) =>
       !character.avatarPath &&
       !character.scenePortraitPath &&

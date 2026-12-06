@@ -62,6 +62,7 @@ import {
   ShieldCheck,
   UserRound,
   Shirt,
+  ListChecks,
 } from "lucide-react";
 import { useDeleteAgent } from "../../hooks/use-agents";
 import { useLorebooks, useEntriesAcrossLorebooks } from "../../hooks/use-lorebooks";
@@ -156,6 +157,10 @@ import {
   DEFAULT_TRACKER_WARDROBE_INSTRUCTION,
   isCustomTrackerWardrobeInstruction,
   serializeTrackerWardrobeSettings,
+  CHARACTER_TRACKER_FIELDS,
+  resolveCharacterTrackerFieldSettings,
+  serializeCharacterTrackerFieldSettings,
+  type CharacterTrackerField,
   isCustomTrackerPortraitRewritePrompt,
   serializeTrackerPortraitRewriteSettings,
   shouldClearTrackerPortraitRewriteDraftAfterSave,
@@ -911,6 +916,8 @@ export function AgentEditor() {
   const [editingPortraitRewritePrompt, setEditingPortraitRewritePrompt] = useState(false);
   const [localChangeOutfitsFromStory, setLocalChangeOutfitsFromStory] = useState(false);
   const [localWardrobeInstruction, setLocalWardrobeInstruction] = useState("");
+  const [localCharacterFieldsOff, setLocalCharacterFieldsOff] = useState<CharacterTrackerField[]>([]);
+  const [localDefaultCustomFields, setLocalDefaultCustomFields] = useState("");
   const activeAgentDetailIdRef = useRef(agentDetailId);
   activeAgentDetailIdRef.current = agentDetailId;
   const portraitRewritePromptRevRef = useRef(0);
@@ -1144,6 +1151,9 @@ export function AgentEditor() {
       setLocalRewritePortraitPrompts(settings.rewritePortraitPrompts === true);
       setLocalChangeOutfitsFromStory(settings.changeOutfitsFromStory === true);
       setLocalWardrobeInstruction(typeof settings.wardrobeInstruction === "string" ? settings.wardrobeInstruction : "");
+      const trackerFields = resolveCharacterTrackerFieldSettings(settings);
+      setLocalCharacterFieldsOff(trackerFields.fieldsOff);
+      setLocalDefaultCustomFields(trackerFields.defaultCustomFields.join("\n"));
       const savedPortraitRewritePrompt =
         typeof settings.portraitRewritePrompt === "string" ? settings.portraitRewritePrompt : "";
       setPortraitRewritePromptDraft(savedPortraitRewritePrompt);
@@ -1239,6 +1249,8 @@ export function AgentEditor() {
       setLocalRewritePortraitPrompts(false);
       setLocalChangeOutfitsFromStory(false);
       setLocalWardrobeInstruction("");
+      setLocalCharacterFieldsOff([]);
+      setLocalDefaultCustomFields("");
       setPortraitRewritePromptDraft("");
       setEditingPortraitRewritePrompt(false);
       setLocalUseAvatarReferences(defaultSettings.useAvatarReferences === true);
@@ -1322,6 +1334,8 @@ export function AgentEditor() {
       setLocalRewritePortraitPrompts(false);
       setLocalChangeOutfitsFromStory(false);
       setLocalWardrobeInstruction("");
+      setLocalCharacterFieldsOff([]);
+      setLocalDefaultCustomFields("");
       setPortraitRewritePromptDraft("");
       setEditingPortraitRewritePrompt(false);
       setLocalUseAvatarReferences(false);
@@ -1767,6 +1781,10 @@ export function AgentEditor() {
           enabled: localChangeOutfitsFromStory,
           instruction: localWardrobeInstruction,
         }),
+        ...serializeCharacterTrackerFieldSettings({
+          fieldsOff: localCharacterFieldsOff,
+          defaultCustomFields: localDefaultCustomFields,
+        }),
         ...(supportsImagePromptSettings
           ? {
               useAvatarReferences: localUseAvatarReferences,
@@ -1862,6 +1880,8 @@ export function AgentEditor() {
     localPortraitRewritePrompt,
     localChangeOutfitsFromStory,
     localWardrobeInstruction,
+    localCharacterFieldsOff,
+    localDefaultCustomFields,
     localUseAvatarReferences,
     localIncludeCharacterAppearance,
     localReferencePictureTarget,
@@ -2148,6 +2168,10 @@ export function AgentEditor() {
       ...serializeTrackerWardrobeSettings({
         enabled: localChangeOutfitsFromStory,
         instruction: localWardrobeInstruction,
+      }),
+      ...serializeCharacterTrackerFieldSettings({
+        fieldsOff: localCharacterFieldsOff,
+        defaultCustomFields: localDefaultCustomFields,
       }),
       ...(supportsImagePromptSettings
         ? {
@@ -3551,6 +3575,54 @@ export function AgentEditor() {
                   description={localizeUi("ui.agents.agenteditor.addsOnlyMatchedVisibleNamesAsLinesLikeName")}
                 />
               </div>
+            </FieldGroup>
+          )}
+
+          {/* ── Character fields (Character Tracker only, #10266) ── */}
+          {(agentDetailId === "character-tracker" || dbConfig?.type === "character-tracker") && (
+            <FieldGroup
+              label={localizeUi("ui.agents.agenteditor.characterFields")}
+              icon={<ListChecks size="0.875rem" className="text-[var(--primary)]" />}
+              help={localizeUi("ui.agents.agenteditor.characterFieldsHelp")}
+            >
+              <div className="grid gap-2 sm:grid-cols-2">
+                {CHARACTER_TRACKER_FIELDS.map((field) => (
+                  <EditorSwitchRow
+                    key={field}
+                    label={localizeUi(`ui.agents.agenteditor.characterField.${field}`)}
+                    description={
+                      field === "appearance"
+                        ? localizeUi("ui.agents.agenteditor.characterField.appearanceDescription")
+                        : undefined
+                    }
+                    checked={!localCharacterFieldsOff.includes(field)}
+                    onChange={(checked) => {
+                      setLocalCharacterFieldsOff((fieldsOff) =>
+                        checked ? fieldsOff.filter((entry) => entry !== field) : [...fieldsOff, field],
+                      );
+                      markDirty();
+                    }}
+                  />
+                ))}
+              </div>
+              <label className="grid gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2.5">
+                <span className="text-xs font-medium text-[var(--foreground)]">
+                  {localizeUi("ui.agents.agenteditor.defaultCustomFields")}
+                </span>
+                <span className="text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]">
+                  {localizeUi("ui.agents.agenteditor.defaultCustomFieldsDescription")}
+                </span>
+                <textarea
+                  value={localDefaultCustomFields}
+                  onChange={(event) => {
+                    setLocalDefaultCustomFields(event.target.value);
+                    markDirty();
+                  }}
+                  placeholder={localizeUi("ui.agents.agenteditor.defaultCustomFieldsPlaceholder")}
+                  rows={3}
+                  className="min-h-[4.5rem] resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)]/45 focus:border-[var(--primary)]/50"
+                />
+              </label>
             </FieldGroup>
           )}
 

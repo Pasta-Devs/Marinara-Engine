@@ -37,6 +37,7 @@ import {
   advancedMemoryDecisionDiagnosticsSchema,
   type DecisionDebugReport,
   type AdvancedMemoryDecisionDiagnostics,
+  type CharacterTrackerField,
 } from "@marinara-engine/shared";
 import {
   appendRoleplayMessageNotes,
@@ -94,6 +95,7 @@ import {
 import { createPromptsStorage } from "../../services/storage/prompts.storage.js";
 import { createCharactersStorage } from "../../services/storage/characters.storage.js";
 import { createAgentsStorage } from "../../services/storage/agents.storage.js";
+import { loadCharacterTrackerFieldsOff } from "../../services/agents/agent-tracker-context.js";
 import { createRegexScriptsStorage } from "../../services/storage/regex-scripts.storage.js";
 import {
   injectOwnerSpatialPrompt,
@@ -318,6 +320,7 @@ function formatTrackersContextBlock(args: {
   chatMeta: Record<string, unknown>;
   chatEnableAgents: boolean;
   activeAgentIds: string[];
+  characterFieldsOff: readonly CharacterTrackerField[];
 }): string | null {
   return buildCommittedTrackerContextBlock({
     chatEnableAgents: args.chatEnableAgents,
@@ -326,6 +329,7 @@ function formatTrackersContextBlock(args: {
     beholderState: args.beholderState,
     chatMetadata: args.chatMeta,
     wrapFormat: args.wrapFormat,
+    characterFieldsOff: args.characterFieldsOff,
   });
 }
 
@@ -1791,6 +1795,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
               chatMeta,
               chatEnableAgents: dryRunChatEnableAgents,
               activeAgentIds: dryRunActiveAgentIds,
+              characterFieldsOff: await loadCharacterTrackerFieldsOff(createAgentsStorage(app.db)),
             });
           })()
         : null;
@@ -2279,6 +2284,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         chatMetadata: chatMeta,
         chatEnableAgents: dryRunChatEnableAgents,
         activeAgentIds: dryRunActiveAgentIds,
+        characterFieldsOff: await loadCharacterTrackerFieldsOff(createAgentsStorage(app.db)),
         placeSection: (agentType, content) => {
           const tokens = trackerSectionTokens.get(agentType);
           return !!tokens && replaceRuntimeAgentSection(finalMessages, tokens, content);

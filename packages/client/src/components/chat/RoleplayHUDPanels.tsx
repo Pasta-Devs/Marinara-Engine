@@ -69,7 +69,10 @@ import {
   worldCustomFieldTrackerLockKey,
   worldTrackerLockKey,
 } from "@marinara-engine/shared";
-import { useTrackerLockContext } from "../../features/tracker-panel/components/TrackerLockContext";
+import {
+  useCharacterTrackerFieldOn,
+  useTrackerLockContext,
+} from "../../features/tracker-panel/components/TrackerLockContext";
 import { WorldCustomFieldIcon } from "../../features/tracker-panel/lib/world-custom-field-icons";
 import { trackerEditableText } from "../../features/tracker-panel/lib/tracker-display";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -436,6 +439,7 @@ export function CombinedPlayerPanel({
   };
   const lockFor = useHudFieldLockResolver();
   const hiddenFor = useHudFieldHiddenResolver();
+  const fieldOn = useCharacterTrackerFieldOn();
   const personaStatusLock = lockFor(personaStatusTrackerLockKey());
 
   return (
@@ -537,26 +541,31 @@ export function CombinedPlayerPanel({
                 const appearanceLock = lockFor(characterTrackerLockKey(char, idx, "appearance"));
                 const outfitLock = lockFor(characterTrackerLockKey(char, idx, "outfit"));
                 const thoughtsLock = lockFor(characterTrackerLockKey(char, idx, "thoughts"));
-                const showMood = !hiddenFor(characterTrackerLockKey(char, idx, "mood"));
-                const showAppearance = !hiddenFor(characterTrackerLockKey(char, idx, "appearance"));
-                const showOutfit = !hiddenFor(characterTrackerLockKey(char, idx, "outfit"));
-                const showThoughts = !hiddenFor(characterTrackerLockKey(char, idx, "thoughts"));
+                const showMood = fieldOn("mood") && !hiddenFor(characterTrackerLockKey(char, idx, "mood"));
+                const showAppearance =
+                  fieldOn("appearance") && !hiddenFor(characterTrackerLockKey(char, idx, "appearance"));
+                const showOutfit = fieldOn("outfit") && !hiddenFor(characterTrackerLockKey(char, idx, "outfit"));
+                const showThoughts = fieldOn("thoughts") && !hiddenFor(characterTrackerLockKey(char, idx, "thoughts"));
                 const hasVisibleDefaultFields = showMood || showAppearance || showOutfit || showThoughts;
                 return (
                   <div key={char.characterId ?? idx} className="rounded-lg bg-[var(--muted)]/20 p-2 space-y-1">
                     <div className="group/field flex items-center gap-1.5">
-                      <InlineEdit
-                        value={char.emoji || "👤"}
-                        onSave={(value) => updateCharacter(idx, { ...char, emoji: value })}
-                        className="w-8 text-center !text-sm"
-                        locked={emojiLock.locked}
-                      />
-                      <HudFieldLockButton
-                        {...emojiLock}
-                        label={localizeUi("ui.chat.combinedplayerpanel.value1Emoji", {
-                          value1: char.name || localizeUi("ui.noodle.noodlehome.character"),
-                        })}
-                      />
+                      {fieldOn("emoji") && (
+                        <>
+                          <InlineEdit
+                            value={char.emoji || "👤"}
+                            onSave={(value) => updateCharacter(idx, { ...char, emoji: value })}
+                            className="w-8 text-center !text-sm"
+                            locked={emojiLock.locked}
+                          />
+                          <HudFieldLockButton
+                            {...emojiLock}
+                            label={localizeUi("ui.chat.combinedplayerpanel.value1Emoji", {
+                              value1: char.name || localizeUi("ui.noodle.noodlehome.character"),
+                            })}
+                          />
+                        </>
+                      )}
                       <InlineEdit
                         value={char.name}
                         onSave={(value) => updateCharacter(idx, { ...char, name: value })}
@@ -636,7 +645,7 @@ export function CombinedPlayerPanel({
                         })}
                       </div>
                     )}
-                    {Array.isArray(char.stats) && char.stats.length > 0 && (
+                    {fieldOn("stats") && Array.isArray(char.stats) && char.stats.length > 0 && (
                       <div className="space-y-1 pt-1 border-t border-[var(--border)]">
                         {char.stats.map((stat, statIndex) => {
                           const valueLock = lockFor(characterStatTrackerLockKey(char, idx, stat, "value", statIndex));
@@ -1039,6 +1048,7 @@ export function CharactersPanel({
   };
   const lockFor = useHudFieldLockResolver();
   const hiddenFor = useHudFieldHiddenResolver();
+  const fieldOn = useCharacterTrackerFieldOn();
 
   return (
     <>
@@ -1093,10 +1103,10 @@ export function CharactersPanel({
           const appearanceLock = lockFor(characterTrackerLockKey(char, idx, "appearance"));
           const outfitLock = lockFor(characterTrackerLockKey(char, idx, "outfit"));
           const thoughtsLock = lockFor(characterTrackerLockKey(char, idx, "thoughts"));
-          const showMood = !hiddenFor(characterTrackerLockKey(char, idx, "mood"));
-          const showAppearance = !hiddenFor(characterTrackerLockKey(char, idx, "appearance"));
-          const showOutfit = !hiddenFor(characterTrackerLockKey(char, idx, "outfit"));
-          const showThoughts = !hiddenFor(characterTrackerLockKey(char, idx, "thoughts"));
+          const showMood = fieldOn("mood") && !hiddenFor(characterTrackerLockKey(char, idx, "mood"));
+          const showAppearance = fieldOn("appearance") && !hiddenFor(characterTrackerLockKey(char, idx, "appearance"));
+          const showOutfit = fieldOn("outfit") && !hiddenFor(characterTrackerLockKey(char, idx, "outfit"));
+          const showThoughts = fieldOn("thoughts") && !hiddenFor(characterTrackerLockKey(char, idx, "thoughts"));
           const hasVisibleDefaultFields = showMood || showAppearance || showOutfit || showThoughts;
           const avatarSrc =
             (typeof char.scenePortraitPath === "string" && char.scenePortraitPath.trim()) || char.avatarPath;
@@ -1127,19 +1137,23 @@ export function CharactersPanel({
                     <ImagePlus size="0.75rem" />
                   </button>
                 )}
-                <InlineEdit
-                  value={char.emoji || "👤"}
-                  onSave={(value) => updateCharacter(idx, { ...char, emoji: value || "👤" })}
-                  className="h-8 w-8 shrink-0 justify-center text-center !text-sm"
-                  placeholder="👤"
-                  locked={emojiLock.locked}
-                />
-                <HudFieldLockButton
-                  {...emojiLock}
-                  label={localizeUi("ui.chat.combinedplayerpanel.value1Emoji", {
-                    value1: char.name || localizeUi("ui.noodle.noodlehome.character"),
-                  })}
-                />
+                {fieldOn("emoji") && (
+                  <>
+                    <InlineEdit
+                      value={char.emoji || "👤"}
+                      onSave={(value) => updateCharacter(idx, { ...char, emoji: value || "👤" })}
+                      className="h-8 w-8 shrink-0 justify-center text-center !text-sm"
+                      placeholder="👤"
+                      locked={emojiLock.locked}
+                    />
+                    <HudFieldLockButton
+                      {...emojiLock}
+                      label={localizeUi("ui.chat.combinedplayerpanel.value1Emoji", {
+                        value1: char.name || localizeUi("ui.noodle.noodlehome.character"),
+                      })}
+                    />
+                  </>
+                )}
                 <InlineEdit
                   value={char.name}
                   onSave={(value) => updateCharacter(idx, { ...char, name: value })}
@@ -1219,7 +1233,7 @@ export function CharactersPanel({
                   })}
                 </div>
               )}
-              {Array.isArray(char.stats) && char.stats.length > 0 && (
+              {fieldOn("stats") && Array.isArray(char.stats) && char.stats.length > 0 && (
                 <div className="space-y-1 pt-1 border-t border-[var(--border)]">
                   {char.stats.map((stat, statIndex) => {
                     const valueLock = lockFor(characterStatTrackerLockKey(char, idx, stat, "value", statIndex));
