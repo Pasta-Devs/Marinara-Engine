@@ -683,18 +683,27 @@ function clonePromptRoleMessage<T extends PromptRoleMessage>(message: T): T {
   };
 }
 
+const isPersonTurn = (message: PromptRoleMessage) =>
+  message.role === "user" &&
+  !message.scopedToUserRole &&
+  (message.contextKind === "history" || !!message.holdsPersonTurn);
+
 function appendPromptMessageContent(target: PromptRoleMessage, source: PromptRoleMessage) {
   // Individual group scoping sends other characters' replies with the user role, so strict formatting can merge one
-  // with the person's turn. The merged message is the person's turn, and remembers which parts were other replies:
-  // context fitting may shorten those, never the person's own words.
+  // with the person's turn, and a post-history section can be appended to it. The merged message stays the person's
+  // turn and remembers where the other replies are: context fitting may shorten those, never the person's own words.
+  const sourceStart = target.content.length + 2;
   const scopedParts = [
-    ...(target.scopedToUserRole ? [target.content] : (target.scopedParts ?? [])),
-    ...(source.scopedToUserRole ? [source.content] : (source.scopedParts ?? [])),
+    ...(target.scopedToUserRole ? [{ start: 0, text: target.content }] : (target.scopedParts ?? [])),
+    ...(source.scopedToUserRole
+      ? [{ start: sourceStart, text: source.content }]
+      : (source.scopedParts ?? []).map((part) => ({ ...part, start: part.start + sourceStart }))),
   ];
-  const sourceIsPersonTurn = !source.scopedToUserRole && source.role === "user" && source.contextKind === "history";
+  const holdsPersonTurn = isPersonTurn(target) || isPersonTurn(source);
   // Another speaker's reply with only a post-history section appended stays that speaker's reply.
-  if (!target.scopedToUserRole || sourceIsPersonTurn) {
+  if (holdsPersonTurn) {
     delete target.scopedToUserRole;
+    target.holdsPersonTurn = true;
     if (scopedParts.length) target.scopedParts = scopedParts;
   }
   target.content = `${target.content}\n\n${source.content}`;

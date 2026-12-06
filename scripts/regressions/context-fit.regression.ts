@@ -190,30 +190,65 @@ assert.ok(fitMs < 10_000, `fitting a long chat took ${Math.round(fitMs)} ms`);
 
 // Strict formatting merges the person's message and another character's scoped reply into one user message. A smaller
 // fallback connection fits that merged message again: the other reply still gives way, in either order, and the
-// person's words stay whole instead of the send failing.
+// person's words stay whole instead of the send failing, even when the person quotes the other reply word for word.
 for (const personFirst of [true, false]) {
-  const person: ChatMessage = { role: "user", content: `PERSON ${filler(100)}`, contextKind: "history" };
-  const other: ChatMessage = {
-    role: "user",
-    content: `ALICE ${filler(1500)}`,
-    contextKind: "history",
-    scopedToUserRole: true,
-  };
+  for (const quote of [false, true]) {
+    const other: ChatMessage = {
+      role: "user",
+      content: `ALICE ${filler(quote ? 500 : 1500)}`,
+      contextKind: "history",
+      scopedToUserRole: true,
+    };
+    const person: ChatMessage = {
+      role: "user",
+      content: `PERSON ${quote ? other.content : filler(100)}`,
+      contextKind: "history",
+    };
+    const formatted = postProcessMessages([
+      { role: "system", content: filler(100) },
+      { role: "assistant", content: "Bob earlier", contextKind: "history" },
+      ...(personFirst ? [person, other] : [other, person]),
+    ]);
+    const turn = formatted.at(-1)!;
+    assert.equal(formatted.length, 3, "the two user-role turns were merged");
+    assert.equal(turn.scopedToUserRole, undefined, "the merged message is the person's turn");
+    assert.equal(turn.scopedParts?.length, 1);
+    assert.equal(turn.content.slice(turn.scopedParts![0]!.start).startsWith(other.content), true);
+
+    const maxContext = quote ? 1600 : 1200;
+    const fit = fitMessagesToContext(formatted, { maxContext, maxTokens: 200, keepLatestUserTurn: true });
+    const sent = fit.messages.at(-1)!.content;
+    assert.ok(sent.includes(person.content), "the person's message is kept whole");
+    assert.ok(sent.length < turn.content.length, "the other reply gives way instead");
+    assert.ok(estimateMessagesTokens(fit.messages) <= fit.inputBudget, "the merged message now fits");
+
+    // A later fit of the same messages (the Game dice rewrite) can shorten the other reply further.
+    const refit = fitMessagesToContext(fit.messages, {
+      maxContext: maxContext - 150,
+      maxTokens: 200,
+      keepLatestUserTurn: true,
+    });
+    const resent = refit.messages.at(-1)!.content;
+    assert.ok(resent.includes(person.content), "the person's message is still whole");
+    assert.ok(resent.length < sent.length, "the other reply was shortened again");
+  }
+}
+
+// A post-history section appended to the newest message must not make an older message look like the person's turn:
+// the older turn is dropped to fit, and the newest is sent whole.
+{
+  const newest = `NEWEST ${filler(100)}`;
   const formatted = postProcessMessages([
     { role: "system", content: filler(100) },
-    { role: "assistant", content: "Bob earlier", contextKind: "history" },
-    ...(personFirst ? [person, other] : [other, person]),
+    { role: "user", content: `OLDER ${filler(400)}`, contextKind: "history" },
+    { role: "assistant", content: "reply", contextKind: "history" },
+    { role: "user", content: newest, contextKind: "history" },
+    { role: "system", content: `POST ${filler(30)}` },
   ]);
-  const turn = formatted.at(-1)!;
-  assert.equal(formatted.length, 3, "the two user-role turns were merged");
-  assert.equal(turn.scopedToUserRole, undefined, "the merged message is the person's turn");
-  assert.deepEqual(turn.scopedParts, [other.content]);
-
-  const fit = fitMessagesToContext(formatted, { maxContext: 1200, maxTokens: 200, keepLatestUserTurn: true });
-  const sent = fit.messages.at(-1)!.content;
-  assert.ok(sent.includes(person.content), "the person's message is kept whole");
-  assert.ok(sent.length < turn.content.length, "the other reply gives way instead");
-  assert.ok(estimateMessagesTokens(fit.messages) <= 1000, "the merged message now fits");
+  assert.equal(formatted.at(-1)!.holdsPersonTurn, true, "the merged newest message is still the person's turn");
+  const fit = fitMessagesToContext(formatted, { maxContext: 1000, maxTokens: 100, keepLatestUserTurn: true });
+  assert.ok(!fit.messages.some((message) => message.content.startsWith("OLDER")), "the older turn gives way");
+  assert.ok(fit.messages.at(-1)!.content.startsWith(newest), "the newest message is sent whole");
 }
 
 // Single user message merges the turns into one labelled transcript, which the provider fits again. A chat send never

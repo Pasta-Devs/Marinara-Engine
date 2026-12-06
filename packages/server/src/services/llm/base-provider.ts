@@ -601,7 +601,11 @@ export function fitMessagesToContext(
   let newestUserIndex = -1;
   for (let index = fittedMessages.length - 1; index >= 0; index--) {
     const message = fittedMessages[index]!;
-    if (message.role === "user" && message.contextKind === "history" && !message.scopedToUserRole) {
+    if (
+      message.role === "user" &&
+      !message.scopedToUserRole &&
+      (message.contextKind === "history" || message.holdsPersonTurn)
+    ) {
       newestUserIndex = index;
       break;
     }
@@ -613,7 +617,7 @@ export function fitMessagesToContext(
     newestUser !== undefined &&
     !fittedMessages
       .slice(newestUserIndex + 1)
-      .some((message) => message.contextKind === "history" && !message.scopedToUserRole);
+      .some((message) => (message.contextKind === "history" || message.holdsPersonTurn) && !message.scopedToUserRole);
   const keep = options.keepLatestUserTurn
     ? (newestUser ??
       // Formatting that merged the turns (Single user message) leaves no history message: the last message is the
@@ -647,15 +651,28 @@ export function fitMessagesToContext(
   // Other characters' replies that strict formatting merged into the turn being answered give way next, as they would
   // as separate messages; the person's own words stay whole.
   if (keepWhole && keep?.scopedParts?.length) {
-    for (const part of [...keep.scopedParts].sort((a, b) => b.length - a.length)) {
+    // Positions, not text search: the person's message may quote another reply word for word. Each part is checked
+    // where it was recorded, and the parts are rewritten so a later fit of these messages can shorten them again.
+    let parts = keep.scopedParts.filter((part) => keep.content.startsWith(part.text, part.start));
+    const longestFirst = parts.map((_, index) => index).sort((a, b) => parts[b]!.text.length - parts[a]!.text.length);
+    for (const targetIndex of longestFirst) {
       if (estimatedTokensAfter <= inputBudget) break;
-      const at = keep.content.lastIndexOf(part);
-      if (at < 0) continue;
-      const targetTokens = Math.max(8, estimateTextTokens(part) - (estimatedTokensAfter - inputBudget));
-      const shortened = truncateContent(part, targetTokens, true);
-      keep.content = keep.content.slice(0, at) + shortened + keep.content.slice(at + part.length);
+      const target = parts[targetIndex]!;
+      const targetTokens = Math.max(8, estimateTextTokens(target.text) - (estimatedTokensAfter - inputBudget));
+      const shortened = truncateContent(target.text, targetTokens, true);
+      const shift = shortened.length - target.text.length;
+      keep.content =
+        keep.content.slice(0, target.start) + shortened + keep.content.slice(target.start + target.text.length);
+      parts = parts.map((part, index) =>
+        index === targetIndex
+          ? { start: part.start, text: shortened }
+          : part.start > target.start
+            ? { ...part, start: part.start + shift }
+            : part,
+      );
       estimatedTokensAfter = estimateMessagesTokens(fittedMessages);
     }
+    keep.scopedParts = parts;
   }
 
   if (estimatedTokensAfter > inputBudget && maxTokens !== undefined) {

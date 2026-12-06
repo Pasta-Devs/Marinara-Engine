@@ -20,10 +20,16 @@ export interface ChatMessage {
    */
   scopedToUserRole?: boolean;
   /**
-   * Internal context-fitting hint: the text of other speakers' scoped replies that strict formatting merged into this
-   * message, so fitting can shorten them and keep the person's own turn whole.
+   * Internal context-fitting hint: where other speakers' scoped replies sit in this message after strict formatting
+   * merged them into the person's turn (start offset and current text), so fitting can shorten them and keep the
+   * person's own words whole.
    */
-  scopedParts?: string[];
+  scopedParts?: Array<{ start: number; text: string }>;
+  /**
+   * Internal context-fitting hint: this user message holds the person's own turn, though formatting merged other
+   * content into it (a post-history section or another speaker's reply) and it is no longer plain history.
+   */
+  holdsPersonTurn?: boolean;
   /** For tool result messages */
   tool_call_id?: string;
   /** For assistant messages with tool calls */

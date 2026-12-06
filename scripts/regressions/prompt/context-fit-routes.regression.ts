@@ -98,7 +98,8 @@ try {
         maxContext,
       });
       calls.length = 0;
-      const chat = await newChat("game", "Try to sneak past the guard.", small.id);
+      // The player's own throw, so the saved result does not depend on a random d20.
+      const chat = await newChat("game", "Try to sneak past the guard. [dice: d20 = 2]", small.id);
       const response = await send(chat.id);
       return { chat, response, sent: calls.length };
     };
