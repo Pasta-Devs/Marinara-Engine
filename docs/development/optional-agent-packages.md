@@ -1880,7 +1880,8 @@ Feature-detect it; no permission is required.
 ### Capability API 1.850: runtime lorebook placement and grouping
 
 `api.registerLorebookProvider(handler, { timeoutMs })` lets a package return lorebook entries for Engine placement. The options argument is optional. It requires
-the `prompt-context` permission and a `registerLorebookClaims` claim for the current chat. Feature-detect the
+the `prompt-context` and `chat-read` permissions (the handler receives message text in `scanMessages`) and a
+`registerLorebookClaims` claim for the current chat. Feature-detect the
 optional method, or declare capability API 1.850 when the package requires it. Registration returns a cleanup
 function; deactivation removes the provider and rejects registrations from the ended activation.
 
@@ -1894,7 +1895,9 @@ in enabled preset sections; disabled sections and groups are omitted. Names rema
 identifies the message a swipe replaces, or is null for a new reply. `currentLocation` is null without a map owned
 by the current mode; otherwise it contains `{ locationId, path, lorebookEntryIds }` from the resolved World Maps location.
 Previews run the same provider with `previewOnly: true`; the handler should return its picks without recording state.
-Providers do not run in hosted multiplayer rooms or for exact player-selected entry lists.
+Providers do not run in hosted multiplayer rooms or for exact player-selected entry lists. A Conversation chat's
+Peek Prompt does not run lorebook providers yet (it passes no provider scan), so provider lore shows in generation but
+not there.
 
 Every contribution requires `lorebookId`, which must be claimed by the returning package. Engine warns and drops
 unclaimed contributions. With `entryId`, Engine resolves the enabled stored entry and verifies that it belongs to
@@ -1916,13 +1919,15 @@ All contributions respect the book's chat scope. Stored entries with missing or 
 Provider entries are deduplicated by entry id, with provider placement taking precedence, and retain stored images.
 Image-only stored entries remain active when resolved text is empty. Stored provider entries use per-chat ephemeral
 overrides and consume one count when included in a live turn; previews leave countdowns unchanged. Inline entries
-have no persisted countdown. Providers do not advance native sticky, cooldown or delay state. Provider entries don't
+have no persisted countdown. Providers do not advance native sticky, cooldown or delay state, and keep the existing state of their covered books' entries. Provider entries don't
 count against the Engine's lorebook token budget: the package chose them and budgets its own retrieval.
 
 Providers share prompt-context's default 2 s deadline. The registration's `timeoutMs` can extend it to 5 s; a caller's
 explicit timeout takes precedence, with the same limits.
-A throw, timeout, malformed non-array `entries`, or a provider released or replaced before its turn restores only
-that package's claimed books to the native scan before it runs. User and host exclusions remain in force. A successful `{ entries: [] }` handles the claimed books
+A throw, timeout, malformed non-array `entries`, or a provider released or replaced before its turn, or while its
+handler ran (a stale result is discarded), restores only that package's claimed books to the native scan.
+Providers answer for the claims the scan itself excluded, not a fresh resolver answer. The preset preview runs no
+contributors and no fallback, so books claimed by a package without a provider stay in its native scan. User and host exclusions remain in force. A successful `{ entries: [] }` handles the claimed books
 without a fallback scan. `handledLorebookIds` defaults to all of the package's claims; an explicit subset leaves the
 other claimed books to native scanning. API 1.849 prompt-context contributors keep their existing claimed-book rescan.
 

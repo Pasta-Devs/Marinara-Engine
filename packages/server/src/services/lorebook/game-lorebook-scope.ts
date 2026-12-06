@@ -48,7 +48,7 @@ export function resolveLorebookScopeExclusions(
   const hideGameKeeper = chatMode === "game" && metadata?.gameLorebookKeeperEnabled !== true;
   const gameLorebookId = hideGameKeeper ? readTrimmedString(metadata?.gameLorebookKeeperLorebookId) : null;
 
-  // Provider dispatch resolves claims from this same metadata, so both see the same answer.
+  // Provider dispatch is handed these same claims (capabilityProvider.claims), so exclusion and ownership agree.
   const capabilityContext = { ...metadata, mode: chatMode };
   const claims = options?.chatId
     ? collectCapabilityLorebookClaims({
@@ -60,6 +60,7 @@ export function resolveLorebookScopeExclusions(
   const unclaimedExcludedLorebookIds = [
     ...new Set([...userExcludedLorebookIds, ...(gameLorebookId ? [gameLorebookId] : [])]),
   ];
+  const claimsByPackage = claims.byPackage.map(({ packageId, lorebookIds }) => ({ packageId, lorebookIds }));
 
   return {
     ...(options?.chatId
@@ -70,12 +71,13 @@ export function resolveLorebookScopeExclusions(
             currentLocation: options.currentLocation,
             capabilityContext,
             userExcludedLorebookIds: unclaimedExcludedLorebookIds,
+            claims: claimsByPackage,
           },
         }
       : {}),
     excludedLorebookIds: [...new Set([...unclaimedExcludedLorebookIds, ...claims.lorebookIds])],
     excludedSourceAgentIds: hideGameKeeper ? [GAME_LOREBOOK_KEEPER_SOURCE_ID] : [],
-    claims: claims.byPackage.map(({ packageId, lorebookIds }) => ({ packageId, lorebookIds })),
+    claims: claimsByPackage,
     unclaimedExcludedLorebookIds,
   };
 }

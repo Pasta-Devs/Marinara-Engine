@@ -464,10 +464,16 @@ class CapabilityModuleRuntime {
                 `Capability package ${installed.id} must declare the "prompt-context" permission to provide lorebooks`,
               );
             }
+            // The handler receives the chat's message text (`scanMessages`), so it needs the chat-read permission too.
+            if (!installed.manifest.permissions?.includes("chat-read")) {
+              throw new Error(
+                `Capability package ${installed.id} must declare the "chat-read" permission to provide lorebooks`,
+              );
+            }
             if (!activationLive) {
               throw new Error(`Capability package ${installed.id} cannot provide lorebooks after its activation ended`);
             }
-            return trackCleanup(
+            const release = trackCleanup(
               registerCapabilityLorebookProvider({
                 packageId: installed.id,
                 version: installed.manifest.version,
@@ -475,6 +481,9 @@ class CapabilityModuleRuntime {
                 timeoutMs: options?.timeoutMs,
               }),
             );
+            // Teardown releases it with the claims, before the module cleanup wait.
+            promptCleanups.push(() => void release());
+            return release;
           },
           registerLorebookClaims: (resolver) => {
             if (!installed.manifest.permissions?.includes("prompt-context")) {

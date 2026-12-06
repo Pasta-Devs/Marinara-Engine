@@ -21,6 +21,10 @@ const { createCharactersStorage } = await import("../../packages/server/src/serv
 const { createConnectionsStorage } = await import("../../packages/server/src/services/storage/connections.storage.js");
 const { createPromptsStorage } = await import("../../packages/server/src/services/storage/prompts.storage.js");
 const { createAgentsStorage } = await import("../../packages/server/src/services/storage/agents.storage.js");
+const { promptsRoutes } = await import("../../packages/server/src/routes/prompts.routes.js");
+const { createLorebooksStorage } = await import("../../packages/server/src/services/storage/lorebooks.storage.js");
+const { registerCapabilityLorebookClaims } =
+  await import("../../packages/server/src/services/capability-packages/capability-lorebook-claims.service.js");
 const { registerCapabilityPromptContext } =
   await import("../../packages/server/src/services/capability-packages/capability-prompt-context.service.js");
 const { replaceBuiltInAgentDefinitions } = await import("../../packages/shared/dist/index.js");
@@ -57,6 +61,7 @@ const presets = createPromptsStorage(db);
 const app = Fastify();
 app.decorate("db", db);
 await app.register(generateRoutes, { prefix: "/api/generate" });
+await app.register(promptsRoutes, { prefix: "/api/prompts" });
 let release = () => {};
 try {
   await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
@@ -206,6 +211,60 @@ try {
         !JSON.stringify(withoutPackage.json().prompt).includes(marker),
         "Removing a package removes its preview context",
       );
+    }
+  }
+  // The preset preview runs no contributors and no claimed-book fallback, so a book claimed by a package without a
+  // lorebook provider stays in its native scan instead of vanishing from the preview.
+  {
+    const lorebooks = createLorebooksStorage(db);
+    const book = (await lorebooks.create({ name: "Claimed global", isGlobal: true } as Parameters<
+      typeof lorebooks.create
+    >[0])) as unknown as { id: string };
+    await lorebooks.createEntry({
+      lorebookId: book.id,
+      name: "Claimed constant",
+      content: "CLAIMED_CONSTANT_LORE",
+      constant: true,
+      keys: [],
+    } as Parameters<typeof lorebooks.createEntry>[0]);
+    const preset = await presets.create({ name: "Claimed preview", wrapFormat: "xml" });
+    assert.ok(preset);
+    for (const [identifier, type] of [
+      ["before", "world_info_before"],
+      ["history", "chat_history"],
+    ] as const)
+      await presets.createSection({
+        presetId: preset.id,
+        identifier,
+        name: identifier,
+        isMarker: true,
+        markerConfig: { type },
+      });
+    const chat = await chats.create({
+      name: "Claimed preview",
+      mode: "roleplay",
+      characterIds: [],
+      promptPresetId: preset.id,
+    });
+    assert.ok(chat);
+    await chats.patchMetadata(chat.id, { enableAgents: false, enableMemoryRecall: false });
+    await chats.createMessage({ chatId: chat.id, role: "user", content: "Hello." });
+    const releaseClaim = registerCapabilityLorebookClaims("contributor-only", (request) =>
+      request.chatId === chat.id ? [book.id] : null,
+    );
+    try {
+      const claimed = await app.inject({
+        method: "POST",
+        url: `/api/prompts/${preset.id}/preview`,
+        payload: { chatId: chat.id },
+      });
+      assert.equal(claimed.statusCode, 200, claimed.body);
+      assert.ok(
+        JSON.stringify(claimed.json().messages).includes("CLAIMED_CONSTANT_LORE"),
+        "a book claimed without a provider stays in the preview's native scan",
+      );
+    } finally {
+      releaseClaim();
     }
   }
   console.info(

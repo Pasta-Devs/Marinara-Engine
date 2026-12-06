@@ -54,7 +54,8 @@ export function claimedLorebookFallback(
 ): ClaimedLorebookFallback | undefined {
   if (!scan || exclusions.claims.length === 0) return undefined;
   // Every rescan of the turn shares one budget with the scan itself.
-  let usedTokens = scan.totalTokensEstimate;
+  // Provider lore doesn't count against the Engine's budget (1.850), so only the native part is already spent.
+  let usedTokens = scan.nativeTokensEstimate;
   return {
     claims: exclusions.claims,
     covered: new Set(scan.providerCoveredLorebookIds),

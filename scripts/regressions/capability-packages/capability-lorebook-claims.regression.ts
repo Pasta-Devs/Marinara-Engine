@@ -544,6 +544,11 @@ try {
     activeLorebookIds: [],
     excludedLorebookIds: [],
     scanMessages: [],
+    claims: collectCapabilityLorebookClaims({
+      chatId: chatId,
+      chatMode: "roleplay",
+      chatMeta: { mode: "game", chatMode: "conversation" },
+    }).byPackage,
   });
   assert.equal(seenProviderRequests.length, requestsBeforeDirectCall + 1, "the direct call reached the provider");
   assert.equal(
@@ -604,7 +609,12 @@ try {
     previewOnly: true,
     activeLorebookIds: [],
     excludedLorebookIds: [managed.id],
-    capabilityLorebookContext: { mode: "roleplay", capabilityContext: meta, userExcludedLorebookIds: [] },
+    capabilityLorebookContext: {
+      mode: "roleplay",
+      capabilityContext: meta,
+      userExcludedLorebookIds: [],
+      claims: collectCapabilityLorebookClaims({ chatId: chatId, chatMode: "roleplay", chatMeta: meta }).byPackage,
+    },
   };
   assert.deepEqual(
     extractPresetOutletNames([
@@ -970,7 +980,12 @@ try {
         chatId,
         characterIds: [],
         entryStateOverrides: { [court.id]: { enabled: false } },
-        capabilityProvider: { mode: "roleplay", capabilityContext: meta, userExcludedLorebookIds: [] },
+        capabilityProvider: {
+          mode: "roleplay",
+          capabilityContext: meta,
+          userExcludedLorebookIds: [],
+          claims: collectCapabilityLorebookClaims({ chatId: chatId, chatMode: "roleplay", chatMeta: meta }).byPackage,
+        },
       })
     ).totalEntries,
     0,
@@ -1008,7 +1023,12 @@ try {
         chatId,
         activeLorebookIds: [],
         forcedEntriesOnly: true,
-        capabilityProvider: { mode: "roleplay", capabilityContext: meta, userExcludedLorebookIds: [] },
+        capabilityProvider: {
+          mode: "roleplay",
+          capabilityContext: meta,
+          userExcludedLorebookIds: [],
+          claims: collectCapabilityLorebookClaims({ chatId: chatId, chatMode: "roleplay", chatMeta: meta }).byPackage,
+        },
       })
     ).totalEntries,
     0,
@@ -1018,7 +1038,11 @@ try {
   const callsBeforeOtherChat = seenProviderRequests.length;
   await processLorebooks(db, [], null, {
     chatId: "other-chat",
-    capabilityProvider: { mode: "roleplay", capabilityContext: meta },
+    capabilityProvider: {
+      mode: "roleplay",
+      capabilityContext: meta,
+      claims: collectCapabilityLorebookClaims({ chatId: "other-chat", chatMode: "roleplay", chatMeta: meta }).byPackage,
+    },
   });
   assert.equal(seenProviderRequests.length, callsBeforeOtherChat, "no matching per-chat claim means no provider call");
 
@@ -1065,6 +1089,7 @@ try {
     activeLorebookIds: [],
     excludedLorebookIds: [],
     scanMessages: [],
+    claims: collectCapabilityLorebookClaims({ chatId: chatId, chatMode: "roleplay", chatMeta: meta }).byPackage,
   });
   assert.deepEqual(failureReport.failedPackageIds, ["placement"]);
   assert.deepEqual(failureReport.failedLorebookIds, [managed.id]);
@@ -1101,6 +1126,7 @@ try {
     activeLorebookIds: [],
     excludedLorebookIds: [],
     scanMessages: [],
+    claims: collectCapabilityLorebookClaims({ chatId: chatId, chatMode: "roleplay", chatMeta: meta }).byPackage,
   });
   assert.deepEqual(overlapFailed.failedLorebookIds, []);
   assert.equal((await run()).totalEntries, 0, "healthy overlap suppresses native fallback after peer failure");
@@ -1114,6 +1140,7 @@ try {
     activeLorebookIds: [],
     excludedLorebookIds: [],
     scanMessages: [],
+    claims: collectCapabilityLorebookClaims({ chatId: chatId, chatMode: "roleplay", chatMeta: meta }).byPackage,
   });
   assert.deepEqual(overlapUnhandled.unhandledLorebookIds, []);
   assert.equal((await run()).totalEntries, 0, "healthy overlap suppresses native fallback after peer leaves unhandled");
@@ -1145,7 +1172,6 @@ try {
     generationTriggers: ["narrator"],
   });
   assert.deepEqual(forNarrator.activatedEntryIds, []);
-  await lorebooks.removeEntry(restricted.id);
   await lorebooks.update(plain.id, { enabled: true });
 
   // A provider package whose prompt-context then fails: the scan already placed (or natively re-scanned) its books,
@@ -1156,7 +1182,10 @@ try {
   });
   // The fallback comes from a real scan: it knows which books the scan's provider covered.
   const placementScope = resolveLorebookScopeExclusions("roleplay", meta, { chatId });
-  const placementFallback = claimedLorebookFallback(await run(), placementScope)!;
+  // The entry stays stored and the turn is char-a's, so the provider's placement is really exercised.
+  const placementScan = await run("xml", meta.excludedLorebookIds, { characterIds: ["char-a"] });
+  assert.ok(placementScan.activatedEntryIds.includes(restricted.id), "the provider placed its stored entry");
+  const placementFallback = claimedLorebookFallback(placementScan, placementScope)!;
   assert.deepEqual([...placementFallback.covered], [managed.id]);
   const placementRescans: string[][] = [];
   await injectCapabilityContexts(
@@ -1176,6 +1205,7 @@ try {
   );
   assert.deepEqual(placementRescans, [], "provider-placed books are not re-scanned");
   releasePlacementContext();
+  await lorebooks.removeEntry(restricted.id);
   releaseProvider();
 
   // Another claimant's fallback follows what the scan covered, not who is registered now. Provider "placement" fails,
@@ -1224,7 +1254,98 @@ try {
   releaseLegacyClaim();
   releaseProvider();
 
-  // A provider that is released (or replaced) while an earlier one runs is not called; its claimed books were
+  // Providers answer for the claims that excluded books from this scan, not a second resolver answer.
+  let flipCalls = 0;
+  const releaseFlipClaim = registerCapabilityLorebookClaims("flip", (request) => {
+    if (request.chatId !== chatId) return null;
+    flipCalls++;
+    return flipCalls === 1 ? [plain.id] : [managed.id];
+  });
+  const releaseFlipProvider = registerCapabilityLorebookProvider({
+    packageId: "flip",
+    version: "1",
+    handler: () => ({ entries: [] }),
+  });
+  const flipScan = await run();
+  assert.equal(flipCalls, 1, "the scan resolves claims once");
+  assert.deepEqual(flipScan.providerCoveredLorebookIds, [plain.id], "dispatch and hand-back use the first answer");
+  releaseFlipProvider();
+  // The same snapshot drives hand-back: a provider that leaves its first-answer book unhandled gets it scanned natively.
+  flipCalls = 0;
+  const releaseFlipUnhandled = registerCapabilityLorebookProvider({
+    packageId: "flip",
+    version: "1",
+    handler: () => ({ entries: [], handledLorebookIds: [] }),
+  });
+  assert.ok((await run()).activatedEntryIds.includes(rain.id), "the first answer's book returns to the native scan");
+  releaseFlipUnhandled();
+  releaseFlipClaim();
+
+  // A provider released while its handler runs: the stale result is dropped and its books return to the native scan.
+  const releaseStaleClaim = registerCapabilityLorebookClaims("stale", (request) =>
+    request.chatId === chatId ? [plain.id] : null,
+  );
+  let releaseStaleProvider = () => {};
+  releaseStaleProvider = registerCapabilityLorebookProvider({
+    packageId: "stale",
+    version: "1",
+    handler: () => {
+      releaseStaleProvider();
+      return { entries: [{ lorebookId: plain.id, content: "stale lore" }] };
+    },
+  });
+  const staleScan = await run();
+  assert.doesNotMatch(JSON.stringify(staleScan), /stale lore/, "a result from a released provider is discarded");
+  assert.ok(staleScan.activatedEntryIds.includes(rain.id), "and its books are scanned natively");
+  releaseStaleClaim();
+
+  // A covered book's sticky state is carried forward, not dropped with its entries; a handed-back book updates natively.
+  const stickyState = { lastActivatedAt: 0, stickyCount: 2, cooldownRemaining: 0, delayRemaining: 0 };
+  releaseProvider = register(() => ({ entries: [] }));
+  const heldTiming = await run("xml", meta.excludedLorebookIds, { entryTimingStates: { [court.id]: stickyState } });
+  assert.deepEqual(heldTiming.updatedEntryTimingStates?.[court.id], stickyState, "a covered book keeps its timing");
+  releaseProvider();
+  releaseProvider = register(() => {
+    throw new Error("provider failed");
+  });
+  const handedBackTiming = await run("xml", meta.excludedLorebookIds, {
+    entryTimingStates: { [court.id]: stickyState },
+  });
+  assert.ok(handedBackTiming.updatedEntryTimingStates?.[court.id], "the handed-back entry has timing state");
+  assert.notEqual(
+    handedBackTiming.updatedEntryTimingStates?.[court.id]?.stickyCount,
+    stickyState.stickyCount,
+    "a book handed back to the native scan keeps normal timing updates",
+  );
+  releaseProvider();
+
+  // Provider lore doesn't count against the Engine's budget, so it can't block a failed contributor's book coming back.
+  const releaseBudgetClaim = registerCapabilityLorebookClaims("budget-legacy", (request) =>
+    request.chatId === chatId ? [plain.id] : null,
+  );
+  const releaseBudgetContext = registerCapabilityPromptContext("budget-legacy", () => {
+    throw new Error("legacy contributor failed");
+  });
+  releaseProvider = register(() => ({ entries: [inline("big provider lore ".repeat(200))] }));
+  const budgetScope = resolveLorebookScopeExclusions("roleplay", meta, { chatId });
+  const budgetScan = await run("xml", meta.excludedLorebookIds, { tokenBudget: 100 });
+  assert.ok(budgetScan.totalTokensEstimate > 100, "the provider lore alone is over the budget");
+  assert.ok((budgetScan.nativeTokensEstimate ?? 0) <= 100, "but the native part is not");
+  const budgetFallback = claimedLorebookFallback(budgetScan, budgetScope)!;
+  const budgetMessages = [{ role: "system" as const, content: "System." }];
+  await injectCapabilityContexts(
+    budgetMessages,
+    { chatId, chatMeta: meta, mode: "roleplay", wrapFormat: "xml" },
+    db,
+    new Map(),
+    { claimedLorebooks: budgetFallback },
+  );
+  assert.match(budgetMessages[0]!.content, /Rain lore./, "the failed contributor's book is restored");
+  releaseProvider();
+  releaseBudgetContext();
+  releaseBudgetClaim();
+
+  // A provider released (or replaced) while an earlier one runs is not called; its claimed books were
   // already skipped by the scan, so they go back to the native scan instead of going missing for the turn.
   const releaseGoneClaim = registerCapabilityLorebookClaims("gone", (request) =>
     request.chatId === chatId ? [plain.id] : null,
@@ -1276,14 +1397,26 @@ try {
   const app = Fastify();
   app.decorate("db", db);
   await app.register(lorebooksRoutes, { prefix: "/api/lorebooks" });
-  const source = `export function activate({ api }) {
+  const placementSource = `export function activate({ api }) {
     api.registerLorebookProvider(() => ({
       entries: [{ lorebookId: ${JSON.stringify(managed.id)}, id: "inline-scan-1", name: "Inline Scan", content: "runtime placement" }],
     }));
     api.registerLorebookClaims(() => [${JSON.stringify(managed.id)}]);
     api.registerService("placement-api", api);
   }`;
-  const fixtures = ["allowed-placement", "denied-placement"].map((id) => {
+  // A package whose module cleanup hangs until the test opens its gate, to watch what teardown releases first.
+  const blockingSource = `export function activate({ api }) {
+    api.registerLorebookProvider(() => ({ entries: [] }));
+    return () => new Promise((resolve) => { globalThis.__lorebookCleanupGate = resolve; });
+  }`;
+  const fixturePermissions: Record<string, string[]> = {
+    "allowed-placement": ["prompt-context", "chat-read"],
+    "blocking-placement": ["prompt-context", "chat-read"],
+    "nochatread-placement": ["prompt-context"],
+    "denied-placement": [],
+  };
+  const fixtures = Object.keys(fixturePermissions).map((id) => {
+    const source = id === "blocking-placement" ? blockingSource : placementSource;
     const manifest = {
       schemaVersion: 2,
       id,
@@ -1295,7 +1428,7 @@ try {
       capabilityApi: { major: 1, minor: 840 },
       builtAgainst: { engineVersion: "2.5.2", engineCommit: "0".repeat(40) },
       entrypoints: { server: "server.mjs" },
-      permissions: id === "allowed-placement" ? ["prompt-context"] : [],
+      permissions: fixturePermissions[id],
       restartRequired: false,
       files: [
         {
@@ -1409,6 +1542,11 @@ try {
       activeLorebookIds: [],
       excludedLorebookIds: [],
       scanMessages: [],
+      claims: collectCapabilityLorebookClaims({
+        chatId: scanChat.id,
+        chatMode: "roleplay",
+        chatMeta: { mode: "game", chatMode: "conversation" },
+      }).byPackage,
     };
     const slow = await collectCapabilityLorebookContributions(publicRequest);
     assert.deepEqual(slow.failedPackageIds, [], "public registration timeout extends the default 2 s deadline");
@@ -1423,6 +1561,17 @@ try {
     assert.throws(() => api!.registerLorebookProvider!(() => ({ entries: [] })), /activation ended/);
     await assert.rejects(capabilityModuleRuntime.activatePackage(app, "denied-placement"), /prompt-context/);
     assert.equal(hasCapabilityLorebookProviders(), false, "permission failure cannot leave a provider registered");
+    // The handler receives message text, so prompt-context alone is not enough.
+    await assert.rejects(capabilityModuleRuntime.activatePackage(app, "nochatread-placement"), /chat-read/);
+    assert.equal(hasCapabilityLorebookProviders(), false, "a provider without chat-read is never registered");
+    // Teardown releases the provider with the other prompt registrations, before the module cleanup wait.
+    await capabilityModuleRuntime.activatePackage(app, "blocking-placement");
+    assert.equal(hasCapabilityLorebookProviders(), true);
+    const tearingDown = capabilityModuleRuntime.deactivatePackage("blocking-placement");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.equal(hasCapabilityLorebookProviders(), false, "the provider is gone while module cleanup still waits");
+    (globalThis as { __lorebookCleanupGate?: () => void }).__lorebookCleanupGate?.();
+    await tearingDown;
   } finally {
     await capabilityModuleRuntime.stop();
     await app.close();

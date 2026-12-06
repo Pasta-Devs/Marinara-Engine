@@ -66,6 +66,8 @@ export interface LorebookScanResult {
   imageEntries?: LorebookImageEntry[];
   totalEntries: number;
   totalTokensEstimate: number;
+  /** `totalTokensEstimate` without package-provided entries, which don't count against the token budget. */
+  nativeTokensEstimate: number;
   activatedEntryIds: string[];
   activatedEntries: Array<{
     id: string;
@@ -146,6 +148,12 @@ export function scopeLorebookScanResultToCharacterContext(
 
   const processed = processActivatedEntries(scopedActivatedEntries, 0, result.wrapFormat);
   const scopedIds = new Set(scopedActivatedEntries.map((entry) => entry.entry.id));
+  // The native part of the scoped total, so a fallback seeded from this copy still leaves provider lore out of the budget.
+  const nativeTokensEstimate = processActivatedEntries(
+    scopedActivatedEntries.filter((entry) => !activatedById.get(entry.entry.id)?.providerEntry),
+    0,
+    result.wrapFormat,
+  ).totalTokensEstimate;
   const scopedSkippedEntries = result.budgetSkippedEntries.filter((entry) => {
     const storedEntry = entriesById.get(entry.id);
     return (
@@ -161,6 +169,7 @@ export function scopeLorebookScanResultToCharacterContext(
   return {
     ...result,
     ...processed,
+    nativeTokensEstimate,
     ...(result.imageEntries ? { imageEntries: result.imageEntries.filter((entry) => scopedIds.has(entry.id)) } : {}),
     activatedEntryIds: scopedActivatedEntries.map((entry) => entry.entry.id),
     activatedEntries: result.activatedEntries.filter((entry) => scopedIds.has(entry.id)),
@@ -1340,6 +1349,8 @@ export function withRestoredLorebookEntries(
     totalEntries: scan.totalEntries + restored.reduce((sum, result) => sum + result.totalEntries, 0),
     totalTokensEstimate:
       scan.totalTokensEstimate + restored.reduce((sum, result) => sum + result.totalTokensEstimate, 0),
+    nativeTokensEstimate:
+      scan.nativeTokensEstimate + restored.reduce((sum, result) => sum + result.totalTokensEstimate, 0),
     activatedEntryIds: [...scan.activatedEntryIds, ...restored.flatMap((result) => result.activatedEntryIds)],
     activatedEntries: [...scan.activatedEntries, ...restored.flatMap((result) => result.activatedEntries)],
   });
@@ -1619,6 +1630,16 @@ async function scanLorebooks(
         })
       : [],
   );
+  // Books a provider covered stay out of allEntries, so the native timing update below would drop their entries'
+  // sticky, cooldown and delay state. Carry it forward unchanged; books handed back to the native scan update normally.
+  const heldBookIds = provided.coveredLorebookIds.filter((id) => !failedLorebookIds.has(id));
+  const heldEntryTiming: Record<string, LorebookEntryTimingState> = {};
+  if (heldBookIds.length > 0 && options?.entryTimingStates && !options.previewOnly) {
+    for (const entry of await storage.listEntriesByLorebooks(heldBookIds)) {
+      const state = options.entryTimingStates[entry.id];
+      if (state) heldEntryTiming[entry.id] = state;
+    }
+  }
   // A package's entries go by the same rule. Text the package sent is kept: it read the entry through
   // runtime.resources, which already shows the active swipe's version. A bare `entryId` reads as that version here.
   // An entry hidden here drops out.
@@ -1717,12 +1738,13 @@ async function scanLorebooks(
       outlets: {},
       totalEntries: 0,
       totalTokensEstimate: 0,
+      nativeTokensEstimate: 0,
       activatedEntryIds: [],
       activatedEntries: [],
       budgetSkippedEntries: [],
       ...providerCovered,
       ...(!previewOnly && hasSerializedTimingStates(options?.entryTimingStates)
-        ? { updatedEntryTimingStates: hiddenEntryTiming }
+        ? { updatedEntryTimingStates: { ...heldEntryTiming, ...hiddenEntryTiming } }
         : {}),
     };
   }
@@ -2055,16 +2077,25 @@ async function scanLorebooks(
     : updateTimingStatesForScan(allEntries, finalActivated, timingStates, currentMessageIndex);
   const updatedEntryTimingStates =
     updatedTimingMap && (timingStates.size > 0 || updatedTimingMap.size > 0)
-      ? { ...hiddenEntryTiming, ...serializeTimingStateMap(updatedTimingMap) }
+      ? { ...heldEntryTiming, ...hiddenEntryTiming, ...serializeTimingStateMap(updatedTimingMap) }
       : undefined;
 
   const result = processActivatedEntries(combinedActivated, 0, options?.wrapFormat);
   const providerIds = new Set(resolvedProviderActivated.map(({ entry }) => entry.id));
+  // Provider entries don't count against the Engine's budget, so a fallback seeds its budget from the native part.
+  const nativeTokensEstimate = providerIds.size
+    ? processActivatedEntries(
+        combinedActivated.filter(({ entry }) => !providerIds.has(entry.id)),
+        0,
+        options?.wrapFormat,
+      ).totalTokensEstimate
+    : result.totalTokensEstimate;
 
   return {
     ...result,
     ...(options?.wrapFormat ? { wrapFormat: options.wrapFormat } : {}),
     ...providerCovered,
+    nativeTokensEstimate,
     activatedEntryIds: combinedActivated.map((a) => a.entry.id),
     activatedEntries: combinedActivated.map((a) => {
       const semanticScore = readSemanticScore(a.matchedKeys);

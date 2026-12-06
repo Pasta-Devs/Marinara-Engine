@@ -55,6 +55,8 @@ export type CapabilityLorebookContext = Pick<
   regenerateMessageId?: CapabilityLorebookProviderRequest["regenerateMessageId"];
   currentLocation?: CapabilityLorebookProviderRequest["currentLocation"];
   userExcludedLorebookIds?: string[];
+  /** The per-package claims the scan resolved and excluded; providers answer for exactly these. */
+  claims: ReadonlyArray<{ packageId: string; lorebookIds: string[] }>;
 };
 
 const providersByPackage = new Map<string, CapabilityLorebookProviderRegistration>();
@@ -114,16 +116,9 @@ export async function collectCapabilityLorebookContributions(
   const failedLorebookIds = new Set<string>();
   const unhandledLorebookIds = new Set<string>();
   const coveredLorebookIds = new Set<string>();
-  const chatMeta = request.chatMeta ?? {};
-  // The scan's caller always passes the chat's mode (game-lorebook-scope.ts), so nothing is read from chat metadata.
-  const chatMode = request.mode ?? "";
-  const claims = request.chatId
-    ? collectCapabilityLorebookClaims({
-        chatId: request.chatId,
-        chatMode,
-        chatMeta,
-      })
-    : { byPackage: [] };
+  // The claims that excluded books from this scan, never a second resolver call: that could answer differently (a
+  // binding changed meanwhile) and leave an excluded book without an owner.
+  const claims = { byPackage: request.claims };
   // The providers this turn's claims were resolved against, as collectCapabilityPromptContext snapshots contributors.
   const providerSnapshot = new Map(providersByPackage);
   for (const { packageId, lorebookIds } of claims.byPackage) {
@@ -148,6 +143,11 @@ export async function collectCapabilityLorebookContributions(
         `lorebook provider ${packageId}`,
         resolveContributorTimeout(request.timeoutMs ?? provider.timeoutMs),
       );
+      // Released or replaced while the handler ran: its answer is stale, so its books go back to the native scan.
+      if (providersByPackage.get(packageId) !== provider) {
+        for (const id of lorebookIds) unhandledLorebookIds.add(id);
+        continue;
+      }
       if (!result || !Array.isArray(result.entries)) throw new Error("Lorebook provider entries must be an array");
       if (
         result.handledLorebookIds !== undefined &&
