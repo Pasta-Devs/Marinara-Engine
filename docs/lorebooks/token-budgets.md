@@ -15,7 +15,7 @@ Marinara applies two budgets every time it builds a prompt. An entry is skipped 
 
 1. Open a lorebook from **Library → Lorebooks**.
 2. Click **Book settings** (the **Overview** tab in the classic layout).
-3. Set **Token budget** and **Entry limit**, then click **Save**.
+3. Under **Scanning**, set **Token budget** and **Entry limit**, then click **Save**.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -66,13 +66,22 @@ If large lorebooks keep being skipped, **Active Context** suggests the **Knowled
 
 Normally Marinara scans only your recent messages for keys. With **Recursive** on, it also scans the text of entries that were newly activated, so one entry can pull in related entries.
 
-1. Open the lorebook and click **Overview**.
-2. Turn on **Recursive**. It is off by default.
-3. Set **Max Depth** if you want to change how far chaining goes.
+1. Open the lorebook and click **Book settings** (on a phone, the sliders button at the top). In the classic layout, open the **Overview** tab.
+2. Under **Scanning**, turn on **Recursive**. It is off by default.
+3. Set **Max depth** if you want to change how far chaining goes. It shows once **Recursive** is on.
+4. Click **Save**.
 
-**Max Depth** is the number of extra scanning passes. The default is 3 and the range is 1 to 10. Higher values find more connected lore and use more processing.
+**Max depth** is the number of extra scanning passes. The default is 3 and the range is 1 to 10. Higher values find more connected lore and use more processing.
 
-Each entry also has its own **Recursion** toggle, off by default, which decides whether that entry's content can trigger more entries. Keep it off unless the entry should chain. See [Lorebook Entries: Keys, Position, and Timing](entries.md).
+Each entry also has three switches under **Behavior** in its panel that decide how it takes part:
+
+| Switch | Default | When it is on |
+| --- | --- | --- |
+| **Prevent recursion** | On for a new entry | This entry's content can't trigger other entries. Turn it off on the entries that should chain. |
+| **Exclude recursion** | Off | Other entries' content can't activate this entry; only the chat can. |
+| **Delay until recursion** | Off | This entry activates only from other entries' content, never from the chat alone. |
+
+So with **Recursive** on, nothing chains until you turn **Prevent recursion** off on at least one entry. Entries imported from SillyTavern keep the recursion settings they had there. In the classic layout, each entry has one **Recursion** switch instead, off by default, which is the opposite of **Prevent recursion**. See [Lorebook Entries: Keys, Position, and Timing](entries.md#groups-filters-and-other-options).
 
 Recursion does not bypass budgets. Entries found by a recursive pass count against the **Token Budget**, the **Entry Limit** and the chat's **Lorebook token budget**.
 

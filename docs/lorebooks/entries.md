@@ -44,17 +44,19 @@ For example, an entry named `Silverhaven` with the keys `Silverhaven` and `the c
 
 ### Matching rules
 
-By default a key matches when it appears anywhere in the recent chat, ignoring upper and lower case. Three controls change that.
+By default a key matches when it appears anywhere in the recent chat, ignoring upper and lower case. Three switches under **Match options** in the entry panel change that. All three are off by default. On a phone, or a tablet held upright, tap **Match options** under **Matching** to see them.
 
-- **Whole Words** (entry panel, off by default): the key must be a full word. `Ash` matches "Ash" but not "cash".
-- **Case Sensitive** (entry panel, off by default): capitalization must match. `IT` matches "IT" but not "it".
-- **Regex** (an icon on the row with the tooltip **Enable regex key matching**, off by default): treats each key as a regular expression, a text-matching pattern. The icon turns orange when it is on.
+- **Regex keys**: treats each key as a regular expression, a text-matching pattern.
+- **Whole words**: the key must be a full word. `Ash` matches "Ash" but not "cash".
+- **Case sensitive**: capitalization must match. `IT` matches "IT" but not "it".
 
-Use **Regex** only if you know regular expressions. Each pattern runs with a short time limit, and a pattern that runs too long does not match, so keep patterns simple. For example, `\bVlad(?:'s)?\b` matches "Vlad" and "Vlad's".
+In the classic layout, **Whole Words** and **Case Sensitive** are in the expanded entry, and regex is an icon on the row (tooltip **Enable regex key matching**) that turns orange when it is on.
+
+Use **Regex keys** only if you know regular expressions. Each pattern runs with a short time limit, and a pattern that runs too long does not match, so keep patterns simple. For example, `\bVlad(?:'s)?\b` matches "Vlad" and "Vlad's".
 
 ## Choose an entry type
 
-Click the colored dot on the row to open the type menu.
+Open the entry and pick **Normal**, **Constant** or **Selective** under **Entry type**, next to **Name**. In the entry list, the dot before each name shows its type. In the classic layout, click that dot on the row to open the type menu.
 
 - **Normal** (green dot, the default): activates when a primary key matches. Use it for most entries: people, places, items. Give each three to eight specific keys.
 - **Constant** (yellow dot): activates every time the lorebook is active, with no key. Use it for the few facts that must always be present, such as the year or the tone. Timing, probability and filters still apply.
@@ -62,7 +64,7 @@ Click the colored dot on the row to open the type menu.
 
 Each **Constant** entry costs tokens on every message, so keep them few.
 
-For a **Selective** entry, add **Secondary Keys** and pick a **Logic** button.
+For a **Selective** entry, add **Secondary keys** and pick the **Secondary logic** under **Match options** (in the classic layout, a **Logic** button).
 
 | Logic | The entry fires when |
 | --- | --- |
@@ -77,21 +79,21 @@ If it did not work: a **Normal** entry with no keys has nothing to match. Add ke
 
 ## Position, Depth, and Order
 
-These controls decide where an activated entry lands in the prompt. On a wide screen they are on the compact row. On a narrow screen, tap the **Entry quick controls** button on the row.
+These controls decide where an activated entry lands in the prompt. They are at the top of the entry panel's side column (on a phone, or a tablet held upright, under **Placement**). In the entry list, each row shows where its entry lands, such as **Before**, **After** or **Depth 4**, followed by its **Order**. Sorted by **Prompt order**, a list that mixes spots puts a heading over each one, such as **Before character definitions** or **In the chat, deepest first**. In the classic layout, the controls are on the compact row (on a narrow screen, behind **Entry quick controls**), labelled **↑Char**, **↓Char** and **@Depth**.
 
 | Control | What it does |
 | --- | --- |
 | **Position** | Where the entry goes. The default is **Before character definitions**. |
-| **Before character definitions** | Before the character card in the prompt. Row label **↑Char**. |
-| **After character definitions** | After the character card. Row label **↓Char**. |
-| **@ Depth** | Inside the chat history. Row label **@Depth**. |
+| **Before character definitions** | Before the character card in the prompt. Row label **Before**. |
+| **After character definitions** | After the character card. Row label **After**. |
+| **@ Depth** | Inside the chat history. Row label **Depth** and the depth, such as **Depth 4**. |
 | **Outlet** | Nowhere automatically (see below). |
 | **Depth** | Shown only for **@ Depth**. How many messages back from the latest the entry sits. Default 4. |
 | **Order** | The sequence when several entries activate. A lower number comes first and survives trimming when the budget is tight. Default 100. |
 
 **Before character definitions** and **After character definitions** go where the preset puts its lorebook markers. A **Lorebook Marker (All)** places whichever of them an earlier marker has not already placed, so on its own it places both together. The built-in **Marinara's Universal Preset** has one before the chat history. See [Sections and markers](../prompts/presets.md#sections-and-markers).
 
-**Role** is in the expanded entry panel, not in the quick controls. It labels the injected text **System**, **User** or **Assistant**, matters only for **@ Depth**, and defaults to **System**.
+**Role** sits under **Position**. It labels the injected text **System**, **User** or **Assistant**, matters only for **@ Depth**, and defaults to **System**.
 
 Leave these at their defaults unless an entry needs more. Use **@ Depth** sparingly. The text lands between recent messages like an interruption, so keep it for a rule the model keeps forgetting or a fact that changed a moment ago. For example, "The tavern is now on fire." at **@ Depth** 1.
 
@@ -162,15 +164,19 @@ Without a model that reads pictures, these are greyed out, with an ⓘ that says
 
 ## Groups, filters and other options
 
-The expanded drawer holds more fields.
+The entry panel holds more fields. **Group** and **Tag** are under **Group & tag**. The switches are under **Behavior**.
 
 | Field | What it does |
 | --- | --- |
 | **Group** | Entries in the same group are mutually exclusive. Only one activates per reply. Use it for alternatives, such as three "weather today" entries. Pair it with a low **Probability** to keep rumors occasional. |
 | **Tag** | A free-text label for your own sorting. It does not affect activation. |
 | **Locked** | Stops the **Lorebook Keeper** agent from changing this entry. See [Downloadable Agents Reference](../agents/built-in-agents.md). |
-| **No Vector** | Leaves the entry out of semantic search. See [Semantic Search for Lorebooks](semantic-search.md). |
-| **Recursion** | Lets this entry's content trigger more entries. Off by default. See [Lorebook Token Budgets and Recursion](token-budgets.md). |
+| **Prevent recursion** | This entry's content can't trigger other entries. On for a new entry. |
+| **Exclude recursion** | Other entries' content can't activate this entry; only the chat can. Off by default. |
+| **Delay until recursion** | This entry activates only from other entries' content, never from the chat alone. Off by default. |
+| **No vector** | Leaves the entry out of semantic search. See [Semantic Search for Lorebooks](semantic-search.md). |
+
+The three recursion switches matter only when the lorebook's **Recursive** setting is on. See [Recursive scanning](token-budgets.md#recursive-scanning). In the classic layout there is one **Recursion** switch instead, off by default, which is the opposite of **Prevent recursion**.
 
 The **Context filters & matching sources** section limits an entry to certain characters, character tags or generation types. It also lets you scan extra card fields, such as the character description, for the entry's keys. In a group chat in **Individual** mode, each reply counts only the character who writes it, so a character filter keeps the entry out of other characters' replies. In a **Merged (Narrator)** reply, every character in the chat counts, so the entry stays in if any filtered character is in the chat. Use it for secrets that only one character knows.
 
@@ -192,7 +198,7 @@ Habits that keep a lorebook small:
 - Use specific keys. A key like `he` or `the city` matches almost every message and wastes budget.
 - Fill in **Description** on any entry you expect the **Knowledge Router** to route. It reads the description, not the content.
 - Build big settings as a tree. Add a hub entry for a group, such as one for The Empire that lists its members, next to an entry for each member.
-- Leave **Recursion** off on hubs. Otherwise naming the group pulls every member's full entry into the prompt at once.
+- Keep **Prevent recursion** on for hubs. Otherwise naming the group pulls every member's full entry into the prompt at once.
 
 For example, take the rule for how a villain can be killed, which the AI tends to forget. Make it **Selective** with **AND Any**, **Whole Words** on and **Order** 10. Use the primary keys `weakness`, `kill`, `destroy`, `stake` and the secondary keys `Vlad`, `the count`. The secondary keys keep it silent when the party kills a wolf. **Whole Words** stops `stake` from matching "mistake". The low order keeps it from being trimmed in a crowded scene.
 
@@ -210,7 +216,7 @@ Where a lorebook lives decides which chats see it. See [Lorebooks Overview](over
 
 For the full list, see [Prompt Macros](../prompts/macros.md).
 
-With **Recursive** on, Marinara re-scans the expanded content of activated entries. Text that a macro produces can trigger further entries.
+With **Recursive** on in **Book settings**, Marinara re-scans the expanded content of activated entries that have **Prevent recursion** off. Text that a macro produces can trigger further entries.
 
 ## The Keyword test tool
 
@@ -227,14 +233,14 @@ The test ignores timing, chance, character and persona filters, and matching by 
 
 Folders group entries inside one lorebook. They are separate from the library folders in the **Lorebooks** panel.
 
-- Click **Add Folder**, then rename the folder in place.
+- Click **New folder** above the entry list, then rename the folder in place.
 - Drag an entry onto a folder, or use the entry's **Folder** picker (works by tap).
 - Drag a folder onto another to nest it, or onto the top strip to un-nest it.
 - Each folder has an enabled switch (tooltip "Folder enabled"). When it is off, every entry inside stops activating.
 - **Clone folder** copies the folder with all its entries and sub-folders.
 - **Delete folder** removes only the folder. Its contents move up to the top level.
 
-Folders show as groups only when you sort by **Order** with no search. Otherwise you see a flat list and the note **Folder view paused (clear search and sort by Order)**.
+Folders show as groups only when the list is sorted by **Prompt order** (the default) with no search. Otherwise you see a flat list and the note **Folder view paused (clear search and sort by Order)**.
 
 ## Troubleshooting
 

@@ -567,8 +567,8 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "lorebooks/token-budgets.md",
       "Recursive scanning",
       "",
-      "Lets one entry's text trigger related entries: a city pulls in its ruler. Off by default, with a per-entry Recursion switch and a Max Depth. It costs budget, so turn it on only for chains you want.",
-      "Turn on Recursive for one lorebook.",
+      "Lets one entry's text trigger related entries: a city pulls in its ruler. Off by default. A new entry has Prevent recursion on, so only entries you switch it off for can chain. It costs budget, so turn it on only for chains you want.",
+      "Open a lorebook, then Book settings > Scanning > Recursive. Turn off Prevent recursion (under Behavior) on the entry that should pull in others.",
       panel("lorebooks"),
     ],
     [
