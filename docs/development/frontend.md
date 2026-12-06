@@ -24,7 +24,7 @@ The client lives in `packages/client`. It talks to a Fastify API server (`packag
 |  ChatConversationSurface          |  mode tabs)    |
 |  ChatRoleplaySurface              |                |
 |  GameSurface                      |  or a panel:   |
-|  CharacterEditor                  |  Characters    |
+|  CardEditorScreen                 |  Characters    |
 |  LorebookEditor                   |  Personas      |
 |  PresetEditor                     |  Lorebooks     |
 |  ...other editors                 |  Presets, ...  |
@@ -290,12 +290,13 @@ Each resource type has a full-page editor that replaces the chat area:
 
 | Editor            | File                                          | Manages                                                                         |
 | ----------------- | --------------------------------------------- | ------------------------------------------------------------------------------- |
-| Character Editor  | `components/characters/CharacterEditor.tsx`   | Character card fields, avatar, greeting, personality, system prompt, metadata   |
+| Card Editor       | `components/cards/CardEditorScreen.tsx`       | Character and persona cards: fields, avatar, images, stats, versions, metadata  |
 | Lorebook Editor   | `components/lorebooks/LorebookEditor.tsx`     | Lorebook metadata and entries with keys, activation rules, injection settings   |
 | Preset Editor     | `components/presets/PresetEditor.tsx`         | Prompt sections, groups, markers, generation parameters, choice blocks          |
 | Connection Editor | `components/connections/ConnectionEditor.tsx` | API provider, base URL, model, context window, flags                            |
 | Agent Editor      | `components/agents/AgentEditor.tsx`           | Agent prompt template, phase, connection, tools, settings                       |
-| Persona Editor    | `components/personas/PersonaEditor.tsx`       | User persona with name, description, stats, avatar                              |
+
+**One card editor for characters and personas.** `AppShell` mounts `CardEditorScreen` with a `library` (`character` or `persona`) and the card id, keyed `${library}:${id}`, so opening another card mounts a fresh screen. The screen is the part both libraries share: the one card read (`useCharacter`), the draft session (`useCardEditorSession`), the write lock (`useCardWriteLock`), dirty state and the unload warning, the leave save, the save state and Prof. Mari's field review. What a library does differently (its save rules, avatar, delete, menu, modals and which sections it shows) comes from its card actions hook, `characters/use-character-card-actions.tsx` or `personas/use-persona-card-actions.tsx`, through the contract in `cards/card-editor-actions.ts`. The screen calls both hooks on every render, and the one whose library is not open gets `id: null` and stays idle. The sections themselves are shared `components/cards/Card*Section.tsx` components that take `library` and `cardId` as props. A rule that should hold for both libraries goes in the screen or a shared section, not in one hook.
 
 ### Modal system (`components/modals/`)
 
