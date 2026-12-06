@@ -68,6 +68,8 @@ export function fitMessagesToModelAccessContext(args: {
   maxTokens?: number;
   tools?: ChatOptions["tools"];
   responseFormat?: ChatOptions["responseFormat"];
+  /** A chat send: never cut the newest user message; stop with an error when it cannot fit. */
+  keepLatestUserTurn?: boolean;
 }): ContextFitResult {
   return fitMessagesToContext(
     args.messages,
@@ -77,6 +79,7 @@ export function fitMessagesToModelAccessContext(args: {
       tools: args.tools,
       responseFormat: args.responseFormat,
       suppressModelParameters: false,
+      keepLatestUserTurn: args.keepLatestUserTurn,
     },
     args.policy.connectionMaxContext,
   );
@@ -106,6 +109,7 @@ export function fitMessagesForModelAccess(args: {
   maxTokens?: number;
   tools?: ChatOptions["tools"];
   responseFormat?: ChatOptions["responseFormat"];
+  keepLatestUserTurn?: boolean;
 }): { messages: ChatMessage[]; maxTokensForSend?: number; contextFit: ContextFitSummary } {
   const fit = fitMessagesToModelAccessContext(args);
   return {

@@ -2582,6 +2582,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         role: "system" | "user" | "assistant";
         content: string;
         contextKind?: "prompt" | "history" | "injection";
+        scopedToUserRole?: boolean;
         images?: string[];
         files?: Array<{ type: string; data: string; filename?: string }>;
         providerMetadata?: Record<string, unknown>;
@@ -2591,6 +2592,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         role: message.role,
         content: message.content,
         ...(message.contextKind ? { contextKind: message.contextKind } : {}),
+        ...(message.scopedToUserRole ? { scopedToUserRole: true } : {}),
         ...(message.images?.length ? { images: message.images } : {}),
         ...(message.files?.length ? { files: message.files } : {}),
         ...(message.providerMetadata ? { providerMetadata: message.providerMetadata } : {}),
@@ -2646,17 +2648,28 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       }
       return reply.status(500).send({ error: message });
     }
-    const fit = advancedContext
-      ? {
-          messages: advancedContext.providerMessages,
-          maxTokensForSend: advancedContext.maxTokens,
-          contextFit: undefined,
-        }
-      : fitMessagesForModelAccess({
-          messages: limitPastReasoningMetadata(toProviderMessages(finalMessages as any), chatMeta),
-          policy: { ...modelAccessPolicy, effectiveMaxContext },
-          maxTokens,
-        });
+    const fitPreview = () =>
+      advancedContext
+        ? {
+            messages: advancedContext.providerMessages,
+            maxTokensForSend: advancedContext.maxTokens,
+            contextFit: undefined,
+          }
+        : // The main-reply preview keeps the newest message whole like a real send, and shows the same error when it
+          // cannot fit. Auxiliary dry-run generations (extension and agent calls) still shorten it.
+          fitMessagesForModelAccess({
+            messages: limitPastReasoningMetadata(toProviderMessages(finalMessages as any), chatMeta),
+            policy: { ...modelAccessPolicy, effectiveMaxContext },
+            maxTokens,
+            keepLatestUserTurn: returnPrompt,
+          });
+    let fit: ReturnType<typeof fitPreview>;
+    try {
+      fit = fitPreview();
+    } catch (err) {
+      if (!returnPrompt) throw err;
+      return reply.status(400).send({ error: err instanceof Error ? err.message : "The prompt does not fit" });
+    }
     if (advancedContext) effectiveMaxContext = advancedContext.maxContext;
     const providerMessages = advancedContext ? fit.messages : prepareProviderMessages(fit.messages);
     const maxTokensForSend = fit.maxTokensForSend;

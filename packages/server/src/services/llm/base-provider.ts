@@ -153,6 +153,11 @@ export function yieldToEventLoop(): Promise<void> {
   return new Promise((resolve) => setImmediate(resolve));
 }
 
+/** The prompt does not fit in the model's context window, so the request was not sent. */
+export class ContextFitError extends Error {
+  override name = "ContextFitError";
+}
+
 /**
  * Structured HTTP failure from a provider call. Plain `Error`s only carry the status in their
  * message text, so a 429 is not distinguishable from any other failure without regexing strings.
@@ -296,7 +301,13 @@ export type {
 
 type ContextFitOptions = Pick<
   ChatOptions,
-  "maxContext" | "maxTokens" | "tools" | "responseFormat" | "suppressModelParameters" | "preserveContext"
+  | "maxContext"
+  | "maxTokens"
+  | "tools"
+  | "responseFormat"
+  | "suppressModelParameters"
+  | "preserveContext"
+  | "keepLatestUserTurn"
 >;
 
 const MESSAGE_OVERHEAD_TOKENS = 6;
@@ -440,9 +451,12 @@ function truncateContent(content: string, targetTokens: number, preserveStartOnl
 function findOldestRemovableConversationBlock(
   messages: ChatMessage[],
   preferredKind?: ChatMessage["contextKind"],
+  keep?: ChatMessage,
 ): { start: number; deleteCount: number } | null {
   for (let index = 0; index < messages.length - 1; index++) {
     const message = messages[index]!;
+    // The newest user message is the turn being answered: dropping it leaves the model nothing to answer.
+    if (message === keep) continue;
     if (preferredKind) {
       if (message.contextKind !== preferredKind) continue;
     } else if (message.role === "system") {
@@ -586,11 +600,44 @@ export function fitMessagesToContext(
   const fittedMessages = cloneMessages(messages);
   let estimatedTokensAfter = estimateMessagesTokens(fittedMessages);
   const hasAnnotatedHistory = hasRemovableHistory;
+  // The turn being answered is never dropped to fit. A block after the history (a depth-0 preset section, post-history
+  // instructions) used to make the newest user message look like removable history, so it was dropped first.
+  // Individual group scoping sends other characters' replies with the user role; those are not the person's turn.
+  let newestUserIndex = -1;
+  for (let index = fittedMessages.length - 1; index >= 0; index--) {
+    const message = fittedMessages[index]!;
+    if (
+      message.role === "user" &&
+      !message.scopedToUserRole &&
+      (message.contextKind === "history" || message.holdsPersonTurn)
+    ) {
+      newestUserIndex = index;
+      break;
+    }
+  }
+  const newestUser = newestUserIndex >= 0 ? fittedMessages[newestUserIndex] : undefined;
+  // Without keepLatestUserTurn (agents, one-off prompts) it is kept only while it is still the latest history turn:
+  // an old user message that the history has moved past may go to fit.
+  const isLatestTurn =
+    newestUser !== undefined &&
+    !fittedMessages
+      .slice(newestUserIndex + 1)
+      .some((message) => (message.contextKind === "history" || message.holdsPersonTurn) && !message.scopedToUserRole);
+  const keep = options.keepLatestUserTurn
+    ? (newestUser ??
+      // Formatting that merged the turns (Single user message) leaves no history message: the last message is the
+      // transcript that holds the newest turn.
+      (fittedMessages.at(-1)?.role === "user" ? fittedMessages.at(-1) : undefined))
+    : isLatestTurn
+      ? newestUser
+      : undefined;
+  // A chat send keeps it whole too, and stops with a clear error when it cannot fit; other callers may still shorten it.
+  const keepWhole = options.keepLatestUserTurn === true && keep !== undefined;
 
   // The estimate is a sum over messages, so subtract what each pass removes. Recounting the whole prompt after every
   // removal took over a minute for a chat of a few thousand messages far over its window.
   while (estimatedTokensAfter > inputBudget && fittedMessages.length > 1) {
-    const block = findOldestRemovableConversationBlock(fittedMessages, "history");
+    const block = findOldestRemovableConversationBlock(fittedMessages, "history", keep);
     if (!block) break;
     estimatedTokensAfter -= estimateMessagesTokens(fittedMessages.splice(block.start, block.deleteCount));
   }
@@ -600,10 +647,37 @@ export function fitMessagesToContext(
   // lacks history hints; otherwise those messages may be preset/setup blocks.
   if (!hasAnnotatedHistory) {
     while (estimatedTokensAfter > inputBudget && fittedMessages.length > 1) {
-      const block = findOldestRemovableConversationBlock(fittedMessages);
+      const block = findOldestRemovableConversationBlock(fittedMessages, undefined, keep);
       if (!block) break;
       estimatedTokensAfter -= estimateMessagesTokens(fittedMessages.splice(block.start, block.deleteCount));
     }
+  }
+
+  // Other characters' replies that strict formatting merged into the turn being answered give way next, as they would
+  // as separate messages; the person's own words stay whole.
+  if (keepWhole && keep?.scopedParts?.length) {
+    // Positions, not text search: the person's message may quote another reply word for word. Each part is checked
+    // where it was recorded, and the parts are rewritten so a later fit of these messages can shorten them again.
+    let parts = keep.scopedParts.filter((part) => keep.content.startsWith(part.text, part.start));
+    const longestFirst = parts.map((_, index) => index).sort((a, b) => parts[b]!.text.length - parts[a]!.text.length);
+    for (const targetIndex of longestFirst) {
+      if (estimatedTokensAfter <= inputBudget) break;
+      const target = parts[targetIndex]!;
+      const targetTokens = Math.max(8, estimateTextTokens(target.text) - (estimatedTokensAfter - inputBudget));
+      const shortened = truncateContent(target.text, targetTokens, true);
+      const shift = shortened.length - target.text.length;
+      keep.content =
+        keep.content.slice(0, target.start) + shortened + keep.content.slice(target.start + target.text.length);
+      parts = parts.map((part, index) =>
+        index === targetIndex
+          ? { start: part.start, text: shortened }
+          : part.start > target.start
+            ? { ...part, start: part.start + shift }
+            : part,
+      );
+      estimatedTokensAfter = estimateMessagesTokens(fittedMessages);
+    }
+    keep.scopedParts = parts;
   }
 
   if (estimatedTokensAfter > inputBudget && maxTokens !== undefined) {
@@ -617,7 +691,7 @@ export function fitMessagesToContext(
   }
 
   while (estimatedTokensAfter > inputBudget && fittedMessages.length > 1) {
-    const block = findOldestRemovableConversationBlock(fittedMessages);
+    const block = findOldestRemovableConversationBlock(fittedMessages, undefined, keep);
     if (!block) break;
     estimatedTokensAfter -= estimateMessagesTokens(fittedMessages.splice(block.start, block.deleteCount));
   }
@@ -668,12 +742,16 @@ export function fitMessagesToContext(
 
     const historicalIndex = findLargestMessageIndex(
       fittedMessages,
-      (message, index) => message.contextKind === "history" && index < fittedMessages.length - 1,
+      (message, index) =>
+        message.contextKind === "history" && index < fittedMessages.length - 1 && !(keepWhole && message === keep),
     );
     const fallbackHistoricalIndex =
       historicalIndex >= 0
         ? historicalIndex
-        : findLargestMessageIndex(fittedMessages, (_message, index) => index < fittedMessages.length - 1);
+        : findLargestMessageIndex(
+            fittedMessages,
+            (message, index) => index < fittedMessages.length - 1 && !(keepWhole && message === keep),
+          );
     if (fallbackHistoricalIndex >= 0) {
       const message = fittedMessages[fallbackHistoricalIndex]!;
       const nonContentTokens = estimateMessageTokens({ ...message, content: "" });
@@ -688,7 +766,7 @@ export function fitMessagesToContext(
     }
 
     const lastIndex = fittedMessages.length - 1;
-    if (lastIndex >= 0) {
+    if (lastIndex >= 0 && !(keepWhole && fittedMessages[lastIndex] === keep)) {
       const message = fittedMessages[lastIndex]!;
       const nonContentTokens = estimateMessageTokens({ ...message, content: "" });
       const excessTokens = estimatedTokensAfter - inputBudget;
@@ -702,6 +780,12 @@ export function fitMessagesToContext(
     }
 
     break;
+  }
+
+  if (keepWhole && estimatedTokensAfter > inputBudget) {
+    throw new ContextFitError(
+      `The prompt does not fit in this model's Max context window even with every older message left out: it needs about ${estimatedTokensAfter} tokens, and ${inputBudget} are free after the reply space. Shorten your newest message, lower Max output tokens, or raise Max context window on the model's page.`,
+    );
   }
 
   return {
