@@ -138,6 +138,13 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     sillyTavern: ["regex", "regex extension"],
     plain: ["find and replace", "replace text"],
     guide: "extending/regex-scripts.md",
+    actions: [
+      {
+        id: "open",
+        label: "Open your regex scripts",
+        step: { kind: "target", target: { kind: "panel", panel: "regex" } },
+      },
+    ],
   }),
   feature({
     id: "groupChats",
@@ -173,7 +180,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     summary: "A note the AI reads on every reply, for a standing rule or a hidden fact. In Chat settings (Roleplay).",
     sillyTavern: ["author's note", "authors note", "author note"],
     plain: ["standing reminder", "note for the ai"],
-    guide: "roleplay/getting-started.md",
+    guide: "roleplay/getting-started.md#authors-notes",
   }),
   feature({
     id: "lorebooks",
@@ -198,6 +205,14 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     plain: ["canned reply", "reply button"],
     guide: "chats/guided-and-impersonate.md",
     actions: [
+      {
+        id: "turnOn",
+        label: "Turn on quick replies",
+        step: {
+          kind: "target",
+          target: { kind: "settings", tab: "chatting", controlId: "quick-replies" },
+        },
+      },
       {
         id: "slash",
         label: "Read the slash commands list",
@@ -247,7 +262,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     id: "memory",
     name: "Memory recall and summaries",
     summary: "Bring old messages back when a long chat outgrows what the model can read at once.",
-    sillyTavern: ["summarize", "vector storage", "data bank", "chat vectorization"],
+    sillyTavern: ["summarize", "vector storage", "chat vectorization"],
     plain: [
       "long term memory",
       "memory",
@@ -267,6 +282,23 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
         id: "recall",
         label: "Memory recall for this chat",
         step: { kind: "chat-tool", tool: "memory-recall" },
+      },
+    ],
+  }),
+  // p3-12: SillyTavern's Data Bank (files and notes the AI looks things up in) is the Knowledge agents, not memory.
+  feature({
+    id: "knowledgeSources",
+    name: "Knowledge sources",
+    summary:
+      "Knowledge Retrieval and Knowledge Router agents look up your lorebooks (and, for Retrieval, uploaded files) and add only what the scene needs. Roleplay only.",
+    sillyTavern: ["data bank", "databank"],
+    plain: ["knowledge base", "upload a document", "rag"],
+    guide: "agents/knowledge-sources.md",
+    actions: [
+      {
+        id: "browse",
+        label: "Find the Knowledge agents",
+        step: { kind: "target", target: { kind: "surface", surface: "agent-catalog" } },
       },
     ],
   }),
@@ -337,7 +369,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     id: "deleteChat",
     name: "Delete a chat",
     summary:
-      "Right-click the chat in the chat list, or press and hold it, and choose Delete. Deleting a chat is permanent.",
+      "Right-click the chat in the chat list, or press and hold it, and choose Delete. It goes to Recently deleted, where you can restore it for 30 days.",
     sillyTavern: [],
     plain: ["delete chat", "delete a chat", "remove chat", "delete conversation"],
     guide: "chats/managing-chats.md#delete-a-chat",

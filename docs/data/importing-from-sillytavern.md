@@ -64,6 +64,8 @@ Before you start: the wizard reads files on the server computer. If SillyTavern 
 
 **Skip what's already here** (on by default) leaves out characters, chats, personas, presets and lorebooks you already have, whether they came from an earlier folder import or one file at a time. A preset or lorebook counts as already here when one of the same name has the file's date, so a file you changed in SillyTavern comes in again as a new copy. A SillyTavern persona with the same name as one of yours is not copied: its chats are linked to yours. Chats imported one at a time before this change aren't recognised and come in once more.
 
+Under **Keyboard**, **Use SillyTavern keys (Enter sends in Roleplay, ←/→ swipe)** is off by default. Tick it and, when the import finishes, Marinara turns on **Send on Enter** for Roleplay and **Left/Right Arrow move between swipes**, so the keys work as in SillyTavern. Both are ordinary settings: change them later in **Settings → Chatting**, under **Message box** and **Editing & swipes**. The option is only in the folder import. To get the same keys without importing, turn those two settings on yourself.
+
 Most items start selected. Marinara leaves SillyTavern's stock presets unchecked, such as `deterministic`, `neutral` and the `universal-*` presets, and a banner says so. Leave them unchecked unless you want copies.
 
 If the scan finds characters, three more options appear:

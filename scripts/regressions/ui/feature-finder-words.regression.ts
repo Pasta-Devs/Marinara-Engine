@@ -80,6 +80,26 @@ assert.ok(
   "text completion is not a Connections word",
 );
 assert.match(first("text completion")!.feature.summary, /chat completion only/);
+// p3-12: SillyTavern's Data Bank is the Knowledge agents, not memory recall.
+assert.equal(first("data bank")?.feature.id, "knowledgeSources");
+assert.equal(first("vector storage")?.feature.id, "memory");
+// p3-07: Show me lands on the real place for Regex and Quick replies, and Author's Note opens its own section.
+{
+  const { featureShowStep, findFeature } = await import("../../../packages/client/src/lib/feature-finder.js");
+  assert.deepEqual(featureShowStep(findFeature("regexScripts")!, false), {
+    kind: "target",
+    target: { kind: "panel", panel: "regex" },
+  });
+  assert.deepEqual(featureShowStep(findFeature("quickReplies")!, false), {
+    kind: "target",
+    target: { kind: "settings", tab: "chatting", controlId: "quick-replies" },
+  });
+  assert.deepEqual(featureShowStep(findFeature("authorsNotes")!, false), {
+    kind: "docs",
+    path: "roleplay/getting-started.md#authors-notes",
+  });
+  assert.doesNotMatch(findFeature("deleteChat")!.summary, /permanent/, "a deleted chat goes to Recently deleted");
+}
 // Every guide (and anchor) a feature row opens exists.
 {
   const { existsSync, readFileSync } = await import("node:fs");

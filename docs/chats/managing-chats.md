@@ -4,7 +4,7 @@ Your chats live in the sidebar on the right, under **Chats**. Click **Library** 
 
 ## The chat list and mode tabs
 
-At the top are **Import**, **New folder**, **Select chats** and **New**. On a phone, all but **New** are in the **⋯** menu beside it. Under them are three mode tabs, each with how many chats it holds. Each tab lists only the chats of that mode. With no chat open, the list starts on the mode of your most recent chat; an open chat shows its own mode's tab. In a very narrow sidebar the tabs drop their icons and counts first, and only then shorten **Conversation** to **Convo**.
+At the top are **Import**, **New folder**, **Select chats**, **Recently deleted** and **New**. On a phone, all but **New** are in the **⋯** menu beside it. Under them are three mode tabs, each with how many chats it holds. Each tab lists only the chats of that mode. With no chat open, the list starts on the mode of your most recent chat; an open chat shows its own mode's tab. In a very narrow sidebar the tabs drop their icons and counts first, and only then shorten **Conversation** to **Convo**.
 
 | Tab              | Mode                                                  |
 | ---------------- | ----------------------------------------------------- |
@@ -12,7 +12,7 @@ At the top are **Import**, **New folder**, **Select chats** and **New**. On a ph
 | **Roleplay**     | Roleplay: a scene with characters and world tracking. |
 | **Game**         | Game: a single-player RPG run by the AI.              |
 
-Each row shows the chat name and the avatars of its characters. In Conversation chats, a colored dot on an avatar shows that character's status. A red badge is the count of unread messages. A row with a small branch icon and a number is a chat with several branches, grouped into one row. See [Chat Branches](branches.md). At its end, a row shows when the chat was last used and how many messages it has. Turn either off in **Settings → Appearance → Layout**. Last on the row is **More actions** (⋯). It opens the same menu as right-clicking the row: **Pin**, **Rename**, **Tags**, **Move to folder** and **Delete**. On a touch screen it opens that menu as a sheet, the same one you get by pressing and holding the row. Branch rows and folder rows have a ⋯ menu too. In a narrow sidebar, the ⋯ shows when you point at the row. On a computer, pointing at a row also shows a peek of the chat.
+Each row shows the chat name and the avatars of its characters. In Conversation chats, a colored dot on an avatar shows that character's status. A red badge is the count of unread messages. A row with a small branch icon and a number is a chat with several branches, grouped into one row. See [Chat Branches](branches.md). At its end, a row shows when the chat was last used and how many messages it has. Turn either off in **Settings → Appearance → Layout**. Last on the row is **More actions** (⋯). It opens the same menu as right-clicking the row: **Pin**, **Rename**, **Tags**, **Move to folder** and **Delete**. **Move to folder** shows only once the tab has at least one folder. On a touch screen it opens that menu as a sheet, the same one you get by pressing and holding the row. Branch rows and folder rows have a ⋯ menu too. In a narrow sidebar, the ⋯ shows when you point at the row. On a computer, pointing at a row also shows a peek of the chat.
 
 Pinned chats lead the list. To pin one, click its ⋯ or right-click it (or swipe it left on a touch screen) and choose **Pin**.
 
@@ -54,7 +54,7 @@ See [Chat settings](chat-settings.md) for how to open the panel.
 1. Click the chat row's ⋯, or right-click the row, and choose **Delete**. On a touch screen, you can also swipe the row to the left, or press and hold it, and tap **Delete**.
 2. In the **Delete Chat** dialog, click **Delete**.
 
-The chat leaves the list at once, and a **Deleted** message with **Undo** shows for a few seconds. **Undo** puts the chat back as it was (and opens it again if it was open). Once the message closes, the delete is permanent. It also stops any reply still being written for that chat. To delete many at once, see [Selecting multiple chats](#selecting-multiple-chats); a delete of several chats has one **Undo** for all of them.
+The chat leaves the list at once, and a **Moved … to Recently deleted** message with **Undo** shows for a few seconds. **Undo** puts the chat back as it was (and opens it again if it was open). Once the message closes, you can still get the chat back for 30 days: see [Recently deleted](#recently-deleted). The delete also stops any reply still being written for that chat. To delete many at once, see [Selecting multiple chats](#selecting-multiple-chats); a delete of several chats has one **Undo** for all of them.
 
 If the chat has several branches, the dialog says how many and gives two choices:
 
@@ -64,6 +64,13 @@ If the chat has several branches, the dialog says how many and gives two choices
 To manage branches without deleting the chat, see [Chat Branches](branches.md).
 
 The app-wide setting **Confirm before deleting** controls these dialogs. It is on by default. Find it in **Settings → General → Confirmations & Help**.
+
+### Recently deleted
+
+Deleted chats wait in **Recently deleted** for 30 days, then they are removed for good. To open it, click **Recently deleted** (the box with an arrow) at the top of the Chats list. On a phone it is in the **⋯** menu beside **New**. You can also open it from **Settings → Data → Backup & Restore → Deleted chats → Open Recently deleted**.
+
+- **Restore** on a row puts that chat back in the list. **Delete now** removes that one chat for good.
+- **Empty trash** removes every chat in it for good. This can't be undone.
 
 ## Chat folders
 
@@ -130,7 +137,7 @@ To keep the app fast, the Chats list doesn't reload itself all the time:
 2. Click each chat you want. Rows show a checkbox instead of opening.
 3. Use the bar at the bottom, which shows how many chats are selected.
 
-**Export** downloads the selected chats as one `.zip` file of `.jsonl` files. **Delete** asks you to confirm in a **Delete Chats** dialog, then removes them, and a **Deleted N chats** message with **Undo** shows for a few seconds. **Undo** puts every one of them back; once the message closes, the delete is permanent. Click the checkmark button again to leave selection mode. Switching tabs also clears the selection.
+**Export** downloads the selected chats as one `.zip` file of `.jsonl` files. **Delete** asks you to confirm in a **Delete Chats** dialog, then removes them, and a **Moved N chats to Recently deleted** message with **Undo** shows for a few seconds. **Undo** puts every one of them back; after that, restore them from [Recently deleted](#recently-deleted) within 30 days. Click the checkmark button again to leave selection mode. Switching tabs also clears the selection.
 
 ## Recent chats on the Home screen
 
