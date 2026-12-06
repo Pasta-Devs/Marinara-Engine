@@ -101,12 +101,14 @@ try {
   );
   let entries: CapabilityLorebookContributionEntry[] = [];
   let providerCalls = 0;
+  let lastRequest: { scanMessages: Array<{ content: string }>; generationTriggers?: string[] } | null = null;
   releases.push(
     registerCapabilityLorebookProvider({
       packageId: "dry-run-provider",
       version: "1.0.0",
-      handler: () => {
+      handler: (request) => {
         providerCalls++;
+        lastRequest = request;
         return { entries };
       },
     }),
@@ -176,6 +178,19 @@ try {
   assert.equal(gameOptedIn.filter((message) => message.content.includes("PROVIDER_BEFORE")).length, 1, "and only once");
   const gameOptedOut = await dryRun({}, gameChat.id);
   assert.equal(indexOf(gameOptedOut, "PROVIDER_BEFORE"), -1, "a Game dry run without injectLorebook adds none");
+
+  // A guide-only preview reads like the live turn: the guide text is in the scan and the intent is "chat".
+  await dryRun(
+    { injectLorebook: true, generationGuide: "GUIDE_ONLY_TEXT", generationGuideSource: "guide" },
+    gameChat.id,
+  );
+  assert.ok(
+    lastRequest!.scanMessages.some((message) => message.content.includes("GUIDE_ONLY_TEXT")),
+    "the provider scans the generation guide",
+  );
+  assert.ok(lastRequest!.generationTriggers?.includes("chat"), "a guide-only preview has live generation's intent");
+  assert.ok(lastRequest!.generationTriggers?.includes("prompt_preview"));
+  assert.ok(!lastRequest!.generationTriggers?.includes("continue"), "not the continue intent");
 
   console.log("Capability lorebook dry run passed: depth entries and the injectLorebook opt-in.");
 } finally {

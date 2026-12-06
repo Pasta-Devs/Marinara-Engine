@@ -8,7 +8,10 @@ import {
   appendLorebookImageMessages,
   type LorebookImageEntry,
 } from "../../services/generation/lorebook-image-prompt.js";
-import { buildLorebookScanMessagesWithGenerationGuide } from "../../services/generation/lorebook-generation-runtime.js";
+import {
+  buildLorebookScanMessagesWithGenerationGuide,
+  resolveLorebookGenerationTriggers,
+} from "../../services/generation/lorebook-generation-runtime.js";
 import { withLatestMessageReply } from "../../services/generation/message-reply.js";
 import {
   buildOtherPublicFacesBlock,
@@ -271,32 +274,6 @@ type DryRunPromptMessage = {
 function presetStringField(preset: Record<string, unknown> | null | undefined, field: string): string {
   const value = preset?.[field];
   return typeof value === "string" ? value.trim() : "";
-}
-
-function resolveDryRunLorebookGenerationTriggers(
-  input: {
-    impersonate?: boolean;
-    regenerateMessageId?: unknown;
-    userMessage?: string | null;
-  },
-  chatMode: string,
-): string[] {
-  const triggers = new Set<string>(["prompt_preview"]);
-  triggers.add(chatMode === "game" ? "game" : chatMode);
-
-  if (input.impersonate) {
-    triggers.add("impersonate");
-  } else if (typeof input.regenerateMessageId === "string" && input.regenerateMessageId.trim()) {
-    triggers.add("swipe");
-    triggers.add("regenerate");
-  } else if (!input.userMessage?.trim()) {
-    triggers.add("continue");
-    triggers.add("autonomous");
-  } else {
-    triggers.add("chat");
-  }
-
-  return Array.from(triggers);
 }
 
 function resolveDryRunLorebookTokenBudget(chatMeta: Record<string, unknown>): number | undefined {
@@ -864,14 +841,26 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           })
         : { content: rawUserMessage, extra: body.replyTo ? { replyTo: body.replyTo } : {} };
     const userMessage = ephemeralUser.content;
-    const lorebookGenerationTriggers = resolveDryRunLorebookGenerationTriggers(
-      {
-        impersonate,
-        regenerateMessageId: body.regenerateMessageId,
-        userMessage,
-      },
-      chatMode,
-    );
+    // Live generation's triggers, plus prompt_preview, so a preview selects the same lore a real turn would.
+    const lorebookGenerationTriggers = [
+      "prompt_preview",
+      ...resolveLorebookGenerationTriggers(
+        {
+          impersonate,
+          regenerateMessageId:
+            typeof body.regenerateMessageId === "string" && body.regenerateMessageId.trim()
+              ? body.regenerateMessageId
+              : null,
+          userMessage,
+          generationGuide: typeof body.generationGuide === "string" ? body.generationGuide : null,
+          generationGuideSource:
+            body.generationGuideSource === "narrator" || body.generationGuideSource === "guide"
+              ? body.generationGuideSource
+              : null,
+        },
+        chatMode,
+      ),
+    ];
     const promptLastGenerationType = resolvePromptLastGenerationType({
       autonomous: body.autonomous,
       impersonate,
@@ -1731,11 +1720,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
             const activeLorebookIds: string[] = Array.isArray(chatMeta.activeLorebookIds)
               ? (chatMeta.activeLorebookIds as string[])
               : [];
-            const scanMessages = mappedMessages.map((m) => ({
-              role: m.role as "user" | "assistant" | "system",
-              content: m.content,
-            }));
-            const lorebookResult = await processLorebooks(app.db, scanMessages, null, {
+            const lorebookResult = await processLorebooks(app.db, previewScanMessages(), null, {
               chatId,
               characterIds: withIdentityLorebookScope(promptCharacterIds),
               personaId,
@@ -2200,11 +2185,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       const activeLorebookIds: string[] = Array.isArray(chatMeta.activeLorebookIds)
         ? (chatMeta.activeLorebookIds as string[])
         : [];
-      const scanMessages = mappedMessages.map((m) => ({
-        role: m.role as "user" | "assistant" | "system",
-        content: m.content,
-      }));
-      const lorebookResult = await processLorebooks(app.db, scanMessages, null, {
+      const lorebookResult = await processLorebooks(app.db, previewScanMessages(), null, {
         chatId,
         characterIds: withIdentityLorebookScope(promptCharacterIds),
         personaId,
