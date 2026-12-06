@@ -2120,7 +2120,7 @@
 
 /* The one primary per screen wears the connection-blue gradient; touch gets the 44px target.
  * Tokens, not properties: the shared gradient-mode rules read these. */
-.mari-connection-scope .mari-chrome-control--primary {
+.mari-connection-scope .mari-chrome-control--primary:not([data-library-toolbar-secondary]) {
   --marinara-chat-chrome-button-bg: linear-gradient(
     135deg,
     var(--mari-panel-gradient-start),
@@ -2135,7 +2135,7 @@
   --marinara-chat-chrome-button-text-hover: var(--mari-panel-gradient-text);
   --marinara-chat-chrome-button-text-active: var(--mari-panel-gradient-text);
 }
-.mari-connection-scope .mari-chrome-control--primary:hover:not(:disabled) {
+.mari-connection-scope .mari-chrome-control--primary:not([data-library-toolbar-secondary]):hover:not(:disabled) {
   filter: brightness(1.06);
 }
 

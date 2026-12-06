@@ -61,7 +61,7 @@ import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { formatEstimatedTokens } from "../../lib/character-token-count";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
-import { LibraryToolbar } from "../ui/LibraryToolbar";
+import { buildFolderCollapseActions, LibraryToolbar, useFolderExpansion } from "../ui/LibraryToolbar";
 import { PanelListSkeleton } from "../ui/PanelStates";
 import { PanelVirtualList } from "./PanelVirtualList";
 import { usePanelListColumns } from "../layout/panel-layout";
@@ -229,13 +229,14 @@ export function CharactersPanel() {
     excludeTags: [...excludedTagValues, ...parsedSearch.excludedTags],
   };
   const characterCatalog = useCharacterPanelCatalog({ ...serverFilters, folder: "none" });
-  const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null);
+  const groupIds = useMemo(() => ((groups as GroupRow[] | undefined) ?? []).map((group) => group.id), [groups]);
+  const folderExpansion = useFolderExpansion(groupIds);
   const folderMembers = useCharacterPanelCatalog({
     ...serverFilters,
-    folder: folderFilterActive ? "any" : (expandedGroupId ?? ""),
-    enabled: folderFilterActive || expandedGroupId !== null,
+    folder: folderFilterActive || folderExpansion.expandedIds.size > 1 ? "any" : (folderExpansion.singleId ?? ""),
+    enabled: folderFilterActive || folderExpansion.expandedIds.size > 0,
   });
-  const visibleFolderMembers = folderFilterActive || expandedGroupId !== null ? folderMembers : null;
+  const visibleFolderMembers = folderFilterActive || folderExpansion.expandedIds.size > 0 ? folderMembers : null;
   const folderStatus = visibleFolderMembers?.isError ? (
     <button
       type="button"
@@ -628,9 +629,9 @@ export function CharactersPanel() {
       });
       if (!ok) return;
       deleteGroup.mutate(group.id);
-      if (expandedGroupId === group.id) setExpandedGroupId(null);
+      folderExpansion.collapse(group.id);
     },
-    [deleteGroup, expandedGroupId],
+    [deleteGroup, folderExpansion],
   );
 
   const getDraggedCharacterIds = useCallback(
@@ -903,6 +904,15 @@ export function CharactersPanel() {
           extraOptions: [{ value: "favorites", label: localizeUi("ui.panels.characterspanel.favorites") }],
           tokenSort: true,
         }}
+        moreActions={{
+          items: buildFolderCollapseActions(localizeUi, {
+            hasFolders: parsedGroups.length > 0,
+            allCollapsed: folderExpansion.allCollapsed,
+            allExpanded: folderExpansion.allExpanded,
+            onFoldAll: folderExpansion.foldAll,
+            onOpenAll: folderExpansion.openAll,
+          }),
+        }}
         folder={{
           label: localizeUi("ui.panels.backgroundpicker.newFolder"),
           onCreate: handleCreateFolder,
@@ -1009,7 +1019,7 @@ export function CharactersPanel() {
               (characterOrder.get(a) ?? sortedCharacters.length) - (characterOrder.get(b) ?? sortedCharacters.length),
           );
           if (folderFilterActive && folderMemberIds.length === 0) return null;
-          const isExpanded = (folderFilterActive && folderMemberIds.length > 0) || expandedGroupId === group.id;
+          const isExpanded = (folderFilterActive && folderMemberIds.length > 0) || folderExpansion.isExpanded(group.id);
           const isEditing = editingGroupId === group.id;
           const renderableMemberIds = folderMemberIds.filter((memberId) => charMap.has(memberId));
 
@@ -1048,7 +1058,7 @@ export function CharactersPanel() {
                 className="group relative flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 transition-all hover:bg-[var(--sidebar-accent)]/40 max-md:pr-12 [@media(pointer:coarse)]:pr-12"
                 onClick={(event) =>
                   handleFolderRenameGesture(group.id, event, {
-                    onSingleClick: () => setExpandedGroupId(isExpanded ? null : group.id),
+                    onSingleClick: () => folderExpansion.toggle(group.id),
                     onRename: () => {
                       setEditingGroupId(group.id);
                       setEditGroupName(group.name);
@@ -1058,7 +1068,7 @@ export function CharactersPanel() {
                 onKeyDown={(event) => {
                   if (event.target !== event.currentTarget) return;
                   handleFolderRenameKeyDown(event, {
-                    onSingleClick: () => setExpandedGroupId(isExpanded ? null : group.id),
+                    onSingleClick: () => folderExpansion.toggle(group.id),
                     onRename: () => {
                       setEditingGroupId(group.id);
                       setEditGroupName(group.name);

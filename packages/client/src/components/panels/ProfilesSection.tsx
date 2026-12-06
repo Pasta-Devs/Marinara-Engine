@@ -3,11 +3,11 @@
 // ──────────────────────────────────────────────
 import { useMemo, useState, type ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Copy, Download, FolderInput, SlidersHorizontal, Star, Trash2 } from "lucide-react";
+import { Check, Copy, Download, FolderInput, SlidersHorizontal, Star, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import type { ChatMode, ChatPreset } from "@marinara-engine/shared";
 import { AgentModeFilter, type AgentModeFilterValue } from "../agents/AgentModeFilter";
-import { LibraryToolbar } from "../ui/LibraryToolbar";
+import { buildFolderCollapseActions, LibraryToolbar } from "../ui/LibraryToolbar";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { BuiltInPresetBadge } from "./BuiltInPresetBadge";
 import { PausableLibraryFolder, useLibraryMoveMenu, type EditingLibraryFolder } from "./PausableLibraryFolder";
@@ -354,6 +354,40 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
           },
         }}
         search={{ value: search, placeholder: localizeUi("search.panels.profiles"), onChange: setSearch }}
+        moreActions={{
+          items: [
+            {
+              label: localizeUi("ui.panels.profilessection.exportAllProfiles"),
+              icon: <Upload size="0.75rem" />,
+              disabled: busy || profiles.every((profile) => profile.isDefault),
+              onSelect: () => {
+                const exportable = profiles.filter((profile) => !profile.isDefault);
+                if (exportable.length === 0) return;
+                setBusy(true);
+                void exportProfiles(exportable).finally(() => setBusy(false));
+              },
+            },
+            ...buildFolderCollapseActions(localizeUi, {
+              hasFolders: folders.length > 0,
+              allCollapsed: folders.every((folder) => folder.collapsed),
+              allExpanded: folders.every((folder) => !folder.collapsed),
+              onFoldAll: () => {
+                for (const folder of folders) {
+                  if (!folder.collapsed) {
+                    updateFolder.mutate({ id: folder.id, collapsed: true }, { onError: reportFolderError });
+                  }
+                }
+              },
+              onOpenAll: () => {
+                for (const folder of folders) {
+                  if (folder.collapsed) {
+                    updateFolder.mutate({ id: folder.id, collapsed: false }, { onError: reportFolderError });
+                  }
+                }
+              },
+            }),
+          ],
+        }}
         folder={{
           label: localizeUi("ui.panels.backgroundpicker.newFolder"),
           disabled: foldersLoading || foldersError || createFolder.isPending,

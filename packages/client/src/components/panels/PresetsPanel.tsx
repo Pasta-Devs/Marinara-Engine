@@ -52,7 +52,7 @@ import { EXPORT_FAILED_TOAST_ID } from "../../lib/file-download";
 import { confirmNonEmptyFolderDelete, showConfirmDialog } from "../../lib/app-dialogs";
 import { ChoiceSelectionModal } from "../presets/ChoiceSelectionModal";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
-import { LibraryToolbar, SegmentedButtons } from "../ui/LibraryToolbar";
+import { buildFolderCollapseActions, LibraryToolbar, SegmentedButtons, useFolderExpansion } from "../ui/LibraryToolbar";
 import {
   FileText,
   Trash2,
@@ -71,6 +71,7 @@ import {
   ShieldCheck,
   Camera,
   SlidersHorizontal,
+  Upload,
 } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { translate } from "../../localization/i18n";
@@ -417,7 +418,8 @@ export function PresetsPanel() {
   const [regexDragReadyId, setRegexDragReadyId] = useState<string | null>(null);
   const [draggedFunctionId, setDraggedFunctionId] = useState<string | null>(null);
   const [functionDragReadyId, setFunctionDragReadyId] = useState<string | null>(null);
-  const [expandedFolderId, setExpandedFolderId] = useState<string | null>(null);
+  const presetFolderIds = useMemo(() => presetFolders.map((folder) => folder.id), [presetFolders]);
+  const presetFolderExpansion = useFolderExpansion(presetFolderIds);
   const [editingFolderId, setEditingFolderId] = useState<string | null>(null);
   const [editFolderName, setEditFolderName] = useState("");
   const [draggedPresetId, setDraggedPresetId] = useState<string | null>(null);
@@ -614,20 +616,16 @@ export function PresetsPanel() {
     [localizeUi, uploadPresetImage],
   );
 
-  const handleExportSelected = async () => {
-    if (selectedPresetIds.size === 0) return;
+  const exportPresetIds = async (ids: string[]) => {
+    if (ids.length === 0) return;
     setExportingSelected(true);
     try {
-      const saveStatus = await api.downloadPost(
-        "/prompts/export-bulk",
-        { ids: [...selectedPresetIds] },
-        "marinara-presets.zip",
-      );
+      const saveStatus = await api.downloadPost("/prompts/export-bulk", { ids }, "marinara-presets.zip");
       if (saveStatus === "saved")
         toast.success(
           localizeUi("ui.panels.presetspanel.exportedValue1PresetValue2", {
-            value1: selectedPresetIds.size,
-            value2: selectedPresetIds.size === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
+            value1: ids.length,
+            value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
           }),
         );
     } catch (error) {
@@ -638,6 +636,12 @@ export function PresetsPanel() {
       setExportingSelected(false);
     }
   };
+
+  const handleExportSelected = () => exportPresetIds([...selectedPresetIds]);
+  const allPresetIds = useMemo(
+    () => ((presets as PresetRow[] | undefined) ?? []).map((preset) => preset.id),
+    [presets],
+  );
 
   const handleCreateRegex = useCallback(() => {
     openRegexDetail("__new__");
@@ -956,11 +960,11 @@ export function PresetsPanel() {
       { name: getNextUnnamedLibraryFolderName(presetFolders) },
       {
         onSuccess: (folder) => {
-          setExpandedFolderId(folder.id);
+          presetFolderExpansion.expand(folder.id);
         },
       },
     );
-  }, [createPresetFolder, presetFolders]);
+  }, [createPresetFolder, presetFolderExpansion, presetFolders]);
 
   const handleRenameFolder = useCallback(
     (folderId: string) => {
@@ -1367,6 +1371,23 @@ export function PresetsPanel() {
           },
           tokenSort: true,
         }}
+        moreActions={{
+          items: [
+            {
+              label: localizeUi("ui.panels.presetspanel.exportAllPresets"),
+              icon: <Upload size="0.75rem" />,
+              disabled: exportingSelected || allPresetIds.length === 0,
+              onSelect: () => void exportPresetIds(allPresetIds),
+            },
+            ...buildFolderCollapseActions(localizeUi, {
+              hasFolders: presetFolders.length > 0,
+              allCollapsed: presetFolderExpansion.allCollapsed,
+              allExpanded: presetFolderExpansion.allExpanded,
+              onFoldAll: presetFolderExpansion.foldAll,
+              onOpenAll: presetFolderExpansion.openAll,
+            }),
+          ],
+        }}
         folder={{
           label: localizeUi("ui.panels.backgroundpicker.newFolder"),
           onCreate: handleCreateFolder,
@@ -1416,7 +1437,8 @@ export function PresetsPanel() {
                 ),
               );
               if (presetSearchActive && folderItems.length === 0) return null;
-              const isExpanded = (presetSearchActive && folderItems.length > 0) || expandedFolderId === folder.id;
+              const isExpanded =
+                (presetSearchActive && folderItems.length > 0) || presetFolderExpansion.isExpanded(folder.id);
               return (
                 <div
                   key={folder.id}
@@ -1451,7 +1473,7 @@ export function PresetsPanel() {
                     className="group relative flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 transition-all hover:bg-[var(--sidebar-accent)]/40 max-md:pr-12 [@media(pointer:coarse)]:pr-12"
                     onClick={(event) =>
                       handleFolderRenameGesture(folder.id, event, {
-                        onSingleClick: () => setExpandedFolderId(isExpanded ? null : folder.id),
+                        onSingleClick: () => presetFolderExpansion.toggle(folder.id),
                         onRename: () => {
                           setEditingFolderId(folder.id);
                           setEditFolderName(folder.name);
@@ -1461,7 +1483,7 @@ export function PresetsPanel() {
                     onKeyDown={(event) => {
                       if (event.target !== event.currentTarget) return;
                       handleFolderRenameKeyDown(event, {
-                        onSingleClick: () => setExpandedFolderId(isExpanded ? null : folder.id),
+                        onSingleClick: () => presetFolderExpansion.toggle(folder.id),
                         onRename: () => {
                           setEditingFolderId(folder.id);
                           setEditFolderName(folder.name);
@@ -1532,7 +1554,7 @@ export function PresetsPanel() {
                           }).then((ok) => {
                             if (!ok) return;
                             deletePresetFolder.mutate(folder.id);
-                            if (expandedFolderId === folder.id) setExpandedFolderId(null);
+                            presetFolderExpansion.collapse(folder.id);
                           });
                         }}
                         className="mari-chrome-control mari-chrome-control--small p-1"
@@ -2103,11 +2125,6 @@ function RegexSection({
           accept: "application/json",
           onChange: handleImportRegex,
         }}
-        exportAction={{
-          label: localizeUi("ui.characters.characterregexsection.exportRegexesToJson"),
-          onClick: () => handleExportRegex(),
-          disabled: sortedRegexScripts.length === 0,
-        }}
         select={{
           active: selectionMode,
           label: localizeUi(selectionMode ? "regex.bulk.exitSelection" : "regex.bulk.select"),
@@ -2119,6 +2136,33 @@ function RegexSection({
           },
         }}
         search={{ value: search, placeholder: localizeUi("search.panels.regexes"), onChange: setSearch }}
+        moreActions={{
+          items: [
+            {
+              label: localizeUi("ui.characters.characterregexsection.exportRegexesToJson"),
+              icon: <Upload size="0.75rem" />,
+              disabled: sortedRegexScripts.length === 0,
+              onSelect: () => handleExportRegex(),
+            },
+            ...buildFolderCollapseActions(localizeUi, {
+              hasFolders: !flat && folders.length > 0,
+              allCollapsed: folders.every((folder) => folder.collapsed),
+              allExpanded: folders.every((folder) => !folder.collapsed),
+              onFoldAll: () => {
+                for (const folder of folders) {
+                  if (!folder.collapsed)
+                    updateFolder.mutate({ id: folder.id, collapsed: true }, { onError: reportError });
+                }
+              },
+              onOpenAll: () => {
+                for (const folder of folders) {
+                  if (folder.collapsed)
+                    updateFolder.mutate({ id: folder.id, collapsed: false }, { onError: reportError });
+                }
+              },
+            }),
+          ],
+        }}
         folder={{
           label: localizeUi("ui.panels.backgroundpicker.newFolder"),
           disabled: createFolder.isPending || foldersError,
@@ -2638,11 +2682,6 @@ function FunctionsSection({
           accept: "application/json,application/zip,.json,.zip",
           onChange: handleImportFunctions,
         }}
-        exportAction={{
-          label: localizeUi("ui.panels.functionssection.exportFunctionsToZip"),
-          onClick: () => void handleExportFunctions(),
-          disabled: customToolRows.length === 0,
-        }}
         select={{
           active: selectionMode,
           label: localizeUi(selectionMode ? "functions.bulk.exitSelection" : "functions.bulk.select"),
@@ -2654,6 +2693,33 @@ function FunctionsSection({
           },
         }}
         search={{ value: search, placeholder: localizeUi("search.panels.functions"), onChange: setSearch }}
+        moreActions={{
+          items: [
+            {
+              label: localizeUi("ui.panels.functionssection.exportFunctionsToZip"),
+              icon: <Upload size="0.75rem" />,
+              disabled: customToolRows.length === 0,
+              onSelect: () => void handleExportFunctions(),
+            },
+            ...buildFolderCollapseActions(localizeUi, {
+              hasFolders: !flat && folders.length > 0,
+              allCollapsed: folders.every((folder) => folder.collapsed),
+              allExpanded: folders.every((folder) => !folder.collapsed),
+              onFoldAll: () => {
+                for (const folder of folders) {
+                  if (!folder.collapsed)
+                    updateFolder.mutate({ id: folder.id, collapsed: true }, { onError: reportError });
+                }
+              },
+              onOpenAll: () => {
+                for (const folder of folders) {
+                  if (folder.collapsed)
+                    updateFolder.mutate({ id: folder.id, collapsed: false }, { onError: reportError });
+                }
+              },
+            }),
+          ],
+        }}
         folder={{
           label: localizeUi("ui.panels.backgroundpicker.newFolder"),
           disabled: createFolder.isPending || foldersError,

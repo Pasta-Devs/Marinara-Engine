@@ -1,12 +1,33 @@
-import { useLayoutEffect, useRef, useState, type ChangeEvent, type ReactNode, type RefObject } from "react";
+import {
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { ArrowUpDown, Check, Download, FolderPlus, Plus, Search, Upload, type LucideIcon } from "lucide-react";
+import {
+  ArrowUpDown,
+  Check,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  Download,
+  FolderPlus,
+  MoreHorizontal,
+  Plus,
+  Search,
+  type LucideIcon,
+} from "lucide-react";
 import { cn } from "../../lib/utils";
 import { librarySortOptions } from "../../lib/library-sort-options";
+import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
 import { Select } from "./Select";
 
 /** Which panel's gradient the create button uses (`mari-panel-gradient--<tone>`). */
-export type LibraryToolbarTone = "characters" | "personas" | "lorebooks" | "agents" | "presets";
+export type LibraryToolbarTone = "characters" | "personas" | "lorebooks" | "agents" | "presets" | "connections";
 
 interface LibraryRowButton {
   label: string;
@@ -33,7 +54,6 @@ interface LibraryToolbarProps {
   };
   create: { label: string; title: string; onClick: () => void };
   importAction: ImportAction;
-  exportAction?: { label: string; onClick: () => void; disabled?: boolean };
   select?: { active: boolean; label: string; title: string; onToggle: () => void; disabled?: boolean };
   search: { value: string; placeholder: string; onChange: (value: string) => void };
   /**
@@ -47,6 +67,11 @@ interface LibraryToolbarProps {
     onChange: (value: string) => void;
     extraOptions?: { value: string; label: string }[];
     tokenSort?: boolean;
+  };
+  /** Overflow menu (`⋯`) anchored in the trailing square button slot after Search / Sort. */
+  moreActions?: {
+    label?: string;
+    items: ContextMenuItem[];
   };
   folder?: {
     label: string;
@@ -78,6 +103,8 @@ interface SegmentedButton {
   onClick: () => void;
   /** A tab of the row (the Presets panel's): its selected state. */
   pressed?: boolean;
+  /** Small attention dot next to the label (e.g. broken jobs on Connections' Jobs tab). */
+  attention?: boolean;
 }
 
 /** A compact cell's icon and the gap after it, in rem (the Presets panel's four tabs). */
@@ -217,7 +244,7 @@ export function SegmentedButtons({
       // The unlayered .mari-chrome-segmented rule beats grid-cols-* utilities.
       style={{ gridTemplateColumns: `repeat(${buttons.length}, minmax(0, 1fr))` }}
     >
-      {buttons.map(({ label, title, icon: Icon, onClick, pressed }) => (
+      {buttons.map(({ label, title, icon: Icon, onClick, pressed, attention }) => (
         <button
           key={label}
           type="button"
@@ -235,15 +262,95 @@ export function SegmentedButtons({
           <span data-fit-label="" className="min-w-0 truncate pb-px leading-normal">
             {label}
           </span>
+          {attention ? (
+            <span
+              aria-hidden="true"
+              data-segmented-attention=""
+              className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500"
+            />
+          ) : null}
         </button>
       ))}
     </div>
   );
 }
 
+/** Shared folder expansion state for library panels (single toggle + Fold all / Open all). */
+export function useFolderExpansion(folderIds: readonly string[]) {
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+  const isExpanded = useCallback((id: string) => expandedIds.has(id), [expandedIds]);
+  const toggle = useCallback((id: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+  const expand = useCallback((id: string) => {
+    setExpandedIds((prev) => {
+      if (prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+  }, []);
+  const collapse = useCallback((id: string) => {
+    setExpandedIds((prev) => {
+      if (!prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+  }, []);
+  const openAll = useCallback(() => setExpandedIds(new Set(folderIds)), [folderIds]);
+  const foldAll = useCallback(() => setExpandedIds(new Set()), []);
+  const singleId = useMemo(
+    () => (expandedIds.size === 1 ? (expandedIds.values().next().value ?? null) : null),
+    [expandedIds],
+  );
+  const allExpanded = folderIds.length > 0 && folderIds.every((id) => expandedIds.has(id));
+  const allCollapsed = folderIds.every((id) => !expandedIds.has(id));
+  return { expandedIds, singleId, isExpanded, toggle, expand, collapse, openAll, foldAll, allExpanded, allCollapsed };
+}
+
+/** Shared "Fold all folders" / "Open all folders" items for `LibraryToolbar`'s `moreActions` menu. */
+export function buildFolderCollapseActions(
+  localizeUi: (key: string) => string,
+  {
+    hasFolders,
+    allCollapsed,
+    allExpanded,
+    onFoldAll,
+    onOpenAll,
+  }: {
+    hasFolders: boolean;
+    allCollapsed: boolean;
+    allExpanded: boolean;
+    onFoldAll: () => void;
+    onOpenAll: () => void;
+  },
+): ContextMenuItem[] {
+  if (!hasFolders) return [];
+  return [
+    {
+      label: localizeUi("ui.librarytoolbar.foldAllFolders"),
+      icon: <ChevronsDownUp size="0.75rem" />,
+      disabled: allCollapsed,
+      onSelect: onFoldAll,
+    },
+    {
+      label: localizeUi("ui.librarytoolbar.openAllFolders"),
+      icon: <ChevronsUpDown size="0.75rem" />,
+      disabled: allExpanded,
+      onSelect: onOpenAll,
+    },
+  ];
+}
+
 /**
- * The toolbar every library panel shares (Characters, Personas, Lorebooks, Agents and the Presets panel's tabs):
- * an optional library row, create / import / export / select, search with sort, New Folder, then filters.
+ * The toolbar every library panel shares (Characters, Personas, Lorebooks, Agents, Connections and Presets tabs):
+ * an optional library row, create / import / select, search with sort and optional `⋯` menu, New Folder, then filters.
  * Rows are typed props rather than slots so a new panel gets the same markup instead of a drifting copy.
  */
 export function LibraryToolbar({
@@ -251,10 +358,10 @@ export function LibraryToolbar({
   library,
   create,
   importAction,
-  exportAction,
   select,
   search,
   sort,
+  moreActions,
   folder,
   children,
 }: LibraryToolbarProps) {
@@ -262,6 +369,7 @@ export function LibraryToolbar({
   const importInputRef = useRef<HTMLInputElement>(null);
   const importBlocked = Boolean(importAction.disabledReason);
   const actionRowRef = useRef<HTMLDivElement>(null);
+  const [moreMenu, setMoreMenu] = useState<{ x: number; y: number; keyboard: boolean } | null>(null);
   const actionLabels = {
     add: localizeUi("ui.librarytoolbar.add"),
     import: localizeUi("ui.librarytoolbar.import"),
@@ -271,8 +379,9 @@ export function LibraryToolbar({
   // button comes or goes. The words themselves are read from the row.
   const showIcons = useActionIconsFit(
     actionRowRef,
-    [actionLabels.add, actionLabels.import, select ? actionLabels.select : "", exportAction ? "export" : ""].join("\n"),
+    [actionLabels.add, actionLabels.import, select ? actionLabels.select : ""].join("\n"),
   );
+  const moreLabel = moreActions?.label ?? localizeUi("ui.librarytoolbar.moreActions");
 
   return (
     <>
@@ -317,6 +426,7 @@ export function LibraryToolbar({
             if ("onChange" in importAction) importInputRef.current?.click();
             else importAction.onClick();
           }}
+          data-library-toolbar-secondary=""
           className={cn(SECONDARY_BUTTON, importBlocked && "cursor-not-allowed grayscale opacity-45")}
           aria-label={importAction.label}
           aria-disabled={importBlocked || undefined}
@@ -335,24 +445,12 @@ export function LibraryToolbar({
             onChange={importAction.onChange}
           />
         )}
-        {exportAction && (
-          <button
-            type="button"
-            onClick={exportAction.onClick}
-            disabled={exportAction.disabled}
-            // Icon only, at its own width, so the labelled buttons get the room.
-            className={`${ACTION_CONTROL} flex-none !px-3 text-xs`}
-            aria-label={exportAction.label}
-            title={exportAction.label}
-          >
-            <Upload size={`${ACTION_ICON_REM}rem`} />
-          </button>
-        )}
         {select && (
           <button
             type="button"
             onClick={select.onToggle}
             disabled={select.disabled}
+            data-library-toolbar-secondary=""
             className={cn(SECONDARY_BUTTON, select.active && "mari-chrome-control--selected")}
             aria-label={select.label}
             aria-pressed={select.active}
@@ -410,6 +508,34 @@ export function LibraryToolbar({
               className="mari-chrome-field-icon mari-chrome-sort-icon mari-accent-animated pointer-events-none absolute right-2 top-1/2 -translate-y-1/2"
             />
           </div>
+        )}
+        {moreActions && moreActions.items.length > 0 && (
+          <>
+            <button
+              type="button"
+              onClick={(event) => {
+                const rect = event.currentTarget.getBoundingClientRect();
+                setMoreMenu({ x: rect.right, y: rect.bottom + 4, keyboard: event.detail === 0 });
+              }}
+              className="mari-chrome-control mari-chrome-control--small h-10 w-10 shrink-0 justify-center p-0! md:h-9 md:w-9"
+              title={moreLabel}
+              aria-label={moreLabel}
+              aria-haspopup="menu"
+              aria-expanded={Boolean(moreMenu)}
+            >
+              <MoreHorizontal size="0.875rem" aria-hidden="true" />
+            </button>
+            {moreMenu && (
+              <ContextMenu
+                x={moreMenu.x}
+                y={moreMenu.y}
+                align="end"
+                autoFocus={moreMenu.keyboard}
+                onClose={() => setMoreMenu(null)}
+                items={moreActions.items}
+              />
+            )}
+          </>
         )}
       </div>
 
