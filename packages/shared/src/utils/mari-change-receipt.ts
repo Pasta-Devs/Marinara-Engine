@@ -133,7 +133,8 @@ function itemName(item: unknown): string {
   if (typeof item === "string") return clip(item, 40);
   if (isRecord(item)) {
     const keys = Array.isArray(item.keys) ? item.keys : Array.isArray(item.key) ? item.key : [];
-    for (const value of [item.name, item.comment, item.title, keys[0], item.content]) {
+    // A Card Field Alternative has only an optional label, then its text.
+    for (const value of [item.name, item.comment, item.title, item.label, keys[0], item.content, item.value]) {
       if (typeof value === "string" && value.trim()) return clip(value, MARI_RECEIPT_LIMITS.name);
     }
   }

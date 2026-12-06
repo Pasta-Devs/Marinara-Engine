@@ -188,6 +188,8 @@ const MARKER_LABELS: Record<MarkerType, string> = {
   recalled_scenes: "Recalled scenes",
   recalled_messages: "Recalled scenes",
   memory_recall: "Memory Recall",
+  // A locale key: `markerLabel` shows it through `localizeUi`.
+  other_public_faces: "ui.presets.sectionstab.otherPublicFaces",
   id_macro_cards: "ID macro cards",
   world_info_before: "Lorebook Marker (Before)",
   world_info_after: "Lorebook Marker (After)",
@@ -2162,6 +2164,7 @@ function SectionsTab({
       return localizeUi("ui.presets.sectionstab.recalledScenes");
     if (type === "memory_recall") return localizeUi("ui.presets.sectionstab.memoryRecall");
     if (type === "recent_history") return localizeUi("ui.presets.sectionstab.recentHistory");
+    if (type === "other_public_faces") return localizeUi("ui.presets.sectionstab.otherPublicFaces");
     if (type === "current_wardrobe") return localizeUi("ui.presets.sectionstab.currentWardrobe");
     return MARKER_LABELS[type];
   };
@@ -3275,6 +3278,8 @@ function SectionsTab({
                                           ? localizeUi("ui.presets.sectionstab.memoryRecallDescription")
                                           : mc.type === "recent_history"
                                             ? localizeUi("ui.presets.sectionstab.recentHistoryDescription")
+                                            : mc.type === "other_public_faces"
+                                              ? localizeUi("ui.presets.sectionstab.otherPublicFacesDescription")
                                             : mc.type === "chat_summary"
                                               ? localizeUi(
                                                   "ui.presets.sectionstab.rendersTheCompiledChatSummaryForThisChatIncluding",

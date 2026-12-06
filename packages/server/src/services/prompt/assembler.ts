@@ -54,7 +54,7 @@ import {
 } from "./merger.js";
 import type { SwipeOverride } from "../storage/lorebook-provenance.js";
 import { injectAtDepth } from "../lorebook/prompt-injector.js";
-import { MEMORY_RECALL_SLOT_TOKEN, markMemoryRecallOnlyGroup, stripMemoryRecallSlot } from "./memory-recall-slot.js";
+import { memoryRecallSlot, otherPublicFacesSlot, type PromptSlot } from "./prompt-slot.js";
 import {
   ADVANCED_MEMORY_MARKER_TYPES,
   createAdvancedMemoryPlacement,
@@ -225,6 +225,17 @@ export interface AssemblerInput {
   deferAdvancedMemory?: boolean;
   /** Generation fills the Memory Recall marker's slot itself; otherwise the assembler drops it. */
   deferMemoryRecall?: boolean;
+  /**
+   * #10253: this turn sends Others' Public Faces, so an Others' Public Faces marker leaves a slot that generation fills
+   * per responder. Otherwise the marker sends nothing.
+   */
+  sendOtherPublicFaces?: boolean;
+  /**
+   * #10335: without an Others' Public Faces marker, also leave the slot in the default place, right after the first
+   * system message, when the prompt has one before depth sections go in. Peek's live preview merges messages here,
+   * before it can add the block, so the slot keeps its spot.
+   */
+  otherPublicFacesDefaultSlot?: boolean;
   /** Whether agents are enabled for this chat */
   enableAgents?: boolean;
   /** Per-chat list of active agent type IDs (empty = use global enabled state) */
@@ -811,7 +822,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
   let outletScanAttempted = false;
   const usedImageOutlets = new Set<string>();
   let idMacroCardMarkerSection: ResolvedSection | null = null;
-  let memoryRecallMarkerPlaced = false;
+  const placedSlots = new Set<PromptSlot>();
   let currentWardrobeMarkerPlaced = false;
   const runtimeAgentTypesUsed = new Set<string>();
 
@@ -854,10 +865,12 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
       }
     }
 
-    // Memory Recall marker: a slot generation fills with recalled memories. Only the first one counts.
-    if (section.isMarker === "true" && section.markerConfig && markerTypeOf(section) === "memory_recall") {
-      if (memoryRecallMarkerPlaced) continue;
-      memoryRecallMarkerPlaced = true;
+    // Memory Recall and Others' Public Faces markers: slots generation fills. Only the first of each counts.
+    const slotMarkerType = section.isMarker === "true" && section.markerConfig ? markerTypeOf(section) : undefined;
+    if (slotMarkerType === "memory_recall" || slotMarkerType === "other_public_faces") {
+      const slot = slotMarkerType === "memory_recall" ? memoryRecallSlot : otherPublicFacesSlot;
+      if (placedSlots.has(slot) || (slot === otherPublicFacesSlot && !input.sendOtherPublicFaces)) continue;
+      placedSlots.add(slot);
       const role = (section.role || "system") as ResolvedSection["role"];
       const resolved: ResolvedSection = {
         id: section.id,
@@ -865,7 +878,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
         groupId: section.groupId,
         role,
         depth: section.injectionDepth,
-        messages: [{ role, content: MEMORY_RECALL_SLOT_TOKEN, contextKind: "prompt" }],
+        messages: [{ role, content: slot.token, contextKind: "prompt" }],
       };
       (section.injectionPosition === "depth" && section.injectionDepth >= 0 ? depthSections : orderedSections).push(
         resolved,
@@ -965,17 +978,18 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
       const group = groupMap.get(section.groupId);
       if (group) {
         let groupMessages = buildGroupMessages(groupSections, group, wrapFormat);
-        // A group with nothing but the Memory Recall marker goes whole when recall adds nothing.
-        const onlyMemoryRecall = groupSections.every((member) =>
-          member.messages.every((message) => {
-            const text = message.content.trim();
-            return text === "" || text === MEMORY_RECALL_SLOT_TOKEN;
-          }),
-        );
-        if (onlyMemoryRecall) {
+        // A group with nothing but one slot marker goes whole when its slot stays empty.
+        for (const slot of placedSlots) {
+          const onlySlot = groupSections.every((member) =>
+            member.messages.every((message) => {
+              const text = message.content.trim();
+              return text === "" || text === slot.token;
+            }),
+          );
+          if (!onlySlot) continue;
           groupMessages = groupMessages.map((message) =>
-            message.content.includes(MEMORY_RECALL_SLOT_TOKEN)
-              ? { ...message, content: markMemoryRecallOnlyGroup(message.content) }
+            message.content.includes(slot.token)
+              ? { ...message, content: slot.markOnlyGroup(message.content) }
               : message,
           );
         }
@@ -1017,6 +1031,18 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     // Place fallbacks while history is still distinct: strict roles can merge it with an authored user section.
     const historyIndex = messages.findIndex((message) => message.contextKind === "history");
     messages.splice(historyIndex >= 0 ? historyIndex : messages.length, 0, ...fallbackMessages);
+  }
+
+  // Only after an existing system message: without one, the first may be a depth section added in Phase 5, so the
+  // caller places the block after assembly instead.
+  const firstSystem = messages.findIndex((message) => message.role === "system");
+  if (
+    input.sendOtherPublicFaces &&
+    input.otherPublicFacesDefaultSlot &&
+    !placedSlots.has(otherPublicFacesSlot) &&
+    firstSystem >= 0
+  ) {
+    messages.splice(firstSystem + 1, 0, { role: "system", content: otherPublicFacesSlot.token, contextKind: "prompt" });
   }
 
   // ── Phase 3: Adjacent same-role merging ──
@@ -1137,7 +1163,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
   }
 
   // ── Final: Drop messages with no text, keeping a turn that is only images or files (#9765) ──
-  if (!input.deferMemoryRecall) finalMessages = stripMemoryRecallSlot(finalMessages);
+  if (!input.deferMemoryRecall) finalMessages = memoryRecallSlot.strip(finalMessages);
   finalMessages = finalMessages.filter((m) => m.content?.trim() || m.images?.length || m.files?.length);
 
   return {

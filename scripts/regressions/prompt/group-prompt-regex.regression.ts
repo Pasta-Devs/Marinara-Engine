@@ -15,6 +15,7 @@ const requireServer = createRequire(new URL("../../../packages/server/package.js
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
+const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
@@ -45,6 +46,7 @@ const app = Fastify();
 app.decorate("db", db);
 app.decorate("activeGenerations", new Map());
 await app.register(generateRoutes, { prefix: "/api/generate" });
+await app.register(chatsRoutes, { prefix: "/api/chats" });
 try {
   await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
   const address = provider.address();
@@ -145,6 +147,18 @@ try {
     });
     assert.equal(response.statusCode, 200, response.body);
     return response.json().prompt.messages;
+  };
+  // Peek Prompt's live preview ("Show current context"): one prompt holding every card, with no responder picked.
+  const peek = async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: `/api/chats/${chat.id}/peek-prompt`,
+      payload: { current: true },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    const body = response.json();
+    assert.equal(body.source, "live_preview", "Peek builds a live preview");
+    return { messages: body.messages as Message[], note: String(body.agentNote ?? "") };
   };
   const assertThoughts = (messages: Message[], target: string, scoped = true) => {
     const text = JSON.stringify(messages);
@@ -310,6 +324,13 @@ try {
       assert(!text.includes("MAUKIE_FACE"), "the responder never gets its own Public Face");
       assert(!text.includes("NARRATOR_FACE"), "inactive characters are left out");
     }
+    // Peek picks no responder, so it shows every active character's face, and its note says so.
+    const peeked = await peek();
+    const peekText = JSON.stringify(peeked.messages);
+    for (const face of ["Pantalone runs the bank.", "MAUKIE_FACE"])
+      assert.equal(peekText.includes(face), enabled, `Peek shows ${face} with the switch on`);
+    assert(!peekText.includes("NARRATOR_FACE"), "Peek leaves out inactive characters");
+    assert.equal(peeked.note.includes("Others' Public Faces"), enabled, "Peek's note explains the block");
   }
   assert(JSON.stringify((await generate(pantalone.id))[0]).includes("MAUKIE_FACE"), "each responder sees the others");
   const facesBlock = "What the rest of the scene";
@@ -329,6 +350,111 @@ try {
   }
   await chats.patchMetadata(chat.id, { groupResponseOrder: "manual" });
 
+  // #10253: a preset's Others' Public Faces marker places the block, here after the history in its own group.
+  const castGroup = await presets.createGroup({ presetId: preset.id, name: "Cast group" });
+  assert(castGroup);
+  const facesMarker = await presets.createSection({
+    presetId: preset.id,
+    identifier: "faces",
+    name: "Faces",
+    isMarker: true,
+    groupId: castGroup.id,
+    markerConfig: { type: "other_public_faces" },
+  });
+  assert(facesMarker);
+  const facesAt = (messages: Message[]) => messages.findIndex((message) => message.content.includes(facesBlock));
+  const historyAt = (messages: Message[]) =>
+    messages.findIndex((message) => message.content.includes("PERSONA_PUBLIC"));
+  const castGroupSent = (messages: Message[]) => /cast[_ ]group/i.test(JSON.stringify(messages));
+  const noSlot = (messages: Message[]) => !JSON.stringify(messages).includes("__MARINARA_OTHER_PUBLIC_FACES");
+  for (const messages of [(await generate(maukie.id))[0]!, await preview(maukie.id)]) {
+    assert(historyAt(messages) >= 0 && facesAt(messages) > historyAt(messages), "the marker places the block");
+    assert(/cast[_ ]group/i.test(messages[facesAt(messages)]!.content), "inside the marker's group");
+    assert.equal(JSON.stringify(messages).split(facesBlock).length - 1, 1, "exactly once");
+    assert(noSlot(messages));
+  }
+  const peekPlaced = (await peek()).messages;
+  assert(/cast[_ ]group/i.test(peekPlaced[facesAt(peekPlaced)]?.content ?? ""), "Peek follows the marker");
+  assert.equal(JSON.stringify(peekPlaced).split(facesBlock).length - 1, 1, "Peek shows the block once");
+  assert(noSlot(peekPlaced), "Peek leaves no placeholder");
+  // Every responder of a turn fills its own copy of the slot.
+  await chats.patchMetadata(chat.id, { groupResponseOrder: "sequential" });
+  const slotTurns = await generate(undefined, ["Pantalone speaks.", "Maukie replies."]);
+  assert.equal(slotTurns.length, 2);
+  for (const [index, other] of ["MAUKIE_FACE", "Pantalone runs the bank."].entries()) {
+    const messages = slotTurns[index]!;
+    assert(facesAt(messages) > historyAt(messages) && JSON.stringify(messages).includes(other));
+    assert(noSlot(messages));
+  }
+  await chats.patchMetadata(chat.id, { groupResponseOrder: "manual" });
+  // A hidden marker leaves the block in its default place, right after the first system message.
+  await presets.updateSection(facesMarker.id, { enabled: false });
+  for (const messages of [(await generate(maukie.id))[0]!, await preview(maukie.id)]) {
+    const at = facesAt(messages);
+    assert(at >= 0 && at < historyAt(messages) && !castGroupSent(messages), "a hidden marker keeps the default place");
+  }
+  // The default place is after the first system section, not after every leading one: a second system section
+  // follows the block. Peek merges system messages before it adds the block, so it needs the default slot for this.
+  const scene = await presets.createSection({
+    presetId: preset.id,
+    identifier: "scene",
+    name: "Scene",
+    content: "SCENE_RULE",
+  });
+  assert(scene);
+  const order = JSON.parse((await presets.getById(preset.id))!.sectionOrder as string) as string[];
+  await presets.reorderSections(preset.id, [order[0]!, scene.id, ...order.slice(1).filter((id) => id !== scene.id)]);
+  const defaultPlace = (messages: Message[], label: string) => {
+    const text = JSON.stringify(messages);
+    const at = text.indexOf(facesBlock);
+    assert(text.indexOf("PROMPT_RULE") < at && at < text.indexOf("SCENE_RULE"), `${label}: after the first section`);
+    assert(!castGroupSent(messages) && noSlot(messages), `${label}: not in the hidden marker's group`);
+  };
+  defaultPlace((await generate(maukie.id))[0]!, "a reply");
+  defaultPlace((await peek()).messages, "Peek");
+  await presets.update(preset.id, { parameters: { maxTokens: 256, maxContext: 32768, singleUserMessage: true } });
+  defaultPlace((await peek()).messages, "Peek with Single User Message");
+  await presets.update(preset.id, { parameters: { maxTokens: 256, maxContext: 32768, singleUserMessage: false } });
+  // With no system section but one placed at a depth in the history, the block follows that one, in Peek too.
+  const rules = (await presets.listSections(preset.id)).find((section) => section.identifier === "rules");
+  assert(rules);
+  await presets.updateSection(rules.id, { role: "user" });
+  await presets.updateSection(scene.id, { injectionPosition: "depth", injectionDepth: 0 });
+  for (const [label, messages] of [
+    ["a reply", (await generate(maukie.id))[0]!],
+    ["Peek", (await peek()).messages],
+  ] as const) {
+    const text = JSON.stringify(messages);
+    assert(text.indexOf(facesBlock) > text.indexOf("SCENE_RULE"), `${label}: after a depth system section`);
+    assert(noSlot(messages), `${label}: no placeholder`);
+  }
+  await presets.updateSection(rules.id, { role: "system" });
+  await presets.removeSection(scene.id);
+  await presets.updateSection(facesMarker.id, { enabled: true });
+  // A duplicated marker: only the first one places the block, and the second sends nothing.
+  const secondMarker = await presets.createSection({
+    presetId: preset.id,
+    identifier: "faces-again",
+    name: "Faces again",
+    isMarker: true,
+    markerConfig: { type: "other_public_faces" },
+  });
+  assert(secondMarker);
+  for (const messages of [(await generate(maukie.id))[0]!, await preview(maukie.id), (await peek()).messages]) {
+    assert.equal(JSON.stringify(messages).split(facesBlock).length - 1, 1, "one block for two markers");
+    assert(/cast[_ ]group/i.test(messages[facesAt(messages)]!.content), "in the first marker's place");
+    assert(noSlot(messages), "the second marker leaves no placeholder");
+  }
+  await presets.removeSection(secondMarker.id);
+
+  // Peek resolves a face with the preset's own values, as a real reply does.
+  await presets.update(preset.id, { variableValues: { presetVar: "PRESET_SET" } });
+  await characters.update(maukie.id, { extensions: { publicFace: "MAUKIE_FACE: [{{presetVar}}]" } });
+  for (const messages of [(await generate(pantalone.id))[0]!, (await peek()).messages]) {
+    assert(JSON.stringify(messages).includes("MAUKIE_FACE: [PRESET_SET]"), "a face uses the preset's values");
+  }
+  await characters.update(maukie.id, { extensions: { publicFace: "MAUKIE_FACE: a cat the whole town feeds." } });
+
   // Turns written as the persona never get the block: impersonate (named or not) and a regenerated user message.
   const userTurn = await chats.createMessage({ chatId: chat.id, role: "user", content: "Regenerate me." });
   assert(userTurn);
@@ -339,14 +465,26 @@ try {
     (await generate(undefined, ["Rewritten."], { regenerateMessageId: userTurn.id }))[0]!,
   ]) {
     assert(!hasFacesBlock(messages), "persona-writing turns stay unchanged");
+    assert(noSlot(messages) && !castGroupSent(messages), "and their marker sends nothing");
   }
 
   // Merged mode ignores a switch left on from Individual mode.
   await chats.patchMetadata(chat.id, { groupChatMode: "merged" });
-  for (const messages of [(await generate(maukie.id))[0]!, await preview(maukie.id)]) {
+  for (const messages of [(await generate(maukie.id))[0]!, await preview(maukie.id), (await peek()).messages]) {
     assert(!hasFacesBlock(messages), "Merged mode gets no block");
+    assert(noSlot(messages) && !castGroupSent(messages));
   }
   await chats.patchMetadata(chat.id, { groupChatMode: "individual" });
+
+  // A lone active character has nobody else to see, so neither its reply nor Peek gets the block.
+  await chats.patchMetadata(chat.id, { inactiveCharacterIds: [narrator.id, pantalone.id] });
+  const lonePeek = await peek();
+  for (const messages of [(await generate(maukie.id))[0]!, lonePeek.messages]) {
+    assert(!hasFacesBlock(messages), "one active character gets no block");
+    assert(noSlot(messages) && !castGroupSent(messages));
+  }
+  assert(!lonePeek.note.includes("Others' Public Faces"), "and Peek adds no note");
+  await chats.patchMetadata(chat.id, { inactiveCharacterIds: [narrator.id] });
 
   // The "none" wrap format names each face, since it has no labels.
   await presets.update(preset.id, { wrapFormat: "none" });
@@ -355,10 +493,17 @@ try {
 
   // A cast with only blank Public Faces adds nothing, not an empty block.
   for (const id of [pantalone.id, maukie.id]) await characters.update(id, { extensions: { publicFace: "" } });
-  for (const messages of [(await generate(maukie.id))[0]!, await preview(maukie.id)]) {
+  const blankPeek = await peek();
+  for (const messages of [(await generate(maukie.id))[0]!, await preview(maukie.id), blankPeek.messages]) {
     assert(!hasFacesBlock(messages), "no Public Faces, no block");
+    assert(noSlot(messages) && !castGroupSent(messages), "and no empty group around the marker");
   }
+  assert(!blankPeek.note.includes("Others' Public Faces"), "Peek adds no note without a block");
   await chats.patchMetadata(chat.id, { groupPublicFacesEnabled: false, inactiveCharacterIds: [] });
+  for (const messages of [(await generate(maukie.id))[0]!, await preview(maukie.id)]) {
+    assert(noSlot(messages) && !castGroupSent(messages), "with the switch off the marker sends nothing");
+  }
+  await presets.removeSection(facesMarker.id);
 
   // Merged group and impersonation keep their existing stored-role placement.
   for (const [metadata, extra] of [

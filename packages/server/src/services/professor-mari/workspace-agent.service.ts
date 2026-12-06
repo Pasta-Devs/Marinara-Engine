@@ -582,6 +582,8 @@ export const PROFESSOR_MARI_APP_DATA_ACTIONS = [
   "character.onboarding.update",
   "character.wardrobe.get",
   "character.wardrobe.update",
+  "character.alternatives.get",
+  "character.alternatives.update",
   "character.rulesetSheet.get",
   "character.rulesetSheet.update",
   "character.mrpg.get",
@@ -595,10 +597,14 @@ export const PROFESSOR_MARI_APP_DATA_ACTIONS = [
   "persona.update",
   "persona.wardrobe.get",
   "persona.wardrobe.update",
+  "persona.alternatives.get",
+  "persona.alternatives.update",
   "persona.rulesetSheet.get",
   "persona.rulesetSheet.update",
   "persona.mrpg.get",
   "persona.mrpg.update",
+  "persona.folder.list",
+  "persona.moveToFolder",
   "lorebook.list",
   "lorebook.get",
   "lorebook.entries",
@@ -929,6 +935,11 @@ export const WORKSPACE_TOOL_DEFINITIONS: WorkspaceToolDefinition[] = [
           description:
             "For character.wardrobe.update: change single Wardrobe items without resending the rest. add (whole items; id is made from the name when left out), update (partial items matched by id, else by name; omitted fields stay, null clears one, a sent tags/triggerTags/images list replaces that list), remove (ids or names), after (id or name to insert the add batch after; add appends by default). default: true on one outfit takes it off the others. Items you don't name stay exactly as stored. Read builtin-characters.",
         },
+        alternativeOps: {
+          type: "object",
+          description:
+            "For character.alternatives.update: change single Card Field Alternatives without resending the rest. add (field, value, optional label and chatIds; an id is made), update (partial alternatives matched by id, else by label; omitted keys stay, null clears label or the image keys), remove (ids or labels). A sent chatIds replaces that alternative's chats and takes them off the same field's other alternatives; only chats from character.alternatives.get are accepted. Read builtin-characters.",
+        },
         onboarding: {
           type: "object",
           description:
@@ -1089,7 +1100,7 @@ Workspace defaults:
 - A bare create (a role, a mood, a topic, with no name and no detail) is still a request to build: ask at most two quick questions, then create with your best defaults; never interrogate.
 
 Command families:
-- \`app_data\`: no-shell structured actions for chats, characters, character folders, personas, lorebooks, themes, Personal Extension drafts, agents, presets, and Home widgets. Prefer it for those objects.
+- \`app_data\`: no-shell structured actions for chats, characters, personas and their folders, lorebooks, themes, Personal Extension drafts, agents, presets, and Home widgets. Prefer it for those objects.
 - \`package_service\`: actions that installed Agent packages offer you. Call it with no arguments to see which packages offer which actions and inputs; never guess an action name. Running one (\`package\`, \`action\`, \`input\`) acts inside that package and may spend its AI budget, so run it only for a change the user asked for. The package validates the input; on an error, fix the input or tell the user.
 - \`mari db\`: generic live app data and storage-backed rows, including customization tables such as \`agent_configs\` and \`custom_tools\` when no narrower helper exists.
 - \`mari themes\`: synced custom themes and active theme state.

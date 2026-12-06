@@ -22,6 +22,7 @@ import {
 import { wrapContent } from "../prompt/format-engine.js";
 import { sanitizeExampleDialoguePromptLeaf, sanitizePromptLeaf } from "../prompt/prompt-escaping.js";
 import { cardPromptText, recordCardText, type PromptCardTexts } from "../prompt/card-text.js";
+import { otherPublicFacesSlot } from "../prompt/prompt-slot.js";
 
 export type CharacterPromptInfo = {
   id: string;
@@ -297,6 +298,16 @@ export function insertAfterFirstSystemMessage(messages: GenerationPromptMessage[
   if (!content) return;
   const firstSystem = messages.findIndex((message) => message.role === "system");
   messages.splice(firstSystem >= 0 ? firstSystem + 1 : 0, 0, { role: "system", content });
+}
+
+/**
+ * #10253: puts the Others' Public Faces block where the preset's marker left its slot, or right after the first
+ * system message without one. An empty block clears the slot. Changes `messages` in place.
+ */
+export function placeOtherPublicFacesBlock(messages: GenerationPromptMessage[], block: string): void {
+  if (block && otherPublicFacesSlot.fill(messages, block)) return;
+  if (block) insertAfterFirstSystemMessage(messages, block);
+  else messages.splice(0, messages.length, ...otherPublicFacesSlot.strip(messages));
 }
 
 function hasNamedProfileBlock(content: string, name: string): boolean {

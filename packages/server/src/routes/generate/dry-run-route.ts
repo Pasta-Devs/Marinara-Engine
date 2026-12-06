@@ -15,8 +15,8 @@ import { withLatestMessageReply } from "../../services/generation/message-reply.
 import {
   buildOtherPublicFacesBlock,
   injectIdentityFallbackMessages,
-  insertAfterFirstSystemMessage,
   loadCharacterPromptInfo,
+  placeOtherPublicFacesBlock,
 } from "../../services/generation/character-prompt-context.js";
 import type { FastifyInstance } from "fastify";
 import { prepareConversationPromptHistory } from "./conversation-history-runtime.js";
@@ -1069,6 +1069,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       dryRunGroupChatMode === "individual" &&
       Boolean(promptTargetCharacterId) &&
       !impersonate;
+    // #9425: the responder's prompt also gets the others' Public Faces, after scoping like a generation.
+    const sendOtherPublicFaces = deferGroupPromptRegex && chatMeta.groupPublicFacesEnabled === true;
     // What each character's card adds to this preview, so scoping drops exactly the others' (#9904).
     const promptCardTexts = createPromptCardTexts();
     const promptGroupResponseOrder = (chatMeta.groupResponseOrder as string) ?? "sequential";
@@ -2021,6 +2023,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       );
 
       const assemblerInput: AssemblerInput = {
+        sendOtherPublicFaces,
         worldState: promptMacroContext.worldState,
         model: conn.model,
         reasoning: promptReasoning,
@@ -2569,9 +2572,10 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         },
         promptCardTexts,
       );
-      // #9425: the same block a generation adds for this responder, after scoping like there.
-      if (promptTargetCharacterId && chatMeta.groupPublicFacesEnabled === true) {
-        insertAfterFirstSystemMessage(
+      // #9425: the same block a generation adds for this responder, after scoping like there. #10253: in the
+      // preset's Others' Public Faces slot when it has one.
+      if (sendOtherPublicFaces && promptTargetCharacterId) {
+        placeOtherPublicFacesBlock(
           finalMessages,
           buildOtherPublicFacesBlock({
             profilesById: historyMacroProfilesById,
