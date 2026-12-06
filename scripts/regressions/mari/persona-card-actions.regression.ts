@@ -215,6 +215,10 @@ try {
       /No persona folder is named "Heroes"\. List folders with persona\.folder\.list/,
     );
     assert.deepEqual(await members(otherPersonaFolder!.id), ["card-min"], "a refused move changes nothing");
+    // A persona's id is never looked up in the character library alone.
+    const unknownPersona = await move("Pat", { folderName: "Scholars" });
+    assert.equal(unknownPersona.ok, false);
+    assert.match(unknownPersona.error ?? "", /persona\.search/, "a missed id points to the persona search too");
 
     // 12. An unknown persona action lists every persona action there is.
     const typo = await act({ action: "persona.wardrobe.gett", personaId: id });
@@ -246,19 +250,44 @@ try {
       `an unchanged comment-only update is a no-op: ${sameHeroComment.error ?? ""}`,
     );
     assert.match(JSON.stringify(sameHeroComment), /No changes/);
+    const versionBefore = (await heroCard()).character_version;
     const nulls = await updateHero({
-      patch: { description: null, backstory: null, extensions: { appearance: null }, personality: "Bold." },
+      patch: {
+        description: null,
+        backstory: null,
+        character_version: 2,
+        extensions: { appearance: null, publicFace: 7, phoneticName: null },
+        personality: "Bold.",
+      },
     });
     assert.equal(nulls.ok, true, `update failed: ${nulls.error ?? ""}`);
     const nulled = await heroCard();
     assert.equal(nulled.description, "Brave.", "a null description keeps the old text");
     assert.equal(nulled.extensions.backstory, "Farm boy.", "a null backstory keeps the old text");
-    assert.equal(Object.hasOwn(nulled.extensions, "appearance"), false, "a null extension text is not stored");
+    assert.equal(nulled.character_version, versionBefore, "a number in a text field is not stored");
+    for (const key of ["appearance", "publicFace", "phoneticName"]) {
+      assert.equal(Object.hasOwn(nulled.extensions, key), false, `a non-string ${key} is not stored`);
+    }
     assert.equal(Object.hasOwn(nulled, "backstory"), false, "a null backstory is not left at data.backstory");
     assert.equal(nulled.personality, "Bold.", "the rest of the patch still saves");
     const onlyNull = await updateHero({ patch: { description: null } });
     assert.equal(onlyNull.ok, false, "a patch of nulls alone is refused as empty");
     assert.match(onlyNull.error ?? "", /character\.update needs a patch field/);
+    // A null extensions record is no update either: before, it replaced every extension on the card.
+    const nullExtensions = await updateHero({ patch: { extensions: null, personality: "Calm." } });
+    assert.equal(nullExtensions.ok, true, `update failed: ${nullExtensions.error ?? ""}`);
+    assert.equal((await heroCard()).extensions.backstory, "Farm boy.", "extensions: null keeps the extensions");
+
+    // 14. A character never joins a persona folder.
+    const heroIntoPersonaFolder = await act({
+      action: "character.moveToFolder",
+      characterId: "hero",
+      folderName: "Nobility",
+      reason: "test",
+      apply: true,
+    });
+    assert.equal(heroIntoPersonaFolder.ok, false, "a character never joins a persona folder");
+    assert.deepEqual(await members(personaFolder!.id), [], "the refused move changes nothing");
   } finally {
     await db._fileStore.close();
   }

@@ -1722,7 +1722,16 @@ const CARD_TEXT_FIELDS = [
   "post_history_instructions",
   "character_version",
 ] as const;
-const CARD_TEXT_EXTENSIONS = ["backstory", "appearance", "publicFace", "aboutMe"] as const;
+const CARD_TEXT_EXTENSIONS = [
+  "backstory",
+  "appearance",
+  "publicFace",
+  "aboutMe",
+  "imageAppearance",
+  "imageNegativeTags",
+  "phoneticName",
+  "convoDisplayName",
+] as const;
 
 export function normalizeCharacterActionData(input: Row): Row {
   const out: Row = { ...input };
@@ -1910,16 +1919,6 @@ const PERSONA_TEXT_FIELDS = [
   "creator_notes",
   "character_version",
 ] as const;
-const PERSONA_TEXT_EXTENSIONS = [
-  "backstory",
-  "appearance",
-  "publicFace",
-  "aboutMe",
-  "imageAppearance",
-  "imageNegativeTags",
-  "phoneticName",
-  "convoDisplayName",
-] as const;
 
 /**
  * A persona's text fields have always been trimmed, and a non-string value (`null`, a number) was no
@@ -1937,7 +1936,7 @@ function withPersonaTextHygiene(data: Row): Row {
   clean(data, PERSONA_TEXT_FIELDS);
   if (isRecord(data.extensions)) {
     const extensions = { ...(data.extensions as Row) };
-    clean(extensions, PERSONA_TEXT_EXTENSIONS);
+    clean(extensions, CARD_TEXT_EXTENSIONS);
     if (Object.keys(extensions).length > 0) data.extensions = extensions;
     else delete data.extensions;
   }
@@ -4392,9 +4391,12 @@ export class MariDbService {
       }
       case "movetofolder": {
         return this.withCharacterFolderMutationLock(async () => {
-          const characterId = requiredString(args, ["characterId", "personaId", "id"], "character id");
+          // persona.moveToFolder arrives here too, so a miss points to both libraries' searches.
+          const characterId = requiredString(args, ["characterId", "personaId", "id"], "character or persona id");
           const character = await this.getRawById(getMeta("characters"), characterId);
-          if (!character) throw missingRecord("character", characterId, "character.search (or character.list)");
+          if (!character) {
+            throw missingRecord("character or persona", characterId, "character.search (or persona.search)");
+          }
           // A card moves among its own library's folders: both share the table since storage format 12 (#10015).
           const persona = character.library === "persona";
           const kind = persona ? "persona" : "character";
