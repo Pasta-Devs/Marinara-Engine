@@ -26,7 +26,9 @@ assert.ok(rules, "the output rules keep No plot armor");
 const rulesFor = (guidelines: string) =>
   resolveMacros(rules.content, { user: "You", char: "Mari", characters: ["Mari"], variables: { guidelines } });
 
-for (const guidelines of [sfw.value, ""]) {
+// The gate looks for the NSFW option's own opening, so SFW guidelines that merely mention NSFW never pass it.
+assert.ok(nsfw.value.startsWith("Anything goes in this mature NSFW fiction"), "the NSFW option keeps its opening");
+for (const guidelines of [sfw.value, "", `${sfw.value} Keep it SFW, no NSFW content.`]) {
   const text = rulesFor(guidelines);
   assert.match(text, /No plot armor\./);
   assert.doesNotMatch(text, /Mature content is allowed|Abandon moral biases/, "SFW never allows mature content");
