@@ -35,4 +35,12 @@ writeFileSync(join(bgDir, "generated-cabin--3.png"), "");
 assert.equal(latestGeneratedBackgroundPath(bgDir, "generated-cabin"), join(bgDir, "generated-cabin--2.webp"));
 assert.equal(nextGeneratedBackgroundSlug(bgDir, "generated-cabin"), "generated-cabin--4");
 
+// The Illustrator's library pick for the place prefers the newest remake whatever order the folder lists them in.
+const { matchLibraryBackgroundForPlace } =
+  await import("../../../packages/server/src/services/generation/illustrator-background-reuse.js");
+const original = { filename: "generated-cabin.png" };
+const remake = { filename: "generated-cabin--2.webp" };
+assert.equal(matchLibraryBackgroundForPlace("The cabin", [original, remake]), remake.filename);
+assert.equal(matchLibraryBackgroundForPlace("The cabin", [remake, original]), remake.filename);
+
 console.log("background-remake-keeps-old: ok");

@@ -45,20 +45,35 @@ function libraryPlaceNames(filename: string, tags: readonly string[]): string[] 
   return names.filter(Boolean);
 }
 
-/** The best library picture whose place name is found, as whole words, in the place text; or null. */
+/** A remade generated background is generated-<place>--N; the first picture is take 1. */
+function generatedBackgroundTake(filename: string): number {
+  const match = /^generated-.+--(\d{1,6})\.[a-z0-9]+$/iu.exec(filename);
+  return match ? Number(match[1]) : 1;
+}
+
+/**
+ * The best library picture whose place name is found, as whole words, in the place text; or null. Between pictures
+ * of the same place name, the newest remake wins.
+ */
 export function matchLibraryBackgroundForPlace(
   place: string | null | undefined,
   library: readonly BackgroundLibraryItem[],
 ): string | null {
   const text = normalizePlaceText(place);
   if (!text) return null;
-  let best: { filename: string; words: number; length: number } | null = null;
+  let best: { filename: string; words: number; length: number; take: number } | null = null;
   for (const item of library) {
+    const take = generatedBackgroundTake(item.filename);
     for (const name of libraryPlaceNames(item.filename, item.tags ?? [])) {
       if (!` ${text} `.includes(` ${name} `)) continue;
       const words = name.split(" ").length;
-      if (!best || words > best.words || (words === best.words && name.length > best.length)) {
-        best = { filename: item.filename, words, length: name.length };
+      if (
+        !best ||
+        words > best.words ||
+        (words === best.words && name.length > best.length) ||
+        (words === best.words && name.length === best.length && take > best.take)
+      ) {
+        best = { filename: item.filename, words, length: name.length, take };
       }
     }
   }
