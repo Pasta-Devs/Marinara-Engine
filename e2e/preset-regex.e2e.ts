@@ -339,8 +339,9 @@ test("regex library folders pause chat display and bulk toggles keep each script
     await page.getByRole("checkbox", { name: "Select Pack experimental", exact: true }).check();
     await page.locator(".mari-selection-action-bar").getByRole("button", { name: "Move", exact: true }).click();
     await page.getByRole("dialog", { name: "Move", exact: true }).getByRole("button", { name: "Test pack", exact: true }).click();
-    await expect(folder.getByRole("button", { name: "Pack format", exact: false }).first()).toBeVisible();
+    await expect(folder.getByRole("checkbox", { name: "Select Pack format", exact: true })).toBeChecked();
     expect((await scriptState()).map((row) => row?.[1])).toEqual(originalOrders);
+    await exitSelection.click();
 
     await folder.getByRole("switch", { name: "Run scripts in Test pack", exact: true }).click();
     await expect(folder.getByText("Paused", { exact: true })).toBeVisible();
@@ -463,7 +464,8 @@ test("function library folders pause offered tools and bulk toggles keep each fu
     await page.getByRole("checkbox", { name: "Select e2e_folder_beta", exact: true }).check();
     await page.locator(".mari-selection-action-bar").getByRole("button", { name: "Move", exact: true }).click();
     await page.getByRole("dialog", { name: "Move", exact: true }).getByRole("button", { name: "Test tools", exact: true }).click();
-    await expect(folder.getByRole("button", { name: /e2e_folder_alpha/ }).first()).toBeVisible();
+    await expect(folder.getByRole("checkbox", { name: "Select e2e_folder_alpha", exact: true })).toBeChecked();
+    await exitSelection.click();
 
     await folder.getByRole("switch", { name: "Offer tools in Test tools", exact: true }).click();
     await expect(folder.getByText("Paused", { exact: true })).toBeVisible();

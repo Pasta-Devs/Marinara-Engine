@@ -348,7 +348,10 @@ export function ChatSidebar() {
     });
   }, []);
 
+  const multiSelectSessionRef = useRef(0);
+
   const exitMultiSelect = useCallback(() => {
+    multiSelectSessionRef.current += 1;
     setMultiSelectMode(false);
     setSelectedChatIds(new Set());
   }, []);
@@ -990,13 +993,14 @@ export function ChatSidebar() {
     const ids = [...selectedChatIds];
     if (ids.length === 0 || movingSelected) return;
 
+    const session = multiSelectSessionRef.current;
     setMovingSelected(true);
     try {
       const targetFolderId = await promptMoveToFolder({
         folders: modeFolders,
         message: localizeUi("ui.folders.chooseFolderForItems", { count: ids.length }),
       });
-      if (targetFolderId === undefined) return;
+      if (targetFolderId === undefined || multiSelectSessionRef.current !== session) return;
 
       const idsToMove = ids.filter(
         (chatId) => (chats?.find((chat) => chat.id === chatId)?.folderId ?? null) !== targetFolderId,
@@ -1005,7 +1009,9 @@ export function ChatSidebar() {
         if (idsToMove.length > 0) {
           await Promise.all(idsToMove.map((chatId) => moveChatMut.mutateAsync({ chatId, folderId: targetFolderId })));
         }
-        exitMultiSelect();
+        if (multiSelectSessionRef.current === session) {
+          exitMultiSelect();
+        }
       } catch (error) {
         toast.error(error instanceof Error ? error.message : localizeUi("ui.folders.moveFailed"));
       }

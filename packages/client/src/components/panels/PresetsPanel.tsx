@@ -1930,7 +1930,6 @@ function RegexSection({
 
       try {
         await moveScripts.mutateAsync({ itemIds: ids, folderId: targetFolderId });
-        setSelectionMode(false);
       } catch {
         reportError();
       }
@@ -2526,7 +2525,6 @@ function FunctionsSection({
 
       try {
         await moveTools.mutateAsync({ itemIds: ids, folderId: targetFolderId });
-        setSelectionMode(false);
       } catch {
         reportError();
       }
