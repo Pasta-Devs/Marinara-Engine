@@ -1899,11 +1899,15 @@ prompt-context contributor, so they aren't injected twice.
 - Claims apply to the scans that build the prompt (generation, Peek Prompt, retries, the lorebook test scan) and
   to the lorebook context agents read there. They don't hide a book from membership checks, `{{include::}}`,
   agent lorebook triggers, or entries the user picks explicitly (Game setup, Game lore picks).
-- The scan runs before contributors, so a claimed book is injected only by the package. If its contributor throws
-  or times out, the Engine re-scans that package's claimed books the way it would have without the claim (keywords,
-  constants, current-location entries, budgets; no embeddings or decision statements) and puts the result where the
-  package's text would have gone, so no lore is lost. Still return your local result when an optional model call
-  fails: the fallback is a safety net, not the plan.
+- The scan runs before contributors, so a claimed book is injected only by the package. If its contributor throws,
+  times out or isn't registered when the turn runs, the Engine re-scans that package's claimed books the way it would
+  have without the claim (keywords, constants, current-location entries; no embeddings or decision statements),
+  within what the turn's scan left of the lorebook token budget, and puts the result where the package's text would
+  have gone, so no lore is lost. A book another claimant delivered that turn is not re-scanned. The restored entries
+  count as the turn's own: an Individual group turn still drops those limited to another character, and their images
+  go in. One exception: an Individual group conversation that scans lorebooks per responder gets no re-scan that
+  turn. Still return your local result when an optional model call fails: the fallback is a safety net, not the
+  plan.
 - The chat's Lorebooks section shows "Handled by <package name>" on a claimed book.
   `GET /api/chats/:id/lorebook-claims` returns `{ claims: [{ packageId, packageName, lorebookIds }] }`.
 

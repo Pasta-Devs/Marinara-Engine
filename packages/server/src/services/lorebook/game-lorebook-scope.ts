@@ -5,6 +5,10 @@ export const GAME_LOREBOOK_KEEPER_SOURCE_ID = "game-lorebook-keeper";
 export type LorebookScopeExclusions = {
   excludedLorebookIds: string[];
   excludedSourceAgentIds: string[];
+  /** The package claims among `excludedLorebookIds`, by package (none without a chat id). */
+  claims: Array<{ packageId: string; lorebookIds: string[] }>;
+  /** `excludedLorebookIds` without the claims: the user's own exclusions and Game's hidden keeper book. */
+  unclaimedExcludedLorebookIds: string[];
 };
 
 function readTrimmedString(value: unknown): string | null {
@@ -40,19 +44,22 @@ export function resolveLorebookScopeExclusions(
   const hideGameKeeper = chatMode === "game" && metadata?.gameLorebookKeeperEnabled !== true;
   const gameLorebookId = hideGameKeeper ? readTrimmedString(metadata?.gameLorebookKeeperLorebookId) : null;
 
-  const claimedLorebookIds = options?.chatId
+  const claims = options?.chatId
     ? collectCapabilityLorebookClaims({
         chatId: options.chatId,
         chatMode: typeof chatMode === "string" ? chatMode : "",
         chatMeta: metadata ?? {},
-      }).lorebookIds
-    : [];
+      })
+    : { lorebookIds: [], byPackage: [] };
+  const unclaimedExcludedLorebookIds = [
+    ...new Set([...userExcludedLorebookIds, ...(gameLorebookId ? [gameLorebookId] : [])]),
+  ];
 
   return {
-    excludedLorebookIds: [
-      ...new Set([...userExcludedLorebookIds, ...(gameLorebookId ? [gameLorebookId] : []), ...claimedLorebookIds]),
-    ],
+    excludedLorebookIds: [...new Set([...unclaimedExcludedLorebookIds, ...claims.lorebookIds])],
     excludedSourceAgentIds: hideGameKeeper ? [GAME_LOREBOOK_KEEPER_SOURCE_ID] : [],
+    claims: claims.byPackage.map(({ packageId, lorebookIds }) => ({ packageId, lorebookIds })),
+    unclaimedExcludedLorebookIds,
   };
 }
 

@@ -493,7 +493,9 @@ export async function promptsRoutes(app: FastifyInstance) {
         advancedMemory: preview.body.prompt?.advancedMemory,
       };
     }
-    const lorebookScopeExclusions = resolveLorebookScopeExclusions(chat.mode, chatMeta, { chatId });
+    // No package context runs in this preview (the advanced-memory branch above forwards to the dry run, which runs
+    // both), so package claims don't hide books here: their lore shows as the Engine's own.
+    const lorebookScopeExclusions = resolveLorebookScopeExclusions(chat.mode, chatMeta);
     const mappedMessages = chatMessages.map((m: any) => ({
       role: m.role === "narrator" ? ("system" as const) : (m.role as "user" | "assistant" | "system"),
       content: m.content as string,

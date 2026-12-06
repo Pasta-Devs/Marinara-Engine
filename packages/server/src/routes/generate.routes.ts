@@ -500,6 +500,7 @@ import {
   filterRelevantLorebooks,
   processLorebooks,
   scopeLorebookScanResultToCharacter,
+  withRestoredLorebookEntries,
   type LorebookScanResult,
 } from "../services/lorebook/index.js";
 import {
@@ -4228,30 +4229,33 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           }
           characterAdvancedPromptsInjected = true;
         };
-        let promptScopedLorebookIdSetPromise: Promise<Set<string>> | null = null;
-        const getPromptScopedLorebookIdSet = () => {
-          promptScopedLorebookIdSetPromise ??= (async () => {
-            const allLorebooks = (await lorebooksStore.list()) as unknown as Lorebook[];
-            const relevantLorebooks = filterRelevantLorebooks(allLorebooks, {
-              chatId: input.chatId,
-              characterIds: withIdentityLorebookScope(promptCharacterIds),
-              personaId,
-              activeLorebookIds: chatActiveLorebookIds,
-              excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
-              excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
-            });
-            return new Set(relevantLorebooks.map((lorebook) => lorebook.id));
-          })();
-          return promptScopedLorebookIdSetPromise;
+        const chatActiveLorebookSourceFilter = (excludedLorebookIds: string[]) => {
+          let scopedIdsPromise: Promise<Set<string>> | null = null;
+          return async (sourceIds: string[], source: "manual" | "chat_active" | "none") => {
+            if (source !== "chat_active" || sourceIds.length === 0) return sourceIds;
+            scopedIdsPromise ??= (async () => {
+              const allLorebooks = (await lorebooksStore.list()) as unknown as Lorebook[];
+              const relevantLorebooks = filterRelevantLorebooks(allLorebooks, {
+                chatId: input.chatId,
+                characterIds: withIdentityLorebookScope(promptCharacterIds),
+                personaId,
+                activeLorebookIds: chatActiveLorebookIds,
+                excludedLorebookIds,
+                excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+              });
+              return new Set(relevantLorebooks.map((lorebook) => lorebook.id));
+            })();
+            const scopedIds = await scopedIdsPromise;
+            return sourceIds.filter((id) => scopedIds.has(id));
+          };
         };
-        const filterChatActiveLorebookSourceIdsForPrompt = async (
-          sourceIds: string[],
-          source: "manual" | "chat_active" | "none",
-        ) => {
-          if (source !== "chat_active" || sourceIds.length === 0) return sourceIds;
-          const scopedIds = await getPromptScopedLorebookIdSet();
-          return sourceIds.filter((id) => scopedIds.has(id));
-        };
+        const filterChatActiveLorebookSourceIdsForPrompt = chatActiveLorebookSourceFilter(
+          lorebookScopeExclusions.excludedLorebookIds,
+        );
+        // Package claims don't hide a book from agent lorebook triggers (as in the agent retry route).
+        const filterChatActiveLorebookSourceIdsForAgentTriggers = chatActiveLorebookSourceFilter(
+          lorebookScopeExclusions.unclaimedExcludedLorebookIds,
+        );
 
         // ── Compute chat embedding for semantic lorebook matching (if any entries are vectorized) ──
         sendProgress("embedding");
@@ -5816,9 +5820,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             },
             app.db,
             runtimeAgentSectionTokens,
-            {
-              rescanClaimedLorebooks: claimedLorebookFallback(lorebookPromptScanResult, wrapFormat),
-            },
+            { claimedLorebooks: claimedLorebookFallback(lorebookPromptScanResult, lorebookScopeExclusions) },
+          );
+          lorebookPromptScanResult = withRestoredLorebookEntries(
+            lorebookPromptScanResult,
+            capabilityPromptContext.restoredLorebookScans,
           );
 
           // Game bypasses the preset assembler, so card-authored depth and
@@ -6361,7 +6367,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         }
 
         if (chatMode !== "game") {
-          await injectCapabilityContexts(
+          const capabilityPromptContext = await injectCapabilityContexts(
             finalMessages,
             {
               chatId: input.chatId,
@@ -6376,9 +6382,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             },
             app.db,
             runtimeAgentSectionTokens,
-            {
-              rescanClaimedLorebooks: claimedLorebookFallback(lorebookPromptScanResult, wrapFormat),
-            },
+            { claimedLorebooks: claimedLorebookFallback(lorebookPromptScanResult, lorebookScopeExclusions) },
+          );
+          // Restored lore is the turn's own from here: an Individual turn scopes it per responder, images go in.
+          lorebookPromptScanResult = withRestoredLorebookEntries(
+            lorebookPromptScanResult,
+            capabilityPromptContext.restoredLorebookScans,
           );
         }
 
@@ -6802,7 +6811,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           ),
           embeddingSource: memoryRecallEmbeddingSource,
           entryStateOverrides: (await lorebookTurn.read(chatMeta)).entryStateOverrides ?? {},
-          filterSourceLorebookIds: filterChatActiveLorebookSourceIdsForPrompt,
+          filterSourceLorebookIds: filterChatActiveLorebookSourceIdsForAgentTriggers,
           gameState: gameState as GameStateForScanning | null,
           generationTriggers: lorebookGenerationTriggers,
           // #9999: agents read lore as the active swipes do, not what a swiped-away reply wrote.

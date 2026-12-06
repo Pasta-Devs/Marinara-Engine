@@ -1274,21 +1274,48 @@ export async function processLorebooks(...args: LorebookScanArgs): Promise<Loreb
 /**
  * Re-runs the scan that produced `scan`, on `onlyLorebookIds` alone and with `excludedLorebookIds` in place of its
  * exclusions: the same messages, game state, characters, swipe, triggers and entry state, without the caller copying
- * any of them. Read-only (`previewOnly`), and decision statements read as no. Null for a result no scan produced
- * here (a cached one).
+ * any of them. Read-only (`previewOnly`), and decision statements read as no. It gets what `usedTokens` leaves of
+ * the scan's token budget, so the turn's lore never passes the chat's ceiling. Null for a result no scan produced here
+ * (a cached one), or when the budget is spent.
  */
 export async function rescanLorebooks(
   scan: LorebookScanResult,
-  restrict: { onlyLorebookIds: string[]; excludedLorebookIds: string[] },
+  restrict: { onlyLorebookIds: string[]; excludedLorebookIds: string[]; usedTokens: number },
 ): Promise<LorebookScanResult | null> {
   const args = lorebookScanArgs.get(scan);
   if (!args) return null;
   const [db, messages, gameState, options] = args;
+  const { usedTokens, ...only } = restrict;
+  const budget = options?.tokenBudget ?? LIMITS.DEFAULT_LOREBOOK_TOKEN_BUDGET;
+  // A budget of 0 means no ceiling, so a spent one must stop here rather than be passed on as 0.
+  if (budget > 0 && budget - usedTokens <= 0) return null;
   return scanLorebooks(db, messages, gameState, {
     ...options,
-    ...restrict,
+    ...only,
+    ...(budget > 0 ? { tokenBudget: budget - usedTokens } : {}),
     previewOnly: true,
     resolveDecisions: undefined,
+  });
+}
+
+/**
+ * The turn's scan with the entries a claimed-lorebook fallback put back, so what reads its activated entries later
+ * (an Individual turn's per-responder scoping, lorebook images) treats them like the scan's own. Still re-runnable.
+ */
+export function withRestoredLorebookEntries(
+  scan: LorebookScanResult | null,
+  restored: readonly LorebookScanResult[],
+): LorebookScanResult | null {
+  if (!scan || restored.length === 0) return scan;
+  const imageEntries = [...(scan.imageEntries ?? []), ...restored.flatMap((result) => result.imageEntries ?? [])];
+  return keepLorebookRescan(scan, {
+    ...scan,
+    ...(imageEntries.length > 0 ? { imageEntries } : {}),
+    totalEntries: scan.totalEntries + restored.reduce((sum, result) => sum + result.totalEntries, 0),
+    totalTokensEstimate:
+      scan.totalTokensEstimate + restored.reduce((sum, result) => sum + result.totalTokensEstimate, 0),
+    activatedEntryIds: [...scan.activatedEntryIds, ...restored.flatMap((result) => result.activatedEntryIds)],
+    activatedEntries: [...scan.activatedEntries, ...restored.flatMap((result) => result.activatedEntries)],
   });
 }
 

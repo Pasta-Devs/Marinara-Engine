@@ -82,6 +82,8 @@ export interface CapabilityPromptContextResult {
   provides: CapabilityProvidedGameSystems;
   /** Packages whose contributor threw or ran out of time this turn (not ones that returned nothing). */
   failedPackageIds: string[];
+  /** Packages whose contributor ran and returned this turn, with or without text. */
+  completedPackageIds: string[];
 }
 
 /** Registration options for a contributor. */
@@ -164,20 +166,24 @@ export async function collectCapabilityPromptContext(
   request: CapabilityPromptContextRequest,
 ): Promise<CapabilityPromptContextResult> {
   if (currentRoomGeneration() || contributorsByPackage.size === 0)
-    return { blocks: [], packageBlocks: [], provides: {}, failedPackageIds: [] };
+    return { blocks: [], packageBlocks: [], provides: {}, failedPackageIds: [], completedPackageIds: [] };
   const blocks: string[] = [];
   const packageBlocks: Array<{ packageId: string; text: string }> = [];
   const provides: CapabilityProvidedGameSystems = {};
   const failedPackageIds: string[] = [];
+  const completedPackageIds: string[] = [];
   const activeExperienceId =
     typeof request.chatMeta.gameExperienceId === "string" ? request.chatMeta.gameExperienceId : null;
-  for (const [packageId, { contribute, timeoutMs }] of contributorsByPackage) {
+  for (const [packageId, registration] of [...contributorsByPackage]) {
+    // Released while an earlier contributor ran (the package was disabled mid-turn): not invoked, not completed.
+    if (contributorsByPackage.get(packageId) !== registration) continue;
     try {
       const contribution = await withDeadline(
-        contribute(request),
+        registration.contribute(request),
         `prompt-context contributor ${packageId}`,
-        timeoutMs,
+        registration.timeoutMs,
       );
+      completedPackageIds.push(packageId);
       if (contribution === null || contribution === undefined) continue;
       const text = typeof contribution === "string" ? contribution : contribution.text;
       if (typeof text === "string" && text.trim().length > 0) {
@@ -207,5 +213,5 @@ export async function collectCapabilityPromptContext(
       );
     }
   }
-  return { blocks, packageBlocks, provides, failedPackageIds };
+  return { blocks, packageBlocks, provides, failedPackageIds, completedPackageIds };
 }

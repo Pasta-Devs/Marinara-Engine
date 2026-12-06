@@ -310,10 +310,12 @@ export function createCapabilityResourceHost(db: DB, permissions: readonly strin
       lorebookId: string,
       entry: CapabilityLorebookEntryInput,
     ): Promise<CapabilityLorebookEntryRow> {
-      if (!(await lorebooks.getById(lorebookId))) throw new Error(`[capability] Lorebook ${lorebookId} not found`);
       const input = createLorebookEntrySchema.parse({ ...entry, lorebookId });
       const created = await db.transaction(async (tx) => {
-        const record = await createLorebooksStorage(tx).createEntry(input);
+        const storage = createLorebooksStorage(tx);
+        // Inside the write, so a lorebook deleted meanwhile can't get an entry without a parent.
+        if (!(await storage.getById(lorebookId))) throw new Error(`[capability] Lorebook ${lorebookId} not found`);
+        const record = await storage.createEntry(input);
         await syncCharacterBookFromLorebook(tx, lorebookId, { throwOnError: true });
         return record;
       });

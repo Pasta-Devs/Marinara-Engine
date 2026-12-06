@@ -48,5 +48,10 @@ assert.deepEqual(
   },
 );
 assert.deepEqual(remapEntryRelationships(null, idMap), {});
+// A copied entry whose id looks like a typed reference is still that entry; an uncopied one keeps its typed reading.
+assert.deepEqual(remapEntryRelationships({ "loc:5": "ally", "loc:9": "near" }, new Map([["loc:5", "copy-5"]])), {
+  "copy-5": "ally",
+  "loc:9": "near",
+});
 
 console.log("lorebook-entity-ref regression passed");

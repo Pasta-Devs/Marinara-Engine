@@ -387,6 +387,9 @@ class CapabilityModuleRuntime {
     const registeredCleanups: Cleanup[] = [];
     const toolCleanups: Array<() => void> = [];
     const achievementCleanups: Array<() => void> = [];
+    // The prompt contributor and lorebook claims, released together and before package cleanup is awaited: a
+    // package shutting down must not keep books hidden from the scan, nor inject them once they are back.
+    const promptCleanups: Array<() => void> = [];
     let moduleCleanup: Cleanup | undefined;
     // A package can keep hold of the activation context and call back into it later. Once this
     // activation has been torn down, those calls must not reach the host: a tool registered after
@@ -440,7 +443,9 @@ class CapabilityModuleRuntime {
                 `Capability package ${installed.id} must declare the "prompt-context" permission to contribute prompt context`,
               );
             }
-            return trackCleanup(registerCapabilityPromptContext(installed.id, contributor, options));
+            const release = trackCleanup(registerCapabilityPromptContext(installed.id, contributor, options));
+            promptCleanups.push(() => void release());
+            return release;
           },
           // Claims change what the Engine injects, so they ride on the same permission as prompt context.
           // Contract in capability-lorebook-claims.service.ts.
@@ -454,7 +459,11 @@ class CapabilityModuleRuntime {
             if (!activationLive) {
               throw new Error(`Capability package ${installed.id} cannot claim lorebooks after its activation ended`);
             }
-            return trackCleanup(registerCapabilityLorebookClaims(installed.id, resolver, installed.manifest.name));
+            const release = trackCleanup(
+              registerCapabilityLorebookClaims(installed.id, resolver, installed.manifest.name),
+            );
+            promptCleanups.push(() => void release());
+            return release;
           },
           registerTool: (registration) => {
             if (!installed.manifest.permissions?.includes("tools")) {
@@ -521,6 +530,7 @@ class CapabilityModuleRuntime {
         // teardown cannot delete replacements registered by a concurrent activation.
         for (const release of toolCleanups.splice(0)) release();
         for (const release of achievementCleanups.splice(0)) release();
+        for (const release of promptCleanups.splice(0)) release();
         try {
           if (moduleCleanup) await withDeadline(moduleCleanup(), "Capability module cleanup", 8000);
         } finally {
@@ -557,6 +567,7 @@ class CapabilityModuleRuntime {
       activationLive = false;
       for (const release of toolCleanups.splice(0)) release();
       for (const release of achievementCleanups.splice(0)) release();
+      for (const release of promptCleanups.splice(0)) release();
       try {
         try {
           if (moduleCleanup) await withDeadline(moduleCleanup(), "Capability module cleanup", 8000);

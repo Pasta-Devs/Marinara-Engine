@@ -17,7 +17,11 @@ process.env.LOG_LEVEL = "silent";
 
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
-const { processLorebooks } = await import("../../../packages/server/src/services/lorebook/index.js");
+const { processLorebooks, rescanLorebooks, scopeLorebookScanResultToCharacter, withRestoredLorebookEntries } =
+  await import("../../../packages/server/src/services/lorebook/index.js");
+const { scopeLorebookPromptMessagesForCharacter } =
+  await import("../../../packages/server/src/services/generation/prompt-message-scope.js");
+const { LIMITS } = await import("../../../packages/shared/src/index.js");
 const { resolveLorebookScopeExclusions } =
   await import("../../../packages/server/src/services/lorebook/game-lorebook-scope.js");
 const { registerCapabilityLorebookClaims, collectCapabilityLorebookClaims } =
@@ -116,66 +120,177 @@ try {
   );
 
   // Fallback: a claiming package whose contributor fails gets its claimed books re-scanned, so no lore is lost.
-  // It re-runs the turn's own scan (same messages, current-location entries, ...), restricted to the claimed books.
-  const turnScan = await processLorebooks(db, [{ role: "user", content: "We reach the court." }], null, {
+  // It re-runs the turn's own scan (same messages, current-location entries, ...), restricted to the claimed books,
+  // and takes its claims from the exclusions that scan ran with.
+  const releaseClaim = registerCapabilityLorebookClaims("lorebook-manager", () => [managed.id]);
+  const turnExclusions = resolveLorebookScopeExclusions("roleplay", {}, { chatId: "chat-1" });
+  assert.deepEqual(turnExclusions.claims, [{ packageId: "lorebook-manager", lorebookIds: [managed.id] }]);
+  assert.deepEqual(turnExclusions.unclaimedExcludedLorebookIds, []);
+  const courtMessages = [{ role: "user" as const, content: "We reach the court." }];
+  const turnScan = await processLorebooks(db, courtMessages, null, {
     chatId: "chat-1",
     characterIds: [],
     activeLorebookIds: [],
     forcedEntryIds: [hall.id, rain.id],
-    excludedLorebookIds: [managed.id],
+    ...turnExclusions,
   });
   assert.ok(!turnScan.activatedEntryIds.includes(court.id), "the turn's scan skipped the claimed book");
-  assert.equal(claimedLorebookFallback(null, "xml"), undefined, "no scan ran: nothing to put back");
-  const rescan = claimedLorebookFallback(turnScan, "xml")!;
-  assert.equal(await rescan([managed.id], [managed.id]), null, "the user's own exclusion still wins");
-  const fallbackText = await rescan([managed.id], []);
-  assert.ok(fallbackText?.startsWith("<world_info>"), String(fallbackText));
-  assert.match(fallbackText!, /Unseelie Court lore\./);
-  assert.match(fallbackText!, /Moonlit Hall lore\./, "current-location entries of claimed books come back too");
-  assert.doesNotMatch(fallbackText!, /Rain lore/, "only the claimed books are re-scanned");
+  assert.equal(claimedLorebookFallback(null, turnExclusions), undefined, "no scan ran: nothing to put back");
+  assert.equal(
+    claimedLorebookFallback(turnScan, resolveLorebookScopeExclusions("roleplay", {})),
+    undefined,
+    "nothing claimed: nothing to put back",
+  );
+  const userOff = claimedLorebookFallback(
+    turnScan,
+    resolveLorebookScopeExclusions("roleplay", { excludedLorebookIds: [managed.id] }, { chatId: "chat-1" }),
+  )!;
+  assert.deepEqual((await userOff.rescan([managed.id]))?.activatedEntryIds, [], "the user's own exclusion still wins");
+  const restoredScan = await claimedLorebookFallback(turnScan, turnExclusions)!.rescan([managed.id]);
+  assert.deepEqual(
+    restoredScan?.activatedEntryIds.sort(),
+    [court.id, hall.id].sort(),
+    "only the claimed books, current-location entries included",
+  );
 
-  const releaseClaim = registerCapabilityLorebookClaims("lorebook-manager", () => [managed.id]);
+  // Fallback scans share the turn's token budget. A spent one restores nothing: passed on as 0 it would mean none.
+  assert.equal(
+    await rescanLorebooks(turnScan, {
+      onlyLorebookIds: [managed.id],
+      excludedLorebookIds: [],
+      usedTokens: LIMITS.DEFAULT_LOREBOOK_TOKEN_BUDGET,
+    }),
+    null,
+  );
+  const unlimitedScan = await processLorebooks(db, courtMessages, null, {
+    chatId: "chat-1",
+    characterIds: [],
+    activeLorebookIds: [],
+    tokenBudget: 0,
+    ...turnExclusions,
+  });
+  assert.ok(
+    (
+      await rescanLorebooks(unlimitedScan, {
+        onlyLorebookIds: [managed.id],
+        excludedLorebookIds: [],
+        usedTokens: 1_000_000,
+      })
+    )?.activatedEntryIds.includes(court.id),
+    "a chat without a ceiling keeps none",
+  );
+
   const request = { chatId: "chat-1", chatMeta: {}, mode: "roleplay", wrapFormat: "xml" as const };
   const systemPrompt = () => [{ role: "system" as const, content: "System." }];
-  let rescans = 0;
   const rescannedIds: string[][] = [];
-  const countingRescan = async (ids: string[], excluded: string[]) => {
-    rescans += 1;
-    rescannedIds.push(ids);
-    return rescan(ids, excluded);
+  // A fresh fallback per turn (each tracks its own budget), counting what it re-scans.
+  const fallbackFor = (
+    scan = turnScan,
+    exclusions = resolveLorebookScopeExclusions("roleplay", {}, { chatId: "chat-1" }),
+  ) => {
+    const inner = claimedLorebookFallback(scan, exclusions)!;
+    return {
+      claims: inner.claims,
+      rescan: (ids: string[]) => {
+        rescannedIds.push(ids);
+        return inner.rescan(ids);
+      },
+    };
+  };
+  const turn = async (fallback = fallbackFor()) => {
+    rescannedIds.length = 0;
+    const messages = systemPrompt();
+    const result = await injectCapabilityContexts(messages, request, db, new Map(), { claimedLorebooks: fallback });
+    return { text: messages[0]!.content, result };
   };
 
   const releaseBroken = registerCapabilityPromptContext("lorebook-manager", () => {
     throw new Error("retrieval crashed");
   });
-  const brokenMessages = systemPrompt();
-  await injectCapabilityContexts(brokenMessages, request, db, new Map(), { rescanClaimedLorebooks: countingRescan });
-  assert.equal(rescans, 1);
-  assert.match(brokenMessages[0]!.content, /Unseelie Court lore\./, "the failed package's lore is put back");
+  const broken = await turn();
+  assert.deepEqual(rescannedIds, [[managed.id]]);
+  assert.match(broken.text, /Unseelie Court lore./, "the failed package's lore is put back");
+  assert.deepEqual(
+    broken.result.restoredLorebookScans.flatMap((scan) => scan.activatedEntryIds).sort(),
+    [court.id, hall.id].sort(),
+    "and handed back as entries, for what reads the turn's scan later",
+  );
 
   // A second failed package claiming the same book: the book comes back once.
   const releaseSecondClaim = registerCapabilityLorebookClaims("second-claimer", () => [managed.id]);
   const releaseSecondBroken = registerCapabilityPromptContext("second-claimer", () => {
     throw new Error("also crashed");
   });
-  rescans = 0;
-  rescannedIds.length = 0;
-  const twiceMessages = systemPrompt();
-  await injectCapabilityContexts(twiceMessages, request, db, new Map(), { rescanClaimedLorebooks: countingRescan });
+  const twice = await turn();
   assert.deepEqual(rescannedIds, [[managed.id]]);
-  assert.equal(twiceMessages[0]!.content.match(/Unseelie Court lore\./g)?.length, 1);
+  assert.equal(twice.text.match(/Unseelie Court lore./g)?.length, 1);
   releaseSecondBroken();
+
+  // One claimant delivered the book, the other failed: the delivered book is not put back on top of it.
+  const releaseSecondWorking = registerCapabilityPromptContext("second-claimer", () => "Second picks.");
+  const shared = await turn();
+  assert.deepEqual(rescannedIds, [], "a book a working claimant handles is not re-scanned");
+  assert.doesNotMatch(shared.text, /Unseelie Court lore/);
+  assert.match(shared.text, /Second picks./);
+  releaseSecondWorking();
   releaseSecondClaim();
-  rescans = 1;
   releaseBroken();
 
+  // A contributor released while an earlier one runs (package disabled mid-turn) is not called, and its books come back.
+  let calledAfterRelease = false;
+  let releaseLate = () => {};
+  const releaseEarly = registerCapabilityPromptContext("early", () => {
+    releaseLate();
+    return null;
+  });
+  releaseLate = registerCapabilityPromptContext("lorebook-manager", () => {
+    calledAfterRelease = true;
+    return "Compendium picks.";
+  });
+  const midTurn = await turn();
+  assert.equal(calledAfterRelease, false, "a released contributor is not invoked");
+  assert.match(midTurn.text, /Unseelie Court lore./, "its claimed books are put back");
+  releaseEarly();
+  // A claim with no contributor at all: nobody injects the book, so it comes back.
+  assert.match((await turn()).text, /Unseelie Court lore./);
+
   const releaseWorking = registerCapabilityPromptContext("lorebook-manager", () => "Compendium picks.");
-  const workingMessages = systemPrompt();
-  await injectCapabilityContexts(workingMessages, request, db, new Map(), { rescanClaimedLorebooks: countingRescan });
-  assert.equal(rescans, 1, "no rescan when the package delivered");
-  assert.doesNotMatch(workingMessages[0]!.content, /Unseelie Court lore/);
-  assert.match(workingMessages[0]!.content, /Compendium picks\./);
+  const working = await turn();
+  assert.deepEqual(rescannedIds, [], "no rescan when the package delivered");
+  assert.doesNotMatch(working.text, /Unseelie Court lore/);
+  assert.match(working.text, /Compendium picks./);
   releaseWorking();
+
+  // Restored lore is the turn's own: an Individual group turn for B drops an entry limited to A.
+  const secret = (await lorebooks.createEntry({
+    lorebookId: managed.id,
+    name: "Seelie Secret",
+    keys: ["court"],
+    content: "Seelie Secret lore.",
+    characterFilterMode: "include",
+    characterFilterIds: ["char-a"],
+  } as Parameters<typeof lorebooks.createEntry>[0])) as { id: string };
+  const castScan = await processLorebooks(db, courtMessages, null, {
+    chatId: "chat-1",
+    characterIds: ["char-a", "char-b"],
+    activeLorebookIds: [],
+    ...turnExclusions,
+  });
+  const releaseCastBroken = registerCapabilityPromptContext("lorebook-manager", () => {
+    throw new Error("retrieval crashed");
+  });
+  const cast = await turn(fallbackFor(castScan, turnExclusions));
+  releaseCastBroken();
+  assert.match(cast.text, /Seelie Secret lore./, "the whole cast's turn has it");
+  const castTurn = withRestoredLorebookEntries(castScan, cast.result.restoredLorebookScans)!;
+  assert.ok(castTurn.activatedEntryIds.includes(secret.id));
+  assert.ok((await scopeLorebookScanResultToCharacter(db, castTurn, "char-a")).activatedEntryIds.includes(secret.id));
+  const forB = await scopeLorebookScanResultToCharacter(db, castTurn, "char-b");
+  assert.ok(!forB.activatedEntryIds.includes(secret.id));
+  const bText = scopeLorebookPromptMessagesForCharacter([{ role: "system", content: cast.text }], castTurn, forB)[0]!
+    .content;
+  assert.doesNotMatch(bText, /Seelie Secret lore/, "B's turn drops the A-only entry");
+  assert.match(bText, /Unseelie Court lore./, "and keeps the rest of the restored lore");
 
   // 1.849: a contributor sees which message a swipe replaces, and where the chat is on its World Maps map.
   const projection = {

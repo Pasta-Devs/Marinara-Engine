@@ -2322,9 +2322,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       },
       app.db,
       trackerSectionTokens,
-      {
-        rescanClaimedLorebooks: claimedLorebookFallback(previewLorebookScan, wrapFormat),
-      },
+      { claimedLorebooks: claimedLorebookFallback(previewLorebookScan, lorebookScopeExclusions) },
     );
     clearUnusedRuntimeAgentSections(finalMessages, trackerSectionTokens);
 

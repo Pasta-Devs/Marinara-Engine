@@ -4413,9 +4413,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               },
               app.db,
               new Map(),
-              {
-                rescanClaimedLorebooks: claimedLorebookFallback(scan, wrapFormat),
-              },
+              { claimedLorebooks: claimedLorebookFallback(scan, lorebookScopeExclusions) },
             );
           };
           if (chatMode === "conversation") {
