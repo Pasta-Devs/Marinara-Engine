@@ -86,13 +86,11 @@ export function errorMessageWithCause(err: unknown): string {
 
 /**
  * Whether `added` gives `before` more reply text a reader would see. Leading inline thinking (`<think>…`) does not
- * count, closed or not, so a reply cut off while the model was still thinking has nothing to keep.
+ * count, closed or not, so a reply cut off while the model was still thinking has nothing to keep. Not flushed: a
+ * leading scrap that may still become a thinking tag (`<think` from a prefill, a bare `<`) is not visible yet.
  */
 export function addsVisibleText(before: string, added: string, customThinkingTags: ThinkingTagPair[]): boolean {
-  const visible = (text: string) => {
-    const filter = createInlineThinkingStreamFilter(customThinkingTags);
-    return (filter.push(text).visible + filter.flush().visible).trim();
-  };
+  const visible = (text: string) => createInlineThinkingStreamFilter(customThinkingTags).push(text).visible.trim();
   return visible(before + added).length > visible(before).length;
 }
 

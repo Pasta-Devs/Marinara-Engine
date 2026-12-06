@@ -159,6 +159,8 @@ const lookupCall = { id: "c1", type: "function" as const, function: { name: "loo
     ["conversation", "<think>Plan the cellar.</think>\n\n", ""],
     // and a prefill that opens the thinking makes the rest of it thinking too.
     ["conversation", "The user wants the cellar.", "<think>"],
+    // A scrap that may still become a thinking tag is not reply text yet.
+    ["conversation", "<", ""],
   ] as const) {
     const { ctx: failing } = setup([dropAfter(token)], { chatMode });
     await assert.rejects(runToolRounds(failing, prefill), /terminated/, `${chatMode} with "${prefill}${token}"`);
@@ -168,10 +170,15 @@ const lookupCall = { id: "c1", type: "function" as const, function: { name: "loo
     customThinkingTags: [{ open: "<reasoning>", close: "</reasoning>" }],
   });
   await assert.rejects(runToolRounds(customThinking, ""), /terminated/, "custom thinking tags");
-  // Text after the model's thinking is a reply, also when a prefill opened the thinking.
-  const { ctx: thought } = setup([dropAfter("Plan.</think>Brannoc stops")]);
-  const thoughtOutcome = await runToolRounds(thought, "<think>");
-  assert.equal(thoughtOutcome.fullResponse, "<think>Plan.</think>Brannoc stops");
+  // Text after the model's thinking is a reply, also when a prefill opened the thinking, or only began its tag.
+  for (const [prefill, token] of [
+    ["<think>", "Plan.</think>Brannoc stops"],
+    ["<think", ">Plan.</think>Hi"],
+  ] as const) {
+    const { ctx: thought } = setup([dropAfter(token)]);
+    const thoughtOutcome = await runToolRounds(thought, prefill);
+    assert.equal(thoughtOutcome.fullResponse, prefill + token, `"${prefill}" + "${token}"`);
+  }
   // A drop in the final request, made without tools once the rounds are used up, keeps every round's text.
   const { ctx: lastRound } = setup(
     [
