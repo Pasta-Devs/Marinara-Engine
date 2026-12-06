@@ -38,9 +38,11 @@ import {
 } from "../../lib/tts-audio-takes";
 import {
   extractRoleplayTTSSpeakers,
+  mapTTSRequestOriginIndices,
   readCachedRoleplayTTSSegments,
   saveCachedRoleplayTTSSegments,
   type ExtractRoleplayTTSSpeakersInput,
+  type TTSVoiceRequestSegmentOrigin,
 } from "../../lib/tts-roleplay-speaker-extractor";
 
 interface EditableSegment {
@@ -62,8 +64,11 @@ export interface TTSScriptModalProps {
   usesSpeakerExtractor: boolean;
   /** Standard (non-extractor) base keyed voice requests before active takes are applied. */
   baseVoiceRequests: readonly CachedTTSVoiceRequest[];
-  /** Builds base keyed voice requests from an extracted/edited segment list (before active takes). */
-  buildBaseRequestsFromSegments: (segments: readonly TTSRoleplaySpeakerSegment[]) => CachedTTSVoiceRequest[];
+  /** Builds base keyed voice requests and their segment/chunk origins from an extracted/edited segment list. */
+  buildBaseRequestsWithOrigins: (segments: readonly TTSRoleplaySpeakerSegment[]) => {
+    requests: CachedTTSVoiceRequest[];
+    origins: TTSVoiceRequestSegmentOrigin[];
+  };
   /** Deterministic cache key + prompt input when the Roleplay speaker extractor is active. */
   extractorInfo: {
     extractorInput: ExtractRoleplayTTSSpeakersInput;
@@ -72,7 +77,10 @@ export interface TTSScriptModalProps {
   /** Suggested speaker names for the speaker input datalist (chat characters + persona + Narrator). */
   speakerSuggestions: readonly string[];
   /** Plays the full message (optionally with explicit take-applied requests). */
-  onPlayMessage: (overrideRequests?: CachedTTSVoiceRequest[], options?: { throwOnError?: boolean }) => Promise<void>;
+  onPlayMessage: (
+    overrideRequests?: CachedTTSVoiceRequest[],
+    options?: { throwOnError?: boolean; onChunkReady?: (request: CachedTTSVoiceRequest, index: number) => void },
+  ) => Promise<void>;
 }
 
 function toEditableSegments(segments: readonly TTSRoleplaySpeakerSegment[]): EditableSegment[] {
@@ -127,7 +135,7 @@ export function TTSScriptModal({
   volume,
   usesSpeakerExtractor,
   baseVoiceRequests,
-  buildBaseRequestsFromSegments,
+  buildBaseRequestsWithOrigins,
   extractorInfo,
   speakerSuggestions,
   onPlayMessage,
@@ -209,10 +217,10 @@ export function TTSScriptModal({
 
   const activeBaseRequests = useMemo(() => {
     if (usesSpeakerExtractor) {
-      return savedSegments !== null ? buildBaseRequestsFromSegments(savedSegments) : [];
+      return savedSegments !== null ? buildBaseRequestsWithOrigins(savedSegments).requests : [];
     }
     return baseVoiceRequests;
-  }, [baseVoiceRequests, buildBaseRequestsFromSegments, savedSegments, usesSpeakerExtractor]);
+  }, [baseVoiceRequests, buildBaseRequestsWithOrigins, savedSegments, usesSpeakerExtractor]);
 
   const ttsBusy = ttsState === "loading" || ttsState === "playing" || ttsState === "paused" || ttsState === "blocked";
   const lineActivePrefix = `${messageId}:line:`;
@@ -228,7 +236,7 @@ export function TTSScriptModal({
       if (!speakersCacheKey || draftLocked) return null;
       const targetKey = speakersCacheKey;
       const submittedRevision = draftRevisionRef.current;
-      const previousBaseRequests = savedSegments ? buildBaseRequestsFromSegments(savedSegments) : [];
+      const previousBuilt = savedSegments ? buildBaseRequestsWithOrigins(savedSegments) : { requests: [], origins: [] };
       const nextSegments: TTSRoleplaySpeakerSegment[] = [];
       for (let index = 0; index < draftSegments.length; index += 1) {
         const segment = draftSegments[index]!;
@@ -270,15 +278,12 @@ export function TTSScriptModal({
             toast.success(localizeUi("ui.chat.ttsscriptmodal.saveSuccess"));
           }
         }
-        if (previousBaseRequests.length > 0) {
-          const nextBaseRequests = buildBaseRequestsFromSegments(saved);
-          const canMapByOrigin =
-            savedSegments !== null &&
-            previousBaseRequests.length === savedSegments.length &&
-            nextBaseRequests.length === submittedOrigins.length;
+        if (previousBuilt.requests.length > 0) {
+          const nextBuilt = buildBaseRequestsWithOrigins(saved);
+          const originIndices = mapTTSRequestOriginIndices(previousBuilt.origins, nextBuilt.origins, submittedOrigins);
           try {
-            await migrateLineTakesForRequests(previousBaseRequests, nextBaseRequests, {
-              ...(canMapByOrigin ? { originIndices: submittedOrigins } : {}),
+            await migrateLineTakesForRequests(previousBuilt.requests, nextBuilt.requests, {
+              originIndices,
               purgeObsolete: true,
             });
           } catch (migrationErr) {
@@ -298,14 +303,14 @@ export function TTSScriptModal({
         }
       }
     },
-    [buildBaseRequestsFromSegments, draftLocked, draftSegments, localizeUi, savedSegments, speakersCacheKey],
+    [buildBaseRequestsWithOrigins, draftLocked, draftSegments, localizeUi, savedSegments, speakersCacheKey],
   );
 
   const handleExtractScript = useCallback(async (): Promise<TTSRoleplaySpeakerSegment[] | null> => {
     if (!extractorInfo || draftLocked) return null;
     const targetKey = extractorInfo.speakersCacheKey;
     const submittedRevision = draftRevisionRef.current;
-    const previousBaseRequests = savedSegments ? buildBaseRequestsFromSegments(savedSegments) : [];
+    const previousBaseRequests = savedSegments ? buildBaseRequestsWithOrigins(savedSegments).requests : [];
     const opId = (extractOpIdRef.current += 1);
     setExtracting(true);
     try {
@@ -322,7 +327,7 @@ export function TTSScriptModal({
       }
       if (previousBaseRequests.length > 0) {
         try {
-          await migrateLineTakesForRequests(previousBaseRequests, buildBaseRequestsFromSegments(saved), {
+          await migrateLineTakesForRequests(previousBaseRequests, buildBaseRequestsWithOrigins(saved).requests, {
             purgeObsolete: true,
           });
         } catch (migrationErr) {
@@ -343,7 +348,7 @@ export function TTSScriptModal({
         setExtracting(false);
       }
     }
-  }, [buildBaseRequestsFromSegments, draftLocked, extractorInfo, localizeUi, savedSegments]);
+  }, [buildBaseRequestsWithOrigins, draftLocked, extractorInfo, localizeUi, savedSegments]);
 
   const handleResetEdits = useCallback(() => {
     if (!savedSegments || draftLocked) return;
@@ -395,10 +400,10 @@ export function TTSScriptModal({
     if (isDirty) {
       const saved = await validateAndSaveDraft(false);
       if (!saved) return null;
-      return buildBaseRequestsFromSegments(saved);
+      return buildBaseRequestsWithOrigins(saved).requests;
     }
     return activeBaseRequests;
-  }, [activeBaseRequests, buildBaseRequestsFromSegments, isDirty, validateAndSaveDraft]);
+  }, [activeBaseRequests, buildBaseRequestsWithOrigins, isDirty, validateAndSaveDraft]);
 
   const handlePlayLine = useCallback(
     async (baseReq: CachedTTSVoiceRequest, index: number) => {
@@ -493,7 +498,7 @@ export function TTSScriptModal({
     if (usesSpeakerExtractor && extractorInfo && savedSegments === null) {
       const extracted = await handleExtractScript();
       if (!extracted) return;
-      baseLines = buildBaseRequestsFromSegments(extracted);
+      baseLines = buildBaseRequestsWithOrigins(extracted).requests;
     } else {
       baseLines = await ensureSavedBaseRequests();
     }
@@ -508,10 +513,14 @@ export function TTSScriptModal({
     const nextRequests = allocated.map(({ baseReq, nextTake }) => applyTakeToTTSVoiceRequest(baseReq, nextTake));
 
     setRegeneratingAll(true);
-    let batchSucceeded = false;
+    const generatedIndexes = new Set<number>();
     try {
-      await onPlayMessage(nextRequests, { throwOnError: true });
-      batchSucceeded = true;
+      await onPlayMessage(nextRequests, {
+        throwOnError: true,
+        onChunkReady: (_request, index) => {
+          generatedIndexes.add(index);
+        },
+      });
     } catch (err) {
       if (!isAbortError(err)) {
         console.warn("[TTS] Generating new takes for all lines failed:", err);
@@ -521,12 +530,14 @@ export function TTSScriptModal({
       }
     } finally {
       let evictedCount = 0;
-      for (const { baseReq, nextTake, previousActiveTake } of allocated) {
+      for (let index = 0; index < allocated.length; index += 1) {
+        const { baseReq, nextTake, previousActiveTake } = allocated[index]!;
         const nextReq = applyTakeToTTSVoiceRequest(baseReq, nextTake);
         const cached = await ttsService.hasCachedAudio(nextReq);
         if (!cached) {
           rollbackLineTake(baseReq.cacheKey, nextTake, previousActiveTake);
-          if (batchSucceeded) evictedCount += 1;
+          // Only report eviction when synthesis actually completed for this line before its clip left cache.
+          if (generatedIndexes.has(index)) evictedCount += 1;
         }
       }
       if (evictedCount > 0) {
@@ -535,7 +546,7 @@ export function TTSScriptModal({
       setRegeneratingAll(false);
     }
   }, [
-    buildBaseRequestsFromSegments,
+    buildBaseRequestsWithOrigins,
     ensureSavedBaseRequests,
     extractorInfo,
     globalActionDisabled,

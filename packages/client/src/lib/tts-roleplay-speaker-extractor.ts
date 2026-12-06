@@ -89,6 +89,20 @@ export function computeTTSSpeakerSegmentsCacheKey(
 const EDITED_SCRIPTS_STORAGE_KEY = "marinara:tts-edited-scripts-v1";
 // In-memory store used only when running outside a browser (Node regressions) where window.localStorage is absent.
 const editedScriptsFallback = new Map<string, TTSRoleplaySpeakerSegment[]>();
+/** Audio-cache keys whose best-effort IndexedDB cleanup failed and should be retried on subsequent cache operations. */
+const pendingCacheCleanups = new Set<string>();
+
+async function flushPendingCacheCleanups(additionalKeys: readonly string[] = []): Promise<void> {
+  for (const key of additionalKeys) pendingCacheCleanups.add(key);
+  if (pendingCacheCleanups.size === 0) return;
+  const keys = [...pendingCacheCleanups];
+  try {
+    await deleteCachedTTSAudioKeys(keys);
+    for (const key of keys) pendingCacheCleanups.delete(key);
+  } catch (err) {
+    console.warn("[TTS] Cleaning up superseded speaker script cache entries failed; will retry later:", err);
+  }
+}
 
 function readAllPersistedEditedScripts(): Record<string, TTSRoleplaySpeakerSegment[]> {
   if (typeof window === "undefined") {
@@ -130,7 +144,7 @@ function writeEditedScript(editedKey: string, segments: TTSRoleplaySpeakerSegmen
   window.localStorage.setItem(EDITED_SCRIPTS_STORAGE_KEY, JSON.stringify(next));
 }
 
-function deleteEditedScript(editedKey: string): void {
+function deleteEditedScript(editedKey: string, options: { throwOnError?: boolean } = {}): void {
   if (typeof window === "undefined") {
     editedScriptsFallback.delete(editedKey);
     return;
@@ -144,14 +158,16 @@ function deleteEditedScript(editedKey: string): void {
     } else {
       window.localStorage.setItem(EDITED_SCRIPTS_STORAGE_KEY, JSON.stringify(next));
     }
-  } catch {
-    // Ignore cleanup errors when storage is unavailable.
+  } catch (err) {
+    if (options.throwOnError) throw err;
+    // Ignore optional cleanup errors when storage is unavailable.
   }
 }
 
 /** Test helper for resetting non-evictable manual script edits between regression cases. */
 export function __resetEditedTTSScriptsForTests(): void {
   editedScriptsFallback.clear();
+  pendingCacheCleanups.clear();
   if (typeof window !== "undefined") {
     try {
       window.localStorage.removeItem(EDITED_SCRIPTS_STORAGE_KEY);
@@ -173,6 +189,9 @@ export function editedTTSSpeakerSegmentsCacheKey(speakersCacheKey: string): stri
 export async function readCachedRoleplayTTSSegments(
   speakersCacheKey: string,
 ): Promise<TTSRoleplaySpeakerSegment[] | null> {
+  if (pendingCacheCleanups.size > 0) {
+    await flushPendingCacheCleanups();
+  }
   const editedKey = editedTTSSpeakerSegmentsCacheKey(speakersCacheKey);
   const storedEdit = readEditedScript(editedKey);
   if (storedEdit) return storedEdit;
@@ -205,13 +224,19 @@ export async function saveCachedRoleplayTTSSegments(
   const editedKey = editedTTSSpeakerSegmentsCacheKey(speakersCacheKey);
   if (options.userEdited === false) {
     const blob = new Blob([JSON.stringify(parsed)], { type: "application/json" });
-    deleteEditedScript(editedKey);
-    await deleteCachedTTSAudioKeys([editedKey]);
+    // Cancel any queued cleanup for the key we are about to replace, then write the replacement first
+    // so a failed IndexedDB transaction preserves the previous saved manual edit.
+    pendingCacheCleanups.delete(speakersCacheKey);
     await setCachedTTSAudioBlob(speakersCacheKey, blob, { throwOnPersistError: true });
+    // Removal of the active manual override must succeed so playback does not stay stuck on the old edit.
+    deleteEditedScript(editedKey, { throwOnError: true });
+    await flushPendingCacheCleanups([editedKey]);
   } else {
     // Persist the manual edit first so a storage failure aborts before touching the auto-extracted cache.
     writeEditedScript(editedKey, parsed.segments);
-    await deleteCachedTTSAudioKeys([speakersCacheKey, editedKey]);
+    // Cleanup of superseded IndexedDB copies is best-effort and retried later so cleanup failures never
+    // mask an already-committed manual edit in localStorage.
+    await flushPendingCacheCleanups([speakersCacheKey, editedKey]);
   }
   return parsed.segments;
 }
@@ -264,7 +289,37 @@ export async function buildMessageTTSVoiceRequests(
   }
 }
 
-export function buildExtractedRoleplayTTSVoiceRequests(
+export interface TTSVoiceRequestSegmentOrigin {
+  segmentIndex: number;
+  chunkIndex: number;
+}
+
+export interface TTSVoiceRequestWithSegmentOrigin extends TTSVoiceRequestSegmentOrigin {
+  request: TTSVoiceRequest;
+}
+
+/**
+ * Map request indices from a newly saved script back to the previous script's request indices using
+ * per-segment provenance (`segmentIndex` + `chunkIndex`) so filtering (e.g. `dialogueOnly`) and
+ * multi-chunk splitting keep takes aligned on unchanged rows.
+ */
+export function mapTTSRequestOriginIndices(
+  previousOrigins: readonly TTSVoiceRequestSegmentOrigin[],
+  nextOrigins: readonly TTSVoiceRequestSegmentOrigin[],
+  segmentOriginIndices: readonly (number | undefined)[],
+): Array<number | undefined> {
+  const previousIndexByKey = new Map<string, number>();
+  previousOrigins.forEach((origin, requestIndex) => {
+    previousIndexByKey.set(`${origin.segmentIndex}:${origin.chunkIndex}`, requestIndex);
+  });
+  return nextOrigins.map((origin) => {
+    const prevSegmentIndex = segmentOriginIndices[origin.segmentIndex];
+    if (prevSegmentIndex === undefined) return undefined;
+    return previousIndexByKey.get(`${prevSegmentIndex}:${origin.chunkIndex}`);
+  });
+}
+
+export function buildExtractedRoleplayTTSVoiceRequestsWithOrigins(
   segments: readonly TTSRoleplaySpeakerSegment[],
   config: TTSConfig,
   fallbackSpeaker?: string | null,
@@ -272,20 +327,26 @@ export function buildExtractedRoleplayTTSVoiceRequests(
   resolveCharacterIdForSpeaker?: (speaker?: string | null) => string | null | undefined,
   persona?: TTSVoicePersona | null,
   isAmbiguousSpeaker?: (speaker?: string | null) => boolean,
-): TTSVoiceRequest[] {
+): TTSVoiceRequestWithSegmentOrigin[] {
   const fallbackSpeakerKey = normalizeTTSCharacterName(fallbackSpeaker);
-  const spokenSegments = config.dialogueOnly ? segments.filter((segment) => segment.kind === "dialogue") : segments;
+  const spokenEntries = segments
+    .map((segment, segmentIndex) => ({ segment, segmentIndex }))
+    .filter(({ segment }) => !config.dialogueOnly || segment.kind === "dialogue");
 
-  return spokenSegments.flatMap<TTSVoiceRequest>((segment, segmentIndex) => {
+  return spokenEntries.flatMap<TTSVoiceRequestWithSegmentOrigin>(({ segment, segmentIndex }, spokenPos) => {
     if (segment.kind === "narration") {
       const voice = resolveTTSNarratorVoice(config);
       const narrator = isTTSNarratorSourceLine(config, "Narrator");
       if (config.source === "elevenlabs" && !voice && !narrator) return [];
-      return splitTTSChunks(cleanTTSInputText(segment.text, config), config).map((text) => ({
-        text,
-        speaker: "Narrator",
-        voice,
-        ...(narrator ? { narrator } : {}),
+      return splitTTSChunks(cleanTTSInputText(segment.text, config), config).map((text, chunkIndex) => ({
+        segmentIndex,
+        chunkIndex,
+        request: {
+          text,
+          speaker: "Narrator",
+          voice,
+          ...(narrator ? { narrator } : {}),
+        },
       }));
     }
 
@@ -321,18 +382,42 @@ export function buildExtractedRoleplayTTSVoiceRequests(
     const chunks = splitTTSChunks(segment.text, config);
     const tone = segment.tone?.trim();
     return chunks.map((text, chunkIndex) => ({
-      text,
-      speaker,
-      ...(characterId ? { characterId } : {}),
-      ...(tone ? { tone } : {}),
-      voice,
-      ...(narrator ? { narrator } : {}),
-      ...(config.dialogueOnly &&
-      segmentIndex < spokenSegments.length - 1 &&
-      chunkIndex === chunks.length - 1 &&
-      config.dialoguePauseMs > 0
-        ? { pauseAfterMs: config.dialoguePauseMs }
-        : {}),
+      segmentIndex,
+      chunkIndex,
+      request: {
+        text,
+        speaker,
+        ...(characterId ? { characterId } : {}),
+        ...(tone ? { tone } : {}),
+        voice,
+        ...(narrator ? { narrator } : {}),
+        ...(config.dialogueOnly &&
+        spokenPos < spokenEntries.length - 1 &&
+        chunkIndex === chunks.length - 1 &&
+        config.dialoguePauseMs > 0
+          ? { pauseAfterMs: config.dialoguePauseMs }
+          : {}),
+      },
     }));
   });
+}
+
+export function buildExtractedRoleplayTTSVoiceRequests(
+  segments: readonly TTSRoleplaySpeakerSegment[],
+  config: TTSConfig,
+  fallbackSpeaker?: string | null,
+  fallbackCharacterId?: string | null,
+  resolveCharacterIdForSpeaker?: (speaker?: string | null) => string | null | undefined,
+  persona?: TTSVoicePersona | null,
+  isAmbiguousSpeaker?: (speaker?: string | null) => boolean,
+): TTSVoiceRequest[] {
+  return buildExtractedRoleplayTTSVoiceRequestsWithOrigins(
+    segments,
+    config,
+    fallbackSpeaker,
+    fallbackCharacterId,
+    resolveCharacterIdForSpeaker,
+    persona,
+    isAmbiguousSpeaker,
+  ).map((entry) => entry.request);
 }

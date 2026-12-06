@@ -24,6 +24,8 @@ const listeners = new Set<() => void>();
 let loaded = false;
 let storageListenerAttached = false;
 let takeMap = new Map<string, TTSLineTakeState>();
+/** Keys modified locally whose changes have not yet been successfully persisted to localStorage. */
+const pendingLocalKeys = new Set<string>();
 let snapshotVersion = 0;
 
 function normalizeTakeState(raw: unknown): TTSLineTakeState | null {
@@ -71,9 +73,23 @@ function attachStorageListener() {
   storageListenerAttached = true;
   window.addEventListener("storage", (event) => {
     if (event.key !== STORAGE_KEY) return;
-    const external = parsePersistedTakeMap(event.newValue);
+    // Read the current stored value instead of event.newValue so a queued older storage event
+    // cannot overwrite a newer take selection already persisted by this tab.
+    const external = readStorageTakeMap();
     if (!external) return;
-    takeMap = external;
+    if (pendingLocalKeys.size > 0) {
+      const merged = new Map<string, TTSLineTakeState>();
+      for (const [key, value] of external) {
+        if (!pendingLocalKeys.has(key)) merged.set(key, value);
+      }
+      for (const key of pendingLocalKeys) {
+        const local = takeMap.get(key);
+        if (local) merged.set(key, local);
+      }
+      takeMap = merged;
+    } else {
+      takeMap = external;
+    }
     snapshotVersion += 1;
     for (const listener of listeners) listener();
   });
@@ -112,8 +128,11 @@ function persistAndNotify(options?: {
   protectedKeys?: ReadonlySet<string>;
   touchedKeys?: ReadonlySet<string>;
 }) {
-  if (options?.touchedKeys && options.touchedKeys.size > 0) {
-    mergeFromLatestStorage(options.touchedKeys);
+  if (options?.touchedKeys) {
+    for (const key of options.touchedKeys) pendingLocalKeys.add(key);
+  }
+  if (pendingLocalKeys.size > 0) {
+    mergeFromLatestStorage(pendingLocalKeys);
   }
   const evictedAudioKeys: string[] = [];
   if (options?.evict && takeMap.size > MAX_TRACKED_LINES) {
@@ -121,6 +140,7 @@ function persistAndNotify(options?: {
       if (takeMap.size <= MAX_TRACKED_LINES) break;
       if (options.protectedKeys?.has(key)) continue;
       takeMap.delete(key);
+      pendingLocalKeys.add(key);
       for (const take of state.takes) {
         if (take > 0) evictedAudioKeys.push(takeCacheKey(key, take));
       }
@@ -135,9 +155,12 @@ function persistAndNotify(options?: {
       const out: PersistedTakeMap = {};
       for (const [key, value] of takeMap) out[key] = value;
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(out));
+      pendingLocalKeys.clear();
     } catch {
-      // Storage quota or private-mode failure: keep in-memory state.
+      // Storage quota or private-mode failure: keep pendingLocalKeys so future merges preserve unpersisted takes.
     }
+  } else {
+    pendingLocalKeys.clear();
   }
   for (const listener of listeners) listener();
 }
@@ -549,7 +572,9 @@ export async function clearLineTakesForMessage(messageId: string): Promise<void>
 /** Test helper for resetting module state between assertions. */
 export function __resetTTSTakesForTests() {
   takeMap = new Map();
+  pendingLocalKeys.clear();
   loaded = true;
+  storageListenerAttached = false;
   snapshotVersion = 0;
   listeners.clear();
   if (typeof window !== "undefined") {

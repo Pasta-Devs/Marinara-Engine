@@ -149,9 +149,10 @@ import {
   collectAllTakeCacheRequests,
 } from "../../lib/tts-audio-takes";
 import {
-  buildExtractedRoleplayTTSVoiceRequests,
+  buildExtractedRoleplayTTSVoiceRequestsWithOrigins,
   buildMessageTTSVoiceRequests,
   computeTTSSpeakerSegmentsCacheKey,
+  type TTSVoiceRequestSegmentOrigin,
 } from "../../lib/tts-roleplay-speaker-extractor";
 import { DIALOGUE_QUOTE_PATTERN_SOURCE, HTML_SAFE_DIALOGUE_QUOTE_PATTERN_SOURCE } from "../../lib/dialogue-quotes";
 import { resolveMessageRewriteVersions } from "../../lib/message-rewrite-versions";
@@ -2837,20 +2838,24 @@ export const ChatMessage = memo(function ChatMessage({
     mappedUserPersona,
     message.role,
   ]);
-  const buildBaseTTSRequestsFromSegments = useCallback(
-    (segments: readonly TTSRoleplaySpeakerSegment[]) => {
-      if (!ttsConfig) return [];
-      return keyBaseTTSVoiceRequests(
-        buildExtractedRoleplayTTSVoiceRequests(
-          segments,
-          ttsConfig,
-          ttsSpeakerName,
-          ttsFallbackId,
-          resolveTTSCharacterId,
-          ttsPersona,
-          ambiguousTTSSpeaker,
-        ),
+  const buildBaseTTSRequestsWithOrigins = useCallback(
+    (
+      segments: readonly TTSRoleplaySpeakerSegment[],
+    ): { requests: CachedTTSVoiceRequest[]; origins: TTSVoiceRequestSegmentOrigin[] } => {
+      if (!ttsConfig) return { requests: [], origins: [] };
+      const entries = buildExtractedRoleplayTTSVoiceRequestsWithOrigins(
+        segments,
+        ttsConfig,
+        ttsSpeakerName,
+        ttsFallbackId,
+        resolveTTSCharacterId,
+        ttsPersona,
+        ambiguousTTSSpeaker,
       );
+      return {
+        requests: keyBaseTTSVoiceRequests(entries.map((entry) => entry.request)),
+        origins: entries.map(({ segmentIndex, chunkIndex }) => ({ segmentIndex, chunkIndex })),
+      };
     },
     [
       ambiguousTTSSpeaker,
@@ -2991,7 +2996,10 @@ export const ChatMessage = memo(function ChatMessage({
   );
 
   const playMessageTTS = useCallback(
-    async (overrideRequests?: CachedTTSVoiceRequest[], options?: { throwOnError?: boolean }) => {
+    async (
+      overrideRequests?: CachedTTSVoiceRequest[],
+      options?: { throwOnError?: boolean; onChunkReady?: (request: CachedTTSVoiceRequest, index: number) => void },
+    ) => {
       if (!hasTTSContent && !overrideRequests?.length) return;
       const standardRequests = overrideRequests ?? applyActiveTTSTakes(baseTTSVoiceRequests);
       let spoken = standardRequests;
@@ -3010,6 +3018,12 @@ export const ChatMessage = memo(function ChatMessage({
             progressive: ttsConfig?.progressivePlayback,
             volume: ttsLinePlaybackVolume,
             throwOnError: options?.throwOnError,
+            onChunkReady: options?.onChunkReady
+              ? (_request, index) => {
+                  const target = spoken[index];
+                  if (target) options.onChunkReady?.(target, index);
+                }
+              : undefined,
             onChunkStart: (_request, index) => notifyRoleplayTTSParagraph(message.chatId, message.id, spoken, index),
             soundCues: (requests) =>
               roleplayTTSSoundCues({
@@ -4148,7 +4162,7 @@ export const ChatMessage = memo(function ChatMessage({
           volume={ttsLinePlaybackVolume}
           usesSpeakerExtractor={usesTTSSpeakerExtractor}
           baseVoiceRequests={baseTTSVoiceRequests}
-          buildBaseRequestsFromSegments={buildBaseTTSRequestsFromSegments}
+          buildBaseRequestsWithOrigins={buildBaseTTSRequestsWithOrigins}
           extractorInfo={ttsExtractorInfo}
           speakerSuggestions={ttsSpeakerSuggestions}
           onPlayMessage={playMessageTTS}

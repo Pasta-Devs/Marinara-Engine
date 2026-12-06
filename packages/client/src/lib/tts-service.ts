@@ -57,6 +57,8 @@ export interface TTSSpeakSequenceOptions extends Pick<
   "signal" | "throwOnError" | "volume" | "muted" | "chatId" | "audioConnectionId"
 > {
   progressive?: boolean;
+  /** Called once a chunk's audio blob has been synthesized or read from cache (with its index in `requests`). */
+  onChunkReady?: (request: TTSSpeakRequest, index: number) => void;
   onChunkStart?: (request: TTSSpeakRequest, index: number) => void;
   onChunkEnd?: (request: TTSSpeakRequest, index: number) => void;
   /** The sounds to play between these lines, asked for once the lines are known (Roleplay sound cues, #10011). */
@@ -849,6 +851,12 @@ class TTSService {
             if (options.throwOnError) throw result.error;
             return;
           }
+          try {
+            options.onChunkReady?.(result.request, playableIndexes[index]!);
+          } catch (err) {
+            console.warn("[TTS] Chunk ready callback failed:", err);
+          }
+          if (!this.isCurrentSequence(sequence)) return;
 
           nextFetch = index + 1 < playableRequests.length ? fetchChunk(playableRequests[index + 1]!, index + 1) : null;
 
@@ -899,6 +907,12 @@ class TTSService {
           if (options.throwOnError) throw result.error;
           return;
         }
+        try {
+          options.onChunkReady?.(result.request, playableIndexes[index]!);
+        } catch (err) {
+          console.warn("[TTS] Chunk ready callback failed:", err);
+        }
+        if (!this.isCurrentSequence(sequence)) return;
         playableChunks.push(result);
       }
 

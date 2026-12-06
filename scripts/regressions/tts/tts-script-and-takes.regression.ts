@@ -33,8 +33,10 @@ import { withTTSVoiceRequestCacheKeys } from "../../../packages/client/src/lib/t
 import {
   __resetEditedTTSScriptsForTests,
   buildExtractedRoleplayTTSVoiceRequests,
+  buildExtractedRoleplayTTSVoiceRequestsWithOrigins,
   buildMessageTTSVoiceRequests,
   computeTTSSpeakerSegmentsCacheKey,
+  mapTTSRequestOriginIndices,
   readCachedRoleplayTTSSegments,
   saveCachedRoleplayTTSSegments,
 } from "../../../packages/client/src/lib/tts-roleplay-speaker-extractor.js";
@@ -772,11 +774,201 @@ await runNamedCases([
           [0, 1],
           "another tab's take selection for a different message is preserved on write",
         );
+
+        // A queued stale storage event must not overwrite Tab A's newer persisted selection.
+        selectLineTake(keyTabA, 0);
+        const stalePayload = JSON.stringify({ [keyTabA]: { takes: [0, 1, 2], activeTake: 2 } });
+        for (const fn of listeners.get("storage") ?? []) {
+          fn({ key: "marinara:tts-audio-takes-v1", newValue: stalePayload } as unknown as { key?: string | null });
+        }
+        assert.equal(
+          getActiveLineTake(keyTabA),
+          0,
+          "stale storage event payload does not replace the newer persisted selection",
+        );
       } finally {
         __resetTTSTakesForTests();
         if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
         else delete (globalThis as Record<string, unknown>).window;
       }
+    },
+  },
+  {
+    name: "Unpersisted take state survives localStorage quota failure across subsequent allocations",
+    run: () => {
+      __resetTTSTakesForTests();
+      const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+      const backing = new Map<string, string>();
+      let failWrites = true;
+
+      Object.defineProperty(globalThis, "window", {
+        configurable: true,
+        value: {
+          localStorage: {
+            getItem: (key: string) => backing.get(key) ?? null,
+            setItem: (key: string, value: string) => {
+              if (failWrites) throw new Error("QuotaExceededError");
+              backing.set(key, value);
+            },
+            removeItem: (key: string) => {
+              backing.delete(key);
+            },
+          },
+          addEventListener: () => {},
+        },
+      });
+
+      try {
+        const keyA = "chat-voice-line-v2:msg-quota-a:0:hash-a";
+        const keyB = "chat-voice-line-v2:msg-quota-b:0:hash-b";
+        allocateNextLineTake(keyA);
+        allocateNextLineTake(keyB);
+        assert.deepEqual(
+          getLineTakeState(keyA),
+          { takes: [0, 1], activeTake: 1 },
+          "first unpersisted allocation is not dropped when a second allocation merges with empty storage",
+        );
+        assert.deepEqual(getLineTakeState(keyB), { takes: [0, 1], activeTake: 1 });
+
+        failWrites = false;
+        selectLineTake(keyB, 0);
+        const persisted = JSON.parse(backing.get("marinara:tts-audio-takes-v1") ?? "{}") as Record<
+          string,
+          { takes: number[]; activeTake: number }
+        >;
+        assert.deepEqual(persisted[keyA], { takes: [0, 1], activeTake: 1 });
+        assert.deepEqual(persisted[keyB], { takes: [0, 1], activeTake: 0 });
+      } finally {
+        __resetTTSTakesForTests();
+        if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
+        else delete (globalThis as Record<string, unknown>).window;
+      }
+    },
+  },
+  {
+    name: "Row provenance maps takes through dialogueOnly filtering and multi-chunk splitting",
+    run: async () => {
+      __resetTTSMemoryCacheForTests();
+      __resetTTSTakesForTests();
+      try {
+        const dialogueOnlyConfig = ttsConfigSchema.parse({
+          source: "openai",
+          voice: "alloy",
+          dialogueOnly: true,
+          roleplaySpeakerExtractorEnabled: true,
+        });
+        const longChunkA = "First spoken sentence. ".repeat(140).trim();
+        const longChunkB = "Second spoken sentence. ".repeat(140).trim();
+        const splitDialogue = `${longChunkA}\n\n${longChunkB}`;
+
+        const prevSegments: TTSRoleplaySpeakerSegment[] = [
+          { kind: "narration", text: "She steps into the room." },
+          { kind: "dialogue", speaker: "Mira", text: splitDialogue },
+        ];
+        const prevBuilt = buildExtractedRoleplayTTSVoiceRequestsWithOrigins(prevSegments, dialogueOnlyConfig, "Mira");
+        assert.ok(prevBuilt.length >= 2, "long dialogue splits into multiple spoken chunks");
+        const prevRequests = withTTSVoiceRequestCacheKeys(
+          prevBuilt.map((entry) => entry.request),
+          dialogueOnlyConfig,
+          "msg-split-1",
+        );
+        allocateNextLineTake(prevRequests[0]!.cacheKey);
+        allocateNextLineTake(prevRequests[1]!.cacheKey);
+
+        // Delete narration (0) and append a new narration -> surviving dialogue moves from segment 1 to segment 0.
+        const nextSegments: TTSRoleplaySpeakerSegment[] = [
+          { kind: "dialogue", speaker: "Mira", text: splitDialogue },
+          { kind: "narration", text: "She waits for a reply." },
+        ];
+        const nextBuilt = buildExtractedRoleplayTTSVoiceRequestsWithOrigins(nextSegments, dialogueOnlyConfig, "Mira");
+        const nextRequests = withTTSVoiceRequestCacheKeys(
+          nextBuilt.map((entry) => entry.request),
+          dialogueOnlyConfig,
+          "msg-split-1",
+        );
+        const originIndices = mapTTSRequestOriginIndices(prevBuilt, nextBuilt, [1, undefined]);
+        assert.equal(originIndices[0], 0);
+        assert.equal(originIndices[1], 1);
+
+        await migrateLineTakesForRequests(prevRequests, nextRequests, {
+          originIndices,
+          purgeObsolete: true,
+        });
+        assert.deepEqual(
+          getLineTakeState(nextRequests[0]!.cacheKey),
+          { takes: [0, 1], activeTake: 1 },
+          "first split chunk keeps Take 1",
+        );
+        assert.deepEqual(
+          getLineTakeState(nextRequests[1]!.cacheKey),
+          { takes: [0, 1], activeTake: 1 },
+          "second split chunk keeps Take 1",
+        );
+      } finally {
+        __resetTTSMemoryCacheForTests();
+        __resetTTSTakesForTests();
+      }
+    },
+  },
+  {
+    name: "Re-extract propagates manual override removal failure and onChunkReady skips cancelled chunks",
+    run: async () => {
+      __resetTTSMemoryCacheForTests();
+      __resetEditedTTSScriptsForTests();
+      const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+      const backing = new Map<string, string>();
+      let failRemoval = false;
+
+      Object.defineProperty(globalThis, "window", {
+        configurable: true,
+        value: {
+          localStorage: {
+            getItem: (key: string) => backing.get(key) ?? null,
+            setItem: (key: string, value: string) => {
+              backing.set(key, value);
+            },
+            removeItem: (key: string) => {
+              if (failRemoval) throw new Error("StorageDeleteBlocked");
+              backing.delete(key);
+            },
+          },
+        },
+      });
+
+      try {
+        const key = "tts-speaker-segments-v1:reextract-remove-fail";
+        await saveCachedRoleplayTTSSegments(key, [{ kind: "narration", text: "Manual edit." }], { userEdited: true });
+        failRemoval = true;
+        await assert.rejects(
+          () =>
+            saveCachedRoleplayTTSSegments(key, [{ kind: "narration", text: "Auto extracted." }], { userEdited: false }),
+          /StorageDeleteBlocked/,
+          "failed removal of an active manual override rejects instead of silently succeeding",
+        );
+      } finally {
+        __resetTTSMemoryCacheForTests();
+        __resetEditedTTSScriptsForTests();
+        if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
+        else delete (globalThis as Record<string, unknown>).window;
+      }
+
+      // Verify onChunkReady only records chunks that actually completed before cancellation.
+      await withMockAudioAndFetch(async () => {
+        const reqs = createBaseRequests("msg-cancel-ready");
+        const readyIndexes: number[] = [];
+        await ttsService.speakSequence(reqs, "msg-cancel-ready", {
+          throwOnError: true,
+          onChunkReady: (_req, index) => {
+            readyIndexes.push(index);
+            if (index === 0) ttsService.stop();
+          },
+        });
+        assert.deepEqual(
+          readyIndexes,
+          [0],
+          "cancelling during batch synthesis does not mark ungenerated lines as ready",
+        );
+      });
     },
   },
 ]);
