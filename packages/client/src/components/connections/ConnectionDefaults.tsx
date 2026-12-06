@@ -1033,7 +1033,12 @@ function useJobsSummary(connectionsList: ConnectionRowData[]) {
 export function useJobsHasAttention(connectionsList: ConnectionRowData[]): boolean {
   useMigrateVoiceJob();
   const summary = useJobsSummary(connectionsList);
-  return Boolean((summary.main && hasProblem(summary.main)) || summary.problems.length > 0);
+  // Main drops `shownWarning` when `find` is set so its empty tile doesn't duplicate Pick/Add, so read its raw
+  // warning too — keeping quiet optional warnings excluded.
+  const mainHasAttention = Boolean(
+    summary.main && (hasProblem(summary.main) || (summary.main.warning && !summary.main.warning.quiet)),
+  );
+  return mainHasAttention || summary.problems.length > 0;
 }
 
 /** One job's problem on the card: "Job: short warning", and its fix when it has one, in the row fix's look. */

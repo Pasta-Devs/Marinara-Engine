@@ -371,6 +371,7 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
               hasFolders: folders.length > 0,
               allCollapsed: folders.every((folder) => folder.collapsed),
               allExpanded: folders.every((folder) => !folder.collapsed),
+              forcedOpen: Boolean(query),
               onFoldAll: () => {
                 for (const folder of folders) {
                   if (!folder.collapsed) {

@@ -2149,6 +2149,7 @@ function RegexSection({
               hasFolders: !flat && folders.length > 0,
               allCollapsed: folders.every((folder) => folder.collapsed),
               allExpanded: folders.every((folder) => !folder.collapsed),
+              forcedOpen: searching,
               onFoldAll: () => {
                 for (const folder of folders) {
                   if (!folder.collapsed)
@@ -2706,6 +2707,7 @@ function FunctionsSection({
               hasFolders: !flat && folders.length > 0,
               allCollapsed: folders.every((folder) => folder.collapsed),
               allExpanded: folders.every((folder) => !folder.collapsed),
+              forcedOpen: searching,
               onFoldAll: () => {
                 for (const folder of folders) {
                   if (!folder.collapsed)

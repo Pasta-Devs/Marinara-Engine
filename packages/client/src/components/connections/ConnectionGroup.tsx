@@ -205,6 +205,7 @@ export function ConnectionGroup({
   dragBindings,
   draggedIds,
   modelDragProps,
+  panelSelectionMode,
 }: {
   account: ConnectionAccountListItem;
   rows: ConnectionRowData[];
@@ -223,6 +224,8 @@ export function ConnectionGroup({
   /** Drag bindings for a Model row of this card; `pick` is the checked set in select mode. */
   modelDragProps?: (row: ConnectionRowData, pick: string[] | null) => ComponentProps<typeof ModelRow>["rowProps"];
   dragBindings?: HTMLAttributes<HTMLDivElement> & Record<`data-${string}`, string | undefined>;
+  /** Toolbar-level multi-select is active on the parent panel; keeps card-level model selection exclusive. */
+  panelSelectionMode?: boolean;
 }) {
   const { t } = useTranslation();
   const voiceRowId = useVoiceRowId();
@@ -285,6 +288,10 @@ export function ConnectionGroup({
       toast.error(error instanceof Error ? error.message : t("connections.accounts.editor.deleteFailed"));
     }
   };
+  // Leave card-level model selection when the panel enters toolbar Select mode so only one selection state is active.
+  useEffect(() => {
+    if (panelSelectionMode) setPicked(null);
+  }, [panelSelectionMode]);
   // A drag move takes Models out of this card: forget them, and leave select mode when none are left.
   useEffect(() => {
     if (!picked) return;
@@ -499,8 +506,10 @@ export function ConnectionGroup({
             {
               label: t("connections.accounts.select.start"),
               icon: <ListChecks size="0.75rem" />,
-              disabled: rows.length < 2,
-              onSelect: () => setPicked(new Set()),
+              disabled: rows.length < 2 || Boolean(panelSelectionMode),
+              onSelect: () => {
+                if (!panelSelectionMode) setPicked(new Set());
+              },
             },
             {
               label: t("connections.accounts.duplicate"),

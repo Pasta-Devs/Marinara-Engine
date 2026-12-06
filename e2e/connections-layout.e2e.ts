@@ -224,9 +224,7 @@ test("Connections keep the established header, mixed models and compact role con
       await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
     }
     // The Jobs tab lists every job, Main and Images included.
-    await expect(
-      panel.locator('[data-component="ConnectionsTabs"]').getByRole("button", { name: /^Jobs/ }),
-    ).toBeVisible();
+    await expect(panel.locator('[data-component="ConnectionsTabs"]').getByRole("tab", { name: /^Jobs/ })).toBeVisible();
     const jobs = await openJobsPage(page);
     await expect(jobs.locator('[data-defaults-tile="main"]')).toBeVisible();
     await expect(jobs.locator('[data-defaults-role="main"]')).toContainText("gpt-5.5");
@@ -326,7 +324,10 @@ test("a narrow Connections page keeps Connections pinned and phone Back returns 
     await page.goto("/");
     const panel = page.locator("[data-connections-panel]").filter({ visible: true });
     await expect(panel).toHaveAttribute("data-connections-panel", "narrow");
-    await panel.locator('[data-component="ConnectionsTabs"]').getByRole("button", { name: "Built-in", exact: true }).click();
+    await panel
+      .locator('[data-component="ConnectionsTabs"]')
+      .getByRole("tab", { name: "Built-in", exact: true })
+      .click();
     const row = panel.locator('[data-connections-row="device:tts"]');
     await row.click();
     const back = panel.locator("[data-connections-back]");

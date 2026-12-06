@@ -1106,6 +1106,8 @@
   }
   .mari-snap-float > .mari-snap-float__panel {
     overflow: hidden;
+    contain: layout;
+    --mari-right-panel-width: 100%;
     border-radius: 1rem;
     background-color: var(--sidebar);
     box-shadow:

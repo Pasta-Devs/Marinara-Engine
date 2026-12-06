@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type KeyboardEvent,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -97,11 +98,13 @@ const SEGMENTED_BUTTON =
   "mari-chrome-segmented__button min-w-0 justify-center gap-1 overflow-hidden px-1.5 py-2 text-[0.625rem] leading-normal";
 
 interface SegmentedButton {
+  id?: string;
+  panelId?: string;
   label: string;
   title?: string;
   icon?: LucideIcon;
   onClick: () => void;
-  /** A tab of the row (the Presets panel's): its selected state. */
+  /** A tab or toggle button's selected state. */
   pressed?: boolean;
   /** Small attention dot next to the label (e.g. broken jobs on Connections' Jobs tab). */
   attention?: boolean;
@@ -218,15 +221,19 @@ export function SegmentedButtons({
   buttons,
   dataComponent,
   groupLabel,
+  mode = "group",
 }: {
   buttons: SegmentedButton[];
   dataComponent?: string;
-  /** Names the row as a group of tabs. */
+  /** Names the row as a group of tabs or action buttons. */
   groupLabel?: string;
+  /** Use `"tabs"` when buttons switch content panels (`role="tablist"` / `role="tab"` + arrow-key navigation). */
+  mode?: "group" | "tabs";
 }) {
   // Narrower cells (the Presets panel's four tabs) get a smaller icon and tighter spacing. Where a label would still
   // be cut short beside its icon, every icon of the row steps aside, so the labels always show whole.
   const compact = buttons.length > 2;
+  const isTabs = mode === "tabs";
   const rowRef = useRef<HTMLDivElement>(null);
   const iconsFit = useIconsFit(rowRef, {
     enabled: compact && buttons.some((button) => button.icon),
@@ -234,25 +241,44 @@ export function SegmentedButtons({
     besideRem: COMPACT_ICON_REM + COMPACT_GAP_REM,
     layout: "cells",
   });
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (!isTabs || buttons.length === 0) return;
+    let nextIndex = -1;
+    if (event.key === "ArrowRight") nextIndex = (index + 1) % buttons.length;
+    else if (event.key === "ArrowLeft") nextIndex = (index - 1 + buttons.length) % buttons.length;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = buttons.length - 1;
+    if (nextIndex < 0) return;
+    event.preventDefault();
+    buttons[nextIndex]?.onClick();
+    const tabs = rowRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    tabs?.[nextIndex]?.focus();
+  };
   return (
     <div
       ref={rowRef}
       className={cn("mari-chrome-segmented", buttons.length === 2 && "mari-chrome-segmented--two")}
       data-component={dataComponent}
-      role={groupLabel ? "group" : undefined}
+      role={isTabs ? "tablist" : groupLabel ? "group" : undefined}
       aria-label={groupLabel}
       // The unlayered .mari-chrome-segmented rule beats grid-cols-* utilities.
       style={{ gridTemplateColumns: `repeat(${buttons.length}, minmax(0, 1fr))` }}
     >
-      {buttons.map(({ label, title, icon: Icon, onClick, pressed, attention }) => (
+      {buttons.map(({ id, panelId, label, title, icon: Icon, onClick, pressed, attention }, index) => (
         <button
-          key={label}
+          key={id ?? label}
+          id={id}
           type="button"
+          role={isTabs ? "tab" : undefined}
           onClick={onClick}
+          onKeyDown={isTabs ? (event) => handleTabKeyDown(event, index) : undefined}
+          tabIndex={isTabs ? (pressed ? 0 : -1) : undefined}
           // `!`: the unlayered .mari-chrome-segmented__button gap beats a plain gap utility.
           className={cn(SEGMENTED_BUTTON, compact && "!gap-0.5 px-0.5")}
           title={title ?? label}
-          aria-pressed={pressed}
+          aria-pressed={isTabs ? undefined : pressed}
+          aria-selected={isTabs ? Boolean(pressed) : undefined}
+          aria-controls={isTabs ? panelId : undefined}
         >
           {Icon && (!compact || iconsFit) ? (
             <span className="shrink-0 leading-none">

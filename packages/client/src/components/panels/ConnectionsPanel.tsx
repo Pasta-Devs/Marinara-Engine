@@ -15,7 +15,6 @@ import {
   ChevronsUpDown,
   CloudOff,
   FolderInput,
-  FolderPlus,
   HardDrive,
   Link,
   RefreshCw,
@@ -754,7 +753,9 @@ export function ConnectionsPanel() {
         starred={starred}
         selectionMode={selectionMode}
         selected={selectedIds.has(row.id)}
-        onToggleSelect={() => toggleSelected(row.id)}
+        onToggleSelect={() => {
+          if (!bulkBusy) toggleSelected(row.id);
+        }}
         onToggleStar={
           chatModel && row.model && row.accountId
             ? () =>
@@ -819,6 +820,7 @@ export function ConnectionsPanel() {
       providerName={providerName}
       draggedIds={draggedModelIds}
       modelDragProps={modelDragProps}
+      panelSelectionMode={selectionMode}
       dragBindings={{
         "data-drag-id": account.id,
         "data-drag-order-id": account.id,
@@ -1214,14 +1216,10 @@ export function ConnectionsPanel() {
         label: t("connections.list.sortLabel"),
         onChange: (value) => setSort(value as ConnectionPanelSort),
       }}
-      folder={
-        byFolder
-          ? {
-              label: t("ui.panels.backgroundpicker.newFolder"),
-              onCreate: () => void handleCreateFolder(),
-            }
-          : undefined
-      }
+      folder={{
+        label: t("ui.panels.backgroundpicker.newFolder"),
+        onCreate: () => void handleCreateFolder({ switchToFolderView: !byFolder }),
+      }}
       moreActions={{
         label: t("connections.accounts.header.more"),
         items: [
@@ -1231,15 +1229,6 @@ export function ConnectionsPanel() {
             disabled: connectionsList.length === 0,
             onSelect: () => void exportConnections(connectionsList),
           },
-          ...(!byFolder
-            ? [
-                {
-                  label: t("connections.folders.newFolder"),
-                  icon: <FolderPlus size="0.75rem" />,
-                  onSelect: () => void handleCreateFolder({ switchToFolderView: true }),
-                },
-              ]
-            : []),
           {
             label: t("connections.list.foldAll"),
             icon: <ChevronsDownUp size="0.75rem" />,
@@ -1316,14 +1305,19 @@ export function ConnectionsPanel() {
     <SegmentedButtons
       groupLabel={t("connections.tabs.groupLabel")}
       dataComponent="ConnectionsTabs"
+      mode="tabs"
       buttons={[
         {
+          id: "connections-tab-accounts",
+          panelId: "connections-tabpanel-accounts",
           label: t("connections.tabs.accounts"),
           icon: Link,
           pressed: activeTab === "accounts",
           onClick: () => switchTab("accounts"),
         },
         {
+          id: "connections-tab-jobs",
+          panelId: "connections-tabpanel-jobs",
           label: t("connections.tabs.jobs"),
           title: jobsHasAttention ? t("connections.tabs.jobsAttention") : t("connections.tabs.jobs"),
           icon: Briefcase,
@@ -1332,6 +1326,8 @@ export function ConnectionsPanel() {
           onClick: () => switchTab("jobs"),
         },
         {
+          id: "connections-tab-builtin",
+          panelId: "connections-tabpanel-builtin",
           label: t("connections.tabs.builtin"),
           icon: HardDrive,
           pressed: activeTab === "builtin",
@@ -1392,7 +1388,14 @@ export function ConnectionsPanel() {
       data-connections-models={isLoading ? undefined : connectionsList.length}
     >
       {tabsBar}
-      {body}
+      <div
+        role="tabpanel"
+        id={`connections-tabpanel-${activeTab}`}
+        aria-labelledby={`connections-tab-${activeTab}`}
+        className="flex min-h-0 flex-1 flex-col gap-2"
+      >
+        {body}
+      </div>
       {activeTab === "accounts" && selectionMode && (
         <SelectionActionBar
           placement="panel"

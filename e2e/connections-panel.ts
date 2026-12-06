@@ -27,8 +27,10 @@ export async function hideExistingItems(page: Page, request: APIRequestContext, 
 export async function panelSearch(container: Locator) {
   const panel = container.locator(":scope[data-connections-panel], [data-connections-panel]");
   await expect(panel).toHaveAttribute("data-connections-models", /^\d+$/u);
-  const accountsTab = panel.locator('[data-component="ConnectionsTabs"]').getByRole("button", { name: "Accounts", exact: true });
-  if ((await accountsTab.count()) && (await accountsTab.getAttribute("aria-pressed")) !== "true") {
+  const accountsTab = panel
+    .locator('[data-component="ConnectionsTabs"]')
+    .getByRole("tab", { name: "Accounts", exact: true });
+  if ((await accountsTab.count()) && (await accountsTab.getAttribute("aria-selected")) !== "true") {
     await accountsTab.click();
   }
   const search = panel.getByRole("textbox", { name: /^Search \d+ models?$/u });
@@ -50,7 +52,7 @@ export async function openJobsPage(page: Page) {
     await page
       .locator('[data-component="ConnectionsTabs"]')
       .filter({ visible: true })
-      .getByRole("button", { name: /^Jobs/ })
+      .getByRole("tab", { name: /^Jobs/ })
       .first()
       .click();
   }
@@ -78,8 +80,8 @@ export async function showConnectionsList(page: Page) {
   const accountsTab = page
     .locator('[data-component="ConnectionsTabs"]')
     .filter({ visible: true })
-    .getByRole("button", { name: "Accounts", exact: true });
-  if ((await accountsTab.count()) && (await accountsTab.first().getAttribute("aria-pressed")) !== "true") {
+    .getByRole("tab", { name: "Accounts", exact: true });
+  if ((await accountsTab.count()) && (await accountsTab.first().getAttribute("aria-selected")) !== "true") {
     await accountsTab.first().click();
   }
   const back = page.locator("[data-connections-back]").filter({ visible: true });
