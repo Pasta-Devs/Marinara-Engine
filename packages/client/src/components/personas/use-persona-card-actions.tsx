@@ -75,6 +75,7 @@ import { useCharacterSprites } from "../../hooks/use-characters";
 import { AvatarGenerationModal, type GalleryCreateResult } from "../ui/AvatarGenerationModal";
 import { galleryCreateSeeds, saveGalleryCreation } from "../../lib/gallery-create-save";
 import { EditorAvatarTileActions } from "../ui/EditorAvatarTileActions";
+import { EditorSection } from "../ui/EditorShell";
 import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
 import { requestProfessorMariOpen } from "../../lib/professor-mari-open";
 import { useMoveCard } from "../../hooks/use-move-card";
@@ -779,12 +780,13 @@ export function usePersonaCardActions({
   };
   const getSectionHead = (id: TabId) => ({
     help: sectionHelp[id],
-    aside: (
-      <span className="inline-flex items-center gap-1 tabular-nums">
-        <Hash size="0.75rem" aria-hidden="true" />
-        {formatEstimatedTokens(estimatePersonaTokens(personaForm), localizeUi)}
-      </span>
-    ),
+    aside:
+      id === "metadata" ? (
+        <span className="inline-flex items-center gap-1 tabular-nums">
+          <Hash size="0.75rem" aria-hidden="true" />
+          {formatEstimatedTokens(estimatePersonaTokens(personaForm), localizeUi)}
+        </span>
+      ) : undefined,
   });
 
   // Every persona action sits behind "…" so the section pills keep their room.
@@ -961,7 +963,7 @@ export function usePersonaCardActions({
       },
       sections: (
         <>
-          <section data-editor-section="metadata">
+          <EditorSection id="metadata">
             <CardMetadataSection
               library="persona"
               cardId={personaId}
@@ -991,7 +993,7 @@ export function usePersonaCardActions({
                 busy: writeLock.busy,
               }}
             />
-          </section>
+          </EditorSection>
           <CardStorySection
             library="persona"
             cardId={personaId}
@@ -1001,69 +1003,71 @@ export function usePersonaCardActions({
             editData={editCard}
             avatarUrl={avatarPreview}
             wardrobeJumps={wardrobeJumps.wardrobe}
+            images={
+              <EditorSection id="images">
+                {personaId && (
+                  <CardImagesTab
+                    entityKey={personaId}
+                    onJump={scrollToSection}
+                    onOpenAppearance={() => scrollToSection("appearance")}
+                    sheet={
+                      <CardCharacterSheetSection
+                        library="persona"
+                        cardId={personaId}
+                        cardName={personaForm.name ?? ""}
+                        characterSheetImageId={personaForm.characterSheetImageId}
+                        useAsReference={personaForm.useCharacterSheetAsReference}
+                        onChange={(patch) => {
+                          if (patch.characterSheetImageId !== undefined) {
+                            updateCardExtension("characterSheetImageId", patch.characterSheetImageId);
+                          }
+                          if (patch.useCharacterSheetAsReference !== undefined) {
+                            updateCardExtension("useCharacterSheetAsReference", patch.useCharacterSheetAsReference);
+                          }
+                        }}
+                        onCreateCharacterSheet={() => setCharacterSheetGeneratorOpen(true)}
+                      />
+                    }
+                    sprites={
+                      <CardSpritesTab
+                        library="persona"
+                        cardId={personaId}
+                        cardName={personaForm.name}
+                        defaultAppearance={personaForm.appearance || personaForm.description}
+                        defaultAvatarUrl={avatarPreview}
+                        wardrobe={wardrobeJumps.sprites(personaForm.wardrobe.items)}
+                      />
+                    }
+                    gallery={
+                      <CardGalleryTab
+                        library="persona"
+                        cardId={personaId}
+                        cardName={personaForm.name}
+                        onCreateCharacterSheet={() => setGalleryCreateOpen(true)}
+                        avatarControl={{
+                          busy: writeLock.busy,
+                          pending: writeLock.kind === "gallery-avatar",
+                          onSetAvatar: handleSetGalleryAvatar,
+                        }}
+                      />
+                    }
+                  />
+                )}
+              </EditorSection>
+            }
           />
-          <section data-editor-section="images">
-            {personaId && (
-              <CardImagesTab
-                entityKey={personaId}
-                onJump={scrollToSection}
-                onOpenAppearance={() => scrollToSection("appearance")}
-                sheet={
-                  <CardCharacterSheetSection
-                    library="persona"
-                    cardId={personaId}
-                    cardName={personaForm.name ?? ""}
-                    characterSheetImageId={personaForm.characterSheetImageId}
-                    useAsReference={personaForm.useCharacterSheetAsReference}
-                    onChange={(patch) => {
-                      if (patch.characterSheetImageId !== undefined) {
-                        updateCardExtension("characterSheetImageId", patch.characterSheetImageId);
-                      }
-                      if (patch.useCharacterSheetAsReference !== undefined) {
-                        updateCardExtension("useCharacterSheetAsReference", patch.useCharacterSheetAsReference);
-                      }
-                    }}
-                    onCreateCharacterSheet={() => setCharacterSheetGeneratorOpen(true)}
-                  />
-                }
-                sprites={
-                  <CardSpritesTab
-                    library="persona"
-                    cardId={personaId}
-                    cardName={personaForm.name}
-                    defaultAppearance={personaForm.appearance || personaForm.description}
-                    defaultAvatarUrl={avatarPreview}
-                    wardrobe={wardrobeJumps.sprites(personaForm.wardrobe.items)}
-                  />
-                }
-                gallery={
-                  <CardGalleryTab
-                    library="persona"
-                    cardId={personaId}
-                    cardName={personaForm.name}
-                    onCreateCharacterSheet={() => setGalleryCreateOpen(true)}
-                    avatarControl={{
-                      busy: writeLock.busy,
-                      pending: writeLock.kind === "gallery-avatar",
-                      onSetAvatar: handleSetGalleryAvatar,
-                    }}
-                  />
-                }
-              />
-            )}
-          </section>
-          <section data-editor-section="convo">
+          <EditorSection id="convo">
             <CardConvoSection
               library="persona"
               cardId={personaId}
               data={session.draft.data}
               onFieldChange={updateCardExtension}
             />
-          </section>
+          </EditorSection>
           <LazyEditorSection key={`lorebook:${personaId}`} id="lorebook">
             {personaId && <PersonaLorebookTab personaId={personaId} personaName={personaForm.name} />}
           </LazyEditorSection>
-          <section data-editor-section="stats">
+          <EditorSection id="stats">
             <CardStatsSection
               library="persona"
               cardId={personaId}
@@ -1071,8 +1075,8 @@ export function usePersonaCardActions({
               updateExtension={updateCardExtension}
               avatarUrl={avatarPreview}
             />
-          </section>
-          <section data-editor-section="details">
+          </EditorSection>
+          <EditorSection id="details">
             <CardDetailsSection
               library="persona"
               cardId={personaId}
@@ -1094,7 +1098,7 @@ export function usePersonaCardActions({
                 />
               }
             />
-          </section>
+          </EditorSection>
         </>
       ),
     },

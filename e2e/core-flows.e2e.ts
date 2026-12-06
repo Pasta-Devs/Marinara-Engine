@@ -4518,9 +4518,9 @@ test("Character and Persona avatar actions stay separated and visually balanced"
       await expect(compactMenuButton).toBeVisible();
       await expect(compactMenuButton).toContainText("Personality & story");
       await openEditorSection(page, "Basics");
-      // Only the section on show is visible, and the switcher names it.
-      await expect(editor.locator('[data-editor-section="metadata"]')).toBeVisible();
-      await expect(editor.locator('[data-editor-section="card"]')).toBeHidden();
+      // All sections remain mounted and scrollable; selecting Basics scrolls back to it and updates the switcher.
+      await expect(editor.locator('[data-editor-section="metadata"]')).toBeInViewport();
+      await expect(editor.locator('[data-editor-section="card"]')).toBeVisible();
       await expect(compactMenuButton).toContainText("Basics");
       await verifyCompactNavigation();
 
@@ -5224,8 +5224,7 @@ test("Character and persona sheets persist an explicit reference choice and fall
     const editor = page.locator(".mari-editor-shell");
     await expect(editor).toBeVisible();
     await openEditorSection(page, "Basics");
-    // Only the section on show is visible, so the Images sub-section is hidden until its section opens.
-    await expect(editor.getByRole("heading", { name: "Character Sheet", exact: true })).toBeHidden();
+    await expect(editor.getByRole("heading", { name: "Character Sheet", exact: true })).not.toBeInViewport();
     await expect(
       editor
         .getByRole("navigation", { name: "Editor sections" })
@@ -5313,7 +5312,7 @@ test("Character and persona sheets persist an explicit reference choice and fall
       .click({ position: { x: 2, y: 2 } });
     const personaEditor = page.locator(".mari-editor-shell");
     await expect(personaEditor).toBeVisible();
-    await expect(personaEditor.getByRole("heading", { name: "Character Sheet", exact: true })).toBeHidden();
+    await expect(personaEditor.getByRole("heading", { name: "Character Sheet", exact: true })).not.toBeInViewport();
     await openImagesSubsection(personaEditor, "Character Sheet");
     await expect(personaEditor.getByRole("heading", { name: "Character Sheet", exact: true })).toBeVisible();
     await personaEditor.getByRole("button", { name: "Manage", exact: true }).click();

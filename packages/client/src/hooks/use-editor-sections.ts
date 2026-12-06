@@ -1,12 +1,16 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 /** Scroll offset that puts `target` 16px below the top of `root`. WebKit keeps whole-pixel scroll offsets and drops
  *  a fraction (9017.73 lands on 9017, leaving the target up to 1px low), so round to the nearest pixel ourselves. */
 function anchorTop(root: HTMLElement, target: HTMLElement) {
-  return Math.round(root.scrollTop + target.getBoundingClientRect().top - root.getBoundingClientRect().top - 16);
+  return Math.max(
+    0,
+    Math.round(root.scrollTop + target.getBoundingClientRect().top - root.getBoundingClientRect().top - 16),
+  );
 }
 
 const SECTION = "[data-editor-section]";
+const JUMP_SETTLE_MS = 650;
 
 /** Finds a section by id, or a sub-section (`data-editor-subsection`) and the section that holds it. Ids can come
  *  from packages (Capability API `openCharacter(id, { tab })`), so they are escaped. */
@@ -19,107 +23,194 @@ function findSection(root: HTMLElement, id: string) {
   return target && parent ? { section: parent, target } : null;
 }
 
-/** An editor shows one section at a time. The others stay mounted but hidden, so drafts, running generations and
- *  jump targets survive a switch. */
+/**
+ * Pure scroll-spy resolver: returns the active section id for a given scroll container geometry.
+ * Exported for behavioral regression tests.
+ */
+export function resolveActiveEditorSection<T extends string>(
+  sections: ReadonlyArray<{ id: T; top: number }>,
+  rootTop: number,
+  scrollTop: number,
+  clientHeight: number,
+  scrollHeight: number,
+): T | null {
+  if (sections.length === 0) return null;
+  const threshold = rootTop + Math.min(120, clientHeight / 4);
+  const atBottom = scrollTop > 0 && scrollTop + clientHeight >= scrollHeight - 2;
+  if (atBottom) return sections[sections.length - 1]!.id;
+  for (let i = sections.length - 1; i >= 0; i -= 1) {
+    if (sections[i]!.top <= threshold) return sections[i]!.id;
+  }
+  return sections[0]!.id;
+}
+
+/**
+ * All sections of an editor stay mounted and visible in one continuous scrollable form.
+ * Selecting a section from the side list or drawer scrolls straight to it, while manual scrolling
+ * updates the active section highlight via scroll-spy on both desktop and mobile.
+ */
 export function useEditorSections<T extends string>(
   editorKey: string | null,
   ready: boolean,
   initialSection: T,
-  activeSection: T,
+  _activeSection: T,
   onSectionChange: (section: T) => void,
 ) {
   const contentRef = useRef<HTMLDivElement>(null);
   const navigationTargetRef = useRef<HTMLElement | null>(null);
-  const shownRef = useRef<HTMLElement | null>(null);
+  const jumpLockRef = useRef<{ targetTop: number; lastDistance: number; timer: number } | null>(null);
+  const lastReportedRef = useRef<T | null>(null);
 
-  /** Returns whether a different section came into view. */
-  const show = useCallback((section: HTMLElement) => {
-    const root = contentRef.current;
-    if (!root) return false;
-    for (const element of root.querySelectorAll<HTMLElement>(SECTION)) element.hidden = element !== section;
-    if (shownRef.current === section) return false;
-    shownRef.current = section;
-    navigationTargetRef.current = null;
-    root.scrollTop = 0;
-    return true;
+  const clearJumpLock = useCallback(() => {
+    if (!jumpLockRef.current) return;
+    window.clearTimeout(jumpLockRef.current.timer);
+    jumpLockRef.current = null;
   }, []);
 
-  // On every render, so a section that mounts later starts hidden too.
-  useLayoutEffect(() => {
-    const root = contentRef.current;
-    if (!root || !ready) return;
-    const section = findSection(root, activeSection)?.section ?? root.querySelector<HTMLElement>(SECTION);
-    if (section) show(section);
-  });
+  const reportSection = useCallback(
+    (section: T) => {
+      if (lastReportedRef.current === section) return;
+      lastReportedRef.current = section;
+      onSectionChange(section);
+    },
+    [onSectionChange],
+  );
 
-  /** Show the section that holds `target`, scroll to it and keep it anchored while content around it grows, until
-   *  the user scrolls. */
+  /** Scroll to an element and keep it anchored while lazy content around it grows, until the user scrolls. */
   const scrollToElement = useCallback(
     (target: HTMLElement, smooth = true) => {
       const root = contentRef.current;
       if (!root?.contains(target)) return;
-      const section = target.closest<HTMLElement>(SECTION);
-      let switched = false;
-      if (section) {
-        switched = show(section);
-        onSectionChange(section.dataset.editorSection as T);
-      }
+      const section = target.closest<HTMLElement>(SECTION)?.dataset.editorSection;
+      if (section) reportSection(section as T);
+
       navigationTargetRef.current = target;
+      const targetTop = anchorTop(root, target);
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const useSmooth = smooth && !reducedMotion;
+
+      clearJumpLock();
+      // Hold scroll-spy while a smooth programmatic jump glides past intermediate sections (and across the single
+      // synchronous scroll event from an instant jump) so the clicked section stays highlighted cleanly.
+      const clampedTargetTop = Math.min(targetTop, Math.max(0, root.scrollHeight - root.clientHeight));
+      const initialDistance = Math.abs(root.scrollTop - clampedTargetTop);
+      const timer = window.setTimeout(
+        () => {
+          jumpLockRef.current = null;
+        },
+        useSmooth ? JUMP_SETTLE_MS : 60,
+      );
+      jumpLockRef.current = { targetTop: clampedTargetTop, lastDistance: initialDistance, timer };
+
       root.scrollTo({
-        top: anchorTop(root, target),
-        behavior: smooth && !switched && !reducedMotion ? "smooth" : "auto",
+        top: targetTop,
+        behavior: useSmooth ? "smooth" : "auto",
       });
     },
-    [onSectionChange, show],
+    [clearJumpLock, reportSection],
   );
 
-  /** Accepts a section id or a sub-section id: a sub-section opens the section that holds it, so old ids that
-   *  became sub-sections (Sprites, Gallery → Images) still land in the right place. Returns whether it exists. */
+  /** Accepts a section id or a sub-section id: a sub-section highlights the section that holds it and scrolls right
+   *  to the sub-section, so old ids that became sub-sections (Sprites, Gallery → Images) still land in place. */
   const scrollToSection = useCallback(
     (id: string, smooth = true) => {
       const root = contentRef.current;
       const found = root ? findSection(root, id) : null;
       if (!root || !found) return false;
-      if (found.target !== found.section) {
-        scrollToElement(found.target, smooth);
-        return true;
-      }
-      show(found.section);
-      navigationTargetRef.current = null;
-      root.scrollTop = 0;
-      onSectionChange(found.section.dataset.editorSection as T);
+      scrollToElement(found.target, smooth);
       return true;
     },
-    [onSectionChange, scrollToElement, show],
+    [scrollToElement],
   );
 
   useEffect(() => {
     const root = contentRef.current;
     if (!root || !ready) return;
+    lastReportedRef.current = null;
+
+    let frame = 0;
+    const sync = () => {
+      frame = 0;
+      const lock = jumpLockRef.current;
+      if (lock) {
+        const dist = Math.abs(root.scrollTop - lock.targetTop);
+        // If scroll jumped significantly away from the programmatic target (e.g. scrollbar drag or scripted scrollTo),
+        // release the lock immediately so scroll-spy responds right away.
+        if (dist <= 2) {
+          clearJumpLock();
+          return;
+        }
+        if (dist > lock.lastDistance + 40) {
+          navigationTargetRef.current = null;
+          clearJumpLock();
+        } else {
+          lock.lastDistance = dist;
+          return;
+        }
+      }
+      const sections = Array.from(root.querySelectorAll<HTMLElement>(SECTION)).map((element) => ({
+        id: element.dataset.editorSection as T,
+        top: element.getBoundingClientRect().top,
+      }));
+      const current = resolveActiveEditorSection(
+        sections,
+        root.getBoundingClientRect().top,
+        root.scrollTop,
+        root.clientHeight,
+        root.scrollHeight,
+      );
+      if (current) reportSection(current);
+    };
+
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(sync);
+    };
+
     if (!scrollToSection(initialSection, false)) {
       const first = root.querySelector<HTMLElement>(SECTION)?.dataset.editorSection;
       if (first) scrollToSection(first, false);
     }
-    // Deferred media can grow during a jump. Keep its destination anchored until the user resumes scrolling or
-    // editing the form directly.
+
+    // Deferred media sections can grow during a jump. Keep its destination anchored until the user resumes scrolling
+    // or editing the form directly.
     const releaseNavigation = () => {
       navigationTargetRef.current = null;
+      clearJumpLock();
+    };
+    const onScrollEnd = () => {
+      clearJumpLock();
     };
     const gestures = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    root.addEventListener("scroll", onScroll, { passive: true });
+    root.addEventListener("scrollend", onScrollEnd, { passive: true });
     for (const gesture of gestures) root.addEventListener(gesture, releaseNavigation, { passive: true });
+
     const observer = new ResizeObserver(() => {
       const target = navigationTargetRef.current;
-      if (target && root.contains(target)) root.scrollTo({ top: anchorTop(root, target), behavior: "instant" });
+      if (target && root.contains(target)) {
+        const nextTop = anchorTop(root, target);
+        if (jumpLockRef.current) {
+          const clamped = Math.min(nextTop, Math.max(0, root.scrollHeight - root.clientHeight));
+          jumpLockRef.current.targetTop = clamped;
+          jumpLockRef.current.lastDistance = 0;
+        }
+        root.scrollTo({ top: nextTop, behavior: "instant" });
+      } else {
+        onScroll();
+      }
     });
     observer.observe(root);
     if (root.firstElementChild) observer.observe(root.firstElementChild);
+
     return () => {
+      root.removeEventListener("scroll", onScroll);
+      root.removeEventListener("scrollend", onScrollEnd);
       for (const gesture of gestures) root.removeEventListener(gesture, releaseNavigation);
       releaseNavigation();
       observer.disconnect();
+      cancelAnimationFrame(frame);
     };
-  }, [editorKey, ready, initialSection, scrollToSection]);
+  }, [editorKey, ready, initialSection, clearJumpLock, reportSection, scrollToSection]);
 
   return { contentRef, scrollToSection, scrollToElement };
 }

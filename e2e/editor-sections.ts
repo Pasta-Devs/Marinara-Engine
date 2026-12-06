@@ -1,9 +1,9 @@
 import { expect, type Page } from "@playwright/test";
 
 /**
- * Show one section of a full-page editor (EditorShell: Character, Persona, Lorebook, Preset, ...). Only the section
- * on show is visible, so press its row in the side list first. Where the list is a drawer (a phone or tablet width)
- * the "Editor sections" switcher opens it; the row press closes it again.
+ * Scroll a full-page editor (EditorShell: Character, Persona, Lorebook, Preset, ...) to one of its sections by
+ * pressing its row in the side list. Where the list is a drawer (a phone or tablet width) the "Editor sections"
+ * switcher opens it; the row press closes it again and scrolls the form to that section.
  * `options.timeout` is how long to wait for a slow editor to render. `name` is the row's label: a string matches the start of the row's name (a status such as a count can follow it).
  */
 export async function openEditorSection(page: Page, name: string | RegExp, options: { timeout?: number } = {}) {

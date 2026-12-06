@@ -166,7 +166,7 @@ for (const spec of [
     lastId: "regex",
   },
 ]) {
-  test(`UX sweep: ${spec.kind} shows one section at a time and leaving saves without discarding a failed draft`, async ({
+  test(`UX sweep: ${spec.kind} sections scroll and leaving saves without discarding a failed draft`, async ({
     page,
     request,
   }, testInfo) => {
@@ -191,19 +191,23 @@ for (const spec of [
       if (spec.kind === "Character") await expect(editor.locator('[data-editor-section="onboarding"]')).toHaveCount(1);
       const activeLabel = () =>
         editor.locator(".mari-editor-section-nav [data-active] .mari-editor-section-item-label").textContent();
-      // Only the first section shows at the start; the others stay mounted but hidden.
+      // Every section stays mounted and visible in one scrollable form; picking from the list scrolls there.
       const first = editor.locator(`[data-editor-section="${spec.firstId}"]`);
       const last = editor.locator(`[data-editor-section="${spec.lastId}"]`);
+      const content = editor.locator(".mari-editor-content");
       await expect(first).toBeVisible();
-      await expect(last).toBeHidden();
+      await expect(last).toBeVisible();
       await expect.poll(activeLabel).toBe(spec.first);
       await openEditorSection(page, spec.last);
-      await expect(last).toBeVisible();
-      await expect(first).toBeHidden();
+      await expect.poll(() => content.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+      await expect(last).toBeInViewport();
       await expect.poll(activeLabel).toBe(spec.last);
+      await content.evaluate((el) => el.scrollTo({ top: 0, behavior: "instant" }));
+      await expect.poll(activeLabel).toBe(spec.first);
+      await openEditorSection(page, spec.last);
+      await expect(last).toBeInViewport();
       await openEditorSection(page, spec.first);
-      await expect(first).toBeVisible();
-      await expect(last).toBeHidden();
+      await expect(first).toBeInViewport();
       await expect.poll(activeLabel).toBe(spec.first);
       await title.fill(`${name} edited`);
       const saveRoute = `**${("savePath" in spec && spec.savePath) || spec.path}/${entity.id}`;

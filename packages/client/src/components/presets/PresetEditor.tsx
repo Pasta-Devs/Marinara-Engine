@@ -113,7 +113,7 @@ import { PresetVariablesEditor, reorderIdsByOffset, reorderIdsToGap } from "./Pr
 import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mari-editor-fields";
 import { MariFieldReview, MariFieldReviewProvider, useMariFieldReview } from "../characters/MariFieldReview";
 import { EditorMoreMenu, EditorSaveButton } from "../ui/EditorHeader";
-import { EditorShell } from "../ui/EditorShell";
+import { EditorSection, EditorShell } from "../ui/EditorShell";
 import { EditorRevertButton, EditorSaveFailedBanner, EditorSaveStatus } from "../ui/EditorSaveState";
 import { useEditorSaveState } from "../../hooks/use-editor-save-state";
 import { GameStoryBoundariesFields } from "../game/GameStoryBoundariesFields";
@@ -785,7 +785,7 @@ export function PresetEditor() {
           </>
         }
       >
-        <section data-editor-section="overview">
+        <EditorSection id="overview">
           <MariFieldReviewProvider value={mariReview.value}>
             <OverviewTab
               preset={data.preset}
@@ -813,8 +813,28 @@ export function PresetEditor() {
               groupCount={data.groups?.length ?? 0}
             />
           </MariFieldReviewProvider>
-        </section>
-        <section data-editor-section="sections" inert={sectionsLocked}>
+        </EditorSection>
+        <EditorSection id="parameters">
+          {isStockPreset ? (
+            <p className="text-xs text-[var(--muted-foreground)]">{localizeUi("presets.builtIn.parametersNote")}</p>
+          ) : (
+            <div className="mari-editor-card mari-editor-card--columns">
+              <GenerationParametersFields
+                value={getEditableGenerationParameters(
+                  pickEditableGenerationParameters(DEFAULT_GENERATION_PARAMS),
+                  localParameters,
+                )}
+                showServiceTier
+                showTokenLimits={false}
+                onChange={(next) => {
+                  setLocalParameters((previous) => ({ ...previous, ...next }));
+                  markDirty();
+                }}
+              />
+            </div>
+          )}
+        </EditorSection>
+        <EditorSection id="sections" inert={sectionsLocked}>
           <SectionsTab
             presetId={presetDetailId}
             sections={orderedSections}
@@ -835,8 +855,8 @@ export function PresetEditor() {
             hasLorebookMarker={sectionHasLorebookMarker}
             parentChatHasLorebook={parentChatHasLorebook}
           />
-        </section>
-        <section data-editor-section="prompts">
+        </EditorSection>
+        <EditorSection id="prompts">
           <MariFieldReviewProvider value={mariReview.value}>
             <PromptsTab
               conversationPrompt={localConversationPrompt}
@@ -856,28 +876,8 @@ export function PresetEditor() {
               }}
             />
           </MariFieldReviewProvider>
-        </section>
-        <section data-editor-section="parameters">
-          {isStockPreset ? (
-            <p className="text-xs text-[var(--muted-foreground)]">{localizeUi("presets.builtIn.parametersNote")}</p>
-          ) : (
-            <div className="mari-editor-card mari-editor-card--columns">
-              <GenerationParametersFields
-                value={getEditableGenerationParameters(
-                  pickEditableGenerationParameters(DEFAULT_GENERATION_PARAMS),
-                  localParameters,
-                )}
-                showServiceTier
-                showTokenLimits={false}
-                onChange={(next) => {
-                  setLocalParameters((previous) => ({ ...previous, ...next }));
-                  markDirty();
-                }}
-              />
-            </div>
-          )}
-        </section>
-        <section data-editor-section="regex">
+        </EditorSection>
+        <EditorSection id="regex">
           <PresetRegexTab
             presetId={presetDetailId}
             mode={localScopedRegexMode}
@@ -886,7 +886,7 @@ export function PresetEditor() {
               markDirty();
             }}
           />
-        </section>
+        </EditorSection>
       </EditorShell>
     </div>
   );
