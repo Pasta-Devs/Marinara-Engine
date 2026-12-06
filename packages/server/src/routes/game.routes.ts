@@ -10957,7 +10957,18 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     const saved = await chats.patchMetadata(chatId, async (current) => {
       const existingMaps = getGameMapsFromMeta(current);
       mapWithId = ensureGameMapId(map, existingMaps);
-      return buildHydratedGameMeta(chatId, withActiveGameMapMeta({ ...current, gameMaps: existingMaps }, mapWithId));
+      const hydrated = await buildHydratedGameMeta(
+        chatId,
+        withActiveGameMapMeta({ ...current, gameMaps: existingMaps }, mapWithId),
+      );
+      // Only the keys adding a map and hydrating can change, so the rest of the chat stays as it is now.
+      return {
+        gameMap: hydrated.gameMap,
+        gameMaps: hydrated.gameMaps,
+        activeGameMapId: hydrated.activeGameMapId,
+        gameJournal: hydrated.gameJournal,
+        gameNpcs: hydrated.gameNpcs,
+      };
     });
     if (!saved) throw new Error("Chat not found");
     const hydratedMeta = parseMeta(saved.metadata);
@@ -11024,7 +11035,14 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         hydratedMaps.find((entry, index) => getGameMapId(entry, index) === targetMapId) ?? updatedMap;
       const finalMap: GameMap = { ...hydratedTargetMap, partyPosition: position };
       movedMap = finalMap;
-      return withActiveGameMapMeta(hydratedMeta, finalMap);
+      const moved = withActiveGameMapMeta(hydratedMeta, finalMap);
+      return {
+        gameMap: moved.gameMap,
+        gameMaps: moved.gameMaps,
+        activeGameMapId: moved.activeGameMapId,
+        gameJournal: moved.gameJournal,
+        gameNpcs: moved.gameNpcs,
+      };
     });
     if (!saved) throw new Error("Chat not found");
     const finalMeta = parseMeta(saved.metadata);

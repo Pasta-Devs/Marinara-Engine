@@ -118,13 +118,22 @@ try {
   assert.equal((afterGenerate.gameMap as { name: string }).name, "Harbor Ward", "the new map is saved");
   assert.equal(afterGenerate.activeGameMapId, generatedBody.map.id, "the new map is the active one");
 
-  // Moving keeps everything else and marks the destination discovered.
-  await chats.patchMetadata(chat.id, { gameNarratorNote: "Now foggy." });
-  const moved = await app.inject({
+  // A save still being written when the move arrives is kept, and the move marks the destination discovered.
+  let releaseSave: () => void = () => undefined;
+  const saveHeld = new Promise<void>((done) => (releaseSave = done));
+  const saving = chats.patchMetadata(chat.id, async () => {
+    await saveHeld;
+    return { gameNarratorNote: "Now foggy." };
+  });
+  const moving = app.inject({
     method: "POST",
     url: "/api/game/map/move",
     payload: { chatId: chat.id, position: "lighthouse" },
   });
+  await new Promise((done) => setTimeout(done, 50));
+  releaseSave();
+  await saving;
+  const moved = await moving;
   assert.equal(moved.statusCode, 200, moved.body);
   const movedBody = moved.json() as {
     map: { partyPosition: unknown; nodes: Array<{ id: string; discovered: boolean }> };
