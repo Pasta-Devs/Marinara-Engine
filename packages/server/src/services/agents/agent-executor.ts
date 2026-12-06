@@ -929,7 +929,7 @@ async function runAgent(
         resolveAgentResultType(config) === "character_tracker_update"
           ? omitCharacterTrackerFieldsFromPreviousOutput(
               raw,
-              resolveCharacterTrackerFieldSettings(config.settings).fieldsOff,
+              context.characterTrackerFieldsOff ?? resolveCharacterTrackerFieldSettings(config.settings).fieldsOff,
             )
           : raw;
       context = { ...context, previousOutput: { agentType: config.type, text: previousAgentOutputText(data) } };

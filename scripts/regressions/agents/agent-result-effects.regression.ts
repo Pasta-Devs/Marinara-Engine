@@ -12,6 +12,7 @@ import {
   BACKGROUND_CHOICE_NOTE_KEY,
   LOCATION_BACKGROUND_PIN_SHOWN_KEY,
   type AgentResult,
+  type CharacterTrackerField,
   type LorebookEntry,
 } from "../../../packages/shared/src/index.js";
 import type {
@@ -88,6 +89,7 @@ function fakeDeps(
     chatId?: string;
     canEditTrackers?: boolean;
     portraitSettings?: Record<string, unknown> | null;
+    fieldsOffAtStart?: readonly CharacterTrackerField[];
     drawPortrait?: (name: string) => Promise<string>;
     world?: Partial<WorldStateTarget>;
     sprites?: Partial<SpriteEffectTarget>;
@@ -146,6 +148,7 @@ function fakeDeps(
         history: options.history ?? [],
         gameNpcs: [],
         settings: options.portraitSettings ?? null,
+        fieldsOffAtStart: options.fieldsOffAtStart,
         agentSettings: () => options.agentSettings ?? null,
         emitWardrobeChanged: (changes) => wardrobeEvents.push(changes),
         loadBaseline: async () =>
@@ -1000,6 +1003,27 @@ try {
             afterReenable!.thoughts,
             "Kept thought",
             "enabling a field mid-run must still preserve stored values when the reply omits it",
+          );
+
+          // Same mid-run re-enable on a custom-only run (`settings: null`, `fieldsOffAtStart: ["thoughts"]`).
+          await applyAgentResultEffect(
+            result({
+              agentId: "custom-tracker-1",
+              agentType: "custom-tracker-1",
+              type: "character_tracker_update",
+              data: { presentCharacters: [{ name: "Mira", mood: "steady" }] },
+            }),
+            fakeDeps(
+              { origin: "retry" },
+              { chatId: tracker.chatId, portraitSettings: null, fieldsOffAtStart: ["thoughts"] },
+            ).deps,
+          );
+          const [afterCustomReenable] = await presentCharactersOf(tracker);
+          assert.equal(afterCustomReenable!.mood, "steady");
+          assert.equal(
+            afterCustomReenable!.thoughts,
+            "Kept thought",
+            "custom-only run with fieldsOffAtStart preserves omitted values after mid-run re-enable",
           );
         } finally {
           await agentsStore.remove(trackerAgent.id);

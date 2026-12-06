@@ -3594,6 +3594,7 @@ async function applyRetryResultEffects(args: {
         ((agentContext.characterTrackerHistory ?? []) as unknown as Array<Record<string, unknown>>),
       gameNpcs: Array.isArray(chatMeta.gameNpcs) ? (chatMeta.gameNpcs as GameNpc[]) : [],
       settings: characterTrackerSettings,
+      fieldsOffAtStart: agentContext.characterTrackerFieldsOff,
       agentSettings: (trackerResult) =>
         resolvedAgents.find(
           (entry) => entry.resolved.id === trackerResult.agentId || entry.resolved.type === trackerResult.agentType,

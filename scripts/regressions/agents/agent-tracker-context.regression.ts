@@ -598,6 +598,51 @@ const cases: RegressionCase[] = [
       assert.match(continuationText, /keep unrelated continuation/u);
       assert.doesNotMatch(continuationText, /CONT_THOUGHT/u);
 
+      // A custom character_tracker_update agent still filters its previous output via context.characterTrackerFieldsOff,
+      // while a non-tracker custom agent keeps its own `agent-context.updates[].thoughts` intact.
+      const customTrackerCapture = makeCapturingProvider(`{}`);
+      await executeAgent(
+        makeRegressionAgentConfig({
+          type: "custom-char-tracker",
+          name: "Custom Char Tracker",
+          promptTemplate: "Track characters.",
+          settings: {
+            resultType: "character_tracker_update",
+            contextSources: { previousOutput: true },
+          },
+        }) as any,
+        continuationContext,
+        customTrackerCapture.provider as any,
+        "m",
+      );
+      assert.doesNotMatch(requestText(customTrackerCapture.calls), /CONT_THOUGHT/u);
+
+      const nonTrackerCapture = makeCapturingProvider(`{}`);
+      const nonTrackerContext = canaryContext();
+      nonTrackerContext.loadPreviousOutput = async () => ({
+        "agent-context": { updates: [{ id: "task-1", thoughts: "reason to retain" }] },
+      });
+      omitCharacterTrackerFieldsFromAgentContext(nonTrackerContext, ["thoughts"]);
+      await executeAgent(
+        makeRegressionAgentConfig({
+          type: "custom-planner",
+          name: "Custom Planner",
+          promptTemplate: "Plan next beat.",
+          settings: {
+            resultType: "context_injection",
+            contextSources: { previousOutput: true },
+          },
+        }) as any,
+        nonTrackerContext,
+        nonTrackerCapture.provider as any,
+        "m",
+      );
+      assert.match(
+        requestText(nonTrackerCapture.calls),
+        /reason to retain/u,
+        "non-tracker custom agent previous output keeps its own thoughts key",
+      );
+
       const untouched = canaryContext();
       const { gameState, recentMessages, characterTrackerHistory } = untouched;
       omitCharacterTrackerFieldsFromAgentContext(untouched, []);

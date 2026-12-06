@@ -223,13 +223,16 @@ async function applyPresentCharacters(
     const fieldSettings = resolveCharacterTrackerFieldSettings(
       storedTracker ? storedTracker.settings : target.settings,
     );
-    // Keep stored values when a field was off in the run's schema and turned back on before the reply arrived,
+    // Keep stored values when a field was off when the run started and turned back on before the reply arrived,
     // while still using live settings to block writes to fields that are currently off.
-    const schemaFieldsOff = resolveCharacterTrackerFieldSettings(target.settings).fieldsOff;
+    const startFieldsOff = [
+      ...(target.fieldsOffAtStart ?? []),
+      ...resolveCharacterTrackerFieldSettings(target.settings).fieldsOff,
+    ];
     const preserveOmittedFields =
-      schemaFieldsOff.length === 0
+      startFieldsOff.length === 0
         ? fieldSettings.fieldsOff
-        : [...new Set([...fieldSettings.fieldsOff, ...schemaFieldsOff])];
+        : [...new Set([...fieldSettings.fieldsOff, ...startFieldsOff])];
     let characters =
       resolveTrackerGroupUpdate(
         omitCharacterTrackerFields(stripServerOwnedCharacterFields(data.presentCharacters), fieldSettings.fieldsOff),

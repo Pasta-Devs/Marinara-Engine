@@ -397,9 +397,5 @@ export function omitCharacterTrackerFieldsFromAgentContext(
   if (context.characterTrackerHistory) {
     context.characterTrackerHistory = omitCharacterTrackerFields(context.characterTrackerHistory, fieldsOff);
   }
-  if (context.loadPreviousOutput) {
-    const loadPreviousOutput = context.loadPreviousOutput;
-    context.loadPreviousOutput = async (agentId) =>
-      omitCharacterTrackerFieldsFromPreviousOutput(await loadPreviousOutput(agentId), fieldsOff);
-  }
+  context.characterTrackerFieldsOff = fieldsOff;
 }

@@ -449,6 +449,8 @@ export interface AgentContext {
   }>;
   /** Latest known tracker entries, including recurring characters that are currently absent. */
   characterTrackerHistory?: import("./game-state.js").PresentCharacter[];
+  /** Character Tracker fields switched off when this run started, for filtering tracker previous output (#10266). */
+  characterTrackerFieldsOff?: readonly import("../features/agents/tracker-character-fields.js").CharacterTrackerField[];
   /** User persona info */
   persona: {
     name: string;
