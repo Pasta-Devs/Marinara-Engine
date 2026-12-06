@@ -4249,9 +4249,13 @@ export class MariDbService {
         const notices = cardPatchNotices(patchData, existingData);
         const name =
           firstString(patchData, ["name"]) ?? (typeof existingData.name === "string" ? existingData.name : "");
+        // A comment-only update leaves the card as stored: rebuilding it would trim the summary, a change nobody asked for.
+        const commentOnly = Object.keys(patchData).length === 0;
         const row: Row = {
           id,
-          data: buildMinimalCharacterData(name, mergeCardPatch(existingData, patchData), new Map()),
+          data: commentOnly
+            ? existingData
+            : buildMinimalCharacterData(name, mergeCardPatch(existingData, patchData), new Map()),
           comment,
           avatarPath: existing.avatarPath ?? null,
           spriteFolderPath: existing.spriteFolderPath ?? null,

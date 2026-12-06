@@ -250,6 +250,17 @@ try {
       `an unchanged comment-only update is a no-op: ${sameHeroComment.error ?? ""}`,
     );
     assert.match(JSON.stringify(sameHeroComment), /No changes/);
+    // A comment-only update leaves the card data as stored, even text an update would tidy.
+    await db
+      .update(characters)
+      .set({ data: JSON.stringify({ ...(await heroCard()), summary: "  Brave.  " }) })
+      .where(eq(characters.id, "hero"));
+    const untidyComment = await updateHero({ comment: "the hero" });
+    assert.match(JSON.stringify(untidyComment), /No changes/, "a comment-only update changes no card text");
+    const newComment = await updateHero({ comment: "the farm hero" });
+    assert.equal(newComment.ok, true, `comment change failed: ${newComment.error ?? ""}`);
+    assert.equal((await heroCard()).summary, "  Brave.  ", "a comment change keeps the summary as stored");
+    assert.equal((await heroRow()).comment, "the farm hero");
     const versionBefore = (await heroCard()).character_version;
     const nulls = await updateHero({
       patch: {
