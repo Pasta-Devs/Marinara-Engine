@@ -1,4 +1,5 @@
 import { collectCapabilityLorebookClaims } from "../capability-packages/capability-lorebook-claims.service.js";
+import type { CapabilityLorebookContext } from "../capability-packages/capability-lorebook-claims.service.js";
 
 export const GAME_LOREBOOK_KEEPER_SOURCE_ID = "game-lorebook-keeper";
 
@@ -7,8 +8,10 @@ export type LorebookScopeExclusions = {
   excludedSourceAgentIds: string[];
   /** The package claims among `excludedLorebookIds`, by package (none without a chat id). */
   claims: Array<{ packageId: string; lorebookIds: string[] }>;
-  /** `excludedLorebookIds` without the claims: the user's own exclusions and Game's hidden keeper book. */
+  /** `excludedLorebookIds` without the claims: the user's own exclusions and Game's hidden keeper book. These
+   *  always win over a provider's fallback. */
   unclaimedExcludedLorebookIds: string[];
+  capabilityProvider?: CapabilityLorebookContext;
 };
 
 function readTrimmedString(value: unknown): string | null {
@@ -33,8 +36,9 @@ function readTrimmedString(value: unknown): string | null {
 export function resolveLorebookScopeExclusions(
   chatMode: unknown,
   metadata: Record<string, unknown> | null | undefined,
-  options?: { chatId?: string | null },
+  options?: { chatId?: string | null } & Pick<CapabilityLorebookContext, "regenerateMessageId" | "currentLocation">,
 ): LorebookScopeExclusions {
+  const normalizedChatMode = typeof chatMode === "string" ? chatMode : "";
   const userExcludedLorebookIds = Array.isArray(metadata?.excludedLorebookIds)
     ? (metadata.excludedLorebookIds as unknown[]).filter(
         (value): value is string => typeof value === "string" && value.trim().length > 0,
@@ -44,21 +48,36 @@ export function resolveLorebookScopeExclusions(
   const hideGameKeeper = chatMode === "game" && metadata?.gameLorebookKeeperEnabled !== true;
   const gameLorebookId = hideGameKeeper ? readTrimmedString(metadata?.gameLorebookKeeperLorebookId) : null;
 
+  // Provider dispatch is handed these same claims (capabilityProvider.claims), so exclusion and ownership agree.
+  const capabilityContext = { ...metadata, mode: chatMode };
   const claims = options?.chatId
     ? collectCapabilityLorebookClaims({
         chatId: options.chatId,
-        chatMode: typeof chatMode === "string" ? chatMode : "",
-        chatMeta: metadata ?? {},
+        chatMode: normalizedChatMode,
+        chatMeta: capabilityContext,
       })
     : { lorebookIds: [], byPackage: [] };
   const unclaimedExcludedLorebookIds = [
     ...new Set([...userExcludedLorebookIds, ...(gameLorebookId ? [gameLorebookId] : [])]),
   ];
+  const claimsByPackage = claims.byPackage.map(({ packageId, lorebookIds }) => ({ packageId, lorebookIds }));
 
   return {
+    ...(options?.chatId
+      ? {
+          capabilityProvider: {
+            mode: normalizedChatMode,
+            regenerateMessageId: options.regenerateMessageId,
+            currentLocation: options.currentLocation,
+            capabilityContext,
+            userExcludedLorebookIds: unclaimedExcludedLorebookIds,
+            claims: claimsByPackage,
+          },
+        }
+      : {}),
     excludedLorebookIds: [...new Set([...unclaimedExcludedLorebookIds, ...claims.lorebookIds])],
     excludedSourceAgentIds: hideGameKeeper ? [GAME_LOREBOOK_KEEPER_SOURCE_ID] : [],
-    claims: claims.byPackage.map(({ packageId, lorebookIds }) => ({ packageId, lorebookIds })),
+    claims: claimsByPackage,
     unclaimedExcludedLorebookIds,
   };
 }

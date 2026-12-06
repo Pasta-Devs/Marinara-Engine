@@ -67,6 +67,7 @@ import {
 } from "../services/lorebook/embeddings.js";
 import { resolveOwnerSpatialProjection } from "../services/spatial-context/projection.js";
 import { resolveLorebookScopeExclusions } from "../services/lorebook/game-lorebook-scope.js";
+import { capabilityPromptLocation } from "../services/generation/capability-prompt-runtime.js";
 import {
   buildPromptMacroContext,
   resolveMacrosWithVariableSnapshot,
@@ -180,6 +181,10 @@ type CachedLorebookScanEntry = {
   activationSources: string[];
   matchType?: "keyword" | "semantic" | "constant" | "sticky";
   semanticScore?: number;
+  /** A compacted scan drops `content` here when the entry has a stored row; that row supplies the text. */
+  providerEntry?: Pick<LorebookEntry, "id" | "lorebookId" | "name" | "order" | "keys" | "constant" | "selective"> & {
+    content?: string;
+  };
 };
 
 type CachedLorebookScan = {
@@ -215,9 +220,33 @@ function normalizeCachedLorebookScan(raw: unknown): CachedLorebookScan | null {
     ? value.activatedEntries.flatMap((entry): CachedLorebookScanEntry[] => {
         const candidate = parseRecord(entry);
         if (typeof candidate.id !== "string") return [];
+        const provider = parseRecord(candidate.providerEntry);
+        const providerEntry: CachedLorebookScanEntry["providerEntry"] =
+          provider.id === candidate.id &&
+          typeof provider.lorebookId === "string" &&
+          typeof provider.name === "string" &&
+          (provider.content === undefined || typeof provider.content === "string") &&
+          typeof provider.order === "number" &&
+          Number.isFinite(provider.order) &&
+          Array.isArray(provider.keys) &&
+          provider.keys.every((key) => typeof key === "string") &&
+          typeof provider.constant === "boolean" &&
+          typeof provider.selective === "boolean"
+            ? {
+                id: candidate.id,
+                lorebookId: provider.lorebookId,
+                name: provider.name,
+                ...(typeof provider.content === "string" ? { content: provider.content } : {}),
+                order: provider.order,
+                keys: provider.keys,
+                constant: provider.constant,
+                selective: provider.selective,
+              }
+            : undefined;
         return [
           {
             id: candidate.id,
+            ...(providerEntry ? { providerEntry } : {}),
             ...(typeof candidate.content === "string" ? { content: candidate.content } : {}),
             matchedKeys: Array.isArray(candidate.matchedKeys)
               ? candidate.matchedKeys.filter((key): key is string => typeof key === "string")
@@ -1182,11 +1211,23 @@ export async function lorebooksRoutes(app: FastifyInstance) {
         const activationSourcesById = new Map(
           cachedScan.activatedEntries.map((entry) => [entry.id, entry.activationSources]),
         );
+        const providerEntryById = new Map(
+          cachedScan.activatedEntries.flatMap((entry) =>
+            entry.providerEntry ? [[entry.id, entry.providerEntry] as const] : [],
+          ),
+        );
         const activeEntries =
           cachedScan.activatedEntries.length > 0
-            ? await Promise.all(cachedScan.activatedEntries.map((entry) => storage.getEntry(entry.id))).then(
-                (entries) => entries.filter(Boolean),
-              )
+            ? await Promise.all(
+                cachedScan.activatedEntries.map(async (entry) => {
+                  const provider = providerEntryById.get(entry.id);
+                  if (provider?.content !== undefined) return provider;
+                  // A compacted provider entry keeps the provider's name and order; the stored row has its text.
+                  // With no stored row there is no text left, so the entry stays out.
+                  const stored = await storage.getEntry(entry.id);
+                  return stored && provider ? { ...stored, name: provider.name, order: provider.order } : stored;
+                }),
+              ).then((entries) => entries.filter(Boolean))
             : [];
 
         return {
@@ -1214,7 +1255,11 @@ export async function lorebooksRoutes(app: FastifyInstance) {
       }
     }
 
-    const lorebookScopeExclusions = resolveLorebookScopeExclusions(chat?.mode, chatMeta, { chatId: chat?.id });
+    const ownerSpatialProjection = await resolveOwnerSpatialProjection(chatId, {}, chatMeta);
+    const lorebookScopeExclusions = resolveLorebookScopeExclusions(chat?.mode, chatMeta, {
+      chatId: chat?.id,
+      currentLocation: capabilityPromptLocation(ownerSpatialProjection, chat?.mode ?? ""),
+    });
     const scanSourceMessages = selectMessagesForLastGenerationScan(chatMessages);
     const scanMessages = scanSourceMessages.map((m) => ({
       role: (m.role === "narrator" ? "system" : m.role) as string,
@@ -1363,8 +1408,6 @@ export async function lorebooksRoutes(app: FastifyInstance) {
       logger.debug(err, "[lorebooks] Semantic scan preview failed; falling back to keyword-only preview");
     }
 
-    const ownerSpatialProjection = await resolveOwnerSpatialProjection(chatId, {}, chatMeta);
-
     const result = await processLorebooks(app.db, scanMessages, gameStateForScan, {
       chatId,
       characterIds,
@@ -1372,6 +1415,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
       activeLorebookIds,
       excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
       excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+      capabilityProvider: lorebookScopeExclusions.capabilityProvider,
       chatEmbedding,
       semanticEmbeddingsByLorebookId,
       semanticEmbeddingSpaceId,
@@ -1394,11 +1438,14 @@ export async function lorebooksRoutes(app: FastifyInstance) {
 
     // Fetch full entry data for the activated IDs
     const activationSourcesById = new Map(result.activatedEntries.map((entry) => [entry.id, entry.activationSources]));
+    const providerEntryById = new Map(
+      result.activatedEntries.flatMap((entry) => (entry.providerEntry ? [[entry.id, entry.providerEntry]] : [])),
+    );
     const activeEntries =
       result.activatedEntryIds.length > 0
-        ? await Promise.all(result.activatedEntryIds.map((id) => storage.getEntry(id))).then((entries) =>
-            entries.filter(Boolean),
-          )
+        ? await Promise.all(
+            result.activatedEntryIds.map(async (id) => providerEntryById.get(id) ?? (await storage.getEntry(id))),
+          ).then((entries) => entries.filter(Boolean))
         : [];
 
     return {

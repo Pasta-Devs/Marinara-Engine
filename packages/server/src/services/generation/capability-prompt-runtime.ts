@@ -34,6 +34,8 @@ export function capabilityPromptLocation(
 export interface ClaimedLorebookFallback {
   /** The claims the turn's scan skipped, by package: the same snapshot, so exclusion and restore agree. */
   claims: ReadonlyArray<{ packageId: string; lorebookIds: string[] }>;
+  /** The claimed books the scan's lorebook providers already covered (placed, or re-scanned natively on failure). */
+  covered: ReadonlySet<string>;
   /**
    * The turn's scan re-run on these claimed books (`rescanLorebooks`), with the user's own exclusions in place of
    * the scan's and within what is left of its token budget. Null when nothing activates.
@@ -52,9 +54,11 @@ export function claimedLorebookFallback(
 ): ClaimedLorebookFallback | undefined {
   if (!scan || exclusions.claims.length === 0) return undefined;
   // Every rescan of the turn shares one budget with the scan itself.
-  let usedTokens = scan.totalTokensEstimate;
+  // Provider lore doesn't count against the Engine's budget (1.850), so only the native part is already spent.
+  let usedTokens = scan.nativeTokensEstimate;
   return {
     claims: exclusions.claims,
+    covered: new Set(scan.providerCoveredLorebookIds),
     async rescan(lorebookIds) {
       const result = await rescanLorebooks(scan, {
         onlyLorebookIds: lorebookIds,
@@ -119,10 +123,13 @@ export async function injectCapabilityContexts(
   const fallback = options.claimedLorebooks;
   if (fallback) {
     const completed = new Set(promptContext.completedPackageIds);
-    // A book another claimant delivered this turn is already in the prompt.
-    const restored = new Set(
-      fallback.claims.filter((claim) => completed.has(claim.packageId)).flatMap((claim) => claim.lorebookIds),
-    );
+    // A book another claimant delivered this turn is already in the prompt, and so is one a lorebook provider covered
+    // in the scan (placed there, or re-scanned there when the provider failed): scanning it again would put the same
+    // lore in twice. Books the scan did not cover still come back, whichever package claimed them.
+    const restored = new Set([
+      ...fallback.covered,
+      ...fallback.claims.filter((claim) => completed.has(claim.packageId)).flatMap((claim) => claim.lorebookIds),
+    ]);
     for (const claim of fallback.claims) {
       if (completed.has(claim.packageId)) continue;
       // Two failed packages claiming one book put it back once.

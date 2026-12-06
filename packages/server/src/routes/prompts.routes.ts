@@ -28,6 +28,9 @@ import { parsePresetParameters } from "../services/prompt/assembler.js";
 import { resolveReasoningMacroValue } from "../services/generation/provider-generation-runtime.js";
 import { cardPromptText, sendsPersonaPublicFace } from "../services/prompt/card-text.js";
 import { resolveLorebookScopeExclusions } from "../services/lorebook/game-lorebook-scope.js";
+import { hasCapabilityLorebookProvider } from "../services/capability-packages/capability-lorebook-claims.service.js";
+import { capabilityPromptLocation } from "../services/generation/capability-prompt-runtime.js";
+import { resolveOwnerSpatialProjection } from "../services/spatial-context/projection.js";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { createCharactersStorage } from "../services/storage/characters.storage.js";
@@ -493,9 +496,30 @@ export async function promptsRoutes(app: FastifyInstance) {
         advancedMemory: preview.body.prompt?.advancedMemory,
       };
     }
-    // No package context runs in this preview (the advanced-memory branch above forwards to the dry run, which runs
-    // both), so package claims don't hide books here: their lore shows as the Engine's own.
-    const lorebookScopeExclusions = resolveLorebookScopeExclusions(chat.mode, chatMeta);
+    // Lorebook providers run inside this preview's scan, so their claims apply. Prompt-context contributors and the
+    // claimed-book fallback don't run here (the advanced-memory branch above forwards to the dry run, which runs them),
+    // so a book claimed by a package without a provider stays in the native scan instead of vanishing.
+    const ownerSpatialProjection = await resolveOwnerSpatialProjection(chatId, {}, chatMeta);
+    const lorebookScopeExclusions = resolveLorebookScopeExclusions(chat.mode, chatMeta, {
+      chatId,
+      currentLocation: capabilityPromptLocation(ownerSpatialProjection, chat.mode),
+    });
+    // One selection for both exclusion and dispatch: a provider registered after this point isn't in the list, so
+    // the scan neither runs it nor loses the book from the native scan it was never excluded from.
+    const providerClaims = lorebookScopeExclusions.claims.filter((claim) =>
+      hasCapabilityLorebookProvider(claim.packageId),
+    );
+    const previewExcludedLorebookIds = [
+      ...new Set([
+        ...lorebookScopeExclusions.unclaimedExcludedLorebookIds,
+        ...providerClaims.flatMap((claim) => claim.lorebookIds),
+      ]),
+    ];
+    const capabilityLorebookContext = lorebookScopeExclusions.capabilityProvider && {
+      ...lorebookScopeExclusions.capabilityProvider,
+      claims: providerClaims,
+      claimsAreProviders: true,
+    };
     const mappedMessages = chatMessages.map((m: any) => ({
       role: m.role === "narrator" ? ("system" as const) : (m.role as "user" | "assistant" | "system"),
       content: m.content as string,
@@ -576,8 +600,9 @@ export async function promptsRoutes(app: FastifyInstance) {
       sendPersonaPublicFace: sendsPersonaPublicFace(chat.mode, chatMeta, { impersonate: false }),
       chatMessages: mappedMessages,
       activeLorebookIds: Array.isArray(chatMeta.activeLorebookIds) ? (chatMeta.activeLorebookIds as string[]) : [],
-      excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
+      excludedLorebookIds: previewExcludedLorebookIds,
       excludedLorebookSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+      capabilityLorebookContext,
       chatEmbedding: null,
       entryStateOverrides:
         (chatMeta.entryStateOverrides ?? chatMeta.lorebookEntryStateOverrides) &&

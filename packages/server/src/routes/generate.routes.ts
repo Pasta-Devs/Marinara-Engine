@@ -3668,7 +3668,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         const chatActiveLorebookIds: string[] = Array.isArray(chatMeta.activeLorebookIds)
           ? (chatMeta.activeLorebookIds as string[])
           : [];
-        const lorebookScopeExclusions = resolveLorebookScopeExclusions(chatMode, chatMeta, { chatId: input.chatId });
+        const lorebookScopeExclusions = resolveLorebookScopeExclusions(chatMode, chatMeta, {
+          chatId: input.chatId,
+          regenerateMessageId: input.regenerateMessageId ?? null,
+          currentLocation: capabilityPromptLocation(ownerSpatialProjection, chatMode),
+        });
         let lorebookScanSnapshot: LorebookScanSnapshot = emptyLorebookScanSnapshot();
         let lorebookPromptScanResult: LorebookScanResult | null = null;
         // Blocks injected at a depth, so Peek prompt can name them inside the message post-processing put them in.
@@ -4176,6 +4180,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             activeLorebookIds: chatActiveLorebookIds,
             excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
             excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+            capabilityProvider: lorebookScopeExclusions.capabilityProvider,
+            wrapFormat,
             swipeOverride: loreSwipeOverride,
             tokenBudget: resolveLorebookTokenBudget(chatMeta),
             chatEmbedding: chatContextEmbedding,
@@ -4395,6 +4401,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             forcedLorebookEntryIds: ownerSpatialProjection?.lorebookEntryIds ?? [],
             excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
             excludedLorebookSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+            capabilityLorebookContext: lorebookScopeExclusions.capabilityProvider,
             swipeOverride: loreSwipeOverride,
             lorebookTokenBudget: resolveLorebookTokenBudget(chatMeta),
             chatEmbedding: chatContextEmbedding,
@@ -4992,6 +4999,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               ownerSpatialProjection?.ownerMode === "roleplay" ? ownerSpatialProjection.lorebookEntryIds : [],
             excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
             excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+            capabilityProvider: lorebookScopeExclusions.capabilityProvider,
+            wrapFormat,
             swipeOverride: loreSwipeOverride,
             tokenBudget: resolveLorebookTokenBudget(chatMeta),
             chatEmbedding: chatContextEmbedding,
@@ -5749,6 +5758,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   ownerSpatialProjection?.ownerMode === "game" ? ownerSpatialProjection.lorebookEntryIds : [],
                 excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
                 excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+                capabilityProvider: lorebookScopeExclusions.capabilityProvider,
+                wrapFormat,
                 swipeOverride: loreSwipeOverride,
                 tokenBudget: resolveLorebookTokenBudget(chatMeta),
                 chatEmbedding: chatContextEmbedding,
