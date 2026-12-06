@@ -25,7 +25,8 @@ import {
   applyRegexScriptReplacement,
   type RegexTrimScope,
   formatTextQuotes,
-  isPatternSafe,
+  describeRegexPatternProblem,
+  UNSAFE_REGEX_PATTERN_MESSAGE,
   resolveRegexPatternLiteralMacros,
   resolveMacros,
   type MacroContext,
@@ -352,19 +353,14 @@ export function RegexScriptEditor() {
       const findRegex = resolveRegexPatternLiteralMacros(localFindRegex, (value) =>
         resolveLiveTestMacros(value, macroContext),
       );
-      if (!findRegex) return null;
-      if (!isPatternSafe(findRegex)) {
-        return "Regex pattern is unsafe: avoid nested quantifiers, ambiguous quantified alternatives, and oversized patterns.";
-      }
-      new RegExp(findRegex, localFlags);
-      return null;
+      return describeRegexPatternProblem(findRegex, localFlags);
     } catch (e) {
       return (e as Error).message;
     }
   }, [localFindRegex, localFlags, testInput]);
 
   const unchangedUnsafePattern =
-    !!dbRow && dbRow.findRegex === localFindRegex && regexError?.startsWith("Regex pattern is unsafe:") === true;
+    !!dbRow && dbRow.findRegex === localFindRegex && regexError === UNSAFE_REGEX_PATTERN_MESSAGE;
   const blockingRegexError = unchangedUnsafePattern ? null : regexError;
   const depthRangeError =
     localMinDepth != null && localMaxDepth != null && localMinDepth > localMaxDepth
