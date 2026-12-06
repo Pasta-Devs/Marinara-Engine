@@ -15,6 +15,10 @@ import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 // thread is and would be measured as the drag's own slowdown.
 test.use({ trace: "off", video: "off", screenshot: "off" });
 
+// Headless WebKit on CI does not tick animation frames steadily during a synthetic drag (the empty thread sampled
+// fewer than two), so there is no frame rate to compare there.
+test.skip(({ browserName }) => browserName === "webkit", "WebKit does not give a steady frame rate during a drag.");
+
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
 ).version;
