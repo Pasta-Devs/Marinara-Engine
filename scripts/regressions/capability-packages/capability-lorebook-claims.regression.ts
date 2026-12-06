@@ -1641,6 +1641,31 @@ try {
       assert.equal(invalid.statusCode, 200, invalid.body);
       assert.deepEqual(invalid.json().entries, [], "malformed cached provider entries drop");
     }
+    // A compacted scan drops provider text for an entry with a stored row: the provider's name and order still apply,
+    // and the text comes from the row. Without a stored row a textless provider entry stays out.
+    const storedCourt = await lorebooks.getEntry(court.id);
+    assert(storedCourt, "the stored court entry exists");
+    const { content: _inlineContent, ...textlessInline } = cachedInline.providerEntry;
+    await chats.updateMessageExtra(assistant.id, {
+      lorebookScan: {
+        ...cachedScan,
+        activatedEntries: [
+          {
+            ...cachedInline,
+            id: court.id,
+            content: undefined,
+            providerEntry: { ...textlessInline, id: court.id, name: "Provider Court", order: 7 },
+          },
+          { ...cachedInline, content: undefined, providerEntry: textlessInline },
+        ],
+      },
+    });
+    const compactedRows = (await app.inject({ method: "GET", url: `/api/lorebooks/scan/${scanChat.id}` })).json()
+      .entries;
+    assert.equal(compactedRows.length, 1, "a textless provider entry without a stored row stays out");
+    assert.equal(compactedRows[0].name, "Provider Court", "the provider's name survives compaction");
+    assert.equal(compactedRows[0].order, 7, "the provider's order survives compaction");
+    assert.equal(compactedRows[0].content, storedCourt.content, "the stored row supplies the compacted text");
     await capabilityModuleRuntime.activatePackage(app, "allowed-placement");
     const api =
       getCapabilityService<

@@ -181,10 +181,10 @@ type CachedLorebookScanEntry = {
   activationSources: string[];
   matchType?: "keyword" | "semantic" | "constant" | "sticky";
   semanticScore?: number;
-  providerEntry?: Pick<
-    LorebookEntry,
-    "id" | "lorebookId" | "name" | "content" | "order" | "keys" | "constant" | "selective"
-  >;
+  /** A compacted scan drops `content` here when the entry has a stored row; that row supplies the text. */
+  providerEntry?: Pick<LorebookEntry, "id" | "lorebookId" | "name" | "order" | "keys" | "constant" | "selective"> & {
+    content?: string;
+  };
 };
 
 type CachedLorebookScan = {
@@ -225,7 +225,7 @@ function normalizeCachedLorebookScan(raw: unknown): CachedLorebookScan | null {
           provider.id === candidate.id &&
           typeof provider.lorebookId === "string" &&
           typeof provider.name === "string" &&
-          typeof provider.content === "string" &&
+          (provider.content === undefined || typeof provider.content === "string") &&
           typeof provider.order === "number" &&
           Number.isFinite(provider.order) &&
           Array.isArray(provider.keys) &&
@@ -236,7 +236,7 @@ function normalizeCachedLorebookScan(raw: unknown): CachedLorebookScan | null {
                 id: candidate.id,
                 lorebookId: provider.lorebookId,
                 name: provider.name,
-                content: provider.content,
+                ...(typeof provider.content === "string" ? { content: provider.content } : {}),
                 order: provider.order,
                 keys: provider.keys,
                 constant: provider.constant,
@@ -1219,9 +1219,14 @@ export async function lorebooksRoutes(app: FastifyInstance) {
         const activeEntries =
           cachedScan.activatedEntries.length > 0
             ? await Promise.all(
-                cachedScan.activatedEntries.map(
-                  async (entry) => providerEntryById.get(entry.id) ?? (await storage.getEntry(entry.id)),
-                ),
+                cachedScan.activatedEntries.map(async (entry) => {
+                  const provider = providerEntryById.get(entry.id);
+                  if (provider?.content !== undefined) return provider;
+                  // A compacted provider entry keeps the provider's name and order; the stored row has its text.
+                  // With no stored row there is no text left, so the entry stays out.
+                  const stored = await storage.getEntry(entry.id);
+                  return stored && provider ? { ...stored, name: provider.name, order: provider.order } : stored;
+                }),
               ).then((entries) => entries.filter(Boolean))
             : [];
 
