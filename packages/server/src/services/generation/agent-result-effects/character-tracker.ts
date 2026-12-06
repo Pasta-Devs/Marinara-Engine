@@ -223,6 +223,13 @@ async function applyPresentCharacters(
     const fieldSettings = resolveCharacterTrackerFieldSettings(
       storedTracker ? storedTracker.settings : target.settings,
     );
+    // Keep stored values when a field was off in the run's schema and turned back on before the reply arrived,
+    // while still using live settings to block writes to fields that are currently off.
+    const schemaFieldsOff = resolveCharacterTrackerFieldSettings(target.settings).fieldsOff;
+    const preserveOmittedFields =
+      schemaFieldsOff.length === 0
+        ? fieldSettings.fieldsOff
+        : [...new Set([...fieldSettings.fieldsOff, ...schemaFieldsOff])];
     let characters =
       resolveTrackerGroupUpdate(
         omitCharacterTrackerFields(stripServerOwnedCharacterFields(data.presentCharacters), fieldSettings.fieldsOff),
@@ -242,11 +249,11 @@ async function applyPresentCharacters(
     // Only carry scenePortraitPath from the immediate baseline so reverting on turn N stays cleared across turns.
     const preservedFromPrevious = preserveTrackerCharacterUiFields(characters, previousCharacters, {
       preserveScenePortrait: true,
-      keepFields: fieldSettings.fieldsOff,
+      keepFields: preserveOmittedFields,
     });
     const seenBefore = preserveTrackerCharacterUiFields(characters, history, {
       skipFramingFor: preservedFromPrevious,
-      keepFields: fieldSettings.fieldsOff,
+      keepFields: preserveOmittedFields,
     });
     // A character tracked for the first time starts with the default custom fields, for the tracker to fill (#10266).
     if (fieldSettings.defaultCustomFields.length > 0) {

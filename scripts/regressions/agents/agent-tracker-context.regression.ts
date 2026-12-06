@@ -15,7 +15,10 @@ import {
   executeAgent,
   executeAgentBatch,
 } from "../../../packages/server/src/services/agents/agent-executor.js";
-import { omitCharacterTrackerFieldsFromAgentContext } from "../../../packages/server/src/services/agents/agent-tracker-context.js";
+import {
+  omitCharacterTrackerFieldsFromAgentContext,
+  omitCharacterTrackerFieldsFromPreviousOutput,
+} from "../../../packages/server/src/services/agents/agent-tracker-context.js";
 import { resolveAgentGenerationTools } from "../../../packages/server/src/services/generation/tool-resolution-runtime.js";
 import { trackerRankingHint } from "../../../packages/server/src/services/advanced-memory.js";
 import { buildGameStateContext } from "../../../packages/server/src/routes/encounter.routes.js";
@@ -554,6 +557,46 @@ const cases: RegressionCase[] = [
       const directText = requestText(directCapture.calls);
       assert.match(directText, /Previous Agent Output[\s\S]*Mira/u);
       assert.doesNotMatch(directText, /DIRECT_PREV_THOUGHT/u);
+
+      // Root incremental updates and structured `agent-context` / `agentContext` also drop disabled fields without mutating originals.
+      const rootIncremental = {
+        updates: [{ name: "Mira", mood: "calm", thoughts: "ROOT_UPDATE_THOUGHT" }],
+        removed: ["Old Tobin"],
+      };
+      const filteredRoot = omitCharacterTrackerFieldsFromPreviousOutput(rootIncremental, ["thoughts"]) as Record<
+        string,
+        unknown
+      >;
+      assert.deepEqual(filteredRoot, { updates: [{ name: "Mira", mood: "calm" }], removed: ["Old Tobin"] });
+      assert.equal(rootIncremental.updates[0]!.thoughts, "ROOT_UPDATE_THOUGHT", "original root update stays untouched");
+
+      const withContinuation = {
+        "agent-context": {
+          presentCharacters: [{ name: "Mira", mood: "wary", thoughts: "CONT_THOUGHT" }],
+          note: "keep unrelated continuation",
+        },
+      };
+      const filteredContinuation = omitCharacterTrackerFieldsFromPreviousOutput(withContinuation, ["thoughts"]);
+      assert.deepEqual(filteredContinuation, {
+        "agent-context": {
+          presentCharacters: [{ name: "Mira", mood: "wary" }],
+          note: "keep unrelated continuation",
+        },
+      });
+      assert.equal(
+        withContinuation["agent-context"].presentCharacters[0]!.thoughts,
+        "CONT_THOUGHT",
+        "original continuation stays untouched",
+      );
+
+      const continuationCapture = makeCapturingProvider(`{}`);
+      const continuationContext = canaryContext();
+      continuationContext.loadPreviousOutput = async () => withContinuation;
+      omitCharacterTrackerFieldsFromAgentContext(continuationContext, ["thoughts"]);
+      await executeAgent(trackerWithPrevious as any, continuationContext, continuationCapture.provider as any, "m");
+      const continuationText = requestText(continuationCapture.calls);
+      assert.match(continuationText, /keep unrelated continuation/u);
+      assert.doesNotMatch(continuationText, /CONT_THOUGHT/u);
 
       const untouched = canaryContext();
       const { gameState, recentMessages, characterTrackerHistory } = untouched;

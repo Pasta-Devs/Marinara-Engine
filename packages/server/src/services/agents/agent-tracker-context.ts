@@ -14,6 +14,7 @@ import {
   getAgentContextSources,
   getAgentTrackerDataSections,
   isTrackerFieldHidden,
+  isTrackerRowsUpdate,
   normalizeTrackerHiddenFields,
   omitCharacterTrackerFields,
   resolveCharacterTrackerFieldSettings,
@@ -343,14 +344,36 @@ export async function loadCharacterTrackerFieldsOff(agentsStore: {
   return resolveCharacterTrackerFieldSettings((await agentsStore.getByType("character-tracker"))?.settings).fieldsOff;
 }
 
-/** Leaves switched-off Character Tracker fields out of a previous tracker output before it reaches a prompt (#10266). */
+/**
+ * Leaves switched-off Character Tracker fields out of a previous tracker output before it reaches a prompt (#10266).
+ * Handles `presentCharacters`, root incremental `{ updates, removed }`, and structured `agent-context`/`agentContext`
+ * continuation values without mutating the stored original.
+ */
 export function omitCharacterTrackerFieldsFromPreviousOutput(
   data: unknown,
   fieldsOff: readonly CharacterTrackerField[],
 ): unknown {
-  if (!isRecord(data) || fieldsOff.length === 0 || data.presentCharacters === undefined) return data;
-  const filtered = omitCharacterTrackerFields(data.presentCharacters, fieldsOff);
-  return filtered === data.presentCharacters ? data : { ...data, presentCharacters: filtered };
+  if (!isRecord(data) || fieldsOff.length === 0) return data;
+  const record: Record<string, unknown> = data;
+  let next: Record<string, unknown> | null = null;
+  if (record.presentCharacters !== undefined) {
+    const filtered = omitCharacterTrackerFields(record.presentCharacters, fieldsOff);
+    if (filtered !== record.presentCharacters) next = { ...record, presentCharacters: filtered };
+  }
+  if (isTrackerRowsUpdate(data) && Array.isArray(data.updates)) {
+    const filtered = omitCharacterTrackerFields(data, fieldsOff) as Record<string, unknown>;
+    if (filtered !== data) next = { ...(next ?? record), updates: filtered.updates };
+  }
+  for (const key of ["agent-context", "agentContext"] as const) {
+    if (!Object.hasOwn(record, key)) continue;
+    const continuation = record[key];
+    const filtered = omitCharacterTrackerFieldsFromPreviousOutput(continuation, fieldsOff);
+    if (filtered !== continuation) {
+      next ??= { ...record };
+      next[key] = filtered;
+    }
+  }
+  return next ?? record;
 }
 
 /**

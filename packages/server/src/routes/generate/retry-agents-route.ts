@@ -1341,6 +1341,8 @@ async function buildRetryAgentContext(args: {
   const retryVisibleHistorySnapshot = retryVisibleAnchor
     ? await gameStateStore.getByChatAndMessage(chatId, retryVisibleAnchor.messageId, retryVisibleAnchor.swipeIndex)
     : null;
+  // ponytail: bounded to 100 committed snapshots per retry to avoid full-chat scans; add a per-chat character
+  // history index if returning characters absent >100 turns need older saved fields restored.
   const characterTrackerHistory =
     resolvedAgentTypes.has("character-tracker") ||
     resolvedAgents.some((agent) => resolveAgentResultType(agent) === "character_tracker_update")

@@ -6672,6 +6672,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           input.chatId,
           agentSlice.filter((m: any) => m.role === "assistant"),
         );
+        // ponytail: bounded to 100 committed snapshots per turn to avoid full-chat scans; add a per-chat character
+        // history index if returning characters absent >100 turns need older saved fields restored.
         const characterTrackerHistory = resolvedAgents.some(
           (agent) => agent.type === "character-tracker" || resolveAgentResultType(agent) === "character_tracker_update",
         )

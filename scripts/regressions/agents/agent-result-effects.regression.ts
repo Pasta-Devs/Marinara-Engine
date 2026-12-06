@@ -982,6 +982,25 @@ try {
           const [mira] = await presentCharactersOf(tracker);
           assert.equal(mira!.mood, "calm");
           assert.equal(mira!.thoughts, "Kept thought");
+
+          // Re-enable Thoughts in DB mid-run while the in-flight run started with Thoughts off in its schema:
+          // a full-array reply that omits `thoughts` must still preserve the stored thought.
+          await agentsStore.update(trackerAgent.id, { settings: { characterFieldsOff: [] } });
+          await applyAgentResultEffect(
+            result({
+              ...characterResult,
+              data: { presentCharacters: [{ name: "Mira", mood: "relieved" }] },
+            }),
+            fakeDeps({ origin: "generate" }, { chatId: tracker.chatId, portraitSettings: { characterFieldsOff: ["thoughts"] } })
+              .deps,
+          );
+          const [afterReenable] = await presentCharactersOf(tracker);
+          assert.equal(afterReenable!.mood, "relieved");
+          assert.equal(
+            afterReenable!.thoughts,
+            "Kept thought",
+            "enabling a field mid-run must still preserve stored values when the reply omits it",
+          );
         } finally {
           await agentsStore.remove(trackerAgent.id);
         }
