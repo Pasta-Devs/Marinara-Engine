@@ -311,6 +311,20 @@ function applyAgentBackgroundChoice(chosen: string | null | undefined) {
     .catch(() => {});
 }
 
+/** "Background generated." once the new picture has loaded, so the notice doesn't come before the picture shows. */
+function notifyGeneratedBackground(chosen: string) {
+  const url = chatBackgroundMetadataToUrl(chosen);
+  const done = () => toast.success(translate("ui.game.gamesurfacecomponent.backgroundGenerated"));
+  if (!url || typeof Image === "undefined") {
+    done();
+    return;
+  }
+  const picture = new Image();
+  picture.src = url;
+  // Some browsers can't decode the format; the picture is saved either way, so the notice still comes.
+  void picture.decode().then(done, done);
+}
+
 function applyAgentFrontendStyle(chatId: string, raw: unknown) {
   if (typeof document === "undefined") return;
   if (!raw || typeof raw !== "object") return;
@@ -4205,6 +4219,8 @@ export function useGenerate() {
         let trackerPatchCount = 0;
         let wardrobeChangeReceived = false;
         let spriteChangeReceived = false;
+        // A painted background (Gallery → Background) ends with "Background generated.", not the agent retry notice.
+        let generatedBackground: string | null = null;
         let retryAgentEventGenerationId: string | null = null;
         const failedRetryFailures: Array<ReturnType<typeof toAgentFailure>> = [];
         const retryDebugMode = useUIStore.getState().debugMode;
@@ -4400,6 +4416,7 @@ export function useGenerate() {
                   }
                   if (bg.generated) {
                     qc.invalidateQueries({ queryKey: ["backgrounds"] });
+                    if (bg.chosen) generatedBackground = bg.chosen;
                   }
                 }
                 // Apply quest updates directly so the widget updates immediately
@@ -4644,6 +4661,8 @@ export function useGenerate() {
             toast.warning("No agents ran. Add tracker agents to this chat or check their connection settings.");
           } else if (isTrackerRetry && trackerPatchCount === 0 && !wardrobeChangeReceived) {
             toast.warning("Agent run finished, but no tracker changes were returned.");
+          } else if (generatedBackground) {
+            notifyGeneratedBackground(generatedBackground);
           } else {
             toast.success("Agent retry completed");
           }
