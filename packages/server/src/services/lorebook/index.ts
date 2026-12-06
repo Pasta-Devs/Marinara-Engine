@@ -222,6 +222,8 @@ export interface LorebookBudgetSkippedEntry {
 }
 
 type LorebookFilters = {
+  /** When set, only these lorebooks may take part (still subject to every other gate). */
+  onlyLorebookIds?: string[];
   chatId?: string;
   characterIds?: string[];
   personaId?: string | null;
@@ -378,10 +380,12 @@ export function filterRelevantLorebooks(lorebooks: RelevantLorebook[], filters?:
   if (!filters) return enabledBooks;
 
   const excludedLorebookIds = new Set(filters.excludedLorebookIds ?? []);
+  const onlyLorebookIds = filters.onlyLorebookIds ? new Set(filters.onlyLorebookIds) : null;
   const excludedSourceAgentIds = new Set(filters.excludedSourceAgentIds ?? []);
 
   return enabledBooks.filter((book) => {
     if (excludedLorebookIds.has(book.id)) return false;
+    if (onlyLorebookIds && !onlyLorebookIds.has(book.id)) return false;
     if (book.sourceAgentId && excludedSourceAgentIds.has(book.sourceAgentId)) return false;
     if (book.isGlobal) return true;
     if (activeLorebookMatchesFilters(book, filters)) return true;
@@ -1250,13 +1254,79 @@ export function resolveBudgetAndRecursivelyActivateLorebookEntries(
   ).selected;
 }
 
+type LorebookScanArgs = Parameters<typeof scanLorebooks>;
+/** Each scan's own arguments, so a fallback can re-run exactly that scan (`rescanLorebooks`). */
+const lorebookScanArgs = new WeakMap<LorebookScanResult, LorebookScanArgs>();
+
 /**
  * Main lorebook processing for a generation request.
  * 1. Fetch all active entries from enabled lorebooks
  * 2. Scan chat messages for keyword matches
  * 3. Process into injectable blocks
  */
-export async function processLorebooks(
+export async function processLorebooks(...args: LorebookScanArgs): Promise<LorebookScanResult> {
+  const result = await scanLorebooks(...args);
+  const [db, messages, gameState, options] = args;
+  lorebookScanArgs.set(result, [db, [...messages], gameState, options && { ...options }]);
+  return result;
+}
+
+/**
+ * Re-runs the scan that produced `scan`, on `onlyLorebookIds` alone and with `excludedLorebookIds` in place of its
+ * exclusions: the same messages, game state, characters, swipe, triggers and entry state, without the caller copying
+ * any of them. Read-only (`previewOnly`), and decision statements read as no. It gets what `usedTokens` leaves of
+ * the scan's token budget, so the turn's lore never passes the chat's ceiling. Null for a result no scan produced here
+ * (a cached one), or when the budget is spent.
+ */
+export async function rescanLorebooks(
+  scan: LorebookScanResult,
+  restrict: { onlyLorebookIds: string[]; excludedLorebookIds: string[]; usedTokens: number },
+): Promise<LorebookScanResult | null> {
+  const args = lorebookScanArgs.get(scan);
+  if (!args) return null;
+  const [db, messages, gameState, options] = args;
+  const { usedTokens, ...only } = restrict;
+  const budget = options?.tokenBudget ?? LIMITS.DEFAULT_LOREBOOK_TOKEN_BUDGET;
+  // A budget of 0 means no ceiling, so a spent one must stop here rather than be passed on as 0.
+  if (budget > 0 && budget - usedTokens <= 0) return null;
+  return scanLorebooks(db, messages, gameState, {
+    ...options,
+    ...only,
+    ...(budget > 0 ? { tokenBudget: budget - usedTokens } : {}),
+    previewOnly: true,
+    resolveDecisions: undefined,
+  });
+}
+
+/**
+ * The turn's scan with the entries a claimed-lorebook fallback put back, so what reads its activated entries later
+ * (an Individual turn's per-responder scoping, lorebook images) treats them like the scan's own. Still re-runnable.
+ */
+export function withRestoredLorebookEntries(
+  scan: LorebookScanResult | null,
+  restored: readonly LorebookScanResult[],
+): LorebookScanResult | null {
+  if (!scan || restored.length === 0) return scan;
+  const imageEntries = [...(scan.imageEntries ?? []), ...restored.flatMap((result) => result.imageEntries ?? [])];
+  return keepLorebookRescan(scan, {
+    ...scan,
+    ...(imageEntries.length > 0 ? { imageEntries } : {}),
+    totalEntries: scan.totalEntries + restored.reduce((sum, result) => sum + result.totalEntries, 0),
+    totalTokensEstimate:
+      scan.totalTokensEstimate + restored.reduce((sum, result) => sum + result.totalTokensEstimate, 0),
+    activatedEntryIds: [...scan.activatedEntryIds, ...restored.flatMap((result) => result.activatedEntryIds)],
+    activatedEntries: [...scan.activatedEntries, ...restored.flatMap((result) => result.activatedEntries)],
+  });
+}
+
+/** A copy of a scan result (`{ ...scan, imageEntries }`) that `rescanLorebooks` can still re-run. */
+export function keepLorebookRescan(scan: LorebookScanResult, copy: LorebookScanResult): LorebookScanResult {
+  const args = lorebookScanArgs.get(scan);
+  if (args) lorebookScanArgs.set(copy, args);
+  return copy;
+}
+
+async function scanLorebooks(
   db: DB,
   messages: ScanMessage[],
   gameState?: GameStateForScanning | null,
@@ -1267,6 +1337,9 @@ export async function processLorebooks(
     activeLorebookIds?: string[];
     excludedLorebookIds?: string[];
     excludedSourceAgentIds?: string[];
+    /** Restrict the scan, forced entries included, to these lorebooks. Used to re-scan the books a capability
+     *  package claimed when that package failed to deliver its own context this turn. */
+    onlyLorebookIds?: string[];
     /** Entries explicitly attached to the exact current hierarchical location. */
     forcedEntryIds?: string[];
     /** Assemble `forcedEntryIds` and NOTHING else: the ordinary scope-based scan is
@@ -1335,6 +1408,7 @@ export async function processLorebooks(
         activeLorebookIds: options.activeLorebookIds,
         excludedLorebookIds: options.excludedLorebookIds,
         excludedSourceAgentIds: options.excludedSourceAgentIds,
+        onlyLorebookIds: options.onlyLorebookIds,
       }
     : undefined;
 
@@ -1351,6 +1425,10 @@ export async function processLorebooks(
     excludedLorebookIds: options?.excludedLorebookIds,
     excludedSourceAgentIds: options?.excludedSourceAgentIds,
   })) as unknown as LorebookEntry[];
+  if (options?.onlyLorebookIds) {
+    const onlyIds = new Set(options.onlyLorebookIds);
+    forcedEntries = forcedEntries.filter((entry) => onlyIds.has(entry.lorebookId));
+  }
   const relevantLorebooks = forcedEntriesOnly ? [] : filterRelevantLorebooks(allLorebooks, filters);
   const forcedLorebookIds = new Set(forcedEntries.map((entry) => entry.lorebookId));
   const effectiveLorebooks = Array.from(
@@ -1372,9 +1450,10 @@ export async function processLorebooks(
   // Under an exact selection there is no ordinary set to merge with: allEntries is
   // the forced entries alone, which is what keeps unpicked content out of the
   // keyword scan, out of the recursion pool and out of the budgets below.
-  const normallyActiveEntries = forcedEntriesOnly
-    ? []
-    : ((await storage.listActiveEntries(filters)) as unknown as LorebookEntry[]);
+  const onlyLorebookIdSet = options?.onlyLorebookIds ? new Set(options.onlyLorebookIds) : null;
+  const normallyActiveEntries = (
+    forcedEntriesOnly ? [] : ((await storage.listActiveEntries(filters)) as unknown as LorebookEntry[])
+  ).filter((entry) => !onlyLorebookIdSet || onlyLorebookIdSet.has(entry.lorebookId));
   let allEntries = applyLorebookDefaults(
     Array.from(new Map([...normallyActiveEntries, ...forcedEntries].map((entry) => [entry.id, entry])).values()),
     relevantLorebooksById,

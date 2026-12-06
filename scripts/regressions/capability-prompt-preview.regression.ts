@@ -178,9 +178,12 @@ try {
           "Preview and generation honor chat and audience boundaries",
         );
       }
+      // 1.849: only the preview says `preview`, so packages record nothing for it; everything else matches.
+      assert.equal(calls[0]?.preview, true, "The preview tells contributors it is a preview");
+      assert.equal(calls[1]?.preview, undefined, "A real turn is not a preview");
       assert.deepEqual(
         calls[0],
-        calls[1],
+        { ...calls[1], preview: true },
         "Preview and generation supply the same chat, mode, character, persona and placement context",
       );
       if (positioned)

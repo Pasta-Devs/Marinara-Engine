@@ -242,7 +242,11 @@ import {
 import { createReplyFallbackNotifier } from "./fallback-notification.js";
 import { resolveGameGmPromptTemplate } from "../../services/generation/game-gm-prompt-runtime.js";
 
-import { injectCapabilityContexts } from "../../services/generation/capability-prompt-runtime.js";
+import {
+  capabilityPromptLocation,
+  claimedLorebookFallback,
+  injectCapabilityContexts,
+} from "../../services/generation/capability-prompt-runtime.js";
 import { getCapabilityPromptContextPackageIds } from "../../services/capability-packages/capability-prompt-context.service.js";
 import { notFound } from "../../utils/not-found.js";
 import { isRecord } from "../../utils/large-json.js";
@@ -878,7 +882,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       userMessage,
       attachments: body.attachments,
     });
-    const lorebookScopeExclusions = resolveLorebookScopeExclusions(chatMode, chatMeta);
+    const lorebookScopeExclusions = resolveLorebookScopeExclusions(chatMode, chatMeta, { chatId });
     const lorebookTokenBudget = resolveDryRunLorebookTokenBudget(chatMeta);
     if (!impersonate && rawUserMessage.trim()) {
       chatMessages = [
@@ -1514,6 +1518,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     if (!usePromptParts && chatMode === "conversation" && effectivePreset) {
       wrapFormat = normalizePromptWrapFormat(effectivePreset.wrapFormat);
     }
+    // The lorebook scan this preview ran, if any: a failed package's fallback re-runs it (claimedLorebookFallback).
+    let previewLorebookScan = null as Parameters<typeof claimedLorebookFallback>[0];
     if (usePromptParts) {
       // Pick wrap format (default xml). If not specified, fall back to the selected preset's wrapFormat (if any).
       if (
@@ -1759,6 +1765,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
               .filter((content): content is string => typeof content === "string" && content.length > 0)
               .join("\n");
             const loreBlock = wrapContent(loreContent, "Lore", wrapFormat);
+            previewLorebookScan = lorebookResult;
             return { loreBlock, depthEntries: lorebookResult.depthEntries };
           })()
         : { loreBlock: "", depthEntries: [] as any[] };
@@ -2035,6 +2042,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       };
 
       const assembled = await assemblePrompt(assemblerInput);
+      previewLorebookScan = assembled.lorebookScanResult ?? null;
       Object.assign(promptMacroContext.variables, assembled.macroVariables);
       // The Author's Note is resolved after assembly, so its `{{<ID>}}` macros need the preset's references.
       Object.assign(promptMacroContext, assembled.referenceMacros);
@@ -2217,6 +2225,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         resolveDecisions: lorebookDecisions,
       });
       lorebookImageEntries = lorebookResult.imageEntries ?? [];
+      previewLorebookScan = lorebookResult;
       const loreContent = [lorebookResult.worldInfoBefore, lorebookResult.worldInfoAfter]
         .filter((content): content is string => typeof content === "string" && content.length > 0)
         .join("\n");
@@ -2297,7 +2306,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       });
     }
 
-    await injectCapabilityContexts(
+    const capabilityPromptContext = await injectCapabilityContexts(
       finalMessages,
       {
         chatId,
@@ -2307,10 +2316,18 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         personaId,
         placedAgentTypes: [...runtimeAgentSectionTypes],
         wrapFormat,
+        regenerateMessageId: regenerateMessageId ?? null,
+        currentLocation: capabilityPromptLocation(ownerSpatialProjection, chatMode),
+        preview: true,
       },
       app.db,
       trackerSectionTokens,
+      { claimedLorebooks: claimedLorebookFallback(previewLorebookScan, lorebookScopeExclusions) },
     );
+    lorebookImageEntries = [
+      ...lorebookImageEntries,
+      ...capabilityPromptContext.restoredLorebookScans.flatMap((scan) => scan.imageEntries ?? []),
+    ];
     clearUnusedRuntimeAgentSections(finalMessages, trackerSectionTokens);
 
     if (deferGroupPromptRegex) {

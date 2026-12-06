@@ -5574,7 +5574,7 @@ export async function registerRetryAgentsRoute(
             (value): value is string => typeof value === "string" && value.trim().length > 0,
           )
         : [];
-      const lorebookScopeExclusions = resolveLorebookScopeExclusions(chatMode, chatMeta);
+      const lorebookScopeExclusions = resolveLorebookScopeExclusions(chatMode, chatMeta, { chatId });
       const phaseToolInputs = resolveRetryAgentPhaseToolInputs({
         requestBody: request.body as unknown as Record<string, unknown>,
         agentContext,

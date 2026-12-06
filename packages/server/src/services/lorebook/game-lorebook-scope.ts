@@ -1,8 +1,14 @@
+import { collectCapabilityLorebookClaims } from "../capability-packages/capability-lorebook-claims.service.js";
+
 export const GAME_LOREBOOK_KEEPER_SOURCE_ID = "game-lorebook-keeper";
 
 export type LorebookScopeExclusions = {
   excludedLorebookIds: string[];
   excludedSourceAgentIds: string[];
+  /** The package claims among `excludedLorebookIds`, by package (none without a chat id). */
+  claims: Array<{ packageId: string; lorebookIds: string[] }>;
+  /** `excludedLorebookIds` without the claims: the user's own exclusions and Game's hidden keeper book. */
+  unclaimedExcludedLorebookIds: string[];
 };
 
 function readTrimmedString(value: unknown): string | null {
@@ -20,10 +26,14 @@ function readTrimmedString(value: unknown): string | null {
  *  - Game Lorebook Keeper hiding: during normal game play (keeper disabled) the
  *    keeper's managed book and source-agent are hidden so its bookkeeping does
  *    not leak into the prompt.
+ *  - Package claims (only when `options.chatId` is given): books an active capability package injects itself in
+ *    this chat (`registerLorebookClaims`), so the scanner doesn't inject them a second time. Callers that scan
+ *    for the prompt pass the chat id; callers that only ask whether a book belongs to the chat don't.
  */
 export function resolveLorebookScopeExclusions(
   chatMode: unknown,
   metadata: Record<string, unknown> | null | undefined,
+  options?: { chatId?: string | null },
 ): LorebookScopeExclusions {
   const userExcludedLorebookIds = Array.isArray(metadata?.excludedLorebookIds)
     ? (metadata.excludedLorebookIds as unknown[]).filter(
@@ -34,9 +44,22 @@ export function resolveLorebookScopeExclusions(
   const hideGameKeeper = chatMode === "game" && metadata?.gameLorebookKeeperEnabled !== true;
   const gameLorebookId = hideGameKeeper ? readTrimmedString(metadata?.gameLorebookKeeperLorebookId) : null;
 
+  const claims = options?.chatId
+    ? collectCapabilityLorebookClaims({
+        chatId: options.chatId,
+        chatMode: typeof chatMode === "string" ? chatMode : "",
+        chatMeta: metadata ?? {},
+      })
+    : { lorebookIds: [], byPackage: [] };
+  const unclaimedExcludedLorebookIds = [
+    ...new Set([...userExcludedLorebookIds, ...(gameLorebookId ? [gameLorebookId] : [])]),
+  ];
+
   return {
-    excludedLorebookIds: [...new Set([...userExcludedLorebookIds, ...(gameLorebookId ? [gameLorebookId] : [])])],
+    excludedLorebookIds: [...new Set([...unclaimedExcludedLorebookIds, ...claims.lorebookIds])],
     excludedSourceAgentIds: hideGameKeeper ? [GAME_LOREBOOK_KEEPER_SOURCE_ID] : [],
+    claims: claims.byPackage.map(({ packageId, lorebookIds }) => ({ packageId, lorebookIds })),
+    unclaimedExcludedLorebookIds,
   };
 }
 
