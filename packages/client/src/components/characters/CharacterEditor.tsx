@@ -329,7 +329,7 @@ const OVERHAUL_SECTION_LABELS: Record<TabId, string> = {
   card: "Card",
   onboarding: "Player Setup",
   convo: "Conversation profile",
-  lorebook: "Lorebook",
+  lorebook: "Character lorebook",
   images: "Images",
   colors: "Colors",
   voice: "Voice",
@@ -3329,7 +3329,8 @@ function MetadataTab({
   return (
     <div className="space-y-5">
       <SectionHeader
-        title={localizeUi("editor.tabs.metadata")}
+        // The new layout's rail calls this section Details; its title says the same (QC panel 5, p3-09).
+        title={localizeUi(overhaulMeta ? "editor.tabs.details" : "editor.tabs.metadata")}
         subtitle={localizeUi("ui.characters.metadatatab.basicCharacterInfoAvatarNameTitleCreatorVersionTags")}
         helpText={CHARACTER_METADATA_HELP}
       />
@@ -3908,7 +3909,9 @@ function CharacterVersionHistoryPanel({
                 </span>
                 <span className="block break-words text-[0.625rem] text-[var(--muted-foreground)] [overflow-wrap:anywhere]">
                   {cardVersionRowLines(version, localizeUi).detail}
-                  {!version.isCurrent && version.source
+                  {/* "manual" is every saved edit, automatic versioning or not: it says nothing, so only a restore
+                      is named (QC panel 5, p3-15). */}
+                  {!version.isCurrent && version.source && version.source !== "manual"
                     ? localizeUi("ui.characters.characterversionhistorypanel.value1", { value1: version.source })
                     : ""}
                   {!version.isCurrent && version.reason

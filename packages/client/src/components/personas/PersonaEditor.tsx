@@ -294,7 +294,7 @@ const OVERHAUL_SECTION_LABELS: Record<TabId, string> = {
   metadata: "Details",
   card: "Card",
   convo: "Conversation profile",
-  lorebook: "Lorebook",
+  lorebook: "Persona lorebook",
   images: "Images",
   colors: "Colors",
   rpstats: "Roleplay stats",
@@ -4088,7 +4088,8 @@ function PersonaMetadataTab({
   return (
     <div className="space-y-5">
       <SectionHeader
-        title={localizeUi("editor.tabs.metadata")}
+        // The new layout's rail calls this section Details; its title says the same (QC panel 5, p3-09).
+        title={localizeUi(overhaulMeta ? "editor.tabs.details" : "editor.tabs.metadata")}
         subtitle={localizeUi("ui.personas.personametadatatab.basicPersonaInfoNameTitleCreatorVersionAvatarTags")}
         helpText={PERSONA_METADATA_HELP}
       />
@@ -4730,7 +4731,7 @@ function PersonaVersionHistoryPanel({
                 </span>
                 <span className="block truncate text-[0.625rem] text-[var(--muted-foreground)]">
                   {formatCardVersionTimestamp(version.createdAt)}
-                  {!version.isCurrent && version.source
+                  {!version.isCurrent && version.source && version.source !== "manual"
                     ? localizeUi("ui.personas.personaversionhistorypanel.value1", { value1: version.source })
                     : ""}
                 </span>

@@ -1149,6 +1149,13 @@
 .ov-rail__section.is-on .ov-rail__dot {
   background: var(--ov-accent);
 }
+/* A short window (1440x900 and the like): the rail's field links under Card go, so the last section (Advanced) is not
+   cut off at the rail's bottom edge (QC panel 5, p3-09). The fields are a scroll away under Card's own title. */
+@media (max-height: 62rem) {
+  .ov-rail .ov-rail__children {
+    display: none;
+  }
+}
 .ov-rail__children button {
   display: block;
   width: 100%;

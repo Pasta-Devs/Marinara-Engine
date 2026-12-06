@@ -407,18 +407,27 @@ export function EditorRail({
               }
               onChange={(event) => {
                 setTagDraft(event.target.value);
-                setActiveSuggestion(-1);
+                // The first matching tag is picked, so Enter takes "harbor" for "har" (QC panel 5, p3-10); ↑ off the
+                // list (or a comma) adds exactly what was typed.
+                setActiveSuggestion(0);
               }}
               onBlur={() => commitTag()}
               onKeyDown={(event) => {
                 if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                   if (matchingTags.length === 0) return;
                   event.preventDefault();
-                  const step = event.key === "ArrowDown" ? 1 : -1;
-                  setActiveSuggestion((current) => (current + step + matchingTags.length) % matchingTags.length);
+                  setActiveSuggestion((current) =>
+                    event.key === "ArrowDown"
+                      ? Math.min(current + 1, matchingTags.length - 1)
+                      : Math.max(Math.min(current, matchingTags.length) - 1, -1),
+                  );
                 } else if (event.key === "Enter" || event.key === ",") {
                   event.preventDefault();
-                  commitTag(true, activeSuggestion >= 0 ? matchingTags[activeSuggestion] : undefined);
+                  const picked =
+                    event.key === "Enter" && activeSuggestion >= 0 && activeSuggestion < matchingTags.length
+                      ? matchingTags[activeSuggestion]
+                      : undefined;
+                  commitTag(true, picked);
                 } else if (event.key === "Escape") {
                   setTagDraft("");
                   setTagOpen(false);
