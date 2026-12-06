@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { TTSRoleplaySpeakerSegment } from "@marinara-engine/shared";
 import {
   ChevronLeft,
@@ -22,12 +22,14 @@ import type { CachedTTSVoiceRequest } from "../../lib/tts-dialogue";
 import { ttsService } from "../../lib/tts-service";
 import {
   allocateNextLineTake,
+  allocateNextLineTakes,
   applyActiveTTSTakes,
   applyTakeToTTSVoiceRequest,
   clearLineTakes,
   collectAllTakeCacheRequests,
   getLineTakeState,
   getTTSTakesSnapshotVersion,
+  migrateLineTakesForRequests,
   removeLineTake,
   rollbackLineTake,
   selectLineTake,
@@ -143,6 +145,7 @@ export function TTSScriptModal({
   );
 
   const [loadingScript, setLoadingScript] = useState(false);
+  const [scriptResolvedKey, setScriptResolvedKey] = useState<string | null>(null);
   const [extracting, setExtracting] = useState(false);
   const [savingScript, setSavingScript] = useState(false);
   const [clearingTakes, setClearingTakes] = useState(false);
@@ -152,10 +155,20 @@ export function TTSScriptModal({
   const [draftSegments, setDraftSegments] = useState<EditableSegment[]>([]);
 
   const speakersCacheKey = usesSpeakerExtractor ? (extractorInfo?.speakersCacheKey ?? null) : null;
+  const activeSpeakersCacheKeyRef = useRef<string | null>(open ? speakersCacheKey : null);
+  const draftRevisionRef = useRef(0);
+  const saveOpIdRef = useRef(0);
+  const extractOpIdRef = useRef(0);
+
+  useEffect(() => {
+    activeSpeakersCacheKeyRef.current = open ? speakersCacheKey : null;
+  }, [open, speakersCacheKey]);
 
   useEffect(() => {
     if (!open || !speakersCacheKey) {
+      setLoadingScript(false);
       if (!speakersCacheKey) {
+        setScriptResolvedKey(null);
         setSavedSegments(null);
         setDraftSegments([]);
       }
@@ -163,11 +176,14 @@ export function TTSScriptModal({
     }
     let cancelled = false;
     setLoadingScript(true);
+    setScriptResolvedKey(null);
     void readCachedRoleplayTTSSegments(speakersCacheKey)
       .then((segments) => {
-        if (cancelled) return;
+        if (cancelled || activeSpeakersCacheKeyRef.current !== speakersCacheKey) return;
+        draftRevisionRef.current += 1;
         setSavedSegments(segments);
         setDraftSegments(segments ? toEditableSegments(segments) : []);
+        setScriptResolvedKey(speakersCacheKey);
       })
       .finally(() => {
         if (!cancelled) setLoadingScript(false);
@@ -177,14 +193,18 @@ export function TTSScriptModal({
     };
   }, [open, speakersCacheKey]);
 
+  const scriptLoading = Boolean(
+    usesSpeakerExtractor && speakersCacheKey && (loadingScript || scriptResolvedKey !== speakersCacheKey),
+  );
+
   const isDirty = useMemo(
     () => Boolean(usesSpeakerExtractor && savedSegments !== null && !areSegmentsEqual(savedSegments, draftSegments)),
     [draftSegments, savedSegments, usesSpeakerExtractor],
   );
 
   const activeBaseRequests = useMemo(() => {
-    if (usesSpeakerExtractor && savedSegments !== null) {
-      return buildBaseRequestsFromSegments(savedSegments);
+    if (usesSpeakerExtractor) {
+      return savedSegments !== null ? buildBaseRequestsFromSegments(savedSegments) : [];
     }
     return baseVoiceRequests;
   }, [baseVoiceRequests, buildBaseRequestsFromSegments, savedSegments, usesSpeakerExtractor]);
@@ -194,11 +214,15 @@ export function TTSScriptModal({
   const isMessagePlaying = ttsActiveId === messageId && ttsBusy;
   const isAnyMessagePlaybackActive =
     ttsBusy && (ttsActiveId === messageId || Boolean(ttsActiveId?.startsWith(lineActivePrefix)));
-  const globalActionDisabled = extracting || savingScript || clearingTakes || regeneratingAll;
+  const draftLocked = scriptLoading || extracting || savingScript;
+  const globalActionDisabled = scriptLoading || extracting || savingScript || clearingTakes || regeneratingAll;
 
   const validateAndSaveDraft = useCallback(
     async (showSuccessToast: boolean): Promise<TTSRoleplaySpeakerSegment[] | null> => {
-      if (!speakersCacheKey) return null;
+      if (!speakersCacheKey || draftLocked) return null;
+      const targetKey = speakersCacheKey;
+      const submittedRevision = draftRevisionRef.current;
+      const previousBaseRequests = savedSegments ? buildBaseRequestsFromSegments(savedSegments) : [];
       const nextSegments: TTSRoleplaySpeakerSegment[] = [];
       for (let index = 0; index < draftSegments.length; index += 1) {
         const segment = draftSegments[index]!;
@@ -224,53 +248,85 @@ export function TTSScriptModal({
         }
       }
 
+      const opId = (saveOpIdRef.current += 1);
       setSavingScript(true);
       try {
-        const saved = await saveCachedRoleplayTTSSegments(speakersCacheKey, nextSegments);
+        const saved = await saveCachedRoleplayTTSSegments(targetKey, nextSegments, { userEdited: true });
+        if (previousBaseRequests.length > 0) {
+          await migrateLineTakesForRequests(previousBaseRequests, buildBaseRequestsFromSegments(saved));
+        }
+        if (activeSpeakersCacheKeyRef.current !== targetKey) return saved;
         setSavedSegments(saved);
-        setDraftSegments(toEditableSegments(saved));
+        setScriptResolvedKey(targetKey);
+        if (draftRevisionRef.current === submittedRevision) {
+          draftRevisionRef.current += 1;
+          setDraftSegments(toEditableSegments(saved));
+        }
         if (showSuccessToast) {
           toast.success(localizeUi("ui.chat.ttsscriptmodal.saveSuccess"));
         }
         return saved;
       } catch (err) {
         console.warn("[TTS] Saving edited script failed:", err);
-        toast.error(localizeUi("ui.chat.ttsscriptmodal.saveFailed"));
+        if (activeSpeakersCacheKeyRef.current === targetKey) {
+          toast.error(localizeUi("ui.chat.ttsscriptmodal.saveFailed"));
+        }
         return null;
       } finally {
-        setSavingScript(false);
+        if (saveOpIdRef.current === opId) {
+          setSavingScript(false);
+        }
       }
     },
-    [draftSegments, localizeUi, speakersCacheKey],
+    [buildBaseRequestsFromSegments, draftLocked, draftSegments, localizeUi, savedSegments, speakersCacheKey],
   );
 
   const handleExtractScript = useCallback(async (): Promise<TTSRoleplaySpeakerSegment[] | null> => {
-    if (!extractorInfo || extracting) return null;
+    if (!extractorInfo || draftLocked) return null;
+    const targetKey = extractorInfo.speakersCacheKey;
+    const submittedRevision = draftRevisionRef.current;
+    const previousBaseRequests = savedSegments ? buildBaseRequestsFromSegments(savedSegments) : [];
+    const opId = (extractOpIdRef.current += 1);
     setExtracting(true);
     try {
       const response = await extractRoleplayTTSSpeakers(extractorInfo.extractorInput);
-      const saved = await saveCachedRoleplayTTSSegments(extractorInfo.speakersCacheKey, response.segments);
+      // Discard extraction if another save/edit changed the draft while waiting on the LLM.
+      if (draftRevisionRef.current !== submittedRevision) return null;
+      const saved = await saveCachedRoleplayTTSSegments(targetKey, response.segments, { userEdited: false });
+      if (previousBaseRequests.length > 0) {
+        await migrateLineTakesForRequests(previousBaseRequests, buildBaseRequestsFromSegments(saved));
+      }
+      if (activeSpeakersCacheKeyRef.current !== targetKey) return saved;
+      draftRevisionRef.current += 1;
       setSavedSegments(saved);
       setDraftSegments(toEditableSegments(saved));
+      setScriptResolvedKey(targetKey);
       toast.success(localizeUi("ui.chat.ttsscriptmodal.extractSuccess"));
       return saved;
     } catch (err) {
       console.warn("[TTS] Extracting speaker script failed:", err);
-      toast.error(
-        err instanceof Error && err.message ? err.message : localizeUi("ui.chat.ttsscriptmodal.extractFailed"),
-      );
+      if (activeSpeakersCacheKeyRef.current === targetKey) {
+        toast.error(
+          err instanceof Error && err.message ? err.message : localizeUi("ui.chat.ttsscriptmodal.extractFailed"),
+        );
+      }
       return null;
     } finally {
-      setExtracting(false);
+      if (extractOpIdRef.current === opId) {
+        setExtracting(false);
+      }
     }
-  }, [extracting, extractorInfo, localizeUi]);
+  }, [buildBaseRequestsFromSegments, draftLocked, extractorInfo, localizeUi, savedSegments]);
 
   const handleResetEdits = useCallback(() => {
-    if (!savedSegments) return;
+    if (!savedSegments || draftLocked) return;
+    draftRevisionRef.current += 1;
     setDraftSegments(toEditableSegments(savedSegments));
-  }, [savedSegments]);
+  }, [draftLocked, savedSegments]);
 
   const handleAddSegment = useCallback(() => {
+    if (draftLocked) return;
+    draftRevisionRef.current += 1;
     setDraftSegments((prev) => {
       const lastDialogue = [...prev].reverse().find((seg) => seg.kind === "dialogue" && seg.speaker.trim());
       const defaultSpeaker =
@@ -288,15 +344,25 @@ export function TTSScriptModal({
         },
       ];
     });
-  }, [speakerSuggestions]);
+  }, [draftLocked, speakerSuggestions]);
 
-  const handleUpdateSegment = useCallback((id: string, patch: Partial<Omit<EditableSegment, "id">>) => {
-    setDraftSegments((prev) => prev.map((segment) => (segment.id === id ? { ...segment, ...patch } : segment)));
-  }, []);
+  const handleUpdateSegment = useCallback(
+    (id: string, patch: Partial<Omit<EditableSegment, "id">>) => {
+      if (draftLocked) return;
+      draftRevisionRef.current += 1;
+      setDraftSegments((prev) => prev.map((segment) => (segment.id === id ? { ...segment, ...patch } : segment)));
+    },
+    [draftLocked],
+  );
 
-  const handleRemoveSegment = useCallback((id: string) => {
-    setDraftSegments((prev) => prev.filter((segment) => segment.id !== id));
-  }, []);
+  const handleRemoveSegment = useCallback(
+    (id: string) => {
+      if (draftLocked) return;
+      draftRevisionRef.current += 1;
+      setDraftSegments((prev) => prev.filter((segment) => segment.id !== id));
+    },
+    [draftLocked],
+  );
 
   const ensureSavedBaseRequests = useCallback(async (): Promise<readonly CachedTTSVoiceRequest[] | null> => {
     if (isDirty) {
@@ -406,9 +472,11 @@ export function TTSScriptModal({
     }
     if (!baseLines || baseLines.length === 0) return;
 
-    const allocated = baseLines.map((baseReq) => ({
+    const batchAllocations = allocateNextLineTakes(baseLines.map((baseReq) => baseReq.cacheKey));
+    const allocated = baseLines.map((baseReq, index) => ({
       baseReq,
-      ...allocateNextLineTake(baseReq.cacheKey),
+      nextTake: batchAllocations[index]!.nextTake,
+      previousActiveTake: batchAllocations[index]!.previousActiveTake,
     }));
     const nextRequests = allocated.map(({ baseReq, nextTake }) => applyTakeToTTSVoiceRequest(baseReq, nextTake));
 
@@ -547,7 +615,7 @@ export function TTSScriptModal({
                   <button
                     type="button"
                     onClick={() => void handleExtractScript()}
-                    disabled={extracting || savingScript}
+                    disabled={draftLocked}
                     className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[var(--secondary)] px-2.5 py-1 text-[0.75rem] font-medium text-[var(--foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     {extracting ? <Spinner size="sm" /> : <Sparkles size="0.75rem" className="shrink-0" />}
@@ -558,7 +626,7 @@ export function TTSScriptModal({
                   <button
                     type="button"
                     onClick={handleResetEdits}
-                    disabled={!isDirty || savingScript}
+                    disabled={!isDirty || draftLocked}
                     className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[var(--secondary)] px-2.5 py-1 text-[0.75rem] font-medium text-[var(--muted-foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     <RotateCcw size="0.75rem" className="shrink-0" />
@@ -567,7 +635,7 @@ export function TTSScriptModal({
                   <button
                     type="button"
                     onClick={() => void validateAndSaveDraft(true)}
-                    disabled={!isDirty || savingScript}
+                    disabled={!isDirty || draftLocked}
                     className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[var(--primary)] px-2.5 py-1 text-[0.75rem] font-medium text-[var(--primary-foreground)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     {savingScript ? <Spinner size="sm" /> : <Save size="0.75rem" className="shrink-0" />}
@@ -581,7 +649,7 @@ export function TTSScriptModal({
               {localizeUi("ui.chat.ttsscriptmodal.extractedScriptHint")}
             </p>
 
-            {loadingScript ? (
+            {scriptLoading ? (
               <div className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--muted)]/25 px-4 py-4 text-[0.8125rem] text-[var(--muted-foreground)]">
                 <Spinner size="sm" />
                 <span>{localizeUi("ui.chat.ttsscriptmodal.loadingScript")}</span>
@@ -594,7 +662,7 @@ export function TTSScriptModal({
                 <button
                   type="button"
                   onClick={() => void handleExtractScript()}
-                  disabled={extracting}
+                  disabled={draftLocked}
                   className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[var(--primary)] px-3.5 py-2 text-[0.8125rem] font-medium text-[var(--primary-foreground)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   {extracting ? <Spinner size="sm" /> : <Sparkles size="0.8125rem" className="shrink-0" />}
@@ -628,6 +696,7 @@ export function TTSScriptModal({
                         <select
                           aria-label={localizeUi("ui.chat.ttsscriptmodal.lineKindLabel", { number: index + 1 })}
                           value={segment.kind}
+                          disabled={draftLocked}
                           onChange={(event) => {
                             const kind = event.target.value === "narration" ? "narration" : "dialogue";
                             handleUpdateSegment(segment.id, {
@@ -640,7 +709,7 @@ export function TTSScriptModal({
                                   : "",
                             });
                           }}
-                          className="h-8 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 text-[0.8125rem] text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)]"
+                          className="h-8 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 text-[0.8125rem] text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <option value="dialogue">{localizeUi("ui.chat.ttsscriptmodal.dialogueKind")}</option>
                           <option value="narration">{localizeUi("ui.chat.ttsscriptmodal.narrationKind")}</option>
@@ -650,10 +719,11 @@ export function TTSScriptModal({
                             type="text"
                             list={speakerDatalistId}
                             value={segment.speaker}
+                            disabled={draftLocked}
                             onChange={(event) => handleUpdateSegment(segment.id, { speaker: event.target.value })}
                             placeholder={localizeUi("ui.chat.ttsscriptmodal.speakerPlaceholder")}
                             aria-label={localizeUi("ui.chat.ttsscriptmodal.speakerLabel", { number: index + 1 })}
-                            className="h-8 min-w-[9rem] flex-1 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 text-[0.8125rem] text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)]"
+                            className="h-8 min-w-[9rem] flex-1 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 text-[0.8125rem] text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-50"
                           />
                         ) : (
                           <span className="flex-1 text-[0.8125rem] font-medium text-[var(--muted-foreground)]">
@@ -663,9 +733,10 @@ export function TTSScriptModal({
                         <button
                           type="button"
                           onClick={() => handleRemoveSegment(segment.id)}
+                          disabled={draftLocked}
                           title={localizeUi("ui.chat.ttsscriptmodal.removeLine")}
                           aria-label={localizeUi("ui.chat.ttsscriptmodal.removeLine")}
-                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--destructive)] transition-colors hover:bg-[var(--accent)]"
+                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--destructive)] transition-colors hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-45"
                         >
                           <Trash2 size="0.875rem" />
                         </button>
@@ -673,10 +744,11 @@ export function TTSScriptModal({
                       <textarea
                         rows={2}
                         value={segment.text}
+                        disabled={draftLocked}
                         onChange={(event) => handleUpdateSegment(segment.id, { text: event.target.value })}
                         placeholder={localizeUi("ui.chat.ttsscriptmodal.lineTextPlaceholder")}
                         aria-label={localizeUi("ui.chat.ttsscriptmodal.lineTextLabel", { number: index + 1 })}
-                        className="w-full resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-[0.8125rem] leading-relaxed text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)]"
+                        className="w-full resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-[0.8125rem] leading-relaxed text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-50"
                       />
                     </div>
                   ))
@@ -685,7 +757,8 @@ export function TTSScriptModal({
                 <button
                   type="button"
                   onClick={handleAddSegment}
-                  className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[var(--secondary)] px-3 py-1.5 text-[0.75rem] font-medium text-[var(--foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)]"
+                  disabled={draftLocked}
+                  className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[var(--secondary)] px-3 py-1.5 text-[0.75rem] font-medium text-[var(--foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   <Plus size="0.8125rem" className="shrink-0" />
                   {localizeUi("ui.chat.ttsscriptmodal.addLine")}
@@ -713,7 +786,11 @@ export function TTSScriptModal({
 
           {lineRows.length === 0 ? (
             <p className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--muted)]/20 px-4 py-4 text-[0.8125rem] text-[var(--muted-foreground)]">
-              {localizeUi("ui.chat.ttsscriptmodal.noLinesAvailable")}
+              {usesSpeakerExtractor && scriptLoading
+                ? localizeUi("ui.chat.ttsscriptmodal.loadingScript")
+                : usesSpeakerExtractor && savedSegments === null
+                  ? localizeUi("ui.chat.ttsscriptmodal.emptyScriptHint")
+                  : localizeUi("ui.chat.ttsscriptmodal.noLinesAvailable")}
             </p>
           ) : (
             <div className="space-y-2.5">

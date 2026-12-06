@@ -3,7 +3,7 @@
 // Keeps multiple regenerated audio takes cached per voice line without
 // discarding previous attempts, and selects which take Speak plays by default.
 // ──────────────────────────────────────────────
-import { deleteCachedTTSAudioKeys } from "./tts-audio-cache";
+import { deleteCachedTTSAudioKeys, getCachedTTSAudioBlob, setCachedTTSAudioBlob } from "./tts-audio-cache";
 import type { CachedTTSVoiceRequest } from "./tts-dialogue";
 
 const STORAGE_KEY = "marinara:tts-audio-takes-v1";
@@ -58,11 +58,20 @@ function ensureLoaded() {
   }
 }
 
-function persistAndNotify() {
-  while (takeMap.size > MAX_TRACKED_LINES) {
-    const oldest = takeMap.keys().next().value;
-    if (!oldest) break;
-    takeMap.delete(oldest);
+function persistAndNotify(options?: { evict?: boolean; protectedKeys?: ReadonlySet<string> }) {
+  const evictedAudioKeys: string[] = [];
+  if (options?.evict && takeMap.size > MAX_TRACKED_LINES) {
+    for (const [key, state] of takeMap) {
+      if (takeMap.size <= MAX_TRACKED_LINES) break;
+      if (options.protectedKeys?.has(key)) continue;
+      takeMap.delete(key);
+      for (const take of state.takes) {
+        if (take > 0) evictedAudioKeys.push(takeCacheKey(key, take));
+      }
+    }
+  }
+  if (evictedAudioKeys.length > 0) {
+    void deleteCachedTTSAudioKeys(evictedAudioKeys).catch(() => {});
   }
   snapshotVersion += 1;
   if (typeof window !== "undefined") {
@@ -148,8 +157,110 @@ export function allocateNextLineTake(baseKey: string): { nextTake: number; previ
   };
   takeMap.delete(key);
   takeMap.set(key, nextState);
-  persistAndNotify();
+  persistAndNotify({ evict: true, protectedKeys: new Set([key]) });
   return { nextTake, previousActiveTake: current.activeTake };
+}
+
+/**
+ * Allocate brand-new takes for an entire batch of lines at once, protecting every line in the
+ * batch from LRU eviction even on scripts larger than `MAX_TRACKED_LINES`.
+ */
+export function allocateNextLineTakes(
+  baseKeys: readonly string[],
+): Array<{ baseKey: string; nextTake: number; previousActiveTake: number }> {
+  ensureLoaded();
+  const protectedKeys = new Set<string>();
+  const results: Array<{ baseKey: string; nextTake: number; previousActiveTake: number }> = [];
+  for (const rawKey of baseKeys) {
+    const key = stripTakeFromCacheKey(rawKey);
+    protectedKeys.add(key);
+    const current = takeMap.get(key) ?? DEFAULT_TAKE_STATE;
+    const nextTake = Math.max(0, ...current.takes) + 1;
+    takeMap.delete(key);
+    takeMap.set(key, {
+      takes: [...current.takes, nextTake],
+      activeTake: nextTake,
+    });
+    results.push({ baseKey: key, nextTake, previousActiveTake: current.activeTake });
+  }
+  if (results.length > 0) {
+    persistAndNotify({ evict: true, protectedKeys });
+  }
+  return results;
+}
+
+/**
+ * Carry take inventory, active take selection, and Take 1+ cached audio blobs from old
+ * index-keyed requests to new index-keyed requests when unchanged lines shift position
+ * after a script edit (#10313).
+ */
+export async function migrateLineTakesForRequests(
+  previousRequests: readonly CachedTTSVoiceRequest[],
+  nextRequests: readonly CachedTTSVoiceRequest[],
+): Promise<void> {
+  ensureLoaded();
+  if (previousRequests.length === 0 || nextRequests.length === 0) return;
+
+  const exactMatchKeys = new Set<string>();
+  const nextKeySet = new Set(nextRequests.map((req) => stripTakeFromCacheKey(req.cacheKey)));
+  for (const prev of previousRequests) {
+    const prevKey = stripTakeFromCacheKey(prev.cacheKey);
+    if (nextKeySet.has(prevKey)) {
+      exactMatchKeys.add(prevKey);
+    }
+  }
+
+  // Group unmatched previous requests that have tracked takes by their content-hash alias.
+  const unmatchedByAlias = new Map<string, Array<{ baseKey: string; state: TTSLineTakeState }>>();
+  for (const prev of previousRequests) {
+    const prevKey = stripTakeFromCacheKey(prev.cacheKey);
+    if (exactMatchKeys.has(prevKey)) continue;
+    const state = takeMap.get(prevKey);
+    if (!state) continue;
+    const alias = prev.cacheAliases?.[0];
+    if (!alias) continue;
+    const bucket = unmatchedByAlias.get(alias);
+    const entry = { baseKey: prevKey, state: { takes: [...state.takes], activeTake: state.activeTake } };
+    if (bucket) bucket.push(entry);
+    else unmatchedByAlias.set(alias, [entry]);
+  }
+  if (unmatchedByAlias.size === 0) return;
+
+  const protectedKeys = new Set<string>(nextKeySet);
+  const oldKeysToDelete: string[] = [];
+  let changed = false;
+
+  for (const next of nextRequests) {
+    const nextKey = stripTakeFromCacheKey(next.cacheKey);
+    if (exactMatchKeys.has(nextKey)) continue;
+    const alias = next.cacheAliases?.[0];
+    if (!alias) continue;
+    const bucket = unmatchedByAlias.get(alias);
+    const matched = bucket?.shift();
+    if (!matched) continue;
+
+    for (const take of matched.state.takes) {
+      if (take <= 0) continue;
+      const oldTakeKey = takeCacheKey(matched.baseKey, take);
+      const newTakeKey = takeCacheKey(nextKey, take);
+      const blob = await getCachedTTSAudioBlob(oldTakeKey);
+      if (blob) {
+        await setCachedTTSAudioBlob(newTakeKey, blob);
+      }
+      oldKeysToDelete.push(oldTakeKey);
+    }
+
+    takeMap.delete(matched.baseKey);
+    takeMap.set(nextKey, matched.state);
+    changed = true;
+  }
+
+  if (oldKeysToDelete.length > 0) {
+    await deleteCachedTTSAudioKeys(oldKeysToDelete);
+  }
+  if (changed) {
+    persistAndNotify({ evict: false, protectedKeys });
+  }
 }
 
 /** Switch which take is active (played by default by Speak) for a line. */

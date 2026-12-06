@@ -19,7 +19,11 @@ const PERSISTENT_PRUNE_THROTTLE_MS = 30_000;
 /** Keys under this prefix hold the Roleplay speaker extractor's answer for a message, kept beside its clips under
  *  the same limits. They are not clips, so the clip listings leave them out. */
 export const TTS_SPEAKER_SEGMENTS_KEY_PREFIX = "tts-speaker-segments-v1:";
-const isVoiceClip = ({ key }: { key: string }) => !key.startsWith(TTS_SPEAKER_SEGMENTS_KEY_PREFIX);
+/** User-edited speaker scripts live under a dedicated prefix so Clear cached voice drops auto-extractions
+ *  and audio clips without discarding manual script edits (#10313). */
+export const TTS_EDITED_SPEAKER_SEGMENTS_KEY_PREFIX = "tts-edited-speaker-segments-v1:";
+const isVoiceClip = ({ key }: { key: string }) =>
+  !key.startsWith(TTS_SPEAKER_SEGMENTS_KEY_PREFIX) && !key.startsWith(TTS_EDITED_SPEAKER_SEGMENTS_KEY_PREFIX);
 
 type CachedVoiceLine = {
   key: string;
@@ -299,9 +303,11 @@ export async function getCachedTTSAudioBlob(key: string): Promise<Blob | null> {
 /** Write or replace a cached entry in both memory and persistent storage (for edited speaker scripts, #10313). */
 export async function setCachedTTSAudioBlob(key: string, blob: Blob): Promise<void> {
   if (!key) return;
-  const epoch = cachePurgeEpochs.get(key) ?? 0;
+  const nextEpoch = (cachePurgeEpochs.get(key) ?? 0) + 1;
+  cachePurgeEpochs.set(key, nextEpoch);
+  inFlight.delete(key);
   rememberInMemory(key, blob);
-  await putPersistentBlob(key, blob, epoch);
+  await putPersistentBlob(key, blob, nextEpoch);
 }
 
 export async function listCachedTTSAudioMeta(): Promise<CachedTTSAudioMeta[]> {

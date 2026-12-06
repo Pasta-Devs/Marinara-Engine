@@ -6,9 +6,11 @@ import {
 } from "@marinara-engine/shared";
 import { api } from "./api-client";
 import {
+  deleteCachedTTSAudioKeys,
   getCachedTTSAudioBlob,
   getOrCreateCachedTTSAudioBlob,
   setCachedTTSAudioBlob,
+  TTS_EDITED_SPEAKER_SEGMENTS_KEY_PREFIX,
   TTS_SPEAKER_SEGMENTS_KEY_PREFIX,
 } from "./tts-audio-cache";
 import {
@@ -84,11 +86,20 @@ export function computeTTSSpeakerSegmentsCacheKey(
   return { extractorInput, speakersCacheKey };
 }
 
+/** Separate cache key for user-edited speaker scripts so Clear cached voice preserves manual edits. */
+export function editedTTSSpeakerSegmentsCacheKey(speakersCacheKey: string): string {
+  const suffix = speakersCacheKey.startsWith(TTS_SPEAKER_SEGMENTS_KEY_PREFIX)
+    ? speakersCacheKey.slice(TTS_SPEAKER_SEGMENTS_KEY_PREFIX.length)
+    : speakersCacheKey;
+  return `${TTS_EDITED_SPEAKER_SEGMENTS_KEY_PREFIX}${suffix}`;
+}
+
 /** Read previously extracted (or user-edited) speaker segments from cache without calling the extractor LLM. */
 export async function readCachedRoleplayTTSSegments(
   speakersCacheKey: string,
 ): Promise<TTSRoleplaySpeakerSegment[] | null> {
-  const saved = await getCachedTTSAudioBlob(speakersCacheKey);
+  const edited = await getCachedTTSAudioBlob(editedTTSSpeakerSegmentsCacheKey(speakersCacheKey));
+  const saved = edited ?? (await getCachedTTSAudioBlob(speakersCacheKey));
   if (!saved) return null;
   try {
     const { segments } = ttsRoleplaySpeakerExtractorResponseSchema.parse(JSON.parse(await saved.text()));
@@ -98,21 +109,38 @@ export async function readCachedRoleplayTTSSegments(
   }
 }
 
-/** Validate and save user-edited speaker segments back into the cache (#10313). */
+/**
+ * Validate and save speaker segments back into the cache (#10313).
+ *
+ * - `userEdited: true` (default) writes to the dedicated edited-script key so
+ *   Clear cached voice drops audio clips and auto-extractions without losing manual edits.
+ * - `userEdited: false` (used by Extract / Re-extract) replaces the auto-extracted cache
+ *   entry and clears any prior manual edit key.
+ */
 export async function saveCachedRoleplayTTSSegments(
   speakersCacheKey: string,
   segments: readonly TTSRoleplaySpeakerSegment[],
+  options: { userEdited?: boolean } = {},
 ): Promise<TTSRoleplaySpeakerSegment[]> {
   const parsed = ttsRoleplaySpeakerExtractorResponseSchema.parse({ segments });
   const blob = new Blob([JSON.stringify(parsed)], { type: "application/json" });
-  await setCachedTTSAudioBlob(speakersCacheKey, blob);
+  const editedKey = editedTTSSpeakerSegmentsCacheKey(speakersCacheKey);
+  if (options.userEdited === false) {
+    await deleteCachedTTSAudioKeys([editedKey]);
+    await setCachedTTSAudioBlob(speakersCacheKey, blob);
+  } else {
+    // Drop any in-flight or stale auto-extracted copy and store the manual edit under its own key.
+    await deleteCachedTTSAudioKeys([speakersCacheKey]);
+    await setCachedTTSAudioBlob(editedKey, blob);
+  }
   return parsed.segments;
 }
 
 /**
  * The voice requests for one chat message. Auto-play and the Speak button both build them here, so they reach the same
  * cached clips. The speaker extractor's answer is kept beside the clips: reading the reply again asks neither the
- * extractor nor the voice provider. `speakersCacheKey` names that answer, so clearing the message's voice forgets it.
+ * extractor nor the voice provider. `speakersCacheKey` names the auto-extracted answer, so clearing the message's voice
+ * forgets it while preserving any user-edited script stored under its dedicated key.
  */
 export async function buildMessageTTSVoiceRequests(
   input: MessageTTSVoiceRequestsInput,
@@ -130,13 +158,18 @@ export async function buildMessageTTSVoiceRequests(
   if (!computed) return { requests: standardRequests() };
   const { extractorInput, speakersCacheKey } = computed;
   try {
-    const saved = input.cachedOnly
-      ? await getCachedTTSAudioBlob(speakersCacheKey)
-      : await getOrCreateCachedTTSAudioBlob(
-          speakersCacheKey,
-          async () =>
-            new Blob([JSON.stringify(await extractRoleplayTTSSpeakers(extractorInput))], { type: "application/json" }),
-        );
+    const edited = await getCachedTTSAudioBlob(editedTTSSpeakerSegmentsCacheKey(speakersCacheKey));
+    const saved =
+      edited ??
+      (input.cachedOnly
+        ? await getCachedTTSAudioBlob(speakersCacheKey)
+        : await getOrCreateCachedTTSAudioBlob(
+            speakersCacheKey,
+            async () =>
+              new Blob([JSON.stringify(await extractRoleplayTTSSpeakers(extractorInput))], {
+                type: "application/json",
+              }),
+          ));
     if (!saved) return { requests: standardRequests(), speakersCacheKey };
     const { segments } = ttsRoleplaySpeakerExtractorResponseSchema.parse(JSON.parse(await saved.text()));
     return { requests: buildExtractedRoleplayTTSVoiceRequests(segments, config, ...voiceArgs), speakersCacheKey };
