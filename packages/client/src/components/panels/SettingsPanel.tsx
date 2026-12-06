@@ -3713,6 +3713,10 @@ function AppearanceSettings({
   const setReduceAmbientEffects = useUIStore((s) => s.setReduceAmbientEffects);
   // Accessibility › Reduce motion turns ambient effects down too, so this switch shows on and locked meanwhile.
   const a11yReduceMotion = useUIStore((s) => s.a11yReduceMotion);
+  const chatListShowTime = useUIStore((s) => s.chatListShowTime);
+  const setChatListShowTime = useUIStore((s) => s.setChatListShowTime);
+  const chatListShowMessages = useUIStore((s) => s.chatListShowMessages);
+  const setChatListShowMessages = useUIStore((s) => s.setChatListShowMessages);
   const diceRollsAsText = useUIStore((s) => s.diceRollsAsText);
   const setDiceRollsAsText = useUIStore((s) => s.setDiceRollsAsText);
   const defaultAppBackgroundColor = getDefaultAppBackgroundColor(theme);
@@ -4683,7 +4687,7 @@ function AppearanceSettings({
 
           <SettingsSection
             title={localizeUi("ui.panels.appearancesettings.layout")}
-            description={localizeUi("ui.panels.appearancesettings.sidebarWidthAndTheAndroidStatusBar")}
+            description={localizeUi("ui.panels.appearancesettings.layoutChatListAndroid")}
             icon={<PanelsTopLeft size="0.875rem" />}
             {...getSettingsSectionAnchorProps("layout")}
           >
@@ -4728,6 +4732,21 @@ function AppearanceSettings({
                   </button>
                 </span>
               </div>
+              {/* What each chat list row shows at its end (owner, Dec 6): both on by default. */}
+              <ToggleSetting
+                anchorId={getSettingsControlAnchorId("chat-list-show-time")}
+                label={localizeUi("settings.controls.chatListShowTime.label")}
+                checked={chatListShowTime}
+                onChange={setChatListShowTime}
+                help={localizeUi("settings.controls.chatListShowTime.help")}
+              />
+              <ToggleSetting
+                anchorId={getSettingsControlAnchorId("chat-list-show-messages")}
+                label={localizeUi("settings.controls.chatListShowMessages.label")}
+                checked={chatListShowMessages}
+                onChange={setChatListShowMessages}
+                help={localizeUi("settings.controls.chatListShowMessages.help")}
+              />
               <AndroidStatusBarSetting />
             </div>
           </SettingsSection>

@@ -1292,6 +1292,10 @@ export interface UIState {
    * row — more images decoded at once, though the sidebar requests downscaled copies.
    */
   chatListBackgrounds: ChatListBackgroundMode;
+  /** Chats list: the time a chat was last used, at the row's end (shown by default). */
+  chatListShowTime: boolean;
+  /** Chats list: each chat's message count at the row's end (shown by default). */
+  chatListShowMessages: boolean;
   /** Game narration text speed: 1 (very slow) to 100 (instant). Controls the typewriter in game mode. */
   gameTextSpeed: number;
   /** Delay in ms between auto-advancing narration segments when auto-play is enabled. */
@@ -1858,6 +1862,8 @@ export interface UIState {
   setGameDialogueDisplayMode: (v: GameDialogueDisplayMode) => void;
   setGameNarrationCollapsed: (v: boolean) => void;
   setChatListBackgrounds: (v: ChatListBackgroundMode) => void;
+  setChatListShowTime: (v: boolean) => void;
+  setChatListShowMessages: (v: boolean) => void;
   setGameTextSpeed: (v: number) => void;
   setGameAutoPlayDelay: (v: number) => void;
   setQueueImageGenerationRequests: (v: boolean) => void;
@@ -2332,6 +2338,8 @@ export function pickSyncedSettings(state: UIState) {
     gameDialogueDisplayMode: state.gameDialogueDisplayMode,
     gameNarrationCollapsed: state.gameNarrationCollapsed,
     chatListBackgrounds: state.chatListBackgrounds,
+    chatListShowTime: state.chatListShowTime,
+    chatListShowMessages: state.chatListShowMessages,
     gameTextSpeed: state.gameTextSpeed,
     gameAutoPlayDelay: state.gameAutoPlayDelay,
     queueImageGenerationRequests: state.queueImageGenerationRequests,
@@ -2657,6 +2665,8 @@ export function pickPersistedUIState(state: UIState) {
     gameDialogueDisplayMode: state.gameDialogueDisplayMode,
     gameNarrationCollapsed: state.gameNarrationCollapsed,
     chatListBackgrounds: state.chatListBackgrounds,
+    chatListShowTime: state.chatListShowTime,
+    chatListShowMessages: state.chatListShowMessages,
     gameTextSpeed: state.gameTextSpeed,
     gameAutoPlayDelay: state.gameAutoPlayDelay,
     queueImageGenerationRequests: state.queueImageGenerationRequests,
@@ -3044,6 +3054,8 @@ export const useUIStore = create<UIState>()(
         gameDialogueDisplayMode: "classic" as GameDialogueDisplayMode,
         gameNarrationCollapsed: false,
         chatListBackgrounds: "hover" as ChatListBackgroundMode,
+        chatListShowTime: true,
+        chatListShowMessages: true,
         gameTextSpeed: 50,
         gameAutoPlayDelay: 3000,
         queueImageGenerationRequests: true,
@@ -3890,6 +3902,8 @@ export const useUIStore = create<UIState>()(
         setGameDialogueDisplayMode: (v) => set({ gameDialogueDisplayMode: v }),
         setGameNarrationCollapsed: (v) => set({ gameNarrationCollapsed: v }),
         setChatListBackgrounds: (v) => set({ chatListBackgrounds: v }),
+        setChatListShowTime: (v) => set({ chatListShowTime: v }),
+        setChatListShowMessages: (v) => set({ chatListShowMessages: v }),
         setGameTextSpeed: (v) => set({ gameTextSpeed: Math.max(1, Math.min(100, v)) }),
         setGameAutoPlayDelay: (v) => set({ gameAutoPlayDelay: Math.max(200, Math.min(10000, Math.round(v))) }),
         setQueueImageGenerationRequests: (v) => set({ queueImageGenerationRequests: v }),
@@ -4215,6 +4229,8 @@ export const useUIStore = create<UIState>()(
             gameDialogueDisplayMode: "classic" as GameDialogueDisplayMode,
             gameNarrationCollapsed: false,
             chatListBackgrounds: "hover" as ChatListBackgroundMode,
+            chatListShowTime: true,
+            chatListShowMessages: true,
             gameAvatarScale: 1,
             gameFullBodySpriteScale: 1.35,
             textStrokeWidth: 0.5,

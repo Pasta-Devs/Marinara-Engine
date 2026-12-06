@@ -15,12 +15,12 @@ Looking for something else?
 2. Click the **Appearance** tab.
 3. Click a section name in the row under the tabs to jump to it, or scroll.
 
-| Tab | Sections |
-| --- | --- |
-| **Appearance** | **Theme**, **Fonts & Text Size**, **Accessibility**, **Text Colors**, **Layout**, **Effects**, **Backgrounds**, **Chat Buttons & Windows**, **CSS Themes** |
-| **Conversation** | **Conversation Layout**, **Conversation Background** |
-| **Roleplay** | **Tracker Panel**, **Roleplay Messages**, **Avatars**, **Visual Novel** |
-| **Game** | **Game Text**, **Game Art**, **Game Assets** |
+| Tab              | Sections                                                                                                                                                   |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Appearance**   | **Theme**, **Fonts & Text Size**, **Accessibility**, **Text Colors**, **Layout**, **Effects**, **Backgrounds**, **Chat Buttons & Windows**, **CSS Themes** |
+| **Conversation** | **Conversation Layout**, **Conversation Background**                                                                                                       |
+| **Roleplay**     | **Tracker Panel**, **Roleplay Messages**, **Avatars**, **Visual Novel**                                                                                    |
+| **Game**         | **Game Text**, **Game Art**, **Game Assets**                                                                                                               |
 
 To start over, click **Reset Appearance** at the top of **Theme**. It resets the look to Marinara defaults, clears the current chat's background, and turns off any custom theme.
 
@@ -28,16 +28,16 @@ In the classic layout, these sections sit in the **Appearance** tab behind four 
 
 ## Theme
 
-| Setting | What it does |
-| --- | --- |
-| **Visual Style** | **Default (Marinara)** is a retro Y2K look with glow effects. **SillyTavern** is a clean, minimal look. It changes the look only and has nothing to do with importing from SillyTavern. **Stage** uses the plum, brass and crimson of the new layout. A style changes the accent, surfaces and effects; the chat-mode colors (cyan Conversation, orange Roleplay, pink Game) stay the same in every style, and so do the Home widgets and badges that follow them. |
-| **New layout (UI overhaul preview)** | On by default. Turn it off to go back to the classic layout. These guides describe the new layout first. |
-| **Look on this device** | **Same as my other devices** (the default) shares your Visual Style, colors, font and custom theme with every device. **Only this device** gives this device its own look, for example light on your phone and dark on your computer. |
-| **Color Scheme** | **Dark** (the default), **Light**, **Follow system**, or **Follow time of day**, which switches by this device's clock at the times you pick. |
-| **Custom Mouse Pointer** | On by default. Uses Marinara's accent-colored cursor. Turn it off for your system cursor, or to let a custom theme set it. |
-| **Accent Color** | Buttons, active icons, focus rings, highlights and outlines. Default **Marinara Gradient**, a pink, orange and cyan blend. |
-| **Accent Pulse** | Makes the accent gently brighten and darken, or cycle through a gradient's colors. On by default on desktop, off on phones. |
-| **RGB Mode** | Cycles the accent through a rainbow. Your saved **Accent Color** stays as it is. Off by default. |
+| Setting                              | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Visual Style**                     | **Default (Marinara)** is a retro Y2K look with glow effects. **SillyTavern** is a clean, minimal look. It changes the look only and has nothing to do with importing from SillyTavern. **Stage** uses the plum, brass and crimson of the new layout. A style changes the accent, surfaces and effects; the chat-mode colors (cyan Conversation, orange Roleplay, pink Game) stay the same in every style, and so do the Home widgets and badges that follow them. |
+| **New layout (UI overhaul preview)** | On by default. Turn it off to go back to the classic layout. These guides describe the new layout first.                                                                                                                                                                                                                                                                                                                                                           |
+| **Look on this device**              | **Same as my other devices** (the default) shares your Visual Style, colors, font and custom theme with every device. **Only this device** gives this device its own look, for example light on your phone and dark on your computer.                                                                                                                                                                                                                              |
+| **Color Scheme**                     | **Dark** (the default), **Light**, **Follow system**, or **Follow time of day**, which switches by this device's clock at the times you pick.                                                                                                                                                                                                                                                                                                                      |
+| **Custom Mouse Pointer**             | On by default. Uses Marinara's accent-colored cursor. Turn it off for your system cursor, or to let a custom theme set it.                                                                                                                                                                                                                                                                                                                                         |
+| **Accent Color**                     | Buttons, active icons, focus rings, highlights and outlines. Default **Marinara Gradient**, a pink, orange and cyan blend.                                                                                                                                                                                                                                                                                                                                         |
+| **Accent Pulse**                     | Makes the accent gently brighten and darken, or cycle through a gradient's colors. On by default on desktop, off on phones.                                                                                                                                                                                                                                                                                                                                        |
+| **RGB Mode**                         | Cycles the accent through a rainbow. Your saved **Accent Color** stays as it is. Off by default.                                                                                                                                                                                                                                                                                                                                                                   |
 
 **Accent Color** accepts a plain color or a gradient, a smooth blend of two or more colors. Click **Reset to default** to go back to the default. The app background follows Dark or Light mode, and a custom theme can set its own. Only one of **Accent Pulse** and **RGB Mode** can be on at a time.
 
@@ -46,17 +46,17 @@ In the classic layout, these sections sit in the **Appearance** tab behind four 
 - **Font** picks the app font. See [Custom Fonts and Google Fonts](fonts.md).
 - **Display Size** sets the base text size for the whole app on this device. It applies at once.
 
-| Choice | Size |
-| --- | --- |
-| **Tiny** | 12 px |
-| **Small** | 14 px |
-| **Medium** | 16 px |
-| **Default** | 17 px |
-| **Large** | 19 px |
-| **Larger** | 22 px |
-| **Extra large** | 26 px |
+| Choice                | Size  |
+| --------------------- | ----- |
+| **Tiny**              | 12 px |
+| **Small**             | 14 px |
+| **Medium**            | 16 px |
+| **Default**           | 17 px |
+| **Large**             | 19 px |
+| **Larger**            | 22 px |
+| **Extra large**       | 26 px |
 | **Extra extra large** | 30 px |
-| **Maximum** | 34 px |
+| **Maximum**           | 34 px |
 
 On a phone at the larger sizes, the screens make room for the bigger text. The top bar's buttons stop growing, and the chat's title shows the mode's symbol without its short code (**CO**, **RP** or **GM**). Home's **Conversation**, **Roleplay** and **Game** buttons wrap onto more rows instead of cutting their names short. **Continue chatting** shows each chat's mode as its symbol, which leaves room for the chat's name on up to two lines.
 
@@ -64,15 +64,15 @@ On a phone at the larger sizes, the screens make room for the bigger text. The t
 
 ## Accessibility
 
-| Setting | What it does |
-| --- | --- |
-| **Line spacing** | Space between lines in messages and longer text: **Default**, **Relaxed (1.6)**, **Loose (1.8)** or **Double (2.0)**. Menus and buttons keep their size. |
-| **Letter spacing** | Space between letters everywhere: **Default**, **A little wider**, **Wider** or **Widest**. |
-| **High contrast** | Stronger text, borders and focus colors. **Follow system** turns it on when your device asks for more contrast. |
-| **Strong focus rings** | A thick outline on whatever the keyboard is on. <kbd>Tab</kbd> also offers **Skip to content** links. |
-| **Reduce motion** | Stops animations, transitions, **Accent Pulse** and theme effects. It turns on by itself when your device asks for less motion. |
-| **Theme art strength** | How strongly a custom theme's background picture and overlay (rain, leaves, scanlines) show. Lower it when a theme's art makes text hard to read. |
-| **Colour-blind-safe colours** | Blue and orange instead of green and red for status dots, gauges and Delete buttons. |
+| Setting                       | What it does                                                                                                                                             |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Line spacing**              | Space between lines in messages and longer text: **Default**, **Relaxed (1.6)**, **Loose (1.8)** or **Double (2.0)**. Menus and buttons keep their size. |
+| **Letter spacing**            | Space between letters everywhere: **Default**, **A little wider**, **Wider** or **Widest**.                                                              |
+| **High contrast**             | Stronger text, borders and focus colors. **Follow system** turns it on when your device asks for more contrast.                                          |
+| **Strong focus rings**        | A thick outline on whatever the keyboard is on. <kbd>Tab</kbd> also offers **Skip to content** links.                                                    |
+| **Reduce motion**             | Stops animations, transitions, **Accent Pulse** and theme effects. It turns on by itself when your device asks for less motion.                          |
+| **Theme art strength**        | How strongly a custom theme's background picture and overlay (rain, leaves, scanlines) show. Lower it when a theme's art makes text hard to read.        |
+| **Colour-blind-safe colours** | Blue and orange instead of green and red for status dots, gauges and Delete buttons.                                                                     |
 
 ## Text Colors
 
@@ -84,6 +84,8 @@ On a phone at the larger sizes, the screens make room for the bigger text. The t
 ## Layout
 
 - **Desktop sidebar width** sets the width of both sidebars on a computer. You can also drag the inner edge of a sidebar, or focus that edge and press the arrow keys. Double-click the edge, or press **Reset width**, for the default width. This setting is for this device only. Phones keep their layout.
+- **Show when chats were last used** shows the time at the end of each row in the chat list. It is on by default.
+- **Show message counts** shows how many messages each chat has at the end of its row in the chat list. It is on by default.
 - **Show Android status bar** shows the phone's status bar in the Android app.
 
 ## Effects
@@ -107,13 +109,13 @@ See [Background Library](chat-backgrounds.md).
 
 **Chat widget style** sets the look of the chat's movable buttons, windows and sections. Pick **Default**, **Dottore** (icy blue, pale metal and cut corners) or **Prof. Mari** (gold-trimmed storybook frames). Picking one resets the controls below it.
 
-| Control | What it does |
-| --- | --- |
-| **Font** | **Preset font**, **App font**, **Sans serif**, **Storybook serif** or **Technical monospace**. |
-| **Shape** | **Preset shape**, **Rounded**, **Square**, **Cut corners** or **Arched**. |
-| **Button size (px)** | Resizes movable chat buttons and their icons. Enter 32 to 96, or leave it empty for the default. |
-| **Border & Buttons Color**, **Background Color**, **Text Color** | The three main colors. Reset one to follow the preset and Dark or Light. |
-| **Apply preset font**, **Apply preset shape**, **Apply preset colors** | Carry the style into messages, input boxes and chat controls too. Off by default. |
+| Control                                                                | What it does                                                                                     |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| **Font**                                                               | **Preset font**, **App font**, **Sans serif**, **Storybook serif** or **Technical monospace**.   |
+| **Shape**                                                              | **Preset shape**, **Rounded**, **Square**, **Cut corners** or **Arched**.                        |
+| **Button size (px)**                                                   | Resizes movable chat buttons and their icons. Enter 32 to 96, or leave it empty for the default. |
+| **Border & Buttons Color**, **Background Color**, **Text Color**       | The three main colors. Reset one to follow the preset and Dark or Light.                         |
+| **Apply preset font**, **Apply preset shape**, **Apply preset colors** | Carry the style into messages, input boxes and chat controls too. Off by default.                |
 
 Professor Mari can make a custom chat style for you. Ask her in chat.
 
@@ -136,23 +138,23 @@ The swipe menu switches are in **Settings → Chatting → Editing & Swipes**.
 
 **Roleplay Messages**
 
-| Setting | What it does | Default |
-| --- | --- | --- |
-| **Chat position** | Where messages and the input box sit on wide screens: **Left**, **Center** or **Right**. Phones keep the full width. | **Center** |
-| **Custom chat width** | Sets your own width for the message column. | Off |
-| **Roleplay Messages Background Opacity** | Lower it to let the background show through message bubbles. It overrides see-through colors from cards and presets. | 90% |
-| **Stretch Messages** | Every message fills the full row, so short messages line up with long ones. | Off |
-| **Hide line under names** | Removes the thin line under names. | Off |
+| Setting                                  | What it does                                                                                                         | Default    |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------- |
+| **Chat position**                        | Where messages and the input box sit on wide screens: **Left**, **Center** or **Right**. Phones keep the full width. | **Center** |
+| **Custom chat width**                    | Sets your own width for the message column.                                                                          | Off        |
+| **Roleplay Messages Background Opacity** | Lower it to let the background show through message bubbles. It overrides see-through colors from cards and presets. | 90%        |
+| **Stretch Messages**                     | Every message fills the full row, so short messages line up with long ones.                                          | Off        |
+| **Hide line under names**                | Removes the thin line under names.                                                                                   | Off        |
 
 **Avatars**
 
-| Setting | What it does | Default |
-| --- | --- | --- |
-| Avatar style | **None**, **Small Circles**, **Small Rectangles**, **Glued Side Panel** or **Faded Side Panel**, a wide portrait that fades into the message. | **Small Circles** |
-| **Scrollable Avatars** | Keeps avatars visible while you scroll a long message. | Off |
-| **Narrator's Cycling Avatars**, **Narrator's Avatar Borders** | How the Narrator's avatar looks when one narrator speaks for a group: the members' pictures take turns (cycling on) or sit side by side (cycling off). On a phone or an upright tablet the Narrator's name carries a small **N** picture instead. | |
-| **Message avatar scale** | 75% to 250%. | 100% |
-| **Default sprite scale** | 50% to 175%. A chat's own sprite size still wins. | 100% |
+| Setting                                                       | What it does                                                                                                                                                                                                                                      | Default           |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| Avatar style                                                  | **None**, **Small Circles**, **Small Rectangles**, **Glued Side Panel** or **Faded Side Panel**, a wide portrait that fades into the message.                                                                                                     | **Small Circles** |
+| **Scrollable Avatars**                                        | Keeps avatars visible while you scroll a long message.                                                                                                                                                                                            | Off               |
+| **Narrator's Cycling Avatars**, **Narrator's Avatar Borders** | How the Narrator's avatar looks when one narrator speaks for a group: the members' pictures take turns (cycling on) or sit side by side (cycling off). On a phone or an upright tablet the Narrator's name carries a small **N** picture instead. |                   |
+| **Message avatar scale**                                      | 75% to 250%.                                                                                                                                                                                                                                      | 100%              |
+| **Default sprite scale**                                      | 50% to 175%. A chat's own sprite size still wins.                                                                                                                                                                                                 | 100%              |
 
 **Visual Novel**
 

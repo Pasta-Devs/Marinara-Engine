@@ -464,6 +464,8 @@ export const ChatSidebar = memo(function ChatSidebar() {
   // status dots refresh when time alone changes them, without per-row timers.
   const presenceNow = usePresenceClock();
   const chatListBackgrounds = useUIStore((s) => s.chatListBackgrounds);
+  const chatListShowTime = useUIStore((s) => s.chatListShowTime);
+  const chatListShowMessages = useUIStore((s) => s.chatListShowMessages);
   // Hover-only row parts (background peek, pencil and tag buttons) are left out on touch screens:
   // never seen there, yet every one of them was restyled on each tab switch (Nov 15, iPad).
   const canHover = useMatchMedia("(hover: hover)");
@@ -1361,9 +1363,15 @@ export const ChatSidebar = memo(function ChatSidebar() {
           name={name}
           nameSuffix={getChatDisplayParts(row.chat).suffix}
           relativeTime={
-            row.chat.lastMessageAt ? formatRelativeContact(row.chat.lastMessageAt, presenceNow.getTime()) : null
+            chatListShowTime && row.chat.lastMessageAt
+              ? formatRelativeContact(row.chat.lastMessageAt, presenceNow.getTime())
+              : null
           }
-          messageTotal={overhaulActive && typeof row.chat.messageCount === "number" ? row.chat.messageCount : null}
+          messageTotal={
+            overhaulActive && chatListShowMessages && typeof row.chat.messageCount === "number"
+              ? row.chat.messageCount
+              : null
+          }
           isActive={shownChatId === row.chat.id}
           isSelected={selectedChatIds.has(row.chat.id)}
           multiSelectMode={multiSelectMode}
@@ -1635,9 +1643,6 @@ export const ChatSidebar = memo(function ChatSidebar() {
         ? null
         : chatBackgroundMetadataToUrl(chat.metadata?.background, BACKGROUND_THUMBNAIL_WIDTH);
 
-    // Rename and Tags at the row's end (desktop pointer only; touch uses swipe or long-press).
-    const showRowTools =
-      overhaulDesktop && canHover && !multiSelectMode && renamingChatId !== chat.id && taggingChatId !== chat.id;
     const chatFolderId = chat.folderId ?? null;
     const folderMoveActions: SwipeAction[] = [
       ...modeFolders
@@ -2187,9 +2192,10 @@ export const ChatSidebar = memo(function ChatSidebar() {
                 <Loader2 className="h-2.5 w-2.5 shrink-0 animate-spin" aria-hidden="true" />
                 {subtitle}
               </span>
-            ) : relativeTime ? (
+            ) : relativeTime && chatListShowTime ? (
               <span
-                data-chat-row-time={showRowTools ? "hover-hide" : ""}
+                // A narrow drawer gives the time's place to the ⋯ on hover (overhaul.css).
+                data-chat-row-time={rowMenuOn && canHover ? "hover-hide" : ""}
                 className="mari-chrome-accent-text-muted shrink-0 text-[0.625rem] tabular-nums"
                 aria-hidden="true"
               >
@@ -2199,7 +2205,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
 
             {/* Messages (tester, Dec 5): last on the row, in a narrow right-aligned column so the numbers line up
                 down the list whether or not a row has a time. */}
-            {messageTotal !== null ? (
+            {messageTotal !== null && chatListShowMessages ? (
               <span
                 data-chat-row-messages=""
                 title={messageTotalLabel ?? undefined}
@@ -2208,42 +2214,6 @@ export const ChatSidebar = memo(function ChatSidebar() {
               >
                 <MessageSquare size="0.5625rem" aria-hidden="true" />
                 {formatMessageTotal(messageTotal, i18n.resolvedLanguage)}
-              </span>
-            ) : null}
-
-            {/* Rename and Tags at the row's end, where the time is: shown on hover or keyboard focus, so a click
-                in the middle of a short name's row opens the chat (QC panel 7, M6). Touch uses swipe/long-press. */}
-            {showRowTools ? (
-              <span className="ov-chat-row-tools flex shrink-0 items-center">
-                <button
-                  type="button"
-                  data-chat-rename=""
-                  aria-label={localizeUi("ui.layout.chatsidebar.renameChat", { defaultValue: "Rename chat" })}
-                  title={localizeUi("ui.layout.chatsidebar.renameChat", { defaultValue: "Rename chat" })}
-                  onMouseDown={(event) => event.stopPropagation()}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    setRenameDraft(chat.name);
-                    setRenamingChatId(chat.id);
-                  }}
-                  className="ov-chat-rename-btn shrink-0 rounded p-0.5 text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-                >
-                  <Pencil size="0.75rem" />
-                </button>
-                <button
-                  type="button"
-                  data-chat-tags-button=""
-                  aria-label={localizeUi("theming.tags.editTitle", { defaultValue: "Chat tags" })}
-                  title={localizeUi("theming.tags.editTitle", { defaultValue: "Chat tags" })}
-                  onMouseDown={(event) => event.stopPropagation()}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    startTagEdit(chat);
-                  }}
-                  className="ov-chat-rename-btn shrink-0 rounded p-0.5 text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-                >
-                  <Tag size="0.75rem" />
-                </button>
               </span>
             ) : null}
 

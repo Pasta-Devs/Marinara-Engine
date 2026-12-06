@@ -6,15 +6,15 @@ Your chats live in the sidebar on the right, under **Chats**. Click **Library** 
 
 At the top are **Import**, **New folder**, **Select chats** and **New**. On a phone, all but **New** are in the **⋯** menu beside it. Under them are three mode tabs, each with how many chats it holds. Each tab lists only the chats of that mode. With no chat open, the list starts on the mode of your most recent chat; an open chat shows its own mode's tab. In a very narrow sidebar the tabs drop their icons and counts first, and only then shorten **Conversation** to **Convo**.
 
-| Tab | Mode |
-| --- | --- |
-| **Conversation** | Conversation: a messaging-style chat. |
-| **Roleplay** | Roleplay: a scene with characters and world tracking. |
-| **Game** | Game: a single-player RPG run by the AI. |
+| Tab              | Mode                                                  |
+| ---------------- | ----------------------------------------------------- |
+| **Conversation** | Conversation: a messaging-style chat.                 |
+| **Roleplay**     | Roleplay: a scene with characters and world tracking. |
+| **Game**         | Game: a single-player RPG run by the AI.              |
 
-Each row shows the chat name and the avatars of its characters. In Conversation chats, a colored dot on an avatar shows that character's status. A red badge is the count of unread messages. A row with a small branch icon and a number is a chat with several branches, grouped into one row. See [Chat Branches](branches.md). On a computer, pointing at a row shows a peek of the chat and its **Rename chat** and **Chat tags** buttons.
+Each row shows the chat name and the avatars of its characters. In Conversation chats, a colored dot on an avatar shows that character's status. A red badge is the count of unread messages. A row with a small branch icon and a number is a chat with several branches, grouped into one row. See [Chat Branches](branches.md). At its end, a row shows when the chat was last used and how many messages it has. Turn either off in **Settings → Appearance → Layout**. Last on the row is **More actions** (⋯). It opens the same menu as right-clicking the row: **Pin**, **Rename**, **Tags**, **Move to folder** and **Delete**. On a touch screen it opens that menu as a sheet, the same one you get by pressing and holding the row. Branch rows and folder rows have a ⋯ menu too. In a narrow sidebar, the ⋯ shows when you point at the row. On a computer, pointing at a row also shows a peek of the chat.
 
-Pinned chats lead the list. To pin one, right-click it (or swipe it left on a touch screen) and choose **Pin**.
+Pinned chats lead the list. To pin one, click its ⋯ or right-click it (or swipe it left on a touch screen) and choose **Pin**.
 
 ## Start a chat
 
@@ -51,7 +51,7 @@ See [Chat settings](chat-settings.md) for how to open the panel.
 
 ## Delete a chat
 
-1. Right-click the chat row and choose **Delete**. On a touch screen, swipe the row to the left, or press and hold it, and tap **Delete**.
+1. Click the chat row's ⋯, or right-click the row, and choose **Delete**. On a touch screen, you can also swipe the row to the left, or press and hold it, and tap **Delete**.
 2. In the **Delete Chat** dialog, click **Delete**.
 
 The chat leaves the list at once, and a **Deleted** message with **Undo** shows for a few seconds. **Undo** puts the chat back as it was (and opens it again if it was open). Once the message closes, the delete is permanent. It also stops any reply still being written for that chat. To delete many at once, see [Selecting multiple chats](#selecting-multiple-chats); a delete of several chats has one **Undo** for all of them.
@@ -72,13 +72,13 @@ Folders group chats inside one mode tab.
 1. Open a tab that has at least one chat.
 2. Click **New folder** (the folder button at the top of the list). The new folder opens with its name box, filled with **unnamed** (then **unnamed 2**, **unnamed 3**). Type a name and press <kbd>Enter</kbd>.
 
-| To do this | Do this |
-| --- | --- |
-| Rename a folder | Click the pencil button on the folder row, double-click or double-tap it, or focus it and press <kbd>F2</kbd>. An empty name is ignored. |
-| Delete a folder | Click the trash button on the folder row. A **Delete Folder** dialog appears when the folder holds chats. The chats move to the top level and are not deleted. |
-| Reorder folders | Drag a folder up or down. The sort menu switches to **Custom**. |
-| Move a chat into a folder | Right-click the chat row and choose **Move to folder**, then the folder. Or drag the row onto the folder. On a touch screen, press and hold the chat, tap **Move to folder** and pick the folder. |
-| Take a chat out of a folder | **Move to folder → No folder**, or drag it onto the empty area below the folders. |
+| To do this                  | Do this                                                                                                                                                                                                                  |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Rename a folder             | Choose **Rename** in the folder row's ⋯ menu (or right-click the folder row), double-click or double-tap it, or focus it and press <kbd>F2</kbd>. An empty name is ignored.                                              |
+| Delete a folder             | Choose **Delete folder** in the folder row's ⋯ menu, or right-click the folder row. A **Delete Folder** dialog appears when the folder holds chats. The chats move to the top level and are not deleted.                 |
+| Reorder folders             | Drag a folder up or down. The sort menu switches to **Custom**.                                                                                                                                                          |
+| Move a chat into a folder   | Click the chat row's ⋯ (or right-click the row) and choose **Move to folder**, then the folder. Or drag the row onto the folder. On a touch screen, press and hold the chat, tap **Move to folder** and pick the folder. |
+| Take a chat out of a folder | **Move to folder → No folder**, or drag it onto the empty area below the folders.                                                                                                                                        |
 
 With several chats selected, dragging one moves the whole selection. Chats outside folders are listed below the folders. An open folder with no chats says **Empty. Drag chats here.**, so the chats listed after it are not mistaken for its own.
 
@@ -90,7 +90,7 @@ Each tab has a search box. Its placeholder is **Search conversations**, **Search
 
 ### Filter by tag
 
-Click **Tags** (the tag button beside the search box). Pick one or more tags, or **Untagged**. The button shows how many you picked. A chat and its branches count once. Add tags to a chat with **Chat tags** on its row, or **Tags** in its right-click or swipe menu.
+Click **Tags** (the tag button beside the search box). Pick one or more tags, or **Untagged**. The button shows how many you picked. A chat and its branches count once. Add tags to a chat with **Tags** in its ⋯, right-click or swipe menu.
 
 ### Find a message in all chats
 
@@ -100,14 +100,14 @@ Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> (<kbd>⌘</kbd>+<kbd>Shift</
 
 The sort menu (**Sort chats**) has these options:
 
-| Option | Order |
-| --- | --- |
-| **Custom** | Your folder order. |
-| **Manual order** | Chats in the order you drag them. With a keyboard, focus a chat and press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd>. |
-| **Recent** | Most recently active first. This is the default. |
-| **Newest** | Most recently created first. |
-| **Oldest** | Oldest first. |
-| **A to Z** and **Z to A** | By name. |
+| Option                                    | Order                                                                                                                                     |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Custom**                                | Your folder order.                                                                                                                        |
+| **Manual order**                          | Chats in the order you drag them. With a keyboard, focus a chat and press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd>. |
+| **Recent**                                | Most recently active first. This is the default.                                                                                          |
+| **Newest**                                | Most recently created first.                                                                                                              |
+| **Oldest**                                | Oldest first.                                                                                                                             |
+| **A to Z** and **Z to A**                 | By name.                                                                                                                                  |
 | **Most messages** and **Fewest messages** | By the number of messages in the chat, branches included.                                                                                 |
 
 Each row shows its number of messages after its age. A chat with branches counts the messages it shares with its branches once, and a collapsed row shows the total for the chat and all its branches. The sort you pick follows you to your other devices.
