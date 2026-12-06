@@ -44,6 +44,7 @@ import { requestMariDescriptionSplit } from "../../lib/description-split-mari";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
 import { characterKeys, fetchAllCharacterPages } from "../../hooks/use-characters";
 import { fetchAllLorebookPages, lorebookKeys } from "../../hooks/use-lorebooks";
+import { regexKeys } from "../../hooks/use-regex-scripts";
 import { parsePngCharacterCard } from "../../lib/png-parser";
 import { useUIStore } from "../../stores/ui.store";
 import { toast } from "sonner";
@@ -2291,6 +2292,8 @@ export function BotBrowserView() {
       }
       // An update changes an existing character's card, versions and lorebook link, not only the list.
       void qc.invalidateQueries({ queryKey: data.updated ? characterKeys.all : characterKeys.list() });
+      // A card can bring regex scripts.
+      void qc.invalidateQueries({ queryKey: regexKeys.all });
       if (data.lorebook) void qc.invalidateQueries({ queryKey: lorebookKeys.all });
       return;
     }
