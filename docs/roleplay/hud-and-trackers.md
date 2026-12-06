@@ -40,7 +40,7 @@ You use only one of the two at a time. See [The Tracker Panel](#the-tracker-pane
 
 The **Inventory** widget comes from the **Persona Stats** agent, so turn that on to get both. The **Inventory Tracker** is separate. It keeps entries in three groups, **Currencies**, **Equipped** and **Inventory**, and never lists equipped gear twice.
 
-Each entry is a small pill. A quantity shows as `×4` only when it is more than one. To change a quantity of one, turn on add mode or lock mode: both show the quantity control on every entry. Add mode is the **+** button in the Tracker Panel header. [Lock mode](#lock-mode) is explained below.
+Each entry is a small pill. A quantity shows as `×4` only when it is more than one. To change a quantity of one, turn on add mode or lock mode: both show the quantity control on every entry. Add mode is **Add** under **Edit trackers** in the Tracker Panel header. [Lock mode](#lock-mode) is explained below.
 
 **Present Characters** shows up to three character emoji plus a "+N" count. **Inventory** and **Custom Tracker** show their entries one at a time.
 
@@ -109,16 +109,28 @@ The **Tracker Panel** is a larger side panel with the same data. It also shows c
 2. Click the **Tracker Panel** button (the die) in its title bar, next to pin and lock. It stays highlighted while the panel is on.
 3. Click it again to hide the panel. On a computer, the trackers then show in the Trackers window.
 
-On a computer, the panel fits beside your messages, up to the width set by **Desktop size**. When the window is too narrow for both, such as with the sidebar open, your messages and message box narrow a little. On a phone or tablet, turning it on adds a draggable Tracker Panel button. Tap it to open the panel, and tap again to close it. While the panel or another screen covers the chat, the chat's movable buttons are hidden and come back in the same places.
+On a computer, the panel docks on the left or right of the chat and fits beside your messages, up to the width set by **Desktop size**. Its header has **Edit trackers** (the pencil), **Display options** (the sliders) and **Close tracker panel** (**X**). A closed panel folds into a **Trackers** tab on the same edge; click the tab to open it again. When the window is too narrow for both, such as with the sidebar open, your messages and message box narrow a little. On a phone or tablet, turning it on adds a draggable Tracker Panel button. Tap it to open the panel, and tap again to close it. While the panel or another screen covers the chat, the chat's movable buttons are hidden and come back in the same places.
+
+### Display options
+
+**Display options** (the sliders in the panel header) has:
+
+- **Dock on**: **Left** or **Right** of the chat.
+- **Size**: **Compact**, **Standard** or **Expanded**.
+- **Stats show as**: **Bars** or **Gauges**.
+- **Open in its own window** moves the panel into a browser window you can place anywhere. In that window the same row reads **Dock back in Marinara**.
+- **Edit raw tracker data** opens the chat's trackers in the State Editor.
+- **Tracker Panel settings** opens the panel's settings in **Settings**.
+- **How the Tracker Panel works** shows a short explanation.
 
 ### Customize tracker fields
 
-The buttons in the panel header change the tracker's structure:
+Click **Edit trackers** (the pencil) in the panel header. The header turns into an editing bar with four tools and a line that explains the one you picked. Click **Done** when you are finished.
 
-- **+** enters add mode. The World section gains **Add world field**, and each present-character card gains **Add custom field**. Field names stay visible in normal mode.
-- The trash icon enters delete mode, where you remove custom world or character fields. Removing a field also removes its locks.
-- The lock icon enters lock mode. Custom fields follow the same lock behavior as built-in ones.
-- The crossed-out eye icon enters hide mode. Choose **Mood**, **Look**, **Outfit** or **Thoughts** on a character card. A hidden field disappears from the Tracker Panel and the HUD, is cleared, and stays locked so agents do not refill it. Enter hide mode again to show it as an empty field. To stop the tracker writing a field for every character in every chat, turn it off under **Character fields** in the [Character Tracker](../agents/built-in-agents.md#character-tracker) settings.
+- **Add**: the World section gains **Add world field**, and each present-character card gains **Add custom field**. Field names stay visible in normal mode.
+- **Delete**: remove custom world or character fields. Removing a field also removes its locks.
+- **Lock**: custom fields follow the same lock behavior as built-in ones.
+- **Hide**: choose **Mood**, **Look**, **Outfit** or **Thoughts** on a character card. A hidden field disappears from the Tracker Panel and the HUD, is cleared, and stays locked so agents do not refill it. Pick **Hide** again to show it as an empty field. To stop the tracker writing a field for every character in every chat, turn it off under **Character fields** in the [Character Tracker](../agents/built-in-agents.md#character-tracker) settings.
 
 Agents update the values of your custom fields. They never delete a field you made.
 
@@ -150,7 +162,7 @@ The **State Editor** shows every tracker of the current turn in one window, so y
 
 Open it from any of these:
 
-- The gear (**Tracker panel settings**) in the Tracker Panel header, then the **{ }** button (**Open in State Editor**).
+- **Display options** (the sliders) in the Tracker Panel header, then **Edit raw tracker data**.
 - The **{ }** button in the title bar of the **Trackers** window, or of a tracker you popped out.
 - On a phone, the **{ }** button in the **World State** and **Player & Tracker** panels.
 - The **Open in State Editor** link under **Tracker Data** in **Agent Suite**.

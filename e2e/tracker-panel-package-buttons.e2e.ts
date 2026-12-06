@@ -145,7 +145,7 @@ test("a narrow docked Tracker Panel gives the button its own row", async ({ page
       panel.boundingBox(),
       dockButton.boundingBox(),
       header.getByRole("button", { name: "Close tracker panel", exact: true }).boundingBox(),
-      header.getByRole("button", { name: "Open tracker settings", exact: true }).boundingBox(),
+      header.getByRole("button", { name: "Display options", exact: true }).boundingBox(),
     ]);
     for (const box of [buttonBox!, closeBox!, settingsBox!]) {
       expect(box.x).toBeGreaterThanOrEqual(panelBox!.x - 1);

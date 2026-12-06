@@ -21174,3 +21174,48 @@ button.ov-conn-card__name:hover b {
   padding: 0 0.875rem;
   font-size: 0.8125rem;
 }
+
+/* ─── Tracker Panel closed: a tab on the panel's own edge (owner, Dec 6) ───
+   Replaces the movable Trackers button on a computer. It sits where the panel docks, so reopening it never means
+   reaching across the screen. */
+.ov-trk-tab {
+  position: fixed;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 0.4375rem;
+  border: 1px solid color-mix(in srgb, var(--marinara-app-accent-solid) 70%, transparent);
+  background: rgb(18 18 21);
+  color: rgb(228 228 231);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  box-shadow: 0 12px 28px -14px rgb(0 0 0 / 0.8);
+  cursor: pointer;
+}
+.ov-trk-tab[data-side="left"] {
+  border-left: 0;
+  border-radius: 0 0.5rem 0.5rem 0;
+}
+.ov-trk-tab[data-side="right"] {
+  border-right: 0;
+  border-radius: 0.5rem 0 0 0.5rem;
+}
+.ov-trk-tab > svg {
+  color: var(--marinara-app-accent-solid);
+}
+.ov-trk-tab:hover,
+.ov-trk-tab:focus-visible {
+  background: rgb(32 32 36);
+  outline: none;
+}
+.ov-trk-tab:focus-visible {
+  box-shadow: 0 0 0 2px var(--marinara-app-accent-solid);
+}
+.ov-trk-tab__label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}

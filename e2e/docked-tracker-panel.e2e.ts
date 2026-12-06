@@ -7,7 +7,7 @@ import { seedUIState } from "./ui-state-fixture.js";
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 // The narrowest docked panel that still fits its close, settings and help buttons (AppShell).
 const MIN_PANEL_WIDTH = 96;
-const PANEL_CONTROLS = ["Close tracker panel", "Open tracker settings", "Show help for Tracker Panel"];
+const PANEL_CONTROLS = ["Close tracker panel", "Display options", "Edit trackers"];
 test.use({ reducedMotion: "reduce" });
 
 async function createChat(request: APIRequestContext, metadata: Record<string, unknown> = {}) {

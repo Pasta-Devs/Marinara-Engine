@@ -17,6 +17,7 @@ import {
 } from "../../lib/floating-window-layout";
 import { BUBBLE_SNAP_GAP_PX } from "../../lib/window-bubble-snap";
 import { useMatchMedia } from "../../hooks/use-match-media";
+import { useOverhaulLook } from "../../stores/overhaul.store";
 import { closeTrackerPanel } from "../../lib/tracker-panel-surface";
 import { useUIStore } from "../../stores/ui.store";
 import {
@@ -38,6 +39,7 @@ export function TrackerPanelBubble({ chatId, phoneSlot = 0 }: { chatId: string; 
   const open = useFloatingWindowStore((state) => state.open[TRACKER_PANEL_BUBBLE_ID] === true);
   const panelOnLeft = useUIStore((state) => state.trackerPanelSide === "left");
   const bubbleRef = useRef<HTMLButtonElement | null>(null);
+  const overhaulLook = useOverhaulLook();
   const [size, setSize] = useState(PHONE_BUBBLE_SIZE_PX);
   const wasOpenRef = useRef(open);
 
@@ -61,6 +63,33 @@ export function TrackerPanelBubble({ chatId, phoneSlot = 0 }: { chatId: string; 
   const desktopPoint = panelOnLeft
     ? getBubbleRowSlot(bounds, 0, { size: WINDOW_BUBBLE_SIZE_PX, gap: BUBBLE_SNAP_GAP_PX })
     : { x: bounds.left, y: bounds.top };
+
+  // The new layout on a computer: no movable button. A closed panel folds into a tab on its own edge, and the
+  // panel's header closes it (owner, Dec 6: the extra button on the backdrop, opposite the panel, was in the way).
+  if (overhaulLook && !phoneLayout) {
+    if (open) return null;
+    return (
+      <button
+        ref={bubbleRef}
+        type="button"
+        className="ov-trk-tab"
+        data-side={panelOnLeft ? "left" : "right"}
+        data-tracker-panel-toggle="tab"
+        style={
+          panelOnLeft
+            ? { top: bounds.top, left: bounds.left }
+            : { top: bounds.top, right: Math.max(0, window.innerWidth - bounds.right) }
+        }
+        title={t("ui.trackerPanel.header.open")}
+        aria-label={t("ui.trackerPanel.header.open")}
+        aria-expanded={false}
+        onClick={() => useFloatingWindowStore.getState().openWindow(TRACKER_PANEL_BUBBLE_ID, null, { focus: false })}
+      >
+        <TrackerPanelIcon size="1rem" className="shrink-0" aria-hidden="true" />
+        <span className="ov-trk-tab__label">{t("chat.trackerWindow.title")}</span>
+      </button>
+    );
+  }
 
   return (
     <WindowBubble

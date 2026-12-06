@@ -105,9 +105,7 @@ for (const theme of ["light", "dark"] as const) {
       if (isMobile) {
         await expect(tapHint).toBeVisible();
         const hintBox = await tapHint.boundingBox();
-        const settingsBox = await page
-          .getByRole("button", { name: "Open tracker settings", exact: true })
-          .boundingBox();
+        const settingsBox = await page.getByRole("button", { name: "Display options", exact: true }).boundingBox();
         expect(hintBox!.x + hintBox!.width).toBeLessThanOrEqual(settingsBox!.x);
         expect(settingsBox!.x).toBeGreaterThan(page.viewportSize()!.width / 2);
       } else {
@@ -174,7 +172,7 @@ for (const theme of ["light", "dark"] as const) {
       const state = async () => (await request.get(`/api/chats/${chat.id}/game-state`)).json();
       await expect.poll(async () => (await state()).weather).toBe(longWeather);
       await expectControlBeforeValue(page.getByRole("button", { name: /^Weather: Dry, with occasional/ }));
-      await page.getByRole("button", { name: "Open tracker settings", exact: true }).click();
+      await page.getByRole("button", { name: "Display options", exact: true }).click();
       await expect(page.getByRole("toolbar", { name: "Tracker panel settings", exact: true })).toHaveCSS(
         "background-color",
         "rgba(0, 0, 0, 0)",

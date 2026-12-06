@@ -1045,7 +1045,7 @@
 :root[data-mari-min-ui-text] .ovm-stack-menu__tile,
 :root[data-mari-min-ui-text] .ovm-sheet__quick button,
 :root[data-mari-min-ui-text] .ovm-trk-strip,
-:root[data-mari-min-ui-text] .ovm-trk-sheet [data-tracker-sheet] .mari-tracker-panel-header span,
+:root[data-mari-min-ui-text] .ovm-trk-sheet [data-tracker-sheet] .mari-tracker-title-row span,
 :root[data-mari-min-ui-text] .ovm-csq__switch,
 :root[data-mari-min-ui-text] .ov-lv[data-ovm-lv] .ov-lv__left .ov-lrow__keys code,
 :root[data-mari-min-ui-text] .ov-lv[data-ovm-lv] .ov-lf > span,

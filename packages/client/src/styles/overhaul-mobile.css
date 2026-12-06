@@ -1568,35 +1568,57 @@
   min-height: 0;
   flex: 1;
 }
-/* The panel's own header becomes the sheet's footer: hint plus Tracker settings. */
+/* The panel's own header becomes the sheet's footer, within thumb reach. */
 .ovm-trk-sheet [data-tracker-sheet] .mari-tracker-panel-header {
   position: relative;
   order: 3;
   box-shadow: none;
   border-top: 1px solid var(--ovm-line);
 }
-.ovm-trk-sheet [data-tracker-sheet] .mari-tracker-panel-header > div:first-child {
+.ovm-trk-sheet [data-tracker-sheet] .mari-tracker-title-row {
   height: 3rem;
   padding: 0 0.75rem;
 }
-.ovm-trk-sheet [data-tracker-sheet] .mari-tracker-panel-header > div:first-child > button.mari-accent-animated {
-  display: none;
-}
-.ovm-trk-sheet [data-tracker-sheet] .mari-tracker-panel-header span {
+.ovm-trk-sheet [data-tracker-sheet] .mari-tracker-title-row span {
   font-size: 0.8125rem;
 }
-.ovm-trk-sheet [data-tracker-sheet] .mari-tracker-panel-header > div:first-child button {
+.ovm-trk-sheet [data-tracker-sheet] .mari-tracker-title-row button {
   width: 2.5rem;
   height: 2.5rem;
 }
-.ovm-trk-sheet [data-tracker-sheet] .mari-tracker-panel-header > div:first-child svg {
+.ovm-trk-sheet [data-tracker-sheet] .mari-tracker-title-row button svg {
   width: 1.125rem;
   height: 1.125rem;
 }
-/* Scale the settings toolbar as a whole so its segmented controls keep their shape. */
-.ovm-trk-sheet [data-tracker-sheet] .mari-tracker-panel-header [role="toolbar"] {
-  flex-wrap: wrap;
-  zoom: 1.3;
+.ovm-trk-sheet [data-tracker-sheet] .mari-tracker-done {
+  height: 2.25rem;
+  padding: 0 1rem;
+}
+/* Finger-sized choices in the edit bar and the Display menu. */
+.ovm-trk-sheet [data-tracker-sheet] .mari-tracker-panel-header [aria-pressed] {
+  height: 2.375rem;
+  font-size: 0.8125rem;
+}
+.ovm-trk-sheet [data-tracker-sheet] .mari-tracker-display-menu button:not([aria-pressed]) {
+  height: 2.75rem;
+}
+/* In the footer, the Display menu opens in place above the header row, and the
+   trackers above it make room. Docking sides mean nothing in a sheet. */
+.ovm-trk-sheet [data-tracker-sheet] .mari-tracker-panel-header {
+  display: flex;
+  flex-direction: column;
+}
+.ovm-trk-sheet [data-tracker-sheet] .mari-tracker-display-menu {
+  position: static;
+  order: -1;
+  width: auto;
+  max-height: min(40vh, 22rem);
+  flex: none;
+  margin: 0.625rem 0.625rem 0;
+  box-shadow: none;
+}
+.ovm-trk-sheet [data-tracker-sheet] .mari-tracker-dock-side {
+  display: none;
 }
 .ovm-trk-tabs {
   position: relative;

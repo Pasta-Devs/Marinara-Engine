@@ -392,7 +392,8 @@ export function CharacterTrackerCard({
               placeholder={localizeUi("chat.settings.inlineEditor.fields.appearance")}
               onSave={(appearance) => onUpdate({ ...character, appearance: appearance || null })}
               tone="appearance"
-              readable={readableDetailRows}
+              // Look and Outfit wrap onto two lines instead of cutting off after a few words (owner, Dec 6).
+              readable
               lockKey={characterTrackerLockKey(character, characterIndex, "appearance")}
               hidden={appearanceHidden}
               hideMode={hideMode}
@@ -407,7 +408,7 @@ export function CharacterTrackerCard({
               placeholder={localizeUi("ui.trackerPanel.charactertrackercard.outfit")}
               onSave={(outfit) => onUpdate({ ...character, outfit: outfit || null })}
               tone="outfit"
-              readable={readableDetailRows}
+              readable
               lockKey={characterTrackerLockKey(character, characterIndex, "outfit")}
               hidden={outfitHidden}
               hideMode={hideMode}

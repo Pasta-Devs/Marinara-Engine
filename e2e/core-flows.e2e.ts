@@ -8529,7 +8529,7 @@ test("Roleplay Tracker preserves named characters with missing or malformed card
       if (pass === 0) {
         // The panel stays dark in light theme too, so its help icon must match the settings icon beside it.
         const settingsColor = await tracker
-          .getByRole("button", { name: "Open tracker settings", exact: true })
+          .getByRole("button", { name: "Display options", exact: true })
           .evaluate((button) => getComputedStyle(button).color);
         const help = tracker.getByRole("button", { name: "Show help for Tracker Panel", exact: true });
         await expect(help).toHaveCSS("color", settingsColor);
@@ -8690,7 +8690,7 @@ test("desktop Tracker scales into either Roleplay gutter without shifting chat",
     expect(trackerContentBox!.x).toBeGreaterThanOrEqual(trackerBox!.x - 1);
     expect(trackerContentBox!.x + trackerContentBox!.width).toBeLessThanOrEqual(trackerBox!.x + trackerBox!.width + 1);
 
-    await tracker.getByRole("button", { name: "Open tracker settings" }).click();
+    await tracker.getByRole("button", { name: "Display options" }).click();
     await expect(tracker.getByRole("toolbar", { name: "Tracker panel settings" })).toBeVisible();
     await tracker.evaluate(async (element) => {
       await Promise.all(
