@@ -1194,7 +1194,26 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
         </button>
         <div className="ov-topbar__right">
           <MariTopbarStatus state={mariEdgeGlow} />
-          {/* Chat settings keeps one width on every tab, so moving between a chat, AIO and Home never resizes
+          <button
+            type="button"
+            className={cn("ov-text-btn", current?.kind === "docs" && "is-on")}
+            aria-pressed={current?.kind === "docs"}
+            onClick={() => useUIStore.getState().openModal("docs-viewer")}
+            title={localize("Docs")}
+            data-tour="docs-button"
+            {...splitDragProps(() => ({
+              kind: "docs",
+              id: "main",
+              path: useOverhaulStore.getState().docsTabs.main ?? null,
+            }))}
+          >
+            <CircleHelp size={15} aria-hidden="true" />
+            <span>{localize("Docs")}</span>
+          </button>
+          <span className="ov-vsep" aria-hidden="true" />
+          <PersonalExtensionTopbarButtons />
+          <PersonalExtensionContributionsMenu />
+          {/* Docs sits before Chat settings so Chat settings is beside the Library, which shares its column (owner, Dec 6). Chat settings keeps one width on every tab, so moving between a chat, AIO and Home never resizes
               the tab strip: the game pane button has a held place, and with no chat on screen the button stays,
               switched off (owner, Dec 3). Its "Mode · model" line moved to the tooltip: the tabs use that room
               (tester, Dec 5). */}
@@ -1223,25 +1242,6 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
               <span className="ov-icon-btn ov-topbar__chat-spacer" aria-hidden="true" />
             ) : null}
           </div>
-          <span className="ov-vsep" aria-hidden="true" />
-          <PersonalExtensionTopbarButtons />
-          <PersonalExtensionContributionsMenu />
-          <button
-            type="button"
-            className={cn("ov-text-btn", current?.kind === "docs" && "is-on")}
-            aria-pressed={current?.kind === "docs"}
-            onClick={() => useUIStore.getState().openModal("docs-viewer")}
-            title={localize("Docs")}
-            data-tour="docs-button"
-            {...splitDragProps(() => ({
-              kind: "docs",
-              id: "main",
-              path: useOverhaulStore.getState().docsTabs.main ?? null,
-            }))}
-          >
-            <CircleHelp size={15} aria-hidden="true" />
-            <span>{localize("Docs")}</span>
-          </button>
           {libraryLeft ? null : libraryButton}
         </div>
       </header>

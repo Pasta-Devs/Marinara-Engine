@@ -5444,7 +5444,13 @@ input.ov-edhead__title:focus {
    the window's own buttons. The top bar's Chat settings button still names the mode. */
 @container ov-cs-head (max-width: 24rem) {
   .ov-cs__mode,
-  .ov-cs .mari-window__title-row > .mari-window__title {
+  .ov-cs:not(.ov-cs--docked) .mari-window__title-row > .mari-window__title {
+    display: none;
+  }
+}
+/* Docked, the header has only Edit and close beside the title, so the title stays down to a much narrower sidebar. */
+@container ov-cs-head (max-width: 17rem) {
+  .ov-cs--docked .mari-window__title-row > .mari-window__title {
     display: none;
   }
 }
