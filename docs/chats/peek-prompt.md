@@ -10,10 +10,10 @@ There are two ways to open the **Assembled Prompt** window.
 
 From a message:
 
-1. Tap the newest AI message to show its action bar.
-2. Click **Peek prompt** (a magnifying glass).
+1. Under the newest AI reply, click **More actions** (**⋯**).
+2. In the **Message actions** menu, choose **Peek prompt**.
 
-It appears only on the last AI message. Older messages do not show it.
+It appears only on the last AI message. Older messages do not show it. In the classic layout, tap the newest AI message to show its action bar, then click **Peek prompt** (a magnifying glass).
 
 From the input box, which also works before any AI reply:
 
@@ -24,15 +24,17 @@ Marinara clears the box and opens the window instead of sending a message. `{{pr
 
 ## What the window shows
 
-A badge next to the title says which version of the prompt you are reading.
+The line under the title says which version of the prompt you are reading, then the model and the token count.
 
-| Badge | Meaning |
+| Label | Meaning |
 | --- | --- |
-| **Exact Text Model Request** | The literal request that was sent to the model. |
-| **Live Preview** | A preview built right now. |
-| **Raw Messages** | The raw list of messages. |
-| **Prompt Preview** | A general preview. |
+| **Exact request** | The literal request that was sent to the model. |
+| **Live preview** | A preview built right now. |
+| **Raw messages** | The raw list of messages. |
+| **Prompt preview** | A general preview. |
 | **Decision test preview** | A prompt built with the answers from a decision test. It was not sent to the chat model. |
+
+In the classic layout the same labels are a badge next to the title: **Exact Text Model Request**, **Live Preview**, **Raw Messages** and **Prompt Preview**.
 
 Below it, an info panel can show the account and model (a server of your own shows the name it has on the **Connections** page, such as KoboldCpp), an estimated token count, and the real prompt token count after a reply finishes. For a reply it also shows how many tokens the reply took and why it ended: **Cut off at the output limit (Max output tokens)**, **Finished: end of reply or a stop string**, **Stopped at a stop string**, and the like. Most local servers report a stop string as a normal finish. A token is a small chunk of text that models count instead of words. It also shows tags for the values used, such as **Temperature**, **Max Output Tokens**, **Thinking**, **Reasoning**, **Verbosity**, **Service Tier** and **Assistant Prefill**, and sampling values like **Top P**, **Top K** and **Min P**. Tags such as **Service Tier** and **Assistant Prefill**, and the sampling values, are advanced model settings. You can ignore them at first. If the first model failed and your fallback wrote the reply, the panel names the failed model and a short reason, such as "key rejected" or "rate limited".
 
@@ -40,13 +42,19 @@ The rest is the prompt in collapsible sections, each with its own rough token es
 
 Some text is added at a depth in the chat: the **Author's Note**, World Info entries set to **@Depth** and a character's **Depth Prompt**. With **Post-processing messages** set to **Apply** (the default), the model gets this text inside the message it lands after, yours or the AI's, so it shows in that **You** or AI message. Peek marks it there with its own heading, such as **Author's Note · sent inside this message** or **World Info @depth 4 · sent inside this message**. **Post-History Instructions** join the last message the same way. Where nothing can take it (after a tool call, or right after the older part of a split history, which has to stay the same for caching), the text is sent as its own message from you. With **Don't apply**, it is sent as its own **System** message instead.
 
-An **Exact Text Model Request** is the request as sent for that reply. It was saved before anything that ran after the reply, such as an automatic summary or hiding messages, so it can hold messages the next reply will not get. Click **Show current context** to build the prompt from the chat as it is now, without sending it. Click **Show sent request** to go back.
+An **Exact request** is the request as sent for that reply. It was saved before anything that ran after the reply, such as an automatic summary or hiding messages, so it can hold messages the next reply will not get. Click **Show current context** to build the prompt from the chat as it is now, without sending it. Click **Show sent request** to go back.
 
 In a group Roleplay chat in Individual mode with **Others' Public summaries** on and more than one active character, a live preview shows every active character's Public summary where the next reply gets them, and a note says so. Each character's own turn leaves out its own Public summary, so open Peek Prompt on the newest reply to see exactly what that character got. With Advanced Memory on, the preview shows the first active character's turn instead, without that character's own Public summary. See [Group Chats](group-chats.md).
 
 ### Copy the prompt
 
-Click the copy button next to the close button. It copies every section and message as plain text, in the order sent, including closed sections. Each message starts with a line naming its role, such as `[system]`, `[user]` or `[assistant]`. For an exact saved request, it copies the request as it was sent. Copying sends nothing.
+The buttons at the top right, before the close button, are:
+
+- **Copy request JSON** (the braces button): copies the whole request body as it went out. It shows only for an exact request from a chat completions service.
+- **Copy assembled prompt** (the copy button): copies the prompt as plain text, described below.
+- **Open in AIO** (the pancake button): opens this chat's prompt in [AIO](../prompts/prompt-viewer.md), where you can edit the pieces that build it.
+
+**Copy assembled prompt** copies every section and message as plain text, in the order sent, including closed sections. Each message starts with a line naming its role, such as `[system]`, `[user]` or `[assistant]`. For an exact saved request, it copies the request as it was sent. Copying sends nothing.
 
 ### Find text in the prompt
 
