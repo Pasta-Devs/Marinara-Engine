@@ -298,7 +298,8 @@ assert.match(
 );
 assert.match(
   personaEditorSource,
-  /busy: writeLock\.busy,/u,
+  // Scoped to the Basics section's avatar prop: the gallery's own avatarControl passes the same busy state.
+  /<CardMetadataSection\b(?:(?!<[A-Z])[\s\S])*?\bavatar=\{\{(?:(?!<[A-Z]|\}\})[\s\S])*?\bbusy: writeLock\.busy,/u,
   "PersonaEditor must pass its live mutation state to the metadata crop owner",
 );
 assert.match(

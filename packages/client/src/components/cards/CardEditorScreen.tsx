@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import type { CardLibrary } from "@marinara-engine/shared";
 import { CardEditor } from "./CardEditor";
+import { cardFieldKeys } from "./card-editor-fields";
 import type { CardActions, CardActionsInput } from "./card-editor-actions";
 import { useWardrobeSpriteJumps } from "./use-wardrobe-sprite-jumps";
 import { cardDraftOfRow, useCardEditorSession, type CardEditorRow } from "../../hooks/use-card-editor-session";
@@ -187,7 +188,12 @@ export function CardEditorScreen({ library, id }: { library: CardLibrary; id: st
     const outcome = await save();
     return outcome === "edited" ? undefined : outcome === "saved";
   };
-  const takenOverRef = useRef<{ id: string; values: Record<string, string> } | null>(null);
+  // The text of the fields the user took over with Edit, and the user's edit versions when Keep captured it.
+  const takenOverRef = useRef<{
+    id: string;
+    values: Record<string, string>;
+    versions: Map<string, number>;
+  } | null>(null);
   // Counts Reverts, so a taken-over restore still waiting on its refetch never brings back text the user reverted.
   const revertCountRef = useRef(0);
   const revertWhileWriting = config.revertWhileWriting;
@@ -239,6 +245,7 @@ export function CardEditorScreen({ library, id }: { library: CardLibrary; id: st
           values: Object.fromEntries(
             takenOver.map((fieldId) => [fieldId, mariFields.read(session.draftRef.current, fieldId)]),
           ),
+          versions: new Map(cardFieldKeys(session.draftRef.current).map((key) => [key, session.editVersion(key)])),
         };
       const outcome = await mariFields.saveForKeep();
       if (outcome === "failed" && takenOver) takenOverRef.current = null;
@@ -253,16 +260,18 @@ export function CardEditorScreen({ library, id }: { library: CardLibrary; id: st
   const restoreTakenOver = useEffectEvent(async () => {
     const taken = takenOverRef.current;
     takenOverRef.current = null;
-    const mine = taken?.id === id ? taken.values : {};
-    if (Object.keys(mine).length === 0) return;
+    if (!taken || taken.id !== id || Object.keys(taken.values).length === 0) return;
     const revertsBefore = revertCountRef.current;
     const fresh = (await refetchCard()).data as CardEditorRow | undefined;
     if (!fresh || fresh.id !== id || openIdRef.current !== id || revertCountRef.current !== revertsBefore) return;
+    // The user typed since Keep: their newer text stays, and Undo still brings back the text saved before her change.
+    const keys = new Set([...taken.versions.keys(), ...cardFieldKeys(session.draftRef.current)]);
+    for (const key of keys) if (session.editVersion(key) !== (taken.versions.get(key) ?? 0)) return;
     const server = cardDraftOfRow(fresh);
     if (!server) return;
     session.adoptServer(server);
     toast.dismiss(`${library}-rebase-${id}`);
-    for (const [fieldId, text] of Object.entries(mine)) mariFields.edit(fieldId, text);
+    for (const [fieldId, text] of Object.entries(taken.values)) mariFields.edit(fieldId, text);
   });
   useEffect(() => {
     const review = mariReview.review;
