@@ -42,6 +42,8 @@ Some text is added at a depth in the chat: the **Author's Note** and World Info 
 
 An **Exact Text Model Request** is the request as sent for that reply. It was saved before anything that ran after the reply, such as an automatic summary or hiding messages, so it can hold messages the next reply will not get. Click **Show current context** to build the prompt from the chat as it is now, without sending it. Click **Show sent request** to go back.
 
+In a group Roleplay chat in Individual mode with **Others' Public Faces** on and more than one active character, a live preview shows every active character's Public Face where the next reply gets them, and a note says so. Each character's own turn leaves out its own Public Face, so open Peek Prompt on the newest reply to see exactly what that character got. With Advanced Memory on, the preview shows the first active character's turn instead, without that character's own Public Face. See [Group Chats](group-chats.md).
+
 ### Copy the prompt
 
 Click the copy button next to the close button. It copies every section and message as plain text, in the order sent, including closed sections. Each message starts with a line naming its role, such as `[system]`, `[user]` or `[assistant]`. For an exact saved request, it copies the request as it was sent. Copying sends nothing.

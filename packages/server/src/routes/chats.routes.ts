@@ -251,7 +251,11 @@ import { applyRegexScriptsToPromptMessages } from "../services/regex/regex-appli
 import { npcAvatarSlug, sanitizeGameNpcAvatarUrls } from "../services/game/npc-avatar-utils.js";
 import { buildCommittedTrackerContextBlock } from "../services/generation/committed-tracker-context.js";
 import { loadCharacterTrackerFieldsOff } from "../services/agents/agent-tracker-context.js";
-import { contentIncludesWholeText } from "../services/generation/character-prompt-context.js";
+import {
+  buildOtherPublicFacesBlock,
+  contentIncludesWholeText,
+  placeOtherPublicFacesBlock,
+} from "../services/generation/character-prompt-context.js";
 import { sanitizePromptLeaf } from "../services/prompt/prompt-escaping.js";
 import { normalizeBeholderState } from "../services/agents/beholder-state.js";
 import { parseLorebookWriteApprovalText } from "./generate/agent-write-approval.js";
@@ -4513,6 +4517,14 @@ export async function chatsRoutes(app: FastifyInstance) {
             : [];
           const activePromptAgentIds = filterGameInternalAgentIds(chatMode, promptActiveAgentIds);
           const activeChatSummary = resolveRoleplayChatSummary(chatMode, chatMeta);
+          // #9425: an Individual Roleplay group chat sends each responder the others' Public Faces. This preview
+          // holds every card, so it shows every active character's face where the next reply would get them. It
+          // counts active characters: a lone active one has nobody else to see, so no reply gets the block.
+          const sendOtherPublicFaces =
+            chatMode === "roleplay" &&
+            assistantCharacterIds.length > 1 &&
+            normalizeGroupChatMode(chatMeta.groupChatMode) === "individual" &&
+            chatMeta.groupPublicFacesEnabled === true;
 
           const assembled = await assemblePrompt({
             db: app.db,
@@ -4536,6 +4548,8 @@ export async function chatsRoutes(app: FastifyInstance) {
             personaDescription,
             personaFields,
             sendPersonaPublicFace: sendsPersonaPublicFace(chatMode, chatMeta, { impersonate: false }),
+            sendOtherPublicFaces,
+            otherPublicFacesDefaultSlot: true,
             personaStats,
             chatMessages: mappedMessages,
             chatSummary: activeChatSummary,
@@ -4815,6 +4829,31 @@ export async function chatsRoutes(app: FastifyInstance) {
             }
           }
 
+          // #10253: where the preset's Others' Public Faces marker puts them, or after the first system message.
+          // No responder is picked, so no face is left out; each real turn leaves out the responder's own.
+          let othersPublicFacesNote: string | undefined;
+          if (sendOtherPublicFaces) {
+            const { profilesById } = await resolveCharacterMacroData(app.db, allCharacterIds, chat.id);
+            const block = buildOtherPublicFacesBlock({
+              profilesById,
+              activeCharacterIds: assistantCharacterIds,
+              targetCharacterId: "",
+              // Resolve faces with the preset's values, as a real reply does.
+              promptMacroContext: {
+                ...promptMacroContext,
+                ...assembled.referenceMacros,
+                variables: assembled.macroVariables,
+                agentData: { ...promptMacroContext.agentData, ...assembled.macroAgentData },
+              },
+              wrapFormat,
+            });
+            placeOtherPublicFacesBlock(assembled.messages, block);
+            if (block) {
+              othersPublicFacesNote =
+                "Others' Public Faces shows every active character's Public Face here; each character's own turn leaves out its own.";
+            }
+          }
+
           // ── Tracker context fallback: mirror the read-only snapshot injection from /api/generate ──
           const activeAgentIds = Array.isArray(chatMeta.activeAgentIds) ? (chatMeta.activeAgentIds as string[]) : [];
           const chatEnableAgents = shouldEnableAgentsForGeneration({
@@ -4858,7 +4897,7 @@ export async function chatsRoutes(app: FastifyInstance) {
             exact: false,
             generationInfo: null,
             ...decisionReport(),
-            agentNote: livePreviewNote,
+            agentNote: [livePreviewNote, othersPublicFacesNote].filter(Boolean).join(" ") || undefined,
           };
         }
       } catch (e) {

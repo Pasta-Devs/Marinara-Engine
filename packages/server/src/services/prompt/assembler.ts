@@ -208,6 +208,12 @@ export interface AssemblerInput {
    * per responder. Otherwise the marker sends nothing.
    */
   sendOtherPublicFaces?: boolean;
+  /**
+   * #10335: without an Others' Public Faces marker, also leave the slot in the default place, right after the first
+   * system message, when the prompt has one before depth sections go in. Peek's live preview merges messages here,
+   * before it can add the block, so the slot keeps its spot.
+   */
+  otherPublicFacesDefaultSlot?: boolean;
   /** Whether agents are enabled for this chat */
   enableAgents?: boolean;
   /** Per-chat list of active agent type IDs (empty = use global enabled state) */
@@ -987,6 +993,18 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     // Place fallbacks while history is still distinct: strict roles can merge it with an authored user section.
     const historyIndex = messages.findIndex((message) => message.contextKind === "history");
     messages.splice(historyIndex >= 0 ? historyIndex : messages.length, 0, ...fallbackMessages);
+  }
+
+  // Only after an existing system message: without one, the first may be a depth section added in Phase 5, so the
+  // caller places the block after assembly instead.
+  const firstSystem = messages.findIndex((message) => message.role === "system");
+  if (
+    input.sendOtherPublicFaces &&
+    input.otherPublicFacesDefaultSlot &&
+    !placedSlots.has(otherPublicFacesSlot) &&
+    firstSystem >= 0
+  ) {
+    messages.splice(firstSystem + 1, 0, { role: "system", content: otherPublicFacesSlot.token, contextKind: "prompt" });
   }
 
   // ── Phase 3: Adjacent same-role merging ──
