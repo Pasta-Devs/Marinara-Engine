@@ -6596,6 +6596,57 @@
   :root[data-overhaul="mobile"] .ov-edpage[data-phone-compact] .ov-ed > .ov-rail .ov-rail__portrait-actions:not(#ov-x) {
     display: none;
   }
+  /* A tap on the small picture opens its Crop, Generate and Replace in a list under it (feature panel, m-07). */
+  :root[data-overhaul="mobile"]
+    .ov-edpage[data-phone-compact]
+    .ov-ed
+    > .ov-rail
+    > .ov-rail__portrait[data-actions-open]:not(#ov-x):not(#ov-y) {
+    overflow: visible;
+  }
+  :root[data-overhaul="mobile"]
+    .ov-edpage[data-phone-compact]
+    .ov-ed
+    > .ov-rail
+    .ov-rail__portrait[data-actions-open]
+    .ov-rail__portrait-actions:not(#ov-x):not(#ov-y) {
+    position: absolute;
+    top: calc(100% + 0.375rem);
+    right: auto;
+    bottom: auto;
+    left: 0;
+    z-index: 30;
+    display: flex;
+    width: max-content;
+    min-width: 9rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+    padding: 0.375rem;
+    border: 1px solid var(--ov-line);
+    border-radius: 0.75rem;
+    background: var(--popover);
+    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.28);
+  }
+  [dir="rtl"]
+    .ov-edpage[data-phone-compact]
+    .ov-ed
+    > .ov-rail
+    .ov-rail__portrait[data-actions-open]
+    .ov-rail__portrait-actions:not(#ov-x):not(#ov-y):not(#ov-z) {
+    right: 0;
+    left: auto;
+  }
+  :root[data-overhaul="mobile"]
+    .ov-edpage[data-phone-compact]
+    .ov-ed
+    > .ov-rail
+    .ov-rail__portrait[data-actions-open]
+    .ov-rail__portrait-actions
+    > .ov-chip-btn:not(#ov-x) {
+    height: 2.75rem;
+    justify-content: flex-start;
+  }
   :root[data-overhaul="mobile"] .ov-edpage[data-phone-compact] .ov-ed > .ov-rail .ov-rail__portrait-empty > span {
     position: absolute;
     width: 1px;

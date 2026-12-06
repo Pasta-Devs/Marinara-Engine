@@ -19415,6 +19415,7 @@
   "ui.overhaul.desktoptabstrip.previewTab": "Shown while it's open. Double-click to keep it as a tab.",
   "ui.overhaul.editorrail.label": "Card summary",
   "ui.overhaul.editorrail.moreTags": "+{{count}} more",
+  "ui.overhaul.editorrail.pictureOptions": "Picture options",
   "ui.overhaul.extensions.askMari": "Ask Mari",
   "ui.overhaul.extensions.askProfessorMariToChangeItHerEdits": "Ask Professor Mari to change it. Her edits come back as a draft that is off.",
   "ui.overhaul.extensions.askProfessorMariToWriteOneForYou": "Ask Professor Mari to write one for you, or import one. Nothing runs until you turn it on and approve its exact code.",
