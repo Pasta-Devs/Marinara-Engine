@@ -14,12 +14,13 @@ import { builtInFirst, useDeviceEngines } from "../../connections/DeviceDetail";
 import { useBuiltinEmbeddingState } from "../../connections/BuiltinEmbeddingDetail";
 import { recommendedBuiltinTtsModel } from "@marinara-engine/shared";
 import { useBuiltinTts } from "../../../hooks/use-builtin-tts";
+import { FIRST_RUN_GROUPS } from "../../../lib/local-server-presets";
 import { DECISION_DEVICE_ID, EMBEDDING_DEVICE_ID, useDecisionEngine } from "../../overhaul/decision-engine";
 import {
   DECISION_BUILTIN,
   isDevice,
   LOCAL_PRESETS,
-  LOCAL_PRESET_SEARCH,
+  localPresetSearchText,
   SEARCH_ALIASES,
   SECONDARY_CLASS,
   SERVICE_GROUPS,
@@ -337,7 +338,7 @@ export function ServiceListStep({
       // The common local servers, as their own tiles.
       if (key !== "local_model") continue;
       for (const preset of LOCAL_PRESETS) {
-        if (matches(`${preset.label} ${preset.aliases ?? ""} ${LOCAL_PRESET_SEARCH}`))
+        if (matches(localPresetSearchText(preset)))
           groupTiles.push({
             id: preset.label,
             name: preset.label,
@@ -376,12 +377,11 @@ export function ServiceListStep({
     // A first-time user sees a handful of services, not forty, and the servers they may already run as one compact set
     // under them; a search or "Show all" lists everything.
     const shortList = firstRun && !showAll && !needle && type === "text";
-    const SHORT_GROUPS = ["popular", "local"];
     const groups = SERVICE_GROUPS.map((group) => ({
       id: group.id,
       tiles: visible.filter((tile) => tile.group === group.id),
-    })).filter((group) => group.tiles.length > 0 && (!shortList || SHORT_GROUPS.includes(group.id)));
-    const hidden = shortList ? visible.filter((tile) => !SHORT_GROUPS.includes(tile.group ?? "")).length : 0;
+    })).filter((group) => group.tiles.length > 0 && (!shortList || FIRST_RUN_GROUPS.includes(group.id)));
+    const hidden = shortList ? visible.filter((tile) => !FIRST_RUN_GROUPS.includes(tile.group ?? "")).length : 0;
     return (
       <div className="ov-add-list">
         <div className="ov-add-list__top">
