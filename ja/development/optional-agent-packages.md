@@ -101,6 +101,11 @@ globalThis.__MARINARA_HOST__ = {
 | `components.showConfirmDialog` | Capability API 1.830以降で使えるEngineの確認ダイアログです。`services.dialogs.showConfirmDialog`と同じ関数です。 |
 | `components.Select` | Capability API 1.831以降で使えるEngineのドロップダウンです。`value`(文字列または`null`)、`options`(`{ value, label, description?, icon?, group?, disabledReason? }`)、`onChange(next)`、`label`を渡してください。`placeholder`、`disabled`、`id`、`title`、`aria-describedby`、`className`、`searchable`、`buttonRef`は任意です。デスクトップではポップオーバー、スマートフォンではシートを開き、選択肢が8件以上あると検索できます。ネイティブの`<select>`の代わりに使ってください。 |
 | `components.Popover` | capability API 1.836から使える、Engineのアンカー付きレイヤーです。`open`、`onClose`、`anchorRef`、内容を渡します。任意で`side`(`top` / `bottom`)、`align`(`start` / `center` / `end`)、`gap`、`matchAnchorWidth`、`role`、`className`、`dismiss`(例: `{ outsideClick: false }`)を指定できます。空きがなければ表示方向を反転し、ウィンドウ内に収まります。Escape、外側のクリック、戻る操作では最前面のレイヤーから閉じるため、ダイアログ内のポップオーバーはダイアログより先に閉じます。 |
+| `components.CharacterSelect` | Capability API 1.848以降で使えるEngine共通のキャラクターとペルソナのピッカーです(`kind`: `"character"`または`"persona"`、`multiple`、`variant`、`value`、`onChange`、`exclude`、`allowNone`、`variant: "controlled"`にはトリガーがなく`open`、`onOpenChange`、`anchorRef`を受け取ります)。デスクトップでは検索できるポップオーバー、スマートフォンではボトムシートが開き、アバターとチップが表示されます。 |
+| `components.LorebookPickerField`, `components.LorebookListField`, `components.LorebookPickerWindow` | Capability API 1.848以降で使えるEngine共通の、単一および複数のロアブック向け検索付きピッカーです(フォルダーの`"Add all"`と保存済みのロアブックセットに対応しています)。 |
+| `components.PickerField`, `components.PickerListField`, `components.PickerListWindow` | Capability API 1.848以降で使える、`LorebookPickerField` / `LorebookListField`の基盤となる汎用検索付きピッカーです。フォルダー分けされた一覧や任意のカスタム一覧に使えます。 |
+| `components.FloatingWindow` | Capability API 1.848以降で使えるEngine共通のフローティングウィンドウです(`id`、`title`、`closeLabel`、`getDefaultLayout`、`children`)。移動、サイズ変更、ピン留め、ロック、最小化バブル、ポップアウトに対応しています。 |
+| `components.HelpTooltip` | Capability API 1.851以降で使えるEngineの`?`ヘルプアイコンです(`text`、任意で`label`、`ariaLabel`、`side`、`wide`、`icon`)。ホバーまたはタップでヘルプが表示され、同時に開くのは1つだけです。 |
 | `data.emojiCatalog` | `lib/emoji-catalog.generated.ts`モジュール。 |
 | `api` | `lib/api-client.ts`モジュール(`api`、`ApiError`、`getApiErrorMessage`、...)。 |
 
@@ -109,7 +114,7 @@ globalThis.__MARINARA_HOST__ = {
 **ホストのモジュール。** `modules[specifier]`は完全なモジュール名前空間で、ライブラリーに`default`があればそれも含みます。クライアント契約の`MARINARA_HOST_MODULE_IMPORTS`は、各公開スロットを、そのスロットがインポートする依存関係に対応付けます。ほとんどは同じ名前に対応します。安定した`framer-motion`スロットは`framer-motion-v13`(Motion 13.5.1の正確なnpmエイリアス)に対応し、任意で選べる`motion/react`スロットはEngineの主要な依存関係である`framer-motion` 14に対応します。パッケージのツールは、エクスポート一覧とTypeScriptのパスの両方にこの対応付けを使います。公開スロット名が実際の依存関係名である必要はありません。指定子は`react`、`react/jsx-runtime`、`react-dom`、`react-dom/client`、`@tanstack/react-query`、`zustand`、`zustand/middleware`、`sonner`、`zod`、`i18next`、`react-i18next`、`framer-motion`、`motion/react`、`tailwind-merge`、`clsx`です。パッケージのビルドはこれらの指定子を、名前空間を読むシム(shim)に解決します。そのため、パッケージはEngineの唯一のReactで描画され、EngineのReact Queryのキャッシュとトーストを共有します。
 
 - パッケージは`<Toaster>`を描画せず、`QueryClient`も作りません。`sonner`の`toast`は、ユーザーが設定したトーストの位置に表示されます。クエリーが独自のオプションを設定しない限り、Engineのクエリーのデフォルト(30秒の`staleTime`、再試行1回、ウィンドウのフォーカス時に再取得しない)が適用されます。パッケージが所有する新しいクエリーキーは、パッケージIDで始めます。
-- パッケージは、`i18next.createInstance()`で作った独自のi18nextインスタンスを`<I18nextProvider>`の中で使います。`initReactI18next`、`setI18n`、`setDefaults`は使いません。これらはEngineのインスタンスを置き換えてしまうからです。
+- パッケージは、`i18next.createInstance()`で作った独自のi18nextインスタンスを`<I18nextProvider>`の中で使います。`initReactI18next`、`setI18n`、`setDefaults`は使いません。これらはEngineのインスタンスを置き換えてしまうからです。ホストコンポーネントは、そのプロバイダー内でも自身のラベルをEngineのインスタンスで翻訳し、パッケージが子要素として渡したものはパッケージのインスタンスを使います。
 - `lucide-react`、`chess.js`、`scheduler`、`@marinara-engine/shared`はホストのモジュールではありません。パッケージは、これらのうち使う部分を同梱します。
 - パッケージは次のメジャーバージョンに対してビルドされます: `react` 19、`react-dom` 19、`@tanstack/react-query` 5、`zustand` 5、`sonner` 2、`zod` 3、`i18next` 26、`react-i18next` 17、`framer-motion` 13、`motion` 14(`motion/react`スロット)、`tailwind-merge` 3、`clsx` 2。既存の公開スロットの背後にあるメジャーバージョンを置き換えるには、Capability APIの**メジャー**バージョンの更新が必要です。別のスロットの追加は追加的な変更です。Capability API 1.377は`framer-motion`を変更せずに`motion/react`を追加します。`scripts/regressions/marinara-host-namespace.regression.ts`は、各スロットに対応する依存関係とメジャーバージョンを固定します。
 - Engine自身のデータはネイティブのZod 4で検証します。既存のパッケージは、明示的な互換用依存関係`zod-v3`を通じて、クライアントの`zod`スロットとパッケージのサーバー側インポートの両方でZod 3を使い続けます。既存のレコード、デフォルト値、モジュールのエクスポートを維持するためです。このエイリアスには、コレクションの処理を制限するレビュー済みのセキュリティ修正が`patches/zod@3.25.76.patch`でバックポートされており、未修正のZod 3ではありません。これらの既存パッケージのバリデーターは、文書化されたこのセキュリティ修正を除き、Zod 3の動作を保ちます。コアのアップグレードで、Zod 4のほかの検証変更が適用されることはありません。
@@ -200,7 +205,7 @@ Capability API 1.14では、クライアントのエントリーポイントを�
 - `chat-activity`(Capability API 1.820)は、チャットのAgent activityパネルにパッケージの`activity`ビューをマウントします。[Capability API 1.820](#capability-api-1820-showing-a-package-in-agent-activity)を参照してください。
 - `tracker-panel`は既存のTracker Panel内にパッケージの`tracker`ビューをマウントし、`chatId`、`chatMode`、`detached`を渡します。別のパネルを開かず、ホストの画面を再利用してください。両方のスロットには通常の識別情報とローカライズのPropsも渡されます。
 
-プロンプトコンテキストの提供は引き続き`api.registerPromptContext`で登録し、`prompt-context`権限が必要です。要求に`targetCharacterIds`、`personaId`、`placedAgentTypes`(互換性のため任意)が追加されます。`placedAgentTypes`はプリセットが配置済みのエージェントデータセクションを示し、コンテキストの重複を防げます。ホストは各提供元のパッケージ識別情報を`packageBlocks`に保持し、パッケージのテキストを対応するエージェントセクションへ配置します。閲覧者別のテキストを返す場合は、指定された対象キャラクターIDを尊重してください。
+プロンプトコンテキストの提供は引き続き`api.registerPromptContext`で登録し、`prompt-context`権限が必要です。要求に`targetCharacterIds`、`personaId`、`placedAgentTypes`(互換性のため任意)が追加されます。`placedAgentTypes`はプリセットが配置済みのエージェントデータセクションを示し、コンテキストの重複を防げます。ホストは各提供元のパッケージ識別情報を`packageBlocks`に保持し、パッケージのテキストを対応するエージェントセクションへ配置します。閲覧者別のテキストを返す場合は、指定された対象キャラクターIDを尊重してください。Capability API 1.849以降、`api.registerPromptContext(contributor, { timeoutMs })`では、デフォルトの2秒より長い最大5秒までの期限を要求できます([Capability API 1.849](#capability-api-1849-lorebook-management-for-packages)を参照してください)。また1.849以降、再生成やスワイプ時の要求には置き換え対象のメッセージである`regenerateMessageId`が含まれます。Engine自身のロアブックスキャンはこのメッセージとそれ以降を除外するため、チャットを読む提供元も同様に除外してください。さらに、チャットにWorld Mapsが追加されており、そのマップがチャットのモードに属している場合、`currentLocation`(`locationId`、パンくずリストの`path`、リンクされた`lorebookEntryIds`)も含まれます。ロアブックを担当宣言するパッケージは、これらのリンクされたエントリーも自分で注入してください。担当宣言すると、Engineのスキャンでもそれらはスキップされます。Peek Promptのライブプレビューとドライランも`preview: true`を付けて提供元を呼び出します。同じテキストを返しつつ、何も記録しないでください。
 
 サーバーのエントリーポイントは`api.registerService("agent-runtime:<package-id>", service)`で独自の後処理ライフサイクルサービスも登録できます。`agent-runtime`権限が必要で、他のパッケージIDへの登録は拒否されます。任意のフックは次のとおりです。
 
@@ -1110,6 +1115,67 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 **Enable prompt caching**(プロンプトキャッシュを有効にする)がオフの接続では、何もキャッシュされないため、このオプションは何も変えません。独自にキャッシュするプロバイダー(OpenAI、Gemini、xAI、DeepSeek)は、このオプションを無視します。Claude (Subscription)はどちらの場合もキャッシュします。`"1h"`を指定するか、接続の1時間のキャッシュがオンの場合は、Agent SDKに1時間のキャッシュを要求し、`"5m"`を指定すると5分間を要求します。`cacheTtl`がない場合は、Claude (Subscription)のチャットと同じように、そのアカウントでのClaudeのデフォルトが適用されます。
 
 古いEngineはこのオプションを無視するため、パッケージはいつでも渡せます。このオプションに依存するパッケージは、1.815を宣言してください。
+
+<a id="capability-api-1851-help-icon"></a>
+
+### Capability API 1.851: ヘルプアイコン
+
+`__MARINARA_HOST__.components.HelpTooltip`はEngine共通の`?`ヘルプアイコンです。`text`(および任意で`label`、`ariaLabel`、`side`、`wide`、または`icon: "info"`)を渡してください。ホバーまたはタップで表示され、1つを開くと開いていたほかのヘルプは閉じます。機能の有無を確認して使ってください。権限は不要です。
+
+<a id="capability-api-1850-runtime-lorebook-placement-and-grouping"></a>
+
+### Capability API 1.850: 実行時のロアブック配置とグループ化
+
+`api.registerLorebookProvider(handler, { timeoutMs })`を使うと、パッケージからロアブックのエントリーを返してEngineに配置させられます。オプション引数は任意です。利用には`prompt-context`と`chat-read`の権限(ハンドラーが`scanMessages`でメッセージ本文を受け取るため)と、現在のチャットに対する`registerLorebookClaims`の担当宣言が必要です。任意のメソッドの有無を確認して使うか、パッケージで必須の場合はCapability API 1.850を宣言してください。登録するとクリーンアップ関数が返ります。無効化するとプロバイダーは削除され、終了した有効化からの登録は拒否されます。
+
+ハンドラーは`(request, context)`を受け取り、`{ entries, handledLorebookIds?, diagnostics? }`を返します。`request`には`chatId`、`chatMeta`、`characterIds`、`personaId`、`activeLorebookIds`、`excludedLorebookIds`、`scanMessages`、`presetOutletNames`、`previewOnly`、`generationTriggers`が入ります。ここでの除外一覧にはユーザーとホストの除外だけが含まれ、パッケージの担当宣言は含まれません。`presetOutletNames`には、有効なプリセットのセクションにある`{{outlet::name}}`マクロから前後の空白を取り除いた重複のない名前が並び、無効なセクションやグループは省かれます。名前は大文字と小文字を区別します。`context`はパッケージとバージョンを識別し、呼び出し元の機能コンテキストを運びます。各プロバイダーは配列や`chatMeta`を含めて独自の`request`のコピーを受け取るため、書き換えてもEngineのスキャンやほかのプロバイダーには影響しません。担当宣言の一覧やほかのホストのスキャン状態は含まれません。`request.mode`が正となるチャットモードであり、`chatMeta.chatMode`や`chatMeta.mode`より優先されます。`regenerateMessageId`はスワイプで置き換えられるメッセージを示し、該当するメッセージがない場合(新しい返信や、プリセットエディターのプレビューのように返信自体がないスキャン)は`undefined`ではなく常に`null`になります。`currentLocation`は現在のモードが所有するマップがなければnullになり、ある場合は解決されたWorld Mapsの場所から`{ locationId, path, lorebookEntryIds }`が入ります。プレビューも同じプロバイダーを`previewOnly: true`で実行するため、ハンドラーは状態を記録せずに選択結果を返してください。プロバイダーは、ホストしているマルチプレイヤーのルームや、プレイヤーが厳密に指定したエントリー一覧に対しては実行されません。ConversationチャットのPeek Promptはまだロアブックプロバイダーを実行しないため(プロバイダースキャンを渡さないため)、プロバイダーのロアは生成時には入りますがそこには表示されません。
+
+すべての提供エントリーには`lorebookId`が必須で、返す側のパッケージが担当宣言しているロアブックでなければなりません。Engineは担当宣言されていない提供エントリーを警告して破棄します。`entryId`がある場合は、有効な保存済みエントリーを解決し、そのロアブックに属することを確認します。無効なロアブック、エントリー、上位フォルダー、除外されたソースエージェント、ユーザーの除外設定は引き続き優先されます。`entryId`がない場合は`content`を指定してください。`id`と`name`は任意で、EngineはインラインIDにパッケージ別の名前空間を付けます。インラインの提供エントリーにも、存在して有効かつ担当宣言されたロアブックが必要で、ユーザーとソースの除外設定に従います。すべての提供エントリーはロアブックのチャットスコープに従います。元のメッセージのスワイプが存在しないか非アクティブな保存済みエントリーは除外されます。
+
+| エントリーのフィールド | 動作 |
+| --- | --- |
+| `content` | インラインまたは保存済みエントリーの元のテンプレートを上書きします。省略すると保存済みの内容を使います。Engineは配置前にincludeを展開し、マクロを解決します。 |
+| `position` | `before`、`after`、`depth`、`outlet`のいずれかです。デフォルトは保存済みの位置、インラインエントリーでは`before`です。 |
+| `depth`, `role` | デフォルトは保存済みの値、または深さ`4`と役割`system`です。役割は`system`、`user`、`assistant`です。 |
+| `outletName` | 名前付きOutletの対象です。デフォルトは保存済みの名前です。名前のないOutletには注入先がありません。 |
+| `order` | 同じ配置先でネイティブのエントリーと順序どおりに混ざります。デフォルトは保存済みの順序または`100`です。 |
+| `groupTag` | 前後の空白を取り除いた空でないタグを共有する隣接する可視エントリーを、プリセットの`xml`、`markdown`、`none`形式で1つのラッパーにまとめます。Before、After、各名前付きOutletの枠はそれぞれ別々にグループ化され、depthのグループでは同じ深さと役割も必要です。マクロ展開後に空になった内容は破棄されるため、空のグループは何も出力しません。 |
+| `score`, `source` | スキャン結果に保持される任意の起動メタデータです。 |
+
+プロバイダーのエントリーはエントリーIDで重複排除され、プロバイダー側の配置が優先され、保存済みの画像も保持されます。画像のみの保存済みエントリーは、解決後のテキストが空でも有効のまま残ります。保存済みのプロバイダーエントリーはチャットごとのEphemeral(回数制限)の上書きを使い、実際のターンに含まれたときに回数を1つ消費します。プレビューでは残り回数を変えません。インラインエントリーには永続的な残り回数はありません。プロバイダーはネイティブのSticky、Cooldown、Delayの状態を進めず、対象ロアブックのエントリーが持つ既存の状態を維持します。プロバイダーのエントリーはEngineのロアブックのトークン予算には計上されません。選んだのはパッケージ側であり、取得量の予算管理もパッケージ自身が行うためです。
+
+プロバイダーはプロンプトコンテキストと同じデフォルトの2秒の期限を共有します。登録時の`timeoutMs`で最大5秒まで延長でき、呼び出し元の明示的なタイムアウト指定があれば同じ上限の範囲でそちらが優先されます。例外の発生、タイムアウト、配列でない不正な`entries`、あるいは出番の前やハンドラー実行中のプロバイダーの解除や置き換え(古い結果は破棄されます)が起きると、そのパッケージが担当宣言したロアブックだけがネイティブスキャンに戻されます。プロバイダーが応答するのは、新しいリゾルバーの応答ではなく、そのスキャン自体が除外した担当宣言の分です。ネイティブへの返却には1つ例外があります。プロバイダーを持たないパッケージも担当宣言しているロアブックは、そのパッケージのプロンプトコンテキストの提供元(失敗時はその担当ロアブックのフォールバック)に残るため、失敗したプロバイダーが同じ内容をプロンプトへ二重に入れることはありません。プリセットのプレビューでは提供元もフォールバックも実行されないため、除外とディスパッチの両方に使うプロバイダー持ちパッケージの担当宣言を1回だけ選択します。プロバイダーを持たないパッケージが担当宣言したロアブックはネイティブスキャンに残り、選択後に登録されたプロバイダーはこのスキャンでは実行されず、選択後に解除されたプロバイダーはそのロアブックを返却します。ユーザーとホストの除外設定はそのまま有効です。成功した`{ entries: [] }`はフォールバックスキャンなしで担当ロアブックを処理済みとします。`handledLorebookIds`のデフォルトはそのパッケージのすべての担当宣言であり、一部のサブセットを明示すると残りの担当ロアブックがネイティブスキャンに回ります。API 1.849のプロンプトコンテキストの提供元では、既存の担当ロアブック再スキャンが維持されます。
+
+<a id="capability-api-1849-lorebook-management-for-packages"></a>
+
+### Capability API 1.849: パッケージ向けのロアブック管理
+
+Lorebook Managerのように、ロアブックを独自に管理するパッケージ(グラフ、検索、ターン後の更新機能など)向けです。
+
+`api.runtime.resources`上の**エントリーの読み書き**(すべて任意のため、機能の有無を確認して使ってください):
+
+- `listLorebookSummaries(lorebookIds?)`は、ロアブックとそのエントリーの要約(`name`、`description`、`tag`、`keys`、`secondaryKeys`、`enabled`、`constant`、`locked`、`relationships`、`updatedAt`)を本文なしで返します。ルーティングやグラフ、多数のエントリーに対する軽量なモデル処理に使ってください。
+- `createLorebookEntry(lorebookId, entry)`はエントリーを1件作成し、IDを含めて返します。
+- `updateLorebookEntry(entryId, patch)`はパッチで指定されたフィールドだけを変更し、更新後のエントリーを返します。不明なIDには`null`を返します。ロックされたエントリーは、パッチがロック解除だけを行う場合を除き拒否されます。
+- どちらの書き込みもロアブックエディターのスキーマで検証され(不正なフィールドは例外を投げ、不明なフィールドは破棄されます)、エディターでの保存と同じようにキャラクターの埋め込みロアブックとも同期を保ちます。
+
+**ロアブックの担当宣言。** `api.registerLorebookClaims(resolver)`には`prompt-context`権限が必要です。スキャンのたびにEngineは`resolver({ chatId, chatMode, chatMeta })`を呼び出し、返されたロアブックIDはそのチャットにおけるEngine自身のスキャンから除外されます。担当宣言されたロアブックは、どのように紐付けられていても(チャット、キャラクター、ペルソナ、グローバル)除外され、そのWorld Mapsの`current_location`エントリーも同様に除外されます。パッケージ自身がプロンプトコンテキストの提供元を通じてそれらのロアブックを注入する場合に使い、二重注入を防いでください。
+
+- リゾルバーは同期的で軽量である必要があるため、パッケージがメモリー上に保持している状態(チャットの紐付けなど)から応答してください。例外を投げたりPromiseを返したりするリゾルバーは何も担当宣言しません。
+- チャットには何も書き込まれません。パッケージを無効化またはアンインストールすると担当宣言は終了し、パッケージのコンテキストが動作しない、ホストしているマルチプレイヤーのルームでは適用されません。
+- 担当宣言はプロンプトを組み立てるスキャン(生成、チャットのPeek Prompt、再試行、ロアブックのテストスキャン)と、そこでエージェントが読むロアブックコンテキストに適用されます。プリセットエディター自身のプレビューはプロンプトを直接組み立ててパッケージのコンテキストを実行しないため、担当宣言されたロアブックもネイティブスキャンに残ります。Advanced MemoryをオンにしたRoleplayチャットは例外で、プレビューがドライランを経由するためパッケージのコンテキストが実行され、担当宣言も適用されます。所属確認、`{{include::}}`、エージェントのロアブックトリガー、ユーザーが明示的に選んだエントリー(Gameの設定、Gameのロア選択)からはロアブックを隠しません。
+- スキャンは提供元より先に実行されるため、担当宣言されたロアブックはパッケージだけが注入します。提供元が例外を投げたり、タイムアウトしたり、ターン実行時に未登録だったりすると、Engineはそのパッケージの担当ロアブックを、担当宣言がなかった場合と同じ方法(キーワード、常時有効、現在地のエントリー。埋め込みと判定文は除く)で、そのターンのスキャンで残ったロアブックのトークン予算の範囲内で再スキャンし、パッケージのテキストが入るはずだった位置に配置するため、ロアが失われません。そのターンに別の担当宣言元が提供したロアブックや、1.850のロアブックプロバイダーがスキャンで処理したロアブック(配置したもの、またはネイティブスキャンへ返却したもの)は再スキャンされません。復元されたエントリーはそのターン自身のものとして扱われ、Individualグループのターンではほかのキャラクター限定のエントリーが引き続き除外され、画像も含まれます。例外が1つあり、応答者ごとにロアブックをスキャンするIndividualグループ会話では、そのターンの再スキャンは行われません。任意のモデル呼び出しが失敗した場合でもローカルの結果を返してください。フォールバックは安全網であり、本来の動作ではありません。
+- チャットのLorebooksセクションでは、担当宣言されたロアブックに「Handled by <package name>」と表示されます。`GET /api/chats/:id/lorebook-claims`は`{ claims: [{ packageId, packageName, lorebookIds }] }`を返します。
+
+**提供元の期限延長。** `api.registerPromptContext(contributor, { timeoutMs })`は、候補に対してモデルを1回呼び出す提供元向けに、デフォルトの2秒から5秒までの期限を要求できます。1秒増えるごとに返信が遅れるため、呼び出しが長引いた場合はローカルのフォールバックを返し、必要最小限の時間だけを要求してください。
+
+**EntityRef。** `LorebookEntry.relationships`のキーは素のエントリーID、またはほかの対象を指す型付き`<kind>:<id>`参照(`char:`、`persona:`、`book:`、`loc:`、`npc:`、`item:`、`itemdef:`、`lore:`)です。`@marinara-engine/shared`は`parseEntityRef`、`formatEntityRef`、`toRelationshipKey`(エントリーは素のまま、それ以外は型付きで保存し、`loc:5`や`lore:abc`のように別の種別として読み戻されてしまうエントリーIDには明示的な`lore:`プレフィックスを付けます)、`remapEntryRelationships`をエクスポートします。ロアブックを複製すると、そのロアブック自身のエントリー間のリンクが張り直され、以前は失われていたカード、ペルソナ、別ロアブックへのリンクも含め、そのほかのすべてのリンクが維持されるようになりました。
+
+<a id="capability-api-1848-host-pickers-floating-window-and-editor-deep-links"></a>
+
+### Capability API 1.848: ホストのピッカー、フローティングウィンドウ、エディターのディープリンク
+
+`__MARINARA_HOST__.components`に、共通の検索付きピッカー(`CharacterSelect`、`LorebookPickerField`、`LorebookListField`、`LorebookPickerWindow`、`PickerField`、`PickerListField`、`PickerListWindow`)と`FloatingWindow`が追加されます。エージェント詳細ビューに描画されるパッケージには、`onOpenLorebook(lorebookId, entryId?)`と並んで`onOpenCharacter(characterId)`と`onOpenPersona(personaId)`も渡されます。`entryId`を渡すと、そのロアブックのエントリーへ直接移動して展開します。権限は不要です。
 
 <a id="capability-api-1847-switched-off-lorebook-folders"></a>
 

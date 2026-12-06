@@ -885,3 +885,10 @@ These are translation choices, not a new native-reader review.
 - New headings carry English anchors: `<a id="deleting-messages"></a>` in `agents/memory.md` and `<a id="capability-api-1847-switched-off-lorebook-folders"></a>` in `development/optional-agent-packages.md`.
 
 These are translation choices, not a new native-reader review.
+
+## Capability APIs 1.848–1.851 (2026-12-06, #10311)
+
+- `development/optional-agent-packages.md`: lorebook *claim* / *claimant* is **reivindicação** / **reivindicante** (*to claim* **reivindicar**); *bottom sheet* is **painel inferior**; *minimize bubble* is **minimizar em bolha**; *pop-out* is **destacar em janela separada**; quoted UI strings `"Add all"` and `"Handled by <package name>"` stay byte-exact English.
+- New headings carry English anchors: `<a id="capability-api-1851-help-icon"></a>`, `<a id="capability-api-1850-runtime-lorebook-placement-and-grouping"></a>`, `<a id="capability-api-1849-lorebook-management-for-packages"></a>` and `<a id="capability-api-1848-host-pickers-floating-window-and-editor-deep-links"></a>`.
+
+These are translation choices, not a new native-reader review.

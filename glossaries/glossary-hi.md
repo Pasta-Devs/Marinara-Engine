@@ -1009,3 +1009,10 @@ These are translation choices, not a new native-reader review.
 - New headings carry English anchors: `<a id="deleting-messages"></a>` in `agents/memory.md` and `<a id="capability-api-1847-switched-off-lorebook-folders"></a>` in `development/optional-agent-packages.md`.
 
 These are translation choices, not a new native-reader review.
+
+## Capability API 1.848–1.851: host pickers, lorebook management, lorebook providers, help icon (2026-12-06, #10311)
+
+- `development/optional-agent-packages.md` gains four new Capability API sections, each preceded by its English anchor: `<a id="capability-api-1851-help-icon"></a>` (`### Capability API 1.851: मदद आइकन`), `<a id="capability-api-1850-runtime-lorebook-placement-and-grouping"></a>` (`### Capability API 1.850: रनटाइम लोरबुक प्लेसमेंट और ग्रुपिंग`), `<a id="capability-api-1849-lorebook-management-for-packages"></a>` (`### Capability API 1.849: पैकेजों के लिए लोरबुक मैनेजमेंट`) and `<a id="capability-api-1848-host-pickers-floating-window-and-editor-deep-links"></a>` (`### Capability API 1.848: होस्ट पिकर, फ़्लोटिंग विंडो और एडिटर डीप-लिंक`).
+- Prose terms: *lorebook claim* is **लोरबुक क्लेम** (*to claim* क्लेम करना); *lorebook provider* is **लोरबुक प्रोवाइडर**; *contributor* is **कॉन्ट्रिब्यूटर**; *dry run* is **ड्राई रन**; *saved lorebook sets* reuses **सेव किए गए लोरबुक सेट** (`lorebooks/overview.md`); *minimize bubble* reuses **बबल में छोटा करने** (`appearance/custom-css-themes.md`). "Handled by <package name>" stays verbatim English in straight ASCII quotes (Pattern C).
+
+These are translation choices, not a new native-reader review.

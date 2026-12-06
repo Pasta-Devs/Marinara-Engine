@@ -1282,3 +1282,10 @@ These are translation choices, not a new native-reader review.
 - New headings carry English anchors: `<a id="deleting-messages"></a>` in `agents/memory.md` and `<a id="capability-api-1847-switched-off-lorebook-folders"></a>` in `development/optional-agent-packages.md`.
 
 These are translation choices, not a new native-reader review.
+
+## Capability API 1.848–1.851 (2026-12-06, #10311)
+
+- `development/optional-agent-packages.md` gains four English anchors above the new sections: `<a id="capability-api-1851-help-icon"></a>`, `<a id="capability-api-1850-runtime-lorebook-placement-and-grouping"></a>`, `<a id="capability-api-1849-lorebook-management-for-packages"></a>` (linked from the `api.registerPromptContext` paragraph) and `<a id="capability-api-1848-host-pickers-floating-window-and-editor-deep-links"></a>`.
+- *lorebook provider* is **der Lorebook-Anbieter** (§4 `Anbieter`, matching the file's scene-provider wording); *lorebook claim* is **der Lorebook-Anspruch** (*to claim* **beanspruchen**); *editor deep-link* is **der Editor-Deeplink**; the quoted UI string „Handled by <package name>“ stays English in German quotation marks (§3.5).
+
+These are translation choices, not a new native-reader review.

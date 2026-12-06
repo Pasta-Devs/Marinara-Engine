@@ -101,6 +101,11 @@ globalThis.__MARINARA_HOST__ = {
 | `components.showConfirmDialog` | Capability API 1.830부터 쓰는 Engine의 확인 대화 상자입니다. `services.dialogs.showConfirmDialog`와 같은 함수입니다. |
 | `components.Select` | Capability API 1.831부터 쓰는 Engine의 드롭다운입니다. `value`(문자열 또는 `null`), `options`(`{ value, label, description?, icon?, group?, disabledReason? }`), `onChange(next)` 및 `label`을 전달하세요. `placeholder`, `disabled`, `id`, `title`, `aria-describedby`, `className`, `searchable`과 `buttonRef`는 선택 사항입니다. 데스크톱에서는 팝오버, 휴대폰에서는 시트가 열리며, 선택지가 8개 이상이면 검색할 수 있습니다. 기본 `<select>` 대신 사용하세요. |
 | `components.Popover` | Capability API 1.836부터 쓰는 Engine의 기준 요소에 연결된 레이어입니다. `open`, `onClose`, `anchorRef`와 내용을 전달하세요. `side`(`top` / `bottom`), `align`(`start` / `center` / `end`), `gap`, `matchAnchorWidth`, `role`, `className`, `dismiss`(예: `{ outsideClick: false }`)는 선택 사항입니다. 공간이 없으면 방향을 뒤집고 창 안에 머무릅니다. Escape, 바깥쪽 누르기, 뒤로 가기로 맨 위 레이어부터 닫히므로, 대화 상자 안의 팝오버는 대화 상자보다 먼저 닫힙니다. |
+| `components.CharacterSelect` | Capability API 1.848부터 쓰는 Engine의 공용 캐릭터 및 페르소나 선택기입니다(`kind`: `"character"` 또는 `"persona"`, `multiple`, `variant`, `value`, `onChange`, `exclude`, `allowNone`. `variant: "controlled"`는 트리거가 없고 `open`, `onOpenChange`, `anchorRef`를 받습니다). 데스크톱에서는 검색 가능한 팝오버, 휴대폰에서는 하단 시트가 열리며 아바타와 칩이 표시됩니다. |
+| `components.LorebookPickerField`, `components.LorebookListField`, `components.LorebookPickerWindow` | Capability API 1.848부터 쓰는 Engine의 공용 단일·다중 로어북 검색 선택기입니다(폴더 `"Add all"`과 저장된 로어북 세트를 지원합니다). |
+| `components.PickerField`, `components.PickerListField`, `components.PickerListWindow` | Capability API 1.848부터 쓰는 `LorebookPickerField` / `LorebookListField` 아래의 범용 검색 선택기입니다. 폴더가 있거나 사용자 지정된 모든 항목 목록에 쓸 수 있습니다. |
+| `components.FloatingWindow` | Capability API 1.848부터 쓰는 Engine의 공용 떠 있는 창입니다(`id`, `title`, `closeLabel`, `getDefaultLayout`, `children`). 이동, 크기 조절, 고정, 잠금, 최소화 버블, 팝아웃을 지원합니다. |
+| `components.HelpTooltip` | Capability API 1.851부터 쓰는 Engine의 `?` 도움말 아이콘입니다(`text`, 선택 사항으로 `label`, `ariaLabel`, `side`, `wide`, `icon`). 마우스를 올리거나 탭하면 도움말이 표시되며 한 번에 하나만 열립니다. |
 | `data.emojiCatalog` | `lib/emoji-catalog.generated.ts` 모듈입니다. |
 | `api` | `lib/api-client.ts` 모듈(`api`, `ApiError`, `getApiErrorMessage`, ...)입니다. |
 
@@ -112,7 +117,7 @@ globalThis.__MARINARA_HOST__ = {
 **호스트 모듈.** `modules[specifier]`는 완전한 모듈 네임스페이스이며, 라이브러리에 `default`가 있으면 그것도 포함합니다. 클라이언트 계약의 `MARINARA_HOST_MODULE_IMPORTS`는 각 공개 슬롯을 해당 슬롯이 가져오는 의존성에 매핑합니다. 대부분은 같은 이름으로 매핑됩니다. 안정적인 `framer-motion` 슬롯은 `framer-motion-v13`(Motion 13.5.1을 정확히 지정한 npm 별칭)에 매핑되며, 선택적으로 사용하는 `motion/react` 슬롯은 Engine의 기본 `framer-motion` 14 의존성에 매핑됩니다. 패키지 도구는 내보내기 목록과 TypeScript 경로 모두에 이 매핑을 사용합니다. 공개 슬롯 이름이 실제 의존성 이름일 필요는 없습니다. 지정자는 `react`, `react/jsx-runtime`, `react-dom`, `react-dom/client`, `@tanstack/react-query`, `zustand`, `zustand/middleware`, `sonner`, `zod`, `i18next`, `react-i18next`, `framer-motion`, `motion/react`, `tailwind-merge`, `clsx`입니다. 패키지 빌드는 이 지정자를 네임스페이스를 읽는 shim으로 연결하므로, 패키지는 Engine의 단 하나뿐인 React로 렌더링하고 Engine의 React Query 캐시와 토스트를 공유합니다.
 
 - 패키지는 `<Toaster>`를 렌더링하지 않고 `QueryClient`도 만들지 않습니다. `sonner`의 `toast`는 사용자가 정한 토스트 위치에 표시됩니다. 쿼리가 자체 옵션을 지정하지 않으면 Engine의 쿼리 기본값(30초 `staleTime`, 재시도 1회, 창 포커스 시 다시 가져오기 없음)이 적용되며, 패키지가 소유하는 새 쿼리 키는 패키지 ID로 시작합니다.
-- 패키지는 `<I18nextProvider>` 안에서 `i18next.createInstance()`로 만든 자체 i18next 인스턴스를 유지합니다. Engine의 인스턴스를 바꿔 버리는 `initReactI18next`, `setI18n`, `setDefaults`는 절대 쓰지 않습니다.
+- 패키지는 `<I18nextProvider>` 안에서 `i18next.createInstance()`로 만든 자체 i18next 인스턴스를 유지합니다. Engine의 인스턴스를 바꿔 버리는 `initReactI18next`, `setI18n`, `setDefaults`는 절대 쓰지 않습니다. 호스트 컴포넌트는 그 안에서도 자체 라벨을 Engine의 인스턴스로 번역하며, 패키지가 자식으로 전달하는 요소는 패키지의 인스턴스를 유지합니다.
 - `lucide-react`, `chess.js`, `scheduler`, `@marinara-engine/shared`는 호스트 모듈이 아닙니다. 패키지는 이 중 사용하는 부분을 번들에 넣습니다.
 - 패키지는 다음 메이저 버전에 맞춰 빌드합니다. `react` 19, `react-dom` 19, `@tanstack/react-query` 5, `zustand` 5, `sonner` 2, `zod` 3, `i18next` 26, `react-i18next` 17, `framer-motion` 13, `motion` 14(`motion/react` 슬롯), `tailwind-merge` 3, `clsx` 2. 기존 공개 슬롯의 메이저 버전을 교체하려면 Capability API **메이저** 버전을 올려야 합니다. 별도의 슬롯을 추가하는 것은 추가적 변경입니다. Capability API 1.377은 `framer-motion`을 변경하지 않고 `motion/react`를 추가합니다. `scripts/regressions/marinara-host-namespace.regression.ts`는 각 슬롯에 매핑된 의존성과 메이저 버전을 고정합니다.
 - Engine 자체 데이터는 네이티브 Zod 4로 검증합니다. 기존 패키지는 명시적인 호환성 의존성인 `zod-v3`를 통해 클라이언트의 `zod` 슬롯과 패키지 서버 가져오기 모두에서 Zod 3를 계속 사용합니다. 기존 레코드, 기본값, 모듈 내보내기를 보존하기 위한 것입니다. 이 별칭에는 컬렉션 처리 범위를 제한하는 검토된 보안 수정이 `patches/zod@3.25.76.patch`로 백포트되어 있으며, 수정되지 않은 Zod 3가 아닙니다. 기존 패키지의 검증기는 문서에 명시된 이 보안 수정을 제외하면 Zod 3의 동작을 유지합니다. 코어를 업그레이드해도 Zod 4의 다른 검증 변경 사항이 이 검증기들에 적용되지는 않습니다.
@@ -203,7 +208,7 @@ Capability API 1.14는 클라이언트 진입점이 있으며 활성 상태이�
 - `chat-activity`(Capability API 1.820)는 채팅의 Agent activity 패널에 패키지의 `activity` 뷰를 마운트합니다. [Capability API 1.820](#capability-api-1820-showing-a-package-in-agent-activity)을 참고하세요.
 - `tracker-panel`은 기존 Tracker Panel 안에 패키지의 `tracker` 뷰를 마운트하고 `chatId`, `chatMode`, `detached`를 받습니다. 두 번째 패널을 열지 말고 호스트 화면을 재사용하세요. 두 슬롯 모두 일반 기능 식별 정보와 현지화 속성을 받습니다.
 
-프롬프트 컨텍스트 기여는 여전히 `api.registerPromptContext`로 등록하고 `prompt-context` 권한이 필요합니다. 요청에는 이제 `targetCharacterIds`, `personaId`, `placedAgentTypes`(호환성을 위해 선택 사항)가 있습니다. `placedAgentTypes`는 프리셋이 이미 배치한 에이전트 데이터 섹션을 알려 컨텍스트 중복을 피하게 합니다. 호스트는 각 기여의 패키지 식별 정보를 `packageBlocks`에 보관해 해당 에이전트 섹션에 패키지 텍스트를 배치합니다. 대상별 텍스트를 반환하는 기여자는 주어진 대상 캐릭터 ID를 존중해야 합니다.
+프롬프트 컨텍스트 기여는 여전히 `api.registerPromptContext`로 등록하고 `prompt-context` 권한이 필요합니다. 요청에는 이제 `targetCharacterIds`, `personaId`, `placedAgentTypes`(호환성을 위해 선택 사항)가 있습니다. `placedAgentTypes`는 프리셋이 이미 배치한 에이전트 데이터 섹션을 알려 컨텍스트 중복을 피하게 합니다. 호스트는 각 기여의 패키지 식별 정보를 `packageBlocks`에 보관해 해당 에이전트 섹션에 패키지 텍스트를 배치합니다. 대상별 텍스트를 반환하는 기여자는 주어진 대상 캐릭터 ID를 존중해야 합니다. Capability API 1.849부터 `api.registerPromptContext(contributor, { timeoutMs })`는 기본값인 2초보다 긴 최대 5초까지의 제한 시간을 요청할 수 있습니다([Capability API 1.849](#capability-api-1849-lorebook-management-for-packages) 참고). 1.849부터 요청은 재생성이나 스와이프 시 교체 대상 메시지인 `regenerateMessageId`도 함께 전달합니다. Engine 자체의 로어북 스캔은 이 메시지와 그 이후의 메시지를 모두 제외하므로, 채팅을 읽는 기여자도 마찬가지로 제외해야 합니다. 또한 World Maps가 채팅에 추가되어 있고 그 지도가 채팅의 모드에 속하면 `currentLocation`(`locationId`, 브레드크럼 `path`, 연결된 `lorebookEntryIds`)도 전달합니다. 로어북을 점유하는 패키지는 연결된 이 항목들도 직접 주입해야 합니다. 점유하면 Engine의 스캔에서도 그 항목들을 건너뛰기 때문입니다. Peek Prompt의 실시간 미리보기와 드라이런도 `preview: true`를 붙여 기여자를 호출합니다. 같은 텍스트를 반환하되 아무것도 기록하지 마세요.
 
 서버 진입점은 `api.registerService("agent-runtime:<package-id>", service)`로 자체 후처리 수명 주기 서비스를 등록할 수도 있습니다. `agent-runtime` 권한이 필요하며 다른 패키지 ID로 등록하면 거부됩니다. 선택적 훅은 다음과 같습니다.
 
@@ -1113,6 +1118,67 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 **Enable prompt caching**이 꺼진 연결에서는 아무것도 캐시되지 않으므로 이 옵션은 아무것도 바꾸지 않습니다. 자체적으로 캐시하는 제공자(OpenAI, Gemini, xAI, DeepSeek)는 이 옵션을 무시합니다. Claude (Subscription)는 프롬프트 캐싱이 켜져 있든 꺼져 있든 캐시합니다. `"1h"`나 연결의 1시간 캐시는 Agent SDK에 1시간을 요청하고, `"5m"`은 5분을 요청하며, `cacheTtl`이 없으면 이 연결의 채팅에서처럼 해당 계정의 Claude 기본값이 적용됩니다.
 
 이전 Engine은 이 옵션을 무시하므로 패키지는 언제든 이 옵션을 넘길 수 있습니다. 패키지가 이 옵션에 의존한다면 1.815를 선언하세요.
+
+<a id="capability-api-1851-help-icon"></a>
+
+### Capability API 1.851: 도움말 아이콘
+
+`__MARINARA_HOST__.components.HelpTooltip`은 Engine의 공용 `?` 도움말 아이콘입니다. `text`(그리고 선택 사항으로 `label`, `ariaLabel`, `side`, `wide` 또는 `icon: "info"`)를 전달하세요. 마우스를 올리거나 탭하면 표시되며, 하나를 열면 열려 있던 다른 도움말은 닫힙니다. 기능 지원 여부를 확인해 사용하세요. 권한은 필요 없습니다.
+
+<a id="capability-api-1850-runtime-lorebook-placement-and-grouping"></a>
+
+### Capability API 1.850: 런타임 로어북 배치와 그룹화
+
+`api.registerLorebookProvider(handler, { timeoutMs })`를 쓰면 패키지가 로어북 항목을 반환해 Engine이 배치하도록 할 수 있습니다. 옵션 인수는 선택 사항입니다. `prompt-context`와 `chat-read` 권한(핸들러가 `scanMessages`로 메시지 텍스트를 받기 때문)과 현재 채팅에 대한 `registerLorebookClaims` 점유가 필요합니다. 선택적 메서드 지원 여부를 확인해 쓰거나, 패키지에 필수이면 Capability API 1.850을 선언하세요. 등록하면 정리 함수가 반환되며, 비활성화하면 제공자가 제거되고 종료된 활성화에서 시도한 등록은 거부됩니다.
+
+핸들러는 `(request, context)`를 받아 `{ entries, handledLorebookIds?, diagnostics? }`를 반환합니다. `request`에는 `chatId`, `chatMeta`, `characterIds`, `personaId`, `activeLorebookIds`, `excludedLorebookIds`, `scanMessages`, `presetOutletNames`, `previewOnly`, `generationTriggers`가 들어 있습니다. 여기서의 제외 목록에는 사용자 제외와 호스트 제외만 들어가며 패키지 점유는 포함되지 않습니다. `presetOutletNames`에는 활성화된 프리셋 섹션의 `{{outlet::name}}` 매크로에서 앞뒤 공백을 제거한 고유한 이름이 나열되며, 비활성화된 섹션과 그룹은 빠집니다. 이름은 대소문자를 구분합니다. `context`는 패키지와 버전을 식별하고 호출자의 기능 컨텍스트를 전달합니다. 각 제공자는 배열과 `chatMeta`를 포함해 `request`의 고유한 사본을 받으므로, 이를 수정해도 Engine 스캔이나 다른 제공자에 영향을 주지 않습니다. 점유 목록과 그 밖의 호스트 스캔 상태는 여기에 포함되지 않습니다. `request.mode`는 `chatMeta.chatMode`와 `chatMeta.mode`보다 우선하는 공식 채팅 모드입니다. `regenerateMessageId`는 스와이프가 교체하는 메시지를 가리키며, 대상이 없을 때(새 답변이나 프리셋 편집기 미리보기처럼 답변 자체가 없는 스캔)는 `undefined`가 아니라 항상 `null`입니다. `currentLocation`은 현재 모드가 소유한 지도가 없으면 null이고, 있으면 해석된 World Maps 위치의 `{ locationId, path, lorebookEntryIds }`를 담습니다. 미리보기도 `previewOnly: true`로 같은 제공자를 실행하므로, 핸들러는 상태를 기록하지 않고 선택한 항목을 반환해야 합니다. 제공자는 호스팅한 멀티플레이어 방이나 플레이어가 정확히 고른 항목 목록에서는 실행되지 않습니다. Conversation 채팅의 Peek Prompt는 아직 로어북 제공자를 실행하지 않으므로(제공자 스캔을 넘기지 않음), 제공자 로어는 생성 시에는 포함되지만 거기서는 보이지 않습니다.
+
+모든 기여에는 반환하는 패키지가 점유한 `lorebookId`가 반드시 있어야 합니다. Engine은 점유하지 않은 기여에 대해 경고를 남기고 버립니다. `entryId`가 있으면 Engine은 활성화된 저장 항목을 찾아 그 로어북에 속하는지 확인합니다. 비활성화된 로어북, 항목, 상위 폴더, 제외된 소스 에이전트, 사용자 제외는 여전히 우선합니다. `entryId`가 없으면 `content`를 제공하세요. `id`와 `name`은 선택 사항이며, Engine은 인라인 ID에 패키지별 네임스페이스를 붙입니다. 인라인 기여 역시 존재하고 활성화되어 있으며 점유된 로어북이 필요하고 사용자 제외와 소스 제외를 따릅니다. 모든 기여는 로어북의 채팅 범위를 따릅니다. 원본 메시지 스와이프가 없거나 비활성 상태인 저장 항목은 제외됩니다.
+
+| 항목 필드 | 동작 |
+| --- | --- |
+| `content` | 인라인 항목이나 저장 항목의 원본 템플릿을 덮어씁니다. 생략하면 저장된 콘텐츠를 씁니다. Engine은 배치하기 전에 포함(include)을 펼치고 매크로를 해석합니다. |
+| `position` | `before`, `after`, `depth` 또는 `outlet`입니다. 기본값은 저장된 위치이며, 인라인 항목은 `before`입니다. |
+| `depth`, `role` | 기본값은 저장된 값이거나 깊이 `4`와 역할 `system`입니다. 역할은 `system`, `user`, `assistant`입니다. |
+| `outletName` | 이름이 있는 아웃렛 대상입니다. 기본값은 저장된 이름입니다. 이름이 없는 아웃렛에는 주입 대상이 없습니다. |
+| `order` | 같은 배치 위치의 기본 항목과 순서대로 섞입니다. 기본값은 저장된 순서 또는 `100`입니다. |
+| `groupTag` | 앞뒤 공백을 제거했을 때 비어 있지 않은 같은 태그를 공유하는 인접한 표시 항목을 프리셋의 `xml`, `markdown`, `none` 형식의 래퍼 하나로 묶습니다. Before, After, 이름 있는 아웃렛 버킷은 각각 따로 그룹화되며, 깊이 그룹은 깊이와 역할도 같아야 합니다. 매크로 해석 뒤 비어 있는 콘텐츠는 버려지므로 빈 그룹은 아무것도 출력하지 않습니다. |
+| `score`, `source` | 스캔 결과에 유지되는 선택적 활성화 메타데이터입니다. |
+
+제공자 항목은 항목 ID를 기준으로 중복을 제거하며 제공자 배치가 우선하고 저장된 이미지를 유지합니다. 이미지만 있는 저장 항목은 해석된 텍스트가 비어 있어도 활성 상태를 유지합니다. 저장된 제공자 항목은 채팅별 자동 비활성화(Ephemeral) 재정의를 사용하며 실제 턴에 포함될 때 횟수를 1회 차감합니다. 미리보기는 남은 횟수를 바꾸지 않습니다. 인라인 항목에는 영구 저장되는 카운트다운이 없습니다. 제공자는 기본 유지(sticky), 쿨다운(cooldown), 딜레이(delay) 상태를 진행시키지 않으며 담당 로어북 항목의 기존 상태를 그대로 유지합니다. 제공자 항목은 Engine의 로어북 토큰 예산에 산입되지 않습니다. 패키지가 직접 항목을 골랐고 검색 예산도 스스로 관리하기 때문입니다.
+
+제공자는 프롬프트 컨텍스트의 기본 제한 시간인 2초를 공유합니다. 등록 시 `timeoutMs`로 최대 5초까지 늘릴 수 있으며, 호출자가 명시한 제한 시간이 있으면 같은 한도 안에서 그 값이 우선합니다. 예외 발생, 시간 초과, 배열이 아닌 잘못된 `entries`, 또는 차례가 오기 전이나 핸들러 실행 중에 제공자가 해제되거나 교체되는 경우(오래된 결과는 버려집니다)에는 그 패키지가 점유한 로어북만 기본 스캔으로 되돌아갑니다. 제공자는 새로 리졸버를 호출한 결과가 아니라 스캔 자체가 제외한 점유 목록에 대해 응답합니다. 기본 스캔 복귀에는 예외가 하나 있습니다. 제공자가 없는 패키지도 함께 점유한 로어북은 그 패키지의 프롬프트 컨텍스트 기여자(그리고 실패 시 그 점유 로어북 대체 스캔)에 남으므로, 실패한 제공자가 같은 내용을 프롬프트에 두 번 넣지 않습니다. 프리셋 미리보기는 기여자와 대체 스캔을 실행하지 않으므로 제외와 호출 모두에 쓸 제공자 보유 패키지의 점유 목록을 한 번만 선택합니다. 제공자가 없는 패키지가 점유한 로어북은 기본 스캔에 남고, 선택 이후에 등록된 제공자는 이번 스캔에서 실행되지 않으며, 선택 이후에 해제된 제공자는 점유했던 로어북을 되돌려 줍니다. 사용자 제외와 호스트 제외는 그대로 유지됩니다. 성공적인 `{ entries: [] }`는 대체 스캔 없이 점유한 로어북을 처리한 것으로 봅니다. `handledLorebookIds`의 기본값은 그 패키지의 모든 점유이며, 일부만 명시하면 나머지 점유 로어북은 기본 스캔에 맡깁니다. API 1.849 프롬프트 컨텍스트 기여자는 기존의 점유 로어북 재스캔 동작을 유지합니다.
+
+<a id="capability-api-1849-lorebook-management-for-packages"></a>
+
+### Capability API 1.849: 패키지용 로어북 관리
+
+Lorebook Manager처럼 그래프, 검색, 턴 후 업데이트 등 로어북을 직접 관리하는 패키지를 위한 API입니다.
+
+`api.runtime.resources`의 **항목 읽기 및 쓰기**(모두 선택 사항이므로 지원 여부를 확인해 사용하세요):
+
+- `listLorebookSummaries(lorebookIds?)`는 로어북과 그 항목의 요약(`name`, `description`, `tag`, `keys`, `secondaryKeys`, `enabled`, `constant`, `locked`, `relationships`, `updatedAt`)을 본문 없이 반환합니다. 라우팅, 그래프, 많은 항목을 대상으로 한 가벼운 모델 호출에 사용하세요.
+- `createLorebookEntry(lorebookId, entry)`는 항목을 하나 만들고 ID를 포함해 반환합니다.
+- `updateLorebookEntry(entryId, patch)`는 패치에 지정된 필드만 바꾸어 항목을 반환하며, 알 수 없는 ID에는 `null`을 반환합니다. 잠긴 항목은 패치가 잠금 해제만 수행하는 경우가 아니면 거부됩니다.
+- 두 쓰기 작업 모두 로어북 편집기의 스키마로 검증되며(잘못된 필드는 예외를 던지고 알 수 없는 필드는 버립니다), 편집기의 저장과 마찬가지로 캐릭터에 내장된 로어북도 함께 동기화합니다.
+
+**로어북 점유.** `api.registerLorebookClaims(resolver)`에는 `prompt-context` 권한이 필요합니다. 스캔할 때마다 Engine은 `resolver({ chatId, chatMode, chatMeta })`를 호출하며, 반환된 로어북 ID는 그 채팅에서 Engine 자체 스캔 대상에서 제외됩니다. 점유된 로어북은 어떤 방식으로 연결되어 있든(채팅, 캐릭터, 페르소나, 전역) 제외되며, 해당 로어북의 World Maps `current_location` 항목도 함께 제외됩니다. 패키지가 프롬프트 컨텍스트 기여자를 통해 해당 로어북을 직접 주입할 때 사용해 중복 주입을 막으세요.
+
+- 리졸버는 동기식이고 가벼워야 하므로 패키지가 메모리에 유지하는 상태(예: 채팅 연결 정보)에서 응답하세요. 예외를 던지거나 프로미스를 반환하는 리졸버는 아무것도 점유하지 않습니다.
+- 채팅에는 아무것도 기록되지 않습니다. 패키지를 비활성화하거나 제거하면 점유가 끝나며, 패키지 컨텍스트가 실행되지 않는 호스팅한 멀티플레이어 방에서는 적용되지 않습니다.
+- 점유는 프롬프트를 구성하는 스캔(생성, 채팅의 Peek Prompt, 재시도, 로어북 테스트 스캔)과 거기서 에이전트가 읽는 로어북 컨텍스트에 적용됩니다. 프리셋 편집기의 자체 미리보기는 프롬프트를 직접 구성하고 패키지 컨텍스트를 실행하지 않으므로 점유된 로어북을 기본 스캔에 그대로 둡니다. Advanced Memory가 켜진 Roleplay 채팅은 예외입니다. 이 미리보기는 드라이런을 거치므로 패키지 컨텍스트가 실행되고 점유가 적용됩니다. 점유는 소속 여부 확인, `{{include::}}`, 에이전트 로어북 트리거, 사용자가 직접 고른 항목(Game 설정, Game 로어 선택)에서는 로어북을 숨기지 않습니다.
+- 스캔은 기여자보다 먼저 실행되므로 점유된 로어북은 패키지만 주입합니다. 기여자가 예외를 던지거나, 시간 초과되거나, 턴이 실행될 때 등록되어 있지 않으면, Engine은 그 패키지가 점유한 로어북을 점유가 없었을 때와 같은 방식(키워드, 상시 항목, 현재 위치 항목. 임베딩과 판정문은 제외)으로 해당 턴 스캔의 남은 로어북 토큰 예산 안에서 다시 스캔해 패키지 텍스트가 들어갈 자리에 넣으므로 로어가 유실되지 않습니다. 그 턴에 다른 점유자가 전달한 로어북이나 1.850 로어북 제공자가 스캔에서 처리한 로어북(배치했거나 기본 스캔으로 되돌려 준 것)은 다시 스캔하지 않습니다. 복원된 항목은 그 턴의 항목으로 취급되어 Individual 그룹 턴에서는 다른 캐릭터로 제한된 항목을 여전히 제외하며 이미지도 포함됩니다. 예외가 하나 있습니다. 응답자마다 로어북을 스캔하는 Individual 그룹 대화에서는 그 턴에 재스캔하지 않습니다. 선택적 모델 호출이 실패해도 로컬 결과를 반환하세요. 대체 스캔은 계획이 아니라 안전망입니다.
+- 채팅의 Lorebooks 섹션에서는 점유된 로어북에 "Handled by <package name>"이 표시됩니다. `GET /api/chats/:id/lorebook-claims`는 `{ claims: [{ packageId, packageName, lorebookIds }] }`를 반환합니다.
+
+**기여자 제한 시간 연장.** `api.registerPromptContext(contributor, { timeoutMs })`는 후보를 대상으로 모델 호출을 한 번 하는 기여자를 위해 기본 2초에서 최대 5초까지의 제한 시간을 요청할 수 있습니다. 1초 늘어날 때마다 답변이 지연되므로 호출이 길어지면 로컬 대체 결과를 반환하고 꼭 필요한 시간만 요청하세요.
+
+**EntityRef.** `LorebookEntry.relationships`의 키는 접두사 없는 항목 ID이거나 다른 대상을 가리키는 형식화된 `<kind>:<id>` 참조(`char:`, `persona:`, `book:`, `loc:`, `npc:`, `item:`, `itemdef:`, `lore:`)입니다. `@marinara-engine/shared`는 `parseEntityRef`, `formatEntityRef`, `toRelationshipKey`(항목은 접두사 없이, 나머지는 형식화해 저장하며 `loc:5`나 `lore:abc`처럼 다른 대상으로 읽힐 수 있는 항목 ID는 명시적인 `lore:` 접두사를 유지합니다) 및 `remapEntryRelationships`를 내보냅니다. 로어북을 복제하면 이제 내부 항목 사이의 링크는 다시 매핑하고, 예전에 사라지던 카드, 페르소나, 다른 로어북으로 가는 링크를 포함해 나머지 링크는 모두 유지합니다.
+
+<a id="capability-api-1848-host-pickers-floating-window-and-editor-deep-links"></a>
+
+### Capability API 1.848: 호스트 선택기, 떠 있는 창과 편집기 딥링크
+
+`__MARINARA_HOST__.components`에 공용 검색 선택기(`CharacterSelect`, `LorebookPickerField`, `LorebookListField`, `LorebookPickerWindow`, `PickerField`, `PickerListField`, `PickerListWindow`)와 `FloatingWindow`가 추가됩니다. 에이전트 상세 보기에 렌더링되는 패키지는 `onOpenLorebook(lorebookId, entryId?)`와 함께 `onOpenCharacter(characterId)` 및 `onOpenPersona(personaId)`도 받으며, `entryId`를 전달하면 해당 로어북 항목으로 바로 이동해 펼칩니다. 권한은 필요 없습니다.
 
 <a id="capability-api-1847-switched-off-lorebook-folders"></a>
 

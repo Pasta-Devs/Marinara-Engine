@@ -965,3 +965,10 @@ These are translation choices, not a new native-reader review.
 - New headings carry English anchors: `<a id="deleting-messages"></a>` in `agents/memory.md` and `<a id="capability-api-1847-switched-off-lorebook-folders"></a>` in `development/optional-agent-packages.md`.
 
 These are translation choices, not a new native-reader review.
+
+## Capability API 1.848–1.851: host pickers, lorebook management, lorebook providers, help icon (2026-12-06, #10311)
+
+- `development/optional-agent-packages.md` gains four new Capability API sections, each preceded by its English anchor: `<a id="capability-api-1851-help-icon"></a>` (`### Capability API 1.851：帮助图标`), `<a id="capability-api-1850-runtime-lorebook-placement-and-grouping"></a>` (`### Capability API 1.850：运行时世界书放置与分组`), `<a id="capability-api-1849-lorebook-management-for-packages"></a>` (`### Capability API 1.849：面向包的世界书管理`) and `<a id="capability-api-1848-host-pickers-floating-window-and-editor-deep-links"></a>` (`### Capability API 1.848：宿主选择器、浮动窗口和编辑器深层链接`).
+- Prose terms: *lorebook claim* is **世界书认领** (*to claim* 认领, *claimant* 认领方); *lorebook provider* is **世界书提供者** (after the file's 提供者); *dry run* is **试运行** (glossed once as 试运行（dry run）); *saved lorebook sets* reuses **已保存的世界书组合** (`lorebooks/overview.md`); *minimize bubble* reuses **最小化为气泡** (`appearance/custom-css-themes.md`). "Handled by <package name>" stays verbatim English in curly quotes.
+
+These are translation choices, not a new native-reader review.

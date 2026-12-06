@@ -948,3 +948,10 @@ These are translation choices, not a new native-reader review.
 - New headings carry English anchors: `<a id="deleting-messages"></a>` in `agents/memory.md` and `<a id="capability-api-1847-switched-off-lorebook-folders"></a>` in `development/optional-agent-packages.md`.
 
 These are translation choices, not a new native-reader review.
+
+## Capability API 1.848–1.851 (2026-12-06, #10311)
+
+- New headings in `development/optional-agent-packages.md` carry English anchors: `<a id="capability-api-1851-help-icon"></a>`, `<a id="capability-api-1850-runtime-lorebook-placement-and-grouping"></a>`, `<a id="capability-api-1849-lorebook-management-for-packages"></a>`, and `<a id="capability-api-1848-host-pickers-floating-window-and-editor-deep-links"></a>` (the `api.registerPromptContext` paragraph links `#capability-api-1849-lorebook-management-for-packages`).
+- Terms in `development/optional-agent-packages.md`: *lorebook claim* is **заявка на лорбук** (`заявки на лорбуки`, `заявленный лорбук`, avoiding `закрепление` which stays reserved for pin); *lorebook provider* is **источник лорбуков** and *prompt-context contributor* is **источник контекста** (avoiding `поставщик` and keeping `провайдер` for AI providers); *picker* keeps **компонент выбора**, *floating window* keeps **плавающее окно**; *help icon* is **значок справки**; *dry run* is **пробный прогон (dry run)** on first use, then **пробный прогон**; *timeout* keeps **тайм-аут** and *token budget* keeps **лимит токенов**. Package name **Lorebook Manager** stays Latin behind the carrier **пакет**; quoted runtime string `"Handled by <package name>"` stays English (§5 Pattern C).
+
+These are translation choices, not a new native-reader review.
