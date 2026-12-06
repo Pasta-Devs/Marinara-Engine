@@ -8728,7 +8728,8 @@ test("desktop Tracker scales into either Roleplay gutter without shifting chat",
     });
     expect(horizontalOverflow).toBeNull();
 
-    await tracker.getByRole("button", { name: /Tracker panel anchored left\. Click to anchor right\./ }).click();
+    await tracker.getByRole("button", { name: "Display options" }).click();
+    await tracker.getByRole("group", { name: "Display options" }).getByRole("button", { name: "Right" }).click();
     const rightTracker = page.locator('[data-component="TrackerDataSidebarDesktop.right"]');
     await expect(rightTracker).toBeVisible();
     await rightTracker.evaluate(async (element) => {
