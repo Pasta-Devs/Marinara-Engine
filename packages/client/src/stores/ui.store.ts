@@ -757,6 +757,8 @@ export interface UIState {
   /** Transient: the initial cross-device settings fetch has settled. */
   settingsSyncReady: boolean;
   showHomeBrowserAddressBar: boolean;
+  compactAppHeader: boolean;
+  setCompactAppHeader: (compact: boolean) => void;
   sidebarOpen: boolean;
   /** Transient: a fight on a board hides the chat list while its screen is up. `sidebarOpen` stays the
    *  player's own choice; what is drawn is `selectSidebarShown`. Opening or closing the list clears it. */
@@ -2054,6 +2056,7 @@ export function pickSyncedSettings(state: UIState) {
   return {
     libraryManualOrders: state.libraryManualOrders,
     showHomeBrowserAddressBar: state.showHomeBrowserAddressBar,
+    compactAppHeader: state.compactAppHeader,
     sidebarOpen: state.sidebarOpen,
     sidebarWidth: state.sidebarWidth,
     rightPanelWidth: state.rightPanelWidth,
@@ -2546,6 +2549,7 @@ export function pickPersistedUIState(current: UIState) {
   return {
     connectionTestFailures: state.connectionTestFailures,
     showHomeBrowserAddressBar: state.showHomeBrowserAddressBar,
+    compactAppHeader: state.compactAppHeader,
     sidebarOpen: state.sidebarOpen,
     sidebarWidth: state.sidebarWidth,
     // A floating panel never reopens as the sidebar: after a narrow-screen fallback it would come back docked.
@@ -2838,6 +2842,8 @@ export const useUIStore = create<UIState>()(
       return {
         settingsSyncReady: false,
         showHomeBrowserAddressBar: true,
+        compactAppHeader: false,
+        setCompactAppHeader: (compactAppHeader) => set({ compactAppHeader }),
         sidebarOpen: true,
         sidebarHiddenForFight: false,
         sidebarWidth: 320,
@@ -4108,6 +4114,7 @@ export const useUIStore = create<UIState>()(
           );
           set({
             sidebarSide: "right" as SidebarSide,
+            compactAppHeader: false,
             trackerPanelEnabled: true,
             trackerPanelOpen: false,
             trackerPanelOpenByChatId: {},

@@ -7674,6 +7674,8 @@
   "settings.agentImports.toggle.help": "Allows external Agent files, folders, and custom repositories to be imported. Locally authored custom Agents and official downloaded Agents are unaffected.",
   "settings.agentImports.toggle.label": "Allow custom Agent imports",
   "settings.agentImports.warning": "Imported Agents can send prompts to your configured providers and request actions that change chats or connected devices. Import only from sources you trust and approve the minimum necessary permissions.",
+  "settings.appearance.compactAppHeader": "Compact app header",
+  "settings.appearance.compactAppHeaderHelp": "Combine the top bar and Home tabs into one row. The logo takes you Home, Professor Mari stays within reach, and Home experiences fold into a menu when space is tight.",
   "settings.appearance.displaySize.extraExtraLarge": "Extra extra large (30 px)",
   "settings.appearance.displaySize.extraLarge": "Extra large (26 px)",
   "settings.appearance.displaySize.maximum": "Maximum (34 px)",

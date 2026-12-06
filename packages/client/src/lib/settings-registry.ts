@@ -888,6 +888,17 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     kind: "Slider",
   },
   {
+    id: "compact-app-header",
+    sectionId: "app-style",
+    labelKey: "settings.appearance.compactAppHeader",
+    label: "Compact app header",
+    description:
+      "Combine the top bar and Home tabs into one row. The logo takes you Home, Professor Mari stays within reach, and Home experiences fold into a menu when space is tight.",
+    descriptionKey: "settings.appearance.compactAppHeaderHelp",
+    aliases: ["header", "top bar", "logo", "home", "compact", "navigation"],
+    kind: "Toggle",
+  },
+  {
     id: "desktop-sidebar-side",
     sectionId: "app-style",
     labelKey: "settings.appearance.sidebarSide",

@@ -9428,6 +9428,42 @@ html[data-marinara-reduced-effects="true"] .mari-window {
   }
 }
 
+.mari-topbar[data-compact-app-header] [data-topbar-more] {
+  flex: none;
+  width: 44px !important;
+}
+
+/* Compact navigation keeps Home's controls together instead of spreading them across a phone's bar. */
+.mari-topbar[data-compact-app-header] .mari-home-browser-tab-row {
+  height: min(44px, var(--mari-topbar-height, 3rem));
+}
+.mari-topbar[data-compact-app-header] .mari-topbar-left {
+  display: flex;
+}
+.mari-topbar[data-compact-app-header] .mari-topbar-left-controls {
+  display: flex;
+  flex-shrink: 0;
+}
+.mari-topbar[data-compact-app-header] .mari-topbar-left-controls .mari-topbar-action {
+  flex: none;
+  width: 44px !important;
+  height: min(44px, var(--mari-topbar-height, 3rem));
+}
+.mari-topbar[data-compact-app-header]
+  .mari-home-browser-tab-row
+  :is(
+    [role="tab"],
+    [data-component="HomeBrowserHub.MobileBookmarksTrigger"],
+    [data-component="HomeBrowserHub.TabMenuTrigger"]
+  ) {
+  min-height: min(44px, var(--mari-topbar-height, 3rem));
+}
+.mari-topbar[data-compact-app-header]
+  .mari-home-browser-tab-row
+  :is([data-component="HomeBrowserHub.MobileBookmarksTrigger"], [data-component="HomeBrowserHub.TabMenuTrigger"]) {
+  width: 44px;
+}
+
 @import "./omnibar-settings.css";
 
 /* A phone turned sideways has about 400px of height. The TopBar and Home's tab strip get shorter so a
