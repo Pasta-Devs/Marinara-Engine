@@ -54,6 +54,35 @@ export function changesSomething(result: Pick<RankedOmnibarResult, "id" | "categ
   return type === "choice";
 }
 
+function words(text: string): string[] {
+  return text
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+}
+
+/**
+ * A settings value row ("Light" under Theme) whose value the typed words name: its label or one of its other names
+ * ("light mode", "day mode") appears in the query as whole words. "light mode" names Light; "lig" or "mode" names
+ * nothing, and a switch row is never a value row.
+ */
+export function queryNamesChoiceValue(
+  result: Pick<RankedOmnibarResult, "id" | "title" | "aliases">,
+  query: string,
+): boolean {
+  if (!readChoiceOptionId(result.id)) return false;
+  const typed = words(query);
+  if (typed.length === 0) return false;
+  return [result.title, ...(result.aliases ?? [])].some((name) => {
+    const named = words(name);
+    if (named.length === 0 || named.length > typed.length) return false;
+    for (let at = 0; at + named.length <= typed.length; at += 1) {
+      if (named.every((word, index) => typed[at + index] === word)) return true;
+    }
+    return false;
+  });
+}
+
 /**
  * The row Enter acts on before the user moves the selection. It never writes a setting: a switch or choice row is
  * one arrow press away, but Enter on a plain query must go somewhere, not turn "Agents in this chat" off (QC panel 3
@@ -61,11 +90,17 @@ export function changesSomething(result: Pick<RankedOmnibarResult, "id" | "categ
  * real match writes, or when the first row writes; Enter then selects the first row instead of acting. Skipping a
  * first row that writes to select a lower one put the highlight on an off-topic guide: "light mode" listed the Light
  * theme first and Enter opened "Game Mode: Getting Started" (feature discoverability panel p1-04).
+ * The one exception: a top value row whose value the query names ("light mode" -> Light under Theme) is the pick,
+ * so Enter applies it straight away (owner call, p1-04). Switches and choice rows matched loosely keep the rule.
  */
 export function pickDefaultOmnibarRow<
-  T extends Pick<RankedOmnibarResult, "id" | "category" | "control"> & { score?: number },
->(results: readonly T[]): T | null {
-  if (results[0] && changesSomething(results[0])) return null;
+  T extends Pick<RankedOmnibarResult, "id" | "category" | "control"> &
+    Partial<Pick<RankedOmnibarResult, "title" | "aliases">> & { score?: number },
+>(results: readonly T[], query = ""): T | null {
+  const top = results[0];
+  if (top && changesSomething(top)) {
+    return queryNamesChoiceValue({ id: top.id, title: top.title ?? "", aliases: top.aliases }, query) ? top : null;
+  }
   const safe = results.filter((result) => !changesSomething(result));
   const first = safe[0];
   if (!first || first.id !== "ask-professor-mari") return first ?? null;

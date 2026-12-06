@@ -149,3 +149,49 @@ export function isMergedNarratorReply({
   const writtenAlone = !!characterId && roster !== null && roster.length === 0;
   return !writtenAlone;
 }
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** A first word that names nobody on its own ("The Butler", "Dr. Vale"). */
+const TITLE_WORDS = new Set([
+  "the",
+  "a",
+  "an",
+  "mr",
+  "mrs",
+  "ms",
+  "miss",
+  "dr",
+  "sir",
+  "lady",
+  "lord",
+  "madam",
+  "captain",
+]);
+
+/**
+ * The roster members a merged Narrator reply shows pictures of: only those who do something in it (owner call on
+ * #8762, QC Dec 6 p2-11). The reply's own text is the signal: a member counts when their name, or the first word of
+ * a longer name, stands in it as a whole word, which covers `<speaker="Name">` tags, `Name:` lines and prose that
+ * names them ("Iris pours the tea"). A member whose name is unknown, or who is not named, is left out; when nobody is
+ * named the caller shows the neutral narrator picture. Roster order is kept.
+ */
+export function actingMergedCharacterIds(
+  content: string,
+  rosterIds: readonly string[],
+  nameOf: (id: string) => string | null | undefined,
+): string[] {
+  const text = content ?? "";
+  if (!text.trim()) return [];
+  return rosterIds.filter((id) => {
+    const name = nameOf(id)?.trim();
+    if (!name) return false;
+    const names = new Set([name]);
+    const first = name.split(/\s+/u)[0]?.replace(/[.,]+$/u, "");
+    if (first && first !== name && Array.from(first).length >= 2 && !TITLE_WORDS.has(first.toLowerCase())) {
+      names.add(first);
+    }
+    return [...names].some((candidate) =>
+      new RegExp(`(?:^|[^\\p{L}\\p{N}_])${escapeRegExp(candidate)}(?=$|[^\\p{L}\\p{N}_])`, "iu").test(text),
+    );
+  });
+}
