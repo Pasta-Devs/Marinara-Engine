@@ -849,8 +849,8 @@ function normalizeMacroIdentity(value: string): string {
 }
 
 function resolveGroupCharacters(ctx: Pick<MacroContext, "characters" | "groupCharacters" | "char">): string {
-  const responderName = normalizeMacroIdentity(ctx.char);
-  return (ctx.groupCharacters ?? ctx.characters)
+  const responderName = normalizeMacroIdentity(ctx.char ?? "");
+  return (ctx.groupCharacters ?? ctx.characters ?? [])
     .map((name) => name.trim())
     .filter((name) => name.length > 0 && normalizeMacroIdentity(name) !== responderName)
     .join(", ");
@@ -3636,7 +3636,9 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
   result = result.replace(/\{\{char(?:Name)?\}\}/gi, () => characterReplacement("char"));
   result = result.replace(/\{\{char(?:Name)?Phonetic\}\}/gi, () => characterReplacement("charPhonetic"));
   result = result.replace(/\{\{characters\}\}/gi, () => ctx.characters.join(", "));
-  result = replaceListMacro(result, /\{\{group\}\}/gi, characterReplacement("group"));
+  if (/\{\{group\}\}/i.test(result)) {
+    result = replaceListMacro(result, /\{\{group\}\}/gi, characterReplacement("group"));
+  }
   result = result.replace(/\{\{description\}\}/gi, () => characterReplacement("description"));
   result = result.replace(/\{\{personality\}\}/gi, () => characterReplacement("personality"));
   result = result.replace(/\{\{backstory\}\}/gi, () => characterReplacement("backstory"));
