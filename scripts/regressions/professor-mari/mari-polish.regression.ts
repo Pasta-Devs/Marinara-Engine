@@ -200,14 +200,8 @@ assert.ok(browserHubFlat.includes('{mobileShell && mobileBookmarksOpen && active
 assert.doesNotMatch(browserHub, /BookmarksOnOtherTabs/u);
 assert.ok("home.browser.bookmarksCompact" in enJson);
 
-// Tabs that overflow fold into a three-dots menu instead of scrolling. Home has no tab (the top bar has it), the
-// open tab stays in the row, and the trigger is a sibling of the tablist (which may only contain tabs).
-const tabListStart = browserHubFlat.indexOf('data-component="HomeBrowserHub.TabList"');
-const tabMenuTrigger = browserHubFlat.indexOf('data-component="HomeBrowserHub.TabMenuTrigger"');
-assert.ok(tabListStart > 0 && tabMenuTrigger > tabListStart, "the folded-tab trigger follows the tablist");
-assert.ok(browserHubFlat.includes("if (tabsCollapsed && !tabActive) return null;"), "the open package tab stays");
-assert.ok(browserHubFlat.includes('{!tabsCollapsed || activeTab === "professor" ? ('), "Professor folds unless open");
-assert.ok(browserHubFlat.includes("{tabsCollapsed && tabMenuOpen ? ("), "the menu only exists while folded");
+// Tab fitting, active destinations, Professor visibility and menu structure are exercised in
+// e2e/home-browser-tab-menu.e2e.ts for both the original and compact layouts. JSX source order is not DOM order.
 assert.match(globalsCss, /\[data-component="HomeBrowserHub\.TabMenuTrigger"\]/u, "short landscape sizes the trigger");
 assert.ok("home.browser.tabMenu" in enJson);
 
