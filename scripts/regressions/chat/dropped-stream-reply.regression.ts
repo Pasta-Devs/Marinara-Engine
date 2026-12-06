@@ -7,7 +7,8 @@ import { join } from "node:path";
 
 // #10312: a provider that drops the connection partway through a streamed reply ("terminated: other side closed")
 // keeps the text that already arrived, as the reply on a send and as a new swipe on a regenerate. A drop before any
-// text still ends with an error and saves no reply.
+// reply text (nothing, only the model's inline thinking, or only the chat's prefill) and a drop in a game turn still
+// end with the provider's error and save no reply.
 const dir = mkdtempSync(join(tmpdir(), "marinara-dropped-stream-"));
 process.env.DATA_DIR = dir;
 process.env.FILE_STORAGE_DIR = join(dir, "storage");
@@ -61,25 +62,48 @@ try {
   });
   const character = await createCharactersStorage(db).create(characterDataSchema.parse({ name: "Brannoc" }));
   assert.ok(connection && character);
-  const chat = await chats.create({
-    name: "Dropped stream",
-    mode: "roleplay",
-    characterIds: [character.id],
-    connectionId: connection.id,
-  });
-  assert.ok(chat);
-  await chats.patchMetadata(chat.id, { enableAgents: false });
-  const generate = async (payload: Record<string, unknown>) =>
+  const newChat = async (mode: "roleplay" | "game", metadata: Record<string, unknown> = {}) => {
+    const created = await chats.create({
+      name: `Dropped stream (${mode})`,
+      mode,
+      characterIds: mode === "game" ? [] : [character.id],
+      connectionId: connection.id,
+    });
+    assert.ok(created);
+    await chats.patchMetadata(created.id, { enableAgents: false, ...metadata });
+    return created.id;
+  };
+  const generateIn = async (chatId: string, payload: Record<string, unknown>) =>
     events(
       (
         await app.inject({
           method: "POST",
           url: "/api/generate/",
-          payload: { chatId: chat.id, streaming: true, ...payload },
+          payload: { chatId, streaming: true, ...payload },
         })
       ).body,
     );
-  const replies = async () => (await chats.listMessages(chat.id)).filter((message) => message.role === "assistant");
+  const repliesIn = async (chatId: string) =>
+    (await chats.listMessages(chatId)).filter((message) => message.role === "assistant");
+  // The provider's own error reaches the user, no "reply was kept" notice contradicts it, and no reply is saved.
+  const expectFailure = async (chatId: string, label: string) => {
+    const before = (await repliesIn(chatId)).length;
+    const failed = await generateIn(chatId, { userMessage: "Again." });
+    assert.equal(
+      failed.find((event) => event.type === "error")?.data,
+      "terminated: other side closed",
+      `${label}: ${JSON.stringify(failed)}`,
+    );
+    assert.equal(
+      failed.find((event) => event.type === "reply_interrupted"),
+      undefined,
+      label,
+    );
+    assert.equal((await repliesIn(chatId)).length, before, `${label}: no reply is saved`);
+  };
+  const chatId = await newChat("roleplay");
+  const generate = (payload: Record<string, unknown>) => generateIn(chatId, payload);
+  const replies = () => repliesIn(chatId);
 
   tokens = ["The lantern flickers ", "as he steps into the cellar"];
   const sent = await generate({ userMessage: "Go down." });
@@ -96,6 +120,7 @@ try {
   const [reply] = await replies();
   assert.ok(reply, "the partial reply is saved");
   assert.equal(reply.content, "The lantern flickers as he steps into the cellar");
+  assert.equal(JSON.parse(reply.extra as string).generationInfo.finishReason, "error", "the reply is marked cut off");
 
   tokens = ["Brannoc stops ", "on the last stair"];
   await generate({ regenerateMessageId: reply.id });
@@ -107,13 +132,18 @@ try {
   );
 
   tokens = [];
-  const empty = await generate({ userMessage: "Again." });
-  assert.equal(
-    empty.find((event) => event.type === "error")?.data,
-    "terminated: other side closed",
-    JSON.stringify(empty),
+  await expectFailure(chatId, "a drop before any text");
+  tokens = ["<think>", "The user wants the cellar. I should"];
+  await expectFailure(chatId, "a drop while the model is still thinking");
+  tokens = ["<think>Plan the cellar.</think>\n\n"];
+  await expectFailure(chatId, "a drop after the thinking, before the reply");
+  tokens = [];
+  await expectFailure(
+    await newChat("roleplay", { chatParameters: { assistantPrefill: "Brannoc nods." } }),
+    "a prefill",
   );
-  assert.equal((await replies()).length, 1, "a drop before any text saves no reply");
+  tokens = ["The Game Master describes ", "the cellar door"];
+  await expectFailure(await newChat("game"), "a game turn");
   console.log("A reply the provider cuts off keeps the text that arrived.");
 } finally {
   provider.closeAllConnections();

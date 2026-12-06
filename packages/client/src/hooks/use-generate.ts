@@ -2817,6 +2817,7 @@ export function useGenerate() {
 
             case "reply_interrupted": {
               // The provider dropped the stream partway; the server keeps and saves what arrived.
+              if (!isActiveChat() || params.autonomous) break;
               const reason = typeof event.data === "string" && event.data ? event.data : "";
               toast.warning(
                 translate(reason ? "chat.reply.interruptedWithReason" : "chat.reply.interrupted", { reason }),
