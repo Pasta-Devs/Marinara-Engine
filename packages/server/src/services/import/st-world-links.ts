@@ -11,9 +11,15 @@ import { createChatsStorage } from "../storage/chats.storage.js";
 
 type LorebookRow = { id: string; name: string; characterIds: string[]; personaIds: string[]; isGlobal: boolean };
 
-/** A book's name as SillyTavern refers to it: its file name, so a trailing ".json" does not count. */
+/**
+ * A book's name as SillyTavern refers to it: its file name, so a trailing ".json" does not count. Case, spaces,
+ * dashes and underscores do not count either, so a file saved as "saltmarsh-world-info" links to a card that names
+ * "Saltmarsh World Info".
+ */
 export function stBookKey(name: unknown): string {
-  return typeof name === "string" ? normalizeTextForMatch(name.replace(/\.json$/i, "")) : "";
+  return typeof name === "string"
+    ? normalizeTextForMatch(name.replace(/\.json$/i, "").replace(/[-_]+/gu, " ")).trim()
+    : "";
 }
 
 /** The World Info book a card names (`data.extensions.world`), or "" when it names none. */

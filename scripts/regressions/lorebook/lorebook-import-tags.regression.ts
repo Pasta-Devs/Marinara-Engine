@@ -48,6 +48,22 @@ try {
   assert.equal(cardBook.category, "character", "a card's own book defaults to Character");
   const worldFile = await importSTLorebook({ name: "Atlas", entries: [{ keys: ["c"], content: "The realm." }] }, db);
   assert.equal(worldFile.category, "world", "a standalone World Info file keeps the keyword guess");
+
+  // User panel p3-05: a World Info file saved as "saltmarsh-world-info" links to the card that names
+  // "Saltmarsh World Info": case, spaces, dashes and underscores do not count.
+  const { stBookKey, linkSTBookToCards } =
+    await import("../../../packages/server/src/services/import/st-world-links.js");
+  assert.equal(stBookKey("saltmarsh-world-info.json"), stBookKey("Saltmarsh World Info"));
+  assert.equal(stBookKey("Saltmarsh_World__Info"), stBookKey(" saltmarsh  world info "));
+  assert.notEqual(stBookKey("Saltmarsh World Info"), stBookKey("Saltmarsh Worldinfo"));
+  const marshCard = (await createCharactersStorage(db).create(
+    characterDataSchema.parse({ name: "Marsh guide", extensions: { world: "Saltmarsh World Info" } }),
+  ))!;
+  const marshBook = await importSTLorebook({ entries: [{ keys: ["marsh"], content: "Salt flats." }] }, db, {
+    fallbackName: "saltmarsh-world-info",
+  });
+  assert.deepEqual(await linkSTBookToCards(db, marshBook.lorebookId, "saltmarsh-world-info"), ["Marsh guide"]);
+  assert.ok((await lorebooks.getById(marshBook.lorebookId))!.characterIds.includes(marshCard.id));
 } finally {
   await closeDB();
 }
