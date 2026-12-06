@@ -343,6 +343,7 @@ export function usePersonaCardActions({
    * "saved": the save landed and no later draft change is unsaved. "edited": the request went through but the user
    * typed during it. "failed": the request was refused, invalid or rejected.
    */
+  const saveRunRef = useRef<Promise<"saved" | "edited" | "failed"> | null>(null);
   const saveRequest = useCallback(async (): Promise<"saved" | "edited" | "failed"> => {
     const draft = personaFormRef.current;
     if (!personaId || !draft) return "failed";
@@ -357,25 +358,34 @@ export function usePersonaCardActions({
     if (!saveToken) return "failed";
     const editorSession = editorSessionRef.current;
     const savedPersonaId = personaId;
+    // The run settles only after the lock is released, so a Keep that waits on it can save again.
+    const run = (async () => {
+      try {
+        // The card route answers with the card row, which the session merges as this save's answer.
+        return await saveCard(
+          (patch) =>
+            updateCharacter.mutateAsync({
+              id: savedPersonaId,
+              data: patch.data,
+              ...(patch.comment !== undefined && { comment: patch.comment }),
+            }),
+          (error) => {
+            if (!isCurrentEditorSession(editorSession)) return;
+            console.error("[PersonaEditor] Save failed:", error);
+            toast.error(
+              formatFirstApiValidationIssue(error, localizeUi("ui.personas.personaeditor.failedToSavePersona")),
+            );
+          },
+        );
+      } finally {
+        finishWrite(saveToken);
+      }
+    })();
+    saveRunRef.current = run;
     try {
-      // The card route answers with the card row, which the session merges as this save's answer.
-      return await saveCard(
-        (patch) =>
-          updateCharacter.mutateAsync({
-            id: savedPersonaId,
-            data: patch.data,
-            ...(patch.comment !== undefined && { comment: patch.comment }),
-          }),
-        (error) => {
-          if (!isCurrentEditorSession(editorSession)) return;
-          console.error("[PersonaEditor] Save failed:", error);
-          toast.error(
-            formatFirstApiValidationIssue(error, localizeUi("ui.personas.personaeditor.failedToSavePersona")),
-          );
-        },
-      );
+      return await run;
     } finally {
-      finishWrite(saveToken);
+      if (saveRunRef.current === run) saveRunRef.current = null;
     }
   }, [
     personaFormRef,
@@ -747,9 +757,14 @@ export function usePersonaCardActions({
   const mari: CardActions<PersonaTabId>["mari"] = {
     read: personaFieldText,
     edit: editPersonaField,
+    // As on characters: wait for a running save (it releases the write lock), then judge the draft against the card
+    // after it. A Keep pressed during a save waits instead of failing on the held lock.
     saveForKeep: async () => {
-      if (!isDirty()) return "clean";
-      return (await handleSave()) ? "saved" : "failed";
+      const pending = saveRunRef.current ?? session.pendingSave.current;
+      if (!pending && !isDirty()) return "clean";
+      const previous = pending ? await pending : undefined;
+      if (previous !== "failed" && (isDirty() ? await handleSave() : true)) return "saved";
+      return "failed";
     },
   };
   if (!personaId || !personaForm || !session.draft) return { tabs: TABS, save: saveRequest, mari, view: null };

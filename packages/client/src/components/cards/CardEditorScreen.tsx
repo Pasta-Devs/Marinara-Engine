@@ -5,7 +5,7 @@
 // What a library does (save rules, avatar, delete, menu, sections) lives in useCharacterCardActions and
 // usePersonaCardActions (#10015 D4d-2b).
 // ──────────────────────────────────────────────
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import type { CardLibrary } from "@marinara-engine/shared";
@@ -170,7 +170,9 @@ export function CardEditorScreen({ library, id }: { library: CardLibrary; id: st
   const characterActions = useCharacterCardActions({
     ...input,
     id: library === "character" ? id : null,
-    rawCard: rawCard as Parameters<typeof useCharacterCardActions>[0]["rawCard"],
+    // The idle hook gets no row: it has nothing to read while a persona is open.
+    rawCard:
+      library === "character" ? (rawCard as Parameters<typeof useCharacterCardActions>[0]["rawCard"]) : undefined,
   });
   const personaActions = usePersonaCardActions({ ...input, id: library === "persona" ? id : null });
   const actions = (library === "character" ? characterActions : personaActions) as unknown as CardActions<string>;
@@ -186,9 +188,12 @@ export function CardEditorScreen({ library, id }: { library: CardLibrary; id: st
     return outcome === "edited" ? undefined : outcome === "saved";
   };
   const takenOverRef = useRef<{ id: string; values: Record<string, string> } | null>(null);
+  // Counts Reverts, so a taken-over restore still waiting on its refetch never brings back text the user reverted.
+  const revertCountRef = useRef(0);
   const revertWhileWriting = config.revertWhileWriting;
   const revertForm = useCallback(() => {
     if (!revertWhileWriting && writeLock.kindRef.current) return;
+    revertCountRef.current += 1;
     takenOverRef.current = null;
     revertSession();
     setStagedInputOn(false);
@@ -209,9 +214,10 @@ export function CardEditorScreen({ library, id }: { library: CardLibrary; id: st
   const editorReady = !isLoading && !!session.draft;
   const { workingOffscreen, revealWorkingField } = useMariEditorFields(contentRef, id, editorReady, scrollToElement);
   useMariCompanionEditor(contentRef, editorReady);
-  // The open card, cleared on unmount: a refetch that outlives the screen must not write here.
+  // The open card, cleared on unmount (in the commit, like the lock and session teardown): a refetch that outlives the
+  // screen must not write here.
   const openIdRef = useRef<string | null>(id);
-  useEffect(() => {
+  useLayoutEffect(() => {
     openIdRef.current = id;
     takenOverRef.current = null;
     return () => {
@@ -249,8 +255,9 @@ export function CardEditorScreen({ library, id }: { library: CardLibrary; id: st
     takenOverRef.current = null;
     const mine = taken?.id === id ? taken.values : {};
     if (Object.keys(mine).length === 0) return;
+    const revertsBefore = revertCountRef.current;
     const fresh = (await refetchCard()).data as CardEditorRow | undefined;
-    if (!fresh || fresh.id !== id || openIdRef.current !== id) return;
+    if (!fresh || fresh.id !== id || openIdRef.current !== id || revertCountRef.current !== revertsBefore) return;
     const server = cardDraftOfRow(fresh);
     if (!server) return;
     session.adoptServer(server);

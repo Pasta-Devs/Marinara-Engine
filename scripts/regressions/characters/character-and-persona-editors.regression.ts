@@ -77,6 +77,12 @@ const cardDetailsSource = readFileSync(
 for (const editorSource of [characterEditorSource, personaEditorSource]) {
   assert.match(editorSource, /<CardDetailsSection\b/u);
 }
+// Both libraries store versioning on the card's extensions; unset means on, as on characters before the merge.
+assert.match(
+  cardDetailsSource,
+  /const versioningEnabled = extensionsOf\(data\)\.versioningEnabled !== false;/u,
+  "Versioning reads the card's own setting and defaults to on for both libraries",
+);
 assert.match(
   cardDetailsSource,
   /<SettingsSwitch\s+checked=\{versioningEnabled\}/u,

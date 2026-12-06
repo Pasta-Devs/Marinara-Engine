@@ -9,7 +9,7 @@ import { CardDetailsSection } from "../cards/CardDetailsSection";
 import { CardMetadataSection } from "../cards/CardMetadataSection";
 import { CardStorySection } from "../cards/CardStorySection";
 import { CardStatsSection } from "../cards/CardStatsSection";
-import { useState, useEffect, useRef, useCallback, useMemo, useLayoutEffect } from "react";
+import { useState, useRef, useCallback, useMemo, useLayoutEffect } from "react";
 import { toast } from "sonner";
 import {
   useUpdateCharacter,
@@ -333,7 +333,8 @@ export function useCharacterCardActions({
   const latestAvatarUploadRef = useRef<{ token: string; characterId: string } | null>(null);
   const avatarUploadInFlightRef = useRef(false);
 
-  useEffect(() => {
+  // In the commit, like the lock and session teardown: an upload that settles right after a switch is no longer ours.
+  useLayoutEffect(() => {
     activeCharacterIdRef.current = characterId;
     const upload = latestAvatarUploadRef.current;
     if (upload && upload.characterId !== characterId) {
