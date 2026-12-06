@@ -4224,9 +4224,17 @@ export async function chatsRoutes(app: FastifyInstance) {
                     : DEFAULT_GENERATION_PARAMS.reasoningEffort,
               })
             : undefined;
+          // Peek drops trailing replies, so providers preview a regenerate of the first one dropped.
+          const firstDroppedReplyId: unknown = filteredMessages[mappedMessages.length]?.id;
+          const peekRegenerateMessageId = typeof firstDroppedReplyId === "string" ? firstDroppedReplyId : null;
+          // A regenerate reads the reply it replaces as having no swipe and the location before it, as generation does.
+          const peekLoreSwipeOverride = peekRegenerateMessageId
+            ? new Map<string, number>([[peekRegenerateMessageId, -1]])
+            : undefined;
           const promptMacroContext = await buildPromptMacroContext({
             db: app.db,
             worldState: await readGameSnapshot(),
+            swipeOverride: peekLoreSwipeOverride,
             model: connection?.model,
             reasoning: promptReasoning,
             // Chat variables win over built-in macros of the same name, as in generation.
@@ -4268,13 +4276,6 @@ export async function chatsRoutes(app: FastifyInstance) {
           promptMacroContext.lastInput = [...mappedMessages]
             .reverse()
             .find((message) => message.role === "user")?.content;
-          // Peek drops trailing replies, so providers preview a regenerate of the first one dropped.
-          const firstDroppedReplyId: unknown = filteredMessages[mappedMessages.length]?.id;
-          const peekRegenerateMessageId = typeof firstDroppedReplyId === "string" ? firstDroppedReplyId : null;
-          // A regenerate reads the reply it replaces as having no swipe and the location before it, as generation does.
-          const peekLoreSwipeOverride = peekRegenerateMessageId
-            ? new Map<string, number>([[peekRegenerateMessageId, -1]])
-            : undefined;
           const peekLocationProjection = peekRegenerateMessageId
             ? await resolveOwnerSpatialProjection(req.params.id, { beforeMessageId: peekRegenerateMessageId }, chatMeta)
             : ownerSpatialProjection;
@@ -4397,8 +4398,8 @@ export async function chatsRoutes(app: FastifyInstance) {
           const generationTriggers = Array.from(new Set([chatMode, "chat"]));
           const lorebookTokenBudget = resolveLorebookTokenBudget(chatMeta);
           const forcedLorebookEntryIds =
-            ownerSpatialProjection && ownerSpatialProjection.ownerMode === chatMode
-              ? ownerSpatialProjection.lorebookEntryIds
+            peekLocationProjection && peekLocationProjection.ownerMode === chatMode
+              ? peekLocationProjection.lorebookEntryIds
               : [];
           // Package context (prompt-context packages such as the Lorebook Manager), placed the way a turn places it.
           // Without it a chat whose books a package claims shows no lore here, since the scans above skip them.

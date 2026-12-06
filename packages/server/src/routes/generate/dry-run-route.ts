@@ -1517,6 +1517,9 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         : [...mappedMessages].reverse().find((message) => message.role === "user")?.content;
 
     const usePromptParts = !!promptParts;
+    /** Game and Conversation presets skip assembly, so their lorebooks still need the optional scan below. */
+    const presetAssemblesPrompt =
+      !!effectivePresetId && !!effectivePreset && chatMode !== "conversation" && chatMode !== "game";
     /** The preset assembler already injected the cards' depth prompts, post-history and wardrobe note. */
     let assemblerInjectedAdvancedPrompts = false;
     if (!usePromptParts && chatMode === "conversation" && effectivePreset) {
@@ -2192,8 +2195,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       );
     }
 
-    // Optional injection: lorebooks (only for preset-less flows; presets handle lorebooks in the assembler)
-    if (!usePromptParts && !effectivePresetId && resolvedInjectLorebook) {
+    // Optional injection: lorebooks (presets that assemble the prompt handle lorebooks in the assembler)
+    if (!usePromptParts && !presetAssemblesPrompt && resolvedInjectLorebook) {
       const activeLorebookIds: string[] = Array.isArray(chatMeta.activeLorebookIds)
         ? (chatMeta.activeLorebookIds as string[])
         : [];

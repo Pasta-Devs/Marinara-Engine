@@ -82,8 +82,22 @@ try {
   await chats.createMessage({ chatId: chat.id, role: "user", content: "HISTORY_ONE" });
   await chats.createMessage({ chatId: chat.id, role: "assistant", content: "HISTORY_TWO", characterId: null });
 
+  // Game presets skip assembly, so a Game chat carrying one is dry-run with the same provider.
+  const gameChat = await chats.create({
+    name: "Dry run game lore",
+    mode: "game",
+    characterIds: [],
+    connectionId: connection.id,
+    promptPresetId: preset.id,
+  });
+  assert(gameChat);
+  await chats.patchMetadata(gameChat.id, { enableAgents: false, enableTools: false, enableMemoryRecall: false });
+  await chats.createMessage({ chatId: gameChat.id, role: "user", content: "GAME_HISTORY" });
+
   releases.push(
-    registerCapabilityLorebookClaims("dry-run-provider", (request) => (request.chatId === chat.id ? [book.id] : null)),
+    registerCapabilityLorebookClaims("dry-run-provider", (request) =>
+      request.chatId === chat.id || request.chatId === gameChat.id ? [book.id] : null,
+    ),
   );
   let entries: CapabilityLorebookContributionEntry[] = [];
   let providerCalls = 0;
@@ -97,11 +111,11 @@ try {
       },
     }),
   );
-  const dryRun = async (payload: Record<string, unknown>) => {
+  const dryRun = async (payload: Record<string, unknown>, chatId = chat.id) => {
     const response = await app.inject({
       method: "POST",
       url: "/api/generate/dryRun",
-      payload: { chatId: chat.id, returnPrompt: true, ...payload },
+      payload: { chatId, returnPrompt: true, ...payload },
     });
     assert.equal(response.statusCode, 200, response.body);
     return response.json().prompt.messages as Array<{ role: string; content: string }>;
@@ -154,6 +168,14 @@ try {
   const optedIn = await dryRun({ injectLorebook: true });
   assert.ok(indexOf(optedIn, "PROVIDER_BEFORE") >= 0, "injectLorebook brings the provider's lore in");
   assert.ok(providerCalls > callsBefore, "and asks the provider");
+
+  // A Game chat preset never reaches the assembler, so injectLorebook has to run the scan itself; an assembled
+  // Roleplay preset (above) is scanned once, by the assembler.
+  const gameOptedIn = await dryRun({ injectLorebook: true }, gameChat.id);
+  assert.ok(indexOf(gameOptedIn, "PROVIDER_BEFORE") >= 0, "a Game chat preset still gets the provider lore");
+  assert.equal(gameOptedIn.filter((message) => message.content.includes("PROVIDER_BEFORE")).length, 1, "and only once");
+  const gameOptedOut = await dryRun({}, gameChat.id);
+  assert.equal(indexOf(gameOptedOut, "PROVIDER_BEFORE"), -1, "a Game dry run without injectLorebook adds none");
 
   console.log("Capability lorebook dry run passed: depth entries and the injectLorebook opt-in.");
 } finally {
