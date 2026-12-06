@@ -4049,8 +4049,16 @@ export async function charactersRoutes(app: FastifyInstance) {
         );
         // The first picture of a card nobody has saved since creating it (the New character window's avatar)
         // is part of creating it, not an edit worth a history entry.
+        // A request that only frames the new picture (the window's default crop for a tall picture) counts as that too.
+        const onlyFramesPicture =
+          body.data !== undefined &&
+          Object.keys(parsedData).length === 1 &&
+          Object.keys(sentExtensions).length === 1 &&
+          Object.hasOwn(sentExtensions, "avatarCrop");
         const firstAvatarOfNewCard =
-          body.data === undefined && !char.avatarPath && (char.createdAt ?? "") === (char.updatedAt ?? "");
+          (body.data === undefined || onlyFramesPicture) &&
+          !char.avatarPath &&
+          (char.createdAt ?? "") === (char.updatedAt ?? "");
         return storage.update(id, validatedData, avatarPath, {
           versionReason: body.data === undefined ? "Avatar update" : "Character card and avatar update",
           skipVersionSnapshot: firstAvatarOfNewCard,

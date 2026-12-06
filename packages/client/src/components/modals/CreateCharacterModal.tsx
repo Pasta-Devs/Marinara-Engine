@@ -10,6 +10,9 @@ import { useUIStore } from "../../stores/ui.store";
 import { Sparkles, User, Camera } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
+import type { SourceRectAvatarCrop } from "@marinara-engine/shared";
+import { defaultAvatarCropFor } from "../../lib/avatar-default-crop";
+import { getAvatarCropStyle } from "../../lib/utils";
 
 interface Props {
   open: boolean;
@@ -26,11 +29,16 @@ export function CreateCharacterModal({ open, onClose, defaultName = "" }: Props)
 
   const [name, setName] = useState(defaultName);
   const [avatarDataUrl, setAvatarDataUrl] = useState<string | null>(null);
+  // A tall picture starts framed near its top, so the head is not cut at the middle (QC panel 5, p3-14).
+  const [avatarCrop, setAvatarCrop] = useState<SourceRectAvatarCrop | null>(null);
+  const pickedRef = useRef<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const reset = () => {
     setName("");
     setAvatarDataUrl(null);
+    setAvatarCrop(null);
+    pickedRef.current = null;
   };
 
   // Pull, backdrop, Esc and Cancel all ask before throwing away typed input.
@@ -55,7 +63,15 @@ export function CreateCharacterModal({ open, onClose, defaultName = "" }: Props)
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => setAvatarDataUrl(reader.result as string);
+    reader.onload = () => {
+      const dataUrl = reader.result as string;
+      setAvatarDataUrl(dataUrl);
+      setAvatarCrop(null);
+      pickedRef.current = dataUrl;
+      void defaultAvatarCropFor(dataUrl).then((crop) => {
+        if (pickedRef.current === dataUrl) setAvatarCrop(crop);
+      });
+    };
     reader.readAsDataURL(file);
   };
 
@@ -90,7 +106,11 @@ export function CreateCharacterModal({ open, onClose, defaultName = "" }: Props)
       // Upload avatar if one was selected
       if (charId && avatarDataUrl) {
         try {
-          await uploadAvatar.mutateAsync({ id: charId, avatar: avatarDataUrl });
+          await uploadAvatar.mutateAsync({
+            id: charId,
+            avatar: avatarDataUrl,
+            ...(avatarCrop ? { data: { extensions: { avatarCrop } } } : {}),
+          });
         } catch {
           // non-fatal — character still created
         }
@@ -140,7 +160,12 @@ export function CreateCharacterModal({ open, onClose, defaultName = "" }: Props)
           className="mari-chrome-accent-tile mari-accent-animated group relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full transition-transform hover:scale-105"
         >
           {avatarDataUrl ? (
-            <img src={avatarDataUrl} alt={localizeUi("editor.avatar.label")} className="h-full w-full object-cover" />
+            <img
+              src={avatarDataUrl}
+              alt={localizeUi("editor.avatar.label")}
+              className="h-full w-full object-cover"
+              style={getAvatarCropStyle(avatarCrop)}
+            />
           ) : (
             <User size="2.25rem" className="text-current" />
           )}

@@ -1,4 +1,5 @@
 import { scrollBehavior } from "../../lib/reduced-motion";
+import { focusAvatarCrop } from "../../lib/avatar-default-crop";
 import { Images as VersionImagesIcon } from "lucide-react";
 import { CardProseSectionHeader, type CardProseSectionHeaderProps } from "../cards/CardProse";
 import { CardImagesTab } from "../cards/CardImagesTab";
@@ -2304,11 +2305,7 @@ export function PersonaEditor() {
             <button
               type="button"
               className="ov-chip-btn"
-              onClick={() =>
-                document
-                  .getElementById("ov-avatar-crop")
-                  ?.scrollIntoView({ behavior: scrollBehavior(), block: "center" })
-              }
+              onClick={() => focusAvatarCrop()}
             >
               {localizeUi("ui.overhaul.crop", { defaultValue: "Crop" })}
             </button>

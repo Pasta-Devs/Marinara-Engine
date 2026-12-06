@@ -1,4 +1,5 @@
 import { scrollBehavior } from "../../lib/reduced-motion";
+import { defaultAvatarCropFor, focusAvatarCrop } from "../../lib/avatar-default-crop";
 import { Images as VersionImagesIcon } from "lucide-react";
 import { CardProseSectionHeader as SectionHeader, CardProseTextarea as TextareaTab } from "../cards/CardProse";
 import { CARD_IMAGES_SUBSECTIONS, CardImagesTab, SelfieInstructionsField } from "../cards/CardImagesTab";
@@ -1259,24 +1260,31 @@ export function CharacterEditor() {
     reader.onload = async () => {
       if (!isCurrentAvatarUpload(uploadToken, uploadCharacterId)) return;
       const dataUrl = reader.result as string;
+      // A tall picture starts framed near its top (QC panel 5, p3-14); the server keeps that crop with the picture.
+      const startCrop = await defaultAvatarCropFor(dataUrl);
+      if (!isCurrentAvatarUpload(uploadToken, uploadCharacterId)) return;
       setAvatarPreview(dataUrl);
-      // Clear any saved avatarCrop — the new image almost certainly has different
+      // Replace any saved avatarCrop — the new image almost certainly has different
       // framing, so the prior normalized crop coords are meaningless and would
       // produce a stale framing on the new file.
-      if (shouldClearAvatarCrop) {
-        setExtensionValue("avatarCrop", null);
+      if (shouldClearAvatarCrop || startCrop) {
+        setExtensionValue("avatarCrop", startCrop);
       }
       if (fallbackDirty || shouldClearAvatarCrop) {
         setDirtyState(true);
       }
       try {
         // Image only: an embedded card is applied through the card update instead (askAboutEmbeddedCard).
-        await uploadAvatar.mutateAsync({ id: uploadCharacterId, avatar: dataUrl });
+        await uploadAvatar.mutateAsync({
+          id: uploadCharacterId,
+          avatar: dataUrl,
+          ...(startCrop ? { data: { extensions: { avatarCrop: startCrop } } } : {}),
+        });
       } catch {
         if (!isCurrentAvatarUpload(uploadToken, uploadCharacterId)) return;
         setAvatarPreview(fallbackAvatarPreview);
-        if (shouldClearAvatarCrop) {
-          setExtensionValue("avatarCrop", fallbackAvatarCrop);
+        if (shouldClearAvatarCrop || startCrop) {
+          setExtensionValue("avatarCrop", fallbackAvatarCrop ?? null);
         }
         if (editRevisionRef.current === editRevisionAtUploadStart) {
           setDirtyState(fallbackDirty);
@@ -1800,11 +1808,7 @@ export function CharacterEditor() {
             <button
               type="button"
               className="ov-chip-btn"
-              onClick={() =>
-                document
-                  .getElementById("ov-avatar-crop")
-                  ?.scrollIntoView({ behavior: scrollBehavior(), block: "center" })
-              }
+              onClick={() => focusAvatarCrop()}
             >
               {localizeUi("ui.overhaul.crop", { defaultValue: "Crop" })}
             </button>
