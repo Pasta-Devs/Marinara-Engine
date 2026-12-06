@@ -6,7 +6,16 @@ import { MariStorySprite } from "../MariStorySprite";
 import { MariHold } from "./MariHold";
 import { type ComponentProps, type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { AlertTriangle, ChevronRight, MinusCircle, Pencil, Search, Terminal, type LucideIcon } from "lucide-react";
+import {
+  AlertTriangle,
+  ChevronRight,
+  MinusCircle,
+  Pencil,
+  Search,
+  SearchX,
+  Terminal,
+  type LucideIcon,
+} from "lucide-react";
 import { isDryRunOutput, type MariWorkspaceActionResult } from "@marinara-engine/shared";
 import { type CharacterPreviewModel } from "../../../lib/character-preview";
 import { resolveRunAnchorMs, resolveRunSeconds, type RunStepTiming } from "../../../lib/mari-work-card-timing";
@@ -558,7 +567,15 @@ export function MariWorkTimeline({
               // ticking, sibling update) keeps the same key and replays nothing.
               <motion.li
                 key={`${id}:${tool.status}`}
-                data-status={described.missed ? "missed" : described.previewed ? "previewed" : tool.status}
+                data-status={
+                  described.notFound
+                    ? "not-found"
+                    : described.missed
+                      ? "missed"
+                      : described.previewed
+                        ? "previewed"
+                        : tool.status
+                }
                 initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 4 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 transition={reduceMotion ? { duration: 0 } : { type: "spring", visualDuration: 0.22, bounce: 0.25 }}
@@ -568,7 +585,10 @@ export function MariWorkTimeline({
                   summary={
                     <summary>
                       {/* Slice 72: the row's state leads it - the green check, an amber or red warning. */}
-                      {tool.status === "error" ? (
+                      {/* A look-up that found nothing is part of looking, not a fault: Mari carries on (m-10). */}
+                      {described.notFound ? (
+                        <SearchX className="mari-step__glyph" aria-hidden="true" />
+                      ) : tool.status === "error" ? (
                         <AlertTriangle className="mari-step__glyph" aria-hidden="true" />
                       ) : described.previewed ? (
                         <MinusCircle className="mari-step__glyph" aria-hidden="true" />
