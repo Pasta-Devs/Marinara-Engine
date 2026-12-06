@@ -311,7 +311,12 @@ export function TrackerDataSidebar({
           : peekTarget.kind === "world"
             ? '[data-tracker-section="world"] > *'
             : '[data-tracker-section="agent-activity"]';
-      root.querySelector<HTMLElement>(selector)?.scrollIntoView({ block: "start" });
+      const target = root.querySelector<HTMLElement>(selector);
+      if (!target) return;
+      // Land below the sticky header rather than under it.
+      const headerHeight = root.querySelector<HTMLElement>(".mari-tracker-panel-header")?.offsetHeight ?? 0;
+      target.style.scrollMarginTop = `${headerHeight + 4}px`;
+      target.scrollIntoView({ block: "start" });
     });
     return () => window.cancelAnimationFrame(frame);
   }, [peekTarget, widened]);
