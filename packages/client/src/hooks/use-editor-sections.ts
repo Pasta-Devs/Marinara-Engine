@@ -141,6 +141,7 @@ export function useEditorSections<T extends string>(
           return;
         }
         if (dist > lock.lastDistance + 40) {
+          navigationTargetRef.current = null;
           clearJumpLock();
         } else {
           lock.lastDistance = dist;
