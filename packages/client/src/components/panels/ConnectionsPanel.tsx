@@ -14,18 +14,16 @@ import {
   ChevronsDownUp,
   ChevronsUpDown,
   CloudOff,
-  Download,
+  FolderInput,
+  FolderPlus,
   HardDrive,
   Link,
-  MoreHorizontal,
-  Plus,
   RefreshCw,
   Upload,
   BadgeDollarSign,
   ListFilter,
   Folder,
   Layers,
-  ArrowUpDown,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
@@ -40,6 +38,7 @@ import {
 } from "@marinara-engine/shared";
 import {
   useConnections,
+  useDeleteConnection,
   useMoveConnection,
   useOutsideReads,
   useLocalServers,
@@ -51,7 +50,7 @@ import { useDeviceSetup, type DeviceItem } from "../../hooks/use-device-setup";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
 import { useChatStore } from "../../stores/chat.store";
 import { selectPanelShown, useUIStore } from "../../stores/ui.store";
-import { showConfirmDialog } from "../../lib/app-dialogs";
+import { showConfirmDialog, showPromptDialog } from "../../lib/app-dialogs";
 import { cn } from "../../lib/utils";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
 import { downloadZipFile } from "../../lib/download-zip";
@@ -75,6 +74,7 @@ import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { modelSubtitle } from "../../lib/connection-identity";
 import {
   useConnectionFolders,
+  useCreateConnectionFolder,
   useReorderConnectionFolders,
   useReorderConnections,
 } from "../../hooks/use-connection-folders";
@@ -89,7 +89,6 @@ import {
   moveRowsTo,
   moveTargetsFor,
 } from "../connections/ConnectionGroup";
-import { SearchInput } from "../ui/SearchInput";
 import { ServiceRow } from "../connections/ServiceRow";
 import { ConnectionHeading } from "../connections/ConnectionHeading";
 import { ConnectionJobsPage, useJobsHasAttention } from "../connections/ConnectionDefaults";
@@ -101,8 +100,9 @@ import { openAddConnection } from "../../lib/add-connection";
 import { newLocalServers } from "../../lib/local-servers";
 import { useChatModelPick } from "../connections/ConnectionSwitcherBody";
 import { PanelSection } from "../ui/PanelSection";
-import { SegmentedButtons } from "../ui/LibraryToolbar";
-import { ContextMenu } from "../ui/ContextMenu";
+import { LibraryToolbar, SegmentedButtons } from "../ui/LibraryToolbar";
+import { SelectionActionBar } from "../ui/SelectionActionBar";
+import { Checkbox } from "../ui/Checkbox";
 import { PictureMenu } from "../connections/PictureMenu";
 import { MoveConnectionDialog } from "../connections/MoveConnectionDialog";
 import type { ConnectionPanelSort, ConnectionsPanelTab } from "../../stores/ui.store";
@@ -113,18 +113,8 @@ type ConnectionGroupData = {
   visibleRows?: ConnectionRowData[];
 };
 
-const SORT_OPTIONS = [
-  ["custom", "connections.list.sortCustom"],
-  ["name-asc", "connections.list.sortNameAsc"],
-  ["name-desc", "connections.list.sortNameDesc"],
-  ["newest", "connections.list.sortNewest"],
-  ["oldest", "connections.list.sortOldest"],
-] as const satisfies readonly (readonly [ConnectionPanelSort, string])[];
-
 /** Two columns from this panel width; below it a row drills in. */
 const WIDE_PANEL_PX = 768;
-/** Search shows from this many Models; a shorter list is quicker to scan than to search. */
-const SEARCH_MIN_MODELS = 8;
 /** First run: the providers a new user is most likely to know, each one tap from its key step. */
 const FIRST_RUN_SERVICES = ["nanogpt", "openrouter", "openai", "anthropic", "google", "local_model"] as const;
 const FIRST_RUN_TAGS: Partial<Record<ServiceId, string>> = {
@@ -215,6 +205,8 @@ export function ConnectionsPanel() {
   const byFolder = useUIStore((s) => s.connectionsGroupBy) === "folder";
   const setGroupBy = useUIStore((s) => s.setConnectionsGroupBy);
   const { data: folders } = useConnectionFolders();
+  const createFolder = useCreateConnectionFolder();
+  const deleteConnection = useDeleteConnection();
   const chooseFolder = useFolderChooser();
   const sort = useUIStore((s) => s.connectionPanelSort);
   const setSort = useUIStore((s) => s.setConnectionPanelSort);
@@ -225,14 +217,14 @@ export function ConnectionsPanel() {
   const testFailures = useUIStore((s) => s.connectionTestFailures);
 
   const [search, setSearch] = useState("");
-  /** The search box stays while it has focus, so clearing it never takes it away mid-typing. */
-  const [searchFocused, setSearchFocused] = useState(false);
   /** Connections folded while a search runs; a new query unfolds every match again. */
   const [searchFolded, setSearchFolded] = useState<string[]>([]);
   /** Only Connections that are Off or need a key (panel ⋯ menu). */
   const [needsAttention, setNeedsAttention] = useState(false);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
-  const [headerMenu, setHeaderMenu] = useState<{ x: number; y: number; keyboard: boolean } | null>(null);
   const [wide, setWide] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
@@ -548,7 +540,11 @@ export function ConnectionsPanel() {
   );
   const switchTab = useCallback(
     (tab: ConnectionsPanelTab) => {
-      if (tab !== activeTab) setSelected(null);
+      if (tab !== activeTab) {
+        setSelected(null);
+        setSelectionMode(false);
+        setSelectedIds(new Set());
+      }
       setActiveTab(tab);
     },
     [activeTab, setActiveTab],
@@ -617,6 +613,77 @@ export function ConnectionsPanel() {
     }
   }, [current, wide]);
 
+  const toggleSelected = useCallback((id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }, []);
+
+  const exitSelectionMode = useCallback(() => {
+    setSelectionMode(false);
+    setSelectedIds(new Set());
+  }, []);
+
+  const handleCreateFolder = useCallback(
+    async ({ switchToFolderView = false }: { switchToFolderView?: boolean } = {}) => {
+      const name = (
+        await showPromptDialog({
+          title: t("connections.folders.newTitle"),
+          message: t("connections.folders.newMessage"),
+          placeholder: t("connections.folders.namePlaceholder"),
+          confirmLabel: t("connections.folders.create"),
+          cancelLabel: t("connections.accounts.editor.cancel"),
+        })
+      )?.trim();
+      if (!name) return;
+      try {
+        await createFolder.mutateAsync({ name });
+        if (switchToFolderView && !byFolder) setGroupBy("folder");
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : String(error));
+      }
+    },
+    [byFolder, createFolder, setGroupBy, t],
+  );
+
+  const deleteSelectedRows = useCallback(async () => {
+    const rows = connectionsList.filter((row) => selectedIds.has(row.id));
+    if (rows.length === 0 || bulkBusy) return;
+    const confirmed = await showConfirmDialog({
+      title: t("connections.accounts.select.deleteTitle", { count: rows.length }),
+      message: t("connections.accounts.select.deleteMessage", {
+        count: rows.length,
+        models: rows.map((row) => row.name?.trim() || row.model || row.id).join(", "),
+      }),
+      confirmLabel: t("connections.accounts.select.delete"),
+      tone: "destructive",
+    });
+    if (!confirmed) return;
+    setBulkBusy(true);
+    const failedIds = new Set<string>();
+    const failedNames: string[] = [];
+    try {
+      for (const row of rows) {
+        try {
+          await deleteConnection.mutateAsync(row.id);
+        } catch {
+          failedIds.add(row.id);
+          failedNames.push(row.name?.trim() || row.model || row.id);
+        }
+      }
+      if (failedIds.size > 0) {
+        setSelectedIds(failedIds);
+        toast.error(t("connections.accounts.select.partialFailed", { names: failedNames.join(", ") }));
+      } else {
+        exitSelectionMode();
+      }
+    } finally {
+      setBulkBusy(false);
+    }
+  }, [bulkBusy, connectionsList, deleteConnection, exitSelectionMode, selectedIds, t]);
+
   const exportConnections = async (connectionsToExport: ConnectionRowData[]) => {
     if (connectionsToExport.length === 0) return;
 
@@ -680,6 +747,9 @@ export function ConnectionsPanel() {
         dragProps={modelDragProps(row)}
         current={activeChat?.connectionId === row.id}
         starred={starred}
+        selectionMode={selectionMode}
+        selected={selectedIds.has(row.id)}
+        onToggleSelect={() => toggleSelected(row.id)}
         onToggleStar={
           chatModel && row.model && row.accountId
             ? () =>
@@ -885,7 +955,20 @@ export function ConnectionsPanel() {
   const attentionCount = byFolder
     ? folderGroups.reduce((total, group) => total + group.visibleGroups.length, 0)
     : visible.groups.length;
-  const showSearch = connectionsList.length >= SEARCH_MIN_MODELS || search !== "" || searchFocused;
+  const selectableRows = useMemo(
+    () =>
+      byFolder
+        ? folderGroups.flatMap((group) => [
+            ...group.visibleGroups.flatMap((item) => item.visibleRows),
+            ...group.visibleStandalone,
+          ])
+        : [...visible.groups.flatMap((group) => group.visibleRows), ...visible.standalone],
+    [byFolder, folderGroups, visible.groups, visible.standalone],
+  );
+  const selectedRows = useMemo(
+    () => connectionsList.filter((row) => selectedIds.has(row.id)),
+    [connectionsList, selectedIds],
+  );
   const list = (
     <div className="flex flex-col gap-2">
       {loadFailed ? (
@@ -970,6 +1053,19 @@ export function ConnectionsPanel() {
         </>
       ) : (
         <>
+          {selectionMode && (
+            <label className="mb-1 flex min-h-11 cursor-pointer items-center gap-2 px-2 text-xs">
+              <Checkbox
+                checked={selectableRows.length > 0 && selectableRows.every((row) => selectedIds.has(row.id))}
+                disabled={bulkBusy || selectableRows.length === 0}
+                onChange={(event) =>
+                  setSelectedIds(new Set(event.target.checked ? selectableRows.map((row) => row.id) : []))
+                }
+                className="h-4 w-4 accent-[var(--primary)]"
+              />
+              {t("connections.accounts.select.all")}
+            </label>
+          )}
           <p
             className={nothingShown ? "px-2 py-6 text-center text-xs text-[var(--muted-foreground)]" : "sr-only"}
             role="status"
@@ -1033,8 +1129,8 @@ export function ConnectionsPanel() {
           )}
           {!byFolder && visible.standalone.length > 0 && (
             <PanelSection title={t("connections.accounts.section.other")} icon={<Link size="0.75rem" />}>
-              {query ? (
-                // A search lists the matching Models here; otherwise they wait on their own page.
+              {query || selectionMode ? (
+                // A search or selection mode lists the Models here; otherwise they wait on their own page.
                 <div className={cn(GROUP_SURFACE, "flex flex-col gap-0.5 p-1")}>
                   {visible.standalone.map((row) => renderRow(row))}
                 </div>
@@ -1077,136 +1173,131 @@ export function ConnectionsPanel() {
     );
   }
 
-  // One row: Search, Add and ⋯ (Import, Export, sort, filters). An empty panel has nothing to search or export yet,
-  // and a short list has no Search.
-  const header = !isLoading && !noConnections && (
-    <div className={cn("flex gap-2", !showSearch && "justify-end")}>
-      {showSearch && (
-        <SearchInput
-          className="flex-1"
-          value={search}
-          onChange={(value) => {
-            setSearch(value);
-            setSearchFolded([]);
-          }}
-          onFocus={() => setSearchFocused(true)}
-          onBlur={() => setSearchFocused(false)}
-          label={t("connections.list.search")}
-          placeholder={t("connections.list.searchModels", { count: connectionsList.length })}
-        />
-      )}
-      <button
-        type="button"
-        onClick={() => openModal("create-connection")}
-        className="mari-chrome-control mari-chrome-control--primary"
-        aria-label={t("connections.list.addConnection")}
-      >
-        <Plus size="0.8125rem" aria-hidden />
-        {t("connections.list.add")}
-      </button>
-      <button
-        type="button"
-        onClick={(event) => {
-          const rect = event.currentTarget.getBoundingClientRect();
-          setHeaderMenu({ x: rect.right, y: rect.bottom + 4, keyboard: event.detail === 0 });
-        }}
-        className="mari-chrome-control mari-chrome-control--icon mari-chrome-control--quiet"
-        title={t("connections.accounts.header.more")}
-        aria-label={t("connections.accounts.header.more")}
-        aria-haspopup="menu"
-        aria-expanded={!!headerMenu}
-      >
-        <MoreHorizontal size="0.875rem" aria-hidden />
-      </button>
-      {headerMenu && (
-        <ContextMenu
-          x={headerMenu.x}
-          y={headerMenu.y}
-          autoFocus={headerMenu.keyboard}
-          onClose={() => setHeaderMenu(null)}
-          items={[
-            {
-              label: t("ui.panels.connectionspanel.importConnection"),
-              icon: <Download size="0.75rem" />,
-              onSelect: () => openModal("import-connection"),
+  const header = !isLoading && !loadFailed && !noConnections && (
+    <LibraryToolbar
+      tone="connections"
+      create={{
+        label: t("connections.list.addConnection"),
+        title: t("connections.list.addConnection"),
+        onClick: () => openModal("create-connection"),
+      }}
+      importAction={{
+        label: t("ui.panels.connectionspanel.importConnection"),
+        title: t("ui.panels.connectionspanel.importConnection"),
+        onClick: () => openModal("import-connection"),
+      }}
+      select={{
+        active: selectionMode,
+        label: t(selectionMode ? "connections.accounts.select.exit" : "connections.accounts.select.start"),
+        title: t("settings.common.select"),
+        disabled: connectionsList.length === 0,
+        onToggle: () => {
+          if (selectionMode) exitSelectionMode();
+          else setSelectionMode(true);
+        },
+      }}
+      search={{
+        value: search,
+        placeholder: t("connections.list.searchModels", { count: connectionsList.length }),
+        onChange: (value) => {
+          setSearch(value);
+          setSearchFolded([]);
+        },
+      }}
+      sort={{
+        value: sort,
+        label: t("connections.list.sortLabel"),
+        onChange: (value) => setSort(value as ConnectionPanelSort),
+      }}
+      folder={
+        byFolder
+          ? {
+              label: t("ui.panels.backgroundpicker.newFolder"),
+              onCreate: () => void handleCreateFolder(),
+            }
+          : undefined
+      }
+      moreActions={{
+        label: t("connections.accounts.header.more"),
+        items: [
+          {
+            label: t("connections.list.exportAll"),
+            icon: <Upload size="0.75rem" />,
+            disabled: connectionsList.length === 0,
+            onSelect: () => void exportConnections(connectionsList),
+          },
+          ...(!byFolder
+            ? [
+                {
+                  label: t("connections.folders.newFolder"),
+                  icon: <FolderPlus size="0.75rem" />,
+                  onSelect: () => void handleCreateFolder({ switchToFolderView: true }),
+                },
+              ]
+            : []),
+          {
+            label: t("connections.list.foldAll"),
+            icon: <ChevronsDownUp size="0.75rem" />,
+            disabled: foldIds.every((id) => collapsedConnections.includes(id)),
+            onSelect: () => {
+              for (const id of foldIds) if (!collapsedConnections.includes(id)) toggleConnectionCollapsed(id);
             },
-            {
-              label: t("connections.list.exportAll"),
-              icon: <Upload size="0.75rem" />,
-              disabled: connectionsList.length === 0,
-              onSelect: () => void exportConnections(connectionsList),
+          },
+          {
+            label: t("connections.list.openAll"),
+            icon: <ChevronsUpDown size="0.75rem" />,
+            disabled: !foldIds.some((id) => collapsedConnections.includes(id)),
+            onSelect: () => {
+              for (const id of foldIds) if (collapsedConnections.includes(id)) toggleConnectionCollapsed(id);
             },
-            // "Sort: A–Z": the choices read as sorting, not as more Group by choices, to a screen reader too.
-            ...SORT_OPTIONS.map(([value, key]) => ({
-              label: t("connections.list.sortBy", { option: t(key) }),
-              icon: <ArrowUpDown size="0.75rem" />,
-              checked: sort === value,
-              onSelect: () => setSort(value),
-            })),
-            {
-              label: t("connections.list.foldAll"),
-              icon: <ChevronsDownUp size="0.75rem" />,
-              disabled: foldIds.every((id) => collapsedConnections.includes(id)),
-              onSelect: () => {
-                for (const id of foldIds) if (!collapsedConnections.includes(id)) toggleConnectionCollapsed(id);
-              },
-            },
-            {
-              label: t("connections.list.openAll"),
-              icon: <ChevronsUpDown size="0.75rem" />,
-              disabled: !foldIds.some((id) => collapsedConnections.includes(id)),
-              onSelect: () => {
-                for (const id of foldIds) if (collapsedConnections.includes(id)) toggleConnectionCollapsed(id);
-              },
-            },
-            {
-              label: t("connections.folders.groupByConnection"),
-              icon: <Layers size="0.75rem" />,
-              toggle: true,
-              checked: !byFolder,
-              onSelect: () => setGroupBy("connection"),
-            },
-            {
-              label: t("connections.folders.groupByFolder"),
-              icon: <Folder size="0.75rem" />,
-              toggle: true,
-              checked: byFolder,
-              onSelect: () => setGroupBy("folder"),
-            },
-            ...(needsAttention || anyNotReady
-              ? [
-                  {
-                    label: t("connections.list.attentionFilter"),
-                    icon: <ListFilter size="0.75rem" />,
-                    toggle: true,
-                    checked: needsAttention,
-                    onSelect: () => setNeedsAttention(!needsAttention),
-                  },
-                ]
-              : []),
-            {
-              label: t("connections.list.showCostBadges"),
-              icon: <BadgeDollarSign size="0.75rem" />,
-              toggle: true,
-              checked: showCostBadges,
-              onSelect: () => setShowCostBadges(!showCostBadges),
-            },
-            // One switch for NanoGPT plan badges, prices and balances; turning it on asks first.
-            ...(outsideReads.value !== undefined
-              ? [
-                  {
-                    label: t("connections.outsideReads.toggle"),
-                    icon: <BadgeDollarSign size="0.75rem" />,
-                    toggle: true,
-                    checked: outsideReads.value === "on",
-                    onSelect: () => (outsideReads.value === "on" ? outsideReads.turnOff() : void outsideReads.ask()),
-                  },
-                ]
-              : []),
-          ]}
-        />
-      )}
-    </div>
+          },
+          {
+            label: t("connections.folders.groupByConnection"),
+            icon: <Layers size="0.75rem" />,
+            toggle: true,
+            checked: !byFolder,
+            onSelect: () => setGroupBy("connection"),
+          },
+          {
+            label: t("connections.folders.groupByFolder"),
+            icon: <Folder size="0.75rem" />,
+            toggle: true,
+            checked: byFolder,
+            onSelect: () => setGroupBy("folder"),
+          },
+          ...(needsAttention || anyNotReady
+            ? [
+                {
+                  label: t("connections.list.attentionFilter"),
+                  icon: <ListFilter size="0.75rem" />,
+                  toggle: true,
+                  checked: needsAttention,
+                  onSelect: () => setNeedsAttention(!needsAttention),
+                },
+              ]
+            : []),
+          {
+            label: t("connections.list.showCostBadges"),
+            icon: <BadgeDollarSign size="0.75rem" />,
+            toggle: true,
+            checked: showCostBadges,
+            onSelect: () => setShowCostBadges(!showCostBadges),
+          },
+          // One switch for NanoGPT plan badges, prices and balances; turning it on asks first.
+          ...(outsideReads.value !== undefined
+            ? [
+                {
+                  label: t("connections.outsideReads.toggle"),
+                  icon: <BadgeDollarSign size="0.75rem" />,
+                  toggle: true,
+                  checked: outsideReads.value === "on",
+                  onSelect: () => (outsideReads.value === "on" ? outsideReads.turnOff() : void outsideReads.ask()),
+                },
+              ]
+            : []),
+        ],
+      }}
+    />
   );
 
   // One step back for the "‹ Connections" button and the phone's back gesture: focus returns to the row it left.
@@ -1297,6 +1388,28 @@ export function ConnectionsPanel() {
     >
       {tabsBar}
       {body}
+      {activeTab === "accounts" && selectionMode && (
+        <SelectionActionBar
+          placement="panel"
+          selectedCount={selectedRows.length}
+          extraAction={
+            <button
+              type="button"
+              onClick={() => void chooseFolder(selectedRows)}
+              disabled={selectedRows.length === 0 || bulkBusy}
+              className="mari-chrome-control flex-1 px-3 py-2 text-xs"
+              title={t("lorebook.editor.batch.move")}
+            >
+              <FolderInput size="0.75rem" />
+              {t("lorebook.editor.batch.move")}
+            </button>
+          }
+          onExport={() => void exportConnections(selectedRows)}
+          onDelete={() => void deleteSelectedRows()}
+          exporting={bulkBusy}
+          deleteDisabled={bulkBusy}
+        />
+      )}
       {chooseFolder.dialog}
       {pictureMenu && (
         <PictureMenu
