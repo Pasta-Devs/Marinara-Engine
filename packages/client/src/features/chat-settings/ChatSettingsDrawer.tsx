@@ -3833,7 +3833,9 @@ export function ChatSettingsDrawer({
                       labelClassName="text-xs font-medium"
                     />
                   )}
-                  {availableAgents.length === 0 ? (
+                  {/* Game mode's own features (Game Illustrator, Music DJ, Session Keeper) are built in,
+                      so a game never swaps its list for the "no agents downloaded" empty state. */}
+                  {availableAgents.length === 0 && !isGame ? (
                     <div className="rounded-lg border border-dashed border-[var(--border)] bg-[var(--secondary)]/35 px-4 py-5 text-center">
                       <p className="text-xs font-medium text-[var(--foreground)]">
                         {localizeUi("ui.chat.chatsettingsdrawer.noAgentsDownloadedYet")}
