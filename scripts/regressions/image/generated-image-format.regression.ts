@@ -419,73 +419,92 @@ try {
     assert.deepEqual([width, height], [32, 32], `${label} stores its resized pixels`);
   }
 
-  // Forced regeneration after the setting changes leaves one file per slug, and every slug or tag lookup finds it.
+  // A forced remake of a chat background gets a new name per remake (generated-<place>--N) in the format the setting
+  // asks for, and keeps the earlier pictures, their meta, folder and star. A later lookup finds the newest.
+  // The Game tag path still regenerates in place: one file per slug, and every tag lookup finds it.
   const chatBackgroundDir = join(directory, "backgrounds");
   const gameBackgroundDir = join(directory, "game-assets", "backgrounds", "fantasy");
   const filesFor = (dir: string, slug: string) => readdirSync(dir).filter((file) => file.startsWith(`${slug}.`));
+  const chatPlaceFiles = () =>
+    readdirSync(chatBackgroundDir)
+      .filter((file) => /^generated-webp-forest(--\d+)?\.[a-z]+$/u.test(file))
+      .sort();
   const chatMetaKeys = () =>
-    Object.keys(JSON.parse(readFileSync(join(chatBackgroundDir, "meta.json"), "utf-8"))).filter((file) =>
-      file.startsWith("generated-webp-forest."),
-    );
+    Object.keys(JSON.parse(readFileSync(join(chatBackgroundDir, "meta.json"), "utf-8")))
+      .filter((file) => file.startsWith("generated-webp-forest"))
+      .sort();
   const organizationPath = join(chatBackgroundDir, "organization.json");
   const organization = () => {
     const { assignments, favorites } = JSON.parse(readFileSync(organizationPath, "utf-8"));
     return { assignments, favorites };
   };
   const createdAt = "2026-11-01T00:00:00.000Z";
+  const originalChatBackground = "generated-webp-forest.webp";
+  assert.equal(chatBackground, originalChatBackground);
+  const originalBytes = readFileSync(join(chatBackgroundDir, originalChatBackground));
+  const starredOriginal = {
+    assignments: { [`user:${originalChatBackground}`]: "folder-forest" },
+    favorites: [`user:${originalChatBackground}`],
+  };
   writeFileSync(
     organizationPath,
     JSON.stringify({
       folders: [{ id: "folder-forest", name: "Forest", createdAt, updatedAt: createdAt }],
-      assignments: { "user:generated-webp-forest.webp": "folder-forest" },
-      favorites: ["user:generated-webp-forest.webp"],
+      ...starredOriginal,
     }),
   );
-  for (const [saveGeneratedImagesAsWebp, ext, replacedExt] of [
-    [false, "png", "webp"],
-    [true, "webp", "png"],
+  const remakes: string[] = [];
+  for (const [saveGeneratedImagesAsWebp, ext, take] of [
+    [false, "png", 2],
+    [true, "webp", 3],
   ] as const) {
     await settings.set("ui", JSON.stringify({ saveGeneratedImagesAsWebp, generatedImageWebpQuality: 95 }));
-    const filename = `generated-webp-forest.${ext}`;
-    assert.equal(await generateChatBackground({ ...location, force: true }), filename);
-    assert.equal(await generateChatBackground(location), filename, `a later Background agent lookup finds the .${ext}`);
-    assert.deepEqual(filesFor(chatBackgroundDir, "generated-webp-forest"), [filename]);
-    assert.deepEqual(chatMetaKeys(), [filename], "the removed format leaves no background meta entry");
-    assert.deepEqual(
-      organization(),
-      { assignments: { [`user:${filename}`]: "folder-forest" }, favorites: [`user:${filename}`] },
-      "the new file takes over the folder and star, and the removed file keeps neither",
+    const filename = `generated-webp-forest--${take}.${ext}`;
+    assert.equal(
+      await generateChatBackground({ ...location, force: true }),
+      filename,
+      `remake ${take} gets a new name`,
     );
-    const oldReference = await app.inject({ url: `/backgrounds/file/generated-webp-forest.${replacedExt}` });
-    assert.equal(oldReference.statusCode, 200, "a chat that still names the removed file shows the new image");
-    assert.equal(oldReference.headers["content-type"], `image/${ext}`);
-    assert.deepEqual(oldReference.rawPayload, readFileSync(join(chatBackgroundDir, filename)));
+    remakes.push(filename);
+    assert.equal(await generateChatBackground(location), filename, `a later Background agent lookup finds the newest`);
+    assert.deepEqual(chatPlaceFiles(), [originalChatBackground, ...remakes].sort(), "earlier pictures are kept");
+    assert.deepEqual(chatMetaKeys(), [originalChatBackground, ...remakes].sort(), "earlier pictures keep their meta");
+    assert.deepEqual(organization(), starredOriginal, "the folder and star stay with the old picture");
+    const newFile = await app.inject({ url: `/backgrounds/file/${filename}` });
+    assert.equal(newFile.statusCode, 200);
+    assert.equal(newFile.headers["content-type"], `image/${ext}`, `the remake follows the WebP setting`);
+    assert.deepEqual(newFile.rawPayload, readFileSync(join(chatBackgroundDir, filename)));
+    const oldReference = await app.inject({ url: `/backgrounds/file/${originalChatBackground}` });
+    assert.equal(oldReference.statusCode, 200, "a chat that still names the old file shows the old picture");
+    assert.equal(oldReference.headers["content-type"], "image/webp");
+    assert.deepEqual(oldReference.rawPayload, originalBytes);
     assert.equal(await generateBackground({ ...location, force: true }), gameBackground);
     assert.deepEqual(filesFor(gameBackgroundDir, "webp-forest"), [`webp-forest.${ext}`]);
     const { assets } = buildAssetManifest();
     assert.equal(assets[String(gameBackground)]?.ext, `.${ext}`, `the Game tag resolves to the .${ext}`);
+    assert.equal(assets["backgrounds:user:generated-webp-forest"]?.ext, ".webp", "the old user tag keeps its file");
     assert.equal(
-      assets["backgrounds:user:generated-webp-forest"]?.ext,
+      assets[`backgrounds:user:generated-webp-forest--${take}`]?.ext,
       `.${ext}`,
-      `the user tag resolves to the .${ext}`,
+      "the remake has its own tag",
     );
   }
-  // A failed regeneration keeps the previous image and its meta.
+  // A failed or aborted remake leaves everything unchanged and creates nothing.
   assert.equal(await generateChatBackground({ ...location, force: true, signal: AbortSignal.abort() }), null);
   assert.equal(await generateBackground({ ...location, force: true, signal: AbortSignal.abort() }), null);
-  assert.deepEqual(filesFor(chatBackgroundDir, "generated-webp-forest"), ["generated-webp-forest.webp"]);
-  assert.deepEqual(chatMetaKeys(), ["generated-webp-forest.webp"]);
+  assert.deepEqual(chatPlaceFiles(), [originalChatBackground, ...remakes].sort());
+  assert.deepEqual(chatMetaKeys(), [originalChatBackground, ...remakes].sort());
+  assert.deepEqual(organization(), starredOriginal);
+  assert.equal(await generateChatBackground(location), remakes.at(-1), "the newest picture is still found");
   assert.deepEqual(filesFor(gameBackgroundDir, "webp-forest"), ["webp-forest.webp"]);
   assert.equal((await app.inject({ url: "/backgrounds/file/missing.png" })).statusCode, 404);
 
-  // An unstarred leftover in another format does not take the regenerated file's own star away.
+  // A leftover of the old picture in another format is not removed by a remake, and nothing loses its star.
   writeFileSync(join(chatBackgroundDir, "generated-webp-forest.png"), png);
-  assert.equal(await generateChatBackground({ ...location, force: true }), "generated-webp-forest.webp");
-  assert.deepEqual(filesFor(chatBackgroundDir, "generated-webp-forest"), ["generated-webp-forest.webp"]);
-  assert.deepEqual(organization(), {
-    assignments: { "user:generated-webp-forest.webp": "folder-forest" },
-    favorites: ["user:generated-webp-forest.webp"],
-  });
+  assert.equal(await generateChatBackground({ ...location, force: true }), "generated-webp-forest--4.webp");
+  remakes.push("generated-webp-forest--4.webp");
+  assert.deepEqual(chatPlaceFiles(), [originalChatBackground, "generated-webp-forest.png", ...remakes].sort());
+  assert.deepEqual(organization(), starredOriginal);
 
   const withMetadata = {
     ...original,
