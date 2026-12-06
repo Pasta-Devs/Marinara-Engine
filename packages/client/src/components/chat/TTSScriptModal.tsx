@@ -214,7 +214,8 @@ export function TTSScriptModal({
   const isMessagePlaying = ttsActiveId === messageId && ttsBusy;
   const isAnyMessagePlaybackActive =
     ttsBusy && (ttsActiveId === messageId || Boolean(ttsActiveId?.startsWith(lineActivePrefix)));
-  const draftLocked = scriptLoading || extracting || savingScript;
+  const draftLocked =
+    scriptLoading || extracting || savingScript || clearingTakes || regeneratingAll || regeneratingLineIndex !== null;
   const globalActionDisabled = scriptLoading || extracting || savingScript || clearingTakes || regeneratingAll;
 
   const validateAndSaveDraft = useCallback(

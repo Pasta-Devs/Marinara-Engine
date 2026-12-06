@@ -310,6 +310,58 @@ export async function setCachedTTSAudioBlob(key: string, blob: Blob): Promise<vo
   await putPersistentBlob(key, blob, nextEpoch);
 }
 
+function remapFamilyKey(key: string, fromFamily: string, toFamily: string): string | null {
+  if (key === fromFamily) return toFamily;
+  if (key.startsWith("tts-request-v1:")) {
+    try {
+      const parts: unknown = JSON.parse(key.slice("tts-request-v1:".length));
+      if (Array.isArray(parts) && parts[0] === fromFamily && typeof parts[1] === "string") {
+        return ttsRequestCacheKey(toFamily, parts[1]);
+      }
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+/**
+ * Move all cached blobs belonging to `fromFamily` (both bare family keys and identity-qualified
+ * `tts-request-v1:` entries across memory and IndexedDB) to `toFamily`, then remove `fromFamily`.
+ */
+export async function moveCachedTTSAudioFamily(fromFamily: string, toFamily: string): Promise<void> {
+  if (!fromFamily || !toFamily || fromFamily === toFamily) return;
+
+  const moved = new Map<string, Blob>();
+  for (const [key, blob] of memoryCache.entries()) {
+    const target = remapFamilyKey(key, fromFamily, toFamily);
+    if (target) moved.set(target, blob);
+  }
+
+  const db = await openDb();
+  if (db) {
+    try {
+      const readTx = db.transaction(STORE_NAME, "readonly");
+      const persistedKeys = await requestToPromise(readTx.objectStore(STORE_NAME).getAllKeys());
+      await transactionDone(readTx);
+      for (const key of persistedKeys) {
+        if (typeof key !== "string") continue;
+        const target = remapFamilyKey(key, fromFamily, toFamily);
+        if (!target || moved.has(target)) continue;
+        const blob = await getPersistentBlob(key);
+        if (blob) moved.set(target, blob);
+      }
+    } catch {
+      // Keep any in-memory blobs moved even if IndexedDB is unavailable.
+    }
+  }
+
+  for (const [targetKey, blob] of moved) {
+    await setCachedTTSAudioBlob(targetKey, blob);
+  }
+  await deleteCachedTTSAudioKeys([fromFamily]);
+}
+
 export async function listCachedTTSAudioMeta(): Promise<CachedTTSAudioMeta[]> {
   const db = await openDb();
   if (!db || !hasMetadataStore(db)) return [];

@@ -7,6 +7,7 @@ import {
   getCachedTTSAudioBlob,
   getOrCreateCachedTTSAudioBlob,
   setCachedTTSAudioBlob,
+  ttsRequestCacheKey,
 } from "../../../packages/client/src/lib/tts-audio-cache.js";
 import {
   __resetTTSTakesForTests,
@@ -396,7 +397,9 @@ await runNamedCases([
         const alloc = allocateNextLineTake(reqB.cacheKey);
         assert.equal(alloc.nextTake, 1);
         const take1Blob = new Blob(["line-b-take-1"]);
-        await setCachedTTSAudioBlob(takeCacheKey(reqB.cacheKey, 1), take1Blob);
+        const identity = "openai:alloy";
+        const qualifiedOldKey = ttsRequestCacheKey(takeCacheKey(reqB.cacheKey, 1), identity);
+        await setCachedTTSAudioBlob(qualifiedOldKey, take1Blob);
 
         // Remove Line A -> Line B moves from index 1 to index 0.
         const afterRequests = withTTSVoiceRequestCacheKeys(
@@ -414,15 +417,16 @@ await runNamedCases([
           { takes: [0, 1], activeTake: 1 },
           "shifted unchanged line keeps its take inventory and active take selection",
         );
+        const qualifiedNewKey = ttsRequestCacheKey(takeCacheKey(shiftedB.cacheKey, 1), identity);
         assert.equal(
-          await getCachedTTSAudioBlob(takeCacheKey(shiftedB.cacheKey, 1)),
+          await getCachedTTSAudioBlob(qualifiedNewKey),
           take1Blob,
-          "Take 1 audio blob moves to the shifted key",
+          "identity-qualified Take 1 audio blob moves to the shifted key",
         );
         assert.equal(
-          await getCachedTTSAudioBlob(takeCacheKey(reqB.cacheKey, 1)),
+          await getCachedTTSAudioBlob(qualifiedOldKey),
           null,
-          "old take key is cleaned up after migration",
+          "old identity-qualified take key is cleaned up after migration",
         );
       } finally {
         __resetTTSMemoryCacheForTests();
@@ -436,15 +440,21 @@ await runNamedCases([
       __resetTTSMemoryCacheForTests();
       try {
         const key = "tts-speaker-segments-v1:race-check";
+        let signalCreatorStarted!: () => void;
+        const creatorStarted = new Promise<void>((resolve) => {
+          signalCreatorStarted = resolve;
+        });
         let releaseInFlight!: (blob: Blob) => void;
         const pendingCreate = new Promise<Blob>((resolve) => {
           releaseInFlight = resolve;
         });
 
-        const inFlightPromise = getOrCreateCachedTTSAudioBlob(key, () => pendingCreate);
-        // Let getOrCreate register inFlight before the user replacement lands.
-        await Promise.resolve();
-        await Promise.resolve();
+        const inFlightPromise = getOrCreateCachedTTSAudioBlob(key, () => {
+          signalCreatorStarted();
+          return pendingCreate;
+        });
+        // Wait until create() is actually running before the user replacement lands.
+        await creatorStarted;
 
         const replacementBlob = new Blob(['{"segments":[{"kind":"narration","text":"Edited"}]}']);
         await setCachedTTSAudioBlob(key, replacementBlob);

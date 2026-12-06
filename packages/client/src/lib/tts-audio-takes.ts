@@ -3,7 +3,7 @@
 // Keeps multiple regenerated audio takes cached per voice line without
 // discarding previous attempts, and selects which take Speak plays by default.
 // ──────────────────────────────────────────────
-import { deleteCachedTTSAudioKeys, getCachedTTSAudioBlob, setCachedTTSAudioBlob } from "./tts-audio-cache";
+import { deleteCachedTTSAudioKeys, moveCachedTTSAudioFamily } from "./tts-audio-cache";
 import type { CachedTTSVoiceRequest } from "./tts-dialogue";
 
 const STORAGE_KEY = "marinara:tts-audio-takes-v1";
@@ -227,7 +227,6 @@ export async function migrateLineTakesForRequests(
   if (unmatchedByAlias.size === 0) return;
 
   const protectedKeys = new Set<string>(nextKeySet);
-  const oldKeysToDelete: string[] = [];
   let changed = false;
 
   for (const next of nextRequests) {
@@ -243,11 +242,7 @@ export async function migrateLineTakesForRequests(
       if (take <= 0) continue;
       const oldTakeKey = takeCacheKey(matched.baseKey, take);
       const newTakeKey = takeCacheKey(nextKey, take);
-      const blob = await getCachedTTSAudioBlob(oldTakeKey);
-      if (blob) {
-        await setCachedTTSAudioBlob(newTakeKey, blob);
-      }
-      oldKeysToDelete.push(oldTakeKey);
+      await moveCachedTTSAudioFamily(oldTakeKey, newTakeKey);
     }
 
     takeMap.delete(matched.baseKey);
@@ -255,9 +250,6 @@ export async function migrateLineTakesForRequests(
     changed = true;
   }
 
-  if (oldKeysToDelete.length > 0) {
-    await deleteCachedTTSAudioKeys(oldKeysToDelete);
-  }
   if (changed) {
     persistAndNotify({ evict: false, protectedKeys });
   }
