@@ -5,7 +5,7 @@
 // (docs/development/optional-agent-packages.md, "Host client namespace"). This module is the published contract:
 // types and constant lists only, with no runtime import, so a regression and package tooling can read it.
 // The namespace only grows. A later member gets a capability API minor; `version` changes only when the shape breaks.
-import type { FC, ReactNode } from "react";
+import type { FC, ReactNode, RefObject } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 import type { useUIStore } from "../stores/ui.store";
 import type { useChatStore } from "../stores/chat.store";
@@ -93,6 +93,10 @@ export type MarinaraHostCharacterSelectProps = {
   exclude?: readonly string[];
   /** Persona kind: `true` always offers "Play as a character", `false` never; unset follows the user setting. */
   withCharacters?: boolean;
+  /** `controlled`: whether it is open, the setter the picker calls, and the element its popover sits next to. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  anchorRef?: RefObject<HTMLElement | null>;
 } & (
   | {
       kind: "character";
