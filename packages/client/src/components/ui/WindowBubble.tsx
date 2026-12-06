@@ -21,7 +21,7 @@ import {
   type RefObject,
   type TouchEvent as ReactTouchEvent,
 } from "react";
-import { useTranslation } from "react-i18next";
+import { useEngineTranslation } from "../../localization/use-engine-translation";
 import {
   WINDOW_BUBBLE_SIZE_PX,
   WINDOW_KEYBOARD_LARGE_STEP_PX,
@@ -136,7 +136,7 @@ export function WindowBubble({
   onOpen,
   children,
 }: WindowBubbleProps) {
-  const { t } = useTranslation();
+  const { t } = useEngineTranslation();
   const buttonLayout = useFloatingWindowStore((state) => state.buttonLayout);
   const arranged = !isPhoneWindowLayout() && !!buttonLayout;
   locked = locked || arranged;

@@ -4,7 +4,7 @@
 // window around it (PickerWindow) and the data (useLibraryFolders) belong to the caller.
 // ──────────────────────────────────────────────
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { useTranslation } from "react-i18next";
+import { useEngineTranslation } from "../../localization/use-engine-translation";
 import { includesTextForMatch } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
 import { groupSelectOptions } from "../../lib/select-options";
@@ -87,7 +87,7 @@ export function PickerFolderList({
   searchable = true,
   listLabel,
 }: PickerFolderListProps) {
-  const { t } = useTranslation();
+  const { t } = useEngineTranslation();
   const [search, setSearch] = useState("");
   const query = search.trim();
   const [touchedExpanded, setTouchedExpanded] = useState<Set<string> | null>(null);

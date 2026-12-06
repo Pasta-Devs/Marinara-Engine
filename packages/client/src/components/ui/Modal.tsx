@@ -32,7 +32,7 @@ import { isBrowserExtensionUi } from "../../lib/chat-floating-ui-events";
 import { registerModalOverlay, type ModalOverlayRegistration } from "../../lib/layer-stack";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { useUIStore } from "../../stores/ui.store";
-import { useTranslation as useUiTranslation } from "react-i18next";
+import { useEngineTranslation as useUiTranslation } from "../../localization/use-engine-translation";
 
 interface ModalProps {
   open: boolean;

@@ -80,8 +80,6 @@ export type MarinaraHostPersonaChoice = { persona: string } | { character: strin
  * types-only and loads none of the app; marinara-host.ts `satisfies` it, so the real component must still accept them.
  */
 export type MarinaraHostCharacterSelectProps = {
-  /** `picker` (default): a field. `menu`: a Settings label/value row. `controlled`: no trigger. */
-  variant?: "picker" | "menu" | "controlled";
   label?: ReactNode;
   title?: string;
   placeholder?: string;
@@ -93,28 +91,36 @@ export type MarinaraHostCharacterSelectProps = {
   exclude?: readonly string[];
   /** Persona kind: `true` always offers "Play as a character", `false` never; unset follows the user setting. */
   withCharacters?: boolean;
-  /** `controlled`: whether it is open, the setter the picker calls, and the element its popover sits next to. */
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  anchorRef?: RefObject<HTMLElement | null>;
-} & (
-  | {
-      kind: "character";
-      multiple?: false;
-      value: string | null;
-      onChange: (id: string | null) => void;
-      allowNone?: boolean;
-    }
-  | { kind: "character"; multiple: true; value: readonly string[]; onChange: (ids: string[]) => void }
-  | {
-      kind: "persona";
-      multiple?: false;
-      value: MarinaraHostPersonaChoice;
-      onChange: (value: MarinaraHostPersonaChoice) => void;
-      allowNone?: boolean;
-    }
-  | { kind: "persona"; multiple: true; value: readonly string[]; onChange: (ids: string[]) => void }
-);
+} &
+  /** `picker` (default): a field. `menu`: a Settings label/value row. */
+  (
+    | { variant?: "picker" | "menu" }
+    /** `controlled`: no trigger. The package opens it, closes it when asked, and names the element it sits next to. */
+    | {
+        variant: "controlled";
+        open: boolean;
+        onOpenChange: (open: boolean) => void;
+        anchorRef: RefObject<HTMLElement | null>;
+      }
+  ) &
+  (
+    | {
+        kind: "character";
+        multiple?: false;
+        value: string | null;
+        onChange: (id: string | null) => void;
+        allowNone?: boolean;
+      }
+    | { kind: "character"; multiple: true; value: readonly string[]; onChange: (ids: string[]) => void }
+    | {
+        kind: "persona";
+        multiple?: false;
+        value: MarinaraHostPersonaChoice;
+        onChange: (value: MarinaraHostPersonaChoice) => void;
+        allowNone?: boolean;
+      }
+    | { kind: "persona"; multiple: true; value: readonly string[]; onChange: (ids: string[]) => void }
+  );
 
 /**
  * Major versions of the host modules, which packages are built against. Their mapped dependencies must match packages/client/package.json,

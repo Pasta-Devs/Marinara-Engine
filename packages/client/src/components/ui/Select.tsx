@@ -5,7 +5,7 @@
 // step through the options and a letter jumps to the next one starting with it, like a native select.
 // ──────────────────────────────────────────────
 import type { KeyboardEvent, ReactNode, RefObject } from "react";
-import { useTranslation } from "react-i18next";
+import { useEngineTranslation } from "../../localization/use-engine-translation";
 import { cn } from "../../lib/utils";
 import { SELECT_SEARCH_MIN, stepSelectOption, typeAheadSelectOption } from "../../lib/select-options";
 import { PickerChevron, useFieldWindow } from "./PickerField";
@@ -63,7 +63,7 @@ export function Select<T extends string>({
   searchable,
   buttonRef,
 }: SelectProps<T>) {
-  const { t } = useTranslation();
+  const { t } = useEngineTranslation();
   const { open, triggerRef, close, toggle } = useFieldWindow(disabled);
   const selected = options.find((option) => option.value === value);
   // Re-picking the current option is no change, as with a native select.

@@ -148,7 +148,9 @@ read the namespace, so the package renders with the Engine's one React and share
   toast position. The Engine's query defaults (30-second `staleTime`, one retry, no refetch on window focus) apply
   unless a query sets its own options, and a new package-owned query key starts with the package id.
 - A package keeps its own i18next instance from `i18next.createInstance()` inside `<I18nextProvider>`. It never uses
-  `initReactI18next`, `setI18n` or `setDefaults`, which would replace the Engine's instance.
+  `initReactI18next`, `setI18n` or `setDefaults`, which would replace the Engine's instance. Host components
+  translate their own labels with the Engine's instance inside that provider; what a package passes them as children
+  keeps the package's.
 - `lucide-react`, `chess.js`, `scheduler` and `@marinara-engine/shared` are not host modules; packages bundle what they
   use of them.
 - Packages are built against these majors: `react` 19, `react-dom` 19, `@tanstack/react-query` 5, `zustand` 5,

@@ -6,7 +6,7 @@
 // ──────────────────────────────────────────────
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Ban, ChevronDown, Trash2, type LucideIcon } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { useEngineTranslation } from "../../localization/use-engine-translation";
 import type { LibraryFolder } from "../../hooks/use-library-folders";
 import { cn } from "../../lib/utils";
 import { PickerFolderList, type PickerFolderItem } from "./PickerFolderList";
@@ -296,7 +296,7 @@ export function PickerListField({
    *  filter opens CharacterSelect). `items` then only names the picked rows. */
   renderWindow?: (window: { anchorRef: RefObject<HTMLButtonElement | null>; onClose: () => void }) => ReactNode;
 }) {
-  const { t } = useTranslation();
+  const { t } = useEngineTranslation();
   const { open, triggerRef, close, toggle } = useFieldWindow(disabled);
   const picked = selectedIds.flatMap((id): PickerListItem[] => {
     const item = items.find((entry) => entry.id === id);
