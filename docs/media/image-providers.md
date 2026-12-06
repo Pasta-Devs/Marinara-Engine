@@ -22,9 +22,11 @@ If it did not work: **Test image** fails when the key or address is wrong. Check
 
 Once an image model is set as the **Images** job, ask for a picture in a chat.
 
-1. Add the Illustrator agent to a Roleplay chat. See [Illustrator Agent](illustrator-agent.md).
-2. Open **Chat settings**, expand **Gallery** and click **Illustrate**.
+1. Install the Illustrator agent: open **Library → Agents**, find **Illustrator** under **Available** and click **Get**. See [Illustrator Agent](illustrator-agent.md).
+2. Open a Roleplay chat, open **Chat settings**, expand **Gallery** and click **Illustrate**. You don't need to add Illustrator to the chat for this.
 3. Wait for **Generating...** to finish. The picture appears in the Gallery.
+
+Until Illustrator is installed, **Illustrate** and **Background** in the Gallery are greyed out with "Illustrate and Background need the Illustrator agent." Click **Get Illustrator** there to open it in **Agents**.
 
 In a Roleplay chat you can also use the `/illustrate` command. See [Slash Commands](../chats/slash-commands.md).
 

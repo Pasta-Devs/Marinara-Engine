@@ -866,6 +866,12 @@ export function ChatSettingsDrawer({
     rememberSettingsReturn();
     onClose();
   }, [onClose, rememberSettingsReturn]);
+  // Gallery's greyed-out Illustrate and Background: open the agent catalog at Illustrator to install it.
+  const openIllustratorCatalog = useCallback(() => {
+    closeForSurface();
+    if (!isMobileShellViewport()) useUIStore.getState().openRightPanel("agents");
+    useUIStore.getState().openAgentCatalog("illustrator");
+  }, [closeForSurface]);
   const inactiveCharacterIds = useMemo<string[]>(
     () =>
       Array.isArray(metadata.inactiveCharacterIds)
@@ -3761,7 +3767,7 @@ export function ChatSettingsDrawer({
                   contentClassName="pt-2"
                 >
                   <Suspense fallback={<ChatToolLoading />}>
-                    <ChatGalleryPanel chat={chat} />
+                    <ChatGalleryPanel chat={chat} onGetIllustrator={openIllustratorCatalog} />
                   </Suspense>
                 </Section>
               )}

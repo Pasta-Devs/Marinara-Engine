@@ -1,7 +1,7 @@
 // ──────────────────────────────────────────────
 // Chat Gallery — Image grid for per-chat generated images
 // ──────────────────────────────────────────────
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   Camera,
   Image,
@@ -87,6 +87,11 @@ interface ChatGalleryProps {
   onAnimateImage?: (image: ChatImage, characterId?: string) => void | Promise<void>;
   /** The chat's characters and persona: "Add to gallery" puts a picture in theirs, label included. */
   assignTargets?: GalleryAssignTarget[];
+  /**
+   * Set when the Illustrator agent isn't installed: Illustrate and Background show greyed out with the reason,
+   * and this opens the agent catalog at Illustrator.
+   */
+  onGetIllustrator?: () => void;
 }
 
 const EMPTY_SCENE_VIDEOS: GeneratedSceneVideo[] = [];
@@ -124,8 +129,10 @@ export function ChatGallery({
   onGenerateVideo,
   onAnimateImage,
   assignTargets = [],
+  onGetIllustrator,
 }: ChatGalleryProps) {
   const { t: localizeUi } = useUiTranslation();
+  const illustratorHintId = useId();
   const { data: allImages, isLoading } = useGalleryImages(chatId);
   const stacks = useMemo(() => groupChatImageVariants(allImages ?? []), [allImages]);
   const images = useMemo(() => stacks.map((stack) => stack.selected), [stacks]);
@@ -541,12 +548,14 @@ export function ChatGallery({
   );
 
   const canIllustrate = Boolean(onIllustrate || (onIllustrateWithAgent && illustrateAgents.length > 0));
+  // Without Illustrator the two buttons it runs stay in view, greyed out, instead of vanishing.
+  const illustratorMissing = Boolean(onGetIllustrator) && !canIllustrate && !onGenerateBackground;
   const actionCount = [
-    canIllustrate,
+    canIllustrate || illustratorMissing,
     onGenerateSelfie,
     onGenerateStoryboard,
     sceneVideosEnabled && onGenerateVideo,
-    onGenerateBackground,
+    onGenerateBackground || illustratorMissing,
   ].filter(Boolean).length;
   const actionGridClass =
     actionCount >= 4
@@ -585,11 +594,24 @@ export function ChatGallery({
     <>
       <div className="flex flex-col gap-3">
         {(canIllustrate ||
+          illustratorMissing ||
           onGenerateSelfie ||
           onGenerateStoryboard ||
           (sceneVideosEnabled && onGenerateVideo) ||
           onGenerateBackground) && (
           <div className={cn("mari-gallery-generation-actions", actionGridClass)}>
+            {illustratorMissing && (
+              <button
+                type="button"
+                disabled
+                title={localizeUi("ui.chat.chatgallery.needsTheIllustratorAgent")}
+                aria-describedby={illustratorHintId}
+                className="flex w-full min-w-0 cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-[var(--primary)]/15 px-3 py-3 text-xs font-medium text-[var(--primary)] opacity-50"
+              >
+                <Paintbrush size="1rem" className="shrink-0" />
+                <span className="min-w-0 truncate">{localizeUi("ui.chat.chatgallery.illustrate")}</span>
+              </button>
+            )}
             {canIllustrate && (
               <div ref={illustrateMenuRef} className="relative min-w-0">
                 <button
@@ -718,6 +740,18 @@ export function ChatGallery({
                 {!onGenerateSelfie && mode === "conversation" && renderCharacterPicker()}
               </div>
             )}
+            {illustratorMissing && (
+              <button
+                type="button"
+                disabled
+                title={localizeUi("ui.chat.chatgallery.needsTheIllustratorAgent")}
+                aria-describedby={illustratorHintId}
+                className="flex min-w-0 cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-[var(--primary)]/15 px-3 py-3 text-xs font-medium text-[var(--primary)] opacity-50"
+              >
+                <Image size="1rem" className="shrink-0" />
+                <span className="min-w-0 truncate">{localizeUi("ui.chat.chatgallery.background")}</span>
+              </button>
+            )}
             {onGenerateBackground && (
               <button
                 type="button"
@@ -739,6 +773,21 @@ export function ChatGallery({
               </button>
             )}
           </div>
+        )}
+        {illustratorMissing && (
+          <p
+            id={illustratorHintId}
+            className="-mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-[var(--muted-foreground)]"
+          >
+            <span>{localizeUi("ui.chat.chatgallery.illustrateAndBackgroundNeedTheIllustratorAgent")}</span>
+            <button
+              type="button"
+              onClick={onGetIllustrator}
+              className="rounded font-medium text-[var(--primary)] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary)]/60"
+            >
+              {localizeUi("ui.chat.chatgallery.getIllustrator")}
+            </button>
+          </p>
         )}
 
         <div className="flex flex-col gap-2 @md:flex-row @md:items-center">

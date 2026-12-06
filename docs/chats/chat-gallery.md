@@ -10,7 +10,7 @@ The **Gallery** has two tabs, **Images** and **Videos**. Each tab shows a count 
 
 At the top of the section, action buttons appear only when the matching feature applies to the chat:
 
-- **Illustrate**: runs the Illustrator agent for a one-off scene image. See [Illustrator Agent](../media/illustrator-agent.md).
+- **Illustrate**: runs the Illustrator agent for a one-off scene image. See [Illustrator Agent](../media/illustrator-agent.md). In Roleplay and Game chats, **Illustrate** and **Background** stay greyed out until Illustrator is installed; **Get Illustrator** below them opens it in **Agents**.
 - **Selfie**: generates a character selfie in Conversation mode.
 - **Background**: paints and applies a background for the current scene. See [Backgrounds Made by Illustrator](../media/scene-backgrounds.md#paint-a-background-now).
 - **Video**: makes a scene video from the latest illustration. In Conversation mode, it sends a video message from a character instead; see [Video messages](../conversation/selfies.md#video-messages).
