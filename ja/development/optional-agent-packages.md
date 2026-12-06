@@ -1111,6 +1111,20 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 
 古いEngineはこのオプションを無視するため、パッケージはいつでも渡せます。このオプションに依存するパッケージは、1.815を宣言してください。
 
+<a id="capability-api-1847-switched-off-lorebook-folders"></a>
+
+### Capability API 1.847: オフになっているロアブックフォルダー
+
+`runtime.resources.listLorebooks()`が返す各レコードには`disabledFolderIds`が含まれます。ここにはオフになっているフォルダーと、その中にあるすべてのフォルダーのIDが入っています。プレイ中は、エントリー自身の`enabled`がどうなっていても、`folderId`がこのリストに含まれるエントリーはスキップされるため、ロアブックのエントリーからプロンプトを組み立てるパッケージも同様にスキップする必要があります。古いEngineにはこのフィールドがありません。リストがない場合はオフのフォルダーがないものとして扱うか、1.847を宣言してください。
+
+```ts
+const books = await api.runtime.resources.listLorebooks(ids);
+for (const book of books) {
+  const off = new Set(book.disabledFolderIds ?? []);
+  const entries = book.entries.filter((entry) => !off.has((entry as { folderId?: string | null }).folderId ?? ""));
+}
+```
+
 <a id="capability-api-1840-package-calls-follow-the-connections-prompt-caching"></a>
 
 ### Capability API 1.840: パッケージの呼び出しが接続のプロンプトキャッシュ設定に従う

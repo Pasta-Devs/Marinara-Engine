@@ -103,7 +103,7 @@ Déplace la fenêtre par sa barre de titre et redimensionne-la par ses bords. Se
 
 Chaque tracker a une section repliable. Clique sur son en-tête pour la réduire à un petit aperçu, puis à nouveau pour l'ouvrir. Marinara mémorise celles que tu as repliées.
 
-Pour donner à un tracker sa propre fenêtre, clique sur le bouton de détachement à côté de sa flèche, ou fais glisser son titre hors de la fenêtre Trackers. La nouvelle fenêtre n'est pas épinglée au départ. Épingle-la pour la garder ouverte. **X** la réduit à un petit bouton portant l'icône du tracker. **World State**, lui, se réduit plutôt en bannière, avec le même lieu, la même date, la même heure et la même météo que sur téléphone : tu peux donc la faire glisser où tu veux, par exemple en haut au centre du chat. Pour la ranger, clique sur **Put back in Trackers** (la flèche courbe à gauche de **X**) ou fais-la glisser sur la fenêtre Trackers. Chaque chat mémorise quels trackers sont détachés et où.
+Pour donner à un tracker sa propre fenêtre, clique sur le bouton de détachement à côté de sa flèche, ou fais glisser son titre hors de la fenêtre Trackers. La nouvelle fenêtre n'est pas épinglée au départ. Épingle-la pour la garder ouverte. **X** la réduit à un petit bouton portant l'icône du tracker. **World State**, lui, se réduit plutôt en bannière, avec le même lieu, la même date, la même heure, la même météo et la même température que sur téléphone : tu peux donc la faire glisser où tu veux, par exemple en haut au centre du chat. Passe le curseur sur une icône de la bannière pour voir sa valeur. Pour la ranger, clique sur **Put back in Trackers** (la flèche courbe à gauche de **X**) ou fais-la glisser sur la fenêtre Trackers. Chaque chat mémorise quels trackers sont détachés et où.
 
 <a id="the-tracker-panel"></a>
 
@@ -124,7 +124,7 @@ Les boutons de l'en-tête du panneau changent la structure du tracker :
 - **+** passe en mode ajout. La section World gagne **Add world field** (ajouter un champ de monde), et la carte de chaque personnage présent gagne **Add custom field** (ajouter un champ personnalisé). Les noms des champs restent visibles en mode normal.
 - L'icône de corbeille passe en mode suppression, où tu retires des champs de monde ou de personnage personnalisés. Retirer un champ retire aussi ses verrouillages.
 - L'icône de cadenas passe en mode verrouillage. Les champs personnalisés se verrouillent de la même façon que les champs intégrés.
-- L'icône d'œil barré passe en mode masquage. Choisis **Mood**, **Look**, **Outfit** ou **Thoughts** (pensées) sur la carte d'un personnage. Un champ masqué disparaît du Tracker Panel et du HUD, est vidé et reste verrouillé, pour que les agents ne le remplissent pas de nouveau. Repasse en mode masquage pour l'afficher de nouveau, sous forme de champ vide.
+- L'icône d'œil barré passe en mode masquage. Choisis **Mood**, **Look**, **Outfit** ou **Thoughts** (pensées) sur la carte d'un personnage. Un champ masqué disparaît du Tracker Panel et du HUD, est vidé et reste verrouillé, pour que les agents ne le remplissent pas de nouveau. Repasse en mode masquage pour l'afficher de nouveau, sous forme de champ vide. Pour empêcher le tracker de remplir un champ pour tous les personnages dans tous les chats, désactive-le sous **Character fields** (champs de personnage) dans les réglages de [Character Tracker](../agents/built-in-agents.md#character-tracker).
 
 Les agents mettent à jour les valeurs de tes champs personnalisés. Ils ne suppriment jamais un champ que tu as créé.
 

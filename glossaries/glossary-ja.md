@@ -829,3 +829,10 @@ These are translation choices, checked by one review agent per language, not a n
 - `chats/export-import.md`: *search vectors* are 検索用のベクトル; a *range export* is 範囲を指定したエクスポート, after **Export a range**(範囲をエクスポート); *this install* is このインストール環境, as in `chats/settings-profiles.md`.
 
 These are translation choices, not a new native-reader review.
+
+## World State hover, deleting messages in memory, Character fields, API 1.847 (2026-12-06, #10300, #10301, #10304, #10311)
+
+- `ui/ja.json` has no `ui.agents.agenteditor.characterFields` or `ui.agents.agenteditor.defaultCustomFields` value yet. **Character fields**(キャラクターフィールド) and **Default custom fields**(デフォルトのカスタムフィールド) are coined; recheck them when the UI pack ships those keys.
+- New headings carry English anchors: `<a id="deleting-messages"></a>` in `agents/memory.md` and `<a id="capability-api-1847-switched-off-lorebook-folders"></a>` in `development/optional-agent-packages.md`.
+
+These are translation choices, not a new native-reader review.

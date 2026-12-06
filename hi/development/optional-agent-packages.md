@@ -1116,6 +1116,20 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 
 पुराने Engine इस विकल्प को अनदेखा करते हैं, इसलिए पैकेज इसे हमेशा दे सकता है। जब पैकेज इस पर निर्भर हो, तब 1.815 घोषित करें।
 
+<a id="capability-api-1847-switched-off-lorebook-folders"></a>
+
+### Capability API 1.847: बंद किए गए लोरबुक फ़ोल्डर
+
+`runtime.resources.listLorebooks()` से मिलने वाले हर रिकॉर्ड में `disabledFolderIds` होता है: उन फ़ोल्डरों की ID जो बंद हैं, और उनके भीतर मौजूद हर फ़ोल्डर की ID। खेल के दौरान जिस एंट्री का `folderId` इस लिस्ट में हो उसे छोड़ दिया जाता है, चाहे एंट्री का अपना `enabled` कुछ भी कहे, इसलिए लोरबुक एंट्री से प्रॉम्प्ट बनाने वाले पैकेज को भी उसे छोड़ देना चाहिए। पुराने Engine यह फ़ील्ड नहीं देते: लिस्ट न होने पर मान लें कि कोई फ़ोल्डर बंद नहीं है, या 1.847 घोषित करें।
+
+```ts
+const books = await api.runtime.resources.listLorebooks(ids);
+for (const book of books) {
+  const off = new Set(book.disabledFolderIds ?? []);
+  const entries = book.entries.filter((entry) => !off.has((entry as { folderId?: string | null }).folderId ?? ""));
+}
+```
+
 <a id="capability-api-1840-package-calls-follow-the-connections-prompt-caching"></a>
 
 ### Capability API 1.840: पैकेज की कॉल कनेक्शन की प्रॉम्प्ट कैशिंग सेटिंग मानती हैं

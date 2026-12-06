@@ -195,7 +195,7 @@ Tracker 에이전트는 장면, 캐릭터, 내 스탯을 계속 기록합니다.
 
 - **단계**: Post-Processing.
 - **사용 가능한 곳**: Roleplay.
-- **주요 설정**: **Add as Prompt Section**(기본 켜짐), 그리고 전용 이미지 연결 선택기가 있는 선택 사항인 **Auto-Generate NPC Avatars**(NPC 아바타 자동 생성) 설정. **Include the outfit in portraits**(초상화에 복장 포함)는 기본으로 켜져 있습니다. 외형만으로 초상화를 그리려면 끄세요.
+- **주요 설정**: **Add as Prompt Section**(기본 켜짐), 그리고 전용 이미지 연결 선택기가 있는 선택 사항인 **Auto-Generate NPC Avatars**(NPC 아바타 자동 생성) 설정. **Include the outfit in portraits**(초상화에 복장 포함)는 기본으로 켜져 있습니다. 외형만으로 초상화를 그리려면 끄세요. **Character fields**(캐릭터 필드)에는 **Emoji**, **Mood**, **Look**, **Outfit**, **Thoughts**, **Stats** 스위치가 있으며 기본으로 모두 켜져 있습니다. 끈 필드는 모든 채팅에서 트래커 프롬프트, 캐릭터 카드, Game Mode의 파티 카드, 그리고 채팅, 에이전트, 사용자 지정 도구 프롬프트에 전달되는 트래커 상태에서 빠집니다(Storyboard는 저장된 값을 계속 읽습니다). 이전에 저장된 값은 남아 있으며 필드를 다시 켜면 돌아옵니다. 새 NPC 초상화는 **Look**을 바탕으로 그리므로 **Auto-Generate NPC Avatars**를 쓴다면 켜 두세요. **Default custom fields**(기본 사용자 지정 필드)는 한 줄에 이름 하나씩 입력합니다. 이후 트래커가 새로 추가하는 캐릭터는 이 사용자 지정 필드를 받으며, 트래커는 캐릭터를 추가하는 바로 그 업데이트에서 값을 채우도록 요청받습니다. 이미 추적 중인 캐릭터는 기존 필드를 유지합니다.
 
 ### Beholder
 

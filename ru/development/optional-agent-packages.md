@@ -1124,6 +1124,20 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 
 Старые версии Engine игнорируют этот параметр, поэтому пакет может передавать его всегда. Объявите 1.815, если пакет на него полагается.
 
+<a id="capability-api-1847-switched-off-lorebook-folders"></a>
+
+### Capability API 1.847: выключенные папки лорбука
+
+Каждая запись из `runtime.resources.listLorebooks()` содержит `disabledFolderIds`: идентификаторы выключенных папок и всех папок, вложенных в одну из них. Во время игры пропускается любая запись, чей `folderId` входит в этот список, независимо от собственного флага `enabled` этой записи, поэтому пакет, собирающий промпты из записей лорбука, тоже должен ее пропускать. Старые версии Engine не возвращают это поле: считайте отсутствующий список отсутствием выключенных папок или объявите 1.847.
+
+```ts
+const books = await api.runtime.resources.listLorebooks(ids);
+for (const book of books) {
+  const off = new Set(book.disabledFolderIds ?? []);
+  const entries = book.entries.filter((entry) => !off.has((entry as { folderId?: string | null }).folderId ?? ""));
+}
+```
+
 <a id="capability-api-1840-package-calls-follow-the-connections-prompt-caching"></a>
 
 ### Capability API 1.840: вызовы пакетов следуют настройкам кеширования промптов подключения

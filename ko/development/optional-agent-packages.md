@@ -1114,6 +1114,20 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 
 이전 Engine은 이 옵션을 무시하므로 패키지는 언제든 이 옵션을 넘길 수 있습니다. 패키지가 이 옵션에 의존한다면 1.815를 선언하세요.
 
+<a id="capability-api-1847-switched-off-lorebook-folders"></a>
+
+### Capability API 1.847: 꺼진 로어북 폴더
+
+`runtime.resources.listLorebooks()`가 반환하는 각 레코드에는 `disabledFolderIds`가 들어 있습니다. 꺼져 있는 폴더와 그 안에 들어 있는 모든 폴더의 ID 목록입니다. 플레이 중에는 항목 자체의 `enabled` 값과 상관없이 `folderId`가 이 목록에 있는 항목을 건너뛰므로, 로어북 항목으로 프롬프트를 만드는 패키지도 마찬가지로 건너뛰어야 합니다. 이전 Engine은 이 필드를 빼고 반환합니다. 목록이 없으면 꺼진 폴더가 없는 것으로 처리하거나 1.847을 선언하세요.
+
+```ts
+const books = await api.runtime.resources.listLorebooks(ids);
+for (const book of books) {
+  const off = new Set(book.disabledFolderIds ?? []);
+  const entries = book.entries.filter((entry) => !off.has((entry as { folderId?: string | null }).folderId ?? ""));
+}
+```
+
 <a id="capability-api-1840-package-calls-follow-the-connections-prompt-caching"></a>
 
 ### Capability API 1.840: 연결의 프롬프트 캐싱을 따르는 패키지 호출

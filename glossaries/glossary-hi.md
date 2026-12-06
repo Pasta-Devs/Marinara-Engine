@@ -1002,3 +1002,10 @@ These are translation choices, checked by one review agent per language, not a n
 - `chats/export-import.md`: *search vectors* are **सर्च वेक्टर**; a *range export* is **रेंज एक्सपोर्ट**, after **Export a range** (एक रेंज एक्सपोर्ट करें); *this install* is **इसी इंस्टॉल**, as in `chats/settings-profiles.md`.
 
 These are translation choices, not a new native-reader review.
+
+## World State hover, deleting messages in memory, Character fields, API 1.847 (2026-12-06, #10300, #10301, #10304, #10311)
+
+- `ui/hi.json` has no `ui.agents.agenteditor.characterFields` or `ui.agents.agenteditor.defaultCustomFields` value yet. **Character fields** (कैरेक्टर फ़ील्ड) and **Default custom fields** (डिफ़ॉल्ट कस्टम फ़ील्ड) are coined; recheck them when the UI pack ships those keys.
+- New headings carry English anchors: `<a id="deleting-messages"></a>` in `agents/memory.md` and `<a id="capability-api-1847-switched-off-lorebook-folders"></a>` in `development/optional-agent-packages.md`.
+
+These are translation choices, not a new native-reader review.
