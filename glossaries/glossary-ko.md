@@ -881,3 +881,10 @@ These are translation choices, not a new native-reader review.
 - New headings carry English anchors: `<a id="deleting-messages"></a>` in `agents/memory.md` and `<a id="capability-api-1847-switched-off-lorebook-folders"></a>` in `development/optional-agent-packages.md`.
 
 These are translation choices, not a new native-reader review.
+
+## Capability API 1.848–1.851 (2026-12-06, #10311)
+
+- `development/optional-agent-packages.md` gains four Capability API headings, each preceded by its English anchor: `<a id="capability-api-1851-help-icon"></a>`, `<a id="capability-api-1850-runtime-lorebook-placement-and-grouping"></a>`, `<a id="capability-api-1849-lorebook-management-for-packages"></a>`, and `<a id="capability-api-1848-host-pickers-floating-window-and-editor-deep-links"></a>`.
+- *Lorebook claim* is coined as **점유** (`점유하다`, `점유된 로어북`, `점유 목록`). *Picker* keeps **선택기**, *floating window* keeps **떠 있는 창**, *lorebook provider* uses **로어북 제공자** (never 프로바이더), *dry run* keeps **드라이런**, and *breadcrumb* keeps **브레드크럼**. Quoted UI text `"Handled by <package name>"` stays byte-exact in straight ASCII quotes.
+
+These are translation choices, not a new native-reader review.

@@ -1557,3 +1557,10 @@ These are translation choices, not a new native-reader review.
 - New headings carry English anchors: `<a id="deleting-messages"></a>` in `agents/memory.md` and `<a id="capability-api-1847-switched-off-lorebook-folders"></a>` in `development/optional-agent-packages.md`.
 
 These are translation choices, not a new native-reader review.
+
+## Capability API 1.848–1.851 (2026-12-06, #10311)
+
+- New headings in `development/optional-agent-packages.md` carry English anchors: `<a id="capability-api-1851-help-icon"></a>`, `<a id="capability-api-1850-runtime-lorebook-placement-and-grouping"></a>`, `<a id="capability-api-1849-lorebook-management-for-packages"></a>`, and `<a id="capability-api-1848-host-pickers-floating-window-and-editor-deep-links"></a>` (the `api.registerPromptContext` paragraph links `#capability-api-1849-lorebook-management-for-packages`).
+- Terms in `development/optional-agent-packages.md`: *lorebook claim* is **przejęcie lorebooka** (`przejęcia lorebooków`, `przejęty lorebook`); *lorebook provider* is **dostawca lorebooków** (`dostawca`); *picker* keeps **selektor** (`przeszukiwalne selektory`), *floating window* keeps **pływające okno**; *help icon* is **ikona pomocy**; *dry run* is **próbny przebieg (dry run)** on first use, then **próbny przebieg**. Package name **Lorebook Manager** stays Latin and undeclined; quoted runtime string `"Handled by <package name>"` stays English (R-115).
+
+These are translation choices, not a new native-reader review.

@@ -836,3 +836,10 @@ These are translation choices, not a new native-reader review.
 - New headings carry English anchors: `<a id="deleting-messages"></a>` in `agents/memory.md` and `<a id="capability-api-1847-switched-off-lorebook-folders"></a>` in `development/optional-agent-packages.md`.
 
 These are translation choices, not a new native-reader review.
+
+## Capability API 1.848–1.851 (2026-12-06, #10311)
+
+- `development/optional-agent-packages.md` gains four Capability API headings, each preceded by its English anchor: `<a id="capability-api-1851-help-icon"></a>`, `<a id="capability-api-1850-runtime-lorebook-placement-and-grouping"></a>`, `<a id="capability-api-1849-lorebook-management-for-packages"></a>`, and `<a id="capability-api-1848-host-pickers-floating-window-and-editor-deep-links"></a>`.
+- *Lorebook claim* is coined as **担当宣言** (`担当宣言する`, `担当宣言されたロアブック`), avoiding katakana クレーム ("complaint"). *Prompt-context contributor* keeps the file's **提供元**; *dry run* keeps **ドライラン** and *breadcrumb* keeps **パンくずリスト** (`development/hierarchical-locations-prd-v3.md`). Quoted UI text 「Handled by <package name>」 stays byte-exact in 「」.
+
+These are translation choices, not a new native-reader review.
