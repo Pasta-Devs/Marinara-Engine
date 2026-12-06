@@ -18,7 +18,7 @@ import type { DB } from "../../db/connection.js";
 import { apiConnections, connectionAccounts } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
 import { encryptApiKey, decryptApiKey } from "../../utils/crypto.js";
-import { allowsDefaultChatModel } from "../llm/local-context-limit.js";
+import { allowsDefaultChatModel, isOllamaAddress } from "../llm/local-context-limit.js";
 import {
   DECISION_SOURCE_BASE_URLS,
   IMAGE_GENERATION_SOURCES,
@@ -381,17 +381,9 @@ export function withoutUsageKeyTokens(value: unknown): string | null {
 
 // ── Listing ─────────────────────────────────────
 
-/** Whether this Connection's chat Models may leave the model empty, so the server answers with its loaded model. */
-/** Ollama's own address (port 11434, or a host named for it). */
-export function isOllamaAddress(baseUrl: string | null | undefined): boolean {
-  try {
-    const url = new URL(baseUrl ?? "");
-    return url.port === "11434" || /(^|\.)ollama(\.|$)/i.test(url.hostname);
-  } catch {
-    return false;
-  }
-}
+export { isOllamaAddress };
 
+/** Whether this Connection's chat Models may leave the model empty, so the server answers with its loaded model. */
 export function accountAllowsLoadedModel(
   account: Pick<ConnectionAccountRow, "provider" | "baseUrl" | "treatAsLocalEndpoint">,
 ): boolean {

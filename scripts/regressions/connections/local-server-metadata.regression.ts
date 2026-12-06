@@ -121,6 +121,16 @@ try {
   assert.equal(await resolveLoadedLocalModel(local(lmStudioServer.baseUrl)), "qwen2.5-7b-instruct");
   assert.equal(await resolveLoadedLocalModel(local(llamaCpp.baseUrl)), null, "llama.cpp answers whatever is named");
   await assert.rejects(resolveLoadedLocalModel(local(ollamaIdle.baseUrl)), /Ollama has no model running/);
+  // User panel p4-07: an Ollama whose /api/ps does not answer says so, instead of sending the model "" silently.
+  await assert.rejects(
+    resolveLoadedLocalModel({
+      provider: "custom",
+      baseUrl: "http://ollama.invalid:1/v1",
+      apiKey: "",
+      treatAsLocalEndpoint: true,
+    }),
+    /Ollama did not say which model is running/,
+  );
   assert.equal(
     await resolveLoadedLocalModel({ provider: "openai", baseUrl: "https://api.openai.com/v1", apiKey: "" }),
     null,

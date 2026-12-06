@@ -11,6 +11,16 @@ export function allowsDefaultChatModel(connection: LocalConnection): boolean {
   return connection.provider === "grok_subscription" || canRefreshLocalContext(connection);
 }
 
+/** Ollama's own address (port 11434, or a host named for it). */
+export function isOllamaAddress(baseUrl: string | null | undefined): boolean {
+  try {
+    const url = new URL(baseUrl ?? "");
+    return url.port === "11434" || /(^|\.)ollama(\.|$)/i.test(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
 export function canRefreshLocalContext(connection: LocalConnection): boolean {
   return (
     (connection.provider === "custom" || connection.provider === "openai") &&
@@ -183,6 +193,12 @@ export async function resolveLoadedLocalModel(
   if (ollama !== null && !name) {
     throw new Error(
       "Ollama has no model running, so the Default model has nothing to use. Pick a model in Connections, or start one with `ollama run <model>`.",
+    );
+  }
+  // Ollama needs a model name: when it does not say which model runs, sending none would fail without saying why.
+  if (ollama === null && !name && isOllamaAddress(root)) {
+    throw new Error(
+      "Ollama did not say which model is running (its /api/ps did not answer), so the Default model has nothing to use. Pick a model in Connections, or check that Ollama is running and start a model with `ollama run <model>`.",
     );
   }
   loadedModelCache.set(root, { at: Date.now(), name: name || null });

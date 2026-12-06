@@ -29,7 +29,7 @@ For a speech server you run, such as Kokoro or AllTalk, see [Your own speech ser
 A local or self-hosted server can answer with the model it has loaded, so its account can hold a **Default** model. In the Connections table it reads "Whatever model the server has loaded" and has no star.
 
 - llama.cpp and KoboldCpp run one model and answer with it whatever the request names, so Default sends no model name.
-- Ollama and LM Studio need a name. For them, Default asks the server which model is running (Ollama's `/api/ps`, LM Studio's loaded model) and sends that name. If Ollama runs no model, the reply stops with "Ollama has no model running": start one with `ollama run <model>`, or add a named model.
+- Ollama and LM Studio need a name. For them, Default asks the server which model is running (Ollama's `/api/ps`, LM Studio's loaded model) and sends that name. If Ollama runs no model, the reply stops with "Ollama has no model running": start one with `ollama run <model>`, or add a named model. If Ollama at its usual address (port 11434) does not answer that question, the reply stops with "Ollama did not say which model is running" instead of sending no name.
 - A new account for a server on your computer or network starts with a **Default** model. To add one later, click **⋯** on the account and choose **Add model**. **Default** is the first row.
 - Use **Default** like any other model: make it **Main** in the **Main model** box, or pick it in **Model for this chat**.
 - Click **Default** to give it its own settings, such as its parameters and prompt preset, as you would for a named model.
