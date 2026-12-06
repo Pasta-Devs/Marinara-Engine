@@ -155,12 +155,8 @@ import { requestChatHelp } from "../../lib/chat-help-events";
 import {
   CHAT_SETTINGS_WINDOW_ID,
   PHONE_LAYOUT_QUERY,
-  isPhoneWindowLayout,
   useFloatingWindowStore,
 } from "../../stores/floating-window.store";
-import { getDrawerWindowId } from "../../lib/floating-window-layout";
-import { isPresetVariablesShortcut } from "../../lib/keyboard-shortcuts";
-import { isModalOverlayOpen } from "../../lib/layer-stack";
 import { getChatSettingsWindowProps, useTrackerPanelClearance } from "../../components/chat/chat-settings-window";
 import { useMatchMedia } from "../../hooks/use-match-media";
 import { useChatControlDockStore, useHostHasDetachedDrawers } from "../../components/ui/drawer-host";
@@ -264,6 +260,8 @@ interface ChatSettingsDrawerProps {
   /** The Avatars drawer's controls, in chats whose stage can show avatars. */
   avatarLayout?: AvatarLayoutControls;
   onOpenScheduleEditor?: (characterId: string, options?: { initialDay?: string | null }) => void;
+  /** Optional host-managed handler for the Preset Variables modal (used by ChatCommonOverlays). */
+  onOpenChoiceModal?: (presetId: string | null) => void;
 }
 
 // Opening Chat settings read every card's onboarding JSON again; cache it per card object (the
@@ -295,6 +293,7 @@ export function ChatSettingsDrawer({
   onSpriteVisualSettingsChange,
   avatarLayout,
   onOpenScheduleEditor,
+  onOpenChoiceModal,
 }: ChatSettingsDrawerProps) {
   const { t: localizeUi } = useUiTranslation();
   const { t } = useTranslation();
@@ -1105,39 +1104,8 @@ export function ChatSettingsDrawer({
     hasScopedOrGlobalLorebooks &&
     !currentPromptPresetHasLorebookMarker;
 
-  const [choiceModalPresetId, setChoiceModalPresetId] = useState<string | null>(null);
-
-  // Alt+V toggles the popped-out Preset Variables window, or opens/closes the Preset Variables modal (#10344).
-  useEffect(() => {
-    if (!isRoleplayMode || !chat.promptPresetId || !currentPromptPresetHasVariables) return;
-    const presetId = chat.promptPresetId;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing || !isPresetVariablesShortcut(event)) return;
-      const ui = useUIStore.getState();
-      if (ui.omnibarOpen || ui.modal) return;
-      if (choiceModalPresetId) {
-        event.preventDefault();
-        setChoiceModalPresetId(null);
-        return;
-      }
-      if (isModalOverlayOpen()) return;
-      event.preventDefault();
-      const windows = useFloatingWindowStore.getState();
-      const windowId = getDrawerWindowId(CHAT_SETTINGS_WINDOW_ID, "preset-variables");
-      if (windows.detached[windowId]) {
-        if (windows.open[windowId]) {
-          if (isPhoneWindowLayout()) windows.dismissWindow(windowId, { force: true });
-          else windows.minimizeWindow(windowId);
-        } else {
-          windows.openWindow(windowId);
-        }
-      } else {
-        setChoiceModalPresetId(presetId);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [chat.promptPresetId, choiceModalPresetId, currentPromptPresetHasVariables, isRoleplayMode]);
+  const [localChoiceModalPresetId, setLocalChoiceModalPresetId] = useState<string | null>(null);
+  const setChoiceModalPresetId = onOpenChoiceModal ?? setLocalChoiceModalPresetId;
   const setPreset = useCallback(
     (presetId: string | null) => {
       updateChat.mutate(
@@ -2401,15 +2369,17 @@ export function ChatSettingsDrawer({
         </div>
       </FloatingWindow>
 
-      {/* Choice selection modal for preset variables */}
-      <ChoiceSelectionModal
-        open={isRoleplayMode && !!choiceModalPresetId}
-        onClose={() => setChoiceModalPresetId(null)}
-        presetId={choiceModalPresetId}
-        chatId={chat.id}
-        existingChoices={metadata.presetChoices ?? {}}
-        chatFloatingPanel
-      />
+      {/* Choice selection modal fallback when hosted outside ChatCommonOverlays (e.g. multiplayer) */}
+      {!onOpenChoiceModal && (
+        <ChoiceSelectionModal
+          open={isRoleplayMode && !!localChoiceModalPresetId}
+          onClose={() => setLocalChoiceModalPresetId(null)}
+          presetId={localChoiceModalPresetId}
+          chatId={chat.id}
+          existingChoices={metadata.presetChoices ?? {}}
+          chatFloatingPanel
+        />
+      )}
 
       {/* Create a persona from a card's onboarding questions (#7796). Persona
           questions only: `cards` is empty on purpose, so opening this window in a

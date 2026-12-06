@@ -36,7 +36,7 @@ export const KEYBOARD_SHORTCUT_GROUPS: readonly KeyboardShortcutGroup[] = [
       { keys: [["Tab"]], labelKey: "shortcuts.general.omnibarComplete" },
       // QuickConnectionSwitcher (the composer's model chip; not while a dialog is open)
       { keys: [["Alt", "M"]], labelKey: "shortcuts.general.quickPicker" },
-      // ChatSettingsDrawer (roleplay chats whose preset has variables; toggles popped-out window or modal)
+      // ChatCommonOverlays (roleplay chats whose preset has variables; toggles popped-out window or modal)
       { keys: [["Alt", "V"]], labelKey: "shortcuts.general.presetVariables" },
       // GlobalOmnibarHost (ignored while typing or while a dialog is open)
       { keys: [["?"]], labelKey: "shortcuts.general.help" },

@@ -1385,8 +1385,57 @@ assert.ok(!("mariDetailId" in mariSession));
     tags: [],
   });
   assert.deepEqual(
-    resolvePresetChoiceSelections(parsedVars, { reply_length: "short", tags: ["banter", "stale", "banter"] }, defaults, fallbacks),
+    resolvePresetChoiceSelections(
+      parsedVars,
+      { reply_length: "short", tags: ["banter", "stale", "banter"] },
+      defaults,
+      fallbacks,
+    ),
     { reply_length: "short", tags: ["banter"] },
+  );
+
+  // Single-option switch OFF ("") is preserved, and live Preset Variables honours saved defaults even for randomPick.
+  const switchAndRandomVars = parsePresetChoiceBlocks([
+    {
+      id: "cb-toggle",
+      variableName: "nsfw_flag",
+      question: "Enable flag",
+      options: [{ label: "On", value: "on" }],
+      multiSelect: false,
+    },
+    {
+      id: "cb-rand",
+      variableName: "mood",
+      question: "Mood",
+      options: [
+        { label: "Calm", value: "calm" },
+        { label: "Tense", value: "tense" },
+      ],
+      multiSelect: false,
+      randomPick: true,
+    },
+  ]);
+  assert.deepEqual(
+    resolvePresetChoiceSelections(
+      switchAndRandomVars,
+      { nsfw_flag: "" },
+      { mood: "tense" },
+      { nsfw_flag: "on", mood: "calm" },
+      { useSavedDefaultsForRandomPick: true },
+    ),
+    { nsfw_flag: "", mood: "tense" },
+    "explicit OFF stays empty for single-option switches and live section matches saved default for randomPick",
+  );
+  assert.deepEqual(
+    resolvePresetChoiceSelections(
+      switchAndRandomVars,
+      {},
+      { nsfw_flag: "" },
+      { nsfw_flag: "on", mood: "calm" },
+      { useSavedDefaultsForRandomPick: true },
+    ),
+    { nsfw_flag: "", mood: "calm" },
+    "saved default OFF stays empty and unset randomPick falls back to first option to match generation",
   );
 }
 

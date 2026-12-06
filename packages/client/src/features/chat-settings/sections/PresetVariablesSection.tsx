@@ -4,7 +4,7 @@
 // floating window / minimizable bubble alongside other chat controls.
 // ──────────────────────────────────────────────
 import { useCallback, useMemo, useState } from "react";
-import { ListChecks, Save, Shuffle, SlidersHorizontal } from "lucide-react";
+import { ListChecks, Save, Shuffle, ToggleLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ChoiceOptionsField } from "../../../components/presets/ChoiceOptionsField";
@@ -12,7 +12,6 @@ import { Spinner } from "../../../components/ui/Spinner";
 import { useUpdateChatMetadata } from "../../../hooks/use-chats";
 import { usePresetFull, useUpdatePreset } from "../../../hooks/use-presets";
 import {
-  fallbackChoiceSelection,
   parsePresetChoiceBlocks,
   parsePresetDefaultChoices,
   resolvePresetChoiceSelections,
@@ -30,18 +29,27 @@ export function PresetVariablesSection({ chatId, presetId, existingChoices }: Pr
   const { t } = useTranslation();
   const { data } = usePresetFull(presetId);
   const isLoading = !data && !!presetId;
-  const updateMetadata = useUpdateChatMetadata();
+  const updateMetadata = useUpdateChatMetadata({ serialize: true });
   const updatePreset = useUpdatePreset();
 
   const variables = useMemo(() => parsePresetChoiceBlocks(data?.choiceBlocks), [data?.choiceBlocks]);
   const defaultChoices = useMemo(() => parsePresetDefaultChoices(data?.preset), [data?.preset]);
-  const fallbackSelections = useMemo(
+  // Match server prompt assembly for unset variables: saved preset default, then deterministic first option.
+  const fallbackSelections = useMemo<PresetChoiceSelections>(
     () =>
-      Object.fromEntries(variables.map((variable) => [variable.variableName, fallbackChoiceSelection(variable) ?? ""])),
+      Object.fromEntries(
+        variables.map((variable) => [
+          variable.variableName,
+          variable.multiSelect ? [] : (variable.options[0]?.value ?? ""),
+        ]),
+      ),
     [variables],
   );
   const resolved = useMemo(
-    () => resolvePresetChoiceSelections(variables, existingChoices, defaultChoices, fallbackSelections),
+    () =>
+      resolvePresetChoiceSelections(variables, existingChoices, defaultChoices, fallbackSelections, {
+        useSavedDefaultsForRandomPick: true,
+      }),
     [variables, existingChoices, defaultChoices, fallbackSelections],
   );
 
@@ -83,7 +91,7 @@ export function PresetVariablesSection({ chatId, presetId, existingChoices }: Pr
     <ChatSettingsSection
       id="preset-variables"
       label={t("ui.presets.presetvariableseditor.presetVariables")}
-      icon={<SlidersHorizontal size="0.875rem" />}
+      icon={<ToggleLeft size="0.875rem" />}
       count={variables.length > 0 ? variables.length : undefined}
       help={t("chat.settings.presetVariables.help")}
     >

@@ -85,21 +85,43 @@ export function fallbackChoiceSelection(
   return variable.options[0]?.value;
 }
 
+export interface ResolvePresetChoiceSelectionsOptions {
+  /**
+   * When true, single-select `randomPick` variables keep the preset's saved default
+   * (matching server-side prompt assembly) instead of discarding it for a fresh roll.
+   */
+  useSavedDefaultsForRandomPick?: boolean;
+}
+
+function resolveSingleChoiceValue(
+  variable: Pick<PresetVariableOptionData, "options" | "multiSelect">,
+  value: string | string[],
+  fallback: string | string[] | undefined,
+): string | string[] {
+  // Single-option switches save "" for OFF; preserve it instead of falling back to the option value.
+  if (value === "" && !variable.multiSelect && variable.options.length === 1) {
+    return "";
+  }
+  return sanitizeChoiceSelection(variable, value) ?? fallback ?? "";
+}
+
 export function resolvePresetChoiceSelections(
   variables: readonly PresetVariableOptionData[],
   existingChoices: PresetChoiceSelections,
   defaultChoices: PresetChoiceSelections,
   fallbackSelections: PresetChoiceSelections,
+  options?: ResolvePresetChoiceSelectionsOptions,
 ): PresetChoiceSelections {
   if (!variables.length) return {};
+  const useSavedDefaultsForRandomPick = options?.useSavedDefaultsForRandomPick === true;
   const initial: PresetChoiceSelections = {};
   for (const v of variables) {
     const existing = existingChoices[v.variableName];
     const saved = defaultChoices[v.variableName];
     if (existing !== undefined) {
-      initial[v.variableName] = sanitizeChoiceSelection(v, existing) ?? fallbackSelections[v.variableName] ?? "";
-    } else if (saved !== undefined && !(v.randomPick && !v.multiSelect)) {
-      initial[v.variableName] = sanitizeChoiceSelection(v, saved) ?? fallbackSelections[v.variableName] ?? "";
+      initial[v.variableName] = resolveSingleChoiceValue(v, existing, fallbackSelections[v.variableName]);
+    } else if (saved !== undefined && (useSavedDefaultsForRandomPick || !(v.randomPick && !v.multiSelect))) {
+      initial[v.variableName] = resolveSingleChoiceValue(v, saved, fallbackSelections[v.variableName]);
     } else if (v.multiSelect) {
       initial[v.variableName] = [];
     } else {

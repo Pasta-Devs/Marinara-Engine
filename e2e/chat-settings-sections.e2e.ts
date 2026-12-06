@@ -99,9 +99,9 @@ async function createCharacter(request: APIRequestContext, name: string) {
   return ((await response.json()) as { id: string }).id;
 }
 
-async function createChat(request: APIRequestContext, mode: ChatMode, characterIds: string[]) {
+async function createChat(request: APIRequestContext, mode: ChatMode, characterIds: string[], promptPresetId?: string) {
   const response = await request.post("/api/chats", {
-    data: { name: `${mode} Chat Settings sections`, mode, characterIds },
+    data: { name: `${mode} Chat Settings sections`, mode, characterIds, ...(promptPresetId ? { promptPresetId } : {}) },
   });
   expect(response.ok()).toBeTruthy();
   const chat = (await response.json()) as { id: string };
@@ -169,9 +169,25 @@ test("Chat Settings shows every section for each chat mode, in order, and each o
   });
   expect(regexResponse.ok()).toBeTruthy();
   const regexId = ((await regexResponse.json()) as { id: string }).id;
+  const presetResponse = await request.post("/api/prompts", {
+    data: { name: "Chat Settings sections preset" },
+  });
+  expect(presetResponse.ok()).toBeTruthy();
+  const presetId = ((await presetResponse.json()) as { id: string }).id;
+  const choiceBlockResponse = await request.post(`/api/prompts/${presetId}/variables`, {
+    data: {
+      variableName: "tone",
+      question: "Tone",
+      options: [
+        { label: "Warm", value: "warm" },
+        { label: "Crisp", value: "crisp" },
+      ],
+    },
+  });
+  expect(choiceBlockResponse.ok()).toBeTruthy();
   const chats = [
     await createChat(request, "conversation", characterIds),
-    await createChat(request, "roleplay", characterIds),
+    await createChat(request, "roleplay", characterIds, presetId),
     await createChat(request, "game", characterIds),
   ];
   try {
@@ -234,6 +250,7 @@ test("Chat Settings shows every section for each chat mode, in order, and each o
     }
   } finally {
     await Promise.all(chats.map((chat) => request.delete(`/api/chats/${chat.id}?force=true`)));
+    await request.delete(`/api/prompts/${presetId}`);
     await request.delete(`/api/regex-scripts/${regexId}`);
     await Promise.all(characterIds.map((id) => request.delete(`/api/characters/${id}`)));
   }
