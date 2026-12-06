@@ -76,6 +76,7 @@ import { usePrepareAvatarEdit, type EntityEditableImage } from "../../hooks/use-
 import type { GalleryImageUploadMetadata } from "../../hooks/use-characters";
 import { useCharacterCardUpdate } from "./useCharacterCardUpdate";
 import type { CardActions, CardActionsInput } from "../cards/card-editor-actions";
+import { formatCardExtensionValue, formatCardFieldValue } from "../cards/card-quote-format";
 import { type ContextMenuItem } from "../ui/ContextMenu";
 import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
 import { useMoveCard } from "../../hooks/use-move-card";
@@ -226,42 +227,6 @@ function getPersistedCharacterName(character: ParsedCharacter | undefined) {
   }
 }
 
-const CHARACTER_QUOTE_FIELD_KEYS = new Set<string>([
-  "description",
-  "personality",
-  "scenario",
-  "first_mes",
-  "mes_example",
-  "system_prompt",
-  "post_history_instructions",
-  "creator_notes",
-]);
-
-const CHARACTER_QUOTE_EXTENSION_KEYS = new Set(["appearance", "backstory", "publicFace"]);
-
-function formatCharacterFieldValue<K extends keyof CharacterData>(
-  key: K,
-  value: CharacterData[K],
-  formatQuotes: (value: string) => string,
-): CharacterData[K] {
-  if (CHARACTER_QUOTE_FIELD_KEYS.has(String(key)) && typeof value === "string") {
-    return formatQuotes(value) as CharacterData[K];
-  }
-  if (key === "alternate_greetings" && Array.isArray(value)) {
-    return value.map((entry) => (typeof entry === "string" ? formatQuotes(entry) : entry)) as CharacterData[K];
-  }
-  return value;
-}
-
-function formatCharacterExtensionValue(key: string, value: unknown, formatQuotes: (value: string) => string): unknown {
-  if (CHARACTER_QUOTE_EXTENSION_KEYS.has(key) && typeof value === "string") return formatQuotes(value);
-  if (key === "depth_prompt" && value && typeof value === "object" && "prompt" in value) {
-    const depthPrompt = value as { prompt?: unknown };
-    if (typeof depthPrompt.prompt === "string") return { ...value, prompt: formatQuotes(depthPrompt.prompt) };
-  }
-  return value;
-}
-
 /**
  * The character's part of the card editor screen (#10015 D4d-2b): its save, avatar, sheet, lorebook, delete and menu
  * handlers, its modals and its sections. The screen owns the session, lock, dirty state and Prof. Mari's review, and
@@ -389,7 +354,7 @@ export function useCharacterCardActions({
 
   const updateField = useCallback(
     <K extends keyof CharacterData>(key: K, value: CharacterData[K]) => {
-      const nextValue = formatCharacterFieldValue(key, value, formatQuotes);
+      const nextValue = formatCardFieldValue(key, value, formatQuotes);
       editCard((prev) => ({ ...prev, [key]: nextValue }));
     },
     [editCard, formatQuotes],
@@ -488,7 +453,7 @@ export function useCharacterCardActions({
 
   const updateExtension = useCallback(
     (key: string, value: unknown) => {
-      setExtensionValue(key, formatCharacterExtensionValue(key, value, formatQuotes));
+      setExtensionValue(key, formatCardExtensionValue(key, value, formatQuotes));
     },
     [formatQuotes, setExtensionValue],
   );

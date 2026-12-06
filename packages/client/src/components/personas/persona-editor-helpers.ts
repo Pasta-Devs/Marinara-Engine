@@ -13,15 +13,6 @@ import type { PersonaFormData } from "./persona-card-view";
 // (persona-card-view), so the one editor screen can read a persona the same way.
 
 /** Persona fields whose typed quotes are formatted on edit (card `data` keys and extension keys share these names). */
-export const PERSONA_QUOTE_FIELD_KEYS = new Set<string>([
-  "description",
-  "personality",
-  "scenario",
-  "backstory",
-  "appearance",
-  "publicFace",
-]);
-
 /** The character card a persona becomes with "Add as character". */
 export function characterDataFromPersona(formData: PersonaFormData): CharacterData {
   return cardFromPersona(

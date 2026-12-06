@@ -5,6 +5,7 @@ import { CardCharacterSheetSection } from "../cards/CardCharacterSheet";
 import { CardVersionHistoryPanel } from "../cards/CardVersionHistoryPanel";
 import { cardDraftOfRow, type CardEditorRow } from "../../hooks/use-card-editor-session";
 import type { CardActions, CardActionsInput } from "../cards/card-editor-actions";
+import { CARD_QUOTE_FIELD_KEYS, formatCardExtensionValue, formatCardFieldValue } from "../cards/card-quote-format";
 import { AVATAR_CROP_FIELD, cropAfterFailedUpload, type CardDraft } from "../cards/card-editor-fields";
 import {
   personaFieldCardPath,
@@ -14,7 +15,6 @@ import {
   withPersonaField,
 } from "./persona-card-view";
 import {
-  PERSONA_QUOTE_FIELD_KEYS,
   PERSONA_VERSION_COMPARE_FIELDS,
   buildCurrentPersonaSnapshot,
   characterDataFromPersona,
@@ -284,14 +284,17 @@ export function usePersonaCardActions({
   // Writes to the card's own paths, as the character editor's setters do. Extensions keep the persona's write rules.
   const updateCardField = useCallback(
     <K extends keyof CharacterData>(key: K, value: CharacterData[K]) => {
-      const next = PERSONA_QUOTE_FIELD_KEYS.has(String(key)) && typeof value === "string" ? formatQuotes(value) : value;
+      const next = formatCardFieldValue(key, value, formatQuotes);
       editCard((data) => ({ ...data, [key]: next }));
     },
     [editCard, formatQuotes],
   );
   const updateCardExtension = useCallback(
     (key: string, value: unknown) => {
-      const next = PERSONA_QUOTE_FIELD_KEYS.has(key) && typeof value === "string" ? formatQuotes(value) : value;
+      // The persona field setter also takes card field names (description, scenario…): format those as card fields.
+      const next = CARD_QUOTE_FIELD_KEYS.has(key)
+        ? formatCardFieldValue(key as keyof CharacterData, value as never, formatQuotes)
+        : formatCardExtensionValue(key, value, formatQuotes);
       editCard((data) => withPersonaField(data, key, next));
     },
     [editCard, formatQuotes],
