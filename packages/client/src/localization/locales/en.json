@@ -6789,7 +6789,7 @@
   "guideQuests.dp9.note": "On by default: old thinking isn't fed back, which saves tokens and stops loops. Turned off, it replays the last few reasoning blocks.",
   "guideQuests.dp9.title": "Exclude past reasoning",
   "guideQuests.dr1.more": "Turn on Memory Recall in a long Roleplay and ask about something from early on.",
-  "guideQuests.dr1.note": "Chat Summary is sticky notes: cheap, and you control them. Memory Recall finds old messages by meaning and works with the built-in embedding model. Advanced Memory remembers by scene, per character, for very long stories, with more setup.",
+  "guideQuests.dr1.note": "Chat Summary is sticky notes: cheap, and you control them. Memory Recall finds old messages by meaning and works with no setup. Advanced Memory remembers by scene, per character, for very long stories, with more setup. It replaces Memory Recall: turning one on turns the other off.",
   "guideQuests.dr1.title": "Which memory feature?",
   "guideQuests.dr10.more": "Attach a lorebook to one agent in a chat.",
   "guideQuests.dr10.note": "Give one agent its own lorebook in one chat (combat rules only for the combat agent), without adding it to the main reply.",

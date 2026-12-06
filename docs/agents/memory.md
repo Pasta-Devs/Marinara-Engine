@@ -4,16 +4,16 @@ Every AI model can read only a limited amount of text at once, called the contex
 
 ## Which memory feature do I want?
 
-Start with **Memory Recall**. It works with no extra setup, because Marinara can use a built-in embedding model on your computer. Add summaries when chats get very long.
+Start with **Memory Recall**. It works with no extra setup, because **Marinara's own search** runs on your computer (except on Lite builds and Android). Add summaries when chats get very long.
 
 | Feature | What it does | Works in |
 | --- | --- | --- |
 | **Memory Recall** | Searches older messages that no longer fit in the prompt for the parts related to what you just said, and adds them. | Every mode |
 | **Chat Summary** | Replaces old messages with short recaps. | Roleplay |
 | **Automatic summarization** | Summarizes each day, then each week. Always on. | Conversation |
-| **Advanced Memory Recall** | Manages the live history, scene summaries and recalled excerpts together. Optional. | Roleplay and Game Mode |
+| **Advanced Memory Recall** | Manages the live history, scene summaries and recalled excerpts together. Optional, and used instead of Memory Recall. | Roleplay and Game Mode |
 
-Memory Recall and summaries do different jobs and can run together. Game Mode has Memory Recall and, optionally, Advanced Memory Recall (see [In Game Mode](#in-game-mode)). It has no summary feature of its own.
+Memory Recall and summaries do different jobs and can run together. **Enable Memory Recall** and **Advanced Memory Recall** cannot: a chat uses one or the other. Turning one on turns the other off, and memories either one prepared are kept. Game Mode has Memory Recall and, optionally, Advanced Memory Recall (see [In Game Mode](#in-game-mode)). It has no summary feature of its own.
 
 ## Memory Recall
 
@@ -27,11 +27,11 @@ Memory Recall uses embeddings. An embedding is a numeric fingerprint of what a m
 
 The setting is per chat. It starts on in Conversation chats, and in Roleplay or Game chats that have an active Scene. It starts off in other chats. Turning it off stops recall but does not delete stored memories.
 
-If it did not work: Memory Recall needs an embedding source (next section). If you set none, Marinara uses its built-in embedding model, so most people can skip that section. Check that **Memory Recall** appears at all. Some container builds, known as Marinara Lite, turn it off completely.
+If it did not work: Memory Recall needs an embedding source (next section). If you set none, Marinara uses **Marinara's own search**, so most people can skip that section. Check that **Memory Recall** appears at all. Some container builds, known as Marinara Lite, turn it off completely.
 
 ### Set the embedding source (optional)
 
-Memory Recall needs a model that makes fingerprints. If you set nothing, Marinara uses the built-in embedding model (see below), which is the simple answer for most people. To use a service instead, set it on an account, not in chat settings.
+Memory Recall needs a model that makes fingerprints. If you set nothing, Marinara uses **Marinara's own search** (see below), which is the simple answer for most people. To use a service instead, set it on an account, not in chat settings.
 
 Before you start: you need an account that offers embeddings. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
@@ -45,7 +45,7 @@ Some services offer no embeddings. Marinara then asks you to pick a dedicated em
 
 To use one source everywhere, choose it for the **Embeddings** job on the **Jobs** page in **Connections** (**Jobs ›** under **Main model**). Accounts with no embedding model of their own use it. An account's own setting still wins.
 
-With no embedding account and no **Embeddings** default, Marinara falls back to a built-in embedding model. It downloads once and runs on your computer with no API key. See [Sidecar Setup](../connections/local-model.md).
+With no embedding account and no **Embeddings** default, Marinara falls back to **Marinara's own search**: a small model it downloads once, the first time it is needed, and runs on your computer with no API key. It does not run on Lite builds or Android. For better results, especially outside English, download the built-in embedding model under **Library → Connections → On this device → Embeddings**. It runs on the program the [Sidecar](../connections/local-model.md) download installs.
 
 The same setting powers lorebook semantic search, so you set it up once for both.
 
@@ -170,7 +170,7 @@ A day can miss its summary, for example after you import an old chat. In the win
 
 ## Advanced Memory Recall (Roleplay and Game Mode)
 
-Advanced Memory Recall is an optional mode that manages the live history window, continuity summaries and old excerpts together. It splits the chat into scenes, summarizes each finished scene, and recalls the scenes and exact messages that matter for each reply. It runs without the Agents switch and needs no downloadable agent.
+Advanced Memory Recall is an optional mode that manages the live history window, continuity summaries and old excerpts together. It takes the place of **Enable Memory Recall**: turning it on turns that switch off, and turning **Enable Memory Recall** back on turns Advanced Memory Recall off. It splits the chat into scenes, summarizes each finished scene, and recalls the scenes and exact messages that matter for each reply. It runs without the Agents switch and needs no downloadable agent.
 
 ### Turn it on
 

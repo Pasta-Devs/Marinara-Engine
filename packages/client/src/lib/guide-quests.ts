@@ -260,7 +260,7 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "agents/memory.md",
       "Which memory feature do I want?",
       "",
-      "Chat Summary is sticky notes: cheap, and you control them. Memory Recall finds old messages by meaning and works with the built-in embedding model. Advanced Memory remembers by scene, per character, for very long stories, with more setup.",
+      "Chat Summary is sticky notes: cheap, and you control them. Memory Recall finds old messages by meaning and works with no setup. Advanced Memory remembers by scene, per character, for very long stories, with more setup. It replaces Memory Recall: turning one on turns the other off.",
       "Turn on Memory Recall in a long Roleplay and ask about something from early on.",
       { kind: "chat-tool", tool: "memory-recall" },
     ],
