@@ -567,7 +567,9 @@ test("the Connections menu lists, stars, picks, refreshes and types models witho
     const switcherSearch = menu.locator("[data-switcher-search]");
     await switcherSearch.fill("Delta");
     // Wait for the catalog hit (not just the typed custom-model fallback) before pressing Enter.
-    await expect(menu.locator('[data-switcher-results] [data-switcher-model="vendor/delta"]').first()).toBeVisible();
+    const deltaResult = menu.locator('[data-switcher-results] [data-switcher-model="vendor/delta"]').first();
+    await expect(deltaResult).toBeVisible();
+    await expect(deltaResult).toContainText("Delta");
     await switcherSearch.press("Enter");
     await menuGone();
     // A phone shows the pick's toast over the top of the sheet, where "Use default" is; close it, as a user would.
