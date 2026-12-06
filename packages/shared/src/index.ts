@@ -65,6 +65,7 @@ export * from "./types/localization.js";
 export * from "./types/personal-extension.js";
 export * from "./types/home-feed.js";
 export * from "./types/chat-insights.js";
+export * from "./types/storage-health.js";
 
 // Schemas
 export * from "./schemas/multiplayer.schema.js";
