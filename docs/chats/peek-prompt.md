@@ -67,7 +67,8 @@ When Marinara spots a likely cause for a poor reply, the window shows a **Reply 
 - The character card is large and takes a big share of the prompt budget (**Large character card**).
 - The reply hit its token limit and stopped mid-sentence (**Cut off**).
 - The model sent back no visible text (**Empty reply**).
-- Older messages were not sent because the prompt did not fit (**N older messages not sent**).
+- Older messages were not sent because the prompt did not fit (**N older messages not sent**). Your newest message is always sent. If even that does not fit, the reply stops with an error that says so.
+- Preset sections were left out because the prompt still did not fit after the older messages went (**N preset sections left out**). The checkup names them.
 - Lorebook entries matched but did not fit the budget (**N lorebook entries left out**).
 - The reply limit was lowered to make room for the prompt (**Reply limit cut**).
 

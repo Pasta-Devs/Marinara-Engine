@@ -3,7 +3,7 @@ import { revealConnectionField, takeConnectionFieldFocus } from "../../lib/conne
 import { seedConnectionDefaults } from "../../lib/generation-parameter-overrides";
 import {
   DEFAULT_CONNECTION_MAX_CONTEXT,
-  isAssumedConnectionMaxContext,
+  connectionMaxContextOrigin,
   isLocalServerAddress,
   DECISION_CONNECTION_TIMEOUT_BOUNDS_MS,
   DECISION_TIMEOUT_MS,
@@ -556,6 +556,8 @@ export function ConnectionEditor({
   const [localShowUsageWeekly, setLocalShowUsageWeekly] = useState(true);
   const [localModel, setLocalModel] = useState("");
   const [localMaxContext, setLocalMaxContext] = useState(DEFAULT_CONNECTION_MAX_CONTEXT);
+  // Where the size came from ("user", "server", "catalog" or "" when not recorded); typing it makes it the user's.
+  const [localMaxContextSource, setLocalMaxContextSource] = useState("");
   const [localMaxParallelJobs, setLocalMaxParallelJobs] = useState(DEFAULT_MAX_PARALLEL_JOBS);
   const [localMaxRequestsPerMinute, setLocalMaxRequestsPerMinute] = useState<number | null>(null);
   const [localEnableCaching, setLocalEnableCaching] = useState(false);
@@ -756,6 +758,7 @@ export function ConnectionEditor({
     setLocalShowUsageWeekly(!isConnectionFlagFalse(c.showUsageWeekly));
     setLocalModel(normalizeGrokCliEditorModel(provider, model));
     setLocalMaxContext(normalizeConnectionMaxContext(provider, c.maxContext));
+    setLocalMaxContextSource(typeof c.maxContextSource === "string" ? c.maxContextSource : "");
     setLocalMaxParallelJobs(normalizeMaxParallelJobs(c.maxParallelJobs));
     setLocalMaxRequestsPerMinute(
       typeof c.maxRequestsPerMinute === "number" && c.maxRequestsPerMinute > 0 ? c.maxRequestsPerMinute : null,
@@ -1194,6 +1197,7 @@ export function ConnectionEditor({
       baseUrl: isLocalAuthProvider ? "" : baseUrlValidation.value,
       model: normalizedModel,
       maxContext: localMaxContext,
+      maxContextSource: localMaxContextSource,
       maxParallelJobs: localMaxParallelJobs,
       maxRequestsPerMinute: localMaxRequestsPerMinute,
       enableCaching: localEnableCaching,
@@ -1400,6 +1404,7 @@ export function ConnectionEditor({
     localShowUsageWeekly,
     localModel,
     localMaxContext,
+    localMaxContextSource,
     localMaxParallelJobs,
     localMaxRequestsPerMinute,
     localEnableCaching,
@@ -1476,6 +1481,7 @@ export function ConnectionEditor({
         localShowUsageWeekly,
         localModel,
         localMaxContext,
+        localMaxContextSource,
         localMaxParallelJobs,
         localMaxRequestsPerMinute,
         localEnableCaching,
@@ -1537,6 +1543,8 @@ export function ConnectionEditor({
           setLocalShowUsageWeekly(kept.localShowUsageWeekly as typeof localShowUsageWeekly);
         if ("localModel" in kept) setLocalModel(kept.localModel as typeof localModel);
         if ("localMaxContext" in kept) setLocalMaxContext(kept.localMaxContext as typeof localMaxContext);
+        if ("localMaxContextSource" in kept)
+          setLocalMaxContextSource(kept.localMaxContextSource as typeof localMaxContextSource);
         if ("localMaxParallelJobs" in kept)
           setLocalMaxParallelJobs(kept.localMaxParallelJobs as typeof localMaxParallelJobs);
         if ("localMaxRequestsPerMinute" in kept)
@@ -2149,7 +2157,10 @@ export function ConnectionEditor({
         setLocalVideoGenerationSource(provider);
         setLocalVideoService(videoProviderServiceForModel(provider, model, localBaseUrl));
       }
-      if (fields.maxContext) setLocalMaxContext(fields.maxContext);
+      if (fields.maxContext) {
+        setLocalMaxContext(fields.maxContext);
+        setLocalMaxContextSource("catalog");
+      }
       if (fields.maxTokensOverride) setLocalMaxTokensOverride(fields.maxTokensOverride);
       testScopeRef.current++;
       clearAudioTest();
@@ -2205,6 +2216,7 @@ export function ConnectionEditor({
       (localProvider === "decision" && localDecisionSource === "typesafe")) &&
     ["image_generation", "video_generation", "audio", "audio_generation", "decision"].includes(localProvider);
   const isLocalAuthProvider = isLocalAuthConnectionProvider(localProvider);
+  const maxContextOrigin = connectionMaxContextOrigin(localMaxContext, localMaxContextSource);
   const supportsDirectEmbeddingConfig = providerSupportsDirectEmbeddingConfig(localProvider);
   // The server embeds with the Embedding Connection's own model when it has one, else with the one typed here.
   const builtinEmbeddingOption = useBuiltinEmbeddingOption(localEmbeddingConnectionId);
@@ -3174,6 +3186,7 @@ export function ConnectionEditor({
                           ? GROK_CLI_DEFAULT_CONTEXT_TOKENS
                           : Number(defaultModel?.context) || DEFAULT_CONNECTION_MAX_CONTEXT,
                       );
+                      setLocalMaxContextSource(defaultModel?.context ? "catalog" : "");
                       setLocalMaxTokensOverride(null);
                       setLocalDefaultParametersEnabled(false);
                       setLocalDefaultParameters(
@@ -4254,6 +4267,7 @@ export function ConnectionEditor({
                   selectOnFocus
                   onCommit={(nextValue) => {
                     setLocalMaxContext(nextValue);
+                    setLocalMaxContextSource("user");
                     markDirty();
                   }}
                   className="mari-chrome-field h-11 w-40 px-3 text-xs md:h-9"
@@ -4264,13 +4278,22 @@ export function ConnectionEditor({
               </div>
               {/* A server of your own that reported no context size keeps the 32K default (128K before), which it
                   may not have. */}
-              {isAssumedConnectionMaxContext(localMaxContext) &&
+              {maxContextOrigin === "assumed" &&
                 (localProvider === "custom" || localProvider === "openai") &&
                 (localTreatAsLocalEndpoint || isLocalServerAddress(localBaseUrl)) && (
                   <p className="mt-1 text-[0.6875rem] text-[var(--muted-foreground)]" data-local-context-hint="">
                     {t("connections.editor.localContextHint", { value: formatContext(localMaxContext) })}
                   </p>
                 )}
+              {/* Where the size came from, so a reload that keeps it (or a server that reports it) is visible. */}
+              {(maxContextOrigin === "user" || maxContextOrigin === "server" || maxContextOrigin === "catalog") && (
+                <p
+                  className="mt-1 text-[0.6875rem] text-[var(--muted-foreground)]"
+                  data-max-context-origin={maxContextOrigin}
+                >
+                  {t(`connections.editor.maxContextOrigin.${maxContextOrigin}`)}
+                </p>
+              )}
             </FieldGroup>
           )}
           {/* ── Max output tokens: the connection's output ceiling; Professor Mari's cut-off note opens it here ── */}

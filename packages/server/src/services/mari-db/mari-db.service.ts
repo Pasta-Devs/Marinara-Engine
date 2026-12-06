@@ -397,6 +397,7 @@ const REPLY_CHECKUP_FIXES: Partial<Record<ReplyCheckupCode, string>> = {
   cut_off: "Offer to raise Max Output Tokens: a reviewed `preset.update` of `parameters.maxTokens`.",
   card_large: "Offer to shorten the card: a reviewed `character.update`.",
   lore_budget_skipped: "Offer to move the entry earlier: a reviewed `lorebook.updateEntry` of its `order`.",
+  prompt_sections_dropped: "Point to the model's Max context window, or offer to shorten the named preset sections.",
 };
 const DEFAULT_CHECKUP_FIX = "Point to Chat settings -> Advanced Parameters.";
 /**

@@ -135,6 +135,12 @@ export function injectAtDepth(
 
   const result = [...messages];
   const baseLength = messages.length;
+  // Without placement options, depth counts the chat messages only (tagged "history") when the prompt has them, so a
+  // depth-0 preset section or a block after the history does not push the entry one message up (user panel p3-01).
+  if (options.minIndex === undefined && options.anchorIndex === undefined && options.historyIndexes === undefined) {
+    const historyIndexes = messages.flatMap((message, index) => (message.contextKind === "history" ? [index] : []));
+    if (historyIndexes.length > 0) options = { historyIndexes };
+  }
   const minIndex = Math.min(Math.max(0, options.minIndex ?? 0), baseLength);
   const anchorIndex = Math.min(Math.max(minIndex, options.anchorIndex ?? baseLength), baseLength);
 

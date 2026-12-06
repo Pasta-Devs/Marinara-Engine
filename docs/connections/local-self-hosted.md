@@ -29,7 +29,7 @@ For a speech server you run, such as Kokoro or AllTalk, see [Your own speech ser
 A local or self-hosted server can answer with the model it has loaded, so its account can hold a **Default** model. In the Connections table it reads "Whatever model the server has loaded" and has no star.
 
 - llama.cpp and KoboldCpp run one model and answer with it whatever the request names, so Default sends no model name.
-- Ollama and LM Studio need a name. For them, Default asks the server which model is running (Ollama's `/api/ps`, LM Studio's loaded model) and sends that name. If Ollama runs no model, the reply stops with "Ollama has no model running": start one with `ollama run <model>`, or add a named model.
+- Ollama and LM Studio need a name. For them, Default asks the server which model is running (Ollama's `/api/ps`, LM Studio's loaded model) and sends that name. If Ollama runs no model, the reply stops with "Ollama has no model running": start one with `ollama run <model>`, or add a named model. If Ollama at its usual address (port 11434) does not answer that question, the reply stops with "Ollama did not say which model is running" instead of sending no name.
 - A new account for a server on your computer or network can start with a **Default** model, depending on the server. If yours has none, or to add one later, click **⋯** on the account and choose **Add model**. **Default** is the first row.
 - Use **Default** like any other model: make it **Main** in the **Main model** box, or pick it in **Model for this chat**.
 - Click **Default** to give it its own settings, such as its parameters and prompt preset, as you would for a named model.
@@ -40,15 +40,15 @@ A local or self-hosted server can answer with the model it has loaded, so its ac
 
 A port is the numbered channel a server uses on your computer. `localhost` means this same computer, so these addresses work as written when Marinara and the server run on one computer (not in Docker, see [Marinara in Docker](#marinara-in-docker)).
 
-| Server | Address |
-| --- | --- |
-| Ollama | `http://localhost:11434/v1` |
-| LM Studio | `http://localhost:1234/v1` |
-| KoboldCpp | `http://localhost:5001/v1` |
-| llama.cpp | `http://localhost:8080/v1` |
-| TabbyAPI | `http://localhost:5000/v1` |
-| vLLM | `http://localhost:8000/v1` |
-| text-generation-webui | `http://localhost:5000/v1` |
+| Server                | Address                     |
+| --------------------- | --------------------------- |
+| Ollama                | `http://localhost:11434/v1` |
+| LM Studio             | `http://localhost:1234/v1`  |
+| KoboldCpp             | `http://localhost:5001/v1`  |
+| llama.cpp             | `http://localhost:8080/v1`  |
+| TabbyAPI              | `http://localhost:5000/v1`  |
+| vLLM                  | `http://localhost:8000/v1`  |
+| text-generation-webui | `http://localhost:5000/v1`  |
 
 Names that end in `.local` (such as `http://gpu-box.local:11434/v1`) work without any setting, like `localhost`.
 
@@ -107,14 +107,14 @@ Marinara sends every request to the server's chat completions endpoint (`/v1/cha
 
 ### Which samplers reach which server
 
-| Setting in Marinara | Request key | Notes |
-| --- | --- | --- |
-| **Temperature**, **Top P**, **Max Output Tokens** | `temperature`, `top_p`, `max_tokens` | Every server. |
-| **Frequency**, **Presence** | `frequency_penalty`, `presence_penalty` | Sent when not 0. |
-| **Top K**, **Min P** | `top_k`, `min_p` | Sent to custom endpoints when not 0. |
-| **Stop sequences** | `stop` | One per line in **Advanced Parameters**; write `\n` for a line break. |
-| **Samplers for your own server** | see below | Each off until you turn on its switch. |
-| **Custom Parameters** | any | Raw JSON, for anything else. |
+| Setting in Marinara                               | Request key                             | Notes                                                                 |
+| ------------------------------------------------- | --------------------------------------- | --------------------------------------------------------------------- |
+| **Temperature**, **Top P**, **Max Output Tokens** | `temperature`, `top_p`, `max_tokens`    | Every server.                                                         |
+| **Frequency**, **Presence**                       | `frequency_penalty`, `presence_penalty` | Sent when not 0.                                                      |
+| **Top K**, **Min P**                              | `top_k`, `min_p`                        | Sent to custom endpoints when not 0.                                  |
+| **Stop sequences**                                | `stop`                                  | One per line in **Advanced Parameters**; write `\n` for a line break. |
+| **Samplers for your own server**                  | see below                               | Each off until you turn on its switch.                                |
+| **Custom Parameters**                             | any                                     | Raw JSON, for anything else.                                          |
 
 **Samplers for your own server** sits in **Advanced Parameters** (a chat's, or the model's **Default chat parameters**) for a server of your own, on your computer, your network or the internet (a rented GPU or a tunnel). Known online services such as OpenRouter, DeepSeek or Chutes don't show it. It holds **Repetition penalty** (`repetition_penalty`), **Repetition penalty range** (`repetition_penalty_range`), **DRY multiplier**, **DRY base**, **DRY allowed length** (`dry_multiplier`, `dry_base`, `dry_allowed_length`), **XTC threshold** and **XTC probability** (`xtc_threshold`, `xtc_probability`), **Typical P** (`typical_p`), **Mirostat mode**, **tau** and **eta** (`mirostat`, `mirostat_tau`, `mirostat_eta`) and **Smoothing factor** (`smoothing_factor`). A server ignores the keys it does not know, and servers name some samplers differently: llama.cpp takes `repeat_penalty` and `repeat_last_n`, KoboldCpp `rep_pen` and `rep_pen_range`, TabbyAPI and text-generation-webui `mirostat_mode`. Put those names in **Custom Parameters**:
 
@@ -147,16 +147,19 @@ Peek prompt shows the messages as sent. Two things in them come from the chat mo
 
 Marinara sizes the prompt to the model's **Max context window** and drops the oldest messages to fit. Each time the app opens, it asks a server on your computer or network for the context it runs with and fills that in:
 
-| Server | Where Marinara reads it |
-| --- | --- |
-| llama.cpp | `/props` (the `-c` it was started with) |
-| KoboldCpp | `/api/extra/true_max_context_length` |
-| TabbyAPI | `/v1/model` (`max_seq_len`) |
-| text-generation-webui | `/v1/internal/model/info` (`truncation_length`) |
-| Ollama | `/api/ps` for a running model, otherwise a `num_ctx` set in the model's Modelfile |
-| LM Studio | `/api/v0/models`, for a loaded model |
+| Server                 | Where Marinara reads it                                                             |
+| ---------------------- | ----------------------------------------------------------------------------------- |
+| llama.cpp              | `/props` (the `-c` it was started with)                                             |
+| KoboldCpp              | `/api/extra/true_max_context_length`                                                |
+| TabbyAPI               | `/v1/model` (`max_seq_len`)                                                         |
+| text-generation-webui  | `/v1/internal/model/info` (`truncation_length`)                                     |
+| Ollama                 | `/api/ps` for a running model, otherwise a `num_ctx` set in the model's Modelfile   |
+| LM Studio              | `/api/v0/models`, for a loaded model                                                |
+| vLLM or another server | `/v1/models` (`max_model_len` or `context_length`), when none of the above answered |
 
-When the server reports nothing, the model gets an assumed 32K (32,768 tokens). The Connections page shows it as "32K context (assumed)", and the model editor says so under **Max context window**. Models saved before this change keep the 128K they had (shown as assumed too, since Marinara can't tell it from one you typed), and a value you set yourself is never changed. Set it to what the server really runs with. A server with a smaller context cuts the prompt itself, often from the front, so the character card and instructions can be lost without any error.
+A value you type in **Max context window** is yours: the app never changes it, and the line under the box says "Set by you". A value the server reported says "Reported by your server when the app opened", and one taken from the model list says so too.
+
+When the server reports nothing, the model gets an assumed 32K (32,768 tokens). The Connections page shows it as "32K context (assumed)", and the model editor says so under **Max context window**. Models saved before this change keep the 128K they had (shown as assumed too, since Marinara can't tell it from one you typed). Set it to what the server really runs with. A server with a smaller context cuts the prompt itself, often from the front, so the character card and instructions can be lost without any error.
 
 Professor Mari sends about 15,000 tokens (her instructions and tools) before your question, so she needs a model with at least 16K context, and 32K leaves room for her answers.
 

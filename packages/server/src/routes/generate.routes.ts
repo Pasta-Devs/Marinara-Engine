@@ -174,7 +174,11 @@ import { cleanGeneratedReply } from "./generate/reply-text-cleanup.js";
 import { saveHiddenCommandAnchor } from "./generate/hidden-command-anchor.js";
 import { saveGeneratedReply } from "./generate/save-generated-reply.js";
 import { buildGenerationInfoExtra } from "./generate/saved-message-extra.js";
-import { addsVisibleText, errorMessageWithCause as streamErrorWithCause, runToolRounds } from "./generate/tool-rounds.js";
+import {
+  addsVisibleText,
+  errorMessageWithCause as streamErrorWithCause,
+  runToolRounds,
+} from "./generate/tool-rounds.js";
 // ──────────────────────────────────────────────
 // Routes: Generation (SSE Streaming with Tool Use + Agent Pipeline)
 // ──────────────────────────────────────────────
@@ -10168,6 +10172,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               policy: { ...modelAccessPolicy, effectiveMaxContext },
               maxTokens,
               tools: gameToolConnection ? undefined : responderToolDefs,
+              keepLatestUserTurn: true,
             });
             finalPromptSent = fit.messages;
             effectiveMaxTokensForSend = fit.maxTokensForSend;

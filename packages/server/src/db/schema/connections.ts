@@ -61,6 +61,8 @@ export const apiConnections = fileTable("api_connections", {
   /** Picture: null = service logo (or `imagePath` when uploaded), "brand:<key>", "letters:<XY>". */
   icon: text("icon"),
   maxContext: integer("max_context").notNull().default(DEFAULT_CONNECTION_MAX_CONTEXT),
+  /** Where maxContext came from: "user", "server" (its own server reported it), "catalog", or "" (not recorded). */
+  maxContextSource: text("max_context_source").notNull().default(""),
   isDefault: text("is_default").notNull().default("false"),
   /** Whether this language connection is the fallback for main generations (only one allowed). */
   fallbackForMain: text("fallback_for_main").notNull().default("false"),

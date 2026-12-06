@@ -9,7 +9,13 @@ import { describeEmptyModelResponse } from "./empty-response-reason.js";
  * Fix row, the Peek header and Professor Mari's `chat.diagnose` read all show this one result.
  */
 export type ReplyCheckupCode =
-  "cut_off" | "empty_reply" | "history_trimmed" | "reply_budget_cut" | "lore_budget_skipped" | "card_large";
+  | "cut_off"
+  | "empty_reply"
+  | "history_trimmed"
+  | "prompt_sections_dropped"
+  | "reply_budget_cut"
+  | "lore_budget_skipped"
+  | "card_large";
 
 /** The setting that addresses a finding: a Chat Settings section (its `initialSection`) or an editor. */
 export type ReplyCheckupLink =
@@ -105,6 +111,18 @@ export function diagnoseReply({ message, connectionId, character }: ReplyCheckup
       code: "history_trimmed",
       text: `${fit.droppedHistory} older messages were not sent: the prompt needed ${fit.tokensBefore} tokens, the budget was ${fit.inputBudget}.`,
       values: { count: fit.droppedHistory, before: fit.tokensBefore, budget: fit.inputBudget },
+      link: connectionId ? { kind: "resource", resource: "connection", id: connectionId } : null,
+    });
+  }
+
+  // Preset blocks go only after every older message, so this sits under the history note in the checkup.
+  const droppedSections = fit?.droppedPromptSections ?? [];
+  if (droppedSections.length > 0) {
+    const names = droppedSections.join(", ");
+    findings.push({
+      code: "prompt_sections_dropped",
+      text: `${droppedSections.length} preset sections were left out to fit the prompt: ${names}.`,
+      values: { count: droppedSections.length, names },
       link: connectionId ? { kind: "resource", resource: "connection", id: connectionId } : null,
     });
   }
