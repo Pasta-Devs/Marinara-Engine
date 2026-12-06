@@ -5,8 +5,10 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 
 interface SelectionActionBarProps {
   selectedCount: number;
-  /** Optional extra button rendered before Export (e.g. "Move to folder"). */
+  /** Optional extra button rendered inline before Export (for 3-button bars such as Move | Export | Delete). */
   extraAction?: ReactNode;
+  /** Optional actions row rendered above Export | Delete (for 4–5 button bars to prevent truncation). */
+  secondaryActions?: ReactNode;
   onExport: () => void;
   onDelete: () => void;
   deleteTone?: "accent" | "danger";
@@ -20,6 +22,7 @@ interface SelectionActionBarProps {
 export function SelectionActionBar({
   selectedCount,
   extraAction,
+  secondaryActions,
   onExport,
   onDelete,
   deleteTone = "danger",
@@ -44,6 +47,7 @@ export function SelectionActionBar({
       <div className="mb-2 text-center text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
         {selectedCount} {localizeUi("ui.agents.agenteditor.selected")}
       </div>
+      {secondaryActions && <div className="mb-2 flex gap-2">{secondaryActions}</div>}
       <div className="flex gap-2">
         {extraAction}
         <button
@@ -76,7 +80,12 @@ export function SelectionActionBar({
       <>
         <div
           aria-hidden="true"
-          className="h-[calc(6rem+var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)))] shrink-0"
+          className={cn(
+            "shrink-0",
+            secondaryActions
+              ? "h-[calc(8.5rem+var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)))]"
+              : "h-[calc(6rem+var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)))]",
+          )}
         />
         {actionBar}
       </>

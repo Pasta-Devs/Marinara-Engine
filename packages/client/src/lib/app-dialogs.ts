@@ -93,3 +93,49 @@ export function showChoiceDialog(options: Omit<ChoiceDialogState, "kind">): Prom
     ...options,
   });
 }
+
+export interface MoveFolderOption {
+  id: string;
+  name: string;
+}
+
+/** Prompts for a short folder name, returning the trimmed non-empty string or null when cancelled/blank. */
+export async function promptNewFolderName(t: (key: string) => string = translate): Promise<string | null> {
+  const raw = await showPromptDialog({
+    title: t("ui.folders.newTitle"),
+    message: t("ui.folders.newMessage"),
+    placeholder: t("ui.folders.namePlaceholder"),
+    confirmLabel: t("ui.folders.create"),
+    cancelLabel: t("ui.dialogs.cancel"),
+  });
+  const trimmed = raw?.trim();
+  return trimmed ? trimmed : null;
+}
+
+/**
+ * Prompts the user to pick a target folder (or "No folder").
+ * Returns `undefined` when dismissed, `null` for root/no folder, or the chosen folder ID.
+ */
+export async function promptMoveToFolder({
+  folders,
+  title = translate("lorebook.editor.batch.move"),
+  message,
+  noFolderLabel = translate("ui.folders.noFolder"),
+}: {
+  folders: readonly MoveFolderOption[];
+  title?: string;
+  message: string;
+  noFolderLabel?: string;
+}): Promise<string | null | undefined> {
+  const choice = await showChoiceDialog({
+    title,
+    message,
+    choices: [
+      // Uniform tone: no folder is a recommended target, so none gets the primary highlight.
+      ...folders.map((folder) => ({ key: folder.id, label: folder.name, tone: "accent" as const })),
+      { key: "__none__", label: noFolderLabel, tone: "accent" as const },
+    ],
+  });
+  if (choice === null) return undefined;
+  return choice === "__none__" ? null : choice;
+}
