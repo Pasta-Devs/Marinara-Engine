@@ -7,6 +7,7 @@ import {
   LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE_ID,
   compileImagePrompt,
   createDefaultImageStyleProfileSettings,
+  findImageStyleProfile,
   normalizeImageStyleProfileSettings,
   removeCopiedPromptGuidance,
   resolveImageStyleGuidanceText,
@@ -61,6 +62,42 @@ import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";
 import "../fixtures/regression-agent-definitions.js";
 
 const cases: RegressionCase[] = [
+  {
+    name: "Built-in Style text describes a look, and saved profiles still holding the old blurb read the new text",
+    run() {
+      const blurbs = /\b(?:SDXL|Illustrious|Pony|NovelAI|checkpoints?|Z-Image|Turbo prompt)\b|-tagged/u;
+      const defaults = createDefaultImageStyleProfileSettings();
+      for (const profile of defaults.profiles) {
+        assert.doesNotMatch(profile.styleText, blurbs, `${profile.id} Style text reads as a look, not a blurb`);
+      }
+      const builtIn = (id: string) => defaults.profiles.find((profile) => profile.id === id)!.styleText;
+      const oldDanbooru =
+        "Danbooru-tagged anime generation for SDXL, Illustrious, Pony, NovelAI, and similar checkpoints.";
+      const oldZImage =
+        "Z-Image Turbo prompt that keeps compact narrative expression, coherent subjects, clear composition, and natural visual intent.";
+      const saved = normalizeImageStyleProfileSettings({
+        defaultProfileId: "danbooru",
+        profiles: [
+          { id: "danbooru", styleText: oldDanbooru },
+          { id: "danbooru-custom", name: "My anime", styleText: oldDanbooru },
+          { id: "z-image-turbo", styleText: oldZImage },
+          { id: "realistic", styleText: "My own realistic look." },
+        ],
+      });
+      const styleOf = (id: string) => findImageStyleProfile(saved, id).styleText;
+      assert.equal(styleOf("danbooru"), builtIn("danbooru"));
+      assert.equal(styleOf("danbooru-custom"), builtIn("danbooru"), "a copy that kept the old blurb is updated too");
+      assert.equal(styleOf("z-image-turbo"), builtIn("z-image-turbo"));
+      assert.equal(styleOf("realistic"), "My own realistic look.", "edited Style text is left alone");
+      const prompt = compileImagePrompt({
+        kind: "portrait",
+        prompt: "Lyra smiling.",
+        styleProfiles: saved,
+        styleProfileId: "z-image-turbo",
+      });
+      assert.doesNotMatch(prompt.prompt, /Z-Image Turbo prompt/u);
+    },
+  },
   {
     name: "Off grammar bypasses copied-guidance cleanup and preserves an all-guidance prompt",
     run() {
@@ -328,7 +365,7 @@ const cases: RegressionCase[] = [
       const styleProfiles = createDefaultImageStyleProfileSettings();
       const danbooruStyle = styleProfiles.profiles.find((profile) => profile.id === "danbooru")!.styleText;
       const instructions = "Write everything in capital letters. Use comma-separated Danbooru tags only.";
-      const quotedStyle = /Danbooru-tagged anime generation/iu;
+      const quotedStyle = /Polished anime illustration with clean lineart/iu;
 
       // An Illustrator writer told to carry the style into its JSON "style" field echoes the Style
       // text there and in its prompt. The Engine cleans the writer's own output before it adds
@@ -1488,7 +1525,7 @@ const cases: RegressionCase[] = [
         generatedStyle,
       });
       assert.equal(countValue(zImageStyleAlreadyPresent.prompt, generatedStyle), 1);
-      assert.doesNotMatch(zImageStyleAlreadyPresent.prompt, /Z-Image Turbo prompt that keeps compact narrative/);
+      assert.doesNotMatch(zImageStyleAlreadyPresent.prompt, /Natural, coherent image with clear subjects/);
 
       const zImageStyleMissing = compileImagePrompt({
         kind: "portrait",

@@ -125,7 +125,7 @@ ${scenePrompt}
 
 Game checklist:
 
-- **Image style**: Danbooru, and remove the prose **Style text** from the Danbooru profile
+- **Image style**: Danbooru. Its **Style text** is a sentence that describes the look; clear it if you want only tags in the prompt
 - **Use campaign art style**: Off
 - **Attach Card Appearance**: Off
 - **Send Avatar References**: Off

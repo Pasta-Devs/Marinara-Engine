@@ -45,11 +45,11 @@ replaceBuiltInAgentDefinitions([
   },
 ]);
 
-const DANBOORU = "Danbooru-tagged anime generation for SDXL, Illustrious, Pony, NovelAI, and similar checkpoints.";
+const DANBOORU = "Polished anime illustration with clean lineart, vibrant colors, detailed eyes, and soft cel shading.";
 const WATERCOLOR = "Soft watercolor wash with visible paper texture and gentle bleeding edges.";
 const INSTRUCTIONS = "Write everything in capital letters.";
 const SUBJECT = "1GIRL, SOLO, SILVER HAIR, RAIN";
-const COPIED = /Danbooru-tagged anime generation|watercolor wash|Write everything in capital letters/iu;
+const COPIED = /Polished anime illustration with clean lineart|watercolor wash|Write everything in capital letters/iu;
 const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
 // The writers obey the instructions (capital letters) but also echo the guidance: the Illustrator's JSON
@@ -187,7 +187,7 @@ try {
     payload: { chatId: roleplay.id, userMessage: "Aster walks into the rain.", streaming: false },
   });
   assert.equal(generated.statusCode, 200, generated.body);
-  assertGuided("agent", /Danbooru-tagged anime generation/u);
+  assertGuided("agent", /Polished anime illustration with clean lineart/u);
   assert.equal(imagePrompts.length, 1, generated.body);
   assertClean(imagePrompts[0]!, /^masterpiece, best quality.*1GIRL, SOLO, SILVER HAIR, RAIN/u);
 
@@ -210,7 +210,7 @@ try {
     });
     const review = parseEvents(retried.body).find((event) => event.type === "image_prompt_review");
     assert.ok(review, retried.body);
-    assertGuided(writer, /Danbooru-tagged anime generation/u);
+    assertGuided(writer, /Polished anime illustration with clean lineart/u);
     assertClean(review.data.item.prompt, /1GIRL, SOLO, SILVER HAIR, RAIN$/u);
   }
 
@@ -228,7 +228,7 @@ try {
   });
   const backgroundReview = parseEvents(background.body).find((event) => event.type === "image_prompt_review");
   assert.ok(backgroundReview, background.body);
-  assertGuided("background", /Danbooru-tagged anime generation/u);
+  assertGuided("background", /Polished anime illustration with clean lineart/u);
   assertClean(backgroundReview.data.item.prompt, /RAINY GARDEN$/u);
 
   // Conversation selfies from the Gallery and from /selfie, with the user's Auto copy.

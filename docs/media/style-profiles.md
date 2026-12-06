@@ -31,6 +31,8 @@ The built-in profiles are:
 - **Painterly Fantasy**: soft painterly fantasy illustration.
 - **Z-Image Turbo Narrative**: compact prose for Z-Image Turbo models that read plain sentences well.
 
+Each built-in profile's **Style text** describes a look, such as "Polished anime illustration with clean lineart, vibrant colors, detailed eyes, and soft cel shading." It can end up in the image prompt, so it never describes the profile itself. Older versions shipped a few that did, such as "Danbooru-tagged anime generation for SDXL, Illustrious, Pony, NovelAI, and similar checkpoints." A profile or copy that still has one of those old texts, word for word, now uses the new one. Style text you changed stays as you wrote it.
+
 ## Changing the global style
 
 The default profile applies to every image unless a chat or image model overrides it.
