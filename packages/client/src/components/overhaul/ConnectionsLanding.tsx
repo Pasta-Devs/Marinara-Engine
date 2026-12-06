@@ -26,7 +26,7 @@ import {
 import { toast } from "sonner";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import {
-  isAssumedConnectionMaxContext,
+  connectionMaxContextOrigin,
   isChatProvider,
   isLocalServerAddress,
   parsePinnedModels,
@@ -678,7 +678,8 @@ export function ConnectionsLanding() {
     // have: say the size is assumed rather than "32K context" (the model page explains how to set it).
     const treatAsLocal = (row as { treatAsLocalEndpoint?: boolean | string }).treatAsLocalEndpoint;
     const contextAssumed =
-      isAssumedConnectionMaxContext(row.maxContext) &&
+      connectionMaxContextOrigin(row.maxContext, (row as { maxContextSource?: unknown }).maxContextSource) ===
+        "assumed" &&
       (row.provider === "custom" || row.provider === "openai") &&
       (treatAsLocal === true || treatAsLocal === "true" || isLocalServerAddress(row.baseUrl));
     const context = fmtContext(row.maxContext);

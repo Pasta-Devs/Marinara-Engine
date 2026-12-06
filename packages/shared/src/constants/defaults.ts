@@ -81,6 +81,34 @@ export function isAssumedConnectionMaxContext(maxContext: number | null | undefi
   return maxContext === DEFAULT_CONNECTION_MAX_CONTEXT || maxContext === LEGACY_DEFAULT_CONNECTION_MAX_CONTEXT;
 }
 
+/**
+ * Where a connection's saved context size came from: typed by the user, reported by its own server when the app
+ * opened, or taken from the model list. "" = not recorded (saved before this was kept).
+ */
+export const CONNECTION_MAX_CONTEXT_SOURCES = ["user", "server", "catalog"] as const;
+export type ConnectionMaxContextSource = (typeof CONNECTION_MAX_CONTEXT_SOURCES)[number];
+
+/** What the UI says about a context size: its recorded source, else "assumed" (a fallback value) or "unknown". */
+export type ConnectionMaxContextOrigin = ConnectionMaxContextSource | "assumed" | "unknown";
+
+export function connectionMaxContextOrigin(
+  maxContext: number | null | undefined,
+  source: unknown,
+): ConnectionMaxContextOrigin {
+  if ((CONNECTION_MAX_CONTEXT_SOURCES as readonly unknown[]).includes(source))
+    return source as ConnectionMaxContextSource;
+  return isAssumedConnectionMaxContext(maxContext) ? "assumed" : "unknown";
+}
+
+/**
+ * Whether the app-open refresh may replace a saved context size with what the server reports. A value the user set
+ * is never replaced; neither is an unrecorded one that is not a fallback, since the user may have typed it.
+ */
+export function mayRefreshConnectionMaxContext(maxContext: number | null | undefined, source: unknown): boolean {
+  const origin = connectionMaxContextOrigin(maxContext, source);
+  return origin === "server" || origin === "catalog" || origin === "assumed";
+}
+
 /** Default generation parameters for new presets. */
 export const DEFAULT_GENERATION_PARAMS: GenerationParameters = {
   temperature: 1,
