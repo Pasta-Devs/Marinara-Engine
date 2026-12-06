@@ -4423,6 +4423,12 @@
 .ov-ltoggle .ov-switch {
   flex: none;
 }
+/* A switch with its ? beside it (entry Behavior): the pair stays together when the row wraps. */
+.ov-ltoggle-help {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
 .ov-ltoggle {
   text-align: left;
 }
@@ -21139,8 +21145,16 @@ button.ov-conn-card__name:hover b {
   :is(th, td):not(.ov-deleted-chats__mode):not(.ov-deleted-chats__expires):not(#ovm-x) {
   display: table-cell;
 }
-/* The phone icon button is a block-level grid, which pushed Delete now under Restore. */
-:root[data-overhaul="mobile"] .ov-deleted-chats__actions > .ov-icon-btn:not(#ovm-x) {
+/* A narrow main area (a computer at Display size Larger, split view) hides every column but the name
+   (the 44rem rule above); here the when and the two actions stay, like on a phone (QC Dec 6, p1-02). */
+@container mari-main (max-width: 44rem) {
+  .ov-table.ov-deleted-chats__table
+    :is(th, td):not(.ov-deleted-chats__mode):not(.ov-deleted-chats__expires):not(#ovm-x) {
+    display: table-cell;
+  }
+}
+/* The icon button is a block-level grid, which pushed Delete now under Restore. */
+.ov-deleted-chats__actions > .ov-icon-btn:not(#ovm-x) {
   display: inline-grid;
 }
 /* Phones: Restore shows only its arrow (its name stays "Restore <chat>"), and the buttons' cell keeps little padding

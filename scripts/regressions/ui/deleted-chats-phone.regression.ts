@@ -17,8 +17,24 @@ assert.match(
 );
 assert.match(
   css,
-  /:root\[data-overhaul="mobile"\] \.ov-deleted-chats__actions > \.ov-icon-btn:not\(#ovm-x\) \{\s*display: inline-grid;/u,
-  "Delete now sits beside Restore, not under it",
+  /\n\.ov-deleted-chats__actions > \.ov-icon-btn:not\(#ovm-x\) \{\s*display: inline-grid;/u,
+  "Delete now sits beside Restore, not under it, on every screen",
+);
+// A computer at Display size Larger (or split view) narrows the main area under 44rem, where every table keeps only
+// its name: Restore went with the rest (QC Dec 6, p1-02).
+assert.match(
+  css,
+  /@container mari-main \(max-width: 44rem\) \{\s*\.ov-table\.ov-deleted-chats__table\s+:is\(th, td\):not\(\.ov-deleted-chats__mode\):not\(\.ov-deleted-chats__expires\):not\(#ovm-x\) \{\s*display: table-cell;/u,
+  "a narrow main area keeps the when and actions cells of Recently deleted",
+);
+const page = readFileSync(
+  new URL("../../../packages/client/src/components/overhaul/DeletedChatsPage.tsx", import.meta.url),
+  "utf8",
+);
+assert.match(
+  page,
+  /deleted\.isPending \|\| \(deleted\.isFetching && rows\.length === 0\) \?[\s\S]{0,300}chat\.trash\.loading/u,
+  "Recently deleted says it is loading instead of flashing No deleted chats.",
 );
 assert.match(
   css,

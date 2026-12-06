@@ -1918,8 +1918,11 @@
   --marinara-editor-border-strong: color-mix(in srgb, var(--foreground) 16%, transparent);
   --ring: var(--mari-connection-ring);
 }
-/* Connection blue for tile text and rails; leaning on the foreground keeps it legible in light and dark. */
-.mari-panel-gradient--connections {
+/* Connection blue for tile text and rails; leaning on the foreground keeps it legible in light and dark. The scope
+   needs them too: its chrome tokens above read them, and without them --primary inside a connection window was
+   invalid, so a ticked checkbox drew empty (the "is connected · Use them for" window, QC Dec 6, p2-01). */
+.mari-panel-gradient--connections,
+.mari-connection-scope {
   --mari-connection-ink: color-mix(in srgb, var(--mari-panel-gradient-end) 80%, var(--foreground) 20%);
   --mari-connection-tint: color-mix(in srgb, var(--mari-panel-gradient-start) 14%, transparent);
   --mari-connection-ring: color-mix(in srgb, var(--mari-panel-gradient-start) 55%, transparent);

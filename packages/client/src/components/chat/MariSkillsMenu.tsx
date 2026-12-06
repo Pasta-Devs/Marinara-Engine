@@ -99,8 +99,20 @@ export function ProfessorMariSkillsMenu({
       <MariSidePanelHeader
         title={localizeUi("ui.chat.professormariskillsmenu.professorMariSkills")}
         hint={
+          // "0 active / 1 total" sat over an always-on built-in skill and read as if it were off (QC Dec 6, p5-09):
+          // the count says it is the user's own skills, and the built-ins say they are always on.
           ownSkills.length > 0
-            ? `${enabledCount} ${localizeUi("ui.chat.professormariskillsmenu.active")} ${ownSkills.length} ${localizeUi("ui.chat.professormariskillsmenu.total")}`
+            ? [
+                localizeUi("ui.chat.professormariskillsmenu.ownCount", {
+                  active: enabledCount,
+                  total: ownSkills.length,
+                }),
+                ownSkills.length < skills.length
+                  ? localizeUi("ui.chat.professormariskillsmenu.builtInsAlwaysOn")
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")
             : localizeUi("ui.chat.professormariskillsmenu.hint")
         }
         onClose={onClose}

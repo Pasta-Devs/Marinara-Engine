@@ -1490,6 +1490,8 @@ export function CharacterScheduleEditorModal({
                           onClick={() => removeBlock(day, index)}
                           className="flex h-10 w-10 items-center justify-center self-end rounded-md text-[var(--destructive)] transition-colors hover:bg-[var(--destructive)]/10"
                           title={localizeUi("ui.chat.characterscheduleeditormodal.removeBlock")}
+                          // A name for screen readers too, not only the hover title (QC Dec 6, p2-08).
+                          aria-label={localizeUi("ui.chat.characterscheduleeditormodal.removeBlock")}
                         >
                           <Trash2 size="0.875rem" />
                         </button>

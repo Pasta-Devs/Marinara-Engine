@@ -374,10 +374,11 @@ export function RegexScriptEditor() {
         resolveLiveTestMacros(value, macroContext),
       );
       if (!findRegex) return null;
+      // Syntax first: an unclosed "(" or "[" was reported as "unsafe", which hid the real mistake (QC Dec 6, p5-04).
+      new RegExp(findRegex, localFlags);
       if (!isPatternSafe(findRegex)) {
         return "Regex pattern is unsafe: avoid nested quantifiers, ambiguous quantified alternatives, and oversized patterns.";
       }
-      new RegExp(findRegex, localFlags);
       return null;
     } catch (e) {
       return (e as Error).message;
@@ -666,7 +667,14 @@ export function RegexScriptEditor() {
 
   if (overhaulActive) {
     const runsLabel = (() => {
-      const n = localOrder + 1;
+      // Its place in the run, as the server sorts scripts (order, then oldest first, then id), with the order typed
+      // here: "Order 11 · runs 12th" was the order plus one, whatever the other scripts' orders (QC Dec 6, p3-09).
+      const others = ((regexScripts as RegexScriptRow[] | undefined) ?? []).filter((row) => row.id !== dbRow?.id);
+      const runsBefore = (row: RegexScriptRow) =>
+        row.order !== localOrder
+          ? row.order < localOrder
+          : !dbRow || row.createdAt < dbRow.createdAt || (row.createdAt === dbRow.createdAt && row.id < dbRow.id);
+      const n = others.filter(runsBefore).length + 1;
       const suffix =
         n % 10 === 1 && n % 100 !== 11
           ? "st"

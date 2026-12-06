@@ -7,6 +7,7 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { cn } from "../../lib/utils";
+import { HelpTooltip } from "../ui/HelpTooltip";
 import { Select } from "../ui/Select";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
@@ -160,13 +161,16 @@ export function OvToggle({
   on,
   onChange,
   title,
+  help,
 }: {
   label: ReactNode;
   on: boolean;
   onChange: (next: boolean) => void;
   title?: string;
+  /** A ? beside the switch that also opens on a tap, for text the hover title alone hid on touch (QC Dec 6, p5-13). */
+  help?: string;
 }) {
-  return (
+  const toggle = (
     <button
       type="button"
       role="switch"
@@ -180,6 +184,13 @@ export function OvToggle({
       </span>
       {label}
     </button>
+  );
+  if (!help) return toggle;
+  return (
+    <span className="ov-ltoggle-help">
+      {toggle}
+      <HelpTooltip text={help} topic={typeof label === "string" ? label : undefined} />
+    </span>
   );
 }
 

@@ -601,6 +601,7 @@ function PersonaPicker({
   templates = [],
   templateValue = null,
   onTemplateChange,
+  onCreate,
 }: {
   /** Characters whose onboarding builds a new persona; picking one asks its questions on Next. */
   templates?: Array<{ id: string; data: string | Record<string, unknown>; avatarPath?: string | null }>;
@@ -610,6 +611,8 @@ function PersonaPicker({
   characterValue?: string | null;
   onChange: (personaId: string | null) => void;
   onCharacterChange?: (characterId: string | null) => void;
+  /** New persona in the picker, as in the composer's: an empty library was a dead end here (QC Dec 6, p1-06). */
+  onCreate?: () => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
   return (
@@ -668,6 +671,7 @@ function PersonaPicker({
           if (next && "character" in next) onCharacterChange?.(next.character);
           else onChange(next ? next.persona : null);
         }}
+        onCreate={onCreate}
       />
     </div>
   );
@@ -1597,7 +1601,9 @@ function ConversationQuickSetup({
         await queryClient.invalidateQueries({ queryKey: chatKeys.detail(chat.id) });
         await queryClient.invalidateQueries({ queryKey: conversationStatusKeys.detail(chat.id) });
       } catch {
-        // Schedule generation is non-critical — continue anyway
+        // Schedule generation is non-critical: the chat starts anyway, but says the schedules were not made, so the
+        // switch does not look like it did nothing (QC Dec 6, p2-08). The Schedule manager can make them later.
+        toast.error(localizeUi("ui.characters.schedulemanager.generationFailed"));
       }
       if (!activeRef.current) return;
       setScheduleState("done");
@@ -1630,6 +1636,7 @@ function ConversationQuickSetup({
     availableConversationCommandIds,
     metadata.imageGenConnectionId,
     metadata.multiplayerSetup,
+    localizeUi,
   ]);
   useEffect(() => {
     startChattingRef.current = handleStartChatting;
@@ -1842,6 +1849,11 @@ function ConversationQuickSetup({
       onCharacterChange={(characterId) => {
         setOnboardingCharacterId(null);
         setPersonaCharacter(characterId);
+      }}
+      onCreate={() => {
+        // The new persona is picked for this chat when it is made (CreatePersonaModal's forChatId).
+        setOnboardingCharacterId(null);
+        useUIStore.getState().openModal("create-persona", { forChatId: chat.id });
       }}
       templates={personaTemplateCharacters}
       templateValue={onboardingCharacter?.character.id ?? null}
@@ -3209,6 +3221,10 @@ function RoleplaySetupWizard({
         onCharacterChange={(characterId) => {
           setOnboardingCharacterId(null);
           setPersonaCharacter(characterId);
+        }}
+        onCreate={() => {
+          setOnboardingCharacterId(null);
+          useUIStore.getState().openModal("create-persona", { forChatId: chat.id });
         }}
         templates={personaTemplateCharacters}
         templateValue={onboardingCharacter?.character.id ?? null}

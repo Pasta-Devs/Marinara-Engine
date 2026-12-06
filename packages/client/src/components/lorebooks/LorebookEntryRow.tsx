@@ -2175,14 +2175,18 @@ function ExpandedDrawer({
       ]
         .filter(Boolean)
         .join(" · ") || "Default";
+    // The switches that are on, by the names they wear in the drill: it read "Default" with Prevent recursion
+    // turned off, or No vector on (QC Dec 6, p5-08).
     const behaviourSummary =
       [
-        form.locked ? "Locked" : null,
-        form.excludeRecursion ? "No recursion" : null,
-        form.delayUntilRecursion ? "Delayed" : null,
+        form.locked ? localizeUi("ui.lorebooks.expandeddrawer.locked") : null,
+        (form.preventRecursion ?? true) ? localizeUi("ui.lorebooks.expandeddrawer.preventRecursion") : null,
+        form.excludeRecursion ? localizeUi("ui.lorebooks.expandeddrawer.excludeRecursion") : null,
+        form.delayUntilRecursion ? localizeUi("ui.lorebooks.expandeddrawer.delayUntilRecursion") : null,
+        form.excludeFromVectorization ? localizeUi("ui.lorebooks.expandeddrawer.noVector") : null,
       ]
         .filter(Boolean)
-        .join(" · ") || "Default";
+        .join(" · ") || localizeUi("ui.lorebooks.expandeddrawer.behaviourAllOff");
     const timingSummary =
       (["sticky", "cooldown", "delay", "ephemeral"] as const)
         .filter((key) => form[key])
@@ -2779,31 +2783,31 @@ function ExpandedDrawer({
                   label={localizeUi("ui.lorebooks.expandeddrawer.locked")}
                   on={form.locked ?? false}
                   onChange={(v) => update({ locked: v })}
-                  title={localizeUi("ui.lorebooks.expandeddrawer.preventsTheLorebookKeeperAgentFromModifyingThisEntry")}
+                  help={localizeUi("ui.lorebooks.expandeddrawer.preventsTheLorebookKeeperAgentFromModifyingThisEntry")}
                 />
                 <OvToggle
                   label={localizeUi("ui.lorebooks.expandeddrawer.preventRecursion")}
                   on={form.preventRecursion ?? true}
                   onChange={(v) => update({ preventRecursion: v })}
-                  title={localizeUi("ui.lorebooks.expandeddrawer.thisEntrySContentWonTTriggerOtherEntries")}
+                  help={localizeUi("ui.lorebooks.expandeddrawer.thisEntrySContentWonTTriggerOtherEntries")}
                 />
                 <OvToggle
                   label={localizeUi("ui.lorebooks.expandeddrawer.excludeRecursion")}
                   on={form.excludeRecursion ?? false}
                   onChange={(v) => update({ excludeRecursion: v })}
-                  title={localizeUi("ui.lorebooks.expandeddrawer.thisEntryCanTBeActivatedByRecursiveScanning")}
+                  help={localizeUi("ui.lorebooks.expandeddrawer.thisEntryCanTBeActivatedByRecursiveScanning")}
                 />
                 <OvToggle
                   label={localizeUi("ui.lorebooks.expandeddrawer.delayUntilRecursion")}
                   on={form.delayUntilRecursion ?? false}
                   onChange={(v) => update({ delayUntilRecursion: v })}
-                  title={localizeUi("ui.lorebooks.expandeddrawer.thisEntryOnlyActivatesDuringRecursiveScanning")}
+                  help={localizeUi("ui.lorebooks.expandeddrawer.thisEntryOnlyActivatesDuringRecursiveScanning")}
                 />
                 <OvToggle
                   label={localizeUi("ui.lorebooks.expandeddrawer.noVector")}
                   on={form.excludeFromVectorization ?? false}
                   onChange={(v) => update({ excludeFromVectorization: v })}
-                  title={localizeUi("ui.lorebooks.expandeddrawer.bulkVectorizationSkipsThisEntryAndRemovesAnyStored")}
+                  help={localizeUi("ui.lorebooks.expandeddrawer.bulkVectorizationSkipsThisEntryAndRemovesAnyStored")}
                 />
               </div>
             </OvmDrill>
