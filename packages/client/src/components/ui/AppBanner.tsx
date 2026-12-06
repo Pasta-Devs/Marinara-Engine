@@ -69,7 +69,7 @@ export function AppBanner({
         tone === "accent"
           ? "border-[var(--marinara-chat-chrome-accent)]/40 bg-[var(--marinara-chat-chrome-accent)]/15"
           : critical
-            ? "border-red-500/40 bg-red-500/15"
+            ? "border-[var(--marinara-app-accent-static)]/40 bg-[var(--marinara-app-accent-static)]/15"
             : "border-amber-500/40 bg-amber-500/15",
       )}
     >
@@ -80,7 +80,7 @@ export function AppBanner({
           tone === "accent"
             ? "text-[var(--marinara-chat-chrome-accent)]"
             : critical
-              ? "text-red-600 dark:text-red-400"
+              ? "text-[var(--marinara-app-accent-static)]"
               : "text-amber-600",
         )}
       />
