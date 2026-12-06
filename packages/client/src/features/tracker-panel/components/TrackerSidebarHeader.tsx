@@ -6,7 +6,8 @@
 // icons. Edit swaps the row for an editing bar: Hide, Lock, Add and Delete as one labelled switch, a one-line
 // hint for the chosen tool, and Done.
 // ──────────────────────────────────────────────
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import {
   Braces,
   CircleHelp,
@@ -86,6 +87,10 @@ export function TrackerSidebarHeader({
   const headerRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const editButtonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  // Outside the phone/tablet sheet the menu floats over the page beside its button, so a narrow docked panel
+  // neither squeezes it nor pushes it off the screen. It carries the panel's colours with it.
+  const [floatingMenu, setFloatingMenu] = useState<{ style: CSSProperties; host: HTMLElement } | null>(null);
   const editOn = editing || activeEditMode !== null;
 
   // The menu closes on a click outside it or Escape. The panel can live in its own browser window, so the
@@ -95,6 +100,7 @@ export function TrackerSidebarHeader({
     const doc = headerRef.current?.ownerDocument ?? document;
     const onPointerDown = (event: PointerEvent) => {
       if (headerRef.current?.contains(event.target as Node)) return;
+      if (menuRef.current?.contains(event.target as Node)) return;
       setMenuOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
@@ -111,6 +117,61 @@ export function TrackerSidebarHeader({
     };
   }, [menuOpen]);
 
+  useLayoutEffect(() => {
+    if (!menuOpen) {
+      setFloatingMenu(null);
+      return;
+    }
+    const header = headerRef.current;
+    const button = menuButtonRef.current;
+    if (!header || !button || header.closest("[data-tracker-sheet]")) {
+      setFloatingMenu(null);
+      return;
+    }
+    const doc = header.ownerDocument;
+    const win = doc.defaultView ?? window;
+    const place = () => {
+      const panel = header.closest<HTMLElement>("[data-component='TrackerDataSidebar']") ?? header;
+      const computed = win.getComputedStyle(panel);
+      const colours: Record<string, string> = {};
+      for (const name of [
+        "--popover",
+        "--popover-foreground",
+        "--foreground",
+        "--muted-foreground",
+        "--background",
+        "--border",
+        "--accent",
+        "--primary",
+        "--marinara-app-accent-solid",
+      ]) {
+        const value = computed.getPropertyValue(name);
+        if (value) colours[name] = value;
+      }
+      const rect = button.getBoundingClientRect();
+      const margin = 8;
+      const width = Math.min(272, win.innerWidth - margin * 2);
+      const left = Math.max(margin, Math.min(rect.right - width, win.innerWidth - margin - width));
+      const top = rect.bottom + 6;
+      setFloatingMenu({
+        host: doc.body,
+        style: {
+          ...(colours as CSSProperties),
+          position: "fixed",
+          top,
+          left,
+          right: "auto",
+          zIndex: 1000,
+          width,
+          maxHeight: Math.max(160, win.innerHeight - top - margin),
+        },
+      });
+    };
+    place();
+    win.addEventListener("resize", place);
+    return () => win.removeEventListener("resize", place);
+  }, [menuOpen]);
+
   const finishEditing = () => {
     setEditing(false);
     onSetEditMode(null);
@@ -120,14 +181,15 @@ export function TrackerSidebarHeader({
   const sizeLabel = (profile: TrackerPanelSizeProfile) => t(`ui.trackerPanel.header.sizes.${profile}`);
 
   const titleRow = (
-    <div className="mari-tracker-title-row flex h-11 items-center gap-1 pl-3 pr-1.5">
+    <div className="mari-tracker-title-row flex h-11 items-center gap-1 pl-3 pr-1.5 @max-[8rem]:gap-0 @max-[8rem]:px-0.5">
+      {/* At the panel's narrowest the name goes, then the icon, so Edit, Display and Close always fit. */}
       <TrackerPanelIcon
         size="1.125rem"
-        className="mari-accent-animated shrink-0 text-[var(--marinara-app-accent-solid)]"
+        className="mari-accent-animated shrink-0 text-[var(--marinara-app-accent-solid)] @max-[8rem]:hidden"
         aria-hidden="true"
       />
-      <span className="ml-1.5 min-w-0 flex-1 truncate text-[0.8125rem] font-semibold text-[var(--foreground)]">
-        {t("chat.trackerWindow.title")}
+      <span className="ml-1.5 min-w-0 flex-1 truncate text-[0.8125rem] font-semibold text-[var(--foreground)] @max-[8rem]:ml-0">
+        <span className="@max-[11rem]:sr-only">{t("chat.trackerWindow.title")}</span>
       </span>
       {launchers ? (
         <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_[data-capability-client-state]]:h-7 [&_[data-capability-client-state]]:w-7">
@@ -193,7 +255,7 @@ export function TrackerSidebarHeader({
         </button>
       </div>
       <div className="flex flex-col gap-1.5 px-2.5">
-        <div className={cn(SEGMENT_GROUP, "grid-cols-4")}>
+        <div className={cn(SEGMENT_GROUP, "grid-cols-4 @max-[12rem]:grid-cols-2")}>
           {EDIT_MODES.map(({ mode, icon }) => (
             <button
               key={mode}
@@ -218,6 +280,8 @@ export function TrackerSidebarHeader({
   const menu = menuOpen ? (
     <div
       id="tracker-panel-display-menu"
+      ref={menuRef}
+      style={floatingMenu?.style}
       role="group"
       aria-label={t("ui.trackerPanel.header.display")}
       className="mari-tracker-display-menu absolute right-1.5 top-[2.625rem] z-40 flex max-h-[min(32rem,70vh)] w-[min(17rem,calc(100%-0.75rem))] overflow-y-auto flex-col gap-3 rounded-xl bg-[var(--popover)] p-2.5 text-[var(--popover-foreground)] shadow-[0_20px_44px_-12px_rgb(0_0_0/0.85)] ring-1 ring-[var(--border)]"
@@ -338,7 +402,7 @@ export function TrackerSidebarHeader({
       data-editing={editOn ? "" : undefined}
     >
       {editOn ? editBar : titleRow}
-      {menu}
+      {floatingMenu && menu ? createPortal(menu, floatingMenu.host) : menu}
     </div>
   );
 }
