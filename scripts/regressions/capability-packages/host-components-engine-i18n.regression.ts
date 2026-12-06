@@ -14,16 +14,12 @@ Object.assign(globalThis, { React });
 const { renderToStaticMarkup } = clientRequire("react-dom/server");
 const { I18nextProvider, useTranslation } =
   await import("../../../packages/client/node_modules/react-i18next/dist/es/index.js");
-const { i18n: engineI18n } = await import("../../../packages/client/src/localization/i18n.js");
-engineI18n.addResourceBundle(
-  "en",
-  "translation",
-  JSON.parse(
-    readFileSync(new URL("../../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
-  ),
-  true,
-  true,
-);
+// The Engine loads en.json by URL; under Node that is a file URL, read here.
+globalThis.fetch = (async (url: string | URL) =>
+  new Response(readFileSync(new URL(String(url))), { status: 200 })) as typeof fetch;
+const { initializeLocalization } = await import("../../../packages/client/src/localization/i18n.js");
+await initializeLocalization("en");
+const { useLocalizedUiText } = await import("../../../packages/client/src/localization/use-localized-ui-text.js");
 const { SearchInput } = await import("../../../packages/client/src/components/ui/SearchInput.js");
 
 // A package's own instance, with only its own strings.
@@ -54,5 +50,25 @@ assert.match(html, /<h2>Compendium \/ connections\.list\.clearSearch<\/h2>/);
 // The host component reads the Engine's, inside the same provider.
 assert.match(html, /aria-label="Clear search"/);
 assert.doesNotMatch(html.replace(/<h2>[\s\S]*?<\/h2>/, ""), /connections\.list\.clearSearch/);
+
+// A package provider with its own default namespace: host labels still come from the Engine's `translation`.
+const namespaced: string = renderToStaticMarkup(
+  React.createElement(
+    I18nextProvider,
+    { i18n: packageI18n, defaultNS: "compendium" },
+    React.createElement(SearchInput, { value: "court", onChange: () => {}, placeholder: "Search" }),
+  ),
+);
+assert.match(namespaced, /aria-label="Clear search"/);
+
+// Modal's title goes through useLocalizedUiText (English label -> catalog key -> text), as the phone picker's does.
+function PickerTitle() {
+  const localize = useLocalizedUiText();
+  return React.createElement("h1", null, localize("Characters"));
+}
+assert.equal(
+  renderToStaticMarkup(React.createElement(I18nextProvider, { i18n: packageI18n }, React.createElement(PickerTitle))),
+  "<h1>Characters</h1>",
+);
 
 console.log("host-components-engine-i18n regression passed");
