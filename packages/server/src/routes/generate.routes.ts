@@ -9787,6 +9787,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               role: message.role,
               content: message.content,
               ...(message.contextKind ? { contextKind: message.contextKind } : {}),
+              ...(message.scopedToUserRole ? { scopedToUserRole: true } : {}),
               ...(message.images?.length ? { images: message.images } : {}),
               ...(message.files?.length ? { files: message.files } : {}),
               ...(message.providerMetadata ? { providerMetadata: message.providerMetadata } : {}),
@@ -10198,7 +10199,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           };
 
           const textChatOptions: ChatOptions = {
-            ...(advancedMemoryEnabled ? { preserveContext: true } : {}),
+            // The provider fits the formatted prompt again (Single user message adds role labels): it must not cut the
+            // newest turn either.
+            ...(advancedMemoryEnabled ? { preserveContext: true } : { keepLatestUserTurn: true }),
             localPriority: "reply",
             model: conn.model,
             temperature,
@@ -10279,6 +10282,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     localPriority: "reply",
                     model: conn.model,
                     preserveContext: advancedMemoryEnabled,
+                    keepLatestUserTurn: !advancedMemoryEnabled,
                     temperature,
                     maxTokens: effectiveMaxTokensForSend,
                     maxContext: maxContextForSend,

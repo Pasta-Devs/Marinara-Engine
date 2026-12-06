@@ -7,6 +7,7 @@
 import assert from "node:assert/strict";
 import { estimateMessagesTokens, fitMessagesToContext } from "../../packages/server/src/services/llm/base-provider.js";
 import type { ChatMessage } from "../../packages/server/src/services/llm/base-provider.js";
+import { scopeIndividualGroupMessagesForTarget } from "../../packages/server/src/services/generation/prompt-message-scope.js";
 
 const filler = (approximateTokens: number) => "word ".repeat(approximateTokens);
 
@@ -147,6 +148,58 @@ assert.ok(fitMs < 10_000, `fitting a long chat took ${Math.round(fitMs)} ms`);
   );
   // Other callers (agents, one-off prompts) keep their last-resort truncation.
   assert.doesNotThrow(() => fitMessagesToContext(huge, { maxContext: 2000, maxTokens: 200 }));
+}
+
+// Individual group replies: scoping sends the other character's newest reply with the user role. The person's message
+// is the turn being answered, so it is the one kept, and the other reply gives way instead of the send failing.
+{
+  const scoped = scopeIndividualGroupMessagesForTarget(
+    [
+      { role: "system", content: filler(100) },
+      { role: "user", content: `PERSON ${filler(100)}`, contextKind: "history" },
+      { role: "assistant", content: `ALICE ${filler(1500)}`, contextKind: "history", characterId: "alice" },
+    ],
+    "bob",
+    [
+      { id: "alice", name: "Alice" },
+      { id: "bob", name: "Bob" },
+    ],
+  );
+  const alice = scoped.find((message) => message.content.startsWith("ALICE"))!;
+  assert.equal(alice.role, "user");
+  assert.equal(alice.scopedToUserRole, true, "another character's reply is marked when it is sent as user");
+  assert.equal(scoped.find((message) => message.content.startsWith("PERSON"))!.scopedToUserRole, undefined);
+
+  const chat: ChatMessage[] = scoped.map((message) => ({
+    role: message.role,
+    content: message.content,
+    contextKind: message.contextKind,
+    ...(message.scopedToUserRole ? { scopedToUserRole: true } : {}),
+  }));
+  const fit = fitMessagesToContext(chat, { maxContext: 1200, maxTokens: 200, keepLatestUserTurn: true });
+  assert.equal(
+    fit.messages.find((message) => message.content.startsWith("PERSON"))?.content,
+    chat[1]!.content,
+    "the person's message is kept whole",
+  );
+  const aliceAfter = fit.messages.find((message) => message.content.startsWith("ALICE"));
+  assert.ok(!aliceAfter || aliceAfter.content.length < alice.content.length, "the other reply gives way instead");
+}
+
+// Single user message merges the turns into one labelled transcript, which the provider fits again. A chat send never
+// cuts that transcript: the system prompt gives way first, then the send stops with the clear error.
+{
+  const merged: ChatMessage[] = [
+    { role: "system", content: filler(600) },
+    { role: "user", content: `[USER]\nold ${filler(300)}\n\n[ASSISTANT]\nreply\n\n[USER]\nNEWEST ${filler(300)}` },
+  ];
+  const fit = fitMessagesToContext(merged, { maxContext: 2000, maxTokens: 200, keepLatestUserTurn: true });
+  assert.equal(fit.messages.at(-1)!.content, merged[1]!.content, "the transcript with the newest turn is whole");
+  assert.ok(fit.messages[0]!.content.length < merged[0]!.content.length, "the system prompt was shortened instead");
+  assert.throws(
+    () => fitMessagesToContext(merged, { maxContext: 700, maxTokens: 200, keepLatestUserTurn: true }),
+    /Max context window/,
+  );
 }
 
 process.stdout.write("Context fit regression passed.\n");

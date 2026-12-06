@@ -296,14 +296,14 @@ export type {
 
 type ContextFitOptions = Pick<
   ChatOptions,
-  "maxContext" | "maxTokens" | "tools" | "responseFormat" | "suppressModelParameters" | "preserveContext"
-> & {
-  /**
-   * A chat send: the newest user message is never cut, and a prompt that cannot fit with it whole stops with an
-   * error instead of going out without it. Other callers keep their last-resort truncation.
-   */
-  keepLatestUserTurn?: boolean;
-};
+  | "maxContext"
+  | "maxTokens"
+  | "tools"
+  | "responseFormat"
+  | "suppressModelParameters"
+  | "preserveContext"
+  | "keepLatestUserTurn"
+>;
 
 const MESSAGE_OVERHEAD_TOKENS = 6;
 const IMAGE_TOKEN_ESTIMATE = 256;
@@ -597,9 +597,14 @@ export function fitMessagesToContext(
   const hasAnnotatedHistory = hasRemovableHistory;
   // A block after the history (a depth-0 preset section, post-history instructions) used to make the newest user
   // message look like removable history, so it was dropped first.
-  const keep = [...fittedMessages]
-    .reverse()
-    .find((message) => message.role === "user" && message.contextKind === "history");
+  // Individual group scoping sends other characters' replies with the user role; those are not the person's turn.
+  const keep =
+    [...fittedMessages]
+      .reverse()
+      .find((message) => message.role === "user" && message.contextKind === "history" && !message.scopedToUserRole) ??
+    // A chat send whose formatting merged the turns (Single user message) has no history message left: the last
+    // message is the transcript that holds the newest turn.
+    (options.keepLatestUserTurn && fittedMessages.at(-1)?.role === "user" ? fittedMessages.at(-1) : undefined);
   const keepWhole = options.keepLatestUserTurn === true && keep !== undefined;
 
   // The estimate is a sum over messages, so subtract what each pass removes. Recounting the whole prompt after every

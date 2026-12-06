@@ -7,6 +7,8 @@ export type GenerationPromptMessage = {
   role: "system" | "user" | "assistant";
   content: string;
   contextKind?: "prompt" | "history" | "injection";
+  /** Another speaker's history reply sent with the user role; context fitting never takes it for the person's turn. */
+  scopedToUserRole?: boolean;
   characterId?: string | null;
   personaSnapshotName?: string | null;
   hiddenFromAICharacterIds?: string[];
@@ -717,9 +719,9 @@ export function scopeIndividualGroupMessagesForTarget(
       if (isHistoryMessage && targetCharacterId) {
         if (next.characterId) {
           const role = next.characterId === targetCharacterId ? "assistant" : "user";
-          next = { ...next, role };
+          next = { ...next, role, ...(role === "user" && message.role !== "user" ? { scopedToUserRole: true } : {}) };
         } else if (next.role === "assistant") {
-          next = { ...next, role: "user" };
+          next = { ...next, role: "user", scopedToUserRole: true };
         }
 
         if (next.role !== "assistant" && next.providerMetadata) {

@@ -2582,6 +2582,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         role: "system" | "user" | "assistant";
         content: string;
         contextKind?: "prompt" | "history" | "injection";
+        scopedToUserRole?: boolean;
         images?: string[];
         files?: Array<{ type: string; data: string; filename?: string }>;
         providerMetadata?: Record<string, unknown>;
@@ -2591,6 +2592,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         role: message.role,
         content: message.content,
         ...(message.contextKind ? { contextKind: message.contextKind } : {}),
+        ...(message.scopedToUserRole ? { scopedToUserRole: true } : {}),
         ...(message.images?.length ? { images: message.images } : {}),
         ...(message.files?.length ? { files: message.files } : {}),
         ...(message.providerMetadata ? { providerMetadata: message.providerMetadata } : {}),
