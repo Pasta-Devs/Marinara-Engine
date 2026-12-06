@@ -37,6 +37,12 @@ export function getFileStoreStats(): FileStoreStats | null {
   return fileStore?.getStorageStats?.() ?? null;
 }
 
+/** Sorted distinct table names quarantined at start-up; empty before storage opens or when clean. */
+export function getFileStoreQuarantinedTables(): string[] {
+  const entries = fileStore?.getQuarantinedTables?.() ?? [];
+  return [...new Set(entries.map((entry) => entry.table))].sort();
+}
+
 export async function flushDB() {
   await fileStore?.flush();
 }

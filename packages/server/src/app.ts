@@ -39,6 +39,7 @@ import { existsSync } from "fs";
 import { join, resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { getBuildCommit, getBuildLabel } from "./config/build-info.js";
+import { buildStorageHealthSection } from "./lib/runtime-diagnostics.js";
 import {
   getNodeEnv,
   isRequestLoggingDisabled,
@@ -475,6 +476,12 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     } catch (error) {
       logRateLimited("warn", "health.sidecars", error, "Sidecar health diagnostics are unavailable");
     }
+    let storage: ReturnType<typeof buildStorageHealthSection> | null = null;
+    try {
+      storage = buildStorageHealthSection();
+    } catch (error) {
+      logRateLimited("warn", "health.storage", error, "Storage health diagnostics are unavailable");
+    }
     return {
       status: "ok",
       // Settings disables Restart Server when nothing would start this server again.
@@ -511,6 +518,7 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
       // probe: this endpoint is also the freeze detector's signal and must never wait
       // on nvidia-smi, so a probe that has not finished yet reports itself as pending.
       sidecars,
+      storage,
     };
   });
 
