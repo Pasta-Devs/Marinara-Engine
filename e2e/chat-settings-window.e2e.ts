@@ -365,13 +365,21 @@ test.describe("Chat settings window on desktop", () => {
       await page.keyboard.press("Shift+ArrowDown");
       const keyMoved = await box(settings);
       expectSameBox(keyMoved, { ...edgeResized, x: edgeResized.x - 10, y: edgeResized.y + 50 }, "keyboard move");
-      await settings.getByRole("button", { name: "Resize window with the arrow keys", exact: true }).focus();
-      await page.keyboard.press("ArrowRight");
+      // The focusable corner faces the open screen: bottom-left on the right half, bottom-right on the left.
+      const resizeButton = settings.getByRole("button", { name: "Resize window with the arrow keys", exact: true });
+      const fromLeft = (await resizeButton.getAttribute("data-edge")) === "sw";
+      await resizeButton.focus();
+      await page.keyboard.press(fromLeft ? "ArrowLeft" : "ArrowRight");
       await page.keyboard.press("ArrowUp");
       const keyResized = await box(settings);
       expectSameBox(
         keyResized,
-        { ...keyMoved, width: keyMoved.width + 10, height: keyMoved.height - 10 },
+        {
+          ...keyMoved,
+          x: fromLeft ? keyMoved.x - 10 : keyMoved.x,
+          width: keyMoved.width + 10,
+          height: keyMoved.height - 10,
+        },
         "keyboard resize",
       );
 

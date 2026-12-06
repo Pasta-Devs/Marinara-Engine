@@ -5359,6 +5359,7 @@ input.ov-edhead__title:focus {
   min-height: 3rem;
   padding: 0.5rem 0.75rem 0.5rem 1rem;
   border-bottom: 1px solid var(--ov-line);
+  container: ov-cs-head / inline-size;
 }
 .ov-cs .mari-window__title-row > svg {
   display: none;
@@ -5399,6 +5400,14 @@ input.ov-edhead__title:focus {
 /* Docked, the top bar's Chat settings button already names the mode; the title keeps the room. */
 .ov-cs--docked .ov-cs__mode {
   display: none;
+}
+/* A narrow floating window (her Dec 6 shot at ~350px): the mode label and the squeezed title give way, so Edit never runs under
+   the window's own buttons. The top bar's Chat settings button still names the mode. */
+@container ov-cs-head (max-width: 24rem) {
+  .ov-cs__mode,
+  .ov-cs .mari-window__title-row > .mari-window__title {
+    display: none;
+  }
 }
 .ov-cs__hidden {
   color: var(--ov-accent-text);

@@ -1177,7 +1177,8 @@
     cursor: nwse-resize;
   }
 
-  /* The resize cue in the bottom-right corner, like Echo Chamber's: shown while the pointer or focus is
+  /* The resize cue in the bottom corner that faces the open screen (bottom-left for a window on the right
+     half), like Echo Chamber's: shown while the pointer or focus is
      in the window. It belongs to the corner handle, so dragging it resizes. Locked windows have none. */
   .mari-window__resize-grip {
     position: absolute;
@@ -1207,6 +1208,16 @@
     height: 0.625rem;
     border-right: 2px solid currentColor;
     border-bottom: 2px solid currentColor;
+  }
+
+  .mari-window__resize-handle[data-edge="sw"] .mari-window__resize-grip {
+    right: auto;
+    left: calc(var(--mari-window-resize-hit) + 1px);
+  }
+
+  .mari-window__resize-handle[data-edge="sw"] .mari-window__resize-grip::after {
+    border-right: 0;
+    border-left: 2px solid currentColor;
   }
 
   .mari-window:is(:hover, :focus-within) .mari-window__resize-grip {

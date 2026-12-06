@@ -617,6 +617,9 @@ export function FloatingWindow({
   const frameControls = !sheet && !poppedOut;
   const locked = layout.locked;
   const geometry = clampWindowGeometry(liveGeometry ?? layout, bounds, limits);
+  // The visible resize corner faces the open screen: a window on the right half (Chat settings beside
+  // the right sidebar) resizes from its bottom-left corner, one on the left half from its bottom-right.
+  const gripEdge: ResizeEdge = geometry.x + geometry.width / 2 > (bounds.left + bounds.right) / 2 ? "sw" : "se";
   const canMinimize = !!minimizable && !sheet;
   const minimized = canMinimize ? layout.minimized === true : phoneBubble && !openInStore;
   const bubblePoint = savedDesktopBubble ??
@@ -921,7 +924,7 @@ export function FloatingWindow({
     const delta = readArrowDelta(event);
     if (!delta) return;
     event.preventDefault();
-    commitLayout(resizeWindowGeometry(geometry, "se", delta.dx, delta.dy, bounds, limits));
+    commitLayout(resizeWindowGeometry(geometry, gripEdge, delta.dx, delta.dy, bounds, limits));
   };
 
   const handleRootKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -1128,7 +1131,7 @@ export function FloatingWindow({
       </div>
       {movable &&
         RESIZE_EDGES.map((edge) =>
-          edge === "se" ? (
+          edge === gripEdge ? (
             <button
               key={edge}
               type="button"
