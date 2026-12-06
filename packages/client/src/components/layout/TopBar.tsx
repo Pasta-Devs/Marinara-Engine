@@ -174,6 +174,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
   const botBrowserOpen = useUIStore((s) => s.botBrowserOpen);
   const gameAssetsBrowserOpen = useUIStore((s) => s.gameAssetsBrowserOpen);
   const characterLibraryOpen = useUIStore((s) => s.characterLibraryOpen);
+  const agentCatalogOpen = useUIStore((s) => s.agentCatalogOpen);
   const cardLibraryKind = useUIStore((s) => s.cardLibraryKind);
   const headerRef = useRef<HTMLElement | null>(null);
   const leftControlsRef = useRef<HTMLDivElement | null>(null);
@@ -226,7 +227,8 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     !regexDetailId &&
     !botBrowserOpen &&
     !gameAssetsBrowserOpen &&
-    !characterLibraryOpen;
+    !characterLibraryOpen &&
+    !agentCatalogOpen;
   const isHomeActive = homeTab === "home" && isHomeSurface;
 
   const isTopbarHovered = (key: string) => hoveredTopbarKey === key;
@@ -544,7 +546,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
           draggable={false}
           className={cn(
             "h-8 w-8 object-contain",
-            isHomeActive && "drop-shadow-[0_0_8px_var(--marinara-app-accent-solid)]",
+            isHomeActive && "drop-shadow-[0_0_4px_color-mix(in_srgb,var(--marinara-app-accent-solid)_40%,transparent)]",
           )}
         />
       ) : (

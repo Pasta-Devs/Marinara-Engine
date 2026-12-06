@@ -27,6 +27,17 @@ assert.equal(
 );
 useUIStore.getState().resetAppearanceSettings();
 assert.equal(useUIStore.getState().compactAppHeader, false, "Reset appearance restores the two-row header");
+useUIStore.getState().toggleHomeTabPin("story-writer");
+assert.deepEqual(pickSyncedSettings(useUIStore.getState()).pinnedHomeTabIds, ["story-writer"]);
+assert.deepEqual(useUIStore.persist.getOptions().partialize(useUIStore.getState()).pinnedHomeTabIds, ["story-writer"]);
+useUIStore.getState().resetAppearanceSettings();
+assert.deepEqual(
+  useUIStore.getState().pinnedHomeTabIds,
+  ["story-writer"],
+  "Appearance reset preserves favorite destinations",
+);
+useUIStore.getState().toggleHomeTabPin("story-writer");
+assert.deepEqual(useUIStore.getState().pinnedHomeTabIds, [], "An app can be unpinned");
 const migrateUiSettings = useUIStore.persist.getOptions().migrate;
 assert.ok(migrateUiSettings, "The UI store must retain its persisted-state migration");
 const representativeTrackerSettings = {

@@ -893,7 +893,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     labelKey: "settings.appearance.compactAppHeader",
     label: "Compact app header",
     description:
-      "Combine the top bar and Home tabs into one row. The logo takes you Home, Professor Mari stays within reach, and Home experiences fold into a menu when space is tight.",
+      "Combine the top bar and Home tabs into one row. The logo takes you Home and Professor Mari stays within reach. Pin favorite apps to prioritize them when space is tight.",
     descriptionKey: "settings.appearance.compactAppHeaderHelp",
     aliases: ["header", "top bar", "logo", "home", "compact", "navigation"],
     kind: "Toggle",

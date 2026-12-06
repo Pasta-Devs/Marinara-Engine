@@ -758,6 +758,8 @@ export interface UIState {
   settingsSyncReady: boolean;
   showHomeBrowserAddressBar: boolean;
   compactAppHeader: boolean;
+  pinnedHomeTabIds: string[];
+  toggleHomeTabPin: (id: string) => void;
   setCompactAppHeader: (compact: boolean) => void;
   sidebarOpen: boolean;
   /** Transient: a fight on a board hides the chat list while its screen is up. `sidebarOpen` stays the
@@ -2057,6 +2059,7 @@ export function pickSyncedSettings(state: UIState) {
     libraryManualOrders: state.libraryManualOrders,
     showHomeBrowserAddressBar: state.showHomeBrowserAddressBar,
     compactAppHeader: state.compactAppHeader,
+    pinnedHomeTabIds: state.pinnedHomeTabIds,
     sidebarOpen: state.sidebarOpen,
     sidebarWidth: state.sidebarWidth,
     rightPanelWidth: state.rightPanelWidth,
@@ -2550,6 +2553,7 @@ export function pickPersistedUIState(current: UIState) {
     connectionTestFailures: state.connectionTestFailures,
     showHomeBrowserAddressBar: state.showHomeBrowserAddressBar,
     compactAppHeader: state.compactAppHeader,
+    pinnedHomeTabIds: state.pinnedHomeTabIds,
     sidebarOpen: state.sidebarOpen,
     sidebarWidth: state.sidebarWidth,
     // A floating panel never reopens as the sidebar: after a narrow-screen fallback it would come back docked.
@@ -2843,6 +2847,13 @@ export const useUIStore = create<UIState>()(
         settingsSyncReady: false,
         showHomeBrowserAddressBar: true,
         compactAppHeader: false,
+        pinnedHomeTabIds: [],
+        toggleHomeTabPin: (id) =>
+          set((state) => ({
+            pinnedHomeTabIds: state.pinnedHomeTabIds.includes(id)
+              ? state.pinnedHomeTabIds.filter((pinnedId) => pinnedId !== id)
+              : normalizePanelStringArray([...state.pinnedHomeTabIds, id]),
+          })),
         setCompactAppHeader: (compactAppHeader) => set({ compactAppHeader }),
         sidebarOpen: true,
         sidebarHiddenForFight: false,
@@ -5083,6 +5094,7 @@ export const useUIStore = create<UIState>()(
           chatWidgetPreset: normalizeChatWidgetPreset(persisted.chatWidgetPreset),
           roleplayChatPosition: normalizeRoleplayChatPosition(persisted.roleplayChatPosition),
           sidebarSide: normalizeSidebarSide(persisted.sidebarSide),
+          pinnedHomeTabIds: normalizePanelStringArray(persisted.pinnedHomeTabIds),
           // One sidebar: a chat list saved open beside a panel (the old two-sidebar layout) gives the panel its place.
           ...(persisted.rightPanelOpen === true && persisted.sidebarOpen === true ? { sidebarOpen: false } : {}),
           roleplayChatWidthPercent: normalizeRoleplayChatWidthPercent(persisted.roleplayChatWidthPercent),

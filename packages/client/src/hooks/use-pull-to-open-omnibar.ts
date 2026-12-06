@@ -904,7 +904,8 @@ export function usePullToOpenOmnibar({
       if (event.pointerType === "mouse") {
         const onControl = event.target instanceof Element && event.target.closest(BAR_CONTROL_SELECTOR);
         const compactControl = event.target instanceof Element && event.target.closest("[data-topbar-pull-control]");
-        if (isMobileShellViewport() || event.button !== 0 || (onControl && !compactControl)) return;
+        if ((isMobileShellViewport() && !nativeHeaderRef) || event.button !== 0 || (onControl && !compactControl))
+          return;
       } else if (event.pointerType !== "touch" || !isMobileShellViewport()) return;
       g.width = window.innerWidth;
       g.height = window.innerHeight;
@@ -914,7 +915,7 @@ export function usePullToOpenOmnibar({
       const bar = document.querySelector('[data-component="TopBar"]');
       g.originY = bar?.getBoundingClientRect().bottom ?? 0;
     },
-    [g, snapBack],
+    [g, snapBack, nativeHeaderRef],
   );
 
   const onPointerMove = useCallback(
