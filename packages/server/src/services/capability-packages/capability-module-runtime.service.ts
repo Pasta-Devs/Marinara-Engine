@@ -443,6 +443,12 @@ class CapabilityModuleRuntime {
                 `Capability package ${installed.id} must declare the "prompt-context" permission to contribute prompt context`,
               );
             }
+            // Registered after teardown released the claims, it would inject lore the native scan also restores.
+            if (!activationLive) {
+              throw new Error(
+                `Capability package ${installed.id} cannot contribute prompt context after its activation ended`,
+              );
+            }
             const release = trackCleanup(registerCapabilityPromptContext(installed.id, contributor, options));
             promptCleanups.push(() => void release());
             return release;

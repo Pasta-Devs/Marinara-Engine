@@ -16,6 +16,24 @@ export function emptyLorebookScanSnapshot(): LorebookScanSnapshot {
   };
 }
 
+/** The snapshot plus what a claimed-lorebook fallback restored this turn, so agents and the saved scan see it. */
+export function withRestoredLorebookSnapshot(
+  snapshot: LorebookScanSnapshot,
+  restored: readonly LorebookScanResult[],
+): LorebookScanSnapshot {
+  if (restored.length === 0) return snapshot;
+  return {
+    activatedEntries: [...snapshot.activatedEntries, ...restored.flatMap((result) => result.activatedEntries)],
+    budgetSkippedEntries: [
+      ...snapshot.budgetSkippedEntries,
+      ...restored.flatMap((result) => result.budgetSkippedEntries),
+    ],
+    totalTokensEstimate:
+      snapshot.totalTokensEstimate + restored.reduce((sum, result) => sum + result.totalTokensEstimate, 0),
+    totalEntries: snapshot.totalEntries + restored.reduce((sum, result) => sum + result.totalEntries, 0),
+  };
+}
+
 export function toLorebookScanSnapshot(result: LorebookScanResult | null | undefined): LorebookScanSnapshot {
   if (!result) return emptyLorebookScanSnapshot();
   return {

@@ -825,6 +825,7 @@ import {
 import {
   emptyLorebookScanSnapshot,
   toLorebookScanSnapshot,
+  withRestoredLorebookSnapshot,
   type LorebookScanSnapshot,
 } from "./generate/lorebook-scan-snapshot.js";
 import { recordLorebookActivations } from "../services/lorebook/activation-stats.js";
@@ -5826,6 +5827,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             lorebookPromptScanResult,
             capabilityPromptContext.restoredLorebookScans,
           );
+          lorebookScanSnapshot = withRestoredLorebookSnapshot(
+            lorebookScanSnapshot,
+            capabilityPromptContext.restoredLorebookScans,
+          );
 
           // Game bypasses the preset assembler, so card-authored depth and
           // post-history instructions must be injected explicitly before the
@@ -6387,6 +6392,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // Restored lore is the turn's own from here: an Individual turn scopes it per responder, images go in.
           lorebookPromptScanResult = withRestoredLorebookEntries(
             lorebookPromptScanResult,
+            capabilityPromptContext.restoredLorebookScans,
+          );
+          lorebookScanSnapshot = withRestoredLorebookSnapshot(
+            lorebookScanSnapshot,
             capabilityPromptContext.restoredLorebookScans,
           );
         }

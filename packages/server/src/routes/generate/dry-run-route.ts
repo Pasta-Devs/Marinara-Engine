@@ -2306,7 +2306,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       });
     }
 
-    await injectCapabilityContexts(
+    const capabilityPromptContext = await injectCapabilityContexts(
       finalMessages,
       {
         chatId,
@@ -2324,6 +2324,10 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       trackerSectionTokens,
       { claimedLorebooks: claimedLorebookFallback(previewLorebookScan, lorebookScopeExclusions) },
     );
+    lorebookImageEntries = [
+      ...lorebookImageEntries,
+      ...capabilityPromptContext.restoredLorebookScans.flatMap((scan) => scan.imageEntries ?? []),
+    ];
     clearUnusedRuntimeAgentSections(finalMessages, trackerSectionTokens);
 
     if (deferGroupPromptRegex) {

@@ -17,6 +17,8 @@ process.env.LOG_LEVEL = "silent";
 
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
+const { toLorebookScanSnapshot, withRestoredLorebookSnapshot } =
+  await import("../../../packages/server/src/routes/generate/lorebook-scan-snapshot.js");
 const { processLorebooks, rescanLorebooks, scopeLorebookScanResultToCharacter, withRestoredLorebookEntries } =
   await import("../../../packages/server/src/services/lorebook/index.js");
 const { scopeLorebookPromptMessagesForCharacter } =
@@ -215,6 +217,13 @@ try {
     [court.id, hall.id].sort(),
     "and handed back as entries, for what reads the turn's scan later",
   );
+  // The snapshot agents read and the chat saves includes them too.
+  assert.ok(
+    withRestoredLorebookSnapshot(
+      toLorebookScanSnapshot(turnScan),
+      broken.result.restoredLorebookScans,
+    ).activatedEntries.some((entry) => entry.id === court.id),
+  );
 
   // A second failed package claiming the same book: the book comes back once.
   const releaseSecondClaim = registerCapabilityLorebookClaims("second-claimer", () => [managed.id]);
@@ -253,6 +262,17 @@ try {
   releaseEarly();
   // A claim with no contributor at all: nobody injects the book, so it comes back.
   assert.match((await turn()).text, /Unseelie Court lore./);
+
+  // A contribution whose text getter throws fails the package: it is not completed, so its books come back.
+  const releaseThrowingGetter = registerCapabilityPromptContext("lorebook-manager", () => ({
+    get text(): string {
+      throw new Error("bad getter");
+    },
+  }));
+  const gotten = await turn();
+  assert.deepEqual(gotten.result.completedPackageIds, []);
+  assert.match(gotten.text, /Unseelie Court lore./);
+  releaseThrowingGetter();
 
   // A rescan that finds only image entries adds no text, but its images still come back with the turn's scan.
   const imageOnlyScan = {

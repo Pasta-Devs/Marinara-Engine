@@ -1896,8 +1896,9 @@ prompt-context contributor, so they aren't injected twice.
   chat bindings). A resolver that throws or returns a promise claims nothing.
 - Nothing is written to the chat. Claims end when the package is disabled or uninstalled, and they don't apply in
   hosted multiplayer rooms, where package context doesn't run.
-- Claims apply to the scans that build the prompt (generation, Peek Prompt, retries, the lorebook test scan) and
-  to the lorebook context agents read there. They don't hide a book from membership checks, `{{include::}}`,
+- Claims apply to the scans that build the prompt (generation, a chat's Peek Prompt, retries, the lorebook test
+  scan) and to the lorebook context agents read there. The preset editor's own preview runs no package context, so
+  it keeps claimed books in its native scan. They don't hide a book from membership checks, `{{include::}}`,
   agent lorebook triggers, or entries the user picks explicitly (Game setup, Game lore picks).
 - The scan runs before contributors, so a claimed book is injected only by the package. If its contributor throws,
   times out or isn't registered when the turn runs, the Engine re-scans that package's claimed books the way it would

@@ -48,6 +48,10 @@ assert.deepEqual(
   },
 );
 assert.deepEqual(remapEntryRelationships(null, idMap), {});
+// A `__proto__` key stays an own property instead of hitting the prototype setter.
+const protoKey = remapEntryRelationships(JSON.parse('{"__proto__":"related_to"}'), new Map());
+assert.ok(Object.hasOwn(protoKey, "__proto__"));
+assert.equal(Object.getPrototypeOf(protoKey), Object.prototype);
 // A copied entry whose id looks like a typed reference is still that entry; an uncopied one keeps its typed reading.
 assert.deepEqual(remapEntryRelationships({ "loc:5": "ally", "loc:9": "near" }, new Map([["loc:5", "copy-5"]])), {
   "copy-5": "ally",

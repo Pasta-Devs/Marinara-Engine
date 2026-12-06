@@ -66,23 +66,19 @@ export function remapEntryRelationships(
   relationships: Record<string, string> | null | undefined,
   entryIdMap: ReadonlyMap<string, string>,
 ): Record<string, string> {
-  const remapped: Record<string, string> = {};
-  if (!relationships) return remapped;
-  for (const [key, relation] of Object.entries(relationships)) {
+  // Collected as pairs and built with fromEntries, so a key such as `__proto__` stays an own property.
+  const remapped: Array<[string, string]> = [];
+  for (const [key, relation] of Object.entries(relationships ?? {})) {
     if (typeof relation !== "string") continue;
     // A key naming a copied entry is that entry, even one whose id looks like a typed reference (`loc:5`).
     const copiedId = entryIdMap.get(key);
     if (copiedId !== undefined) {
-      remapped[copiedId] = relation;
+      remapped.push([copiedId, relation]);
       continue;
     }
     const parsed = parseEntityRef(key);
     if (!parsed) continue;
-    if (parsed.kind === "lore") {
-      remapped[entryIdMap.get(parsed.id) ?? parsed.id] = relation;
-    } else {
-      remapped[parsed.ref] = relation;
-    }
+    remapped.push([parsed.kind === "lore" ? (entryIdMap.get(parsed.id) ?? parsed.id) : parsed.ref, relation]);
   }
-  return remapped;
+  return Object.fromEntries(remapped);
 }

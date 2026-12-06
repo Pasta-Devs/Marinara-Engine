@@ -183,23 +183,28 @@ export async function collectCapabilityPromptContext(
         `prompt-context contributor ${packageId}`,
         registration.timeoutMs,
       );
-      completedPackageIds.push(packageId);
-      if (contribution === null || contribution === undefined) continue;
-      const text = typeof contribution === "string" ? contribution : contribution.text;
-      if (typeof text === "string" && text.trim().length > 0) {
-        const normalized = text.trim();
+      // Read the whole contribution before recording anything: a getter that throws fails the package, so its
+      // claimed books come back, and no half of its output stays behind.
+      const text =
+        contribution === null || contribution === undefined
+          ? undefined
+          : typeof contribution === "string"
+            ? contribution
+            : contribution.text;
+      const normalized = typeof text === "string" ? text.trim() : "";
+      // Only the experience recorded on this game may replace its built-in systems. Other packages may
+      // still contribute prompt context, but cannot hide Classic inventory from unrelated games.
+      const providesInventory =
+        packageId === activeExperienceId &&
+        typeof contribution === "object" &&
+        contribution !== null &&
+        contribution.provides?.inventory === true;
+      if (normalized) {
         blocks.push(normalized);
         packageBlocks.push({ packageId, text: normalized });
       }
-      // Only the experience recorded on this game may replace its built-in systems. Other packages may
-      // still contribute prompt context, but cannot hide Classic inventory from unrelated games.
-      if (
-        packageId === activeExperienceId &&
-        typeof contribution === "object" &&
-        contribution.provides?.inventory === true
-      ) {
-        provides.inventory = true;
-      }
+      if (providesInventory) provides.inventory = true;
+      completedPackageIds.push(packageId);
     } catch (error) {
       failedPackageIds.push(packageId);
       // Non-fatal by design: a broken contributor costs its own context, not the player's turn.
