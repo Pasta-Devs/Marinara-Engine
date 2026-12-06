@@ -110,7 +110,11 @@ import {
 import { LIBRARY_SECTIONS, openLibrarySection } from "../overhaul/library-navigation";
 import { OverhaulMobileTopBar } from "../overhaul/MobileTopBar";
 import { OverhaulMobileTrackerStrip } from "../overhaul/MobileTrackerStrip";
-import { closeTrackerPanel } from "../../lib/tracker-panel-surface";
+import {
+  closeTrackerPanel,
+  TRACKER_PANEL_WIDENED_MIN_WIDTH,
+  useTrackerPanelWidenStore,
+} from "../../lib/tracker-panel-surface";
 import { isModalOverlayOpen } from "../../lib/layer-stack";
 import { useCardEditorLibraryRouting } from "../../hooks/use-card-editor-library-routing";
 
@@ -792,6 +796,9 @@ export function AppShell({
   }, [liveRightPanelWidth]);
   const trackerPanelWidth = getTrackerPanelWidthForProfile(trackerPanelSizeProfile);
   const [trackerPanelResolvedWidth, setTrackerPanelResolvedWidth] = useState(trackerPanelWidth);
+  // A panel squeezed to its slim rail widens over the chat while editing or showing a tile; the chat keeps
+  // the room it left for the slim panel, so nothing behind it moves.
+  const trackerPanelWidened = useTrackerPanelWidenStore((s) => s.widened);
   const [trackerPanelWidthMeasured, setTrackerPanelWidthMeasured] = useState(false);
   const [trackerPanelWindowTarget, setDetachedWindowTarget] = useState<DetachedWindowTarget | null>(null);
   const trackerPanelWindowTargetRef = useRef<DetachedWindowTarget | null>(null);
@@ -2059,7 +2066,16 @@ export function AppShell({
   // so a column only narrows when the window is too small for both, and the two never resize each other.
   const trackerPanelColumnRoom =
     trackerPanelOverlayClearance > 0 ? TRACKER_PANEL_MIN_DOCKED_WIDTH + TRACKER_PANEL_CHAT_GAP : 0;
-  const trackerPanelContentScale = resolveTrackerPanelContentScale(trackerPanelWidth, trackerPanelResolvedWidth);
+  const trackerPanelShownWidth = trackerPanelWidened
+    ? Math.max(
+        trackerPanelResolvedWidth,
+        Math.min(
+          Math.max(trackerPanelWidth, TRACKER_PANEL_WIDENED_MIN_WIDTH),
+          typeof window === "undefined" ? TRACKER_PANEL_WIDENED_MIN_WIDTH : window.innerWidth - 32,
+        ),
+      )
+    : trackerPanelResolvedWidth;
+  const trackerPanelContentScale = resolveTrackerPanelContentScale(trackerPanelWidth, trackerPanelShownWidth);
   const trackerPanelPortal =
     trackerPanelActive &&
     trackerPanelModeAvailable &&
@@ -2131,7 +2147,7 @@ export function AppShell({
         style={{
           top: trackerPanelTop,
           maxHeight: `calc(100vh - ${trackerPanelTop + TRACKER_PANEL_EDGE_OFFSET}px)`,
-          width: trackerPanelResolvedWidth,
+          width: trackerPanelShownWidth,
           transformOrigin: `${side === "left" ? "left" : "right"} ${Math.max(
             -56,
             Math.min(56, (trackerPanelToggleAnchorY ?? trackerPanelTop) - trackerPanelTop),

@@ -62,6 +62,7 @@ export function TrackerSidebarHeader({
   onClose,
   onOpenStateEditor,
   launchers,
+  onEditingChange,
 }: {
   trackerPanelSide: TrackerPanelSide;
   sizeProfile: TrackerPanelSizeProfile;
@@ -78,6 +79,8 @@ export function TrackerSidebarHeader({
   onOpenStateEditor?: () => void;
   /** Package buttons, such as the one that opens Quartermaster's dock. */
   launchers?: ReactNode;
+  /** Told when edit mode opens or closes, so a slim panel can widen while it is open. */
+  onEditingChange?: (editing: boolean) => void;
 }) {
   const { t } = useUiTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -92,6 +95,11 @@ export function TrackerSidebarHeader({
   // neither squeezes it nor pushes it off the screen. It carries the panel's colours with it.
   const [floatingMenu, setFloatingMenu] = useState<{ style: CSSProperties; host: HTMLElement } | null>(null);
   const editOn = editing || activeEditMode !== null;
+  const editingChangeRef = useRef(onEditingChange);
+  editingChangeRef.current = onEditingChange;
+  useEffect(() => {
+    editingChangeRef.current?.(editOn);
+  }, [editOn]);
 
   // The menu closes on a click outside it or Escape. The panel can live in its own browser window, so the
   // listeners go on that window's document.

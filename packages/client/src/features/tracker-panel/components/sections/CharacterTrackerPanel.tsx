@@ -112,6 +112,7 @@ export function CharacterTrackerPanel({
     const renderCompactCharacterCard = (entry: (typeof characterEntries)[number]) => (
       <div
         key={getCharacterEntryKey(entry)}
+        data-tracker-character-index={entry.index}
         className={cn(COMPACT_CHARACTER_CARD_SLOT_CLASS, CHARACTER_CARD_RENDER_CONTAINMENT_CLASS)}
       >
         <CharacterTrackerCard
@@ -132,7 +133,11 @@ export function CharacterTrackerPanel({
       </div>
     );
     const renderFeaturedCharacterCard = (entry: (typeof characterEntries)[number]) => (
-      <div key={getCharacterEntryKey(entry)} className={CHARACTER_CARD_RENDER_CONTAINMENT_CLASS}>
+      <div
+        key={getCharacterEntryKey(entry)}
+        data-tracker-character-index={entry.index}
+        className={CHARACTER_CARD_RENDER_CONTAINMENT_CLASS}
+      >
         <FeaturedCharacterTrackerCard
           character={entry.character}
           spriteCharacterId={entry.spriteCharacterId}

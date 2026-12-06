@@ -359,7 +359,7 @@ export function TrackerSectionList({
         onChange={handleAvatarFileInputChange}
       />
       {orderedTrackerSections.map((section) => (
-        <div key={section} className="contents">
+        <div key={section} className="contents" data-tracker-section={section}>
           {section === "custom" ? beforeCustomSections : null}
           {renderTrackerSection(section)}
         </div>

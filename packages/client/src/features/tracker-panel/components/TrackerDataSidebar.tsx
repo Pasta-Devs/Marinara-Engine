@@ -1,4 +1,15 @@
-import { Component, useCallback, useMemo, useState, type CSSProperties, type ErrorInfo, type ReactNode } from "react";
+import {
+  Component,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ErrorInfo,
+  type ReactNode,
+} from "react";
 import type { PresentCharacter } from "@marinara-engine/shared";
 import {
   normalizeTrackerFieldLocksForState,
@@ -13,7 +24,8 @@ import { createEmptyGameState, useGameStatePatcher } from "../../../hooks/use-ga
 import { getCssBackgroundStyle, getCssColorFallback, isCssGradient } from "../../../lib/css-colors";
 import { useRenderTimer } from "../../../lib/perf-diagnostics";
 import { cn } from "../../../lib/utils";
-import { closeTrackerPanel } from "../../../lib/tracker-panel-surface";
+import { closeTrackerPanel, useTrackerPanelWidenStore } from "../../../lib/tracker-panel-surface";
+import { TrackerSlimRail, type TrackerSlimTarget } from "./TrackerSlimRail";
 import { useOverhaulMobile } from "../../../stores/overhaul.store";
 import { useTrackerGameState } from "../hooks/use-tracker-game-state";
 import { useTrackerFieldLockUpdater } from "../hooks/use-tracker-field-lock-updater";
@@ -72,6 +84,9 @@ class TrackerPanelErrorBoundary extends Component<{ children: ReactNode; resetKe
     return this.props.children;
   }
 }
+
+/** Below this width a docked panel shows the slim rail of tiles instead of its cards. */
+const SLIM_RAIL_MAX_WIDTH = 150;
 
 // New layout on phones: the panel is a sheet with one tab per kind of tracker.
 type TrackerSheetTab = "scene" | "people" | "you" | "quests" | "items";
@@ -234,6 +249,92 @@ export function TrackerDataSidebar({
     [updateFieldLocks],
   );
   const hasFixedTrackerPanel = orderedTrackerSections.length > 0 || capabilityTrackerPackages.length > 0;
+
+  // Slim rail: a docked panel squeezed under SLIM_RAIL_MAX_WIDTH shows tiles instead of cards. Editing or
+  // opening a tile widens it over the chat (AppShell reads the widen store) until Done, Escape or a click
+  // outside it.
+  const sectionRef = useRef<HTMLElement>(null);
+  const [panelWidth, setPanelWidth] = useState(0);
+  const widened = useTrackerPanelWidenStore((s) => s.widened);
+  const setWidened = useTrackerPanelWidenStore((s) => s.setWidened);
+  const [widenReason, setWidenReason] = useState<"edit" | "peek" | null>(null);
+  const [peekTarget, setPeekTarget] = useState<TrackerSlimTarget | null>(null);
+  const railCapable = !sheetMode && !detached;
+  useLayoutEffect(() => {
+    const node = sectionRef.current;
+    if (!node || !railCapable) return;
+    const win = node.ownerDocument.defaultView ?? window;
+    const observer = new win.ResizeObserver(([entry]) => setPanelWidth(entry?.contentRect.width ?? 0));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [railCapable]);
+  const squeezed = railCapable && panelWidth > 0 && panelWidth < SLIM_RAIL_MAX_WIDTH;
+  const slim = squeezed && !widened;
+  const collapseWidened = useCallback(() => {
+    setWidenReason(null);
+    setPeekTarget(null);
+    setWidened(false);
+  }, [setWidened]);
+  useEffect(() => () => useTrackerPanelWidenStore.getState().setWidened(false), []);
+  useEffect(() => {
+    if (activeChatId) return;
+    collapseWidened();
+  }, [activeChatId, collapseWidened]);
+  const handleEditingChange = useCallback(
+    (editing: boolean) => {
+      if (editing && (squeezed || widenReason === "peek")) {
+        setWidenReason("edit");
+        setWidened(true);
+      } else if (!editing && widenReason === "edit") {
+        collapseWidened();
+      }
+    },
+    [collapseWidened, setWidened, squeezed, widenReason],
+  );
+  const openSlimTarget = useCallback(
+    (target: TrackerSlimTarget) => {
+      setPeekTarget(target);
+      setWidenReason("peek");
+      setWidened(true);
+    },
+    [setWidened],
+  );
+  // After widening, bring the tracker the tile stood for into view.
+  useEffect(() => {
+    if (!widened || !peekTarget) return;
+    const frame = window.requestAnimationFrame(() => {
+      const root = sectionRef.current;
+      if (!root) return;
+      const selector =
+        peekTarget.kind === "character"
+          ? `[data-tracker-character-index="${peekTarget.index}"]`
+          : peekTarget.kind === "world"
+            ? '[data-tracker-section="world"] > *'
+            : '[data-tracker-section="agent-activity"]';
+      root.querySelector<HTMLElement>(selector)?.scrollIntoView({ block: "start" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [peekTarget, widened]);
+  // A tile's widened view closes on a click outside the panel (its Display menu counts as inside) or Escape.
+  useEffect(() => {
+    if (!widened || widenReason !== "peek") return;
+    const doc = sectionRef.current?.ownerDocument ?? document;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Element | null;
+      if (!target || sectionRef.current?.contains(target)) return;
+      if (target.closest?.("#tracker-panel-display-menu, [role='dialog'], [data-radix-popper-content-wrapper]")) return;
+      collapseWidened();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) collapseWidened();
+    };
+    doc.addEventListener("pointerdown", onPointerDown, true);
+    doc.addEventListener("keydown", onKeyDown);
+    return () => {
+      doc.removeEventListener("pointerdown", onPointerDown, true);
+      doc.removeEventListener("keydown", onKeyDown);
+    };
+  }, [collapseWidened, widenReason, widened]);
   const displayedGameState =
     currentGameState ?? (activeChatId && gameStateLoadStatus === "loaded" ? createEmptyGameState(activeChatId) : null);
   const trackerPanelHasCustomBackground =
@@ -264,7 +365,9 @@ export function TrackerDataSidebar({
     <section
       data-component="TrackerDataSidebar"
       data-tracker-size-profile={trackerPanelSizeProfile}
+      ref={sectionRef}
       data-tracker-sheet={sheetMode ? "true" : undefined}
+      data-tracker-slim={slim ? "true" : undefined}
       className={cn(
         "@container relative flex flex-col bg-zinc-950 text-zinc-100 backdrop-blur-sm",
         TRACKER_PANEL_NEUTRAL_VARS,
@@ -300,6 +403,7 @@ export function TrackerDataSidebar({
               ? () => useUIStore.getState().openModal("game-state-editor", { chatId: activeChatId })
               : undefined
           }
+          onEditingChange={handleEditingChange}
           launchers={
             activeChatId && (launcherPackages.length > 0 || firstSheet) ? (
               <>
@@ -361,7 +465,21 @@ export function TrackerDataSidebar({
           </div>
         ) : null}
         <div className={cn("relative z-10", fillHeight && "min-h-0 flex-1 overflow-y-auto")}>
-          {displayedGameState && (orderedTrackerSections.length > 0 || capabilityTrackerPackages.length > 0) ? (
+          {slim && displayedGameState && hasFixedTrackerPanel ? (
+            <TrackerSlimRail
+              gameState={displayedGameState}
+              characters={presentCharacters}
+              characterPictures={characterSpriteLookup.pictureById}
+              resolveSpriteCharacterId={resolveSpriteCharacterId}
+              showWorld={orderedTrackerSections.includes("world")}
+              showPeople={orderedTrackerSections.includes("characters")}
+              showActivity={Boolean(activeChatId)}
+              onOpen={openSlimTarget}
+            />
+          ) : null}
+          {!slim &&
+          displayedGameState &&
+          (orderedTrackerSections.length > 0 || capabilityTrackerPackages.length > 0) ? (
             <TrackerPanelErrorBoundary
               resetKey={`${activeChatId}:${displayedGameState.id || "empty"}:${displayedGameState.createdAt}`}
             >
@@ -438,7 +556,7 @@ export function TrackerDataSidebar({
             <EmptySection>{localizeUi("ui.trackerPanel.trackerdatasidebar.noEnabledTrackerPanels")}</EmptySection>
           ) : null}
 
-          {activeChatId && showSceneExtras ? <TrackerAgentActivitySection chatId={activeChatId} /> : null}
+          {activeChatId && showSceneExtras && !slim ? <TrackerAgentActivitySection chatId={activeChatId} /> : null}
         </div>
       </TrackerLockProvider>
     </section>
