@@ -119,6 +119,35 @@ const gameGuide = {
 } as OmnibarResult;
 assert.equal(pickDefaultOmnibarRow([lightOption, gameGuide]), null, "Enter does not jump past the Light row");
 assert.equal(pickDefaultOmnibarRow([gameGuide, lightOption])?.id, gameGuide.id, "a safe first row is still the pick");
+
+// Owner call on p1-04: when the typed words name that value ("light mode" -> Light), the value row is the pick and
+// Enter applies it. Only value rows: a switch matched by its name, a choice row and a loose match keep the old rule.
+const namedLight = { ...lightOption, aliases: ["light mode", "light theme", "day mode"] } as OmnibarResult;
+assert.equal(pickDefaultOmnibarRow([namedLight, gameGuide], "light mode")?.id, namedLight.id, "light mode picks Light");
+assert.equal(pickDefaultOmnibarRow([namedLight, gameGuide], "Light")?.id, namedLight.id, "the bare value name too");
+assert.equal(pickDefaultOmnibarRow([lightOption, gameGuide], "day mode"), null, "a name the row does not carry");
+assert.equal(pickDefaultOmnibarRow([namedLight, gameGuide], "day mode")?.id, namedLight.id, "its other names count");
+assert.equal(pickDefaultOmnibarRow([namedLight, gameGuide], "lig"), null, "a partial word names nothing");
+assert.equal(pickDefaultOmnibarRow([namedLight, gameGuide], "mode"), null, "a word shared with others names nothing");
+assert.equal(pickDefaultOmnibarRow([namedLight, gameGuide], "highlight"), null, "only whole words");
+const darkOption = { ...namedLight, id: "control:theme::choice:dark", title: "Dark", aliases: ["dark mode"] };
+assert.equal(pickDefaultOmnibarRow([darkOption, gameGuide], "light mode"), null, "Dark is not named by light mode");
+const agentsSwitch = {
+  id: "control:agents",
+  title: "Agents in this chat",
+  category: "settings",
+  score: 250,
+  control: { type: "toggle", label: "Agents in this chat", value: true, onChange: () => {} },
+} as unknown as OmnibarResult;
+assert.equal(pickDefaultOmnibarRow([agentsSwitch, gameGuide], "agents in this chat"), null, "a switch never flips");
+const themeChoice = {
+  id: "control:theme",
+  title: "Theme",
+  category: "settings",
+  score: 250,
+  control: { type: "choice", label: "Theme", value: "dark", options: [], onChange: () => {} },
+} as unknown as OmnibarResult;
+assert.equal(pickDefaultOmnibarRow([themeChoice, gameGuide], "theme"), null, "a choice row is still not the pick");
 {
   const { SETTINGS_SEARCHABLE_CONTROLS } = await import("../../../packages/client/src/lib/settings-registry.js");
   const { scoreOmnibarText } = await import("../../../packages/client/src/lib/omnibar-search.js");

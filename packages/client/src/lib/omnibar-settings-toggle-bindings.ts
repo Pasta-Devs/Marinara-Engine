@@ -30,6 +30,7 @@
  */
 import { useUIStore } from "../stores/ui.store";
 import { QUICK_REPLIES_SETTINGS_CONTROL_ID } from "./settings-registry";
+import { setSillyTavernKeys, sillyTavernKeysOn } from "./sillytavern-keys";
 
 type UIState = ReturnType<typeof useUIStore.getState>;
 
@@ -90,6 +91,11 @@ export const OMNIBAR_SETTINGS_TOGGLE_BINDINGS: Readonly<Record<string, OmnibarSe
   "intuitive-swipe-navigation": {
     get: (state) => state.intuitiveSwipeNavigation,
     set: (value) => useUIStore.getState().setIntuitiveSwipeNavigation(value),
+  },
+  // Both halves at once (Send on Enter in Roleplay + arrow swipes); off puts both back to the defaults.
+  "sillytavern-keys": {
+    get: (state) => sillyTavernKeysOn(state),
+    set: (value) => setSillyTavernKeys(value),
   },
   "reroll-past-newest-swipe": {
     get: (state) => state.intuitiveSwipeRerollLatest,

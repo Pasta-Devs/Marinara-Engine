@@ -580,6 +580,17 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     kind: "Button group",
   },
   {
+    id: "sillytavern-keys",
+    sectionId: "input-editing",
+    labelKey: "settings.controls.sillyTavernKeys.label",
+    label: "Use SillyTavern keys",
+    description: "One click for SillyTavern's keys: Enter sends in Roleplay and Left/Right Arrow move between swipes.",
+    descriptionKey: "settings.search.sillyTavernKeys.description",
+    aliases: ["sillytavern keys", "st keys", "sillytavern", "tavern keys", "st shortcuts"],
+    keywords: ["sillytavern keyboard", "arrow swipes enter sends"],
+    kind: "Toggle",
+  },
+  {
     id: "keep-guidance-after-regenerating",
     sectionId: "input-editing",
     labelKey: "settings.controls.keepGuidanceAfterRegenerate.label",

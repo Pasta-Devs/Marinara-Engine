@@ -13,7 +13,8 @@ Object.defineProperty(globalThis, "localStorage", {
   },
 });
 const { useUIStore } = await import("../../../packages/client/src/stores/ui.store.js");
-const { applySillyTavernKeys } = await import("../../../packages/client/src/lib/sillytavern-keys.js");
+const { applySillyTavernKeys, clearSillyTavernKeys, sillyTavernKeysOn } =
+  await import("../../../packages/client/src/lib/sillytavern-keys.js");
 
 const keys = () => {
   const s = useUIStore.getState();
@@ -44,5 +45,76 @@ assert.deepEqual(keys(), {
 applySillyTavernKeys();
 assert.equal(keys().enterToSendRP, true);
 assert.equal(keys().intuitiveSwipeNavigation, true);
+
+// QC Dec 6 p3-06: the same keys as one row in Settings › Chatting › Message box, found by Settings search and Ctrl+K.
+// It shows on only when both are set, turns both on, and off puts both back to the defaults.
+const { readFileSync } = await import("node:fs");
+const { SETTINGS_SEARCHABLE_CONTROLS, searchSettings } =
+  await import("../../../packages/client/src/lib/settings-registry.js");
+const { OMNIBAR_SETTINGS_TOGGLE_BINDINGS } =
+  await import("../../../packages/client/src/lib/omnibar-settings-toggle-bindings.js");
+const { getOmnibarSettingsDestinations } = await import("../../../packages/client/src/lib/omnibar-settings.js");
+const { searchOmnibar } = await import("../../../packages/client/src/lib/omnibar-search.js");
+
+assert.equal(sillyTavernKeysOn(useUIStore.getState()), true, "on once both are set");
+useUIStore.getState().setIntuitiveSwipeNavigation(false);
+assert.equal(sillyTavernKeysOn(useUIStore.getState()), false, "off while only one of the two is set");
+clearSillyTavernKeys();
+assert.equal(keys().enterToSendRP, false, "off: Enter adds a line in Roleplay again");
+assert.equal(keys().intuitiveSwipeNavigation, false, "off: arrow-key swipes off again");
+assert.equal(keys().enterToSendConvo, false, "off leaves the other modes alone");
+
+const control = SETTINGS_SEARCHABLE_CONTROLS.find((entry) => entry.id === "sillytavern-keys");
+assert.ok(control, "the registry lists Use SillyTavern keys");
+assert.equal(control.sectionId, "input-editing", "it sits in Message box");
+assert.equal(control.kind, "Toggle");
+const t = (_key: string, fallback: string) => fallback;
+for (const query of ["sillytavern keys", "st keys"]) {
+  assert.ok(
+    searchSettings(query, (text) => text, t).some(
+      (result) => result.type === "control" && result.control.id === control.id,
+    ),
+    `Settings search finds it for "${query}"`,
+  );
+  const destinations = getOmnibarSettingsDestinations()
+    .filter((destination) => destination.controlId)
+    .map((destination) => ({
+      id: destination.id,
+      title: destination.title,
+      category: "settings" as const,
+      score: 165,
+      aliases: destination.aliases,
+      keywords: destination.keywords,
+    }));
+  const top = searchOmnibar(query, {
+    commands: [],
+    chats: [],
+    resources: [],
+    connections: [],
+    controls: destinations,
+  }).find((result) => result.id !== "ask-professor-mari");
+  assert.equal(top?.id, "settings-control:sillytavern-keys", `Ctrl+K lists it first for "${query}"`);
+}
+
+// Ctrl+K flips it in place, through the same two settings.
+const binding = OMNIBAR_SETTINGS_TOGGLE_BINDINGS["sillytavern-keys"];
+assert.ok(binding, "Ctrl+K can flip it");
+binding.set(true);
+assert.equal(binding.get(useUIStore.getState()), true);
+assert.equal(keys().enterToSendRP && keys().intuitiveSwipeNavigation, true);
+binding.set(false);
+assert.equal(binding.get(useUIStore.getState()), false);
+assert.equal(keys().enterToSendRP || keys().intuitiveSwipeNavigation, false);
+
+// The row itself, beside Send on Enter.
+const panel = readFileSync(
+  new URL("../../../packages/client/src/components/panels/SettingsPanel.tsx", import.meta.url),
+  "utf8",
+);
+assert.match(
+  panel,
+  /anchorId=\{getSettingsControlAnchorId\("sillytavern-keys"\)\}[\s\S]{0,200}checked=\{enterToSendRP && intuitiveSwipeNavigation\}[\s\S]{0,80}onChange=\{setSillyTavernKeys\}/u,
+  "Message box has the one-click row",
+);
 
 console.log("sillytavern-keys-import: ok");

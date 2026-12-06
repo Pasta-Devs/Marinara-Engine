@@ -1249,7 +1249,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     if (pending === null || pane !== "results") return;
     // No selection is only final when the list has no default row (its first row writes a setting): Enter then
     // selects that row, as if pressed now.
-    const selectionPending = !activeResult && pickDefaultOmnibarRow(results) !== null;
+    const selectionPending = !activeResult && pickDefaultOmnibarRow(results, deferredQuery) !== null;
     if (query !== pending || rawDeferredQuery !== pending || resultsStale(pending) || selectionPending) {
       // Loading past the wait no longer holds it: look again then.
       const since = loadingSinceRef.current;
@@ -1342,7 +1342,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     // QC Nov 21 IA16: Enter never sends the search to Professor Mari on its own while a real match is listed:
     // her row is only the first pick when nothing else matched by name. She is still one arrow press away.
     // QC panel 3 p6-03: and never a row whose Enter writes a setting (see pickDefaultOmnibarRow).
-    const firstRow = pickDefaultOmnibarRow(results);
+    const firstRow = pickDefaultOmnibarRow(results, deferredQuery);
     const firstCurrentWork = firstCurrentWorkId
       ? results.find((result) => result.id === firstCurrentWorkId)
       : undefined;

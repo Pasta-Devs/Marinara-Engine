@@ -1477,6 +1477,11 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   color: var(--foreground);
 }
 
+/* The run ended on this step (finished, stopped or failed) before it was done: an amber stop mark, not live. */
+.mari-todo__item[data-status="stopped"] .mari-todo__icon {
+  color: var(--warning);
+}
+
 .mari-todo__item[data-status="completed"] .mari-todo__icon {
   color: var(--mari-ok);
 }

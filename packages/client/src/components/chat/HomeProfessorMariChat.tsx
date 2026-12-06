@@ -3413,9 +3413,14 @@ export function HomeProfessorMariChat({
   const todoListNode = useMemo(
     () =>
       shownTodos ? (
-        <MariTodoList todos={shownTodos.todos} stale={shownTodos.stale} running={workspaceTimelineActive} />
+        <MariTodoList
+          todos={shownTodos.todos}
+          stale={shownTodos.stale}
+          running={workspaceTimelineActive}
+          awaitingApproval={pendingChangeReviews.length > 0 || pendingDeferredMutations}
+        />
       ) : null,
-    [shownTodos, workspaceTimelineActive],
+    [pendingChangeReviews.length, pendingDeferredMutations, shownTodos, workspaceTimelineActive],
   );
   const questionCardNode = useMemo(
     () =>

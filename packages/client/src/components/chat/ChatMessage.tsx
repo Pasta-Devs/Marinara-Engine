@@ -61,7 +61,7 @@ import { useCharacterSummaries, useChatGalleryFilenameIndex } from "../../hooks/
 import { useReducedAmbientEffects } from "../../hooks/use-reduced-ambient-effects";
 import { PendingTypingDots } from "./PendingTypingDots";
 import { ChatImagePreview } from "./ChatImagePreview";
-import { isMergedNarratorReply, resolveMergedAvatarRoster } from "./merged-avatar-roster";
+import { actingMergedCharacterIds, isMergedNarratorReply, resolveMergedAvatarRoster } from "./merged-avatar-roster";
 import { ChatVideoAttachment, isAttachmentHiddenByImageText, isVideoAttachment } from "./ChatVideoAttachment";
 import { recordClientRuntimeEvent } from "../../lib/client-runtime-diagnostics";
 import { isDiceRollResult, readRoleplayDiceRolls } from "../../lib/dice-roll-result";
@@ -3361,9 +3361,9 @@ export const ChatMessage = memo(function ChatMessage({
     ).filter((id) => !chatCharacterIds?.includes(id));
   }, [isRoleplay, isMergedGroup, extra.referencedCharacterIds, chatCharacterIds]);
   const { data: referencedAvatarCharacters } = useCharacterSummaries(referencedAvatarIds);
-  const mergedCharacterIds = useMemo(
-    () => [
-      ...resolveMergedAvatarRoster({
+  const mergedRosterIds = useMemo(
+    () =>
+      resolveMergedAvatarRoster({
         extra,
         chatCharacterIds: chatCharacterIds ?? [],
         liveRoster: mergedGroupCharacterIds,
@@ -3371,18 +3371,20 @@ export const ChatMessage = memo(function ChatMessage({
         noExpressionCharacterIds,
         splitReplyLastPartExtra,
       }),
+    [chatCharacterIds, extra, isStreaming, mergedGroupCharacterIds, noExpressionCharacterIds, splitReplyLastPartExtra],
+  );
+  // Only the members who do something in this reply (named in its text) show their picture, not the whole roster
+  // (owner call on #8762, QC Dec 6 p2-11). Nobody named: the neutral narrator picture below.
+  const mergedCharacterIds = useMemo(
+    () => [
+      ...(isMergedGroup
+        ? actingMergedCharacterIds(message.content, mergedRosterIds, (id) => characterMap?.get(id)?.name)
+        : mergedRosterIds),
       ...referencedAvatarIds,
     ],
-    [
-      chatCharacterIds,
-      extra,
-      isStreaming,
-      mergedGroupCharacterIds,
-      noExpressionCharacterIds,
-      referencedAvatarIds,
-      splitReplyLastPartExtra,
-    ],
+    [characterMap, isMergedGroup, mergedRosterIds, message.content, referencedAvatarIds],
   );
+  const mergedNobodyActs = mergedCharacterIds.length === 0 && mergedRosterIds.length > 0;
   const mergedCycleKey = JSON.stringify(mergedCharacterIds);
   const reduceAmbientEffects = useReducedAmbientEffects();
   const cycleMergedNarratorAvatars = (!isRoleplay || roleplayNarratorAvatarCycling) && !reduceAmbientEffects;
@@ -3428,6 +3430,10 @@ export const ChatMessage = memo(function ChatMessage({
       crop?: AvatarCrop | null;
       nameColor: string;
     }[];
+    // The reply names nobody in the roster: one neutral narrator picture rather than everyone's faces.
+    if (mergedNobodyActs) {
+      return [{ id: "narrator", name: "", url: NARRATOR_TILE_URL, crop: null, nameColor: fallbackPalette[0]! }];
+    }
     if (pictured.length > 0 || mergedCharacterIds.length === 0) return pictured;
     // Nobody in the reply has a picture: never fall back to the first member's face (QC panel 3, F4). The members'
     // initials take turns, or one neutral narrator tile stands for them when nothing cycles.
@@ -3451,6 +3457,7 @@ export const ChatMessage = memo(function ChatMessage({
     characterMap,
     cycleMergedNarratorAvatars,
     mergedCharacterIds,
+    mergedNobodyActs,
     expressionAvatarResolver,
     message,
     referencedAvatarCharacters,
