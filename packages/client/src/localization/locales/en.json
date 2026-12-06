@@ -7153,7 +7153,7 @@
   "imageSettings.rowSub": "Every chat · styles, sizes, templates",
   "imageSettings.styles.default": "Default",
   "imageSettings.styles.general": "General",
-  "imageSettings.styles.intro": "A style profile is a reusable look. Its style text goes to the prompt writer; its tags go straight into the final prompt.",
+  "imageSettings.styles.intro": "A style profile is a reusable look. Its tags go straight into the final prompt. Its style text guides the AI that writes a prompt; pictures with no prompt writer, such as avatars, may get it added to the prompt as written.",
   "imageSettings.styles.isDefault": "The default style",
   "imageSettings.styles.makeDefault": "Make default",
   "imageSettings.styles.newFrom": "New from {{name}}",
