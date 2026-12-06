@@ -509,6 +509,7 @@ import {
 import { lorebookEntryPassesContextFilters, type GameStateForScanning } from "../services/lorebook/keyword-scanner.js";
 import { injectAtDepth } from "../services/lorebook/prompt-injector.js";
 import { stripMemoryRecallSlot } from "../services/prompt/memory-recall-slot.js";
+import { otherPublicFacesSlot } from "../services/prompt/prompt-slot.js";
 import {
   resolveChatSummaryConnection,
   resolveChatSummaryTemperatureOptions,
@@ -1122,9 +1123,9 @@ import {
   buildCharacterMacroProfilesById,
   buildOtherPublicFacesBlock,
   injectIdentityFallbackMessages,
-  insertAfterFirstSystemMessage,
   loadCharacterPromptInfo,
   normalizeCharacterRpgStats,
+  placeOtherPublicFacesBlock,
 } from "../services/generation/character-prompt-context.js";
 import {
   injectSceneContextMessages,
@@ -3721,14 +3722,17 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               promptGroupChatMode === "individual",
             )
           : undefined;
-        const sharedPromptForAgents = (messages: GenerationPromptMessage[]) =>
-          advancedAgentSourceIds
+        const sharedPromptForAgents = (promptMessages: GenerationPromptMessage[]) => {
+          // Agents never see the empty Others' Public Faces slot; each responder fills its own (#10253).
+          const messages = otherPublicFacesSlot.strip(promptMessages);
+          return advancedAgentSourceIds
             ? filterPromptHistoryByMessageIds(
                 resolveAdvancedMemoryPrompt(messages, advancedMemoryPlacements, {}),
                 new Set([...advancedAgentSourceIds, ...advancedAgentWhisperOnlyIds!]),
                 new Set(advancedSourceMessages.map((message) => message.id)),
               )
             : messages;
+        };
         const deferConversationLorebookScanToResponder =
           chatMode === "conversation" &&
           characterIds.length > 1 &&
@@ -4023,6 +4027,15 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         const sendPersonaPublicFace = sendsPersonaPublicFace(chatMode, chatMeta, {
           impersonate: input.impersonate === true || regenMsg?.role === "user",
         });
+        // #9425: each responder of an Individual Roleplay group chat sees the others' Public Faces. Character turns
+        // only: impersonate and a regenerated user message write as the persona.
+        const sendOtherPublicFaces =
+          chatMode === "roleplay" &&
+          allCharacterIds.length > 1 &&
+          groupGenerationMode === "individual" &&
+          chatMeta.groupPublicFacesEnabled === true &&
+          !input.impersonate &&
+          regenMsg?.role !== "user";
         personaDescription = resolvePersonaPromptMacros(personaDescription);
         personaFields = {
           ...personaFields,
@@ -4323,6 +4336,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
 
           const assemblerInput: AssemblerInput = {
             deferMemoryRecall: true,
+            sendOtherPublicFaces,
             worldState: promptMacroContext.worldState,
             model: conn.model,
             reasoning: promptReasoning,
@@ -9568,28 +9582,20 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               : gameAwareMessagesForGen;
           // Each responder owns its injections; never mutate the shared prompt array.
           const targetScopedMessagesForGen = scopedMessagesForGen.map((message) => ({ ...message }));
-          // #9425: added after scoping, which would strip blocks about the other characters. Character
-          // turns only: impersonate and a regenerated user message write as the persona.
-          if (
-            chatMode === "roleplay" &&
-            isGroupChat &&
-            usesIndividualGroupGeneration &&
-            targetCharId &&
-            chatMeta.groupPublicFacesEnabled === true &&
-            !input.impersonate &&
-            regenMsg?.role !== "user"
-          ) {
-            insertAfterFirstSystemMessage(
-              targetScopedMessagesForGen,
-              buildOtherPublicFacesBlock({
-                profilesById: historyMacroProfilesById,
-                activeCharacterIds: characterIds,
-                targetCharacterId: targetCharId,
-                promptMacroContext,
-                wrapFormat,
-              }),
-            );
-          }
+          // #9425: added after scoping, which would strip blocks about the other characters. #10253: in the
+          // preset's Others' Public Faces slot when it has one; an empty block clears the slot.
+          placeOtherPublicFacesBlock(
+            targetScopedMessagesForGen,
+            sendOtherPublicFaces && targetCharId
+              ? buildOtherPublicFacesBlock({
+                  profilesById: historyMacroProfilesById,
+                  activeCharacterIds: characterIds,
+                  targetCharacterId: targetCharId,
+                  promptMacroContext,
+                  wrapFormat,
+                })
+              : "",
+          );
           if (!deferGroupPromptRegex && !promptTargetCharacterId && targetCharId) {
             applyRegexScriptsToPromptMessages(targetScopedMessagesForGen, regexScripts, {
               ...targetRegexOptions,

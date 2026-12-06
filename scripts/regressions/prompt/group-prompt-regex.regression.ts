@@ -329,6 +329,62 @@ try {
   }
   await chats.patchMetadata(chat.id, { groupResponseOrder: "manual" });
 
+  // #10253: a preset's Others' Public Faces marker places the block, here after the history in its own group.
+  const castGroup = await presets.createGroup({ presetId: preset.id, name: "Cast group" });
+  assert(castGroup);
+  const facesMarker = await presets.createSection({
+    presetId: preset.id,
+    identifier: "faces",
+    name: "Faces",
+    isMarker: true,
+    groupId: castGroup.id,
+    markerConfig: { type: "other_public_faces" },
+  });
+  assert(facesMarker);
+  const facesAt = (messages: Message[]) => messages.findIndex((message) => message.content.includes(facesBlock));
+  const historyAt = (messages: Message[]) =>
+    messages.findIndex((message) => message.content.includes("PERSONA_PUBLIC"));
+  const castGroupSent = (messages: Message[]) => /cast[_ ]group/i.test(JSON.stringify(messages));
+  const noSlot = (messages: Message[]) => !JSON.stringify(messages).includes("__MARINARA_OTHER_PUBLIC_FACES");
+  for (const messages of [(await generate(maukie.id))[0]!, await preview(maukie.id)]) {
+    assert(historyAt(messages) >= 0 && facesAt(messages) > historyAt(messages), "the marker places the block");
+    assert(/cast[_ ]group/i.test(messages[facesAt(messages)]!.content), "inside the marker's group");
+    assert.equal(JSON.stringify(messages).split(facesBlock).length - 1, 1, "exactly once");
+    assert(noSlot(messages));
+  }
+  // Every responder of a turn fills its own copy of the slot.
+  await chats.patchMetadata(chat.id, { groupResponseOrder: "sequential" });
+  const slotTurns = await generate(undefined, ["Pantalone speaks.", "Maukie replies."]);
+  assert.equal(slotTurns.length, 2);
+  for (const [index, other] of ["MAUKIE_FACE", "Pantalone runs the bank."].entries()) {
+    const messages = slotTurns[index]!;
+    assert(facesAt(messages) > historyAt(messages) && JSON.stringify(messages).includes(other));
+    assert(noSlot(messages));
+  }
+  await chats.patchMetadata(chat.id, { groupResponseOrder: "manual" });
+  // A hidden marker leaves the block in its default place, right after the first system message.
+  await presets.updateSection(facesMarker.id, { enabled: false });
+  for (const messages of [(await generate(maukie.id))[0]!, await preview(maukie.id)]) {
+    const at = facesAt(messages);
+    assert(at >= 0 && at < historyAt(messages) && !castGroupSent(messages), "a hidden marker keeps the default place");
+  }
+  await presets.updateSection(facesMarker.id, { enabled: true });
+  // A duplicated marker: only the first one places the block, and the second sends nothing.
+  const secondMarker = await presets.createSection({
+    presetId: preset.id,
+    identifier: "faces-again",
+    name: "Faces again",
+    isMarker: true,
+    markerConfig: { type: "other_public_faces" },
+  });
+  assert(secondMarker);
+  for (const messages of [(await generate(maukie.id))[0]!, await preview(maukie.id)]) {
+    assert.equal(JSON.stringify(messages).split(facesBlock).length - 1, 1, "one block for two markers");
+    assert(/cast[_ ]group/i.test(messages[facesAt(messages)]!.content), "in the first marker's place");
+    assert(noSlot(messages), "the second marker leaves no placeholder");
+  }
+  await presets.removeSection(secondMarker.id);
+
   // Turns written as the persona never get the block: impersonate (named or not) and a regenerated user message.
   const userTurn = await chats.createMessage({ chatId: chat.id, role: "user", content: "Regenerate me." });
   assert(userTurn);
@@ -339,12 +395,14 @@ try {
     (await generate(undefined, ["Rewritten."], { regenerateMessageId: userTurn.id }))[0]!,
   ]) {
     assert(!hasFacesBlock(messages), "persona-writing turns stay unchanged");
+    assert(noSlot(messages) && !castGroupSent(messages), "and their marker sends nothing");
   }
 
   // Merged mode ignores a switch left on from Individual mode.
   await chats.patchMetadata(chat.id, { groupChatMode: "merged" });
   for (const messages of [(await generate(maukie.id))[0]!, await preview(maukie.id)]) {
     assert(!hasFacesBlock(messages), "Merged mode gets no block");
+    assert(noSlot(messages) && !castGroupSent(messages));
   }
   await chats.patchMetadata(chat.id, { groupChatMode: "individual" });
 
@@ -357,8 +415,13 @@ try {
   for (const id of [pantalone.id, maukie.id]) await characters.update(id, { extensions: { publicFace: "" } });
   for (const messages of [(await generate(maukie.id))[0]!, await preview(maukie.id)]) {
     assert(!hasFacesBlock(messages), "no Public Faces, no block");
+    assert(noSlot(messages) && !castGroupSent(messages), "and no empty group around the marker");
   }
   await chats.patchMetadata(chat.id, { groupPublicFacesEnabled: false, inactiveCharacterIds: [] });
+  for (const messages of [(await generate(maukie.id))[0]!, await preview(maukie.id)]) {
+    assert(noSlot(messages) && !castGroupSent(messages), "with the switch off the marker sends nothing");
+  }
+  await presets.removeSection(facesMarker.id);
 
   // Merged group and impersonation keep their existing stored-role placement.
   for (const [metadata, extra] of [

@@ -98,6 +98,7 @@ export const markerTypeSchema = z.enum([
   "recalled_scenes",
   "recalled_messages",
   "memory_recall",
+  "other_public_faces",
   "id_macro_cards",
   "world_info_before",
   "world_info_after",

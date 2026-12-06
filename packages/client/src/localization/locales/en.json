@@ -18501,6 +18501,8 @@
   "ui.presets.sectionstab.noSectionsYetAddOneToGetStarted": "No sections yet. Add one to get started.",
   "ui.presets.sectionstab.openGroupsPanelToCreateOne": "(open Groups panel to create one)",
   "ui.presets.sectionstab.orderedInSequence": "Ordered (in sequence)",
+  "ui.presets.sectionstab.otherPublicFaces": "Others' Public Faces",
+  "ui.presets.sectionstab.otherPublicFacesDescription": "Places the other characters' Public Faces when a group Roleplay chat in Individual mode has Others' Public Faces on. Without this marker, or with it hidden, they go right after the first system message. Other chats leave it empty.",
   "ui.presets.sectionstab.position": "Position:",
   "ui.presets.sectionstab.positionField": "Position",
   "ui.presets.sectionstab.promptBlock": "Prompt Block",
