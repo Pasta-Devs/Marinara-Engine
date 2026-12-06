@@ -28,6 +28,27 @@ customElements.define('marinara-capability-${id}', class extends HTMLElement {
   }
 });`;
 
+const installedExperienceFixtures = EXPERIENCES.map(([id, label]) => ({
+  id,
+  version: "1.0.0",
+  status: "active",
+  readiness: "ready",
+  legacy: false,
+  manifest: {
+    schemaVersion: 1,
+    id,
+    name: label,
+    version: "1.0.0",
+    engine: { min: "2.5.1", maxExclusive: "4.0.0" },
+    kind: ["agent"],
+    entrypoints: { client: "client.js" },
+    contributions: { slots: ["home-browser-tab"], homeBrowserTab: { label } },
+    files: [],
+    permissions: ["ui"],
+    restartRequired: true,
+  },
+}));
+
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/app-settings/ui", (route) =>
     route.fulfill({ json: route.request().method() === "GET" ? { value: null } : { success: true } }),
@@ -44,26 +65,7 @@ test.beforeEach(async ({ page }) => {
   );
   await page.route("**/api/capability-packages/installed", (route) =>
     route.fulfill({
-      json: EXPERIENCES.map(([id, label]) => ({
-        id,
-        version: "1.0.0",
-        status: "active",
-        readiness: "ready",
-        legacy: false,
-        manifest: {
-          schemaVersion: 1,
-          id,
-          name: label,
-          version: "1.0.0",
-          engine: { min: "2.5.1", maxExclusive: "4.0.0" },
-          kind: ["agent"],
-          entrypoints: { client: "client.js" },
-          contributions: { slots: ["home-browser-tab"], homeBrowserTab: { label } },
-          files: [],
-          permissions: ["ui"],
-          restartRequired: true,
-        },
-      })),
+      json: installedExperienceFixtures,
     }),
   );
   await page.route(/\/api\/capability-packages\/(menu-[a-z]+|noodle)\/client\?/u, (route) =>
@@ -429,6 +431,60 @@ test("compact phone controls fit through the tablet breakpoint and dismiss cover
   await expect(menu).toBeVisible();
   await clickTopbarPanel(page, "characters");
   await expect(menu).toHaveCount(0);
+});
+
+test("regular header keeps two apps visible at 1060px independently of compact pins", async ({ page }) => {
+  await seedUIState(page, { compactAppHeader: false, hiddenHomeTabIds: EXPERIENCES.map(([id]) => id) }, "merge");
+  await page.route("**/api/capability-packages/installed", (route) =>
+    route.fulfill({ json: installedExperienceFixtures.slice(0, 2) }),
+  );
+  await page.setViewportSize({ width: 1060, height: 900 });
+  await page.goto("/");
+  const row = await tabRow(page);
+  await expect(row.tablist.getByRole("tab")).toHaveCount(3);
+  await expect(row.trigger).toHaveCount(0);
+});
+
+test("regular header uses its original group overflow and recovers after switching compact mode off", async ({
+  page,
+}, testInfo) => {
+  await seedUIState(page, { compactAppHeader: false }, "merge");
+  await page.setViewportSize({ width: 1060, height: 900 });
+  await page.goto("/");
+  const row = await tabRow(page);
+  if (testInfo.project.name.includes("mobile")) {
+    // At this width touch shells still use their narrow icon tabs.
+    await expect(row.tablist.getByRole("tab")).toHaveCount(EXPERIENCES.length + 1);
+    await expect(row.trigger).toHaveCount(0);
+  } else {
+    await expect(row.trigger).toBeVisible();
+    await expect(row.tablist.getByRole("tab")).toHaveCount(0);
+  }
+  await page.setViewportSize({ width: 1920, height: 1000 });
+  await expect(row.tablist.getByRole("tab")).toHaveCount(EXPERIENCES.length + 1);
+  await clickTopbarPanel(page, "settings");
+  await page.getByPlaceholder("Search settings").fill("Compact app header");
+  await page.getByRole("button", { name: /^Compact app header/ }).click();
+  const toggle = page.getByRole("switch", { name: "Compact app header", exact: true });
+  await toggle.click();
+  await expect(page.locator('[data-component="TopBar"] img[src="/logo-splash.gif"]')).toBeVisible();
+  await toggle.click();
+  await page.getByRole("button", { name: "Close panel", exact: true }).click();
+  await expect(row.tablist.getByRole("tab")).toHaveCount(EXPERIENCES.length + 1);
+  await expect(row.trigger).toHaveCount(0);
+});
+
+test("compact menu keyboard navigation scrolls the final pin into a short viewport", async ({ page }) => {
+  await seedUIState(page, { compactAppHeader: true }, "merge");
+  await page.setViewportSize({ width: 390, height: 260 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Show all experiences" }).click();
+  const menu = page.locator('[data-component="HomeBrowserHub.TabMenu"]');
+  await menu.getByRole("button", { name: "Gacha Forge", exact: true }).press("End");
+  const last = menu.getByRole("button", { name: "Pin Story Writer", exact: true });
+  await expect(last).toBeFocused();
+  await expect(last).toBeInViewport({ ratio: 1 });
+  expect(await last.evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(260);
 });
 
 test("tabs that do not fit fold into a menu, and the open tab stays", async ({ page }, testInfo) => {

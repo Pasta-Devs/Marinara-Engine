@@ -208,7 +208,7 @@ assert.ok(browserHubFlat.includes('data-component="HomeBrowserHub.TabMenuTrigger
 assert.ok(tabListStart > 0 && legacyTabMenuTrigger > tabListStart, "the legacy folded-tab trigger follows the tablist");
 assert.ok(
   browserHubFlat.includes(
-    "if (compactAppHeader ? compactVisibleIds && !compactVisibleIds.has(item.id) : tabsCollapsed && !tabActive) return null;",
+    "if (!tabActive && (compactAppHeader ? compactVisibleIds && !compactVisibleIds.has(item.id) : tabsCollapsed)) return null;",
   ),
   "the open package tab stays",
 );

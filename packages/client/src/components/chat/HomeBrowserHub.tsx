@@ -1419,6 +1419,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   // Compact tabs fill the available room with pinned apps, keeping the active app first. The original
   // header folds as a group. A changed width or tab set is measured in full before paint.
   const tabFitKey = [
+    compactAppHeader,
     tabStripWidth,
     fontFamily,
     fontRevision,
@@ -1426,7 +1427,6 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     hiddenHomeTabIds.join(","),
     mobileShell,
     activeTab,
-    fontFamily,
     t("home.browser.professorTab"),
     ...localizedBrowserPackages.map(
       ({ item, display }) => `${item.id}:${display.homeBrowserTab?.label ?? display.name}`,
@@ -2178,7 +2178,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
           {localizedBrowserPackages.map(({ item, display }) => {
             const tab = display.homeBrowserTab;
             const tabActive = activeTab === item.id;
-            if (compactAppHeader ? compactVisibleIds && !compactVisibleIds.has(item.id) : tabsCollapsed && !tabActive)
+            if (!tabActive && (compactAppHeader ? compactVisibleIds && !compactVisibleIds.has(item.id) : tabsCollapsed))
               return null;
             const hasUnreadRefresh = item.id === "noodle" && noodleRefreshUnread;
             const activityDescriptionId = `${homeBrowserTabId(item.id)}-activity`;

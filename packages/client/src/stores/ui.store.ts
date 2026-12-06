@@ -2487,6 +2487,8 @@ export function selectIsHomeSurfaceVisible(
     | "gameAssetsBrowserOpen"
     | "characterLibraryOpen"
     | "agentCatalogOpen"
+    | "noodleOpen"
+    | "spatialMapDetailChatId"
   >,
   activeChatId: string | null,
   mobileOverlayMode: boolean,
@@ -2507,7 +2509,9 @@ export function selectIsHomeSurfaceVisible(
     !state.botBrowserOpen &&
     !state.gameAssetsBrowserOpen &&
     !state.characterLibraryOpen &&
-    !state.agentCatalogOpen
+    !state.agentCatalogOpen &&
+    !state.noodleOpen &&
+    !state.spatialMapDetailChatId
   );
 }
 

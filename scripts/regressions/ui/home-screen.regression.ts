@@ -60,6 +60,8 @@ assert.match(recentChatsSource, /index >= 4 && "hidden"/u);
     gameAssetsBrowserOpen: false,
     characterLibraryOpen: false,
     agentCatalogOpen: false,
+    noodleOpen: false,
+    spatialMapDetailChatId: null,
   };
   assert.equal(selectIsHomeSurfaceVisible(base, null, true), true, "Home is visible with no overlays or chat");
   assert.equal(
@@ -78,6 +80,8 @@ assert.match(recentChatsSource, /index >= 4 && "hidden"/u);
     "Opening a mobile right panel hides Home controls",
   );
   assert.equal(selectIsHomeSurfaceVisible(base, "chat-1", false), false, "Active chat hides Home controls");
+  assert.equal(selectIsHomeSurfaceVisible({ ...base, noodleOpen: true }, null, false), false);
+  assert.equal(selectIsHomeSurfaceVisible({ ...base, spatialMapDetailChatId: "chat-1" }, null, false), false);
   assert.equal(
     selectIsHomeSurfaceVisible({ ...base, characterDetailId: "char-1" }, null, false),
     false,

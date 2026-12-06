@@ -260,10 +260,22 @@ export function moveMenuFocus(
   if (!row) return;
   row.focus({ preventScroll: true });
   // preventScroll keeps the page still (a page scroll closes a ContextMenu); scroll only the menu to the row.
-  const box = menu.getBoundingClientRect();
+  // A menu's keyboard handler can live on its inner grid while the Popover panel owns scrolling.
+  // Stop before body so moving through a menu never scrolls the page underneath it.
+  let scrollSurface = menu;
+  while (scrollSurface.parentElement && scrollSurface.parentElement !== menu.ownerDocument.body) {
+    const overflow = menu.ownerDocument.defaultView?.getComputedStyle(scrollSurface).overflowY;
+    if ((overflow === "auto" || overflow === "scroll") && scrollSurface.scrollHeight > scrollSurface.clientHeight)
+      break;
+    scrollSurface = scrollSurface.parentElement;
+  }
+  const box = scrollSurface.getBoundingClientRect();
+  // Keep the focus ring inside the scroller's border, including fractional-pixel layouts.
+  const top = box.top + scrollSurface.clientTop + 2;
+  const bottom = box.top + scrollSurface.clientTop + scrollSurface.clientHeight - 2;
   const rowBox = row.getBoundingClientRect();
-  if (rowBox.top < box.top) menu.scrollTop -= box.top - rowBox.top;
-  else if (rowBox.bottom > box.bottom) menu.scrollTop += rowBox.bottom - box.bottom;
+  if (rowBox.top < top) scrollSurface.scrollTop -= top - rowBox.top;
+  else if (rowBox.bottom > bottom) scrollSurface.scrollTop += rowBox.bottom - bottom;
 }
 
 /** The rows of a menu: icon, label, optional hint and check. `sheet` gives phone-sized rows. */
