@@ -105,7 +105,7 @@ const headerControls = settings.slice(
   settings.indexOf("const headerControls = ("),
   settings.indexOf("const moveTip ="),
 );
-// Reset View is built once as resetViewButton (the docked pane shows it alone while editing).
+// Reset View is built once as resetViewButton (the docked pane shows it while editing).
 const resetViewButton = settings.slice(
   settings.indexOf("const resetViewButton = ("),
   settings.indexOf("const headerControls = ("),
@@ -113,8 +113,14 @@ const resetViewButton = settings.slice(
 assert.match(headerControls, /\{resetViewButton\}/u);
 assert.match(resetViewButton, /data-chat-settings-control="reset-view"[\s\S]*<RotateCcw/u);
 record("RotateCcw", "Reset view");
-assert.match(headerControls, /data-chat-settings-control="tracker-panel"[\s\S]*<TrackerPanelIcon/u);
-record("TrackerPanelIcon", "Tracker Panel");
+// The Tracker panel dice is built once as trackerPanelButton: the floating header and the docked one both show it.
+const trackerPanelButton = settings.slice(
+  settings.indexOf("const trackerPanelButton ="),
+  settings.indexOf("const headerControls = ("),
+);
+assert.match(headerControls, /\{trackerPanelButton\}/u);
+assert.match(trackerPanelButton, /data-chat-settings-control="tracker-panel"[\s\S]*<TrackerPanelIcon/u);
+record("TrackerPanelIcon", "Tracker panel");
 // The Chat Settings button in the chat.
 assert.match(
   read("packages/client/src/components/chat/ChatSettingsBubble.tsx"),

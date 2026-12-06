@@ -6,6 +6,7 @@
 // ──────────────────────────────────────────────
 import { create } from "zustand";
 import { TRACKER_PANEL_BUBBLE_ID, useFloatingWindowStore } from "../stores/floating-window.store";
+import { useUIStore } from "../stores/ui.store";
 
 /**
  * A docked panel squeezed to a slim rail widens over the chat while the person edits trackers or opens a
@@ -25,4 +26,24 @@ export const TRACKER_PANEL_WIDENED_MIN_WIDTH = 300;
 /** Close the panel while preserving the chat's Tracker Panel preference. */
 export function closeTrackerPanel() {
   useFloatingWindowStore.getState().closeWindow(TRACKER_PANEL_BUBBLE_ID);
+}
+
+/**
+ * Chat settings' Tracker panel switch (the dice in its header, the Quick switch, the row under Trackers control): one
+ * press turns the panel on for this chat and shows it, the next turns it off (the Trackers window comes back).
+ */
+export function setChatTrackerPanelShown(chatId: string, shown: boolean) {
+  const ui = useUIStore.getState();
+  if (!shown) {
+    ui.setTrackerPanelOpen(false, chatId);
+    return;
+  }
+  // Open needs the panel enabled first.
+  ui.setTrackerPanelEnabled(true);
+  ui.setTrackerPanelOpen(true, chatId);
+}
+
+/** Whether Chat settings' Tracker panel switch is on: the panel is enabled and this chat shows it. */
+export function useChatTrackerPanelShown() {
+  return useUIStore((s) => s.trackerPanelEnabled && s.trackerPanelOpen);
 }

@@ -74,6 +74,7 @@ import { isKnowledgeAgentType } from "./knowledge-agent-settings";
 import { renderRoleplayAgentMenuIcon } from "./roleplay-agent-menu-icon";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { useUIStore } from "../../../stores/ui.store";
+import { setChatTrackerPanelShown, useChatTrackerPanelShown } from "../../../lib/tracker-panel-surface";
 import type { useConnections } from "../../../hooks/use-connections";
 import type { CharacterDisplayInfo } from "../../../lib/character-display";
 import type { CastCardLike } from "../sections/cast-shared";
@@ -324,6 +325,9 @@ export function RoleplayAgentsSection({
     renderActiveCustomAgentSettingsCard,
     renderHapticSettingsCard,
   } = renderers;
+  const trackerPanelShown = useChatTrackerPanelShown();
+  const trackerPanelToggleAvailable =
+    isRoleplayMode && (metadata.enableAgents === true || metadata.advancedMemory?.enabled === true);
   return (
     <Section
       id={`${chatMode}-agents`}
@@ -467,6 +471,15 @@ export function RoleplayAgentsSection({
                 description={localizeUi("chat.settings.agents.trackersControlHelp")}
                 initialOpen={false}
               >
+                {/* The same switch as the dice in Chat settings' header and the Trackers Quick switch. */}
+                {trackerPanelToggleAvailable && (
+                  <AgentSettingsToggle
+                    label={localizeUi("ui.panels.trackerpanelappearancedrawer.trackerPanel")}
+                    description={localizeUi("chat.settings.trackerPanelHelp")}
+                    enabled={trackerPanelShown}
+                    onToggle={() => setChatTrackerPanelShown(chat.id, !trackerPanelShown)}
+                  />
+                )}
                 <AgentSettingsToggle
                   label={localizeUi("chat.settings.agents.attachSummaries")}
                   description={localizeUi("chat.settings.agents.attachSummariesHelp")}

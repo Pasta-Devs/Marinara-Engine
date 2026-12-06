@@ -44,6 +44,7 @@ import {
   type ChatSettingsMode,
 } from "./chat-settings-find-catalog";
 import { useMobileChatSettingsNav } from "./mobile-nav";
+import type { MobileQuickSwitch } from "./MobileChatSettingsNav";
 import { renderChatSettingsSlotSections } from "./lib/section-slots";
 import { missingChatAgent } from "./missing-agent";
 
@@ -757,7 +758,7 @@ export function OvChatSettingsFind({ mode }: { mode: ChatSettingsMode }) {
 }
 
 /** Computers, Quick view: the row under the pinned sections that goes back to all of them. */
-export function OvChatSettingsQuickFooter({ mode }: { mode: string }) {
+export function OvChatSettingsQuickFooter({ mode, switches = [] }: { mode: string; switches?: MobileQuickSwitch[] }) {
   const { t } = useTranslation();
   const count = useChatSettingsSectionCount();
   const pinCount = useQuickPinCount(mode);
@@ -768,6 +769,28 @@ export function OvChatSettingsQuickFooter({ mode }: { mode: string }) {
         <p className="ov-cs-quick-foot__empty">
           <Info size="0.8125rem" aria-hidden="true" /> {t("chat.settings.quick.empty")}
         </p>
+      ) : null}
+      {/* The same switches as the phone's Quick page (Agents, Trackers, Translate). */}
+      {switches.length > 0 ? (
+        <div className="ov-cs-quick-switches" data-ov-cs-quick-switches>
+          {switches.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="switch"
+              aria-checked={item.on}
+              disabled={item.disabled}
+              data-ov-cs-quick-switch={item.id}
+              className={cn("ov-cs-quick-switch", item.on && "is-on")}
+              onClick={item.onToggle}
+            >
+              <span className="ov-cs-quick-switch__track" aria-hidden="true">
+                <span className="ov-cs-quick-switch__thumb" />
+              </span>
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </div>
       ) : null}
       <button type="button" className="ov-cs-quick-foot__all" onClick={() => setView("all")}>
         <span>{t("chat.settings.quick.allSettings")}</span>
