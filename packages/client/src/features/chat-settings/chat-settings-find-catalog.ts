@@ -39,8 +39,30 @@ const TRACKERS_CONTROL = "chat.settings.agents.trackersControl";
 const ILLUSTRATOR = "ui.chat.chatsettingsdrawer.illustrator";
 const CONVERSATION_ILLUSTRATOR = "ui.chat.chatsettingsdrawer.illustratorSettings";
 
+const STORY_CHOICES = "chat.settings.promptPreset.storyChoices.title";
+/**
+ * The stock preset's story choices, by the plain labels Story choices shows for them (ChoiceSelectionModal). A custom
+ * preset asks its own questions, so these land on Story choices with a note when the preset has no such choice.
+ */
+const storyChoice = (label: string, keywords?: string): ChatSettingsCatalogEntry => ({
+  section: "prompt-preset",
+  label,
+  keywords,
+  card: "story-choices",
+  cardTitle: STORY_CHOICES,
+  modes: ["roleplay"],
+});
+
 export const CHAT_SETTINGS_CATALOG: readonly ChatSettingsCatalogEntry[] = [
-  { section: "prompt-preset", label: "chat.settings.promptPreset.storyChoices.title" },
+  { section: "prompt-preset", label: STORY_CHOICES },
+  // p2-03: "length", "reply" and "short" found only Max Output Tokens, which cuts a reply off rather than shortening it.
+  storyChoice("chat.setupPage.plain.length", "chat.settings.find.keywords.replyLength"),
+  storyChoice("chat.setupPage.plain.role"),
+  storyChoice("chat.setupPage.plain.rating", "chat.settings.find.keywords.rating"),
+  storyChoice("chat.setupPage.plain.narration"),
+  storyChoice("chat.setupPage.plain.pov"),
+  storyChoice("chat.setupPage.plain.tense"),
+  storyChoice("chat.setupPage.plain.language"),
   { section: "game-prompt", label: "ui.chatSettings.conversationpromptsection.promptSource" },
   { section: "game-prompt", label: "ui.chatSettings.gameextrapromptsection.gmPromptStyle" },
   { section: "game-prompt", label: "ui.chatSettings.gameextrapromptsection.extraInstructions" },

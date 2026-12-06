@@ -42,6 +42,11 @@ export interface FeatureEntry {
    * For answers that are explained first ("Coming from Character.AI"), not a place named outright.
    */
   enter?: "guide";
+  /**
+   * Its words match only as the whole query (or its start while typing), never inside a longer one: "sprites" is
+   * this feature, but "sprite scale" is a setting the feature row would only push down.
+   */
+  wholeQuery?: true;
 }
 
 const key = (id: string, part: string) => `featureFinder.${id}.${part}`;
@@ -330,7 +335,8 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     name: "Personas",
     summary: "Who you are in a chat: your name, look and description, picked per chat.",
     sillyTavern: ["user persona", "persona management"],
-    plain: ["my character", "play as", "who i am"],
+    // p1-05: "my name", "change my name" and "who am I" found nothing; your name is the persona's.
+    plain: ["my character", "play as", "who i am", "who am i", "my name", "your name", "user name", "username"],
     guide: "characters/personas.md",
     actions: [
       {
@@ -339,6 +345,47 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
         step: { kind: "target", target: { kind: "surface", surface: "persona-library" } },
       },
     ],
+  }),
+  // p5-12: "sprites" led with Game assets (its folder of game pictures), not a character's sprites.
+  feature({
+    id: "sprites",
+    name: "Character sprites",
+    summary:
+      "Pictures of a character for each mood or pose, shown over Roleplay and Game chats. Open the character, then Images > Sprites.",
+    sillyTavern: ["character expressions"],
+    plain: ["sprites", "sprite"],
+    guide: "characters/sprites.md",
+    wholeQuery: true,
+  }),
+  // p5-12: "{{char}}" listed the Prompt Macros guide below rows that only matched "char".
+  feature({
+    id: "macros",
+    name: "Prompt macros",
+    summary:
+      "Tags in double curly braces that Marinara swaps for a live value, such as your name or the character's name, when it builds a prompt.",
+    sillyTavern: ["{{char}}", "{{user}}"],
+    plain: [],
+    guide: "prompts/macros.md",
+  }),
+  // p2-03: the length of replies is a story choice in Roleplay; Max Output Tokens only cuts a reply off.
+  feature({
+    id: "replyLength",
+    name: "Reply length",
+    summary:
+      "In Roleplay, Chat settings > Prompt Preset > Story choices > Reply length sets how long replies are, from One Sentence to Chapter. Max Output Tokens only cuts a reply off.",
+    sillyTavern: [],
+    plain: [
+      "reply length",
+      "response length",
+      "short replies",
+      "shorter replies",
+      "longer replies",
+      "replies too long",
+      "replies too short",
+      "shorter responses",
+      "longer responses",
+    ],
+    guide: "roleplay/getting-started.md#the-story-choices",
   }),
   feature({
     id: "themes",
@@ -652,8 +699,10 @@ export function matchFeatures(
       const t = normalizedTerm(term);
       if (!t) return;
       let score = -1;
+      // A {{macro}} word needs its braces: "char" alone is looking for characters.
+      if (term.includes("{") && !query.includes("{")) return;
       if (t === q) score = 320;
-      else if (t.length >= 4 && padded.includes(` ${t} `)) score = 260;
+      else if (t.length >= 4 && !entry.wholeQuery && padded.includes(` ${t} `)) score = 260;
       else if (q.length >= 4 && t.startsWith(q)) score = 230;
       if (score < 0) return;
       // A SillyTavern word wins a tie: its row can say "SillyTavern: …".

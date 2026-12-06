@@ -115,6 +115,7 @@ const OFFICIAL_PACKAGE_MODES: Readonly<Record<string, readonly CatalogMode[]>> =
   "world-state": ["roleplay"],
   "2d-avatars": ["roleplay", "game"],
   "3d-avatars": ["roleplay", "game"],
+  blackjack: ["conversation"],
   eightball: ["conversation"],
   chess: ["conversation"],
   combat: ["roleplay"],
@@ -134,6 +135,7 @@ const OFFICIAL_PACKAGE_MODES: Readonly<Record<string, readonly CatalogMode[]>> =
   "ruleset-5e-2014": ["game"],
   "tic-tac-toe": ["conversation"],
   uno: ["conversation"],
+  wordle: ["conversation"],
 });
 
 export const MODE_BADGES: Record<CatalogMode, { labelKey: string; className: string }> = {

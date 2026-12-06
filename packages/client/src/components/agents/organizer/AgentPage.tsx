@@ -162,7 +162,7 @@ export function AgentPage({
                       {localizeUi(MODE_BADGES[mode].labelKey)}
                     </span>
                   ))
-                : localizeUi("ui.agents.organizer.facts.anyMode")}
+                : localizeUi(type === "app" ? "ui.agents.organizer.facts.home" : "ui.agents.organizer.facts.anyMode")}
             </dd>
           </div>
           <div>
@@ -368,7 +368,8 @@ export function AgentPage({
                   ))}
                 </span>
               ) : (
-                localizeUi("ui.agents.organizer.facts.anyMode")
+                // An app works in its own Home tab, not in a chat mode (p5-07).
+                localizeUi(type === "app" ? "ui.agents.organizer.facts.home" : "ui.agents.organizer.facts.anyMode")
               )}
             </Fact>
             <Fact label={localizeUi("ui.agents.organizer.facts.version")}>

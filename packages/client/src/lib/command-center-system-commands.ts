@@ -167,8 +167,9 @@ export function createResourceCommandDefinitions(source: CommandCenterTitleSourc
       title: title.gameAssets,
       kind: "resource",
       icon: "game-assets",
-      aliases: ["asset browser", "sprites", "backgrounds", "music library"],
-      keywords: ["game files", "media library"],
+      // "sprites" is a keyword, not a name: as a name it made this page the Top hit above a character's sprites (p5-12).
+      aliases: ["asset browser", "backgrounds", "music library"],
+      keywords: ["game files", "media library", "sprites", "game sprites"],
       availability: AVAILABLE,
       action: { kind: "navigate", target: { kind: "surface", surface: "game-assets" } },
     }),

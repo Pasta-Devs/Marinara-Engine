@@ -942,7 +942,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     description: "Switch between dark and light mode.",
     descriptionKey: "settings.search.themeMode.description",
     aliases: ["theme", "dark", "light", "mode"],
-    keywords: ["dark", "night", "light", "day"],
+    keywords: ["dark", "night", "light", "day", "light mode", "dark mode", "night mode", "day mode"],
     kind: "Select",
   },
   {

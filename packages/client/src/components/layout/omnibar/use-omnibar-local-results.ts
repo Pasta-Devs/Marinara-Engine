@@ -12,6 +12,7 @@ import type { useUpdateChat, useUpdateChatMetadata } from "../../../hooks/use-ch
 import { useActivateTheme, useSetActiveTheme, useThemes } from "../../../hooks/use-themes";
 import { putBackOwnLook } from "../../../lib/theme-package";
 import { useThemeSafetyStore } from "../../../lib/theme-safety";
+import { useInstalledCapabilityPackages } from "../../../hooks/use-capability-packages";
 
 /** Every row the omnibar can rank without a server search: setting controls, the open chat's controls, commands and records. */
 export function useOmnibarLocalResults({
@@ -48,6 +49,11 @@ export function useOmnibarLocalResults({
     }),
   );
   const userStatus = useUIStore((state) => state.userStatus);
+  // Settings > Media shows only the Illustrator agent's download until it is installed (unknown while loading).
+  const { data: installedCapabilities } = useInstalledCapabilityPackages();
+  const illustratorMissing =
+    installedCapabilities !== undefined &&
+    !installedCapabilities.some((capability) => capability.id === "illustrator" && capability.status === "active");
   // "Custom theme": the way out of a broken theme that every theme leaves reachable (Ctrl+K and
   // the omnibar sit in the protected layer). Off switches the theme off everywhere; on picks the
   // theme again (with "Keep this theme?") or leaves safe mode.
@@ -110,10 +116,12 @@ export function useOmnibarLocalResults({
         t,
         theme,
         userStatus,
+        illustratorMissing,
       }),
     ],
     [
       customThemeRow,
+      illustratorMissing,
       localize,
       musicPlayerEnabled,
       notificationSoundsOnlyWhenUnfocused,

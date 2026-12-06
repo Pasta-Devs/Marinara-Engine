@@ -15,6 +15,7 @@ import { Spinner } from "../ui/Spinner";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { useFeatureEnabled, useFeatureSettings } from "../../hooks/use-feature-settings";
 import { useOverhaulLook } from "../../stores/overhaul.store";
+import { EmbeddingModelNote, useHasEmbeddingModel } from "../lorebooks/EmbeddingModelNote";
 
 const LOREBOOK_CATEGORIES: Array<{ id: LorebookCategory; label: string }> = [
   { id: "world", label: "World" },
@@ -52,6 +53,7 @@ export function CreateLorebookModal({
   const newLorebookVectors = useFeatureEnabled("newLorebookVectors");
   const featureSettingsLoaded = useFeatureSettings().data !== undefined;
   const vectors = vectorsChoice ?? newLorebookVectors;
+  const hasEmbeddingModel = useHasEmbeddingModel();
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
@@ -173,6 +175,9 @@ export function CreateLorebookModal({
           onChange={setVectorsChoice}
           className="justify-between rounded-lg bg-[var(--secondary)] px-3 py-2 hover:bg-[var(--secondary)]"
         />
+        {vectors && !hasEmbeddingModel && (
+          <EmbeddingModelNote className="text-xs leading-relaxed text-[var(--muted-foreground)]" />
+        )}
 
         {createLorebook.isError && (
           <div className="flex items-center gap-2 rounded-lg bg-[var(--destructive)]/10 p-2.5 text-xs text-[var(--destructive)]">

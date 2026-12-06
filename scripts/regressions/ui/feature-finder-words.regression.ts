@@ -74,6 +74,28 @@ const expect: [string, string][] = [
   ["auto mode", "autoMode"],
 ];
 for (const [query, id] of expect) assert.equal(first(query)?.feature.id, id, `"${query}" -> ${id}`);
+// Feature discoverability panel (Dec 6): your name is your persona's (p1-05), a macro finds the macros guide and
+// "sprites" a character's sprites (p5-12), and replies' length is a story choice, not Max Output Tokens (p2-03).
+const panelWords: [string, string][] = [
+  ["my name", "personas"],
+  ["change my name", "personas"],
+  ["who am I", "personas"],
+  ["{{char}}", "macros"],
+  ["{{user}}", "macros"],
+  ["sprites", "sprites"],
+  ["reply length", "replyLength"],
+  ["how do I get shorter replies?", "replyLength"],
+];
+for (const [query, id] of panelWords) assert.equal(first(query)?.feature.id, id, `"${query}" -> ${id}`);
+assert.ok(
+  !matchFeatures("char").some((match) => match.feature.id === "macros"),
+  "a macro word needs its braces: 'char' alone looks for characters",
+);
+assert.ok(
+  !matchFeatures("sprite scale").some((match) => match.feature.id === "sprites"),
+  "'sprite scale' is a setting: the sprites row matches only the whole query",
+);
+assert.doesNotMatch(first("delete chat")!.feature.summary, /permanent/u, "a deleted chat goes to Recently deleted");
 // LX-1: "text completion" says it is not supported instead of pointing at Connections.
 assert.ok(
   !matchFeatures("text completion").some((match) => match.feature.id === "connections"),

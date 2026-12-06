@@ -5,7 +5,7 @@ import {
   MAX_DECISION_MEDIA_WITHIN,
   MAX_DECISION_PICTURES,
 } from "@marinara-engine/shared";
-import { openAddConnection } from "../../lib/add-connection";
+import { useUIStore } from "../../stores/ui.store";
 import { VisionDecisionHint } from "../ui/VisionDecisionHint";
 
 export function ActivationQuestionFields({
@@ -76,7 +76,8 @@ export function ActivationQuestionFields({
             <button
               type="button"
               className="text-[var(--primary)] underline"
-              onClick={() => openAddConnection({ job: "decision" })}
+              // Jobs › Decision's own picker, not the add-a-service window (p5-06).
+              onClick={() => useUIStore.getState().openModal("job-picker", { job: "decision" })}
             >
               {t("agents.activation.addDecisionModel")}
             </button>

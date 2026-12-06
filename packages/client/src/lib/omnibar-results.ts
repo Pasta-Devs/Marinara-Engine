@@ -203,6 +203,11 @@ export type OmnibarControlResultsInput = {
   t: OmnibarTranslate;
   theme: string;
   userStatus: OmnibarUserStatus;
+  /**
+   * The Illustrator agent is not installed, so Settings > Media shows only its download (SettingsPanel
+   * GenerationsSettings): that tab's settings say so and open the download instead of a setting that is not there.
+   */
+  illustratorMissing?: boolean;
 };
 
 export type OmnibarChatControlResultsInput = {
@@ -363,6 +368,7 @@ export function buildOmnibarControlResults({
   t,
   theme,
   userStatus,
+  illustratorMissing = false,
 }: OmnibarControlResultsInput): OmnibarResult[] {
   // Each row's settings-registry control id, so it can show "Tab › Section" the
   // same way a settingsDestinations row does (G5). Reduce motion points at its
@@ -445,7 +451,11 @@ export function buildOmnibarControlResults({
   const settingsDestinations = allDestinations
     .filter((setting) => !toggleRowOf(setting.controlId))
     .map((setting) => {
-      const binding = setting.controlId ? OMNIBAR_SETTINGS_TOGGLE_BINDINGS[setting.controlId] : undefined;
+      // p2-10: "Selfie image size" opened a Media tab that hides it until the Illustrator agent is installed.
+      const needsIllustrator =
+        illustratorMissing && setting.tab === "generations" && Boolean(setting.controlId || setting.sectionId);
+      const binding =
+        setting.controlId && !needsIllustrator ? OMNIBAR_SETTINGS_TOGGLE_BINDINGS[setting.controlId] : undefined;
       const title = localizeOmnibarSettingTitle(setting, localize, t);
       return {
         id: setting.id,
@@ -456,12 +466,15 @@ export function buildOmnibarControlResults({
         // A translated control title also stays searchable by its English name.
         aliases: [...setting.aliases.map(localize), ...(setting.title === title ? [] : [setting.title])],
         keywords: setting.keywords?.map(localize),
-        target: {
-          kind: "settings" as const,
-          tab: setting.tab,
-          controlId: setting.controlId,
-          sectionId: setting.sectionId,
-        },
+        target: needsIllustrator
+          ? // The tab's first section is the Illustrator agent's download while it is missing.
+            { kind: "settings" as const, tab: setting.tab, sectionId: "overall-generations" as const }
+          : {
+              kind: "settings" as const,
+              tab: setting.tab,
+              controlId: setting.controlId,
+              sectionId: setting.sectionId,
+            },
         // A control's row shows the full Tab › Section path, since neither is its own
         // title. A section row's title already names the section, so it keeps the
         // one-level "sectionLabel" the registry gives it (the parent tab) instead of
@@ -477,6 +490,8 @@ export function buildOmnibarControlResults({
               : null) ??
             (overhaulTab && setting.sectionId ? localize(overhaulTab) : null) ??
             localize(setting.sectionLabel);
+          if (needsIllustrator)
+            return `${path} · ${t("commandCenter.settings.needsIllustrator", "Needs the Illustrator agent")}`;
           const explanation = localizeOmnibarSettingDescription(setting, localize, t);
           return explanation === title ? path : `${path} · ${explanation}`;
         })(),
