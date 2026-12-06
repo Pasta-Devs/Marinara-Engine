@@ -379,9 +379,17 @@ function preferIpv4Records(
   return [...records].sort((a, b) => a.family - b.family);
 }
 
+export type OutboundUrlPolicyError = Error & { flagName?: string };
+
 function flagHint(policy: OutboundUrlPolicy): string {
   if (!policy.flagName) return "";
   return ` Set ${policy.flagName}=true in your .env file to allow this (changes take effect within ~2s without a restart).`;
+}
+
+function localUrlBlockedError(message: string, policy: OutboundUrlPolicy): OutboundUrlPolicyError {
+  const error: OutboundUrlPolicyError = new Error(message);
+  if (policy.flagName) error.flagName = policy.flagName;
+  return error;
 }
 
 function describeBlockedAddresses(addresses: Array<{ address: string }>, policy: OutboundUrlPolicy): string {
@@ -421,8 +429,9 @@ async function validateResolvedAddresses(
   if (!policy.allowLocal && addresses.some((record) => isBlockedResolvedAddress(record.address, policy))) {
     // Genuine policy.allowLocal-driven rejection — naming the flag is useful.
     const target = originalUrl ?? hostname;
-    throw new Error(
+    throw localUrlBlockedError(
       `Refused to fetch ${target}: '${hostname}'${describeBlockedAddresses(addresses, policy)} is in a private, loopback, metadata, or reserved IP range.${flagHint(policy)}`,
+      policy,
     );
   }
   return addresses;
@@ -468,8 +477,9 @@ export async function validateOutboundUrl(url: string | URL, policy: OutboundUrl
       !(policy.allowMdns && isMdnsHostname(parsed.hostname))
     ) {
       // Genuine policy.allowLocal-driven rejection — naming the flag is useful.
-      throw new Error(
+      throw localUrlBlockedError(
         `Refused to fetch ${original}: hostname '${parsed.hostname}' is local or reserved.${flagHint(policy)}`,
+        policy,
       );
     }
 

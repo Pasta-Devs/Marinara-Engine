@@ -2692,6 +2692,8 @@ export function preserveTrackerCharacterUiFields(
   options: {
     preserveScenePortrait?: boolean;
     skipFramingFor?: ReadonlySet<Record<string, unknown>>;
+    /** Fields the tracker was not asked for (#10266): a row without one keeps the matched row's value. */
+    keepFields?: readonly string[];
   } = {},
 ): Set<Record<string, unknown>> {
   const matchedCharacters = new Set<Record<string, unknown>>();
@@ -2700,6 +2702,9 @@ export function preserveTrackerCharacterUiFields(
   for (const character of nextCharacters) {
     const previous = findPrevious(character);
     if (previous) matchedCharacters.add(character);
+    for (const field of options.keepFields ?? []) {
+      if (character[field] === undefined && previous?.[field] !== undefined) character[field] = previous[field];
+    }
     const previousPortraitFocusX = previous?.portraitFocusX;
     const previousPortraitFocusY = previous?.portraitFocusY;
     const previousPortraitZoom = previous?.portraitZoom;

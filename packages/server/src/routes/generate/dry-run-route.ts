@@ -56,6 +56,7 @@ import {
   parseManagedGenerationParameterDefinitions,
   resolveManagedGenerationParameters,
   takesSelfHostedParameters,
+  type CharacterTrackerField,
 } from "@marinara-engine/shared";
 import {
   appendRoleplayMessageNotes,
@@ -113,6 +114,7 @@ import {
 import { createPromptsStorage } from "../../services/storage/prompts.storage.js";
 import { createCharactersStorage } from "../../services/storage/characters.storage.js";
 import { createAgentsStorage } from "../../services/storage/agents.storage.js";
+import { loadCharacterTrackerFieldsOff } from "../../services/agents/agent-tracker-context.js";
 import { createRegexScriptsStorage } from "../../services/storage/regex-scripts.storage.js";
 import {
   injectOwnerSpatialPrompt,
@@ -160,6 +162,7 @@ import {
   createPromptCardTexts,
   impersonatePublicFaceText,
   recordCardText,
+  sendsPersonaPublicFace,
 } from "../../services/prompt/card-text.js";
 import { personaPromptFields, resolveChatUserIdentity } from "../../services/chat-user-identity.js";
 import { wrapContent } from "../../services/prompt/format-engine.js";
@@ -358,6 +361,7 @@ function formatTrackersContextBlock(args: {
   chatMeta: Record<string, unknown>;
   chatEnableAgents: boolean;
   activeAgentIds: string[];
+  characterFieldsOff: readonly CharacterTrackerField[];
 }): string | null {
   return buildCommittedTrackerContextBlock({
     chatEnableAgents: args.chatEnableAgents,
@@ -366,6 +370,7 @@ function formatTrackersContextBlock(args: {
     beholderState: args.beholderState,
     chatMetadata: args.chatMeta,
     wrapFormat: args.wrapFormat,
+    characterFieldsOff: args.characterFieldsOff,
   });
 }
 
@@ -795,6 +800,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     const chatMode = (chat.mode as string) ?? "roleplay";
     // #9427: as in POST /api/generate, Roleplay only and only while impersonating.
     const impersonatePublicFaces = chatMode === "roleplay" && impersonate && body.impersonatePublicFaces === true;
+    const sendPersonaPublicFace = sendsPersonaPublicFace(chatMode, chatMeta, { impersonate });
     const allCharacterIds: string[] = (() => {
       try {
         return JSON.parse((chat as any).characterIds as string);
@@ -1679,6 +1685,11 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         if (!includePersona) return "";
         const personaLines: string[] = [];
         personaLines.push(`Name: ${personaName}`);
+        const publicFace = sendPersonaPublicFace ? resolvePromptMacros(personaFields.publicFace ?? "").trim() : "";
+        if (publicFace) {
+          personaLines.push(`Public Face: ${publicFace}`);
+          return wrapContent(personaLines.join("\n"), "Persona", wrapFormat).trim();
+        }
         const resolvedPersonaDescription = resolvePromptMacros(personaDescription);
         const resolvedPersonaPersonality = resolvePromptMacros(personaFields.personality ?? "");
         const resolvedPersonaBackstory = resolvePromptMacros(personaFields.backstory ?? "");
@@ -1859,6 +1870,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
               chatMeta,
               chatEnableAgents: dryRunChatEnableAgents,
               activeAgentIds: dryRunActiveAgentIds,
+              characterFieldsOff: await loadCharacterTrackerFieldsOff(createAgentsStorage(app.db)),
             });
           })()
         : null;
@@ -2033,6 +2045,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         personaName,
         personaDescription,
         personaFields,
+        sendPersonaPublicFace,
         personaStats: (() => {
           if (!persona?.personaStats) return undefined;
           if (typeof persona.personaStats !== "string") return persona.personaStats;
@@ -2500,6 +2513,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         chatMetadata: chatMeta,
         chatEnableAgents: dryRunChatEnableAgents,
         activeAgentIds: dryRunActiveAgentIds,
+        characterFieldsOff: await loadCharacterTrackerFieldsOff(createAgentsStorage(app.db)),
         placeSection: (agentType, content) => {
           const tokens = trackerSectionTokens.get(agentType);
           return !!tokens && replaceRuntimeAgentSection(finalMessages, tokens, content);

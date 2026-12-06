@@ -822,7 +822,6 @@ try {
       activeLorebookIds: [],
       excludedLorebookIds: [],
       excludedSourceAgentIds: [],
-      gameState: null,
       gameSpotifyMusicEnabled: false,
       agentContext: {
         chatId: chat.id,
@@ -1534,7 +1533,6 @@ try {
       activeLorebookIds: [],
       excludedLorebookIds: [],
       excludedSourceAgentIds: [],
-      gameState: null,
       gameSpotifyMusicEnabled: false,
       agentContext: {
         chatId: chat.id,

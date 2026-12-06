@@ -101,7 +101,7 @@ The persona editor works like the [Character Editor](creating-and-editing-charac
 | **Public summary**   | The card minus its private parts.                                                                                       | Only through `{{personaPublicFace}}`, or an agent's **Persona** source set to **Public summary** |
 | **Example dialogue** | Sample exchanges. Separate them with `<START>`. Use `{{user}}` for your persona and `{{char}}` for the other character. | Yes                                                                                              |
 
-The **Image tags** tab of **Appearance**, with its **Negative tags**, and **Public summary** work as they do for characters. See [Card](creating-and-editing-characters.md#card). The text boxes support macros.
+The **Image tags** tab of **Appearance**, with its **Negative tags**, and **Public summary** work as they do for characters. See [Card](creating-and-editing-characters.md#card). A Roleplay chat can also send your **Public summary** in place of the rest of your card. See [Send only your Public summary](choosing-your-persona.md#send-only-your-public-summary). The text boxes support macros.
 
 These features work the same as on characters, with the persona as the subject:
 

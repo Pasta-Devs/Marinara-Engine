@@ -2837,6 +2837,7 @@ export function ChatSettingsDrawer({
     showPersonaPicker,
     setShowPersonaPicker,
     colorPersonaInlineNames,
+    personaPublicFaceEnabled: metadata.personaPublicFaceEnabled === true,
     toggleInlineResourceEditor,
     renderInlineCardEditor,
   };

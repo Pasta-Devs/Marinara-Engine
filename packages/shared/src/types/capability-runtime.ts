@@ -172,6 +172,11 @@ export interface CapabilityLorebookRecord {
   id: string;
   data: unknown;
   entries: unknown[];
+  /**
+   * Capability API 1.847: the folders that are switched off, with every folder inside one (an entry whose `folderId`
+   * is here is skipped in play whatever its own `enabled` says). Older Engines leave it out.
+   */
+  disabledFolderIds?: string[];
 }
 
 export interface CapabilityLorebookEntryRecord {

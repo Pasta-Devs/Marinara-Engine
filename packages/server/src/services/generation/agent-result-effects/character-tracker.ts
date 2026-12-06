@@ -5,8 +5,11 @@
 // the history says a re-run should skip them. Each extra is its own step below, switched per route in
 // CHARACTER_TRACKER_STEPS, so one can be turned off for re-runs again without unpicking the rest.
 import {
+  addDefaultCustomFields,
   applyTrackerFieldLocksToGameStatePatch,
   isTrackerRowsUpdate,
+  omitCharacterTrackerFields,
+  resolveCharacterTrackerFieldSettings,
   normalizeTrackerFieldLocks,
   normalizeTrackerHiddenFields,
   renameTrackerFieldLockPrefix,
@@ -37,6 +40,7 @@ import {
   npcAvatarSlug,
   sanitizeGameNpcAvatarUrls,
 } from "../../game/npc-avatar-utils.js";
+import { createAgentsStorage } from "../../storage/agents.storage.js";
 import { createCharactersStorage } from "../../storage/characters.storage.js";
 import { updateJournal } from "../game-journal-runtime.js";
 import { applyTrackerWardrobeChanges } from "./tracker-wardrobe.js";
@@ -213,9 +217,25 @@ async function applyPresentCharacters(
         deps.swipeIndex,
       );
     }
+    // Read the live Character Tracker settings when applying the reply, independent of which agent ran (#10266).
+    const storedTracker = await createAgentsStorage(deps.trackers.db).getByType("character-tracker");
+    deps.signal?.throwIfAborted();
+    const fieldSettings = resolveCharacterTrackerFieldSettings(
+      storedTracker ? storedTracker.settings : target.settings,
+    );
+    // Keep stored values when a field was off when the run started and turned back on before the reply arrived,
+    // while still using live settings to block writes to fields that are currently off.
+    const startFieldsOff = [
+      ...(target.fieldsOffAtStart ?? []),
+      ...resolveCharacterTrackerFieldSettings(target.settings).fieldsOff,
+    ];
+    const preserveOmittedFields =
+      startFieldsOff.length === 0
+        ? fieldSettings.fieldsOff
+        : [...new Set([...fieldSettings.fieldsOff, ...startFieldsOff])];
     let characters =
       resolveTrackerGroupUpdate(
-        stripServerOwnedCharacterFields(data.presentCharacters),
+        omitCharacterTrackerFields(stripServerOwnedCharacterFields(data.presentCharacters), fieldSettings.fieldsOff),
         previousCharacters,
         lockState,
         "presentCharacters",
@@ -232,10 +252,19 @@ async function applyPresentCharacters(
     // Only carry scenePortraitPath from the immediate baseline so reverting on turn N stays cleared across turns.
     const preservedFromPrevious = preserveTrackerCharacterUiFields(characters, previousCharacters, {
       preserveScenePortrait: true,
+      keepFields: preserveOmittedFields,
     });
-    preserveTrackerCharacterUiFields(characters, history, {
+    const seenBefore = preserveTrackerCharacterUiFields(characters, history, {
       skipFramingFor: preservedFromPrevious,
+      keepFields: preserveOmittedFields,
     });
+    // A character tracked for the first time starts with the default custom fields, for the tracker to fill (#10266).
+    if (fieldSettings.defaultCustomFields.length > 0) {
+      for (const character of characters) {
+        if (preservedFromPrevious.has(character) || seenBefore.has(character)) continue;
+        character.customFields = addDefaultCustomFields(character.customFields, fieldSettings.defaultCustomFields);
+      }
+    }
     const lockedPatch = applyTrackerFieldLocksToGameStatePatch({ presentCharacters: characters }, lockState);
     characters = Array.isArray(lockedPatch.presentCharacters) ? lockedPatch.presentCharacters : characters;
 
@@ -280,10 +309,14 @@ async function applyPresentCharacters(
       deps.swipeIndex,
     );
     deps.trackers.emitGameStatePatch({ presentCharacters: characters, ...movedKeys });
+    const activeCharacters = omitCharacterTrackerFields(characters, fieldSettings.fieldsOff);
     // Only after the save: the portrait task merges onto the saved row, and must not race the save that creates it.
-    if (steps.drawPortraits) drawMissingPortraits(characters, deps);
+    if (steps.drawPortraits) drawMissingPortraits(characters, deps, fieldSettings.fieldsOff);
 
-    if (steps.journal) await journalNewNpcs(characters, previousCharacters, deps);
+    if (steps.journal) {
+      await journalNewNpcs(activeCharacters, previousCharacters, deps);
+      await fillBlankGameNpcs(activeCharacters, deps);
+    }
     return { characters, fieldLocks: movedKeys?.fieldLocks ?? currentState?.fieldLocks ?? null };
   } catch (err) {
     deps.signal?.throwIfAborted();
@@ -372,12 +405,18 @@ async function fillAvatars(
  * the snapshot and sends the patch. It runs after the route has answered, so it never throws and never checks the
  * route's abort signal: a retry's signal fires when its connection closes, which would drop a portrait already paid for.
  */
-function drawMissingPortraits(characters: TrackedCharacter[], deps: AgentResultEffectDeps): void {
+function drawMissingPortraits(
+  characters: TrackedCharacter[],
+  deps: AgentResultEffectDeps,
+  fieldsOff: readonly string[] = [],
+): void {
   const target = deps.trackers.characters;
   const settings = target.settings ?? {};
   const connectionId = typeof settings.imageConnectionId === "string" ? settings.imageConnectionId : null;
   if (!settings.autoGenerateAvatars || !connectionId) return;
-  const needingPortraits = characters.filter(
+  // Disabled fields stay stored on the snapshot but do not drive portrait selection or image prompts (#10266).
+  const activeCharacters = omitCharacterTrackerFields(characters, fieldsOff);
+  const needingPortraits = activeCharacters.filter(
     (character) =>
       !character.avatarPath &&
       !character.scenePortraitPath &&
@@ -433,6 +472,78 @@ function drawMissingPortraits(characters: TrackedCharacter[], deps: AgentResultE
       for (const key of keys) portraitsInFlight.delete(key);
     }
   })();
+}
+
+function trackedText(value: unknown, max: number): string {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+/** A tracker row's field: top-level, or a custom field of that name (the packaged tracker keeps gender there). */
+function trackedField(character: TrackedCharacter, key: string, max: number): string {
+  const direct = trackedText(character[key], max);
+  if (direct) return direct;
+  const custom = character.customFields;
+  if (!custom || typeof custom !== "object" || Array.isArray(custom)) return "";
+  for (const [name, value] of Object.entries(custom as Record<string, unknown>)) {
+    if (name.trim().toLowerCase() === key) return trackedText(value, max);
+  }
+  return "";
+}
+
+/**
+ * Fills a game's tracked NPCs that are missing who they are from the tracker's rows for them. An NPC met mid-session
+ * reaches the game's NPC list by name only (a portrait asked for from the narration, say), and nothing else comes
+ * back to say what they look like, so images and the GM kept seeing a bare name. Only blank fields are written:
+ * what setup, the model, the world or the user gave an NPC stays.
+ */
+async function fillBlankGameNpcs(characters: TrackedCharacter[], deps: AgentResultEffectDeps): Promise<void> {
+  const byName = new Map<string, TrackedCharacter>();
+  for (const character of characters) {
+    const key = normalizeTextForMatch(trackedText(character.name, 200));
+    if (key && !byName.has(key)) byName.set(key, character);
+  }
+  if (byName.size === 0) return;
+  const fill = (npc: GameNpc): GameNpc => {
+    const character = byName.get(normalizeTextForMatch(npc.name ?? ""));
+    if (!character) return npc;
+    let next = npc;
+    const appearance = trackedText(character.appearance, 500);
+    if (appearance && !npc.description?.trim()) {
+      next = { ...next, description: appearance, descriptionSource: "narration" };
+    }
+    const gender = trackedField(character, "gender", 80);
+    if (gender && !npc.gender) next = { ...next, gender };
+    const pronouns = trackedField(character, "pronouns", 80);
+    if (pronouns && !npc.pronouns) next = { ...next, pronouns };
+    return next;
+  };
+  deps.signal?.throwIfAborted();
+  // Decided on the chat's metadata as it is now, not the run's snapshot: a portrait saved during this run may have
+  // added the NPC. Read first, because a metadata patch writes the row (and its updated time) even when empty.
+  const stored = (await deps.chats.getById(deps.chatId))?.metadata;
+  let storedMeta: Record<string, unknown> = {};
+  try {
+    storedMeta =
+      typeof stored === "string" ? (JSON.parse(stored) as Record<string, unknown>) : ((stored ?? {}) as never);
+  } catch {
+    return;
+  }
+  const storedNpcs = Array.isArray(storedMeta.gameNpcs) ? (storedMeta.gameNpcs as GameNpc[]) : [];
+  if (!storedNpcs.some((npc) => fill(npc) !== npc)) return;
+  deps.signal?.throwIfAborted();
+  let filledNpcs: GameNpc[] | null = null;
+  await deps.chats.patchMetadata(deps.chatId, (current) => {
+    const npcs = Array.isArray(current.gameNpcs) ? (current.gameNpcs as GameNpc[]) : [];
+    let changed = false;
+    const next = npcs.map((npc) => {
+      const filled = fill(npc);
+      if (filled !== npc) changed = true;
+      return filled;
+    });
+    filledNpcs = changed ? next : null;
+    return changed ? { gameNpcs: next } : {};
+  });
+  if (filledNpcs) deps.trackers.characters.emitMetadataPatch?.({ gameNpcs: filledNpcs });
 }
 
 /** Newly present NPCs (not chat cards) go into the journal; `addNpcEntry` skips an entry it already has. */

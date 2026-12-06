@@ -43,6 +43,8 @@ import { trackChatMetadataSave, waitForPendingChatMetadataSaves } from "../lib/c
 import { isMessageHidden } from "../lib/message-visibility";
 import { copyLocalSpriteVisualSettings } from "../components/chat/local-sprite-visual-settings";
 import { lorebookKeys } from "./use-lorebooks";
+import { characterKeys } from "./use-characters";
+import { personaCacheKeys } from "../lib/persona-cache";
 import { achievementKeys, trackAchievementEvent } from "./use-achievements";
 import {
   agentLorebookAttachmentPatchesSchema,
@@ -76,7 +78,6 @@ import type {
 import { useRollingBackfillStore } from "../stores/backfill.store";
 import { homeFeedKeys } from "./use-home-feed";
 import { defaultNewChatPersonaId } from "../lib/new-chat-persona";
-import { personaCacheKeys } from "../lib/persona-cache";
 import { markThingTried } from "../lib/things-to-try-progress";
 import { bumpChatRowForMessage, chatUpdateRefetches } from "../lib/chat-update-cache";
 import { chatAwaitsMessageCount, withChatMessageCount } from "../lib/chat-message-total";
@@ -2089,6 +2090,9 @@ export function useDeleteMessage(chatId: string | null) {
         qc.invalidateQueries({ queryKey: chatKeys.list() });
         qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
         qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
+        // The server prunes the chat's Advanced Memory with the messages (#10270).
+        qc.invalidateQueries({ queryKey: ["advanced-memory", chatId] });
+        qc.invalidateQueries({ queryKey: ["advanced-memory-sources", chatId] });
       }
     },
   });
@@ -2123,6 +2127,9 @@ export function useDeleteMessages(chatId: string | null) {
         qc.invalidateQueries({ queryKey: chatKeys.list() });
         qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
         qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
+        // The server prunes the chat's Advanced Memory with the messages (#10270).
+        qc.invalidateQueries({ queryKey: ["advanced-memory", chatId] });
+        qc.invalidateQueries({ queryKey: ["advanced-memory-sources", chatId] });
       }
     },
   });
@@ -2532,6 +2539,10 @@ export function useBranchChat() {
       if (newChat?.groupId) {
         qc.invalidateQueries({ queryKey: chatKeys.group(newChat.groupId) });
       }
+      // The branch adds itself to the cards' Card Field Alternative picks. A pick saves the card's whole
+      // list from this cache, so a stale copy would erase the branch's picks.
+      qc.invalidateQueries({ queryKey: characterKeys.all });
+      qc.invalidateQueries({ queryKey: personaCacheKeys.list });
     },
   });
 }

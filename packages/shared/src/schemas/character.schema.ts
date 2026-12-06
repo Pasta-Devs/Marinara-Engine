@@ -198,6 +198,10 @@ const updateCharacterExtensionsSchema = partialInput(characterExtensionsSchema).
   convoBehavior: partialInput(convoBehaviorConfigSchema).nullable().optional(),
   // null clears every sheet: the setting is replaced whole (WHOLE_VALUE_CARD_EXTENSIONS in the card storage).
   rulesetSheets: storedRulesetSheetsSchema.nullable().optional(),
+  // The persona route also took the strings "true" / "false"; stored as a boolean.
+  useCharacterSheetAsReference: z
+    .union([z.boolean(), z.enum(["true", "false"]).transform((value) => value === "true")])
+    .optional(),
 });
 
 export const updateCharacterSchema = z.object({

@@ -68,6 +68,7 @@ import {
   executeAgentBatch,
   normalizeAgentContextSize,
   normalizeAuthorNotesDepth,
+  resolveAgentResultType,
 } from "../../services/agents/agent-executor.js";
 import { DECISION_SETTINGS_KEYS, resolveDecisionBackend } from "../../services/decision/decision-default.js";
 import {
@@ -150,6 +151,10 @@ import {
 } from "../../services/image/image-generation-defaults.js";
 import { injectMemoryRecallContext } from "../../services/generation/memory-recall-context.js";
 import { buildCommittedTrackerSections } from "../../services/generation/committed-tracker-context.js";
+import {
+  loadCharacterTrackerFieldsOff,
+  omitCharacterTrackerFieldsFromAgentContext,
+} from "../../services/agents/agent-tracker-context.js";
 import { buildDirectorSecretPlotAgent } from "../../services/generation/director-secret-plot-runtime.js";
 import {
   appendTrackerLorebookBatchContextKey,
@@ -1339,11 +1344,15 @@ async function buildRetryAgentContext(args: {
   const retryVisibleHistorySnapshot = retryVisibleAnchor
     ? await gameStateStore.getByChatAndMessage(chatId, retryVisibleAnchor.messageId, retryVisibleAnchor.swipeIndex)
     : null;
-  const characterTrackerHistory = resolvedAgentTypes.has("character-tracker")
-    ? collectLatestTrackerCharacterHistory(
-        await gameStateStore.getRecent(chatId, 100, retryVisibleHistorySnapshot?.createdAt),
-      )
-    : [];
+  // ponytail: bounded to 100 committed snapshots per retry to avoid full-chat scans; add a per-chat character
+  // history index if returning characters absent >100 turns need older saved fields restored.
+  const characterTrackerHistory =
+    resolvedAgentTypes.has("character-tracker") ||
+    resolvedAgents.some((agent) => resolveAgentResultType(agent) === "character_tracker_update")
+      ? collectLatestTrackerCharacterHistory(
+          await gameStateStore.getRecent(chatId, 100, retryVisibleHistorySnapshot?.createdAt),
+        )
+      : [];
   const retryOwnerSpatialProjection = retryVisibleAnchor
     ? ((await resolveOwnerSpatialProjection(chatId, { exactAnchor: retryVisibleAnchor }, chatMeta)) ??
       (await resolveOwnerSpatialProjection(chatId, { throughMessageId: retryVisibleAnchor.messageId }, chatMeta)))
@@ -1701,6 +1710,9 @@ async function buildRetryAgentContext(args: {
   const activeTrackerTypes = resolveActiveRetryAgentTypes(chatMode, chatMeta);
   const readsTrackerState = !!historicalGameStateAnchor || useLatestGameStateFallback;
   const agentsStore = createAgentsStorage(db);
+  // Fields switched off in the Character Tracker's settings stay out of every prompt (#10266).
+  const characterFieldsOff = await loadCharacterTrackerFieldsOff(agentsStore);
+  omitCharacterTrackerFieldsFromAgentContext(agentContext, characterFieldsOff);
   const beholderConfig =
     readsTrackerState && chatMode === "roleplay" && activeTrackerTypes.has("beholder")
       ? await agentsStore.getByType("beholder")
@@ -1713,6 +1725,7 @@ async function buildRetryAgentContext(args: {
       ? await agentsStore.getPreviousOutput(beholderConfig.id, chatId, trackerStateMessageId)
       : null,
     wrapFormat,
+    characterFieldsOff,
   });
 
   // CYOA re-rolls: inject the previous choices so the agent generates a fresh,
@@ -2003,7 +2016,13 @@ async function buildRetryAgentContext(args: {
       signal: args.signal,
     })(agentContext.recentMessages);
   }
-  return { agentContext, initialMacroVariables, macroVariables: retryMacroVariables, agentWhisperNames };
+  return {
+    agentContext,
+    characterTrackerHistory,
+    initialMacroVariables,
+    macroVariables: retryMacroVariables,
+    agentWhisperNames,
+  };
 }
 
 async function persistRetryMacroVariables(
@@ -3387,6 +3406,8 @@ async function applyRetryResultEffects(args: {
   generationId: string;
   results: AgentResult[];
   agentContext: AgentContext;
+  /** Unfiltered Character Tracker history for result persistence (prompt-facing context drops disabled fields). */
+  characterTrackerHistory?: Array<Record<string, unknown>>;
   /** Raw (unresolved) stored content of the message being retried, used as the
    *  stale-edit baseline so macros in the message do not falsely trip the guard. */
   mainResponseRaw: string;
@@ -3418,6 +3439,7 @@ async function applyRetryResultEffects(args: {
     generationId,
     results,
     agentContext,
+    characterTrackerHistory,
     mainResponseRaw,
     lorebooksStore,
     gameStateStore,
@@ -3570,14 +3592,18 @@ async function applyRetryResultEffects(args: {
     emitGameStatePatch: (patch) => sendSseEvent(reply, { type: "game_state_patch", data: patch }),
     characters: {
       cards: agentContext.characters,
-      history: (agentContext.characterTrackerHistory ?? []) as unknown as Array<Record<string, unknown>>,
+      history:
+        characterTrackerHistory ??
+        ((agentContext.characterTrackerHistory ?? []) as unknown as Array<Record<string, unknown>>),
       gameNpcs: Array.isArray(chatMeta.gameNpcs) ? (chatMeta.gameNpcs as GameNpc[]) : [],
       settings: characterTrackerSettings,
+      fieldsOffAtStart: agentContext.characterTrackerFieldsOff,
       agentSettings: (trackerResult) =>
         resolvedAgents.find(
           (entry) => entry.resolved.id === trackerResult.agentId || entry.resolved.type === trackerResult.agentType,
         )?.resolved.settings ?? null,
       emitWardrobeChanged: (changes) => sendSseEvent(reply, { type: "wardrobe_changed", data: { changes } }),
+      emitMetadataPatch: (patch) => sendSseEvent(reply, { type: "metadata_patch", data: patch }),
       loadBaseline: loadRetryTargetGameStateSnapshot,
       save: (presentCharacters, movedKeys) => updateRetryTargetGameStateSnapshot({ presentCharacters, ...movedKeys }),
       // The portraits finish after this route has answered and its signal has fired, so these skip the abort checks.
@@ -5633,7 +5659,6 @@ export async function registerRetryAgentsRoute(
           activeLorebookIds,
           excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
           excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
-          gameState: context.gameState,
           gameSpotifyMusicEnabled: activeMusicPlayerSource !== null,
           agentContext: context,
           getLorebookSourceMessageRefs: (agent) => {
@@ -6252,6 +6277,7 @@ export async function registerRetryAgentsRoute(
           ? permittedResults.filter((result) => result.type === "lorebook_update")
           : permittedResults,
         agentContext,
+        characterTrackerHistory: agentContextResult.characterTrackerHistory,
         mainResponseRaw: ((rangeTarget ?? lastAssistant)?.content as string) ?? "",
         lorebooksStore,
         gameStateStore,

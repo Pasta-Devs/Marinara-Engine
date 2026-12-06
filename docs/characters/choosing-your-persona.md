@@ -36,6 +36,17 @@ In Game Mode this section is framed as your in-game party but still uses the **P
 
 In a Roleplay chat, the **Persona** section has **Color persona name in text**. It paints your persona's name, conversation display name and **Other names** in the persona's name color inside messages. Until you change it, it follows **Color character names in text** in the **Characters** section. A character in the chat with the same name keeps its own color. The persona needs a name color (**Colors** tab) for this to show.
 
+### Send only your Public summary
+
+In a Roleplay chat, the **Persona** section also has **Send Public summary**. Turn it on to keep your persona's secrets from the characters: each reply then gets your persona's name and **Public summary** in place of its **Description**, **Personality**, **Backstory**, **Appearance**, **Scenario** and **Example Dialogue**. Your RPG attributes are still sent. It is off by default and set for each chat.
+
+- A persona with an empty **Public summary** is sent in full.
+- Impersonate still reads your full persona, because the model writes as you there.
+- Agents follow their own **Persona** source. See [Other settings](../agents/custom-agents.md#other-settings).
+- Macros such as `{{persona}}` or `{{personaBackstory}}` in a preset still send what they name. The switch changes the preset's **Persona** marker. See [Presets](../prompts/presets.md).
+
+See [Card](personas.md#card) for what to write in **Public summary**.
+
 ## When you create a chat
 
 A new chat's setup page has a **Your persona** field. It uses the same searchable picker and a **None** option. On the **New Game** page it is under **Party**, and the chat keeps that choice.

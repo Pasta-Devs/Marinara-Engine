@@ -1024,7 +1024,7 @@ import {
   type RuntimeAgentSectionType,
 } from "../services/generation/runtime-agent-sections.js";
 import { applySpotifyAgentPlaybackFallbacks } from "../services/generation/spotify-agent-runtime.js";
-import { cardPromptText, createPromptCardTexts } from "../services/prompt/card-text.js";
+import { cardPromptText, createPromptCardTexts, sendsPersonaPublicFace } from "../services/prompt/card-text.js";
 import {
   getHiddenCompletionTokens,
   getVisibleCompletionTokens,
@@ -1175,6 +1175,10 @@ import {
   buildCommittedTrackerSections,
   injectCommittedTrackerContext,
 } from "../services/generation/committed-tracker-context.js";
+import {
+  loadCharacterTrackerFieldsOff,
+  omitCharacterTrackerFieldsFromAgentContext,
+} from "../services/agents/agent-tracker-context.js";
 import { loadPriorBeholderState } from "../services/agents/beholder-state.js";
 import { gameGmPromptDecisionTexts, injectGameGmPromptRuntime } from "../services/generation/game-gm-prompt-runtime.js";
 import { mergeConversationCharacterMemories } from "../services/generation/conversation-memory-context.js";
@@ -4092,6 +4096,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         const resolvePromptMacros = (value: string) => resolveMacros(value, promptMacroContext);
         const resolvePersonaPromptMacros = (value: string) =>
           resolveMacros(value, promptMacroContext, deferCharacterMacros ? { deferCharacterMacros: "all" } : undefined);
+        // A regenerated user message is written as the persona too.
+        const sendPersonaPublicFace = sendsPersonaPublicFace(chatMode, chatMeta, {
+          impersonate: input.impersonate === true || regenMsg?.role === "user",
+        });
         personaDescription = resolvePersonaPromptMacros(personaDescription);
         personaFields = {
           ...personaFields,
@@ -4100,6 +4108,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           scenario: resolvePersonaPromptMacros(personaFields.scenario ?? ""),
           backstory: resolvePersonaPromptMacros(personaFields.backstory ?? ""),
           appearance: resolvePersonaPromptMacros(personaFields.appearance ?? ""),
+          // Only a face this turn sends resolves before the preset; otherwise its macros keep running with the
+          // agent context, after assembly.
+          ...(sendPersonaPublicFace ? { publicFace: resolvePersonaPromptMacros(personaFields.publicFace ?? "") } : {}),
         };
         const resolvePromptMacrosWithoutVariableWrites = (value: string) =>
           resolveMacrosForPreview(value, promptMacroContext, { trimResult: false });
@@ -4417,6 +4428,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             personaPhoneticName,
             personaDescription,
             personaFields,
+            sendPersonaPublicFace,
             personaStats: (() => {
               if (!persona?.personaStats) return undefined;
               if (typeof persona.personaStats !== "string") return persona.personaStats;
@@ -5573,6 +5585,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             personaName,
             personaDescription,
             personaFields,
+            sendPersonaPublicFace,
             persona,
             promptTemplateSources: identityFallbackPromptTemplateSources,
             resolvePromptMacros,
@@ -6808,7 +6821,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           input.chatId,
           agentSlice.filter((m: any) => m.role === "assistant"),
         );
-        const characterTrackerHistory = resolvedAgents.some((agent) => agent.type === "character-tracker")
+        // ponytail: bounded to 100 committed snapshots per turn to avoid full-chat scans; add a per-chat character
+        // history index if returning characters absent >100 turns need older saved fields restored.
+        const characterTrackerHistory = resolvedAgents.some(
+          (agent) => agent.type === "character-tracker" || resolveAgentResultType(agent) === "character_tracker_update",
+        )
           ? collectLatestTrackerCharacterHistory(
               await gameStateStore.getRecent(input.chatId, 100, latestGameState?.createdAt),
             )
@@ -6927,6 +6944,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           return resolveHistoryMessageMacros([{ content: value, characterId: null }])[0]?.content ?? value;
         };
 
+        // Fields switched off in the Character Tracker's settings stay out of every prompt (#10266).
+        const characterFieldsOff = await loadCharacterTrackerFieldsOff(agentsStore);
         const agentContext: AgentContext = {
           sequentialExecution: chatMode === "game" && chatMeta.gameSequentialAgents === true,
           decisions: promptMacroContext.decisions,
@@ -7041,6 +7060,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             : {}),
           signal: agentSignal,
         };
+        omitCharacterTrackerFieldsFromAgentContext(agentContext, characterFieldsOff);
 
         const latestBeholderState = await loadPriorBeholderState({
           agentsStore,
@@ -7059,6 +7079,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           latestGameState,
           beholderState: latestBeholderState,
           wrapFormat,
+          characterFieldsOff,
         });
 
         // Free keyword and cadence checks have already removed ineligible agents.
@@ -7800,6 +7821,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           beholderState: latestBeholderState,
           chatMetadata: chatMeta,
           wrapFormat,
+          characterFieldsOff,
           placeSection: (agentType, content) => {
             const tokens = runtimeAgentSectionTokens.get(agentType);
             return !!tokens && replaceRuntimeAgentSection(finalMessages, tokens, content);
@@ -8074,7 +8096,6 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           activeLorebookIds: chatActiveLorebookIds,
           excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
           excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
-          gameState,
           gameSpotifyMusicEnabled,
           agentContext,
           responderInput: responderToolInput,
@@ -15228,8 +15249,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 history: characterTrackerHistory,
                 gameNpcs: Array.isArray(chatMeta.gameNpcs) ? (chatMeta.gameNpcs as GameNpc[]) : [],
                 settings: characterTrackerSettings,
+                fieldsOffAtStart: characterFieldsOff,
                 agentSettings: (trackerResult) => findResultAgent(trackerResult, resolvedAgents)?.settings ?? null,
                 emitWardrobeChanged: (changes) => sendSseEvent(reply, { type: "wardrobe_changed", data: { changes } }),
+                emitMetadataPatch: (patch) => sendSseEvent(reply, { type: "metadata_patch", data: patch }),
                 loadBaseline: async () =>
                   (await readTargetRow()) ??
                   trackerBaseGameStateSnapshot ??

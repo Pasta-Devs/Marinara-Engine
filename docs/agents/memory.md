@@ -133,6 +133,16 @@ The **Automatic Summaries** panel keeps summaries current as you chat.
 
 The tail limits summarized messages. A summarized message older than the tail is left out of the prompt right away, even before the next summary hides it. An older message that no summary covers yet is still sent, because leaving it out would lose it. When there are such messages, Chat Summary shows how many under **Recent message tail**. Click **Summarize older messages** to summarize them.
 
+### Deleting messages
+
+Deleting messages updates the summary entries too, whether or not the messages go to the **Trash** tab:
+
+- An entry whose messages are all deleted is deleted with them.
+- Deleting the last messages of the chat also deletes each entry that covers one of them, as **Branch from here** leaves such entries out. An entry you typed with **Write** under **Last** covers no messages, so it stays.
+- An entry that loses some of its messages while others remain stays as it is.
+
+Remaining messages that a deleted entry hid are shown again, as when you delete the entry yourself. Restoring messages from the **Trash** tab does not bring their entries back.
+
 ### Merged group chats
 
 In a merged group chat, one reply speaks for every character. A part of an entry written for certain characters, such as `{{#if char == "Kaito"}}…{{/if}}`, is kept for every character it applies to and marked with who knows it, for example "known only to Kaito". Parts only the Advanced Memory **Narrator** gets stay out. In one-by-one group chats and one-character chats, each character reads the entries as before, and the Narrator reads every part.
@@ -201,6 +211,14 @@ A failed model call keeps earlier valid memory and shows an error to retry. Do n
 If recovered history changes a scene covered by a manual correction, turn that memory off to keep its text for reference, or delete it, then prepare again. **Fix** skips that scene and lists it instead of stopping.
 
 A branch made from a prepared chat, for example with **Branch from here**, keeps its Advanced Memory. A branch made inside a scene reopens that scene: its old summary is dropped and a new one is written when it closes. A Roleplay chat imported from a whole-chat Marinara **JSONL** file keeps its Advanced Memory too. Other imported chats are prepared as usual. See [Exporting and Importing Chats](../chats/export-import.md).
+
+Deleting messages in a Roleplay chat updates its Advanced Memory the same way, without a model call, whether or not the messages go to the **Trash** tab:
+
+- A scene whose messages are all deleted loses its summary and every other memory of it.
+- Deleting the last messages of the chat inside a finished scene reopens that scene, even one that lost messages to an earlier delete. Its old summary is dropped, and a new one is written when it closes. Earlier scenes keep their summaries.
+- A scene that loses some messages while later messages remain keeps its summary and shows up as a memory problem. See [Fixing memory problems](#fixing-memory-problems).
+
+Restoring messages from the **Trash** tab does not bring back the memories the delete removed. Messages restored at the end of the chat join the ongoing scene and are processed like new messages. A message restored earlier in the chat is not checked again for a scene change. Memories a scene kept while some of its messages were deleted can count again once all of those messages are back.
 
 ### Fixing memory problems
 

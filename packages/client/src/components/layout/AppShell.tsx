@@ -121,6 +121,7 @@ const ChatArea = preloadedLazy(() => import("../chat/ChatArea").then((module) =>
 const CharacterEditor = preloadedLazy(() =>
   import("../characters/CharacterEditor").then((module) => module.CharacterEditor),
 );
+const PersonaEditor = preloadedLazy(() => import("../personas/PersonaEditor").then((module) => module.PersonaEditor));
 const CharacterLibraryView = preloadedLazy(() =>
   import("../characters/CharacterLibraryView").then((module) => module.CharacterLibraryView),
 );
@@ -137,7 +138,6 @@ const ConnectionEditor = preloadedLazy(() =>
 );
 const AgentEditor = preloadedLazy(() => import("../agents/AgentEditor").then((module) => module.AgentEditor));
 const ToolEditor = preloadedLazy(() => import("../agents/ToolEditor").then((module) => module.ToolEditor));
-const PersonaEditor = preloadedLazy(() => import("../personas/PersonaEditor").then((module) => module.PersonaEditor));
 const RegexScriptEditor = preloadedLazy(() =>
   import("../agents/RegexScriptEditor").then((module) => module.RegexScriptEditor),
 );

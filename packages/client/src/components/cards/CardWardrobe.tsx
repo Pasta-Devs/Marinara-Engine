@@ -18,6 +18,8 @@ import {
   type WardrobeItem,
   type SpriteFolder,
   type WardrobeMode,
+  type WardrobeSpriteFolderChoice,
+  wardrobeSpriteFolderChoices,
   wardrobeTriggerSubset,
 } from "@marinara-engine/shared";
 
@@ -85,10 +87,11 @@ export function CardWardrobe({
   }, [focusItem]);
   // The schema keeps the first WARDROBE_ITEMS_MAX items, so one more would vanish on save.
   const full = items.length >= WARDROBE_ITEMS_MAX;
-  // The owner's expression folders (#10076); a worn item can point the Expression Engine at one of them.
+  // The owner's sprite folders (#10076), faces and full-body, one choice per name (#10309); a worn item can point the
+  // Expression Engine and the overlay at one of them.
   const catalog = useSpriteCatalog(entityId);
   const allSpriteFolders = catalog.data?.folders ?? [];
-  const spriteFolders = allSpriteFolders.filter((folder) => (folder.category ?? "expressions") === "expressions");
+  const spriteChoices = wardrobeSpriteFolderChoices(allSpriteFolders);
   // Every tag on the card with how many items carry it, most used first: the suggestions for each item's tag field.
   const tagCounts = new Map<string, [tag: string, count: number]>();
   for (const tag of items.flatMap((item) => item.tags ?? [])) {
@@ -124,7 +127,7 @@ export function CardWardrobe({
             items={items}
             onChange={onChange}
             item={item}
-            spriteFolders={spriteFolders}
+            spriteChoices={spriteChoices}
             allSpriteFolders={allSpriteFolders}
             tagSuggestions={tagSuggestions}
             onOpenSpriteFolder={onOpenSpriteFolder}
@@ -167,7 +170,7 @@ export function CardWardrobe({
 
 function WardrobeItemField({
   item,
-  spriteFolders,
+  spriteChoices,
   allSpriteFolders,
   tagSuggestions,
   index,
@@ -176,7 +179,7 @@ function WardrobeItemField({
   ...props
 }: Props & {
   item: WardrobeItem;
-  spriteFolders: SpriteFolder[];
+  spriteChoices: WardrobeSpriteFolderChoice[];
   allSpriteFolders: SpriteFolder[];
   tagSuggestions: [tag: string, count: number][];
   index: number;
@@ -277,22 +280,27 @@ function WardrobeItemField({
     return next;
   };
   const showImageTags = tab === "imageTags";
-  // A stored link outside the list (a full-body folder from an import, a deleted folder) stays visible, so
-  // "Any sprite" can still clear it; the server uses a full-body link and ignores a missing one.
+  // A stored link to either folder of a name selects that name's choice. A link to a deleted folder stays visible, so
+  // "Any sprite" can still clear it; the server ignores a missing one.
   const linkedFolderId = item.spriteFolderId;
   const linkedFolder = linkedFolderId ? allSpriteFolders.find((folder) => folder.id === linkedFolderId) : undefined;
+  const linkedChoice = linkedFolderId
+    ? spriteChoices.find((choice) => choice.folderIds.includes(linkedFolderId))
+    : undefined;
   const spriteOptions = [
     { value: "", label: t("ui.cards.wardrobe.spritesNone") },
-    ...spriteFolders.map((folder) => ({ value: folder.id, label: folder.name })),
-    ...(linkedFolderId && !spriteFolders.some((folder) => folder.id === linkedFolderId)
-      ? [
-          {
-            value: linkedFolderId,
-            label:
-              allSpriteFolders.find((folder) => folder.id === linkedFolderId)?.name ??
-              t("ui.cards.wardrobe.spritesMissing"),
-          },
-        ]
+    ...spriteChoices.map((choice) => ({
+      value: choice.id,
+      // A name with only one kind says which; a pair is just its name.
+      label:
+        choice.expressions && choice.fullBody
+          ? choice.name
+          : t(choice.fullBody ? "ui.cards.wardrobe.spritesFullBodyOnly" : "ui.cards.wardrobe.spritesExpressionsOnly", {
+              name: choice.name,
+            }),
+    })),
+    ...(linkedFolderId && !linkedChoice
+      ? [{ value: linkedFolderId, label: t("ui.cards.wardrobe.spritesMissing") }]
       : []),
   ];
   return (
@@ -418,7 +426,7 @@ function WardrobeItemField({
                 <HelpTooltip text={t("ui.cards.wardrobe.spritesHint")} wide />
               </span>
               <Select
-                value={linkedFolderId ?? ""}
+                value={linkedChoice?.id ?? linkedFolderId ?? ""}
                 options={spriteOptions}
                 onChange={(value) => update({ spriteFolderId: value || undefined })}
                 label={t("ui.cards.wardrobe.spritesLabel", { name: title })}

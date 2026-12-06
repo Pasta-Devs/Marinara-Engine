@@ -40,7 +40,7 @@ import {
   resolveChatMetadataSecretPlaceholders,
 } from "../utils/stored-secrets.js";
 import { deletePendingForChat } from "../services/professor-mari/workspace-pending-store.js";
-import { cardPromptText } from "../services/prompt/card-text.js";
+import { cardPromptText, sendsPersonaPublicFace } from "../services/prompt/card-text.js";
 import {
   DECISION_PROMPT_QUESTION_LIMIT_SETTINGS_KEY,
   parseDecisionPromptQuestionLimit,
@@ -58,6 +58,7 @@ import {
   DEFAULT_CONVERSATION_PROMPT,
   DEFAULT_GAME_SYSTEM_PROMPT,
   getChatSummaryMessageIdsToUnhideAfterDelete,
+  chatSummaryEntriesWithin,
   markAutonomousUnreadSchema,
   reassignMessagePersonaSchema,
   nameToXmlTag,
@@ -137,6 +138,7 @@ import type {
   RulesetLiveStates,
   WorldCustomField,
   HomeFeedSnapshot,
+  CharacterTrackerField,
 } from "@marinara-engine/shared";
 import {
   createChatsStorage,
@@ -277,6 +279,9 @@ import { isLocalEmbedderAvailable } from "../services/local-embedder.js";
 import { applyRegexScriptsToPromptMessages } from "../services/regex/regex-application.js";
 import { npcAvatarSlug, sanitizeGameNpcAvatarUrls } from "../services/game/npc-avatar-utils.js";
 import { buildCommittedTrackerContextBlock } from "../services/generation/committed-tracker-context.js";
+import { loadCharacterTrackerFieldsOff } from "../services/agents/agent-tracker-context.js";
+import { contentIncludesWholeText } from "../services/generation/character-prompt-context.js";
+import { sanitizePromptLeaf } from "../services/prompt/prompt-escaping.js";
 import { normalizeBeholderState } from "../services/agents/beholder-state.js";
 import { parseLorebookWriteApprovalText } from "./generate/agent-write-approval.js";
 import { getLorebookNamingScheme, persistLorebookKeeperUpdates } from "./generate/lorebook-keeper-utils.js";
@@ -641,6 +646,7 @@ function formatPeekTrackerContextBlock(args: {
   chatMeta: Record<string, unknown>;
   chatEnableAgents: boolean;
   activeAgentIds: string[];
+  characterFieldsOff: readonly CharacterTrackerField[];
 }): string | null {
   return buildCommittedTrackerContextBlock({
     chatEnableAgents: args.chatEnableAgents,
@@ -649,6 +655,7 @@ function formatPeekTrackerContextBlock(args: {
     beholderState: args.beholderState,
     chatMetadata: args.chatMeta,
     wrapFormat: args.wrapFormat,
+    characterFieldsOff: args.characterFieldsOff,
   });
 }
 
@@ -3482,11 +3489,15 @@ export async function chatsRoutes(app: FastifyInstance) {
   }>("/:chatId/messages/:messageId", async (req, reply) => {
     const message = await storage.getMessage(req.params.messageId);
     if (!message || message.chatId !== req.params.chatId) return notFound(reply, "Message not found");
-    const trashed =
-      req.query.trash === "false" || !(await chatUsesMessageTrash(req.params.chatId))
-        ? []
-        : await messageTrashStore.trashMessages(req.params.chatId, [req.params.messageId]);
-    if (trashed.length === 0) await storage.removeMessage(req.params.messageId);
+    // Advanced Memory is pruned with the messages, whether they go to the trash or not (#10270).
+    const trashed = await createAdvancedMemoryService(app.db).deleteMessages(req.params.chatId, async () => {
+      const trashed =
+        req.query.trash === "false" || !(await chatUsesMessageTrash(req.params.chatId))
+          ? []
+          : await messageTrashStore.trashMessages(req.params.chatId, [req.params.messageId]);
+      if (trashed.length === 0) await storage.removeMessage(req.params.messageId);
+      return trashed;
+    });
     return reply.send({ trashed: trashed.length > 0, trashedCount: trashed.length });
   });
 
@@ -3497,10 +3508,13 @@ export async function chatsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "messageIds array is required" });
     }
     const ids = messageIds.filter((id): id is string => typeof id === "string");
-    const trashed = (await chatUsesMessageTrash(req.params.chatId))
-      ? await messageTrashStore.trashMessages(req.params.chatId, ids)
-      : [];
-    if (trashed.length === 0) await storage.removeMessages(ids, req.params.chatId);
+    const trashed = await createAdvancedMemoryService(app.db).deleteMessages(req.params.chatId, async () => {
+      const trashed = (await chatUsesMessageTrash(req.params.chatId))
+        ? await messageTrashStore.trashMessages(req.params.chatId, ids)
+        : [];
+      if (trashed.length === 0) await storage.removeMessages(ids, req.params.chatId);
+      return trashed;
+    });
     return reply.send({ trashed: trashed.length > 0, trashedCount: trashed.length });
   });
 
@@ -4880,6 +4894,7 @@ export async function chatsRoutes(app: FastifyInstance) {
             personaName,
             personaDescription,
             personaFields,
+            sendPersonaPublicFace: sendsPersonaPublicFace(chatMode, chatMeta, { impersonate: false }),
             personaStats,
             chatMessages: mappedMessages,
             chatSummary: activeChatSummary,
@@ -5074,54 +5089,71 @@ export async function chatsRoutes(app: FastifyInstance) {
               // covered persona is not injected twice. [PR #5583]
               const alreadyInPrompt = (text: string) =>
                 !!text.trim() && allContent.includes(text.split("\n")[0]!.trim().slice(0, 80));
-              if (personaDescription && !alreadyInPrompt(personaDescription))
-                fieldParts.push(wrapContent(resolvePromptMacros(personaDescription), "description", wrapFormat, 2));
-              if (personaFields.personality && !alreadyInPrompt(personaFields.personality))
-                fieldParts.push(
-                  wrapContent(resolvePromptMacros(personaFields.personality), "personality", wrapFormat, 2),
-                );
-              if (personaFields.backstory && !alreadyInPrompt(personaFields.backstory))
-                fieldParts.push(wrapContent(resolvePromptMacros(personaFields.backstory), "backstory", wrapFormat, 2));
-              if (personaFields.appearance && !alreadyInPrompt(personaFields.appearance))
-                fieldParts.push(
-                  wrapContent(resolvePromptMacros(personaFields.appearance), "appearance", wrapFormat, 2),
-                );
-              // Use actual resolved leaves, not raw preset references: disabled or
-              // unselected branches must still receive the fallback.
-              // ponytail: whitespace/case matching covers wrappers and case macros;
-              // other content transforms would need emitted-field provenance.
-              const normalizedContent = allContent
-                .split("\n")
-                .map((line) => line.trim())
-                .join("\n")
-                .normalize("NFC")
-                .toLowerCase()
-                .toUpperCase()
-                .normalize("NFC");
-              const exampleAlreadyInPrompt = (example: string) => {
-                const normalizedExample = example
+              const personaPublicFace = sendsPersonaPublicFace(chatMode, chatMeta, { impersonate: false })
+                ? resolveMacros(personaFields.publicFace ?? "", {
+                    ...promptMacroContext,
+                    variables: assembled.macroVariables,
+                    agentData: assembled.macroAgentData,
+                  }).trim()
+                : "";
+              if (personaPublicFace) {
+                // The Persona marker sends the escaped face; a preset section using {{personaPublicFace}} sends it as written.
+                const alreadySent =
+                  contentIncludesWholeText(allContent, sanitizePromptLeaf(personaPublicFace, wrapFormat)) ||
+                  contentIncludesWholeText(allContent, personaPublicFace);
+                if (!alreadySent) fieldParts.push(wrapContent(personaPublicFace, "public_face", wrapFormat, 2));
+              } else {
+                if (personaDescription && !alreadyInPrompt(personaDescription))
+                  fieldParts.push(wrapContent(resolvePromptMacros(personaDescription), "description", wrapFormat, 2));
+                if (personaFields.personality && !alreadyInPrompt(personaFields.personality))
+                  fieldParts.push(
+                    wrapContent(resolvePromptMacros(personaFields.personality), "personality", wrapFormat, 2),
+                  );
+                if (personaFields.backstory && !alreadyInPrompt(personaFields.backstory))
+                  fieldParts.push(
+                    wrapContent(resolvePromptMacros(personaFields.backstory), "backstory", wrapFormat, 2),
+                  );
+                if (personaFields.appearance && !alreadyInPrompt(personaFields.appearance))
+                  fieldParts.push(
+                    wrapContent(resolvePromptMacros(personaFields.appearance), "appearance", wrapFormat, 2),
+                  );
+                // Use actual resolved leaves, not raw preset references: disabled or
+                // unselected branches must still receive the fallback.
+                // ponytail: whitespace/case matching covers wrappers and case macros;
+                // other content transforms would need emitted-field provenance.
+                const normalizedContent = allContent
                   .split("\n")
                   .map((line) => line.trim())
                   .join("\n")
-                  .trim()
                   .normalize("NFC")
                   .toLowerCase()
                   .toUpperCase()
                   .normalize("NFC");
-                return !!normalizedExample && normalizedContent.includes(normalizedExample);
-              };
-              const hasEmittedPersonaExample = assembled.resolvedPersonaExamples.some(exampleAlreadyInPrompt);
-              if (!hasEmittedPersonaExample) {
-                const resolvedPersonaExample = resolveMacros(personaFields.example ?? "", {
-                  ...promptMacroContext,
-                  variables: assembled.macroVariables,
-                  agentData: assembled.macroAgentData,
-                });
-                if (resolvedPersonaExample && !exampleAlreadyInPrompt(resolvedPersonaExample))
-                  fieldParts.push(wrapContent(resolvedPersonaExample, "example_dialogue", wrapFormat, 2));
+                const exampleAlreadyInPrompt = (example: string) => {
+                  const normalizedExample = example
+                    .split("\n")
+                    .map((line) => line.trim())
+                    .join("\n")
+                    .trim()
+                    .normalize("NFC")
+                    .toLowerCase()
+                    .toUpperCase()
+                    .normalize("NFC");
+                  return !!normalizedExample && normalizedContent.includes(normalizedExample);
+                };
+                const hasEmittedPersonaExample = assembled.resolvedPersonaExamples.some(exampleAlreadyInPrompt);
+                if (!hasEmittedPersonaExample) {
+                  const resolvedPersonaExample = resolveMacros(personaFields.example ?? "", {
+                    ...promptMacroContext,
+                    variables: assembled.macroVariables,
+                    agentData: assembled.macroAgentData,
+                  });
+                  if (resolvedPersonaExample && !exampleAlreadyInPrompt(resolvedPersonaExample))
+                    fieldParts.push(wrapContent(resolvedPersonaExample, "example_dialogue", wrapFormat, 2));
+                }
+                if (personaFields.scenario && !alreadyInPrompt(personaFields.scenario))
+                  fieldParts.push(wrapContent(resolvePromptMacros(personaFields.scenario), "scenario", wrapFormat, 2));
               }
-              if (personaFields.scenario && !alreadyInPrompt(personaFields.scenario))
-                fieldParts.push(wrapContent(resolvePromptMacros(personaFields.scenario), "scenario", wrapFormat, 2));
               // Include enabled RPG attributes
               if (personaStats?.rpgStats?.enabled) {
                 fieldParts.push(
@@ -5150,11 +5182,12 @@ export async function chatsRoutes(app: FastifyInstance) {
             impersonateBlockAgents: false,
           });
           if (chatEnableAgents && activeAgentIds.length > 0) {
-            const [gameSnapshot, beholderRun] = await Promise.all([
+            const [gameSnapshot, beholderRun, characterFieldsOff] = await Promise.all([
               readGameSnapshot(),
               activeAgentIds.includes("beholder")
                 ? createAgentsStorage(app.db).getLastSuccessfulRunByType("beholder", req.params.id)
                 : Promise.resolve(null),
+              loadCharacterTrackerFieldsOff(createAgentsStorage(app.db)),
             ]);
             const snap = projectGameSnapshotLocation(gameSnapshot, ownerSpatialProjection);
             const contextBlock = formatPeekTrackerContextBlock({
@@ -5164,6 +5197,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               chatMeta,
               chatEnableAgents,
               activeAgentIds,
+              characterFieldsOff,
             });
 
             if (contextBlock) {
@@ -6204,12 +6238,11 @@ export async function chatsRoutes(app: FastifyInstance) {
       }
       settingsToKeep.gameWidgetState = restoreBranchHudLists(sourceMeta, sourceMessagesToCopy);
     }
-    const inheritedSourceEntries = sourceSummaryEntries.filter((entry) => {
-      if (!entry.messageIds?.length || !entry.messageIds.every((id) => copiedSourceMessageIds.has(id))) return false;
-      if (entry.rangeEndIndex && entry.rangeEndIndex > sourceMessagesToCopy.length) return false;
-      if (entry.hiddenMessageIds && !entry.hiddenMessageIds.every((id) => entry.messageIds!.includes(id))) return false;
-      return entry.hiddenMessageIds?.every((id) => copiedSourceMessageIds.has(id)) ?? true;
-    });
+    const inheritedSourceEntries = chatSummaryEntriesWithin(
+      sourceSummaryEntries,
+      copiedSourceMessageIds,
+      sourceMessagesToCopy.length,
+    );
     const inheritedHiddenIds = new Set(
       inheritedSourceEntries.flatMap((entry) => entry.hiddenMessageIds ?? entry.messageIds ?? []),
     );
@@ -6405,6 +6438,12 @@ export async function chatsRoutes(app: FastifyInstance) {
         ? { lastAutomaticSummaryMessageId: inheritedLastAutomaticSummaryMessageId }
         : {}),
     });
+    try {
+      await createCharactersStorage(app.db).copyCardFieldAlternativePicks(sourceChat.id, newChat.id);
+    } catch (err) {
+      // The branch itself is whole; only its alternative picks fall back to the original fields.
+      logger.error(err, "Failed to copy Card Field Alternative picks while branching chat");
+    }
     // Count the branch now that it knows its fork, so the list never shows it uncounted.
     await refreshChatMessageCounts(app.db, newChat.id);
     // Fix updatedAt: createMessage sets the chat's updatedAt to each message's

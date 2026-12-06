@@ -344,6 +344,8 @@ export type AccessCheck =
       reachable: boolean;
       /** The server's own policy refused the address. */
       blocked?: boolean;
+      /** The server env flag that allows this private/local address, when applicable. */
+      blockedFlag?: string;
       /** The provider answered 429 or 5xx: busy, not a wrong address. */
       transient?: boolean;
       keyOk: boolean | null;

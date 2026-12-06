@@ -1460,6 +1460,7 @@ export function HomeProfessorMariChat({
         await Promise.all([
           qc.invalidateQueries({ queryKey: characterKeys.personas }),
           qc.invalidateQueries({ queryKey: characterKeys.personaDetail(result.resource.id) }),
+          qc.invalidateQueries({ queryKey: characterKeys.detail(result.resource.id) }),
         ]);
       } else if (result.resource.kind === "lorebook") {
         await qc.invalidateQueries({ queryKey: lorebookKeys.all });

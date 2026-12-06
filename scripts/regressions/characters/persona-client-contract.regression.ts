@@ -256,7 +256,8 @@ const genericHook = balanced(hooks, "export function useUpdatePersona()", "gener
 const trackerHook = balanced(hooks, "export function useUpdatePersonaTrackerCard()", "tracker update");
 assert.equal(
   hooks.match(/await syncCachedPersona\(qc, /gu)?.length,
-  6,
+  // Staging's card-library write (one cache for both libraries) adds the seventh.
+  7,
   "every retained authoritative write must await cache ordering",
 );
 assert.match(genericHook, /api\.patch<Persona>\(\s*`\/characters\/personas\/\$\{id\}`/u);
@@ -280,7 +281,7 @@ assert.match(
   /function cardRoute\(library: CardLibrary, id: string\) \{\s*return library === "persona" \? `\/characters\/personas\/\$\{id\}` : `\/characters\/\$\{id\}`;/u,
   "persona card routes live under /characters/personas/:id",
 );
-assert.match(galleryAvatarHook, /if \(library === "persona"\) \{[\s\S]*await syncCachedPersona\(qc, persona\)/u);
+assert.match(galleryAvatarHook, /if \(library === "persona"\) \{[\s\S]*await syncCachedPersona\(qc, persona(?:, \{ awaitCardRead: true \})?\)/u);
 assert.match(hooks, /useSetCardGalleryImageAsAvatar<Persona>\("persona", personaId\)/u);
 assertMutationTypesCompile();
 await assertAuthoritativePersonaCacheOrdering();

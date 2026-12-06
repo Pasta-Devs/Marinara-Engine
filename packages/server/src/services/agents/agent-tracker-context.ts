@@ -14,8 +14,13 @@ import {
   getAgentContextSources,
   getAgentTrackerDataSections,
   isTrackerFieldHidden,
+  isTrackerRowsUpdate,
   normalizeTrackerHiddenFields,
+  omitCharacterTrackerFields,
+  resolveCharacterTrackerFieldSettings,
+  type AgentContext,
   type AgentTrackerDataSection,
+  type CharacterTrackerField,
   type PresentCharacter,
   type TrackerHiddenFields,
 } from "@marinara-engine/shared";
@@ -330,4 +335,67 @@ export function buildAgentTrackerKeysLine(agent: TrackerContextAgent): string | 
   // Game Mode's legacy player sheet rides along with All sections but is not worth naming.
   const paths = AGENT_TRACKER_DATA_SECTIONS.filter((s) => sections.has(s)).flatMap((s) => SECTION_KEY_PATHS[s]);
   return `Your tracker data in <current_game_state>: ${paths.join(", ")}.`;
+}
+
+/** The Character Tracker's switched-off fields (#10266), from its saved settings; global, not per chat. */
+export async function loadCharacterTrackerFieldsOff(agentsStore: {
+  getByType(type: string): Promise<{ settings?: unknown } | null>;
+}): Promise<CharacterTrackerField[]> {
+  return resolveCharacterTrackerFieldSettings((await agentsStore.getByType("character-tracker"))?.settings).fieldsOff;
+}
+
+/**
+ * Leaves switched-off Character Tracker fields out of a previous tracker output before it reaches a prompt (#10266).
+ * Handles `presentCharacters`, root incremental `{ updates, removed }`, and structured `agent-context`/`agentContext`
+ * continuation values without mutating the stored original.
+ */
+export function omitCharacterTrackerFieldsFromPreviousOutput(
+  data: unknown,
+  fieldsOff: readonly CharacterTrackerField[],
+): unknown {
+  if (!isRecord(data) || fieldsOff.length === 0) return data;
+  const record: Record<string, unknown> = data;
+  let next: Record<string, unknown> | null = null;
+  if (record.presentCharacters !== undefined) {
+    const filtered = omitCharacterTrackerFields(record.presentCharacters, fieldsOff);
+    if (filtered !== record.presentCharacters) next = { ...record, presentCharacters: filtered };
+  }
+  if (isTrackerRowsUpdate(data) && Array.isArray(data.updates)) {
+    const filtered = omitCharacterTrackerFields(data, fieldsOff) as Record<string, unknown>;
+    if (filtered !== data) next = { ...(next ?? record), updates: filtered.updates };
+  }
+  for (const key of ["agent-context", "agentContext"] as const) {
+    if (!Object.hasOwn(record, key)) continue;
+    const continuation = record[key];
+    const filtered = omitCharacterTrackerFieldsFromPreviousOutput(continuation, fieldsOff);
+    if (filtered !== continuation) {
+      next ??= { ...record };
+      next[key] = filtered;
+    }
+  }
+  return next ?? record;
+}
+
+/**
+ * Leaves the Character Tracker's switched-off fields (#10266) out of every tracker copy agents read: the current
+ * state, each history message's saved state, `<character_tracker_history>` and previous tracker output. Swaps in
+ * copies, so the rows the route holds keep their values.
+ */
+export function omitCharacterTrackerFieldsFromAgentContext(
+  context: AgentContext,
+  fieldsOff: readonly CharacterTrackerField[],
+): void {
+  if (fieldsOff.length === 0) return;
+  const omit = <T extends { presentCharacters?: unknown }>(state: T | null | undefined) =>
+    state && Array.isArray(state.presentCharacters)
+      ? { ...state, presentCharacters: omitCharacterTrackerFields(state.presentCharacters, fieldsOff) }
+      : state;
+  context.gameState = omit(context.gameState) ?? null;
+  context.recentMessages = context.recentMessages.map((message) =>
+    message.gameState ? { ...message, gameState: omit(message.gameState) } : message,
+  );
+  if (context.characterTrackerHistory) {
+    context.characterTrackerHistory = omitCharacterTrackerFields(context.characterTrackerHistory, fieldsOff);
+  }
+  context.characterTrackerFieldsOff = fieldsOff;
 }

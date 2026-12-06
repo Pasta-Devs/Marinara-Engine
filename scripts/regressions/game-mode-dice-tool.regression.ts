@@ -148,7 +148,6 @@ function baseArgs(overrides: Partial<ResolveGenerationToolsArgs>): ResolveGenera
     activeLorebookIds: [],
     excludedLorebookIds: [],
     excludedSourceAgentIds: [],
-    gameState: null,
     gameSpotifyMusicEnabled: false,
     agentContext: {
       chatMode: "game",

@@ -196,7 +196,10 @@ export interface AssemblerInput {
     scenario?: string;
     backstory?: string;
     appearance?: string;
+    publicFace?: string;
   };
+  /** #10252: the Persona marker sends the persona's Public Face, when it has one, in place of its card fields. */
+  sendPersonaPublicFace?: boolean;
   /** Raw personaStats data (for rpgStats injection) */
   personaStats?: any;
   /** Chat messages from the DB (user + assistant + narrator etc.) */
@@ -734,6 +737,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     personaName: input.personaName,
     personaDescription: input.personaDescription,
     personaFields: input.personaFields,
+    sendPersonaPublicFace: input.sendPersonaPublicFace === true,
     personaStats: input.personaStats,
     chatMessages: input.chatMessages,
     historyDropStep: input.historyDropStep,

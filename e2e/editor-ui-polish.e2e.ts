@@ -324,7 +324,8 @@ test("persona avatar removal preserves unsaved fields and survives reload", asyn
     const pendingSave = new Promise<void>((resolve) => {
       releaseSave = resolve;
     });
-    const saveUrl = `**${paths.persona}/${id}`;
+    // Persona saves go through the card door (#10015 D4d-2a), like character saves.
+    const saveUrl = `**${paths.character}/${id}`;
     await page.route(saveUrl, async (route) => {
       if (route.request().method() === "PATCH") await pendingSave;
       await route.continue();
@@ -398,7 +399,11 @@ test("persona avatar removal progress belongs to the active editor session", asy
     const owner = ids[0]!;
     const next = ids[1]!;
     await prepare(page);
+    // Load the next persona's card once, so the forced switch below renders its editor in the first frame instead
+    // of the loading view (personas read their card per id since #10015 D4d-2a).
+    await open(page, "persona", next);
     const editor = await open(page, "persona", owner);
+    await expect(editor.locator(".mari-editor-title-input")).toHaveValue("Removal owner");
     await page.route(`**${paths.persona}/${owner}/avatar`, async (route) => {
       if (route.request().method() === "DELETE") await pendingRemoval;
       await route.continue();
@@ -490,6 +495,47 @@ test("persona avatar removal progress belongs to the active editor session", asy
     releaseUpload();
     releaseRemoval();
     for (const id of ids) await request.delete(`${paths.persona}/${id}`).catch(() => undefined);
+  }
+});
+
+test("character picture band is locked while its avatar uploads, as for personas", async ({ page, request }) => {
+  let releaseUpload = () => {};
+  const pendingUpload = new Promise<void>((resolve) => {
+    releaseUpload = resolve;
+  });
+  const id = await create(request, "character", { data: { name: "Upload lock" } });
+  try {
+    await prepare(page);
+    const editor = await open(page, "character", id);
+    await expect(editor.locator(".mari-editor-title-input")).toHaveValue("Upload lock");
+    await page.route(`**${paths.character}/${id}/avatar`, async (route) => {
+      if (route.request().method() === "POST") await pendingUpload;
+      await route.continue();
+    });
+    const band = editor.locator('[data-editor-section="metadata"] fieldset');
+    await expect(band).toHaveCount(1);
+    // A fieldset is not a form control to Playwright, so its own disabled state is read from the DOM.
+    const bandDisabled = () => band.evaluate((element) => (element as HTMLFieldSetElement).disabled);
+    expect(await bandDisabled()).toBe(false);
+    await editor
+      .locator('input[type="file"][accept="image/*"]')
+      .first()
+      .setInputFiles({
+        name: "avatar.png",
+        mimeType: "image/png",
+        buffer: Buffer.from(
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a2ioAAAAASUVORK5CYII=",
+          "base64",
+        ),
+      });
+    await expect(band.getByRole("button", { name: /^Upload(ing)? avatar/u })).toHaveText("Uploading avatar…");
+    await expect.poll(bandDisabled).toBe(true);
+    releaseUpload();
+    await expect(band.getByRole("button", { name: /^Upload(ing)? avatar/u })).toHaveText("Upload avatar");
+    await expect.poll(bandDisabled).toBe(false);
+  } finally {
+    releaseUpload();
+    await request.delete(`${paths.character}/${id}`).catch(() => undefined);
   }
 });
 

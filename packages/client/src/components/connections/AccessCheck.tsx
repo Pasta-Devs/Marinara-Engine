@@ -31,7 +31,9 @@ export function accessCheckFields(
     if (result.blocked)
       address = {
         state: "warn",
-        text: t("connections.check.blocked"),
+        text: result.blockedFlag
+          ? t("connections.check.blockedLocal", { flag: result.blockedFlag })
+          : t("connections.check.blocked"),
         guide: { doc: "connections/local-self-hosted.md", find: "PROVIDER_LOCAL_URLS_ENABLED" },
       };
     else if (!result.reachable) address = { state: "warn", text: t("connections.check.noAnswer") };

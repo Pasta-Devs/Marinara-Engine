@@ -36,6 +36,7 @@ interface PersonaSectionProps {
   showPersonaPicker: boolean;
   setShowPersonaPicker: React.Dispatch<React.SetStateAction<boolean>>;
   colorPersonaInlineNames: boolean;
+  personaPublicFaceEnabled: boolean;
   toggleInlineResourceEditor: (kind: "character" | "persona", id: string) => void;
   renderInlineCardEditor: (kind: "character" | "persona", id: string, displayName: string) => React.ReactNode;
 }
@@ -57,6 +58,7 @@ export function PersonaSection({
   showPersonaPicker,
   setShowPersonaPicker,
   colorPersonaInlineNames,
+  personaPublicFaceEnabled,
   toggleInlineResourceEditor,
   renderInlineCardEditor,
 }: PersonaSectionProps) {
@@ -271,6 +273,26 @@ export function PersonaSection({
           className={cn(
             "mt-2 justify-between rounded-md px-3 py-2.5 text-left",
             colorPersonaInlineNames
+              ? "bg-[var(--primary)]/10 ring-1 ring-[var(--primary)]/30"
+              : "bg-[var(--secondary)] hover:bg-[var(--accent)]",
+          )}
+          labelClassName="text-[0.6875rem] font-medium"
+        />
+      )}
+      {isRoleplayMode && (
+        <SettingsSwitch
+          label={localizeUi("ui.chat.chatsettingsdrawer.sendPersonaPublicFace")}
+          description={
+            personaPublicFaceEnabled
+              ? localizeUi("ui.chat.chatsettingsdrawer.sendPersonaPublicFaceOn")
+              : localizeUi("ui.chat.chatsettingsdrawer.sendPersonaPublicFaceOff")
+          }
+          checked={personaPublicFaceEnabled}
+          onChange={(checked) => updateMeta.mutate({ id: chat.id, personaPublicFaceEnabled: checked })}
+          labelPosition="start"
+          className={cn(
+            "mt-2 justify-between rounded-md px-3 py-2.5 text-left",
+            personaPublicFaceEnabled
               ? "bg-[var(--primary)]/10 ring-1 ring-[var(--primary)]/30"
               : "bg-[var(--secondary)] hover:bg-[var(--accent)]",
           )}

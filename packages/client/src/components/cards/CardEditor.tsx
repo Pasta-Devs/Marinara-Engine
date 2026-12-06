@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { EditorHeader, EditorSaveButton } from "../ui/EditorHeader";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 
-interface CardEditorProps<T extends string> {
+export interface CardEditorProps<T extends string> {
   variant: "character" | "persona";
 
   onBack: () => void;

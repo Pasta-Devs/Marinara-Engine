@@ -79,6 +79,7 @@ export * from "./schemas/chat.schema.js";
 export * from "./schemas/chat-preset.schema.js";
 export * from "./schemas/character.schema.js";
 export * from "./schemas/persona.schema.js";
+export * from "./schemas/persona-stats.schema.js";
 export * from "./schemas/lorebook.schema.js";
 export * from "./schemas/prompt.schema.js";
 export * from "./schemas/connection.schema.js";
@@ -191,6 +192,7 @@ export * from "./constants/settings-registry.js";
 export * from "./features/agents/agent-manifest.types.js";
 export * from "./features/agents/storyboard-agent-settings.js";
 export * from "./features/agents/tracker-portrait-rewrite-settings.js";
+export * from "./features/agents/tracker-character-fields.js";
 export * from "./features/agents/tracker-wardrobe-settings.js";
 export * from "./features/agents/writer-reference-settings.js";
 export {
