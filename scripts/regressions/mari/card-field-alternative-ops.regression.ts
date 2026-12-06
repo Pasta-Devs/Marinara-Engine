@@ -287,10 +287,12 @@ try {
       /already invalid.*Repair it first: send the corrected whole list in character\.update/,
     );
     assert.deepEqual(await stored("miyu"), brokenList, "the hidden alternatives are kept");
+    // Sent back with its keys in another order, as a model may rewrite it, the list is still unchanged.
+    const reordered = brokenList.map((alternative) => Object.fromEntries(Object.entries(alternative).reverse()));
     const echoed = await mari.executeAction({
       action: "character.update",
       characterId: "miyu",
-      patch: { extensions: { cardFieldAlternatives: brokenList, nameColor: "#ff0000" } },
+      patch: { extensions: { cardFieldAlternatives: reordered, nameColor: "#ff0000" } },
       reason: "test",
       apply: true,
     });

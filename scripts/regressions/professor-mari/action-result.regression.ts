@@ -199,6 +199,7 @@ function readStep(action: string, output: string) {
 assert.equal(readStep("character.get", '{"id":"c1","name":"Miyu"}').detail, "Miyu");
 assert.equal(readStep("lorebook.getEntry", '{"id":"e1","name":"The pier"}').detail, "The pier");
 assert.equal(readStep("lorebook.entry.get", '{"id":"e1","name":"The pier"}').detail, "The pier");
+assert.equal(readStep("lorebook.entries.get", '{"id":"e1","name":"The pier"}').detail, "The pier");
 assert.equal(
   readStep(
     "character.alternatives.get",

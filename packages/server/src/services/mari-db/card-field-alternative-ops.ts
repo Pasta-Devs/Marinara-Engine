@@ -152,9 +152,12 @@ export function buildCardFieldAlternativesUpdate(
     );
   }
   const list = [...parsedStored.data];
-  // Keys this version doesn't know (a newer Engine's) survive the edit; untouched alternatives stay as stored.
+  // Keys this version doesn't know (a newer Engine's) survive the edit; untouched alternatives stay as stored. Keyed by
+  // the id the schema reads (trimmed), so a stored " alt-a " still matches.
   const storedById = new Map(
-    (Array.isArray(stored) ? stored : []).filter(isRecord).map((raw) => [raw.id as string, raw] as const),
+    (Array.isArray(stored) ? stored : [])
+      .filter(isRecord)
+      .map((raw) => [typeof raw.id === "string" ? raw.id.trim() : "", raw] as const),
   );
   const touched = new Set<string>();
   const added = new Set<string>();

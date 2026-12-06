@@ -2038,9 +2038,10 @@ function cardPatchNotices(patch: Row, existing: Row): string[] {
   const storedExtensions = isRecord(existing.extensions) ? (existing.extensions as Row) : {};
   if (
     extensions?.cardFieldAlternatives !== undefined &&
-    JSON.stringify(extensions.cardFieldAlternatives) === JSON.stringify(storedExtensions.cardFieldAlternatives)
+    stableJson(extensions.cardFieldAlternatives) === stableJson(storedExtensions.cardFieldAlternatives)
   ) {
     // An echo of the stored list changes nothing, so it can't block the rest of the edit (even a list already broken).
+    // Key order doesn't count: a model may resend the list with its keys rearranged.
     delete extensions.cardFieldAlternatives;
   }
   if (extensions?.cardFieldAlternatives !== undefined) {
