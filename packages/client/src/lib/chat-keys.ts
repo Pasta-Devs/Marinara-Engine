@@ -7,6 +7,8 @@ export const chatKeys = {
   all: ["chats"] as const,
   list: () => [...chatKeys.all, "list"] as const,
   detail: (id: string) => [...chatKeys.all, "detail", id] as const,
+  /** Under `detail`, so a chat refetch also refreshes which lorebooks packages handle. */
+  lorebookClaims: (id: string) => [...chatKeys.detail(id), "lorebookClaims"] as const,
   messages: (chatId: string) => [...chatKeys.all, "messages", chatId] as const,
   /** Under `messages`, so whatever refreshes the transcript refreshes this count too. */
   summaryBacklog: (chatId: string, coverageKey: string) =>

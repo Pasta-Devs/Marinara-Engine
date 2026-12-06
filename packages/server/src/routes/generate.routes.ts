@@ -790,7 +790,11 @@ import {
   waitForConversationPresenceDelay,
 } from "./generate/conversation-presence-runtime.js";
 import { resolveProfessorMariPromptContext } from "./generate/professor-mari-prompt-context.js";
-import { injectCapabilityContexts } from "../services/generation/capability-prompt-runtime.js";
+import {
+  capabilityPromptLocation,
+  createClaimedLorebookRescan,
+  injectCapabilityContexts,
+} from "../services/generation/capability-prompt-runtime.js";
 import {
   executeGmVerbCalls,
   parseAndStripGmVerbCalls,
@@ -3662,7 +3666,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         const chatActiveLorebookIds: string[] = Array.isArray(chatMeta.activeLorebookIds)
           ? (chatMeta.activeLorebookIds as string[])
           : [];
-        const lorebookScopeExclusions = resolveLorebookScopeExclusions(chatMode, chatMeta);
+        const lorebookScopeExclusions = resolveLorebookScopeExclusions(chatMode, chatMeta, { chatId: input.chatId });
         let lorebookScanSnapshot: LorebookScanSnapshot = emptyLorebookScanSnapshot();
         let lorebookPromptScanResult: LorebookScanResult | null = null;
         // Blocks injected at a depth, so Peek prompt can name them inside the message post-processing put them in.
@@ -5807,9 +5811,27 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               personaId,
               placedAgentTypes: [...runtimeAgentSectionTypes],
               wrapFormat,
+              regenerateMessageId: input.regenerateMessageId ?? null,
+              currentLocation: capabilityPromptLocation(await ownerSpatialProjectionPromise, "game"),
             },
             app.db,
             runtimeAgentSectionTokens,
+            {
+              rescanClaimedLorebooks: createClaimedLorebookRescan(app.db, {
+                chatId: input.chatId,
+                chatMode: "game",
+                chatMeta,
+                scanMessages: toLorebookScanMessages,
+                characterIds: withIdentityLorebookScope(characterIds),
+                personaId,
+                activeLorebookIds: chatActiveLorebookIds,
+                forcedEntryIds:
+                  ownerSpatialProjection?.ownerMode === "game" ? ownerSpatialProjection.lorebookEntryIds : [],
+                tokenBudget: resolveLorebookTokenBudget(chatMeta),
+                resolveContent: resolvePromptMacrosForLorebook,
+                wrapFormat,
+              }),
+            },
           );
 
           // Game bypasses the preset assembler, so card-authored depth and
@@ -6362,9 +6384,26 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               personaId,
               placedAgentTypes: [...runtimeAgentSectionTypes],
               wrapFormat,
+              regenerateMessageId: input.regenerateMessageId ?? null,
+              currentLocation: capabilityPromptLocation(await ownerSpatialProjectionPromise, chatMode),
             },
             app.db,
             runtimeAgentSectionTokens,
+            {
+              rescanClaimedLorebooks: createClaimedLorebookRescan(app.db, {
+                chatId: input.chatId,
+                chatMode,
+                chatMeta,
+                scanMessages: toLorebookScanMessages,
+                characterIds: withIdentityLorebookScope(characterIds),
+                personaId,
+                activeLorebookIds: chatActiveLorebookIds,
+                forcedEntryIds: chatMode === "conversation" ? [] : (ownerSpatialProjection?.lorebookEntryIds ?? []),
+                tokenBudget: resolveLorebookTokenBudget(chatMeta),
+                resolveContent: resolvePromptMacrosForLorebook,
+                wrapFormat,
+              }),
+            },
           );
         }
 

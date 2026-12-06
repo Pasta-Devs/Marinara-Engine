@@ -2378,3 +2378,19 @@ export function useDisconnectChat() {
     },
   });
 }
+
+/** A capability package that injects some of this chat's lorebooks itself (the Engine's own scan skips them). */
+export interface ChatLorebookClaim {
+  packageId: string;
+  packageName: string;
+  lorebookIds: string[];
+}
+
+export function useChatLorebookClaims(chatId: string | null | undefined) {
+  return useQuery({
+    queryKey: chatKeys.lorebookClaims(chatId ?? ""),
+    queryFn: async () => (await api.get<{ claims: ChatLorebookClaim[] }>(`/chats/${chatId}/lorebook-claims`)).claims,
+    enabled: Boolean(chatId),
+    staleTime: 30_000,
+  });
+}

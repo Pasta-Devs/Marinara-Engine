@@ -354,6 +354,14 @@ the contributor which agent-data sections the preset already placed, so it can a
 duplicating its context. The host retains each contribution's package identity in
 `packageBlocks` to place package-owned text at the corresponding agent section. A
 contributor returning audience-specific text should respect the supplied target character IDs.
+From capability API 1.849, `api.registerPromptContext(contributor, { timeoutMs })` may ask for a longer deadline
+than the default 2 s, up to 5 s (see [Capability API 1.849](#capability-api-1849-lorebook-management-for-packages)).
+From 1.849 the request also carries `regenerateMessageId` on a regenerate or swipe: the message being replaced. The
+Engine's own lorebook scan leaves it and everything after it out, so a contributor that reads the chat should too.
+It also carries `currentLocation` (`locationId`, breadcrumb `path`, linked `lorebookEntryIds`) when World Maps is
+added to the chat and its map belongs to the chat's mode. A package that claims lorebooks should inject those
+linked entries itself: a claim skips them in the Engine's scan too. Peek Prompt's live preview and the dry run
+call contributors as well, with `preview: true`: return the same text, but record nothing.
 
 A server entrypoint may also register its own post-processing lifecycle service through
 `api.registerService("agent-runtime:<package-id>", service)`. It needs the `agent-runtime`
@@ -1861,6 +1869,53 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 On a connection with **Enable prompt caching** off the option changes nothing, since nothing is cached. Providers that cache on their own (OpenAI, Gemini, xAI, DeepSeek) ignore it. Claude (Subscription) caches either way: `"1h"` or the connection's 1-hour cache asks the Agent SDK for an hour, `"5m"` asks for 5 minutes, and with no `cacheTtl` Claude's default for the account applies, as in its chats.
 
 Older Engines ignore the option, so a package can always pass it. Declare 1.815 when the package relies on it.
+
+### Capability API 1.849: lorebook management for packages
+
+For packages that manage lorebooks themselves, such as the Lorebook Manager: its graph, its retrieval and its
+post-turn updater.
+
+**Entry reads and writes** on `api.runtime.resources` (all optional, so feature-detect them):
+
+- `listLorebookSummaries(lorebookIds?)` returns lorebooks with their entries as summaries: `name`, `description`,
+  `tag`, `keys`, `secondaryKeys`, `enabled`, `constant`, `locked`, `relationships` and `updatedAt`, with no
+  content. Use it for routing, graphs and a cheap model pass over many entries.
+- `createLorebookEntry(lorebookId, entry)` creates one entry and returns it, id included.
+- `updateLorebookEntry(entryId, patch)` changes only the fields the patch names and returns the entry, or `null`
+  for an unknown id. A locked entry is refused unless the patch only unlocks it.
+- Both writes are validated by the lorebook editor's schema (a malformed field throws, an unknown one is dropped)
+  and keep a character's embedded book in sync, like the editor's own saves.
+
+**Lorebook claims.** `api.registerLorebookClaims(resolver)` needs the `prompt-context` permission. On every scan the
+Engine calls `resolver({ chatId, chatMode, chatMeta })`, and the lorebook ids it returns are skipped by the Engine's
+own scan in that chat. A claimed book drops out however it is attached (chat, character, persona or global), and so
+do its World Maps `current_location` entries. Use it when the package injects those books itself, through its
+prompt-context contributor, so they aren't injected twice.
+
+- The resolver must be synchronous and cheap, so answer from state the package keeps in memory (for example its
+  chat bindings). A resolver that throws or returns a promise claims nothing.
+- Nothing is written to the chat. Claims end when the package is disabled or uninstalled, and they don't apply in
+  hosted multiplayer rooms, where package context doesn't run.
+- Claims apply to the scans that build the prompt (generation, Peek Prompt, retries, the lorebook test scan) and
+  to the lorebook context agents read there. They don't hide a book from membership checks, `{{include::}}`,
+  agent lorebook triggers, or entries the user picks explicitly (Game setup, Game lore picks).
+- The scan runs before contributors, so a claimed book is injected only by the package. If its contributor throws
+  or times out, the Engine re-scans that package's claimed books the way it would have without the claim (keywords,
+  constants, current-location entries, budgets; no embeddings or decision statements) and puts the result where the
+  package's text would have gone, so no lore is lost. Still return your local result when an optional model call
+  fails: the fallback is a safety net, not the plan.
+- The chat's Lorebooks section shows "Handled by <package name>" on a claimed book.
+  `GET /api/chats/:id/lorebook-claims` returns `{ claims: [{ packageId, packageName, lorebookIds }] }`.
+
+**Longer contributor deadline.** `api.registerPromptContext(contributor, { timeoutMs })` may ask for a deadline
+between the default 2 s and 5 s, for a contributor that makes one model call over its candidates. Every second
+delays the reply, so return a local fallback when the call runs long, and ask only for what it needs.
+
+**EntityRef.** `LorebookEntry.relationships` keys are bare entry ids, or typed `<kind>:<id>` references to other
+things: `char:`, `persona:`, `book:`, `loc:`, `npc:`, `item:`, `itemdef:`, `lore:`. `@marinara-engine/shared`
+exports `parseEntityRef`, `formatEntityRef`, `toRelationshipKey` (store entries bare, everything else typed) and
+`remapEntryRelationships`. Duplicating a lorebook now remaps links between its own entries and keeps every other
+link, where it used to drop card, persona and cross-book links.
 
 ### Capability API 1.848: host pickers, floating window, and editor deep-links
 
