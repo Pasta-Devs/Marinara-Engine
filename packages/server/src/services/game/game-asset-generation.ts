@@ -277,6 +277,35 @@ function existingGeneratedBackgroundPath(targetDir: string, slug: string): strin
   return null;
 }
 
+// A remade chat background is saved as `<slug>--2`, `<slug>--3`…, beside the earlier pictures of the place.
+// Generated slugs never hold "--", so no other place's picture can match these names.
+const GENERATED_BACKGROUND_REMAKE = /^--(\d{1,6})\.([a-z0-9]+)$/u;
+
+/** The newest usable picture of a generated place: its latest remake, or the first picture. */
+export function latestGeneratedBackgroundPath(targetDir: string, slug: string): string | null {
+  let latest: { take: number; path: string } | null = null;
+  for (const file of readdirSync(targetDir)) {
+    if (!file.startsWith(`${slug}--`)) continue;
+    const match = GENERATED_BACKGROUND_REMAKE.exec(file.slice(slug.length));
+    if (!match || !(GENERATED_GAME_BACKGROUND_EXTS as readonly string[]).includes(match[2]!)) continue;
+    const take = Number(match[1]);
+    const path = join(targetDir, file);
+    if ((!latest || take > latest.take) && isUsableGeneratedImagePath(path)) latest = { take, path };
+  }
+  return latest?.path ?? existingGeneratedBackgroundPath(targetDir, slug);
+}
+
+/** The name for a new picture of a place that already has one: the next free `<slug>--N`. */
+export function nextGeneratedBackgroundSlug(targetDir: string, slug: string): string {
+  let highest = 1;
+  for (const file of readdirSync(targetDir)) {
+    if (!file.startsWith(`${slug}--`)) continue;
+    const match = GENERATED_BACKGROUND_REMAKE.exec(file.slice(slug.length));
+    if (match) highest = Math.max(highest, Number(match[1]));
+  }
+  return `${slug}--${highest + 1}`;
+}
+
 /** After a new background is written, delete other-format copies of the slug so every lookup finds the new file.
  *  Returns the removed filenames. */
 function removeOtherGeneratedBackgroundFormats(targetDir: string, slug: string, keptExt: string): string[] {
@@ -311,7 +340,8 @@ function existingGeneratedPortraitPath(targetDir: string, slug: string): string 
   return null;
 }
 
-function isUsableGeneratedImagePath(filePath: string): boolean {
+/** A picture file that exists, is not empty, and starts with a known image signature. */
+export function isUsableGeneratedImagePath(filePath: string): boolean {
   try {
     if (!existsSync(filePath)) return false;
     const stat = statSync(filePath);
@@ -1380,11 +1410,14 @@ export async function generateChatBackground(req: ChatBackgroundGenRequest): Pro
   const baseSlug = safeGeneratedAssetSlug(req.locationSlug || req.sceneDescription.slice(0, 80), { maxBytes: 160 });
   if (!baseSlug) return null;
 
-  const slug = `generated-${baseSlug}`;
+  const placeSlug = `generated-${baseSlug}`;
   if (!existsSync(CHAT_BACKGROUND_DIR)) mkdirSync(CHAT_BACKGROUND_DIR, { recursive: true });
 
-  const previousPath = existingGeneratedBackgroundPath(CHAT_BACKGROUND_DIR, slug);
+  const previousPath = latestGeneratedBackgroundPath(CHAT_BACKGROUND_DIR, placeSlug);
   if (previousPath && !req.force) return basename(previousPath);
+  // A remade picture gets a name of its own ("generated-cabin--2"): the old picture, its weather and time of day
+  // versions, its window stencil and every chat or saved layout that shows them stay as they are.
+  const slug = previousPath ? nextGeneratedBackgroundSlug(CHAT_BACKGROUND_DIR, placeSlug) : placeSlug;
 
   const compiled = await buildBackgroundProviderPrompt(req);
   const prompt = compiled.prompt;
@@ -1427,8 +1460,6 @@ export async function generateChatBackground(req: ChatBackgroundGenRequest): Pro
     writeFileAtomicSync(join(CHAT_BACKGROUND_DIR, filename), image.buffer);
 
     const replaced = removeOtherGeneratedBackgroundFormats(CHAT_BACKGROUND_DIR, slug, image.ext);
-    // A remade picture has a new layout: versions and the stencil of the old one no longer fit it.
-    if (previousPath) removeChatBackgroundVersionsOf(slug);
     const meta = readChatBackgroundMeta();
     for (const removed of replaced) delete meta[removed];
     meta[filename] = {
@@ -1929,45 +1960,6 @@ function readChatBackgroundMasks(): ChatBackgroundMasks {
     return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as ChatBackgroundMasks) : {};
   } catch {
     return {};
-  }
-}
-
-/**
- * Delete the weather and time of day versions and the window stencil of a plain picture that was
- * just replaced, so none made from the old picture is shown for the new one.
- */
-function removeChatBackgroundVersionsOf(stem: string): void {
-  try {
-    const versions = readdirSync(CHAT_BACKGROUND_DIR).filter((file) => {
-      const parsed = parseBackgroundWeatherVersionName(file);
-      return (parsed.version || parsed.time) && parsed.baseStem === stem && GAME_BACKGROUND_EXT_SET.has(parsed.ext);
-    });
-    for (const file of versions) unlinkSync(join(CHAT_BACKGROUND_DIR, file));
-    const meta = readChatBackgroundMeta();
-    const scenes = readChatBackgroundScenes();
-    for (const file of versions) {
-      delete meta[file];
-      delete scenes[file];
-    }
-    if (versions.length > 0) {
-      writeChatBackgroundMeta(meta);
-      writeFileAtomicSync(CHAT_BACKGROUND_SCENES_PATH, JSON.stringify(scenes, null, 2));
-    }
-    const masks = readChatBackgroundMasks();
-    let masksChanged = false;
-    for (const [plain, mask] of Object.entries(masks)) {
-      if (basename(plain, extname(plain)) !== stem) continue;
-      if (mask !== "none" && mask === basename(mask) && existsSync(join(CHAT_BACKGROUND_MASK_DIR, mask))) {
-        unlinkSync(join(CHAT_BACKGROUND_MASK_DIR, mask));
-      }
-      delete masks[plain];
-      masksChanged = true;
-    }
-    if (masksChanged) writeFileAtomicSync(CHAT_BACKGROUND_MASKS_PATH, JSON.stringify(masks, null, 2));
-    if (versions.length > 0)
-      logger.info('[background-weather] Removed %d versions of the remade "%s"', versions.length, stem);
-  } catch (err) {
-    logger.warn(err, '[background-weather] Could not remove the versions of "%s"', stem);
   }
 }
 
