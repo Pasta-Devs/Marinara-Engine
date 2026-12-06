@@ -1106,12 +1106,22 @@ export function ChatSettingsDrawer({
 
   const [localChoiceModalPresetId, setLocalChoiceModalPresetId] = useState<string | null>(null);
   const setChoiceModalPresetId = onOpenChoiceModal ?? setLocalChoiceModalPresetId;
+  const activeChatIdRef = useRef(chat.id);
+  const presetLookupSeqRef = useRef(0);
+  useEffect(() => {
+    activeChatIdRef.current = chat.id;
+    presetLookupSeqRef.current += 1;
+    setLocalChoiceModalPresetId(null);
+  }, [chat.id]);
   const setPreset = useCallback(
     (presetId: string | null) => {
+      const targetChatId = chat.id;
+      const lookupSeq = (presetLookupSeqRef.current += 1);
       updateChat.mutate(
-        { id: chat.id, promptPresetId: presetId },
+        { id: targetChatId, promptPresetId: presetId },
         {
           onSuccess: async () => {
+            if (activeChatIdRef.current !== targetChatId || presetLookupSeqRef.current !== lookupSeq) return;
             if (!presetId || !isRoleplayMode) {
               setChoiceModalPresetId(null);
               return;
@@ -1119,19 +1129,21 @@ export function ChatSettingsDrawer({
 
             try {
               const presetFull = await api.get<{ choiceBlocks?: unknown[] }>(`/prompts/${presetId}/full`);
+              if (activeChatIdRef.current !== targetChatId || presetLookupSeqRef.current !== lookupSeq) return;
               if ((presetFull.choiceBlocks?.length ?? 0) > 0) {
                 setChoiceModalPresetId(presetId);
               } else {
                 setChoiceModalPresetId(null);
               }
             } catch {
+              if (activeChatIdRef.current !== targetChatId || presetLookupSeqRef.current !== lookupSeq) return;
               setChoiceModalPresetId(null);
             }
           },
         },
       );
     },
-    [chat.id, isRoleplayMode, updateChat],
+    [chat.id, isRoleplayMode, setChoiceModalPresetId, updateChat],
   );
 
   const setConnection = (connectionId: string | null) => {

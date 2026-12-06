@@ -23,7 +23,7 @@ import {
   useFloatingWindowStore,
 } from "../../stores/floating-window.store";
 import { getDrawerWindowId } from "../../lib/floating-window-layout";
-import { isPresetVariablesShortcut } from "../../lib/keyboard-shortcuts";
+import { isPresetVariablesShortcut, shortcutKeyTypesText } from "../../lib/keyboard-shortcuts";
 import { isModalOverlayOpen } from "../../lib/layer-stack";
 import { useUIStore } from "../../stores/ui.store";
 import { usePresetFull } from "../../hooks/use-presets";
@@ -445,6 +445,7 @@ export function ChatCommonOverlays({
     const presetId = chat.promptPresetId;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || !isPresetVariablesShortcut(event)) return;
+      if (shortcutKeyTypesText(event)) return;
       const ui = useUIStore.getState();
       if (ui.omnibarOpen || ui.modal) return;
       if (choiceModalPresetId) {

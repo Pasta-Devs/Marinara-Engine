@@ -98,8 +98,8 @@ function resolveSingleChoiceValue(
   value: string | string[],
   fallback: string | string[] | undefined,
 ): string | string[] {
-  // Single-option switches save "" for OFF; preserve it instead of falling back to the option value.
-  if (value === "" && !variable.multiSelect && variable.options.length === 1) {
+  // Single-select variables treat explicit "" as OFF (matching server resolveChoiceVariableValue).
+  if (value === "" && !variable.multiSelect) {
     return "";
   }
   return sanitizeChoiceSelection(variable, value) ?? fallback ?? "";

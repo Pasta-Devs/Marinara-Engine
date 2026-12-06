@@ -52,7 +52,7 @@ function ChatChoiceSelectionModal({
   const { t: localizeUi } = useUiTranslation();
   const { data } = usePresetFull(presetId);
   const isLoading = !data && !!presetId;
-  const updateMetadata = useUpdateChatMetadata();
+  const updateMetadata = useUpdateChatMetadata({ serialize: true });
   const updatePreset = useUpdatePreset();
 
   const [saveAsDefault, setSaveAsDefault] = useState(false);
