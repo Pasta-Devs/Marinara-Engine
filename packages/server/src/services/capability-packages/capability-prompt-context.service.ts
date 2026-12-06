@@ -183,6 +183,9 @@ export async function collectCapabilityPromptContext(
         `prompt-context contributor ${packageId}`,
         registration.timeoutMs,
       );
+      // Released during its own call: its claims are gone, so the fallback restores its books. Its late text is
+      // dropped, or the same lore could go in twice.
+      if (contributorsByPackage.get(packageId) !== registration) continue;
       // Read the whole contribution before recording anything: a getter that throws fails the package, so its
       // claimed books come back, and no half of its output stays behind.
       const text =

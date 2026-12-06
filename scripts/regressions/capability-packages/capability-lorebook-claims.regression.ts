@@ -274,6 +274,48 @@ try {
   assert.match(gotten.text, /Unseelie Court lore./);
   releaseThrowingGetter();
 
+  // A contributor released during its own call: not completed, its late text dropped, its books come back.
+  let releaseSelf = () => {};
+  releaseSelf = registerCapabilityPromptContext("lorebook-manager", () => {
+    releaseSelf();
+    return "Late picks.";
+  });
+  const late = await turn();
+  assert.deepEqual(late.result.completedPackageIds, []);
+  assert.doesNotMatch(late.text, /Late picks/);
+  assert.match(late.text, /Unseelie Court lore./);
+
+  // Restored outlet text goes in with the fallback, so that outlet's images are eligible; another outlet's are not.
+  const outletScan = {
+    ...turnScan!,
+    worldInfoBefore: "",
+    worldInfoAfter: "",
+    depthEntries: [],
+    outlets: { map: "Map lore." },
+    imageEntries: [
+      {
+        id: "pin",
+        name: "Pin",
+        content: "",
+        position: 7,
+        outletName: "map",
+        images: [{ path: "pin.png", caption: "Pin" }],
+      },
+      {
+        id: "elsewhere",
+        name: "Elsewhere",
+        content: "",
+        position: 7,
+        outletName: "other",
+        images: [{ path: "x.png", caption: "X" }],
+      },
+    ],
+  };
+  const outlet = await turn({ ...fallbackFor(), rescan: async () => outletScan });
+  const outletImages = outlet.result.restoredLorebookScans.flatMap((scan) => scan.imageEntries ?? []);
+  assert.equal(outletImages.find((entry) => entry.id === "pin")?.outletUsed, true);
+  assert.notEqual(outletImages.find((entry) => entry.id === "elsewhere")?.outletUsed, true);
+
   // A rescan that finds only image entries adds no text, but its images still come back with the turn's scan.
   const imageOnlyScan = {
     ...turnScan!,
@@ -283,7 +325,7 @@ try {
     outlets: {},
     imageEntries: [{ id: "map", name: "Map", content: "", position: 0, images: [{ path: "map.png", caption: "Map" }] }],
   };
-  const pictures = await turn({ claims: fallbackFor().claims, rescan: async () => imageOnlyScan });
+  const pictures = await turn({ ...fallbackFor(), rescan: async () => imageOnlyScan });
   assert.doesNotMatch(pictures.text, /Unseelie Court lore/);
   assert.deepEqual(
     pictures.result.restoredLorebookScans.flatMap((scan) => scan.imageEntries ?? []).map((entry) => entry.id),

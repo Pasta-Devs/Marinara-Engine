@@ -48,11 +48,19 @@ export function formatEntityRef(kind: EntityRefKind, id: string): string {
   return `${kind}:${cleanId}`;
 }
 
+/**
+ * The key an entry is stored under: its bare id, unless that id would read as another kind (an entry id
+ * `loc:5` stays `lore:loc:5`, or it would turn into a map location).
+ */
+function loreRelationshipKey(entryId: string): string {
+  return parseEntityRef(entryId)?.kind === "lore" ? entryId : `lore:${entryId}`;
+}
+
 /** The key a link is stored under in `LorebookEntry.relationships`: bare id for entries, typed for the rest. */
 export function toRelationshipKey(targetRef: string): string {
   const parsed = parseEntityRef(targetRef);
   if (!parsed) throw new Error(`Invalid entity reference: ${targetRef}`);
-  return parsed.kind === "lore" ? parsed.id : parsed.ref;
+  return parsed.kind === "lore" ? loreRelationshipKey(parsed.id) : parsed.ref;
 }
 
 /**
@@ -73,12 +81,15 @@ export function remapEntryRelationships(
     // A key naming a copied entry is that entry, even one whose id looks like a typed reference (`loc:5`).
     const copiedId = entryIdMap.get(key);
     if (copiedId !== undefined) {
-      remapped.push([copiedId, relation]);
+      remapped.push([loreRelationshipKey(copiedId), relation]);
       continue;
     }
     const parsed = parseEntityRef(key);
     if (!parsed) continue;
-    remapped.push([parsed.kind === "lore" ? (entryIdMap.get(parsed.id) ?? parsed.id) : parsed.ref, relation]);
+    remapped.push([
+      parsed.kind === "lore" ? loreRelationshipKey(entryIdMap.get(parsed.id) ?? parsed.id) : parsed.ref,
+      relation,
+    ]);
   }
   return Object.fromEntries(remapped);
 }

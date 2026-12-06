@@ -67,6 +67,17 @@ export function claimedLorebookFallback(
   };
 }
 
+function withEmittedOutletImages(result: LorebookScanResult): LorebookScanResult {
+  const emitted = new Set(Object.keys(result.outlets).filter((name) => result.outlets[name]?.trim()));
+  if (!result.imageEntries?.length || emitted.size === 0) return result;
+  return {
+    ...result,
+    imageEntries: result.imageEntries.map((entry) =>
+      entry.position === 7 && emitted.has(entry.outletName ?? "") ? { ...entry, outletUsed: true } : entry,
+    ),
+  };
+}
+
 function fallbackLoreText(
   result: LorebookScanResult,
   wrapFormat: CapabilityPromptContextRequest["wrapFormat"],
@@ -121,10 +132,11 @@ export async function injectCapabilityContexts(
         const result = await fallback.rescan(lorebookIds);
         for (const id of lorebookIds) restored.add(id);
         if (result) {
-          // An image-only entry adds no text but still reaches the turn through its scan.
-          restoredLorebookScans.push(result);
           const text = fallbackLoreText(result, request.wrapFormat);
           if (text) placed.push({ packageId: claim.packageId, text });
+          // An image-only entry adds no text but still reaches the turn through its scan. The fallback text carries
+          // every outlet, so an outlet entry's images count as used, as the assembler marks the outlets it fills.
+          restoredLorebookScans.push(text ? withEmittedOutletImages(result) : result);
         }
         logger.warn(
           "[capability] %s did not deliver context; re-scanned its %d claimed lorebook(s)",
