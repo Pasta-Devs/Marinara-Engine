@@ -17,11 +17,17 @@ await withHandbook("builtin-characters", async ({ commands, mari, run }) => {
     ["character.create", "character.update", "character.get"],
     "the example is the whole-card create, the About Me patch and the read-back — no probe line",
   );
-  // #10212: then two Wardrobe edits and one Card Field Alternative, and nothing else.
+  // #10212: then two Wardrobe edits, and nothing else.
   assert.deepEqual(
-    commands.slice(3).map((command) => command.action),
-    ["character.wardrobe.update", "character.wardrobe.update", "character.alternatives.update"],
-    "the example ends with the two wardrobe edits and an alternative",
+    commands.slice(3, 5).map((command) => command.action),
+    ["character.wardrobe.update", "character.wardrobe.update"],
+    "the example ends with the two wardrobe edits",
+  );
+  // #10338: after them, one Card Field Alternative, and nothing else.
+  assert.deepEqual(
+    commands.slice(5).map((command) => command.action),
+    ["character.alternatives.update"],
+    "the example ends with one alternative edit",
   );
   assert.equal(commands[2]!.field, undefined, "character.get has no field selector");
   assert.equal(commands[0]!.apply, undefined, "the create relies on creates writing by default");
