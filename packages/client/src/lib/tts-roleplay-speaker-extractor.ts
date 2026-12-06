@@ -8,6 +8,7 @@ import { api } from "./api-client";
 import {
   getCachedTTSAudioBlob,
   getOrCreateCachedTTSAudioBlob,
+  setCachedTTSAudioBlob,
   TTS_SPEAKER_SEGMENTS_KEY_PREFIX,
 } from "./tts-audio-cache";
 import {
@@ -62,25 +63,12 @@ export type MessageTTSVoiceRequestsInput = {
   cachedOnly?: boolean;
 };
 
-/**
- * The voice requests for one chat message. Auto-play and the Speak button both build them here, so they reach the same
- * cached clips. The speaker extractor's answer is kept beside the clips: reading the reply again asks neither the
- * extractor nor the voice provider. `speakersCacheKey` names that answer, so clearing the message's voice forgets it.
- */
-export async function buildMessageTTSVoiceRequests(
-  input: MessageTTSVoiceRequestsInput,
-): Promise<{ requests: TTSVoiceRequest[]; speakersCacheKey?: string }> {
+/** Compute the deterministic cache key for a message's extracted speaker segments. */
+export function computeTTSSpeakerSegmentsCacheKey(
+  input: Pick<MessageTTSVoiceRequestsInput, "text" | "config" | "speakers">,
+): { extractorInput: ExtractRoleplayTTSSpeakersInput; speakersCacheKey: string } | null {
   const { text, config, speakers } = input;
-  const voiceArgs = [
-    input.fallbackSpeaker,
-    input.fallbackCharacterId,
-    input.resolveCharacterIdForSpeaker,
-    input.persona,
-    input.isAmbiguousSpeaker,
-  ] as const;
-  const standardRequests = () => buildTTSVoiceRequests(text, config, ...voiceArgs);
-  if (!speakers || !config.roleplaySpeakerExtractorEnabled) return { requests: standardRequests() };
-
+  if (!speakers || !config.roleplaySpeakerExtractorEnabled) return null;
   const extractorInput: ExtractRoleplayTTSSpeakersInput = {
     message: filterTTSText(text, config),
     group: speakers.chatName || speakers.characters.join(", "),
@@ -89,11 +77,58 @@ export async function buildMessageTTSVoiceRequests(
     messageAuthor: speakers.messageAuthor ?? undefined,
     debugMode: speakers.debugMode,
   };
-  // Everything the extractor's prompt is built from, so the same reply in the same chat reuses its answer.
   const { debugMode: _debugMode, ...prompt } = extractorInput;
   const speakersCacheKey = `${TTS_SPEAKER_SEGMENTS_KEY_PREFIX}${hashTTSCacheKey(
     JSON.stringify([config.roleplaySpeakerExtractorEmotionsEnabled, prompt]),
   )}`;
+  return { extractorInput, speakersCacheKey };
+}
+
+/** Read previously extracted (or user-edited) speaker segments from cache without calling the extractor LLM. */
+export async function readCachedRoleplayTTSSegments(
+  speakersCacheKey: string,
+): Promise<TTSRoleplaySpeakerSegment[] | null> {
+  const saved = await getCachedTTSAudioBlob(speakersCacheKey);
+  if (!saved) return null;
+  try {
+    const { segments } = ttsRoleplaySpeakerExtractorResponseSchema.parse(JSON.parse(await saved.text()));
+    return segments;
+  } catch {
+    return null;
+  }
+}
+
+/** Validate and save user-edited speaker segments back into the cache (#10313). */
+export async function saveCachedRoleplayTTSSegments(
+  speakersCacheKey: string,
+  segments: readonly TTSRoleplaySpeakerSegment[],
+): Promise<TTSRoleplaySpeakerSegment[]> {
+  const parsed = ttsRoleplaySpeakerExtractorResponseSchema.parse({ segments });
+  const blob = new Blob([JSON.stringify(parsed)], { type: "application/json" });
+  await setCachedTTSAudioBlob(speakersCacheKey, blob);
+  return parsed.segments;
+}
+
+/**
+ * The voice requests for one chat message. Auto-play and the Speak button both build them here, so they reach the same
+ * cached clips. The speaker extractor's answer is kept beside the clips: reading the reply again asks neither the
+ * extractor nor the voice provider. `speakersCacheKey` names that answer, so clearing the message's voice forgets it.
+ */
+export async function buildMessageTTSVoiceRequests(
+  input: MessageTTSVoiceRequestsInput,
+): Promise<{ requests: TTSVoiceRequest[]; speakersCacheKey?: string }> {
+  const { text, config } = input;
+  const voiceArgs = [
+    input.fallbackSpeaker,
+    input.fallbackCharacterId,
+    input.resolveCharacterIdForSpeaker,
+    input.persona,
+    input.isAmbiguousSpeaker,
+  ] as const;
+  const standardRequests = () => buildTTSVoiceRequests(text, config, ...voiceArgs);
+  const computed = computeTTSSpeakerSegmentsCacheKey(input);
+  if (!computed) return { requests: standardRequests() };
+  const { extractorInput, speakersCacheKey } = computed;
   try {
     const saved = input.cachedOnly
       ? await getCachedTTSAudioBlob(speakersCacheKey)

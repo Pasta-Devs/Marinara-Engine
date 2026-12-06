@@ -296,6 +296,14 @@ export async function getCachedTTSAudioBlob(key: string): Promise<Blob | null> {
   return current ? persisted : null;
 }
 
+/** Write or replace a cached entry in both memory and persistent storage (for edited speaker scripts, #10313). */
+export async function setCachedTTSAudioBlob(key: string, blob: Blob): Promise<void> {
+  if (!key) return;
+  const epoch = cachePurgeEpochs.get(key) ?? 0;
+  rememberInMemory(key, blob);
+  await putPersistentBlob(key, blob, epoch);
+}
+
 export async function listCachedTTSAudioMeta(): Promise<CachedTTSAudioMeta[]> {
   const db = await openDb();
   if (!db || !hasMetadataStore(db)) return [];
@@ -382,6 +390,10 @@ export async function deleteCachedTTSAudioKeys(keys: string[]): Promise<void> {
   await transactionDone(tx);
 }
 
+export function ttsRequestCacheKey(family: string, identity?: string): string {
+  return identity === undefined ? family : `tts-request-v1:${JSON.stringify([family, identity])}`;
+}
+
 export async function getOrCreateCachedTTSAudioBlob(
   key: string,
   create: () => Promise<Blob>,
@@ -389,9 +401,7 @@ export async function getOrCreateCachedTTSAudioBlob(
   identity?: string,
 ): Promise<Blob> {
   const families = [...new Set([key, ...aliases].filter(Boolean))];
-  const keys = families.map((family) =>
-    identity === undefined ? family : `tts-request-v1:${JSON.stringify([family, identity])}`,
-  );
+  const keys = families.map((family) => ttsRequestCacheKey(family, identity));
   key = keys[0]!;
   const epochs = new Map([...families, ...keys].map((cacheKey) => [cacheKey, cachePurgeEpochs.get(cacheKey) ?? 0]));
   const isCurrent = (cacheKey: string) =>
