@@ -298,15 +298,28 @@ try {
     assert.equal(echoed.ok, true, `an unchanged list doesn't block the rest: ${echoed.error ?? ""}`);
     assert.deepEqual(await stored("miyu"), brokenList);
 
-    // A persona card takes the same actions in the chats it plays in, and stays a persona.
+    // A persona card takes the same actions in the chats it plays in, and stays a persona. Its create clears copied
+    // chat picks too.
     const persona = await mari.executeAction({
       action: "persona.create",
       id: "fel",
-      data: { name: "Fel", description: "A traveller." },
+      data: {
+        name: "Fel",
+        description: "A traveller.",
+        extensions: {
+          cardFieldAlternatives: [{ id: "p-old", field: "scenario", value: "Elsewhere.", chatIds: ["chat-x"] }],
+        },
+      },
       apply: true,
     });
     assert.equal(persona.ok, true, `persona.create succeeds: ${persona.error ?? ""}`);
     await drainKeep();
+    assert.deepEqual(
+      (await stored("fel")).map((alternative) => alternative.chatIds),
+      [[]],
+    );
+    assert.match(notices(persona), /chatIds were cleared/);
+    await update("fel", { remove: ["p-old"] }, "persona.alternatives.update");
     await addChat("chat-fel", "Fel's road", { personaId: "fel" });
     const personaAdd = await update(
       "fel",
