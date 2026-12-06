@@ -278,11 +278,15 @@ export function EditorRail({
     if (!keepOpen || !value) setTagOpen(false);
   };
 
+  const railRef = useStickyJumpBar(activeSection);
+
   return (
     // Named, so screen readers list it apart from the Inspector beside the editor (panel 4 #49).
     <aside
+      ref={railRef}
       className="ov-rail"
       data-component="OverhaulEditorRail"
+      data-sticky-jump-bar=""
       aria-label={localizeUi("ui.overhaul.editorrail.label")}
     >
       {crumbs}
@@ -467,7 +471,7 @@ export function EditorRail({
 
       <div className="ov-rail__rule" />
       <p className="ov-rail__eyebrow">{sectionsTitle}</p>
-      <ul className="ov-rail__sections">
+      <ul className="ov-rail__sections" data-sticky-jump-strip="">
         {sections.map((section) => (
           <li key={section.id}>
             <button
@@ -507,6 +511,38 @@ export function EditorRail({
       ) : null}
     </aside>
   );
+}
+
+/**
+ * A narrow editor (the rail stacked above the fields) keeps its section chips in view: the rail sticks with only the
+ * chip row showing (CSS reads --ov-rail-stick, minus the height above that row), and the lit chip scrolls into the
+ * strip's view (QC panel 5, p3-02). Where the rail is a side column the value is unused.
+ */
+function useStickyJumpBar(activeSection: string | null | undefined) {
+  const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const rail = ref.current;
+    const strip = rail?.querySelector<HTMLElement>("[data-sticky-jump-strip]");
+    if (!rail || !strip || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      const above = strip.getBoundingClientRect().top - rail.getBoundingClientRect().top;
+      rail.style.setProperty("--ov-rail-stick", `${-Math.max(0, Math.round(above))}px`);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(rail);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    const strip = ref.current?.querySelector<HTMLElement>("[data-sticky-jump-strip]");
+    const chip = strip?.querySelector<HTMLElement>(".ov-rail__section.is-on");
+    if (!strip || !chip || strip.scrollWidth <= strip.clientWidth) return;
+    const box = strip.getBoundingClientRect();
+    const at = chip.getBoundingClientRect();
+    if (at.left < box.left) strip.scrollBy({ left: at.left - box.left - 16 });
+    else if (at.right > box.right) strip.scrollBy({ left: at.right - box.right + 16 });
+  }, [activeSection]);
+  return ref;
 }
 
 /** Up to six library tags matching the typed text (names starting with it first), leaving out the card's own. */

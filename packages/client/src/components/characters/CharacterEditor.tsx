@@ -173,7 +173,6 @@ import {
   Check,
   Volume2,
   Sparkles,
-  ImagePlus,
   ChevronUp,
 } from "lucide-react";
 import { PresetVariablesEditor } from "../presets/PresetVariablesEditor";
@@ -1735,39 +1734,9 @@ export function CharacterEditor() {
     setOverhaulAddedSections((prev) => (prev.includes(id) ? prev : [...prev, id]));
     window.setTimeout(() => scrollToSection(id as TabId), 60);
   };
-  // Phones: the picture's Crop / Replace / Generate move to ⋯ and Professor Mari's two helpers to one button in the
-  // header row, so the first field shows without scrolling (QC panel 4 #23a). Tablets upright keep the rail as it is.
+  // Phones: Professor Mari's two helpers become one button in the header row, so the first field shows without
+  // scrolling (QC panel 4 #23a). Crop and Replace stay under the picture, as on the persona editor (QC panel 5, p3-03).
   const phoneEditor = overhaulMobile && narrowEditor;
-  const phonePictureMenu = phoneEditor
-    ? [
-        ...(avatarPreview
-          ? [
-              {
-                label: localizeUi("ui.overhaul.cropPicture"),
-                icon: <Crop size={14} />,
-                onSelect: () =>
-                  document
-                    .getElementById("ov-avatar-crop")
-                    ?.scrollIntoView({ behavior: scrollBehavior(), block: "center" }),
-              },
-            ]
-          : []),
-        {
-          label: localizeUi(avatarPreview ? "ui.overhaul.replacePicture" : "ui.overhaul.addPicture"),
-          icon: <ImagePlus size={14} />,
-          onSelect: () => fileInputRef.current?.click(),
-        },
-        ...(imageGenerationAvailable
-          ? [
-              {
-                label: localizeUi("ui.overhaul.generatePicture"),
-                icon: <Sparkles size={14} />,
-                onSelect: () => setAvatarGeneratorOpen(true),
-              },
-            ]
-          : []),
-      ]
-    : [];
   const overhaulHead = overhaulActive ? (
     <OvEditorHead
       phoneOneRow={phoneEditor}
@@ -1802,7 +1771,6 @@ export function CharacterEditor() {
       }
       save={{ dirty, onSave: handleSave, disabled: saveDisabled }}
       menu={[
-        ...phonePictureMenu,
         {
           label: favoriteLabel,
           icon: formData.extensions.fav ? <Star size={14} fill="currentColor" /> : <StarOff size={14} />,

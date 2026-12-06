@@ -21108,6 +21108,26 @@ button.ov-conn-card__name:hover b {
   :root[data-overhaul] .ov-ed > .ov-rail .ov-rail__add-item:not(#ov-x) {
     height: 2.25rem;
   }
+  /* The section chips stay in view while the fields scroll, with the section on screen lit (QC panel 5, p3-02): the
+     rail sticks with only its last row showing. EditorRail sets --ov-rail-stick to minus the height above that row,
+     and the "+ section" choices move above the chips, so the chips are that last row. */
+  :root[data-overhaul] .ov-ed > .ov-rail[data-sticky-jump-bar]:not(#ov-x):not(#ov-y) {
+    position: sticky;
+    top: var(--ov-rail-stick, 0px);
+    z-index: 6;
+    padding-bottom: 0.5rem;
+    background: var(--background);
+  }
+  :root[data-overhaul] .ov-ed > .ov-rail > .ov-rail__addlist:not(#ov-x) {
+    order: 1;
+  }
+  :root[data-overhaul] .ov-ed > .ov-rail > .ov-rail__sections:not(#ov-x) {
+    order: 2;
+  }
+  :root[data-overhaul] .ov-ed > .ov-rail .ov-rail__section.is-on:not(#ov-x):not(#ov-y) {
+    border-color: var(--ov-accent);
+    color: var(--ov-text);
+  }
   :root[data-overhaul] .ov-ed > .ov-rail + .mari-editor-body:not(#ov-x) {
     flex: none;
     overflow: visible;
