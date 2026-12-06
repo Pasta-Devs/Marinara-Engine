@@ -11,6 +11,7 @@ import { Download, FileJson, Image, CheckCircle, XCircle, BookOpen, Scissors, Re
 import { useQueryClient } from "@tanstack/react-query";
 import { characterKeys } from "../../hooks/use-characters";
 import { lorebookKeys } from "../../hooks/use-lorebooks";
+import { regexKeys } from "../../hooks/use-regex-scripts";
 import { api } from "../../lib/api-client";
 import {
   inspectCharacterFiles,
@@ -472,6 +473,8 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
       if (nextResults.some((result) => result.success)) {
         // An update changes an existing character's card, versions and lorebook link, not only the list.
         qc.invalidateQueries({ queryKey: updateTargets.length > 0 ? characterKeys.all : characterKeys.list() });
+        // A card can bring regex scripts: the Regex list, the character's Advanced card and Chat settings read them.
+        qc.invalidateQueries({ queryKey: regexKeys.all });
       }
       if (importedLorebook) {
         qc.invalidateQueries({ queryKey: lorebookKeys.all });

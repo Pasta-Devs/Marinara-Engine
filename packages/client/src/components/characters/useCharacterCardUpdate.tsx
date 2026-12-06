@@ -12,6 +12,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { characterKeys } from "../../hooks/use-characters";
 import { lorebookKeys } from "../../hooks/use-lorebooks";
+import { regexKeys } from "../../hooks/use-regex-scripts";
 import { api } from "../../lib/api-client";
 import { inspectCharacterFiles } from "../../lib/character-import";
 import { useUIStore } from "../../stores/ui.store";
@@ -118,6 +119,8 @@ export function useCharacterCardUpdate({
       else toast.success(t("ui.cardUpdate.updatedName", { name: updatedName }));
       setPending(null);
       void qc.invalidateQueries({ queryKey: characterKeys.all });
+      // A card can bring regex scripts.
+      void qc.invalidateQueries({ queryKey: regexKeys.all });
       if (row.lorebook) void qc.invalidateQueries({ queryKey: lorebookKeys.all });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("ui.modals.importcharactermodal.importFailed"));
