@@ -24,7 +24,7 @@ const { registerCapabilityLorebookClaims, collectCapabilityLorebookClaims } =
   await import("../../../packages/server/src/services/capability-packages/capability-lorebook-claims.service.js");
 const { registerCapabilityPromptContext } =
   await import("../../../packages/server/src/services/capability-packages/capability-prompt-context.service.js");
-const { capabilityPromptLocation, createClaimedLorebookRescan, injectCapabilityContexts } =
+const { capabilityPromptLocation, claimedLorebookFallback, injectCapabilityContexts } =
   await import("../../../packages/server/src/services/generation/capability-prompt-runtime.js");
 
 const db = await getDB();
@@ -116,17 +116,19 @@ try {
   );
 
   // Fallback: a claiming package whose contributor fails gets its claimed books re-scanned, so no lore is lost.
-  const rescan = createClaimedLorebookRescan(db, {
+  // It re-runs the turn's own scan (same messages, current-location entries, ...), restricted to the claimed books.
+  const turnScan = await processLorebooks(db, [{ role: "user", content: "We reach the court." }], null, {
     chatId: "chat-1",
-    chatMode: "roleplay",
-    chatMeta: {},
-    scanMessages: () => [{ role: "user", content: "We reach the court." }],
     characterIds: [],
     activeLorebookIds: [],
     forcedEntryIds: [hall.id, rain.id],
-    wrapFormat: "xml",
+    excludedLorebookIds: [managed.id],
   });
-  const fallbackText = await rescan([managed.id]);
+  assert.ok(!turnScan.activatedEntryIds.includes(court.id), "the turn's scan skipped the claimed book");
+  assert.equal(claimedLorebookFallback(null, "xml"), undefined, "no scan ran: nothing to put back");
+  const rescan = claimedLorebookFallback(turnScan, "xml")!;
+  assert.equal(await rescan([managed.id], [managed.id]), null, "the user's own exclusion still wins");
+  const fallbackText = await rescan([managed.id], []);
   assert.ok(fallbackText?.startsWith("<world_info>"), String(fallbackText));
   assert.match(fallbackText!, /Unseelie Court lore\./);
   assert.match(fallbackText!, /Moonlit Hall lore\./, "current-location entries of claimed books come back too");
@@ -136,9 +138,11 @@ try {
   const request = { chatId: "chat-1", chatMeta: {}, mode: "roleplay", wrapFormat: "xml" as const };
   const systemPrompt = () => [{ role: "system" as const, content: "System." }];
   let rescans = 0;
-  const countingRescan = async (ids: string[]) => {
+  const rescannedIds: string[][] = [];
+  const countingRescan = async (ids: string[], excluded: string[]) => {
     rescans += 1;
-    return rescan(ids);
+    rescannedIds.push(ids);
+    return rescan(ids, excluded);
   };
 
   const releaseBroken = registerCapabilityPromptContext("lorebook-manager", () => {
@@ -148,6 +152,21 @@ try {
   await injectCapabilityContexts(brokenMessages, request, db, new Map(), { rescanClaimedLorebooks: countingRescan });
   assert.equal(rescans, 1);
   assert.match(brokenMessages[0]!.content, /Unseelie Court lore\./, "the failed package's lore is put back");
+
+  // A second failed package claiming the same book: the book comes back once.
+  const releaseSecondClaim = registerCapabilityLorebookClaims("second-claimer", () => [managed.id]);
+  const releaseSecondBroken = registerCapabilityPromptContext("second-claimer", () => {
+    throw new Error("also crashed");
+  });
+  rescans = 0;
+  rescannedIds.length = 0;
+  const twiceMessages = systemPrompt();
+  await injectCapabilityContexts(twiceMessages, request, db, new Map(), { rescanClaimedLorebooks: countingRescan });
+  assert.deepEqual(rescannedIds, [[managed.id]]);
+  assert.equal(twiceMessages[0]!.content.match(/Unseelie Court lore\./g)?.length, 1);
+  releaseSecondBroken();
+  releaseSecondClaim();
+  rescans = 1;
   releaseBroken();
 
   const releaseWorking = registerCapabilityPromptContext("lorebook-manager", () => "Compendium picks.");

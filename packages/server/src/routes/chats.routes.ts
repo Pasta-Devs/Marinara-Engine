@@ -253,7 +253,7 @@ import { npcAvatarSlug, sanitizeGameNpcAvatarUrls } from "../services/game/npc-a
 import { buildCommittedTrackerContextBlock } from "../services/generation/committed-tracker-context.js";
 import {
   capabilityPromptLocation,
-  createClaimedLorebookRescan,
+  claimedLorebookFallback,
   injectCapabilityContexts,
 } from "../services/generation/capability-prompt-runtime.js";
 import { loadCharacterTrackerFieldsOff } from "../services/agents/agent-tracker-context.js";
@@ -4394,6 +4394,8 @@ export async function chatsRoutes(app: FastifyInstance) {
           const peekRegenerateMessageId = typeof firstDroppedReplyId === "string" ? firstDroppedReplyId : null;
           const withPackageContext = async (
             messages: Array<{ role: "system" | "user" | "assistant"; content: string }>,
+            /** The lorebook scan this preview ran (null: none), re-run for a package that fails. */
+            scan: Parameters<typeof claimedLorebookFallback>[0],
             wrapFormat?: "xml" | "markdown" | "none",
           ) => {
             await injectCapabilityContexts(
@@ -4412,19 +4414,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               app.db,
               new Map(),
               {
-                rescanClaimedLorebooks: createClaimedLorebookRescan(app.db, {
-                  chatId: req.params.id,
-                  chatMode,
-                  chatMeta,
-                  scanMessages: () => mappedMessages,
-                  characterIds: lorebookCharacterIds,
-                  personaId,
-                  activeLorebookIds,
-                  forcedEntryIds: chatMode === "conversation" ? [] : forcedLorebookEntryIds,
-                  tokenBudget: lorebookTokenBudget,
-                  resolveContent: resolvePromptMacros,
-                  wrapFormat,
-                }),
+                rescanClaimedLorebooks: claimedLorebookFallback(scan, wrapFormat),
               },
             );
           };
@@ -4454,7 +4444,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               },
               ...mappedMessages,
             ];
-            await withPackageContext(messages, wrapFormat);
+            await withPackageContext(messages, null, wrapFormat);
             return {
               messages: toPeekPromptMessages(messages),
               chatMode,
@@ -4519,6 +4509,7 @@ export async function chatsRoutes(app: FastifyInstance) {
             }
             await withPackageContext(
               messages,
+              lorebookResult,
               normalizePromptWrapFormat((preset as Record<string, unknown> | null)?.wrapFormat),
             );
             return {
@@ -4566,7 +4557,7 @@ export async function chatsRoutes(app: FastifyInstance) {
             if (lorebookResult.depthEntries.length > 0) {
               messages = injectAtDepth(messages, lorebookResult.depthEntries);
             }
-            await withPackageContext(messages);
+            await withPackageContext(messages, lorebookResult);
             return {
               messages: toPeekPromptMessages(injectOwnerSpatialPrompt(messages, ownerSpatialProjection)),
               chatMode,
@@ -4956,7 +4947,7 @@ export async function chatsRoutes(app: FastifyInstance) {
             }
           }
 
-          await withPackageContext(assembled.messages, wrapFormat);
+          await withPackageContext(assembled.messages, assembled.lorebookScanResult, wrapFormat);
           return {
             messages: toPeekPromptMessages(injectOwnerSpatialPrompt(assembled.messages, ownerSpatialProjection)),
             chatMode,

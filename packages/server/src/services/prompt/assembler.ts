@@ -50,6 +50,7 @@ import {
   type AdvancedMemoryPromptParts,
 } from "./advanced-memory-prompt.js";
 import {
+  keepLorebookRescan,
   scopeLorebookScanResultToCharacter,
   type LorebookDecisionResolver,
   type LorebookScanResult,
@@ -1090,7 +1091,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
   }
 
   if (markerCtx.lorebookScanResult?.imageEntries) {
-    markerCtx.lorebookScanResult = {
+    markerCtx.lorebookScanResult = keepLorebookRescan(markerCtx.lorebookScanResult, {
       ...markerCtx.lorebookScanResult,
       imageEntries: markerCtx.lorebookScanResult.imageEntries
         .filter((entry) =>
@@ -1101,7 +1102,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
                 markerCtx.lorebookPositionsEmitted?.has(entry.position <= 0 ? "before" : "after")),
         )
         .map((entry) => (entry.position === 7 ? { ...entry, outletUsed: true } : entry)),
-    };
+    });
   }
 
   // ── Phase 8: Single user message mode ──

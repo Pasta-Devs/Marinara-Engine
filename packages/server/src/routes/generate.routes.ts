@@ -792,7 +792,7 @@ import {
 import { resolveProfessorMariPromptContext } from "./generate/professor-mari-prompt-context.js";
 import {
   capabilityPromptLocation,
-  createClaimedLorebookRescan,
+  claimedLorebookFallback,
   injectCapabilityContexts,
 } from "../services/generation/capability-prompt-runtime.js";
 import {
@@ -5817,20 +5817,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             app.db,
             runtimeAgentSectionTokens,
             {
-              rescanClaimedLorebooks: createClaimedLorebookRescan(app.db, {
-                chatId: input.chatId,
-                chatMode: "game",
-                chatMeta,
-                scanMessages: toLorebookScanMessages,
-                characterIds: withIdentityLorebookScope(characterIds),
-                personaId,
-                activeLorebookIds: chatActiveLorebookIds,
-                forcedEntryIds:
-                  ownerSpatialProjection?.ownerMode === "game" ? ownerSpatialProjection.lorebookEntryIds : [],
-                tokenBudget: resolveLorebookTokenBudget(chatMeta),
-                resolveContent: resolvePromptMacrosForLorebook,
-                wrapFormat,
-              }),
+              rescanClaimedLorebooks: claimedLorebookFallback(lorebookPromptScanResult, wrapFormat),
             },
           );
 
@@ -6390,19 +6377,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             app.db,
             runtimeAgentSectionTokens,
             {
-              rescanClaimedLorebooks: createClaimedLorebookRescan(app.db, {
-                chatId: input.chatId,
-                chatMode,
-                chatMeta,
-                scanMessages: toLorebookScanMessages,
-                characterIds: withIdentityLorebookScope(characterIds),
-                personaId,
-                activeLorebookIds: chatActiveLorebookIds,
-                forcedEntryIds: chatMode === "conversation" ? [] : (ownerSpatialProjection?.lorebookEntryIds ?? []),
-                tokenBudget: resolveLorebookTokenBudget(chatMeta),
-                resolveContent: resolvePromptMacrosForLorebook,
-                wrapFormat,
-              }),
+              rescanClaimedLorebooks: claimedLorebookFallback(lorebookPromptScanResult, wrapFormat),
             },
           );
         }

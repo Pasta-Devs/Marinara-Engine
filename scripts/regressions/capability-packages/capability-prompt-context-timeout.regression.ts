@@ -11,6 +11,9 @@ import {
   resolveContributorTimeout,
 } from "../../../packages/server/src/services/capability-packages/capability-prompt-context.service.js";
 
+// The published numbers (docs: 2 s default, 5 s at most), not just whatever the constants say.
+assert.equal(CONTRIBUTOR_TIMEOUT_MS, 2_000);
+assert.equal(CONTRIBUTOR_MAX_TIMEOUT_MS, 5_000);
 assert.equal(resolveContributorTimeout(undefined), CONTRIBUTOR_TIMEOUT_MS);
 assert.equal(resolveContributorTimeout(Number.NaN), CONTRIBUTOR_TIMEOUT_MS);
 assert.equal(resolveContributorTimeout(500), CONTRIBUTOR_TIMEOUT_MS, "can't ask for less than the default");

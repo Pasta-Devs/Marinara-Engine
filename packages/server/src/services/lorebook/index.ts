@@ -1254,13 +1254,52 @@ export function resolveBudgetAndRecursivelyActivateLorebookEntries(
   ).selected;
 }
 
+type LorebookScanArgs = Parameters<typeof scanLorebooks>;
+/** Each scan's own arguments, so a fallback can re-run exactly that scan (`rescanLorebooks`). */
+const lorebookScanArgs = new WeakMap<LorebookScanResult, LorebookScanArgs>();
+
 /**
  * Main lorebook processing for a generation request.
  * 1. Fetch all active entries from enabled lorebooks
  * 2. Scan chat messages for keyword matches
  * 3. Process into injectable blocks
  */
-export async function processLorebooks(
+export async function processLorebooks(...args: LorebookScanArgs): Promise<LorebookScanResult> {
+  const result = await scanLorebooks(...args);
+  const [db, messages, gameState, options] = args;
+  lorebookScanArgs.set(result, [db, [...messages], gameState, options && { ...options }]);
+  return result;
+}
+
+/**
+ * Re-runs the scan that produced `scan`, on `onlyLorebookIds` alone and with `excludedLorebookIds` in place of its
+ * exclusions: the same messages, game state, characters, swipe, triggers and entry state, without the caller copying
+ * any of them. Read-only (`previewOnly`), and decision statements read as no. Null for a result no scan produced
+ * here (a cached one).
+ */
+export async function rescanLorebooks(
+  scan: LorebookScanResult,
+  restrict: { onlyLorebookIds: string[]; excludedLorebookIds: string[] },
+): Promise<LorebookScanResult | null> {
+  const args = lorebookScanArgs.get(scan);
+  if (!args) return null;
+  const [db, messages, gameState, options] = args;
+  return scanLorebooks(db, messages, gameState, {
+    ...options,
+    ...restrict,
+    previewOnly: true,
+    resolveDecisions: undefined,
+  });
+}
+
+/** A copy of a scan result (`{ ...scan, imageEntries }`) that `rescanLorebooks` can still re-run. */
+export function keepLorebookRescan(scan: LorebookScanResult, copy: LorebookScanResult): LorebookScanResult {
+  const args = lorebookScanArgs.get(scan);
+  if (args) lorebookScanArgs.set(copy, args);
+  return copy;
+}
+
+async function scanLorebooks(
   db: DB,
   messages: ScanMessage[],
   gameState?: GameStateForScanning | null,
