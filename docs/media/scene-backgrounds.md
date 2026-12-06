@@ -17,6 +17,8 @@ Painted backgrounds work in Roleplay and Game chats, not Conversation. In Conver
 2. Click **Background**. It shows **Generating...** while it works.
 3. When it finishes, the new picture is added to your Background Library and shown behind the chat. "Background generated." confirms it.
 
+Painting the same place again adds another picture. The earlier one, and its weather and time of day versions, stay in your library, so chats that show them keep working.
+
 You don't need to add Illustrator to the chat for this. It runs once and starts no automatic runs.
 
 Marinara builds the prompt from the scene: in a game this includes the genre, setting, place, weather and time of day. The picture uses the **Backgrounds** canvas size, 1280 by 720 pixels unless you change it under **Settings → Media → Image Generation**.
