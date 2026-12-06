@@ -10950,12 +10950,17 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       throw new Error("Failed to parse map from AI response");
     }
 
-    const meta = parseMeta(chat.metadata);
-    const existingMaps = getGameMapsFromMeta(meta);
-    const mapWithId = ensureGameMapId(map, existingMaps);
-    const mapMeta = withActiveGameMapMeta({ ...meta, gameMaps: existingMaps }, mapWithId);
-    const hydratedMeta = await buildHydratedGameMeta(chatId, mapMeta);
-    await chats.updateMetadata(chatId, hydratedMeta);
+    // #10341: the model call above can take a while, and the chat may be saved in the meantime (a Chat
+    // Settings change, a move on another map). Add the map to the chat's metadata as it is NOW, inside the
+    // per-chat metadata queue, instead of writing back the copy read before the call.
+    let mapWithId: GameMap = map;
+    const saved = await chats.patchMetadata(chatId, async (current) => {
+      const existingMaps = getGameMapsFromMeta(current);
+      mapWithId = ensureGameMapId(map, existingMaps);
+      return buildHydratedGameMeta(chatId, withActiveGameMapMeta({ ...current, gameMaps: existingMaps }, mapWithId));
+    });
+    if (!saved) throw new Error("Chat not found");
+    const hydratedMeta = parseMeta(saved.metadata);
 
     return {
       map: (hydratedMeta.gameMap as GameMap) ?? mapWithId,
@@ -10969,59 +10974,63 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     const { chatId, position, mapId } = gameRouteMapMoveSchema.parse(req.body);
     const chats = createChatsStorage(app.db);
 
-    const chat = await chats.getById(chatId);
-    if (!chat) throw new Error("Chat not found");
+    // #10341: read, change and write the map inside the per-chat metadata queue, so a save that lands in
+    // between (Chat Settings, a map being generated) is not overwritten with an older copy of the chat.
+    let movedMap: GameMap | null = null;
+    const saved = await chats.patchMetadata(chatId, async (current) => {
+      const maps = getGameMapsFromMeta(current);
+      const targetMapId =
+        mapId ?? (current.activeGameMapId as string | null) ?? getGameMapId(current.gameMap as GameMap);
+      const map =
+        maps.find((entry, index) => getGameMapId(entry, index) === targetMapId) ?? (current.gameMap as GameMap | null);
+      if (!map) throw new Error("No map exists for this game");
 
-    const meta = parseMeta(chat.metadata);
-    const maps = getGameMapsFromMeta(meta);
-    const targetMapId = mapId ?? (meta.activeGameMapId as string | null) ?? getGameMapId(meta.gameMap as GameMap);
-    const map =
-      maps.find((entry, index) => getGameMapId(entry, index) === targetMapId) ?? (meta.gameMap as GameMap | null);
-    if (!map) throw new Error("No map exists for this game");
+      const updatedMap = { ...map, partyPosition: position };
 
-    const updatedMap = { ...map, partyPosition: position };
-
-    if (map.type === "grid" && typeof position === "object" && "x" in position) {
-      const cells = [...(map.cells || [])];
-      const cellIdx = cells.findIndex((c) => c.x === position.x && c.y === position.y);
-      if (cellIdx !== -1) {
-        cells[cellIdx] = { ...cells[cellIdx]!, discovered: true };
-        updatedMap.cells = cells;
+      if (map.type === "grid" && typeof position === "object" && "x" in position) {
+        const cells = [...(map.cells || [])];
+        const cellIdx = cells.findIndex((c) => c.x === position.x && c.y === position.y);
+        if (cellIdx !== -1) {
+          cells[cellIdx] = { ...cells[cellIdx]!, discovered: true };
+          updatedMap.cells = cells;
+        }
+      } else if (map.type === "node" && typeof position === "string") {
+        const nodes = [...(map.nodes || [])];
+        const nodeIdx = nodes.findIndex((n) => n.id === position);
+        if (nodeIdx !== -1) {
+          nodes[nodeIdx] = { ...nodes[nodeIdx]!, discovered: true };
+          updatedMap.nodes = nodes;
+        }
       }
-    } else if (map.type === "node" && typeof position === "string") {
-      const nodes = [...(map.nodes || [])];
-      const nodeIdx = nodes.findIndex((n) => n.id === position);
-      if (nodeIdx !== -1) {
-        nodes[nodeIdx] = { ...nodes[nodeIdx]!, discovered: true };
-        updatedMap.nodes = nodes;
-      }
-    }
 
-    // Resolve the destination's label so hydration's location-derived reconciliation
-    // (syncGameMapMetaPartyPosition + reconcileJournal) runs against the explicit move
-    // instead of the stale snapshot location.
-    const explicitLocation =
-      typeof position === "string"
-        ? (updatedMap.nodes?.find((node) => node.id === position)?.label ?? position)
-        : (updatedMap.cells?.find((cell) => cell.x === position.x && cell.y === position.y)?.label ?? null);
+      // Resolve the destination's label so hydration's location-derived reconciliation
+      // (syncGameMapMetaPartyPosition + reconcileJournal) runs against the explicit move
+      // instead of the stale snapshot location.
+      const explicitLocation =
+        typeof position === "string"
+          ? (updatedMap.nodes?.find((node) => node.id === position)?.label ?? position)
+          : (updatedMap.cells?.find((cell) => cell.x === position.x && cell.y === position.y)?.label ?? null);
 
-    const hydratedMeta = await buildHydratedGameMeta(chatId, withActiveGameMapMeta(meta, updatedMap), {
-      explicitLocation,
+      const hydratedMeta = await buildHydratedGameMeta(chatId, withActiveGameMapMeta(current, updatedMap), {
+        explicitLocation,
+      });
+      // syncGameMapMetaPartyPosition matches by label across all maps, so a label collision
+      // could leave hydratedMeta.gameMap pointing at a different map than the one the client
+      // clicked within. Anchor finalMap to the hydrated copy of the target map (falling back
+      // to updatedMap) and re-apply the exact chosen position so the response stays consistent
+      // with the user's click.
+      const hydratedMaps = getGameMapsFromMeta(hydratedMeta);
+      const hydratedTargetMap =
+        hydratedMaps.find((entry, index) => getGameMapId(entry, index) === targetMapId) ?? updatedMap;
+      const finalMap: GameMap = { ...hydratedTargetMap, partyPosition: position };
+      movedMap = finalMap;
+      return withActiveGameMapMeta(hydratedMeta, finalMap);
     });
-    // syncGameMapMetaPartyPosition matches by label across all maps, so a label collision
-    // could leave hydratedMeta.gameMap pointing at a different map than the one the client
-    // clicked within. Anchor finalMap to the hydrated copy of the target map (falling back
-    // to updatedMap) and re-apply the exact chosen position so the response stays consistent
-    // with the user's click.
-    const hydratedMaps = getGameMapsFromMeta(hydratedMeta);
-    const hydratedTargetMap =
-      hydratedMaps.find((entry, index) => getGameMapId(entry, index) === targetMapId) ?? updatedMap;
-    const finalMap: GameMap = { ...hydratedTargetMap, partyPosition: position };
-    const finalMeta = withActiveGameMapMeta(hydratedMeta, finalMap);
-    await chats.updateMetadata(chatId, finalMeta);
+    if (!saved) throw new Error("Chat not found");
+    const finalMeta = parseMeta(saved.metadata);
 
     return {
-      map: (finalMeta.gameMap as GameMap) ?? finalMap,
+      map: (finalMeta.gameMap as GameMap) ?? movedMap,
       maps: getGameMapsFromMeta(finalMeta),
       activeGameMapId: (finalMeta.activeGameMapId as string | null) ?? getGameMapId(finalMeta.gameMap as GameMap),
     };
