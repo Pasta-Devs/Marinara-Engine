@@ -412,7 +412,13 @@ export function UseForStep({
                   className="h-[1.125rem] w-[1.125rem] shrink-0 accent-[var(--primary)]"
                 />
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="text-sm font-medium">{t(jobLabelKey(JOB[use.job]))}</span>
+                  {/* What the job does, beside its name: "Main" alone did not say it writes the replies (QC Dec 6, p1-07). */}
+                  <span className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="text-sm font-medium">{t(jobLabelKey(JOB[use.job]))}</span>
+                    <span className="text-xs text-[var(--muted-foreground)]">
+                      {t(`connections.defaults.purpose.${use.job}`)}
+                    </span>
+                  </span>
                   {use.typed && (
                     <>
                       <input

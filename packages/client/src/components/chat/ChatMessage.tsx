@@ -3410,6 +3410,7 @@ export const ChatMessage = memo(function ChatMessage({
             : normalizeAvatarCrop(reference?.avatarCrop);
         return {
           id,
+          name: info?.name ?? reference?.name ?? "",
           url,
           crop,
           nameColor: info?.nameColor || fallbackPalette[index % fallbackPalette.length]!,
@@ -3417,6 +3418,8 @@ export const ChatMessage = memo(function ChatMessage({
       })
       .filter(Boolean) as {
       id: string;
+      /** Whose picture it is, for its alt text (it read "Group" over one character's face, QC Dec 6, p2-11). */
+      name: string;
       url: string;
       crop?: AvatarCrop | null;
       nameColor: string;
@@ -3425,7 +3428,7 @@ export const ChatMessage = memo(function ChatMessage({
     // Nobody in the reply has a picture: never fall back to the first member's face (QC panel 3, F4). The members'
     // initials take turns, or one neutral narrator tile stands for them when nothing cycles.
     if (!cycleMergedNarratorAvatars) {
-      return [{ id: "narrator", url: NARRATOR_TILE_URL, crop: null, nameColor: fallbackPalette[0]! }];
+      return [{ id: "narrator", name: "", url: NARRATOR_TILE_URL, crop: null, nameColor: fallbackPalette[0]! }];
     }
     return mergedCharacterIds.map((id, index) => {
       const info = characterMap.get(id);
@@ -3433,6 +3436,7 @@ export const ChatMessage = memo(function ChatMessage({
       const nameColor = info?.nameColor || fallbackPalette[index % fallbackPalette.length]!;
       return {
         id,
+        name: info?.name ?? reference?.name ?? "",
         url: initialsTileUrl(info?.name ?? reference?.name ?? "?", nameColor, index),
         crop: null,
         nameColor,
@@ -5159,7 +5163,7 @@ export const ChatMessage = memo(function ChatMessage({
                         mergedAvatarRefs.current[i] = el;
                       }}
                       src={avatar.url}
-                      alt={localizeUi("ui.lorebooks.expandeddrawer.group")}
+                      alt={avatar.name || localizeUi("ui.chat.chatmessage.narrator")}
                       loading="lazy"
                       decoding="async"
                       className={cn(
@@ -5345,7 +5349,7 @@ export const ChatMessage = memo(function ChatMessage({
                                 mergedAvatarRefs.current[i] = el;
                               }}
                               src={avatar.url}
-                              alt={localizeUi("ui.lorebooks.expandeddrawer.group")}
+                              alt={avatar.name || localizeUi("ui.chat.chatmessage.narrator")}
                               loading="lazy"
                               decoding="async"
                               className={cn(
@@ -5626,7 +5630,7 @@ export const ChatMessage = memo(function ChatMessage({
                       mergedAvatarRefs.current[i] = el;
                     }}
                     src={avatar.url}
-                    alt={localizeUi("ui.lorebooks.expandeddrawer.group")}
+                    alt={avatar.name || localizeUi("ui.chat.chatmessage.narrator")}
                     loading="lazy"
                     decoding="async"
                     className="absolute inset-0 h-8 w-8 object-cover transition-opacity duration-700"

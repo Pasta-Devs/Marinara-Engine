@@ -110,7 +110,12 @@ export function DeletedChatsPage() {
       <p className="ov-deleted-chats__note">{t("chat.trash.description")}</p>
       {deleted.isError ? (
         <p className="ov-list__empty">{t("chat.trash.loadFailed")}</p>
-      ) : deleted.isLoading ? null : rows.length === 0 ? (
+      ) : deleted.isPending || (deleted.isFetching && rows.length === 0) ? (
+        // Still asking the server: "No deleted chats." flashed here before the list came in (QC Dec 6, p1-02).
+        <p className="ov-list__empty" role="status">
+          {t("chat.trash.loading")}
+        </p>
+      ) : rows.length === 0 ? (
         <p className="ov-list__empty">{t("chat.trash.empty")}</p>
       ) : (
         <div className="ov-table-wrap">

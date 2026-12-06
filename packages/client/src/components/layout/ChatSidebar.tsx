@@ -2048,10 +2048,12 @@ export const ChatSidebar = memo(function ChatSidebar() {
                 />
               ) : (
                 <span className="flex min-w-0 items-center gap-1">
+                  {/* Up to two lines before "…": two chats named alike ("Rosie the Gardener", "Rosie the Gardener
+                      (2)") cut at "Rosie the …" on a phone at Larger text (QC Dec 6, p1-03). */}
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "block min-w-0 truncate text-sm",
+                      "line-clamp-2 min-w-0 text-sm [overflow-wrap:anywhere]",
                       isActive ? "mari-chrome-text-strong font-medium" : "mari-chrome-text",
                     )}
                   >
@@ -2525,8 +2527,9 @@ export const ChatSidebar = memo(function ChatSidebar() {
 
       {/* Search + filters */}
       <div className="ov-chats-tools space-y-1.5 px-3 py-2">
-        <div className="flex gap-1.5">
-          <div className="relative min-w-0 flex-1">
+        {/* At large text the buttons move to a second line instead of cutting the search box to "S…". */}
+        <div className="flex flex-wrap gap-1.5">
+          <div className="relative min-w-[min(100%,9rem)] flex-1">
             <Search
               size="0.8125rem"
               className="mari-chrome-field-icon pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
@@ -3188,7 +3191,7 @@ function BranchRow({
         )}
       >
         {/* A long name gives way; its "· branch N" end stays (QC panel 3, F3). */}
-        <span className="min-w-0 truncate">{nameHead}</span>
+        <span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]">{nameHead}</span>
         {nameTail ? <span className="shrink-0 whitespace-nowrap">{nameTail}</span> : null}
       </span>
       {isBusy && <Spinner size="sm" className="shrink-0 text-[var(--muted-foreground)]" />}

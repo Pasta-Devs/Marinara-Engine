@@ -2669,6 +2669,8 @@ export function ConnectionEditor({
             {t("connections.decision.timeLimit")}
           </label>
           <DraftNumberInput
+            // Counts as unsaved while typing, not only after leaving the field (QC Dec 6, p4-14).
+            commitOnValidChange
             id="decision-time-limit"
             integer={false}
             min={DECISION_CONNECTION_TIMEOUT_BOUNDS_MS.min / 1000}
@@ -2730,6 +2732,7 @@ export function ConnectionEditor({
       <label className="block space-y-1.5">
         <span className="block text-xs font-medium text-[var(--muted-foreground)]">{t("tts.requestTimeout")}</span>
         <DraftNumberInput
+          commitOnValidChange
           ariaLabel={t("tts.requestTimeout")}
           min={TTS_REQUEST_TIMEOUT_MS.min / 1000}
           max={TTS_REQUEST_TIMEOUT_MS.max / 1000}
@@ -4249,6 +4252,7 @@ export function ConnectionEditor({
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.maxContextWindow")}>
               <div className="flex items-center gap-3">
                 <DraftNumberInput
+                  commitOnValidChange
                   value={localMaxContext}
                   min={1}
                   selectOnFocus
@@ -4282,6 +4286,7 @@ export function ConnectionEditor({
               >
                 <div className="flex items-center gap-3">
                   <DraftNumberInput
+                    commitOnValidChange
                     allowEmpty
                     value={localMaxTokensOverride}
                     min={0}
@@ -4436,6 +4441,7 @@ export function ConnectionEditor({
                       </span>
                     </div>
                     <DraftNumberInput
+                      commitOnValidChange
                       value={localCachingAtDepth}
                       min={0}
                       max={MAX_CACHING_AT_DEPTH}
@@ -4590,6 +4596,7 @@ export function ConnectionEditor({
                 <FieldGroup label={localizeUi("ui.connections.connectioneditor.maxParallelAgentJobs")}>
                   <div className="flex items-center gap-3">
                     <DraftNumberInput
+                      commitOnValidChange
                       value={localMaxParallelJobs}
                       min={1}
                       max={MAX_PARALLEL_JOBS}
@@ -4616,6 +4623,7 @@ export function ConnectionEditor({
                 <FieldGroup label={localizeUi("ui.connections.connectioneditor.maxRequestsPerMinute")}>
                   <div className="flex items-center gap-3">
                     <DraftNumberInput
+                      commitOnValidChange
                       allowEmpty
                       value={localMaxRequestsPerMinute}
                       ariaLabel={localizeUi("ui.connections.connectioneditor.maxRequestsPerMinute")}
@@ -6102,7 +6110,15 @@ function NumberSetting({
         max={max}
         step={integer ? 1 : 0.05}
         placeholder={placeholder}
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={(event) => {
+          const next = event.target.value;
+          setDraft(next);
+          // A whole number in range counts as unsaved at once (QC Dec 6, p4-14); a half-typed "0." waits for blur.
+          const parsed = Number(next);
+          if (next.trim() && String(parsed) === next.trim() && parsed >= min && parsed <= max) {
+            if (!integer || Number.isInteger(parsed)) onCommit(parsed);
+          }
+        }}
         onBlur={commit}
         onKeyDown={(event) => {
           if (event.key === "Enter") {

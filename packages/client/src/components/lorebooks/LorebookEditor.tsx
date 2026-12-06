@@ -2826,9 +2826,10 @@ export function LorebookEditor() {
                 />
               </div>
             </div>
+            {/* Says what the switch does: "Linked to: [switch] Linked only" read as a link picker (QC Dec 6, p3-13). */}
             {ovSwitch(
-              localizeUi("ui.lorebooks.lorebookeditor.linkedTo"),
-              formIsGlobal ? "Global, every chat" : "Linked only",
+              localizeUi("ui.lorebooks.lorebookeditor.activeInEveryChat"),
+              formIsGlobal ? "" : localizeUi("ui.lorebooks.lorebookeditor.onlyWhereLinked"),
               formIsGlobal,
               setFormIsGlobal,
             )}
@@ -2918,7 +2919,14 @@ export function LorebookEditor() {
               localizeUi("ui.lorebooks.lorebookeditor.maximumActiveEntriesThisLorebookCanContributePerGeneration"),
               { min: LIMITS.LOREBOOK_ENTRY_LIMIT_MIN, max: LIMITS.LOREBOOK_ENTRY_LIMIT_MAX },
             )}
-            {ovSwitch(localizeUi("ui.lorebooks.lorebookeditor.recursive"), "", formRecursive, setFormRecursive)}
+            {/* Recursive and Vectors get the ? their neighbours have (QC Dec 6, p5-13). */}
+            {ovSwitch(
+              localizeUi("ui.lorebooks.lorebookeditor.recursive"),
+              "",
+              formRecursive,
+              setFormRecursive,
+              localizeUi("ui.lorebooks.lorebookeditor.whenOnActivatedEntryContentIsScannedForAdditional"),
+            )}
             {formRecursive ? (
               ovNumber(
                 localizeUi("ui.lorebooks.lorebookeditor.maxDepth"),
@@ -2936,8 +2944,12 @@ export function LorebookEditor() {
           <p className="ov-bk__eyebrow">{localizeUi("ui.lorebooks.vectorizesection.semanticSearchEmbeddings")}</p>
           {/* Switches on one line, then the numbers in the same columns as Scanning, so the two sections read alike. */}
           <div className="ov-bk__grid ov-bk__grid--switches">
-            {ovSwitch(localizeUi("ui.lorebooks.lorebookeditor.vectors"), "", !formExcludeFromVectorization, (value) =>
-              setFormExcludeFromVectorization(!value),
+            {ovSwitch(
+              localizeUi("ui.lorebooks.lorebookeditor.vectors"),
+              "",
+              !formExcludeFromVectorization,
+              (value) => setFormExcludeFromVectorization(!value),
+              localizeUi("ui.lorebooks.vectorizesection.vectorizeEntriesToEnableSemanticMatchingEntriesWillBe"),
             )}
             {formExcludeFromVectorization
               ? null
@@ -3938,7 +3950,9 @@ export function LorebookEditor() {
                       {overhaulHeader}
                       <div className="ov-lv__body">
                         <aside className="ov-lv__left" aria-label={localizeUi("lorebook.editor.viewer.entries")}>
-                          {overhaulMobile ? null : <p className="ov-vw__label">{localizeUi("lorebook.editor.viewer.lorebook")}</p>}
+                          {overhaulMobile ? null : (
+                            <p className="ov-vw__label">{localizeUi("lorebook.editor.viewer.lorebook")}</p>
+                          )}
                           <div className="ov-vw__tools" hidden={overhaulMobile}>
                             {(
                               [

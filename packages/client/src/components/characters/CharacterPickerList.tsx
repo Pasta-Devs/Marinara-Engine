@@ -487,6 +487,8 @@ export function CharacterPickerList({
                 <UserPlus size="1.125rem" />
               </span>
               {t(isPersona ? "ui.characterselect.noPersonasYet" : "ui.characterselect.noCharactersYet")}
+              {/* What a persona is, for someone who has never made one (QC Dec 6, p1-06). */}
+              {isPersona ? <span className="max-w-[15rem]">{t("ui.characterselect.personaExplain")}</span> : null}
               {emptyActions ? (
                 <div className="mt-1 flex w-full max-w-[15rem] flex-col gap-1.5">
                   {emptyActions.map((action) => (
@@ -501,15 +503,17 @@ export function CharacterPickerList({
                     </button>
                   ))}
                 </div>
-              ) : onCreate && (
-                <button
-                  type="button"
-                  onClick={onCreate}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-foreground/20 px-3 text-xs text-foreground hover:bg-foreground/[0.06]"
-                >
-                  <Plus size="0.875rem" />
-                  {t(isPersona ? "ui.characterselect.newPersona" : "ui.characterselect.newCharacter")}
-                </button>
+              ) : (
+                onCreate && (
+                  <button
+                    type="button"
+                    onClick={onCreate}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-foreground/20 px-3 text-xs text-foreground hover:bg-foreground/[0.06]"
+                  >
+                    <Plus size="0.875rem" />
+                    {t(isPersona ? "ui.characterselect.newPersona" : "ui.characterselect.newCharacter")}
+                  </button>
+                )
               )}
             </div>
           </>
