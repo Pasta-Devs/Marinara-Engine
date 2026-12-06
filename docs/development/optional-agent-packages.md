@@ -1919,7 +1919,8 @@ delays the reply, so return a local fallback when the call runs long, and ask on
 
 **EntityRef.** `LorebookEntry.relationships` keys are bare entry ids, or typed `<kind>:<id>` references to other
 things: `char:`, `persona:`, `book:`, `loc:`, `npc:`, `item:`, `itemdef:`, `lore:`. `@marinara-engine/shared`
-exports `parseEntityRef`, `formatEntityRef`, `toRelationshipKey` (store entries bare, everything else typed) and
+exports `parseEntityRef`, `formatEntityRef`, `toRelationshipKey` (store entries bare, everything else typed; an entry id that would read back as something else,
+such as `loc:5` or `lore:abc`, keeps the explicit `lore:` prefix) and
 `remapEntryRelationships`. Duplicating a lorebook now remaps links between its own entries and keeps every other
 link, where it used to drop card, persona and cross-book links.
 

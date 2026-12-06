@@ -12,7 +12,7 @@ import { logRateLimited } from "../../lib/log-rate-limit.js";
 /** Read-only view of the turn handed to each contributor. */
 /** Capability API 1.849. The chat's current World Maps location, as the Engine's own lorebook scan uses it. */
 export interface CapabilityPromptContextLocation {
-  /** The World Maps location id (`loc:<id>` as an EntityRef). */
+  /** The raw World Maps location id, without the `loc:` EntityRef prefix. */
   locationId: string;
   /** Breadcrumb names, outermost first, joined with " > ". */
   path: string;
