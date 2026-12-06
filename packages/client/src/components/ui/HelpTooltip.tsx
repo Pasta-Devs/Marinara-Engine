@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { HelpCircle, Info } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { localizeStringNode, useLocalizedUiText } from "../../localization/use-localized-ui-text";
-import { useTranslation as useUiTranslation } from "react-i18next";
+import { useEngineTranslation } from "../../localization/use-engine-translation";
 
 // Only one tooltip is open at a time: opening one closes whichever was open, so
 // hovering/opening a second tooltip dismisses the first instead of stacking.
@@ -51,7 +51,7 @@ export function HelpTooltip({
   onActivate,
   icon = "help",
 }: HelpTooltipProps) {
-  const { t: localizeUi } = useUiTranslation();
+  const { t: localizeUi } = useEngineTranslation();
   const localize = useLocalizedUiText();
   const localizedText = localizeStringNode(text, localize);
   const localizedLabel = label ? localize(label) : undefined;

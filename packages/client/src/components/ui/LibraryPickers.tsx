@@ -6,7 +6,7 @@
 // ──────────────────────────────────────────────
 import { useMemo, type RefObject } from "react";
 import { BookOpen, FileText, Layers } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { useEngineTranslation } from "../../localization/use-engine-translation";
 import { useLibraryFolders } from "../../hooks/use-library-folders";
 import { resolvePresetArtwork } from "../../lib/preset-artwork";
 import type { AvatarCrop } from "@marinara-engine/shared";
@@ -80,7 +80,7 @@ export function LibraryArt({
 // The Lorebooks panel's OFF mark. A switched-off book stays pickable: a fixed source or a write
 // target uses it anyway, so the mark only says why it is quiet in chats.
 export function LorebookOffBadge() {
-  const { t } = useTranslation();
+  const { t } = useEngineTranslation();
   return (
     <span className="shrink-0 rounded bg-[var(--muted)]/50 px-1 py-0.5 text-[0.5625rem] text-[var(--muted-foreground)]">
       {t("ui.panels.lorebookrow.off")}
@@ -119,7 +119,7 @@ function LibraryPickerField({
   noneLabel,
   ...rest
 }: LibraryFieldProps & { kind: "preset" | "lorebook"; items: readonly LibraryFieldItem[] }) {
-  const { t } = useTranslation();
+  const { t } = useEngineTranslation();
   const { data: folders } = useLibraryFolders(kind === "preset" ? "presets" : "lorebooks");
   const items = useMemo(
     () =>
@@ -199,7 +199,7 @@ export function LorebookPickerWindow({
   onAdd: (ids: string[]) => void;
   onClose: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t } = useEngineTranslation();
   const { data: folders } = useLibraryFolders("lorebooks");
   const items = useLorebookItems(lorebooks);
   return (
@@ -235,7 +235,7 @@ function LorebookSetPicker({
   triggerClassName: string;
   disabled?: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t } = useEngineTranslation();
   const { data: sets } = useLibraryFolders("lorebook-sets");
   const { items, setBooks, current } = useMemo(() => {
     const available = new Set(lorebooks.map((book) => book.id));
@@ -306,7 +306,7 @@ export function LorebookListField({
   keepMissing?: boolean;
   disabled?: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t } = useEngineTranslation();
   const { data: folders } = useLibraryFolders("lorebooks");
   const items = useLorebookItems(lorebooks);
   const field = (

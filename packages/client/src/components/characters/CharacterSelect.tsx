@@ -6,7 +6,7 @@
 // ──────────────────────────────────────────────
 import { useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { useTranslation as useUiTranslation } from "react-i18next";
+import { useEngineTranslation as useUiTranslation } from "../../localization/use-engine-translation";
 import type { Persona } from "@marinara-engine/shared";
 import { useCharacters, usePersonas } from "../../hooks/use-characters";
 import { cn, getAvatarCropStyle } from "../../lib/utils";

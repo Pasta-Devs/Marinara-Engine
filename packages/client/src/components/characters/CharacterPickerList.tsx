@@ -6,7 +6,7 @@
 // ──────────────────────────────────────────────
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Ban, Link2, Plus, UserPlus, Users, X } from "lucide-react";
-import { useTranslation as useUiTranslation } from "react-i18next";
+import { useEngineTranslation as useUiTranslation } from "../../localization/use-engine-translation";
 import { includesTextForMatch, type CharacterGroup, type Persona } from "@marinara-engine/shared";
 import { useCharacterGroups, useCharacterListRows, usePersonaGroups, usePersonas } from "../../hooks/use-characters";
 import { useUIStore } from "../../stores/ui.store";

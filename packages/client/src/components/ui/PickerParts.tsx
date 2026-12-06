@@ -5,7 +5,7 @@
 // ──────────────────────────────────────────────
 import { useEffect, useReducer, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { Check, ChevronDown, ChevronRight, Folder, FolderOpen, Search } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { useEngineTranslation } from "../../localization/use-engine-translation";
 import { cn } from "../../lib/utils";
 
 /** Items in no folder get their own "Ungrouped" folder only from this many; fewer sit loose under the folders. */
@@ -401,7 +401,7 @@ export function PickerFolder({
   open: boolean;
   children: ReactNode;
 }) {
-  const { t } = useTranslation();
+  const { t } = useEngineTranslation();
   return (
     <div>
       <div className="flex items-center gap-1">

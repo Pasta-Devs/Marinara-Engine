@@ -1676,7 +1676,11 @@ const capabilityPackageManifestBaseSchema = z
 //        Soft seam: an older Engine leaves it undefined, so a package checks `props.onOpenDocs?.(...)`.
 // 1.847: each runtime.resources.listLorebooks record carries `disabledFolderIds`, the folders switched off directly or
 //        through a parent, whose entries play skips (#2637). Soft seam: older Engines leave it out.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 847 } as const);
+// 1.848: the host's `components` gain the shared searchable pickers (`CharacterSelect`, `LorebookPickerField`,
+//        `LorebookListField`, `LorebookPickerWindow`, `PickerField`, `PickerListField`, `PickerListWindow`) and
+//        `FloatingWindow`. Agent detail pages also receive `onOpenCharacter(id)`, `onOpenPersona(id)` and optional
+//        `entryId` on `onOpenLorebook(lorebookId, entryId?)`. Not a soft seam, as 1.830. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 848 } as const);
 
 const capabilityApiVersionSchema = z
   .object({
