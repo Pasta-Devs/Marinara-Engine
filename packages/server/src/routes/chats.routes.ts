@@ -4549,6 +4549,7 @@ export async function chatsRoutes(app: FastifyInstance) {
             personaFields,
             sendPersonaPublicFace: sendsPersonaPublicFace(chatMode, chatMeta, { impersonate: false }),
             sendOtherPublicFaces,
+            otherPublicFacesDefaultSlot: true,
             personaStats,
             chatMessages: mappedMessages,
             chatSummary: activeChatSummary,

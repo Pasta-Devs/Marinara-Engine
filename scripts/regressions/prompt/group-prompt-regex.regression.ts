@@ -393,8 +393,29 @@ try {
     const at = facesAt(messages);
     assert(at >= 0 && at < historyAt(messages) && !castGroupSent(messages), "a hidden marker keeps the default place");
   }
-  const peekDefault = (await peek()).messages;
-  assert(hasFacesBlock(peekDefault) && !castGroupSent(peekDefault), "Peek keeps the default place too");
+  // The default place is after the first system section, not after every leading one: a second system section
+  // follows the block. Peek merges system messages before it adds the block, so it needs the default slot for this.
+  const scene = await presets.createSection({
+    presetId: preset.id,
+    identifier: "scene",
+    name: "Scene",
+    content: "SCENE_RULE",
+  });
+  assert(scene);
+  const order = JSON.parse((await presets.getById(preset.id))!.sectionOrder as string) as string[];
+  await presets.reorderSections(preset.id, [order[0]!, scene.id, ...order.slice(1).filter((id) => id !== scene.id)]);
+  const defaultPlace = (messages: Message[], label: string) => {
+    const text = JSON.stringify(messages);
+    const at = text.indexOf(facesBlock);
+    assert(text.indexOf("PROMPT_RULE") < at && at < text.indexOf("SCENE_RULE"), `${label}: after the first section`);
+    assert(!castGroupSent(messages) && noSlot(messages), `${label}: not in the hidden marker's group`);
+  };
+  defaultPlace((await generate(maukie.id))[0]!, "a reply");
+  defaultPlace((await peek()).messages, "Peek");
+  await presets.update(preset.id, { parameters: { maxTokens: 256, maxContext: 32768, singleUserMessage: true } });
+  defaultPlace((await peek()).messages, "Peek with Single User Message");
+  await presets.update(preset.id, { parameters: { maxTokens: 256, maxContext: 32768 } });
+  await presets.removeSection(scene.id);
   await presets.updateSection(facesMarker.id, { enabled: true });
   // A duplicated marker: only the first one places the block, and the second sends nothing.
   const secondMarker = await presets.createSection({
