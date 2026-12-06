@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { estimateMessagesTokens, fitMessagesToContext } from "../../packages/server/src/services/llm/base-provider.js";
 import type { ChatMessage } from "../../packages/server/src/services/llm/base-provider.js";
 import { scopeIndividualGroupMessagesForTarget } from "../../packages/server/src/services/generation/prompt-message-scope.js";
+import { postProcessMessages } from "../../packages/server/src/routes/generate/generate-route-utils.js";
 
 const filler = (approximateTokens: number) => "word ".repeat(approximateTokens);
 
@@ -185,6 +186,34 @@ assert.ok(fitMs < 10_000, `fitting a long chat took ${Math.round(fitMs)} ms`);
   );
   const aliceAfter = fit.messages.find((message) => message.content.startsWith("ALICE"));
   assert.ok(!aliceAfter || aliceAfter.content.length < alice.content.length, "the other reply gives way instead");
+}
+
+// Strict formatting merges the person's message and another character's scoped reply into one user message. A smaller
+// fallback connection fits that merged message again: the other reply still gives way, in either order, and the
+// person's words stay whole instead of the send failing.
+for (const personFirst of [true, false]) {
+  const person: ChatMessage = { role: "user", content: `PERSON ${filler(100)}`, contextKind: "history" };
+  const other: ChatMessage = {
+    role: "user",
+    content: `ALICE ${filler(1500)}`,
+    contextKind: "history",
+    scopedToUserRole: true,
+  };
+  const formatted = postProcessMessages([
+    { role: "system", content: filler(100) },
+    { role: "assistant", content: "Bob earlier", contextKind: "history" },
+    ...(personFirst ? [person, other] : [other, person]),
+  ]);
+  const turn = formatted.at(-1)!;
+  assert.equal(formatted.length, 3, "the two user-role turns were merged");
+  assert.equal(turn.scopedToUserRole, undefined, "the merged message is the person's turn");
+  assert.deepEqual(turn.scopedParts, [other.content]);
+
+  const fit = fitMessagesToContext(formatted, { maxContext: 1200, maxTokens: 200, keepLatestUserTurn: true });
+  const sent = fit.messages.at(-1)!.content;
+  assert.ok(sent.includes(person.content), "the person's message is kept whole");
+  assert.ok(sent.length < turn.content.length, "the other reply gives way instead");
+  assert.ok(estimateMessagesTokens(fit.messages) <= 1000, "the merged message now fits");
 }
 
 // Single user message merges the turns into one labelled transcript, which the provider fits again. A chat send never

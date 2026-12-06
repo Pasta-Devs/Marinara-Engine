@@ -644,6 +644,20 @@ export function fitMessagesToContext(
     }
   }
 
+  // Other characters' replies that strict formatting merged into the turn being answered give way next, as they would
+  // as separate messages; the person's own words stay whole.
+  if (keepWhole && keep?.scopedParts?.length) {
+    for (const part of [...keep.scopedParts].sort((a, b) => b.length - a.length)) {
+      if (estimatedTokensAfter <= inputBudget) break;
+      const at = keep.content.lastIndexOf(part);
+      if (at < 0) continue;
+      const targetTokens = Math.max(8, estimateTextTokens(part) - (estimatedTokensAfter - inputBudget));
+      const shortened = truncateContent(part, targetTokens, true);
+      keep.content = keep.content.slice(0, at) + shortened + keep.content.slice(at + part.length);
+      estimatedTokensAfter = estimateMessagesTokens(fittedMessages);
+    }
+  }
+
   if (estimatedTokensAfter > inputBudget && maxTokens !== undefined) {
     const minimumOutputBudget = Math.min(MIN_OUTPUT_BUDGET_TOKENS, Math.max(1, usableWindow - 1));
     const maxTokensThatFitPrompt = Math.max(1, usableWindow - estimatedTokensAfter);

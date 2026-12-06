@@ -684,6 +684,19 @@ function clonePromptRoleMessage<T extends PromptRoleMessage>(message: T): T {
 }
 
 function appendPromptMessageContent(target: PromptRoleMessage, source: PromptRoleMessage) {
+  // Individual group scoping sends other characters' replies with the user role, so strict formatting can merge one
+  // with the person's turn. The merged message is the person's turn, and remembers which parts were other replies:
+  // context fitting may shorten those, never the person's own words.
+  const scopedParts = [
+    ...(target.scopedToUserRole ? [target.content] : (target.scopedParts ?? [])),
+    ...(source.scopedToUserRole ? [source.content] : (source.scopedParts ?? [])),
+  ];
+  const sourceIsPersonTurn = !source.scopedToUserRole && source.role === "user" && source.contextKind === "history";
+  // Another speaker's reply with only a post-history section appended stays that speaker's reply.
+  if (!target.scopedToUserRole || sourceIsPersonTurn) {
+    delete target.scopedToUserRole;
+    if (scopedParts.length) target.scopedParts = scopedParts;
+  }
   target.content = `${target.content}\n\n${source.content}`;
   if (target.contextKind !== source.contextKind) {
     delete target.contextKind;

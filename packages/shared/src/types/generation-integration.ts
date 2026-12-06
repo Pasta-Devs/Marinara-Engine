@@ -19,6 +19,11 @@ export interface ChatMessage {
    * role. It is never taken for the person's newest message.
    */
   scopedToUserRole?: boolean;
+  /**
+   * Internal context-fitting hint: the text of other speakers' scoped replies that strict formatting merged into this
+   * message, so fitting can shorten them and keep the person's own turn whole.
+   */
+  scopedParts?: string[];
   /** For tool result messages */
   tool_call_id?: string;
   /** For assistant messages with tool calls */
