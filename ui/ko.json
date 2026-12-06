@@ -13576,7 +13576,7 @@
   "ui.connections.connectioneditor.npmIGOpenaiCodex": "npm i -g @openai/codex",
   "ui.connections.connectioneditor.oneAgentJobAtATime": "한 번에 에이전트 작업 하나",
   "ui.connections.connectioneditor.onlyUseUrlsFromProvidersYouTrustAMalicious": "신뢰하는 제공자의 URL만 사용하세요. 악성 엔드포인트가 메시지와 API 키를 가로챌 수 있습니다.",
-  "ui.connections.connectioneditor.onOpenrouterAddsCacheControlForModelsThatSupportExplicitCaching": "OpenRouter에서는 Claude와 Qwen 모델이 시스템 프롬프트 및 캐시 깊이까지의 채팅 기록을 캐시하고, Gemini 모델은 시스템 프롬프트를 캐시합니다. 다른 모델은 자체적으로 캐시합니다. 1시간 캐시는 Claude에만 적용되며, 캐시 쓰기 비용은 일반 입력보다 높을 수 있습니다.",
+  "ui.connections.connectioneditor.onOpenrouterAddsCacheControlForModelsThatSupportExplicitCaching": "OpenRouter에서는 Claude와 Qwen 모델이 시스템 프롬프트 및 캐시 깊이까지의 채팅 기록을 캐시하고, GPT-5.6 이상은 기록의 고정 지점에서 이를 캐시하며, Gemini 모델은 시스템 프롬프트를 캐시합니다. 다른 모델은 자체적으로 캐시합니다. 1시간 캐시는 Claude에만 적용되며, 캐시 쓰기 비용은 일반 입력보다 높을 수 있습니다.",
   "ui.connections.connectioneditor.onOpenrouterThisCurrentlyTargetsClaudeModelsByAdding": "현재 OpenRouter에서는 최상위 cache_control을 추가하여 Claude 모델에 적용합니다. 캐시 읽기는 일반 프롬프트 토큰보다 훨씬 저렴하지만 첫 캐시 쓰기는 비용이 더 듭니다.",
   "ui.connections.connectioneditor.openaiOrAnyCompatibleAudioSpeechEndpoint": "OpenAI 또는 호환되는 /v1/audio/speech 엔드포인트입니다.",
   "ui.connections.connectioneditor.openrouterAiModels": "openrouter.ai/models",

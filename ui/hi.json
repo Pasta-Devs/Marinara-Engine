@@ -13469,7 +13469,7 @@
   "ui.connections.connectioneditor.npmIGOpenaiCodex": "npm i -g @openai/codex",
   "ui.connections.connectioneditor.oneAgentJobAtATime": "एक बार में एक एजेंट काम",
   "ui.connections.connectioneditor.onlyUseUrlsFromProvidersYouTrustAMalicious": "सिर्फ़ भरोसेमंद प्रोवाइडर के URL इस्तेमाल करें। कोई नुकसानदेह एंडपॉइंट आपके संदेश और API कुंजियाँ बीच में पकड़ सकता है।",
-  "ui.connections.connectioneditor.onOpenrouterAddsCacheControlForModelsThatSupportExplicitCaching": "OpenRouter पर, Claude और Qwen मॉडल सिस्टम प्रॉम्प्ट और कैश की गहराई तक की चैट हिस्ट्री कैश करते हैं, और Gemini मॉडल सिस्टम प्रॉम्प्ट कैश करते हैं। बाकी मॉडल अपने आप कैश करते हैं। एक घंटे वाला कैश सिर्फ़ Claude पर लागू होता है, और कैश में लिखने की कीमत सामान्य इनपुट से ज़्यादा हो सकती है।",
+  "ui.connections.connectioneditor.onOpenrouterAddsCacheControlForModelsThatSupportExplicitCaching": "OpenRouter पर, Claude और Qwen मॉडल सिस्टम प्रॉम्प्ट और कैश की गहराई तक की चैट हिस्ट्री कैश करते हैं, GPT-5.6 और बाद के मॉडल इन्हें हिस्ट्री के तय बिंदुओं पर कैश करते हैं, और Gemini मॉडल सिस्टम प्रॉम्प्ट कैश करते हैं। बाकी मॉडल अपने आप कैश करते हैं। एक घंटे वाला कैश सिर्फ़ Claude पर लागू होता है, और कैश में लिखने की कीमत सामान्य इनपुट से ज़्यादा हो सकती है।",
   "ui.connections.connectioneditor.onOpenrouterThisCurrentlyTargetsClaudeModelsByAdding": "OpenRouter पर, यह अभी सबसे ऊपरी स्तर का cache_control जोड़कर Claude मॉडल को टारगेट करता है। कैश से पढ़ना सामान्य प्रॉम्प्ट टोकन से काफ़ी सस्ता होता है, जबकि कैश में पहली बार लिखना महँगा होता है।",
   "ui.connections.connectioneditor.openaiOrAnyCompatibleAudioSpeechEndpoint": "OpenAI या कोई भी संगत /v1/audio/speech एंडपॉइंट।",
   "ui.connections.connectioneditor.openrouterAiModels": "openrouter.ai/models",

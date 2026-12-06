@@ -249,8 +249,8 @@
     },
     {
       "path": "connections/providers-reference.md",
-      "sha256": "410ab465dd8a3009f5549edbf8780237b0c77fcf50ca0f0ce55b12277175dcff",
-      "bytes": 23638
+      "sha256": "32340e185aa2141b25f805784ebb6631c99231760aaf47d95dcebe359c76b322",
+      "bytes": 24559
     },
     {
       "path": "connections/subscription-clis.md",

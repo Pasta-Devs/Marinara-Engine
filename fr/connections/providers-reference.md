@@ -92,9 +92,12 @@ Un agrégateur est un service où une seule clé donne accès aux modèles de no
 | Claude | Le prompt système, l'historique du chat jusqu'à **Profondeur du cache**, et le dernier message | 5 minutes, ou 1 heure avec **Mise en cache des tokens prolongée (1 heure)** |
 | Qwen | Le prompt système et l'historique du chat jusqu'à **Profondeur du cache** | 5 minutes |
 | Gemini | Le prompt système | 5 minutes |
-| GPT, DeepSeek, Grok, Kimi et autres | Le service met en cache de lui-même, avec ou sans l'interrupteur | Définie par le service |
+| GPT-5.6 et ultérieurs | Le prompt système, l'historique du chat jusqu'à des points fixes tous les 10 messages, au moins **Profondeur du cache** messages en arrière, et le dernier message | 30 minutes |
+| Anciens modèles GPT, DeepSeek, Grok, Kimi et autres | Le service met en cache de lui-même, avec ou sans l'interrupteur | Définie par le service |
 
 Marinara demande aussi à OpenRouter de garder chaque chat sur le même backend, pour que le cache de ton dernier message soit toujours là. Cela fonctionne aussi quand l'interrupteur est désactivé. **Fournisseur préféré** fixe plutôt le backend à utiliser.
+Quand OpenAI exécute lui-même GPT-5.6 ou une version ultérieure, l'historique du chat reste en cache. Quand c'est Google Vertex qui l'exécute, un nouveau message ne lit que le prompt système dans le cache, et seul un prompt renvoyé sans modification est lu en entier. Les autres services vers lesquels OpenRouter envoie GPT, comme Azure et Amazon Bedrock, n'ont pas été testés. Pour qu'OpenRouter essaie d'abord OpenAI, définis le **Fournisseur préféré** du modèle sur `openai`. Quand OpenAI ne peut pas prendre une requête, OpenRouter peut quand même l'envoyer à un autre service, et ce message relit l'historique du chat sans le cache.
+
 
 La mise en cache économise le plus quand le début du prompt reste identique entre les messages. Voir [Mise en cache du prompt](../prompts/conditional-prompts.md#prompt-caching).
 

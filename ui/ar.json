@@ -13481,7 +13481,7 @@
   "ui.connections.connectioneditor.npmIGOpenaiCodex": "npm i -g @openai/codex",
   "ui.connections.connectioneditor.oneAgentJobAtATime": "مهمة وكيل واحدة في كل مرة",
   "ui.connections.connectioneditor.onlyUseUrlsFromProvidersYouTrustAMalicious": "استخدم عناوين URL من مزودين تثق بهم فقط. قد تعترض نقطة نهاية خبيثة رسائلك ومفاتيح API لديك.",
-  "ui.connections.connectioneditor.onOpenrouterAddsCacheControlForModelsThatSupportExplicitCaching": "على OpenRouter، تخزن نماذج Claude وQwen موجه النظام وسجل الدردشة مؤقتا حتى عمق التخزين المؤقت، وتخزن نماذج Gemini موجه النظام مؤقتا. تتولى النماذج الأخرى التخزين المؤقت بنفسها. ينطبق التخزين المؤقت لمدة ساعة على Claude فقط، وقد تكلف عمليات الكتابة إلى الذاكرة المؤقتة أكثر من الإدخال العادي.",
+  "ui.connections.connectioneditor.onOpenrouterAddsCacheControlForModelsThatSupportExplicitCaching": "على OpenRouter، تخزن نماذج Claude وQwen موجه النظام وسجل الدردشة مؤقتا حتى عمق التخزين المؤقت، وتخزنهما GPT-5.6 والإصدارات الأحدث مؤقتا عند نقاط ثابتة في السجل، وتخزن نماذج Gemini موجه النظام مؤقتا. تتولى النماذج الأخرى التخزين المؤقت بنفسها. ينطبق التخزين المؤقت لمدة ساعة على Claude فقط، وقد تكلف عمليات الكتابة إلى الذاكرة المؤقتة أكثر من الإدخال العادي.",
   "ui.connections.connectioneditor.onOpenrouterThisCurrentlyTargetsClaudeModelsByAdding": "على OpenRouter، يستهدف هذا حاليا نماذج Claude بإضافة cache_control في المستوى الأعلى. تكلف قراءات الذاكرة المؤقتة أقل بكثير من رموز الموجّه العادية، فيما تكلف الكتابة الأولى أكثر.",
   "ui.connections.connectioneditor.openaiOrAnyCompatibleAudioSpeechEndpoint": "OpenAI أو أي نقطة نهاية /v1/audio/speech متوافقة.",
   "ui.connections.connectioneditor.openrouterAiModels": "openrouter.ai/models",
