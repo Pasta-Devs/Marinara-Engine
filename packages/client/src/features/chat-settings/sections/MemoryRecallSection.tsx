@@ -3,6 +3,8 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { useUpdateChatMetadata } from "../../../hooks/use-chats";
 import { lazy, Suspense, useId } from "react";
 import { SETTINGS_BUTTON_CLASS, SettingsSwitch } from "../../../components/panels/settings/SettingControls";
+import { MemoryModeChoice } from "../../../components/chat/MemoryModeChoice";
+import { memoryModeOf } from "../../../lib/memory-mode";
 import { cn } from "../../../lib/utils";
 import { Brain } from "lucide-react";
 import { ChatSettingsSection } from "../ChatSettingsSection";
@@ -63,29 +65,21 @@ export function MemoryRecallSection({
   const updateMeta = useUpdateChatMetadata();
   const advancedMemoryAttentionId = useId();
   const renderMemoryRecallControls = (defaultOn: boolean) => {
-    const effectiveValue =
-      !advancedMemoryEnabled &&
-      (metadata.enableMemoryRecall !== undefined ? metadata.enableMemoryRecall === true : defaultOn);
+    // One choice, Off / Simple / Advanced, in place of two switches that turned each other off (p2-02).
+    const mode = memoryModeOf({
+      advancedAvailable: advancedMemoryAvailable,
+      advancedEnabled: advancedMemoryEnabled,
+      enableMemoryRecall: metadata.enableMemoryRecall,
+      simpleByDefault: defaultOn,
+    });
+    const effectiveValue = mode === "simple";
     return (
       <div className="space-y-2">
-        <SettingsSwitch
-          label={localizeUi("ui.chat.chatsettingsdrawer.enableMemoryRecall")}
-          // Where Advanced Memory Recall is offered too, the two are either/or: turning one on turns the other off (p2-02).
-          description={localizeUi(
-            advancedMemoryAvailable
-              ? "chat.memoryRecall.enableEitherOrDescription"
-              : "ui.chat.chatsettingsdrawer.recallRelevantFragmentsFromEarlierInThisChatAnd",
-          )}
-          checked={effectiveValue}
-          onChange={(enableMemoryRecall) => updateMeta.mutate({ id: chat.id, enableMemoryRecall })}
-          labelPosition="start"
-          className={cn(
-            "justify-between rounded-md px-3 py-2.5 text-left",
-            effectiveValue
-              ? "bg-[var(--primary)]/10 ring-1 ring-[var(--primary)]/30"
-              : "bg-[var(--secondary)] hover:bg-[var(--accent)]",
-          )}
-          labelClassName="text-[0.6875rem] font-medium"
+        <MemoryModeChoice
+          chatId={chat.id}
+          metadata={metadata}
+          advancedAvailable={advancedMemoryAvailable}
+          simpleByDefault={defaultOn}
         />
         {effectiveValue && (
           <SettingsSwitch
@@ -103,7 +97,7 @@ export function MemoryRecallSection({
             labelClassName="text-[0.6875rem] font-medium"
           />
         )}
-        {advancedMemoryAvailable && (
+        {advancedMemoryAvailable && mode === "advanced" && (
           <Suspense fallback={null}>
             <AdvancedMemorySettings
               chatId={chat.id}

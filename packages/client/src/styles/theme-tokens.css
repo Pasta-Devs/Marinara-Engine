@@ -1011,6 +1011,7 @@
 :root[data-mari-min-ui-text] .ov-conn-defaults__cell,
 :root[data-mari-min-ui-text] .ov-conn__model > td,
 :root[data-mari-min-ui-text] .ov-add-list__row,
+:root[data-mari-min-ui-text] .ov-add-list__chip,
 :root[data-mari-min-ui-text] .ov-add-list__empty,
 :root[data-mari-min-ui-text] .ov-org-updates,
 :root[data-mari-min-ui-text] .ov-org__table td,

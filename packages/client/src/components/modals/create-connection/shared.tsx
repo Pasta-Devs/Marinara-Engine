@@ -309,13 +309,12 @@ export const rowKind = (provider?: string): ModelKind | null =>
         ? "video"
         : null;
 
-/** Common ports of local servers; one tap fills the address. Brand names are not translated. */
-export const LOCAL_PRESETS = [
-  { label: "Ollama", url: "http://localhost:11434/v1" },
-  { label: "LM Studio", url: "http://localhost:1234/v1" },
-  { label: "KoboldCpp", url: "http://localhost:5001/v1" },
-  { label: "llama.cpp", url: "http://localhost:8080/v1" },
-];
+export {
+  LOCAL_PRESETS,
+  localPresetOf,
+  localPresetSearchText,
+  type LocalPreset,
+} from "../../../lib/local-server-presets";
 
 /** The command that logs a plan in on the computer that runs Marinara. */
 export const LOGIN_COMMANDS: Partial<Record<APIProvider, string>> = {

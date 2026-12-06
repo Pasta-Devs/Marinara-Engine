@@ -13,7 +13,13 @@ Start with **Memory Recall**. It works with no extra setup, because **Marinara's
 | **Automatic summarization** | Summarizes each day, then each week. Always on. | Conversation |
 | **Advanced Memory Recall** | Manages the live history, scene summaries and recalled excerpts together. Optional, and used instead of Memory Recall. | Roleplay and Game Mode |
 
-Memory Recall and summaries do different jobs and can run together. **Enable Memory Recall** and **Advanced Memory Recall** cannot: a chat uses one or the other. Turning one on turns the other off, and memories either one prepared are kept. Game Mode has Memory Recall and, optionally, Advanced Memory Recall (see [In Game Mode](#in-game-mode)). It has no summary feature of its own.
+Memory Recall and summaries do different jobs and can run together. Memory Recall and Advanced Memory Recall cannot, so they are one choice in **Chat settings → Memory Recall**: **Memory** is **Off**, **Simple** or **Advanced**.
+
+- **Simple** is Memory Recall: it recalls related older messages and adds them to the prompt.
+- **Advanced** is Advanced Memory Recall: it builds and refreshes memories for long roleplay. It shows only in Roleplay and Game Mode. Conversation chats offer **Off** and **Simple**.
+- **Off** recalls nothing.
+
+Switching keeps the memories either one prepared. Game Mode has Memory Recall and, optionally, Advanced Memory Recall (see [In Game Mode](#in-game-mode)). It has no summary feature of its own.
 
 ## Memory Recall
 
@@ -23,9 +29,9 @@ Memory Recall uses embeddings. An embedding is a numeric fingerprint of what a m
 
 1. Open a chat and click **Chat settings**.
 2. Find the **Memory Recall** section.
-3. Turn on **Enable Memory Recall**.
+3. Set **Memory** to **Simple**.
 
-The setting is per chat. It starts on in Conversation chats, and in Roleplay or Game chats that have an active Scene. It starts off in other chats. Turning it off stops recall but does not delete stored memories.
+The setting is per chat. It starts on **Simple** in Conversation chats, and in Roleplay or Game chats that have an active Scene. It starts on **Off** in other chats. **Off** stops recall but does not delete stored memories.
 
 If it did not work: Memory Recall needs an embedding source (next section). If you set none, Marinara uses **Marinara's own search**, so most people can skip that section. Check that **Memory Recall** appears at all. Some container builds, known as Marinara Lite, turn it off completely.
 
@@ -78,7 +84,7 @@ Memory Recall brings back only messages the prompt no longer holds. While the wh
 - Messages left out by **Context message limit** count as outside the prompt.
 - Memories imported from another chat can be recalled at any time.
 
-To let recall pick any earlier message, turn on **Recall from the whole chat** below **Enable Memory Recall**. Memories then often repeat messages the prompt already holds. The repeats cost tokens, and because the memories sit before the chat history and change every turn, the service's prompt cache cannot reuse the history.
+To let recall pick any earlier message, turn on **Recall from the whole chat**, which shows below **Memory** while it is set to **Simple**. Memories then often repeat messages the prompt already holds. The repeats cost tokens, and because the memories sit before the chat history and change every turn, the service's prompt cache cannot reuse the history.
 
 Recalled memories go right before the chat history. To place them yourself, add a **Memory Recall** marker to the chat's preset. See [Order sections for prompt caching](../prompts/presets.md#order-sections-for-prompt-caching). In a Conversation prompt, the `{{memories}}` macro places them.
 
@@ -86,7 +92,7 @@ The live preview in [Peek Prompt](../chats/peek-prompt.md) does not run Memory R
 
 ### How Memory Recall behaves
 
-- Marinara stores chunks in the background whenever an embedding source exists, even if **Enable Memory Recall** is off. The toggle controls only whether memories are added to the prompt.
+- Marinara stores chunks in the background whenever an embedding source exists, even if **Memory** is **Off**. The choice controls only whether memories are added to the prompt.
 - A chunk needs at least 5 new messages before it is created.
 - Weak matches are skipped, so recall can return nothing even when memories exist. Only a small part of the prompt is used for recalled memories.
 - After you change the embedding model, old chunks no longer match. Rebuild them.
@@ -170,12 +176,12 @@ A day can miss its summary, for example after you import an old chat. In the win
 
 ## Advanced Memory Recall (Roleplay and Game Mode)
 
-Advanced Memory Recall is an optional mode that manages the live history window, continuity summaries and old excerpts together. It takes the place of **Enable Memory Recall**: turning it on turns that switch off, and turning **Enable Memory Recall** back on turns Advanced Memory Recall off. It splits the chat into scenes, summarizes each finished scene, and recalls the scenes and exact messages that matter for each reply. It runs without the Agents switch and needs no downloadable agent.
+Advanced Memory Recall is an optional mode that manages the live history window, continuity summaries and old excerpts together. It is the **Advanced** choice of **Memory**, in place of **Simple** (Memory Recall). It splits the chat into scenes, summarizes each finished scene, and recalls the scenes and exact messages that matter for each reply. It runs without the Agents switch and needs no downloadable agent.
 
 ### Turn it on
 
 1. Open **Chat settings → Memory Recall**.
-2. Turn on **Advanced Memory Recall**. You can also turn on **Automatic context and memory handling**, below Agents in the Roleplay setup wizard.
+2. Set **Memory** to **Advanced**. Its settings show below it. You can also set **Memory** on the Roleplay setup page, below Agents.
 3. Set **Maximum allowed context before compression (tokens)** within your model's context window.
 4. Set **Summary and recall budget (tokens)** within that cap.
 5. Optional: choose a **Helper model**.
@@ -311,7 +317,7 @@ Editing and turning off:
 
 ### In Game Mode
 
-Game Mode chats turn on Advanced Memory Recall in **Chat settings → Memory Recall**, the same way. Without it, a Game session sends its whole history every turn until the context limit, so a long session costs far more input tokens per turn. With it, the prompt stays under **Maximum allowed context before compression**. The current scene goes out as live messages, and earlier scenes go out as recaps plus the moments recall picks.
+Game Mode chats turn on Advanced Memory Recall the same way: set **Memory** to **Advanced** in **Chat settings → Memory Recall**. Without it, a Game session sends its whole history every turn until the context limit, so a long session costs far more input tokens per turn. With it, the prompt stays under **Maximum allowed context before compression**. The current scene goes out as live messages, and earlier scenes go out as recaps plus the moments recall picks.
 
 - **The Game Master reads every memory.** There is no Narrator choice, no knowledge ranges, no automatic message visibility and no character recollections.
 - **Placement.** Recaps and recalled scenes go after the history, just before the GM's turn instructions. The instructions and history in front stay the same from turn to turn, so a connection with prompt caching can reuse them. When a scene ends, one request misses the cache.

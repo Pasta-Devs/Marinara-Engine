@@ -57,7 +57,8 @@ await runNamedCases([
       assert.equal(first.label, "Character recollections");
       assert.equal(first.sectionId, "roleplay-memory-recall");
       assert.deepEqual(first.path, ["Memory Recall"]);
-      assert.equal(first.setting?.shownBy, "Advanced Memory Recall");
+      // Memory: Off / Simple / Advanced (p2-02): it shows under Advanced.
+      assert.equal(first.setting?.shownBy, "Advanced");
     },
   },
   {
@@ -126,7 +127,7 @@ await runNamedCases([
           mode,
         }).map((result) => result.label);
       assert.deepEqual(memory("conversation"), []);
-      assert.ok(memory("game").includes("Advanced Memory Recall"));
+      assert.ok(memory("game").includes("Memory"), "the old name finds the Memory choice");
       // Character recollections is Roleplay's alone; Game's Memory Recall never shows it.
       assert.deepEqual(memory("game").includes("Character recollections"), false);
       const summaries = [{ id: "conversation-automatic-summarization", title: "Automatic Summarization" }];

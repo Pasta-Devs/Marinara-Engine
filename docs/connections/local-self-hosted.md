@@ -1,6 +1,6 @@
 # Connecting a Local or Self-Hosted Model
 
-This guide connects Marinara Engine to an AI model that runs on your own computer or server, through a program such as Ollama, LM Studio, KoboldCpp, or llama.cpp. For Sidecar, the small built-in model Marinara runs by itself with no separate server, see [Sidecar Setup](local-model.md).
+This guide connects Marinara Engine to an AI model that runs on your own computer or server, through a program such as Ollama, LM Studio, KoboldCpp, llama.cpp, TabbyAPI, vLLM or text-generation-webui (oobabooga). For Sidecar, the small built-in model Marinara runs by itself with no separate server, see [Sidecar Setup](local-model.md).
 
 ## Set up a Custom connection
 
@@ -9,9 +9,9 @@ In the app, this kind of account is called **OpenAI-compatible**. It means the s
 Before you start, install a model server, start it, and load a model in it. For example, download Ollama from `ollama.com` and follow its steps to pull a model. Marinara connects to the server and does not start it for you. The server answers requests at a web address on your computer, called an endpoint.
 
 1. Open **Library → Connections** and click **New connection**. The list of services opens on the **Text** tab.
-2. The list shows only a few services at first, so click **Show all services (N more)** at the bottom, or type the server's name in **Search providers**. Then, under **Self-hosted**, click your server: **Ollama**, **LM Studio**, **KoboldCpp**, or **llama.cpp**. These have the tag **Self-hosted**. For any other server, click **OpenAI-compatible address**.
-3. Check **Server address**. For the four named servers it is filled in. For another server, type its address. See the table below. A full chat address that ends in `/chat/completions` also works. Marinara uses the part before it. Marinara checks the address as you type and says under the field whether the server answers.
-4. Leave **API key (optional)** empty. Most local servers need no key. **More options** holds **Requests per minute** and **Parallel requests** (see [Requests go in task order](#requests-go-in-task-order)).
+2. Under **Self-hosted** (on your computer or network), below **Recommended**, click your server: **Ollama**, **LM Studio**, **KoboldCpp**, **llama.cpp**, **TabbyAPI**, **vLLM** or **text-generation-webui**. You can also type its name in **Search services**: `tabby`, `vllm`, `ooba` and `oobabooga` find them too. For any other server, click **OpenAI-compatible address** under **Recommended**.
+3. Check **Server address**. For the named servers it is filled in with the usual address. For another server, type its address. See the table below. A full chat address that ends in `/chat/completions` also works. Marinara uses the part before it. Marinara checks the address as you type and says under the field whether the server answers.
+4. Most local servers need no key, so leave **API key (optional)** empty. TabbyAPI is different: it makes a key the first time it starts and refuses requests without it, so its **API key** field sits right under the address. Paste the `api_key` from `api_tokens.yml` in TabbyAPI's folder (or turn off its key check with `disable_auth`). **More options** holds **Requests per minute** and **Parallel requests** (see [Requests go in task order](#requests-go-in-task-order)).
 5. Click **Connect**. If the check failed, the button reads **Continue anyway** and saves the account without a passing check.
 6. The window now reads "_Your account_ is connected", then "Found N models in _your account_. Use them for:" (or "Found in _your account_ — use it for:"). Tick **Main** to answer your chats with this server. When the server lists more than one model, pick the model in the dropdown under **Main**; otherwise the line under it names the model it will use. Click **Done**. **Skip for now** (or closing the sheet) adds the account without giving it a job; give it one later in the **Main model** box at the top of **Connections**.
 
@@ -40,15 +40,17 @@ A local or self-hosted server can answer with the model it has loaded, so its ac
 
 A port is the numbered channel a server uses on your computer. `localhost` means this same computer, so these addresses work as written when Marinara and the server run on one computer (not in Docker, see [Marinara in Docker](#marinara-in-docker)).
 
-| Server                | Address                     |
-| --------------------- | --------------------------- |
-| Ollama                | `http://localhost:11434/v1` |
-| LM Studio             | `http://localhost:1234/v1`  |
-| KoboldCpp             | `http://localhost:5001/v1`  |
-| llama.cpp             | `http://localhost:8080/v1`  |
-| TabbyAPI              | `http://localhost:5000/v1`  |
-| vLLM                  | `http://localhost:8000/v1`  |
-| text-generation-webui | `http://localhost:5000/v1`  |
+| Server                | Address                     | Notes                                                         |
+| --------------------- | --------------------------- | ------------------------------------------------------------- |
+| Ollama                | `http://localhost:11434/v1` |                                                               |
+| LM Studio             | `http://localhost:1234/v1`  |                                                               |
+| KoboldCpp             | `http://localhost:5001/v1`  |                                                               |
+| llama.cpp             | `http://localhost:8080/v1`  |                                                               |
+| TabbyAPI              | `http://localhost:5000/v1`  | Needs its key from `api_tokens.yml` unless you turned it off. |
+| vLLM                  | `http://localhost:8000/v1`  | A key only if you started it with `--api-key`.                |
+| text-generation-webui | `http://localhost:5000/v1`  | Also called oobabooga. Start it with `--api`.                 |
+
+Each named server has its own tile under **Self-hosted** that fills in this address. TabbyAPI and text-generation-webui share port 5000, so run only one of them on it, or change the port in one of them and in **Server address**.
 
 Names that end in `.local` (such as `http://gpu-box.local:11434/v1`) work without any setting, like `localhost`.
 

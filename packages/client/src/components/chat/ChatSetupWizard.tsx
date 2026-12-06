@@ -156,6 +156,7 @@ import {
 } from "./AgentAddSetupFields";
 import { ConversationTimeZoneSelect } from "./ConversationTimeZoneSelect";
 import { AdvancedMemorySettings } from "./AdvancedMemorySettings";
+import { MemoryModeChoice } from "./MemoryModeChoice";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { MultiplayerPrepareButton } from "../../features/multiplayer/MultiplayerPrepareButton";
@@ -3632,14 +3633,23 @@ function RoleplaySetupWizard({
             </OvRow>
           )}
           {import.meta.env.VITE_MARINARA_LITE !== "true" && (
-            <AdvancedMemorySettings
-              variant="page"
-              chatId={chat.id}
-              metadataSettings={metadata.advancedMemory}
-              individual={metadata.groupChatMode === "individual"}
-              characters={chatCharIds.map((id) => ({ id, name: charInfoMap.get(id)?.name ?? id }))}
-              hasHistory={!!chat.lastMessageAt}
-            />
+            <>
+              <MemoryModeChoice
+                variant="page"
+                chatId={chat.id}
+                metadata={metadata}
+                advancedAvailable
+                simpleByDefault={metadata.sceneStatus === "active"}
+              />
+              <AdvancedMemorySettings
+                variant="page"
+                chatId={chat.id}
+                metadataSettings={metadata.advancedMemory}
+                individual={metadata.groupChatMode === "individual"}
+                characters={chatCharIds.map((id) => ({ id, name: charInfoMap.get(id)?.name ?? id }))}
+                hasHistory={!!chat.lastMessageAt}
+              />
+            </>
           )}
           {!agentsLoading && availableAgents.length > 0 && agentsEnabled ? renderAgentPicker() : null}
         </div>
@@ -3664,14 +3674,23 @@ function RoleplaySetupWizard({
         </label>
 
         {import.meta.env.VITE_MARINARA_LITE !== "true" && (
-          <AdvancedMemorySettings
-            variant="wizard"
-            chatId={chat.id}
-            metadataSettings={metadata.advancedMemory}
-            individual={metadata.groupChatMode === "individual"}
-            characters={chatCharIds.map((id) => ({ id, name: charInfoMap.get(id)?.name ?? id }))}
-            hasHistory={!!chat.lastMessageAt}
-          />
+          <>
+            <MemoryModeChoice
+              variant="wizard"
+              chatId={chat.id}
+              metadata={metadata}
+              advancedAvailable
+              simpleByDefault={metadata.sceneStatus === "active"}
+            />
+            <AdvancedMemorySettings
+              variant="wizard"
+              chatId={chat.id}
+              metadataSettings={metadata.advancedMemory}
+              individual={metadata.groupChatMode === "individual"}
+              characters={chatCharIds.map((id) => ({ id, name: charInfoMap.get(id)?.name ?? id }))}
+              hasHistory={!!chat.lastMessageAt}
+            />
+          </>
         )}
 
         {agentsLoading && (

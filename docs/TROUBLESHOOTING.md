@@ -248,7 +248,7 @@ pnpm --config.trustPolicy=off --config.confirmModulesPurge=false install --froze
 
 **Memory Recall** searches earlier messages that no longer fit in the prompt and adds the most relevant ones back. While the whole chat fits in the context window, it adds nothing. See [What Memory Recall adds](agents/memory.md#what-memory-recall-adds).
 
-1. Open **Chat settings → Memory Recall** and confirm **Enable Memory Recall** is on.
+1. Open **Chat settings → Memory Recall** and confirm **Memory** is set to **Simple**.
 2. Open **Access memories for this chat**. In **Memories for This Chat**, look at each chunk's status.
 3. **Waiting for vector** means the memory is still being processed. Wait, then chat again.
 4. **Embedding unavailable** means no embedding source works. Set up an embedding account, or let the built-in embedding model load. To use one source for every chat, pick it for the **Embeddings** job on the **Jobs** page in **Connections** (**Jobs ›** under **Main model**).
