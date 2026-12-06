@@ -27,12 +27,12 @@ If the preset has variables, the **Configure Preset Variables** window opens. Se
 2. Click **New preset**. The **Create Preset** window opens.
 3. Type a **Name**. It is required. Add a **Description** if you want.
 4. Click **Create**. The preset opens in the **Preset Editor**.
-5. Build the prompt on the **Sections** tab.
+5. Build the prompt under **Prompt order** on the left.
 6. Click **Save** in the top right.
 
 The editor does not save by itself. Click **Save** after every change. If you leave with unsaved edits, a warning offers **Keep editing**, **Discard** and **Save & close**.
 
-To export a preset, click the up-arrow icon in the top bar (tooltip **Export preset**). Marinara asks you to save first if you have unsaved edits. To delete it, click the trash icon.
+To export a preset, click **Export** at the top. Marinara asks you to save first if you have unsaved edits. To delete it, open the **⋯** menu at the top and choose **Delete preset**. In the classic layout, export is the up-arrow icon (tooltip **Export preset**) and delete is the trash icon.
 
 ## The Presets page
 
@@ -57,17 +57,20 @@ The panel has four tabs: **Prompts**, **Regexes**, **Tools** and **Chat setups**
 
 Each row shows the name, wrap format, section count and author. A **DEFAULT** badge marks the starred default. Click a row to open it.
 
-## The Preset Editor's tabs
+## The Preset Editor's pages
 
-| Tab | What it holds |
+The editor's left column lists the preset's pages under **Preset**, and below them **Prompt order**, the list of its sections. Click a page or a section to open it on the right. On a phone, the editor opens on a list of the same pages; **Overview** is called **Details** there. In the classic layout, the pages are tabs along the top, and **Prompt order** is the **Sections** tab.
+
+| Page | What it holds |
 | --- | --- |
 | **Overview** | Name, description, wrap format and author. |
-| **Sections** | The prompt structure, built from blocks and markers. |
-| **Prompts** | The mode prompts for Conversation and Game chats. |
+| **Mode prompts** | The mode prompts for Conversation and Game chats, and **Game story settings**. The classic layout's **Prompts** tab. |
+| **Variables** | The preset's variables. See [Preset Variables](preset-variables.md). |
 | **Parameters** | Starting generation settings. See [Generation Parameters](generation-parameters.md). |
 | **Regex** | Regex scripts linked to this preset and the **Scoped regex default**. See [Regex Scripts](../extending/regex-scripts.md). |
+| **Prompt order** | The prompt structure, built from blocks and markers. See [Sections and markers](#sections-and-markers). |
 
-### Overview tab
+### Overview
 
 - **Name** is the title in the **Presets** panel.
 - **Description** is a short summary.
@@ -77,7 +80,7 @@ Each row shows the name, wrap format, section count and author. A **DEFAULT** ba
 
 Two read-only cards show the **Sections** and **Groups** counts.
 
-### Prompts tab
+### Mode prompts
 
 - **Conversation Mode** is a text box for this preset's Conversation prompt. Leave it empty to use the built-in prompt.
 - **Roleplay Mode** is not editable here. Roleplay uses the prompt assembled from your **Sections**.
@@ -88,18 +91,7 @@ Two read-only cards show the **Sections** and **Groups** counts.
 
 A preset can carry a story style, violence level and content boundaries into Game Mode, so you do not have to set them for every game. See [Story style, violence and content boundaries](../game/getting-started.md#story-style-violence-and-content-boundaries).
 
-1. On the **Prompts** tab, under **Game story settings**, turn on **Bring story settings to games that use this preset**.
-2. Pick a **Story style** and a **Violence** level. **Follow rating** keeps each game's violence at its rating's default.
-3. Optional: write **Content boundaries**, one per line.
-4. Click **Save**.
-
-When you pick the preset for a game, on the setup page or in **Chat settings → Prompt Preset**, the game takes the preset's story style and violence. The preset's boundaries are added to the ones the game already has, so none of the game's own boundaries are removed. Later edits to the preset do not change games that already picked it. The setting is kept when you duplicate, export or import the preset.
-
-#### Game story settings
-
-A preset can carry a story style, violence level and content boundaries into Game Mode, so you do not have to set them for every game. See [Story style, violence and content boundaries](../game/getting-started.md#story-style-violence-and-content-boundaries).
-
-1. On the **Prompts** tab, under **Game story settings**, turn on **Bring story settings to games that use this preset**.
+1. On **Mode prompts**, under **Game story settings**, turn on **Bring story settings to games that use this preset**.
 2. Pick a **Story style** and a **Violence** level. **Follow rating** keeps each game's violence at its rating's default.
 3. Optional: write **Content boundaries**, one per line.
 4. Click **Save**.
@@ -119,13 +111,13 @@ Deleting the preset from the **Presets** panel also restores its defaults instea
 
 When an update brings a new version of the preset, Marinara applies it only if you have not edited the preset. If you have, your edits stay, and **Restore defaults** brings in the new version.
 
-The preset supplies prompt text but no generation parameters, so its **Parameters** tab has no settings. Its older saved sampling, reasoning, formatting and token settings are ignored, and your account settings, chat overrides and app defaults apply instead.
+The preset supplies prompt text but no generation parameters, so its **Parameters** page has no settings. Its older saved sampling, reasoning, formatting and token settings are ignored, and your account settings, chat overrides and app defaults apply instead.
 
 ## Sections and markers
 
-The **Sections** tab is where you build the prompt. Sections are assembled from top to bottom.
+**Prompt order** is where you build the prompt. Sections are assembled from top to bottom.
 
-1. Click **Add Section**.
+1. Click **Add section**.
 2. Pick **Prompt Block** or a marker.
 
 A **Prompt Block** is text you write: system instructions, tone rules, anything you want in every prompt. A marker has no text of its own. Marinara fills it with live content from the chat when it sends the prompt.
@@ -176,7 +168,7 @@ The row's controls:
 
 A group wraps several sections in one container.
 
-1. On the **Sections** tab, click **Groups**, then **New Group**.
+1. Under **Prompt order**, click **Groups**, then **New group**.
 2. Click the group's name to rename it.
 3. Expand a section and pick the group in its **Group** dropdown.
 
@@ -191,7 +183,7 @@ Each section has a **Position** in its editor.
 
 ## Wrap formats
 
-**Wrap Format** on the **Overview** tab sets how each section is wrapped.
+**Wrap Format** on the **Overview** page sets how each section is wrapped.
 
 | Format | Result |
 | --- | --- |
@@ -230,7 +222,7 @@ To place them yourself, add a **Memory Recall** marker to the preset. Drag it be
 
 **Recent History** sends the newest chat messages where it sits, and **Chat History** sends the older ones. Sections you place between the two markers go between older and newer messages. Use it for details that change during the story, such as where the scene takes place or who is present. Details that never change stay above **Chat History**.
 
-1. On the **Sections** tab, click **Add Section**, then **Recent History**. It is placed right after **Chat History**.
+1. Under **Prompt order**, click **Add section**, then **Recent History**. It is placed right after **Chat History**.
 2. Expand it and set **Recent messages**. The default is 4.
 3. Drag the sections that change, such as a **Lorebook Marker** or an agent section, between **Chat History** and **Recent History**.
 4. Click **Save**.

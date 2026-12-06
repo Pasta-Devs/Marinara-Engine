@@ -18,9 +18,9 @@ A variable with several options is a single choice by default. The user picks on
 
 ## Adding a preset variable
 
-1. Open the **Presets** panel and click a preset to open the **Preset Editor**.
-2. Go to the **Sections** tab and scroll to the **Preset Variables** panel at the bottom.
-3. Click **Add Variable**. A new variable card appears. Click it to expand it.
+1. Open **Library → Presets** and click a preset to open the **Preset Editor**.
+2. Click **Variables** in the editor's left column. In the classic layout, go to the **Sections** tab and scroll to the **Preset Variables** panel at the bottom.
+3. Click **Add variable**. A new variable card appears. Click it to expand it.
 4. Set the **Variable Name**. The field keeps only letters, numbers and underscores. This is the name you type in braces.
 5. Fill in **Question (shown to user)**. The user reads this when picking.
 6. Edit the **Options** list. Each option has a **Label**, which the user sees, and a **Value**, the text inserted into the prompt. A blank value inserts nothing.
