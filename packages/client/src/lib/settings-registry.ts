@@ -986,7 +986,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "layout",
     labelKey: "settings.controls.sidebarSide.label",
     label: "Library side",
-    description: "Dock the Chats and Library sidebar on the right or left of the window on a computer.",
+    description: "Dock the Chats and Library sidebar on the right or left, with its Library button on that side.",
     descriptionKey: "settings.search.sidebarSide.description",
     aliases: ["sidebar", "side", "left", "right", "dock", "library", "chats", "panel", "mirror", "flip"],
     kind: "Button group",

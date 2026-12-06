@@ -300,6 +300,9 @@ export function OverhaulMobileTopBar() {
   useTabScrollMemory(current && current.kind !== "chat" ? currentKey : null);
   useTabBookkeeping(current, chats);
   const sidebarOpen = useUIStore((s) => s.sidebarOpen);
+  // Settings → Appearance → Layout "Library side": on the left, the Library button sits beside the logo and its
+  // page slides in from the left, as on a computer (owner, Dec 6: consistency, left-handed use).
+  const libraryLeft = useUIStore((s) => s.sidebarSide === "left");
   const rightPanelOpen = useUIStore((s) => s.rightPanelOpen);
   const activeChatId = useChatStore((s) => s.activeChatId);
   const chatSettingsOpen = useFloatingWindowStore((s) => s.open[CHAT_SETTINGS_WINDOW_ID] === true);
@@ -381,6 +384,7 @@ export function OverhaulMobileTopBar() {
             aria-hidden="true"
           />
         </button>
+        {libraryLeft ? <MobileLibraryButton /> : null}
       </div>
       <button
         type="button"
@@ -460,7 +464,7 @@ export function OverhaulMobileTopBar() {
             <span className="ovm-tabs-icon__count">{tabCount + 1}</span>
           </span>
         </button>
-        <MobileLibraryButton />
+        {libraryLeft ? null : <MobileLibraryButton />}
       </div>
       {allTabsOpen ? <AllTabsViewer chats={chats} current={current} /> : null}
       <MobileSidePage />

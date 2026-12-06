@@ -5635,7 +5635,7 @@
   }
 }
 
-/* ─── The one sidebar as a page that slides over from the right (Library button) ─── */
+/* ─── The one sidebar as a page that slides over from the right, or the left (Library button) ─── */
 .ovm-sidepage {
   --ov-line: var(--ovm-line);
   position: fixed;
@@ -5653,6 +5653,18 @@
 @keyframes ovm-sidepage-in {
   from {
     transform: translateX(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+/* Library side = Left (Settings → Appearance → Layout): the page comes in from the left, by its button. */
+.ovm-sidepage--left {
+  animation-name: ovm-sidepage-in-left;
+}
+@keyframes ovm-sidepage-in-left {
+  from {
+    transform: translateX(-100%);
   }
   to {
     transform: none;

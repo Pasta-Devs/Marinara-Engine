@@ -383,6 +383,8 @@ export const ChatSidebar = memo(function ChatSidebar() {
   const localize = useLocalizedUiText();
   const overhaulDesktop = useOverhaulActive();
   const overhaulMobile = useOverhaulMobile();
+  // Library side = Left: the list's own Library button sits on the left too, as in the top bar (owner, Dec 6).
+  const libraryLeft = useUIStore((s) => s.sidebarSide === "left");
   // Touch screens in the new layout (phones, and tablets held sideways): swipe a row left for Pin,
   // Rename and Delete, or long-press it for the same actions in a sheet (panel 3, PP2, PT2, PT6).
   const overhaulTouch = useOverhaulTouchMessages();
@@ -2303,6 +2305,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
           ) : (
             <ChatSidebarTitleIcon />
           )}
+          {overhaulMobile && libraryLeft ? <MobileLibraryButton tour={false} /> : null}
           <h2 className="mari-chrome-text-strong truncate text-sm font-semibold">{localize("Chats")}</h2>
           {overhaulMobile ? null : (
             <HelpTooltip
@@ -2318,7 +2321,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
         {overhaulMobile ? <MobileChatsHomeButton /> : null}
         <div className="flex min-w-0 shrink-0 items-center gap-1">
           <PersonalExtensionContributionSlot surface="chats" position="header" className="max-w-28" />
-          {overhaulMobile ? <MobileLibraryButton tour={false} /> : null}
+          {overhaulMobile && !libraryLeft ? <MobileLibraryButton tour={false} /> : null}
           {overhaulDesktop ? (
             <>
               <button

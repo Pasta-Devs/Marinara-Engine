@@ -4734,8 +4734,9 @@ function AppearanceSettings({
                   </button>
                 </span>
               </div>
-              {/* The one sidebar (Chats and Library) docks right or left on a computer, its top bar button with it
-                  (owner, Dec 6). The new layout only: the classic one keeps its own sidebars. */}
+              {/* The one sidebar (Chats and Library) docks right or left, its top bar button with it; on phones and upright
+                  tablets the Library button and its slide-in page follow (owner, Dec 6). The new layout only: the
+                  classic one keeps its own sidebars. */}
               {overhaulLook ? (
                 <div
                   className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5"

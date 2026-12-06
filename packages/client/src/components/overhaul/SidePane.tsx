@@ -169,6 +169,8 @@ export function MobileSidePage() {
   const open = useOverhaulStore((s) => s.mobileSidePageOpen);
   const view = useOverhaulStore((s) => s.sidePane);
   const activeChatId = useChatStore((s) => s.activeChatId);
+  // With the Library on the left (Settings → Appearance → Layout) the page slides in from the left.
+  const fromLeft = useUIStore((s) => s.sidebarSide === "left");
   // Opening a chat from the list (or anywhere) closes the page so the chat shows.
   const lastChat = useRef(activeChatId);
   useEffect(() => {
@@ -191,7 +193,7 @@ export function MobileSidePage() {
   if (!kept) return null;
   return createPortal(
     <div
-      className="ovm-sidepage"
+      className={cn("ovm-sidepage", fromLeft && "ovm-sidepage--left")}
       role="dialog"
       aria-label={localize(view === "chats" ? "Chats" : "Library")}
       hidden={!open}

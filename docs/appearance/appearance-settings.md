@@ -84,7 +84,7 @@ On a phone at the larger sizes, the screens make room for the bigger text. The t
 ## Layout
 
 - **Desktop sidebar width** sets the width of both sidebars on a computer. You can also drag the inner edge of a sidebar, or focus that edge and press the arrow keys. Double-click the edge, or press **Reset width**, for the default width. This setting is for this device only. Phones keep their layout.
-- **Library side** docks the sidebar with **Chats** and **Library** on the **Right** (the default) or the **Left** of the window on a computer. On the left, the **Library** button moves to the left of the top bar, next to the logo, and the sidebar's edge and its resize grip move with it. Phones and tablets keep their layout.
+- **Library side** docks the sidebar with **Chats** and **Library** on the **Right** (the default) or the **Left** of the window. On the left, the **Library** button moves to the left of the top bar, next to the logo, and the sidebar's edge and its resize grip move with it. On a phone or upright tablet, the **Library** button sits next to the logo and the sidebar slides in from the left. **Chat settings** stays on the right.
 - **Show when chats were last used** shows the time at the end of each row in the chat list. It is on by default.
 - **Show message counts** shows how many messages each chat has at the end of its row in the chat list. It is on by default.
 - **Show Android status bar** shows the phone's status bar in the Android app.
