@@ -90,6 +90,11 @@ export type MarkerType =
   | "recalled_messages"
   /** Where Memory Recall puts recalled memories. Without one, they go right before the chat history. */
   | "memory_recall"
+  /**
+   * Where Others' Public Faces puts `<other characters>` in an Individual Roleplay group chat. Without one, or with it
+   * hidden, right after the first system message.
+   */
+  | "other_public_faces"
   | "id_macro_cards"
   | "world_info_before"
   | "world_info_after"
