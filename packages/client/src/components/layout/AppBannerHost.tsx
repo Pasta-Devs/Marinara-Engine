@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useAccessWarningBanner } from "../diagnostics/use-access-warning-banner";
 import { useCsrfOriginBanner } from "../diagnostics/use-csrf-origin-banner";
 import { useRefusedDeviceBanners } from "../diagnostics/use-refused-device-banners";
+import { useStorageHealthBanner } from "../diagnostics/use-storage-health-banner";
 import { AppBanner, type AppBannerCandidate } from "../ui/AppBanner";
 import { useMarinaraNoticeBanners } from "./use-marinara-notice-banners";
 
@@ -25,7 +26,7 @@ function wasDismissed(candidate: AppBannerCandidate) {
 function sortAppBanners(candidates: (AppBannerCandidate | null)[], dismissed: (c: AppBannerCandidate) => boolean) {
   return (
     candidates
-      .filter((c): c is AppBannerCandidate => c !== null && !dismissed(c))
+      .filter((c): c is AppBannerCandidate => c !== null && (c.dismissible === false || !dismissed(c)))
       // Array.prototype.sort is stable, so equal severities keep their candidate order.
       .sort((a, b) => Number(b.severity === "critical") - Number(a.severity === "critical"))
   );
@@ -33,6 +34,7 @@ function sortAppBanners(candidates: (AppBannerCandidate | null)[], dismissed: (c
 
 export function AppBannerHost() {
   const candidates = [
+    useStorageHealthBanner(),
     useCsrfOriginBanner(),
     useAccessWarningBanner(),
     ...useRefusedDeviceBanners(),
@@ -50,5 +52,12 @@ export function AppBannerHost() {
     }
   };
 
-  return banner ? <AppBanner key={banner.id} {...banner} more={rest.length} onDismiss={() => dismiss(banner)} /> : null;
+  return banner ? (
+    <AppBanner
+      key={banner.id}
+      {...banner}
+      more={rest.length}
+      onDismiss={banner.dismissible === false ? undefined : () => dismiss(banner)}
+    />
+  ) : null;
 }

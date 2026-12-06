@@ -10,7 +10,7 @@
 // Counts and states only: no row content, no settings values, no connection
 // details. Every section is collected on its own, so one failing source
 // degrades to { error } instead of failing the whole snapshot.
-import { getFileStoreStats } from "../db/connection.js";
+import { getFileStoreQuarantinedTables, getFileStoreStats } from "../db/connection.js";
 import { capabilityModuleRuntime } from "../services/capability-packages/capability-module-runtime.service.js";
 import { capabilityPackageManager } from "../services/capability-packages/package-manager.service.js";
 
@@ -37,6 +37,35 @@ export function collectProcessDiagnostics() {
     node: process.version,
     platform: process.platform,
     uptimeSeconds: Math.round(process.uptime()),
+  };
+}
+
+export type StorageHealthStatus = "ok" | "degraded" | "error";
+
+export type StorageHealthSection = {
+  status: StorageHealthStatus;
+  lastFlushError: string | null;
+  dirtyTableCount: number;
+  quarantinedTables: string[];
+};
+
+/**
+ * Compact storage health summary for the signed-in /api/health reply (#10340).
+ * Carries only the bounded flush error and quarantined table names, never row content or file paths.
+ */
+export function buildStorageHealthSection(): StorageHealthSection {
+  const stats = getFileStoreStats();
+  if (!stats) {
+    return { status: "ok", lastFlushError: null, dirtyTableCount: 0, quarantinedTables: [] };
+  }
+  const lastFlushError = stats.lastFlushError ? boundedText(stats.lastFlushError) : null;
+  const quarantinedTables = getFileStoreQuarantinedTables();
+  const status: StorageHealthStatus = lastFlushError ? "error" : quarantinedTables.length > 0 ? "degraded" : "ok";
+  return {
+    status,
+    lastFlushError,
+    dirtyTableCount: stats.dirtyTables.length,
+    quarantinedTables,
   };
 }
 

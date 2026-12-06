@@ -15,6 +15,8 @@ export interface AppBannerCandidate {
   id: string;
   severity: AppBannerSeverity;
   tone?: "accent";
+  /** When false, the dismiss button is hidden and the banner stays up until its condition clears. */
+  dismissible?: boolean;
   title: ReactNode;
   body: ReactNode;
   details?: ReactNode;
@@ -30,7 +32,7 @@ export function AppBanner({
   actions,
   more = 0,
   onDismiss,
-}: AppBannerCandidate & { more?: number; onDismiss: () => void }) {
+}: AppBannerCandidate & { more?: number; onDismiss?: () => void }) {
   const { t: localizeUi } = useUiTranslation();
   const critical = severity === "critical";
   const Icon = critical ? ShieldAlert : TriangleAlert;
@@ -107,15 +109,17 @@ export function AppBanner({
             </div>
           )}
         </div>
-        <button
-          type="button"
-          onClick={onDismiss}
-          aria-label={localizeUi("ui.app.banner.dismiss")}
-          title={localizeUi("ui.app.banner.dismiss")}
-          className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md text-[var(--muted-foreground)] transition-colors hover:bg-[var(--foreground)]/10 hover:text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
-        >
-          <X aria-hidden="true" className="h-4 w-4" />
-        </button>
+        {onDismiss && (
+          <button
+            type="button"
+            onClick={onDismiss}
+            aria-label={localizeUi("ui.app.banner.dismiss")}
+            title={localizeUi("ui.app.banner.dismiss")}
+            className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md text-[var(--muted-foreground)] transition-colors hover:bg-[var(--foreground)]/10 hover:text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
+          >
+            <X aria-hidden="true" className="h-4 w-4" />
+          </button>
+        )}
       </div>
     </div>
   );
