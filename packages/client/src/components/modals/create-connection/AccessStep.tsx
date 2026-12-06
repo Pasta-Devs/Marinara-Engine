@@ -16,6 +16,7 @@ import {
   type TestResult,
   LOCAL_PRESETS,
   LOGIN_COMMANDS,
+  localPresetOf,
   MEDIA_KEY_URLS,
   failureReason,
   hostedServiceOf,
@@ -73,6 +74,9 @@ export function AccessStep(props: AccessStepProps) {
     : (hosted?.keyUrl ?? props.def?.keyUrl);
   // The field still holds the anonymous key the service tile filled in.
   const anonymousKey = !!hosted?.anonymousKey && props.apiKey.trim() === hosted.anonymousKey;
+  // A server that asks for a key out of the box (TabbyAPI): its key field sits under the address, not in the back.
+  const preset = props.isLocal ? localPresetOf(props.presetName) : null;
+  const presetNeedsKey = !!preset?.keyHelp;
 
   useEffect(() => {
     if (failure === "key") document.getElementById("add-connection-key")?.focus();
@@ -114,7 +118,7 @@ export function AccessStep(props: AccessStepProps) {
   const keyField = (optional: boolean) => (
     <div className="flex flex-col gap-1">
       <label htmlFor="add-connection-key" className={labelClass}>
-        {t(optional ? "connections.add.apiKeyOptional" : "connections.add.apiKey")}
+        {t(optional && !presetNeedsKey ? "connections.add.apiKeyOptional" : "connections.add.apiKey")}
       </label>
       <div className="flex gap-1.5">
         <div className="relative min-w-0 flex-1">
@@ -154,6 +158,11 @@ export function AccessStep(props: AccessStepProps) {
       {anonymousKey && !optional && (
         <p id="add-connection-key-help" className="text-[0.6875rem] text-[var(--muted-foreground)]">
           {t("connections.add.anonymousKey")}
+        </p>
+      )}
+      {presetNeedsKey && (
+        <p id="add-connection-key-help" className="text-[0.6875rem] text-[var(--muted-foreground)]">
+          {t(preset!.keyHelp!)}
         </p>
       )}
       {keyUrl && !optional && (
@@ -206,9 +215,7 @@ export function AccessStep(props: AccessStepProps) {
                     props.selectedMedia
                       ? undefined
                       : t("connections.add.example", {
-                          value: (
-                            LOCAL_PRESETS.find((preset) => preset.label === props.presetName) ?? LOCAL_PRESETS[0]!
-                          ).url,
+                          value: (preset ?? LOCAL_PRESETS[0]!).url,
                         })
                   }
                   inputMode="url"
@@ -227,7 +234,7 @@ export function AccessStep(props: AccessStepProps) {
             </div>
           )}
           {props.requiresAccessKey && keyField(false)}
-          {props.isLocal && failure === "key" && keyField(true)}
+          {props.isLocal && (failure === "key" || presetNeedsKey) && keyField(true)}
           {props.tested && (
             <div
               id="add-connection-result"
@@ -287,7 +294,7 @@ export function AccessStep(props: AccessStepProps) {
           )}
           {(!props.isMedia || props.selectedMedia) && (
             <div className="flex flex-col gap-2">
-              {props.isLocal && failure !== "key" && keyField(true)}
+              {props.isLocal && failure !== "key" && !presetNeedsKey && keyField(true)}
               {addressFirst && endpointField}
               <details ref={moreRef} className="group">
                 <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-xs text-[var(--foreground)] md:min-h-9 [&::-webkit-details-marker]:hidden">

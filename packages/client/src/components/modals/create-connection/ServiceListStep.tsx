@@ -19,6 +19,7 @@ import {
   DECISION_BUILTIN,
   isDevice,
   LOCAL_PRESETS,
+  LOCAL_PRESET_SEARCH,
   SEARCH_ALIASES,
   SECONDARY_CLASS,
   SERVICE_GROUPS,
@@ -29,6 +30,7 @@ import {
   MUTED_BADGE_CLASS,
   NATIVE_DECISION_SOURCE,
   type ChipKind,
+  type LocalPreset,
   type ServiceId,
 } from "./shared";
 
@@ -69,13 +71,16 @@ interface ServiceListStepProps {
   setQuery: (query: string) => void;
   /** `type`: the tab the service was picked on, so an OpenAI-compatible address sets up that job (Video, Voice…). */
   chooseService: (service: ServiceId, type?: string) => Promise<void>;
-  choosePreset: (preset: { label: string; url: string }) => Promise<void>;
+  choosePreset: (preset: LocalPreset) => Promise<void>;
   serviceName: (service: ServiceId) => string;
   /** The job's kind when the window adds for a job: the type filter starts on it. */
   kind?: ChipKind | null;
   /** New layout: the menu under "Add account" (type tabs, one-line rows by group) instead of the tile grid. */
   compact?: boolean;
-  /** No chat model yet: the Text tab starts on the Recommended group alone, with "Show all services". */
+  /**
+   * No chat model yet: the Text tab starts on the Recommended group, the self-hosted servers as one compact set under
+   * it, and "Show all services" (p4: Ollama, LM Studio and the like hid behind it).
+   */
   firstRun?: boolean;
 }
 
@@ -227,7 +232,12 @@ export function ServiceListStep({
   // The built-in voice model leads the Voice tab: free, offline, nothing to host. Its tag names the model that
   // suits the Engine's language (Supertonic 3 for Korean, Japanese, German, Polish and Russian).
   const ttsName = t("connections.builtinTts.name");
-  if (compact && builtinTts.data?.supported && !builtinTts.data.activeModelId && matches(`${ttsName} kokoro supertonic voice tts speech offline`)) {
+  if (
+    compact &&
+    builtinTts.data?.supported &&
+    !builtinTts.data.activeModelId &&
+    matches(`${ttsName} kokoro supertonic voice tts speech offline`)
+  ) {
     const model = recommendedBuiltinTtsModel(i18n.language);
     tiles.push({
       id: "device:builtin-tts",
@@ -256,7 +266,12 @@ export function ServiceListStep({
       group: "popular",
     });
   }
-  if (compact && decisionEngine && !decisionEngine.installed && matches(`${decisionEngine.name} local offline device decision`)) {
+  if (
+    compact &&
+    decisionEngine &&
+    !decisionEngine.installed &&
+    matches(`${decisionEngine.name} local offline device decision`)
+  ) {
     tiles.push({
       id: DECISION_DEVICE_ID,
       device: true,
@@ -322,7 +337,7 @@ export function ServiceListStep({
       // The common local servers, as their own tiles.
       if (key !== "local_model") continue;
       for (const preset of LOCAL_PRESETS) {
-        if (matches(preset.label))
+        if (matches(`${preset.label} ${preset.aliases ?? ""} ${LOCAL_PRESET_SEARCH}`))
           groupTiles.push({
             id: preset.label,
             name: preset.label,
@@ -358,13 +373,15 @@ export function ServiceListStep({
 
   if (compact && onDevice) return <OnDeviceList onBack={() => setOnDevice(false)} />;
   if (compact) {
-    // A first-time user sees a handful of services, not forty; a search or "Show all" lists everything.
+    // A first-time user sees a handful of services, not forty, and the servers they may already run as one compact set
+    // under them; a search or "Show all" lists everything.
     const shortList = firstRun && !showAll && !needle && type === "text";
+    const SHORT_GROUPS = ["popular", "local"];
     const groups = SERVICE_GROUPS.map((group) => ({
       id: group.id,
       tiles: visible.filter((tile) => tile.group === group.id),
-    })).filter((group) => group.tiles.length > 0 && (!shortList || group.id === "popular"));
-    const hidden = shortList ? visible.filter((tile) => tile.group !== "popular").length : 0;
+    })).filter((group) => group.tiles.length > 0 && (!shortList || SHORT_GROUPS.includes(group.id)));
+    const hidden = shortList ? visible.filter((tile) => !SHORT_GROUPS.includes(tile.group ?? "")).length : 0;
     return (
       <div className="ov-add-list">
         <div className="ov-add-list__top">
@@ -408,21 +425,44 @@ export function ServiceListStep({
             </p>
           )}
           {groups.map((group) => (
-            <div key={group.id}>
-              <h4 className="ov-add-list__group">{localize(GROUP_TITLES[group.id] ?? group.id)}</h4>
-              {group.tiles.map((tile) => (
-                <button
-                  key={tile.id}
-                  type="button"
-                  className="ov-add-list__row"
-                  data-add-connection-service={tile.id}
-                  onClick={tile.open}
-                >
-                  {tile.icon}
-                  <span className="ov-add-list__name">{tile.name}</span>
-                  {tile.tag && <span className={cn("ov-add-list__tag", tile.good && "is-good")}>{tile.tag}</span>}
-                </button>
-              ))}
+            <div key={group.id} data-add-connection-group={group.id}>
+              <h4 className="ov-add-list__group">
+                {localize(GROUP_TITLES[group.id] ?? group.id)}
+                {group.id === "local" && (
+                  <span className="ov-add-list__group-note">{t("connections.add.selfHostedNote")}</span>
+                )}
+              </h4>
+              {shortList && group.id === "local" ? (
+                // The short list keeps them to a line or two: name chips, not a row each.
+                <div className="ov-add-list__chips">
+                  {group.tiles.map((tile) => (
+                    <button
+                      key={tile.id}
+                      type="button"
+                      className="ov-add-list__chip"
+                      data-add-connection-service={tile.id}
+                      onClick={tile.open}
+                    >
+                      {tile.icon}
+                      <span>{tile.name}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                group.tiles.map((tile) => (
+                  <button
+                    key={tile.id}
+                    type="button"
+                    className="ov-add-list__row"
+                    data-add-connection-service={tile.id}
+                    onClick={tile.open}
+                  >
+                    {tile.icon}
+                    <span className="ov-add-list__name">{tile.name}</span>
+                    {tile.tag && <span className={cn("ov-add-list__tag", tile.good && "is-good")}>{tile.tag}</span>}
+                  </button>
+                ))
+              )}
             </div>
           ))}
           {hidden > 0 && (

@@ -74,6 +74,7 @@ import {
   type AddableKind,
   type ChipKind,
   type ConnectionRowLite,
+  type LocalPreset,
   type ModelPick,
   type ServiceId,
   type Target,
@@ -562,7 +563,7 @@ export function CreateConnectionModalContent({
     setStep(2);
   };
 
-  const choosePreset = async (preset: { label: string; url: string }) => {
+  const choosePreset = async (preset: LocalPreset) => {
     await chooseService("custom");
     setBaseUrl(preset.url);
     setPresetName(preset.label);
