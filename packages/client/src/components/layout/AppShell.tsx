@@ -2,6 +2,9 @@
 // Layout: Main App Shell (Discord-like three-column)
 // ──────────────────────────────────────────────
 import { useKeepFocusOnPage } from "../../hooks/use-keep-focus-on-page";
+import { useMatchMedia } from "../../hooks/use-match-media";
+import { useOverlayFocus } from "../../hooks/use-overlay-focus";
+import { inertOutside } from "../../lib/inert-outside";
 import { prefersReducedMotion } from "../../lib/reduced-motion";
 import { useDeviceWalkthroughDue } from "../../hooks/use-device-walkthrough-due";
 import { useCenterPageOpen } from "../../hooks/use-chat-theme";
@@ -799,6 +802,10 @@ export function AppShell({
   // A panel squeezed to its slim rail widens over the chat while editing or showing a tile; the chat keeps
   // the room it left for the slim panel, so nothing behind it moves.
   const trackerPanelWidened = useTrackerPanelWidenStore((s) => s.widened);
+  // A touch screen held sideways (iPad landscape): the gutter beside the chat is too narrow for a readable panel and
+  // the slim rail's tiles are small targets, so the panel opens over the chat's edge at a readable width instead
+  // (p7-02). It stays inside the main area, beside the one sidebar, never under it.
+  const touchScreen = useMatchMedia("(hover: none) and (any-pointer: coarse)");
   const [trackerPanelWidthMeasured, setTrackerPanelWidthMeasured] = useState(false);
   const [trackerPanelWindowTarget, setDetachedWindowTarget] = useState<DetachedWindowTarget | null>(null);
   const trackerPanelWindowTargetRef = useRef<DetachedWindowTarget | null>(null);
@@ -1182,6 +1189,7 @@ export function AppShell({
   // narrow second side (owner decision #8). `mainPageHidden`: the frame has loaded and the window's page is gone.
   const { framed: mainFramed, pageHidden: mainPageHidden } = useSplitMainFramed(mainRef, splitOn && !SPLIT_PANE);
   const overlayTrackerPanelRef = useRef<HTMLElement>(null);
+  const overlayTrackerBackdropRef = useRef<HTMLDivElement>(null);
   // New layout on phones: the Tracker sheet opens at part height and can be pulled to full height.
   const [trackerSheetFull, setTrackerSheetFull] = useState(false);
   const compactWidthRef = useRef(0); // width when we last switched to compact
@@ -1782,13 +1790,18 @@ export function AppShell({
     closeTrackerPanel();
   }, []);
 
-  // The overlay Tracker Panel hides the chat control that opened it (globals.css), so keyboard focus moves into the panel.
-  useEffect(() => {
-    if (!shellOverlayMode || !trackerPanelVisible) return;
-    if (document.activeElement?.closest('[data-chat-covered="true"]')) {
-      overlayTrackerPanelRef.current?.focus({ preventScroll: true });
-    }
-  }, [shellOverlayMode, trackerPanelVisible]);
+  // Phones and tablets: the Tracker panel sheet covers the chat, so it is a dialog (p7-15). What is behind it is inert
+  // for VoiceOver and Tab (its backdrop stays live, so a tap there still closes it), focus moves in, Escape closes it
+  // and focus goes back to what opened it. The inert effect comes first: its undo runs before focus is handed back.
+  const trackerSheetModal = shellOverlayMode && trackerPanelVisible;
+  useLayoutEffect(() => {
+    const root = overlayTrackerPanelRef.current;
+    if (!trackerSheetModal || !root) return;
+    const undo = inertOutside(root);
+    if (overlayTrackerBackdropRef.current) overlayTrackerBackdropRef.current.inert = false;
+    return undo;
+  }, [trackerSheetModal]);
+  useOverlayFocus(overlayTrackerPanelRef, { active: trackerSheetModal, onEscape: closeTrackerPanel });
 
   useEffect(() => {
     restoreTrackerPanelOpenForChat(activeChatId);
@@ -2066,15 +2079,24 @@ export function AppShell({
   // so a column only narrows when the window is too small for both, and the two never resize each other.
   const trackerPanelColumnRoom =
     trackerPanelOverlayClearance > 0 ? TRACKER_PANEL_MIN_DOCKED_WIDTH + TRACKER_PANEL_CHAT_GAP : 0;
-  const trackerPanelShownWidth = trackerPanelWidened
-    ? Math.max(
-        trackerPanelResolvedWidth,
-        Math.min(
-          Math.max(trackerPanelWidth, TRACKER_PANEL_WIDENED_MIN_WIDTH),
-          typeof window === "undefined" ? TRACKER_PANEL_WIDENED_MIN_WIDTH : window.innerWidth - 32,
-        ),
-      )
-    : trackerPanelResolvedWidth;
+  const trackerPanelTouchWide =
+    !shellOverlayMode && touchScreen && trackerPanelResolvedWidth < TRACKER_PANEL_WIDENED_MIN_WIDTH;
+  const trackerPanelShownWidth =
+    trackerPanelWidened || trackerPanelTouchWide
+      ? Math.max(
+          trackerPanelResolvedWidth,
+          Math.min(
+            Math.max(trackerPanelWidth, TRACKER_PANEL_WIDENED_MIN_WIDTH),
+            // Never wider than the main area beside the sidebars.
+            typeof window === "undefined"
+              ? TRACKER_PANEL_WIDENED_MIN_WIDTH
+              : window.innerWidth -
+                  (sidebarOpen ? liveSidebarWidth : 0) -
+                  (rightPanelOpen ? liveRightPanelWidth : 0) -
+                  32,
+          ),
+        )
+      : trackerPanelResolvedWidth;
   const trackerPanelContentScale = resolveTrackerPanelContentScale(trackerPanelWidth, trackerPanelShownWidth);
   const trackerPanelPortal =
     trackerPanelActive &&
@@ -2479,6 +2501,8 @@ export function AppShell({
         {/* Overlay tracker panel backdrop */}
         {trackerPanelVisible && shellOverlayMode && (
           <div
+            ref={overlayTrackerBackdropRef}
+            aria-hidden="true"
             className={cn(
               "fixed bottom-0 z-[45] bg-black/50 backdrop-blur-sm",
               MOBILE_SHELL_PANEL_TOP_CLASS,
@@ -2501,6 +2525,8 @@ export function AppShell({
                 exit={{ y: "100%" }}
                 transition={{ type: "spring", damping: 30, stiffness: 340 }}
                 data-component="TrackerDataSidebarMobile"
+                role="dialog"
+                aria-modal="true"
                 data-sheet-full={trackerSheetFull ? "true" : undefined}
                 aria-label={localizeUi("ui.layout.appshell.trackerDataPanel")}
                 className="mari-tracker-panel ovm-trk-sheet outline-none"
@@ -2547,6 +2573,8 @@ export function AppShell({
                 exit={{ x: trackerPanelSide === "left" ? "-100vw" : "100vw" }}
                 transition={{ type: "spring", damping: 28, stiffness: 350 }}
                 data-component="TrackerDataSidebarMobile"
+                role="dialog"
+                aria-modal="true"
                 aria-label={localizeUi("ui.layout.appshell.trackerDataPanel")}
                 className={cn(
                   "mari-tracker-panel !fixed bottom-0 z-50 max-w-none overflow-hidden bg-zinc-950/95 shadow-2xl outline-none ring-1 ring-[var(--marinara-app-accent-solid)] backdrop-blur-xl",

@@ -26,7 +26,7 @@ import { useRenderTimer } from "../../../lib/perf-diagnostics";
 import { cn } from "../../../lib/utils";
 import { closeTrackerPanel, useTrackerPanelWidenStore } from "../../../lib/tracker-panel-surface";
 import { TrackerSlimRail, type TrackerSlimTarget } from "./TrackerSlimRail";
-import { useOverhaulMobile } from "../../../stores/overhaul.store";
+import { isOverhaulMobile, useOverhaulMobile } from "../../../stores/overhaul.store";
 import { useTrackerGameState } from "../hooks/use-tracker-game-state";
 import { useTrackerFieldLockUpdater } from "../hooks/use-tracker-field-lock-updater";
 import { useTrackerPanelModel } from "../hooks/use-tracker-panel-model";
@@ -83,6 +83,19 @@ class TrackerPanelErrorBoundary extends Component<{ children: ReactNode; resetKe
     }
     return this.props.children;
   }
+}
+
+/** Chat settings on its Agents section, where trackers are turned on (the tracker sheet steps aside on touch). */
+function openTrackerAgentsSetup(chatId: string) {
+  closeTrackerPanel();
+  const section = "roleplay-agents";
+  useUIStore.setState({
+    chatSettingsRequest: {
+      chatId,
+      section,
+      mobileNav: isOverhaulMobile() ? { view: "page", page: section, back: "all" } : undefined,
+    },
+  });
 }
 
 /** Below this width a docked panel shows the slim rail of tiles instead of its cards. */
@@ -558,7 +571,20 @@ export function TrackerDataSidebar({
               </span>
             </EmptySection>
           ) : !hasFixedTrackerPanel ? (
-            <EmptySection>{localizeUi("ui.trackerPanel.trackerdatasidebar.noEnabledTrackerPanels")}</EmptySection>
+            // No trackers in this chat: say how to turn them on, and go there (p7-15).
+            <EmptySection className="space-y-1.5 px-3 py-3" data-tracker-empty="no-trackers">
+              <p className="font-medium text-[var(--foreground)]/80">
+                {localizeUi("ui.trackerPanel.trackerdatasidebar.noEnabledTrackerPanels")}
+              </p>
+              <p className="leading-snug">{localizeUi("ui.trackerPanel.empty.howToTurnOn")}</p>
+              <button
+                type="button"
+                onClick={() => openTrackerAgentsSetup(activeChatId)}
+                className="mx-auto inline-flex min-h-7 items-center rounded-sm bg-[var(--foreground)]/8 px-2 py-1 font-medium text-[var(--foreground)]/80 ring-1 ring-[var(--border)]/70 transition-colors hover:bg-[var(--foreground)]/12 hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+              >
+                {localizeUi("ui.trackerPanel.empty.setUp")}
+              </button>
+            </EmptySection>
           ) : null}
 
           {activeChatId && showSceneExtras && !slim ? <TrackerAgentActivitySection chatId={activeChatId} /> : null}
