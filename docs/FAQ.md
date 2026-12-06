@@ -96,7 +96,7 @@ Usually the chat has no account or model, the API key is wrong, or the account i
 
 ## Why doesn't my character remember earlier messages?
 
-Models read only so much text at once, so old messages drop out of long chats. Two tools help. **Memory Recall** brings relevant older messages back, and summaries compress old messages into recaps. Both are in **Chat settings**. For long Roleplay chats, use **Advanced Memory Recall** in **Chat settings → Memory Recall**. See [Memory and Summaries](agents/memory.md).
+Models read only so much text at once, so old messages drop out of long chats. Two tools help. **Memory Recall** brings relevant older messages back, and summaries compress old messages into recaps. Both are in **Chat settings**. For long Roleplay chats, set **Memory** to **Advanced** in **Chat settings → Memory Recall**. See [Memory and Summaries](agents/memory.md).
 
 ## How do I back up my data?
 

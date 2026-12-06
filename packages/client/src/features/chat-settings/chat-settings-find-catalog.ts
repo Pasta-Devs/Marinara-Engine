@@ -32,8 +32,10 @@ export interface ChatSettingsCatalogEntry {
 
 export type ChatSettingsMode = "conversation" | "roleplay" | "game";
 
-const ADVANCED_MEMORY = "chat.advancedMemory.title";
-const ENABLE_MEMORY_RECALL = "ui.chat.chatsettingsdrawer.enableMemoryRecall";
+// Memory: Off / Simple / Advanced (p2-02). A setting that shows under one of them names that option.
+const MEMORY = "chat.memoryMode.label";
+const ADVANCED_MEMORY = "chat.memoryMode.advanced";
+const SIMPLE_MEMORY = "chat.memoryMode.simple";
 const ENABLE_AGENTS = "ui.chat.chatsettingsdrawer.enableAgents";
 const TRACKERS_CONTROL = "chat.settings.agents.trackersControl";
 const ILLUSTRATOR = "ui.chat.chatsettingsdrawer.illustrator";
@@ -182,20 +184,23 @@ export const CHAT_SETTINGS_CATALOG: readonly ChatSettingsCatalogEntry[] = [
   },
   {
     section: "memory-recall",
-    label: ENABLE_MEMORY_RECALL,
-    description: "ui.chat.chatsettingsdrawer.recallRelevantFragmentsFromEarlierInThisChatAnd",
+    label: MEMORY,
+    description: "chat.memoryMode.simpleDescription",
+    keywords: "chat.settings.find.keywords.memory",
+    modes: ["conversation"],
+  },
+  {
+    section: "memory-recall",
+    label: MEMORY,
+    description: "chat.memoryMode.advancedDescription",
+    keywords: "chat.settings.find.keywords.memoryAdvanced",
+    modes: ["roleplay", "game"],
   },
   {
     section: "memory-recall",
     label: "chat.memoryRecall.wholeChat.label",
     description: "chat.memoryRecall.wholeChat.description",
-    shownBy: ENABLE_MEMORY_RECALL,
-  },
-  {
-    section: "memory-recall",
-    label: ADVANCED_MEMORY,
-    description: "chat.advancedMemory.description",
-    modes: ["roleplay", "game"],
+    shownBy: SIMPLE_MEMORY,
   },
   {
     section: "roleplay-memory-recall",

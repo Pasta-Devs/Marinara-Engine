@@ -210,26 +210,13 @@ export function AdvancedMemorySettings({
     );
   };
 
+  // Turned on and off by Memory: Off / Simple / Advanced above it (MemoryModeChoice), not a switch of its own (p2-02).
+  if (!settings.enabled) return null;
   return (
     <div
       className={cn("space-y-3", variant !== "page" && "border-t border-[var(--border)] pt-3")}
       data-component="AdvancedMemorySettings"
     >
-      <SettingsSwitch
-        label={t(variant !== "drawer" ? "chat.advancedMemory.wizardTitle" : "chat.advancedMemory.title")}
-        description={t(
-          variant !== "drawer" ? "chat.advancedMemory.wizardDescription" : "chat.advancedMemory.description",
-        )}
-        checked={settings.enabled}
-        disabled={action.isPending || (!settings.enabled && numberInputsDisabled)}
-        onChange={(enabled) => save({ enabled })}
-        labelPosition="start"
-        className={cn(
-          "justify-between text-left",
-          variant === "page" ? "px-0 py-1 hover:bg-transparent" : "rounded-md bg-[var(--secondary)] px-3 py-2.5",
-        )}
-        labelClassName="text-xs font-medium"
-      />
       {gameMode && (
         <p className="px-1 text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]">
           {t("chat.advancedMemory.gameHelp")}

@@ -260,8 +260,8 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "agents/memory.md",
       "Which memory feature do I want?",
       "",
-      "Chat Summary is sticky notes: cheap, and you control them. Memory Recall finds old messages by meaning and works with no setup. Advanced Memory remembers by scene, per character, for very long stories, with more setup. It replaces Memory Recall: turning one on turns the other off.",
-      "Turn on Memory Recall in a long Roleplay and ask about something from early on.",
+      "Chat Summary is sticky notes: cheap, and you control them. Memory Recall finds old messages by meaning. In Chat settings › Memory Recall, Memory is one choice: Off, Simple or Advanced. Simple recalls related older messages and works with no setup. Advanced (Roleplay and Game) builds and refreshes memories by scene, per character, for very long stories, with more setup.",
+      "Set Memory to Simple in a long Roleplay and ask about something from early on.",
       { kind: "chat-tool", tool: "memory-recall" },
     ],
     [
