@@ -19,6 +19,7 @@ assert.equal(formatEntityRef("persona", " p1 "), "persona:p1");
 assert.throws(() => formatEntityRef("book", " "));
 assert.equal(toRelationshipKey("lore:abc"), "abc");
 assert.equal(toRelationshipKey("lore:loc:5"), "lore:loc:5");
+assert.equal(toRelationshipKey("lore:lore:abc"), "lore:lore:abc");
 assert.equal(toRelationshipKey("char:c1"), "char:c1");
 
 const idMap = new Map([
@@ -54,10 +55,10 @@ const protoKey = remapEntryRelationships(JSON.parse('{"__proto__":"related_to"}'
 assert.ok(Object.hasOwn(protoKey, "__proto__"));
 assert.equal(Object.getPrototypeOf(protoKey), Object.prototype);
 // An external entry whose id looks like a typed reference keeps its explicit `lore:` prefix; a plain one drops it.
-assert.deepEqual(remapEntryRelationships({ "lore:loc:5": "related_to", "lore:abc": "near" }, new Map()), {
-  "lore:loc:5": "related_to",
-  abc: "near",
-});
+assert.deepEqual(
+  remapEntryRelationships({ "lore:loc:5": "related_to", "lore:abc": "near", "lore:lore:x": "ally" }, new Map()),
+  { "lore:loc:5": "related_to", abc: "near", "lore:lore:x": "ally" },
+);
 // A copied entry whose id looks like a typed reference is still that entry; an uncopied one keeps its typed reading.
 assert.deepEqual(remapEntryRelationships({ "loc:5": "ally", "loc:9": "near" }, new Map([["loc:5", "copy-5"]])), {
   "copy-5": "ally",

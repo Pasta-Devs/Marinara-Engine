@@ -49,11 +49,12 @@ export function formatEntityRef(kind: EntityRefKind, id: string): string {
 }
 
 /**
- * The key an entry is stored under: its bare id, unless that id would read as another kind (an entry id
- * `loc:5` stays `lore:loc:5`, or it would turn into a map location).
+ * The key an entry is stored under: its bare id, unless that id would read back as something else (`loc:5` as a map
+ * location, `lore:abc` as entry `abc`). Then it keeps the explicit `lore:` prefix.
  */
 function loreRelationshipKey(entryId: string): string {
-  return parseEntityRef(entryId)?.kind === "lore" ? entryId : `lore:${entryId}`;
+  const parsed = parseEntityRef(entryId);
+  return parsed?.kind === "lore" && parsed.id === entryId ? entryId : `lore:${entryId}`;
 }
 
 /** The key a link is stored under in `LorebookEntry.relationships`: bare id for entries, typed for the rest. */
