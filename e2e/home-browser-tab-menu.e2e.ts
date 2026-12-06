@@ -93,19 +93,23 @@ test("compact header keeps navigation in one row and hides experiences in editor
   await seedUIState(page, { compactAppHeader: true }, "merge");
   const mobile = testInfo.project.name.includes("mobile");
   await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 900, height: 800 });
-  const character = await (
-    await request.post("/api/characters", {
-      data: { data: { name: `Compact editor ${testInfo.project.name}` } },
-      failOnStatusCode: true,
-    })
-  ).json();
-  const chat = await (
-    await request.post("/api/chats", {
-      data: { name: `Compact chat ${testInfo.project.name}`, mode: "roleplay", characterIds: [] },
-      failOnStatusCode: true,
-    })
-  ).json();
+  let characterId: string | undefined;
+  let chatId: string | undefined;
   try {
+    const character = await (
+      await request.post("/api/characters", {
+        data: { data: { name: `Compact editor ${testInfo.project.name}` } },
+        failOnStatusCode: true,
+      })
+    ).json();
+    characterId = character.id;
+    const chat = await (
+      await request.post("/api/chats", {
+        data: { name: `Compact chat ${testInfo.project.name}`, mode: "roleplay", characterIds: [] },
+        failOnStatusCode: true,
+      })
+    ).json();
+    chatId = chat.id;
     await page.goto("/");
     const bar = page.locator('[data-component="TopBar"]');
     const professor = bar.getByRole("button", { name: "Professor", exact: true });
@@ -167,8 +171,8 @@ test("compact header keeps navigation in one row and hides experiences in editor
     await expect(page.locator(".mari-home-browser-tab-row")).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("compact-disabled.png") });
   } finally {
-    await request.delete(`/api/chats/${chat.id}`);
-    await request.delete(`/api/characters/${character.id}`);
+    if (chatId) await request.delete(`/api/chats/${chatId}`);
+    if (characterId) await request.delete(`/api/characters/${characterId}`);
   }
 });
 
@@ -214,7 +218,7 @@ test("a pull from a portaled experience tab keeps the active experience", async 
       .locator('[data-component="HomeBrowserHub.TabMenu"]')
       .getByRole("button", { name: "Garden", exact: true })
       .click();
-    draggedTab = bar.getByRole("tab", { name: "Garden", exact: true });
+    draggedTab = bar.getByRole("tab", { name: "Gacha Forge", exact: true });
   }
   await expect(draggedTab).toBeVisible();
   const box = (await draggedTab.boundingBox())!;
@@ -236,7 +240,10 @@ test("a pull from a portaled experience tab keeps the active experience", async 
   }
   await expect(page.locator('[data-component="GlobalOmnibar.Results"]')).toBeVisible();
   await expect(topBarHome(page)).toHaveAttribute("aria-pressed", mobile ? "false" : "true");
-  if (mobile) await expect(draggedTab).toHaveAttribute("aria-selected", "true");
+  if (mobile) {
+    await expect(bar.getByRole("tab", { name: "Garden", exact: true })).toHaveAttribute("aria-selected", "true");
+    await expect(draggedTab).toHaveAttribute("aria-selected", "false");
+  }
 });
 
 test("compact tabs measure again after leaving an experience fullscreen", async ({ page }, testInfo) => {
@@ -252,6 +259,7 @@ test("compact tabs measure again after leaving an experience fullscreen", async 
     .click();
   await page.getByRole("button", { name: "Toggle fixture fullscreen" }).click();
   await expect(bar).toBeHidden();
+  await expect(page.getByRole("tabpanel", { name: "Garden", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Toggle fixture fullscreen" }).click();
   await expect(bar.getByRole("tab", { name: "Garden", exact: true })).toBeVisible();
   await page.setViewportSize({ width: 1920, height: 1000 });
@@ -259,28 +267,37 @@ test("compact tabs measure again after leaving an experience fullscreen", async 
   await expect(bar.getByRole("tab", { name: "Story Writer", exact: true })).toBeVisible();
 });
 
-for (const target of ["search", "mari"] as const) {
-  test(`compact mouse pulls work in the intermediate shell layout: ${target}`, async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name.includes("mobile"), "This case uses the mouse in the tablet-width shell.");
-    await seedUIState(page, { compactAppHeader: true }, "merge");
-    await page.setViewportSize({ width: 900, height: 800 });
-    await page.goto("/");
-    const professor = page.locator('[data-component="TopBar.Professor"]');
-    await expect(professor).toBeVisible();
-    const box = (await professor.boundingBox())!;
-    const x = box.x + box.width / 2;
-    const y = box.y + box.height / 2;
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x, y + 20, { steps: 3 });
-    await page.mouse.move(target === "mari" ? 700 : x, y + 300, { steps: 20 });
-    expect(await page.evaluate(() => window.getSelection()?.toString() ?? "")).toBe("");
-    await page.mouse.up();
-    await expect(
-      page.locator(`[data-component="GlobalOmnibar.${target === "mari" ? "Mari" : "Results"}"]`),
-    ).toBeVisible();
-  });
-}
+test.describe("compact pulls with a touch-capable desktop", () => {
+  test.use({ hasTouch: true });
+  for (const target of ["search", "mari"] as const) {
+    test(`compact mouse pulls work in the intermediate shell layout: ${target}`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name.includes("mobile"), "This case uses the mouse in the tablet-width shell.");
+      await seedUIState(page, { compactAppHeader: true }, "merge");
+      await page.setViewportSize({ width: 900, height: 800 });
+      await page.goto("/");
+      expect(
+        await page.evaluate(async () => {
+          const { isMobileShellViewport } = await import("/src/stores/ui.store.ts" as string);
+          return isMobileShellViewport();
+        }),
+      ).toBe(true);
+      const professor = page.locator('[data-component="TopBar.Professor"]');
+      await expect(professor).toBeVisible();
+      const box = (await professor.boundingBox())!;
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x, y + 20, { steps: 3 });
+      await page.mouse.move(target === "mari" ? 700 : x, y + 300, { steps: 20 });
+      expect(await page.evaluate(() => window.getSelection()?.toString() ?? "")).toBe("");
+      await page.mouse.up();
+      await expect(
+        page.locator(`[data-component="GlobalOmnibar.${target === "mari" ? "Mari" : "Results"}"]`),
+      ).toBeVisible();
+    });
+  }
+});
 
 test("compact tabs fill progressively, pins get priority, and their popover stays above Home", async ({
   page,
@@ -297,6 +314,7 @@ test("compact tabs fill progressively, pins get priority, and their popover stay
   expect(visibleCount).toBeLessThan(EXPERIENCES.length);
   const professor = (await bar.locator('[data-component="TopBar.Professor"]').boundingBox())!;
   const menuButton = (await trigger.boundingBox())!;
+  expect(await trigger.evaluate((button) => button.nextElementSibling?.getAttribute("role"))).toBe("tablist");
   // On phones the contextual bookmarks button also sits beside Professor.
   expect(menuButton.x - professor.x - professor.width).toBeLessThan(mobile ? 70 : 20);
   await trigger.click();
@@ -312,7 +330,7 @@ test("compact tabs fill progressively, pins get priority, and their popover stay
     }),
   ).toBe(true);
   await menu.getByRole("button", { name: "Pin Story Writer", exact: true }).click();
-  await expect(menu.getByRole("button", { name: "Unpin Story Writer", exact: true })).toHaveAttribute(
+  await expect(menu.getByRole("button", { name: "Pin Story Writer", exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
@@ -469,7 +487,7 @@ test("Back from an editor returns to the Home tab you left; opening a chat start
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openCharacterDetail(id);
     }, character.id);
-    await expect(page.getByRole("tab", { name: "Story Writer", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: "Story Writer" })).toHaveCount(0);
     await page.getByRole("button", { name: "Back to Home" }).click();
     await expect(page.getByRole("tab", { name: "Story Writer", exact: true })).toHaveAttribute("aria-selected", "true");
     await expect(page.locator("marinara-capability-menu-story")).toBeVisible();
@@ -479,7 +497,7 @@ test("Back from an editor returns to the Home tab you left; opening a chat start
       const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
       useChatStore.getState().setActiveChatId(id);
     }, chat.id);
-    await expect(page.getByRole("tab", { name: "Story Writer", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: "Story Writer" })).toHaveCount(0);
     await page.evaluate(async () => {
       const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
       useChatStore.getState().setActiveChatId(null);

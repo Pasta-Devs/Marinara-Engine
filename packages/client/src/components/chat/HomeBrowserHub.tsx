@@ -1894,9 +1894,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
             <button
               type="button"
               aria-pressed={pinnedHomeTabIds.includes(item.id)}
-              aria-label={t(pinnedHomeTabIds.includes(item.id) ? "home.browser.unpinTab" : "home.browser.pinTab", {
-                name: tab?.label ?? display.name,
-              })}
+              aria-label={t("home.browser.pinTab", { name: tab?.label ?? display.name })}
               title={t(pinnedHomeTabIds.includes(item.id) ? "home.browser.unpinTab" : "home.browser.pinTab", {
                 name: tab?.label ?? display.name,
               })}
@@ -1916,6 +1914,47 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       })}
     </>
   );
+  const activeBrowserDisplay = localizedBrowserPackages.find(({ item }) => item.id === activeTab)?.display;
+  const activeBrowserLabel =
+    activeBrowserDisplay?.homeBrowserTab?.ariaLabel ??
+    activeBrowserDisplay?.homeBrowserTab?.label ??
+    activeBrowserDisplay?.name;
+  const homeTabMenuTrigger = showTabMenu ? (
+    <button
+      ref={tabMenuTriggerRef}
+      type="button"
+      className={cn(
+        "relative flex h-9 w-9 shrink-0 items-center justify-center self-end rounded-t-lg border border-b-0 border-transparent transition-colors hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--marinara-app-accent-solid)]",
+        tabMenuOpen && "bg-[var(--accent)]",
+      )}
+      aria-label={t("home.browser.tabMenu")}
+      title={t("home.browser.tabMenu")}
+      aria-expanded={tabMenuOpen}
+      aria-controls={HOME_BROWSER_TAB_MENU_ID}
+      aria-describedby={noodleRefreshUnread ? HOME_BROWSER_TAB_MENU_ACTIVITY_ID : undefined}
+      onClick={() => {
+        setMobileBookmarksOpen(false);
+        setTabMenuOpen((open) => !open);
+      }}
+      data-topbar-pull-control={compactAppHeader ? "" : undefined}
+      data-component="HomeBrowserHub.TabMenuTrigger"
+    >
+      <span aria-hidden="true" className="flex items-center gap-[3px]">
+        {HOME_TAB_MENU_TONES.map((color) => (
+          <span key={color} className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} />
+        ))}
+      </span>
+      {noodleRefreshUnread ? (
+        <span
+          id={HOME_BROWSER_TAB_MENU_ACTIVITY_ID}
+          aria-label={t("home.browser.newTimelineRefresh")}
+          className="mari-chrome-accent-tile mari-accent-animated absolute right-0 top-0 inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-0.5 text-[0.5rem] font-black leading-none ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]"
+        >
+          <span aria-hidden="true">1</span>
+        </span>
+      ) : null}
+    </button>
+  ) : null;
   const homeTabRow = (
     <div
       className={cn(
@@ -1975,6 +2014,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
         data-component="HomeBrowserHub.TabStrip"
         data-tabs-collapsed={tabsCollapsed ? "" : undefined}
       >
+        {compactAppHeader ? homeTabMenuTrigger : null}
         <div
           ref={tabListRef}
           className={cn(
@@ -2066,43 +2106,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
           })}
         </div>
         {/* A sibling of the tab list, like the bookmarks button: a tablist may only contain tabs. */}
-        {showTabMenu ? (
-          <button
-            ref={tabMenuTriggerRef}
-            type="button"
-            className={cn(
-              "relative flex h-9 w-9 shrink-0 items-center justify-center self-end rounded-t-lg border border-b-0 border-transparent transition-colors hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--marinara-app-accent-solid)]",
-              compactAppHeader && "order-first",
-              tabMenuOpen && "bg-[var(--accent)]",
-            )}
-            aria-label={t("home.browser.tabMenu")}
-            title={t("home.browser.tabMenu")}
-            aria-expanded={tabMenuOpen}
-            aria-controls={HOME_BROWSER_TAB_MENU_ID}
-            aria-describedby={noodleRefreshUnread ? HOME_BROWSER_TAB_MENU_ACTIVITY_ID : undefined}
-            onClick={() => {
-              setMobileBookmarksOpen(false);
-              setTabMenuOpen((open) => !open);
-            }}
-            data-topbar-pull-control={compactAppHeader ? "" : undefined}
-            data-component="HomeBrowserHub.TabMenuTrigger"
-          >
-            <span aria-hidden="true" className="flex items-center gap-[3px]">
-              {HOME_TAB_MENU_TONES.map((color) => (
-                <span key={color} className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} />
-              ))}
-            </span>
-            {noodleRefreshUnread ? (
-              <span
-                id={HOME_BROWSER_TAB_MENU_ACTIVITY_ID}
-                aria-label={t("home.browser.newTimelineRefresh")}
-                className="mari-chrome-accent-tile mari-accent-animated absolute right-0 top-0 inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-0.5 text-[0.5rem] font-black leading-none ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]"
-              >
-                <span aria-hidden="true">1</span>
-              </span>
-            ) : null}
-          </button>
-        ) : null}
+        {!compactAppHeader ? homeTabMenuTrigger : null}
         {compactAppHeader ? (
           <Popover
             open={tabMenuOpen && showTabMenu && !browserFullscreen}
@@ -2410,8 +2414,16 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
           id={HOME_BROWSER_PANEL_ID}
           ref={contentRef}
           role="tabpanel"
-          aria-labelledby={activeTab === "home" ? undefined : homeBrowserTabId(activeTab)}
-          aria-label={activeTab === "home" ? t("home.browser.homeTab") : undefined}
+          aria-labelledby={
+            activeTab === "home" || (compactAppHeader && browserFullscreen) ? undefined : homeBrowserTabId(activeTab)
+          }
+          aria-label={
+            activeTab === "home"
+              ? t("home.browser.homeTab")
+              : compactAppHeader && browserFullscreen
+                ? activeBrowserLabel
+                : undefined
+          }
           tabIndex={0}
           className={cn("min-h-0 flex-1", activeTab === "professor" ? "overflow-hidden" : "overflow-y-auto")}
           data-component="HomeBrowserHub.Content"
