@@ -125,6 +125,7 @@ try {
     settings: {
       resultType: "character_tracker_update",
       characterFieldsOff: ["stats", "thoughts"],
+      defaultCustomFields: ["Bond"],
       batchWithOtherAgents: false,
     },
   });
@@ -257,7 +258,23 @@ try {
   );
   assert.equal(tobin.thoughts, "Stored Tobin thought", "returning NPC must preserve historical disabled thoughts");
 
-  // Case 2 (#10266): Retrying ONLY a custom agent keeps its schema unchanged and still blocks overwriting disabled thoughts.
+  // Case 2 (#10266): Retrying ONLY a custom agent keeps its schema unchanged, blocks overwriting disabled thoughts,
+  // and still loads unfiltered history so a returning NPC absent from the target snapshot keeps disabled stats and is not treated as new.
+  await gameStates.updateByMessage(msg2.id, 0, chat.id, {
+    presentCharacters: [
+      {
+        characterId: char.id,
+        name: "Alice",
+        emoji: "🙂",
+        mood: "calm",
+        appearance: null,
+        outfit: null,
+        thoughts: "Stored Alice thought",
+        customFields: {},
+        stats: [],
+      },
+    ],
+  } as never);
   prompts.length = 0;
   nextAgentResponse = JSON.stringify({
     presentCharacters: [
@@ -280,11 +297,23 @@ try {
     Record<string, unknown>
   >;
   const aliceAfterCustom = charsAfterCustom.find((entry) => entry.name === "Alice");
+  const tobinAfterCustom = charsAfterCustom.find((entry) => entry.name === "Old Tobin");
   assert.equal(aliceAfterCustom?.mood, "cheerful");
   assert.equal(
     aliceAfterCustom?.thoughts,
     "Stored Alice thought",
     "custom-agent-only retry must still respect the global Character Tracker's disabled fields",
+  );
+  assert.deepEqual(
+    tobinAfterCustom?.stats,
+    [{ name: "HP", value: 7, max: 10 }],
+    "custom-agent-only retry must restore historical disabled stats for a returning NPC",
+  );
+  assert.equal(tobinAfterCustom?.thoughts, "Stored Tobin thought");
+  assert.equal(
+    tobinAfterCustom?.customFields && "Bond" in (tobinAfterCustom.customFields as Record<string, unknown>),
+    false,
+    "custom-agent-only retry must recognize a returning NPC from history instead of adding default custom fields",
   );
 } finally {
   await app.close();

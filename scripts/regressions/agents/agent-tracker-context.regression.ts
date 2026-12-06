@@ -461,6 +461,23 @@ const cases: RegressionCase[] = [
       assert.deepEqual(JSON.parse(removeCharacterTrackerFieldsFromPrompt(multiLineCompactEnd, ["stats"])), {
         name: "string",
       });
+      // Comma on the next line (comma-first style) does not leave a double comma.
+      const nextLineComma = '{"name":"Mira","thoughts":null\n,"mood":"calm"}';
+      assert.deepEqual(JSON.parse(removeCharacterTrackerFieldsFromPrompt(nextLineComma, ["thoughts"])), {
+        name: "Mira",
+        mood: "calm",
+      });
+      const renderedNextLineComma = effectiveAgentPromptTemplate({
+        type: "character-tracker",
+        promptTemplate: nextLineComma,
+        settings: { resultType: "character_tracker_update", characterFieldsOff: ["thoughts"] },
+      });
+      assert.deepEqual(JSON.parse(renderedNextLineComma), { name: "Mira", mood: "calm" });
+      const prettyCommaFirst = '{\n  "name": "Mira"\n  , "thoughts": null\n  , "mood": "calm"\n}';
+      assert.deepEqual(JSON.parse(removeCharacterTrackerFieldsFromPrompt(prettyCommaFirst, ["thoughts"])), {
+        name: "Mira",
+        mood: "calm",
+      });
     },
   },
   {
@@ -483,10 +500,24 @@ const cases: RegressionCase[] = [
     name: "a Character Tracker field switched off leaves every agent-facing copy of the tracker state (#10266)",
     async run() {
       const context = canaryContext();
-      omitCharacterTrackerFieldsFromAgentContext(context, ["mood", "outfit"]);
+      context.loadPreviousOutput = async () => ({
+        presentCharacters: [
+          { name: "Mira", mood: "PREV_MOOD", outfit: "PREV_OUTFIT", thoughts: "PREV_THOUGHT" },
+        ],
+      });
+      omitCharacterTrackerFieldsFromAgentContext(context, ["mood", "outfit", "thoughts"]);
       const capture = makeCapturingProvider(`{}`);
+      const trackerWithPrevious = makeRegressionAgentConfig({
+        type: "character-tracker",
+        name: "Character Tracker",
+        promptTemplate: "Track characters.",
+        settings: {
+          resultType: "character_tracker_update",
+          contextSources: { trackerData: true, previousOutput: true },
+        },
+      });
       await executeAgent(
-        tracker("character-tracker", "character_tracker_update") as any,
+        trackerWithPrevious as any,
         context,
         capture.provider as any,
         "m",
@@ -494,8 +525,35 @@ const cases: RegressionCase[] = [
       const text = requestText(capture.calls);
       assert.match(text, /<current_game_state>[\s\S]*Mira/u);
       assert.match(text, /<character_tracker_history>[\s\S]*Old Tobin/u);
+      assert.match(text, /Previous Agent Output[\s\S]*Mira/u);
       assert.doesNotMatch(text, /CHARACTER_VALUE/u, "outfit left the current state and the committed history");
       assert.doesNotMatch(text, /grumpy/u, "mood left the Character Tracker history");
+      assert.doesNotMatch(text, /PREV_MOOD|PREV_OUTFIT|PREV_THOUGHT/u, "disabled fields left previous tracker output");
+
+      // Direct executeAgent callers without omitCharacterTrackerFieldsFromAgentContext also filter previous output.
+      const directCapture = makeCapturingProvider(`{}`);
+      const directContext = canaryContext();
+      directContext.loadPreviousOutput = async () => ({
+        presentCharacters: { updates: [{ name: "Mira", mood: "calm", thoughts: "DIRECT_PREV_THOUGHT" }] },
+      });
+      await executeAgent(
+        makeRegressionAgentConfig({
+          type: "character-tracker",
+          name: "Character Tracker",
+          promptTemplate: "Track characters.",
+          settings: {
+            resultType: "character_tracker_update",
+            characterFieldsOff: ["thoughts"],
+            contextSources: { previousOutput: true },
+          },
+        }) as any,
+        directContext,
+        directCapture.provider as any,
+        "m",
+      );
+      const directText = requestText(directCapture.calls);
+      assert.match(directText, /Previous Agent Output[\s\S]*Mira/u);
+      assert.doesNotMatch(directText, /DIRECT_PREV_THOUGHT/u);
 
       const untouched = canaryContext();
       const { gameState, recentMessages, characterTrackerHistory } = untouched;

@@ -98,6 +98,7 @@ import {
   buildCommittedTrackerSummary,
   buildCurrentGameStateJson,
   compactCharacterTrackerHistoryForContext,
+  omitCharacterTrackerFieldsFromPreviousOutput,
   resolveAgentTrackerSections,
   trackerSectionsForAgents,
   trackerSectionsForAgentTypes,
@@ -923,7 +924,14 @@ async function runAgent(
 
   try {
     if (getAgentContextSources(config).previousOutput) {
-      const data = await context.loadPreviousOutput?.(config.id);
+      const raw = await context.loadPreviousOutput?.(config.id);
+      const data =
+        resolveAgentResultType(config) === "character_tracker_update"
+          ? omitCharacterTrackerFieldsFromPreviousOutput(
+              raw,
+              resolveCharacterTrackerFieldSettings(config.settings).fieldsOff,
+            )
+          : raw;
       context = { ...context, previousOutput: { agentType: config.type, text: previousAgentOutputText(data) } };
     }
     const template = renderAgentPromptTemplate(effectiveAgentPromptTemplate(config), config.settings, context, {

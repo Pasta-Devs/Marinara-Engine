@@ -42,7 +42,6 @@ import {
 } from "../../game/npc-avatar-utils.js";
 import { createAgentsStorage } from "../../storage/agents.storage.js";
 import { createCharactersStorage } from "../../storage/characters.storage.js";
-import { loadCharacterTrackerFieldSettings } from "../../agents/agent-tracker-context.js";
 import { updateJournal } from "../game-journal-runtime.js";
 import { applyTrackerWardrobeChanges } from "./tracker-wardrobe.js";
 import type { AgentResultEffectDeps, AgentResultEffectOrigin } from "./types.js";
@@ -218,13 +217,12 @@ async function applyPresentCharacters(
         deps.swipeIndex,
       );
     }
-    // Fields switched off in the tracker's settings are not saved from its reply; the stored values stay (#10266).
-    const fieldSettings =
-      target.fieldSettings ??
-      (target.settings != null
-        ? resolveCharacterTrackerFieldSettings(target.settings)
-        : await loadCharacterTrackerFieldSettings(createAgentsStorage(deps.trackers.db)));
+    // Read the live Character Tracker settings when applying the reply, independent of which agent ran (#10266).
+    const storedTracker = await createAgentsStorage(deps.trackers.db).getByType("character-tracker");
     deps.signal?.throwIfAborted();
+    const fieldSettings = resolveCharacterTrackerFieldSettings(
+      storedTracker ? storedTracker.settings : target.settings,
+    );
     let characters =
       resolveTrackerGroupUpdate(
         omitCharacterTrackerFields(stripServerOwnedCharacterFields(data.presentCharacters), fieldSettings.fieldsOff),
@@ -301,12 +299,13 @@ async function applyPresentCharacters(
       deps.swipeIndex,
     );
     deps.trackers.emitGameStatePatch({ presentCharacters: characters, ...movedKeys });
+    const activeCharacters = omitCharacterTrackerFields(characters, fieldSettings.fieldsOff);
     // Only after the save: the portrait task merges onto the saved row, and must not race the save that creates it.
-    if (steps.drawPortraits) drawMissingPortraits(characters, deps);
+    if (steps.drawPortraits) drawMissingPortraits(characters, deps, fieldSettings.fieldsOff);
 
     if (steps.journal) {
-      await journalNewNpcs(characters, previousCharacters, deps);
-      await fillBlankGameNpcs(characters, deps);
+      await journalNewNpcs(activeCharacters, previousCharacters, deps);
+      await fillBlankGameNpcs(activeCharacters, deps);
     }
     return { characters, fieldLocks: movedKeys?.fieldLocks ?? currentState?.fieldLocks ?? null };
   } catch (err) {
@@ -396,12 +395,18 @@ async function fillAvatars(
  * the snapshot and sends the patch. It runs after the route has answered, so it never throws and never checks the
  * route's abort signal: a retry's signal fires when its connection closes, which would drop a portrait already paid for.
  */
-function drawMissingPortraits(characters: TrackedCharacter[], deps: AgentResultEffectDeps): void {
+function drawMissingPortraits(
+  characters: TrackedCharacter[],
+  deps: AgentResultEffectDeps,
+  fieldsOff: readonly string[] = [],
+): void {
   const target = deps.trackers.characters;
   const settings = target.settings ?? {};
   const connectionId = typeof settings.imageConnectionId === "string" ? settings.imageConnectionId : null;
   if (!settings.autoGenerateAvatars || !connectionId) return;
-  const needingPortraits = characters.filter(
+  // Disabled fields stay stored on the snapshot but do not drive portrait selection or image prompts (#10266).
+  const activeCharacters = omitCharacterTrackerFields(characters, fieldsOff);
+  const needingPortraits = activeCharacters.filter(
     (character) =>
       !character.avatarPath &&
       !character.scenePortraitPath &&

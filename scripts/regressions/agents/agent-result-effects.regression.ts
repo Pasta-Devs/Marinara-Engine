@@ -938,14 +938,14 @@ try {
       },
     },
     {
-      name: "a custom agent result with null tracker settings still respects the saved Character Tracker's switched-off fields (#10266)",
+      name: "character tracker effect reads live global field settings when applying a reply, including custom agents and mid-run toggles (#10266)",
       run: async () => {
         const agentsStore = createAgentsStorage(db);
         const trackerAgent = await agentsStore.create({
           type: "character-tracker",
           name: "Character Tracker",
           phase: "post_processing",
-          settings: { characterFieldsOff: ["thoughts"] },
+          settings: { characterFieldsOff: [] },
         });
         assert(trackerAgent);
         try {
@@ -955,8 +955,21 @@ try {
               ...characterResult,
               data: { presentCharacters: [{ name: "Mira", mood: "wary", thoughts: "Kept thought" }] },
             }),
-            fakeDeps({ origin: "retry" }, { chatId: tracker.chatId, portraitSettings: { characterFieldsOff: [] } }).deps,
+            fakeDeps({ origin: "generate" }, { chatId: tracker.chatId, portraitSettings: { characterFieldsOff: [] } }).deps,
           );
+          // Toggle Thoughts off in DB mid-run while the in-flight run still holds pre-run target.settings.
+          await agentsStore.update(trackerAgent.id, { settings: { characterFieldsOff: ["thoughts"] } });
+          await applyAgentResultEffect(
+            result({
+              ...characterResult,
+              data: { presentCharacters: [{ name: "Mira", mood: "focused", thoughts: "Mid-run thought" }] },
+            }),
+            fakeDeps({ origin: "generate" }, { chatId: tracker.chatId, portraitSettings: { characterFieldsOff: [] } }).deps,
+          );
+          const [afterMidRun] = await presentCharactersOf(tracker);
+          assert.equal(afterMidRun!.mood, "focused");
+          assert.equal(afterMidRun!.thoughts, "Kept thought", "mid-run toggle blocks writing disabled field");
+
           await applyAgentResultEffect(
             result({
               agentId: "custom-tracker-1",
@@ -972,6 +985,64 @@ try {
         } finally {
           await agentsStore.remove(trackerAgent.id);
         }
+      },
+    },
+    {
+      name: "disabled Look keeps stored appearance on the snapshot without triggering portraits or filling blank Game NPC metadata (#10266)",
+      run: async () => {
+        const tracker = await trackerChat();
+        await chatsStore.patchMetadata(tracker.chatId, {
+          gameNpcs: [{ id: "npc-mira", name: "Mira", emoji: "👤", description: "", location: "", reputation: 0, notes: [] }],
+        });
+        const first = fakeDeps(
+          { origin: "generate" },
+          {
+            chatId: tracker.chatId,
+            portraitSettings: { characterFieldsOff: ["appearance"], autoGenerateAvatars: true, imageConnectionId: "img-1" },
+            history: [{ characterId: "npc-mira", name: "Mira", mood: "calm", appearance: "Tall silver-haired scout" }],
+          },
+        );
+        await applyAgentResultEffect(
+          result({
+            ...characterResult,
+            data: { presentCharacters: [{ name: "Mira", mood: "alert" }] },
+          }),
+          first.deps,
+        );
+        const [mira] = await presentCharactersOf(tracker);
+        assert.equal(mira!.appearance, "Tall silver-haired scout", "stored appearance stays on snapshot");
+        assert.deepEqual(first.portraitCalls, [], "disabled Look must not trigger automatic NPC portrait generation");
+        const chatAfterOff = await chatsStore.getById(tracker.chatId);
+        const metaAfterOff =
+          typeof chatAfterOff?.metadata === "string" ? JSON.parse(chatAfterOff.metadata) : (chatAfterOff?.metadata ?? {});
+        assert.equal(
+          (metaAfterOff.gameNpcs as Array<{ description: string }>)[0]!.description,
+          "",
+          "disabled Look must not be copied into blank gameNpcs.description",
+        );
+
+        // When Look is enabled again, blank Game NPC metadata fills normally.
+        const second = fakeDeps(
+          { origin: "generate" },
+          {
+            chatId: tracker.chatId,
+            portraitSettings: { characterFieldsOff: [] },
+          },
+        );
+        await applyAgentResultEffect(
+          result({
+            ...characterResult,
+            data: { presentCharacters: [{ name: "Mira", mood: "alert", appearance: "Tall silver-haired scout" }] },
+          }),
+          second.deps,
+        );
+        const chatAfterOn = await chatsStore.getById(tracker.chatId);
+        const metaAfterOn =
+          typeof chatAfterOn?.metadata === "string" ? JSON.parse(chatAfterOn.metadata) : (chatAfterOn?.metadata ?? {});
+        assert.equal(
+          (metaAfterOn.gameNpcs as Array<{ description: string }>)[0]!.description,
+          "Tall silver-haired scout",
+        );
       },
     },
     {

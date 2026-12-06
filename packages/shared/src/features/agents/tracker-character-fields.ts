@@ -260,9 +260,9 @@ export function removeCharacterTrackerFieldsFromPrompt(template: string, fieldsO
       continue;
     }
 
-    const afterValue = skipHorizontalSpace(template, valueEnd);
-    const hasTrailingComma = template[afterValue] === ",";
-    const afterComma = hasTrailingComma ? afterValue + 1 : valueEnd;
+    const nextSig = skipSpaceAndComments(template, valueEnd);
+    const hasTrailingComma = template[nextSig] === ",";
+    const afterComma = hasTrailingComma ? nextSig + 1 : valueEnd;
     const restStart = skipHorizontalSpace(template, afterComma);
     let lineTail = restStart;
     if (template[lineTail] === "/" && template[lineTail + 1] === "/") {
@@ -280,7 +280,6 @@ export function removeCharacterTrackerFieldsFromPrompt(template: string, fieldsO
       continue;
     }
 
-    const nextSig = skipSpaceAndComments(template, afterValue);
     const beforeClosingBracket = template[nextSig] === "}" || template[nextSig] === "]";
     if (onlyHorizontalBeforeOnLine && endsAtLineBreak) {
       out = out.slice(0, lastNlInOut + 1);

@@ -67,6 +67,7 @@ import {
   executeAgentBatch,
   normalizeAgentContextSize,
   normalizeAuthorNotesDepth,
+  resolveAgentResultType,
 } from "../../services/agents/agent-executor.js";
 import { DECISION_SETTINGS_KEYS, resolveDecisionBackend } from "../../services/decision/decision-default.js";
 import {
@@ -150,7 +151,7 @@ import {
 import { injectMemoryRecallContext } from "../../services/generation/memory-recall-context.js";
 import { buildCommittedTrackerSections } from "../../services/generation/committed-tracker-context.js";
 import {
-  loadCharacterTrackerFieldSettings,
+  loadCharacterTrackerFieldsOff,
   omitCharacterTrackerFieldsFromAgentContext,
 } from "../../services/agents/agent-tracker-context.js";
 import { buildDirectorSecretPlotAgent } from "../../services/generation/director-secret-plot-runtime.js";
@@ -1340,11 +1341,13 @@ async function buildRetryAgentContext(args: {
   const retryVisibleHistorySnapshot = retryVisibleAnchor
     ? await gameStateStore.getByChatAndMessage(chatId, retryVisibleAnchor.messageId, retryVisibleAnchor.swipeIndex)
     : null;
-  const characterTrackerHistory = resolvedAgentTypes.has("character-tracker")
-    ? collectLatestTrackerCharacterHistory(
-        await gameStateStore.getRecent(chatId, 100, retryVisibleHistorySnapshot?.createdAt),
-      )
-    : [];
+  const characterTrackerHistory =
+    resolvedAgentTypes.has("character-tracker") ||
+    resolvedAgents.some((agent) => resolveAgentResultType(agent) === "character_tracker_update")
+      ? collectLatestTrackerCharacterHistory(
+          await gameStateStore.getRecent(chatId, 100, retryVisibleHistorySnapshot?.createdAt),
+        )
+      : [];
   const retryOwnerSpatialProjection = retryVisibleAnchor
     ? ((await resolveOwnerSpatialProjection(chatId, { exactAnchor: retryVisibleAnchor }, chatMeta)) ??
       (await resolveOwnerSpatialProjection(chatId, { throughMessageId: retryVisibleAnchor.messageId }, chatMeta)))
@@ -1703,8 +1706,7 @@ async function buildRetryAgentContext(args: {
   const readsTrackerState = !!historicalGameStateAnchor || useLatestGameStateFallback;
   const agentsStore = createAgentsStorage(db);
   // Fields switched off in the Character Tracker's settings stay out of every prompt (#10266).
-  const characterTrackerFieldSettings = await loadCharacterTrackerFieldSettings(agentsStore);
-  const characterFieldsOff = characterTrackerFieldSettings.fieldsOff;
+  const characterFieldsOff = await loadCharacterTrackerFieldsOff(agentsStore);
   omitCharacterTrackerFieldsFromAgentContext(agentContext, characterFieldsOff);
   const beholderConfig =
     readsTrackerState && chatMode === "roleplay" && activeTrackerTypes.has("beholder")
@@ -2012,7 +2014,6 @@ async function buildRetryAgentContext(args: {
   return {
     agentContext,
     characterTrackerHistory,
-    characterTrackerFieldSettings,
     initialMacroVariables,
     macroVariables: retryMacroVariables,
     agentWhisperNames,
@@ -3402,8 +3403,6 @@ async function applyRetryResultEffects(args: {
   agentContext: AgentContext;
   /** Unfiltered Character Tracker history for result persistence (prompt-facing context drops disabled fields). */
   characterTrackerHistory?: Array<Record<string, unknown>>;
-  /** Global Character Tracker field settings, loaded independently of which agents were retried (#10266). */
-  characterTrackerFieldSettings?: import("@marinara-engine/shared").CharacterTrackerFieldSettings;
   /** Raw (unresolved) stored content of the message being retried, used as the
    *  stale-edit baseline so macros in the message do not falsely trip the guard. */
   mainResponseRaw: string;
@@ -3436,7 +3435,6 @@ async function applyRetryResultEffects(args: {
     results,
     agentContext,
     characterTrackerHistory,
-    characterTrackerFieldSettings,
     mainResponseRaw,
     lorebooksStore,
     gameStateStore,
@@ -3582,9 +3580,6 @@ async function applyRetryResultEffects(args: {
 
   const characterTrackerSettings =
     resolvedAgents.find((entry) => entry.resolved.type === "character-tracker")?.resolved.settings ?? null;
-  const resolvedCharacterTrackerFieldSettings =
-    characterTrackerFieldSettings ?? (await loadCharacterTrackerFieldSettings(agentsStore));
-  assertRetryActive();
   const retryTrackerEffects: TrackerEffectTarget = {
     db: app.db,
     canEditTrackers: (trackerResult) => customAgentCanApplyRetryResult(trackerResult, resolvedAgents, "edit_trackers"),
@@ -3597,7 +3592,6 @@ async function applyRetryResultEffects(args: {
         ((agentContext.characterTrackerHistory ?? []) as unknown as Array<Record<string, unknown>>),
       gameNpcs: Array.isArray(chatMeta.gameNpcs) ? (chatMeta.gameNpcs as GameNpc[]) : [],
       settings: characterTrackerSettings,
-      fieldSettings: resolvedCharacterTrackerFieldSettings,
       agentSettings: (trackerResult) =>
         resolvedAgents.find(
           (entry) => entry.resolved.id === trackerResult.agentId || entry.resolved.type === trackerResult.agentType,
@@ -6254,7 +6248,6 @@ export async function registerRetryAgentsRoute(
           : permittedResults,
         agentContext,
         characterTrackerHistory: agentContextResult.characterTrackerHistory,
-        characterTrackerFieldSettings: agentContextResult.characterTrackerFieldSettings,
         mainResponseRaw: ((rangeTarget ?? lastAssistant)?.content as string) ?? "",
         lorebooksStore,
         gameStateStore,

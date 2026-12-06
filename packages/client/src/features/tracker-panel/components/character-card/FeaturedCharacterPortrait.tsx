@@ -52,7 +52,12 @@ export function FeaturedCharacterPortrait({
   const [generating, setGenerating] = useState<"look" | "outfit" | null>(null);
   const resolvedSpriteCharacterId =
     expressionSpritesEnabled && isSpriteLookupCharacterId(spriteCharacterId) ? (spriteCharacterId ?? null) : null;
-  const expression = expressionSpritesEnabled ? getCharacterExpressionHint(character, spriteExpression) : null;
+  const expression = expressionSpritesEnabled
+    ? getCharacterExpressionHint(character, spriteExpression, {
+        allowMood: fieldOn("mood"),
+        allowThoughts: fieldOn("thoughts"),
+      })
+    : null;
   const { data: sprites } = useCharacterSprites(resolvedSpriteCharacterId);
   const spriteUrl = expression ? resolveSpriteUrl(sprites as SpriteInfo[] | undefined, expression) : null;
   const scenePortrait =

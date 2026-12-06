@@ -50,6 +50,7 @@ import {
   getCharacterPortraitFallback,
   resolveLoadedCharacterTrackerFieldsOff,
 } from "../../../packages/client/src/features/tracker-panel/lib/character-tracker-data.js";
+import { getCharacterExpressionHint } from "../../../packages/client/src/features/tracker-panel/lib/sprite-expressions.js";
 import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";
 import {
   makeCapturingProvider,
@@ -1516,6 +1517,18 @@ const cases: RegressionCase[] = [
       assert.equal(getCharacterPortraitFallback(character), "🦊");
       assert.equal(getCharacterPortraitFallback(character, { allowEmoji: true }), "🦊");
       assert.equal(getCharacterPortraitFallback(character, { allowEmoji: false }), "M");
+
+      const angryCharacter = { ...character, mood: "furious", thoughts: "happy inside" };
+      assert.equal(getCharacterExpressionHint(angryCharacter), "angry");
+      assert.equal(getCharacterExpressionHint(angryCharacter, null, { allowMood: false, allowThoughts: true }), "happy");
+      assert.equal(
+        getCharacterExpressionHint(angryCharacter, null, { allowMood: false, allowThoughts: false }),
+        "neutral",
+      );
+      assert.equal(
+        getCharacterExpressionHint(angryCharacter, "smirk", { allowMood: false, allowThoughts: false }),
+        "smirk",
+      );
 
       const unloaded = resolveLoadedCharacterTrackerFieldsOff(undefined);
       assert.equal(unloaded.has("emoji"), true);
