@@ -514,7 +514,23 @@ try {
     false,
     "unknown custom models must not receive inherited reasoning effort",
   );
-  assert.equal(customParametersRequestBody.verbosity, "low");
+  // Verbosity reaches a custom or self-hosted endpoint only for a GPT-5 or GPT-6 id; other servers never asked for it.
+  assert.equal("verbosity" in customParametersRequestBody, false, "a non-GPT custom model gets no verbosity");
+  for (const model of ["gpt-5.1", "openai/gpt-5-mini", "gpt-6.1-sol"]) {
+    await provider.chatComplete([{ role: "user", content: "test" }], {
+      model,
+      stream: false,
+      verbosity: "low",
+      enabledParameters: { verbosity: true },
+    });
+    assert.equal(customParametersRequestBody?.verbosity, "low", `${model} on a custom endpoint keeps verbosity`);
+  }
+  await provider.chatComplete([{ role: "user", content: "test" }], {
+    model: "llama-3.3-70b",
+    stream: false,
+    verbosity: "high",
+  });
+  assert.equal("verbosity" in (customParametersRequestBody ?? {}), false, "the default High is not sent to llama");
 
   const buildPrefillMessages = (
     assistantPrefill: string,

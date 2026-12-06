@@ -2076,11 +2076,11 @@ export class OpenAIProvider extends BaseLLMProvider {
     logger.debug("[OpenAI] Enabling OpenRouter prompt caching (%s) for model=%s", family, options.model);
   }
 
+  // Only GPT-5 and GPT-6 ids take verbosity, custom and self-hosted endpoints included: other servers either ignore
+  // the unknown field or refuse the request.
   private supportsGpt5Verbosity(model: string): boolean {
     if (this.isOpenAIChatGPTProvider()) return false;
-    return (
-      this.isGenericCustomProvider() || bareCapabilityModelId(model).startsWith("gpt-5") || isOpenAIGpt6Model(model)
-    );
+    return bareCapabilityModelId(model).startsWith("gpt-5") || isOpenAIGpt6Model(model);
   }
 
   private applyResponsesTextOptions(body: Record<string, unknown>, options: ChatOptions): void {

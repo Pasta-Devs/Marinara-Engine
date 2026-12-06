@@ -107,14 +107,15 @@ Marinara sends every request to the server's chat completions endpoint (`/v1/cha
 
 ### Which samplers reach which server
 
-| Setting in Marinara                               | Request key                             | Notes                                                                 |
-| ------------------------------------------------- | --------------------------------------- | --------------------------------------------------------------------- |
-| **Temperature**, **Top P**, **Max Output Tokens** | `temperature`, `top_p`, `max_tokens`    | Every server.                                                         |
-| **Frequency**, **Presence**                       | `frequency_penalty`, `presence_penalty` | Sent when not 0.                                                      |
-| **Top K**, **Min P**                              | `top_k`, `min_p`                        | Sent to custom endpoints when not 0.                                  |
-| **Stop sequences**                                | `stop`                                  | One per line in **Advanced Parameters**; write `\n` for a line break. |
-| **Samplers for your own server**                  | see below                               | Each off until you turn on its switch.                                |
-| **Custom Parameters**                             | any                                     | Raw JSON, for anything else.                                          |
+| Setting in Marinara                               | Request key                             | Notes                                                                        |
+| ------------------------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------- |
+| **Temperature**, **Top P**, **Max Output Tokens** | `temperature`, `top_p`, `max_tokens`    | Every server.                                                                |
+| **Frequency**, **Presence**                       | `frequency_penalty`, `presence_penalty` | Sent when not 0.                                                             |
+| **Top K**, **Min P**                              | `top_k`, `min_p`                        | Sent to custom endpoints when not 0.                                         |
+| **Verbosity**                                     | `verbosity`                             | Only when the model id is a GPT-5 or GPT-6 model. Other models never get it. |
+| **Stop sequences**                                | `stop`                                  | One per line in **Advanced Parameters**; write `\n` for a line break.        |
+| **Samplers for your own server**                  | see below                               | Each off until you turn on its switch.                                       |
+| **Custom Parameters**                             | any                                     | Raw JSON, for anything else.                                                 |
 
 **Samplers for your own server** sits in **Advanced Parameters** (a chat's, or the model's **Default chat parameters**) for a server of your own, on your computer, your network or the internet (a rented GPU or a tunnel). Known online services such as OpenRouter, DeepSeek or Chutes don't show it. It holds **Repetition penalty** (`repetition_penalty`), **Repetition penalty range** (`repetition_penalty_range`), **DRY multiplier**, **DRY base**, **DRY allowed length** (`dry_multiplier`, `dry_base`, `dry_allowed_length`), **XTC threshold** and **XTC probability** (`xtc_threshold`, `xtc_probability`), **Typical P** (`typical_p`), **Mirostat mode**, **tau** and **eta** (`mirostat`, `mirostat_tau`, `mirostat_eta`) and **Smoothing factor** (`smoothing_factor`). A server ignores the keys it does not know, and servers name some samplers differently: llama.cpp takes `repeat_penalty` and `repeat_last_n`, KoboldCpp `rep_pen` and `rep_pen_range`, TabbyAPI and text-generation-webui `mirostat_mode`. Put those names in **Custom Parameters**:
 

@@ -87,7 +87,7 @@ These are the values the editor shows, not always what is sent. Without a preset
 | Frequency | 0 | Only when not 0 |
 | Presence | 0 | Only when not 0 |
 | Reasoning Effort | Maximum, shown as the strongest level the model takes (often **High**) | Where the model takes it |
-| Verbosity | High | Where the model takes it |
+| Verbosity | High | Where the model takes it. A custom or self-hosted endpoint gets it only for a GPT-5 or GPT-6 model id |
 
 A value still shows in the box when its Send switch is off. It is not sent until you turn the switch on.
 

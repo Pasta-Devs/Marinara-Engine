@@ -320,6 +320,8 @@ export function relevantGenerationParameters(context: GenerationParameterContext
         (isOpenAIGpt6Model(model) && effortActive)
       )
         hide(...SAMPLING);
+      // Verbosity goes only to GPT-5 and GPT-6 ids (openai.provider.ts supportsGpt5Verbosity).
+      if (!bare.startsWith("gpt-5") && !isOpenAIGpt6Model(model)) hide("verbosity");
     }
 
     if (hasFixedCompatibleSampling(model, provider)) {
