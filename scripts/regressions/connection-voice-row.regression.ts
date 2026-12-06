@@ -63,7 +63,7 @@ assert.match(
 // address takes its row off the list for a moment.
 assert.match(
   read("../../packages/client/src/components/panels/ConnectionsPanel.tsx"),
-  /const validKey = [\s\S]*?if \(key === "device:tts" && activeTab === "builtin" && deviceSetup\.tts\.setUp\) return true;\s*if \(key\.startsWith\("device:"\)\)[\s\S]*?activeTab === "builtin"/,
+  /const validKey = [\s\S]*?if \(key === "device:tts" && activeTab === "builtin" && deviceSetup\.tts\.setUp\) return true;\s*if \(key\.startsWith\("device:"\)\)\s*return activeTab === "builtin"/,
 );
 
 // Settings from before the Voice job: on, no saved row, an audio default. The default becomes the job's saved row
