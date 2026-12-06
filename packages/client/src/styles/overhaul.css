@@ -882,6 +882,15 @@
   font-size: 0.8125rem;
   outline: none;
 }
+/* The comment line is a field, not a caption: a faint rule under it says it can be typed in (QC panel 5, p9-24). */
+.ov-rail__subtitle {
+  box-shadow: 0 1px 0 var(--ov-line);
+}
+@media (hover: hover) {
+  .ov-rail__subtitle:hover {
+    box-shadow: 0 1px 0 var(--ov-muted);
+  }
+}
 .ov-rail__name:focus,
 .ov-rail__subtitle:focus {
   box-shadow: 0 1px 0 var(--ov-accent);
@@ -1964,6 +1973,11 @@
   border: 1px solid var(--ov-line);
   border-radius: 0.75rem;
   background: color-mix(in srgb, var(--foreground) 3%, transparent);
+}
+/* An open folder's "This folder is empty" note in the grid's bordered cell keeps off the border (QC panel 5, p3-20). */
+.ov-kit-folder-cell > .ov-gallery__note[data-folder-empty] {
+  margin: 0;
+  padding: 0.875rem 1rem;
 }
 .ov-card__more {
   position: absolute;
