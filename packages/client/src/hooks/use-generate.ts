@@ -1668,6 +1668,7 @@ export function useGenerate() {
             tokenCount: null,
             generationInfo: null,
             personaSnapshot,
+            displayRegexAtRender: true,
             ...(submissionId ? { submissionId } : {}),
             ...(pendingAttachments.length ? { attachments: pendingAttachments } : {}),
             ...(params.replyTo ? { replyTo: params.replyTo } : {}),

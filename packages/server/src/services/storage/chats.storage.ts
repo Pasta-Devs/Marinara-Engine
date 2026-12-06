@@ -719,6 +719,15 @@ function parseExtraRecord(value: unknown): Record<string, unknown> {
   return typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
+/**
+ * A user message saved from now on holds the text as typed, so the client draws it through Only Display and Both
+ * regex scripts. Older messages lack the flag: those scripts were already written into their text when sent.
+ */
+function withUserDisplayRegexFlag(role: string, extra: Record<string, unknown>): Record<string, unknown> {
+  if (role !== "user" || Object.prototype.hasOwnProperty.call(extra, "displayRegexAtRender")) return extra;
+  return { ...extra, displayRegexAtRender: true };
+}
+
 function freshSwipeMessageExtra(value: unknown): Record<string, unknown> {
   const current = parseExtraRecord(value);
   const next: Record<string, unknown> = {
@@ -740,6 +749,7 @@ function freshSwipeMessageExtra(value: unknown): Record<string, unknown> {
     "personaSnapshot",
     // An earlier part of a reply split at a scene break stays one (#7481).
     "continuesAfterSceneBreak",
+    "displayRegexAtRender",
     ...MESSAGE_MARK_EXTRA_KEYS,
   ]) {
     if (current.commandOnly === true && (key === "hiddenFromAI" || key === "hiddenFromUser")) continue;
@@ -2791,7 +2801,7 @@ export function createChatsStorage(db: DB) {
       const prepare = input.role === "user" ? await userRoleplayPreparer(input.chatId) : null;
       const prepared = prepare?.(input.content, input.extra);
       const content = prepared?.content ?? input.content;
-      const extra = prepared?.extra ?? parseExtraRecord(input.extra);
+      const extra = withUserDisplayRegexFlag(input.role, prepared?.extra ?? parseExtraRecord(input.extra));
       const id = newId();
       const resolvedTimestamp = resolveTimestamps(timestampOverrides).createdAt;
       const explicitTimestamp = normalizeTimestampOverrides(timestampOverrides)?.createdAt;

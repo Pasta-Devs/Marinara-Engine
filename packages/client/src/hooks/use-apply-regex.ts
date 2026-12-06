@@ -27,7 +27,7 @@ function getApplyMode(row: RegexScriptRow): RegexApplyMode {
 /**
  * Parses a RegexScriptRow from DB into a usable form.
  */
-function parseScript(row: RegexScriptRow) {
+export function parseScript(row: RegexScriptRow) {
   const placements: RegexPlacement[] = (() => {
     try {
       const parsed = JSON.parse(row.placement) as unknown;
@@ -98,12 +98,29 @@ export function compileRegexScriptPattern(source: string, flags: string): RegExp
   return compiled;
 }
 
+/** Whether a user message is saved as typed, so Only Display and Both scripts apply as it is drawn. */
+export function userMessageTakesDisplayRegex(extra: unknown): boolean {
+  let record = extra;
+  if (typeof record === "string") {
+    try {
+      record = JSON.parse(record) as unknown;
+    } catch {
+      return false;
+    }
+  }
+  return (
+    !!record &&
+    typeof record === "object" &&
+    (record as { displayRegexAtRender?: unknown }).displayRegexAtRender === true
+  );
+}
+
 /**
  * Applies all enabled regex scripts for a given placement to the input text.
  * @param depth — message depth (0 = latest message, 1 = one before, etc.). When
  *   undefined, depth range filtering is skipped (all scripts apply).
  */
-function applyScripts(
+export function applyScripts(
   text: string,
   scripts: ReturnType<typeof parseScript>[],
   placement: RegexPlacement,
@@ -118,24 +135,22 @@ function applyScripts(
     promptPresetId?: string | null;
     /** An edited message being saved: only scripts that change the saved message run. */
     savedMessage?: boolean;
+    /** The user's message as it is sent and saved: only scripts that change the saved message run. */
+    sending?: boolean;
   },
 ): string {
   let result = text;
   for (const script of scripts) {
     if (!script.enabledBool) continue;
     if (!script.placements.includes(placement)) continue;
-    // Prompt context is opt-in. Display context runs visual scripts only. User input runs once, as the
-    // message is sent and saved, so scripts that rewrite the saved message run there too; the server
-    // rewrites new AI replies, and an edited message runs them again here as it is saved.
-    if (options?.savedMessage) {
+    // Prompt context is opt-in. Display context runs visual scripts only, on AI replies and the user's own
+    // messages alike, as SillyTavern does. Scripts that rewrite the saved message run as the user's message is
+    // sent, and again when a message is edited; the server rewrites new AI replies.
+    if (options?.savedMessage || options?.sending) {
       if (script.applyMode !== "message") continue;
     } else if (options?.promptOnly) {
       if (script.applyMode !== "prompt" && script.applyMode !== "both") continue;
-    } else if (
-      script.applyMode !== "display" &&
-      script.applyMode !== "both" &&
-      !(script.applyMode === "message" && placement === "user_input")
-    ) {
+    } else if (script.applyMode !== "display" && script.applyMode !== "both") {
       continue;
     }
 
@@ -232,6 +247,8 @@ export function useApplyRegex() {
     [activePromptPresetId, parsedScripts, presetScopedRegexMode, quoteFormat],
   );
 
+  // The user's message as it is sent: only the scripts that change the saved message. Only Display and Both
+  // scripts run as the message is drawn (applyToUserDisplay), so the saved text stays as typed.
   const applyToUserInput = useCallback(
     (
       text: string,
@@ -240,12 +257,36 @@ export function useApplyRegex() {
       formatTextQuotes(
         applyScripts(text, parsedScripts, "user_input", {
           ...options,
+          sending: true,
           scopedMode: resolveScopedRegexMode(options?.scopedMode, presetScopedRegexMode),
           promptPresetId: activePromptPresetId,
         }),
         quoteFormat,
       ),
     [activePromptPresetId, parsedScripts, presetScopedRegexMode, quoteFormat],
+  );
+
+  // The user's own message as it is drawn: Only Display and Both scripts, like AI replies. A message sent before
+  // these ran at draw time already holds their rewrite, so it is left as saved (see userMessageTakesDisplayRegex).
+  const applyToUserDisplay = useCallback(
+    (
+      text: string,
+      extra: unknown,
+      options?: {
+        depth?: number;
+        resolveMacros?: (value: string) => string;
+        scopedMode?: ScopedRegexMode | null;
+        characterId?: string | null;
+      },
+    ) =>
+      userMessageTakesDisplayRegex(extra)
+        ? applyScripts(text, parsedScripts, "user_input", {
+            ...options,
+            scopedMode: resolveScopedRegexMode(options?.scopedMode, presetScopedRegexMode),
+            promptPresetId: activePromptPresetId,
+          })
+        : text,
+    [activePromptPresetId, parsedScripts, presetScopedRegexMode],
   );
 
   // An edited message, as it is saved: only the scripts that change the saved message, no quote formatting.
@@ -274,5 +315,12 @@ export function useApplyRegex() {
     [parsedScripts],
   );
 
-  return { applyToAIOutput, applyToUserInput, applyToSavedMessage, hasSavedMessageScripts, usesDepthRange };
+  return {
+    applyToAIOutput,
+    applyToUserInput,
+    applyToUserDisplay,
+    applyToSavedMessage,
+    hasSavedMessageScripts,
+    usesDepthRange,
+  };
 }

@@ -1099,6 +1099,11 @@ export interface MessageExtra {
   generationInfo: GenerationInfo | null;
   /** User-uploaded or generated attachments associated with this message. */
   attachments?: MessageAttachment[] | null;
+  /**
+   * A user message saved as typed: Only Display and Both regex scripts apply as it is drawn. Messages sent before
+   * this flag existed lack it, because those scripts were written into their text when sent.
+   */
+  displayRegexAtRender?: boolean;
   /** Client-generated ID that correlates a submitted user turn with its durable row. */
   submissionId?: string | null;
   /** Persisted translated text for this message, if the user generated one. */

@@ -117,8 +117,8 @@ Paste sample text, and the result appears under **Result:**. **Live Test** check
 
 **Apply To** decides which side of the chat a script watches. Keep at least one selected. You can pick both.
 
-- **AI Output**: runs on AI replies before they are displayed.
-- **User Input**: runs on your messages before they are sent.
+- **AI Output**: runs on AI replies.
+- **User Input**: runs on your own messages.
 
 ### Apply Mode
 
@@ -128,7 +128,11 @@ Paste sample text, and the result appears under **Result:**. **Live Test** check
 - **Only Prompt**: changes what the model receives, also shown in the prompt preview. The display and the saved message stay the same. Use it to strip something the model keeps copying.
 - **Both**: changes the display and the prompt text.
 
-For your own messages, a **User Input** script set to **Only Display** or **Both** rewrites the message just before it is sent. The saved and sent message changes, not only how it looks. There is no display-only mode for outgoing messages.
+**Change the saved message** (the **Saved message** switch) makes the script rewrite the message itself and save the new text: an AI reply as it arrives, your own message as you send it, and any message when you edit it. The chat and the model both see the saved text, so the apply mode no longer matters. Use it for a fix you want to keep, such as a typo the model always makes.
+
+**User Input** scripts work the same way as on AI replies, as in SillyTavern. An **Only Display** script changes how your message looks in chat, and the message is saved as you typed it. **Both** also changes what the model receives. Only **Change the saved message** rewrites the text that is saved.
+
+Messages you sent before this worked this way already have their **Only Display** and **Both** scripts written into the saved text. Those older messages show as they were saved, so a script is not applied twice. Messages imported from SillyTavern are saved as typed, so the scripts apply to them.
 
 ### Execution Order and Depth Range
 
