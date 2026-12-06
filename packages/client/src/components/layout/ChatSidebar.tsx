@@ -164,7 +164,7 @@ import { MobileChatsHomeButton, MobileLibraryButton } from "../overhaul/MobileTo
 import { useMatchMedia } from "../../hooks/use-match-media";
 import { SwipeActionsRow, type SwipeAction } from "../overhaul/SwipeActionsRow";
 import { RowActionSheet } from "../overhaul/RowActionSheet";
-import { useKitMenu, type KitAction } from "../overhaul/LibraryKit";
+import { KitMoreButton, useKitMenu, type KitAction } from "../overhaul/LibraryKit";
 import { useChatRowPreviewSlot } from "../../lib/theme-slots";
 import { TagFilter, countItemTags, matchesPickedTags } from "../overhaul/TagFilter";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
@@ -1374,6 +1374,32 @@ export const ChatSidebar = memo(function ChatSidebar() {
           onToggleSelect={() => toggleSelectChat(row.chat.id)}
           onDelete={() => void confirmDeleteChat(row.chat.id, name)}
           showDelete={!overhaulActive}
+          // A branch gets the same right-click / ⋯ menu as a chat row, with what applies to one branch.
+          onMenu={
+            overhaulActive && !multiSelectMode
+              ? (event, anchor) =>
+                  rowMenu.openFromEvent(
+                    event,
+                    name,
+                    [
+                      {
+                        key: "rename",
+                        label: localizeUi("ui.layout.chatsidebar.renameShort"),
+                        icon: <Pencil size="1rem" />,
+                        onSelect: () => void renameChatWithSheet(row.chat.id, row.chat.name),
+                      },
+                      {
+                        key: "delete",
+                        label: localizeUi("lorebook.editor.batch.delete"),
+                        icon: <Trash2 size="1rem" />,
+                        danger: true,
+                        onSelect: () => void confirmDeleteChat(row.chat.id, name),
+                      },
+                    ],
+                    anchor,
+                  )
+              : undefined
+          }
         />,
       );
       if (subtree.length > 0) {
@@ -1682,6 +1708,37 @@ export const ChatSidebar = memo(function ChatSidebar() {
       },
     ];
     rowActionsRef.current.set(chat.id, { title: displayName, actions: rowActions });
+    // One menu for the row (tester, Dec 6): right-click, the ⋯ button and, on touch, the same actions as a sheet.
+    const rowMenuOn = overhaulActive && !multiSelectMode && renamingChatId !== chat.id && taggingChatId !== chat.id;
+    const openRowMenu = (event: React.MouseEvent<HTMLElement>, anchor: "pointer" | "button") => {
+      const actions = rowActions.map((action): KitAction => ({
+        key: action.key,
+        label: action.label,
+        icon: action.icon,
+        danger: action.tone === "danger",
+        ...(action.key === "move"
+          ? {
+              submenu: folderMoveActions.map((move) => ({
+                key: move.key,
+                label: move.label,
+                icon: move.icon,
+                onSelect: move.onSelect,
+              })),
+            }
+          : {}),
+        // On a computer, Rename edits the name in place. Started after the menu has handed
+        // focus back to the row, so the box keeps it.
+        onSelect:
+          action.key === "rename" && overhaulDesktop
+            ? () =>
+                window.setTimeout(() => {
+                  setRenameDraft(chat.name);
+                  setRenamingChatId(chat.id);
+                }, 0)
+            : action.onSelect,
+      }));
+      rowMenu.openFromEvent(event, displayName, actions, anchor);
+    };
 
     return (
       <div key={chat.groupId ?? chat.id} className="flex flex-col">
@@ -1739,36 +1796,10 @@ export const ChatSidebar = memo(function ChatSidebar() {
               await openChat(chat.id);
             }}
             onContextMenu={
-              overhaulActive && canHover && !multiSelectMode && renamingChatId !== chat.id && taggingChatId !== chat.id
+              rowMenuOn && canHover
                 ? (event) => {
                     if (event.target !== event.currentTarget && (event.target as HTMLElement).closest("input")) return;
-                    const actions = rowActions.map((action): KitAction => ({
-                      key: action.key,
-                      label: action.label,
-                      icon: action.icon,
-                      danger: action.tone === "danger",
-                      ...(action.key === "move"
-                        ? {
-                            submenu: folderMoveActions.map((move) => ({
-                              key: move.key,
-                              label: move.label,
-                              icon: move.icon,
-                              onSelect: move.onSelect,
-                            })),
-                          }
-                        : {}),
-                      // On a computer, Rename edits the name in place. Started after the menu has handed
-                      // focus back to the row, so the box keeps it.
-                      onSelect:
-                        action.key === "rename" && overhaulDesktop
-                          ? () =>
-                              window.setTimeout(() => {
-                                setRenameDraft(chat.name);
-                                setRenamingChatId(chat.id);
-                              }, 0)
-                          : action.onSelect,
-                    }));
-                    rowMenu.openFromEvent(event, displayName, actions);
+                    openRowMenu(event, "pointer");
                   }
                 : undefined
             }
@@ -2214,6 +2245,16 @@ export const ChatSidebar = memo(function ChatSidebar() {
                   <Tag size="0.75rem" />
                 </button>
               </span>
+            ) : null}
+
+            {/* ⋯ opens the right-click menu, like every Library list (tester, Dec 6); a sheet on touch. */}
+            {rowMenuOn ? (
+              <KitMoreButton
+                className="ov-chat-row-more"
+                label={localizeUi("ui.overhaul.text.moreActionsForValue1", { value1: displayName })}
+                title={localize("More actions")}
+                onOpen={(event) => openRowMenu(event, "button")}
+              />
             ) : null}
 
             {/* Delete button (phones with swipe gestures delete from the row swipe instead) */}
@@ -2949,6 +2990,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
                       startRenaming={namingFolderId === folderId}
                       onRenameStarted={() => setNamingFolderId(null)}
                       onDelete={handleDeleteFolder}
+                      openMenu={overhaulActive && !multiSelectMode ? rowMenu.openFromEvent : undefined}
                       draggedChatId={draggedChatId}
                       onDropChat={handleDropChatsToFolder}
                     />
@@ -3100,6 +3142,7 @@ function BranchRow({
   onToggleSelect,
   onDelete,
   showDelete = true,
+  onMenu,
 }: {
   chatId: string;
   name: string;
@@ -3116,6 +3159,8 @@ function BranchRow({
   onToggleSelect: () => void;
   onDelete: () => void;
   showDelete?: boolean;
+  /** Right-click and the ⋯ button (new layout). */
+  onMenu?: (event: React.MouseEvent<HTMLElement>, anchor: "pointer" | "button") => void;
 }) {
   // Same click semantics as every other row: multi-select selects, otherwise it opens the chat.
   const handleClick = multiSelectMode ? onToggleSelect : onSelect;
@@ -3128,6 +3173,7 @@ function BranchRow({
       data-chat-id={chatId}
       title={name}
       onClick={handleClick}
+      onContextMenu={onMenu ? (event) => onMenu(event, "pointer") : undefined}
       className={cn(
         "group relative isolate flex min-w-0 cursor-pointer items-center gap-2 rounded-md py-1.5 pr-3 pl-2 transition-colors max-md:min-h-11 touch:min-h-11",
         multiSelectMode && isSelected
@@ -3194,6 +3240,14 @@ function BranchRow({
           {formatMessageTotal(messageTotal, i18n.resolvedLanguage)}
         </span>
       ) : null}
+      {onMenu ? (
+        <KitMoreButton
+          className="ov-chat-row-more"
+          label={t("ui.overhaul.text.moreActionsForValue1", { value1: name })}
+          title={t("editor.actions.more")}
+          onOpen={(event) => onMenu(event, "button")}
+        />
+      ) : null}
       {!multiSelectMode && showDelete && (
         <button
           type="button"
@@ -3225,6 +3279,7 @@ function FolderRow({
   startRenaming = false,
   onRenameStarted,
   onDelete,
+  openMenu,
   draggedChatId,
   onDropChat,
 }: {
@@ -3240,6 +3295,8 @@ function FolderRow({
   startRenaming?: boolean;
   onRenameStarted?: () => void;
   onDelete: (folder: ChatFolder, chatCount: number) => void;
+  /** New layout: Rename and Delete sit in a ⋯ / right-click menu, like Library folders. */
+  openMenu?: ReturnType<typeof useKitMenu>["openFromEvent"];
   draggedChatId: string | null;
   onDropChat: (chatIds: string[], folderId: string | null) => void;
 }) {
@@ -3266,6 +3323,30 @@ function FolderRow({
     onRenameStarted?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startRenaming]);
+  const openFolderMenu = openMenu
+    ? (event: React.MouseEvent<HTMLElement>, anchor: "pointer" | "button") =>
+        openMenu(
+          event,
+          folder.name,
+          [
+            {
+              key: "rename",
+              label: localizeUi("ui.layout.chatsidebar.renameShort"),
+              icon: <Pencil size="1rem" />,
+              // After the menu hands focus back, so the name box keeps it.
+              onSelect: () => window.setTimeout(beginRename, 0),
+            },
+            {
+              key: "delete",
+              label: localizeUi("ui.lorebooks.lorebookfolderrow.deleteFolder"),
+              icon: <Trash2 size="1rem" />,
+              danger: true,
+              onSelect: () => onDelete(folder, chatCount),
+            },
+          ],
+          anchor,
+        )
+    : undefined;
 
   return (
     <Reorder.Item
@@ -3312,7 +3393,17 @@ function FolderRow({
       )}
     >
       {/* Folder header */}
-      <div className="group relative flex items-center gap-1.5 rounded-lg px-2 py-1.5 hover:bg-[var(--sidebar-accent)]/40">
+      <div
+        className="group relative flex items-center gap-1.5 rounded-lg px-2 py-1.5 hover:bg-[var(--sidebar-accent)]/40"
+        onContextMenu={
+          openFolderMenu && !renaming
+            ? (event) => {
+                if ((event.target as HTMLElement).closest("input")) return;
+                openFolderMenu(event, "pointer");
+              }
+            : undefined
+        }
+      >
         <div
           data-drag-surface
           role="button"
@@ -3386,31 +3477,42 @@ function FolderRow({
         {entries.length > 0 && (
           <span className="mari-chrome-text-muted shrink-0 text-[0.5625rem]">{entries.length}</span>
         )}
-        {/* Rename is a button too, not only a double-tap or F2 nobody finds (QC panel 5, p5-07). */}
-        <button
-          type="button"
-          aria-label={localizeUi("ui.layout.folderrow.rename", { name: folder.name })}
-          title={localizeUi("ui.layout.folderrow.rename", { name: folder.name })}
-          onClick={(e) => {
-            e.stopPropagation();
-            beginRename();
-          }}
-          className="shrink-0 rounded-md p-1 text-[var(--muted-foreground)] opacity-0 transition-all hover:bg-[var(--accent)] hover:text-[var(--foreground)] focus-visible:opacity-100 group-hover:opacity-100 max-md:opacity-100"
-        >
-          <Pencil size="0.75rem" />
-        </button>
-        <button
-          type="button"
-          aria-label={localizeUi("ui.layout.folderrow.delete", { name: folder.name })}
-          title={localizeUi("ui.layout.folderrow.delete", { name: folder.name })}
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete(folder, chatCount);
-          }}
-          className="shrink-0 rounded-md p-1 text-[var(--muted-foreground)] opacity-0 transition-all hover:bg-[var(--accent)] hover:text-[var(--foreground)] focus-visible:opacity-100 group-hover:opacity-100 max-md:opacity-100"
-        >
-          <Trash2 size="0.75rem" />
-        </button>
+        {openFolderMenu ? (
+          // Rename and Delete in the folder's ⋯ menu, like Library folders (tester, Dec 6).
+          <KitMoreButton
+            className="ov-chat-row-more"
+            label={localizeUi("ui.overhaul.text.folderActions")}
+            onOpen={(event) => openFolderMenu(event, "button")}
+          />
+        ) : (
+          <>
+            {/* Rename is a button too, not only a double-tap or F2 nobody finds (QC panel 5, p5-07). */}
+            <button
+              type="button"
+              aria-label={localizeUi("ui.layout.folderrow.rename", { name: folder.name })}
+              title={localizeUi("ui.layout.folderrow.rename", { name: folder.name })}
+              onClick={(e) => {
+                e.stopPropagation();
+                beginRename();
+              }}
+              className="shrink-0 rounded-md p-1 text-[var(--muted-foreground)] opacity-0 transition-all hover:bg-[var(--accent)] hover:text-[var(--foreground)] focus-visible:opacity-100 group-hover:opacity-100 max-md:opacity-100"
+            >
+              <Pencil size="0.75rem" />
+            </button>
+            <button
+              type="button"
+              aria-label={localizeUi("ui.layout.folderrow.delete", { name: folder.name })}
+              title={localizeUi("ui.layout.folderrow.delete", { name: folder.name })}
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(folder, chatCount);
+              }}
+              className="shrink-0 rounded-md p-1 text-[var(--muted-foreground)] opacity-0 transition-all hover:bg-[var(--accent)] hover:text-[var(--foreground)] focus-visible:opacity-100 group-hover:opacity-100 max-md:opacity-100"
+            >
+              <Trash2 size="0.75rem" />
+            </button>
+          </>
+        )}
       </div>
       {/* Folder contents. An open empty folder says so, so the chats listed after it don't look like its own. */}
       {isExpanded && entries.length === 0 && !forceExpanded ? (

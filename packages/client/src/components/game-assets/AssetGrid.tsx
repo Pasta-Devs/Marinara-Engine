@@ -369,6 +369,9 @@ export function AssetGrid({
                 e.stopPropagation();
                 onOpenActionMenu(node, e.currentTarget);
               }}
+              type="button"
+              aria-label={localizeUi("ui.gameAssets.assetgrid.moreActionsFor", { name: node.name })}
+              title={localizeUi("ui.gameAssets.assetgrid.moreActionsFor", { name: node.name })}
               className="justify-self-end rounded-md p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
             >
               <MoreHorizontal size="0.875rem" />

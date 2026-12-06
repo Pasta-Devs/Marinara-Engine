@@ -288,17 +288,41 @@ function Row({ entry, settings }: { entry: OrganizerEntry; settings: boolean }) 
       <td className="ov-org__dim">{entry.manifest.version}</td>
       <td className="ov-org__actcell">
         <OvAgentAction entry={entry} />
+        <PackageMore entry={entry} name={shown.name} />
       </td>
     </tr>
   );
 }
 
+/** The ⋯ that opens the same menu as right-click (tester, Dec 6: one way to every list's menu). */
+function PackageMore({ entry, name, className }: { entry: OrganizerEntry; name: string; className?: string }) {
+  const { menu } = useOrganizer();
+  const { t: localizeUi } = useUiTranslation();
+  return (
+    <KitMoreButton
+      className={className}
+      label={localizeUi("ui.overhaul.text.moreActionsForValue1", { value1: name })}
+      title={localizeUi("ui.agents.organizer.moreActions")}
+      onOpen={(event) => menu(entry, event)}
+    />
+  );
+}
+
 function Card({ entry, settings }: { entry: OrganizerEntry; settings: boolean }) {
+  const { menu } = useOrganizer();
   const openEntry = useOpenEntry(settings);
   const shown = useShownEntry(entry);
   return (
     // The card is not a button itself (Get sits inside it): its name is, and a click anywhere on it opens it too.
-    <div className="ov-org-card" data-ov-org-row onClick={() => openEntry(entry)}>
+    <div
+      className="ov-org-card"
+      data-ov-org-row
+      onClick={() => openEntry(entry)}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        menu(entry, event);
+      }}
+    >
       <StoreBanner entry={entry} sizes="(min-width: 1024px) 30vw, 50vw" className="ov-org-card__art" />
       <div className="ov-org-card__foot">
         <AgentIcon entry={entry} className="ov-org__icon ov-org__icon--lg" />
@@ -309,6 +333,7 @@ function Card({ entry, settings }: { entry: OrganizerEntry; settings: boolean })
           <span>{taglineOf(entry, shown.description)}</span>
         </span>
         <OvAgentAction entry={entry} />
+        <PackageMore entry={entry} name={shown.name} />
       </div>
     </div>
   );

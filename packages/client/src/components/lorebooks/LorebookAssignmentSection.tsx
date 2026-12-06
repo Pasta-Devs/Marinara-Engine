@@ -363,6 +363,12 @@ export function LorebookAssignmentSection({
               <div
                 key={lorebook.id}
                 className="flex flex-wrap items-center gap-x-2.5 gap-y-2 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2.5"
+                // The embedded lorebook's ⋯ menu opens on right-click too, like every list (tester, Dec 6).
+                onContextMenu={
+                  ownerType === "character" && lorebook.id === embeddedLorebookId
+                    ? (event) => menu.openFromEvent(event, lorebook.name, embeddedMenuActions(lorebook))
+                    : undefined
+                }
               >
                 <BookOpen size="0.875rem" className="shrink-0 text-amber-400" />
                 <button

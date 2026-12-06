@@ -874,7 +874,14 @@ export function ConnectionsLanding() {
           <thead>
             <tr>
               <th scope="col" className="ov-table__name">
-                <div className="ov-conn-card__head">
+                <div
+                  className="ov-conn-card__head"
+                  // Right-click opens the account's ⋯ menu at the pointer, like every other list (tester, Dec 6).
+                  onContextMenu={(event) => {
+                    event.preventDefault();
+                    setMenu({ id: account.id, x: event.clientX, y: event.clientY });
+                  }}
+                >
                   <ProviderIcon
                     provider={account.provider}
                     baseUrl={account.baseUrl}

@@ -35,6 +35,7 @@ import { notifyDecisionImport } from "../../lib/decision-import-notice";
 import { executeStateNavigation } from "../../lib/state-navigation";
 import { useUIStore } from "../../stores/ui.store";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
+import { isKeyboardContextMenu } from "../../hooks/use-menu-keyboard";
 import { AgentModeFilter, type AgentModeFilterValue } from "./AgentModeFilter";
 import { CustomAgentRepositoriesModal } from "./CustomAgentRepositoriesModal";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
@@ -440,6 +441,11 @@ export function AgentCatalogView() {
   useBackDismiss(ovLook && page.kind === "sources", () => go({ kind: "home" }));
 
   const openMenu = (entry: OrganizerEntry | null, event: MouseEvent<HTMLElement>) => {
+    // Right-click opens where the pointer is; the ⋯ button (or the menu key) opens under it.
+    if (event.type === "contextmenu" && !isKeyboardContextMenu(event)) {
+      setMenu({ entry, x: event.clientX, y: event.clientY });
+      return;
+    }
     const rect = event.currentTarget.getBoundingClientRect();
     setMenu({ entry, x: rect.right - 192, y: rect.bottom + 4 });
   };

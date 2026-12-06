@@ -270,8 +270,7 @@ export function BackgroundsPage() {
       draggable={false}
     />
   );
-  const sourceLabel = (background: BackgroundLibraryItem) =>
-    t(backgroundSourceLabelKey(background));
+  const sourceLabel = (background: BackgroundLibraryItem) => t(backgroundSourceLabelKey(background));
 
   const renderCard = (background: BackgroundLibraryItem) => {
     const title = backgroundDisplayTitle(background, t);
@@ -643,10 +642,23 @@ export function BackgroundsPage() {
           onBack={() => setFolderFilter("all")}
           renderThumb={renderThumb}
           sourceLabel={sourceLabel}
+          // Right-click opens at the pointer, ⋯ under its button (one menu for both, tester Dec 6).
           onRowMenu={(event, background) =>
-            menu.openFromEvent(event, backgroundDisplayTitle(background, t), cardActions(background), "button")
+            menu.openFromEvent(
+              event,
+              backgroundDisplayTitle(background, t),
+              cardActions(background),
+              event.type === "contextmenu" ? "pointer" : "button",
+            )
           }
-          onFolderMenu={(event, folder) => menu.openFromEvent(event, folder.name, folderMenu(folder), "button")}
+          onFolderMenu={(event, folder) =>
+            menu.openFromEvent(
+              event,
+              folder.name,
+              folderMenu(folder),
+              event.type === "contextmenu" ? "pointer" : "button",
+            )
+          }
         />
       ) : (
         <div className="ov-gallery__grid ov-bglib__grid" data-size="medium">
@@ -789,6 +801,7 @@ function BackgroundTable({
                 onDragOver={library.allowFolderDrop}
                 onDrop={(event) => library.handleFolderDrop(event, folder.id)}
                 onClick={() => onOpenFolder(folder.id)}
+                onContextMenu={(event) => onFolderMenu(event, folder)}
               >
                 <td className="ov-table__lead">
                   <KitFolderIcon folder={{ id: folder.id, name: folder.name, itemIds: [] }} />
