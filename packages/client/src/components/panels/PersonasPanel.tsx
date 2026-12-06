@@ -46,7 +46,7 @@ import { api } from "../../lib/api-client";
 import { EXPORT_FAILED_TOAST_ID } from "../../lib/file-download";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
-import { LibraryToolbar } from "../ui/LibraryToolbar";
+import { buildFolderCollapseActions, LibraryToolbar, useFolderExpansion } from "../ui/LibraryToolbar";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { PanelLoadMoreBar } from "./PanelLoadMoreBar";
 import { PanelVirtualList } from "./PanelVirtualList";
@@ -167,7 +167,11 @@ export function PersonasPanel() {
     personaPages.isLoading ||
     (clientOnlyPersonaFilterActive && completePersonasLoading && completeFilteredPersonas === null);
 
-  const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null);
+  const groupIds = useMemo(
+    () => ((personaGroupsRaw as PersonaGroupRow[] | undefined) ?? []).map((group) => group.id),
+    [personaGroupsRaw],
+  );
+  const folderExpansion = useFolderExpansion(groupIds);
   const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
   const [editGroupName, setEditGroupName] = useState("");
   const [draggedPersonaId, setDraggedPersonaId] = useState<string | null>(null);
@@ -328,9 +332,9 @@ export function PersonasPanel() {
       });
       if (!ok) return;
       deletePGroup.mutate(group.id);
-      if (expandedGroupId === group.id) setExpandedGroupId(null);
+      folderExpansion.collapse(group.id);
     },
-    [deletePGroup, expandedGroupId],
+    [deletePGroup, folderExpansion],
   );
 
   const getDraggedPersonaIds = useCallback(
@@ -626,6 +630,16 @@ export function PersonasPanel() {
           },
           tokenSort: true,
         }}
+        moreActions={{
+          items: buildFolderCollapseActions(localizeUi, {
+            hasFolders: parsedGroups.length > 0,
+            allCollapsed: folderExpansion.allCollapsed,
+            allExpanded: folderExpansion.allExpanded,
+            forcedOpen: folderFilterActive,
+            onFoldAll: folderExpansion.foldAll,
+            onOpenAll: folderExpansion.openAll,
+          }),
+        }}
         folder={{
           label: localizeUi("ui.panels.backgroundpicker.newFolder"),
           onCreate: handleCreateFolder,
@@ -708,7 +722,7 @@ export function PersonasPanel() {
               : [...group.memberIds]
           ).sort((a, b) => (personaOrder.get(a) ?? list.length) - (personaOrder.get(b) ?? list.length));
           if (folderFilterActive && folderMemberIds.length === 0) return null;
-          const isExpanded = (folderFilterActive && folderMemberIds.length > 0) || expandedGroupId === group.id;
+          const isExpanded = (folderFilterActive && folderMemberIds.length > 0) || folderExpansion.isExpanded(group.id);
           const renderableMemberIds = folderMemberIds.filter((pid) => personaMap.has(pid));
           const isEditing = editingGroupId === group.id;
           return (
@@ -746,7 +760,7 @@ export function PersonasPanel() {
                 className="group relative flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 transition-all hover:bg-[var(--sidebar-accent)]/40 max-md:pr-12 [@media(pointer:coarse)]:pr-12"
                 onClick={(event) =>
                   handleFolderRenameGesture(group.id, event, {
-                    onSingleClick: () => setExpandedGroupId(isExpanded ? null : group.id),
+                    onSingleClick: () => folderExpansion.toggle(group.id),
                     onRename: () => {
                       setEditingGroupId(group.id);
                       setEditGroupName(group.name);
@@ -756,7 +770,7 @@ export function PersonasPanel() {
                 onKeyDown={(event) => {
                   if (event.target !== event.currentTarget) return;
                   handleFolderRenameKeyDown(event, {
-                    onSingleClick: () => setExpandedGroupId(isExpanded ? null : group.id),
+                    onSingleClick: () => folderExpansion.toggle(group.id),
                     onRename: () => {
                       setEditingGroupId(group.id);
                       setEditGroupName(group.name);

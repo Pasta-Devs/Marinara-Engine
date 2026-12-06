@@ -29,6 +29,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { api } from "../../lib/api-client";
+import { cn } from "../../lib/utils";
 import { isConnectionFlagTrue } from "../../lib/connection-filters";
 import { JOB, JOBS, jobLabelKey, rowJobs } from "../../lib/connection-jobs";
 import { modelKindOf, modelSubtitle } from "../../lib/connection-identity";
@@ -121,6 +122,9 @@ export function ConnectionRow({
   dragProps,
   onPictureClick,
   catalog,
+  selectionMode = false,
+  selected = false,
+  onToggleSelect,
 }: {
   row: ConnectionRowData;
   /** The Connection the Model runs on; a Connection without a key, or off, makes the Model unavailable. */
@@ -148,6 +152,9 @@ export function ConnectionRow({
   onPictureClick?: (at: MenuAt) => void;
   /** Cost and retirement from the Connection's cached catalogs. */
   catalog?: CachedCatalogFacts;
+  selectionMode?: boolean;
+  selected?: boolean;
+  onToggleSelect?: () => void;
 }) {
   const { t } = useTranslation();
   const voiceRowId = useVoiceRowId();
@@ -283,16 +290,41 @@ export function ConnectionRow({
       rowProps={{
         "data-connection-id": row.id,
         ...dragProps,
+        className: cn(
+          dragProps?.className,
+          selectionMode &&
+            selected &&
+            "bg-[var(--marinara-chat-chrome-highlight-bg)] ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]",
+        ),
       }}
-      onClick={openEditor}
-      aria-current={current ? "true" : undefined}
+      role={selectionMode ? "checkbox" : undefined}
+      onClick={selectionMode ? onToggleSelect : openEditor}
+      aria-checked={selectionMode ? selected : undefined}
+      aria-current={selectionMode ? undefined : current ? "true" : undefined}
       aria-label={
-        unavailable
-          ? t("connections.row.editUnavailable", { name: title, state: unavailableLabel })
-          : t("connections.row.edit", { name: title })
+        selectionMode
+          ? title
+          : unavailable
+            ? t("connections.row.editUnavailable", { name: title, state: unavailableLabel })
+            : t("connections.row.edit", { name: title })
+      }
+      lead={
+        selectionMode ? (
+          <span
+            aria-hidden
+            className={cn(
+              "flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-colors",
+              selected
+                ? "border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-button-bg-active)] text-[var(--marinara-chat-chrome-button-text-active)]"
+                : "border-[var(--muted-foreground)]/40 bg-[var(--secondary)] text-transparent",
+            )}
+          >
+            {selected && <Check size="0.75rem" />}
+          </span>
+        ) : undefined
       }
       tile={<ModelTile row={row} account={account} dim={!!unavailable} />}
-      onPictureClick={onPictureClick}
+      onPictureClick={selectionMode ? undefined : onPictureClick}
       pictureLabel={t("connections.picture.change", { name: title })}
       title={title}
       // The full id, upstream prefix included, which the subtitle may drop.
@@ -306,48 +338,50 @@ export function ConnectionRow({
       customized={customSettings}
       facts={facts}
       showPaid={catalog?.showPaid}
-      current={current}
+      current={selectionMode ? false : current}
       dim={!!unavailable}
       end={
-        <>
-          {/* The row opens the editor; "…" sits beside it, never inside it. */}
-          <button
-            type="button"
-            onClick={(event) => {
-              stop(event);
-              setMenu(menuAt(event));
-            }}
-            className={ROW_BUTTON}
-            title={t("connections.accounts.row.actions", { name: title })}
-            aria-label={t("connections.accounts.row.actions", { name: title })}
-            aria-haspopup="menu"
-            aria-expanded={!!menu}
-          >
-            <MoreHorizontal size="1rem" />
-          </button>
-          {menu && (
-            <span onClick={stop} onKeyDown={stop}>
-              <ContextMenu
-                x={menu.x}
-                y={menu.y}
-                items={menuItems}
-                autoFocus={menu.keyboard}
-                onClose={() => setMenu(null)}
-              />
-            </span>
-          )}
-          {subMenu && (
-            <span onClick={stop} onKeyDown={stop}>
-              <ContextMenu
-                x={subMenu.at.x}
-                y={subMenu.at.y}
-                items={subMenu.items}
-                autoFocus={subMenu.at.keyboard}
-                onClose={() => setSubMenu(null)}
-              />
-            </span>
-          )}
-        </>
+        selectionMode ? undefined : (
+          <>
+            {/* The row opens the editor; "…" sits beside it, never inside it. */}
+            <button
+              type="button"
+              onClick={(event) => {
+                stop(event);
+                setMenu(menuAt(event));
+              }}
+              className={ROW_BUTTON}
+              title={t("connections.accounts.row.actions", { name: title })}
+              aria-label={t("connections.accounts.row.actions", { name: title })}
+              aria-haspopup="menu"
+              aria-expanded={!!menu}
+            >
+              <MoreHorizontal size="1rem" />
+            </button>
+            {menu && (
+              <span onClick={stop} onKeyDown={stop}>
+                <ContextMenu
+                  x={menu.x}
+                  y={menu.y}
+                  items={menuItems}
+                  autoFocus={menu.keyboard}
+                  onClose={() => setMenu(null)}
+                />
+              </span>
+            )}
+            {subMenu && (
+              <span onClick={stop} onKeyDown={stop}>
+                <ContextMenu
+                  x={subMenu.at.x}
+                  y={subMenu.at.y}
+                  items={subMenu.items}
+                  autoFocus={subMenu.at.keyboard}
+                  onClose={() => setSubMenu(null)}
+                />
+              </span>
+            )}
+          </>
+        )
       }
     />
   );

@@ -76,7 +76,7 @@ import {
   type Job,
   type JobKey,
 } from "../../lib/connection-jobs";
-import { summarizeJobs, type JobBucket } from "../../lib/connection-jobs-summary";
+import { hasProblem, summarizeJobs, type JobBucket } from "../../lib/connection-jobs-summary";
 import { MARI_QUICK_CONNECTION } from "../../lib/omnibar-aside-text";
 import { EmbeddingDefaultControl } from "./EmbeddingDefaultControl";
 import { DecisionDefaultControl } from "./DecisionDefaultControl";
@@ -1027,6 +1027,18 @@ function useJobsSummary(connectionsList: ConnectionRowData[]) {
   const { t } = useTranslation();
   const tiles = useConnectionDefaults(connectionsList);
   return summarizeJobs(tiles, t("connections.defaults.followsAgents"));
+}
+
+/** Whether Main or any other job currently has a problem (used by the Jobs tab attention dot). */
+export function useJobsHasAttention(connectionsList: ConnectionRowData[]): boolean {
+  useMigrateVoiceJob();
+  const summary = useJobsSummary(connectionsList);
+  // Main drops `shownWarning` when `find` is set so its empty tile doesn't duplicate Pick/Add, so read its raw
+  // warning too — keeping quiet optional warnings excluded.
+  const mainHasAttention = Boolean(
+    summary.main && (hasProblem(summary.main) || (summary.main.warning && !summary.main.warning.quiet)),
+  );
+  return mainHasAttention || summary.problems.length > 0;
 }
 
 /** One job's problem on the card: "Job: short warning", and its fix when it has one, in the row fix's look. */

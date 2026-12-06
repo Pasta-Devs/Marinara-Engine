@@ -115,7 +115,7 @@ import {
 } from "../../hooks/use-library-folders";
 import { handleFolderRenameKeyDown, useFolderRenameGesture } from "../../hooks/use-folder-rename-gesture";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
-import { LibraryToolbar } from "../ui/LibraryToolbar";
+import { buildFolderCollapseActions, LibraryToolbar, useFolderExpansion } from "../ui/LibraryToolbar";
 import { AgentArtwork } from "../agents/AgentArtwork";
 import { AgentModelMeta } from "../agents/AgentModelMeta";
 import { AgentModeFilter, type AgentModeFilterValue } from "../agents/AgentModeFilter";
@@ -338,7 +338,8 @@ export function AgentsPanel() {
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedAgentIds, setSelectedAgentIds] = useState<Set<string>>(new Set());
   const [exportingSelected, setExportingSelected] = useState(false);
-  const [expandedFolderId, setExpandedFolderId] = useState<string | null>(null);
+  const agentFolderIds = useMemo(() => agentFolders.map((folder) => folder.id), [agentFolders]);
+  const folderExpansion = useFolderExpansion(agentFolderIds);
   const [editingFolderId, setEditingFolderId] = useState<string | null>(null);
   const [editFolderName, setEditFolderName] = useState("");
   const [draggedAgentId, setDraggedAgentId] = useState<string | null>(null);
@@ -755,10 +756,10 @@ export function AgentsPanel() {
     createAgentFolder.mutate(
       { name: getNextUnnamedLibraryFolderName(agentFolders) },
       {
-        onSuccess: (folder) => setExpandedFolderId(folder.id),
+        onSuccess: (folder) => folderExpansion.expand(folder.id),
       },
     );
-  }, [agentFolders, createAgentFolder]);
+  }, [agentFolders, createAgentFolder, folderExpansion]);
 
   const handleRenameFolder = useCallback(
     (folderId: string) => {
@@ -819,34 +820,42 @@ export function AgentsPanel() {
     onCancel: cancelAgentTouchDrag,
   });
 
-  const handleExportSelectedAgents = useCallback(async () => {
-    if (selectedAgents.length === 0) {
-      toast.error(localizeUi("ui.panels.agentspanel.selectAtLeastOneAgentToExport"));
-      return;
-    }
+  const exportAgentsList = useCallback(
+    async (agentsToExport: AgentConfigRow[]) => {
+      if (agentsToExport.length === 0) {
+        toast.error(localizeUi("ui.panels.agentspanel.selectAtLeastOneAgentToExport"));
+        return;
+      }
 
-    setExportingSelected(true);
-    try {
-      const files = createAgentFolderPackageFiles(selectedAgents.map(serializeAgentConfig));
-      const firstAgent = selectedAgents[0];
-      const filename =
-        selectedAgents.length === 1 && firstAgent
-          ? createAgentFolderPackageFilename(getAgentLibraryDisplayName(firstAgent), "agent")
-          : "marinara-agents.zip";
-      const saveStatus = await downloadZipFile(files, filename);
-      if (saveStatus === "saved")
-        toast.success(
-          localizeUi("ui.panels.agentspanel.exportedValue1AgentValue2", {
-            value1: selectedAgents.length,
-            value2: selectedAgents.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
-        );
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi("ui.panels.agentspanel.failedToExportAgents"));
-    } finally {
-      setExportingSelected(false);
-    }
-  }, [selectedAgents, localizeUi]);
+      setExportingSelected(true);
+      try {
+        const files = createAgentFolderPackageFiles(agentsToExport.map(serializeAgentConfig));
+        const firstAgent = agentsToExport[0];
+        const filename =
+          agentsToExport.length === 1 && firstAgent
+            ? createAgentFolderPackageFilename(getAgentLibraryDisplayName(firstAgent), "agent")
+            : "marinara-agents.zip";
+        const saveStatus = await downloadZipFile(files, filename);
+        if (saveStatus === "saved")
+          toast.success(
+            localizeUi("ui.panels.agentspanel.exportedValue1AgentValue2", {
+              value1: agentsToExport.length,
+              value2: agentsToExport.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
+            }),
+          );
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : localizeUi("ui.panels.agentspanel.failedToExportAgents"));
+      } finally {
+        setExportingSelected(false);
+      }
+    },
+    [localizeUi],
+  );
+
+  const handleExportSelectedAgents = useCallback(
+    () => exportAgentsList(selectedAgents),
+    [exportAgentsList, selectedAgents],
+  );
 
   const handleDuplicateAgent = useCallback(
     async (agent: AgentConfigRow) => {
@@ -1509,6 +1518,24 @@ export function AgentsPanel() {
             if (value !== "custom") setSort(value as ResourcePanelSort);
           },
         }}
+        moreActions={{
+          items: [
+            {
+              label: localizeUi("ui.panels.agentspanel.exportAllAgents"),
+              icon: <Upload size="0.75rem" />,
+              disabled: exportingSelected || selectableAgents.length === 0,
+              onSelect: () => void exportAgentsList(selectableAgents),
+            },
+            ...buildFolderCollapseActions(localizeUi, {
+              hasFolders: agentFolders.length > 0,
+              allCollapsed: folderExpansion.allCollapsed,
+              allExpanded: folderExpansion.allExpanded,
+              forcedOpen: agentFilterActive,
+              onFoldAll: folderExpansion.foldAll,
+              onOpenAll: folderExpansion.openAll,
+            }),
+          ],
+        }}
         folder={{
           label: localizeUi("ui.panels.backgroundpicker.newFolder"),
           onCreate: handleCreateFolder,
@@ -1591,7 +1618,7 @@ export function AgentsPanel() {
               ),
             );
             if (agentFilterActive && folderAgents.length === 0) return null;
-            const isExpanded = (agentFilterActive && folderAgents.length > 0) || expandedFolderId === folder.id;
+            const isExpanded = (agentFilterActive && folderAgents.length > 0) || folderExpansion.isExpanded(folder.id);
             return (
               <div
                 key={folder.id}
@@ -1626,7 +1653,7 @@ export function AgentsPanel() {
                   className="group relative flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 transition-all hover:bg-[var(--sidebar-accent)]/40 max-md:pr-12 [@media(pointer:coarse)]:pr-12"
                   onClick={(event) =>
                     handleFolderRenameGesture(folder.id, event, {
-                      onSingleClick: () => setExpandedFolderId(isExpanded ? null : folder.id),
+                      onSingleClick: () => folderExpansion.toggle(folder.id),
                       onRename: () => {
                         setEditingFolderId(folder.id);
                         setEditFolderName(folder.name);
@@ -1636,7 +1663,7 @@ export function AgentsPanel() {
                   onKeyDown={(event) => {
                     if (event.target !== event.currentTarget) return;
                     handleFolderRenameKeyDown(event, {
-                      onSingleClick: () => setExpandedFolderId(isExpanded ? null : folder.id),
+                      onSingleClick: () => folderExpansion.toggle(folder.id),
                       onRename: () => {
                         setEditingFolderId(folder.id);
                         setEditFolderName(folder.name);
@@ -1706,7 +1733,7 @@ export function AgentsPanel() {
                         }).then((ok) => {
                           if (!ok) return;
                           deleteAgentFolder.mutate(folder.id);
-                          if (expandedFolderId === folder.id) setExpandedFolderId(null);
+                          folderExpansion.collapse(folder.id);
                         });
                       }}
                       className="mari-chrome-control mari-chrome-control--small p-1"

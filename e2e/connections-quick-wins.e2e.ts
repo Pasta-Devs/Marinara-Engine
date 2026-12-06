@@ -95,7 +95,7 @@ async function showAccount(picker: Locator, accountId: string) {
   return models;
 }
 
-test("the panel shows search from 8 Models and keeps sort in More actions", async ({ page, request }) => {
+test("the panel always shows Search, Sort, and More actions in LibraryToolbar", async ({ page, request }) => {
   const provider = await startProvider();
   const models = modelMaker(request, provider.baseUrl, `Search threshold ${Date.now()}`);
   try {
@@ -106,20 +106,20 @@ test("the panel shows search from 8 Models and keeps sort in More actions", asyn
     await openConnectionsPanel(page);
     const panel = panelOf(page);
     await expect(panel.locator("[data-connection-id]").first()).toBeVisible();
-    // Seven Models: nothing to search yet, and no sort control beside the header.
-    await expect(panel.getByRole("searchbox", { name: "Search models and accounts" })).toHaveCount(0);
-    await expect(panel.getByRole("combobox", { name: "Sort accounts" })).toHaveCount(0);
+    // Seven Models: Search, Sort, and More actions are already in the unified LibraryToolbar.
+    const search = panel.getByRole("textbox", { name: /^Search \d+ models?$/u });
+    await expect(search).toBeVisible();
+    await expect(panel.getByRole("combobox", { name: "Sort accounts" })).toBeVisible();
     await panel.getByRole("button", { name: "More actions", exact: true }).click();
-    await expect(page.getByRole("menu").getByText("Sort: A–Z", { exact: true })).toBeVisible();
+    await expect(page.getByRole("menu").getByText("Export all accounts", { exact: true })).toBeVisible();
+    await expect(page.getByRole("menu").getByText("Sort: A–Z", { exact: true })).toHaveCount(0);
     await page.keyboard.press("Escape");
 
-    // The eighth Model brings the search box.
+    // During a search an account still folds from its heading, and a new search opens it again.
     const last = await models.add("mystery-model-7");
     await page.reload();
     await openConnectionsPanel(page);
-    const search = panelOf(page).getByRole("searchbox", { name: "Search models and accounts" });
     await expect(search).toBeVisible();
-    // During a search an account still folds from its heading, and a new search opens it again.
     await search.fill("mystery-model-7");
     const toggle = panelOf(page).locator(`[data-connections-toggle="${last.accountId}"]`);
     const row = panelOf(page).locator(`[data-connection-id="${last.id}"]`);
@@ -134,7 +134,7 @@ test("the panel shows search from 8 Models and keeps sort in More actions", asyn
   }
 });
 
-test("the Jobs summary says what follows Main and opens the Jobs page", async ({ page, request }, testInfo) => {
+test("the Jobs tab shows Main, what the other jobs follow, and every job once", async ({ page, request }) => {
   const provider = await startProvider();
   const models = modelMaker(request, provider.baseUrl, `Jobs summary ${Date.now()}`);
   const previousMain = ((await (await request.get("/api/connections")).json()) as Array<Record<string, unknown>>).find(
@@ -145,16 +145,9 @@ test("the Jobs summary says what follows Main and opens the Jobs page", async ({
     const main = await models.add("anthropic/claude-test-0");
     expect((await request.patch(`/api/connections/${main.id}`, { data: { isDefault: true } })).ok()).toBeTruthy();
     await page.goto("/");
-    await openConnectionsPanel(page);
-    const panel = panelOf(page);
-    // The summary: Main is one tap away, and one sentence says what the rest run.
-    const jobsRow = panel.locator('[data-connections-row="defaults"]');
-    await expect(jobsRow).toHaveAttribute("aria-label", /^Jobs\. Every other job that is on follows Main/u);
-    await expect(panel.locator('[data-defaults-role="main"]')).toContainText("claude-test-0");
-    await expect(panel.locator('[data-defaults-tile="agents"]')).toHaveCount(0);
-
     const jobs = await openJobsPage(page);
     await expect(jobs.locator('[data-jobs-section="main"] [data-defaults-tile="main"]')).toBeVisible();
+    await expect(jobs.locator('[data-defaults-role="main"]')).toContainText("claude-test-0");
     // Agents runs Main's Model, so it is a chip in the Follow Main row, named with what it does.
     const agents = jobs.locator('[data-jobs-section="follows-main"] [data-defaults-tile="agents"]');
     await expect(agents).toHaveAttribute("aria-label", "Agents: Follows Main");
@@ -164,17 +157,6 @@ test("the Jobs summary says what follows Main and opens the Jobs page", async ({
       .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-defaults-role")));
     expect(new Set(roles).size).toBe(roles.length);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
-
-    if (!testInfo.project.name.includes("mobile")) {
-      // A narrow panel drills in, and its Back returns focus to the Jobs row.
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.reload();
-      await openJobsPage(page);
-      const back = panelOf(page).locator("[data-connections-back]");
-      await expect(back).toBeFocused();
-      await back.click();
-      await expect(panelOf(page).locator('[data-connections-row="defaults"]')).toBeFocused();
-    }
   } finally {
     await models.cleanup();
     if (previousMain) await request.patch(`/api/connections/${previousMain.id}`, { data: { isDefault: true } });
@@ -193,7 +175,7 @@ test("an account's long model list folds behind Browse and narrows by model fami
     const main = await models.add("anthropic/claude-test-0");
     expect((await request.patch(`/api/connections/${main.id}`, { data: { isDefault: true } })).ok()).toBeTruthy();
     await page.goto("/");
-    await openConnectionsPanel(page);
+    await openJobsPage(page);
     await panelOf(page).locator('[data-defaults-tile="main"]').click();
     const picker = page.getByRole("dialog", { name: "Model for Main", exact: true });
     const pane = await showAccount(picker, main.accountId!);
