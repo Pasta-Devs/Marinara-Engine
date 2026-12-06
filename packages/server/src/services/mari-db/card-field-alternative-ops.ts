@@ -61,8 +61,27 @@ export function removedAlternativesNotice(sent: CardFieldAlternative[], data: Ro
   return `The cardFieldAlternatives list replaces the stored one, so this removes ${removed.map(display).join(", ")}. To keep one, send the whole list including it, or change single alternatives with character.alternatives.update.`;
 }
 
+/**
+ * A new card starts with no chat picks, as the app's own create, duplicate and import do: picks copied from another
+ * card would switch its alternatives on in that card's chats. Returns a notice when picks were dropped.
+ */
+export function dropChatPicks(extensions: Row): string | null {
+  const list = extensions.cardFieldAlternatives;
+  if (
+    !Array.isArray(list) ||
+    !list.some((item) => isRecord(item) && Array.isArray(item.chatIds) && item.chatIds.length)
+  )
+    return null;
+  extensions.cardFieldAlternatives = list.map((item) => (isRecord(item) ? { ...item, chatIds: [] } : item));
+  return "A new card's alternatives start with no chats, so their chatIds were cleared. Assign chats with character.alternatives.update once the card is in them.";
+}
+
+/** Where a broken stored list gets repaired: the whole-list write of the card's own kind. */
+const repairRoute = (persona: boolean) =>
+  `send the corrected whole list in ${persona ? "persona.update" : "character.update"} patch.extensions.cardFieldAlternatives (character.alternatives.get shows the stored list under "stored")`;
+
 /** `character.alternatives.get` output: the alternatives as the app reads them, and the chats they can be used in. */
-export function describeCardFieldAlternatives(data: Row, chats: Chat[]) {
+export function describeCardFieldAlternatives(data: Row, chats: Chat[], options: { persona: boolean }) {
   const stored = storedValue(data);
   const parsed = cardFieldAlternativesSchema.safeParse(stored);
   return {
@@ -73,7 +92,7 @@ export function describeCardFieldAlternatives(data: Row, chats: Chat[]) {
     ...(parsed.success
       ? {}
       : {
-          problem: `The stored list is invalid (${firstIssue(parsed.error)}), so the app shows no alternatives. Fix it by sending the corrected whole list in character.update patch.extensions.cardFieldAlternatives.`,
+          problem: `The stored list is invalid (${firstIssue(parsed.error)}), so the app shows no alternatives. To fix it, ${repairRoute(options.persona)}.`,
           stored,
         }),
   };
@@ -99,6 +118,7 @@ export function buildCardFieldAlternativesUpdate(
   data: Row,
   alternativeOps: unknown,
   chats: Chat[],
+  options: { persona: boolean },
 ): {
   alternatives: unknown[];
   counts: { added: number; updated: number; removed: number };
@@ -124,12 +144,20 @@ export function buildCardFieldAlternativesUpdate(
   }
 
   const stored = storedValue(data);
-  const list = [...parseCardFieldAlternatives(stored, "Alternatives")];
+  const parsedStored = cardFieldAlternativesSchema.safeParse(stored);
+  // An edit on top of a list the app can't read would drop the alternatives it hides; repair the list first.
+  if (!parsedStored.success) {
+    throw new Error(
+      `Alternatives not saved: the card's stored list is already invalid (${firstIssue(parsedStored.error)}), so the app shows none of them. Repair it first: ${repairRoute(options.persona)}.`,
+    );
+  }
+  const list = [...parsedStored.data];
   // Keys this version doesn't know (a newer Engine's) survive the edit; untouched alternatives stay as stored.
   const storedById = new Map(
     (Array.isArray(stored) ? stored : []).filter(isRecord).map((raw) => [raw.id as string, raw] as const),
   );
   const touched = new Set<string>();
+  const added = new Set<string>();
   const counts = { added: 0, updated: 0, removed: 0 };
   const notices: string[] = [];
   const eligible = new Set(chats.map((chat) => chat.id));
@@ -162,7 +190,9 @@ export function buildCardFieldAlternativesUpdate(
       throw new Error(`Alternatives not saved: chatIds of ${display(alternative)} must be a list of chat ids.`);
     }
     const chatIds = [...new Set(sent.map((id: string) => id.trim()))];
-    const outside = chatIds.filter((id) => !eligible.has(id));
+    // Only new picks are checked: a chat it already had stays valid after the chat is deleted or the card leaves it,
+    // since nothing removes those ids and the read returns them.
+    const outside = chatIds.filter((id) => !eligible.has(id) && !alternative.chatIds.includes(id));
     if (outside.length > 0) {
       throw new Error(
         `Alternatives not saved: this card isn't in chat(s) ${outside.join(", ")}. It can be used in: ${
@@ -227,13 +257,15 @@ export function buildCardFieldAlternativesUpdate(
     }
     list.push(parse({ ...add, id, chatIds: [] }, "an added alternative"));
     touched.add(id);
+    added.add(id);
     claimChats(list.length - 1, add.chatIds);
     counts.added++;
   }
 
   parseCardFieldAlternatives(list, "Alternatives");
   const alternatives = list.map((alternative) => {
-    const raw = storedById.get(alternative.id);
+    // An add that reuses a removed alternative's id is new: it takes nothing from the stored one.
+    const raw = added.has(alternative.id) ? undefined : storedById.get(alternative.id);
     if (!raw) return alternative;
     if (!touched.has(alternative.id)) return raw;
     const unknownKeys = Object.entries(raw).filter(([key]) => !ALTERNATIVE_KEYS.includes(key));

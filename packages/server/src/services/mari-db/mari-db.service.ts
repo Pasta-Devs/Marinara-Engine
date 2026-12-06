@@ -89,6 +89,7 @@ import { buildWardrobeUpdate, describeCharacterWardrobe } from "./character-ward
 import {
   buildCardFieldAlternativesUpdate,
   describeCardFieldAlternatives,
+  dropChatPicks,
   parseCardFieldAlternatives,
   removedAlternativesNotice,
 } from "./card-field-alternative-ops.js";
@@ -2034,6 +2035,14 @@ function cardPatchNotices(patch: Row, existing: Row): string[] {
     }
   }
   if (extensions?.wardrobe !== undefined) notices.push(...wardrobePatchNotices(extensions.wardrobe, existing));
+  const storedExtensions = isRecord(existing.extensions) ? (existing.extensions as Row) : {};
+  if (
+    extensions?.cardFieldAlternatives !== undefined &&
+    JSON.stringify(extensions.cardFieldAlternatives) === JSON.stringify(storedExtensions.cardFieldAlternatives)
+  ) {
+    // An echo of the stored list changes nothing, so it can't block the rest of the edit (even a list already broken).
+    delete extensions.cardFieldAlternatives;
+  }
   if (extensions?.cardFieldAlternatives !== undefined) {
     // Refused, not noticed: the app reads this list all or nothing, so a bad item would hide every alternative.
     const sent = parseCardFieldAlternatives(extensions.cardFieldAlternatives, "Card");
@@ -4108,6 +4117,8 @@ export class MariDbService {
         const comment = firstString(data, ["comment"]) ?? "";
         delete data.comment;
         const notices = cardPatchNotices(data, {});
+        const droppedPicks = isRecord(data.extensions) ? dropChatPicks(data.extensions) : null;
+        if (droppedPicks) notices.push(droppedPicks);
         const timestamp = now();
         const id = firstString(args, ["id", "characterId"]) ?? newId();
         const row: Row = {
@@ -4293,7 +4304,7 @@ export class MariDbService {
           ok: true,
           mode: "read",
           command: context.command,
-          output: { characterId: id, ...describeCardFieldAlternatives(card.data, chats) },
+          output: { characterId: id, ...describeCardFieldAlternatives(card.data, chats, { persona: card.persona }) },
         };
       }
       case "alternatives.update": {
@@ -4305,6 +4316,7 @@ export class MariDbService {
           card.data,
           args.alternativeOps,
           chats,
+          { persona: card.persona },
         );
         const result = await this.replaceCardExtension(
           id,
@@ -4441,6 +4453,8 @@ export class MariDbService {
         const comment = firstString(data, ["comment"]) ?? "";
         delete data.comment;
         const notices = cardPatchNotices(data, {});
+        const droppedPicks = isRecord(data.extensions) ? dropChatPicks(data.extensions) : null;
+        if (droppedPicks) notices.push(droppedPicks);
         const timestamp = now();
         const id = firstString(args, ["id", "personaId"]) ?? newId();
         const row: Row = {

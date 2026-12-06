@@ -94,7 +94,7 @@ A card field (`summary`, `description`, `personality`, `backstory`, `appearance`
 - `remove`: ids or labels.
 - A sent `chatIds` replaces that alternative's chats. A field has one alternative per chat, so a chat it takes leaves the same field's other alternatives (a notice says which); `[]` sends every chat back to the original field.
 
-An unknown chat, label or key is refused, and nothing is saved. A whole `patch.extensions.cardFieldAlternatives` on `character.update` or `persona.update` replaces the list and is refused if the app couldn't read it; use it only to repair a list `character.alternatives.get` reports as a `problem`.
+An unknown chat, label or key is refused, and nothing is saved. A whole `patch.extensions.cardFieldAlternatives` on `character.update` or `persona.update` replaces the list and is refused if the app couldn't read it (the stored list sent back unchanged is ignored); use it only to repair a list `character.alternatives.get` reports as a `problem`. A create clears every `chatIds`: a new card is in no chat yet.
 
 The worked example's last call adds one, assigned to no chat yet.
 
