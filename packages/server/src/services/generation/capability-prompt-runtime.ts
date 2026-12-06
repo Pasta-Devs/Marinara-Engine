@@ -120,10 +120,11 @@ export async function injectCapabilityContexts(
       try {
         const result = await fallback.rescan(lorebookIds);
         for (const id of lorebookIds) restored.add(id);
-        const text = result && fallbackLoreText(result, request.wrapFormat);
-        if (result && text) {
-          placed.push({ packageId: claim.packageId, text });
+        if (result) {
+          // An image-only entry adds no text but still reaches the turn through its scan.
           restoredLorebookScans.push(result);
+          const text = fallbackLoreText(result, request.wrapFormat);
+          if (text) placed.push({ packageId: claim.packageId, text });
         }
         logger.warn(
           "[capability] %s did not deliver context; re-scanned its %d claimed lorebook(s)",

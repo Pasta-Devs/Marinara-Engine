@@ -254,6 +254,22 @@ try {
   // A claim with no contributor at all: nobody injects the book, so it comes back.
   assert.match((await turn()).text, /Unseelie Court lore./);
 
+  // A rescan that finds only image entries adds no text, but its images still come back with the turn's scan.
+  const imageOnlyScan = {
+    ...turnScan!,
+    worldInfoBefore: "",
+    worldInfoAfter: "",
+    depthEntries: [],
+    outlets: {},
+    imageEntries: [{ id: "map", name: "Map", content: "", position: 0, images: [{ path: "map.png", caption: "Map" }] }],
+  };
+  const pictures = await turn({ claims: fallbackFor().claims, rescan: async () => imageOnlyScan });
+  assert.doesNotMatch(pictures.text, /Unseelie Court lore/);
+  assert.deepEqual(
+    pictures.result.restoredLorebookScans.flatMap((scan) => scan.imageEntries ?? []).map((entry) => entry.id),
+    ["map"],
+  );
+
   const releaseWorking = registerCapabilityPromptContext("lorebook-manager", () => "Compendium picks.");
   const working = await turn();
   assert.deepEqual(rescannedIds, [], "no rescan when the package delivered");
