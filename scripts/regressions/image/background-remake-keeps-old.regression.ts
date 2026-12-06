@@ -11,9 +11,8 @@ process.env.DATA_DIR = dataDir;
 const bgDir = join(dataDir, "backgrounds");
 mkdirSync(bgDir, { recursive: true });
 
-const { latestGeneratedBackgroundPath, nextGeneratedBackgroundSlug } = await import(
-  "../../../packages/server/src/services/game/game-asset-generation.js"
-);
+const { latestGeneratedBackgroundPath, nextGeneratedBackgroundSlug } =
+  await import("../../../packages/server/src/services/game/game-asset-generation.js");
 
 const png = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
 writeFileSync(join(bgDir, "generated-cabin.png"), png);

@@ -3194,7 +3194,7 @@
   "connections.mediaSources.atlas.videoDescription": "Generate text-to-video and image-to-video with Atlas Cloud's hosted models.",
   "connections.mediaSources.atlas.videoSetupLabel": "Atlas Cloud setup",
   "connections.mediaSources.codexChatgpt.imageDescription": "Generate images with your ChatGPT plan instead of API credits.",
-  "connections.mediaSources.codexChatgpt.name": "ChatGPT (Codex login)",
+  "connections.mediaSources.codexChatgpt.name": "OpenAI (ChatGPT)",
   "connections.mediaSources.fal.apiKeyLink": "Get your fal.ai API key",
   "connections.mediaSources.fal.configured": "fal.ai account configured. Use Test Image to verify your key and generate an image using credits.",
   "connections.mediaSources.fal.imageDescription": "Generate images with FLUX and other fal.ai text-to-image models.",
