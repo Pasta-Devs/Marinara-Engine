@@ -3418,6 +3418,8 @@ function ChatWidgetStylePreview({
 
 function AppearanceSettings({ group = "app" }: { group?: AppearanceGroup }) {
   const { t: localizeUi } = useUiTranslation();
+  const compactAppHeader = useUIStore((s) => s.compactAppHeader);
+  const setCompactAppHeader = useUIStore((s) => s.setCompactAppHeader);
   const theme = useUIStore((s) => s.theme);
   const setTheme = useUIStore((s) => s.setTheme);
   const sharedSidebarWidth = useUIStore(selectSharedSidebarWidth);
@@ -3867,6 +3869,13 @@ function AppearanceSettings({ group = "app" }: { group?: AppearanceGroup }) {
                   ))}
                 </div>
               </div>
+              <ToggleSetting
+                anchorId={getSettingsControlAnchorId("compact-app-header")}
+                label={localizeUi("settings.appearance.compactAppHeader")}
+                help={localizeUi("settings.appearance.compactAppHeaderHelp")}
+                checked={compactAppHeader}
+                onChange={setCompactAppHeader}
+              />
               <div id={getSettingsControlAnchorId("visual-theme")} className="flex scroll-mt-3 flex-col gap-2">
                 <div className="flex items-center gap-1.5">
                   <Paintbrush size="0.75rem" className="text-[var(--marinara-chat-chrome-button-text-active)]" />

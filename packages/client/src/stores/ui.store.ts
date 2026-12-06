@@ -758,6 +758,13 @@ export interface UIState {
   /** Transient: the initial cross-device settings fetch has settled. */
   settingsSyncReady: boolean;
   showHomeBrowserAddressBar: boolean;
+  compactAppHeader: boolean;
+  /** All installed apps start pinned; only explicit hides need to be saved. */
+  hiddenHomeTabIds: string[];
+  homeTabOrder: string[];
+  setHomeTabOrder: (ids: string[]) => void;
+  toggleHomeTabPin: (id: string) => void;
+  setCompactAppHeader: (compact: boolean) => void;
   sidebarOpen: boolean;
   /** Transient: a fight on a board hides the chat list while its screen is up. `sidebarOpen` stays the
    *  player's own choice; what is drawn is `selectSidebarShown`. Opening or closing the list clears it. */
@@ -2057,6 +2064,9 @@ export function pickSyncedSettings(state: UIState) {
   return {
     libraryManualOrders: state.libraryManualOrders,
     showHomeBrowserAddressBar: state.showHomeBrowserAddressBar,
+    compactAppHeader: state.compactAppHeader,
+    hiddenHomeTabIds: state.hiddenHomeTabIds,
+    homeTabOrder: state.homeTabOrder,
     sidebarOpen: state.sidebarOpen,
     sidebarWidth: state.sidebarWidth,
     rightPanelWidth: state.rightPanelWidth,
@@ -2458,6 +2468,57 @@ export function selectOneSidebarOpen(state: Pick<UIState, "sidebarOpen" | "sideb
   return state.rightPanelOpen || selectSidebarShown(state);
 }
 
+/**
+ * Whether the Home surface (Home page or an open Home browser experience) is visible and uncovered.
+ * Shared by TopBar and HomeBrowserHub so the compact header host and its app menu stay in lockstep.
+ */
+export function selectIsHomeSurfaceVisible(
+  state: Pick<
+    UIState,
+    | "sidebarOpen"
+    | "sidebarHiddenForFight"
+    | "rightPanelOpen"
+    | "characterDetailId"
+    | "lorebookDetailId"
+    | "presetDetailId"
+    | "profileDetailId"
+    | "connectionDetailId"
+    | "agentDetailId"
+    | "toolDetailId"
+    | "personaDetailId"
+    | "regexDetailId"
+    | "botBrowserOpen"
+    | "gameAssetsBrowserOpen"
+    | "characterLibraryOpen"
+    | "agentCatalogOpen"
+    | "noodleOpen"
+    | "spatialMapDetailChatId"
+  >,
+  activeChatId: string | null,
+  mobileOverlayMode: boolean,
+): boolean {
+  const isMobileOverlayActive = mobileOverlayMode && (selectSidebarShown(state) || state.rightPanelOpen);
+  return (
+    !activeChatId &&
+    !isMobileOverlayActive &&
+    !state.characterDetailId &&
+    !state.lorebookDetailId &&
+    !state.presetDetailId &&
+    !state.profileDetailId &&
+    !state.connectionDetailId &&
+    !state.agentDetailId &&
+    !state.toolDetailId &&
+    !state.personaDetailId &&
+    !state.regexDetailId &&
+    !state.botBrowserOpen &&
+    !state.gameAssetsBrowserOpen &&
+    !state.characterLibraryOpen &&
+    !state.agentCatalogOpen &&
+    !state.noodleOpen &&
+    !state.spatialMapDetailChatId
+  );
+}
+
 /** The one sidebar's width: both stored widths are kept equal, the panel's first as it always was. */
 export function selectSharedSidebarWidth(state: Pick<UIState, "sidebarWidth" | "rightPanelWidth">) {
   return Math.max(
@@ -2550,6 +2611,9 @@ export function pickPersistedUIState(current: UIState) {
   return {
     connectionTestFailures: state.connectionTestFailures,
     showHomeBrowserAddressBar: state.showHomeBrowserAddressBar,
+    compactAppHeader: state.compactAppHeader,
+    hiddenHomeTabIds: state.hiddenHomeTabIds,
+    homeTabOrder: state.homeTabOrder,
     sidebarOpen: state.sidebarOpen,
     sidebarWidth: state.sidebarWidth,
     // A floating panel never reopens as the sidebar: after a narrow-screen fallback it would come back docked.
@@ -2843,6 +2907,17 @@ export const useUIStore = create<UIState>()(
       return {
         settingsSyncReady: false,
         showHomeBrowserAddressBar: true,
+        compactAppHeader: false,
+        hiddenHomeTabIds: [],
+        homeTabOrder: [],
+        setHomeTabOrder: (ids) => set({ homeTabOrder: normalizePanelStringArray(ids) }),
+        toggleHomeTabPin: (id) =>
+          set((state) => ({
+            hiddenHomeTabIds: state.hiddenHomeTabIds.includes(id)
+              ? state.hiddenHomeTabIds.filter((hiddenId) => hiddenId !== id)
+              : normalizePanelStringArray([...state.hiddenHomeTabIds, id]),
+          })),
+        setCompactAppHeader: (compactAppHeader) => set({ compactAppHeader }),
         sidebarOpen: true,
         sidebarHiddenForFight: false,
         sidebarWidth: 320,
@@ -4124,6 +4199,7 @@ export const useUIStore = create<UIState>()(
           );
           set({
             sidebarSide: "right" as SidebarSide,
+            compactAppHeader: false,
             trackerPanelEnabled: true,
             trackerPanelOpen: false,
             trackerPanelOpenByChatId: {},
@@ -5098,6 +5174,8 @@ export const useUIStore = create<UIState>()(
           chatWidgetPreset: normalizeChatWidgetPreset(persisted.chatWidgetPreset),
           roleplayChatPosition: normalizeRoleplayChatPosition(persisted.roleplayChatPosition),
           sidebarSide: normalizeSidebarSide(persisted.sidebarSide),
+          hiddenHomeTabIds: normalizePanelStringArray(persisted.hiddenHomeTabIds),
+          homeTabOrder: normalizePanelStringArray(persisted.homeTabOrder),
           // One sidebar: a chat list saved open beside a panel (the old two-sidebar layout) gives the panel its place.
           ...(persisted.rightPanelOpen === true && persisted.sidebarOpen === true ? { sidebarOpen: false } : {}),
           roleplayChatWidthPercent: normalizeRoleplayChatWidthPercent(persisted.roleplayChatWidthPercent),
