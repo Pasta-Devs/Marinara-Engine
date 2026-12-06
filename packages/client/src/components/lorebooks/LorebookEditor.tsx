@@ -136,7 +136,7 @@ import { AvatarReplaceActions } from "../ui/AvatarReplaceActions";
 import { AvatarGenerationModal } from "../ui/AvatarGenerationModal";
 import { SHEET_BUTTON_QUIET, SHEET_BUTTON_PRIMARY } from "../ui/neutral-surface-styles";
 import { EditorMoreMenu, EditorSaveButton } from "../ui/EditorHeader";
-import { EditorShell } from "../ui/EditorShell";
+import { EditorSection, EditorShell } from "../ui/EditorShell";
 import { EditorSaveFailedBanner, EditorSaveStatus } from "../ui/EditorSaveState";
 import { useEditorSaveState } from "../../hooks/use-editor-save-state";
 import { Select } from "../ui/Select";
@@ -2565,7 +2565,7 @@ export function LorebookEditor() {
               </>
             }
           >
-            <section data-editor-section="overview">
+            <EditorSection id="overview">
               <div className="mari-editor-stack">
                 <div className="mari-editor-grid">
                   {/* Image */}
@@ -3102,8 +3102,8 @@ export function LorebookEditor() {
                   }}
                 />
               </div>
-            </section>
-            <section data-editor-section="entries">
+            </EditorSection>
+            <EditorSection id="entries">
               <div className="space-y-3">
                 <LorebookLintPanel entries={entries} onJumpToEntry={jumpToEntry} />
 
@@ -3725,7 +3725,7 @@ export function LorebookEditor() {
                   </div>
                 )}
               </div>
-            </section>
+            </EditorSection>
           </EditorShell>
         </div>
       </LorebookEntryDraftContext.Provider>

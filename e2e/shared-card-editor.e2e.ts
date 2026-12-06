@@ -269,10 +269,12 @@ for (const kind of ["characters", "personas"] as const) {
         const colors = content.locator('[data-editor-section="colors"]');
         await expect(colors).toBeVisible();
         await expect(colors.locator("[data-roleplay-color-preview]")).toBeVisible();
-        // The appearance text no longer carries the colors with it.
+        // The appearance text no longer carries the colors with it: colors is its own top-level section.
         await openEditorSection(page, "Appearance");
-        await expect(content.locator('[data-editor-section="appearance"]')).toBeVisible();
-        await expect(content.locator('[data-editor-section="colors"]')).toBeHidden();
+        await expect(content.locator('[data-editor-section="appearance"]')).toBeInViewport();
+        await expect(content.locator('[data-editor-section="appearance"] [data-roleplay-color-preview]')).toHaveCount(
+          0,
+        );
         await expect(content.locator('[data-editor-subsection="colors"]')).toHaveCount(0);
         if (character) {
           await openEditorSection(page, "Voice");

@@ -80,6 +80,7 @@ import { formatCardExtensionValue, formatCardFieldValue } from "../cards/card-qu
 import { type ContextMenuItem } from "../ui/ContextMenu";
 import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
 import { useMoveCard } from "../../hooks/use-move-card";
+import { EditorSection } from "../ui/EditorShell";
 import { LazyEditorSection } from "../ui/LazyEditorSection";
 import { leaveWithoutSaving } from "../../lib/editor-leave";
 import {
@@ -247,7 +248,6 @@ export function useCharacterCardActions({
   imageGenerationAvailable,
   newTag,
   setNewTag,
-  activeTab,
   stagedInput,
   revertEpoch,
 }: CardActionsInput<ParsedCharacter>): CardActions<CharacterTabId> {
@@ -1003,14 +1003,6 @@ export function useCharacterCardActions({
   const extraBusy = updateSheet.isPending || avatarUploading || lorebookEmbedding;
   if (!characterId || !formData) return { tabs: TABS, save, mari, extraBusy, view: null };
 
-  // Primary prose field for the current tab; drives the contextual Mari chip.
-  const mariChipField: { field: string; value: string } | null =
-    activeTab === "card"
-      ? { field: "description", value: formData.description ?? "" }
-      : activeTab === "greetings"
-        ? { field: "first_mes", value: formData.first_mes ?? "" }
-        : null;
-
   const sectionHelp: Partial<Record<TabId, string>> = {
     metadata: localizeUi("editor.help.character.basics"),
     card: localizeUi("editor.help.character.story"),
@@ -1021,27 +1013,40 @@ export function useCharacterCardActions({
     stats: CHARACTER_STATS_HELP,
     advanced: CHARACTER_ADVANCED_HELP,
   };
-  const getSectionHead = (id: TabId) => ({
-    help: sectionHelp[id],
-    aside: (
-      <>
-        {characterId && mariChipField && (
-          <MariContextChip
-            entryPoint="character-editor"
-            surface="character-editor"
-            resource={{ kind: "character", id: characterId, label: formData.name }}
-            field={mariChipField.field}
-            value={mariChipField.value}
-            subject={formData.name}
-          />
-        )}
-        <span className="inline-flex items-center gap-1 tabular-nums">
-          <Hash size="0.75rem" aria-hidden="true" />
-          {formatEstimatedTokens(estimateCharacterCardTokens(formData), localizeUi)}
-        </span>
-      </>
-    ),
-  });
+  const getSectionHead = (id: TabId) => {
+    const chipField =
+      id === "card"
+        ? { field: "description", value: formData.description ?? "" }
+        : id === "greetings"
+          ? { field: "first_mes", value: formData.first_mes ?? "" }
+          : null;
+    const showTokens = id === "metadata";
+    const aside =
+      (characterId && chipField) || showTokens ? (
+        <>
+          {characterId && chipField && (
+            <MariContextChip
+              entryPoint="character-editor"
+              surface="character-editor"
+              resource={{ kind: "character", id: characterId, label: formData.name }}
+              field={chipField.field}
+              value={chipField.value}
+              subject={formData.name}
+            />
+          )}
+          {showTokens && (
+            <span className="inline-flex items-center gap-1 tabular-nums">
+              <Hash size="0.75rem" aria-hidden="true" />
+              {formatEstimatedTokens(estimateCharacterCardTokens(formData), localizeUi)}
+            </span>
+          )}
+        </>
+      ) : undefined;
+    return {
+      help: sectionHelp[id],
+      aside,
+    };
+  };
   const getSectionStatus = (id: TabId) => {
     const { extensions } = formData;
     const filled = (...values: unknown[]) => values.filter((value) => typeof value === "string" && value.trim()).length;
@@ -1316,7 +1321,7 @@ export function useCharacterCardActions({
       },
       sections: (
         <>
-          <section data-editor-section="metadata">
+          <EditorSection id="metadata">
             <CardMetadataSection
               library="character"
               cardId={characterId}
@@ -1341,8 +1346,8 @@ export function useCharacterCardActions({
                 removing: removeAvatar.isPending,
               }}
             />
-          </section>
-          {/* Renders the "card", "appearance", "colors" and "greetings" sections: one Prof. Mari draft covers them all. */}
+          </EditorSection>
+          {/* Renders "card", "appearance", "colors", "images" and "greetings" in sidebar order. */}
           <CardStorySection
             library="character"
             cardId={characterId}
@@ -1352,6 +1357,63 @@ export function useCharacterCardActions({
             editData={updateFormData}
             avatarUrl={avatarPreview}
             wardrobeJumps={wardrobeJumps.wardrobe}
+            images={
+              <EditorSection id="images">
+                {characterId && (
+                  <CardImagesTab
+                    entityKey={characterId}
+                    onJump={scrollToSection}
+                    onOpenAppearance={() => {
+                      const appearance = document.getElementById("character-card-appearance");
+                      if (appearance) scrollToElement(appearance);
+                    }}
+                    sheet={
+                      <CardCharacterSheetSection
+                        library="character"
+                        cardId={characterId}
+                        cardName={formData.name ?? ""}
+                        characterSheetImageId={
+                          typeof formData.extensions.characterSheetImageId === "string"
+                            ? formData.extensions.characterSheetImageId
+                            : null
+                        }
+                        useAsReference={formData.extensions.useCharacterSheetAsReference === true}
+                        onChange={updateCharacterSheet}
+                        saving={saving || updateSheet.isPending}
+                        onCreateCharacterSheet={() => setCharacterSheetGeneratorOpen(true)}
+                      />
+                    }
+                    instructions={
+                      <SelfieInstructionsField
+                        value={(formData.extensions.conversationImageInstructions as string) ?? ""}
+                        onChange={(value) => updateExtension("conversationImageInstructions", value)}
+                      />
+                    }
+                    sprites={
+                      <CardSpritesTab
+                        library="character"
+                        cardId={characterId}
+                        cardName={formData.name}
+                        defaultAppearance={imageAppearanceGeneratorSeed(
+                          formData.extensions,
+                          (formData.extensions.appearance as string) ?? formData.description,
+                        )}
+                        defaultAvatarUrl={avatarPreview}
+                        wardrobe={wardrobeJumps.sprites(normalizeWardrobeItems(formData.extensions.wardrobe))}
+                      />
+                    }
+                    gallery={
+                      <CardGalleryTab
+                        library="character"
+                        cardId={characterId}
+                        cardName={formData.name}
+                        onCreateCharacterSheet={() => setGalleryCreateOpen(true)}
+                      />
+                    }
+                  />
+                )}
+              </EditorSection>
+            }
             renderDialogue={({ card, actions, footer }) => (
               <DialogueTab
                 formData={formData}
@@ -1363,17 +1425,17 @@ export function useCharacterCardActions({
               />
             )}
           />
-          <section data-editor-section="onboarding">
+          <EditorSection id="onboarding">
             <OnboardingTab characterId={characterId} formData={formData} updateExtension={updateExtension} />
-          </section>
-          <section data-editor-section="convo">
+          </EditorSection>
+          <EditorSection id="convo">
             <CardConvoSection
               library="character"
               cardId={characterId}
               data={formData}
               onFieldChange={updateExtension}
             />
-          </section>
+          </EditorSection>
           <LazyEditorSection key={`voice:${characterId}`} id="voice">
             {characterId && (
               <VoiceTab
@@ -1395,62 +1457,7 @@ export function useCharacterCardActions({
               onUnembed={handleLorebookUnembedded}
             />
           </LazyEditorSection>
-          <section data-editor-section="images">
-            {characterId && (
-              <CardImagesTab
-                entityKey={characterId}
-                onJump={scrollToSection}
-                onOpenAppearance={() => {
-                  const appearance = document.getElementById("character-card-appearance");
-                  if (appearance) scrollToElement(appearance);
-                }}
-                sheet={
-                  <CardCharacterSheetSection
-                    library="character"
-                    cardId={characterId}
-                    cardName={formData.name ?? ""}
-                    characterSheetImageId={
-                      typeof formData.extensions.characterSheetImageId === "string"
-                        ? formData.extensions.characterSheetImageId
-                        : null
-                    }
-                    useAsReference={formData.extensions.useCharacterSheetAsReference === true}
-                    onChange={updateCharacterSheet}
-                    saving={saving || updateSheet.isPending}
-                    onCreateCharacterSheet={() => setCharacterSheetGeneratorOpen(true)}
-                  />
-                }
-                instructions={
-                  <SelfieInstructionsField
-                    value={(formData.extensions.conversationImageInstructions as string) ?? ""}
-                    onChange={(value) => updateExtension("conversationImageInstructions", value)}
-                  />
-                }
-                sprites={
-                  <CardSpritesTab
-                    library="character"
-                    cardId={characterId}
-                    cardName={formData.name}
-                    defaultAppearance={imageAppearanceGeneratorSeed(
-                      formData.extensions,
-                      (formData.extensions.appearance as string) ?? formData.description,
-                    )}
-                    defaultAvatarUrl={avatarPreview}
-                    wardrobe={wardrobeJumps.sprites(normalizeWardrobeItems(formData.extensions.wardrobe))}
-                  />
-                }
-                gallery={
-                  <CardGalleryTab
-                    library="character"
-                    cardId={characterId}
-                    cardName={formData.name}
-                    onCreateCharacterSheet={() => setGalleryCreateOpen(true)}
-                  />
-                }
-              />
-            )}
-          </section>
-          <section data-editor-section="stats">
+          <EditorSection id="stats">
             <CardStatsSection
               key={revertEpoch}
               library="character"
@@ -1461,16 +1468,16 @@ export function useCharacterCardActions({
               onDraftCommit={stagedInput.commit}
               avatarUrl={avatarPreview}
             />
-          </section>
-          <section data-editor-section="advanced">
+          </EditorSection>
+          <EditorSection id="advanced">
             <AdvancedTab
               formData={formData}
               updateField={updateField}
               updateExtension={updateExtension}
               characterId={characterId}
             />
-          </section>
-          <section data-editor-section="details">
+          </EditorSection>
+          <EditorSection id="details">
             <CardDetailsSection
               library="character"
               cardId={characterId}
@@ -1493,7 +1500,7 @@ export function useCharacterCardActions({
                 />
               }
             />
-          </section>
+          </EditorSection>
         </>
       ),
     },

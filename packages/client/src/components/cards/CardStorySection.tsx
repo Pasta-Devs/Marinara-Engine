@@ -10,6 +10,7 @@ import {
   type CharacterData,
 } from "@marinara-engine/shared";
 import { MariFieldReview } from "../characters/MariFieldReview";
+import { EditorSection } from "../ui/EditorShell";
 import { MacroTextarea } from "../ui/MacroTextarea";
 import { CardColorsSection } from "./CardColorsSection";
 import { CardFieldsTab, type CardFieldsTabField, type CardFieldsTabFieldContext } from "./CardFieldsTab";
@@ -293,6 +294,7 @@ export function CardStorySection({
   editData,
   avatarUrl,
   wardrobeJumps,
+  images,
   renderDialogue,
 }: {
   library: CardLibrary;
@@ -304,6 +306,8 @@ export function CardStorySection({
   editData: (update: (data: CharacterData) => CharacterData) => void;
   avatarUrl: string | null;
   wardrobeJumps: CardWardrobeJumps;
+  /** Rendered between `colors` and `greetings` so DOM order matches the sidebar section order. */
+  images?: ReactNode;
   renderDialogue?: (context: CardFieldsTabFieldContext) => ReactNode;
 }) {
   const { t: localizeUi } = useUiTranslation();
@@ -427,7 +431,7 @@ export function CardStorySection({
     >
       {(renderFields) => (
         <>
-          <section data-editor-section="card">
+          <EditorSection id="card">
             <div className="mari-editor-stack">
               {renderFields("summary")}
               <div className="mari-editor-grid">
@@ -435,12 +439,13 @@ export function CardStorySection({
               </div>
               {renderFields("publicFace")}
             </div>
-          </section>
-          <section data-editor-section="appearance">{renderFields("appearance")}</section>
-          <section data-editor-section="colors">
+          </EditorSection>
+          <EditorSection id="appearance">{renderFields("appearance")}</EditorSection>
+          <EditorSection id="colors">
             <CardColorsSection library={library} data={data} avatarUrl={avatarUrl} onColorChange={updateExtension} />
-          </section>
-          <section data-editor-section="greetings">{renderFields("mes_example")}</section>
+          </EditorSection>
+          {images}
+          <EditorSection id="greetings">{renderFields("mes_example")}</EditorSection>
         </>
       )}
     </CardFieldsTab>

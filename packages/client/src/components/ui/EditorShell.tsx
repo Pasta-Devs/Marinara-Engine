@@ -3,11 +3,14 @@
 // sections (a drawer behind a switcher on narrow editors) and the section on show.
 // ──────────────────────────────────────────────
 import {
+  createContext,
+  useContext,
   useEffect,
   useId,
   useRef,
   useState,
   type ComponentProps,
+  type HTMLAttributes,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   type RefObject,
@@ -55,6 +58,52 @@ function resolveStatus(status: EditorSectionStatus | undefined): { text: string;
   return typeof status === "object" ? status : { text: String(status) };
 }
 
+type EditorShellSectionContextValue = {
+  single: boolean;
+  sections: readonly EditorTabItem<string>[];
+  getSectionStatus?: (id: string) => EditorSectionStatus | undefined;
+  getSectionHead?: (id: string) => { help?: string; aside?: ReactNode } | undefined;
+};
+
+const EditorShellSectionContext = createContext<EditorShellSectionContextValue | null>(null);
+
+/** Renders the heading, help tooltip, status chip and optional aside for one section inside `EditorShell`. */
+export function EditorSectionHeading({ id }: { id: string }) {
+  const ctx = useContext(EditorShellSectionContext);
+  const localizeTab = useEditorTabLabel();
+  if (!ctx || ctx.single) return null;
+  const section = ctx.sections.find((item) => item.id === id);
+  if (!section) return null;
+  const status = resolveStatus(ctx.getSectionStatus?.(id));
+  const head = ctx.getSectionHead?.(id);
+  return (
+    <div className="mari-editor-section-head">
+      <h2 className="mari-editor-section-title">{localizeTab(section)}</h2>
+      {head?.help && <HelpTooltip text={head.help} />}
+      {status && (
+        <span className="mari-editor-section-chip" data-tone={status.tone}>
+          {status.text}
+        </span>
+      )}
+      {head?.aside && <div className="mari-editor-section-aside">{head.aside}</div>}
+    </div>
+  );
+}
+
+/** One scrollable section inside `EditorShell`: renders `<section data-editor-section={id}>` with its heading. */
+export function EditorSection({
+  id,
+  children,
+  ...rest
+}: { id: string; children: ReactNode } & Omit<HTMLAttributes<HTMLElement>, "id">) {
+  return (
+    <section data-editor-section={id} {...rest}>
+      <EditorSectionHeading id={id} />
+      {children}
+    </section>
+  );
+}
+
 /**
  * One frame for the editors that have sections, so a layout change is made once. On it today: Character and Persona
  * (`CardEditor`), Lorebook, Preset, Tool and Regex script. The Agent, Chat profile and Connection editors are not on
@@ -99,7 +148,6 @@ export function EditorShell<T extends string>({
   const active = sections.find((section) => section.id === activeSection) ?? sections[0];
   const ActiveIcon = active?.icon;
   const activeStatus = active ? resolveStatus(getSectionStatus?.(active.id)) : null;
-  const activeHead = active ? getSectionHead?.(active.id) : undefined;
   const navigationLabel = t("editor.navigation.sections");
 
   const needle = query.trim().toLowerCase();
@@ -119,7 +167,7 @@ export function EditorShell<T extends string>({
     setDrawerOpen(false);
     // A filter left behind can hide the current section, and the next opening would then have nothing to focus.
     setQuery("");
-    switcherRef.current?.focus();
+    switcherRef.current?.focus({ preventScroll: true });
   };
   const select = (id: T) => {
     onSectionChange(id);
@@ -154,22 +202,17 @@ export function EditorShell<T extends string>({
     }
   };
 
+  const sectionContext: EditorShellSectionContextValue = {
+    single,
+    sections,
+    getSectionStatus: getSectionStatus as ((id: string) => EditorSectionStatus | undefined) | undefined,
+    getSectionHead: getSectionHead as ((id: string) => { help?: string; aside?: ReactNode } | undefined) | undefined,
+  };
+
   const content = (
     <div ref={contentRef} className="mari-editor-content">
       <div className={cn("mari-editor-content-inner", contentInnerClassName)}>
-        {active && (
-          <div className="mari-editor-section-head">
-            <h2 className="mari-editor-section-title">{localizeTab(active)}</h2>
-            {activeHead?.help && <HelpTooltip text={activeHead.help} />}
-            {activeStatus && (
-              <span className="mari-editor-section-chip" data-tone={activeStatus.tone}>
-                {activeStatus.text}
-              </span>
-            )}
-            {activeHead?.aside && <div className="mari-editor-section-aside">{activeHead.aside}</div>}
-          </div>
-        )}
-        {children}
+        <EditorShellSectionContext.Provider value={sectionContext}>{children}</EditorShellSectionContext.Provider>
       </div>
     </div>
   );
