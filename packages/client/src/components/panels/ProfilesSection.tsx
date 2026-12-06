@@ -12,7 +12,7 @@ import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { BuiltInPresetBadge } from "./BuiltInPresetBadge";
 import { PausableLibraryFolder, useLibraryMoveMenu, type EditingLibraryFolder } from "./PausableLibraryFolder";
 import { api } from "../../lib/api-client";
-import { showAlertDialog, showConfirmDialog } from "../../lib/app-dialogs";
+import { promptMoveToFolder, promptNewFolderName, showAlertDialog, showConfirmDialog } from "../../lib/app-dialogs";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { isProfileMode, newProfileDetailId, PROFILE_MODES, type ProfileMode } from "../presets/profile-detail-id";
@@ -24,7 +24,6 @@ import {
   useSetActiveChatPreset,
 } from "../../hooks/use-chat-presets";
 import {
-  getNextUnnamedLibraryFolderName,
   useCreateLibraryFolder,
   useDeleteLibraryFolder,
   useLibraryFolders,
@@ -146,6 +145,36 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
         }),
         tone: "destructive",
       });
+    }
+  };
+
+  const handleCreateFolder = async () => {
+    const name = await promptNewFolderName(localizeUi);
+    if (!name) return;
+    createFolder.mutate({ name }, { onError: reportFolderError });
+  };
+
+  const handleMoveSelected = async () => {
+    const ids = selected.map((profile) => profile.id);
+    if (ids.length === 0 || busy) return;
+
+    setBusy(true);
+    try {
+      const targetFolderId = await promptMoveToFolder({
+        folders,
+        message: localizeUi("ui.folders.chooseFolderForItems", { count: ids.length }),
+      });
+      if (targetFolderId === undefined) return;
+
+      try {
+        await moveProfiles.mutateAsync({ itemIds: ids, folderId: targetFolderId });
+        setSelectedIds(new Set());
+        setSelectionMode(false);
+      } catch {
+        reportFolderError();
+      }
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -392,14 +421,7 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
         folder={{
           label: localizeUi("ui.panels.backgroundpicker.newFolder"),
           disabled: foldersLoading || foldersError || createFolder.isPending,
-          onCreate: () =>
-            createFolder.mutate(
-              { name: getNextUnnamedLibraryFolderName(folders) },
-              {
-                onSuccess: (folder) => setEditingFolder({ id: folder.id, name: folder.name }),
-                onError: reportFolderError,
-              },
-            ),
+          onCreate: () => void handleCreateFolder(),
         }}
       >
         <AgentModeFilter value={modeFilter} onChange={setModeFilter} modes={PROFILE_MODES} />
@@ -487,6 +509,18 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
           <SelectionActionBar
             placement="panel"
             selectedCount={selected.length}
+            extraAction={
+              <button
+                type="button"
+                onClick={() => void handleMoveSelected()}
+                disabled={selected.length === 0 || folders.length === 0 || busy}
+                className="mari-chrome-control flex-1 px-3 py-2 text-xs"
+                title={localizeUi("lorebook.editor.batch.move")}
+              >
+                <FolderInput size="0.75rem" />
+                {localizeUi("lorebook.editor.batch.move")}
+              </button>
+            }
             onExport={() => {
               setBusy(true);
               void exportProfiles(selected).finally(() => setBusy(false));
