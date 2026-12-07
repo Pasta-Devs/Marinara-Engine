@@ -80,7 +80,7 @@ Las carpetas agrupan tus modelos, por ejemplo **RP** y **Work**. Elige **Group b
 1. Haz clic en **⋯** en un modelo y elige **Folder**.
 2. Elige una carpeta, o haz clic en **New folder…** (Nueva carpeta…), escribe un nombre y haz clic en **Create** (Crear).
 
-Una carpeta puede tener un icono y un color. Para cambiar el nombre de una carpeta o borrarla, abre su menú **⋯**. Borrar una carpeta conserva sus modelos, en **Not in a folder** (Sin carpeta).
+Una carpeta puede tener un icono y un color. Para cambiar el nombre de una carpeta o borrarla, abre su menú **⋯**. El mismo menú tiene **New subfolder** (Nueva subcarpeta) y **Move folder** (Mover carpeta): las carpetas pueden contener carpetas, consulta [Carpetas dentro de carpetas](../characters/library-organization.md#folders-inside-folders). Borrar una carpeta conserva sus modelos: pasan a la carpeta que la contenía, o a **Not in a folder** (Sin carpeta).
 
 ## Shuffle
 

@@ -1289,3 +1289,11 @@ These are translation choices, not a new native-reader review.
 - *lorebook provider* is **der Lorebook-Anbieter** (§4 `Anbieter`, matching the file's scene-provider wording); *lorebook claim* is **der Lorebook-Anspruch** (*to claim* **beanspruchen**); *editor deep-link* is **der Editor-Deeplink**; the quoted UI string „Handled by <package name>“ stays English in German quotation marks (§3.5).
 
 These are translation choices, not a new native-reader review.
+
+## Folders inside folders (2026-12-07, #10403, #10404)
+
+- `ui/de.json` has no `ui.folders.newSubfolder`, `ui.folders.moveFolder`, `ui.folders.topLevel` or `ui.folders.deleteTitle` value yet. **New subfolder** (Neuer Unterordner) is coined after **New Folder** (Neuer Ordner) and the pack's **Unterordner**; **Move folder** (Ordner verschieben) after **Move to folder** (In Ordner verschieben). **Top level** (oberste Ebene) reuses the gloss of **No folder (top level)**; **Delete folder** (Ordner löschen) reuses `lorebooks/entries.md`, and the dialog in `chats/managing-chats.md`, now **Delete folder**, takes that gloss. Recheck them when the UI pack ships those keys.
+- *Subfolder* is **der Unterordner**, *nest* **verschachteln** (`lorebooks/entries.md`), *level* **die Ebene**, *the folder above it* **der Ordner darüber**; *regex, tool and profile folders* are „Regex-, Tool- und Profilordner“, and *pickers* **Auswahllisten**.
+- The heading „### Ordner in Ordnern“ (`characters/library-organization.md`) carries `<a id="folders-inside-folders"></a>`; six other guides link it with that text.
+
+These are translation choices, not a new native-reader review.

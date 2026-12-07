@@ -80,7 +80,7 @@ Ordner gruppieren deine Modelle, zum Beispiel **RP** und **Work**. Damit sie ers
 1. Klick an einem Modell auf **⋯** und wähl **Folder** (Ordner).
 2. Wähl einen Ordner, oder klick auf **New folder…** (neuer Ordner), tipp einen Namen ein und klick auf **Create** (Erstellen).
 
-Ein Ordner kann ein Symbol und eine Farbe haben. Um einen Ordner umzubenennen oder zu löschen, öffne sein Menü **⋯**. Löschst du einen Ordner, bleiben seine Modelle erhalten, unter **Not in a folder**.
+Ein Ordner kann ein Symbol und eine Farbe haben. Um einen Ordner umzubenennen oder zu löschen, öffne sein Menü **⋯**. Im selben Menü stehen **New subfolder** (Neuer Unterordner) und **Move folder** (Ordner verschieben): Ordner können weitere Ordner enthalten, siehe [Ordner in Ordnern](../characters/library-organization.md#folders-inside-folders). Löschst du einen Ordner, bleiben seine Modelle erhalten und landen im Ordner darüber oder unter **Not in a folder**.
 
 ## Shuffle
 

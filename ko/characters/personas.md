@@ -35,7 +35,7 @@ Marinara는 모든 프롬프트에 페르소나를 담아 AI에 보냅니다. �
 | **Select**(선택) | 일괄 삭제와 내보내기를 위한 선택 모드를 켭니다. |
 | 검색 상자 | 플레이스홀더는 **Search personas/tags**(페르소나/태그 검색)입니다. 이름, 설명, 코멘트, 태그에서 찾습니다. 태그 검색은 [검색](library-organization.md#search)을 참고하세요. |
 | 정렬 드롭다운 | **Manual order**, **A-Z**, **Z-A**, **Newest**, **Oldest**, **Most tokens**(토큰이 많은 순), **Fewest tokens**(토큰이 적은 순, 각 행에도 추정 크기 표시). |
-| **New Folder**(새 폴더) | 폴더를 만듭니다. |
+| **New Folder**(새 폴더) | 폴더를 만듭니다. 폴더 안에 폴더를 넣을 수 있습니다. [폴더 안의 폴더](library-organization.md#folders-inside-folders)를 참고하세요. |
 | **Tags**(태그) | 필터링할 태그 목록을 펼칩니다. |
 
 **Manual order**에서는 행을 끌거나, 포커스가 있는 행에서 <kbd>Alt</kbd>+<kbd>Up</kbd> 또는 <kbd>Alt</kbd>+<kbd>Down</kbd>을 누르세요. 터치스크린에서는 행을 길게 눌러 집어 드세요. 행에 마우스를 올리면 **Duplicate**(복제)와 **Delete**(삭제)가 나타납니다. 한 페이지에 다 담기지 않을 만큼 페르소나가 많으면 **Load more**(더 불러오기) 버튼이 나타납니다. 페르소나가 하나도 없으면 패널에 **No personas yet**(아직 페르소나가 없습니다)이라고 표시됩니다.

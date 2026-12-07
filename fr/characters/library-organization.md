@@ -71,6 +71,22 @@ Pour en déplacer plusieurs à la fois, maintiens une ligne et touche d'autres l
 
 Pour supprimer un dossier, passe le pointeur dessus et clique sur son bouton corbeille. Un dossier qui contient des personnages te demande de confirmer : **Delete "name"? Its N characters will stay in the library and move out of the folder.** Un dossier vide est supprimé immédiatement. Supprimer un dossier ne supprime jamais les personnages qu'il contient.
 
+<a id="folders-inside-folders"></a>
+
+### Sous-dossiers
+
+Un dossier peut contenir d'autres dossiers, sur six niveaux au maximum. Par exemple, un dossier **Fantasy** peut contenir un dossier par série. Les dossiers s'imbriquent de la même façon dans les panneaux Characters, Personas, Lorebooks, Agents et Presets, dans **Connections** (Connexions) et dans la liste des chats.
+
+- Pour créer un dossier dans un autre, passe le pointeur sur le dossier, clique sur **New subfolder** (nouveau sous-dossier) et saisis un nom. Dans **Connections**, **New subfolder** et **Move folder** (déplacer le dossier) se trouvent dans le menu **⋯** du dossier.
+- Pour ranger un dossier dans un autre, fais-le glisser sur le nom de cet autre dossier. Pour le placer à côté d'un dossier, au même niveau, dépose-le plutôt au-dessus ou au-dessous de ce dossier.
+- Tu peux aussi passer le pointeur sur le dossier, cliquer sur **Move folder** et choisir sa destination. **Top level** (premier niveau) le sort de tous les dossiers. Les dossiers de regex, d'outils et de profils ne se déplacent que de cette façon.
+
+Replier un dossier masque les dossiers qu'il contient. Le nombre à côté d'un dossier compte ce que contiennent ce dossier et ses sous-dossiers. Une recherche déplie tous les dossiers qui mènent à un résultat. Les sélecteurs, comme ceux des presets et des lorebooks dans les réglages d'un chat, affichent eux aussi les sous-dossiers sous leur dossier parent.
+
+Supprimer un dossier rangé dans un autre fait passer son contenu, sous-dossiers compris, dans son dossier parent. Supprimer un dossier de premier niveau fait remonter ses sous-dossiers au premier niveau.
+
+Un dossier ne peut aller ni dans lui-même, ni dans l'un de ses propres sous-dossiers, ni au-delà de six niveaux. Si tu essaies, Marinara t'explique pourquoi.
+
 ### Utiliser un dossier comme liste de participants d'un chat de groupe
 
 Chaque dossier est aussi une liste de participants enregistrée pour les chats de groupe. Quand tu configures un chat avec plusieurs personnages, **Add from Folder** (ajouter depuis un dossier) ajoute en une étape tous les personnages d'un dossier. Voir [Chats de groupe et conversations de groupe](../chats/group-chats.md).

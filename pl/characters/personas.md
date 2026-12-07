@@ -35,7 +35,7 @@ Panel **Personas** to twoja biblioteka person. Kliknij wiersz, żeby otworzyć t
 | **Select** (zaznaczanie) | Włącza tryb zaznaczania do zbiorczego usuwania i eksportu. |
 | Pole wyszukiwania | Tekst zastępczy **Search personas/tags** (szukaj person/tagów). Przeszukuje nazwę, opis, komentarz i tagi. Wyszukiwanie po tagach opisuje sekcja [Wyszukiwanie](library-organization.md#search). |
 | Lista rozwijana sortowania | **Manual order** (kolejność ręczna), **A-Z**, **Z-A**, **Newest** (najnowsze), **Oldest** (najstarsze), **Most tokens** (najwięcej tokenów) albo **Fewest tokens** (najmniej tokenów) (szacowany rozmiar, widoczny także w każdym wierszu). |
-| **New Folder** (nowy folder) | Tworzy folder. |
+| **New Folder** (nowy folder) | Tworzy folder. Foldery mogą zawierać inne foldery: zobacz [Foldery w folderach](library-organization.md#folders-inside-folders). |
 | **Tags** (tagi) | Rozwija listę tagów do filtrowania. |
 
 W kolejności **Manual order** przeciągnij wiersz albo naciśnij <kbd>Alt</kbd>+<kbd>Up</kbd> lub <kbd>Alt</kbd>+<kbd>Down</kbd> na wierszu, który ma fokus. Na ekranie dotykowym naciśnij i przytrzymaj wiersz, żeby go podnieść. Po najechaniu na wiersz pojawiają się **Duplicate** (duplikowanie) i **Delete** (usunięcie). Gdy person jest więcej, niż mieści jedna strona, pojawia się przycisk **Load more** (wczytanie kolejnych). Gdy nie ma żadnej persony, panel wyświetla **No personas yet**.

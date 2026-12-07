@@ -35,7 +35,7 @@ El panel **Personas** es tu biblioteca de personas. Haz clic en una fila para ab
 | **Select** (Seleccionar) | Activa el modo de selección para eliminar y exportar en lote. |
 | Cuadro de búsqueda | Texto de marcador de posición **Search personas/tags** (Buscar personas/etiquetas). Coincide con el nombre, la descripción, el comentario y las etiquetas. Para las búsquedas por etiquetas, consulta [Búsqueda](library-organization.md#search). |
 | Menú desplegable de orden | **Manual order** (Orden manual), **A-Z**, **Z-A**, **Newest** (Más recientes), **Oldest** (Más antiguas), **Most tokens** (Más tokens) o **Fewest tokens** (Menos tokens) (tamaño estimado, que también aparece en cada fila). |
-| **New Folder** (Nueva carpeta) | Crea una carpeta. |
+| **New Folder** (Nueva carpeta) | Crea una carpeta. Las carpetas pueden contener carpetas: consulta [Carpetas dentro de carpetas](library-organization.md#folders-inside-folders). |
 | **Tags** (Etiquetas) | Despliega la lista de etiquetas para filtrar. |
 
 En **Manual order**, arrastra una fila, o pulsa <kbd>Alt</kbd>+<kbd>Up</kbd> o <kbd>Alt</kbd>+<kbd>Down</kbd> en una fila con el foco. En una pantalla táctil, mantén pulsada una fila para tomarla. Pasa el cursor sobre una fila para ver **Duplicate** (Duplicar) y **Delete** (Eliminar). Aparece un botón **Load more** (Cargar más) cuando hay más personas de las que muestra una página. Si no tienes ninguna, el panel dice **No personas yet** (Todavía no hay personas).

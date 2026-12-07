@@ -888,3 +888,13 @@ These are translation choices, not a new native-reader review.
 - *Lorebook claim* is coined as **점유** (`점유하다`, `점유된 로어북`, `점유 목록`). *Picker* keeps **선택기**, *floating window* keeps **떠 있는 창**, *lorebook provider* uses **로어북 제공자** (never 프로바이더), *dry run* keeps **드라이런**, and *breadcrumb* keeps **브레드크럼**. Quoted UI text `"Handled by <package name>"` stays byte-exact in straight ASCII quotes.
 
 These are translation choices, not a new native-reader review.
+
+## Nested folders (2026-12-07, #10403, #10404)
+
+Precedents from the #10404 sync of `characters/library-organization.md` and the seven guides that link its new section, against Engine `3ed8ddba25` (manifest source commit stays `beee9caf28`):
+
+- `ui/ko.json` has no `ui.folders.*` value yet, so these glosses are coined after shipped strings for the same words (recheck when the UI pack ships those keys): **New subfolder**(새 하위 폴더), after **New Folder**(새 폴더) and **Create subfolder**(하위 폴더 만들기) in `game/game-assets.md`; **Move folder**(폴더 이동), after `ui.panels.backgroundpicker.moveToFolder` (폴더로 이동); **Top level**(최상위), after **No folder (top level)**(폴더 없음, 최상위). **Delete folder**(폴더 삭제) is the shipped `connections.folders.delete` string, the gloss `lorebooks/entries.md` uses and the one `chats/managing-chats.md` already had for **Delete Folder**.
+- Heading `### 폴더 안의 폴더`, a noun phrase like the English, under `<a id="folders-inside-folders"></a>`. The linking guides reuse it as link text: `[폴더 안의 폴더](…)를 참고하세요`.
+- *subfolder* is 하위 폴더, *nest* 중첩되다, *level* 단계 (6단계까지, as 계층 20단계 in `agents/hierarchical-maps.md`), *the folder above it* 바로 위 폴더. *Picker* is 선택기 (2026-11-01). The drop position *above or below a folder* is 폴더의 위쪽이나 아래쪽, kept apart from 이름 위로 끌어다 놓다 (onto it).
+
+§A-2 applies to the new labels: **New subfolder**(새 하위 폴더)를 / 와 (서브폴더), **Move folder**(폴더 이동)가 / 를 (폴더), **Top level**(최상위)을 (레벨). These are translation choices, not a new native-reader review.

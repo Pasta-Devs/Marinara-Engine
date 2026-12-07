@@ -35,7 +35,7 @@ Le panneau **Personas** est ta bibliothèque de personas. Clique sur une ligne p
 | **Select** (sélectionner) | Active le mode sélection, pour supprimer et exporter en bloc. |
 | Champ de recherche | Texte indicatif **Search personas/tags** (rechercher des personas/tags). Il cherche dans le nom, la description, le commentaire et les tags. Pour les recherches par tag, voir [Recherche](library-organization.md#search). |
 | Menu déroulant de tri | **Manual order** (ordre manuel), **A-Z**, **Z-A**, **Newest**, **Oldest**, **Most tokens** (le plus de tokens) ou **Fewest tokens** (le moins de tokens) (taille estimée, également affichée sur chaque ligne). |
-| **New Folder** (nouveau dossier) | Crée un dossier. |
+| **New Folder** (nouveau dossier) | Crée un dossier. Un dossier peut contenir d'autres dossiers : voir [Sous-dossiers](library-organization.md#folders-inside-folders). |
 | **Tags** | Déploie la liste des tags pour filtrer. |
 
 En **Manual order**, fais glisser une ligne, ou appuie sur <kbd>Alt</kbd>+<kbd>Up</kbd> ou <kbd>Alt</kbd>+<kbd>Down</kbd> sur une ligne qui a le focus. Sur écran tactile, appuie longuement sur une ligne pour la saisir. Passe le pointeur sur une ligne pour voir **Duplicate** (dupliquer) et **Delete** (supprimer). Un bouton **Load more** (charger plus) apparaît quand tes personas ne tiennent pas sur une seule page. Sans aucun persona, le panneau affiche **No personas yet**.

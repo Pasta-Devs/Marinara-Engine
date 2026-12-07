@@ -77,7 +77,9 @@ Las carpetas agrupan chats dentro de una pestaña de modo.
 | Para hacer esto | Haz esto |
 | --- | --- |
 | Renombrar una carpeta | Haz doble clic o doble toque en ella, o selecciónala y pulsa <kbd>F2</kbd>. Un nombre vacío se ignora. |
-| Eliminar una carpeta | Haz clic en el botón de la papelera de la fila de la carpeta. Aparece un cuadro de diálogo **Delete Folder** (Eliminar carpeta) cuando la carpeta contiene chats. Los chats pasan al nivel superior y no se eliminan. |
+| Eliminar una carpeta | Haz clic en el botón de la papelera de la fila de la carpeta. Aparece un cuadro de diálogo **Delete folder** (Eliminar carpeta) cuando la carpeta contiene chats o carpetas. Los chats pasan a la carpeta que la contenía, o al nivel superior, y no se eliminan. |
+| Crear una carpeta dentro de otra | Haz clic en **New subfolder** (Nueva subcarpeta) en la fila de la carpeta. Las carpetas se anidan hasta seis niveles: consulta [Carpetas dentro de carpetas](../characters/library-organization.md#folders-inside-folders). |
+| Mover una carpeta dentro de otra | Arrástrala sobre el nombre de la otra carpeta, o haz clic en **Move folder** (Mover carpeta) en su fila. |
 | Reordenar las carpetas | Arrastra una carpeta hacia arriba o hacia abajo. El menú de orden cambia a **Custom** (Personalizado). |
 | Mover un chat a una carpeta | Arrastra la fila del chat sobre la carpeta. En una pantalla táctil, primero mantén pulsado el chat durante medio segundo aproximadamente. |
 | Sacar un chat de una carpeta | Arrástralo al área vacía debajo de las carpetas. |

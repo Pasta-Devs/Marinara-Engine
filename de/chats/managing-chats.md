@@ -77,7 +77,9 @@ Ordner gruppieren Chats innerhalb eines Modus-Tabs.
 | Vorhaben | So geht's |
 | --- | --- |
 | Einen Ordner umbenennen | Doppelklick oder Doppeltipp darauf, oder fokussiere ihn und drück <kbd>F2</kbd>. Ein leerer Name wird ignoriert. |
-| Einen Ordner löschen | Klick in der Ordnerzeile auf die Papierkorb-Schaltfläche. Enthält der Ordner Chats, erscheint ein Dialogfenster **Delete Folder**. Die Chats wandern auf die oberste Ebene und werden nicht gelöscht. |
+| Einen Ordner löschen | Klick in der Ordnerzeile auf die Papierkorb-Schaltfläche. Enthält der Ordner Chats oder Ordner, erscheint ein Dialogfenster **Delete folder** (Ordner löschen). Die Chats wandern in den Ordner darüber oder auf die oberste Ebene und werden nicht gelöscht. |
+| Einen Ordner in einem Ordner anlegen | Klick in der Ordnerzeile auf **New subfolder** (Neuer Unterordner). Ordner lassen sich bis zu sechs Ebenen tief verschachteln: Siehe [Ordner in Ordnern](../characters/library-organization.md#folders-inside-folders). |
+| Einen Ordner in einen anderen verschieben | Zieh ihn auf den Namen des anderen Ordners, oder klick in seiner Zeile auf **Move folder** (Ordner verschieben). |
 | Ordner umsortieren | Zieh einen Ordner nach oben oder unten. Das Sortiermenü springt auf **Custom** (Benutzerdefiniert). |
 | Einen Chat in einen Ordner legen | Zieh die Chatzeile auf den Ordner. Auf einem Touchscreen hältst du den Chat zuerst etwa eine halbe Sekunde gedrückt. |
 | Einen Chat aus einem Ordner nehmen | Zieh ihn auf die freie Fläche unterhalb der Ordner. |

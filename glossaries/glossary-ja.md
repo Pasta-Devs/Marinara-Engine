@@ -843,3 +843,13 @@ These are translation choices, not a new native-reader review.
 - *Lorebook claim* is coined as **担当宣言** (`担当宣言する`, `担当宣言されたロアブック`), avoiding katakana クレーム ("complaint"). *Prompt-context contributor* keeps the file's **提供元**; *dry run* keeps **ドライラン** and *breadcrumb* keeps **パンくずリスト** (`development/hierarchical-locations-prd-v3.md`). Quoted UI text 「Handled by <package name>」 stays byte-exact in 「」.
 
 These are translation choices, not a new native-reader review.
+
+## Nested folders (2026-12-07, #10403, #10404)
+
+Precedents from the #10404 sync of `characters/library-organization.md` and the seven guides that link its new section, against Engine `3ed8ddba25` (manifest source commit stays `beee9caf28`):
+
+- `ui/ja.json` has no `ui.folders.*` value yet, so these glosses are coined from shipped strings and pack glosses for the same words (recheck when the UI pack ships those keys): **New subfolder**(新しいサブフォルダー), after **New Folder**(新しいフォルダー) and **Create subfolder**(サブフォルダーを作成) in `game/game-assets.md`; **Move folder**(フォルダーを移動), after `connections.folders.moveSelected` (フォルダーに移動); **Top level**(最上位), after **No folder (top level)**(フォルダーなし、最上位). **Delete folder**(フォルダーを削除) reuses `lorebooks/entries.md` and the shipped `ui.lorebooks.lorebookfolderrow.deleteFolder`; it replaces (フォルダーの削除) in `chats/managing-chats.md`, where the dialog title changed from **Delete Folder**.
+- The heading is `### フォルダーの中のフォルダー`, a noun phrase like the English, under `<a id="folders-inside-folders"></a>`. The linking guides use it as link text.
+- *subfolder* is サブフォルダー, *nest* 入れ子にする (as in `lorebooks/entries.md`), *level* 階層 (6階層まで, as 3階層 in `game/game-assets.md`), *the folder above it* 1つ上のフォルダー, and a picker's *their folder* 親フォルダー (`ui.lorebooks.lorebookfolderrow.parentFolder`). *Picker* stays ピッカー. The drop position *above or below a folder* is フォルダーの上下の位置, kept apart from 名前の上にドラッグ (onto it).
+
+These are translation choices, not a new native-reader review.

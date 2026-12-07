@@ -972,3 +972,16 @@ These are translation choices, not a new native-reader review.
 - Prose terms: *lorebook claim* is **世界书认领** (*to claim* 认领, *claimant* 认领方); *lorebook provider* is **世界书提供者** (after the file's 提供者); *dry run* is **试运行** (glossed once as 试运行（dry run）); *saved lorebook sets* reuses **已保存的世界书组合** (`lorebooks/overview.md`); *minimize bubble* reuses **最小化为气泡** (`appearance/custom-css-themes.md`). "Handled by <package name>" stays verbatim English in curly quotes.
 
 These are translation choices, not a new native-reader review.
+
+## Nested folders (2026-12-07, #10403, #10404)
+
+| English label or term | Gloss / rendering | Note |
+| --- | --- | --- |
+| New subfolder | **New subfolder**(新建子文件夹) | Coined: `ui.folders.newSubfolder` has no zh-Hans string. Same words as the **Create subfolder**(新建子文件夹) gloss in `game/game-assets.md`. Recheck. |
+| Move folder | **Move folder**(移动文件夹) | Coined (`ui.folders.moveFolder`). Moves the folder itself; the app's 移至文件夹 stays the item-level **Move to folder**. Recheck. |
+| Top level (Move folder option) | **Top level**(顶层) | Coined (`ui.folders.topLevel`); 顶层 as in **No folder (top level)**(无文件夹，顶层) and `ui.lorebooks.lorebookfolderrow.topLevel`. Recheck. |
+| Delete folder (the dialog, formerly **Delete Folder**) | **Delete folder**(删除文件夹) | Reused from `appearance/chat-backgrounds.md` and `lorebooks/entries.md`; `ui.folders.deleteTitle` has no zh-Hans string. |
+| Folders inside folders (heading) | `### 嵌套文件夹` | Under `<a id="folders-inside-folders"></a>` in `characters/library-organization.md`. 嵌套 as in `lorebooks/entries.md` (可以嵌套). The six linking guides say 文件夹里还可以再放文件夹，见[嵌套文件夹](…)。 |
+| the folder above it (the parent) | 上一级文件夹 | "to the folder above it, or to the top level" is 移到上一级文件夹或顶层. A subfolder is 子文件夹, six levels 六层, the same level 同一层; settings-profile folders are 设置方案的文件夹. |
+
+These are translation choices, not a new native-reader review.

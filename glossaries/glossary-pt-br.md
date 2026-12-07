@@ -892,3 +892,12 @@ These are translation choices, not a new native-reader review.
 - New headings carry English anchors: `<a id="capability-api-1851-help-icon"></a>`, `<a id="capability-api-1850-runtime-lorebook-placement-and-grouping"></a>`, `<a id="capability-api-1849-lorebook-management-for-packages"></a>` and `<a id="capability-api-1848-host-pickers-floating-window-and-editor-deep-links"></a>`.
 
 These are translation choices, not a new native-reader review.
+
+## Nested folders (2026-12-07, #10403, #10404)
+
+- New anchor: `<a id="folders-inside-folders"></a>` above `### Pastas dentro de pastas` in `characters/library-organization.md`. `characters/personas.md`, `chats/managing-chats.md`, `connections/organizing-connections.md`, `extending/regex-scripts.md`, `extending/custom-tools.md`, `lorebooks/overview.md` and `prompts/presets.md` link it as `[Pastas dentro de pastas]`.
+- A *subfolder* is **a subpasta** (`game/game-assets.md`), *to nest* **aninhar(-se)** (`lorebooks/entries.md`), the *top level* **o nível superior**. The one `nível principal` (`chats/managing-chats.md`) went with the rewritten Delete row, so the pack now says **nível superior** throughout. *The folder above it*, where a deleted folder's contents go, is **a pasta onde ela estava**, or **essa outra pasta** where the sentence has already named it.
+- `ui/pt-BR.json` has no `ui.folders.newSubfolder` or `ui.folders.moveFolder` value yet, so **New subfolder** (nova subpasta), after **New Folder** (nova pasta) and **Create subfolder** (criar subpasta), and **Move folder** (mover pasta), after **Move to folder** (mover para a pasta), are coined; recheck them when the UI pack ships those keys. **Top level** (nível superior) reuses **No folder (top level)** (sem pasta, nível superior) and `ui.lorebooks.lorebookfolderrow.topLevel`. **Delete folder** (`ui.folders.deleteTitle`) replaces **Delete Folder** in `chats/managing-chats.md` and takes the pack's existing (excluir pasta) gloss (`lorebooks/entries.md`, `game/game-assets.md`) in place of the row's old (excluir a pasta).
+- The example folder name **Fantasy** becomes **Fantasia**: it is a name the reader types, not a UI string.
+
+These are translation choices, not a new native-reader review.

@@ -35,7 +35,7 @@ O painel **Personas** é a sua biblioteca de personas. Clique em uma linha para 
 | **Select** (selecionar) | Liga o modo de seleção para excluir e exportar em massa. |
 | Caixa de busca | Texto de exemplo **Search personas/tags** (buscar personas/tags). Procura no nome, na descrição, no comentário e nas tags. Para buscas por tag, veja [Busca](library-organization.md#search). |
 | Menu suspenso de ordenação | **Manual order** (ordem manual), **A-Z**, **Z-A**, **Newest**, **Oldest**, **Most tokens** (mais tokens) ou **Fewest tokens** (menos tokens) (tamanho estimado, também exibido em cada linha). |
-| **New Folder** (nova pasta) | Cria uma pasta. |
+| **New Folder** (nova pasta) | Cria uma pasta. As pastas podem conter pastas: veja [Pastas dentro de pastas](library-organization.md#folders-inside-folders). |
 | **Tags** | Expande a lista de tags para filtrar. |
 
 Em **Manual order**, arraste uma linha ou pressione <kbd>Alt</kbd>+<kbd>Up</kbd> ou <kbd>Alt</kbd>+<kbd>Down</kbd> em uma linha com foco. Em uma tela sensível ao toque, mantenha uma linha pressionada para pegá-la. Passe o mouse sobre uma linha para ver **Duplicate** (duplicar) e **Delete** (excluir). Um botão **Load more** (carregar mais) aparece quando há mais personas do que cabe em uma página. Sem nenhuma persona, o painel mostra **No personas yet**.

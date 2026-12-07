@@ -144,13 +144,13 @@
     },
     {
       "path": "characters/library-organization.md",
-      "sha256": "c9802376321dc78b71edf7037910baa86ffa95e4fcafb1cb3209720f8d94b52d",
-      "bytes": 17998
+      "sha256": "35b8f38017b77a2aaaa8062b7ac928717c4a8b8b558bd65dee1bc36f4c916875",
+      "bytes": 22237
     },
     {
       "path": "characters/personas.md",
-      "sha256": "94b55eb7a12535dbb61aa41d852adbb0f9b4fe76f12f7e5a6e169e7b54795c02",
-      "bytes": 24209
+      "sha256": "935000c59f7a5ec953a4ab30bf30d422cb3417c84c741472a8859c4e2ffc4d28",
+      "bytes": 24456
     },
     {
       "path": "characters/sprites.md",
@@ -189,8 +189,8 @@
     },
     {
       "path": "chats/managing-chats.md",
-      "sha256": "ec3979953f4e0fa56fff0547c984900271c781da198ae50cdae467edb7ca350d",
-      "bytes": 16160
+      "sha256": "bcfb42a996a50b46bc22f00e6bdb602f131a6673b931e024b5b9f253b31041e6",
+      "bytes": 17150
     },
     {
       "path": "chats/messages.md",
@@ -244,8 +244,8 @@
     },
     {
       "path": "connections/organizing-connections.md",
-      "sha256": "be91345f016029e359c2fc6edfd14a6d4815d184e8c60175ec4c2695b0b4efe9",
-      "bytes": 24032
+      "sha256": "3d7c0ce119133c997ac50f122e3cb211e335d5ca0b98037fe09e59b79a90ccb2",
+      "bytes": 24599
     },
     {
       "path": "connections/providers-reference.md",
@@ -419,8 +419,8 @@
     },
     {
       "path": "extending/custom-tools.md",
-      "sha256": "68aa92a89bb19eae1b156633df9b694c4ddf741a889a9c4fa91056cf8ab8cee0",
-      "bytes": 30230
+      "sha256": "225431a23406b9353332df250710ad978f93399a628c6f054083587ebe7d6a82",
+      "bytes": 30717
     },
     {
       "path": "extending/personal-extensions.md",
@@ -429,8 +429,8 @@
     },
     {
       "path": "extending/regex-scripts.md",
-      "sha256": "132815bb7411e77accf634080507852e99c66d33ca3e84dfe6a3f67243e7306a",
-      "bytes": 33581
+      "sha256": "a4a7c21263ab89cfebe63d098bf0dc20fec1ee4e506c818bb9f9e93d3d074562",
+      "bytes": 34061
     },
     {
       "path": "extending/ruleset-catalogs.md",
@@ -634,8 +634,8 @@
     },
     {
       "path": "lorebooks/overview.md",
-      "sha256": "38a52242d06e7b48f57e42629087fbecc1ef96d5efde9a3afcceb8c10f177d89",
-      "bytes": 21710
+      "sha256": "e4ef85a6bedca69983c5896291f7a7277cfff3dd44d267f60b304f5210c37a39",
+      "bytes": 21971
     },
     {
       "path": "lorebooks/semantic-search.md",
@@ -714,8 +714,8 @@
     },
     {
       "path": "prompts/presets.md",
-      "sha256": "9523e4903a6633d9e7832756011e74f867c6c6ec4988a90cffcb9d77a7de553f",
-      "bytes": 37061
+      "sha256": "d77c8b40b5995466e2eeff7c801375ee356b29b0d2809a43883199bb97ae1e4e",
+      "bytes": 37322
     },
     {
       "path": "prompts/prompt-overrides.md",

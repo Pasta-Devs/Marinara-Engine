@@ -77,7 +77,9 @@ As pastas agrupam chats dentro de uma aba de modo.
 | Para fazer isto | Faça isto |
 | --- | --- |
 | Renomear uma pasta | Dê um clique duplo ou um toque duplo nela, ou coloque o foco nela e pressione <kbd>F2</kbd>. Um nome vazio é ignorado. |
-| Excluir uma pasta | Clique no botão de lixeira na linha da pasta. Uma caixa de diálogo **Delete Folder** (excluir a pasta) aparece quando a pasta tem chats. Os chats vão para o nível principal e não são excluídos. |
+| Excluir uma pasta | Clique no botão de lixeira na linha da pasta. Uma caixa de diálogo **Delete folder** (excluir pasta) aparece quando a pasta tem chats ou pastas. Os chats vão para a pasta onde ela estava, ou para o nível superior, e não são excluídos. |
+| Criar uma pasta dentro de outra | Clique em **New subfolder** (nova subpasta) na linha da pasta. As pastas se aninham até seis níveis: veja [Pastas dentro de pastas](../characters/library-organization.md#folders-inside-folders). |
+| Mover uma pasta para dentro de outra | Arraste a pasta para cima do nome da outra pasta, ou clique em **Move folder** (mover pasta) na linha dela. |
 | Reordenar as pastas | Arraste uma pasta para cima ou para baixo. O menu de ordenação passa para **Custom** (personalizado). |
 | Mover um chat para uma pasta | Arraste a linha do chat até a pasta. Em tela sensível ao toque, primeiro pressione e segure o chat por cerca de meio segundo. |
 | Tirar um chat de uma pasta | Arraste o chat até a área vazia abaixo das pastas. |

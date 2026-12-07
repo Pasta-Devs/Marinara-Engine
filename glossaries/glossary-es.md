@@ -690,3 +690,12 @@ These are translation choices, not a new native-reader review.
 - New headings carry English anchors: `<a id="capability-api-1851-help-icon"></a>`, `<a id="capability-api-1850-runtime-lorebook-placement-and-grouping"></a>`, `<a id="capability-api-1849-lorebook-management-for-packages"></a>` and `<a id="capability-api-1848-host-pickers-floating-window-and-editor-deep-links"></a>`.
 
 These are translation choices, not a new native-reader review.
+
+## Nested folders (2026-12-07, #10403, #10404)
+
+- New anchor: `<a id="folders-inside-folders"></a>` above `### Carpetas dentro de carpetas` in `characters/library-organization.md`. `characters/personas.md`, `chats/managing-chats.md`, `connections/organizing-connections.md`, `extending/regex-scripts.md`, `extending/custom-tools.md`, `lorebooks/overview.md` and `prompts/presets.md` link it as `[Carpetas dentro de carpetas]`.
+- A *subfolder* is **subcarpeta** (`game/game-assets.md`), *to nest* **anidar(se)** (`lorebooks/entries.md`), the *top level* **el nivel superior**. *The folder above it*, where a deleted folder's contents go, is **la carpeta que la contenía**, or **esa otra carpeta** where the sentence has already named it.
+- `ui/es.json` has no `ui.folders.newSubfolder` or `ui.folders.moveFolder` value yet, so **New subfolder** (Nueva subcarpeta), after **New Folder** (Nueva carpeta) and **Create subfolder** (Crear subcarpeta), and **Move folder** (Mover carpeta), after **Move to folder** (Mover a una carpeta), are coined; recheck them when the UI pack ships those keys. **Top level** (Nivel superior) reuses **No folder (top level)** (Sin carpeta, nivel superior) and `ui.lorebooks.lorebookfolderrow.topLevel`. **Delete folder** (`ui.folders.deleteTitle`) replaces **Delete Folder** in `chats/managing-chats.md` and keeps (Eliminar carpeta), as in `lorebooks/entries.md`.
+- The example folder name **Fantasy** becomes **Fantasía**: it is a name the reader types, not a UI string.
+
+These are translation choices, not a new native-reader review.
