@@ -344,13 +344,19 @@ export function PersonasPanel() {
     [selectedPersonaIds, selectionMode],
   );
 
+  const parsedGroupsRef = useRef(parsedGroups);
+  useEffect(() => {
+    parsedGroupsRef.current = parsedGroups;
+  }, [parsedGroups]);
+
   const movePersonasToFolder = useCallback(
     async (personaIds: string[], folderId: string | null) => {
       const ids = Array.from(new Set(personaIds.filter(Boolean)));
       if (ids.length === 0) return;
+      const currentGroups = parsedGroupsRef.current;
       const idSet = new Set(ids);
-      const targetFolder = folderId ? parsedGroups.find((folder) => folder.id === folderId) : null;
-      const updates = parsedGroups
+      const targetFolder = folderId ? currentGroups.find((folder) => folder.id === folderId) : null;
+      const updates = currentGroups
         .map((folder) => {
           const withoutPersona = folder.memberIds.filter((id) => !idSet.has(id));
           const nextMembers =
@@ -366,9 +372,13 @@ export function PersonasPanel() {
           return updatePGroup.mutateAsync({ id: folder.id, personaIds: nextMembers });
         })
         .filter((promise): promise is Promise<unknown> => promise !== null);
-      if (updates.length > 0) await Promise.all(updates);
+      if (updates.length > 0) {
+        const results = await Promise.allSettled(updates);
+        const rejected = results.find((result): result is PromiseRejectedResult => result.status === "rejected");
+        if (rejected) throw rejected.reason;
+      }
     },
-    [parsedGroups, updatePGroup],
+    [updatePGroup],
   );
 
   const handlePersonaDrop = useCallback(

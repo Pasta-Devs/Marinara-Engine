@@ -2144,7 +2144,7 @@
 .mari-connection-scope .mari-chrome-control:not([data-library-toolbar-secondary]):not(.mari-chrome-control--small) {
   font-size: 0.875rem;
 }
-.mari-connection-scope .mari-selection-action-bar .mari-chrome-control {
+.mari-connection-scope .mari-selection-action-bar .mari-chrome-control:not([data-library-toolbar-secondary]):not(.mari-chrome-control--small) {
   font-size: 0.75rem;
 }
 @media (max-width: 47.9375rem), (pointer: coarse) {
