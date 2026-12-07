@@ -86,16 +86,16 @@ interface LibraryToolbarProps {
   children?: ReactNode;
 }
 
-// The action row (Add, Import, Export, Select): each labelled button takes its content's width plus a share of what is
-// left, and they all shrink alike when even the words alone do not fit. `!`: the unlayered .mari-chrome-control sets
-// flex-shrink 0 (which .mari-panel-gradient-button does not, so Add alone would shrink) and the unlayered
-// .mari-chrome-control--primary and .mari-panel-gradient-button padding beat plain utilities.
-export const ACTION_BUTTON_LAYOUT = "min-w-0 flex-auto !shrink !px-2 text-xs";
+// The action row (Add, Import, Select): equal-width cells so dividers align with the 3-tab and 2-tab segmented
+// rows above them, shrinking alike when words do not fit. `!`: the unlayered .mari-chrome-control sets flex-shrink 0
+// (which .mari-panel-gradient-button does not, so Add alone would shrink) and the unlayered .mari-chrome-control--primary
+// and .mari-panel-gradient-button padding beat plain utilities.
+export const ACTION_BUTTON_LAYOUT = "min-w-0 flex-1 !shrink !px-2 text-xs";
 const ACTION_CONTROL = "mari-chrome-control mari-chrome-control--primary";
 const SECONDARY_BUTTON = `${ACTION_CONTROL} ${ACTION_BUTTON_LAYOUT}`;
 const FOLDER_BUTTON = "mari-chrome-control mari-chrome-control--small flex-1 justify-start text-[0.6875rem]";
 const SEGMENTED_BUTTON =
-  "mari-chrome-segmented__button min-w-0 justify-center gap-1 overflow-hidden px-1.5 py-2 text-[0.625rem] leading-normal";
+  "mari-chrome-segmented__button min-w-0 justify-center gap-1 overflow-hidden px-1.5 py-2 text-[0.6875rem] leading-normal";
 
 interface SegmentedButton {
   id?: string;
@@ -188,7 +188,7 @@ export function useIconsFit(
 
 /** Whether an action row's icons fit beside their labels (see useIconsFit); Chats' row and LibraryToolbar's share it. */
 export function useActionIconsFit(rowRef: RefObject<HTMLElement | null>, labels: string) {
-  return useIconsFit(rowRef, { enabled: true, labels, besideRem: ACTION_BESIDE_REM, layout: "content" });
+  return useIconsFit(rowRef, { enabled: true, labels, besideRem: ACTION_BESIDE_REM, layout: "cells" });
 }
 
 /** An action button's content: its icon, while the row has room for it (useActionIconsFit), and its short label. */
