@@ -1209,6 +1209,17 @@ for (const book of books) {
 - Eine getragene Form, deren Prosa das Aussehen ersetzt, legt das Standard-Outfit der Karte ab. `wardrobe.active(ownerId, { chatId })` liefert dann `outfit: null` ohne `outfitIsDefault`, sofern der Chat kein Outfit ausgewählt hat, das über der Form getragen wird. Eine Form ohne Prosa lässt das Standard-Outfit an. Wird das Standard-Outfit dort ausgewählt, wo es ohnehin getragen würde, wird `outfitIsDefault: true` gemeldet.
 - Auch Forms nehmen Schlüsselwort-Tags an: `wardrobe.list` liefert ihre `triggerTags`, und `wardrobe.setTags` behält sie. Ältere Engines verwerfen Schlüsselwörter bei Forms.
 
+### Capability API 1.844: der Spieler eines Chats
+
+Der Spieler eines Chats kann eine Karte aus Personas oder eine aus Characters gespielte Karte sein. Eine Karte kann zwischen beiden Bibliotheken wechseln, ohne ihre Chats zu verlassen. `getChat` und `listChats` liefern für jeden Chat jetzt `player`: die `id` der Karte und die `library`, in der sie jetzt liegt, oder `null`, wenn der Chat keinen Spieler hat oder seine Karte nicht mehr existiert.
+
+`personaId` bleibt das gespeicherte Personas-Feld. Es ist leer, wenn der Nutzer eine Karte aus Characters spielt, und enthält weiterhin die ID einer Persona, nachdem diese Karte zu Characters verschoben wurde. Lies deshalb `player`, um zu wissen, wen der Nutzer spielt. Ältere Engines lassen `player` weg; greif dort auf `personaId` zurück.
+
+```ts
+const chat = await api.runtime.persistence.getChat(chatId);
+const playerId = chat?.player !== undefined ? (chat.player?.id ?? null) : (chat?.personaId ?? null);
+```
+
 ### Capability API 1.843: Schlüsselwort-Tags
 
 Die Tags eines Outfits können als Schlüsselwörter dienen (seit 1.845 auch die einer Form). Nennt eine der letzten beiden Nachrichten ein Schlüsselwort (als ganzes Wort, unabhängig von Groß- und Kleinschreibung), erinnert `<current_wardrobe>` den Erzähler daran, dass der Besitzer dieses Outfit oder diese Form hat, höchstens drei pro Person und Zug. Die Tags selbst werden nie an das Modell gesendet.

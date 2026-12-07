@@ -33,6 +33,7 @@ Die Kopfzeile enthält die Elemente, die du am häufigsten brauchst:
 - Das Menü **…** (**More actions**, Weitere Aktionen) mit:
   - **Ask Professor Mari** (Professor Mari fragen). Damit fragst du Professor Mari zu dieser Karte.
   - **Export character** (Charakter exportieren). Siehe [Charakterkarten importieren und exportieren](import-export.md).
+  - **Move to Personas** (zu den Personas verschieben) legt dieselbe Karte bei deinen Personas ab. Siehe [Eine Karte zwischen Characters und Personas verschieben](personas.md#move-a-card-between-characters-and-personas).
   - **Import character as persona** (Charakter als Persona importieren), das diese Karte in eine neue Persona kopiert. Siehe [Personas](personas.md).
   - **Duplicate character** (Charakter duplizieren).
   - **Delete character** (Charakter löschen).

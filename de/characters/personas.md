@@ -52,7 +52,7 @@ Klick in der Kopfzeile des Panels auf **Float Personas** (Personas schweben lass
 - Die Avatar-Kachel. Klick darauf, um ein Bild hochzuladen. Ist eine Verbindung für die Bildgenerierung eingerichtet, erzeugt eine Zauberstab-Schaltfläche auch eines.
 - Das Namensfeld und ein Kommentarfeld für eine kurze Bezeichnung wie `Modern AU version`.
 - **Save**. Die Schaltfläche bleibt ausgegraut, bis du etwas änderst.
-- Das Menü **…** (**More actions**, Weitere Aktionen) mit **Ask Professor Mari** (Professor Mari fragen), **Export persona** (Persona exportieren), **Add persona as character** (Persona als Charakter hinzufügen), **Duplicate persona** (Persona duplizieren) und **Delete persona** (Persona löschen).
+- Das Menü **…** (**More actions**, Weitere Aktionen) mit **Ask Professor Mari** (Professor Mari fragen), **Export persona** (Persona exportieren), **Move to Characters** (zu den Charakteren verschieben), **Add persona as character** (Persona als Charakter hinzufügen), **Duplicate persona** (Persona duplizieren) und **Delete persona** (Persona löschen).
 
 Beim Verlassen des Editors werden deine Änderungen zuerst gespeichert. Schlägt das Speichern fehl, bleibt der Editor mit deinem Entwurf geöffnet.
 
@@ -136,6 +136,21 @@ Ein Sammelexport lädt eine ZIP-Datei mit je einer Datei pro Persona herunter.
 Zum Duplizieren klick in einer Zeile auf **Duplicate** oder im Editor auf **Duplicate persona** im Menü **…**. Die Kopie heißt „{original name} (Copy)“ und behält alle Kartenfelder, Farben, Werte und Convo-Felder. Kein Chat wechselt dadurch seine Persona.
 
 Zum Löschen klick in einer Zeile auf **Delete** oder im Editor auf **Delete persona** im Menü **…** und bestätige. Das lässt sich nicht rückgängig machen. Um mehrere zu löschen, klick auf **Select**, hak die Personas ab und nutze **Delete** in der Auswahlleiste. Schlägt eine Löschung fehl, bleiben diese Personas ausgewählt, damit du es erneut versuchen kannst.
+
+<a id="move-a-card-between-characters-and-personas"></a>
+
+## Eine Karte zwischen Characters und Personas verschieben
+
+**Move to Characters** im Menü **…** des Persona-Editors und **Move to Personas** (zu den Personas verschieben) im Character Editor legen dieselbe Karte in der anderen Bibliothek ab. Nichts wird kopiert: Die Karte behält ihre Chats, Galerie, Versionen, Lorebooks und Stimme, und der Editor bleibt mit ihr geöffnet.
+
+- Ungespeicherte Änderungen werden zuerst gespeichert. Schlägt das Speichern fehl, bleibt die Karte an ihrer Stelle.
+- Ordner gehören zu einer Bibliothek, die Karte verlässt also ihre Ordner.
+- Eine Meldung bietet für ein paar Sekunden **Undo** (rückgängig) an. Es verschiebt die Karte zurück in die Ordner, die sie verlassen hat.
+- Professor Mari bleibt ein Charakter.
+- In einem Chat, in dem du die Karte spielst, spielst du sie weiter, jetzt als Karte aus ihrer neuen Bibliothek. Ihre Lorebooks, ihr Outfit und der Nachrichtenverlauf in diesem Chat bleiben bei ihr.
+- Ein Game behält seinen Spieler nach einem Umzug. Ein neuer Game-Spieler muss weiterhin aus deinen Personas kommen.
+
+Um die Karte stattdessen zu behalten und in der anderen Bibliothek eine unabhängige Kopie anzulegen, nutze **Add persona as character** oder **Import character as persona** (Charakter als Persona importieren).
 
 ## Eine Persona als Charakter hinzufügen
 
