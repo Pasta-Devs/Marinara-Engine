@@ -174,6 +174,7 @@ import { Modal } from "../ui/Modal";
 import { Spinner } from "../ui/Spinner";
 import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
+import { folderMoveOptions, withFolderDescendants } from "../../lib/folder-tree";
 
 /** The "Surprise me!" chip, told apart from the localized ideas by this value, never by its text. */
 const SURPRISE_SUGGESTION = "__surprise__";
@@ -1006,6 +1007,18 @@ export function GameSetupWizard({
       })),
     [characterGroupsList],
   );
+  // A folder adds what it and its subfolders hold (#10402); the choice lists them in tree order, named by their path.
+  const characterFolderChoices = useMemo(() => {
+    const byId = new Map(characterFolders.map((folder) => [folder.id, folder]));
+    return folderMoveOptions(characterFolders).map((option) => ({
+      ...option,
+      characterIds: [
+        ...new Set(
+          [...withFolderDescendants(characterFolders, [option.id])].flatMap((id) => byId.get(id)?.characterIds ?? []),
+        ),
+      ],
+    }));
+  }, [characterFolders]);
   const validCharacterIds = useMemo(() => new Set(characters.map((character) => character.id)), [characters]);
 
   const lorebooks = useMemo(
@@ -1134,7 +1147,7 @@ export function GameSetupWizard({
 
   const addPartyMembersFromFolder = useCallback(
     (folderId: string) => {
-      const folder = characterFolders.find((entry) => entry.id === folderId);
+      const folder = characterFolderChoices.find((entry) => entry.id === folderId);
       if (!folder) return;
       const folderCharacterIds = folder.characterIds.filter((id) => validCharacterIds.has(id) && id !== gmCharacterId);
       setPartyCharacterIds((prev) => {
@@ -1146,7 +1159,7 @@ export function GameSetupWizard({
       });
       setPartyFolderId("");
     },
-    [characterFolders, gmCharacterId, validCharacterIds],
+    [characterFolderChoices, gmCharacterId, validCharacterIds],
   );
 
   const applySuggestion = useCallback((setter: (v: string) => void, value: string) => {
@@ -2833,7 +2846,7 @@ export function GameSetupWizard({
                               placeholder={localizeUi("ui.noodle.noodlehome.addFromFolder")}
                               onChange={(next) => setPartyFolderId(next)}
                               className="min-w-0 flex-1 bg-transparent text-xs text-[var(--foreground)] outline-none"
-                              options={characterFolders.map((folder) => {
+                              options={characterFolderChoices.map((folder) => {
                                 const newCount = folder.characterIds.filter(
                                   (id) =>
                                     validCharacterIds.has(id) &&

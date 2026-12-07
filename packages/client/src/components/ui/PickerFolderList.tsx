@@ -8,11 +8,14 @@ import { useEngineTranslation } from "../../localization/use-engine-translation"
 import { includesTextForMatch } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
 import { groupSelectOptions } from "../../lib/select-options";
+import { folderTree } from "../../lib/folder-tree";
 import type { LibraryFolder } from "../../hooks/use-library-folders";
 import {
   FolderToggle,
   PickerDivider,
   PickerFolder,
+  pickerFolderContents,
+  pickerFoldersToOpen,
   PickerSearch,
   PickRow,
   scrollPickedRow,
@@ -53,7 +56,7 @@ export type PickerFolderListProps = {
   multiple?: boolean;
   /** Single pick: picks the row. Multiple: toggles it. */
   onToggle: (id: string) => void;
-  /** Multiple only: "Add all (N)" on a folder header, with the ids of that folder not yet selected. */
+  /** Multiple only: "Add all (N)" on a folder header, with the ids in that folder and its subfolders not yet selected. */
   onPickGroup?: (ids: string[]) => void;
   /** Placeholder and aria-label of the search box. */
   searchLabel: string;
@@ -69,9 +72,13 @@ export type PickerFolderListProps = {
   listLabel?: string;
 };
 
-type Group = { id: string; name: string; items: readonly PickerFolderItem[] };
+type Group = { id: string; name: string };
 
 const UNGROUPED_ID = "__ungrouped__";
+
+// The panels' folder order, at every level.
+const sortByOrder = (siblings: LibraryFolder[]) =>
+  siblings.sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
 
 export function PickerFolderList({
   items,
@@ -109,35 +116,36 @@ export function PickerFolderList({
   );
   const visibleItems = useMemo(() => (query ? items.filter((item) => matches(item, query)) : items), [items, query]);
 
-  // Folders by sort order, each with the items it holds. Items in no folder sit loose under the
-  // folders, like the panels show them; only a long tail of them collapses into "Ungrouped".
-  const { groups, loose } = useMemo<{ groups: Group[]; loose: PickerFolderItem[] }>(() => {
-    const grouped = new Set<string>();
-    const result: Group[] = [];
-    [...folders]
-      .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
-      .forEach((folder) => {
-        const members = new Set(folder.itemIds);
-        const inFolder = items.filter((item) => members.has(item.id));
-        if (inFolder.length === 0) return;
-        inFolder.forEach((item) => grouped.add(item.id));
-        result.push({ id: folder.id, name: folder.name, items: inFolder });
-      });
-    if (result.length === 0) return { groups: [], loose: [] };
+  // The folder tree (#10402), each level by sort order, with the items each folder and its subfolders hold. A folder
+  // shows while anything in it or its subfolders is listed. Items in no folder sit loose under the folders, like the
+  // panels show them; only a long tail of them collapses into "Ungrouped".
+  const tree = useMemo(() => folderTree(folders, sortByOrder), [folders]);
+  const { contents, hasFolders, ungrouped, loose } = useMemo(() => {
+    const contents = pickerFolderContents(tree, (folder) => {
+      const members = new Set(folder.itemIds);
+      return items.filter((item) => members.has(item.id));
+    });
+    const grouped = new Set([...contents.values()].flatMap(({ own }) => own.map((item) => item.id)));
+    const hasFolders = grouped.size > 0;
+    if (!hasFolders) return { contents, hasFolders, ungrouped: null, loose: [] };
     const rest = items.filter((item) => !grouped.has(item.id));
-    if (rest.length < UNGROUPED_FOLDER_MIN) return { groups: result, loose: rest };
-    result.push({ id: UNGROUPED_ID, name: t("ui.chat.personapicker.ungrouped"), items: rest });
-    return { groups: result, loose: [] };
-  }, [items, folders, t]);
+    if (rest.length < UNGROUPED_FOLDER_MIN) return { contents, hasFolders, ungrouped: null, loose: rest };
+    contents.set(UNGROUPED_ID, { own: rest, all: rest });
+    const ungrouped: Group = { id: UNGROUPED_ID, name: t("ui.chat.personapicker.ungrouped") };
+    return { contents, hasFolders, ungrouped, loose: [] };
+  }, [items, tree, t]);
 
-  // Folders start collapsed, except that a single pick opens the folder holding the current choice,
-  // so the window shows what is picked. That start follows the folder data until the user opens or
-  // closes a folder, since folders may load late.
+  // Folders start collapsed, except that a single pick opens the folder holding the current choice
+  // (and the folders it sits inside), so the window shows what is picked. That start follows the
+  // folder data until the user opens or closes a folder, since folders may load late.
   const picked = !multiple && selectedIds[0] ? selectedIds[0] : null;
   const initialExpanded = useMemo(() => {
-    const holder = picked ? groups.find((group) => group.items.some((item) => item.id === picked)) : undefined;
-    return holder ? new Set([holder.id]) : new Set<string>();
-  }, [picked, groups]);
+    if (!picked) return new Set<string>();
+    const open = pickerFoldersToOpen(tree, contents, picked);
+    if (open.length === 0 && contents.get(UNGROUPED_ID)?.own.some((item) => item.id === picked))
+      open.push(UNGROUPED_ID);
+    return new Set(open);
+  }, [picked, tree, contents]);
   const expanded = touchedExpanded ?? initialExpanded;
 
   const toggleFolder = (id: string) => {
@@ -182,11 +190,14 @@ export function PickerFolderList({
       ),
     );
 
-  const groupBlock = (group: Group) => {
+  // A folder: its subfolders above its own rows; the count and "Add all" cover them too. Closed, it hides them all.
+  const groupBlock = (group: Group, nested = false): ReactNode => {
+    const content = contents.get(group.id);
+    if (!content?.all.length) return null;
     const open = expanded.has(group.id);
     const addable =
       multiple && onPickGroup && group.id !== UNGROUPED_ID
-        ? group.items.filter((item) => !selectedSet.has(item.id) && !item.disabledReason).map((item) => item.id)
+        ? content.all.filter((item) => !selectedSet.has(item.id) && !item.disabledReason).map((item) => item.id)
         : [];
     return (
       <PickerFolder
@@ -196,14 +207,16 @@ export function PickerFolderList({
             open={open}
             onClick={() => toggleFolder(group.id)}
             label={group.name}
-            count={group.items.length}
+            count={content.all.length}
           />
         }
         addable={addable}
         onAdd={onPickGroup}
         open={open}
+        nested={nested}
       >
-        {group.items.map((item) => itemRow(item, true))}
+        {tree.childrenOf(group.id).map((child) => groupBlock(child, true))}
+        {content.own.map((item) => itemRow(item, true))}
       </PickerFolder>
     );
   };
@@ -244,7 +257,7 @@ export function PickerFolderList({
           <div className="px-5 py-8 text-center text-xs text-foreground/55">{emptyLabel}</div>
         ) : nothingMatches ? (
           <div className="px-5 py-8 text-center text-xs text-foreground/55">{noMatchesLabel}</div>
-        ) : query !== "" || groups.length === 0 ? (
+        ) : query !== "" || !hasFolders ? (
           <>
             {visibleLeading.map((item) => itemRow(item, false))}
             {flatRows(visibleItems)}
@@ -257,7 +270,8 @@ export function PickerFolderList({
                 <PickerDivider />
               </>
             )}
-            {groups.map(groupBlock)}
+            {tree.roots.map((folder) => groupBlock(folder))}
+            {ungrouped && groupBlock(ungrouped)}
             {loose.map((item) => itemRow(item, false))}
           </>
         )}

@@ -35,7 +35,7 @@ The **Personas** panel is your persona library. Click a row to open that persona
 | **Select** | Turns on selection mode for bulk delete and export. |
 | Search box | Placeholder **Search personas/tags**. It matches name, description, comment and tags. For tag searches, see [Search](library-organization.md#search). |
 | Sort dropdown | **Manual order**, **A-Z**, **Z-A**, **Newest**, **Oldest**, **Most tokens** or **Fewest tokens** (estimated size, also shown on each row). |
-| **New Folder** | Creates a folder. |
+| **New Folder** | Creates a folder. Folders can hold folders: see [Folders inside folders](library-organization.md#folders-inside-folders). |
 | **Tags** | Expands the tag list for filtering. |
 
 In **Manual order**, drag a row, or press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd> on a focused row. On a touch screen, press and hold a row to pick it up. Hover a row to see **Duplicate** and **Delete**. A **Load more** button appears when there are more personas than one page shows. With none, the panel says **No personas yet**.

@@ -5,11 +5,48 @@
 // ──────────────────────────────────────────────
 import { useEffect, useReducer, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { Check, ChevronDown, ChevronRight, Folder, FolderOpen, Search } from "lucide-react";
+import type { FolderTreeItem } from "@marinara-engine/shared";
 import { useEngineTranslation } from "../../localization/use-engine-translation";
 import { cn } from "../../lib/utils";
+import { folderIndentStyle, folderTreeRows, type FolderTree } from "../../lib/folder-tree";
 
 /** Items in no folder get their own "Ungrouped" folder only from this many; fewer sit loose under the folders. */
 export const UNGROUPED_FOLDER_MIN = 8;
+
+/** A folder's own rows, and the rows of it and its subfolders without repeats (#10402): its count and "Add all". */
+export type PickerFolderContent<T> = { own: readonly T[]; all: readonly T[] };
+
+/** Every folder's content, from the rows each one holds itself. A folder whose `all` is empty is left out of a list. */
+export function pickerFolderContents<F extends FolderTreeItem, T extends { id: string }>(
+  tree: FolderTree<F>,
+  ownOf: (folder: F) => readonly T[],
+): Map<string, PickerFolderContent<T>> {
+  const contents = new Map<string, PickerFolderContent<T>>();
+  const visit = (folder: F): readonly T[] => {
+    const own = ownOf(folder);
+    const all = new Map(own.map((item) => [item.id, item]));
+    for (const child of tree.childrenOf(folder.id)) {
+      for (const item of visit(child)) if (!all.has(item.id)) all.set(item.id, item);
+    }
+    const content = { own, all: [...all.values()] };
+    contents.set(folder.id, content);
+    return content.all;
+  };
+  tree.roots.forEach(visit);
+  return contents;
+}
+
+/** The first folder in tree order that holds row `id` itself, then the folders it sits inside: those to open to show it. */
+export function pickerFoldersToOpen<F extends FolderTreeItem>(
+  tree: FolderTree<F>,
+  contents: ReadonlyMap<string, PickerFolderContent<{ id: string }>>,
+  id: string,
+): string[] {
+  const holder = folderTreeRows(tree).find(({ folder }) => contents.get(folder.id)?.own.some((row) => row.id === id));
+  const open: string[] = [];
+  for (let at = holder?.folder.id ?? null; at; at = tree.parentOf(at)) open.push(at);
+  return open;
+}
 
 // Phone rows are 52 px, the S.O.U.P. list-row height.
 const ROW = "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors max-md:min-h-13";
@@ -385,6 +422,7 @@ export function FolderLabel({ label, count }: { label: string; count: ReactNode 
 
 /**
  * A folder block: its header (toggle or label), "Add all (N)" when `addable` has ids, and its rows when open.
+ * A subfolder goes among its parent's rows (above them), `nested`: each level sits one indent further in.
  */
 export function PickerFolder({
   header,
@@ -392,6 +430,7 @@ export function PickerFolder({
   onAdd,
   busy,
   open,
+  nested,
   children,
 }: {
   header: ReactNode;
@@ -399,11 +438,12 @@ export function PickerFolder({
   onAdd?: (ids: string[]) => void;
   busy?: boolean;
   open: boolean;
+  nested?: boolean;
   children: ReactNode;
 }) {
   const { t } = useEngineTranslation();
   return (
-    <div>
+    <div style={nested ? folderIndentStyle(1) : undefined}>
       <div className="flex items-center gap-1">
         <div className="min-w-0 flex-1">{header}</div>
         {addable.length > 0 && onAdd && (

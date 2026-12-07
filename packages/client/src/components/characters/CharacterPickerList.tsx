@@ -18,11 +18,14 @@ import {
   FolderToggle,
   PickerDivider,
   PickerFolder,
+  pickerFolderContents,
+  pickerFoldersToOpen,
   PickerSearch,
   PickRow,
   UNGROUPED_FOLDER_MIN,
   usePickerKeyboard,
 } from "../ui/PickerParts";
+import { folderTree, folderTreeRows } from "../../lib/folder-tree";
 import {
   buildCharacterIdentityGroups,
   UNGROUPED_CHARACTER_GROUP_ID,
@@ -68,6 +71,12 @@ export interface CharacterPickerListProps {
 }
 
 const NO_IDS: readonly string[] = [];
+
+type PickerGroup = { id: string; name: string; parentId?: string | null };
+type PersonaGroupRow = PickerGroup & { personaIds: string };
+
+// Folders list by name at every level, like before they nested (#10402).
+const sortByName = <T extends PickerGroup>(siblings: T[]) => siblings.sort((a, b) => a.name.localeCompare(b.name));
 
 function parseIds(value: string): string[] {
   try {
@@ -195,58 +204,82 @@ export function CharacterPickerList({
     () => (query ? personas.filter((p) => includesTextForMatch(`${p.name} ${p.comment ?? ""}`, query)) : personas),
     [personas, query],
   );
-  const { personaGroups, ungroupedPersonas } = useMemo(() => {
+  // Persona folders nest (#10402): a folder shows while it or a subfolder holds a listed persona.
+  const personaTree = useMemo(
+    () => folderTree((rawPersonaGroups ?? []) as PersonaGroupRow[], sortByName),
+    [rawPersonaGroups],
+  );
+  const { personaContents, ungroupedPersonas } = useMemo(() => {
     const byId = new Map(visiblePersonas.map((p) => [p.id, p]));
-    const grouped = new Set<string>();
-    const groups = ((rawPersonaGroups ?? []) as Array<{ id: string; name: string; personaIds: string }>)
-      .map((g) => {
-        const members = parseIds(g.personaIds)
-          .map((id) => byId.get(id))
-          .filter((p): p is Persona => Boolean(p));
-        members.forEach((p) => grouped.add(p.id));
-        return { id: g.id, name: g.name, members };
-      })
-      .filter((g) => g.members.length > 0)
-      .sort((a, b) => a.name.localeCompare(b.name));
-    return { personaGroups: groups, ungroupedPersonas: visiblePersonas.filter((p) => !grouped.has(p.id)) };
-  }, [rawPersonaGroups, visiblePersonas]);
+    const contents = pickerFolderContents(personaTree, (g) =>
+      parseIds(g.personaIds)
+        .map((id) => byId.get(id))
+        .filter((p): p is Persona => Boolean(p)),
+    );
+    const grouped = new Set([...contents.values()].flatMap(({ own }) => own.map((p) => p.id)));
+    return { personaContents: contents, ungroupedPersonas: visiblePersonas.filter((p) => !grouped.has(p.id)) };
+  }, [personaTree, visiblePersonas]);
 
   // ── Characters ──
   const allCharacters = useMemo(
     () => ((charactersQuery.data ?? []) as CharacterIdentityChoice[]).filter((c) => !exclude?.includes(c.id)),
     [charactersQuery.data, exclude],
   );
-  const characterGroups = useMemo(() => {
+  // Character folders nest like persona folders. Each folder's own members come from the shared grouping; a folder
+  // with none of its own still shows while a subfolder holds a listed character.
+  const characterTree = useMemo(
+    () => folderTree((rawCharacterGroups ?? []) as CharacterGroup[], sortByName),
+    [rawCharacterGroups],
+  );
+  const { characterContents, ungroupedGroup, characterCount } = useMemo(() => {
     const visible = allCharacters.filter((c) => {
       const data = parseCharacterDisplayData(c);
       return characterMatchesSearch(data, query) || includesTextForMatch(data.comment, query);
     });
-    return buildCharacterIdentityGroups(
+    const groups = buildCharacterIdentityGroups(
       visible,
       (rawCharacterGroups ?? []) as CharacterGroup[],
       t("ui.chat.personapicker.ungrouped"),
     );
-  }, [allCharacters, rawCharacterGroups, query, t]);
-  const characterCount = characterGroups.reduce((sum, g) => sum + g.members.length, 0);
+    const own = new Map(groups.map((group) => [group.id, group.members]));
+    const contents = pickerFolderContents(characterTree, (group) => own.get(group.id) ?? []);
+    const ungrouped = groups.find((group) => group.id === UNGROUPED_CHARACTER_GROUP_ID);
+    if (ungrouped) contents.set(ungrouped.id, { own: ungrouped.members, all: ungrouped.members });
+    return {
+      characterContents: contents,
+      ungroupedGroup: ungrouped,
+      characterCount: groups.reduce((sum, g) => sum + g.members.length, 0),
+    };
+  }, [allCharacters, rawCharacterGroups, characterTree, query, t]);
+  // The folders that show, at every level, "Ungrouped" last.
+  const characterFolders = [
+    ...folderTreeRows(characterTree)
+      .map(({ folder }) => folder)
+      .filter((folder) => (characterContents.get(folder.id)?.all.length ?? 0) > 0),
+    ...(ungroupedGroup ? [ungroupedGroup] : []),
+  ];
 
-  // Open the folder that holds a picked character, so its check is in sight on open.
+  // Open the folder that holds a picked character (and the folders it sits inside), so its check is in sight on open.
   const firstPicked = characterIds[0];
   useEffect(() => {
     if (!firstPicked) return;
-    const group = characterGroups.find((g) => g.members.some((c) => c.id === firstPicked));
-    if (!group) return;
+    const open = pickerFoldersToOpen(characterTree, characterContents, firstPicked);
+    if (open.length === 0 && ungroupedGroup?.members.some((c) => c.id === firstPicked)) open.push(ungroupedGroup.id);
+    if (open.length === 0) return;
     if (isPersona) setShowCharacters(true);
-    setExpanded((prev) => (prev.has(group.id) ? prev : new Set(prev).add(group.id)));
+    setExpanded((prev) => (open.every((id) => prev.has(id)) ? prev : new Set([...prev, ...open])));
     // Only on open and when the pick changes, not on every search keystroke.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [firstPicked, characterGroups.length > 0]);
+  }, [firstPicked, characterFolders.length > 0]);
   const firstPersona = personaIds[0];
+  const hasPersonaFolders = [...personaContents.values()].some((content) => content.all.length > 0);
   useEffect(() => {
-    const group = personaGroups.find((g) => g.members.some((p) => p.id === firstPersona));
-    if (group) setExpanded((prev) => (prev.has(group.id) ? prev : new Set(prev).add(group.id)));
+    if (!firstPersona) return;
+    const open = pickerFoldersToOpen(personaTree, personaContents, firstPersona);
+    if (open.length > 0) setExpanded((prev) => (open.every((id) => prev.has(id)) ? prev : new Set([...prev, ...open])));
     // Only on open and when the pick changes, like the character folder above.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [firstPersona, personaGroups.length > 0]);
+  }, [firstPersona, hasPersonaFolders]);
 
   const onSearchKey = usePickerKeyboard({ listRef, searchRef, listId, query });
 
@@ -320,52 +353,76 @@ export function CharacterPickerList({
   // A single real folder keeps its row, open, when the caller can add a whole folder.
   const groupPickable = (id: string) => multiple && !!onPickGroup && id !== UNGROUPED_CHARACTER_GROUP_ID;
   // Characters in no folder sit loose under the folders; only a long tail of them gets an "Ungrouped" folder.
-  const ungroupedGroup = characterGroups.find((group) => group.id === UNGROUPED_CHARACTER_GROUP_ID);
   const looseCharacters =
-    ungroupedGroup && characterGroups.length > 1 && ungroupedGroup.members.length < UNGROUPED_FOLDER_MIN
+    ungroupedGroup && characterFolders.length > 1 && ungroupedGroup.members.length < UNGROUPED_FOLDER_MIN
       ? ungroupedGroup.members
       : [];
-  const folderGroups =
-    looseCharacters.length > 0 ? characterGroups.filter((group) => group !== ungroupedGroup) : characterGroups;
+  // The sole folder cannot collapse, so its header is a plain label.
+  const sole = characterFolders.length === 1;
+  // A folder: its subfolders above its own characters; the count and "Add all" cover them too.
+  const characterFolder = (group: PickerGroup, nested = false): ReactNode => {
+    const content = characterContents.get(group.id);
+    if (!content?.all.length) return null;
+    const open = sole || isOpen(group.id);
+    const addable = groupPickable(group.id)
+      ? content.all.filter((c) => !characterSet.has(c.id) && !unavailable?.[c.id]).map((c) => c.id)
+      : [];
+    return (
+      <PickerFolder
+        key={group.id}
+        header={
+          sole ? (
+            <FolderLabel label={group.name} count={content.all.length} />
+          ) : (
+            <FolderToggle open={open} onClick={() => toggle(group.id)} label={group.name} count={content.all.length} />
+          )
+        }
+        addable={addable}
+        onAdd={onPickGroup}
+        busy={busy}
+        open={open}
+        nested={nested}
+      >
+        {characterTree.childrenOf(group.id).map((child) => characterFolder(child, true))}
+        <Capped listKey={`${listId}:${group.id}`} items={content.own} render={(c) => characterRow(c, true)} />
+      </PickerFolder>
+    );
+  };
   const characterList =
-    characterGroups.length === 1 && !groupPickable(characterGroups[0]!.id) ? (
-      <Capped listKey={`${listId}:single`} items={characterGroups[0]!.members} render={(c) => characterRow(c, false)} />
+    sole && !groupPickable(characterFolders[0]!.id) ? (
+      <Capped
+        listKey={`${listId}:single`}
+        items={characterContents.get(characterFolders[0]!.id)?.all ?? []}
+        render={(c) => characterRow(c, false)}
+      />
     ) : (
       <>
-        {folderGroups.map((group) => {
-          // The sole folder cannot collapse, so its header is a plain label.
-          const sole = characterGroups.length === 1;
-          const open = sole || isOpen(group.id);
-          const addable = groupPickable(group.id)
-            ? group.members.filter((c) => !characterSet.has(c.id) && !unavailable?.[c.id]).map((c) => c.id)
-            : [];
-          return (
-            <PickerFolder
-              key={group.id}
-              header={
-                sole ? (
-                  <FolderLabel label={group.name} count={group.members.length} />
-                ) : (
-                  <FolderToggle
-                    open={open}
-                    onClick={() => toggle(group.id)}
-                    label={group.name}
-                    count={group.members.length}
-                  />
-                )
-              }
-              addable={addable}
-              onAdd={onPickGroup}
-              busy={busy}
-              open={open}
-            >
-              <Capped listKey={`${listId}:${group.id}`} items={group.members} render={(c) => characterRow(c, true)} />
-            </PickerFolder>
-          );
-        })}
+        {characterTree.roots.map((group) => characterFolder(group))}
+        {ungroupedGroup && looseCharacters.length === 0 && characterFolder(ungroupedGroup)}
         {looseCharacters.map((c) => characterRow(c, false))}
       </>
     );
+
+  // A persona folder: its subfolders above its own personas, like the character folders.
+  const personaFolder = (group: PickerGroup, nested = false): ReactNode => {
+    const content = personaContents.get(group.id);
+    if (!content?.all.length) return null;
+    const open = isOpen(group.id);
+    return (
+      <PickerFolder
+        key={group.id}
+        header={
+          <FolderToggle open={open} onClick={() => toggle(group.id)} label={group.name} count={content.all.length} />
+        }
+        addable={NO_IDS}
+        open={open}
+        nested={nested}
+      >
+        {personaTree.childrenOf(group.id).map((child) => personaFolder(child, true))}
+        {content.own.map((p) => personaRow(p, true))}
+      </PickerFolder>
+    );
+  };
 
   const libraryEmpty =
     !loading &&
@@ -499,17 +556,7 @@ export function CharacterPickerList({
         ) : isPersona ? (
           <>
             {noneRow}
-            {personaGroups.map((group) => (
-              <div key={group.id}>
-                <FolderToggle
-                  open={isOpen(group.id)}
-                  onClick={() => toggle(group.id)}
-                  label={group.name}
-                  count={group.members.length}
-                />
-                {isOpen(group.id) && group.members.map((p) => personaRow(p, true))}
-              </div>
-            ))}
+            {personaTree.roots.map((group) => personaFolder(group))}
             <Capped listKey={`${listId}:ungrouped`} items={ungroupedPersonas} render={(p) => personaRow(p, false)} />
             {offersCharacters && characterCount > 0 && (
               <>

@@ -77,7 +77,9 @@ Folders group chats inside one mode tab.
 | To do this | Do this |
 | --- | --- |
 | Rename a folder | Double-click or double-tap it, or focus it and press <kbd>F2</kbd>. An empty name is ignored. |
-| Delete a folder | Click the trash button on the folder row. A **Delete Folder** dialog appears when the folder holds chats. The chats move to the top level and are not deleted. |
+| Delete a folder | Click the trash button on the folder row. A **Delete Folder** dialog appears when the folder holds chats or folders. The chats move to the folder above it, or to the top level, and are not deleted. |
+| Make a folder inside a folder | Click **New subfolder** on the folder row. Folders nest up to six levels: see [Folders inside folders](../characters/library-organization.md#folders-inside-folders). |
+| Move a folder into another | Drag it onto the other folder's name, or click **Move folder** on its row. |
 | Reorder folders | Drag a folder up or down. The sort menu switches to **Custom**. |
 | Move a chat into a folder | Drag the chat row onto the folder. On a touch screen, press and hold the chat for about half a second first. |
 | Take a chat out of a folder | Drag it onto the empty area below the folders. |
