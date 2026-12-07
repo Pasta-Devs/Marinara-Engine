@@ -356,6 +356,9 @@ export function PersonasPanel() {
       const currentGroups = parsedGroupsRef.current;
       const idSet = new Set(ids);
       const targetFolder = folderId ? currentGroups.find((folder) => folder.id === folderId) : null;
+      if (folderId && !targetFolder) {
+        throw new Error(localizeUi("ui.folders.moveFailed"));
+      }
       const updates = currentGroups
         .map((folder) => {
           const withoutPersona = folder.memberIds.filter((id) => !idSet.has(id));
@@ -378,7 +381,7 @@ export function PersonasPanel() {
         if (rejected) throw rejected.reason;
       }
     },
-    [updatePGroup],
+    [localizeUi, updatePGroup],
   );
 
   const handlePersonaDrop = useCallback(
