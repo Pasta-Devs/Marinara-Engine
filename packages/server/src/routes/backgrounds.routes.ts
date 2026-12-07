@@ -31,6 +31,7 @@ import {
   generateChatBackground,
   replacedGeneratedChatBackgroundPath,
   chatBackgroundWindowMaskPath,
+  chatBackgroundPainted,
   chatBackgroundPlainPicture,
   normalizeChatBackgroundName,
   isChatBackgroundWeatherVersion,
@@ -746,9 +747,12 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     if (!chat) return reply.status(404).send({ error: "Chat not found" });
     const metadata = parseJsonRecord(chat.metadata);
     const background = normalizeChatBackgroundName(metadata.background);
-    if (!background || !chatBackgroundPlainPicture(background)) return { ready: false, reason: "not-library" };
+    const plain = background ? chatBackgroundPlainPicture(background) : null;
+    if (!plain) return { ready: false, reason: "not-library" };
+    // What the plain picture was painted as, so the picker can name it and not offer it as a new version.
+    const painted = chatBackgroundPainted(plain);
     const resolved = await resolveWeatherArtConnection(app.db, chat.mode, metadata);
-    return resolved.connection ? { ready: true } : { ready: false, reason: resolved.error };
+    return resolved.connection ? { ready: true, painted } : { ready: false, reason: resolved.error, painted };
   });
 
   /**
