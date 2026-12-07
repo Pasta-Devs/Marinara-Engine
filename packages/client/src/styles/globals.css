@@ -3512,6 +3512,15 @@ html[data-marinara-accent-animation] *::after {
   overflow: hidden;
 }
 
+/* Only .mari-editor-content scrolls. A hidden box can still be scrolled by focus or scrollIntoView (a phone's section
+   drawer row did it), which slid the whole form off screen; clip can't be scrolled. Hidden stays for browsers
+   without clip. */
+@supports (overflow: clip) {
+  .mari-editor-body {
+    overflow: clip;
+  }
+}
+
 .mari-editor-content {
   flex: 1 1 0%;
   min-height: 0;

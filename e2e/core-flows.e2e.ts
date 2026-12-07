@@ -2913,8 +2913,11 @@ test("bulk chat deletion uses the shared primary accent control", async ({ page 
 
     const actionBar = sidebar.locator(".mari-selection-action-bar");
     await expect(actionBar).toContainText("2 selected");
+    // Move | Export | Delete since #10383 added bulk Move to the selection bars.
+    const moveAction = actionBar.getByRole("button", { name: "Move", exact: true });
     const exportAction = actionBar.getByRole("button", { name: "Export" });
     const deleteAction = actionBar.getByRole("button", { name: "Delete" });
+    await expect(moveAction).toBeVisible();
     await expect(exportAction).toBeEnabled();
     await expect(deleteAction).toBeEnabled();
 
@@ -2929,10 +2932,10 @@ test("bulk chat deletion uses the shared primary accent control", async ({ page 
         };
       }),
     );
-    expect(styles).toHaveLength(2);
+    expect(styles).toHaveLength(3);
     await expect(deleteAction).toHaveClass(/mari-chrome-control--primary/u);
     await expect(deleteAction).toHaveCSS("color", activeAccentColor);
-    expect(styles[1]?.className).not.toMatch(/danger|destructive|pink|red|rose/iu);
+    expect(styles[2]?.className).not.toMatch(/danger|destructive|pink|red|rose/iu);
 
     await deleteAction.click();
     const dialog = page.getByRole("dialog", { name: "Delete Chats" });

@@ -174,17 +174,18 @@ test("Chat Settings shows every section for each chat mode, in order, and each o
   });
   expect(presetResponse.ok()).toBeTruthy();
   const presetId = ((await presetResponse.json()) as { id: string }).id;
+  // Every option needs an id, as the preset editor sends; the route answers 400 without one.
   const choiceBlockResponse = await request.post(`/api/prompts/${presetId}/variables`, {
     data: {
       variableName: "tone",
       question: "Tone",
       options: [
-        { label: "Warm", value: "warm" },
-        { label: "Crisp", value: "crisp" },
+        { id: "tone_warm", label: "Warm", value: "warm" },
+        { id: "tone_crisp", label: "Crisp", value: "crisp" },
       ],
     },
   });
-  expect(choiceBlockResponse.ok()).toBeTruthy();
+  expect(choiceBlockResponse.ok(), await choiceBlockResponse.text()).toBeTruthy();
   const chats = [
     await createChat(request, "conversation", characterIds),
     await createChat(request, "roleplay", characterIds, presetId),
