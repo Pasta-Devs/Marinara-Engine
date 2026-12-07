@@ -91,6 +91,8 @@ Erscheint die Warnung, entferne Agenten, die du nicht brauchst, oder verschiebe 
 
 Öffne das Panel **Agents** über das Symbol mit den Funkeln in den Tabs rechts und klick auf **Agent Organizer**. Das funktioniert am Rechner wie am Handy.
 
+Am Computer kann das Panel **Agents** in einem eigenen Fenster schweben. So bleibt es neben dem Chat offen, und Chats behält die Seitenleiste. Ein breites Fenster zeigt seine Karten in Spalten. Öffnest du einen Agenten oder **Browse agents** (Agenten durchsuchen) aus dem Fenster, wandert es in die Seitenleiste, bis du das Geöffnete schließt, und fliegt dann zurück. Siehe [Ein Panel neben deiner Arbeit schweben lassen](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 - **Home** (Startseite) zeigt empfohlene Agenten und eine Reihe für jeden Bereich: **Apps**, **Chat games** (Chat-Spiele), **Trackers** (Tracker) und **Writing help** (Schreibhilfe).
 - **Updates** listet installierte Agenten mit einer neueren Version auf. **Installed** (Installiert) listet alles, was du hast, mit Version und Größe.
 - Suche und Modusfilter grenzen jede Liste ein.

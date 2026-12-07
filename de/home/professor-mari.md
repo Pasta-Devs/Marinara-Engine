@@ -9,7 +9,7 @@ Professor Mari ist die eingebaute Assistentin auf dem Home-Bildschirm. Sie erkl�
 1. Geh auf den Home-Bildschirm. Er erscheint, solange kein Chat geöffnet ist.
 2. Klick im Widget **Professor Mari** auf **Ask Professor Mari** (Professor Mari fragen) oder klick auf den Tab **Professor**.
 
-Ihr Fenster öffnet sich. Du erreichst sie auch von jedem anderen Bildschirm aus: Tipp etwas in die Suche und wähl **Ask Prof. Mari** (Prof. Mari fragen), drück <kbd>Strg</kbd>+<kbd>J</kbd> (<kbd>⌘</kbd>+<kbd>J</kbd> auf dem Mac) oder zieh auf dem Handy von der oberen Leiste nach unten. Ihre Kopfzeile zeigt **Ready to help**, wenn sie nichts zu tun hat, und **Working on it...**, während sie arbeitet.
+Ihr Fenster öffnet sich. Du erreichst sie auch von jedem anderen Bildschirm aus: Tipp etwas in die Suche und wähl **Ask Prof. Mari** (Prof. Mari fragen), drück <kbd>Strg</kbd>+<kbd>J</kbd> (<kbd>⌘</kbd>+<kbd>J</kbd> auf dem Mac) oder zieh von der oberen Leiste nach unten (am Computer von einer freien Stelle der Leiste). Ihre Kopfzeile zeigt **Ready to help**, wenn sie nichts zu tun hat, und **Working on it...**, während sie arbeitet.
 
 Tipp deine Nachricht in ganz normaler Sprache und drück <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kbd> fügt eine neue Zeile ein. Schaltest du in ihren Einstellungen **Enter sends to Professor Mari** (Enter sendet an Professor Mari) aus, fügt <kbd>Enter</kbd> eine neue Zeile ein, und <kbd>Ctrl</kbd>+<kbd>Enter</kbd> oder die Schaltfläche zum Senden schickt die Nachricht ab. Der Schalter wird pro Gerät gespeichert. Du kannst ihn also auf deinem Handy ausschalten und am Computer eingeschaltet lassen. Deine erste Nachricht schaltet die Errungenschaft **Hello World** frei.
 
@@ -27,7 +27,7 @@ Ihr Fenster öffnet sich in der Mitte des Bildschirms, über der abgedunkelten A
 - Sie schwebt über angedockten Panels. Lässt du sie an einem Rand los, an dem ein Panel angedockt ist, behält sie den Rand, und das Panel rückt neben sie. Solange sie über diesem Rand schwebt, rutscht das Panel ein Stück herein, um ihn zu zeigen.
 - Neben einem Editor dockt sie als Begleiterin des Editors an, wenn du sie am linken Rand loslässt. Zieh kräftig an ihrer Kopfzeile, um sie wieder als schwebendes Fenster herauszulösen: Sie hält zunächst dagegen und springt zurück, wenn du zu früh loslässt. Versehentlich herausgelöst? Bring sie dorthin zurück, wo du zu ziehen begonnen hast, und lass los, dann kehrt sie dorthin zurück, wo sie war.
 - Sie öffnet sich wieder schwebend, dort, wo du sie gelassen hast.
-- Drück in ihrem Fenster <kbd>Esc</kbd> oder klick auf **X**, um sie zu schließen. Klick auf **Dock Prof. Mari back** (Prof. Mari wieder andocken) – dieselbe Schaltfläche –, um zum zentrierten Fenster zurückzukehren.
+- Drück in ihrem Fenster <kbd>Esc</kbd> oder klick auf **X**, um sie zu schließen. Am Computer faltet sie sich in ihr Porträt und steigt zurück in die obere Leiste, so wie ein Herunterziehen sie herausholt (auch aus dem zentrierten Fenster, mit **X** oder einem Klick daneben). Klick auf **Dock Prof. Mari back** (Prof. Mari wieder andocken) – dieselbe Schaltfläche –, um zum zentrierten Fenster zurückzukehren.
 - Öffnest du die Suche – mit <kbd>Strg</kbd>+<kbd>J</kbd> in ihrem Fenster oder über **Back to Search** (zurück zur Suche) –, erscheint die gewohnte zentrierte Suche. Gehst du zu ihr zurück, ist sie wieder dort, wo sie geschwebt hat.
 
 ## Mit Mari einen Charakter erstellen
