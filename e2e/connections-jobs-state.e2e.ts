@@ -190,6 +190,8 @@ test("Jobs offer unstarred provider models below starred models", async ({ page 
     sidebarOpen: false,
     rightPanelOpen: true,
     rightPanel: "connections",
+    // Main shows only on the Jobs tab (#10353); the seed opens it again after each reload.
+    connectionsPanelTab: "jobs",
     connectionsCollapsed: [],
     chibiProfessorMariEnabled: false,
   });
