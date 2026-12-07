@@ -17,6 +17,32 @@ function isContentsSlot(element: Element): element is HTMLElement {
   return element instanceof HTMLElement && element.dataset.ovContents !== undefined;
 }
 
+/**
+ * The target positions (`targets[i]` is where the i-th child belongs) that are already in increasing order along the
+ * longest possible run: those children can stay where they are.
+ */
+function longestOrderedRun(targets: number[]): Set<number> {
+  // tails[k]: index into `targets` of the smallest tail of an increasing run of length k + 1.
+  const tails: number[] = [];
+  const previous = new Array<number>(targets.length).fill(-1);
+  targets.forEach((target, index) => {
+    let low = 0;
+    let high = tails.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (targets[tails[middle]!]! < target) low = middle + 1;
+      else high = middle;
+    }
+    if (low > 0) previous[index] = tails[low - 1]!;
+    tails[low] = index;
+  });
+  const run = new Set<number>();
+  for (let index = tails.length ? tails[tails.length - 1]! : -1; index >= 0; index = previous[index]!) {
+    run.add(targets[index]!);
+  }
+  return run;
+}
+
 /** Sorts `container`'s children by computed `order` (ties keep their DOM order). Returns whether anything moved. */
 export function sortChildrenByCssOrder(container: Element): boolean {
   const children = Array.from(container.children);
@@ -33,10 +59,16 @@ export function sortChildrenByCssOrder(container: Element): boolean {
   const sorted = [...keyed].sort((a, b) => a.order - b.order || a.index - b.index);
   if (sorted.every((entry, index) => entry.element === children[index])) return moved;
   const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  sorted.forEach((entry, index) => {
-    const current = container.children[index];
-    if (current !== entry.element) container.insertBefore(entry.element, current ?? null);
-  });
+  // Move as few children as possible: the longest run already in order stays, and each other child goes in front of
+  // the one that follows it. A moved section is styled again from scratch, and moving one at a time from the top
+  // moved nearly every section of Chat settings each time a few more mounted (900+ nodes on an iPad, QC panel 5).
+  const stays = longestOrderedRun(keyed.map((entry) => sorted.indexOf(entry)));
+  let next: Element | null = null;
+  for (let index = sorted.length - 1; index >= 0; index--) {
+    const element = sorted[index]!.element;
+    if (!stays.has(index)) container.insertBefore(element, next);
+    next = element;
+  }
   // Moving a node blurs what is focused inside it; put focus back where it was.
   if (focused && focused.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true });
   return true;

@@ -9,6 +9,14 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
  * `holds`: the sub-sections inside it, so a jump to one of them (an old tab id such as Sprites) finds this section
  * while it waits, and lands on the sub-section once it shows (useEditorSections).
  */
+/** The nearest ancestor that scrolls, or null (the viewport) when the page itself scrolls. */
+function editorScroller(section: HTMLElement): HTMLElement | null {
+  for (let node = section.parentElement; node; node = node.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(node).overflowY)) return node;
+  }
+  return null;
+}
+
 export function LazyEditorSection({
   id,
   children,
@@ -29,7 +37,10 @@ export function LazyEditorSection({
       ([entry]) => {
         if (entry?.isIntersecting) setReached(true);
       },
-      { root: section.closest(".mari-editor-content"), rootMargin: "200px" },
+      // The editor's own scroller, wherever it is: on phones and tablets the overhaul editor scrolls in .ov-ed and
+      // .mari-editor-content is as tall as all its sections, so with that as the root every section was "near" and
+      // opening a card mounted its sprites, gallery and lorebook too (1.3-2.1 s, 440-780 ms frames on an iPad).
+      { root: editorScroller(section), rootMargin: "200px" },
     );
     observer.observe(section);
     return () => observer.disconnect();

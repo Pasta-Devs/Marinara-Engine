@@ -53,6 +53,7 @@ import { isModalOverlayOpen } from "../../lib/layer-stack";
 import { cn, copyToClipboard } from "../../lib/utils";
 import { useRenderTimer } from "../../lib/perf-diagnostics";
 import { createTypewriterPosition, type TypewriterPosition } from "../../lib/typewriter-position";
+import { beginIntentionalAnimation } from "../../lib/intentional-animation";
 import { findNamedMapValue } from "../../lib/game-character-name-match";
 import type { GameSegmentEdit } from "../../lib/game-segment-edits";
 import { hasVisibleGameNarrationText, parseGmTags, stripGmTagsKeepReadables } from "../../lib/game-tag-parser";
@@ -4029,15 +4030,21 @@ export function GameNarration({
     // playtest's fight that waited 6.5 minutes on the narration).
     const startedAt = performance.now();
     const from = tw.pos;
+    // The typing is the effect itself: Show tap timings doesn't count its frames as the tap's work.
+    const endAnimation = beginIntentionalAnimation();
     const interval = setInterval(() => {
       const byClock = from + Math.floor((performance.now() - startedAt) / msPerChar);
       tw.pos = Math.min(dispLen, Math.max(tw.pos + charsPerTick, byClock));
       if (tw.pos >= dispLen) {
         clearInterval(interval);
+        endAnimation();
         setVisibleChars(dispLen);
       } else typewriterPosition.set(tw.pos);
     }, TICK_MS);
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      endAnimation();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, revealTextInstantly, gameTextSpeed, directionsActive, scenePreparing, logsOpen]); // visibleChars intentionally excluded — managed internally
 

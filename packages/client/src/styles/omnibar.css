@@ -25,6 +25,23 @@
   background-image: linear-gradient(var(--card), var(--card));
 }
 
+/* iPhone and iPad: the search dialog dims the page without blurring it. The full-screen blur under them was
+   drawn again whenever anything in the dialog repainted (about every 600 ms with nothing touched), so on an iPad held
+   sideways opening Search read "smooth >= 8000" (QC panel 5); the Mari pane on touch already went without it
+   (#10105). The card, translucent in some themes, is laid over the opaque page colour so the page doesn't show
+   through its results. */
+html[data-mari-ios-webkit] [data-component="GlobalOmnibar"]:not([data-pane="mari"], [data-mari-companion]) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html[data-mari-ios-webkit]
+  [data-component="GlobalOmnibar"]:not([data-pane="mari"], [data-mari-companion])
+  > [data-component="GlobalOmnibar.Panel"] {
+  background-color: var(--background);
+  background-image: linear-gradient(var(--card), var(--card));
+}
+
 /* Match the app's touch mobile shell even when a sideways phone crosses sm.
    Keep its full available screen, safe areas and keyboard viewport together. */
 @media (max-width: 1440px) and (hover: none) and (any-pointer: coarse) {
