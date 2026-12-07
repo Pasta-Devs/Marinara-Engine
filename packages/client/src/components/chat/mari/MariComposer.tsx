@@ -758,6 +758,20 @@ export function MariComposer({
             onKeyUp={(event) => trackCaret(event.currentTarget)}
             onClick={(event) => trackCaret(event.currentTarget)}
             onKeyDown={(event) => {
+              // Escape stops her while she works, the keyboard's Stop button (QC panel 5 p6-17). An open picker and
+              // an IME keep their own Escape.
+              if (
+                event.key === "Escape" &&
+                workspaceTimelineActive &&
+                !pickerOpen &&
+                !event.nativeEvent.isComposing &&
+                event.keyCode !== 229
+              ) {
+                event.preventDefault();
+                event.stopPropagation();
+                void stopWorkspace();
+                return;
+              }
               const action = composerKeyAction({
                 key: event.key,
                 shiftKey: event.shiftKey,

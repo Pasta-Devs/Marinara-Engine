@@ -4675,6 +4675,20 @@
 .ov-settings--extensions .ov-settings__sections {
   columns: 1;
 }
+/* Settings › Shortcuts: the sections run the width of the page, and the keyboard groups flow into columns inside it
+   (QC panel 5 p6-16). The :root:not() matches the ultrawide columns rule, so this one wins there too. */
+:root:not([data-overhaul="mobile"]) .ov-settings__sections.ov-settings__sections--wide {
+  columns: 1;
+}
+.ov-settings__sections--wide [data-component="KeyboardShortcutsList"] {
+  display: block;
+  columns: 2 26rem;
+  column-gap: 2.5rem;
+}
+.ov-settings__sections--wide [data-component="KeyboardShortcutsList"] .ov-shortcuts__table {
+  margin-bottom: 0.75rem;
+  break-inside: avoid;
+}
 
 .ov-lhead {
   display: flex;

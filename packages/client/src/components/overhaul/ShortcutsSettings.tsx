@@ -59,7 +59,8 @@ export function KeyboardShortcutsSection({ anchorId }: { anchorId: string }) {
   const { t } = useTranslation();
   const apple = useMemo(() => isApplePlatform(), []);
   const intuitiveSwipeNavigation = useUIStore((s) => s.intuitiveSwipeNavigation);
-  const settingOn = { intuitiveSwipeNavigation } as const;
+  const editLastMessageOnArrowUp = useUIStore((s) => s.editLastMessageOnArrowUp);
+  const settingOn = { intuitiveSwipeNavigation, editLastMessageOnArrowUp } as const;
   return (
     <SettingsSection
       title={t("shortcuts.page.keyboardTitle")}

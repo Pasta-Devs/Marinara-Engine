@@ -132,6 +132,19 @@ assert.equal(pullRefreshDistance(10_000), 96);
     assert.ok(en[gesture.gestureKey], `missing ${gesture.gestureKey}`);
     assert.ok(en[gesture.labelKey], `missing ${gesture.labelKey}`);
   }
+  // QC panel 5 p6-16 / p6-17: Escape stops a reply and is listed; the two Up Arrow rows read differently and both
+  // dim with the Up Arrow setting they need.
+  const composer = KEYBOARD_SHORTCUT_GROUPS.find((group) => group.id === "composer")!.shortcuts;
+  assert.ok(
+    composer.some((shortcut) => shortcut.labelKey === "shortcuts.composer.stop" && shortcut.keys[0]![0] === "Esc"),
+  );
+  const upRows = composer.filter((shortcut) => shortcut.labelKey.startsWith("shortcuts.composer.edit"));
+  assert.equal(upRows.length, 2);
+  assert.notEqual(en[upRows[0]!.labelKey], en[upRows[1]!.labelKey]);
+  for (const row of upRows) {
+    assert.equal(row.requiresSetting, "editLastMessageOnArrowUp");
+    assert.ok(!/\(Up Arrow/.test(en[row.labelKey]!), "no unexplained setting name in brackets");
+  }
   // The classic layout's "?" window leaves out the new layout's tab and Back keys.
   assert.ok(!shortcutGroupsFor(false).some((group) => group.id === "navigation"));
   assert.equal(shortcutGroupsFor(true)[0]!.id, "navigation");

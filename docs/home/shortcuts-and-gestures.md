@@ -53,14 +53,15 @@ The tab keys use <kbd>Alt</kbd>+<kbd>Shift</kbd> because browsers keep <kbd>Ctrl
 
 ### Message box
 
-| Shortcut                                                           | What it does                                                                       |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| <kbd>Enter</kbd>                                                   | Send (when Send on Enter is on for the mode)                                       |
-| <kbd>Shift</kbd>+<kbd>Enter</kbd>                                  | New line when Enter sends                                                          |
-| <kbd>Ctrl</kbd>+<kbd>Enter</kbd>                                   | Send when Send on Enter is off                                                     |
-| <kbd>↑</kbd>                                                       | Edit the latest message, yours or the AI's, from an empty box (needs **Up Arrow edits last message**) |
-| <kbd>Ctrl</kbd>+<kbd>↑</kbd>                                       | Edit your own latest message from an empty box (needs **Up Arrow edits last message**; <kbd>Ctrl</kbd> on a Mac too) |
-| <kbd>↑</kbd> <kbd>↓</kbd>, then <kbd>Tab</kbd> or <kbd>Enter</kbd> | Move through and accept a / command, @mention or :emoji: suggestion                |
+| Shortcut                                                           | What it does                                                                                                            |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| <kbd>Enter</kbd>                                                   | Send (when Send on Enter is on for the mode)                                                                            |
+| <kbd>Shift</kbd>+<kbd>Enter</kbd>                                  | New line when Enter sends                                                                                               |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd>                                   | Send when Send on Enter is off                                                                                          |
+| <kbd>Esc</kbd>                                                     | Stop the reply while it is being written (Professor Mari's message box too)                                             |
+| <kbd>↑</kbd>                                                       | Edit the last message in the chat, yours or the AI's, from an empty box (needs **Up Arrow edits last message**)         |
+| <kbd>Ctrl</kbd>+<kbd>↑</kbd>                                       | Edit the last message you sent, from an empty box (needs **Up Arrow edits last message**; <kbd>Ctrl</kbd> on a Mac too) |
+| <kbd>↑</kbd> <kbd>↓</kbd>, then <kbd>Tab</kbd> or <kbd>Enter</kbd> | Move through and accept a / command, @mention or :emoji: suggestion                                                     |
 
 ### Messages
 

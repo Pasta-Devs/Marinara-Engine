@@ -50,7 +50,10 @@ export function historyPlaceNow(): Place {
   // Browse online covers the page under it (Home, a Library section or a chat): it is a step of its own, so Back from it
   // returns to where it was opened, Home included (QC panel 5 p1-01: Back from Find characters skipped Home).
   if (ui.botBrowserOpen && !OWN_PAGES.has(place?.kind ?? "")) {
-    return { kind: "library", id: `${BROWSE_ONLINE_PREFIX}${ui.botBrowserKind === "lorebooks" ? "lorebooks" : "cards"}` };
+    return {
+      kind: "library",
+      id: `${BROWSE_ONLINE_PREFIX}${ui.botBrowserKind === "lorebooks" ? "lorebooks" : "cards"}`,
+    };
   }
   const agentId = ui.agentDetailId;
   if (place?.kind === "library" && place.id === "agents" && agentId) return { kind: "agent", id: agentId };
