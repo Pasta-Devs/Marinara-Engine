@@ -164,26 +164,29 @@ export function nestFolders(
   return true;
 }
 
+/** A folder update the server has not answered yet: `parentId` is set when it moves the folder. */
+export type PendingFolderMove = { id: string; parentId?: string | null };
+
 /**
- * Shows a folder's new parent in the cached folder list as soon as its save starts, so a second drag or Move made
- * before the server answers sees where the first one put the folder (a mutation scope only orders saves that were
- * queued). Returns the undo for a failed save, which puts back that folder's parent only. Call it from onMutate.
+ * The folder list as a panel shows it while moves are being saved: each moving folder under the parent of its latest
+ * pending move. A second drag or Move made before the server answers therefore sees where the first one put the
+ * folder. Nothing is written to the cache, so a refetch keeps the pending parents and a failed move simply stops
+ * showing: the folder is back under the server's parent, however many overlapping moves failed. The folder list hooks
+ * read their pending updates with useMutationState and pass them here (character groups do the same with
+ * applyGroupEdits).
  */
-export async function showFolderParent(
-  qc: QueryClient,
-  queryKey: QueryKey,
-  id: string,
-  parentId: string | null | undefined,
-): Promise<(() => void) | undefined> {
-  if (parentId === undefined) return undefined;
-  await qc.cancelQueries({ queryKey });
-  const folder = qc.getQueryData<FolderTreeItem[]>(queryKey)?.find((entry) => entry.id === id);
-  if (!folder) return undefined;
-  const previous = folder.parentId ?? null;
-  const setParent = (value: string | null) =>
-    qc.setQueryData<FolderTreeItem[]>(queryKey, (list) =>
-      list?.map((entry) => (entry.id === id ? { ...entry, parentId: value } : entry)),
-    );
-  setParent(parentId);
-  return () => setParent(previous);
+export function withPendingParents<F extends FolderTreeItem>(folders: F[], pending: readonly PendingFolderMove[]): F[] {
+  const parents = new Map<string, string | null>();
+  for (const move of pending) if (move.parentId !== undefined) parents.set(move.id, move.parentId);
+  if (!parents.size) return folders;
+  return folders.map((folder) => (parents.has(folder.id) ? { ...folder, parentId: parents.get(folder.id)! } : folder));
+}
+
+/** Writes a saved move into the cached list, so the folder does not flash back to its old parent before the refetch. */
+export function commitFolderParent(qc: QueryClient, queryKey: QueryKey, move: PendingFolderMove): void {
+  if (move.parentId === undefined) return;
+  const parentId = move.parentId;
+  qc.setQueryData<FolderTreeItem[]>(queryKey, (list) =>
+    list?.map((folder) => (folder.id === move.id ? { ...folder, parentId } : folder)),
+  );
 }

@@ -2,7 +2,7 @@
 // React Query: Connection Folder hooks — the user's own folders for Models, shown when the Connections list and
 // quick picker group by folder. A Model sits in one folder (its `folderId`) or in none.
 // ──────────────────────────────────────────────
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   ConnectionFolder,
   CreateConnectionFolderInput,
@@ -13,17 +13,25 @@ import type {
 } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
 import { connectionKeys } from "./use-connections";
-import { showFolderParent } from "../lib/folder-tree";
+import { commitFolderParent, withPendingParents, type PendingFolderMove } from "../lib/folder-tree";
 
 export const connectionFolderKeys = {
   all: ["connection-folders"] as const,
   list: () => [...connectionFolderKeys.all, "list"] as const,
 };
 
+/** Mutation key of connection folder updates, so useConnectionFolders can show a move while it is saving (#10402). */
+const connectionFolderUpdateKey = ["connection-folder-update"] as const;
+
 export function useConnectionFolders() {
+  const pending = useMutationState({
+    filters: { mutationKey: connectionFolderUpdateKey, status: "pending" },
+    select: (mutation) => mutation.state.variables as PendingFolderMove,
+  });
   return useQuery({
     queryKey: connectionFolderKeys.list(),
     queryFn: () => api.get<ConnectionFolder[]>("/connection-folders"),
+    select: (folders) => withPendingParents(folders, pending),
     staleTime: 2 * 60_000,
   });
 }
@@ -43,11 +51,11 @@ export function useUpdateConnectionFolder() {
     scope: { id: "connection-folder-update" },
     mutationFn: ({ id, ...data }: UpdateFolderInput & { id: string }) =>
       api.patch<ConnectionFolder>(`/connection-folders/${id}`, data),
-    onMutate: async ({ id, parentId }) => ({
-      undoParent: await showFolderParent(qc, connectionFolderKeys.list(), id, parentId),
-    }),
-    onError: (_error, _input, context) => context?.undoParent?.(),
-    onSuccess: () => qc.invalidateQueries({ queryKey: connectionFolderKeys.list() }),
+    mutationKey: connectionFolderUpdateKey,
+    onSuccess: (_folder, input) => {
+      commitFolderParent(qc, connectionFolderKeys.list(), input);
+      return qc.invalidateQueries({ queryKey: connectionFolderKeys.list() });
+    },
   });
 }
 

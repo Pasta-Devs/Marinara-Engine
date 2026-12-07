@@ -51,7 +51,7 @@ import {
 import type { CustomTagPatch } from "../lib/custom-emoji";
 import type { GalleryTagKind } from "@marinara-engine/shared";
 import { galleryImageUploadForm, type GalleryImageUploadInput } from "../lib/gallery-image-upload";
-import { showFolderParent } from "../lib/folder-tree";
+import { commitFolderParent, withPendingParents, type PendingFolderMove } from "../lib/folder-tree";
 export type { GalleryImageUploadInput, GalleryImageUploadMetadata } from "../lib/gallery-image-upload";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -1632,10 +1632,19 @@ export function useDeleteGroup() {
 
 // ── Persona Groups ──
 
+/** Mutation key of persona group updates, so usePersonaGroups can show a move while it is saving (#10402). */
+const personaGroupUpdateKey = ["persona-group-update"] as const;
+
 export function usePersonaGroups() {
+  const pending = useMutationState({
+    filters: { mutationKey: personaGroupUpdateKey, status: "pending" },
+    select: (mutation) => mutation.state.variables as PendingFolderMove,
+  });
   return useQuery({
     queryKey: characterKeys.personaGroups,
     queryFn: () => api.get<unknown[]>("/characters/persona-groups/list"),
+    select: (groups): unknown[] =>
+      withPendingParents(groups as Array<{ id: string; parentId?: string | null }>, pending),
   });
 }
 
@@ -1663,12 +1672,11 @@ export function useUpdatePersonaGroup() {
     }) => api.patch(`/characters/persona-groups/${id}`, data),
     // One at a time, so each parent move (#10402) is checked against the folders the one before it saved.
     scope: { id: "persona-group-updates" },
-    // Character groups show pending edits through applyGroupEdits; persona groups show a pending parent here.
-    onMutate: async ({ id, parentId }) => ({
-      undoParent: await showFolderParent(qc, characterKeys.personaGroups, id, parentId),
-    }),
-    onError: (_error, _input, context) => context?.undoParent?.(),
-    onSuccess: () => qc.invalidateQueries({ queryKey: characterKeys.personaGroups }),
+    mutationKey: personaGroupUpdateKey,
+    onSuccess: (_data, input) => {
+      commitFolderParent(qc, characterKeys.personaGroups, input);
+      return qc.invalidateQueries({ queryKey: characterKeys.personaGroups });
+    },
   });
 }
 

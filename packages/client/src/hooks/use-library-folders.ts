@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   migrateLibraryFolderSchema,
   type LibraryFolderScope,
@@ -8,7 +8,7 @@ import { regexKeys } from "./use-regex-scripts";
 import { toolKeys } from "./use-custom-tools";
 import { api } from "../lib/api-client";
 import { libraryFolderKeys } from "../lib/library-folder-keys";
-import { showFolderParent } from "../lib/folder-tree";
+import { commitFolderParent, withPendingParents, type PendingFolderMove } from "../lib/folder-tree";
 
 export type { LibraryFolderScope } from "@marinara-engine/shared";
 export { libraryFolderKeys } from "../lib/library-folder-keys";
@@ -111,13 +111,21 @@ export function getNextUnnamedLibraryFolderName(folders: Array<{ name: string }>
   return `unnamed ${index}`;
 }
 
+/** Mutation key of a scope's folder updates, so useLibraryFolders can show a move while it is saving (#10402). */
+const libraryFolderUpdateKey = (scope: LibraryFolderScope) => ["library-folder-update", scope] as const;
+
 export function useLibraryFolders(scope: LibraryFolderScope) {
+  const pending = useMutationState({
+    filters: { mutationKey: libraryFolderUpdateKey(scope), status: "pending" },
+    select: (mutation) => mutation.state.variables as PendingFolderMove,
+  });
   return useQuery({
     queryKey: libraryFolderKeys.list(scope),
     queryFn: async () => {
       await migrateLegacyFolders(scope);
       return sortFolders(await api.get<LibraryFolder[]>(`/library-folders/${scope}`));
     },
+    select: (folders) => withPendingParents(folders, pending),
   });
 }
 
@@ -151,12 +159,10 @@ export function useUpdateLibraryFolder(scope: LibraryFolderScope) {
     }) => {
       return api.patch<LibraryFolder>(`/library-folders/${scope}/${id}`, data);
     },
-    onMutate: async ({ id, parentId }) => ({
-      undoParent: await showFolderParent(qc, libraryFolderKeys.list(scope), id, parentId),
-    }),
-    onError: (_error, _input, context) => context?.undoParent?.(),
-    onSuccess: (_folder, input) =>
-      Promise.all([
+    mutationKey: libraryFolderUpdateKey(scope),
+    onSuccess: (_folder, input) => {
+      commitFolderParent(qc, libraryFolderKeys.list(scope), input);
+      return Promise.all([
         qc.invalidateQueries({ queryKey: libraryFolderKeys.list(scope) }),
         scope === "regex" &&
           (input.paused !== undefined || input.itemIds !== undefined || input.parentId !== undefined) &&
@@ -164,7 +170,8 @@ export function useUpdateLibraryFolder(scope: LibraryFolderScope) {
         scope === "functions" &&
           (input.paused !== undefined || input.itemIds !== undefined || input.parentId !== undefined) &&
           qc.invalidateQueries({ queryKey: toolKeys.all }),
-      ]),
+      ]);
+    },
   });
 }
 

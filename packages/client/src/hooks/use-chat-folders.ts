@@ -1,7 +1,7 @@
 // ──────────────────────────────────────────────
 // React Query: Chat Folder hooks
 // ──────────────────────────────────────────────
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
 import type {
   ChatFolder,
@@ -11,17 +11,25 @@ import type {
   UpdateFolderInput,
 } from "@marinara-engine/shared";
 import { chatKeys } from "./use-chats";
-import { showFolderParent } from "../lib/folder-tree";
+import { commitFolderParent, withPendingParents, type PendingFolderMove } from "../lib/folder-tree";
 
 export const folderKeys = {
   all: ["chat-folders"] as const,
   list: () => [...folderKeys.all, "list"] as const,
 };
 
+/** Mutation key of chat folder updates, so useChatFolders can show a move while it is saving (#10402). */
+const chatFolderUpdateKey = ["chat-folder-update"] as const;
+
 export function useChatFolders() {
+  const pending = useMutationState({
+    filters: { mutationKey: chatFolderUpdateKey, status: "pending" },
+    select: (mutation) => mutation.state.variables as PendingFolderMove,
+  });
   return useQuery({
     queryKey: folderKeys.list(),
     queryFn: () => api.get<ChatFolder[]>("/chat-folders"),
+    select: (folders) => withPendingParents(folders, pending),
     placeholderData: (previousData) => previousData,
     staleTime: 2 * 60_000,
   });
@@ -42,9 +50,11 @@ export function useUpdateFolder() {
     scope: { id: "chat-folder-update" },
     mutationFn: ({ id, ...data }: UpdateFolderInput & { id: string }) =>
       api.patch<ChatFolder>(`/chat-folders/${id}`, data),
-    onMutate: async ({ id, parentId }) => ({ undoParent: await showFolderParent(qc, folderKeys.list(), id, parentId) }),
-    onError: (_error, _input, context) => context?.undoParent?.(),
-    onSuccess: () => qc.invalidateQueries({ queryKey: folderKeys.list() }),
+    mutationKey: chatFolderUpdateKey,
+    onSuccess: (_folder, input) => {
+      commitFolderParent(qc, folderKeys.list(), input);
+      return qc.invalidateQueries({ queryKey: folderKeys.list() });
+    },
   });
 }
 
