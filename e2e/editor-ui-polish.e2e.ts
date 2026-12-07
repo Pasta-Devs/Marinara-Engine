@@ -594,6 +594,18 @@ test("the built-in preset opens in the editor and restores its defaults", async 
     await expect(
       editor.getByText("The built-in preset leaves generation settings to each model and chat."),
     ).toBeVisible();
+    // Since #10357 picking a section glides the form there, and a menu closes when the page behind it scrolls, so
+    // the More menu opens once the form has stopped.
+    const content = editor.locator(".mari-editor-content");
+    let lastTop = -1;
+    await expect
+      .poll(async () => {
+        const top = await content.evaluate((element) => element.scrollTop);
+        const settled = top > 0 && top === lastTop;
+        lastTop = top;
+        return settled;
+      })
+      .toBe(true);
     // The editor's other actions sit in its More menu.
     const more = editor.locator("[data-card-editor-more]");
     const restore = page.getByRole("menuitem", { name: "Restore defaults", exact: true });
