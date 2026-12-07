@@ -5,6 +5,7 @@ import {
   CODEX_IMAGE_MODEL,
   LOCAL_SIDECAR_CONNECTION_ID,
   MODEL_LISTS,
+  isChatProvider,
   speaksOpenAIChat,
   type ConnectionAccountListItem,
   type ConnectionPickerKind,
@@ -341,6 +342,7 @@ export function UseForStep({
     const placeholder = target.placeholderId ? rows.find((row) => row.id === target.placeholderId) : undefined;
     if (madeModel && placeholder && !placeholder.model?.trim())
       await deleteRow.mutateAsync(placeholder.id).catch(() => undefined);
+    else await fillPlaceholder();
     setErrors(failures);
     setBusy(false);
     if (jobs.length)
@@ -349,6 +351,17 @@ export function UseForStep({
         action: { label: t("connections.switcher.undo"), onClick: () => undo.forEach((step) => step()) },
       });
     if (!Object.keys(failures).length) onFinish(jobs.length > 0);
+  };
+  // A server that needs a model name (Ollama) never keeps an empty "Default" model once its list named one: the
+  // empty row this Add flow made takes the model offered for chat, also when no job is set (QC panel 5, p4-03).
+  const fillPlaceholder = async () => {
+    const placeholder = target.placeholderId ? rows.find((row) => row.id === target.placeholderId) : undefined;
+    const chatUse = uses.find((use) => use.kind === "chat" && !use.typed && !!use.model);
+    if (!account || account.loadedModel || !placeholder || placeholder.model?.trim() || !chatUse) return;
+    if (!isChatProvider(placeholder.provider ?? "")) return;
+    await updateRow
+      .mutateAsync({ id: placeholder.id, model: chatUse.model, name: chatUse.name || chatUse.model })
+      .catch(() => undefined);
   };
   const done = () => apply(uses.filter(isTicked));
   // With no Main yet, leaving still sets the account's chat model as Main: a tested account with no Main left
@@ -359,6 +372,9 @@ export function UseForStep({
     // A Main that failed here already shows why; leaving again just closes.
     // An account whose server did not answer is not made Main by leaving; the user ticks it to use it anyway.
     if (mainUse && !currentOf(mainUse) && !loading && !errors.main && !unanswered) return apply([mainUse]);
+    setBusy(true);
+    await fillPlaceholder();
+    setBusy(false);
     onFinish(false);
   };
   // Closing the window (× or Escape) with Main ticked does what Done does: a ticked Main that closing dropped left

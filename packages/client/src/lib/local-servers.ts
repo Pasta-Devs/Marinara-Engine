@@ -17,3 +17,22 @@ export function newLocalServers(found: readonly LocalServer[], accounts: readonl
   const taken = new Set(accounts.map((account) => addressOf(account.baseUrl ?? "")));
   return found.filter((server) => !taken.has(addressOf(server.baseUrl)));
 }
+
+/**
+ * One key per server address, for "you already have an account here": every loopback name is one host, the scheme's
+ * default port is filled in, and a trailing "/" or "/v1" is dropped, so `http://localhost:11434` and
+ * `http://127.0.0.1:11434/v1/` are the same server (QC panel 5, p4-22). Text that is not a URL is compared as typed.
+ */
+export function serverAddressKey(url: string | null | undefined): string {
+  const text = (url ?? "").trim();
+  if (!text) return "";
+  try {
+    const parsed = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(text) ? text : `http://${text}`);
+    const host = LOOPBACK.has(parsed.hostname) ? "loopback" : parsed.hostname.toLowerCase();
+    const port = parsed.port || (parsed.protocol === "https:" ? "443" : "80");
+    const path = parsed.pathname.replace(/\/+$/, "").replace(/\/v1$/i, "");
+    return `${host}:${port}${path.toLowerCase()}`;
+  } catch {
+    return text.replace(/\/+$/, "").toLowerCase();
+  }
+}
