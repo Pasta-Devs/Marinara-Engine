@@ -393,7 +393,7 @@ export function RegexScriptEditor() {
       ? "Minimum depth cannot be greater than maximum depth."
       : null;
 
-  // Test result
+  // Test result: the replacement itself, as the script writes it. Chat display may still change quotes after it.
   const testResult = useMemo(() => {
     if (!testInput || !localFindRegex || regexError) return testInput;
     try {
@@ -407,20 +407,16 @@ export function RegexScriptEditor() {
         trimScope: localTrimScope,
         resolve: resolveTestMacros,
       });
-      return formatTextQuotes(result, quoteFormat);
+      return result;
     } catch {
       return testInput;
     }
-  }, [
-    testInput,
-    localFindRegex,
-    localReplaceString,
-    localFlags,
-    localTrimStrings,
-    localTrimScope,
-    quoteFormat,
-    regexError,
-  ]);
+  }, [testInput, localFindRegex, localReplaceString, localFlags, localTrimStrings, localTrimScope, regexError]);
+  // The same text after the Display quote setting, shown only when that setting changes it.
+  const displayedTestResult = useMemo(() => {
+    const displayed = formatTextQuotes(testResult, quoteFormat);
+    return displayed === testResult ? null : displayed;
+  }, [testResult, quoteFormat]);
 
   const trimScopeHint = localizeUi(
     localTrimScope === "match"
@@ -847,6 +843,15 @@ export function RegexScriptEditor() {
               <OvRow label={localizeUi("roleplay.commands.activity.result")} top>
                 <div className="ov-ed__result">{testInput ? testResult : <span className="ov-row__note">—</span>}</div>
               </OvRow>
+              {testInput && displayedTestResult !== null ? (
+                <OvRow
+                  label={localizeUi("ui.agents.regexscripteditor.asDisplayed")}
+                  hint={localizeUi("ui.agents.regexscripteditor.asDisplayedHint")}
+                  top
+                >
+                  <div className="ov-ed__result">{displayedTestResult}</div>
+                </OvRow>
+              ) : null}
             </div>
             <div className="ov-ed__col">
               <OvEyebrow>{localizeUi("ui.agents.regexscripteditor.whereItApplies")}</OvEyebrow>
@@ -1548,6 +1553,19 @@ export function RegexScriptEditor() {
                   <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-emerald-400">
                     {testResult}
                   </pre>
+                  {displayedTestResult !== null ? (
+                    <>
+                      <div className="mb-1 mt-3 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
+                        {localizeUi("ui.agents.regexscripteditor.asDisplayed")}
+                      </div>
+                      <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-[var(--foreground)]">
+                        {displayedTestResult}
+                      </pre>
+                      <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
+                        {localizeUi("ui.agents.regexscripteditor.asDisplayedHint")}
+                      </p>
+                    </>
+                  ) : null}
                 </div>
               )}
             </div>

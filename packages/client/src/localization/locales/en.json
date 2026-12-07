@@ -11132,6 +11132,8 @@
   "ui.agents.regexscripteditor.applyModePromptHint": "Change what the model receives only.",
   "ui.agents.regexscripteditor.applyModeSavedMessageNote": "Not needed. The saved message itself is changed.",
   "ui.agents.regexscripteditor.applyTo": "Apply To",
+  "ui.agents.regexscripteditor.asDisplayed": "As displayed",
+  "ui.agents.regexscripteditor.asDisplayedHint": "In chat, your Quote style setting changes the quotation marks after the script runs.",
   "ui.agents.regexscripteditor.bbadwordB": "\\bbadword\\b",
   "ui.agents.regexscripteditor.capitalizeReplacement": "Capitalize replacement:",
   "ui.agents.regexscripteditor.censorWords": "Censor words:",
