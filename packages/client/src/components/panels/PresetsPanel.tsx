@@ -1087,9 +1087,7 @@ export function PresetsPanel() {
   const handleDeletePresetFolder = async (folder: LibraryFolder) => {
     const parentId = presetFolderTree.parentOf(folder.id);
     const subfolderCount = presetFolderTree.childrenOf(folder.id).length;
-    const message = `Delete "${folder.name}"? Its ${folder.itemIds.length} preset${
-      folder.itemIds.length === 1 ? "" : "s"
-    } will move out of the folder.`;
+    const message = localizeUi("ui.folders.deletePresetsMessage", { name: folder.name, count: folder.itemIds.length });
     const ok = await confirmNonEmptyFolderDelete(folder.itemIds.length + subfolderCount, {
       title: localizeUi("ui.folders.deleteTitle"),
       message: parentId

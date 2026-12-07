@@ -866,11 +866,9 @@ export function AgentsPanel() {
       ? localizeUi("ui.folders.deleteNestedMessage", { name: folder.name, parent: parent.name })
       : subfolderCount > 0
         ? localizeUi("ui.folders.deleteTopWithSubfoldersMessage", { name: folder.name })
-        : `Delete "${folder.name}"? Its ${folder.itemIds.length} agent${
-            folder.itemIds.length === 1 ? "" : "s"
-          } will move out of the folder.`;
+        : localizeUi("ui.folders.deleteAgentsMessage", { name: folder.name, count: folder.itemIds.length });
     void confirmNonEmptyFolderDelete(folder.itemIds.length + subfolderCount, {
-      title: parent || subfolderCount > 0 ? localizeUi("ui.folders.deleteTitle") : "Delete Folder",
+      title: localizeUi("ui.folders.deleteTitle"),
       message,
       confirmLabel: localizeUi("ui.folders.delete"),
       tone: "destructive",

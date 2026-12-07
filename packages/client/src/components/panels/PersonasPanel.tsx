@@ -390,11 +390,9 @@ export function PersonasPanel() {
               tone: "destructive",
             }
           : {
-              title: "Delete Folder",
-              message: `Delete "${group.name}"? Its ${memberCount} persona${
-                memberCount === 1 ? "" : "s"
-              } will stay in the library and move out of the folder.`,
-              confirmLabel: "Delete",
+              title: localizeUi("ui.folders.deleteTitle"),
+              message: localizeUi("ui.folders.deletePersonasMessage", { name: group.name, count: memberCount }),
+              confirmLabel: localizeUi("ui.folders.delete"),
               tone: "destructive",
             },
       );

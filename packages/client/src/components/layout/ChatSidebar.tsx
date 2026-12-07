@@ -904,18 +904,15 @@ export function ChatSidebar() {
     async (folder: ChatFolder, chatCount: number) => {
       const parent = modeFolders.find((f) => f.id === chatFolderTree.parentOf(folder.id));
       const subfolderCount = chatFolderTree.childrenOf(folder.id).length;
-      // A top-level folder without subfolders keeps today's confirm.
-      const nestedMessage = parent
+      const message = parent
         ? localizeUi("ui.folders.deleteNestedMessage", { name: folder.name, parent: parent.name })
         : subfolderCount > 0
           ? localizeUi("ui.folders.deleteTopWithSubfoldersMessage", { name: folder.name })
-          : null;
+          : localizeUi("ui.folders.deleteChatsMessage", { name: folder.name, count: chatCount });
       const ok = await confirmNonEmptyFolderDelete(chatCount + subfolderCount, {
-        title: nestedMessage ? localizeUi("ui.folders.deleteTitle") : "Delete folder?",
-        message:
-          nestedMessage ??
-          `Delete "${folder.name}"? Its ${chatCount} chat${chatCount === 1 ? "" : "s"} will move to the top level.`,
-        confirmLabel: nestedMessage ? localizeUi("ui.folders.delete") : "Delete folder",
+        title: localizeUi("ui.folders.deleteTitle"),
+        message,
+        confirmLabel: localizeUi("ui.folders.delete"),
         tone: "destructive",
       });
       if (ok) {

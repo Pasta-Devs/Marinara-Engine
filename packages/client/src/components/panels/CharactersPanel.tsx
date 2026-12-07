@@ -699,11 +699,9 @@ export function CharactersPanel() {
               tone: "destructive",
             }
           : {
-              title: "Delete Folder",
-              message: `Delete "${group.name}"? Its ${memberCount} character${
-                memberCount === 1 ? "" : "s"
-              } will stay in the library and move out of the folder.`,
-              confirmLabel: "Delete",
+              title: localizeUi("ui.folders.deleteTitle"),
+              message: localizeUi("ui.folders.deleteCharactersMessage", { name: group.name, count: memberCount }),
+              confirmLabel: localizeUi("ui.folders.delete"),
               tone: "destructive",
             },
       );
