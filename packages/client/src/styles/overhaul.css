@@ -18399,6 +18399,19 @@ input.ov-edhead__title:not(#ov-x) {
 .ov-ga-mode button {
   border-radius: 999px !important;
 }
+/* Markdown preview of a game asset file: a table wider than the pane scrolls on its own, and its cells keep whole
+   words, instead of the table being squeezed to the pane's width a letter per line (phone panel p8-15). */
+.ov-ga-preview table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.ov-ga-preview :is(th, td) {
+  min-width: 6rem;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+}
 
 /* Rulesets: builder and read-only summary as pages. */
 .ov-rsb {
