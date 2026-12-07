@@ -15861,6 +15861,8 @@
   "ui.game.gameactions.combatStarting": "Setting up the fight…",
   "ui.game.gameactions.expandHint": "Show the narration box again",
   "ui.game.gameactions.inventoryHint": "Items you are carrying",
+  "ui.game.gameactions.journal": "Journal",
+  "ui.game.gameactions.journalHint": "People, places and notes from the story so far",
   "ui.game.gameactions.logsEmpty": "Nothing narrated yet",
   "ui.game.gameactions.logsHint": "Everything the GM has narrated so far",
   "ui.game.gameactions.map": "Map",

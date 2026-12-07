@@ -44,6 +44,9 @@ import {
   Languages,
   ChevronDown,
   ChevronUp,
+  BookOpen,
+  Map as MapIcon,
+  Users,
 } from "lucide-react";
 import { combatSetupFailureKey } from "../../lib/combat-setup-failures";
 import { isModalOverlayOpen } from "../../lib/layer-stack";
@@ -138,7 +141,14 @@ import { WindowTitle } from "../../lib/theme-slots";
 import { Spinner } from "../ui/Spinner";
 import { useMatchMedia } from "../../hooks/use-match-media";
 import { GameActionsButton, type GameActionHandlers } from "./GameActionsSheet";
-import { GAME_ACTIONS_PHONE_QUERY, GAME_OPEN_DICE_EVENT, gameActionRows } from "./game-actions";
+import {
+  GAME_ACTIONS_PHONE_QUERY,
+  GAME_OPEN_DICE_EVENT,
+  GAME_OPEN_LOGS_EVENT,
+  GAME_PANE_ACTIONS,
+  gameActionRows,
+  type GamePaneActionId,
+} from "./game-actions";
 
 const GamePeekPromptButton = lazy(() => import("./GamePeekPromptButton"));
 
@@ -433,7 +443,7 @@ interface GameNarrationProps {
   /** Number of items in inventory (for badge) */
   inventoryCount?: number;
   /** Show the game pane on its Map or Party tab (the new layout); a phone's Actions sheet lists both. */
-  onOpenGamePaneTab?: (tab: "map" | "party") => void;
+  onOpenGamePaneTab?: (tab: GamePaneActionId) => void;
   /** Ask the parent to manually start/generate combat for the current turn. */
   onRequestCombatStart?: () => void;
   /** Whether combat state is being prepared and the player has reached the combat beat. */
@@ -4573,6 +4583,12 @@ export function GameNarration({
   // round 3, A5/A6), instead of four icons with no words. Collapse narration moved into the sheet too. Tablets and
   // computers keep the labelled row.
   const phoneGameActions = useMatchMedia(GAME_ACTIONS_PHONE_QUERY);
+  // The game pane's Logs button opens this box's log, where the narration lives.
+  useEffect(() => {
+    const open = () => setLogsOpen(true);
+    window.addEventListener(GAME_OPEN_LOGS_EVENT, open);
+    return () => window.removeEventListener(GAME_OPEN_LOGS_EVENT, open);
+  }, []);
   const gameActionHandlers: GameActionHandlers = {
     logs: () => setLogsOpen(true),
     inventory: onOpenInventory,
@@ -4583,6 +4599,7 @@ export function GameNarration({
       : undefined,
     map: onOpenGamePaneTab ? () => onOpenGamePaneTab("map") : undefined,
     party: onOpenGamePaneTab ? () => onOpenGamePaneTab("party") : undefined,
+    journal: onOpenGamePaneTab ? () => onOpenGamePaneTab("journal") : undefined,
     dice: () => window.dispatchEvent(new Event(GAME_OPEN_DICE_EVENT)),
     collapse: handleToggleNarrationCollapsed,
   };
@@ -4634,6 +4651,32 @@ export function GameNarration({
             </button>
           )}
           {!readable && combatMetaButton}
+          {/* The game pane's Map, Party and Journal, as the phone's Actions sheet lists them, so every device
+              reaches the same places from here (phone panel p8-08). Words from a wide box, icons below it. */}
+          {onOpenGamePaneTab &&
+            GAME_PANE_ACTIONS.map((id) => {
+              const Icon = id === "map" ? MapIcon : id === "party" ? Users : BookOpen;
+              const name =
+                id === "map"
+                  ? localizeUi("ui.game.gameactions.map")
+                  : id === "party"
+                    ? localizeUi("ui.game.gameactions.party")
+                    : localizeUi("ui.game.gameactions.journal");
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => onOpenGamePaneTab(id)}
+                  aria-label={name}
+                  title={name}
+                  data-game-action={id}
+                  className={NARRATION_META_BTN}
+                >
+                  <Icon size={12} aria-hidden="true" />
+                  <span className="hidden lg:inline">{name}</span>
+                </button>
+              );
+            })}
           {collapseMetaButton}
         </>
       )}

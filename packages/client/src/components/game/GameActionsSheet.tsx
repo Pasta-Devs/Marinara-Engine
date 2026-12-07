@@ -2,7 +2,7 @@
 // Game mode on a phone: the Actions button and its bottom sheet
 //
 // One labelled button under the narration in place of the icon-only tool row. It opens the phone stylesheet's
-// bottom sheet (.ovm-sheet, the same as a held message's) listing Logs, Inventory, Combat, Map, Party, Roll dice and
+// bottom sheet (.ovm-sheet, the same as a held message's) listing Logs, Inventory, Combat, Map, Party, Journal, Roll dice and
 // Collapse narration, each an icon, a word and one line on what it does (fix round 3, mockups A5 and A6).
 // Picking a row closes the sheet and does what that control does; Escape, Back, the backdrop and Close close it.
 // ──────────────────────────────────────────────
@@ -10,6 +10,7 @@ import { forwardRef, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
   Backpack,
+  BookOpen,
   ChevronDown,
   ChevronRight,
   ChevronUp,
@@ -72,6 +73,7 @@ const ICONS: Record<GameActionId, ReactNode> = {
   combat: <Sword size={18} aria-hidden="true" />,
   map: <MapIcon size={18} aria-hidden="true" />,
   party: <Users size={18} aria-hidden="true" />,
+  journal: <BookOpen size={18} aria-hidden="true" />,
   dice: <Dices size={18} aria-hidden="true" />,
   collapse: null,
 };
@@ -121,6 +123,11 @@ function Sheet({ rows, handlers, collapsed, onClose }: Omit<Props, "className"> 
         return { name: localizeUi("ui.game.gameactions.map"), hint: localizeUi("ui.game.gameactions.mapHint") };
       case "party":
         return { name: localizeUi("ui.game.gameactions.party"), hint: localizeUi("ui.game.gameactions.partyHint") };
+      case "journal":
+        return {
+          name: localizeUi("ui.game.gameactions.journal"),
+          hint: localizeUi("ui.game.gameactions.journalHint"),
+        };
       case "dice":
         return {
           name: localizeUi("ui.game.gameactions.rollDice"),

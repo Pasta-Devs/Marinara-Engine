@@ -412,23 +412,20 @@ export function GameJournal({
 
       {/* Tabs — horizontally scrollable on mobile */}
       <div className="overflow-x-auto border-b border-white/10 px-4 py-2 scrollbar-hide [-webkit-overflow-scrolling:touch]">
-        <div className="flex gap-1 w-max min-w-full">
+        {/* In the game pane the seven tabs don't fit one line of its width. They were cut off with no sign the row
+            scrolls (game panel 6, L7), then shown as bare icons (phone panel p8-09): now every tab keeps its
+            word and the row wraps onto a second line there. */}
+        <div className={cn("flex gap-1", embedded ? "flex-wrap" : "w-max min-w-full")}>
           {TABS.filter((tab) => tab.id !== "world" || hasWorld || canMakeWorld).map((tab) => {
             const Icon = tab.icon;
             const label = tab.labelKey ? localizeUi(tab.labelKey) : tab.label;
-            // In the game pane the seven tabs don't fit its width, and the last ones were cut off with no
-            // sign the row scrolls (game panel 6, L7): there the open tab is named and the others are icons.
-            const iconOnly = embedded && activeTab !== tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
                 aria-pressed={activeTab === tab.id}
-                aria-label={iconOnly ? label : undefined}
-                title={iconOnly ? label : undefined}
                 className={cn(
-                  iconOnly && "min-h-7 min-w-7 justify-center px-1.5",
                   "flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[0.625rem] font-medium transition-colors",
                   activeTab === tab.id
                     ? "bg-white/10 text-white/85"
@@ -436,7 +433,7 @@ export function GameJournal({
                 )}
               >
                 <Icon size={12} aria-hidden="true" />
-                {iconOnly ? null : label}
+                {label}
               </button>
             );
           })}
