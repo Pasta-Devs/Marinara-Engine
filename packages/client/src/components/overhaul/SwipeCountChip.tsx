@@ -58,7 +58,10 @@ export function TouchReplyBar({
   onCreateSwipe,
   onRegenerate,
   onMore,
+  who,
 }: {
+  /** Whose reply this is ("Wren, 9:13 PM"): the buttons name it, as the computer's message buttons do. */
+  who?: string;
   index: number;
   count: number;
   /** The arrows show once there are two versions, or from the first reply with the setting on. */
@@ -74,14 +77,21 @@ export function TouchReplyBar({
   const total = Math.max(1, count);
   const current = Math.min(Math.max(index, 0), total - 1);
   const atLast = current >= total - 1;
-  const nextLabel = atLast ? t("ui.overhaul.ovrpmessagefooter.generateAnotherSwipe") : t("ui.chat.swipejumpcontrol.nextSwipe");
+  const named = (action: string) => (who ? t("ui.overhaul.ovrpmessagefooter.actionFor", { action, who }) : action);
+  const nextLabel = atLast
+    ? t("ui.overhaul.ovrpmessagefooter.generateAnotherSwipe")
+    : t("ui.chat.swipejumpcontrol.nextSwipe");
   return (
-    <div className="ov-touch-reply" role="group" aria-label={t("ui.overhaul.swipechip.replyOfCount", { current: current + 1, count: total })}>
+    <div
+      className="ov-touch-reply"
+      role="group"
+      aria-label={t("ui.overhaul.swipechip.replyOfCount", { current: current + 1, count: total })}
+    >
       {onRegenerate ? (
         <button
           type="button"
           className="ov-rpf__btn is-accent"
-          aria-label={t("ui.agents.secretplotpanel.regenerate")}
+          aria-label={named(t("ui.agents.secretplotpanel.regenerate"))}
           disabled={busy}
           onClick={onRegenerate}
         >
@@ -114,7 +124,7 @@ export function TouchReplyBar({
       <button
         type="button"
         className="ov-rpf__btn"
-        aria-label={t("ui.overhaul.ovrpmessagefooter.messageActions")}
+        aria-label={named(t("ui.overhaul.ovrpmessagefooter.messageActions"))}
         aria-haspopup="dialog"
         onClick={onMore}
       >

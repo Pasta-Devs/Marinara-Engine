@@ -1,7 +1,7 @@
 // ──────────────────────────────────────────────
 // Zustand Store: Chat Slice
 // ──────────────────────────────────────────────
-import { queueAnnouncement } from "../lib/reply-announcer";
+import { clearChatAnnouncements, queueAnnouncement } from "../lib/reply-announcer";
 import { translate } from "../localization/i18n";
 import { deferChatSwitch } from "../lib/chat-switch-gate";
 import { create } from "zustand";
@@ -477,6 +477,7 @@ export const useChatStore = create<ChatState>()(
       if (id !== prev) {
         currentInputSnapshot = "";
         clearCurrentInputPresenceTimer();
+        clearChatAnnouncements();
       }
       // Clear unread for the chat being opened
       if (id) {

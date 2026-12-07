@@ -426,6 +426,7 @@ export function GameJournal({
                 onClick={() => setActiveTab(tab.id)}
                 aria-pressed={activeTab === tab.id}
                 className={cn(
+                  "ov-hit-y",
                   "flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[0.625rem] font-medium transition-colors",
                   activeTab === tab.id
                     ? "bg-white/10 text-white/85"

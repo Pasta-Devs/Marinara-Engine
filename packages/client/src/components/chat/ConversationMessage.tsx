@@ -1412,6 +1412,7 @@ export const ConversationMessage = memo(function ConversationMessage({
               onCreateSwipe={canRegenerate && onRegenerate ? () => onRegenerate(message.id) : undefined}
               onRegenerate={canRegenerate && onRegenerate ? () => onRegenerate(message.id) : undefined}
               onMore={openMobileSheet}
+              who={displayName}
             />
           ) : null}
           <MessageMarkIndicators message={message} className="px-1" />

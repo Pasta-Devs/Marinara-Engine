@@ -91,6 +91,15 @@ interface TapRow {
   capped: boolean;
 }
 
+function firstText(root: Node) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = (node.nodeValue || "").replace(/\s+/g, " ").trim();
+    if (text) return text;
+  }
+  return "";
+}
+
 function labelFor(target: EventTarget | null) {
   const el = target instanceof Element ? target : null;
   const control = el?.closest<HTMLElement>(
@@ -101,8 +110,9 @@ function labelFor(target: EventTarget | null) {
   const text =
     source.getAttribute("aria-label") ||
     source.getAttribute("title") ||
-    // textContent, not innerText: innerText forces a layout inside the window being measured.
-    (source.textContent || "").replace(/\s+/g, " ").trim() ||
+    // Its first piece of text, which is the control's name: the whole textContent glued a row's subtitle or count onto
+    // it ("Chat setups3"; QC panel 5, p10-18). Text nodes, not innerText, which forces a layout mid-measurement.
+    firstText(source) ||
     source.tagName.toLowerCase();
   return text.length > 26 ? `${text.slice(0, 25)}…` : text;
 }
