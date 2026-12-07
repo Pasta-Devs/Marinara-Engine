@@ -294,7 +294,8 @@ export function RecentChats() {
       >
         {shown.map(({ chat, latestMessage }) => {
           const mode = MODE_BADGE[chat.mode];
-          const when = latestMessage ? formatRelativeContact(latestMessage.createdAt) : null;
+          const activityAt = chat.activityAt ?? latestMessage?.createdAt;
+          const when = activityAt ? formatRelativeContact(activityAt) : null;
           const preview = latestMessage
             ? messagePreview(latestMessage.role, latestMessage.content, "", t("home.recentChats.you"))
             : "";

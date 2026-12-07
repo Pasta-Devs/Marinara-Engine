@@ -584,7 +584,8 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "input-editing",
     labelKey: "settings.controls.sillyTavernKeys.label",
     label: "Use SillyTavern keys",
-    description: "One click for SillyTavern's keys: Enter sends in Roleplay and Left/Right Arrow move between swipes.",
+    description:
+      "One click for SillyTavern's keys: Enter sends in Roleplay, Left/Right Arrow move between swipes, and Right Arrow on the newest swipe makes a new one.",
     descriptionKey: "settings.search.sillyTavernKeys.description",
     aliases: ["sillytavern keys", "st keys", "sillytavern", "tavern keys", "st shortcuts"],
     keywords: ["sillytavern keyboard", "arrow swipes enter sends"],
@@ -1413,9 +1414,9 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "confirm-touch-regenerate",
     sectionId: "editing-swipes",
     labelKey: "settings.controls.confirmTouchRegenerate.label",
-    label: "Ask before Regenerate on touch screens",
+    label: "Ask before a swipe makes a new reply on touch screens",
     description:
-      'On a phone or tablet, Regenerate asks first so a stray tap does not call your model. "Don\'t ask again" in that question turns this off.',
+      "On a phone or tablet, swiping past the newest reply asks first so a stray swipe does not call your model. Buttons such as Regenerate never ask.",
     descriptionKey: "settings.controls.confirmTouchRegenerate.help",
     aliases: ["regenerate", "confirm", "swipe", "touch", "ask"],
     kind: "Toggle",

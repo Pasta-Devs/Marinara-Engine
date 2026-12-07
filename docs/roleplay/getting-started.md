@@ -13,7 +13,7 @@ Before you start: add an account in **Connections**. See [Connecting to an AI Pr
 3. Under **Who**, pick your **Characters** and **Your persona**. **Add a random character** adds one picked by a dice roll from the characters not in the roleplay yet.
 4. Under **How it's told**, check the **Model** and the **Preset**. The default preset works for most chats.
 5. Answer the preset's story choices below **Preset**. The first time, **Content rating** has no default, so you must pick **NSFW** or **SFW** before you can start. After that, a new roleplay on this device starts on the rating you picked last time with that preset; you can still change it.
-6. Click **Start roleplay** at the bottom.
+6. Click **Start** at the bottom.
 
 The bottom bar says what is still missing: **Pick a model to start**, or **1 story choice to make** (click it to jump to the choice). Everything on the page stays editable later in **Chat settings**.
 

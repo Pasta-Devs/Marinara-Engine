@@ -204,6 +204,8 @@ export function MakeBackgroundVersion({ chatId, background }: { chatId: string; 
           disabled={busy || blocked || (unchanged && !remake)}
           onClick={() => void make()}
           className={cn(SETTINGS_BUTTON_CLASS, "w-full disabled:text-[var(--muted-foreground)]")}
+          // Says why it can't be pressed, as Upload a version does (QC panel 5, p5-14).
+          title={!busy && !blocked && unchanged && !remake ? t("chat.settings.makeVersion.uploadPickFirst") : undefined}
         >
           {making
             ? t("chat.settings.makeVersion.making")

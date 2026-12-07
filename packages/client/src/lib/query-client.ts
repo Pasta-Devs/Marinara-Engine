@@ -1,4 +1,4 @@
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, focusManager } from "@tanstack/react-query";
 
 /**
  * The Library's lists (characters, personas, lorebooks, presets, connections, agents, tools, regex scripts...): they
@@ -18,3 +18,20 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+/**
+ * "Back to the app" also counts when the window gets focus while it was visible all along (two windows side by side, a
+ * second monitor): React Query only listens for the page becoming visible, so the chat list stayed stale after a
+ * rename or a new chat on another device until Refresh (QC panel 5, X19).
+ */
+if (typeof window !== "undefined" && typeof document !== "undefined") {
+  focusManager.setEventListener((handleFocus) => {
+    const onChange = () => handleFocus();
+    document.addEventListener("visibilitychange", onChange, false);
+    window.addEventListener("focus", onChange, false);
+    return () => {
+      document.removeEventListener("visibilitychange", onChange);
+      window.removeEventListener("focus", onChange);
+    };
+  });
+}

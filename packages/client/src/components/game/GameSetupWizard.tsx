@@ -5263,8 +5263,8 @@ export function GameSetupWizard({
                   title={localizeUi("ui.game.gamesetupwizard.importASetupDownloadedFromAnotherCampaignYouCan")}
                 >
                   <FileUp size={14} aria-hidden="true" />
-                  <span className="ov-setup__wide">{localizeUi("ui.game.gamesetupwizard.importSetup")}</span>
-                  <span className="ov-setup__narrow">{localizeUi("game.setupPage.import")}</span>
+                  {/* One label on every width (QC panel 5, X14). */}
+                  {localizeUi("ui.game.gamesetupwizard.importSetup")}
                 </button>
               )}
               <span className="ov-setup__status" role="status">
@@ -5307,15 +5307,8 @@ export function GameSetupWizard({
                 className={cn("ov-setup__btn is-primary", !canStart && "is-waiting")}
               >
                 {isLoading ? <Spinner size="sm" /> : <Wand2 size={14} aria-hidden="true" />}
-                {/* Just "Start" on every width (owner call); a shared game is reviewed before it starts. */}
-                {multiplayerPlayers ? (
-                  <>
-                    <span className="ov-setup__wide">{localizeUi("multiplayer.game.review")}</span>
-                    <span className="ov-setup__narrow">{localizeUi("chat.setupPage.start")}</span>
-                  </>
-                ) : (
-                  localizeUi("chat.setupPage.start")
-                )}
+                {/* Just "Start" on every width and in every mode (owner call); a shared game is reviewed before it starts. */}
+                {multiplayerPlayers ? localizeUi("multiplayer.game.review") : localizeUi("chat.setupPage.start")}
               </button>
             </>
           }

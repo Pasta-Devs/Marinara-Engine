@@ -17449,6 +17449,23 @@ input.ov-edhead__title:not(#ov-x) {
   .ov-setup__status:empty {
     flex: 1 1 0;
   }
+  /* Start, and "Save as default" beside it, stay at the end whether or not a status line takes the row above
+     (QC panel 5, p8-07). */
+  .ov-setup__barin > .ov-setup__btn.is-primary,
+  .ov-setup__defaults:not(:empty) {
+    margin-left: auto;
+  }
+  .ov-setup__defaults:not(:empty) + .ov-setup__btn.is-primary {
+    margin-left: 0;
+  }
+  [dir="rtl"] .ov-setup__barin > .ov-setup__btn.is-primary,
+  [dir="rtl"] .ov-setup__defaults:not(:empty) {
+    margin-right: auto;
+    margin-left: 0;
+  }
+  [dir="rtl"] .ov-setup__defaults:not(:empty) + .ov-setup__btn.is-primary {
+    margin-right: 0;
+  }
 }
 :root[data-overhaul="mobile"] .ov-setup__btn {
   min-height: 2.75rem;

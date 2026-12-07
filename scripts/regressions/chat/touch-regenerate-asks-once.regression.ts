@@ -1,6 +1,8 @@
 // Touch Regenerate and new swipes asked "Generate a new reply?" every time, while a computer never asks (QC panel 3,
 // p2-13 and p5-09). It asks the first time only: picking Generate turns the question off, and Settings turns it back
-// on. Driven through the confirmation ChatArea runs before a regenerate, with the real stores and dialog.
+// on. Only a swipe gesture past the newest reply asks: a labelled button ("Generate another swipe", Regenerate) is
+// deliberate and never asks, on any device (QC panel 5, X13). Driven through the confirmation ChatArea runs before a
+// regenerate, with the real stores and dialog.
 import assert from "node:assert/strict";
 
 const realWarn = console.warn;
@@ -30,8 +32,8 @@ const { useDialogStore } = await import("../../../packages/client/src/stores/dia
 const { useUIStore } = await import("../../../packages/client/src/stores/ui.store.js");
 
 const localize = (key: string) => key;
-const ask = async (answer: string | null) => {
-  const pending = confirmTouchRegenerate(localize);
+const ask = async (answer: string | null, source: "button" | "swipe-gesture" = "swipe-gesture") => {
+  const pending = confirmTouchRegenerate(localize, source);
   await Promise.resolve();
   const dialog = useDialogStore.getState().dialog as { kind: string; choices?: { key: string }[] } | null;
   if (dialog) resolveActiveDialog(answer);
@@ -39,8 +41,13 @@ const ask = async (answer: string | null) => {
 };
 
 useUIStore.getState().setConfirmTouchRegenerate(true);
-let result = await ask(null);
-assert.ok(result.asked, "the first touch Regenerate asks");
+let result = await ask(null, "button");
+assert.equal(result.asked, null, "a tap on Generate another swipe or Regenerate never asks, even on touch");
+assert.equal(result.go, true);
+assert.equal(useUIStore.getState().confirmTouchRegenerate, true, "...and the swipe gesture still asks later");
+
+result = await ask(null);
+assert.ok(result.asked, "the first touch swipe past the newest reply asks");
 assert.deepEqual(
   result.asked?.choices?.map((choice) => choice.key),
   ["generate"],
@@ -63,4 +70,4 @@ assert.equal(result.asked, null, "a computer never asks");
 assert.equal(result.go, true);
 
 console.warn = realWarn;
-console.log("Touch Regenerate asks only the first time.");
+console.log("Only a touch swipe gesture asks before a new reply, and only the first time.");

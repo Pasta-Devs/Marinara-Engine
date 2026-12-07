@@ -945,6 +945,14 @@ export function stripGmTags(content: string): string {
   return text.trim();
 }
 
+/**
+ * A chat's last line as a one-line preview (Home's Recent chats, the chat list's row line): a Game's GM command tags
+ * such as "[bg: backgrounds:…]" are engine bookkeeping, never shown in the chat itself, so they leave the preview too.
+ */
+export function chatPreviewText(mode: string, content: string): string {
+  return mode === "game" ? stripGmTags(content) : content;
+}
+
 const GAME_NARRATION_EFFECT_PREFIX_RE =
   /\{(?:shake|shout|whisper|glow|pulse|wave|flicker|drip|bounce|tremble|glitch|expand):/gi;
 const ALLOWED_STANDALONE_NARRATION_HTML_TAG_RE = /^\/?(?:strong|em|br|span)(?:\s|$)/i;

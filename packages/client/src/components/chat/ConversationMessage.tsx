@@ -1107,7 +1107,11 @@ export const ConversationMessage = memo(function ConversationMessage({
   // their segment inside the grouped layout instead.
   const reactionRow =
     messageReactions.length > 0 && !isHiddenCollapsed ? (
-      <div className={cn("mari-message-reactions-row pb-1", isBubbleStyle && isUser ? "flex justify-end" : "pl-14")}>
+      <div
+        className={cn("mari-message-reactions-row pb-1", isBubbleStyle && isUser ? "flex justify-end" : "pl-14")}
+        // Phones drop the line layout's picture column; the row then starts where the text does (overhaul-mobile.css).
+        data-layout={isBubbleStyle ? "bubble" : "line"}
+      >
         <MessageReactions
           reactions={messageReactions}
           resolveReactorName={resolveReactorName}

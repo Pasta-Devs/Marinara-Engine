@@ -95,6 +95,7 @@ import { isModalOverlayOpen } from "../../lib/layer-stack";
 import { showChoiceDialog, showConfirmDialog } from "../../lib/app-dialogs";
 import { confirmTouchRegenerate } from "./touch-regenerate-confirm";
 import { parseMessageExtraRecord } from "../../lib/chat-message-extra";
+import { FAILED_REPLY_EXTRA_KEY, resolveFailedReply } from "../../lib/failed-reply";
 import { trimInactiveMessagePageCaches } from "../../lib/message-page-cache";
 import {
   normalizeSpriteExpressionMap,
@@ -684,7 +685,6 @@ interface ChatWindowIntroProps {
   onChatWindowIntroOpenChange?: (open: boolean) => void;
 }
 
-
 /**
  * Regenerate replaces the message's element while the new reply streams, which took the focused Regenerate button
  * with it and dropped focus on the page's hidden heading (QC p6-03). When the press came from inside that message,
@@ -1222,13 +1222,37 @@ const LocalChatArea = memo(function LocalChatArea({
   useEffect(() => {
     setDismissedFailedReplyId(null);
   }, [lastAppError]);
-  const failedReplyMessageId = useMemo(() => {
-    if (isStreaming) return null;
-    if (lastAppError?.action !== "Generate reply" || lastAppError.chatId !== activeChatId) return null;
-    const last = messages?.[messages.length - 1];
-    if (!last || last.role !== "user" || last.id === dismissedFailedReplyId) return null;
-    return last.id;
-  }, [isStreaming, lastAppError, activeChatId, messages, dismissedFailedReplyId]);
+  // The failure is also saved on the message, so the line survives a reload and shows on other devices (QC panel 5,
+  // M15); lib/failed-reply.ts.
+  const failedReply = useMemo(
+    () =>
+      resolveFailedReply(messages, {
+        liveReason:
+          lastAppError?.action === "Generate reply" && lastAppError.chatId === activeChatId
+            ? lastAppError.message || "failed"
+            : null,
+        streaming: isStreaming,
+        dismissedId: dismissedFailedReplyId,
+      }),
+    [isStreaming, lastAppError, activeChatId, messages, dismissedFailedReplyId],
+  );
+  const failedReplyMessageId = failedReply.messageId;
+  const failedReplyPersistId = failedReply.persist?.messageId ?? null;
+  const failedReplyPersistReason = failedReply.persist?.reason ?? null;
+  const failedReplyClearKey = failedReply.clear.join(",");
+  useEffect(() => {
+    if (!failedReplyPersistId || !failedReplyPersistReason) return;
+    updateMessageExtra({
+      messageId: failedReplyPersistId,
+      extra: { [FAILED_REPLY_EXTRA_KEY]: failedReplyPersistReason },
+    });
+  }, [failedReplyPersistId, failedReplyPersistReason, updateMessageExtra]);
+  useEffect(() => {
+    if (!failedReplyClearKey) return;
+    for (const messageId of failedReplyClearKey.split(",")) {
+      updateMessageExtra({ messageId, extra: { [FAILED_REPLY_EXTRA_KEY]: null } });
+    }
+  }, [failedReplyClearKey, updateMessageExtra]);
   const handleRetryFailedReply = useCallback(() => {
     if (!activeChatId || isStreaming) return;
     void generate({ chatId: activeChatId, connectionId: null });
@@ -3170,13 +3194,14 @@ const LocalChatArea = memo(function LocalChatArea({
   }, [messages]);
 
   const handleRegenerate = useCallback(
-    async (messageId: string, options?: { skipTouchConfirm?: boolean }) => {
+    async (messageId: string, options?: { fromSwipeGesture?: boolean }) => {
       if (!activeChatId || isStreaming) return;
       const focus = followRegeneratedMessageFocus(messageId, localizeUi("ui.agents.secretplotpanel.regenerate"));
-      // On touch devices, confirm the first time so a stray tap is caught and the cost is said in plain words (panel 3,
-      // PP3/PV5). Only the first time: asking on every swipe was a speed bump desktop never had (QC panel 3, p2-13 and
-      // p5-09). Settings > Chatting turns the question back on.
-      if (!options?.skipTouchConfirm && !(await confirmTouchRegenerate(localizeUi))) return focus.stop();
+      // Only a swipe gesture past the newest reply asks first (the first time, on touch), so a stray swipe never spends
+      // anything. A labelled button such as "Generate another swipe" or Regenerate is deliberate and generates at once,
+      // the same on every device. Settings > Chatting turns the question back on.
+      const source = options?.fromSwipeGesture ? "swipe-gesture" : "button";
+      if (!(await confirmTouchRegenerate(localizeUi, source))) return focus.stop();
       // The confirmation can outlive this chat. Never use another chat's draft as guidance.
       if (useChatStore.getState().activeChatId !== activeChatId) return focus.stop();
       const composer = document.querySelector<HTMLTextAreaElement>("textarea[data-chat-composer]");
@@ -3577,7 +3602,7 @@ const LocalChatArea = memo(function LocalChatArea({
       if (!(event instanceof CustomEvent)) return;
       if ((event.detail as { chatId?: unknown } | null)?.chatId !== activeChatId) return;
       if (!latestAssistantMessageForSwipes) return;
-      void handleRegenerate(latestAssistantMessageForSwipes.id, { skipTouchConfirm: true });
+      void handleRegenerate(latestAssistantMessageForSwipes.id);
     };
     const handleRetryWithConnectionRequest = (event: Event) => {
       if (!(event instanceof CustomEvent)) return;
@@ -3650,13 +3675,13 @@ const LocalChatArea = memo(function LocalChatArea({
       }
 
       // Touch screens in the new layout: swiping past the last reply makes a new one, but a new reply
-      // costs money, so it always asks first; an accidental swipe never spends anything.
+      // costs money, so it asks first; an accidental swipe never spends anything.
       if (fromTouch && overhaulTouch) {
-        void handleRegenerate(latestAssistantMessageForSwipes.id);
+        void handleRegenerate(latestAssistantMessageForSwipes.id, { fromSwipeGesture: true });
         return true;
       }
       if (!intuitiveSwipeRerollLatest) return false;
-      void handleRegenerate(latestAssistantMessageForSwipes.id, { skipTouchConfirm: true });
+      void handleRegenerate(latestAssistantMessageForSwipes.id);
       return true;
     },
     [
@@ -4874,7 +4899,7 @@ const LocalChatArea = memo(function LocalChatArea({
             onRegenerate={handleRegenerate}
             onEdit={handleEdit}
             failedReplyMessageId={failedReplyMessageId}
-            failedReplyReason={lastAppError?.message}
+            failedReplyReason={failedReply.reason}
             onRetryFailedReply={handleRetryFailedReply}
             replyCheckupMessageId={replyCheckup?.messageId ?? null}
             replyCheckup={replyCheckupNode}
@@ -5022,7 +5047,7 @@ const LocalChatArea = memo(function LocalChatArea({
             onRegenerate={handleRegenerate}
             onEdit={handleRoleplayEdit}
             failedReplyMessageId={failedReplyMessageId}
-            failedReplyReason={lastAppError?.message}
+            failedReplyReason={failedReply.reason}
             onRetryFailedReply={handleRetryFailedReply}
             replyCheckupMessageId={replyCheckup?.messageId ?? null}
             replyCheckup={replyCheckupNode}

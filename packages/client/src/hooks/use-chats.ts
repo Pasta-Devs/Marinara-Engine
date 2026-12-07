@@ -360,6 +360,7 @@ function withPendingName(chat: Chat, names: Map<string, string>): Chat {
 /** When the list first showed a chat still being counted (null once every row has its number). */
 let messageCountWaitStartedAt: number | null = null;
 const MESSAGE_COUNT_WAIT_MS = 90_000;
+const CHAT_LIST_POLL_MS = 120_000;
 
 export function useChats(options: { enabled?: boolean; refetchOnMount?: boolean | "always" } = {}) {
   const pendingNames = usePendingChatNames();
@@ -383,13 +384,15 @@ export function useChats(options: { enabled?: boolean; refetchOnMount?: boolean 
     refetchOnMount: options.refetchOnMount ?? true,
     // Chats saved before message counts existed are counted by the server in the background: ask again every few
     // seconds, for at most a minute and a half, until every row has its Messages number (lib/chat-message-total.ts).
+    // Otherwise a light check every two minutes while the app is in front, so a rename or a new chat made on another
+    // device shows up without Refresh even when this window never loses focus (QC panel 5, X19).
     refetchInterval: (query) => {
       if (!query.state.data?.some(chatAwaitsMessageCount)) {
         messageCountWaitStartedAt = null;
-        return false;
+        return CHAT_LIST_POLL_MS;
       }
       messageCountWaitStartedAt ??= Date.now();
-      return Date.now() - messageCountWaitStartedAt < MESSAGE_COUNT_WAIT_MS ? 5_000 : false;
+      return Date.now() - messageCountWaitStartedAt < MESSAGE_COUNT_WAIT_MS ? 5_000 : CHAT_LIST_POLL_MS;
     },
     refetchOnWindowFocus: "always",
     refetchOnReconnect: true,

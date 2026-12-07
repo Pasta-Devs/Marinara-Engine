@@ -3,7 +3,7 @@
 // ──────────────────────────────────────────────
 import { scrollBehavior } from "../../lib/reduced-motion";
 import { resetFeatureTips } from "../../lib/feature-tips";
-import { setSillyTavernKeys } from "../../lib/sillytavern-keys";
+import { setSillyTavernKeys, sillyTavernKeysOn } from "../../lib/sillytavern-keys";
 import { useDeviceTourPutOff } from "../../lib/first-run-queue";
 import {
   TRACKER_DATA_PANEL_SECTIONS,
@@ -2511,11 +2511,11 @@ function GeneralSettings() {
             </div>
           </div>
 
-          {/* One click for both SillyTavern habits (QC p3-06): on when both are already set; off restores the defaults. */}
+          {/* One click for the SillyTavern key habits (QC p3-06): on when all are already set; off restores the defaults. */}
           <ToggleSetting
             anchorId={getSettingsControlAnchorId("sillytavern-keys")}
             label={localizeUi("settings.controls.sillyTavernKeys.label")}
-            checked={enterToSendRP && intuitiveSwipeNavigation}
+            checked={sillyTavernKeysOn({ enterToSendRP, intuitiveSwipeNavigation, intuitiveSwipeRerollLatest })}
             onChange={setSillyTavernKeys}
             help={localizeUi("settings.controls.sillyTavernKeys.help")}
           />

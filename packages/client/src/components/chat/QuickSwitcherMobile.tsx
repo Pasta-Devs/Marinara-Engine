@@ -32,7 +32,7 @@ import { chatPlayerCardId } from "@marinara-engine/shared";
 export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: ProfessorMariContextBudget | null }) {
   const { t: localizeUi } = useUiTranslation();
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<"connections" | "personas">("connections");
+  const [tab, setTab] = useState<"connections" | "personas">("personas");
   const btnRef = useRef<HTMLButtonElement>(null);
   const activeChatId = useChatStore((s) => s.activeChatId);
   const { data: rawCharacters } = useCharacterListRows();
@@ -110,7 +110,11 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
         type="button"
         ref={btnRef}
         data-quick-switcher-trigger
-        onClick={() => setOpen((v) => !v)}
+        // The button is your persona's picture, so it opens on Personas (QC panel 5, X15); Models is one tab away.
+        onClick={() => {
+          if (!open) setTab("personas");
+          setOpen((v) => !v);
+        }}
         aria-haspopup="dialog"
         aria-expanded={open}
         // Says what it opens, with who you are in this chat: a bare chevron named "Quick Switcher" hid the persona
