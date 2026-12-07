@@ -584,7 +584,8 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "input-editing",
     labelKey: "settings.controls.sillyTavernKeys.label",
     label: "Use SillyTavern keys",
-    description: "One click for SillyTavern's keys: Enter sends in Roleplay and Left/Right Arrow move between swipes.",
+    description:
+      "One click for SillyTavern's keys: Enter sends in Roleplay, Left/Right Arrow move between swipes, and Right Arrow on the newest swipe makes a new one.",
     descriptionKey: "settings.search.sillyTavernKeys.description",
     aliases: ["sillytavern keys", "st keys", "sillytavern", "tavern keys", "st shortcuts"],
     keywords: ["sillytavern keyboard", "arrow swipes enter sends"],
