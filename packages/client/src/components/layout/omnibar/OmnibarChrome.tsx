@@ -135,10 +135,6 @@ const MOBILE_CATEGORY_ICON = {
   presets: Layers,
   settings: Settings,
 } as const;
-const MOBILE_CATEGORY_SHORT: Partial<Record<CommandCenterCategoryFilter, string>> = {
-  characters: "Chars",
-  lorebooks: "Lore",
-};
 
 /**
  * New layout on phones: one row of category tabs just above the search field, Safari style.
@@ -205,14 +201,7 @@ export function OmnibarMobileCategories({
             className="ovm-omni-cat"
           >
             <Icon size={18} aria-hidden="true" />
-            {MOBILE_CATEGORY_SHORT[chip] ? (
-              <>
-                <span className="ovm-omni-cat__short">{MOBILE_CATEGORY_SHORT[chip]}</span>
-                <span className="ovm-omni-cat__long">{filterLabels[chip]}</span>
-              </>
-            ) : (
-              <span>{filterLabels[chip]}</span>
-            )}
+            <span>{filterLabels[chip]}</span>
           </button>
         );
       })}
