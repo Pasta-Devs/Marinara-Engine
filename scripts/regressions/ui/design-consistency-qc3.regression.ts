@@ -61,7 +61,14 @@ const { renderToStaticMarkup } = requireClient("react-dom/server");
     readFileSync(new URL("../../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
   ) as Record<string, string>;
   assert.equal(en["settings.appearance.displaySize.huge"], "Larger (22 px)");
-  assert.equal(en["chat.input.mobile.message"], "Message…");
+  // The phone composer drops "/ for commands" (one wording per mode on every device since QC panel 5, X14).
+  const { composerPlaceholder } = await import("../../../packages/client/src/lib/composer-placeholder.js");
+  const t = (key: string, options?: Record<string, unknown>) =>
+    en[key]!.replace(/\{\{(\w+)\}\}/gu, (_, name: string) => String(options?.[name] ?? ""));
+  assert.equal(
+    composerPlaceholder(t, { mode: "roleplay", sendHint: false, mod: "Ctrl", narrow: true }),
+    "Write your response",
+  );
 }
 
 console.warn = realWarn;

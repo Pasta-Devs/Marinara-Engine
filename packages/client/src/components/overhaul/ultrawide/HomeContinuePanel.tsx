@@ -13,6 +13,9 @@ import { Columns2, MessageSquare, SendHorizontal } from "lucide-react";
 import { homeFeedKeys, useHomeFeed } from "../../../hooks/use-home-feed";
 import { useGenerate } from "../../../hooks/use-generate";
 import { useChatStore } from "../../../stores/chat.store";
+import { useUIStore } from "../../../stores/ui.store";
+import { composerPlaceholder } from "../../../lib/composer-placeholder";
+import { isApplePlatform } from "../../../lib/command-center";
 import { stripChatDateSuffix } from "../../../lib/chat-display";
 import { formatRelativeContact } from "../../../lib/relative-time";
 import { openInSplit } from "../split-view";
@@ -88,14 +91,26 @@ export function HomeContinuePanel() {
     }
   };
 
+  // The same send key and wording as the chat's own message box (QC panel 5, X14).
+  const isConversation = current?.chat.mode === "conversation";
+  const enterToSend = useUIStore((state) => (isConversation ? state.enterToSendConvo : state.enterToSendRP));
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) {
+    if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+    if (enterToSend ? !event.shiftKey : event.ctrlKey || event.metaKey) {
       event.preventDefault();
       void send();
     }
   };
 
   const name = current ? stripChatDateSuffix(current.chat.name) : "";
+  const placeholder = composerPlaceholder(t, {
+    mode: isConversation ? "conversation" : "roleplay",
+    names: name,
+    sendHint: !enterToSend,
+    mod: isApplePlatform() ? "⌘" : "Ctrl",
+    // This box sends plain text: no slash commands here.
+    narrow: true,
+  });
 
   return (
     <UwPanel
@@ -123,7 +138,7 @@ export function HomeContinuePanel() {
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={onKeyDown}
-              placeholder={t("ultrawide.continue.replyPlaceholder")}
+              placeholder={placeholder}
               aria-label={t("ultrawide.continue.replyLabel", { name })}
               rows={3}
             />

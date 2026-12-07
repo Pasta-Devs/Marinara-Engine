@@ -46,6 +46,10 @@ import { isPromptPreviewMacro, prepareUserInputMessage } from "../../lib/chat-ma
 import { parseChatMetadata } from "../../lib/chat-display";
 import type { AvatarCrop } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
+import { composerPlaceholder } from "../../lib/composer-placeholder";
+import { useOverhaulActive } from "../../stores/overhaul.store";
+import { useHasKeyboard } from "../../lib/hardware-keyboard";
+import { isApplePlatform } from "../../lib/command-center";
 import { applyTextareaQuoteFormat } from "../../lib/textarea-quotes";
 import { translateDraftText } from "../../lib/draft-translation";
 import { prepareImageAttachment, readBlobAsDataUrl } from "../../lib/chat-attachment-images";
@@ -500,16 +504,26 @@ export function ConversationInput({
     () => (activeChatCharacters ? activeChatCharacters.map((character) => character.name) : characterNames),
     [activeChatCharacters, characterNames],
   );
+  // One wording on every device (QC panel 5, X14): "Message @Wren", with the send keys when Enter does not send and a
+  // keyboard is there to press them; only "/ for commands" drops out on a narrow screen.
+  const overhaulComposer = useOverhaulActive();
+  const hasKeyboard = useHasKeyboard();
+  const enterToSendConvo = useUIStore((s) => s.enterToSendConvo);
   const inputPlaceholder = useMemo(() => {
-    if (isMobileComposerViewport) return t("chat.input.mobile.message");
-    if (activeCharacterNames.length > 1 && chatName) {
-      return t("chat.input.messageCharacters", { names: chatName });
-    }
-    if (activeCharacterNames.length > 0) {
-      return t("chat.input.messageCharacters", { names: `@${activeCharacterNames[0]}` });
-    }
-    return t("chat.input.message");
-  }, [activeCharacterNames, chatName, isMobileComposerViewport, t]);
+    const names =
+      activeCharacterNames.length > 1 && chatName
+        ? chatName
+        : activeCharacterNames.length > 0
+          ? `@${activeCharacterNames[0]}`
+          : "";
+    return composerPlaceholder(t, {
+      mode: "conversation",
+      names,
+      sendHint: overhaulComposer && hasKeyboard && !enterToSendConvo,
+      mod: isApplePlatform() ? "⌘" : "Ctrl",
+      narrow: isMobileComposerViewport,
+    });
+  }, [activeCharacterNames, chatName, enterToSendConvo, hasKeyboard, isMobileComposerViewport, overhaulComposer, t]);
   // A theme can set its own text with --mari-composer-placeholder (hooks/use-themed-placeholder.ts).
   const themedPlaceholder = useThemedPlaceholder("conversation", inputPlaceholder);
 
@@ -2140,7 +2154,7 @@ export function ConversationInput({
           )}
           aria-label={t("chat.input.show")}
         >
-          <span className="truncate">{t("chat.input.mobile.message")}</span>
+          <span className="truncate">{inputPlaceholder}</span>
         </button>
       </div>
     );
