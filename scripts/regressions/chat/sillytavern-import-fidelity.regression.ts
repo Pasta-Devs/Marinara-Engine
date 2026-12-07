@@ -408,6 +408,8 @@ try {
   assert.deepEqual(book.notes, [
     { kind: "positionMoved", from: "authorsNote", count: 2 },
     { kind: "positionMoved", from: "exampleMessages", count: 1 },
+    // The guessed "faction" on Thieves' Guild is reported, not silent (QC panel 5, p2-20).
+    { kind: "tagsGuessed", count: 1 },
   ]);
   const entries = (await createLorebooksStorage(db).listEntries(book.lorebookId)) as unknown as Array<
     Record<string, unknown>
@@ -587,7 +589,10 @@ try {
     jsonl(ilseHeader, [{ name: "Ilse Marrow", is_user: false, mes: "Hello again." }]),
   );
   // The single import (POST /import/st-chat) stores the file's fingerprint and names the chat after the file.
-  assert.equal(stChatNameFromFileName(ilseFile), "Ilse Marrow - 2025-3-1@12h00m00s");
+  // SillyTavern's dated file name reads as "<character> – <date> <time>", on this route and the folder's alike.
+  assert.equal(stChatNameFromFileName(ilseFile), "Ilse Marrow – 2025-03-01 12:00");
+  assert.equal(stChatNameFromFileName("Wren - 2025-04-02@19h12m03s.jsonl"), "Wren – 2025-04-02 19:12");
+  assert.equal(stChatNameFromFileName("wren-chat.jsonl"), "wren-chat", "a name the user gave the file stays");
   const singleIlse = await importSTChat(ilseText.replace(/\n/g, "\r\n"), db, {
     chatName: stChatNameFromFileName(ilseFile),
     sourceFingerprint: stChatFileFingerprint(ilseText.replace(/\n/g, "\r\n")),

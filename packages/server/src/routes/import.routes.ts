@@ -39,6 +39,7 @@ import { importSTLorebook } from "../services/import/st-lorebook.importer.js";
 import { importMarinara } from "../services/import/marinara.importer.js";
 import {
   scanSTFolder,
+  markAlreadyImported,
   runSTBulkImport,
   type ImportProgress as STBulkImportProgress,
   type STBulkImportOptions,
@@ -1419,7 +1420,8 @@ export async function importRoutes(app: FastifyInstance) {
     if (!requirePrivilegedAccess(req, reply, { feature: "SillyTavern bulk import scan" })) return;
     const resolved = resolveImportFolder(req.body as { folderPath?: unknown; folderToken?: unknown });
     if (!resolved.ok) return { success: false, error: resolved.error };
-    return scanSTFolder(resolved.path);
+    // What is already here comes back marked, so a rescan doesn't offer it as new.
+    return markAlreadyImported(await scanSTFolder(resolved.path), app.db);
   });
 
   /** Run a bulk import from a SillyTavern installation folder (SSE stream with progress). */

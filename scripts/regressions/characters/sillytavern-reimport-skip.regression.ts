@@ -49,7 +49,8 @@ try {
   const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
   const { chats, characters } = await import("../../../packages/server/src/db/schema/index.js");
   const { eq } = await import("../../../packages/server/src/db/file-query.js");
-  const { runSTBulkImport } = await import("../../../packages/server/src/services/import/st-bulk.importer.js");
+  const { runSTBulkImport, scanSTFolder, markAlreadyImported } =
+    await import("../../../packages/server/src/services/import/st-bulk.importer.js");
   db = await createFileNativeDB();
   const everything = {
     characters: true,
@@ -65,11 +66,18 @@ try {
     chats: (await db!.select().from(chats)).length,
   });
 
+  const marked = async () => {
+    const scan = await markAlreadyImported(await scanSTFolder(fixtureRoot), db!);
+    return [...scan.characters, ...scan.chats].filter((item) => item.alreadyImported).length;
+  };
+  assert.equal(await marked(), 0, "before any import, the scan marks nothing as already here");
+
   const first = await runSTBulkImport(fixtureRoot, { ...everything }, db);
   assert.equal(first.success, true, first.error);
   assert.equal(first.imported.characters, 2);
   assert.equal(first.imported.chats, 6);
   const afterFirst = await count();
+  assert.equal(await marked(), 8, "a rescan marks every card and chat as already here");
 
   const second = await runSTBulkImport(fixtureRoot, { ...everything }, db);
   assert.equal(second.imported.characters, 0, "unchanged cards are not imported twice");
@@ -95,6 +103,7 @@ try {
       .set({ metadata: JSON.stringify(metadata) })
       .where(eq(chats.id, row.id));
   }
+  assert.equal(await marked(), 8, "chats from older versions are marked too");
   const legacy = await runSTBulkImport(fixtureRoot, { ...everything }, db);
   assert.equal(legacy.imported.chats, 0, "chats imported by older versions are recognized");
 

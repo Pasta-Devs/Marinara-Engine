@@ -423,8 +423,13 @@ function detectEntryTag(entry: STWorldInfoEntry): string {
   return bestTag;
 }
 
-/** An entry setting with no equal here, moved to the closest place (SillyTavern's Author's Note and examples). */
-export type LorebookImportNote = { kind: "positionMoved"; from: "authorsNote" | "exampleMessages"; count: number };
+/**
+ * An entry setting with no equal here, moved to the closest place (SillyTavern's Author's Note and examples), or
+ * entries given a tag guessed from their names and keys ("location" for a "tavern"), so the guess is not silent.
+ */
+export type LorebookImportNote =
+  | { kind: "positionMoved"; from: "authorsNote" | "exampleMessages"; count: number }
+  | { kind: "tagsGuessed"; count: number };
 
 export interface LorebookImportResult {
   success: true;
@@ -632,6 +637,7 @@ export async function importSTLorebook(
       let imported = 0;
       let movedFromAuthorsNote = 0;
       let movedFromExamples = 0;
+      let tagsGuessed = 0;
 
       for (const entry of entryList) {
         // Resolve fields that differ between ST World Info format and V2 Character Book format
@@ -676,6 +682,9 @@ export async function importSTLorebook(
         });
         const sanitizedContent = normalizeString(entry.content);
         const sanitizedDescription = normalizeString(entry.description);
+        // SillyTavern entries have no tag: one is guessed from the name and keys, and the import says how many.
+        const entryTag = detectEntryTag(entry);
+        if (entryTag) tagsGuessed++;
 
         const input: CreateLorebookEntryInput = {
           lorebookId: lorebookId,
@@ -705,7 +714,7 @@ export async function importSTLorebook(
           ephemeral: asNullableNumber(entry.ephemeral),
           group: entry.group ?? "",
           groupWeight: asNullableNumber(entry.groupWeight),
-          tag: detectEntryTag(entry),
+          tag: entryTag,
           relationships: {},
           dynamicState: {},
           activationConditions: [],
@@ -760,6 +769,7 @@ export async function importSTLorebook(
           ...(movedFromExamples > 0
             ? [{ kind: "positionMoved" as const, from: "exampleMessages" as const, count: movedFromExamples }]
             : []),
+          ...(tagsGuessed > 0 ? [{ kind: "tagsGuessed" as const, count: tagsGuessed }] : []),
         ],
       };
       await options?.beforeCommit?.(tx, result);

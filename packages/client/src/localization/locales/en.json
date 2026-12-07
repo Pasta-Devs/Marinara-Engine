@@ -17231,6 +17231,8 @@
   "ui.import.streport.lorebookExamples_other": "{{count}} entries set around Example Messages now sit after the character definitions.",
   "ui.import.streport.lorebookLinkedCharacters": "Linked to {{names}}, whose card names it as World Info.",
   "ui.import.streport.lorebookRecursionOn": "Recursive scanning is on, since this book's entries use the recursion switches. SillyTavern keeps that setting outside the book.",
+  "ui.import.streport.lorebookTagsGuessed_one": "{{count}} entry got a tag guessed from its name and keys (such as \"location\"). Change it under the entry's Group & tag.",
+  "ui.import.streport.lorebookTagsGuessed_other": "{{count}} entries got a tag guessed from their names and keys (such as \"location\"). Change it under each entry's Group & tag.",
   "ui.import.streport.markersAdded": "Added from the preset's prompt order: {{names}}.",
   "ui.import.streport.noChatHistory": "This preset has no Chat History section, so chats using it send no messages. Add a Chat History section to its prompt order.",
   "ui.import.streport.noMatchingSetting": "Not brought over, no matching setting: {{names}}.",
