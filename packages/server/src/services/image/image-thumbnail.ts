@@ -31,6 +31,29 @@ const THUMBABLE_EXTS = new Set([".png", ".jpg", ".jpeg", ".webp", ".avif", ".tif
 /** A file a route has already opened and validated (utils/media-file-security validateImageAssetFile). */
 export type ThumbSource = { handle: FileHandle; size: number; mtimeMs: number };
 
+/**
+ * At most this many previews are made at once (sharp works on libuv's pool, four threads by default), and requests for
+ * the same preview share one making. A waiting preview has read nothing of its source yet, so opening a gallery of
+ * hundreds holds a few originals in memory at a time, not one per tile.
+ */
+const MAX_PREVIEWS_MAKING = 4;
+let previewSlotsTaken = 0;
+const previewSlotQueue: Array<() => void> = [];
+const previewsMaking = new Map<string, Promise<string | null>>();
+
+async function withPreviewSlot<T>(task: () => Promise<T>): Promise<T> {
+  if (previewSlotsTaken < MAX_PREVIEWS_MAKING) previewSlotsTaken += 1;
+  else await new Promise<void>((resolve) => previewSlotQueue.push(resolve));
+  try {
+    return await task();
+  } finally {
+    // The slot passes straight to the next waiting preview, so a new request cannot take it in between.
+    const next = previewSlotQueue.shift();
+    if (next) next();
+    else previewSlotsTaken -= 1;
+  }
+}
+
 /** Parse a `?w=` query value into a supported width, or null when the original should be served. */
 export function parseThumbnailWidth(value: unknown): number | null {
   const width = Number(value);
@@ -72,15 +95,41 @@ export async function resolveThumbPath(
     return null;
   }
 
+  let source: { size: number; mtimeMs: number };
+  let thumbPath: string;
   try {
     // Inside the try: the source can vanish between the caller's existsSync and this stat.
     const key = createHash("sha1").update(filePath).digest("hex").slice(0, 16);
-    const source = validated ?? statSync(filePath);
+    source = validated ?? statSync(filePath);
     // Only a plain file at the name is a cache hit: a link there is replaced by the new preview, never served.
     // v3 also invalidates width-only previews that left portrait/tall images too large.
-    const thumbPath = join(thumbDir, `v3-${width}-${source.mtimeMs}-${key}.webp`);
+    thumbPath = join(thumbDir, `v3-${width}-${source.mtimeMs}-${key}.webp`);
     if (lstatSync(thumbPath, { throwIfNoEntry: false })?.isFile()) return thumbPath;
+  } catch (error) {
+    logger.warn(error instanceof Error ? error : new Error(String(error)), "Image thumbnail failed for %s", filePath);
+    return null;
+  }
 
+  const making = previewsMaking.get(thumbPath);
+  if (making) return making;
+  const made = withPreviewSlot(() => makePreview(filePath, width, { thumbDir, thumbPath, source, validated })).finally(
+    () => previewsMaking.delete(thumbPath),
+  );
+  previewsMaking.set(thumbPath, made);
+  return made;
+}
+
+async function makePreview(
+  filePath: string,
+  width: number,
+  {
+    thumbDir,
+    thumbPath,
+    source,
+    validated,
+  }: { thumbDir: string; thumbPath: string; source: { size: number }; validated?: ThumbSource },
+): Promise<string | null> {
+  try {
     const sharp = await getSharp();
     let input: string | Buffer = filePath;
     if (validated) {

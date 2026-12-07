@@ -222,7 +222,9 @@ try {
   const swapDir = join(fixtureDir, "gallery", "swap");
   mkdirSync(swapDir, { recursive: true });
   const solid = (background: string) =>
-    sharp({ create: { width: 64, height: 96, channels: 3, background } }).png().toBuffer();
+    sharp({ create: { width: 64, height: 96, channels: 3, background } })
+      .png()
+      .toBuffer();
   writeFileSync(join(swapDir, "checked.png"), await solid("#ff0000"));
   writeFileSync(join(swapDir, "elsewhere.png"), await solid("#0000ff"));
   const checked = await validateImageAssetFile(join(swapDir, "checked.png"));
@@ -235,6 +237,42 @@ try {
     assert.ok((await checked.handle.stat()).isFile(), "The route's validated file stays open for it to close");
   } finally {
     await checked.handle.close();
+  }
+
+  // Requests for the same new preview share one making, and at most four previews are made at once, so a gallery of
+  // hundreds opened at once holds a few originals in memory, not one per tile.
+  const shared = join(swapDir, "shared.png");
+  writeFileSync(shared, await solid("#00ff00"));
+  const many = [];
+  for (let i = 1; i <= 8; i += 1) {
+    many.push(join(swapDir, `many-${i}.png`));
+    writeFileSync(many.at(-1)!, await solid(`#${String(i).repeat(6)}`));
+  }
+  const metadataOf = appSharp.prototype.metadata;
+  let made = 0;
+  let making = 0;
+  let mostMaking = 0;
+  appSharp.prototype.metadata = async function (this: unknown, ...args: unknown[]) {
+    made += 1;
+    making += 1;
+    mostMaking = Math.max(mostMaking, making);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      return await metadataOf.apply(this, args);
+    } finally {
+      making -= 1;
+    }
+  };
+  try {
+    const sameAnswers = await Promise.all(Array.from({ length: 5 }, () => resolveThumbPath(shared, 320)));
+    assert.ok(sameAnswers[0]);
+    assert.equal(new Set(sameAnswers).size, 1);
+    assert.equal(made, 1, "Five requests for one new preview make it once");
+    const manyAnswers = await Promise.all(many.map((file) => resolveThumbPath(file, 320)));
+    assert.ok(manyAnswers.every(Boolean));
+    assert.ok(mostMaking <= 4 && mostMaking >= 2, `At most four previews are made at once (saw ${mostMaking})`);
+  } finally {
+    appSharp.prototype.metadata = metadataOf;
   }
   console.info(
     "Gallery preview sizes, original downloads, animation fallbacks, ownership and media validation passed.",
