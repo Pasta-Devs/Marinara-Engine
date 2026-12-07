@@ -639,6 +639,14 @@ const NEVER_TOP_HIT = new Set<CommandCenterResultGroupId>([
   "docs",
 ]);
 
+/** Never lifted above a promoted Mari row: her own rows, and rows that arrive after a server round trip. */
+const LATE_OR_MARI_GROUPS = new Set<CommandCenterResultGroupId>([
+  "professor-suggested",
+  "professor-fallback",
+  "messages",
+  "lorebook-entries",
+]);
+
 /**
  * Groups render in a fixed category order, so without this the best match could
  * sit below weaker rows of an earlier category. The best-ranked strong match is
@@ -662,6 +670,10 @@ function findTopHit<T extends CommandCenterPresentableResult>(
   const name = (result: T) => normalizeTextForMatch(result.title);
   const exact = (result: T) => name(result) === typed;
   const prefix = (result: T) => name(result).startsWith(typed);
+  // A row whose other name is exactly the text ("new character" for Create character) answers it as well as its title
+  // would: the Feature row that only lists the words ("Find characters online") must not lead it (QC panel 5 p10-12).
+  const exactAlias = (result: T) =>
+    ((result as { aliases?: readonly string[] }).aliases ?? []).some((alias) => normalizeTextForMatch(alias) === typed);
   const word = (result: T) => name(result).includes(` ${typed}`);
   // The open chat's own rows (its tools, "This chat's settings", verb rows) may be the Top hit too, when their title
   // names the typed text; a switch or choice never is, since the Top hit is what Enter opens.
@@ -680,6 +692,7 @@ function findTopHit<T extends CommandCenterPresentableResult>(
   const isPage = (result: T) => result.category !== "settings";
   let candidate =
     eligible.find(exact) ??
+    eligible.find(exactAlias) ??
     own.find(exact) ??
     own.find(prefix) ??
     eligible.find((result) => prefix(result) && isPage(result)) ??
@@ -697,7 +710,8 @@ function findTopHit<T extends CommandCenterPresentableResult>(
   if (strongerOwn && candidate && (strongerOwn.score ?? 0) > (candidate.score ?? 0)) candidate = strongerOwn;
   if (!candidate) return null;
   // ST-11: an exact title is lifted above a Feature row too (see presentCommandCenterResults).
-  if (name(candidate) === typed && ranked.some((result) => groupOf(result) === "features")) return candidate;
+  if ((name(candidate) === typed || exactAlias(candidate)) && ranked.some((result) => groupOf(result) === "features"))
+    return candidate;
   // Only when nothing renders above it is the candidate already the first row. Every group counts here, the ones it
   // is never taken from too: a Feature row above "Quick question for Harlan" for "quick" (QC panel 4 #21) left the
   // chat third with no Top hit, and the open chat's own rows render above every category.
@@ -789,7 +803,19 @@ export function presentCommandCenterResults<T extends CommandCenterPresentableRe
       : result.group && COMMAND_CENTER_SEARCH_GROUP_ORDER.includes(result.group)
         ? result.group
         : (CATEGORY_GROUP[result.category] ?? "navigation");
-  const topHit = findTopHit(results, groupOf, options.query);
+  // When Professor Mari's row is promoted (a question, a dead end), the best real row still leads as the Top hit: the first
+  // row is the one Enter opens, and Enter asks her only when nothing else is listed (QC panel 5 p5-13, p6-05).
+  const mariPromoted = results.some((result) => groupOf(result) === "professor-suggested");
+  const topHit =
+    findTopHit(results, groupOf, options.query) ??
+    (mariPromoted
+      ? (results.find(
+          (result) =>
+            result.id !== "ask-professor-mari" &&
+            result.control === undefined &&
+            !LATE_OR_MARI_GROUPS.has(groupOf(result)),
+        ) ?? null)
+      : null);
   for (const result of results) {
     addToGroup(result === topHit ? "top-hit" : groupOf(result), result);
   }

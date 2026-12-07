@@ -1713,6 +1713,14 @@ export function ConversationInput({
         }
       }
 
+      // Escape stops the reply while it streams (QC panel 5 p6-17), the keyboard's Stop button.
+      if (e.key === "Escape" && isStreaming && !e.nativeEvent.isComposing && e.keyCode !== 229) {
+        e.preventDefault();
+        e.stopPropagation();
+        useChatStore.getState().stopGeneration(activeChatId ?? undefined);
+        return;
+      }
+
       const shouldSend = enterToSend ? e.key === "Enter" && !e.shiftKey : e.key === "Enter" && (e.metaKey || e.ctrlKey);
       if (shouldSend) {
         e.preventDefault();
@@ -1727,6 +1735,7 @@ export function ConversationInput({
     },
     [
       queueSend,
+      isStreaming,
       completions,
       activeChatId,
       selectedCompletion,

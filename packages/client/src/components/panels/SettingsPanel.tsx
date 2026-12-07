@@ -10047,7 +10047,14 @@ export function OverhaulSettingsSections({ sectionIds }: { sectionIds: readonly 
   };
   return (
     <SettingsVisibleSectionsContext.Provider value={visibleAnchors}>
-      <div className="ov-settings__sections" data-ov-settings-sections>
+      {/* Shortcuts: one section across the page, its tables in columns (QC panel 5 p6-16: a 470px column of wrapped rows). */}
+      <div
+        className={cn(
+          "ov-settings__sections",
+          parts.length === 1 && parts[0] === "shortcuts" && "ov-settings__sections--wide",
+        )}
+        data-ov-settings-sections
+      >
         <style>{`[data-ov-settings-sections] [id^="settings-section-"]:not(${visible}) { display: none !important; }`}</style>
         {parts.map((part) => (
           <Fragment key={part}>{renderPart(part)}</Fragment>

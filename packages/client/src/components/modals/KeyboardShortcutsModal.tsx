@@ -20,7 +20,8 @@ export function KeyboardShortcutsModal({ open, onClose }: { open: boolean; onClo
   const apple = useMemo(() => isApplePlatform(), []);
   const overhaul = useOverhaulStore((state) => state.enabled);
   const intuitiveSwipeNavigation = useUIStore((state) => state.intuitiveSwipeNavigation);
-  const settingOn = { intuitiveSwipeNavigation } as const;
+  const editLastMessageOnArrowUp = useUIStore((s) => s.editLastMessageOnArrowUp);
+  const settingOn = { intuitiveSwipeNavigation, editLastMessageOnArrowUp } as const;
 
   return (
     <Modal open={open} onClose={onClose} title={t("shortcuts.title")} width="max-w-2xl" mobileFullscreen>

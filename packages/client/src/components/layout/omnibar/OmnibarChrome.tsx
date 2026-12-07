@@ -135,10 +135,6 @@ const MOBILE_CATEGORY_ICON = {
   presets: Layers,
   settings: Settings,
 } as const;
-const MOBILE_CATEGORY_SHORT: Partial<Record<CommandCenterCategoryFilter, string>> = {
-  characters: "Chars",
-  lorebooks: "Lore",
-};
 
 /**
  * New layout on phones: one row of category tabs just above the search field, Safari style.
@@ -205,14 +201,7 @@ export function OmnibarMobileCategories({
             className="ovm-omni-cat"
           >
             <Icon size={18} aria-hidden="true" />
-            {MOBILE_CATEGORY_SHORT[chip] ? (
-              <>
-                <span className="ovm-omni-cat__short">{MOBILE_CATEGORY_SHORT[chip]}</span>
-                <span className="ovm-omni-cat__long">{filterLabels[chip]}</span>
-              </>
-            ) : (
-              <span>{filterLabels[chip]}</span>
-            )}
+            <span>{filterLabels[chip]}</span>
           </button>
         );
       })}
@@ -310,12 +299,13 @@ export function OmnibarFooter({
   // New layout: ⌘J opens her full chat page; ⌘↵ and her head open the small window.
   const overhaul = useOverhaulStore((state) => state.enabled);
   return (
-    // Each hint stays on one line; when they don't all fit, the line breaks between hints, never inside one
-    // ("Arrow keys / move": QC panel 4 #51).
-    <footer className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-t border-[var(--border)] px-3 py-1 text-[0.6875rem] text-[var(--muted-foreground)]">
+    // Each hint stays on one line, never broken inside ("Arrow keys / move": QC panel 4 #51), and the footer keeps one
+    // height: a hint that doesn't fit wraps out of sight instead of adding a second line, so the list above doesn't
+    // jump between queries (QC panel 5 p6-20).
+    <footer className="flex h-10 shrink-0 flex-nowrap items-center justify-between gap-x-3 border-t border-[var(--border)] px-3 text-[0.6875rem] text-[var(--muted-foreground)]">
       {/* The conditional hints group to the left so the two permanent
                 hints keep their positions as rows gain and lose shortcuts. */}
-      <span className="mari-kbd-hint hidden flex-wrap items-center gap-x-4 gap-y-0.5 whitespace-nowrap sm:flex">
+      <span className="mari-kbd-hint hidden max-h-4 min-w-0 flex-1 flex-wrap items-center gap-x-4 overflow-hidden whitespace-nowrap leading-4 sm:flex">
         <span>{t("commandCenter.keyboard.move", "Arrow keys move")}</span>
         {inlineSuffix ? (
           <span>{t("commandCenter.keyboard.complete", "⇥ Complete")}</span>
@@ -339,7 +329,7 @@ export function OmnibarFooter({
           </span>
         ) : null}
       </span>
-      <span className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-0.5 whitespace-nowrap">
+      <span className="ml-auto flex shrink-0 items-center justify-end gap-x-3 whitespace-nowrap">
         <span className="mari-kbd-hint hidden sm:inline">
           {overhaul
             ? t("commandCenter.keyboard.openMariChat", "{{mod}}+J Open Professor Mari chat", {

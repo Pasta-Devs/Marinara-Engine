@@ -602,3 +602,44 @@ export function mariRequestWantsOwnThread(
   const resource = request.context?.resource;
   return !request.submitDraft && !!resource && `${resource.kind}:${resource.id}` === screenContextKey;
 }
+
+/**
+ * QC panel 5 (p3-12): where the "About this character" line goes in a thread. It opens the first message you sent
+ * about a card, and again when you move on to a different one, so a thread you continued from Pip's editor shows
+ * "About Pip" above your question instead of under it. Her reply repeats it only when it is about something your
+ * message was not (an old message that carried no subject).
+ */
+export type MariSubjectPlacement = "before" | "on";
+export function mariSubjectPlacements(
+  messages: readonly {
+    id: string;
+    role: string;
+    subject: { kind: string; id: string } | null | undefined;
+  }[],
+): Map<string, MariSubjectPlacement> {
+  const placements = new Map<string, MariSubjectPlacement>();
+  const keyOf = (subject: { kind: string; id: string } | null | undefined) =>
+    subject && (subject.kind === "character" || subject.kind === "lorebook") ? `${subject.kind}:${subject.id}` : null;
+  let lastSent: string | null = null;
+  let lastShown: string | null = null;
+  for (const message of messages) {
+    const key = keyOf(message.subject);
+    if (message.role === "user") {
+      if (key && key !== lastShown) placements.set(message.id, "before");
+      lastSent = key;
+      if (key) lastShown = key;
+    } else if (message.role === "assistant") {
+      if (key && key !== lastSent) placements.set(message.id, "on");
+      if (key) lastShown = key;
+    }
+  }
+  return placements;
+}
+
+/**
+ * p3-12: a whole sentence put in her message box for you to finish ("Help me write the description for Pip.") ends
+ * with a space, so what you type next starts a new sentence instead of running into it ("Pip.Make").
+ */
+export function mariPrefillWithRoom(draft: string | undefined): string | undefined {
+  return draft && /[.!?:]$/u.test(draft) ? `${draft} ` : draft;
+}

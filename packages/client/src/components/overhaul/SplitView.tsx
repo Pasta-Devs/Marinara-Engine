@@ -8,6 +8,10 @@
 // show when something is dropped on it. Saves in either one refresh the other.
 // ──────────────────────────────────────────────
 import { toggleChatSettings } from "../../lib/chat-settings-close";
+import { isApplePlatform, isAskMariShortcut } from "../../lib/command-center";
+import { askMariKeyStaysInField, isTypingTarget } from "../../lib/keyboard-shortcuts";
+import { isModalOverlayOpen } from "../../lib/layer-stack";
+import { placeTakesTyping, splitPaneForwardsKey } from "../../lib/navigation-keys";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeftRight, Columns2, Home, Maximize2, Settings2, X } from "lucide-react";
@@ -78,7 +82,16 @@ type SplitMessage =
   /** From the main window to a frame: F6 landed on that side, so focus its bar. */
   | { type: "ov-split"; action: "focus-bar" }
   /** From a frame: F6 (1) or Shift+F6 (-1) was pressed in it, so the main window moves focus on. */
-  | { type: "ov-split"; focus: 1 | -1 };
+  | { type: "ov-split"; focus: 1 | -1 }
+  /** From a frame: a window key (Ctrl+K, Ctrl+J, Back, the tab keys) pressed in it, for the main window to act on. */
+  | { type: "ov-split"; key: ForwardedKey };
+
+type ForwardedKey = Pick<KeyboardEvent, "key" | "code" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey">;
+
+/** A key a side passed up, pressed again in the main window, as if the side were part of it (QC panel 5 p6-02). */
+function replayForwardedKey(key: ForwardedKey) {
+  document.body.dispatchEvent(new KeyboardEvent("keydown", { ...key, bubbles: true, cancelable: true }));
+}
 
 const origin = () => window.location.origin;
 
@@ -289,6 +302,7 @@ export function SplitSide({ split, size, hidden = false }: { split: OverhaulSpli
         return;
       }
       if ("focus" in data) return focusSplitRegion(nextSplitRegion("second", data.focus));
+      if ("key" in data) return replayForwardedKey(data.key);
       if ("busy" in data) return;
       const store = useOverhaulStore.getState();
       const current = store.split;
@@ -518,6 +532,7 @@ export function SplitMainFrame({ shown }: { shown: boolean }) {
         return;
       }
       if ("focus" in data) return focusSplitRegion(nextSplitRegion("main", data.focus));
+      if ("key" in data) return replayForwardedKey(data.key);
       if ("busy" in data) {
         useSplitMainFrameStore.setState({ busy: data.busy, chatSettingsOpen: data.chatSettingsOpen });
         return;
@@ -736,8 +751,19 @@ export function startSplitPane() {
       toggleChatSettings(null);
     }
     if (data?.type === "ov-split" && "action" in data && data.action === "focus-bar") {
-      const bar = document.querySelector("[data-split-bar]");
-      (firstControl(bar) ?? firstControl(document.getElementById("mari-main")))?.focus();
+      // F6 lands in the side's page itself, like the main side: a chat's message box, else the page's title
+      // (QC panel 5 p6-02: it stopped on the frame, and only a further Tab went in). The frame's window takes
+      // focus first, or the browser keeps it on the frame element.
+      window.focus();
+      const main = document.getElementById("mari-main");
+      const target =
+        (placeTakesTyping(currentTabNow()) ? main?.querySelector<HTMLElement>("textarea:not([disabled])") : null) ??
+        main?.querySelector<HTMLElement>("h1") ??
+        firstControl(main) ??
+        firstControl(document.querySelector("[data-split-bar]"));
+      if (target && !target.matches("textarea, button, a[href], input, select, [tabindex]"))
+        target.setAttribute("tabindex", "-1");
+      target?.focus({ preventScroll: true });
     }
     // The other side was clicked: it has the sound now ("yours": this side has it again).
     if (data?.type === "ov-split" && "sound" in data) setSplitSideQuiet(data.sound !== "yours");
@@ -760,13 +786,31 @@ export function startSplitPane() {
     report();
   }
   // F6 here: the main window moves focus to the next part of the split.
+  // Ctrl+K, Ctrl+J, Back / Forward and the tab keys belong to the window too: the side passes them up, so Search and
+  // Professor Mari open over the whole window and the tab keys move its tabs (QC panel 5 p6-02).
+  const apple = isApplePlatform();
   window.addEventListener(
     "keydown",
     (event) => {
       const step = splitRegionStep(event);
-      if (!step) return;
+      if (step) {
+        event.preventDefault();
+        window.parent.postMessage({ type: "ov-split", focus: step } satisfies SplitMessage, origin());
+        return;
+      }
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+      // A dialog or Search open in this side keeps its own keys (Escape, Ctrl+K to close it).
+      if (useUIStore.getState().omnibarOpen || isModalOverlayOpen()) return;
+      if (!splitPaneForwardsKey(event, { apple, typing: isTypingTarget(event.target) })) return;
+      // Ctrl+J in a text box off a Mac stays the box's (a Japanese IME's key, #9129), as in the window.
+      if (isAskMariShortcut(event, apple) && askMariKeyStaysInField(event, apple)) return;
       event.preventDefault();
-      window.parent.postMessage({ type: "ov-split", focus: step } satisfies SplitMessage, origin());
+      event.stopImmediatePropagation();
+      const { key, code, ctrlKey, metaKey, altKey, shiftKey } = event;
+      window.parent.postMessage(
+        { type: "ov-split", key: { key, code, ctrlKey, metaKey, altKey, shiftKey } } satisfies SplitMessage,
+        origin(),
+      );
     },
     true,
   );

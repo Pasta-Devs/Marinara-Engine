@@ -2556,12 +2556,6 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
 
 .mari-omnibar-header-slot.mari-omnibar-header-inline
   .mari-omnibar-header-destinations
-  button[data-destination="chats"] {
-  margin-inline-start: 0.5rem;
-}
-
-.mari-omnibar-header-slot.mari-omnibar-header-inline
-  .mari-omnibar-header-destinations
   button[role="tab"][data-active="true"] {
   border-radius: 0.5rem;
   background: var(--accent);
@@ -2742,24 +2736,16 @@ html[data-marinara-effects-paused="true"] .mari-status-shimmer[data-active="true
   display: none;
 }
 
-/* Her destinations in a narrow side panel: the full names while they fit, then the short ones, then the icons alone
-   (with their counts), never a name cut to "Cl" (QC panel 4 #42). Phones keep their stacked labels below. */
+/* Her destinations in a narrow side panel (the companion beside an editor): the names while all five and New chat
+   fit, else the icons alone with their counts and names on hover, never a name cut to "Cl" (QC panel 4 #42, QC panel
+   5 p6-09). Phones keep their stacked labels below. */
 .mari-omnibar-header-slot.mari-omnibar-header-row {
   container: mari-destinations / inline-size;
 }
 
 @media (min-width: 30.01rem) {
-  @container mari-destinations (width < 28rem) {
-    .mari-omnibar-header-slot .mari-omnibar-header-destinations .mari-omnibar-header-destination-label-full {
-      display: none;
-    }
-
-    .mari-omnibar-header-slot .mari-omnibar-header-destinations .mari-omnibar-header-destination-label-short {
-      display: inline;
-    }
-  }
-
-  @container mari-destinations (width < 20rem) {
+  @container mari-destinations (width < 34rem) {
+    .mari-omnibar-header-slot .mari-omnibar-header-destinations .mari-omnibar-header-destination-label-full,
     .mari-omnibar-header-slot .mari-omnibar-header-destinations .mari-omnibar-header-destination-label-short {
       display: none;
     }
@@ -2805,8 +2791,7 @@ html[data-marinara-effects-paused="true"] .mari-status-shimmer[data-active="true
   }
 }
 
-/* Q1: New chat belongs to Chats, one "Chats · +" group; a hairline sets it off from the other destinations.
-   Q5: the group closes the row, at the right under settings and Close (mari-v4); the others stay centred. */
+/* New chat closes the row, as on her page (QC panel 5 p6-09). */
 .mari-omnibar-header-slot .mari-omnibar-header-destinations button.mari-omnibar-header-new-chat {
   flex: 0 0 2.25rem;
   justify-content: center;
@@ -2817,28 +2802,8 @@ html[data-marinara-effects-paused="true"] .mari-status-shimmer[data-active="true
     flex: 0 0 2.75rem;
 }
 
-.mari-omnibar-header-slot .mari-omnibar-header-destinations button[data-destination="chats"] {
-  margin-inline-start: 0.5rem;
-}
-
-.mari-omnibar-header-destinations button[data-destination="chats"]::before {
-  content: "";
-  position: absolute;
-  inset-block: 0.6rem;
-  /* Physical, flipped for right-to-left: inset-inline-start compiles to :lang() lists Chromium drops (#8709). */
-  left: calc(-0.25rem - 0.5px);
-  width: 1px;
-  background: var(--border);
-}
-
-:where([dir="rtl"]) .mari-omnibar-header-destinations button[data-destination="chats"]::before {
-  right: calc(-0.25rem - 0.5px);
-  left: auto;
-}
-
 @media (min-width: 30.0625rem) {
-  .mari-omnibar-header-slot .mari-omnibar-header-destinations > .mari-omnibar-header-tablist > :first-child,
-  .mari-omnibar-header-slot .mari-omnibar-header-destinations button[data-destination="chats"] {
+  .mari-omnibar-header-slot .mari-omnibar-header-destinations > .mari-omnibar-header-tablist > :first-child {
     margin-inline-start: auto;
   }
 }
@@ -5895,7 +5860,8 @@ html[data-marinara-effects-paused="true"] .mari-workspace-portrait img {
   width: var(--mari-companion-width, 24rem);
   height: auto;
   max-width: none;
-  max-height: none;
+  /* Never past the window's bottom edge, whatever the editor below does (QC panel 5 p6-09). */
+  max-height: calc(100dvh - var(--mari-companion-top, 7.5rem) - 0.75rem);
   border-radius: 1rem;
   box-shadow:
     0 0 0 1px var(--border),

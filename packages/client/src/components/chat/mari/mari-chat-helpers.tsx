@@ -451,6 +451,13 @@ export function retargetEditorContext(
   next: ProfessorMariContextResource | null,
 ): ProfessorMariAskContext | null {
   if (!context || !previous) return context;
+  // The same record under a new label (its name arrived after she opened): the field stays, only the name follows.
+  if (next && next.kind === previous.kind && next.id === previous.id) {
+    const onIt = context.resource?.kind === next.kind && context.resource.id === next.id;
+    return onIt && next.label && context.resource?.label !== next.label
+      ? { ...context, resource: { ...context.resource!, label: next.label } }
+      : context;
+  }
   const onOldEditor = context.resource?.kind === previous.kind && context.resource.id === previous.id;
   const pickedOldEditor = context.commandCenterResultId === `${previous.kind}:${previous.id}`;
   if (!onOldEditor && !pickedOldEditor && context.field === undefined && context.fieldId === undefined) return context;
