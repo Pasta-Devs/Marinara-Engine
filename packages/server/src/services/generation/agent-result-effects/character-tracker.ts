@@ -34,14 +34,8 @@ import {
 import { DATA_DIR } from "../../../utils/data-dir.js";
 import { newId } from "../../../utils/id-generator.js";
 import { addNpcEntry } from "../../game/journal.service.js";
-import {
-  findCharAvatarFuzzy,
-  loadCharacterLibraryAvatarLookup,
-  npcAvatarSlug,
-  sanitizeGameNpcAvatarUrls,
-} from "../../game/npc-avatar-utils.js";
+import { npcAvatarSlug, sanitizeGameNpcAvatarUrls } from "../../game/npc-avatar-utils.js";
 import { createAgentsStorage } from "../../storage/agents.storage.js";
-import { createCharactersStorage } from "../../storage/characters.storage.js";
 import { updateJournal } from "../game-journal-runtime.js";
 import { applyTrackerWardrobeChanges } from "./tracker-wardrobe.js";
 import type { AgentResultEffectDeps, AgentResultEffectOrigin } from "./types.js";
@@ -51,7 +45,7 @@ type TrackedCharacter = Record<string, unknown>;
 /**
  * What a Character Tracker result does besides saving the character list, per route. All on: a re-run of the tracker
  * should leave the scene the way a normal reply would. To stop one on re-runs, set it to false here and say why.
- * - `fillAvatars`: take avatars from the chat's cards, the character library and stored NPC portraits.
+ * - `fillAvatars`: take avatars from the chat's cards and stored NPC portraits.
  * - `drawPortraits`: with the tracker's *Auto-generate avatars* on, draw missing NPC portraits (spends image credits).
  * - `journal`: write newly met NPCs to the game journal.
  * - `wardrobe`: with *Change outfits from the story* on, set the chat's Wardrobe outfit the tracker named (#10134).
@@ -268,10 +262,10 @@ async function applyPresentCharacters(
     const lockedPatch = applyTrackerFieldLocksToGameStatePatch({ presentCharacters: characters }, lockState);
     characters = Array.isArray(lockedPatch.presentCharacters) ? lockedPatch.presentCharacters : characters;
 
-    if (steps.fillAvatars) await fillAvatars(characters, cardCharacterIds, deps);
+    if (steps.fillAvatars) fillAvatars(characters, cardCharacterIds, deps);
 
     deps.signal?.throwIfAborted();
-    // Refresh after `fillAvatars` so concurrent scene-portrait changes, framing edits, and lock renames survive.
+    // Refresh before saving so concurrent scene-portrait changes, framing edits, and lock renames survive.
     const current = await target.loadBaseline();
     deps.signal?.throwIfAborted();
     const currentState = current ? parseGameStateRow(current) : storedState;
@@ -353,18 +347,9 @@ function readStoredCharacters(raw: unknown): {
     : { characters: [], damage: "not_a_list" };
 }
 
-/** Avatar for each non-card character: chat card by name, then the character library, then a stored NPC portrait. */
-async function fillAvatars(
-  characters: TrackedCharacter[],
-  cardCharacterIds: Set<string>,
-  deps: AgentResultEffectDeps,
-): Promise<void> {
+/** Avatar for each non-card character: chat card by name, then a stored NPC portrait (never the wider library). */
+function fillAvatars(characters: TrackedCharacter[], cardCharacterIds: Set<string>, deps: AgentResultEffectDeps): void {
   const target = deps.trackers.characters;
-  const libraryAvatarByName = await loadCharacterLibraryAvatarLookup(
-    () => createCharactersStorage(deps.trackers.db).list(),
-    (error) => logger.warn(error, "[agent-effects] Failed to load library characters for avatar enrichment"),
-  );
-  deps.signal?.throwIfAborted();
   const storedNpcAvatarByName = new Map<string, string>();
   for (const npc of sanitizeGameNpcAvatarUrls(target.gameNpcs)) {
     const name = normalizeTextForMatch(npc.name);
@@ -381,11 +366,6 @@ async function fillAvatars(
     if (character.avatarPath) continue;
     if (matched?.avatarPath) {
       character.avatarPath = matched.avatarPath;
-      continue;
-    }
-    const libraryAvatar = findCharAvatarFuzzy(name, libraryAvatarByName);
-    if (libraryAvatar) {
-      character.avatarPath = libraryAvatar;
       continue;
     }
     const storedNpcAvatar = storedNpcAvatarByName.get(normalizeTextForMatch(name));
