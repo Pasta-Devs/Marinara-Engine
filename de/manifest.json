@@ -1,6 +1,6 @@
 {
   "language": "de",
-  "sourceCommit": "beee9caf28aebdd4f3fbe1deffa380ab473bba7a",
+  "sourceCommit": "3ed8ddba255886c315db38d3a1ddf02fbd3a5b54",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -619,8 +619,8 @@
     },
     {
       "path": "lorebooks/entries.md",
-      "sha256": "feab57ebd526f3a9513569e49db9c8594c0c082fabcbca15298dba164e44cf61",
-      "bytes": 23647
+      "sha256": "42a730ce45b11cfdc9016a6b379a257c77ed00f6308ffdeb93f91d327e35dd42",
+      "bytes": 24373
     },
     {
       "path": "lorebooks/import-export.md",
