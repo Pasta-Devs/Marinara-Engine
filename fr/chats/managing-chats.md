@@ -4,6 +4,8 @@ Le panneau **Chats** contient tous tes chats. Utilise-le pour démarrer, trouver
 
 Sur un ordinateur, **Chats** s'ouvre dans la barre latérale, au même endroit que **Personnages** et les autres panneaux. Un seul s'affiche à la fois : ouvrir un panneau remplace **Chats**, et cliquer sur **Chats** le fait revenir. La barre latérale est à droite, sauf si tu règles **Côté de la barre latérale** sur **Gauche** (voir [Réglages d'apparence](../appearance/appearance-settings.md#other-app-style-controls)). Sur un téléphone ou une tablette, elle s'ouvre comme un panneau en plein écran.
 
+Sur un ordinateur, **Chats** peut aussi flotter dans sa propre fenêtre à côté du chat, pour rester ouvert pendant qu'un panneau utilise la barre latérale : clique sur **Float Chats** (faire flotter Chats) dans son en-tête, ou fais glisser l'en-tête vers l'extérieur. Un chat que tu choisis dans la fenêtre s'ouvre derrière elle, et la fenêtre reste ouverte. Voir [Faire flotter un panneau à côté de ton travail](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 ## La liste des chats et les onglets de mode
 
 En haut du panneau se trouvent trois onglets de mode. Chaque onglet n'affiche que les chats de ce mode.

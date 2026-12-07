@@ -91,6 +91,8 @@ Si l'avertissement s'affiche, retire les agents dont tu n'as pas besoin ou bascu
 
 Ouvre le panneau **Agents** (l'icône Sparkles dans les onglets de droite) et clique sur **Agent Organizer**. Il fonctionne sur ordinateur comme sur mobile.
 
+Sur un ordinateur, le panneau **Agents** peut flotter dans sa propre fenêtre pour rester ouvert à côté du chat, tandis que Chats garde la barre latérale. Une fenêtre large affiche ses fiches en colonnes. Ouvre un agent ou **Browse agents** (parcourir les agents) depuis la fenêtre : elle rejoint la barre latérale jusqu'à ce que tu fermes ce que tu as ouvert, puis revient à sa place. Voir [Faire flotter un panneau à côté de ton travail](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 - **Home** (accueil) présente les agents recommandés et une rangée pour chaque section : **Apps** (applications), **Chat games** (jeux de chat), **Trackers** et **Writing help** (aide à l'écriture).
 - **Updates** (mises à jour) liste les agents installés dont une version plus récente existe. **Installed** (installés) liste tout ce que tu as, avec la version et la taille.
 - La recherche et le filtre de mode affinent chaque liste.
