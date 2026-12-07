@@ -250,7 +250,13 @@ Una imagen de referencia es una imagen existente que envías con tu prompt para 
 | Venice.ai, Z.AI | No compatible con texto a imagen |
 | Together AI, Pollinations, Stable Horde, fal.ai | No compatible |
 
-La referencia precisa de NovelAI funciona en los modelos V4.5 y V5, como `nai-diffusion-4-5-full` o `nai-diffusion-5-full`. En un modelo anterior, Marinara genera la imagen sin las referencias y registra una advertencia en el servidor. V5 no tiene fidelidad de estilo, así que ignora **Style fidelity (V4.5 only)**. Cada referencia tiene el precio que fija NovelAI: 5 Anlas por imagen.
+Las referencias precisas de NovelAI funcionan con los modelos V4.5 y V5, como `nai-diffusion-4-5-full` o `nai-diffusion-5-full`. En un modelo anterior, Marinara genera sin las referencias y registra una advertencia en el servidor. V5 no tiene fidelidad de estilo, así que ignora **Style fidelity (V4.5 only)**. Cada referencia cuesta el precio que fija NovelAI, 5 Anlas por imagen, en cada imagen generada.
+
+Para limitar ese costo, configura **Reference pictures per image** (Imágenes de referencia por imagen) en los ajustes de NovelAI de la conexión. Si lo dejas vacío, no hay límite. La referencia de estilo cuenta para él. Cuando una imagen de chat (Illustrator, selfies, Regenerate) tiene más referencias que el límite, Marinara descarta primero las imágenes de lorebook, luego las de la ubicación de Maps y después las de atuendos, y conserva las imágenes propias de los personajes hasta el final. Otras funciones que envían a esa conexión, como el modo Game y los paquetes de agentes, conservan sus primeras imágenes. Un límite de 0 no envía ninguna referencia.
+
+En V5, las imágenes de chat (Illustrator, selfies, Regenerate) indican a NovelAI para qué sirve cada referencia. Un avatar, una Character Sheet o una imagen de transformación muestra quién es el personaje, así que se envía con **Prefer same outfit** (Preferir el mismo atuendo) desactivado y la ropa del prompt tiene prioridad. Una imagen de un atuendo puesto se envía con ese ajuste activado, para que el atuendo se conserve. Una imagen marcada como **Only the outfit** (Solo el atuendo) en el vestuario se envía como referencia de atuendo de NovelAI, que toma la ropa y no el rostro. Funciona mejor cuando el prompt nombra la ropa, aunque sea con una o dos palabras: si no hay ropa en el prompt, NovelAI sigue copiando el atuendo de las referencias. Las imágenes de ubicación y lorebook se envían como antes.
+
+**Character references without their art style** (Referencias de personaje sin su estilo artístico) envía esas imágenes como referencia Character de NovelAI en lugar de Character & Style, para que las imágenes transmitan quién es el personaje y qué lleva puesto, y las etiquetas de estilo de tu prompt definan el aspecto. Está desactivado de forma predeterminada y solo se aplica a V5.
 
 ## Poner en cola las solicitudes de generación de medios
 
