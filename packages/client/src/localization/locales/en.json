@@ -7419,6 +7419,8 @@
   "lorebook.sets.deleteNamed": "Delete set {{name}}",
   "lorebook.sets.deleteTitle": "Delete Lorebook Set",
   "lorebook.sets.empty": "No sets yet. A set saves lorebooks that belong together, so you can pick them all at once when you start a roleplay or choose an agent's fixed source lorebooks.",
+  "lorebook.sets.emptyText": "A set saves lorebooks that belong together, so you can pick them all at once when you start a roleplay or choose an agent's fixed source lorebooks.",
+  "lorebook.sets.emptyTitle": "No sets yet.",
   "lorebook.sets.lorebookCount_one": "{{count}} lorebook",
   "lorebook.sets.lorebookCount_other": "{{count}} lorebooks",
   "lorebook.sets.lorebooks": "Lorebooks in {{name}}",

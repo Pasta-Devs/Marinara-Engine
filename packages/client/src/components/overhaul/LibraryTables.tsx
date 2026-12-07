@@ -29,6 +29,7 @@ import {
   ChevronRight,
   LayoutGrid,
   List,
+  Plus,
   Power,
   PowerOff,
   Search,
@@ -124,6 +125,7 @@ import {
   bulkTagsAction,
   folderActions,
   groupByFolder,
+  KitEmpty,
   kitDelete,
   kitExport,
   kitToggleTag,
@@ -968,7 +970,16 @@ function LorebookSetsPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
         />
       </header>
       {sets.length === 0 ? (
-        <p className="ov-lbsets__empty">{localizeUi("lorebook.sets.empty")}</p>
+        <KitEmpty
+          title={localizeUi("lorebook.sets.emptyTitle")}
+          text={localizeUi("lorebook.sets.emptyText")}
+          action={
+            <button type="button" className="ov-btn" onClick={create}>
+              <Plus size={14} aria-hidden="true" />
+              {localizeUi("lorebook.sets.create")}
+            </button>
+          }
+        />
       ) : (
         <div className="ov-table-wrap">
           <table className="ov-table ov-lbsets">

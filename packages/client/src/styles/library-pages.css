@@ -201,3 +201,10 @@
   outline: 2px solid var(--ov-accent);
   outline-offset: -2px;
 }
+
+/* An empty master-detail page (Custom tools, Extensions, Rulesets, Regex scripts, Chat setups) keeps the same
+   scrollbar room as the gallery and table pages, so its empty box ends at the same right edge as Agents' and the
+   header's buttons (it was 10px wider). */
+:root:not([data-overhaul="mobile"]) .ov-vw.is-empty .ov-vw__pick {
+  scrollbar-gutter: stable;
+}

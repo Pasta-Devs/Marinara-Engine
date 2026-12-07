@@ -18020,13 +18020,6 @@ input.ov-edhead__title:not(#ov-x) {
 .ov-lbsets__detail:hover > td {
   background: none;
 }
-.ov-lbsets__empty {
-  max-width: 36rem;
-  padding: 1rem 0.25rem;
-  font-size: 0.8125rem;
-  color: var(--ov-muted, var(--muted-foreground));
-}
-
 /* Backgrounds: Characters-style gallery with wide pictures. */
 .ov-bglib .ov-bglib__grid {
   grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
