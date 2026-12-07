@@ -178,7 +178,9 @@ export function GameSetupRulesChooser({
                 <span className="mt-0.5 block text-[0.625rem] uppercase text-[var(--muted-foreground)]/80">
                   {repository
                     ? t("game.ruleset.setup.importedFrom", { source: repository })
-                    : t("game.ruleset.setup.imported")}
+                    : source.builtHere
+                      ? t("game.ruleset.panel.madeByYou")
+                      : t("game.ruleset.setup.imported")}
                 </span>
               )}
               <span className="mt-1 block text-[var(--muted-foreground)]">{definition.coverage.summary}</span>

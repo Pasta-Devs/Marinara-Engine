@@ -5860,6 +5860,7 @@
   "game.ruleset.items.stack": "Stacks of {{max}}",
   "game.ruleset.panel.importedFile": "Imported file",
   "game.ruleset.panel.importedVersions": "{{source}}, version {{versions}}",
+  "game.ruleset.panel.madeByYou": "Made by you",
   "game.ruleset.party.conflict": "Someone saved the party sheet while you were editing. It now shows their version; Save replaces it with yours, Cancel keeps theirs.",
   "game.ruleset.party.saveFailed": "The party sheet could not be saved.",
   "game.ruleset.party.title": "Party sheet",

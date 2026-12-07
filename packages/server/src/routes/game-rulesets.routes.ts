@@ -62,7 +62,8 @@ import { parseBody } from "../utils/parse-body.js";
 
 /** The file text, verbatim. The byte ceiling is checked below, against bytes rather than
  *  characters, so a file of multi-byte text is measured the way the store measures it. */
-const importRulesetBody = z.object({ definition: z.string().min(1) });
+// `origin: "builder"` marks a save from the ruleset builder, so the Library labels it as the user's own.
+const importRulesetBody = z.object({ definition: z.string().min(1), origin: z.literal("builder").optional() });
 
 const removeRulesetQuery = z.object({
   // The same id shape a game's pin carries, so nothing can be removed that could never be pinned.
@@ -303,7 +304,7 @@ export async function gameRulesetsRoutes(app: FastifyInstance) {
         code: "custom_agent_imports_disabled",
       });
     }
-    const { definition } = importRulesetBody.parse(req.body);
+    const { definition, origin } = importRulesetBody.parse(req.body);
     const sizeIssue = rulesetSizeIssue(definition);
     if (sizeIssue) return reply.status(400).send({ error: sizeIssue });
 
@@ -335,6 +336,7 @@ export async function gameRulesetsRoutes(app: FastifyInstance) {
         version,
         sourceKind: "local",
         definition,
+        origin: origin ?? null,
       });
       logger.info("[game/rulesets] Import of %s version %d: %s", rulesetId, version, status);
       return { status, rulesetId, version };
