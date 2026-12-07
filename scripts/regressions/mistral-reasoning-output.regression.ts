@@ -225,8 +225,8 @@ try {
     {
       role: "user",
       content: [
-        { type: "text", text: "Continue." },
         { type: "image_url", image_url: { url: "data:image/png;base64,iVBORw0KGgo=" } },
+        { type: "text", text: "Continue." },
       ],
     },
     { role: "assistant", content: PREFILL, prefix: true },
