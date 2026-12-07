@@ -17630,9 +17630,9 @@ input.ov-edhead__title:not(#ov-x) {
   position: relative;
 }
 :root[data-overhaul][data-marinara-touch-device="true"]
-  :is(.ov-mark-btn, .ov-shortcuts__guide, button[role="switch"], .mari-chat-option-switch, .ov-switch):not(
-    #ov-hit
-  ):not(#ov-hit2)::after {
+  :is(.ov-mark-btn, .ov-shortcuts__guide, button[role="switch"], .mari-chat-option-switch, .ov-switch):not(#ov-hit):not(
+    #ov-hit2
+  )::after {
   content: "";
   position: absolute;
   inset: min(0px, calc((100% - 2.75rem) / 2));
@@ -21351,7 +21351,18 @@ button.ov-conn-card__name:hover b {
    ones drawn at their own bigger size (an editor's name, the message box, the edit box) are left alone. */
 :root[data-mari-ios-webkit]
   :is(
-    input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="reset"], [type="image"], [type="hidden"]),
+    input:not(
+      [type="checkbox"],
+      [type="radio"],
+      [type="range"],
+      [type="color"],
+      [type="file"],
+      [type="button"],
+      [type="submit"],
+      [type="reset"],
+      [type="image"],
+      [type="hidden"]
+    ),
     textarea
   ):not(.ov-edhead__title, .mari-chat-input-textarea, [style*="font-size"]):not(#ov-ios-floor):not(#ov-ios-floor2) {
   font-size: max(16px, 1em);

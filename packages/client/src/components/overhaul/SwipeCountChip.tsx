@@ -78,9 +78,15 @@ export function TouchReplyBar({
   const current = Math.min(Math.max(index, 0), total - 1);
   const atLast = current >= total - 1;
   const named = (action: string) => (who ? t("ui.overhaul.ovrpmessagefooter.actionFor", { action, who }) : action);
-  const nextLabel = atLast ? t("ui.overhaul.ovrpmessagefooter.generateAnotherSwipe") : t("ui.chat.swipejumpcontrol.nextSwipe");
+  const nextLabel = atLast
+    ? t("ui.overhaul.ovrpmessagefooter.generateAnotherSwipe")
+    : t("ui.chat.swipejumpcontrol.nextSwipe");
   return (
-    <div className="ov-touch-reply" role="group" aria-label={t("ui.overhaul.swipechip.replyOfCount", { current: current + 1, count: total })}>
+    <div
+      className="ov-touch-reply"
+      role="group"
+      aria-label={t("ui.overhaul.swipechip.replyOfCount", { current: current + 1, count: total })}
+    >
       {onRegenerate ? (
         <button
           type="button"

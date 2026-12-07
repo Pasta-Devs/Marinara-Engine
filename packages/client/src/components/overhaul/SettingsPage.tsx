@@ -23,10 +23,7 @@ import { focusJumpTarget, highlightJumpTarget } from "../../lib/jump-highlight";
 import { preloadedLazy } from "../../lib/preloaded-lazy";
 import { DelayedFallback } from "../ui/DelayedFallback";
 import { openLibrarySection } from "./library-navigation";
-import {
-  OVERHAUL_SETTINGS_TABS,
-  overhaulSettingsTabFor,
-} from "./settings-tabs";
+import { OVERHAUL_SETTINGS_TABS, overhaulSettingsTabFor } from "./settings-tabs";
 import { SETTINGS_SEARCHABLE_CONTROLS } from "../../lib/settings-registry";
 import { useMainAreaLevel } from "./ultrawide/main-area-level";
 import { UwShowPanel, useUwPanelHidden } from "./ultrawide/UwPanel";

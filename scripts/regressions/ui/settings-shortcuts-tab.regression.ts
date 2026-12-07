@@ -37,10 +37,10 @@ for (const button of [
 ])
   assert.equal(isHardwareKeyPress(key(button), false), false, `${button}: a device or headset button, not a keyboard`);
 
-assert.deepEqual(
-  OVERHAUL_SETTINGS_TABS.find((tab) => tab.id === "shortcuts")?.sections,
-  ["keyboard-shortcuts", "touch-gestures"],
-);
+assert.deepEqual(OVERHAUL_SETTINGS_TABS.find((tab) => tab.id === "shortcuts")?.sections, [
+  "keyboard-shortcuts",
+  "touch-gestures",
+]);
 assert.equal(overhaulSettingsTabFor("touch-gestures"), "shortcuts", "Touch gestures opens on the Shortcuts tab");
 assert.ok(!OVERHAUL_SETTINGS_TABS.find((tab) => tab.id === "general")!.sections.includes("touch-gestures"));
 

@@ -1372,7 +1372,10 @@ export function App() {
     const displaySize = document.querySelector<HTMLElement>('[id$="display-size"]');
     const displaySizeRect = displaySize?.getBoundingClientRect();
     const anchor =
-      displaySizeRect && displaySizeRect.height > 0 && displaySizeRect.bottom > 0 && displaySizeRect.top < window.innerHeight
+      displaySizeRect &&
+      displaySizeRect.height > 0 &&
+      displaySizeRect.bottom > 0 &&
+      displaySizeRect.top < window.innerHeight
         ? displaySize
         : document.activeElement instanceof HTMLElement && document.activeElement !== document.body
           ? document.activeElement
