@@ -19,6 +19,8 @@ export type HeadFitInput = {
   /** The primary action with its full label, and with its short label (the same when it has none); 0 without one. */
   primary: number;
   primaryShort: number;
+  /** The ⋯ shows whatever fits, because it also holds the page's own actions (Agents: Install all, Refresh). */
+  alwaysMore?: boolean;
 };
 
 export type HeadFit = {
@@ -36,7 +38,7 @@ function rowWidth(input: HeadFitInput, shown: readonly boolean[], primary: numbe
     width += item.width;
     count += 1;
   });
-  if (shown.some((on) => !on)) {
+  if (input.alwaysMore || shown.some((on) => !on)) {
     width += input.more;
     count += 1;
   }

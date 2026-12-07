@@ -69,3 +69,13 @@ assert.equal(
 assert.equal(headActionsMinWidth({ gap: 8, more: 40, items: [], primary: 150, primaryShort: 60 }), 150);
 
 console.log("head-actions: ok");
+
+// A page whose ⋯ also holds its own actions (Agents) counts the ⋯ even when everything else fits.
+assert.deepEqual(fitHeadActions({ ...characters, alwaysMore: true, available: rowWidth }), {
+  shown: [false, true, true, true],
+  short: false,
+});
+assert.deepEqual(fitHeadActions({ ...characters, alwaysMore: true, available: rowWidth + 40 + 8 }), {
+  shown: [true, true, true, true],
+  short: false,
+});

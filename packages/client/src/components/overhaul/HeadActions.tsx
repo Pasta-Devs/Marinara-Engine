@@ -83,6 +83,7 @@ export function LibraryHeadActions({
   primary,
   lead,
   menuTitle,
+  menuActions,
 }: {
   actions: (HeadAction | null | false | undefined)[];
   primary?: HeadPrimary | null;
@@ -90,6 +91,8 @@ export function LibraryHeadActions({
   lead?: ReactNode;
   /** The ⋯ menu's title on touch screens (the page title). */
   menuTitle?: string;
+  /** The page's own actions, always in the ⋯ after any that didn't fit (Agents: Install all, Refresh). */
+  menuActions?: KitAction[];
 }) {
   const localize = useLocalizedUiText();
   const menu = useKitMenu();
@@ -100,11 +103,13 @@ export function LibraryHeadActions({
   const [fit, setFit] = useState<Fit>({ hidden: "", short: false });
   const keepsRef = useRef<number[]>([]);
   keepsRef.current = list.map((action) => action.keep ?? 1);
+  const alwaysMore = !!menuActions?.length;
   const shortLabel = primary?.shortLabel && primary.shortLabel !== primary.label ? primary.shortLabel : undefined;
   const signature = [
     ...list.map((action) => `${action.key}:${action.label}:${action.iconOnly ? 1 : 0}:${action.keep ?? 1}`),
     primary?.label ?? "",
     shortLabel ?? "",
+    alwaysMore ? "more" : "",
   ].join("|");
 
   useLayoutEffect(() => {
@@ -121,7 +126,7 @@ export function LibraryHeadActions({
       const short = widths[keeps.length + 2] ?? full;
       const leadBox = leadRef.current?.getBoundingClientRect().width ?? 0;
       const leadWidth = leadBox > 0 ? leadBox + gap : 0;
-      const sizes = { gap, more, items, primary: full, primaryShort: short };
+      const sizes = { gap, more, items, primary: full, primaryShort: short, alwaysMore };
       row.style.minWidth = `min(${Math.ceil(headActionsMinWidth(sizes) + leadWidth)}px, 100%)`;
       const next = fitHeadActions({ ...sizes, available: row.clientWidth - leadWidth });
       const hidden = keeps.map((_, index) => (next.shown[index] ? "1" : "0")).join("");
@@ -172,14 +177,19 @@ export function LibraryHeadActions({
         menu.openFromEvent(
           event,
           menuTitle ?? moreLabel,
-          hidden.map((action): KitAction => ({
-            key: action.key,
-            label: action.label,
-            icon: action.icon,
-            disabled: action.disabled,
-            submenu: action.submenu,
-            onSelect: action.submenu ? undefined : () => action.onSelect?.(event),
-          })),
+          [
+            ...hidden.map(
+              (action): KitAction => ({
+                key: action.key,
+                label: action.label,
+                icon: action.icon,
+                disabled: action.disabled,
+                submenu: action.submenu,
+                onSelect: action.submenu ? undefined : () => action.onSelect?.(event),
+              }),
+            ),
+            ...(menuActions ?? []),
+          ],
           "button",
         )
       }
@@ -220,7 +230,7 @@ export function LibraryHeadActions({
         </span>
       ) : null}
       {list.map((action, index) => (shownAt(index) ? button(action) : null))}
-      {hidden.length ? moreButton() : null}
+      {hidden.length || alwaysMore ? moreButton() : null}
       {primaryButton(fit.short)}
       {menu.node}
     </div>

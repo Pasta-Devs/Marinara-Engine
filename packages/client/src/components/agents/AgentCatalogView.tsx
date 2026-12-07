@@ -740,7 +740,14 @@ export function AgentCatalogView() {
             }
             bulkBusy={bulkActionPending}
             onBack={closeAgentCatalog}
-            onMore={(event) => openMenu(null, event)}
+            pageActions={menuItems(null).map((item, index) => ({
+              key: `page-${index}`,
+              label: item.label,
+              icon: item.icon,
+              danger: item.destructive,
+              disabled: item.disabled,
+              onSelect: item.onSelect,
+            }))}
             onUpdateAll={() => void handleUpdateAll()}
             onInstallKit={(kit) =>
               void handleInstallAll(kit.entries.filter((entry) => !installedById.has(entry.manifest.id)))

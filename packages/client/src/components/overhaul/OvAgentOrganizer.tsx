@@ -4,16 +4,12 @@
 // An agent's page keeps a narrow list of its neighbours on the left.
 // ──────────────────────────────────────────────
 import { onRovingTabsKeyDown } from "../../hooks/roving-tabs";
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { useMenuKeyboard } from "../../hooks/use-menu-keyboard";
+import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import {
   CheckSquare,
-  ChevronDown,
   Copy,
-  Download,
   Loader2,
-  MoreHorizontal,
-  Plus,
+  Package,
   RefreshCw,
   Search,
   Trash2,
@@ -29,6 +25,7 @@ import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { EditorCrumbs } from "./EditorRail";
 import { openLibraryPane } from "./library-navigation";
 import { OvEditorHead } from "./EditorChrome";
+import { LibraryHeadActions, importHeadAction, newHeadPrimary, selectHeadAction } from "./HeadActions";
 import {
   LibrarySearch,
   LibraryToolbar,
@@ -74,7 +71,6 @@ import {
   KitCheck,
   KitMoreButton,
   KitEmpty,
-  KitSelectButton,
   kitDelete,
   useKitMenu,
   useKitSelection,
@@ -342,70 +338,6 @@ function Card({ entry, settings }: { entry: OrganizerEntry; settings: boolean })
   );
 }
 
-function KitsMenu({ kits, onInstallKit }: { kits: readonly Kit[]; onInstallKit: (kit: Kit) => void }) {
-  const localize = useLocalizedUiText();
-  const { t: localizeUi } = useUiTranslation();
-  const { installedById, pending } = useOrganizer();
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const menuKeys = useMenuKeyboard({ open, onOpen: () => setOpen(true), onClose: () => setOpen(false) });
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: PointerEvent) => {
-      if (!ref.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
-  }, [open]);
-  if (kits.length === 0) return null;
-  return (
-    <div className="ov-org-kits" ref={ref}>
-      <button
-        type="button"
-        className={cn("ov-select ov-org-kits__btn", open && "is-open")}
-        {...menuKeys.triggerProps}
-        onClick={(event) => {
-          menuKeys.noteOpener(event);
-          setOpen((value) => !value);
-        }}
-      >
-        {localize("Starter kits")}
-        <ChevronDown size={13} aria-hidden="true" />
-      </button>
-      {open ? (
-        <div className="ov-org-kits__menu" role="menu" ref={menuKeys.menuRef}>
-          {kits.map((kit) => {
-            const missing = kit.entries.filter((entry) => !installedById.has(entry.manifest.id)).length;
-            return (
-              <div key={kit.id} className="ov-org-kits__row">
-                <span className="ov-org-kits__text">
-                  <b>{kit.name}</b>
-                  <span>{kit.tagline || kit.entries.map((entry) => entry.manifest.name).join(", ")}</span>
-                </span>
-                {missing ? (
-                  <button
-                    type="button"
-                    className="ov-org__act"
-                    disabled={pending}
-                    onClick={() => {
-                      onInstallKit(kit);
-                      setOpen(false);
-                    }}
-                  >
-                    {localize("Get")} {missing}
-                  </button>
-                ) : (
-                  <span className="ov-org__state">{localizeUi("ui.agents.organizer.kitInstalled")}</span>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 export interface OvAgentOrganizerProps {
   all: readonly OrganizerEntry[];
   /** Mode-filtered entries. */
@@ -429,7 +361,8 @@ export interface OvAgentOrganizerProps {
   bulkNote: ReactNode;
   bulkBusy: boolean;
   onBack: () => void;
-  onMore: (event: MouseEvent<HTMLElement>) => void;
+  /** The page's own actions (Update all, Install all, Custom sources, Refresh, Uninstall all): the header's ⋯. */
+  pageActions: KitAction[];
   onUpdateAll: () => void;
   onInstallKit: (kit: Kit) => void;
 }
@@ -441,7 +374,7 @@ export function OvAgentOrganizer(props: OvAgentOrganizerProps) {
   const localize = useLocalizedUiText();
   const { t: localizeUi, i18n } = useUiTranslation();
   const language = i18n.resolvedLanguage ?? i18n.language;
-  const { installedById, go } = useOrganizer();
+  const { installedById, go, pending } = useOrganizer();
   // Phones put the List / Gallery switch with the filters, leaving search and sort a line of their own.
   const ovMobile = useOverhaulMobile();
   const openAgentDetail = useUIStore((s) => s.openAgentDetail);
@@ -650,41 +583,40 @@ export function OvAgentOrganizer(props: OvAgentOrganizerProps) {
             {orgTabs}
           </div>
         )}
-        {own.count > 0 ? <KitSelectButton selection={own.tools.selection} /> : null}
-        <KitsMenu kits={props.kits} onInstallKit={props.onInstallKit} />
-        <button
-          type="button"
-          className={cn("ov-btn", !agentImport.enabled && "is-muted")}
-          aria-label={localize("Import agents")}
-          title={agentImport.enabled ? localize("Import agents") : agentImport.disabledHelp}
-          onClick={() => void agentImport.choose()}
-        >
-          {/* Icon + "Import", like the other Library pages (audit D8). */}
-          <Download size={14} aria-hidden="true" />
-          {localize("Import")}
-        </button>
-        <button
-          type="button"
-          className="ov-btn ov-btn--icon"
-          aria-label={localizeUi("ui.agents.organizer.moreActions")}
-          aria-haspopup="menu"
-          onClick={props.onMore}
-        >
-          {props.bulkBusy ? (
-            <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-          ) : (
-            <MoreHorizontal size={15} aria-hidden="true" />
-          )}
-        </button>
-        <button
-          type="button"
-          className="ov-btn ov-btn--primary"
-          aria-label={localize("New agent")}
-          onClick={() => openAgentDetail("__new__")}
-        >
-          <Plus size={14} aria-hidden="true" />
-          {ovMobile ? localize("New") : localize("New agent")}
-        </button>
+        {/* One header rule with the other Library pages (HeadActions.tsx): Starter kits and Import, the ⋯ with the
+            page's own actions and whatever doesn't fit, then + New agent. */}
+        <LibraryHeadActions
+          menuTitle={localize("Agents")}
+          actions={[
+            own.count > 0 ? selectHeadAction(localize("Select"), own.tools.selection) : null,
+            props.kits.length
+              ? {
+                  key: "kits",
+                  label: localize("Starter kits"),
+                  icon: <Package size={14} aria-hidden="true" />,
+                  keep: 2,
+                  submenu: props.kits.map((kit): KitAction => {
+                    const missing = kit.entries.filter((entry) => !installedById.has(entry.manifest.id)).length;
+                    return {
+                      key: kit.id,
+                      label: missing
+                        ? `${kit.name} · ${localize("Get")} ${missing}`
+                        : `${kit.name} · ${localizeUi("ui.agents.organizer.kitInstalled")}`,
+                      disabled: !missing || pending,
+                      onSelect: () => props.onInstallKit(kit),
+                    };
+                  }),
+                }
+              : null,
+            {
+              ...importHeadAction(localize("Import"), () => void agentImport.choose()),
+              title: agentImport.enabled ? undefined : agentImport.disabledHelp,
+              className: agentImport.enabled ? undefined : "is-muted",
+            },
+          ]}
+          menuActions={props.pageActions}
+          primary={newHeadPrimary(localize("New agent"), localize("New"), () => openAgentDetail("__new__"))}
+        />
         {ovMobile && tab !== "updates" ? <ViewSwitch gallery={gallery} onChange={setGallery} /> : null}
       </header>
       {props.bulkNote}
