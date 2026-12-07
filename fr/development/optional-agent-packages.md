@@ -1369,6 +1369,66 @@ for (const book of books) {
 }
 ```
 
+### Capability API 1.845 : Forms et tenue par défaut, mots-clés de Form
+
+- Une Form portée dont le texte remplace Appearance retire la tenue par défaut de la fiche. `wardrobe.active(ownerId, { chatId })` renvoie alors `outfit: null` sans `outfitIsDefault`, sauf si le chat a choisi une tenue à porter par-dessus la Form. Une Form sans texte garde la tenue par défaut. Choisir la tenue par défaut là où elle serait portée de toute façon renvoie `outfitIsDefault: true`.
+- Les Forms acceptent aussi les tags mots-clés : `wardrobe.list` donne aux Forms leurs `triggerTags`, et `wardrobe.setTags` les conserve. Les anciens Engine ignorent les mots-clés des Forms.
+
+### Capability API 1.843 : tags mots-clés
+
+Les tags d'une tenue peuvent servir de mots-clés (ceux d'une Form aussi, depuis 1.845). Quand l'un des deux derniers messages nomme un mot-clé (un mot entier, sans distinction de casse), `<current_wardrobe>` rappelle au narrateur que le propriétaire possède cette tenue ou cette Form, au plus trois par personne et par tour. Les tags eux-mêmes ne sont jamais envoyés au modèle.
+
+- `wardrobe.list(ownerId)` donne à chaque élément `triggerTags` : les tags qui servent de mots-clés, un sous-ensemble de `tags`, vide s'il n'y en a aucun (et pour les formes avant 1.845). Les anciens Engine omettent le champ.
+- `wardrobe.setTags(ownerId, itemId, tags, { triggerTags })` définit les tags qui servent de mots-clés. Les valeurs absentes de `tags` sont retirées. Les Forms les acceptent depuis 1.845. Sans `triggerTags`, les mots-clés enregistrés restent tant que leur tag reste présent : retirer un tag retire donc son mot-clé. L'appel renvoie toujours les tags tels qu'ils sont enregistrés ; lis `list` pour les mots-clés. Les anciens Engine ignorent les options.
+
+```ts
+const { wardrobe } = context.api.runtime;
+// Make "party" bring up the club outfit when the chat mentions it.
+await wardrobe?.setTags(villagerId, "club", ["party", "night"], { triggerTags: ["party"] });
+```
+
+### Capability API 1.842 : la tenue par défaut
+
+Une fiche peut marquer une tenue comme tenue par défaut : celle qu'un chat porte tant qu'il ne choisit aucune tenue. Elle fonctionne comme une tenue choisie dans le prompt et pour les images et les sprites, mais n'ajoute aucun rappel après l'historique.
+
+- `wardrobe.list(ownerId)` marque cet élément avec `default: true`. Les autres éléments, et les anciens Engine, omettent le champ.
+- `wardrobe.active(ownerId, { chatId })` renvoie la tenue par défaut comme `outfit` quand le chat n'en a choisi aucune, avec `outfitIsDefault: true`. Quand le chat a retiré la tenue, y compris celle par défaut, `outfit` vaut `null` et `outfitOff: true`.
+- `wardrobe.setActive(ownerId, { chatId, outfitId: null })` efface le choix, ce qui remet la tenue par défaut. `setActive(ownerId, { chatId, outfitOff: true })` retire la tenue, y compris celle par défaut. Passer à la fois `outfitOff` et un `outfitId` lève une erreur. Les anciens Engine ignorent `outfitOff` : vérifie donc `capabilityApi` d'abord si cela compte.
+
+```ts
+const { wardrobe } = context.api.runtime;
+const now = await wardrobe?.active(villagerId, { chatId });
+// Swimming: take everything off, even the usual clothes, until the scene puts something on.
+if (now?.outfit) await wardrobe?.setActive(villagerId, { chatId, outfitOff: true });
+```
+
+### Capability API 1.841 : tags de garde-robe
+
+Les éléments de garde-robe peuvent porter des tags, comme `date`, `formal` ou `sportswear`. Les utilisateurs les ajoutent dans l'éditeur de fiche pour étiqueter les tenues, et ils ne sont jamais envoyés à un modèle : un package peut donc choisir ou trier les tenues par tag sans appel au modèle.
+
+- Les éléments de `wardrobe.list(ownerId)` ont `tags` : un tableau de chaînes, vide si l'élément n'en a aucun. Les anciens Engine omettent le champ.
+- `wardrobe.setTags(ownerId, itemId, tags)` remplace les tags d'un élément et laisse le reste de la fiche intact. Il renvoie les tags tels qu'ils sont enregistrés : espaces de début et de fin retirés, 40 caractères au plus par tag et 20 tags par élément, doublons retirés sans distinction de casse (la première écriture reste). `[]` les efface. L'appel attend son tour avec les enregistrements de cette fiche par l'éditeur et ne crée aucune version de fiche. Il exige `character-write` et lève une erreur pour un propriétaire ou un élément inconnu. Les anciens Engine ne proposent pas cette méthode : vérifie donc sa présence.
+
+Comme toute écriture de package sur une fiche, un changement de tags peut être écrasé quand l'utilisateur enregistre un brouillon d'éditeur de cette fiche ouvert avant le changement ; l'éditeur envoie sa garde-robe entière. Utilise `setTags` plutôt que `resources.updateCharacterExtensions` pour les tags : cet appel remplace la valeur `wardrobe` entière, donc tout élément que le package n'a pas renvoyé est perdu.
+
+Par exemple, un agent d'application habille deux villageois pour un rendez-vous avec l'une de leurs tenues `date`, et un package de gestion étiquette une garde-robe encore sans tags en une seule fois :
+
+```ts
+const { wardrobe } = context.api.runtime;
+const items = (await wardrobe?.list(villagerId)) ?? [];
+// Tags keep the spelling the user typed, so compare without case.
+const dateOutfits = items.filter(
+  (item) => item.kind === "outfit" && item.tags?.some((tag) => tag.toLowerCase() === "date"),
+);
+const outfit = dateOutfits[Math.floor(Math.random() * dateOutfits.length)];
+if (outfit) save.villagers[villagerId].outfitId = outfit.id;
+
+// A manager with character-write: one model run suggests tags, then each item is written alone.
+for (const [itemId, tags] of Object.entries(suggestedTags)) {
+  await wardrobe?.setTags?.(villagerId, itemId, tags);
+}
+```
+
 <a id="capability-api-1840-package-calls-follow-the-connections-prompt-caching"></a>
 
 ### Capability API 1.840 : les appels de package suivent la mise en cache des prompts de la connexion
@@ -1376,6 +1436,35 @@ for (const book of books) {
 Un appel `chatComplete` passé par `api.runtime.languageModels` suit les réglages **Enable prompt caching**, **Cache depth** et **Extended token caching (1 hour)** de sa connexion, comme tout autre appel sur cette connexion. Les sections 1.814 et 1.815 décrivent l'effet de chaque réglage sur un appel de package.
 
 Avant 1.840, Anthropic mettait en cache un appel marqué même quand la mise en cache de la connexion était désactivée, mais jamais un appel non marqué ; OpenRouter ne recevait aucun `cache_control` sur un appel de package ; Claude (Subscription) ne prenait le cache d'une heure de la connexion que sur les appels marqués, et jamais `"5m"` ; enfin, `cacheTtl` l'emportait sur le cache d'une heure de la connexion. Un package n'a rien à changer. Déclare 1.840 uniquement si le package dépend de ce comportement.
+
+### Capability API 1.839 : garde-robe
+
+`api.runtime.wardrobe` lit la garde-robe définie dans la fiche d'un personnage ou d'un persona. Une propriété `wardrobe` absente signale un ancien Engine. Un agent d'application peut garder les choix de vêtements dans sa propre sauvegarde sans modifier ceux d'un chat.
+
+- `list(ownerId)` renvoie des éléments `{ id, name, kind, description, spriteFolder, pictures }`. `kind` vaut `"outfit"` ou `"form"`, `description` est le texte de l'élément, et `spriteFolder` est le nom du dossier lié, ou null s'il n'est pas lié ou s'il a été supprimé. Les images portent un `index` et un `label` facultatif tiré de la légende enregistrée, jamais un chemin de stockage. Un propriétaire inconnu renvoie une liste vide.
+- `readPicture(ownerId, itemId, index)` renvoie `{ base64, mimeType }`, ou null si l'image n'existe plus. Ces lectures ne demandent aucune permission.
+- `active(ownerId, { chatId })` lit les valeurs `{ outfit, form }` du chat avec `chat-read`. Les chats absents et les identifiants d'éléments périmés donnent des emplacements null.
+- `setActive(ownerId, { chatId, outfitId?, formId? })` change les choix du chat avec `chat-write`. Les emplacements omis restent tels quels ; null efface un emplacement. Chaque identifiant doit désigner un élément existant du type correspondant. Le narrateur, Illustrator et les sprites suivent le nouveau choix à partir de la prochaine réponse. Un chat ouvert l'affiche une fois le chat rechargé, ce qu'il fait après chaque réponse : un changement fait pendant un tour (par un agent tracker) apparaît donc avec cette réponse ; un changement fait pendant que le chat est inactif apparaît à la suivante.
+
+`sprites.resolve` accepte aussi `wardrobeItem`, l'identifiant de l'élément. Son dossier existant passe avant `outfit` ; un élément inconnu ou un dossier supprimé laisse la correspondance de tenue habituelle en place. Il suit la même règle de dossier que le chat : les Outfits autorisent des remplacements pour les expressions manquantes, tandis qu'une Form reste dans son dossier pour une famille de sprites que ce dossier contient. La route client `/api/sprites/:ownerId/match` accepte le même paramètre.
+
+Par exemple, un agent d'application habille un villageois en "Rain gear" dans sa propre sauvegarde et affiche le sprite heureux de cette tenue. Si aucun sprite enregistré ne correspond, il lit les images de garde-robe comme références pour générer une image :
+
+```ts
+const { wardrobe, sprites } = context.api.runtime;
+const item = (await wardrobe?.list(villagerId))?.find((entry) => entry.name === "Rain gear");
+if (item) {
+  save.villagers[villagerId].outfitId = item.id;
+  const picture = await sprites?.resolve(villagerId, {
+    kind: "expression", expression: "happy", wardrobeItem: item.id,
+  });
+  if (picture?.source === "selected" || picture?.source === "library") return picture.sprite.url;
+  const references = (await Promise.all(item.pictures.map(({ index }) =>
+    wardrobe!.readPicture(villagerId, item.id, index),
+  ))).filter((image) => image !== null).map((image) => image.base64);
+  // Pass `referenceImages: references` when generating the missing happy picture.
+}
+```
 
 <a id="capability-api-1838-persona-records-carry-the-card"></a>
 
