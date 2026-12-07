@@ -5624,6 +5624,7 @@
   "game.narration.loot": "🎒 Loot",
   "game.narration.moreToRead": "More narration to read",
   "game.narration.placeMap": "Map",
+  "game.narration.replayTurn": "Replay last turn",
   "game.narration.siteOpened": "Opened",
   "game.narration.skillCheckNotPushable": "{{skill}} check: not pushed, because the last reply has no roll of it that can still be pushed.",
   "game.narration.skillCheckUnknownRoller": "{{skill}} check: not rolled, because it did not name one party member.",
