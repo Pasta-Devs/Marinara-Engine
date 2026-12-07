@@ -1036,7 +1036,8 @@ export function CharacterEditor() {
       const uploaded = await uploadCharacterSheet.mutateAsync({ files: [file], ...metadata });
       const image = uploaded[0];
       if (!image) throw new Error(localizeUi("ui.characters.charactersheet.generatedSaveFailed"));
-      await updateCharacterSheet({ characterSheetImageId: image.id });
+      // "Created and selected": a new sheet is also the one used as the likeness reference.
+      await updateCharacterSheet({ characterSheetImageId: image.id, useCharacterSheetAsReference: true });
       toast.success(localizeUi("ui.characters.charactersheet.created"));
     },
     [formData?.name, localizeUi, updateCharacterSheet, uploadCharacterSheet],
