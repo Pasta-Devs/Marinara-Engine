@@ -58,6 +58,7 @@ import type {
   GameToolPlanningInfo,
   ConversationNote,
   ExportEnvelope,
+  GameState,
   Message,
   MessageSwipe,
   MessageTrashEntry,
@@ -197,6 +198,20 @@ function settleDeletedMessages(qc: QueryClient, chatId: string, messageIds: stri
     byChat: { ...state.byChat, [chatId]: [...(state.byChat[chatId] ?? []), ...messageIds.map((id) => ({ id, at }))] },
   }));
   void qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
+}
+
+/**
+ * The server drops deleted turns' tracker snapshots, but the HUD and Tracker Panel keep the loaded state for the
+ * open chat and do not fetch again. Reload it so they fall back to the latest remaining turn (#10384).
+ */
+async function reloadShownGameState(chatId: string) {
+  if (useGameStateStore.getState().current?.chatId !== chatId) return;
+  try {
+    const gameState = await api.get<GameState | null>(`/chats/${chatId}/game-state`);
+    if (useChatStore.getState().activeChatId === chatId) useGameStateStore.getState().setGameState(gameState ?? null);
+  } catch {
+    // Non-critical; the next tracker load fetches again.
+  }
 }
 
 /** Ids the transcript hides on read: deletes still pending, and confirmed ones. */
@@ -1645,6 +1660,7 @@ export function useDeleteMessage(chatId: string | null) {
     onSuccess: (result, target) => {
       if (chatId) {
         settleDeletedMessages(qc, chatId, deletedMessageIds(target));
+        void reloadShownGameState(chatId);
         if (result.trashed) {
           qc.invalidateQueries({ queryKey: chatKeys.trash(chatId) });
           toast.success(translate("ui.chat.messagetrash.movedToTrash", { count: 1 }), {
@@ -1680,6 +1696,7 @@ export function useDeleteMessages(chatId: string | null) {
     onSuccess: (result, messageIds) => {
       if (chatId) {
         settleDeletedMessages(qc, chatId, messageIds);
+        void reloadShownGameState(chatId);
         if (result.trashed) {
           qc.invalidateQueries({ queryKey: chatKeys.trash(chatId) });
           toast.success(translate("ui.chat.messagetrash.movedToTrash", { count: result.trashedCount }), {
