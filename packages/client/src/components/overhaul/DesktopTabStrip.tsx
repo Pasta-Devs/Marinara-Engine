@@ -916,7 +916,16 @@ export function DesktopTabStrip({
             >
               {menu.kind === "tab" ? (
                 <>
-                  <button type="button" role="menuitem" onClick={() => store().createTabGroup([menu.entry.key])}>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      // The new group's name is ready to type over, where it shows (QC panel 5 p6-21: it was named
+                      // "Group 1" with no way in but a double-click, and the keyboard was dropped on the page).
+                      const id = store().createTabGroup([menu.entry.key]);
+                      setRenaming({ id, inRow: menu.entry.key === currentKey });
+                    }}
+                  >
                     {localize("Add to new group")}
                   </button>
                   {groupList

@@ -200,7 +200,9 @@
 .ov-tab {
   display: flex;
   flex: 0 1 auto;
-  min-width: 6.5rem;
+  /* Room for the icon, about six letters and the ×: narrower tabs read as stubs ("Q…"), so they move to More tabs
+     sooner instead (QC panel 5 p6-15). */
+  min-width: 7.5rem;
   max-width: 13rem;
   align-items: center;
   height: 1.875rem;
@@ -314,7 +316,7 @@
   display: none;
 }
 .ov-tabs[data-crowded] .ov-tab:has(.ov-tab__mode) {
-  min-width: 7.5em;
+  min-width: 9.5em;
 }
 .ov-tabs[data-crowded] .ov-tab:has(.ov-tab__mode):has(.ov-tab__label--split) {
   min-width: max(11rem, 14em);
@@ -9733,10 +9735,12 @@ input.ov-edhead__title:focus {
   padding-right: 0.4375rem;
 }
 /* The group you're in: the same filled count on its tab above and at the start of its row. */
+/* How many tabs the group holds: a plain count, not the accent dot of an unread badge (QC panel 5 p6-21). */
 .ov-tab--group.is-on .ov-tab__count,
 .ov-tabrow2__name .ov-tab__count {
-  background: var(--ov-accent);
-  color: var(--primary-foreground);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px currentColor;
+  color: var(--ov-muted);
 }
 .ov-tab__rename {
   width: 8rem;
