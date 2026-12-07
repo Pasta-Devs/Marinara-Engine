@@ -5447,6 +5447,45 @@
 .ov-edhead__gap {
   flex: 1 0 0;
 }
+/* A phone editor whose buttons share the name's line (the character editor): the name keeps room for about six
+   letters. When the buttons would squeeze it more (larger text, a narrow phone), they move to their own line under
+   the name, at the right end, instead of cutting the name to a few pixels (QC panel 5, p7-03). */
+:root[data-overhaul="mobile"] .ov-edhead--one .ov-edhead__top:not(#ovm-x) {
+  flex-wrap: wrap;
+  row-gap: 0.25rem;
+}
+:root[data-overhaul="mobile"] .ov-edhead--one .ov-edhead__title:not(#ovm-x):not(#ovm-y) {
+  flex: 1 1 5rem;
+}
+:root[data-overhaul="mobile"] .ov-edhead--one .ov-edhead__top > .ov-edhead__bar--inline:not(#ovm-x) {
+  flex-wrap: nowrap;
+  margin-left: auto;
+  padding-left: 0;
+}
+:root[data-overhaul="mobile"][dir="rtl"] .ov-edhead--one .ov-edhead__top > .ov-edhead__bar--inline:not(#ovm-x) {
+  margin-left: 0;
+  margin-right: auto;
+}
+/* Rows of chips that scroll sideways on phones and tablets (an editor's tags, its section chips and the "+ add a
+   section" row) fade out at the end while more is out of view, so the row reads as one that scrolls. The fade
+   follows the row's own scroll, so it clears at the end and never shows on a row that fits. */
+@keyframes ov-row-scroll-cue {
+  0%,
+  96% {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+  }
+  100% {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+@supports (animation-timeline: scroll()) {
+  :root[data-overhaul="mobile"] .ov-rail :is(.ov-rail__tags, .ov-rail__sections, .ov-rail__addlist) {
+    animation: ov-row-scroll-cue linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
 :root[data-overhaul="mobile"]
   .ov-edhead--m
   :is(.ov-savebtn, .ov-edhead__bar > .ov-btn, .ov-edhead__bar > .ov-edbtn):not(#ovm-x) {
