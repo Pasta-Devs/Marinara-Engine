@@ -200,22 +200,37 @@ function settleDeletedMessages(qc: QueryClient, chatId: string, messageIds: stri
   void qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
 }
 
-let latestGameStateReload = 0;
+/** Per chat, the newest delete reload: an older one that finishes later is ignored. */
+const gameStateReloads = new Map<string, number>();
 
 /**
  * The server drops deleted turns' tracker snapshots, but the HUD and Tracker Panel keep the loaded state for the
- * open chat and do not fetch again. Reload it so they fall back to the latest remaining turn (#10384). Only the
- * newest reload applies, so quick deletes that finish out of order cannot show a deleted turn again.
+ * open chat and do not fetch again. Reload it so they fall back to the latest remaining turn (#10384). Like a swipe
+ * delete, tracker edits wait and pending ones are sent first, so the reload cannot revert an edit.
  */
 async function reloadShownGameState(chatId: string) {
   if (useGameStateStore.getState().current?.chatId !== chatId) return;
-  const reload = ++latestGameStateReload;
+  const reload = (gameStateReloads.get(chatId) ?? 0) + 1;
+  gameStateReloads.set(chatId, reload);
+  const isLatest = () => gameStateReloads.get(chatId) === reload;
+  useGameStateStore.getState().setRefreshingChat(chatId);
+  try {
+    await useGameStateStore.getState().flushPatch?.();
+  } catch {
+    // The edit reports its own save failure; the reload still runs.
+  }
+  const shown = useGameStateStore.getState().current;
+  // A newer reload, a chat switch or a generation update since this one started wins.
+  const stillShown = () =>
+    isLatest() && useGameStateStore.getState().current === shown && useChatStore.getState().activeChatId === chatId;
   try {
     const gameState = await api.get<GameState | null>(`/chats/${chatId}/game-state`);
-    if (reload !== latestGameStateReload) return;
-    if (useChatStore.getState().activeChatId === chatId) useGameStateStore.getState().setGameState(gameState ?? null);
+    if (stillShown()) useGameStateStore.getState().setGameState(gameState ?? null);
   } catch {
-    // Non-critical; the next tracker load fetches again.
+    // Show nothing rather than the deleted turn: the HUD and Tracker Panel load the chat again when reopened.
+    if (stillShown()) useGameStateStore.getState().setGameState(null);
+  } finally {
+    if (isLatest()) useGameStateStore.getState().clearRefreshingChat(chatId);
   }
 }
 
