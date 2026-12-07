@@ -42,7 +42,7 @@ El panel tiene cuatro pestañas: **Prompts**, **Regexes**, **Tools** (Herramient
 
 - **Search presets** (Buscar presets) filtra la lista.
 - El menú de orden ofrece **Manual order** (Orden manual), **A-Z**, **Z-A**, **Newest** , **Oldest**, **Most tokens** (Más tokens) y **Fewest tokens** (Menos tokens). El tamaño corresponde al texto propio de las secciones activadas, es decir, las instrucciones que el preset envía siempre. Las secciones de marcador, como el personaje, el lorebook y el historial del chat, se rellenan por chat y no cuentan. Cada fila muestra la estimación. Con **Manual order**, arrastra una fila, o pulsa <kbd>Alt</kbd>+<kbd>Up</kbd> o <kbd>Alt</kbd>+<kbd>Down</kbd> en una fila con el foco. En una pantalla táctil, mantén pulsada una fila para tomarla.
-- **New Folder** agrupa presets. Arrastra un preset sobre una carpeta, y haz doble clic o doble toque en una carpeta para cambiarle el nombre.
+- **New Folder** agrupa presets. Arrastra un preset sobre una carpeta, y haz doble clic o doble toque en una carpeta para cambiarle el nombre. Las carpetas pueden contener carpetas: consulta [Carpetas dentro de carpetas](../characters/library-organization.md#folders-inside-folders).
 
 Cada fila muestra el nombre, el formato de envoltura, el número de secciones y el autor. Una insignia **DEFAULT** marca el predeterminado con estrella. Haz clic en una fila para abrirla.
 

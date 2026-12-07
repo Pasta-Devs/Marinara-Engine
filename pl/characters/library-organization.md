@@ -71,6 +71,22 @@ Na ekranie dotykowym naciśnij i przytrzymaj wiersz, żeby go podnieść, a pote
 
 Żeby usunąć folder, najedź na niego i kliknij jego przycisk kosza. Folder z postaciami prosi o potwierdzenie: **Delete "name"? Its N characters will stay in the library and move out of the folder.** Pusty folder znika od razu. Usunięcie folderu nigdy nie usuwa postaci, które są w środku.
 
+<a id="folders-inside-folders"></a>
+
+### Foldery w folderach
+
+Folder może zawierać inne foldery, do sześciu poziomów zagnieżdżenia. Na przykład folder **Fantasy** może zawierać osobny folder dla każdej serii. Foldery zagnieżdża się tak samo w panelach Characters, Personas, Lorebooks, Agents i Presets, w panelu **Connections** (Połączenia) i na liście czatów.
+
+- Żeby utworzyć folder w innym folderze, najedź na folder, w którym ma się znaleźć, kliknij **New subfolder** (nowy podfolder) i wpisz nazwę. W panelu **Connections** opcje **New subfolder** i **Move folder** (przeniesienie folderu) są w menu **⋯** folderu.
+- Żeby umieścić folder w innym, przeciągnij go na nazwę tamtego folderu. Jeśli zamiast tego upuścisz go nad innym folderem albo pod nim, trafi obok tego folderu, na ten sam poziom.
+- Możesz też najechać na folder, kliknąć **Move folder** i wybrać, dokąd ma trafić. **Top level** (poziom główny) wyjmuje go ze wszystkich folderów. Foldery skryptów regex, narzędzi i profili przenosi się tylko w ten sposób.
+
+Zwinięcie folderu ukrywa też foldery w jego środku. Liczba obok folderu obejmuje wszystko, co jest w nim i w jego podfolderach. Wyszukiwanie rozwija wszystkie foldery na ścieżce do znalezionego elementu. Selektory, na przykład selektory presetów i lorebooków w ustawieniach czatu, też pokazują podfoldery pod folderem nadrzędnym.
+
+Usunięcie folderu, który leży w innym folderze, przenosi jego zawartość, razem z podfolderami, do folderu nadrzędnego. Usunięcie folderu z poziomu głównego przenosi jego podfoldery na poziom główny.
+
+Folderu nie da się umieścić w nim samym ani w żadnym z jego podfolderów, ani głębiej niż na szóstym poziomie. Przy takiej próbie Marinara wyjaśnia, dlaczego się nie da.
+
 ### Folder jako skład czatu grupowego
 
 Każdy folder jest też zapisanym składem postaci do czatów grupowych. Podczas przygotowywania czatu z więcej niż jedną postacią **Add from Folder** (dodanie z folderu) dodaje wszystkie postacie z folderu w jednym kroku. Zobacz [Czaty grupowe w trybach Conversation i Roleplay](../chats/group-chats.md).

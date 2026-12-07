@@ -80,7 +80,7 @@ Foldery grupują twoje modele, na przykład **RP** i **Work**. Żeby je pokazać
 1. Kliknij **⋯** na modelu i wybierz **Folder**.
 2. Wybierz folder albo kliknij **New folder…** (nowy folder), wpisz nazwę i kliknij **Create** (utwórz).
 
-Folder może mieć ikonę i kolor. Żeby zmienić nazwę folderu albo go usunąć, otwórz jego menu **⋯**. Usunięcie folderu zachowuje jego modele w grupie **Not in a folder** (poza folderem).
+Folder może mieć ikonę i kolor. Żeby zmienić nazwę folderu albo go usunąć, otwórz jego menu **⋯**. W tym samym menu są **New subfolder** (nowy podfolder) i **Move folder** (przeniesienie folderu): foldery mogą zawierać inne foldery, zobacz [Foldery w folderach](../characters/library-organization.md#folders-inside-folders). Usunięcie folderu zachowuje jego modele: trafiają do folderu nadrzędnego albo do grupy **Not in a folder** (poza folderem).
 
 <a id="shuffle"></a>
 

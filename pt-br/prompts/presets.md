@@ -42,7 +42,7 @@ O painel tem quatro abas: **Prompts** (prompts), **Regexes** (scripts de regex),
 
 - **Search presets** (buscar presets) filtra a lista.
 - O menu de ordenação oferece **Manual order** (ordem manual), **A-Z**, **Z-A**, **Newest**, **Oldest**, **Most tokens** (mais tokens) e **Fewest tokens** (menos tokens). A contagem inclui o texto das seções ativadas, ou seja, as instruções que o preset sempre envia. Seções marcadoras, como personagem, lorebook e histórico do chat, são preenchidas para cada chat e ficam fora da contagem. Cada linha mostra a estimativa. Com **Manual order**, arraste uma linha, ou pressione <kbd>Alt</kbd>+<kbd>Up</kbd> ou <kbd>Alt</kbd>+<kbd>Down</kbd> em uma linha selecionada. Em uma tela sensível ao toque, mantenha uma linha pressionada para pegá-la.
-- **New Folder** (nova pasta) agrupa os presets. Arraste um preset para uma pasta, e dê um duplo clique ou um toque duplo em uma pasta para renomeá-la.
+- **New Folder** (nova pasta) agrupa os presets. Arraste um preset para uma pasta, e dê um duplo clique ou um toque duplo em uma pasta para renomeá-la. As pastas podem conter pastas: veja [Pastas dentro de pastas](../characters/library-organization.md#folders-inside-folders).
 
 Cada linha mostra o nome, o formato de envelopamento, a quantidade de seções e o autor. O selo **DEFAULT** marca o preset padrão marcado com estrela. Clique em uma linha para abri-la.
 

@@ -100,7 +100,7 @@ Sous les boutons :
 
 - **Search lorebooks** (chercher des lorebooks) filtre par nom, description, nom du personnage ou du persona lié, et tags.
 - **Sort order** (ordre de tri) propose **Manual order** (ordre manuel), **A-Z**, **Z-A**, **Newest**, **Oldest** , **Most tokens** (le plus de tokens) et **Fewest tokens** (le moins de tokens). Le tri par taille utilise la taille estimée de toutes les entrées d'un lorebook, y compris celles qui sont désactivées. Chaque ligne affiche cette estimation. Avec **Manual order**, fais glisser les lorebooks à leur place, ou utilise <kbd>Alt</kbd>+<kbd>Up</kbd> et <kbd>Alt</kbd>+<kbd>Down</kbd>.
-- **New Folder** (nouveau dossier) crée un dossier de bibliothèque. Fais glisser un lorebook dessus. Sur téléphone, maintiens le lorebook appuyé, puis fais-le glisser. Ces dossiers n'ont rien à voir avec les dossiers d'entrées à l'intérieur d'un lorebook.
+- **New Folder** (nouveau dossier) crée un dossier de bibliothèque. Fais glisser un lorebook dessus. Sur téléphone, maintiens le lorebook appuyé, puis fais-le glisser. Ces dossiers n'ont rien à voir avec les dossiers d'entrées à l'intérieur d'un lorebook. Un dossier peut contenir d'autres dossiers : voir [Sous-dossiers](../characters/library-organization.md#folders-inside-folders).
 
 Chaque ligne comporte les boutons **Copy** (copier, duplique le lorebook) et **Delete** (supprimer). Ils apparaissent quand tu passes le pointeur sur la ligne, et restent toujours visibles sur mobile. Un lorebook désactivé affiche un badge **OFF**. Clique sur l'image pour la téléverser ou la remplacer.
 

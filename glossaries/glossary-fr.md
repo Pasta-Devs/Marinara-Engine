@@ -701,3 +701,11 @@ These are translation choices, not a new native-reader review.
 - *lorebook provider* is **le fournisseur de lorebook** (§3.3 `fournisseur`); *lorebook claim* is **la revendication de lorebook** (*to claim* **revendiquer**); *editor deep-link* is **le lien profond vers les éditeurs**; the quoted UI string "Handled by <package name>" stays English in straight double quotes (§5.9).
 
 These are translation choices, not a new native-reader review.
+
+## Nested folders (2026-12-07, #10403, #10404)
+
+- A subfolder is **le sous-dossier**, after **Create subfolder** (créer un sous-dossier) in `game/game-assets.md`. The new section heading is `### Sous-dossiers` under `<a id="folders-inside-folders"></a>` (`characters/library-organization.md`); the other seven guides link it with the text *Sous-dossiers*. "Folders can hold folders" is *Un dossier peut contenir d'autres dossiers*; "nest" is **s'imbriquer**.
+- *The folder above it* is **le dossier parent** (*passent dans le dossier parent*, *dans son dossier parent*). *Top level* is **le premier niveau**, the `extending/regex-scripts.md` / `extending/custom-tools.md` wording of **No folder (top level)** (aucun dossier, premier niveau); `chats/managing-chats.md` drops its old *niveau supérieur*, which would now read as the parent folder. `lorebooks/entries.md:241` keeps *remonte au niveau supérieur* while its English is unchanged.
+- `ui/fr.json` has no `ui.folders.*` value yet, so **New subfolder** (nouveau sous-dossier), **Move folder** (déplacer le dossier) and **Top level** (premier niveau) are coined after **New Folder** (nouveau dossier) and **Move to folder** (déplacer vers un dossier). The renamed dialog **Delete folder** stays bare in `chats/managing-chats.md`, as **Delete Folder** was; elsewhere the button keeps (supprimer le dossier). Recheck when the UI pack ships those keys.
+
+These are translation choices, not a new native-reader review.

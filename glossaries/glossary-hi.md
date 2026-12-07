@@ -1016,3 +1016,12 @@ These are translation choices, not a new native-reader review.
 - Prose terms: *lorebook claim* is **लोरबुक क्लेम** (*to claim* क्लेम करना); *lorebook provider* is **लोरबुक प्रोवाइडर**; *contributor* is **कॉन्ट्रिब्यूटर**; *dry run* is **ड्राई रन**; *saved lorebook sets* reuses **सेव किए गए लोरबुक सेट** (`lorebooks/overview.md`); *minimize bubble* reuses **बबल में छोटा करने** (`appearance/custom-css-themes.md`). "Handled by <package name>" stays verbatim English in straight ASCII quotes (Pattern C).
 
 These are translation choices, not a new native-reader review.
+
+## Nested folders (2026-12-07, #10403, #10404)
+
+- A subfolder is **सबफ़ोल्डर**, the pack's majority spelling (`characters/sprites.md`, `game/game-assets.md`, `media/music.md`), not सब-फ़ोल्डर. "Folders inside folders" is **फ़ोल्डर के अंदर फ़ोल्डर**, also the heading `### फ़ोल्डर के अंदर फ़ोल्डर` under `<a id="folders-inside-folders"></a>` in `characters/library-organization.md`. The six linking guides say `फ़ोल्डर के अंदर भी फ़ोल्डर रखे जा सकते हैं। देखें [फ़ोल्डर के अंदर फ़ोल्डर](…)।`. Nesting is `एक-दूसरे के अंदर रखना`, not a loaned नेस्ट, which the pack keeps for technical नेस्टेड.
+- A level is **स्तर** (`छह स्तर तक`). The top level keeps each file's wording (**सबसे ऊपर का स्तर**, **सबसे ऊपर वाला स्तर** in `chats/managing-chats.md`). The parent folder ("the folder above it") is **एक स्तर ऊपर वाला फ़ोल्डर**, so it is not read as the folder listed above.
+- Coined glosses, recheck when `ui/hi.json` ships `ui.folders.*`: **New subfolder** (नया सबफ़ोल्डर); **Move folder** (फ़ोल्डर ले जाएँ), after **Move to folder** (फ़ोल्डर में ले जाएँ); **Top level** (सबसे ऊपर का स्तर), after the pack's prose and **कोई फ़ोल्डर नहीं (सबसे ऊपर का स्तर)** in `extending/regex-scripts.md`, not `ui/hi.json`'s सबसे ऊपरी स्तर. **Delete folder**, the renamed **Delete Folder** dialog, runs bare, as in `appearance/chat-backgrounds.md`, `game/game-assets.md` and `lorebooks/entries.md`.
+- A paused folder's subfolders follow each file's word: `रुके हुए फ़ोल्डर के अंदर का फ़ोल्डर भी रुका रहता है` in `extending/regex-scripts.md`, `पॉज़ किए गए फ़ोल्डर के अंदर का फ़ोल्डर भी पॉज़ रहता है` in `extending/custom-tools.md`. Settings-profile folders are **सेटिंग्स प्रोफ़ाइल के फ़ोल्डर**.
+
+These are translation choices, not a new native-reader review.

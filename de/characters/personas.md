@@ -35,7 +35,7 @@ Das Panel **Personas** ist deine Persona-Bibliothek. Klick auf eine Zeile, um di
 | **Select** (Auswählen) | Schaltet den Auswahlmodus ein, um mehrere Personas auf einmal zu löschen oder zu exportieren. |
 | Suchfeld | Platzhaltertext **Search personas/tags** (Personas/Tags durchsuchen). Es durchsucht Name, Beschreibung, Kommentar und Tags. Zur Suche nach Tags siehe [Suche](library-organization.md#search). |
 | Sortier-Dropdown | **Manual order** (manuelle Reihenfolge), **A-Z**, **Z-A**, **Newest**, **Oldest**, **Most tokens** (meiste Tokens) oder **Fewest tokens** (wenigste Tokens) (geschätzte Größe, auch in jeder Zeile angezeigt). |
-| **New Folder** (Neuer Ordner) | Legt einen Ordner an. |
+| **New Folder** (Neuer Ordner) | Legt einen Ordner an. Ordner können weitere Ordner enthalten: Siehe [Ordner in Ordnern](library-organization.md#folders-inside-folders). |
 | **Tags** | Klappt die Tag-Liste zum Filtern auf. |
 
 In **Manual order** ziehst du eine Zeile oder drückst auf einer fokussierten Zeile <kbd>Alt</kbd>+<kbd>Up</kbd> oder <kbd>Alt</kbd>+<kbd>Down</kbd>. Auf einem Touchscreen hältst du eine Zeile gedrückt, um sie aufzunehmen. Zeigst du auf eine Zeile, erscheinen **Duplicate** (Duplizieren) und **Delete** (Löschen). Gibt es mehr Personas, als eine Seite zeigt, erscheint die Schaltfläche **Load more** (Mehr laden). Ohne Personas zeigt das Panel **No personas yet**.

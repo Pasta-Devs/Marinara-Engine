@@ -99,7 +99,7 @@ Eldoria is a rainy port city ruled by a council of nine merchants.
 
 - **Search lorebooks**(로어북 검색)는 이름, 설명, 연결된 캐릭터나 페르소나 이름, 태그로 걸러 냅니다.
 - **Sort order**(정렬 순서)에는 **Manual order**(수동 정렬), **A-Z**, **Z-A**, **Newest**, **Oldest**, **Most tokens**(토큰이 많은 순), **Fewest tokens**(토큰이 적은 순)가 있습니다. 크기순 정렬은 비활성 항목을 포함한 모든 항목의 추정 크기를 사용하며, 이 값은 각 행에도 표시됩니다. **Manual order**에서는 로어북을 원하는 자리로 끌어다 놓거나 <kbd>Alt</kbd>+<kbd>Up</kbd>과 <kbd>Alt</kbd>+<kbd>Down</kbd>을 사용하세요.
-- **New Folder**(새 폴더)는 라이브러리 폴더를 만듭니다. 로어북을 폴더 위로 끌어다 놓으세요. 휴대폰에서는 로어북을 길게 누른 다음 끌어다 놓으세요. 이 폴더는 로어북 안의 항목 폴더와는 별개입니다.
+- **New Folder**(새 폴더)는 라이브러리 폴더를 만듭니다. 로어북을 폴더 위로 끌어다 놓으세요. 휴대폰에서는 로어북을 길게 누른 다음 끌어다 놓으세요. 이 폴더는 로어북 안의 항목 폴더와는 별개입니다. 폴더 안에 폴더를 넣을 수 있습니다. [폴더 안의 폴더](../characters/library-organization.md#folders-inside-folders)를 참고하세요.
 
 행마다 **Copy**(복사) 버튼과 **Delete**(삭제) 버튼이 있습니다. **Copy**는 로어북을 복제합니다. 두 버튼은 행 위에 마우스를 올리면 나타나고, 모바일에서는 항상 보입니다. 꺼 둔 로어북에는 **OFF**(꺼짐) 배지가 붙습니다. 그림을 클릭하면 그림을 올리거나 바꿀 수 있습니다.
 

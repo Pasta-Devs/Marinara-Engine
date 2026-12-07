@@ -71,6 +71,22 @@ Para mover varios a la vez, sostén una fila y toca otras filas con un segundo d
 
 Para eliminar una carpeta, pasa el cursor sobre ella y haz clic en su botón de papelera. Una carpeta con personajes te pide que confirmes: **Delete "name"? Its N characters will stay in the library and move out of the folder.** (¿Eliminar "nombre"? Sus N personajes permanecerán en la biblioteca y saldrán de la carpeta). Una carpeta vacía se elimina de inmediato. Eliminar una carpeta nunca elimina los personajes que contiene.
 
+<a id="folders-inside-folders"></a>
+
+### Carpetas dentro de carpetas
+
+Una carpeta puede contener otras carpetas, hasta seis niveles de profundidad. Por ejemplo, una carpeta **Fantasía** puede contener una carpeta para cada serie. Las carpetas se anidan de la misma forma en los paneles Characters, Personas, Lorebooks, Agents y Presets, en **Connections** (Conexiones) y en la lista de chats.
+
+- Para crear una carpeta dentro de otra, pasa el cursor sobre la carpeta, haz clic en **New subfolder** (Nueva subcarpeta) y escribe un nombre. En **Connections**, **New subfolder** y **Move folder** (Mover carpeta) están en el menú **⋯** de la carpeta.
+- Para meter una carpeta dentro de otra, arrástrala sobre el nombre de esa carpeta. Si en cambio la sueltas encima o debajo de una carpeta, queda junto a ella, en el mismo nivel.
+- O pasa el cursor sobre la carpeta, haz clic en **Move folder** y elige adónde va. **Top level** (Nivel superior) la saca de todas las carpetas. Las carpetas de regex, de herramientas y de perfiles solo se mueven de esta forma.
+
+Al cerrar una carpeta se ocultan las carpetas que contiene. El número junto a una carpeta cuenta lo que contienen ella y sus subcarpetas. Al buscar, se abren todas las carpetas que llevan hasta una coincidencia. Los selectores, como los de presets y de lorebooks en los ajustes de un chat, también muestran las subcarpetas debajo de la carpeta a la que pertenecen.
+
+Al eliminar una carpeta que está dentro de otra, lo que contenía, subcarpetas incluidas, pasa a esa otra carpeta. Al eliminar una carpeta del nivel superior, sus subcarpetas pasan al nivel superior.
+
+Una carpeta no puede ir dentro de sí misma ni de una de sus propias subcarpetas, ni a más de seis niveles de profundidad. Si lo intentas, Marinara te dice por qué.
+
 ### Usar una carpeta como lista de un chat grupal
 
 Cada carpeta es también una lista guardada para los chats grupales. Cuando configuras un chat con más de un personaje, **Add from Folder** (Añadir desde una carpeta) añade en un solo paso todos los personajes de una carpeta. Consulta [Chats grupales y conversaciones grupales](../chats/group-chats.md).

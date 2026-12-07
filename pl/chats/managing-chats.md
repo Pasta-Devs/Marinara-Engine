@@ -77,7 +77,9 @@ Foldery grupują czaty w obrębie jednej zakładki trybu.
 | Cel | Co zrobić |
 | --- | --- |
 | Zmiana nazwy folderu | Kliknij go dwukrotnie albo dotknij dwukrotnie, albo ustaw na nim fokus i naciśnij <kbd>F2</kbd>. Pusta nazwa jest ignorowana. |
-| Usunięcie folderu | Kliknij przycisk kosza w wierszu folderu. Gdy folder zawiera czaty, pojawia się okno **Delete Folder** (usunięcie folderu). Czaty przechodzą na poziom główny i nie są usuwane. |
+| Usunięcie folderu | Kliknij przycisk kosza w wierszu folderu. Gdy folder zawiera czaty lub foldery, pojawia się okno **Delete folder** (usunięcie folderu). Czaty przechodzą do folderu nadrzędnego albo na poziom główny i nie są usuwane. |
+| Utworzenie folderu w folderze | Kliknij **New subfolder** (nowy podfolder) w wierszu folderu. Foldery można zagnieżdżać do sześciu poziomów: zobacz [Foldery w folderach](../characters/library-organization.md#folders-inside-folders). |
+| Przeniesienie folderu do innego | Przeciągnij go na nazwę innego folderu albo kliknij **Move folder** (przeniesienie folderu) w jego wierszu. |
 | Zmiana kolejności folderów | Przeciągnij folder w górę lub w dół. Menu sortowania przełącza się na **Custom** (własna). |
 | Przeniesienie czatu do folderu | Przeciągnij wiersz czatu na folder. Na ekranie dotykowym najpierw naciśnij i przytrzymaj czat przez mniej więcej pół sekundy. |
 | Wyjęcie czatu z folderu | Przeciągnij go na pusty obszar pod folderami. |

@@ -955,3 +955,11 @@ These are translation choices, not a new native-reader review.
 - Terms in `development/optional-agent-packages.md`: *lorebook claim* is **заявка на лорбук** (`заявки на лорбуки`, `заявленный лорбук`, avoiding `закрепление` which stays reserved for pin); *lorebook provider* is **источник лорбуков** and *prompt-context contributor* is **источник контекста** (avoiding `поставщик` and keeping `провайдер` for AI providers); *picker* keeps **компонент выбора**, *floating window* keeps **плавающее окно**; *help icon* is **значок справки**; *dry run* is **пробный прогон (dry run)** on first use, then **пробный прогон**; *timeout* keeps **тайм-аут** and *token budget* keeps **лимит токенов**. Package name **Lorebook Manager** stays Latin behind the carrier **пакет**; quoted runtime string `"Handled by <package name>"` stays English (§5 Pattern C).
 
 These are translation choices, not a new native-reader review.
+
+## Nested folders (2026-12-07, #10403, #10404)
+
+- A subfolder is **вложенная папка**, after **Create subfolder** (создать вложенную папку) in `game/game-assets.md` and *вложенными папками* in `lorebooks/entries.md`. The new section heading is `### Вложенные папки` under `<a id="folders-inside-folders"></a>` (`characters/library-organization.md`); the other seven guides link it with the text *Вложенные папки*. "Folders can hold folders" is *В папке могут быть другие папки*; "nest" is **вкладываться друг в друга**.
+- *The folder above it* is **родительская папка** (*переходят в родительскую папку*), as the pack's *родительская локация* and *родительский чат*. *Top level* keeps **верхний уровень**, the wording of **No folder (top level)** (без папки, верхний уровень).
+- `ui/ru.json` has no `ui.folders.*` value yet, so **New subfolder** (новая вложенная папка), **Move folder** (переместить папку) and **Top level** (верхний уровень) are coined after **New Folder** (новая папка) and **Move to folder** (переместить в папку). The renamed dialog **Delete folder** keeps the `chats/managing-chats.md` gloss (удаление папки); the button elsewhere keeps (удалить папку). Recheck when the UI pack ships those keys.
+
+These are translation choices, not a new native-reader review.

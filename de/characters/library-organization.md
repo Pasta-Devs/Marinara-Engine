@@ -71,6 +71,22 @@ Um mehrere auf einmal zu verschieben, hältst du eine Zeile und tippst mit einem
 
 Um einen Ordner zu löschen, zeig auf ihn und klick auf seine Papierkorb-Schaltfläche. Bei einem Ordner mit Charakteren kommt eine Rückfrage: **Delete "name"? Its N characters will stay in the library and move out of the folder.** Ein leerer Ordner verschwindet sofort. Das Löschen eines Ordners löscht nie die Charaktere darin.
 
+<a id="folders-inside-folders"></a>
+
+### Ordner in Ordnern
+
+Ein Ordner kann weitere Ordner enthalten, bis zu sechs Ebenen tief. Ein Ordner **Fantasy** kann zum Beispiel für jede Serie einen eigenen Ordner enthalten. Auf dieselbe Weise lassen sich Ordner in den Panels Characters, Personas, Lorebooks, Agents und Presets verschachteln, ebenso in **Connections** (Verbindungen) und in der Chatliste.
+
+- Um einen Ordner in einem anderen anzulegen, zeig auf den anderen Ordner, klick auf **New subfolder** (Neuer Unterordner) und tipp einen Namen ein. In **Connections** stehen **New subfolder** und **Move folder** (Ordner verschieben) im Menü **⋯** des Ordners.
+- Um einen Ordner in einen anderen zu legen, zieh ihn auf den Namen dieses Ordners. Lässt du ihn stattdessen über oder unter einem Ordner los, landet er neben diesem Ordner auf derselben Ebene.
+- Oder zeig auf den Ordner, klick auf **Move folder** und wähl, wohin er soll. **Top level** (oberste Ebene) nimmt ihn aus allen Ordnern heraus. Regex-, Tool- und Profilordner lassen sich nur auf diesem Weg verschieben.
+
+Klappst du einen Ordner zu, werden auch die Ordner darin ausgeblendet. Die Zahl neben einem Ordner zählt alles, was er und seine Unterordner enthalten. Eine Suche klappt jeden Ordner auf, der auf dem Weg zu einem Treffer liegt. Auch Auswahllisten wie die Preset- und die Lorebook-Auswahl in den Einstellungen eines Chats zeigen Unterordner unter dem Ordner, in dem sie liegen.
+
+Löschst du einen Ordner, der in einem anderen liegt, wandert sein Inhalt samt Unterordnern in den Ordner darüber. Löschst du einen Ordner auf der obersten Ebene, wandern seine Unterordner auf die oberste Ebene.
+
+Ein Ordner kann weder in sich selbst noch in einen seiner eigenen Unterordner wandern, und mehr als sechs Ebenen sind nicht möglich. Versuchst du es, sagt dir Marinara, warum es nicht geht.
+
 ### Einen Ordner als Besetzungsliste für Gruppenchats nutzen
 
 Jeder Ordner ist zugleich eine gespeicherte Besetzungsliste für Gruppenchats. Richtest du einen Chat mit mehreren Charakteren ein, fügt **Add from Folder** (Aus Ordner hinzufügen) alle Charaktere eines Ordners in einem Schritt hinzu. Siehe [Gruppenchats und Gruppen-Conversations](../chats/group-chats.md).

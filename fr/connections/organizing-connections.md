@@ -80,7 +80,7 @@ Les dossiers regroupent tes modèles, par exemple **RP** et **Work**. Choisis **
 1. Clique sur **⋯** sur un modèle et choisis **Folder**.
 2. Choisis un dossier, ou clique sur **New folder…** (nouveau dossier…), tape un nom et clique sur **Create** (créer).
 
-Un dossier peut avoir une icône et une couleur. Pour renommer ou supprimer un dossier, ouvre son menu **⋯**. Supprimer un dossier garde ses modèles, sous **Not in a folder** (hors dossier).
+Un dossier peut avoir une icône et une couleur. Pour renommer ou supprimer un dossier, ouvre son menu **⋯**. Le même menu propose **New subfolder** (nouveau sous-dossier) et **Move folder** (déplacer le dossier) : un dossier peut contenir d'autres dossiers, voir [Sous-dossiers](../characters/library-organization.md#folders-inside-folders). Supprimer un dossier garde ses modèles : ils passent dans le dossier parent, ou sous **Not in a folder** (hors dossier).
 
 ## Shuffle
 

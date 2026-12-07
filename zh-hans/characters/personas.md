@@ -35,7 +35,7 @@ Marinara 会在每一次提示词里把你的用户角色发给 AI。在聊天�
 | **Select**(选择) | 开启选择模式，用于批量删除和导出。 |
 | 搜索框 | 占位文字是 **Search personas/tags**(搜索用户角色/标签)。它会匹配名称、描述、备注和标签。按标签搜索的方法见[搜索](library-organization.md#search)。 |
 | 排序下拉菜单 | **Manual order**(手动排序)、**A-Z**、**Z-A**、**Newest**、**Oldest** 或 **Most tokens**(Token 数从多到少) 或 **Fewest tokens**(Token 数从少到多，各行也显示估算大小)。 |
-| **New Folder**(新建文件夹) | 新建一个文件夹。 |
+| **New Folder**(新建文件夹) | 新建一个文件夹。文件夹里还可以再放文件夹，见[嵌套文件夹](library-organization.md#folders-inside-folders)。 |
 | **Tags**(标签) | 展开用于筛选的标签列表。 |
 
 在 **Manual order** 下，拖动某一行，或者在获得焦点的行上按 <kbd>Alt</kbd>+<kbd>Up</kbd> 或 <kbd>Alt</kbd>+<kbd>Down</kbd>。在触屏上，长按某一行即可把它拿起来。鼠标悬停在某一行上会出现 **Duplicate**(复制) 和 **Delete**(删除)。用户角色多到一页放不下时，会出现 **Load more**(加载更多) 按钮。一个用户角色都没有时，面板会显示 **No personas yet**。

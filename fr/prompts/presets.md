@@ -42,7 +42,7 @@ Le panneau comporte quatre onglets : **Prompts**, **Regexes**, **Tools** (outils
 
 - **Search presets** filtre la liste.
 - Le menu de tri propose **Manual order** (ordre manuel), **A-Z**, **Z-A**, **Newest** , **Oldest**, **Most tokens** (le plus de tokens) et **Fewest tokens** (le moins de tokens). La taille correspond au texte propre aux sections activées, c'est-à-dire aux instructions qu'un preset envoie toujours. Les sections à marqueur, comme le personnage, le lorebook et l'historique du chat, sont remplies pour chaque chat et ne sont pas comptées. Chaque ligne affiche l'estimation. Avec **Manual order**, fais glisser une ligne, ou appuie sur <kbd>Alt</kbd>+<kbd>Up</kbd> ou <kbd>Alt</kbd>+<kbd>Down</kbd> sur une ligne sélectionnée. Sur un écran tactile, appuie longuement sur une ligne pour la saisir.
-- **New Folder** regroupe des presets. Fais glisser un preset sur un dossier, et double-clique ou double-tape sur un dossier pour le renommer.
+- **New Folder** regroupe des presets. Fais glisser un preset sur un dossier, et double-clique ou double-tape sur un dossier pour le renommer. Un dossier peut contenir d'autres dossiers : voir [Sous-dossiers](../characters/library-organization.md#folders-inside-folders).
 
 Chaque ligne affiche le nom, le format d'encapsulation, le nombre de sections et l'auteur. Un badge **DEFAULT** signale le preset par défaut, marqué d'une étoile. Clique sur une ligne pour l'ouvrir.
 

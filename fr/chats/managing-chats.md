@@ -77,7 +77,9 @@ Les dossiers regroupent des chats à l'intérieur d'un onglet de mode.
 | Pour faire ceci | Fais cela |
 | --- | --- |
 | Renommer un dossier | Double-clique dessus ou touche-le deux fois, ou sélectionne-le et appuie sur <kbd>F2</kbd>. Un nom vide est ignoré. |
-| Supprimer un dossier | Clique sur le bouton en forme de corbeille sur la ligne du dossier. Une boîte de dialogue **Delete Folder** apparaît quand le dossier contient des chats. Les chats remontent au niveau supérieur et ne sont pas supprimés. |
+| Supprimer un dossier | Clique sur le bouton en forme de corbeille sur la ligne du dossier. Une boîte de dialogue **Delete folder** apparaît quand le dossier contient des chats ou des dossiers. Les chats passent dans le dossier parent, ou au premier niveau, et ne sont pas supprimés. |
+| Créer un dossier dans un dossier | Clique sur **New subfolder** (nouveau sous-dossier) sur la ligne du dossier. Les dossiers s'imbriquent sur six niveaux au maximum : voir [Sous-dossiers](../characters/library-organization.md#folders-inside-folders). |
+| Déplacer un dossier dans un autre | Fais-le glisser sur le nom de l'autre dossier, ou clique sur **Move folder** (déplacer le dossier) sur sa ligne. |
 | Réordonner les dossiers | Fais glisser un dossier vers le haut ou vers le bas. Le menu de tri passe sur **Custom** (personnalisé). |
 | Déplacer un chat dans un dossier | Fais glisser la ligne du chat sur le dossier. Sur un écran tactile, appuie d'abord sur le chat pendant une demi-seconde environ. |
 | Sortir un chat d'un dossier | Fais-le glisser sur la zone vide sous les dossiers. |

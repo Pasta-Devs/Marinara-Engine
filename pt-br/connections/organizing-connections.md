@@ -80,7 +80,7 @@ As pastas agrupam os seus modelos, por exemplo **RP** e **Work**. Escolha **Grou
 1. Clique em **⋯** em um modelo e escolha **Folder**.
 2. Escolha uma pasta, ou clique em **New folder…** (nova pasta), digite um nome e clique em **Create** (criar).
 
-Uma pasta pode ter um ícone e uma cor. Para renomear ou excluir uma pasta, abra o menu **⋯** dela. Excluir uma pasta mantém os modelos dela, em **Not in a folder** (fora de pasta).
+Uma pasta pode ter um ícone e uma cor. Para renomear ou excluir uma pasta, abra o menu **⋯** dela. O mesmo menu tem **New subfolder** (nova subpasta) e **Move folder** (mover pasta): as pastas podem conter pastas, veja [Pastas dentro de pastas](../characters/library-organization.md#folders-inside-folders). Excluir uma pasta mantém os modelos dela: eles vão para a pasta onde ela estava, ou para **Not in a folder** (fora de pasta).
 
 ## Shuffle
 

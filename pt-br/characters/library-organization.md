@@ -71,6 +71,22 @@ Para mover vários de uma vez, segure uma linha e toque em outras linhas com um 
 
 Para excluir uma pasta, passe o mouse sobre ela e clique no botão de lixeira dela. Uma pasta com personagens pede confirmação: **Delete "name"? Its N characters will stay in the library and move out of the folder.** Uma pasta vazia é removida na hora. Excluir uma pasta nunca exclui os personagens que estão dentro dela.
 
+<a id="folders-inside-folders"></a>
+
+### Pastas dentro de pastas
+
+Uma pasta pode conter outras pastas, até seis níveis de profundidade. Por exemplo, uma pasta **Fantasia** pode ter uma pasta para cada série. As pastas se aninham do mesmo jeito nos painéis Characters, Personas, Lorebooks, Agents e Presets, em **Connections** (Conexões) e na lista de chats.
+
+- Para criar uma pasta dentro de outra, passe o mouse sobre a pasta, clique em **New subfolder** (nova subpasta) e digite um nome. Em **Connections**, **New subfolder** e **Move folder** (mover pasta) ficam no menu **⋯** da pasta.
+- Para colocar uma pasta dentro de outra, arraste-a para cima do nome dessa pasta. Se, em vez disso, você soltá-la acima ou abaixo de uma pasta, ela fica ao lado dessa pasta, no mesmo nível.
+- Ou passe o mouse sobre a pasta, clique em **Move folder** e escolha para onde ela vai. **Top level** (nível superior) tira a pasta de todas as pastas. As pastas de regex, de ferramentas e de perfis só se movem desse jeito.
+
+Fechar uma pasta esconde as pastas que estão dentro dela. O número ao lado de uma pasta conta o que ela e as subpastas dela contêm. Uma busca abre todas as pastas no caminho até um resultado. Os seletores, como os de presets e de lorebooks nas configurações de um chat, também mostram as subpastas abaixo da pasta a que pertencem.
+
+Excluir uma pasta que fica dentro de outra move o que ela continha, inclusive as subpastas, para essa outra pasta. Excluir uma pasta do nível superior move as subpastas dela para o nível superior.
+
+Uma pasta não pode ficar dentro de si mesma nem de uma das próprias subpastas, nem passar de seis níveis. Marinara diz o motivo quando você tenta.
+
 ### Usar uma pasta como equipe de chat em grupo
 
 Cada pasta também é uma equipe salva para chats em grupo. Quando você monta um chat com mais de um personagem, **Add from Folder** (adicionar a partir de uma pasta) adiciona todos os personagens de uma pasta em uma única etapa. Veja [Chats em grupo e conversas em grupo](../chats/group-chats.md).

@@ -1564,3 +1564,11 @@ These are translation choices, not a new native-reader review.
 - Terms in `development/optional-agent-packages.md`: *lorebook claim* is **przejęcie lorebooka** (`przejęcia lorebooków`, `przejęty lorebook`); *lorebook provider* is **dostawca lorebooków** (`dostawca`); *picker* keeps **selektor** (`przeszukiwalne selektory`), *floating window* keeps **pływające okno**; *help icon* is **ikona pomocy**; *dry run* is **próbny przebieg (dry run)** on first use, then **próbny przebieg**. Package name **Lorebook Manager** stays Latin and undeclined; quoted runtime string `"Handled by <package name>"` stays English (R-115).
 
 These are translation choices, not a new native-reader review.
+
+## Folders inside folders (2026-12-07, #10403, #10404)
+
+- `ui/pl.json` has no `ui.folders.newSubfolder`, `ui.folders.moveFolder`, `ui.folders.topLevel` or `ui.folders.deleteTitle` value yet. **New subfolder** (nowy podfolder) is coined after **New Folder** (nowy folder) and the pack's **podfolder**; **Move folder** (przeniesienie folderu) after **Move to folder** (przeniesienie do folderu). **Top level** (poziom główny) reuses **No folder (top level)** (bez folderu, poziom główny), not `ui/pl.json`'s "najwyższy poziom" (R-119); **Delete folder** (usunięcie folderu) reuses `lorebooks/entries.md`, and the dialog in `chats/managing-chats.md`, now **Delete folder**, keeps that gloss. Recheck them when the UI pack ships those keys.
+- *Subfolder* is **podfolder**, *nest* **zagnieżdżać** (`lorebooks/entries.md`), *level* **poziom**, *the folder above it* **folder nadrzędny** (cf. **lokalizacja nadrzędna**, `agents/hierarchical-maps.md`); a picker stays **selektor**.
+- The heading `### Foldery w folderach` (`characters/library-organization.md`) carries `<a id="folders-inside-folders"></a>`; six other guides link it with that text.
+
+These are translation choices, not a new native-reader review.
