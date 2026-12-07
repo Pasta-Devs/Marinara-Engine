@@ -4097,7 +4097,7 @@ export async function charactersRoutes(app: FastifyInstance) {
 
   app.post("/groups", async (req) => {
     const input = createGroupSchema.parse(req.body);
-    return storage.createGroup(input.name, input.description ?? "", input.characterIds ?? []);
+    return storage.createGroup(input.name, input.description ?? "", input.characterIds ?? [], input.parentId ?? null);
   });
 
   app.patch<{ Params: { id: string } }>("/groups/:id", async (req) => {
@@ -4124,7 +4124,12 @@ export async function charactersRoutes(app: FastifyInstance) {
 
   app.post("/persona-groups", async (req) => {
     const input = createPersonaGroupSchema.parse(req.body);
-    return storage.createPersonaGroup(input.name, input.description ?? "", input.personaIds ?? []);
+    return storage.createPersonaGroup(
+      input.name,
+      input.description ?? "",
+      input.personaIds ?? [],
+      input.parentId ?? null,
+    );
   });
 
   app.patch<{ Params: { id: string } }>("/persona-groups/:id", async (req) => {

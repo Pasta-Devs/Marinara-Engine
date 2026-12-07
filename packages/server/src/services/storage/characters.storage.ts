@@ -58,6 +58,7 @@ import { normalizeTimestampOverrides, type TimestampOverrides } from "../import/
 import { toPaginatedList } from "../../utils/list-pagination.js";
 import { withAvatarFileLifecycleLock } from "../image/avatar-file-lifecycle.js";
 import { moveCardFolders, withCardLock } from "./card-library-folders.js";
+import { assertFolderNesting, parentAfterRemoval } from "./folder-nesting.js";
 import { logger } from "../../lib/logger.js";
 import { takeRateLimitedSlot } from "../../lib/log-rate-limit.js";
 import { isRecord } from "../../utils/large-json.js";
@@ -452,12 +453,31 @@ function personaGroupFromStored(row: typeof characterGroups.$inferSelect) {
     name: row.name,
     description: row.description ?? "",
     personaIds: row.characterIds ?? "[]",
+    parentId: row.parentId ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
 }
 
 const isPersonaCard = (id: string) => and(eq(characters.id, id), eq(characters.library, PERSONA_LIBRARY));
+
+/** The library a stored group row is filed in (a missing or unknown value is "character"). */
+const libraryOf = (value: string | null | undefined): CardLibrary =>
+  value === PERSONA_LIBRARY ? PERSONA_LIBRARY : DEFAULT_LIBRARY;
+
+/** The groups of one library: a group nests only inside a group of its own library (#10402). */
+const groupsIn = (database: DB, library: CardLibrary) =>
+  database.select().from(characterGroups).where(eq(characterGroups.library, library));
+
+/** A group's member ids; [] for a list that does not parse. */
+function groupMemberIds(value: string | null | undefined): string[] {
+  try {
+    const parsed: unknown = JSON.parse(value ?? "[]");
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
 const isPersonaGroup = (id: string) => and(eq(characterGroups.id, id), eq(characterGroups.library, PERSONA_LIBRARY));
 
 /** The card a new persona starts from: every persona default, as the flat create path wrote it. */
@@ -807,6 +827,37 @@ export const withCharacterUpdateQueue = withCardUpdateQueue;
 export const withPersonaUpdateQueue = withCardUpdateQueue;
 
 export function createCharactersStorage(db: DB) {
+  /**
+   * Delete a group of `library`. Its subgroups and members move to its parent (#10402), or to the top level when it
+   * had none; no card is deleted.
+   */
+  async function removeGroupIn(library: CardLibrary, id: string) {
+    await db.transaction(async (tx) => {
+      const groups = await groupsIn(tx, library);
+      const removed = groups.find((group) => group.id === id);
+      if (!removed) return;
+      const others = groups.filter((group) => group.id !== id);
+      const parentId = parentAfterRemoval(others, removed);
+      const timestamp = now();
+      for (const child of others.filter((group) => group.parentId === id)) {
+        await tx
+          .update(characterGroups)
+          .set({ parentId, updatedAt: timestamp })
+          .where(eq(characterGroups.id, child.id));
+      }
+      const parent = parentId ? others.find((group) => group.id === parentId) : undefined;
+      const members = groupMemberIds(removed.characterIds);
+      if (parent && members.length) {
+        const merged = [...new Set([...groupMemberIds(parent.characterIds), ...members])];
+        await tx
+          .update(characterGroups)
+          .set({ characterIds: JSON.stringify(merged), updatedAt: timestamp })
+          .where(eq(characterGroups.id, parent.id));
+      }
+      await tx.delete(characterGroups).where(eq(characterGroups.id, id));
+    });
+  }
+
   async function moveCardToLibraryLocked(id: string, library: CardLibrary) {
     const [current] = await db.select().from(characters).where(eq(characters.id, id));
     if (!current) return null;
@@ -1898,45 +1949,63 @@ export function createCharactersStorage(db: DB) {
       return rows[0] ?? null;
     },
 
-    async createGroup(name: string, description: string, characterIds: string[] = []) {
+    async createGroup(name: string, description: string, characterIds: string[] = [], parentId: string | null = null) {
       const id = newId();
       const timestamp = now();
-      await db.insert(characterGroups).values({
-        id,
-        name,
-        description,
-        characterIds: JSON.stringify(characterIds),
-        library: DEFAULT_LIBRARY,
-        createdAt: timestamp,
-        updatedAt: timestamp,
+      // One transaction, so the parent checked is the one the group is saved under (#10402).
+      await db.transaction(async (tx) => {
+        if (parentId) assertFolderNesting(await groupsIn(tx, DEFAULT_LIBRARY), null, parentId);
+        await tx.insert(characterGroups).values({
+          id,
+          name,
+          description,
+          characterIds: JSON.stringify(characterIds),
+          library: DEFAULT_LIBRARY,
+          parentId,
+          createdAt: timestamp,
+          updatedAt: timestamp,
+        });
       });
       return this.getGroupById(id);
     },
 
     async updateGroup(
       id: string,
-      updates: { name?: string; description?: string; characterIds?: string[]; avatarPath?: string | null },
+      updates: {
+        name?: string;
+        description?: string;
+        characterIds?: string[];
+        avatarPath?: string | null;
+        parentId?: string | null;
+      },
     ) {
       const update = async () => {
         const existing = await this.getGroupById(id);
         if (!existing) return null;
-        await db
-          .update(characterGroups)
-          .set({
-            ...(updates.name !== undefined && { name: updates.name }),
-            ...(updates.description !== undefined && { description: updates.description }),
-            ...(updates.characterIds !== undefined && { characterIds: JSON.stringify(updates.characterIds) }),
-            ...(updates.avatarPath !== undefined && { avatarPath: updates.avatarPath }),
-            updatedAt: now(),
-          })
-          .where(eq(characterGroups.id, id));
+        await db.transaction(async (tx) => {
+          if (updates.parentId !== undefined) {
+            assertFolderNesting(await groupsIn(tx, libraryOf(existing.library)), id, updates.parentId);
+          }
+          await tx
+            .update(characterGroups)
+            .set({
+              ...(updates.name !== undefined && { name: updates.name }),
+              ...(updates.description !== undefined && { description: updates.description }),
+              ...(updates.characterIds !== undefined && { characterIds: JSON.stringify(updates.characterIds) }),
+              ...(updates.avatarPath !== undefined && { avatarPath: updates.avatarPath }),
+              ...(updates.parentId !== undefined && { parentId: updates.parentId }),
+              updatedAt: now(),
+            })
+            .where(eq(characterGroups.id, id));
+        });
         return this.getGroupById(id);
       };
       return updates.avatarPath !== undefined ? withAvatarFileLifecycleLock(update) : update();
     },
 
     async removeGroup(id: string) {
-      await db.delete(characterGroups).where(eq(characterGroups.id, id));
+      const existing = await this.getGroupById(id);
+      if (existing) await removeGroupIn(libraryOf(existing.library), id);
     },
 
     // ── Persona Groups ──
@@ -1955,39 +2024,57 @@ export function createCharactersStorage(db: DB) {
       return rows[0] ? personaGroupFromStored(rows[0]) : null;
     },
 
-    async createPersonaGroup(name: string, description: string, personaIds: string[] = []) {
+    async createPersonaGroup(
+      name: string,
+      description: string,
+      personaIds: string[] = [],
+      parentId: string | null = null,
+    ) {
       const id = newId();
       const timestamp = now();
-      await db.insert(characterGroups).values({
-        id,
-        name,
-        description,
-        avatarPath: null,
-        characterIds: JSON.stringify(personaIds),
-        library: PERSONA_LIBRARY,
-        createdAt: timestamp,
-        updatedAt: timestamp,
+      await db.transaction(async (tx) => {
+        if (parentId) assertFolderNesting(await groupsIn(tx, PERSONA_LIBRARY), null, parentId);
+        await tx.insert(characterGroups).values({
+          id,
+          name,
+          description,
+          avatarPath: null,
+          characterIds: JSON.stringify(personaIds),
+          library: PERSONA_LIBRARY,
+          parentId,
+          createdAt: timestamp,
+          updatedAt: timestamp,
+        });
       });
       return this.getPersonaGroupById(id);
     },
 
-    async updatePersonaGroup(id: string, updates: { name?: string; description?: string; personaIds?: string[] }) {
+    async updatePersonaGroup(
+      id: string,
+      updates: { name?: string; description?: string; personaIds?: string[]; parentId?: string | null },
+    ) {
       const existing = await this.getPersonaGroupById(id);
       if (!existing) return null;
-      await db
-        .update(characterGroups)
-        .set({
-          ...(updates.name !== undefined && { name: updates.name }),
-          ...(updates.description !== undefined && { description: updates.description }),
-          ...(updates.personaIds !== undefined && { characterIds: JSON.stringify(updates.personaIds) }),
-          updatedAt: now(),
-        })
-        .where(isPersonaGroup(id));
+      await db.transaction(async (tx) => {
+        if (updates.parentId !== undefined) {
+          assertFolderNesting(await groupsIn(tx, PERSONA_LIBRARY), id, updates.parentId);
+        }
+        await tx
+          .update(characterGroups)
+          .set({
+            ...(updates.name !== undefined && { name: updates.name }),
+            ...(updates.description !== undefined && { description: updates.description }),
+            ...(updates.personaIds !== undefined && { characterIds: JSON.stringify(updates.personaIds) }),
+            ...(updates.parentId !== undefined && { parentId: updates.parentId }),
+            updatedAt: now(),
+          })
+          .where(isPersonaGroup(id));
+      });
       return this.getPersonaGroupById(id);
     },
 
     async removePersonaGroup(id: string) {
-      await db.delete(characterGroups).where(isPersonaGroup(id));
+      if (await this.getPersonaGroupById(id)) await removeGroupIn(PERSONA_LIBRARY, id);
     },
   };
 }

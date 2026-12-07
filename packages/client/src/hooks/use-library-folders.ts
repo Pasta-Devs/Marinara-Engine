@@ -19,6 +19,8 @@ export type LibraryFolder = {
   collapsed: boolean;
   paused?: boolean;
   sortOrder: number;
+  /** The folder this one sits inside (#10402); null or absent at the top level. Saved sets never nest. */
+  parentId?: string | null;
   itemIds: string[];
   createdAt: string;
   updatedAt: string;
@@ -121,7 +123,7 @@ export function useLibraryFolders(scope: LibraryFolderScope) {
 export function useCreateLibraryFolder(scope: LibraryFolderScope) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (data: { name: string }) => {
+    mutationFn: async (data: { name: string; parentId?: string | null }) => {
       return api.post<LibraryFolder>(`/library-folders/${scope}`, data);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: libraryFolderKeys.list(scope) }),
@@ -139,6 +141,7 @@ export function useUpdateLibraryFolder(scope: LibraryFolderScope) {
       name?: string;
       collapsed?: boolean;
       paused?: boolean;
+      parentId?: string | null;
       itemIds?: string[];
       addItemIds?: string[];
       removeItemIds?: string[];
@@ -149,10 +152,10 @@ export function useUpdateLibraryFolder(scope: LibraryFolderScope) {
       Promise.all([
         qc.invalidateQueries({ queryKey: libraryFolderKeys.list(scope) }),
         scope === "regex" &&
-          (input.paused !== undefined || input.itemIds !== undefined) &&
+          (input.paused !== undefined || input.itemIds !== undefined || input.parentId !== undefined) &&
           qc.invalidateQueries({ queryKey: regexKeys.all }),
         scope === "functions" &&
-          (input.paused !== undefined || input.itemIds !== undefined) &&
+          (input.paused !== undefined || input.itemIds !== undefined || input.parentId !== undefined) &&
           qc.invalidateQueries({ queryKey: toolKeys.all }),
       ]),
   });

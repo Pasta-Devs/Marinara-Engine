@@ -6,6 +6,7 @@ import type { CreateChatFolderInput, UpdateFolderInput } from "@marinara-engine/
 import type { DB } from "../../db/connection.js";
 import { chatFolders, chats } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
+import { assertFolderNesting, parentAfterRemoval } from "./folder-nesting.js";
 
 export function createChatFoldersStorage(db: DB) {
   return {
@@ -24,8 +25,16 @@ export function createChatFoldersStorage(db: DB) {
       // Shift existing folders down and place new folder at the top.
       // Atomic so a partial failure can't leave the sort_order column in a
       // half-shifted state with no new folder.
+      const parentId = input.parentId ?? null;
       await db.transaction(async (tx) => {
         const existing = await tx.select().from(chatFolders);
+        // A chat folder nests only inside a folder of its own mode (#10402).
+        if (parentId)
+          assertFolderNesting(
+            existing.filter((folder) => folder.mode === input.mode),
+            null,
+            parentId,
+          );
         for (const folder of existing) {
           await tx
             .update(chatFolders)
@@ -39,6 +48,7 @@ export function createChatFoldersStorage(db: DB) {
           color: input.color ?? "",
           sortOrder: 0,
           collapsed: "false",
+          parentId,
           createdAt: timestamp,
           updatedAt: timestamp,
         });
@@ -47,23 +57,46 @@ export function createChatFoldersStorage(db: DB) {
     },
 
     async update(id: string, data: UpdateFolderInput) {
-      await db
-        .update(chatFolders)
-        .set({
-          ...(data.name !== undefined && { name: data.name }),
-          ...(data.color !== undefined && { color: data.color }),
-          ...(data.sortOrder !== undefined && { sortOrder: data.sortOrder }),
-          ...(data.collapsed !== undefined && { collapsed: data.collapsed ? "true" : "false" }),
-          updatedAt: now(),
-        })
-        .where(eq(chatFolders.id, id));
+      // One transaction, so the parent checked is the one saved.
+      await db.transaction(async (tx) => {
+        if (data.parentId !== undefined) {
+          const folders = await tx.select().from(chatFolders);
+          const mode = folders.find((folder) => folder.id === id)?.mode;
+          assertFolderNesting(
+            folders.filter((folder) => folder.mode === mode),
+            id,
+            data.parentId,
+          );
+        }
+        await tx
+          .update(chatFolders)
+          .set({
+            ...(data.name !== undefined && { name: data.name }),
+            ...(data.color !== undefined && { color: data.color }),
+            ...(data.sortOrder !== undefined && { sortOrder: data.sortOrder }),
+            ...(data.collapsed !== undefined && { collapsed: data.collapsed ? "true" : "false" }),
+            ...(data.parentId !== undefined && { parentId: data.parentId }),
+            updatedAt: now(),
+          })
+          .where(eq(chatFolders.id, id));
+      });
       return this.getById(id);
     },
 
+    /** Delete a folder. Its chats and subfolders move to its parent (#10402), or to the top level when it had none. */
     async remove(id: string) {
-      // Unfile all chats in this folder (move back to root)
-      await db.update(chats).set({ folderId: null }).where(eq(chats.folderId, id));
-      await db.delete(chatFolders).where(eq(chatFolders.id, id));
+      await db.transaction(async (tx) => {
+        const folders = await tx.select().from(chatFolders);
+        const removed = folders.find((folder) => folder.id === id);
+        if (!removed) return;
+        const parentId = parentAfterRemoval(
+          folders.filter((folder) => folder.id !== id && folder.mode === removed.mode),
+          removed,
+        );
+        await tx.update(chats).set({ folderId: parentId }).where(eq(chats.folderId, id));
+        await tx.update(chatFolders).set({ parentId, updatedAt: now() }).where(eq(chatFolders.parentId, id));
+        await tx.delete(chatFolders).where(eq(chatFolders.id, id));
+      });
     },
 
     async reorder(orderedIds: string[]) {

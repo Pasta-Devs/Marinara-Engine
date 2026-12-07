@@ -50,6 +50,8 @@ export const characterGroups = fileTable("character_groups", {
   characterIds: text("character_ids").notNull().default("[]"),
   /** The library this group belongs to ("character" | "persona"), like `characters.library`. */
   library: text("library").notNull().default("character"),
+  /** The folder this one sits inside (#10402); null at the top level. Older rows have none. */
+  parentId: text("parent_id"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });

@@ -1582,7 +1582,7 @@ function invalidateGroupsAndCatalog(qc: ReturnType<typeof useQueryClient>) {
 export function useCreateGroup() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: { name: string; description?: string; characterIds?: string[] }) =>
+    mutationFn: (data: { name: string; description?: string; characterIds?: string[]; parentId?: string | null }) =>
       api.post("/characters/groups", data),
     onSuccess: () => invalidateGroupsAndCatalog(qc),
   });
@@ -1591,8 +1591,17 @@ export function useCreateGroup() {
 export function useUpdateGroup() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...data }: { id: string; name?: string; description?: string; characterIds?: string[] }) =>
-      api.patch(`/characters/groups/${id}`, data),
+    mutationFn: ({
+      id,
+      ...data
+    }: {
+      id: string;
+      name?: string;
+      description?: string;
+      characterIds?: string[];
+      /** The folder it moves inside (#10402); null: the top level. */
+      parentId?: string | null;
+    }) => api.patch(`/characters/groups/${id}`, data),
     mutationKey: characterGroupEditKey,
     // A refused edit just stops showing; refetch so the list matches the server.
     onError: () => invalidateGroupsAndCatalog(qc),
@@ -1629,7 +1638,7 @@ export function usePersonaGroups() {
 export function useCreatePersonaGroup() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: { name: string; description?: string; personaIds?: string[] }) =>
+    mutationFn: (data: { name: string; description?: string; personaIds?: string[]; parentId?: string | null }) =>
       api.post("/characters/persona-groups", data),
     onSuccess: () => qc.invalidateQueries({ queryKey: characterKeys.personaGroups }),
   });
@@ -1638,8 +1647,16 @@ export function useCreatePersonaGroup() {
 export function useUpdatePersonaGroup() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...data }: { id: string; name?: string; description?: string; personaIds?: string[] }) =>
-      api.patch(`/characters/persona-groups/${id}`, data),
+    mutationFn: ({
+      id,
+      ...data
+    }: {
+      id: string;
+      name?: string;
+      description?: string;
+      personaIds?: string[];
+      parentId?: string | null;
+    }) => api.patch(`/characters/persona-groups/${id}`, data),
     onSuccess: () => qc.invalidateQueries({ queryKey: characterKeys.personaGroups }),
   });
 }
