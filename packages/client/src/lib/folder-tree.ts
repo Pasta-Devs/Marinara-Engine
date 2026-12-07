@@ -4,6 +4,7 @@
 // itself or a subfolder of its own) and shows a folder whose parent is missing or in a loop at the top level.
 // ──────────────────────────────────────────────
 import type { CSSProperties } from "react";
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   canNestFolder,
@@ -161,4 +162,28 @@ export function nestFolders(
   if (!moving.every((id) => checkFolderNest(folders, id, parentId))) return false;
   for (const id of moving) save(id, parentId);
   return true;
+}
+
+/**
+ * Shows a folder's new parent in the cached folder list as soon as its save starts, so a second drag or Move made
+ * before the server answers sees where the first one put the folder (a mutation scope only orders saves that were
+ * queued). Returns the undo for a failed save, which puts back that folder's parent only. Call it from onMutate.
+ */
+export async function showFolderParent(
+  qc: QueryClient,
+  queryKey: QueryKey,
+  id: string,
+  parentId: string | null | undefined,
+): Promise<(() => void) | undefined> {
+  if (parentId === undefined) return undefined;
+  await qc.cancelQueries({ queryKey });
+  const folder = qc.getQueryData<FolderTreeItem[]>(queryKey)?.find((entry) => entry.id === id);
+  if (!folder) return undefined;
+  const previous = folder.parentId ?? null;
+  const setParent = (value: string | null) =>
+    qc.setQueryData<FolderTreeItem[]>(queryKey, (list) =>
+      list?.map((entry) => (entry.id === id ? { ...entry, parentId: value } : entry)),
+    );
+  setParent(parentId);
+  return () => setParent(previous);
 }

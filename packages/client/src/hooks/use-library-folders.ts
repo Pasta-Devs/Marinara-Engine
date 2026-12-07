@@ -8,6 +8,7 @@ import { regexKeys } from "./use-regex-scripts";
 import { toolKeys } from "./use-custom-tools";
 import { api } from "../lib/api-client";
 import { libraryFolderKeys } from "../lib/library-folder-keys";
+import { showFolderParent } from "../lib/folder-tree";
 
 export type { LibraryFolderScope } from "@marinara-engine/shared";
 export { libraryFolderKeys } from "../lib/library-folder-keys";
@@ -150,6 +151,10 @@ export function useUpdateLibraryFolder(scope: LibraryFolderScope) {
     }) => {
       return api.patch<LibraryFolder>(`/library-folders/${scope}/${id}`, data);
     },
+    onMutate: async ({ id, parentId }) => ({
+      undoParent: await showFolderParent(qc, libraryFolderKeys.list(scope), id, parentId),
+    }),
+    onError: (_error, _input, context) => context?.undoParent?.(),
     onSuccess: (_folder, input) =>
       Promise.all([
         qc.invalidateQueries({ queryKey: libraryFolderKeys.list(scope) }),

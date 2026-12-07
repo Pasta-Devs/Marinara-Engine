@@ -11,6 +11,7 @@ import type {
   UpdateFolderInput,
 } from "@marinara-engine/shared";
 import { chatKeys } from "./use-chats";
+import { showFolderParent } from "../lib/folder-tree";
 
 export const folderKeys = {
   all: ["chat-folders"] as const,
@@ -41,6 +42,8 @@ export function useUpdateFolder() {
     scope: { id: "chat-folder-update" },
     mutationFn: ({ id, ...data }: UpdateFolderInput & { id: string }) =>
       api.patch<ChatFolder>(`/chat-folders/${id}`, data),
+    onMutate: async ({ id, parentId }) => ({ undoParent: await showFolderParent(qc, folderKeys.list(), id, parentId) }),
+    onError: (_error, _input, context) => context?.undoParent?.(),
     onSuccess: () => qc.invalidateQueries({ queryKey: folderKeys.list() }),
   });
 }

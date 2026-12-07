@@ -13,6 +13,7 @@ import type {
 } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
 import { connectionKeys } from "./use-connections";
+import { showFolderParent } from "../lib/folder-tree";
 
 export const connectionFolderKeys = {
   all: ["connection-folders"] as const,
@@ -42,6 +43,10 @@ export function useUpdateConnectionFolder() {
     scope: { id: "connection-folder-update" },
     mutationFn: ({ id, ...data }: UpdateFolderInput & { id: string }) =>
       api.patch<ConnectionFolder>(`/connection-folders/${id}`, data),
+    onMutate: async ({ id, parentId }) => ({
+      undoParent: await showFolderParent(qc, connectionFolderKeys.list(), id, parentId),
+    }),
+    onError: (_error, _input, context) => context?.undoParent?.(),
     onSuccess: () => qc.invalidateQueries({ queryKey: connectionFolderKeys.list() }),
   });
 }

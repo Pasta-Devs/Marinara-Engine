@@ -51,6 +51,7 @@ import {
 import type { CustomTagPatch } from "../lib/custom-emoji";
 import type { GalleryTagKind } from "@marinara-engine/shared";
 import { galleryImageUploadForm, type GalleryImageUploadInput } from "../lib/gallery-image-upload";
+import { showFolderParent } from "../lib/folder-tree";
 export type { GalleryImageUploadInput, GalleryImageUploadMetadata } from "../lib/gallery-image-upload";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -1662,6 +1663,11 @@ export function useUpdatePersonaGroup() {
     }) => api.patch(`/characters/persona-groups/${id}`, data),
     // One at a time, so each parent move (#10402) is checked against the folders the one before it saved.
     scope: { id: "persona-group-updates" },
+    // Character groups show pending edits through applyGroupEdits; persona groups show a pending parent here.
+    onMutate: async ({ id, parentId }) => ({
+      undoParent: await showFolderParent(qc, characterKeys.personaGroups, id, parentId),
+    }),
+    onError: (_error, _input, context) => context?.undoParent?.(),
     onSuccess: () => qc.invalidateQueries({ queryKey: characterKeys.personaGroups }),
   });
 }
