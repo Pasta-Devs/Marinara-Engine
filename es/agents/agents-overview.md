@@ -107,7 +107,7 @@ Desinstalar un paquete elimina su código y sus ajustes, pero conserva los mensa
 
 ### Leer las guías de un agente
 
-Abre la página del agente en **Agent Organizer** y haz clic en **Read how this agent works** (Leer cómo funciona este agente). Su descripción general se abre en la ventana de documentación. Elige un tema de la lista para leer más. En un teléfono, usa la flecha atrás para volver a la lista de temas. Cierra la ventana para volver a la página del agente.
+Abre la página del agente en **Agent Organizer** y haz clic en **Read how this agent works** (Leer cómo funciona este agente). Su descripción general se abre en la ventana de documentación. También puedes abrir la misma ventana con el botón del libro en la cabecera de la página de un agente descargado. Elige un tema de la lista para leer más. En un teléfono, usa la flecha atrás para volver a la lista de temas. Cierra la ventana para volver a la página del agente.
 
 **View source** (Ver el original) abre la guía original. Algunos agentes todavía tienen solo un resumen breve o un enlace externo mientras sus autores añaden guías por tema. Si una guía no carga, inténtalo de nuevo cuando tengas conexión. Las guías que abriste antes pueden estar disponibles hasta siete días; una guía guardada puede estar desactualizada.
 
