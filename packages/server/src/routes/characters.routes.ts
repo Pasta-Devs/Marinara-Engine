@@ -120,6 +120,7 @@ import { resolveImageConnectionFallback } from "../services/generation/media-con
 import {
   buildAvatarPortraitLeadPrompt,
   buildTaggedGalleryPicturePrompt,
+  galleryPictureTemplateOwnsLayout,
   type TaggedGalleryPicturePurpose,
 } from "../services/image/avatar-generation-prompt.js";
 import {
@@ -2423,6 +2424,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       styleProfileId: body.styleProfileId,
       imageDefaults,
       hardNegative: purposeInfo.hardNegative,
+      omitProfileSubjectTags: galleryPictureTemplateOwnsLayout(body.purpose),
     });
     const previewSize = resolveImagePromptReviewSize({
       connection: resolved.conn,
@@ -2527,6 +2529,7 @@ export async function charactersRoutes(app: FastifyInstance) {
           styleProfileId: body.styleProfileId,
           imageDefaults,
           hardNegative: purposeInfo.hardNegative,
+          omitProfileSubjectTags: galleryPictureTemplateOwnsLayout(body.purpose),
         });
 
     // Any connection keeps them: generateImage sends them natively where NovelAI takes them, else as prompt lines.
@@ -2590,6 +2593,7 @@ export async function charactersRoutes(app: FastifyInstance) {
             styleProfileId: body.styleProfileId,
             imageDefaults,
             hardNegative: purposeInfo.hardNegative,
+            omitProfileSubjectTags: galleryPictureTemplateOwnsLayout(body.purpose),
           });
           firstPrompt ??= stickerPrompt;
           logDebugOverride(

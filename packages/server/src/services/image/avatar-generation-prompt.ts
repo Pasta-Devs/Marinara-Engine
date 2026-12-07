@@ -33,6 +33,17 @@ const TAGGED_GALLERY_PICTURE_LEADS: Record<TaggedGalleryPicturePurpose, string> 
   "emoji-sheet": "chibi, emoji, portrait, multiple views, variations, grid, thick outlines, solo",
 };
 
+/**
+ * Whether a "Create with AI" picture's own template sets its layout, framing and backdrop. Character sheets, covers
+ * and sticker or emoji sheets do, so the style profile's per-kind scene tags ("cinematic composition, dramatic
+ * lighting") are left out of them: they fight the sheet's "simple background". Avatars and backgrounds keep them.
+ */
+export function galleryPictureTemplateOwnsLayout(purpose: string | undefined): boolean {
+  return (
+    purpose === "character-sheet" || purpose === "cover" || purpose === "sticker-sheet" || purpose === "emoji-sheet"
+  );
+}
+
 const TAGGED_SHEET_BACKGROUND = "green background, simple background, no text";
 
 /**
