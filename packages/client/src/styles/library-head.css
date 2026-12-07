@@ -1,0 +1,91 @@
+/* ─── Library page headers: one rule on every page and device (HeadActions.tsx) ───
+   The title (and its meta line or tabs) on the left, then one row of actions ending at the right edge: secondary
+   actions, the ⋯ for those that don't fit, the primary action last. The row takes the room the title leaves, so
+   the buttons that fit are worked out from its width; when even its narrowest form (the most important action, the
+   ⋯ and the primary action) doesn't fit beside the title, the whole row takes the line under it. The ids beat the
+   older per-page header rules that ordered, hid and iconised the header's own buttons. */
+.ov-head-actions {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.ov-head-actions > .ov-btn,
+.ov-head-actions__lead {
+  flex: none;
+  white-space: nowrap;
+}
+.ov-head-actions__lead {
+  display: flex;
+}
+.ov-head-actions__lead:empty {
+  display: none;
+}
+.ov-head-actions__ruler {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  width: max-content;
+  height: 0;
+  gap: inherit;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+.ov-head-actions__ruler > .ov-btn {
+  flex: none;
+  white-space: nowrap;
+}
+:is(.ov-gallery__head, .ov-vw__top):has(> .ov-head-actions) > :is(h1, .ov-assets__title):not(#ov-head):not(#ov-head2) {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+:is(.ov-gallery__head, .ov-vw__top):has(> .ov-head-actions) > small:not(#ov-head):not(#ov-head2) {
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Phones: the header's forced line break (it put + New beside the title and the rest under it) goes. */
+:root[data-overhaul="mobile"] .ov-gallery__head:has(> .ov-head-actions)::after {
+  display: none;
+}
+:root[data-overhaul="mobile"] :is(.ov-gallery__head, .ov-vw__top):has(> .ov-head-actions) {
+  flex-wrap: wrap;
+}
+
+/* Master-detail pages (Chat setups, Regex scripts, Custom tools, Rulesets, Extensions): the page header above stays
+   as it is with an item open; the item's own header (crumbs, name, Save) heads the item's side. */
+.ov-vw__main > .ov-vw__slot {
+  min-height: 0;
+  flex: none;
+  overflow: visible;
+}
+.ov-vw__slot:empty {
+  display: none;
+}
+
+/* Phones: the actions always take the line under the title, so the title, the action row and the tabs below
+   (Assets, Lorebooks) sit at the same heights on every Library page. */
+@media (max-width: 34rem) {
+  :root[data-overhaul="mobile"] :is(.ov-gallery__head, .ov-vw__top) > .ov-head-actions:not(#ov-head) {
+    flex-basis: 100%;
+  }
+  /* Game assets: the search gets its own full line like Backgrounds' (it was cut to "Searc…"). */
+  :root[data-overhaul="mobile"] .ov-ga__tools > .ov-search:not(#ov-head):not(#ov-head2):not(#ov-head3) {
+    flex: 1 1 100%;
+    width: auto;
+  }
+}
+/* A narrow main area: the count line beside the title goes before the actions leave the title's line (phones
+   never show it). */
+@container mari-main (max-width: 44rem) {
+  .ov-vw__top:has(> .ov-head-actions) > small:not(#ov-head):not(#ov-head2) {
+    display: none;
+  }
+}

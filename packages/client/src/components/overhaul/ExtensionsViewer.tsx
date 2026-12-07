@@ -216,7 +216,7 @@ export function OvExtensionsViewer() {
           label: localize("Import folder"),
           icon: FolderOpen,
           onClick: () => folderRef.current?.click(),
-          compact: true,
+          keep: 2,
         },
       ]
     : [{ label: localize("Import"), icon: Download, onClick: () => void explainImports() }];
@@ -225,7 +225,7 @@ export function OvExtensionsViewer() {
       label: localize("Export all"),
       icon: Upload,
       onClick: () => void exportMany(extensions),
-      compact: true,
+      keep: 1,
     });
   }
   const enabledCount = extensions.filter((extension) => extension.enabled).length;

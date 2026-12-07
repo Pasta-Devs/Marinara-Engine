@@ -5677,21 +5677,6 @@
   flex: 0 0 auto;
 }
 
-/* Phones: the landing-page header buttons beside + New (Import and the like) show only their icon, so the
-   filter dropdown and the List/Gallery switch fit on the same line (Lorebooks took three lines). The text stays
-   as the button's accessible name. Browse online keeps its words: a bare globe was missed (new-user panel PH-10). */
-@media (max-width: 34rem) {
-  :root[data-overhaul="mobile"]
-    .ov-gallery__head
-    > .ov-btn:not(.ov-btn--primary):not(.ov-btn--icon):not(.ov-gallery__browse):has(> svg):not(#ovm-x) {
-    width: 2.5rem;
-    justify-content: center;
-    gap: 0;
-    padding: 0;
-    font-size: 0;
-  }
-}
-
 /* ─── The one sidebar as a page that slides over from the right, or the left (Library button) ─── */
 .ovm-sidepage {
   --ov-line: var(--ovm-line);
@@ -6396,41 +6381,10 @@
 :root[data-overhaul="mobile"] .ov-vw--drill.has-item .ov-vw__top:not(#ovm-x) {
   display: none;
 }
-/* The tools sit in the title line's flow: title and Ask Mari share the first line, the icons wrap below. */
-:root[data-overhaul="mobile"] .ov-vw--drill .ov-vw__actions:not(#ovm-x) {
-  display: contents;
-}
+
 :root[data-overhaul="mobile"] .ov-vw--drill .ov-vw__top:not(#ovm-x) {
   flex-wrap: wrap;
   column-gap: 0.5rem;
-}
-:root[data-overhaul="mobile"] .ov-vw--drill .ov-vw__top > h1:not(#ovm-x) {
-  /* Leaves room for Ask Mari only, so the icons start the next line. */
-  flex: 1 1 calc(100% - 9rem);
-}
-:root[data-overhaul="mobile"] .ov-vw--drill .ov-vw__actions > .ov-btn--primary:not(#ovm-x) {
-  order: 1;
-}
-:root[data-overhaul="mobile"] .ov-vw--drill .ov-vw__actions > .ov-btn:not(.ov-btn--primary):not(#ovm-x) {
-  order: 2;
-}
-:root[data-overhaul="mobile"] .ov-vw--drill .ov-vw__new-full:not(#ovm-x) {
-  display: none;
-}
-:root[data-overhaul="mobile"] .ov-vw--drill .ov-vw__new-short:not(#ovm-x) {
-  display: inline;
-}
-:root[data-overhaul="mobile"] .ov-vw--drill .ov-vw__actions > .ov-btn:not(.ov-btn--primary):not(#ovm-x) {
-  width: 2.5rem;
-  justify-content: center;
-  padding: 0;
-}
-:root[data-overhaul="mobile"]
-  .ov-vw--drill
-  .ov-vw__actions
-  > .ov-btn:not(.ov-btn--primary)
-  .ov-vw__tool-text:not(#ovm-x) {
-  display: none;
 }
 
 /* Memories window on phones and tablets: finger-sized actions and forget button, readable text. */
@@ -6445,15 +6399,6 @@
 }
 :root[data-overhaul="mobile"] .ov-mem {
   font-size: 0.9375rem;
-}
-
-/* Library > Settings profiles on phones: "Settings profiles" and + New share the first line; Import and
-   New folder start the next one (+ New is shorter than Extensions' Ask Professor Mari). */
-:root[data-overhaul="mobile"] .ov-vw--profiles .ov-vw__top > h1:not(#ovm-x) {
-  flex-basis: calc(100% - 6rem);
-  /* A long title for a phone: it takes two lines instead of ending in "Settings pro…". */
-  white-space: normal;
-  text-wrap: balance;
 }
 
 /* The game pane's five tabs fit a phone's width as names alone. */

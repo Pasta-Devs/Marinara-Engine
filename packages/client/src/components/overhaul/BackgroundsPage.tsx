@@ -19,21 +19,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import {
-  Check,
-  Download,
-  FolderInput,
-  FolderPlus,
-  Layers,
-  Pencil,
-  Pin,
-  Star,
-  Tag,
-  Trash2,
-  Upload,
-  User,
-  X,
-} from "lucide-react";
+import { Check, Download, FolderInput, Layers, Pencil, Pin, Star, Tag, Trash2, Upload, User, X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { backgroundDisplayTitle, backgroundVersionName } from "../../lib/background-version-label";
 import { useBackSteps } from "../../hooks/use-back-steps";
@@ -57,6 +43,7 @@ import {
 import { countItemTags, matchesPickedTags, TagFilter } from "./TagFilter";
 import { LibrarySearch, LibraryToolbar, ViewSwitch } from "./LibraryTables";
 import { AssetsTitle } from "./AssetsTabs";
+import { LibraryHeadActions, folderHeadAction } from "./HeadActions";
 import {
   KitEmpty,
   KitFolderCrumb,
@@ -409,22 +396,6 @@ export function BackgroundsPage() {
     event.target.value = "";
     if (files.length) void handleUpload(files);
   };
-  const uploadButton = (
-    <button
-      type="button"
-      className="ov-btn ov-btn--primary"
-      disabled={uploading}
-      onClick={() => fileRef.current?.click()}
-      aria-label={t("library.backgrounds.upload")}
-    >
-      <Upload size={14} aria-hidden="true" />
-      {uploading
-        ? t("ui.panels.backgroundpicker.importing")
-        : mobile
-          ? localize("Upload")
-          : t("library.backgrounds.upload")}
-    </button>
-  );
 
   const emptyLibrary = source !== "characters" && backgrounds.length === 0;
   const firstOtherGroup = characterGroups.findIndex((group) => !group.inChat);
@@ -440,17 +411,17 @@ export function BackgroundsPage() {
         <AssetsTitle>
           <h1 data-mari-part="page-title">{t("library.sections.backgrounds")}</h1>
         </AssetsTitle>
-        {/* Icon only, like New folder on every other Library page. */}
-        <button
-          type="button"
-          className="ov-btn ov-btn--icon"
-          onClick={() => void handleCreateFolder()}
-          aria-label={localize("New folder")}
-          title={localize("New folder")}
-        >
-          <FolderPlus size={15} aria-hidden="true" />
-        </button>
-        {uploadButton}
+        <LibraryHeadActions
+          menuTitle={t("library.sections.backgrounds")}
+          actions={[folderHeadAction(localize("New folder"), () => void handleCreateFolder())]}
+          primary={{
+            label: uploading ? t("ui.panels.backgroundpicker.importing") : t("library.backgrounds.upload"),
+            shortLabel: uploading ? undefined : localize("Upload"),
+            icon: <Upload size={14} aria-hidden="true" />,
+            disabled: uploading,
+            onSelect: () => fileRef.current?.click(),
+          }}
+        />
         {mobile ? <ViewSwitch gallery={!listView} onChange={(gallery) => setListView(!gallery)} /> : null}
       </header>
       <LibraryToolbar
@@ -628,7 +599,12 @@ export function BackgroundsPage() {
         <KitEmpty
           title={t("ui.panels.backgroundpicker.noBackgroundsAvailableYet")}
           text={t("library.backgrounds.emptyHint")}
-          action={uploadButton}
+          action={
+            <button type="button" className="ov-btn" disabled={uploading} onClick={() => fileRef.current?.click()}>
+              <Upload size={14} aria-hidden="true" />
+              {t("library.backgrounds.upload")}
+            </button>
+          }
         />
       ) : listView ? (
         <BackgroundTable

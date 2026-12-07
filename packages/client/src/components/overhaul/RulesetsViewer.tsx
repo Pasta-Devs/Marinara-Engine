@@ -251,7 +251,6 @@ export function RulesetsViewer() {
       emptyList={t("library.rulesets.empty")}
       emptyText={t("library.rulesets.emptyHint")}
       emptyDetail={t("library.rulesets.pick")}
-      onSection={() => void select(null)}
     >
       {importFlow.inputs}
       {importFlow.dialogs}
