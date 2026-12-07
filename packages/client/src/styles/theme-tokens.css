@@ -652,6 +652,7 @@
 }
 :root[data-mari-min-ui-text] .ov-text-btn small,
 :root[data-mari-min-ui-text] .ov-libnav__item small,
+:root[data-mari-min-ui-text] .ovm-stack-menu__row small,
 :root[data-mari-min-ui-text] .ov-libnav__tag small,
 :root[data-mari-min-ui-text] .ov-chip-btn,
 :root[data-mari-min-ui-text] .ov-rail__byline,

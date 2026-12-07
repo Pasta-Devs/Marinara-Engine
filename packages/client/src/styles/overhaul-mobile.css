@@ -291,6 +291,13 @@
 .ovm-stack-menu__row svg {
   color: var(--ov-muted);
 }
+/* Item counts, as in the desktop Library pane. */
+.ovm-stack-menu__row small {
+  margin-left: auto;
+  color: var(--ov-dim);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
 .ovm-stack-menu__row:active,
 .ovm-stack-menu__tile:active {
   background: var(--ov-hover);
