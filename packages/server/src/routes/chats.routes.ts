@@ -1357,6 +1357,8 @@ export async function chatsRoutes(app: FastifyInstance) {
               spriteCharacterIds,
               spriteDisplayModes,
               spriteExpressions,
+              // listRecent orders by updatedAt: Home shows the same time it orders by.
+              activityAt: chat.updatedAt,
             },
             latestMessage: latest
               ? {

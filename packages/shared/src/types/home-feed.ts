@@ -20,6 +20,11 @@ export interface HomeRecentChatSummary {
   spriteDisplayModes: Array<"expressions" | "full-body">;
   /** Last known Expression Engine pose for each staged character. */
   spriteExpressions: Record<string, string>;
+  /**
+   * When the chat was last used (a message, a new swipe, a change). Home orders Recent chats by it and shows it, so
+   * an imported chat used just now no longer says "last yr." from its old message dates. Missing in older snapshots.
+   */
+  activityAt?: string;
 }
 
 /** A bounded last-message glimpse for the Home hub. Full transcripts never cross this contract. */

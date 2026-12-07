@@ -182,7 +182,8 @@ export function HomeContinuePanel() {
           </h3>
           <ul className="uw-waiting">
             {waiting.map((entry) => {
-              const when = entry.latestMessage ? formatRelativeContact(entry.latestMessage.createdAt) : null;
+              const activityAt = entry.chat.activityAt ?? entry.latestMessage?.createdAt;
+              const when = activityAt ? formatRelativeContact(activityAt) : null;
               const mode = t(MODE_LABEL_KEYS[entry.chat.mode] ?? MODE_LABEL_KEYS.roleplay);
               return (
                 <li key={entry.chat.id}>
