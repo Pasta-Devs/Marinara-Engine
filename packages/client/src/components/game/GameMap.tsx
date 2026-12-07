@@ -459,7 +459,7 @@ function MapZoomControls({ zoom, onZoomOut, onZoomIn }: MapZoomControlsProps) {
 
   return (
     <div
-      className="absolute right-1.5 top-1.5 z-20 flex h-6 overflow-hidden rounded-md border border-[var(--marinara-chat-chrome-button-border)] bg-[var(--marinara-chat-chrome-button-bg)] shadow-lg shadow-black/35 backdrop-blur-md"
+      className="absolute right-1.5 top-1.5 z-20 flex h-6 touch:h-11 overflow-hidden rounded-md border border-[var(--marinara-chat-chrome-button-border)] bg-[var(--marinara-chat-chrome-button-bg)] shadow-lg shadow-black/35 backdrop-blur-md"
       onPointerDown={stopPointer}
       title={localizeUi("ui.game.mapzoomcontrols.mapZoomValue1", { value1: Math.round(zoom * 100) })}
     >
@@ -470,7 +470,7 @@ function MapZoomControls({ zoom, onZoomOut, onZoomIn }: MapZoomControlsProps) {
           onZoomOut();
         }}
         disabled={atMin}
-        className={cn("flex h-full w-5 items-center justify-center", GAME_MAP_ACTION_ITEM_CLASS)}
+        className={cn("flex h-full w-5 items-center justify-center touch:w-11", GAME_MAP_ACTION_ITEM_CLASS)}
         title={localizeUi("ui.game.mapzoomcontrols.zoomOut")}
         aria-label={localizeUi("ui.game.mapzoomcontrols.zoomOutMap")}
       >
@@ -484,7 +484,7 @@ function MapZoomControls({ zoom, onZoomOut, onZoomIn }: MapZoomControlsProps) {
           onZoomIn();
         }}
         disabled={atMax}
-        className={cn("flex h-full w-5 items-center justify-center", GAME_MAP_ACTION_ITEM_CLASS)}
+        className={cn("flex h-full w-5 items-center justify-center touch:w-11", GAME_MAP_ACTION_ITEM_CLASS)}
         title={localizeUi("ui.game.mapzoomcontrols.zoomIn")}
         aria-label={localizeUi("ui.game.mapzoomcontrols.zoomInMap")}
       >

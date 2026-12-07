@@ -2901,7 +2901,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                               <button
                                 type="button"
                                 onClick={() => useUIStore.getState().requestWhatsNew()}
-                                className="mt-2 inline-flex min-h-8 items-center text-xs font-bold text-[var(--home-module-accent-text,var(--home-module-accent))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--home-module-accent)]"
+                                className="ov-hit-y mt-2 inline-flex min-h-8 items-center text-xs font-bold text-[var(--home-module-accent-text,var(--home-module-accent))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--home-module-accent)]"
                               >
                                 {t("home.whatsNew.open")}
                               </button>
@@ -2909,7 +2909,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                                 href={ENGINE_RELEASE_URL}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="mt-2 inline-flex min-h-8 items-center gap-1.5 text-xs font-bold text-[var(--home-module-accent-text,var(--home-module-accent))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--home-module-accent)]"
+                                className="ov-hit-y mt-2 inline-flex min-h-8 items-center gap-1.5 text-xs font-bold text-[var(--home-module-accent-text,var(--home-module-accent))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--home-module-accent)]"
                               >
                                 {t("home.whatsNew.releaseNotes")} <ExternalLink size="0.7rem" />
                               </a>

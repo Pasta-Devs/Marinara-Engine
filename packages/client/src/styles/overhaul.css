@@ -17621,6 +17621,20 @@ input.ov-edhead__title:not(#ov-x) {
   ):not(#ov-hit):not(#ov-hit2):not(#ov-hit3) {
   min-width: 2.75rem;
 }
+/* QC panel 5 (M33): a switch sits alone at its row's end, so its hit area grows sideways too (38 px wide before); the
+   top bar's logo button and the Shortcuts page's "Read the guide" get one as well. */
+:root[data-overhaul][data-marinara-touch-device="true"]
+  :is(.ov-mark-btn, .ov-shortcuts__guide, button[role="switch"]):not(#ov-hit) {
+  position: relative;
+}
+:root[data-overhaul][data-marinara-touch-device="true"]
+  :is(.ov-mark-btn, .ov-shortcuts__guide, button[role="switch"], .mari-chat-option-switch, .ov-switch):not(
+    #ov-hit
+  ):not(#ov-hit2)::after {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc((100% - 2.75rem) / 2));
+}
 /* Composer icons (attach, model, emoji, send) and "Jump to the latest message" on a touch device in either layout:
    a 44 px hit area without changing their look. The `(hover: none)` pass above misses an iPad with a keyboard or
    trackpad, which reports a fine pointer (QC p7-06: 34x34 in landscape). */

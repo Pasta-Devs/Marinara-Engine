@@ -199,7 +199,7 @@ export function PanelLockButton({ locked, onToggle, onReset, size = 10, classNam
       }
       aria-pressed={!locked}
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-md text-[var(--marinara-chat-chrome-panel-muted)]",
+        "mari-hit-24 flex shrink-0 items-center justify-center rounded-md text-[var(--marinara-chat-chrome-panel-muted)]",
         "transition-colors hover:bg-[var(--marinara-chat-chrome-highlight-bg-hover)] hover:text-[var(--marinara-chat-chrome-highlight-text)]",
         className,
       )}

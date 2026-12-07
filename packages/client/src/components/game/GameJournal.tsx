@@ -428,7 +428,8 @@ export function GameJournal({
                 aria-label={iconOnly ? label : undefined}
                 title={iconOnly ? label : undefined}
                 className={cn(
-                  iconOnly && "min-h-7 min-w-7 justify-center px-1.5",
+                  iconOnly && "min-h-7 min-w-7 justify-center px-1.5 touch:min-w-11",
+                  "ov-hit-y",
                   "flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[0.625rem] font-medium transition-colors",
                   activeTab === tab.id
                     ? "bg-white/10 text-white/85"
