@@ -7779,8 +7779,8 @@ input.ov-edhead__title:focus {
 .ov-vw__badge {
   padding: 0.0625rem 0.375rem;
   border-radius: 0.25rem;
-  background: color-mix(in srgb, var(--ov-accent) 16%, transparent);
-  color: var(--ov-accent-text);
+  background: color-mix(in srgb, var(--foreground) 9%, transparent);
+  color: var(--foreground);
   font-size: 0.625rem;
   font-weight: 600;
 }
@@ -11485,13 +11485,11 @@ input.ov-edhead__title:focus {
   font-size: 0.6875rem;
   white-space: nowrap;
 }
+/* The Main tag looks the same wherever it shows (card chips, the sidebar list, the pickers' strong pill). */
 .ov-conn__chip.is-main {
-  background: color-mix(in srgb, var(--ov-mode-game) 18%, transparent);
-  color: var(--ov-mode-game);
-}
-/* Gold on pale gold fell to 2:1 in Light mode (theme nitpick audit DD6). */
-:root[data-theme="light"] .ov-conn__chip.is-main {
-  color: color-mix(in srgb, var(--ov-mode-game) 45%, var(--ov-text));
+  background: color-mix(in srgb, var(--foreground) 9%, transparent);
+  color: var(--foreground);
+  font-weight: 600;
 }
 .ov-conn__status {
   display: inline-flex;

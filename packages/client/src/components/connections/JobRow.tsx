@@ -97,7 +97,9 @@ export function JobRow({
     const via = model ? viaName(model.provider, model.model) : null;
     return [account, via && t("connections.accounts.section.via", { service: via })].filter(Boolean).join(" · ");
   };
-  const provider = chosen ? noteOf(tile.hint, chosen) : "";
+  // An image model named like its account (NovelAI on NovelAI) names it once, not "NovelAI NovelAI".
+  const sameName = (tile.hint ?? "").trim().toLowerCase() === (tile.value ?? "").trim().toLowerCase();
+  const provider = chosen ? noteOf(sameName ? undefined : tile.hint, chosen) : "";
   // The model id under the name, with its badges (they describe the model, not the account); not twice when the name is the id.
   const modelId =
     chosen?.model && chosen.model.trim().toLowerCase() !== (tile.value ?? "").trim().toLowerCase()

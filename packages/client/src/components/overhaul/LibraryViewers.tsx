@@ -262,10 +262,14 @@ export function OvViewer({
             <AssetsTitle>
               <h1 data-mari-part="page-title">{title}</h1>
             </AssetsTitle>
+          ) : typeof selectedName === "string" && selectedName ? (
+            // An open item without an editor header of its own (a built-in model's page) is named like the crumb
+            // above it, not "Connections" (QC panel 5, p4-18).
+            <h1 data-mari-part="page-title">{selectedName}</h1>
           ) : (
             <h1 data-mari-part="page-title">{title}</h1>
           )}
-          <small>{meta}</small>
+          {landing || !(typeof selectedName === "string" && selectedName) ? <small>{meta}</small> : null}
           {landing ? (
             <div className="ov-vw__actions">
               {/* Like the gallery pages: New folder and Select are icon buttons before Import. */}
