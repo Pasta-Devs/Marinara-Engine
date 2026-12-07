@@ -10,11 +10,24 @@ function scrollerFor(root: HTMLElement): HTMLElement {
   return root;
 }
 
+/** The height a stuck section chip bar covers at the scroller's top (a narrow editor, EditorRail), or 0. */
+function stickyBarHeight(scroller: HTMLElement) {
+  const bar = scroller.querySelector<HTMLElement>("[data-sticky-jump-bar]");
+  const strip = bar?.querySelector<HTMLElement>("[data-sticky-jump-strip]");
+  if (!bar || !strip || getComputedStyle(bar).position !== "sticky") return 0;
+  return Math.max(0, bar.getBoundingClientRect().bottom - strip.getBoundingClientRect().top);
+}
+
 /** WebKit keeps whole-pixel scroll offsets and drops a fraction (9017.73 lands on 9017, leaving the target up to
- *  1px low), so round to the nearest pixel ourselves. */
+ *  1px low), so round to the nearest pixel ourselves. A jump lands just under a stuck chip bar, so the section's
+ *  title shows (QC panel 5, p3-02). */
 function topWithin(scroller: HTMLElement, target: HTMLElement) {
   return Math.round(
-    scroller.scrollTop + target.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 16,
+    scroller.scrollTop +
+      target.getBoundingClientRect().top -
+      scroller.getBoundingClientRect().top -
+      stickyBarHeight(scroller) -
+      16,
   );
 }
 
@@ -92,7 +105,8 @@ export function useEditorSections<T extends string>(
       const sections = Array.from(root.querySelectorAll<HTMLElement>("[data-editor-section]"))
         .map((section) => ({ section, top: section.getBoundingClientRect().top }))
         .sort((a, b) => a.top - b.top);
-      const threshold = scroller.getBoundingClientRect().top + Math.min(120, scroller.clientHeight / 4);
+      const threshold =
+        scroller.getBoundingClientRect().top + stickyBarHeight(scroller) + Math.min(120, scroller.clientHeight / 4);
       const atBottom =
         scroller.scrollTop > 0 && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
       const current = atBottom

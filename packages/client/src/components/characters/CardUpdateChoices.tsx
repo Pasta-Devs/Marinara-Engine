@@ -189,6 +189,7 @@ export function CardUpdateChoices({
   creatorNotes,
   onCreatorNotesChange,
   allowNew = true,
+  hasPicture = true,
   notice,
   className,
 }: {
@@ -201,6 +202,8 @@ export function CardUpdateChoices({
   onCreatorNotesChange: (value: CreatorNotesUpdate) => void;
   /** False in the editor's "Update from card file…", which only updates. */
   allowNew?: boolean;
+  /** False for a card file with no picture (a .json card): there is no picture to choose, so the choice hides. */
+  hasPicture?: boolean;
   /** A warning above the choices, such as a library check that could not run. */
   notice?: string;
   className?: string;
@@ -226,16 +229,18 @@ export function CardUpdateChoices({
           />
         ))}
       </div>
-      <label className={cn("ov-cupd__picture", !anyUpdate && "is-off")}>
-        <input
-          type="checkbox"
-          checked={useCardPicture}
-          disabled={!anyUpdate}
-          onChange={(event) => onUseCardPictureChange(event.target.checked)}
-          className="h-4 w-4 shrink-0 accent-[var(--primary)]"
-        />
-        {t("ui.cardUpdate.useCardPicture")}
-      </label>
+      {hasPicture ? (
+        <label className={cn("ov-cupd__picture", !anyUpdate && "is-off")}>
+          <input
+            type="checkbox"
+            checked={useCardPicture}
+            disabled={!anyUpdate}
+            onChange={(event) => onUseCardPictureChange(event.target.checked)}
+            className="h-4 w-4 shrink-0 accent-[var(--primary)]"
+          />
+          {t("ui.cardUpdate.useCardPicture")}
+        </label>
+      ) : null}
       <label className={cn("ov-cupd__notes", !anyUpdate && "is-off")}>
         <span>{t("ui.cardUpdate.creatorNotes")}</span>
         <select

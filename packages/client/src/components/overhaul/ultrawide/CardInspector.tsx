@@ -80,7 +80,7 @@ export function CardInspector(props: CardInspectorProps) {
       >
         <div role="tabpanel" className="uw-ins__body" data-uw-ins-tab={tab}>
           {tab === "preview" ? <PreviewTab {...props} /> : null}
-          {tab === "tokens" ? <TokensTab {...props} /> : null}
+          {tab === "tokens" ? <CardTokenBreakdown kind={props.kind} data={props.data} /> : null}
           {tab === "versions" ? <div className="uw-ins__versions">{props.versions}</div> : null}
           {tab === "lorebooks" ? <LorebooksTab {...props} /> : null}
         </div>
@@ -252,7 +252,8 @@ function ChatsWith({ kind, ownerId }: { kind: "character" | "persona"; ownerId: 
 
 // ── Tokens ──
 
-function TokensTab({ kind, data }: CardInspectorProps) {
+/** The card's token budget, field by field: the Inspector's Tokens tab, and the editor header's total on every size. */
+export function CardTokenBreakdown({ kind, data }: Pick<CardInspectorProps, "kind" | "data">) {
   const localize = useLocalizedUiText();
   const rows: CardTokenRow[] = useMemo(
     () => (kind === "character" ? characterTokenRows(data) : personaTokenRows(data)),

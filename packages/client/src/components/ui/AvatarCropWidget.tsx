@@ -11,20 +11,15 @@
 // position:relative` container, sized so the crop rectangle maps onto the
 // container's full area. Square-in-source-pixels crops survive any source aspect
 // ratio without distortion.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Crop, X, ZoomIn, ZoomOut } from "lucide-react";
 import type { AvatarCrop, SourceRectAvatarCrop } from "@marinara-engine/shared";
 import { cn, getAvatarCropStyle, isLegacyAvatarCrop } from "../../lib/utils";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useDialogFocusScope } from "../../hooks/use-dialog-focus-scope";
+import { defaultCropPx, keyboardCropStep, MIN_CROP_SIZE_PX, type CropPx } from "../../lib/avatar-default-crop";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
-
-interface CropPx {
-  x: number;
-  y: number;
-  size: number;
-}
 
 type DragHandle = "pan" | "tl" | "tr" | "bl" | "br";
 
@@ -44,7 +39,8 @@ export interface AvatarCropWidgetProps {
   kind?: "avatar" | "image";
 }
 
-const MIN_CROP_PX = 24;
+const MIN_CROP_PX = MIN_CROP_SIZE_PX;
+
 /** Drawn size of a corner handle. */
 const HANDLE_VISUAL_PX = 16;
 /** Touch target around it — the usual 44px mobile minimum. */
@@ -70,6 +66,7 @@ export function AvatarCropWidget({
   const [imgRect, setImgRect] = useState<{ w: number; h: number } | null>(null);
   const [cropPx, setCropPx] = useState<CropPx | null>(null);
   const [showFullView, setShowFullView] = useState(false);
+  const keysHintId = useId();
 
   const dragRef = useRef<{
     handle: DragHandle;
@@ -116,11 +113,10 @@ export function AvatarCropWidget({
       });
       return;
     }
-    // Legacy crop OR null → default to centered max-square. Legacy data still
-    // renders correctly via getAvatarCropStyle's transform path; the cropper
-    // overlay just shows a fresh selection the user can adjust.
-    const size = Math.min(w, h);
-    setCropPx({ x: (w - size) / 2, y: (h - size) / 2, size });
+    // Legacy crop OR null → the default square (centred, near the top of a tall picture). Legacy data still
+    // renders correctly via getAvatarCropStyle's transform path; the cropper overlay just shows a fresh selection
+    // the user can adjust.
+    setCropPx(defaultCropPx(w, h));
   }, [crop, imgRect]);
 
   const emitFromPx = (px: CropPx, w: number, h: number) => {
@@ -160,8 +156,7 @@ export function AvatarCropWidget({
         size: crop.srcWidth * w,
       };
     } else {
-      const size = Math.min(w, h);
-      initial = { x: (w - size) / 2, y: (h - size) / 2, size };
+      initial = defaultCropPx(w, h);
     }
     setCropPx(initial);
     // Intentionally DO NOT emit on init: opening the editor on an existing
@@ -218,8 +213,19 @@ export function AvatarCropWidget({
 
   const reset = () => {
     if (!imgRect) return;
-    const size = Math.min(imgRect.w, imgRect.h);
-    const next: CropPx = { x: (imgRect.w - size) / 2, y: (imgRect.h - size) / 2, size };
+    const next = defaultCropPx(imgRect.w, imgRect.h);
+    setCropPx(next);
+    emitFromPx(next, imgRect.w, imgRect.h);
+  };
+
+  // The keyboard's way to crop (QC panel 5, p7-11): with the square focused, arrows move it and Shift+arrows
+  // resize it (Right / Down larger, Left / Up smaller, from its top-left corner).
+  const onCropKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!cropPx || !imgRect) return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const next = keyboardCropStep(cropPx, imgRect.w, imgRect.h, event.key, event.shiftKey);
+    if (!next) return;
+    event.preventDefault();
     setCropPx(next);
     emitFromPx(next, imgRect.w, imgRect.h);
   };
@@ -285,7 +291,8 @@ export function AvatarCropWidget({
           kind === "image"
             ? "ui.ui.avatarcropwidget.dragTheSquareToPanTheCornersToResizeImage"
             : "ui.ui.avatarcropwidget.dragTheSquareToPanTheCornersToResize",
-        )}
+        )}{" "}
+        <span id={keysHintId}>{localizeUi("ui.ui.avatarcropwidget.keysHint")}</span>
       </p>
 
       <div className="flex gap-4 max-md:flex-col max-md:items-center">
@@ -336,7 +343,12 @@ export function AvatarCropWidget({
             {cropPx && imgRect && (
               <div
                 data-avatar-crop-frame=""
-                className="absolute touch-none"
+                role="group"
+                tabIndex={0}
+                aria-label={localizeUi("ui.ui.avatarcropwidget.cropArea")}
+                aria-describedby={keysHintId}
+                onKeyDown={onCropKeyDown}
+                className="absolute touch-none focus-visible:outline-offset-2 focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                 style={{
                   left: cropPx.x,
                   top: cropPx.y,
@@ -732,3 +744,4 @@ function resizeCorner(
   const size = clamp(Math.min(anchor.x - px, py - anchor.y), MIN_CROP_PX, Math.min(anchor.x, H - anchor.y));
   return { x: anchor.x - size, y: anchor.y, size };
 }
+

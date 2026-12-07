@@ -6574,13 +6574,12 @@
 
 /* ─── Phone character editor: the first field on the first screen (QC panel 4 #23a) ───
    It sat at about 700 of 812px under the header, a 110px picture with Crop / Replace, two Mari buttons and the
-   section's helper line. Now: Chat, Mari and Save share the name's line as icons, the picture is a 56px square
-   beside the comment, byline and tags (Crop, Replace and Generate are in ⋯), and a section's helper line hides
-   behind the ? beside its heading. */
-@media (max-width: 767px) {
-  :root[data-overhaul="mobile"] .ov-edhead--one .ov-edhead__bar--inline:not(#ovm-x) {
-    gap: 0.25rem;
-  }
+   section's helper line. Now: Chat, Mari and Save share the name's line, the picture is a 72px square with Crop and
+   Replace under it, beside the comment, the creator and version line and the tags, and a section's helper line
+   hides behind the ? beside its heading. Section titles stay (QC panel 5, p3-02). */
+/* A phone held upright: Chat, Professor Mari and Save are icons on the name's line (their words stay their names
+   for VoiceOver), and Mari's labelled helpers move to that sparkle. */
+@media (max-width: 599px) {
   :root[data-overhaul="mobile"]
     .ov-edhead--one
     :is([data-ov-chat-trigger], .ov-savebtn):not(#ovm-x):not(#ovm-y):not(#ovm-z) {
@@ -6605,8 +6604,24 @@
     justify-content: center;
     padding: 0;
   }
+  /* Professor Mari is the header's sparkle on a phone. */
+  :root[data-overhaul="mobile"] .ov-edpage[data-phone-compact] .ov-ed > .ov-rail .ov-mari-assist:not(#ovm-x) {
+    display: none;
+  }
+}
+/* A wider phone or a small tablet upright has room for the words: Chat and Save keep their labels, and Professor Mari's
+   labelled helpers stay under the name, as on the persona editor (QC panel 5, p3-03). */
+@media (min-width: 600px) and (max-width: 767px) {
+  :root[data-overhaul="mobile"] .ov-edhead--one .ov-mari-assist:not(#ovm-x) {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  :root[data-overhaul="mobile"] .ov-edhead--one .ov-edhead__bar--inline:not(#ovm-x) {
+    gap: 0.25rem;
+  }
   :root[data-overhaul="mobile"] .ov-edpage[data-phone-compact] .ov-ed > .ov-rail:not(#ov-x):not(#ov-y) {
-    grid-template-columns: 3.5rem minmax(0, 1fr);
+    grid-template-columns: 4.5rem minmax(0, 1fr);
     column-gap: 0.75rem;
     padding-top: 0.75rem;
   }
@@ -6615,13 +6630,39 @@
     .ov-ed
     > .ov-rail
     > .ov-rail__portrait:not(#ov-x):not(#ov-y) {
-    width: 3.5rem;
+    width: 4.5rem;
     height: auto;
     grid-row: 1 / span 2;
     border: 0;
     background: none;
   }
-  :root[data-overhaul="mobile"] .ov-edpage[data-phone-compact] .ov-ed > .ov-rail .ov-rail__portrait-actions:not(#ov-x) {
+  /* Crop and Replace stay under the small picture, as on the persona editor (QC panel 5, p3-03). */
+  :root[data-overhaul="mobile"]
+    .ov-edpage[data-phone-compact]
+    .ov-ed
+    > .ov-rail
+    > .ov-rail__portrait:not(#ov-x):not(#ov-y):not(#ov-z) {
+    grid-row: 1 / span 4;
+  }
+  :root[data-overhaul="mobile"]
+    .ov-edpage[data-phone-compact]
+    .ov-ed
+    > .ov-rail
+    .ov-rail__portrait-actions
+    > .ov-chip-btn:not(#ov-x):not(#ov-y) {
+    height: 2.75rem;
+    justify-content: center;
+    gap: 0;
+    padding: 0 0.25rem;
+    font-size: 0.75rem;
+  }
+  :root[data-overhaul="mobile"]
+    .ov-edpage[data-phone-compact]
+    .ov-ed
+    > .ov-rail
+    .ov-rail__portrait-actions
+    > .ov-chip-btn
+    > svg {
     display: none;
   }
   /* A tap on the small picture opens its Crop, Generate and Replace in a list under it (feature panel, m-07). */
@@ -6683,17 +6724,11 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  /* Professor Mari is the header's sparkle on a phone. */
-  :root[data-overhaul="mobile"] .ov-edpage[data-phone-compact] .ov-ed > .ov-rail .ov-mari-assist:not(#ovm-x) {
-    display: none;
-  }
   :root[data-overhaul="mobile"] .ov-ed [data-card-section-subtitle][data-has-help] {
     display: none;
   }
-  /* The byline repeats Details' Creator and Version, and an empty comment's hint keeps to one line. */
-  :root[data-overhaul="mobile"] .ov-edpage[data-phone-compact] .ov-ed > .ov-rail > .ov-rail__byline {
-    display: none;
-  }
+  /* The creator and version line stays, as on the persona editor (QC panel 5, p3-03); an empty comment's hint
+     keeps to one line. */
   :root[data-overhaul="mobile"]
     .ov-edpage[data-phone-compact]
     .ov-ed
@@ -6701,15 +6736,6 @@
     > .ov-rail__subtitle:placeholder-shown {
     white-space: nowrap;
     text-overflow: ellipsis;
-  }
-  /* A tab's own heading ("Card") repeats the tab just above it. */
-  :root[data-overhaul="mobile"]
-    .ov-edpage[data-phone-compact]
-    .mari-editor-content-inner
-    > section
-    > div
-    > div.mb-4:first-child:has(> div > [data-card-field-heading], > [data-card-field-heading]) {
-    display: none;
   }
 }
 

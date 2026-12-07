@@ -34,7 +34,7 @@ type RecentChat = { chat: { id: string; mode: ChatMode } };
 
 /** The most recent chat of a mode, or null. */
 export function latestChatOfMode<T extends RecentChat>(recent: readonly T[] | undefined, mode: ChatMode): T | null {
-  return recent?.find((entry) => entry.chat.mode === mode) ?? null;
+  return (Array.isArray(recent) ? recent : []).find((entry) => entry?.chat?.mode === mode) ?? null;
 }
 
 /**
@@ -45,7 +45,8 @@ export function pickContinueChats<T extends RecentChat>(
   recent: readonly T[] | undefined,
   waitingLimit = 4,
 ): { current: T | null; waiting: T[] } {
-  const list = recent ?? [];
+  // A feed still loading, or one of another shape (an older server), counts as no recent chats.
+  const list = (Array.isArray(recent) ? recent : []).filter((entry) => entry?.chat);
   const current = list.find((entry) => entry.chat.mode === "conversation" || entry.chat.mode === "roleplay") ?? null;
   const waiting = list.filter((entry) => entry !== current).slice(0, waitingLimit);
   return { current, waiting };

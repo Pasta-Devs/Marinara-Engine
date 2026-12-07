@@ -2613,27 +2613,16 @@ export function LorebookEditor() {
               {localizeUi("lorebook.editor.export")}
             </button>
           )}
-          {overhaulMobile ? (
-            <button
-              type="button"
-              className="ov-btn ov-btn--icon"
-              aria-label={localizeUi("lorebook.editor.bookSettings")}
-              title={localizeUi("lorebook.editor.bookSettings")}
-              onClick={() => openOvPanel("book")}
-            >
-              <SlidersHorizontal size={16} aria-hidden="true" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              className={cn("ov-btn", ovPanel === "book" && "is-on")}
-              aria-pressed={ovPanel === "book"}
-              onClick={() => openOvPanel("book")}
-            >
-              <SlidersHorizontal size={13} aria-hidden="true" />
-              {localizeUi("lorebook.editor.bookSettings")}
-            </button>
-          )}
+          {/* Labelled on every device, as on a computer (QC panel 5, p9-08). */}
+          <button
+            type="button"
+            className={cn("ov-btn", ovPanel === "book" && "is-on")}
+            aria-pressed={ovPanel === "book"}
+            onClick={() => openOvPanel("book")}
+          >
+            <SlidersHorizontal size={13} aria-hidden="true" />
+            {localizeUi("lorebook.editor.bookSettings")}
+          </button>
         </>
       }
       save={{ dirty: editorDirty, saving: saving || savingEntries, onSave: handleSaveAll, steady: true }}

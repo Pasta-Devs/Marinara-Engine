@@ -195,6 +195,15 @@ try {
     assert.equal(Object.hasOwn((await card(id)).extensions, "avatarCrop"), false, "no avatar, no crop");
   }
 
+  // ── The New character window's first picture, framed near the top of a tall picture, is part of creating it ──
+  {
+    const id = await newCharacter();
+    await ok("POST", `/${id}/avatar`, { avatar: PNG, data: { extensions: { avatarCrop: CROP } } });
+    assert.deepEqual((await card(id)).extensions.avatarCrop, CROP, "the window's crop is kept with the picture");
+    const versions = (await ok("GET", `/${id}/versions`)) as Array<{ isCurrent: boolean }>;
+    assert.equal(versions.filter((v) => !v.isCurrent).length, 0, "no history entry for the card's first picture");
+  }
+
   console.log("card write core regression passed");
 } finally {
   await app?.close();

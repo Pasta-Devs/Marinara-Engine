@@ -226,7 +226,7 @@ export function CardVersionHistoryPanel<TData>({
                 </span>
                 <span className="block truncate text-[0.625rem] text-[var(--muted-foreground)]">
                   {formatCardVersionTimestamp(version.createdAt)}
-                  {!version.isCurrent && version.source
+                  {!version.isCurrent && version.source && version.source !== "manual"
                     ? localizeUi("ui.characters.characterversionhistorypanel.value1", { value1: version.source })
                     : ""}
                 </span>

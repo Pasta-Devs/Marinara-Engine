@@ -57,5 +57,8 @@ assert.deepEqual(
 );
 assert.equal(pickContinueChats(recent, 2).waiting.length, 2);
 assert.deepEqual(pickContinueChats(undefined), { current: null, waiting: [] });
+// A feed of another shape (an older server, a damaged cache) shows no recent chats instead of crashing Home.
+assert.deepEqual(pickContinueChats({} as never), { current: null, waiting: [] });
+assert.equal(latestChatOfMode({ items: [] } as never, "roleplay"), null);
 
 console.log("ultrawide settings and home regression passed");

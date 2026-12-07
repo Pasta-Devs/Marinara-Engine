@@ -580,6 +580,20 @@ export const useOverhaulStore = create<OverhaulState>()(
         const tabs = (state.tabs ?? []).filter((tab) => tab.kind !== "library" && tab.kind !== "docs");
         return { ...state, ...withoutEmptyGroups({ tabs, tabGroups: state.tabGroups ?? {} }) } as never;
       },
+      // A saved layout from an older or damaged copy may hold a non-list where a list belongs; the app then crashed
+      // on the first `.filter` of it (QC panel 5, p2-08). Such a value falls back to the default.
+      merge: (persisted, current) => {
+        const saved = (persisted && typeof persisted === "object" ? persisted : {}) as Partial<OverhaulState>;
+        const next = { ...current, ...saved } as OverhaulState;
+        if (!Array.isArray(next.tabs)) next.tabs = current.tabs;
+        else next.tabs = next.tabs.filter((tab) => tab && typeof tab.kind === "string" && typeof tab.id === "string");
+        if (!Array.isArray(next.libraryFlatPages)) next.libraryFlatPages = current.libraryFlatPages;
+        const isRecord = (value: unknown) => !!value && typeof value === "object" && !Array.isArray(value);
+        if (!isRecord(next.tabGroups)) next.tabGroups = current.tabGroups;
+        if (!isRecord(next.docsTabs)) next.docsTabs = current.docsTabs;
+        if (!isRecord(next.chatSettingsLayouts)) next.chatSettingsLayouts = current.chatSettingsLayouts;
+        return next;
+      },
       partialize: (state) => ({
         enabled: state.enabled,
         tabs: state.tabs,

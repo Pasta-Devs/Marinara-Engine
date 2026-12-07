@@ -882,6 +882,15 @@
   font-size: 0.8125rem;
   outline: none;
 }
+/* The comment line is a field, not a caption: a faint rule under it says it can be typed in (QC panel 5, p9-24). */
+.ov-rail__subtitle {
+  box-shadow: 0 1px 0 var(--ov-line);
+}
+@media (hover: hover) {
+  .ov-rail__subtitle:hover {
+    box-shadow: 0 1px 0 var(--ov-muted);
+  }
+}
 .ov-rail__name:focus,
 .ov-rail__subtitle:focus {
   box-shadow: 0 1px 0 var(--ov-accent);
@@ -1148,6 +1157,13 @@
 }
 .ov-rail__section.is-on .ov-rail__dot {
   background: var(--ov-accent);
+}
+/* A short window (1440x900 and the like): the rail's field links under Card go, so the last section (Advanced) is not
+   cut off at the rail's bottom edge (QC panel 5, p3-09). The fields are a scroll away under Card's own title. */
+@media (max-height: 62rem) {
+  .ov-rail .ov-rail__children {
+    display: none;
+  }
 }
 .ov-rail__children button {
   display: block;
@@ -1957,6 +1973,11 @@
   border: 1px solid var(--ov-line);
   border-radius: 0.75rem;
   background: color-mix(in srgb, var(--foreground) 3%, transparent);
+}
+/* An open folder's "This folder is empty" note in the grid's bordered cell keeps off the border (QC panel 5, p3-20). */
+.ov-kit-folder-cell > .ov-gallery__note[data-folder-empty] {
+  margin: 0;
+  padding: 0.875rem 1rem;
 }
 .ov-card__more {
   position: absolute;
@@ -21172,6 +21193,26 @@ button.ov-conn-card__name:hover b {
   :root[data-overhaul] .ov-ed > .ov-rail .ov-rail__add-item:not(#ov-x) {
     height: 2.25rem;
   }
+  /* The section chips stay in view while the fields scroll, with the section on screen lit (QC panel 5, p3-02): the
+     rail sticks with only its last row showing. EditorRail sets --ov-rail-stick to minus the height above that row,
+     and the "+ section" choices move above the chips, so the chips are that last row. */
+  :root[data-overhaul] .ov-ed > .ov-rail[data-sticky-jump-bar]:not(#ov-x):not(#ov-y) {
+    position: sticky;
+    top: var(--ov-rail-stick, 0px);
+    z-index: 6;
+    padding-bottom: 0.5rem;
+    background: var(--background);
+  }
+  :root[data-overhaul] .ov-ed > .ov-rail > .ov-rail__addlist:not(#ov-x) {
+    order: 1;
+  }
+  :root[data-overhaul] .ov-ed > .ov-rail > .ov-rail__sections:not(#ov-x) {
+    order: 2;
+  }
+  :root[data-overhaul] .ov-ed > .ov-rail .ov-rail__section.is-on:not(#ov-x):not(#ov-y) {
+    border-color: var(--ov-accent);
+    color: var(--ov-text);
+  }
   :root[data-overhaul] .ov-ed > .ov-rail + .mari-editor-body:not(#ov-x) {
     flex: none;
     overflow: visible;
@@ -21352,4 +21393,36 @@ button.ov-conn-card__name:hover b {
 .ov-trk-tab__label {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
+}
+
+/* The card's token total in the character and persona editors' header (QC panel 5, p3-01): a quiet figure that opens
+   the field-by-field budget, the ultrawide Inspector's Tokens tab, under it (a sheet along the bottom on phones). */
+.ov-token-total {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--ov-line);
+  border-radius: 999px;
+  color: var(--ov-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ov-token-total[aria-expanded="true"] {
+  border-color: var(--ov-accent);
+  color: var(--ov-text);
+}
+@media (hover: hover) {
+  .ov-token-total:hover {
+    color: var(--ov-text);
+  }
+}
+.ov-menu.ov-token-pop {
+  display: block;
+  max-height: min(28rem, calc(100vh - 6rem));
+  overflow-y: auto;
+  padding: 0.75rem 0.875rem;
+  color: var(--ov-text);
+  font-size: 0.8125rem;
 }
