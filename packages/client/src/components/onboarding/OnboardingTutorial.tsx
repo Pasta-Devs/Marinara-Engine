@@ -25,7 +25,7 @@ import { WHATS_NEW_SEEN_VERSION_KEY } from "../modals/WhatsNewModal";
 import { LanguagePicker } from "../ui/LanguagePicker";
 import { useOverhaulStore, type OverhaulSettingsTab } from "../../stores/overhaul.store";
 import { useWalkthroughDevice, type WalkthroughDevice } from "../../lib/walkthroughs";
-import { answerAiBasicsOffer } from "../../lib/guide-quests-progress";
+import { answerAiBasicsOffer, holdAiBasicsOfferThisSession } from "../../lib/guide-quests-progress";
 import { AI_BASICS_QUESTS } from "../../lib/guide-quests";
 import { startGuideQuest } from "../../stores/guide-card.store";
 import { useDeviceWalkthroughDue } from "../../hooks/use-device-walkthrough-due";
@@ -414,8 +414,9 @@ const TUTORIAL_CARD_CLASS =
 // The card scrolls only when its step doesn't fit. A card that was a scroller all the time lost its frame, padding
 // and shadow on the tablet walkthrough's last step in Safari/WebKit (QC panel Dec 1, p8-25, p7-21).
 const TUTORIAL_CARD_SCROLL_CLASS = "overflow-x-hidden overflow-y-auto";
+// Skip is as big a target as Next (it was a bare word, and taps on it went astray on WebKit: QC panel 5, p5-09).
 const TUTORIAL_SECONDARY_BUTTON_CLASS =
-  "ov-hit-y rounded-lg px-3 py-1.5 text-xs text-[var(--marinara-chat-chrome-panel-muted)] transition-colors hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-panel-text)]";
+  "ov-hit-y flex items-center rounded-lg border border-[var(--marinara-chat-chrome-button-border)] px-4 py-1.5 text-xs text-[var(--marinara-chat-chrome-panel-muted)] transition-colors hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-panel-text)]";
 // Next / Get Started: the solid accent fill, so the main step reads at 4.5:1 (QC p7-10: accent text on grey was 2.8:1).
 const TUTORIAL_PRIMARY_BUTTON_CLASS =
   "ov-hit-y flex items-center gap-1.5 rounded-lg border border-transparent bg-[var(--primary)] px-4 py-1.5 text-xs font-semibold text-[var(--primary-foreground)] shadow-sm transition-all hover:bg-[color-mix(in_srgb,var(--primary)_88%,#fff)] active:scale-95";
@@ -488,6 +489,18 @@ function getViewportWidth(): number {
 
 function getViewportHeight(): number {
   return typeof window === "undefined" ? 768 : window.innerHeight;
+}
+
+/**
+ * The top of the sidebar page's bottom bar (Settings, Docs, All tabs) on phones and upright tablets, or the window's
+ * bottom when it isn't showing: the Library step talks about that bar, so its card stays above it (QC panel 5, p1-15).
+ */
+function getBottomBarTop(): number {
+  const viewportHeight = getViewportHeight();
+  if (typeof document === "undefined") return viewportHeight;
+  const dock = document.querySelector<HTMLElement>(".ovm-sidepage__dock");
+  const rect = dock?.getBoundingClientRect();
+  return rect && rect.height > 0 && rect.top < viewportHeight ? rect.top : viewportHeight;
 }
 
 function getTopbarBottom(): number {
@@ -612,7 +625,7 @@ function computeTooltipStyle(rect: Rect, step: TourStep): React.CSSProperties {
   if (rect.height > vh * 0.6 && rect.width > vw * 0.6) {
     return {
       position: "fixed",
-      bottom: VIEWPORT_MARGIN,
+      bottom: vh - getBottomBarTop() + VIEWPORT_MARGIN,
       left: (vw - TOOLTIP_W) / 2,
       width: TOOLTIP_W,
       maxHeight: `${Math.round(availableViewportHeight * 0.75)}px`,
@@ -698,6 +711,7 @@ function TourCardContent({
   isLast,
   onNext,
   onSkip,
+  onClose,
   pickerSlot,
   device,
   kind,
@@ -716,6 +730,8 @@ function TourCardContent({
   isLast: boolean;
   onNext: () => void;
   onSkip: () => void;
+  /** The last step's Close: the tour was seen to its end, so it counts as finished. */
+  onClose: () => void;
   /** Extra interactive content rendered between the body and the progress dots */
   pickerSlot?: React.ReactNode;
 }) {
@@ -808,9 +824,9 @@ function TourCardContent({
 
         {/* Buttons */}
         <div className="flex items-center justify-between">
-          <button type="button" onClick={onSkip} className={TUTORIAL_SECONDARY_BUTTON_CLASS}>
-            {/* A device's own short walkthrough is no tutorial: its first card says Skip too (AU-14). */}
-            {localize(step === 0 && kind === "full" ? "Skip Tutorial" : "Skip")}
+          {/* One word on every step; the last step has nothing left to skip, so it says Close (QC panel 5, p1-15). */}
+          <button type="button" onClick={isLast ? onClose : onSkip} className={TUTORIAL_SECONDARY_BUTTON_CLASS}>
+            {localize(isLast ? "Close" : "Skip")}
           </button>
           <button type="button" data-tour-primary="" onClick={onNext} className={TUTORIAL_PRIMARY_BUTTON_CLASS}>
             {localize(isLast ? "Get Started" : "Next")}
@@ -1172,6 +1188,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
       if (skipped) {
         // Puts the "New to AI chat?" offer off until the first Main model is set, so it asks once then (CA-5).
         answerAiBasicsOffer("later");
+        holdAiBasicsOfferThisSession();
         return;
       }
       // The tour's last card already offered the AI basics, so the "New to AI chat?" window does not open
@@ -1184,6 +1201,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
     [device, kind, setCompleted, trackAchievement],
   );
   const skip = useCallback(() => finish(true), [finish]);
+  const close = useCallback(() => finish(false), [finish]);
 
   // "Get Started" on the final step commits the docs-language pick; Skip never does.
   const next = useCallback(() => {
@@ -1242,7 +1260,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
     ? phoneTourCardBand(
         phoneLit.map((rect) => ({ top: rect.top, bottom: rect.top + rect.height })),
         getTopbarBottom() + 4,
-        getViewportHeight() - 8,
+        getBottomBarTop() - 8,
       )
     : null;
   // Under about 12rem the text would scroll in a slit: stay centred, as before.
@@ -1457,6 +1475,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
               isLast={isLast}
               onNext={next}
               onSkip={skip}
+              onClose={close}
               pickerSlot={pickerSlot}
               device={device}
               kind={kind}
@@ -1490,6 +1509,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
             isLast={isLast}
             onNext={next}
             onSkip={skip}
+            onClose={close}
             pickerSlot={pickerSlot}
             device={device}
             kind={kind}
