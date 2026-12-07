@@ -43,15 +43,19 @@ export function placeKeyStep(
 }
 
 export type TabKeyAction =
-  { kind: "step"; step: -1 | 1 } | { kind: "jump"; position: number | "last" } | { kind: "close" } | null;
+  | { kind: "step"; step: -1 | 1 }
+  | { kind: "jump"; position: number | "last" }
+  | { kind: "close" }
+  | { kind: "move"; step: -1 | 1 }
+  | null;
 
 type KeyLike = Pick<KeyboardEvent, "key" | "code" | "altKey" | "ctrlKey" | "metaKey" | "shiftKey">;
 
 /** Which tab command a key press is, or null. */
 export function tabKeyAction(event: KeyLike): TabKeyAction {
   if (!event.altKey || event.ctrlKey || event.metaKey) return null;
-  if (event.key === "PageUp" && !event.shiftKey) return { kind: "step", step: -1 };
-  if (event.key === "PageDown" && !event.shiftKey) return { kind: "step", step: 1 };
+  if (event.key === "PageUp") return event.shiftKey ? { kind: "move", step: -1 } : { kind: "step", step: -1 };
+  if (event.key === "PageDown") return event.shiftKey ? { kind: "move", step: 1 } : { kind: "step", step: 1 };
   if (event.shiftKey && event.key === "ArrowLeft") return { kind: "step", step: -1 };
   if (event.shiftKey && event.key === "ArrowRight") return { kind: "step", step: 1 };
   // Read from the key's position: Shift changes the character (Alt+Shift+1 types "!"), and Option on a Mac types symbols.
@@ -100,7 +104,7 @@ export function placeTakesTyping(place: Place): boolean {
 export function tabKeyTarget(
   tabs: readonly OverhaulTab[],
   currentKey: string | null,
-  action: Exclude<TabKeyAction, null | { kind: "close" }>,
+  action: Extract<TabKeyAction, { kind: "step" | "jump" }>,
 ): OverhaulTab | null {
   if (!tabs.length) return null;
   if (action.kind === "jump") {
@@ -110,4 +114,24 @@ export function tabKeyTarget(
   const index = currentKey ? tabs.findIndex((tab) => overhaulTabKey(tab) === currentKey) : -1;
   if (index < 0) return action.step === 1 ? tabs[0]! : tabs[tabs.length - 1]!;
   return tabs[(index + action.step + tabs.length) % tabs.length]!;
+}
+
+/**
+ * Where Move left / Move right (the tab menu, Alt+Shift+Page Up / Page Down) puts a tab, as the index `moveTab` takes;
+ * null when it can't move that way (QC panel 5 p6-04). A grouped tab moves inside its group; a tab outside groups steps
+ * over a whole group, so a group's tabs stay together.
+ */
+export function tabMoveIndex(tabs: readonly OverhaulTab[], key: string, step: -1 | 1): number | null {
+  const from = tabs.findIndex((tab) => overhaulTabKey(tab) === key);
+  if (from < 0) return null;
+  const group = tabs[from]!.group ?? null;
+  let to = from + step;
+  if (to < 0 || to >= tabs.length) return null;
+  const neighbourGroup = tabs[to]!.group ?? null;
+  if (group) {
+    if (neighbourGroup !== group) return null;
+  } else if (neighbourGroup) {
+    while (to + step >= 0 && to + step < tabs.length && (tabs[to + step]!.group ?? null) === neighbourGroup) to += step;
+  }
+  return step === 1 ? to + 1 : to;
 }

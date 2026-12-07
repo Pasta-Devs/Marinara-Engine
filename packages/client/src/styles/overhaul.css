@@ -2743,6 +2743,25 @@
 .ov-menu button.is-danger {
   color: var(--destructive);
 }
+/* A menu item's keys, at its far end (DesktopTabStrip's tab menu). */
+.ov-menu__keys {
+  margin-left: auto;
+  padding-left: 1.5rem;
+  color: var(--ov-muted);
+  font-size: 0.6875rem;
+  white-space: nowrap;
+}
+[dir="rtl"] .ov-menu__keys {
+  margin-right: auto;
+  margin-left: 0;
+  padding-right: 1.5rem;
+  padding-left: 0;
+}
+@media (hover: none) {
+  .ov-menu__keys {
+    display: none;
+  }
+}
 [data-overhaul] .mari-editor-content-inner--wide:has(> :is(.ov-bk-head, .ov-edhead)) {
   max-width: none;
 }

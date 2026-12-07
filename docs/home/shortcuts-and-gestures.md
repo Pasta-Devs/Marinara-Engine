@@ -26,16 +26,17 @@ These work on a computer, and on a tablet with a keyboard attached, held either 
 
 When a chat or Professor Mari opens from the keyboard (Search, the tab keys, Back), the message box is ready to type in. Any other page that opens puts the keyboard on its title, so <kbd>Tab</kbd> goes on from the top of that page.
 
-| Shortcut                                                                            | What it does                          |
-| ----------------------------------------------------------------------------------- | ------------------------------------- |
-| <kbd>Alt</kbd>+<kbd>←</kbd>, or the mouse's back button                             | Back to the page you were on before   |
-| <kbd>Alt</kbd>+<kbd>→</kbd>, or the mouse's forward button                          | Forward again after going back        |
-| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>←</kbd> or <kbd>Alt</kbd>+<kbd>Page Up</kbd>   | Previous tab                          |
-| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>→</kbd> or <kbd>Alt</kbd>+<kbd>Page Down</kbd> | Next tab                              |
-| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> to <kbd>8</kbd>                        | Go to that tab, counted from the left |
-| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>9</kbd>                                        | Go to the last tab                    |
-| <kbd>Alt</kbd>+<kbd>W</kbd>                                                         | Close the tab on screen               |
-| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd>                                       | Reopen the last closed tab in place   |
+| Shortcut                                                                                                   | What it does                                                                                           |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| <kbd>Alt</kbd>+<kbd>←</kbd>, or the mouse's back button                                                    | Back to the page you were on before                                                                    |
+| <kbd>Alt</kbd>+<kbd>→</kbd>, or the mouse's forward button                                                 | Forward again after going back                                                                         |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>←</kbd> or <kbd>Alt</kbd>+<kbd>Page Up</kbd>                          | Previous tab                                                                                           |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>→</kbd> or <kbd>Alt</kbd>+<kbd>Page Down</kbd>                        | Next tab                                                                                               |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>Page Up</kbd> or <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>Page Down</kbd> | Move the tab on screen one place left or right (the tab menu has **Move left** and **Move right** too) |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> to <kbd>8</kbd>                                               | Go to that tab, counted from the left                                                                  |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>9</kbd>                                                               | Go to the last tab                                                                                     |
+| <kbd>Alt</kbd>+<kbd>W</kbd>                                                                                | Close the tab on screen                                                                                |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd>                                                              | Reopen the last closed tab in place                                                                    |
 
 The tab keys use <kbd>Alt</kbd>+<kbd>Shift</kbd> because browsers keep <kbd>Ctrl</kbd>+<kbd>Tab</kbd>, <kbd>Ctrl</kbd>+<kbd>W</kbd> and <kbd>Ctrl</kbd>+<kbd>1</kbd> to <kbd>9</kbd> for their own tabs, and Chrome and Firefox on Linux also keep <kbd>Alt</kbd>+<kbd>1</kbd> to <kbd>9</kbd>. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> only reaches Marinara in Firefox or when Marinara is installed as an app; elsewhere use **Reopen closed tab** in a tab's right-click menu.
 

@@ -22,6 +22,9 @@ import { overhaulTabKey, useOverhaulStore, type OverhaulTab } from "../../stores
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { cn } from "../../lib/utils";
 import { countFitting, fitTabStrip } from "../../lib/tab-strip-fit";
+import { tabMoveIndex } from "../../lib/navigation-keys";
+import { isApplePlatform } from "../../lib/command-center";
+import { shortcutKeyLabel } from "../../lib/keyboard-shortcuts";
 import {
   TabIcon,
   TabCloseButton,
@@ -94,7 +97,7 @@ export function DesktopTabStrip({
   // Split view: the tab on the second side is marked too.
   const splitKey = useOverhaulStore((s) => (s.split && s.splitShown ? splitPageKey(s.split.page) : null));
   const splitRoom = useOverhaulStore((s) => s.splitRoom);
-  const touchScreen = typeof window !== "undefined" && window.matchMedia("(hover: none)").matches;
+  const apple = isApplePlatform();
   const store = useOverhaulStore.getState;
   const stripRef = useRef<HTMLDivElement | null>(null);
   const moreRef = useRef<HTMLDivElement | null>(null);
@@ -933,31 +936,36 @@ export function DesktopTabStrip({
                       {localize("Remove from group")}
                     </button>
                   ) : null}
-                  {/* Touch: tabs can't be dragged with a finger here, so the menu moves them. */}
-                  {touchScreen && !menu.entry.tab.group && tabs.length > 1 ? (
+                  {/* The menu moves tabs on every device: a finger can't drag them, and the keyboard can't either
+                      (QC panel 5 p6-04). Alt+Shift+Page Up / Page Down do the same from the keyboard. */}
+                  {tabs.length > 1 ? (
                     <>
                       <div className="ov-menu__sep" role="separator" />
                       <button
                         type="button"
                         role="menuitem"
-                        disabled={tabs.findIndex((tab) => overhaulTabKey(tab) === menu.entry.key) <= 0}
+                        disabled={tabMoveIndex(tabs, menu.entry.key, -1) === null}
+                        aria-keyshortcuts="Alt+Shift+PageUp"
                         onClick={() => {
-                          const from = store().tabs.findIndex((tab) => overhaulTabKey(tab) === menu.entry.key);
-                          if (from > 0) store().moveTab(menu.entry.key, from - 1);
+                          const index = tabMoveIndex(store().tabs, menu.entry.key, -1);
+                          if (index !== null) store().moveTab(menu.entry.key, index);
                         }}
                       >
                         {localize("Move left")}
+                        <MenuKeys keys={["Alt", "Shift", "Page Up"]} />
                       </button>
                       <button
                         type="button"
                         role="menuitem"
-                        disabled={tabs.findIndex((tab) => overhaulTabKey(tab) === menu.entry.key) >= tabs.length - 1}
+                        disabled={tabMoveIndex(tabs, menu.entry.key, 1) === null}
+                        aria-keyshortcuts="Alt+Shift+PageDown"
                         onClick={() => {
-                          const from = store().tabs.findIndex((tab) => overhaulTabKey(tab) === menu.entry.key);
-                          if (from >= 0 && from < store().tabs.length - 1) store().moveTab(menu.entry.key, from + 2);
+                          const index = tabMoveIndex(store().tabs, menu.entry.key, 1);
+                          if (index !== null) store().moveTab(menu.entry.key, index);
                         }}
                       >
                         {localize("Move right")}
+                        <MenuKeys keys={["Alt", "Shift", "Page Down"]} />
                       </button>
                     </>
                   ) : null}
@@ -971,16 +979,30 @@ export function DesktopTabStrip({
                       {localize("Open in split view")}
                     </button>
                   )}
-                  <button type="button" role="menuitem" disabled={!closedCount} onClick={() => reopenClosedTab()}>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={!closedCount}
+                    aria-keyshortcuts={apple ? "Meta+Shift+T" : "Control+Shift+T"}
+                    onClick={() => reopenClosedTab()}
+                  >
                     {localize("Reopen closed tab")}
+                    <MenuKeys keys={["Mod", "Shift", "T"]} />
                   </button>
                   {tabs.length > 1 ? (
                     <button type="button" role="menuitem" onClick={() => closeOtherTabs(menu.entry)}>
                       {localize("Close other tabs")}
                     </button>
                   ) : null}
-                  <button type="button" role="menuitem" className="is-danger" onClick={() => closeTab(menu.entry.tab)}>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="is-danger"
+                    aria-keyshortcuts="Alt+W"
+                    onClick={() => closeTab(menu.entry.tab)}
+                  >
                     {localize("Close tab")}
+                    <MenuKeys keys={["Alt", "W"]} />
                   </button>
                 </>
               ) : (
@@ -1005,6 +1027,17 @@ export function DesktopTabStrip({
           )
         : null}
     </>
+  );
+}
+
+/** A menu item's keys, at its end (QC panel 5 p6-04: the tab menu didn't say Alt+W or Ctrl+Shift+T). */
+function MenuKeys({ keys }: { keys: string[] }) {
+  const apple = isApplePlatform();
+  const label = keys.map((key) => shortcutKeyLabel(key, (k) => translate(k), apple)).join(apple ? "" : "+");
+  return (
+    <span className="ov-menu__keys" aria-hidden="true">
+      {label}
+    </span>
   );
 }
 

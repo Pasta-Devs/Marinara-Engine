@@ -79,6 +79,15 @@ export const KEYBOARD_SHORTCUT_GROUPS: readonly KeyboardShortcutGroup[] = [
         notWhileTypingOnApple: true,
       },
       {
+        keys: [
+          ["Alt", "Shift", "Page Up"],
+          ["Alt", "Shift", "Page Down"],
+        ],
+        labelKey: "shortcuts.navigation.moveTab",
+        overhaulOnly: true,
+        notWhileTypingOnApple: true,
+      },
+      {
         keys: [["Alt", "Shift", "1–8"]],
         labelKey: "shortcuts.navigation.jumpTab",
         overhaulOnly: true,

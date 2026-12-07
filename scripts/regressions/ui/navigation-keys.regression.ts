@@ -210,6 +210,37 @@ assert.equal(pullRefreshDistance(10_000), 96);
     kind: "jump",
     position: 2,
   });
+  // QC panel 5 p6-04: Alt+Shift+Page Up / Page Down move the tab; a grouped tab stays in its group, and a loose tab
+  // steps over a whole group.
+  const { tabMoveIndex } = await import("../../../packages/client/src/lib/navigation-keys.js");
+  const pageKey = (key: string, shiftKey: boolean) =>
+    action({ key, code: key, altKey: true, shiftKey, ctrlKey: false, metaKey: false });
+  assert.deepEqual(pageKey("PageUp", true), { kind: "move", step: -1 });
+  assert.deepEqual(pageKey("PageDown", true), { kind: "move", step: 1 });
+  assert.deepEqual(pageKey("PageDown", false), { kind: "step", step: 1 });
+  const strip = [
+    { kind: "chat", id: "a" },
+    { kind: "chat", id: "b", group: "g" },
+    { kind: "chat", id: "c", group: "g" },
+    { kind: "chat", id: "d" },
+  ] as never[];
+  const { useOverhaulStore } = await import("../../../packages/client/src/stores/overhaul.store.js");
+  const moved = (key: string, step: -1 | 1) => {
+    useOverhaulStore.setState({ tabs: [...strip] });
+    const index = tabMoveIndex(useOverhaulStore.getState().tabs, key, step);
+    if (index === null) return null;
+    useOverhaulStore.getState().moveTab(key, index);
+    return useOverhaulStore
+      .getState()
+      .tabs.map((tab) => tab.id)
+      .join("");
+  };
+  assert.equal(moved("chat:a", -1), null, "the first tab can't go further left");
+  assert.equal(moved("chat:a", 1), "bcad", "a loose tab steps over the whole group");
+  assert.equal(moved("chat:d", -1), "adbc", "and back over it the other way");
+  assert.equal(moved("chat:b", 1), "acbd", "a grouped tab moves inside its group");
+  assert.equal(moved("chat:c", 1), null, "but not out of it");
+  assert.equal(moved("chat:d", 1), null, "the last tab can't go further right");
   // p6-06: moving between messages and regenerating.
   const { messageKeyStep, isRegenerateKey, messageStepTarget } =
     await import("../../../packages/client/src/lib/message-keys.js");
