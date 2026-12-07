@@ -10818,6 +10818,8 @@ input.ov-edhead__title:focus {
   display: flex;
   min-height: 3rem;
   flex-shrink: 0;
+  /* Short of room, the request line takes a line of its own instead of cutting the model name short. */
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.625rem;
   padding: 0.5rem 0.625rem 0.5rem 1rem;
@@ -10832,10 +10834,10 @@ input.ov-edhead__title:focus {
 .ov-peek__meta {
   display: flex;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 1 1 18rem;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.375rem;
-  overflow: hidden;
   color: var(--ov-muted);
   white-space: nowrap;
 }
@@ -10845,11 +10847,11 @@ input.ov-edhead__title:focus {
 /* The model keeps room for its name; a long finish reason gives way first, with the full text in its title
    (QC panel 4, #5: "Exact request · ·"). */
 .ov-peek__model {
-  min-width: 6rem;
+  min-width: 0;
   flex-shrink: 1 !important;
-  overflow: hidden;
   color: var(--ov-text);
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .ov-peek__reply-output {
   min-width: 0;

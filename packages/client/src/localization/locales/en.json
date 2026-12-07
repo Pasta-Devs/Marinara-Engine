@@ -14532,6 +14532,7 @@
   "ui.chat.ovweekcalendar.today": " · today",
   "ui.chat.ovweekcalendar.weekSchedule": "Week schedule",
   "ui.chat.partycard.you": "(You)",
+  "ui.chat.peekpromptmodal.aboutRequest": "About this request ({{count}})",
   "ui.chat.peekpromptmodal.assembledPrompt": "Assembled Prompt",
   "ui.chat.peekpromptmodal.cached": "cached",
   "ui.chat.peekpromptmodal.cacheWrite": "cache write",
