@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { ApiError, api, isJsonRepairApiError } from "../lib/api-client";
 import { captureChatMetadataVersion, chatKeys, guardServerChatSnapshot } from "./use-chats";
 import { lorebookKeys } from "./use-lorebooks";
+import { homeFeedKeys } from "./use-home-feed";
 import {
   clearPendingHudWidgetPersist,
   getHudWidgetStateSignature,
@@ -284,6 +285,12 @@ export function isRequestCancelled(error: unknown): boolean {
  * World setup. `cancel` stops a setup in flight: the request is dropped, and the server stops the model call when
  * it sees the connection close (playtest 2026-10-26: a setup at maximum reasoning ran 33 minutes with no way out).
  */
+/** The lists that leave a game out while it is still in its setup: the Games list and Home's Recent chats. */
+function refreshGameLists(qc: ReturnType<typeof useQueryClient>) {
+  void qc.invalidateQueries({ queryKey: chatKeys.list() });
+  void qc.invalidateQueries({ queryKey: homeFeedKeys.all });
+}
+
 export function useGameSetup({ quietFailure = false }: { quietFailure?: boolean } = {}) {
   const qc = useQueryClient();
   const store = useGameModeStore;
@@ -327,6 +334,9 @@ export function useGameSetup({ quietFailure = false }: { quietFailure?: boolean 
         qc.invalidateQueries({ queryKey: chatKeys.detail(sessionChatId) });
         qc.invalidateQueries({ queryKey: chatKeys.messages(sessionChatId) });
       }
+      // A game left its setup: the Games list and Home's Recent chats show it now, not after a refresh (QC panel 5,
+      // M28).
+      refreshGameLists(qc);
     },
     onError: (err) => {
       if (isRequestCancelled(err)) {
@@ -363,6 +373,7 @@ export function useStartGame() {
         }
         qc.invalidateQueries({ queryKey: chatKeys.detail(sessionChatId) });
       }
+      refreshGameLists(qc);
     },
     onError: (err) => {
       console.error("[startGame] Error:", err);
