@@ -6715,6 +6715,14 @@ input.ov-edhead__title:focus {
   background: color-mix(in srgb, var(--ov-accent) 8%, transparent);
   color: var(--ov-text);
 }
+/* "1 selected" in full, never "1…": the count keeps its width and the buttons wrap onto a second line on a phone
+   instead (phone panel p8-14). */
+.ov-sched__bulk.is-on {
+  flex-wrap: wrap;
+}
+.ov-sched__bulk.is-on > span:first-child {
+  flex: none;
+}
 .ov-sched__bulk button {
   display: inline-flex;
   height: 1.5rem;

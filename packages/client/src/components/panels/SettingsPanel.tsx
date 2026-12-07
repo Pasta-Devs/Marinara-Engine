@@ -241,7 +241,9 @@ import {
   CheckSquare,
   Loader2,
   LayoutGrid,
+  CalendarClock,
 } from "lucide-react";
+import { ConversationTimeZoneSelect } from "../chat/ConversationTimeZoneSelect";
 import {
   useChat,
   useClearAllData,
@@ -1321,7 +1323,7 @@ function TrackerPanelAppearanceDrawer() {
 type AppearanceGroup = "app" | "conversation" | "roleplay" | "game";
 
 function appearanceGroupForSection(id: SettingsSectionId): AppearanceGroup {
-  if (id === "chat-display" || id === "conversation-theme") return "conversation";
+  if (id === "chat-display" || id === "conversation-schedules" || id === "conversation-theme") return "conversation";
   if (id === "roleplay-tracker" || id === "roleplay-messages" || id === "roleplay-avatars" || id === "visual-novel")
     return "roleplay";
   if (id === "game-presentation") return "game";
@@ -1888,6 +1890,15 @@ function CustomQuickRepliesManager() {
  * the in-app guides are served from. The choice is server-authoritative (a
  * data-dir app-setting), so it survives updates and applies to every device.
  */
+/** Settings › Conversation › Schedules & time zone: the Character schedules page, as the Chats footer opens it. */
+function openCharacterSchedules() {
+  useUIStore.getState().closeAllDetails();
+  const overhaul = useOverhaulStore.getState();
+  overhaul.openSchedules();
+  // On a phone or tablet the Settings page is a side page over the main area; it gives way like the Library's.
+  overhaul.setMobileSidePageOpen(false);
+}
+
 /** A replayed tour starts from Home, not over Settings (phones kept Settings open under it, Nov 14). */
 function leaveSettingsForTour() {
   const overhaul = useOverhaulStore.getState();
@@ -5395,6 +5406,29 @@ function AppearanceSettings({
                 </div>
               </div>
             )}
+          </SettingsSection>
+
+          {/* The time zone every character's schedule follows was only in a chat's own settings, and the
+              schedules page only behind a footer icon: both belong to all Conversation chats (phone panel p8-06). */}
+          <SettingsSection
+            title={localizeUi("settings.sections.conversationSchedules.title")}
+            description={localizeUi("settings.sections.conversationSchedules.description")}
+            icon={<CalendarClock size="0.875rem" />}
+            {...getSettingsSectionAnchorProps("conversation-schedules")}
+          >
+            <div className="flex flex-col gap-3">
+              <ConversationTimeZoneSelect />
+              {overhaulLook && (
+                <button
+                  type="button"
+                  className={cn(SETTINGS_BUTTON_CLASS, "inline-flex items-center gap-1.5 self-start")}
+                  onClick={openCharacterSchedules}
+                >
+                  <CalendarClock size="0.75rem" aria-hidden="true" />
+                  {localizeUi("settings.sections.conversationSchedules.open")}
+                </button>
+              )}
+            </div>
           </SettingsSection>
 
           <SettingsSection

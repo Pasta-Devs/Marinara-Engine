@@ -30,6 +30,7 @@ export type SettingsSectionId =
   | "game-presentation"
   | "motion-backgrounds"
   | "conversation-theme"
+  | "conversation-schedules"
   | "chat-backgrounds"
   | "prompt-overrides"
   | "personal-extensions"
@@ -288,6 +289,13 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
       "pfp",
       "phone",
     ],
+  },
+  {
+    id: "conversation-schedules",
+    tab: "appearance",
+    label: "Schedules & Time Zone",
+    description: "The time zone every character's schedule follows, and the Character schedules page.",
+    aliases: ["schedule", "schedules", "time zone", "timezone", "availability", "autonomous", "calendar", "routine"],
   },
   {
     id: "roleplay-tracker",
