@@ -1812,6 +1812,7 @@ export function ConnectionSwitcherBody({
         count={t("connections.list.models", { count: catalogOf(group)?.count ?? group.rows.length })}
         state={account.state}
         stateLabel={t(accountStateLabel(account))}
+        unreachableLabel={account.unreachable ? t("connections.unreachable.label") : undefined}
         current={selected}
         onClick={() => openPane(group.key)}
         aria-pressed={selected}
@@ -2018,6 +2019,7 @@ export function ConnectionSwitcherBody({
           ].join(" · ")}
           state={shownGroup.account.state}
           stateLabel={t(accountStateLabel(shownGroup.account))}
+          unreachableLabel={shownGroup.account.unreachable ? t("connections.unreachable.label") : undefined}
           className="shrink-0 ps-1 pe-3 pt-1"
           trailing={
             catalogBrowse &&
@@ -2120,7 +2122,12 @@ export function ConnectionSwitcherBody({
               <ListStatus>{t("connections.modelPicker.loadFailed")}</ListStatus>
             ) : (
               shownEntries.starred.length + shownEntries.lead.length + shownEntries.rest.length === 0 && (
-                <ListStatus>{t("connections.switcher.noModels")}</ListStatus>
+                <ListStatus>
+                  {/* The account lists models, but none fits this job (an Images picker on a text-only server). */}
+                  {(catalogOf(shownGroup)?.count ?? 0) > 0
+                    ? t("connections.switcher.noModelsForJob", { account: shownGroup?.name ?? "" })
+                    : t("connections.switcher.noModels")}
+                </ListStatus>
               )
             )}
           </>
