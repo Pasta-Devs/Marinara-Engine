@@ -19,10 +19,16 @@ import {
   personaLookupKey,
   stChatFileFingerprint,
   stChatNameFromFileName,
+  stChatFileLabel,
   type STChatImportNote,
 } from "./st-chat.importer.js";
 import { guessPresetName, importSTPreset, type STPresetLeftOut, type STPresetWorldInfo } from "./st-prompt.importer.js";
-import { importSTLorebook, readSTWorldInfoLinks, readSTWorldInfoSettings } from "./st-lorebook.importer.js";
+import {
+  importSTLorebook,
+  readSTWorldInfoLinks,
+  readSTWorldInfoSettings,
+  type LorebookImportNote,
+} from "./st-lorebook.importer.js";
 import { createSTLorebookLinker, stBookKey, stCardEmbeddedBookName, stCardWorldName } from "./st-world-links.js";
 import { createRegexScriptsStorage } from "../storage/regex-scripts.storage.js";
 import {
@@ -220,6 +226,8 @@ interface STBulkScanItemBase {
   path: string;
   name: string;
   modifiedAt: string | null;
+  /** This Engine already has it (see markAlreadyImported). */
+  alreadyImported?: boolean;
 }
 
 /** A global regex script's identity in settings.json: its name and pattern, not its place in the list. */
@@ -361,7 +369,8 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
           chats.push({
             id: makeScanItemId("chats", dataDir, f),
             path: f,
-            name: fileBaseName,
+            // Listed by the name the chat gets here ("Wren – 2025-04-02 19:12"), not its raw file name.
+            name: folderChatName(fileBaseName, String(charName)),
             chatName: fileBaseName,
             characterName: String(charName),
             folderName,
@@ -702,6 +711,8 @@ export interface STBulkImportReport {
   lorebookEntriesMovedFromAuthorsNote: number;
   /** Lorebook entries placed around SillyTavern's example messages, now after the character definitions. */
   lorebookEntriesMovedFromExamples: number;
+  /** Lorebook entries given a tag guessed from their names and keys (SillyTavern entries have none). */
+  lorebookEntryTagsGuessed: number;
   /** Regex scripts that run only on slash commands, World Info or reasoning, which have no regex here. */
   regexSkipped: number;
   /** Text Completion presets imported (samplers only). */
@@ -745,6 +756,7 @@ function emptyBulkImportReport(): STBulkImportReport {
     groupChatsIndividual: 0,
     lorebookEntriesMovedFromAuthorsNote: 0,
     lorebookEntriesMovedFromExamples: 0,
+    lorebookEntryTagsGuessed: 0,
     regexSkipped: 0,
     samplersOnlyPresets: 0,
     notBroughtOver: { quickReplies: 0, instruct: 0, context: 0, systemPrompts: 0 },
@@ -868,6 +880,95 @@ function fileSignature(name: string, createdAt: string | null | undefined) {
   return createdAt ? `${normalizeTextForMatch(name)}\u0001${createdAt}` : null;
 }
 
+type FileTimes = Parameters<typeof getFileTimestampOverrides>[0];
+
+function presetFileSignature(raw: Record<string, unknown>, fileName: string, fileInfo: FileTimes) {
+  return fileSignature(
+    guessPresetName(raw, fileName),
+    parseTrustedTimestamp(getFileTimestampOverrides(fileInfo)?.createdAt),
+  );
+}
+
+function lorebookFileSignature(name: string, fileInfo: FileTimes) {
+  return fileSignature(name, parseTrustedTimestamp(getFileTimestampOverrides(fileInfo)?.createdAt));
+}
+
+/** The keys a folder chat is known by here: its file's fingerprint, then the names older imports gave it. */
+function folderChatKeys(
+  chat: { chatName?: string; path: string; characterName: string },
+  content: string,
+  fileInfo: FileTimes,
+): Array<string | null> {
+  const branchName = chat.chatName ?? basename(chat.path, ".jsonl");
+  const fileCreatedAt = parseTrustedTimestamp(getFileTimestampOverrides(fileInfo)?.createdAt);
+  // Older folder runs named the chat after the character; chats are named after the file now.
+  const legacy = legacyChatSignature(chat.characterName, branchName, fileCreatedAt);
+  const legacyByFile = legacyChatSignature(folderChatName(branchName, chat.characterName), branchName, fileCreatedAt);
+  // Before dated file names were tidied, a chat kept the file's own spelling ("Wren - 2025-04-02@19h12m03s").
+  const legacyByRawFile = legacyChatSignature(stChatFileLabel(branchName) ?? "", branchName, fileCreatedAt);
+  return [
+    `fp:${stChatFileFingerprint(content)}`,
+    legacy && `legacy:${legacy}`,
+    legacyByFile && `legacy:${legacyByFile}`,
+    legacyByRawFile && `legacy:${legacyByRawFile}`,
+  ];
+}
+
+function groupChatKeys(chat: { groupName: string }, content: string, fileInfo: FileTimes): Array<string | null> {
+  const legacy = legacyChatSignature(
+    chat.groupName,
+    null,
+    parseTrustedTimestamp(getFileTimestampOverrides(fileInfo)?.createdAt),
+  );
+  return [`fp:${stChatFileFingerprint(content)}`, legacy && `legacy:${legacy}`];
+}
+
+/**
+ * Marks the scanned items this Engine already has, by the same keys "Skip what's already here" uses, so a rescan
+ * shows them and leaves them unticked. An item that can't be read stays unmarked; the import decides then.
+ */
+export async function markAlreadyImported(scan: STBulkScanResult, db: DB): Promise<STBulkScanResult> {
+  if (!scan.success) return scan;
+  const known = await existingImportSignatures(db);
+  const has = (set: Set<string>, keys: Array<string | null>) => keys.some((key) => key !== null && set.has(key));
+  const mark = async <T extends STBulkScanItemBase>(items: T[], check: (item: T) => Promise<boolean>) => {
+    for (const item of items) {
+      try {
+        if (await check(item)) item.alreadyImported = true;
+      } catch {
+        // unreadable: left for the import to report
+      }
+    }
+  };
+  await mark(scan.characters, async (item) => {
+    const card =
+      item.format === "png"
+        ? extractCharaFromPng(await readFile(item.path))
+        : JSON.parse(await readFile(item.path, "utf-8"));
+    const signature = card ? characterImportSignature(card) : null;
+    return signature !== null && known.characters.has(signature);
+  });
+  await mark(scan.chats, async (item) =>
+    has(known.chats, folderChatKeys(item, await readChatFile(item.path), await stat(item.path))),
+  );
+  await mark(scan.groupChats, async (item) =>
+    has(known.chats, groupChatKeys(item, await readChatFile(item.path), await stat(item.path))),
+  );
+  await mark(scan.presets, async (item) => {
+    const signature = presetFileSignature(
+      JSON.parse(await readFile(item.path, "utf-8")),
+      item.name,
+      await stat(item.path),
+    );
+    return signature !== null && known.presets.has(signature);
+  });
+  await mark(scan.lorebooks, async (item) => {
+    const signature = lorebookFileSignature(item.name, await stat(item.path));
+    return signature !== null && known.lorebooks.has(signature);
+  });
+  return scan;
+}
+
 /** The longest chat header line read while scanning (a header holds the chat's metadata, never its messages). */
 const MAX_CHAT_HEADER_BYTES = 8 * 1024 * 1024;
 /**
@@ -984,13 +1085,15 @@ export async function runSTBulkImport(
       else if (note.kind === "variables") report.chatVariables++;
     }
   };
+  const noteLorebookImport = (note: LorebookImportNote) => {
+    if (note.kind === "tagsGuessed") report.lorebookEntryTagsGuessed += note.count;
+    else if (note.from === "authorsNote") report.lorebookEntriesMovedFromAuthorsNote += note.count;
+    else report.lorebookEntriesMovedFromExamples += note.count;
+  };
   const noteCharacterImport = (result: Awaited<ReturnType<typeof importSTCharacter>>) => {
     if (!result || !("regexSkipped" in result)) return;
     report.regexSkipped += result.regexSkipped ?? 0;
-    for (const note of result.lorebook?.notes ?? []) {
-      if (note.from === "authorsNote") report.lorebookEntriesMovedFromAuthorsNote += note.count;
-      else report.lorebookEntriesMovedFromExamples += note.count;
-    }
+    for (const note of result.lorebook?.notes ?? []) noteLorebookImport(note);
   };
   let chatsWritten = 0;
   const releaseWrittenChats = async () => {
@@ -1248,18 +1351,7 @@ export async function runSTBulkImport(
         const fingerprint = stChatFileFingerprint(content);
         const branchName = ct.chatName ?? basename(ct.path, ".jsonl");
         const chatName = folderChatName(branchName, ct.characterName);
-        const fileCreatedAt = parseTrustedTimestamp(getFileTimestampOverrides(fileInfo)?.createdAt);
-        // Older folder runs named the chat after the character; chats are named after the file now.
-        const legacy = legacyChatSignature(ct.characterName, branchName, fileCreatedAt);
-        const legacyByFile = legacyChatSignature(chatName, branchName, fileCreatedAt);
-        if (
-          alreadyHave(
-            known?.chats,
-            `fp:${fingerprint}`,
-            legacy && `legacy:${legacy}`,
-            legacyByFile && `legacy:${legacyByFile}`,
-          )
-        ) {
+        if (alreadyHave(known?.chats, ...folderChatKeys(ct, content, fileInfo))) {
           skipped.chats++;
           continue;
         }
@@ -1323,12 +1415,7 @@ export async function runSTBulkImport(
         const content = await readChatFile(gc.path);
         const fileInfo = await stat(gc.path);
         const fingerprint = stChatFileFingerprint(content);
-        const legacy = legacyChatSignature(
-          gc.groupName,
-          null,
-          parseTrustedTimestamp(getFileTimestampOverrides(fileInfo)?.createdAt),
-        );
-        if (alreadyHave(known?.chats, `fp:${fingerprint}`, legacy && `legacy:${legacy}`)) {
+        if (alreadyHave(known?.chats, ...groupChatKeys(gc, content, fileInfo))) {
           skipped.groupChats++;
           continue;
         }
@@ -1389,10 +1476,7 @@ export async function runSTBulkImport(
       try {
         const raw = JSON.parse(await readFile(pr.path, "utf-8"));
         const fileInfo = await stat(pr.path);
-        const presetSignature = fileSignature(
-          guessPresetName(raw, pr.name),
-          parseTrustedTimestamp(getFileTimestampOverrides(fileInfo)?.createdAt),
-        );
+        const presetSignature = presetFileSignature(raw, pr.name, fileInfo);
         if (alreadyHave(known?.presets, presetSignature)) {
           skipped.presets++;
           continue;
@@ -1427,10 +1511,7 @@ export async function runSTBulkImport(
       try {
         const raw = JSON.parse(await readFile(lb.path, "utf-8"));
         const fileInfo = await stat(lb.path);
-        const lorebookSignature = fileSignature(
-          lb.name,
-          parseTrustedTimestamp(getFileTimestampOverrides(fileInfo)?.createdAt),
-        );
+        const lorebookSignature = lorebookFileSignature(lb.name, fileInfo);
         if (alreadyHave(known?.lorebooks, lorebookSignature)) {
           skipped.lorebooks++;
           continue;
@@ -1441,10 +1522,7 @@ export async function runSTBulkImport(
           importTags,
           worldInfoSettings,
         });
-        for (const note of lorebookResult.notes) {
-          if (note.from === "authorsNote") report.lorebookEntriesMovedFromAuthorsNote += note.count;
-          else report.lorebookEntriesMovedFromExamples += note.count;
-        }
+        for (const note of lorebookResult.notes) noteLorebookImport(note);
         if (worldInfoSettings) report.worldInfoSettings = true;
         importedLorebookIds.push(lorebookResult.lorebookId);
         remember(known?.lorebooks, lorebookSignature);

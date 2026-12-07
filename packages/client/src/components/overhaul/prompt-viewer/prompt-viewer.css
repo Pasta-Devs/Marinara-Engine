@@ -388,8 +388,8 @@
   margin-bottom: 0.5rem;
 }
 .kaio-lb-row[data-active="true"] .kaio-select {
-  border-color: var(--primary, #a78bfa);
-  box-shadow: 0 0 0 1px var(--primary, #a78bfa);
+  /* The book whose entries show below: a tint, not the full accent ring a focused field has. */
+  border-color: color-mix(in srgb, var(--primary, #a78bfa) 45%, var(--border, #27272a));
 }
 .kaio-lb-rowhead {
   position: relative;
@@ -428,8 +428,8 @@
   border-color: var(--primary, #a78bfa);
 }
 .kaio-lb-row[data-active="true"] .kaio-combo-field {
-  border-color: var(--primary, #a78bfa);
-  box-shadow: 0 0 0 1px var(--primary, #a78bfa);
+  /* The book whose entries show below: a tint, not the full accent ring a focused field has. */
+  border-color: color-mix(in srgb, var(--primary, #a78bfa) 45%, var(--border, #27272a));
 }
 .kaio-combo-input {
   flex: 1 1 auto;
@@ -946,6 +946,8 @@
 
 .kaio-block-head {
   display: flex;
+  /* The badges move to a line of their own before the name is squeezed to a letter a line. */
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   margin-bottom: 0.375rem;
@@ -986,8 +988,9 @@
 }
 
 .kaio-block-name {
-  /* A long unbroken block name wraps inside the column instead of pushing the row sideways. */
-  min-width: 0;
+  /* A long unbroken block name wraps inside the column instead of pushing the row sideways, but keeps room
+     for a word or two before the badges after it wrap. */
+  min-width: min(8rem, 100%);
   overflow-wrap: anywhere;
   font-weight: 600;
   color: var(--foreground);
@@ -1261,6 +1264,11 @@
 }
 .kaio-checkbox input {
   accent-color: var(--primary, #a78bfa);
+}
+/* AIO's checkboxes are the app's drawn ones (mari-checkbox), at one size. */
+.kaio-overlay input.mari-checkbox {
+  width: 0.875rem;
+  height: 0.875rem;
 }
 
 .kaio-field-help {
@@ -1564,9 +1572,10 @@
 }
 
 .kaio-expand-toggle {
-  position: absolute;
-  bottom: 0.375rem;
-  right: 0.5rem;
+  /* Its own line under the preview, at the right: pinned over the corner it covered the last line of text. */
+  display: block;
+  width: fit-content;
+  margin: 0.25rem 0 0 auto;
   padding: 0.125rem 0.4375rem;
   font-size: 0.5625rem;
   text-transform: uppercase;
@@ -1584,10 +1593,6 @@
   opacity: 1;
   color: var(--primary, #a78bfa);
   border-color: var(--primary, #a78bfa);
-}
-/* Reserve space for the expand/compress toggle only when there is one. */
-.kaio-block-content[data-has-toggle="true"] {
-  padding-bottom: 1.25rem;
 }
 
 /* ─── Validation errors (XML / macro problems) ─── */
@@ -2469,14 +2474,25 @@
   .kaio-pi-head [data-pi="close"] {
     order: 2;
   }
+  /* One row of same-height buttons, each label on one line; a button that doesn't fit moves down whole. */
   .kaio-pi-actions {
     order: 3;
     flex-basis: 100%;
+    flex-wrap: wrap;
+    gap: 0.375rem;
   }
+  .kaio-pi-actions .kaio-btn {
+    padding: 0.25rem 0.625rem;
+    white-space: nowrap;
+  }
+  /* The status line wraps instead of ending in "(estim…". */
   .kaio-pi-badge {
     order: 4;
     max-width: 100%;
     flex-basis: 100%;
+    border-radius: 0.5rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   /* Settings: full-screen window on mobile, matching the Inspector. Scoped to
@@ -2591,13 +2607,10 @@
   overflow-y: hidden; /* JS sets height + toggles overflow at the 5-line cap */
   min-height: 2.5rem;
 }
-/* Override .kaio-expand-toggle's absolute positioning (meant for the simulated-
-   prompt block, which is position:relative) so the toggle sits in normal flow
-   under its textarea instead of anchoring to the console shell corner. */
+/* Under its textarea, at the left. */
 .kaio-autogrow-toggle {
-  position: static;
   display: inline-block;
-  margin-top: 0.25rem;
+  margin: 0.25rem 0 0;
 }
 
 /* Talkativeness slider + readout */

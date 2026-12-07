@@ -54,6 +54,7 @@ import {
   mergeNegativePrompt,
   normalizeAvatarCrop,
   chatPlayerCardId,
+  withoutImportTags,
 } from "@marinara-engine/shared";
 import type {
   CardLibrary,
@@ -1512,7 +1513,15 @@ export function buildCompatibleCharacterExport(
   if (!keepOnboarding) delete extensions.onboarding;
   extensions.useCharacterSheetAsReference = false;
   // This library's own bookkeeping stays home (Nov 30 panel p3-03): how and from where the card was imported
-  // (with a local lorebook id) and the version-history switch. Native exports keep them.
+  // (with a local lorebook id), the tags the import added ("Imported", "ST") and the version-history switch.
+  // Native exports keep them.
+  const exportTags =
+    extensions.importMetadata && Array.isArray(data?.tags)
+      ? withoutImportTags(
+          data.tags,
+          typeof extensions.botBrowserSource === "string" ? extensions.botBrowserSource : null,
+        )
+      : undefined;
   delete extensions.importMetadata;
   delete extensions.versioningEnabled;
   // Marinara's short summary is not a Chara Card V2 field: it travels under extensions.marinara, and an import
@@ -1529,7 +1538,12 @@ export function buildCompatibleCharacterExport(
   return {
     spec: "chara_card_v2",
     spec_version: "2.0",
-    data: { ...specData, description: description.filter(Boolean).join("\n\n"), extensions },
+    data: {
+      ...specData,
+      ...(exportTags ? { tags: exportTags } : {}),
+      description: description.filter(Boolean).join("\n\n"),
+      extensions,
+    },
   };
 }
 

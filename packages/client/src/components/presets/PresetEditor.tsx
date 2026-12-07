@@ -93,7 +93,9 @@ import {
   Variable,
   SlidersHorizontal,
   Loader2,
+  MoreHorizontal,
 } from "lucide-react";
+import { ContextMenu } from "../ui/ContextMenu";
 import { cn } from "../../lib/utils";
 import { tabPlaceKey, useTabPlace } from "../../lib/tab-place";
 import { createPortal } from "react-dom";
@@ -2231,8 +2233,11 @@ function SectionsTab({
   // (user panel 2, N17: its eye toggles sat flush against every row, and nothing reordered by touch).
   const touchScreenLayout = useOverhaulTouchMessages();
   const touchLayout = (useOverhaulMobile() && !masterDetail) || (touchScreenLayout && masterDetail);
+  // Every layout edits the order the same way: Edit shows each row's grip and its ⋯ menu (Move up, Move down,
+  // Duplicate, Delete). Touch layouts also move a row by holding it while editing.
   const [touchEditing, setTouchEditing] = useState(false);
-  const showRowTools = !touchLayout || touchEditing;
+  const showRowTools = touchEditing;
+  const [rowMenu, setRowMenu] = useState<{ sectionId: string; x: number; y: number; keyboard: boolean } | null>(null);
   const toggleExpanded = (id: string) => {
     if (masterDetail) {
       // Master-detail: a click always opens the entry (clicking it again doesn't close it).
@@ -2409,19 +2414,13 @@ function SectionsTab({
     onReorderSections.mutate(
       { presetId, sectionIds },
       {
-        // Focus follows the moved section, not the slot it left (QC panel 5, L6): its same arrow, or the
-        // other one once it reaches the top or bottom.
+        // Focus follows the moved section, not the slot it left: its own ⋯ button, where the menu opened.
         onSuccess: () =>
           requestAnimationFrame(() => {
             if (!movedId) return;
-            const id = CSS.escape(movedId);
-            const same = document.querySelector<HTMLButtonElement>(
-              `[data-preset-section-move="${offset < 0 ? "up" : "down"}"][data-section-id="${id}"]`,
-            );
-            const other = document.querySelector<HTMLButtonElement>(
-              `[data-preset-section-move="${offset < 0 ? "down" : "up"}"][data-section-id="${id}"]`,
-            );
-            (same && !same.disabled ? same : other)?.focus({ preventScroll: false });
+            document
+              .querySelector<HTMLButtonElement>(`[data-preset-section-menu="${CSS.escape(movedId)}"]`)
+              ?.focus({ preventScroll: false });
           }),
       },
     );
@@ -2538,13 +2537,10 @@ function SectionsTab({
           data-preset-token-total
           className={cn(
             "mari-editor-chip shrink-0 whitespace-nowrap px-2 py-1 tabular-nums",
-            // Touch: the count shares its line with Edit (Edit after it, at the end) instead of a line each.
-            touchLayout ? "min-w-0 shrink" : "ml-auto",
+            // The count shares its line with Edit (Edit after it, at the end) instead of a line each.
+            "min-w-0 shrink",
             compact
-              ? cn(
-                  "text-[0.625rem] @max-[40rem]/preset-order:whitespace-normal @max-[40rem]/preset-order:px-1.5",
-                  !touchLayout && "@max-[40rem]/preset-order:basis-full",
-                )
+              ? "text-[0.625rem] @max-[40rem]/preset-order:whitespace-normal @max-[40rem]/preset-order:px-1.5"
               : "text-[0.6875rem]",
           )}
           title={localizeUi("ui.presets.sectionstab.enabledStaticPresetValue1TokensDescription")}
@@ -2553,7 +2549,7 @@ function SectionsTab({
             value1: enabledStaticTokens.toLocaleString(),
           })}
         </span>
-        {touchLayout ? (
+        {sections.length > 0 ? (
           <button
             type="button"
             onClick={() => setTouchEditing((editing) => !editing)}
@@ -2936,10 +2932,12 @@ function SectionsTab({
                         : undefined
                     }
                   >
-                    <div className={cn("flex shrink-0 items-center gap-0.5", touchLayout && "hidden")}>
+                    {showRowTools ? (
                       <div
-                        className="cursor-grab rounded p-0.5 hover:bg-[var(--accent)] active:cursor-grabbing"
+                        data-preset-section-grip
+                        className="shrink-0 cursor-grab rounded p-0.5 hover:bg-[var(--accent)] active:cursor-grabbing"
                         title={localizeUi("ui.presets.sectionstab.dragToReorder")}
+                        aria-hidden="true"
                         onMouseDown={() => setDragReady(idx)}
                         onMouseUp={() => setDragReady(null)}
                         onTouchStart={(event) => {
@@ -2954,31 +2952,7 @@ function SectionsTab({
                       >
                         <GripVertical size="0.875rem" className="text-[var(--muted-foreground)]" />
                       </div>
-                      <button
-                        type="button"
-                        data-preset-section-move="up"
-                        data-section-id={section.id}
-                        onClick={() => moveSectionByOffset(idx, -1)}
-                        disabled={idx === 0 || onReorderSections.isPending}
-                        className="rounded p-0.5 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:pointer-events-none disabled:opacity-30"
-                        title={localizeUi("ui.presets.sectionstab.moveUp")}
-                        aria-label={localizeUi("ui.presets.sectionstab.moveValue1Up", { value1: section.name })}
-                      >
-                        <ArrowUp size="0.75rem" />
-                      </button>
-                      <button
-                        type="button"
-                        data-preset-section-move="down"
-                        data-section-id={section.id}
-                        onClick={() => moveSectionByOffset(idx, 1)}
-                        disabled={idx === sections.length - 1 || onReorderSections.isPending}
-                        className="rounded p-0.5 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:pointer-events-none disabled:opacity-30"
-                        title={localizeUi("ui.presets.sectionstab.moveDown")}
-                        aria-label={localizeUi("ui.presets.sectionstab.moveValue1Down", { value1: section.name })}
-                      >
-                        <ArrowDown size="0.75rem" />
-                      </button>
-                    </div>
+                    ) : null}
                     <button
                       type="button"
                       data-preset-section-toggle
@@ -2994,7 +2968,7 @@ function SectionsTab({
                         <ChevronRight size="0.875rem" className="text-[var(--muted-foreground)]" />
                       )}
                     </button>
-                    {masterDetail && (!touchLayout || touchEditing) ? enableButton : null}
+                    {masterDetail ? enableButton : null}
                     {/* Every entry is System unless said otherwise, so the master-detail list only marks the others. */}
                     {!masterDetail || role !== "system" ? (
                       <RoleIcon size="0.875rem" className={cn("shrink-0", ROLE_COLORS[role])} />
@@ -3115,44 +3089,98 @@ function SectionsTab({
                     </span>
 
                     <div className="flex shrink-0 items-center gap-0.5">
+                      {masterDetail ? null : enableButton}
                       {showRowTools ? (
                         <button
                           type="button"
-                          onClick={() => void duplicateSection(section, idx)}
-                          disabled={onCreateSection.isPending || onReorderSections.isPending}
-                          className="rounded-lg p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:pointer-events-none disabled:opacity-30"
-                          title={localizeUi("ui.presets.sectionstab.duplicate")}
-                          aria-label={localizeUi("ui.presets.sectionstab.duplicateValue1", { value1: section.name })}
+                          data-preset-section-menu={section.id}
+                          onClick={(event) => {
+                            const rect = event.currentTarget.getBoundingClientRect();
+                            setRowMenu({
+                              sectionId: section.id,
+                              x: rect.right,
+                              y: rect.bottom,
+                              keyboard: event.detail === 0,
+                            });
+                          }}
+                          aria-haspopup="menu"
+                          aria-expanded={rowMenu?.sectionId === section.id}
+                          className="rounded-lg p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
+                          title={localizeUi("ui.presets.sectionstab.sectionActions", { name: section.name })}
+                          aria-label={localizeUi("ui.presets.sectionstab.sectionActions", { name: section.name })}
                         >
-                          <Copy size="0.75rem" />
+                          <MoreHorizontal size="0.875rem" />
                         </button>
                       ) : null}
-                      {masterDetail || (touchLayout && touchEditing) ? null : enableButton}
-                      {showRowTools ? (
-                        <button
-                          onClick={async () => {
-                            if (
-                              !(await showConfirmDialog({
-                                title: localizeUi("ui.presets.sectionstab.deletePromptBlock"),
-                                message: localizeUi("dialog.delete.namedPermanent", {
-                                  name: section.name || localizeUi("ui.presets.sectionstab.promptBlock"),
-                                }),
-                                confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-                                tone: "destructive",
-                              }))
-                            ) {
-                              return;
-                            }
-                            onDeleteSection.mutate({ presetId, sectionId: section.id });
-                          }}
-                          className="rounded-lg p-1 text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
-                          title={localizeUi("lorebook.editor.batch.delete")}
-                          aria-label={localizeUi("ui.presets.sectionstab.deleteValue1", {
-                            value1: section.name || localizeUi("ui.presets.sectionstab.promptBlock"),
-                          })}
-                        >
-                          <Trash2 size="0.75rem" />
-                        </button>
+                      {rowMenu && rowMenu.sectionId === section.id ? (
+                        // The menu is portaled, but React still bubbles its clicks to the row, which would open it.
+                        <span onClick={(event) => event.stopPropagation()}>
+                          <ContextMenu
+                            x={rowMenu.x}
+                            y={rowMenu.y}
+                            align="end"
+                            autoFocus={rowMenu.keyboard}
+                            onClose={() => setRowMenu(null)}
+                            items={[
+                              {
+                                label: localizeUi("ui.presets.sectionstab.moveUp"),
+                                icon: <ArrowUp size="0.8125rem" />,
+                                disabled: idx === 0 || onReorderSections.isPending,
+                                onSelect: () => {
+                                  moveSectionByOffset(idx, -1);
+                                  announce(
+                                    localizeUi("ui.presets.sectionstab.movedTo", {
+                                      position: idx,
+                                      total: sections.length,
+                                    }),
+                                  );
+                                },
+                              },
+                              {
+                                label: localizeUi("ui.presets.sectionstab.moveDown"),
+                                icon: <ArrowDown size="0.8125rem" />,
+                                disabled: idx === sections.length - 1 || onReorderSections.isPending,
+                                onSelect: () => {
+                                  moveSectionByOffset(idx, 1);
+                                  announce(
+                                    localizeUi("ui.presets.sectionstab.movedTo", {
+                                      position: idx + 2,
+                                      total: sections.length,
+                                    }),
+                                  );
+                                },
+                              },
+                              {
+                                label: localizeUi("ui.presets.sectionstab.duplicate"),
+                                icon: <Copy size="0.8125rem" />,
+                                disabled: onCreateSection.isPending || onReorderSections.isPending,
+                                onSelect: () => void duplicateSection(section, idx),
+                              },
+                              {
+                                label: localizeUi("lorebook.editor.batch.delete"),
+                                icon: <Trash2 size="0.8125rem" />,
+                                destructive: true,
+                                onSelect: () => {
+                                  void (async () => {
+                                    if (
+                                      !(await showConfirmDialog({
+                                        title: localizeUi("ui.presets.sectionstab.deletePromptBlock"),
+                                        message: localizeUi("dialog.delete.namedPermanent", {
+                                          name: section.name || localizeUi("ui.presets.sectionstab.promptBlock"),
+                                        }),
+                                        confirmLabel: localizeUi("lorebook.editor.batch.delete"),
+                                        tone: "destructive",
+                                      }))
+                                    ) {
+                                      return;
+                                    }
+                                    onDeleteSection.mutate({ presetId, sectionId: section.id });
+                                  })();
+                                },
+                              },
+                            ]}
+                          />
+                        </span>
                       ) : null}
                     </div>
                   </div>

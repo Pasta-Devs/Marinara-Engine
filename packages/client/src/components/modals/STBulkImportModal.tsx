@@ -44,6 +44,8 @@ interface ScanItemBase {
   path: string;
   name: string;
   modifiedAt: string | null;
+  /** This Engine already has it: shown as such and left unticked. */
+  alreadyImported?: boolean;
 }
 
 interface ScanResult {
@@ -202,12 +204,14 @@ function describeResponseError(res: Response, data: ApiErrorPayload | null, raw:
 }
 
 function buildInitialSelection(scan: ScanResult): SelectionState {
+  const fresh = <T extends ScanItemBase>(items: T[]) =>
+    items.filter((item) => !item.alreadyImported).map((item) => item.id);
   return {
-    characters: scan.characters.map((item) => item.id),
-    chats: scan.chats.map((item) => item.id),
-    groupChats: scan.groupChats.map((item) => item.id),
-    presets: scan.presets.filter((item) => !item.isBuiltin).map((item) => item.id),
-    lorebooks: scan.lorebooks.map((item) => item.id),
+    characters: fresh(scan.characters),
+    chats: fresh(scan.chats),
+    groupChats: fresh(scan.groupChats),
+    presets: fresh(scan.presets.filter((item) => !item.isBuiltin)),
+    lorebooks: fresh(scan.lorebooks),
     backgrounds: scan.backgrounds.map((item) => item.id),
     personas: scan.personas.map((item) => item.id),
     regexScripts: (scan.regexScripts ?? []).map((item) => item.id),
@@ -360,6 +364,8 @@ export function STBulkImportModal({ open, onClose }: Props) {
         setBrowserPath(data.path);
         setFolderToken(data.folderToken ?? null);
         setBrowserFolders(data.folders ?? []);
+        // A folder that opens clears the error a folder before it left.
+        setError("");
         return true;
       } catch (err) {
         setBrowserFolders([]);
@@ -958,13 +964,12 @@ export function STBulkImportModal({ open, onClose }: Props) {
                 }
                 onSelectNone={() => updateCategorySelection("chats", [])}
                 getItemLabel={(item) => item.name || item.characterName}
+                // One readable line like a character's: whose chat it is and when it changed.
                 renderDetails={(item) => {
                   const modified = formatModifiedAt(item.modifiedAt);
                   return (
                     <span>
-                      {localizeUi("ui.modals.stbulkimportmodal.folder")} {item.folderName}{" "}
-                      {localizeUi("ui.modals.stbulkimportmodal.filename")} {item.name}{" "}
-                      {localizeUi("ui.modals.stbulkimportmodal.charactername")} {item.characterName}
+                      {item.characterName || item.folderName}
                       {modifiedDetail(modified)}
                     </span>
                   );
@@ -1371,6 +1376,16 @@ export function STBulkImportModal({ open, onClose }: Props) {
   );
 }
 
+/** On a scanned item this Engine already has (found by the same check as "Skip what's already here"). */
+function AlreadyHereBadge() {
+  const { t: localizeUi } = useUiTranslation();
+  return (
+    <span className="shrink-0 rounded-full bg-[var(--secondary)] px-2 py-0.5 text-[0.5625rem] max-sm:text-[13px] font-medium text-[var(--muted-foreground)]">
+      {localizeUi("ui.modals.stbulkimportmodal.alreadyImported")}
+    </span>
+  );
+}
+
 function SelectableImportCategory<T extends ScanItemBase>({
   icon,
   label,
@@ -1443,6 +1458,7 @@ function SelectableImportCategory<T extends ScanItemBase>({
                   className="h-4 w-4 shrink-0 accent-[var(--primary)]"
                 />
                 <span className="ov-stcat__itemname">{getItemLabel ? getItemLabel(item) : item.name}</span>
+                {item.alreadyImported ? <AlreadyHereBadge /> : null}
                 {renderBadge?.(item)}
                 {renderDetails && <span className="ov-stcat__itemdetail">{renderDetails(item)}</span>}
               </label>
@@ -1520,6 +1536,7 @@ function SelectableImportCategory<T extends ScanItemBase>({
                     <span className="truncate text-xs font-medium">
                       {getItemLabel ? getItemLabel(item) : item.name}
                     </span>
+                    {item.alreadyImported ? <AlreadyHereBadge /> : null}
                     {renderBadge?.(item)}
                     {checked && (
                       <span className="shrink-0 rounded-full bg-[var(--primary)]/15 px-1.5 py-0.5 text-[0.5625rem] max-sm:text-[13px] font-medium text-[var(--primary)]">

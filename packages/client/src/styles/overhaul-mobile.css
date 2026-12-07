@@ -4134,8 +4134,9 @@
   order: 1;
   min-width: 0;
   flex: 1 1 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* A long title wraps beside the icon buttons instead of ending in "Assembled Pr…". */
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-size: 1.0625rem;
   font-weight: 700;
 }
@@ -4255,6 +4256,11 @@
 }
 :root[data-overhaul="mobile"] .ov-peek__note {
   font-size: 0.8125rem;
+}
+/* The request's notes, folded under one line so the prompt starts near the top. */
+:root[data-overhaul="mobile"] .ov-peek__notes > summary {
+  cursor: pointer;
+  list-style-position: inside;
 }
 /* Token bar and totals pinned at the bottom of the sheet. */
 :root[data-overhaul="mobile"] .ov-peek__mfoot {

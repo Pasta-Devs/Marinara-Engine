@@ -353,7 +353,7 @@ The exact edited positive and negative prompts shown in review are sent to the p
 
 ## Customize the automatic artwork prompt
 
-Open **Settings → Media → Prompt Overrides** and select **Maps location artwork**. This is the global template used when Maps previews and generates automatic location artwork. Variables use `${variableName}` syntax and can be inserted from the editor.
+Open **Library → Chat setups → Image settings → Prompts** and select **Maps location artwork**. This is the global template used when Maps previews and generates automatic location artwork. Variables use `${variableName}` syntax and can be inserted from the editor.
 
 | Variable                                            | Meaning                                                    |
 | --------------------------------------------------- | ---------------------------------------------------------- |
