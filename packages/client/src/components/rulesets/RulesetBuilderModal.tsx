@@ -386,7 +386,7 @@ export function RulesetBuilderModal({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const overhaulLook = useOverhaulLook();
-  const importRuleset = useImportRuleset();
+  const importRuleset = useImportRuleset({ fromBuilder: true });
   const editing = Boolean(initial);
   const [draft, setDraft] = useState<RulesetBuilderDraft>(() => initial ?? rulesetBuilderStarter("d20"));
   const [saving, setSaving] = useState(false);

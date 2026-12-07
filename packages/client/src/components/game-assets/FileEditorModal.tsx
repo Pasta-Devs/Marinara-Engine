@@ -132,6 +132,7 @@ export function useGameAssetFileEditor({
   const isMd = node.ext === ".md";
   return {
     localizeUi,
+    fileName: node.name,
     isLoading,
     /** The saved file has loaded into the editor. */
     loaded: data !== undefined,
@@ -163,7 +164,7 @@ export function FileEditorModeSwitch({ editor }: { editor: GameAssetFileEditorSt
         onClick={() => setMode("preview")}
         aria-pressed={mode === "preview"}
         className={cn(
-          "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+          "rounded-md px-2.5 py-1 text-xs font-medium transition-colors touch:min-h-11 touch:px-4",
           mode === "preview"
             ? "bg-[var(--accent)] text-[var(--foreground)]/80"
             : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]",
@@ -175,7 +176,7 @@ export function FileEditorModeSwitch({ editor }: { editor: GameAssetFileEditorSt
         onClick={() => setMode("edit")}
         aria-pressed={mode === "edit"}
         className={cn(
-          "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+          "rounded-md px-2.5 py-1 text-xs font-medium transition-colors touch:min-h-11 touch:px-4",
           mode === "edit"
             ? "bg-[var(--accent)] text-[var(--foreground)]/80"
             : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]",
@@ -191,6 +192,7 @@ export function FileEditorModeSwitch({ editor }: { editor: GameAssetFileEditorSt
 export function FileEditorBody({ editor }: { editor: GameAssetFileEditorState }) {
   const {
     localizeUi,
+    fileName,
     isLoading,
     mode,
     isMd,
@@ -210,7 +212,8 @@ export function FileEditorBody({ editor }: { editor: GameAssetFileEditorState })
         </div>
       ) : mode === "preview" && isMd ? (
         <div className="h-full overflow-y-auto p-6">
-          <div className="mari-message-content whitespace-pre-wrap break-words text-sm text-[var(--foreground)]">
+          {/* ov-ga-preview: a wide table scrolls sideways instead of squeezing its words a letter per line. */}
+          <div className="ov-ga-preview mari-message-content whitespace-pre-wrap break-words text-sm text-[var(--foreground)]">
             {renderMarkdownBlocks(content, applyInlineMarkdown, "editor-preview")}
           </div>
         </div>
@@ -222,15 +225,18 @@ export function FileEditorBody({ editor }: { editor: GameAssetFileEditorState })
           >
             {lineNumbers}
           </pre>
+          {/* Lines don't wrap, so each gutter number is one line of the file; a long line scrolls sideways. */}
           <textarea
             ref={textareaRef}
+            aria-label={fileName}
+            wrap="off"
             value={content}
             onChange={(e) => setContent(e.target.value)}
             onScroll={handleScroll}
             onKeyDown={handleKeyDown}
             spellCheck={false}
             maxLength={MAX_TEXT_LENGTH}
-            className="h-full w-full resize-none bg-[var(--card)] p-3 font-mono text-xs leading-relaxed text-[var(--foreground)] outline-none"
+            className="h-full w-full resize-none overflow-auto whitespace-pre bg-[var(--card)] p-3 font-mono text-xs leading-relaxed text-[var(--foreground)] outline-none"
           />
         </div>
       )}

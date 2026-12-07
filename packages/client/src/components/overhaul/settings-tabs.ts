@@ -58,8 +58,8 @@ export const OVERHAUL_SETTINGS_TABS: {
   {
     id: "conversation",
     label: "Conversation",
-    blurb: "How Conversation chats look",
-    sections: ["chat-display", "conversation-theme"],
+    blurb: "How Conversation chats look, and the schedules and time zone characters follow",
+    sections: ["chat-display", "conversation-schedules", "conversation-theme"],
   },
   {
     id: "roleplay",

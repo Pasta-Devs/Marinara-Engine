@@ -14,7 +14,14 @@ export const GAME_ACTIONS_PHONE_QUERY = "(max-width: 639.98px)";
 /** Asks the game's message box to open its dice picker, as its own Roll dice button does. */
 export const GAME_OPEN_DICE_EVENT = "marinara:game-open-dice";
 
-export type GameActionId = "logs" | "inventory" | "combat" | "map" | "party" | "dice" | "collapse";
+/** Asks the narration box to open its log, as its own Logs button does; the game pane's Logs button sends it. */
+export const GAME_OPEN_LOGS_EVENT = "marinara:game-open-logs";
+
+export type GameActionId = "logs" | "inventory" | "combat" | "map" | "party" | "journal" | "dice" | "collapse";
+
+/** The game pane tabs the game tools open: the same three on every device (phone panel p8-08). */
+export const GAME_PANE_ACTIONS = ["map", "party", "journal"] as const;
+export type GamePaneActionId = (typeof GAME_PANE_ACTIONS)[number];
 
 export type GameActionRow = {
   id: GameActionId;
@@ -38,7 +45,7 @@ export type GameActionAvailability = {
   combat: boolean;
   /** A fight is being set up. */
   combatStarting: boolean;
-  /** The game pane exists (the new layout), so Map and Party can open it on their tab. */
+  /** The game pane exists (the new layout), so Map, Party and Journal can open it on their tab. */
   pane: boolean;
   /** The message box with its Roll dice button is on screen. */
   diceReady: boolean;
@@ -47,8 +54,9 @@ export type GameActionAvailability = {
 };
 
 /**
- * The rows the Actions sheet lists, in the mockup's order: Logs, Inventory, Combat, Map, Party, Roll dice, then
- * Collapse (or Expand) narration, which has no button of its own on a phone any more.
+ * The game tools, in the mockup's order: Logs, Inventory, Combat, Map, Party, Journal, Roll dice, then Collapse (or
+ * Expand) narration. A phone lists them all in its Actions sheet; tablets and computers draw the same ones as the
+ * labelled row under the narration (Roll dice sits in their message box, Collapse is the row's ⌄).
  */
 export function gameActionRows(available: GameActionAvailability): GameActionRow[] {
   const rows: GameActionRow[] = [];
@@ -59,7 +67,7 @@ export function gameActionRows(available: GameActionAvailability): GameActionRow
     );
   }
   if (available.combat) rows.push({ id: "combat", tone: "combat", disabled: available.combatStarting });
-  if (available.pane) rows.push({ id: "map" }, { id: "party" });
+  if (available.pane) rows.push(...GAME_PANE_ACTIONS.map((id) => ({ id })));
   rows.push({ id: "dice", disabled: !available.diceReady });
   if (available.collapse) rows.push({ id: "collapse" });
   return rows;

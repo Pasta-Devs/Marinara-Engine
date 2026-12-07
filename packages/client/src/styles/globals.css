@@ -8742,6 +8742,10 @@ html[data-marinara-reduced-effects="true"] .mari-window {
   .game-party-sidebar.expanded {
     transform: translateY(0);
   }
+}
+/* The phone map card's cap. Not from 720px: a tablet held upright shows the inline map widget there, and the
+   cap cut its places and names off below the first row (phone panel p8-09). */
+@media (max-width: 719.98px) {
   .game-map-container {
     max-height: 200px;
     overflow: auto;

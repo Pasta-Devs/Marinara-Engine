@@ -169,11 +169,16 @@ export function useRulesetCatalog(rulesetId: string, catalogId: string, version:
 export type RulesetImportResult = { status: "added" | "unchanged"; rulesetId: string; version: number };
 
 /** Import one ruleset file. The file text goes over verbatim, because the stored bytes are what
- *  lets the server tell a re-import of the same file from a changed one. */
-export function useImportRuleset() {
+ *  lets the server tell a re-import of the same file from a changed one. The ruleset builder passes
+ *  `fromBuilder` so the Library labels the result as made by the user rather than imported. */
+export function useImportRuleset(options: { fromBuilder?: boolean } = {}) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (definition: string) => api.post<RulesetImportResult>("/game-rulesets/import", { definition }),
+    mutationFn: (definition: string) =>
+      api.post<RulesetImportResult>(
+        "/game-rulesets/import",
+        options.fromBuilder ? { definition, origin: "builder" } : { definition },
+      ),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: capabilityPackageKeys.rulesets() }),
   });
 }

@@ -2723,24 +2723,24 @@ export function GameSetupWizard({
           {!isNewGame && chatMetadata?.gameRuleset != null && (
             <GameRulesetUpdate chatId={activeChatId} pin={chatMetadata.gameRuleset} variant="wizard" />
           )}
-          {rulesets.length > 0 && (
-            <GameSetupRulesChooser
-              rulesets={rulesets}
-              activeId={activeRuleset?.definition.id ?? null}
-              combatStyle={combatStyle}
-              layerIds={activeLayerIds}
-              onSelect={(id) => {
-                setRulesetId(id);
-                setRulesetLayerIds([]);
-                setRulesetImportNotice(null);
-              }}
-              onToggleLayer={(layerId) =>
-                setRulesetLayerIds((current) =>
-                  activeRuleset ? toggleRulesetLayer(activeRuleset.definition, current, layerId) : current,
-                )
-              }
-            />
-          )}
+          {/* Always shown: with no ruleset installed it says the game plays Marinara's own rules and
+              where to make or import one, so a new player learns rulesets exist. */}
+          <GameSetupRulesChooser
+            rulesets={rulesets}
+            activeId={activeRuleset?.definition.id ?? null}
+            combatStyle={combatStyle}
+            layerIds={activeLayerIds}
+            onSelect={(id) => {
+              setRulesetId(id);
+              setRulesetLayerIds([]);
+              setRulesetImportNotice(null);
+            }}
+            onToggleLayer={(layerId) =>
+              setRulesetLayerIds((current) =>
+                activeRuleset ? toggleRulesetLayer(activeRuleset.definition, current, layerId) : current,
+              )
+            }
+          />
           {rulesetImportNotice && (
             <p role="status" className="text-xs text-[var(--muted-foreground)]">
               {rulesetImportNotice}
@@ -3085,15 +3085,22 @@ export function GameSetupWizard({
 
       {step === 5 && (
         <>
-          {/* Game Features */}
+          {/* Game Features. On the page its block is already titled Features, so no second label. */}
           <div>
-            <label
-              id={`${sheetFieldId}-features`}
-              className="mb-1.5 block text-xs font-medium text-[var(--foreground)]"
+            {!pageMode && (
+              <label
+                id={`${sheetFieldId}-features`}
+                className="mb-1.5 block text-xs font-medium text-[var(--foreground)]"
+              >
+                {localizeUi("ui.game.gamesetupwizard.gameFeatures")}
+              </label>
+            )}
+            <div
+              role="group"
+              aria-labelledby={pageMode ? undefined : `${sheetFieldId}-features`}
+              aria-label={pageMode ? localizeUi("ui.game.gamesetupwizard.gameFeatures") : undefined}
+              className="space-y-2"
             >
-              {localizeUi("ui.game.gamesetupwizard.gameFeatures")}
-            </label>
-            <div role="group" aria-labelledby={`${sheetFieldId}-features`} className="space-y-2">
               {pageMode ? (
                 pageSwitch({
                   label: localizeUi("ui.game.gamesetupwizard.quickTimeEvents"),
@@ -3814,12 +3821,14 @@ export function GameSetupWizard({
 
       {step === 4 && (
         <>
-          {/* Lorebooks */}
+          {/* Lorebooks. On the page its block is already titled Lorebooks, so no second label. */}
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
-              <BookOpen size={12} className="mr-1 inline" />
-              {localizeUi("navigation.topbar.lorebooks")}
-            </label>
+            {!pageMode && (
+              <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
+                <BookOpen size={12} className="mr-1 inline" />
+                {localizeUi("navigation.topbar.lorebooks")}
+              </label>
+            )}
             <p className="mb-2 text-[0.55rem] text-[var(--muted-foreground)]">
               {localizeUi("ui.game.gamesetupwizard.attachLorebooksToInjectWorldLoreCharacterInfoAnd")}
             </p>
@@ -3861,6 +3870,7 @@ export function GameSetupWizard({
                     setLbShown(40);
                   }}
                   placeholder={localizeUi("ui.game.gamesetupwizard.searchLorebooks")}
+                  aria-label={localizeUi("ui.game.gamesetupwizard.searchLorebooks")}
                   className="flex-1 bg-transparent text-xs outline-none placeholder:text-[var(--muted-foreground)]"
                 />
               </div>
@@ -4825,24 +4835,24 @@ export function GameSetupWizard({
       {!isNewGame && chatMetadata?.gameRuleset != null && (
         <GameRulesetUpdate chatId={activeChatId} pin={chatMetadata.gameRuleset} variant="wizard" />
       )}
-      {rulesets.length > 0 && (
-        <GameSetupRulesChooser
-          rulesets={rulesets}
-          activeId={activeRuleset?.definition.id ?? null}
-          combatStyle={combatStyle}
-          layerIds={activeLayerIds}
-          onSelect={(id) => {
-            setRulesetId(id);
-            setRulesetLayerIds([]);
-            setRulesetImportNotice(null);
-          }}
-          onToggleLayer={(layerId) =>
-            setRulesetLayerIds((current) =>
-              activeRuleset ? toggleRulesetLayer(activeRuleset.definition, current, layerId) : current,
-            )
-          }
-        />
-      )}
+      {/* Always shown: with no ruleset installed it says the game plays Marinara's own rules and
+          where to make or import one, so a new player learns rulesets exist. */}
+      <GameSetupRulesChooser
+        rulesets={rulesets}
+        activeId={activeRuleset?.definition.id ?? null}
+        combatStyle={combatStyle}
+        layerIds={activeLayerIds}
+        onSelect={(id) => {
+          setRulesetId(id);
+          setRulesetLayerIds([]);
+          setRulesetImportNotice(null);
+        }}
+        onToggleLayer={(layerId) =>
+          setRulesetLayerIds((current) =>
+            activeRuleset ? toggleRulesetLayer(activeRuleset.definition, current, layerId) : current,
+          )
+        }
+      />
       {rulesetImportNotice && (
         <p role="status" className="ov-setup__sub">
           {rulesetImportNotice}

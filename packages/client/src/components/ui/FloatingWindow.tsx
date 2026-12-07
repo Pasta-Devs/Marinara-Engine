@@ -687,6 +687,24 @@ export function FloatingWindow({
   const requestCloseRef = useRef(requestClose);
   requestCloseRef.current = requestClose;
 
+  // Escape right after opening, while focus is still on the button that opened the window (the top bar's Chat
+  // settings), closes it too, as it would from inside the window (phone panel p8-11).
+  useEffect(() => {
+    if (hidden || minimized || pinned) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || isModalOverlayOpen()) return;
+      const active = document.activeElement;
+      if (
+        !(active instanceof Element) ||
+        active.closest("[data-window-opener]")?.getAttribute("data-window-opener") !== id
+      )
+        return;
+      requestCloseRef.current("escape");
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [hidden, id, minimized, pinned]);
+
   // Pop out: the window moves into a separate browser window and back. Opening it must run straight
   // from the click (Picture-in-Picture needs its user activation), so nothing awaits before it.
   const popOut = async () => {
@@ -932,7 +950,11 @@ export function FloatingWindow({
     const target = event.target;
     // Portalled dialogs bubble through this component in React; only presses inside the window count.
     if (!(target instanceof Element) || !rootRef.current?.contains(target)) return;
-    if (pinned || target.closest(KEEPS_ESCAPE_SELECTOR) || isModalOverlayOpen()) return;
+    // An empty field has no edit for Escape to cancel, so there it closes the window like anywhere else (Chat
+    // settings' search, which has focus when the pane opens, kept it from closing: phone panel p8-11).
+    const field = target.closest(KEEPS_ESCAPE_SELECTOR);
+    const emptyField = field instanceof HTMLInputElement && field.value === "";
+    if (pinned || (field && !emptyField) || isModalOverlayOpen()) return;
     // Menus inside the window close on Escape through document listeners, which run after this one.
     // Wait until the press has reached them all, and close only if none of them claimed it.
     const pressed = event.nativeEvent;

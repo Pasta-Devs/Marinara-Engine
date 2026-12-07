@@ -17,10 +17,13 @@ export const NODE_MAP_LABEL_OFFSET =
 /** Closest two places may sit: two circles with a line of text between them. */
 export const NODE_MAP_MIN_SPACING =
   2 * NODE_MAP_NODE_RADIUS + NODE_MAP_LABEL_FONT_SIZE * LABEL_LINE_HEIGHT + 3 * LABEL_GAP;
-/** Room around the outermost places, wide enough for a name half its longest. */
+/** Room around the outermost places; the map is widened further where an outer place's name needs it. */
 export const NODE_MAP_PADDING_X = 48;
 export const NODE_MAP_PADDING_Y = 40;
-const MAX_LABEL_WIDTH = 2 * NODE_MAP_PADDING_X;
+/** The widest a name is drawn (about 26 letters); longer ones are shortened, with the whole name in the tooltip. */
+const MAX_LABEL_WIDTH = 160;
+/** Space kept between an outer place's name and the map's edge. */
+const LABEL_EDGE_GAP = 4;
 /** Spreading stops once the map is this wide or tall; any places still too close are pushed apart. */
 const MAX_SPAN = 1600;
 /** The smallest the map is drawn at 100% zoom, in CSS pixels per map unit, so names stay readable; it pans instead. */
@@ -143,6 +146,16 @@ export function layoutNodeMap(nodes: NodeMapLayoutInput[], visualScale = 1): Nod
     minY: Math.min(...ys) - NODE_MAP_PADDING_Y,
     maxY: Math.max(...ys) + NODE_MAP_PADDING_Y,
   };
+  // An outer place's name is not cut short by the map's edge: the map is widened to hold it (panel p10-11). Worked
+  // out at 100% zoom, where names are widest, so the bounds stay the same at every zoom.
+  for (const node of nodes) {
+    const text = typeof node.label === "string" ? node.label.trim() : "";
+    const point = positions.get(node.id);
+    if (!text || !point) continue;
+    const half = Math.min(estimateLabelWidth(text, NODE_MAP_LABEL_FONT_SIZE), MAX_LABEL_WIDTH) / 2 + LABEL_EDGE_GAP;
+    bounds.minX = Math.min(bounds.minX, point.x - half);
+    bounds.maxX = Math.max(bounds.maxX, point.x + half);
+  }
 
   const radius = NODE_MAP_NODE_RADIUS * visualScale;
   const fontSize = NODE_MAP_LABEL_FONT_SIZE * visualScale;

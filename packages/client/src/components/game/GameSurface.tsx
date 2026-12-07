@@ -3307,9 +3307,13 @@ function GameSurfaceComponent({
     [overhaulActive],
   );
   const inventoryOpen = inventoryOpenState && !overhaulActive;
-  // A phone's Actions sheet (GameNarration) opens the game pane on its Map or Party tab, as the header's gamepad
+  // The game tools (GameNarration) open the game pane on its Map, Party or Journal tab, as the header's gamepad
   // button and the pane's tabs would.
-  const openGamePaneTab = useCallback((tab: "map" | "party") => {
+  const gamePaneShowsMap = useOverhaulStore(
+    (state) =>
+      state.gamePaneTab === "map" && state.gamePaneOpen && (!state.gamePaneMadeRoom || state.gamePaneForced),
+  );
+  const openGamePaneTab = useCallback((tab: "map" | "party" | "journal") => {
     const pane = useOverhaulStore.getState();
     pane.setGamePaneTab(tab);
     // Like the inventory: shown over the scene where there is no room beside it (a phone), also when it was
@@ -14617,7 +14621,8 @@ function GameSurfaceComponent({
                   >
                     {/* Inline minimap from a tablet held upright up (720px): there the stage is tall and was left
                         empty, with the map only in landscape (tablet panel p8-14). Phones keep it in the Map tab. */}
-                    <div className="hidden min-[720px]:block">
+                    {/* Not while the game pane shows its Map tab: the same map twice (panel p10-11). */}
+                    <div className={cn("hidden", !(overhaulActive && gamePaneShowsMap) && "min-[720px]:block")}>
                       <GameMapPanel
                         map={viewedMap}
                         maps={availableMaps}

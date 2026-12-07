@@ -44,6 +44,9 @@ import {
   Languages,
   ChevronDown,
   ChevronUp,
+  BookOpen,
+  Map as MapIcon,
+  Users,
 } from "lucide-react";
 import { combatSetupFailureKey } from "../../lib/combat-setup-failures";
 import { isModalOverlayOpen } from "../../lib/layer-stack";
@@ -138,7 +141,14 @@ import { WindowTitle } from "../../lib/theme-slots";
 import { Spinner } from "../ui/Spinner";
 import { useMatchMedia } from "../../hooks/use-match-media";
 import { GameActionsButton, type GameActionHandlers } from "./GameActionsSheet";
-import { GAME_ACTIONS_PHONE_QUERY, GAME_OPEN_DICE_EVENT, gameActionRows } from "./game-actions";
+import {
+  GAME_ACTIONS_PHONE_QUERY,
+  GAME_OPEN_DICE_EVENT,
+  GAME_OPEN_LOGS_EVENT,
+  GAME_PANE_ACTIONS,
+  gameActionRows,
+  type GamePaneActionId,
+} from "./game-actions";
 
 const GamePeekPromptButton = lazy(() => import("./GamePeekPromptButton"));
 
@@ -433,7 +443,7 @@ interface GameNarrationProps {
   /** Number of items in inventory (for badge) */
   inventoryCount?: number;
   /** Show the game pane on its Map or Party tab (the new layout); a phone's Actions sheet lists both. */
-  onOpenGamePaneTab?: (tab: "map" | "party") => void;
+  onOpenGamePaneTab?: (tab: GamePaneActionId) => void;
   /** Ask the parent to manually start/generate combat for the current turn. */
   onRequestCombatStart?: () => void;
   /** Whether combat state is being prepared and the player has reached the combat beat. */
@@ -3484,6 +3494,11 @@ export function GameNarration({
 
   const restoredRef = useRef(false);
   const restoredChatIdRef = useRef<string | null>(null);
+  // Reopening a game lands on the end of the latest turn with the input ready, not on its first
+  // segment; replaying the turn is offered instead. While set, segments that arrive late (party
+  // dialogue restored asynchronously) keep the box on the newest one.
+  const resumeAtEndRef = useRef(false);
+  const [replayOffered, setReplayOffered] = useState(false);
   const lastNarrationKeyRef = useRef<string | undefined>(undefined);
   const segmentChangeReady = useRef(false);
   const segmentEnterReady = useRef(false);
@@ -3539,10 +3554,9 @@ export function GameNarration({
       // rather than silently completing a shorter swipe.
       restoredRef.current = true;
       restoredChatIdRef.current = currentChatId;
-      const targetIdx =
-        restoredSegmentIndex != null && restoredSegmentIndex >= 0 && restoredSegmentIndex < segments.length
-          ? restoredSegmentIndex
-          : 0;
+      resumeAtEndRef.current = true;
+      const targetIdx = segments.length - 1;
+      setReplayOffered(targetIdx > playerSegmentOffset);
       setActiveIndex(targetIdx);
       setVisibleChars(effectDisplayLength(segments[targetIdx]!.content));
       // Allow persistence and segment-enter AFTER the restore state settles
@@ -3553,6 +3567,8 @@ export function GameNarration({
       return;
     }
     restoredChatIdRef.current = currentChatId;
+    resumeAtEndRef.current = false;
+    setReplayOffered(false);
     setActiveIndex(playerSegmentOffset);
     setVisibleChars(getSegmentStartVisibleChars(playerSegmentOffset));
     // Clear the restore flag once we've advanced to a new message so the
@@ -3579,6 +3595,13 @@ export function GameNarration({
   // jump to the exact saved segment index if it's now in bounds.
   useEffect(() => {
     if (!restoredRef.current || !latestAssistant?.id) return;
+    if (resumeAtEndRef.current) {
+      const lastIdx = segments.length - 1;
+      if (lastIdx < 0 || activeIndex === lastIdx) return;
+      setActiveIndex(lastIdx);
+      setVisibleChars(effectDisplayLength(segments[lastIdx]!.content));
+      return;
+    }
     if (restoredSegmentIndex == null || restoredSegmentIndex < 0) return;
     if (restoredSegmentIndex >= segments.length) return; // still not enough segments
     if (activeIndex === restoredSegmentIndex) return; // already there
@@ -4429,6 +4452,15 @@ export function GameNarration({
     onInterruptCancel?.();
   }, [onInterruptCancel]);
 
+  // Plays the latest turn again from its first narration segment, after a reopen landed on its end.
+  const replayLatestTurn = useCallback(() => {
+    resumeAtEndRef.current = false;
+    setReplayOffered(false);
+    setActiveIndex(playerSegmentOffset);
+    setVisibleChars(getSegmentStartVisibleChars(playerSegmentOffset));
+    playClickSfx();
+  }, [getSegmentStartVisibleChars, playClickSfx, playerSegmentOffset, setVisibleChars]);
+
   // Auto-play snapshot/restore: when `interruptPending` flips on we save the
   // current auto-play state and pause; when it flips off (Resume, send, modal
   // dismissed, new GM turn arrived, chat switched) we restore exactly what it
@@ -4551,6 +4583,12 @@ export function GameNarration({
   // round 3, A5/A6), instead of four icons with no words. Collapse narration moved into the sheet too. Tablets and
   // computers keep the labelled row.
   const phoneGameActions = useMatchMedia(GAME_ACTIONS_PHONE_QUERY);
+  // The game pane's Logs button opens this box's log, where the narration lives.
+  useEffect(() => {
+    const open = () => setLogsOpen(true);
+    window.addEventListener(GAME_OPEN_LOGS_EVENT, open);
+    return () => window.removeEventListener(GAME_OPEN_LOGS_EVENT, open);
+  }, []);
   const gameActionHandlers: GameActionHandlers = {
     logs: () => setLogsOpen(true),
     inventory: onOpenInventory,
@@ -4561,6 +4599,7 @@ export function GameNarration({
       : undefined,
     map: onOpenGamePaneTab ? () => onOpenGamePaneTab("map") : undefined,
     party: onOpenGamePaneTab ? () => onOpenGamePaneTab("party") : undefined,
+    journal: onOpenGamePaneTab ? () => onOpenGamePaneTab("journal") : undefined,
     dice: () => window.dispatchEvent(new Event(GAME_OPEN_DICE_EVENT)),
     collapse: handleToggleNarrationCollapsed,
   };
@@ -4612,14 +4651,53 @@ export function GameNarration({
             </button>
           )}
           {!readable && combatMetaButton}
+          {/* The game pane's Map, Party and Journal, as the phone's Actions sheet lists them, so every device
+              reaches the same places from here (phone panel p8-08). Words from a wide box, icons below it. */}
+          {onOpenGamePaneTab &&
+            GAME_PANE_ACTIONS.map((id) => {
+              const Icon = id === "map" ? MapIcon : id === "party" ? Users : BookOpen;
+              const name =
+                id === "map"
+                  ? localizeUi("ui.game.gameactions.map")
+                  : id === "party"
+                    ? localizeUi("ui.game.gameactions.party")
+                    : localizeUi("ui.game.gameactions.journal");
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => onOpenGamePaneTab(id)}
+                  aria-label={name}
+                  title={name}
+                  data-game-action={id}
+                  className={NARRATION_META_BTN}
+                >
+                  <Icon size={12} aria-hidden="true" />
+                  <span className="hidden lg:inline">{name}</span>
+                </button>
+              );
+            })}
           {collapseMetaButton}
         </>
       )}
     </div>
   );
+  const showReplay = replayOffered && narrationComplete && !reviewingPast && !interruptPending;
   const navControls =
-    !showInterruptControls && !showNav ? null : (
+    !showInterruptControls && !showNav && !showReplay ? null : (
       <div className="flex h-8 items-stretch gap-1">
+        {showReplay && (
+          <button
+            type="button"
+            onClick={replayLatestTurn}
+            className="mari-chat-style-control mari-game-nav flex items-center justify-center gap-1 self-stretch rounded-lg border border-[var(--border)] bg-[var(--muted)]/20 px-2 text-xs text-[var(--foreground)]/75 transition-colors hover:bg-[var(--muted)]/40 dark:border-white/10 dark:bg-white/5 dark:text-white/75 dark:hover:bg-white/10"
+            title={localizeUi("game.narration.replayTurn")}
+            aria-label={localizeUi("game.narration.replayTurn")}
+          >
+            <RotateCcw size={11} />
+            <span className="hidden sm:inline">{localizeUi("game.narration.replayTurn")}</span>
+          </button>
+        )}
         {showInterruptControls && !interruptCommitted && (
           <button
             onClick={handleInterrupt}

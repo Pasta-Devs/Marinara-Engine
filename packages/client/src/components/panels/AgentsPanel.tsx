@@ -1444,7 +1444,11 @@ export function AgentsPanel() {
                   <div className="mt-1 text-[0.5625rem] uppercase text-[var(--muted-foreground)]">
                     {source
                       ? localizeUi("game.ruleset.panel.importedVersions", {
-                          source: repository ?? localizeUi("game.ruleset.panel.importedFile"),
+                          source:
+                            repository ??
+                            localizeUi(
+                              source.builtHere ? "game.ruleset.panel.madeByYou" : "game.ruleset.panel.importedFile",
+                            ),
                           versions: (versions ?? [definition.version]).join(", "),
                         })
                       : localizeUi("ui.panels.agentspanel.rulesetVersion", { version: definition.version })}

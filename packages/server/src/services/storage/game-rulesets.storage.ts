@@ -57,6 +57,8 @@ export interface GameRulesetRow {
   /** `{ <language>: <sha256> }` as JSON, for the translation kept of a package file's (1.811); null (or
    *  absent, on a row stored before them) otherwise. */
   locales?: string | null;
+  /** "builder" for a version saved from the ruleset builder; null (or absent) for an imported one. */
+  origin?: "builder" | null;
   createdAt: string;
 }
 
@@ -75,6 +77,8 @@ export interface PutGameRulesetInput {
   /** The translation kept of a package file's (1.811), by language: the JSON of the strings it translates.
    *  Given, it replaces what the version kept (`{}` keeps none); absent, that stays. */
   locales?: Record<string, string>;
+  /** Saved from the ruleset builder rather than imported from a file. */
+  origin?: "builder" | null;
 }
 
 export type PutGameRulesetResult = { status: "added" | "unchanged"; row: GameRulesetRow };
@@ -362,6 +366,7 @@ export function createGameRulesetsStorage(db: DB) {
           definition: input.definition,
           catalogs,
           locales,
+          ...(input.origin ? { origin: input.origin } : {}),
           createdAt: now(),
         };
         await tx.insert(gameRulesets).values(row);

@@ -664,6 +664,11 @@
     opacity: 0.4;
   }
 }
+/* Character schedules on a phone: an activity's form. Its status menu opens below the row, past the sheet's own
+   small height, so the sheet does not clip it. */
+.ovm-sheet.ov-sched-sheet {
+  overflow: visible;
+}
 .ovm-sheet__handle {
   width: 2.375rem;
   height: 0.3125rem;
