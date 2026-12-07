@@ -18,6 +18,8 @@ import { useRulesetDefinitionText } from "../../hooks/use-ruleset-text";
 import { rulesetLayerChoices, type RulesetLayerChoice } from "../../lib/ruleset-layers";
 import { rulesetRulesSummary } from "../../lib/ruleset-resolution";
 import { rulesetRepositoryLabel } from "../../lib/ruleset-source";
+import { useOverhaulLook } from "../../stores/overhaul.store";
+import { openLibrarySection } from "../overhaul/library-navigation";
 import { cn } from "../../lib/utils";
 import { Checkbox } from "../ui/Checkbox";
 
@@ -128,6 +130,7 @@ export function GameSetupRulesChooser({
   onToggleLayer: (layerId: string) => void;
 }) {
   const { t } = useUiTranslation();
+  const overhaulLook = useOverhaulLook();
   const active = rulesets.find((entry) => entry.definition.id === activeId) ?? null;
   // A ruleset that ships no layers produces no rows and the block is not drawn at all, so the Rules
   // step reads exactly as it did before layers existed.
@@ -141,6 +144,28 @@ export function GameSetupRulesChooser({
         ? "bg-[var(--primary)]/10 ring-[var(--primary)]/40"
         : "bg-[var(--secondary)] ring-[var(--border)] hover:ring-[var(--primary)]/20",
     );
+
+  // No ruleset installed: the row still says what the game plays by, and where rulesets are made.
+  if (rulesets.length === 0) {
+    return (
+      <div>
+        <span className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
+          {t("game.ruleset.setup.label")}
+        </span>
+        <div className="text-xs">
+          <span className="font-medium text-[var(--foreground)]">{t("game.ruleset.setup.ownRules")}</span>
+          <span className="mt-0.5 block text-[var(--muted-foreground)]">
+            {t("game.ruleset.setup.ownRulesDescription")}
+          </span>
+          {overhaulLook && (
+            <button type="button" className="ov-linkbtn mt-1" onClick={() => openLibrarySection("rulesets")}>
+              {t("game.ruleset.setup.makeOrImport")}
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div>

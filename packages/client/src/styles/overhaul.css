@@ -18964,7 +18964,7 @@ input.ov-edhead__title:not(#ov-x) {
 }
 /* Flatten the stepper's inner cards. */
 .ov-gsp :is(div, label, p).rounded-lg:is([class*="border"], [class*="ring-1"]),
-.ov-gsp div.rounded-xl {
+.ov-gsp div.rounded-xl:not(.ov-gsp__switch) {
   border-color: transparent !important;
   background: transparent !important;
   box-shadow: none !important;
@@ -18984,6 +18984,12 @@ input.ov-edhead__title:not(#ov-x) {
 }
 .ov-gsp [class*="max-h-"] > * {
   min-height: 2rem !important;
+}
+/* On touch, every row of the lorebook lists (attach a book, open a book, tick an entry) is a whole
+   44px target, not just its small checkbox or plus. */
+:root[data-marinara-touch-device="true"] .ov-gsp [class*="max-h-"] > *,
+:root[data-marinara-touch-device="true"] .ov-gsp [data-setup-entry-row] {
+  min-height: 2.75rem !important;
 }
 .ov-gsp [data-component="GameSetupLoreEntryPicker.Books"] {
   padding-left: 0 !important;
