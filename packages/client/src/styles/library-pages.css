@@ -89,3 +89,47 @@
     display: none;
   }
 }
+
+/* ─── Library tables ─── */
+/* A row's ⋯ on a touch screen: always shown and a full 44px target (it was hidden on phones and tablets). */
+:root[data-marinara-touch-device="true"] .ov-table td.ov-table__more:not(#ov-tbl) {
+  width: 3rem;
+}
+:root[data-marinara-touch-device="true"] .ov-table__more > .ov-kit-more:not(#ov-tbl) {
+  width: 2.75rem;
+  height: 2.75rem;
+  opacity: 1;
+}
+/* Where a card row carries its size under the name (phones, tablets, narrow panes) its Tokens column stays out. */
+:root[data-overhaul="mobile"] .ov-cl :is(th, td).ov-table__num:not(#ov-tbl) {
+  display: none;
+}
+@container mari-main (max-width: 44rem) {
+  .ov-cl :is(th, td).ov-table__num:not(#ov-tbl) {
+    display: none;
+  }
+}
+/* Phones: the kept count column is only as wide as its number, so the name keeps the room. */
+@media (max-width: 34rem) {
+  :root[data-overhaul="mobile"] .ov-table :is(th, td).ov-table__num:not(#ov-tbl) {
+    width: 1%;
+    padding-left: 0.25rem;
+    padding-right: 0.5rem;
+    letter-spacing: 0.04em;
+  }
+}
+
+/* Headings line up with their column: text columns start at the left, counts end at the right (they were all
+   centred over left-aligned cells). */
+.ov-table th:not(.ov-table__more, .ov-table__check):not(#ov-tbl) {
+  text-align: left;
+}
+.ov-table :is(th, td).ov-table__num:not(#ov-tbl) {
+  text-align: right;
+}
+[dir="rtl"] .ov-table th:not(.ov-table__more, .ov-table__check):not(#ov-tbl) {
+  text-align: right;
+}
+[dir="rtl"] .ov-table :is(th, td).ov-table__num:not(#ov-tbl) {
+  text-align: left;
+}

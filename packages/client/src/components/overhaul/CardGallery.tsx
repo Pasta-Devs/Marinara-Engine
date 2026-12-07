@@ -619,6 +619,7 @@ export function CardGallery({
     <tr
       key={card.id}
       tabIndex={0}
+      aria-label={card.name}
       className={cn(
         "ov-cl__row",
         inFolder && "is-in-folder",
@@ -689,7 +690,8 @@ export function CardGallery({
       <td className="ov-cl__updated">{formatRelativeContact(card.updatedAt) ?? "—"}</td>
       <td className="ov-table__more">
         <KitMoreButton
-          label={localize("More actions")}
+          label={localize("More actions for {{value1}}").replace("{{value1}}", card.name)}
+          title={localize("More actions")}
           onOpen={(event) => menu.openFromEvent(event, card.name, cardActions(card), "button")}
         />
       </td>

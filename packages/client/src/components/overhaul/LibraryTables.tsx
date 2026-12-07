@@ -416,6 +416,8 @@ function ListPage<T extends { id: string }>({
         uwPicked === row.id && "uw-picked",
       )}
       aria-current={uwPicked === row.id ? "true" : undefined}
+      // A focusable row is named by its item, so a screen reader says what Enter opens (panel 5, X16).
+      aria-label={kit ? kit.rowTitle(row) : undefined}
       data-uw-row={uw ? row.id : undefined}
       onClick={(event) => activate(row, event)}
       onFocus={pickOnKeyboardFocus(row)}
@@ -1251,7 +1253,17 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
           on={book.enabled}
           // The switch's state is its own (on/off); its name says which book (QC p7-17).
           label={localizeUi("ui.overhaul.librarytables.lorebookEnabled", { name: book.name })}
-          onChange={(enabled) => updateLorebook.mutate({ id: book.id, enabled })}
+          onChange={(enabled) => {
+            updateLorebook.mutate({ id: book.id, enabled });
+            // Off is one tap away from a row on a phone, so it can be taken back (panel 5, X16).
+            if (!enabled)
+              toast(localizeUi("ui.overhaul.librarytables.lorebookTurnedOff", { name: book.name }), {
+                action: {
+                  label: localizeUi("ui.overhaul.text.undo"),
+                  onClick: () => updateLorebook.mutate({ id: book.id, enabled: true }),
+                },
+              });
+          }}
         />
       )}
       columns={[

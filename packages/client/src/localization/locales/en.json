@@ -19513,6 +19513,7 @@
   "ui.overhaul.kit.showingFolders": "Showing folders. Turn off to list everything together",
   "ui.overhaul.library": "Library",
   "ui.overhaul.librarytables.lorebookEnabled": "{{name}} enabled",
+  "ui.overhaul.librarytables.lorebookTurnedOff": "{{name}} turned off",
   "ui.overhaul.macroSyntax": "Syntax",
   "ui.overhaul.messagebuttons.allOnMessage": "Every button sits on the message. ⋯ keeps only the extras, such as Peek prompt.",
   "ui.overhaul.messagebuttons.alwaysShow": "Always show the buttons",

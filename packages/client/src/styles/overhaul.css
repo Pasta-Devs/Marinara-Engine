@@ -15256,9 +15256,9 @@ input.ov-edhead__title:not(#ov-x) {
     flex: 1 1 100%;
     padding-left: 1.3rem;
   }
-  /* No room for the detail columns: the name and the row's ⋯ stay in view. */
+  /* No room for the detail columns: the name, its count and the row's ⋯ stay in view. */
   .ov-table:not(.ov-conn__table)
-    :is(th, td):not(.ov-table__check, .ov-table__lead, .ov-table__name, .ov-table__more, [colspan]) {
+    :is(th, td):not(.ov-table__check, .ov-table__lead, .ov-table__name, .ov-table__num, .ov-table__more, [colspan]) {
     display: none;
   }
   .ov-table td.ov-table__name {
