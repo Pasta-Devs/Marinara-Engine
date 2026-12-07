@@ -41,6 +41,14 @@ import {
 import { plainTextPreview } from "../../lib/plain-text-preview";
 import { formatRelativeContact } from "../../lib/relative-time";
 import { LibrarySearch, LibraryToolbar, ViewSwitch } from "./LibraryTables";
+import {
+  LibraryHeadActions,
+  browseHeadAction,
+  folderHeadAction,
+  importHeadAction,
+  newHeadPrimary,
+  selectHeadAction,
+} from "./HeadActions";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { avatarInitial } from "../../lib/avatar-initial";
 import { cn } from "../../lib/utils";
@@ -65,8 +73,6 @@ import {
   KitFolderTile,
   KitFolderViewToggle,
   KitMoreButton,
-  KitNewFolderButton,
-  KitSelectButton,
   bulkTagsAction,
   folderActions,
   groupByFolder,
@@ -613,6 +619,7 @@ export function CardGallery({
     <tr
       key={card.id}
       tabIndex={0}
+      aria-label={card.name}
       className={cn(
         "ov-cl__row",
         inFolder && "is-in-folder",
@@ -683,26 +690,13 @@ export function CardGallery({
       <td className="ov-cl__updated">{formatRelativeContact(card.updatedAt) ?? "—"}</td>
       <td className="ov-table__more">
         <KitMoreButton
-          label={localize("More actions")}
+          label={localize("More actions for {{value1}}").replace("{{value1}}", card.name)}
+          title={localize("More actions")}
           onOpen={(event) => menu.openFromEvent(event, card.name, cardActions(card), "button")}
         />
       </td>
     </tr>
   );
-
-  // Labelled on phones too: a bare globe among the header icons was missed (new-user panel PH-10, CA-1).
-  const browseButton = onBrowse ? (
-    <button
-      type="button"
-      className="ov-btn ov-gallery__browse"
-      onClick={onBrowse}
-      aria-label={localizeUi("ui.overhaul.text.browseOnline")}
-      title={localizeUi("ui.overhaul.text.browseOnline")}
-    >
-      <Globe size={14} aria-hidden="true" />
-      <span className="ov-gallery__btn-label">{localizeUi("ui.overhaul.text.browseOnline")}</span>
-    </button>
-  ) : null;
 
   // List is the first stop on the card-size switch (one control, so the toolbar keeps one line). A computer has it
   // before the sort as on Lorebooks and Presets; a tablet after the sort, in place of the List / Gallery switch
@@ -949,32 +943,24 @@ export function CardGallery({
         <header className="ov-gallery__head">
           <h1 data-mari-part="page-title">{title}</h1>
           {extraHeader}
-          <KitNewFolderButton folders={folders} onCreate={() => folderView.setFlat(false)} />
-          <KitSelectButton selection={selection} />
-          <UwShowPanel pageKey={uwPageKey} />
-          {mobile ? null : browseButton}
-          <button
-            type="button"
-            className="ov-btn"
-            onClick={onImport}
-            aria-label={localize("Import")}
-            title={localize("Import")}
-          >
-            <Download size={14} aria-hidden="true" />
-            <span className="ov-gallery__btn-label">{localize("Import")}</span>
-          </button>
-          {/* Phones and the split side: Browse sits after Import, so the first buttons line up with the
-            other Library pages (folder, select, import). */}
-          {mobile ? browseButton : null}
-          <button
-            type="button"
-            className="ov-btn ov-btn--primary"
-            onClick={onNew}
-            aria-label={localize(kind === "characters" ? "New character" : "New persona")}
-          >
-            <Plus size={14} aria-hidden="true" />
-            {mobile ? localize("New") : localize(kind === "characters" ? "New character" : "New persona")}
-          </button>
+          <LibraryHeadActions
+            menuTitle={title}
+            lead={<UwShowPanel pageKey={uwPageKey} />}
+            actions={[
+              folderHeadAction(localize("New folder"), () => {
+                folderView.setFlat(false);
+                folders.create();
+              }),
+              selectHeadAction(localize("Select"), selection),
+              onBrowse ? browseHeadAction(localizeUi("ui.overhaul.text.browseOnline"), onBrowse) : null,
+              importHeadAction(localize("Import"), onImport),
+            ]}
+            primary={newHeadPrimary(
+              localize(kind === "characters" ? "New character" : "New persona"),
+              localize("New"),
+              onNew,
+            )}
+          />
           {mobile ? viewSwitch : null}
         </header>
         <LibraryToolbar

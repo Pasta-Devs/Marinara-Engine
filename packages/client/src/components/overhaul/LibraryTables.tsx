@@ -24,7 +24,6 @@ import {
   CheckSquare,
   Copy,
   Download,
-  Globe,
   ExternalLink,
   FileText,
   ChevronRight,
@@ -38,6 +37,16 @@ import {
   Upload,
   RotateCcw,
 } from "lucide-react";
+import {
+  LibraryHeadActions,
+  browseHeadAction,
+  folderHeadAction,
+  importHeadAction,
+  newHeadPrimary,
+  selectHeadAction,
+  type HeadAction,
+  type HeadPrimary,
+} from "./HeadActions";
 import { toast } from "sonner";
 import { ImportRegexModal, type RegexImportFileResult } from "../modals/ImportRegexModal";
 import {
@@ -113,11 +122,10 @@ import {
   KitFolderHead,
   KitFolderViewToggle,
   KitMoreButton,
-  KitNewFolderButton,
-  KitSelectButton,
   bulkTagsAction,
   folderActions,
   groupByFolder,
+  KitEmpty,
   kitDelete,
   kitExport,
   kitToggleTag,
@@ -253,6 +261,8 @@ export type ListKit<T> = {
 function ListPage<T extends { id: string }>({
   title,
   actions,
+  primary,
+  headExtra,
   searchPlaceholder,
   search,
   onSearch,
@@ -280,7 +290,11 @@ function ListPage<T extends { id: string }>({
   title: string;
   /** Takes the title's place, such as Lorebooks' Books / Sets tabs. */
   titleSlot?: ReactNode;
-  actions: ReactNode;
+  /** The header's actions (New folder and Select come from the kit), then the primary action (HeadActions.tsx). */
+  actions: (HeadAction | null | false)[];
+  primary?: HeadPrimary;
+  /** Mounted beside the header but not in it: an import window, a hidden file input. */
+  headExtra?: ReactNode;
   searchPlaceholder: string;
   search: string;
   onSearch: (value: string) => void;
@@ -404,6 +418,8 @@ function ListPage<T extends { id: string }>({
         uwPicked === row.id && "uw-picked",
       )}
       aria-current={uwPicked === row.id ? "true" : undefined}
+      // A focusable row is named by its item, so a screen reader says what Enter opens (panel 5, X16).
+      aria-label={kit ? kit.rowTitle(row) : undefined}
       data-uw-row={uw ? row.id : undefined}
       onClick={(event) => activate(row, event)}
       onFocus={pickOnKeyboardFocus(row)}
@@ -474,17 +490,24 @@ function ListPage<T extends { id: string }>({
       <section className="ov-list" data-component="OverhaulLibraryList">
         <header className="ov-gallery__head">
           {titleSlot ?? <h1 data-mari-part="page-title">{title}</h1>}
-          {kit?.folders ? (
-            <KitNewFolderButton
-              folders={kit.folders}
-              onCreate={kit.folderView ? () => folderView.setFlat(false) : undefined}
-            />
-          ) : null}
-          {kit ? <KitSelectButton selection={kit.selection} /> : null}
-          {uw ? <UwShowPanel pageKey={uw.pageKey} /> : null}
-          {actions}
+          <LibraryHeadActions
+            menuTitle={title}
+            lead={uw ? <UwShowPanel pageKey={uw.pageKey} /> : null}
+            actions={[
+              kit?.folders
+                ? folderHeadAction(localize("New folder"), () => {
+                    if (kit.folderView) folderView.setFlat(false);
+                    kit.folders!.create();
+                  })
+                : null,
+              kit ? selectHeadAction(localize("Select"), kit.selection) : null,
+              ...actions,
+            ]}
+            primary={primary}
+          />
           {mobile ? view : null}
         </header>
+        {headExtra}
         <LibraryToolbar
           search={<LibrarySearch value={search} onChange={onSearch} placeholder={searchPlaceholder} />}
           filters={searchExtra}
@@ -794,18 +817,6 @@ function sortRows<T extends { name: string; updatedAt?: string; tokenEstimate?: 
   return list.sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
 }
 
-function NewButton({ label, onClick }: { label: string; onClick: () => void }) {
-  // Phones show just "+ New": the page title already names the kind of item.
-  const mobile = useOverhaulMobile();
-  const localize = useLocalizedUiText();
-  return (
-    <button type="button" className="ov-btn ov-btn--primary" onClick={onClick} aria-label={label}>
-      <Plus size={14} aria-hidden="true" />
-      {mobile ? localize("New") : label}
-    </button>
-  );
-}
-
 function GalleryTile({
   id,
   name,
@@ -952,10 +963,23 @@ function LorebookSetsPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
     <section className="ov-list" data-component="OverhaulLorebookSets">
       <header className="ov-gallery__head">
         <LorebooksTitle tab="sets" onTab={onTab} />
-        <NewButton label={localizeUi("lorebook.sets.create")} onClick={create} />
+        <LibraryHeadActions
+          menuTitle={localize("Lorebooks")}
+          actions={[]}
+          primary={newHeadPrimary(localizeUi("lorebook.sets.create"), localize("New"), create)}
+        />
       </header>
       {sets.length === 0 ? (
-        <p className="ov-lbsets__empty">{localizeUi("lorebook.sets.empty")}</p>
+        <KitEmpty
+          title={localizeUi("lorebook.sets.emptyTitle")}
+          text={localizeUi("lorebook.sets.emptyText")}
+          action={
+            <button type="button" className="ov-btn" onClick={create}>
+              <Plus size={14} aria-hidden="true" />
+              {localizeUi("lorebook.sets.create")}
+            </button>
+          }
+        />
       ) : (
         <div className="ov-table-wrap">
           <table className="ov-table ov-lbsets">
@@ -1055,7 +1079,6 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
   const openModal = useUIStore((s) => s.openModal);
   const openLorebookDetail = useUIStore((s) => s.openLorebookDetail);
   const openLorebookBrowser = useUIStore((s) => s.openLorebookBrowser);
-  const mobile = useOverhaulMobile();
   const [search, setSearch] = useState("");
   const [chip, setChip] = useState("all");
   const [gallery, setGallery] = useState(false);
@@ -1188,42 +1211,19 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
     return parts.join(" · ") || "—";
   };
 
-  const browseButton = (
-    <button
-      type="button"
-      className="ov-btn ov-gallery__browse"
-      onClick={openLorebookBrowser}
-      title={localizeUi("ui.panels.resourceLibraryLauncher.downloadLorebooks")}
-      aria-label={localizeUi("ui.overhaul.text.browseOnline")}
-    >
-      <Globe size={14} aria-hidden="true" />
-      <span className="ov-gallery__btn-label">{localizeUi("ui.overhaul.text.browseOnline")}</span>
-    </button>
-  );
-
   return (
     <ListPage
       title={localize("Lorebooks")}
       titleSlot={<LorebooksTitle tab="books" onTab={onTab} />}
-      actions={
-        <>
-          {/* Labelled and placed as on Characters: before Import on a computer, after it on phones and tablets
-              (a bare globe here beside Characters' labelled button, QC panel 3, p9-03). */}
-          {mobile ? null : browseButton}
-          <button
-            type="button"
-            className="ov-btn"
-            onClick={() => openModal("import-lorebook")}
-            aria-label={localize("Import")}
-            title={localize("Import")}
-          >
-            <Download size={14} aria-hidden="true" />
-            <span className="ov-gallery__btn-label">{localize("Import")}</span>
-          </button>
-          {mobile ? browseButton : null}
-          <NewButton label={localize("New lorebook")} onClick={() => openModal("create-lorebook")} />
-        </>
-      }
+      actions={[
+        browseHeadAction(
+          localizeUi("ui.overhaul.text.browseOnline"),
+          openLorebookBrowser,
+          localizeUi("ui.panels.resourceLibraryLauncher.downloadLorebooks"),
+        ),
+        importHeadAction(localize("Import"), () => openModal("import-lorebook")),
+      ]}
+      primary={newHeadPrimary(localize("New lorebook"), localize("New"), () => openModal("create-lorebook"))}
       searchPlaceholder={localize("Search lorebooks")}
       search={search}
       onSearch={setSearch}
@@ -1264,7 +1264,17 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
           on={book.enabled}
           // The switch's state is its own (on/off); its name says which book (QC p7-17).
           label={localizeUi("ui.overhaul.librarytables.lorebookEnabled", { name: book.name })}
-          onChange={(enabled) => updateLorebook.mutate({ id: book.id, enabled })}
+          onChange={(enabled) => {
+            updateLorebook.mutate({ id: book.id, enabled });
+            // Off is one tap away from a row on a phone, so it can be taken back (panel 5, X16).
+            if (!enabled)
+              toast(localizeUi("ui.overhaul.librarytables.lorebookTurnedOff", { name: book.name }), {
+                action: {
+                  label: localizeUi("ui.overhaul.text.undo"),
+                  onClick: () => updateLorebook.mutate({ id: book.id, enabled: true }),
+                },
+              });
+          }}
         />
       )}
       columns={[
@@ -1500,15 +1510,8 @@ export function PresetsLanding() {
   return (
     <ListPage
       title={localize("Presets")}
-      actions={
-        <>
-          <button type="button" className="ov-btn" onClick={() => openModal("import-preset")}>
-            <Download size={14} aria-hidden="true" />
-            {localize("Import")}
-          </button>
-          <NewButton label={localize("New preset")} onClick={() => openModal("create-preset")} />
-        </>
-      }
+      actions={[importHeadAction(localize("Import"), () => openModal("import-preset"))]}
+      primary={newHeadPrimary(localize("New preset"), localize("New"), () => openModal("create-preset"))}
       searchPlaceholder={localize("Search presets")}
       search={search}
       onSearch={setSearch}
@@ -2085,17 +2088,14 @@ export function RegexLanding() {
   return (
     <ListPage
       title={localize("Regex scripts")}
-      actions={
+      headExtra={
         <>
           <ImportRegexModal open={importOpen} onClose={() => setImportOpen(false)} onImport={handleImport} />
           {regexFolders.fileInput}
-          <button type="button" className="ov-btn" onClick={() => setImportOpen(true)}>
-            <Download size={14} aria-hidden="true" />
-            {localize("Import")}
-          </button>
-          <NewButton label={localize("New script")} onClick={() => openRegexDetail("__new__")} />
         </>
       }
+      actions={[importHeadAction(localize("Import"), () => setImportOpen(true))]}
+      primary={newHeadPrimary(localize("New script"), localize("New"), () => openRegexDetail("__new__"))}
       searchPlaceholder={localize("Search scripts or patterns")}
       search={search}
       onSearch={setSearch}

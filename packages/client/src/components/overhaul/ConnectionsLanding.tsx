@@ -4,6 +4,7 @@
 // says which Model each job uses. Model rows open the Model editor; the account name opens
 // the account editor. Add account opens the add window anchored under its button.
 // ──────────────────────────────────────────────
+import { LibraryHeadActions, importHeadAction, newHeadPrimary } from "./HeadActions";
 import { useMenuKeyboard } from "../../hooks/use-menu-keyboard";
 import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import {
@@ -11,12 +12,10 @@ import {
   ChevronDown,
   ChevronRight,
   Copy,
-  Download,
   Folder,
   MoreHorizontal,
   MoveRight,
   Pencil,
-  Plus,
   Shuffle,
   SlidersHorizontal,
   Star,
@@ -1159,31 +1158,27 @@ export function ConnectionsLanding() {
           )}
         </h1>
         {/* Icon buttons first, then Import, then New, as on the other Library pages (QC panel 3, p9-03). */}
-        <button
-          type="button"
-          className="ov-btn ov-btn--icon"
-          disabled={allRows.length === 0}
-          aria-label={t("connections.list.exportAll")}
-          title={t("connections.list.exportAll")}
-          onClick={() => void exportConnections(allRows)}
-        >
-          <Upload size={15} aria-hidden="true" />
-        </button>
-        <button type="button" className="ov-btn" onClick={() => openModal("import-connection")}>
-          <Download size={14} aria-hidden="true" />
-          {localize("Import")}
-        </button>
-        <button
-          type="button"
-          className="ov-btn ov-btn--primary"
-          data-ov-add-account
-          data-ov-anchor="ov-add-account"
-          aria-label={ovMobile ? localize("New connection") : undefined}
-          onClick={() => openModal("create-connection", { anchor: "ov-add-account" })}
-        >
-          <Plus size={14} aria-hidden="true" />
-          {ovMobile ? localize("New") : localize("New connection")}
-        </button>
+        <LibraryHeadActions
+          menuTitle={localize("Connections")}
+          actions={[
+            {
+              key: "export",
+              label: t("connections.list.exportAll"),
+              icon: <Upload size={15} aria-hidden="true" />,
+              iconOnly: true,
+              disabled: allRows.length === 0,
+              onSelect: () => void exportConnections(allRows),
+            },
+            importHeadAction(localize("Import"), () => openModal("import-connection")),
+          ]}
+          primary={{
+            ...newHeadPrimary(localize("New connection"), localize("New"), () =>
+              openModal("create-connection", { anchor: "ov-add-account" }),
+            ),
+            anchor: "ov-add-account",
+            data: { "data-ov-add-account": "" },
+          }}
+        />
       </header>
       <MainLine connectionsList={rows} onJobs={() => openConnectionDetail(JOBS_PAGE_ID)} />
       {showSearch || showKind || showGroup ? (

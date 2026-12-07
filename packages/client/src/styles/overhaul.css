@@ -7874,18 +7874,10 @@ input.ov-edhead__title:focus {
   grid-column: 1 / -1;
   min-width: 0;
 }
-.ov-vw__head:has(> .ov-vw__slot > *) > .ov-vw__top {
-  display: none;
-}
+
 .ov-vw__slot > .ov-edhead {
   margin: 0;
   padding: 0.75rem 1.75rem 0.625rem;
-}
-.ov-vw__tools--list {
-  padding-bottom: 0.5rem;
-}
-.ov-vw__tools--list .is-new {
-  color: var(--ov-accent-text);
 }
 
 /* ─── Lorebook viewer: entries on the left, the open entry on the right (mockup) ─── */
@@ -8557,11 +8549,7 @@ input.ov-edhead__title:focus {
   color: var(--ov-muted);
   font-size: 0.8125rem;
 }
-.ov-vw__actions {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
+
 .ov-vw__left .ov-vw__find {
   padding-top: 0.75rem;
 }
@@ -13530,18 +13518,6 @@ input.ov-edhead__title:focus {
   transform: scale(0.8);
 }
 
-/* Connections / Regex viewers: Library > Section > item above the title, like the Lorebook page. */
-.ov-vw__top.has-crumbs {
-  flex-wrap: wrap;
-  row-gap: 0.25rem;
-  padding-top: 0.75rem;
-}
-.ov-vw__top.has-crumbs > .ov-crumbs {
-  flex-basis: 100%;
-  margin-bottom: 0;
-  font-size: 0.8125rem;
-}
-
 /* Book settings: Enabled and the lorebook's Picture share a line. */
 /* They wrap onto two lines when the column is narrow instead of overlapping. */
 .ov-bk__pair {
@@ -14749,14 +14725,6 @@ input.ov-edhead__title:not(#ov-x) {
   background: var(--mari-chat-header-bg, none);
 }
 
-/* Library viewers (Regex): Select, ⋯ and the bulk bar in the left list */
-.ov-vw__tools .ov-vw__tools-end {
-  margin-left: auto;
-  color: var(--ov-muted);
-}
-.ov-vw__tools .ov-vw__tools-end.is-on {
-  color: var(--ov-accent-text);
-}
 .ov-vw__row .ov-kit-more {
   flex: none;
   margin-left: 0.125rem;
@@ -15346,9 +15314,9 @@ input.ov-edhead__title:not(#ov-x) {
     flex: 1 1 100%;
     padding-left: 1.3rem;
   }
-  /* No room for the detail columns: the name and the row's ⋯ stay in view. */
+  /* No room for the detail columns: the name, its count and the row's ⋯ stay in view. */
   .ov-table:not(.ov-conn__table)
-    :is(th, td):not(.ov-table__check, .ov-table__lead, .ov-table__name, .ov-table__more, [colspan]) {
+    :is(th, td):not(.ov-table__check, .ov-table__lead, .ov-table__name, .ov-table__num, .ov-table__more, [colspan]) {
     display: none;
   }
   .ov-table td.ov-table__name {
@@ -15536,19 +15504,11 @@ input.ov-edhead__title:not(#ov-x) {
 /* Viewer landings (Settings profiles, Regex scripts, Custom tools, Extensions) are not scrollers, so their header
    reserves the same scrollbar gutter as the gallery pages: + New ends at the same right edge on every Library page
    (panel 4 #19). The header holds only buttons, so clipping it hides nothing. Like the gallery pages, no rule under
-   the header either. */
-:root:not([data-overhaul="mobile"]) .ov-vw:not(.has-item) .ov-vw__top {
+   the header either. The same with an item open, so its buttons stay exactly where they were (panel 5, X4). */
+:root:not([data-overhaul="mobile"]) .ov-vw .ov-vw__top {
   overflow: hidden;
   scrollbar-gutter: stable;
   border-bottom: 0;
-}
-/* A Library page a little too narrow for its whole header (a tablet held sideways): Browse online and Import keep
-   their icon and name (aria-label, title) but drop their text, so the title, switches and + New stay on one row
-   (panel 4 #19). Narrower still, the title takes its own line and the labels come back. */
-@container mari-main (min-width: 44.01rem) and (max-width: 52rem) {
-  :root:not([data-overhaul="mobile"]) .ov-gallery__head > .ov-btn > .ov-gallery__btn-label {
-    display: none;
-  }
 }
 /* Desktop Library toolbars: the search gives way before anything wraps. It starts from 9rem and grows to its
    usual 20rem with the room that is left, so Assets' sort no longer dropped to a line of its own beside spare
@@ -15612,9 +15572,7 @@ input.ov-edhead__title:not(#ov-x) {
     padding: 0.5rem 1rem 2rem;
   }
 }
-.ov-vw__actions {
-  margin-left: auto;
-}
+
 /* Settings flattens a section's children into divided rows; an empty state keeps its whole dashed box
    (the Extensions box lost its bottom edge and touched the banner above, audit D3). */
 [data-ov-settings-sections] section[id^="settings-section-"] > div:last-child > .flex-col > .border-dashed {
@@ -16966,9 +16924,6 @@ input.ov-edhead__title:not(#ov-x) {
 .ov-ed textarea.ov-exted__code[readonly] {
   color: var(--ov-muted);
 }
-.ov-vw__new-short {
-  display: none;
-}
 
 /* Memories for This Chat in the new layout: a summary row with labelled actions, a thin-line notice and one lined
    list in the UI font (Nov 19; it was the classic window with 10px text and grey code boxes). */
@@ -18148,13 +18103,6 @@ input.ov-edhead__title:not(#ov-x) {
 .ov-lbsets__detail:hover > td {
   background: none;
 }
-.ov-lbsets__empty {
-  max-width: 36rem;
-  padding: 1rem 0.25rem;
-  font-size: 0.8125rem;
-  color: var(--ov-muted, var(--muted-foreground));
-}
-
 /* Backgrounds: Characters-style gallery with wide pictures. */
 .ov-bglib .ov-bglib__grid {
   grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));

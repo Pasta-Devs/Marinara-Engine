@@ -29,7 +29,6 @@ import { cn } from "../../lib/utils";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { isProfileMode, newProfileDetailId, PROFILE_MODES, type ProfileMode } from "../presets/profile-detail-id";
 import { OvViewer, type OvViewerGroup, type OvViewerKit, type OvViewerRow } from "./LibraryViewers";
-import { openLibrarySection } from "./library-navigation";
 import {
   folderActions,
   kitDelete,
@@ -312,7 +311,7 @@ export function OvProfilesViewer({ children }: { children: ReactNode }) {
       meta={counts}
       tools={[
         // New folder first, then Import, as on every other Library page.
-        { label: localize("New folder"), icon: FolderPlus, onClick: folders.create, compact: true, lead: true },
+        { label: localize("New folder"), icon: FolderPlus, onClick: folders.create, lead: true },
         { label: localize("Import"), icon: Download, onClick: () => fileRef.current?.click() },
       ]}
       listLabel={t("ui.panels.profilessection.profiles")}
@@ -344,7 +343,6 @@ export function OvProfilesViewer({ children }: { children: ReactNode }) {
       emptyList={t("ui.overhaul.profiles.empty")}
       emptyText={t("ui.panels.profilessection.hint")}
       emptyDetail={t("ui.overhaul.profiles.pick")}
-      onSection={() => openLibrarySection("profiles")}
     >
       <input
         ref={fileRef}

@@ -23,8 +23,11 @@ import { useOvAgentRows } from "./LibraryTables";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { splitDragProps } from "./split-view";
 
-export function LibraryNav() {
-  const localize = useLocalizedUiText();
+/**
+ * How many items each Library section holds, shown beside its name in the Library list on every device
+ * (the desktop pane and the phone and tablet page alike; QC panel 5, X5).
+ */
+export function useLibraryCounts(): Partial<Record<string, number>> {
   const characters = useCharacterListRows();
   const personas = usePersonas();
   const lorebooks = useLorebooks();
@@ -35,24 +38,9 @@ export function LibraryNav() {
   // A downloaded agent counts as soon as the Agents page lists it under Installed, even while it waits for a
   // restart to load (panel p6-15: Installed said 1 while this said 0).
   const installedAgentPackages = useInstalledCapabilityPackages();
-  const regexDetailId = useUIStore((s) => s.regexDetailId);
-  const toolDetailId = useUIStore((s) => s.toolDetailId);
   const customTools = useCustomTools();
   const profiles = useChatPresets();
-  const profileDetailId = useUIStore((s) => s.profileDetailId);
-  const characterLibraryOpen = useUIStore((s) => s.characterLibraryOpen);
-  const cardLibraryKind = useUIStore((s) => s.cardLibraryKind);
-  const characterDetailId = useUIStore((s) => s.characterDetailId);
-  const personaDetailId = useUIStore((s) => s.personaDetailId);
-  const lorebookDetailId = useUIStore((s) => s.lorebookDetailId);
-  const presetDetailId = useUIStore((s) => s.presetDetailId);
-  const connectionDetailId = useUIStore((s) => s.connectionDetailId);
-  const agentDetailId = useUIStore((s) => s.agentDetailId);
-  const libraryPage = useOverhaulStore((s) => s.libraryPage);
-  const botBrowserOpen = useUIStore((s) => s.botBrowserOpen);
-  const browserKind = useUIStore((s) => s.botBrowserKind);
-
-  const counts: Partial<Record<string, number>> = {
+  return {
     characters: Array.isArray(characters.data) ? characters.data.length : undefined,
     personas: Array.isArray(personas.data) ? personas.data.length : undefined,
     lorebooks: Array.isArray(lorebooks.data) ? lorebooks.data.length : undefined,
@@ -69,6 +57,26 @@ export function LibraryNav() {
         ? installedAgentPackages.data.length + agents.rows.filter((row) => row.own).length
         : undefined,
   };
+}
+
+export function LibraryNav() {
+  const localize = useLocalizedUiText();
+  const regexDetailId = useUIStore((s) => s.regexDetailId);
+  const toolDetailId = useUIStore((s) => s.toolDetailId);
+  const profileDetailId = useUIStore((s) => s.profileDetailId);
+  const characterLibraryOpen = useUIStore((s) => s.characterLibraryOpen);
+  const cardLibraryKind = useUIStore((s) => s.cardLibraryKind);
+  const characterDetailId = useUIStore((s) => s.characterDetailId);
+  const personaDetailId = useUIStore((s) => s.personaDetailId);
+  const lorebookDetailId = useUIStore((s) => s.lorebookDetailId);
+  const presetDetailId = useUIStore((s) => s.presetDetailId);
+  const connectionDetailId = useUIStore((s) => s.connectionDetailId);
+  const agentDetailId = useUIStore((s) => s.agentDetailId);
+  const libraryPage = useOverhaulStore((s) => s.libraryPage);
+  const botBrowserOpen = useUIStore((s) => s.botBrowserOpen);
+  const browserKind = useUIStore((s) => s.botBrowserKind);
+
+  const counts = useLibraryCounts();
 
   // Which section the main area is showing (an editor counts as its section).
   // Browse online belongs to the page it was opened from: Characters, or Lorebooks for the lorebook browser.

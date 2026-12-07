@@ -5,7 +5,8 @@
 // ways back when a theme goes wrong:
 //   • Safe mode skips custom theme CSS for this browser tab. Open the app with `?safe` in the
 //     address, press Escape three times quickly, or pick "Custom theme" in Ctrl+K.
-//   • Activating a theme asks "Keep this theme?" and goes back to the previous one after 15 s.
+//   • Activating a theme asks "Keep this theme?" and goes back to the previous one after 30 s. The
+//     countdown waits while the person points at or focuses the bar, and while they use the app.
 //   • The chrome guard (lib/theme-guard.ts) checks that the top bar, the chats sidebar and the
 //     Library sidebar are still where they belong, visible, readable and clickable, and switches a
 //     theme off for this tab when it breaks them.
@@ -15,7 +16,10 @@ import { create } from "zustand";
 const SAFE_MODE_SESSION_KEY = "marinara-safe-mode";
 /** "Keep this theme?" survives a reload or a closed tab: unanswered means go back. */
 const PENDING_KEEP_KEY = "marinara-theme-pending-keep";
-export const KEEP_THEME_SECONDS = 15;
+export const KEEP_THEME_SECONDS = 30;
+
+/** Why the countdown waits: the pointer or focus is on the bar, or the person is using the app. */
+export type KeepPauseReason = "bar" | "activity";
 
 export type ThemeSafetyReason = "url" | "keyboard" | "command" | "guard";
 
@@ -47,8 +51,10 @@ interface PendingKeep {
   /** The theme to go back to (null = Default). */
   previousId: string | null;
   deadline: number;
-  /** Set while the person hovers or focuses the bar: the countdown waits with this much left. */
+  /** Set while the countdown waits (see pausedBy): it waits with this much left. */
   pausedRemaining?: number | null;
+  /** What holds the countdown; it runs again once nothing does. */
+  pausedBy?: KeepPauseReason[];
   /** Appearance settings the theme changed, as they were before: Go back puts them back. */
   restoreSettings?: { settings: Record<string, unknown>; keys: string[] } | null;
   /** The saved "own look" from before the try (ui.store themeOwnLook): Go back puts it back too. */
@@ -71,7 +77,7 @@ interface ThemeSafetyState {
   clearBlockedTheme: () => void;
   askToKeep: (pending: Omit<PendingKeep, "deadline">) => void;
   settleKeep: () => void;
-  pauseKeep: (paused: boolean) => void;
+  pauseKeep: (paused: boolean, reason?: KeepPauseReason) => void;
 }
 
 function readPendingKeep(): PendingKeep | null {
@@ -170,7 +176,7 @@ export const useThemeSafetyStore = create<ThemeSafetyState>()((set) => ({
     set({ blockedThemeId, blockedThemeName, blockedProblems }),
   clearBlockedTheme: () => set({ blockedThemeId: null, blockedThemeName: null, blockedProblems: [] }),
   askToKeep: (pending) => {
-    const next = { ...pending, deadline: Date.now() + KEEP_THEME_SECONDS * 1000, pausedRemaining: null };
+    const next = { ...pending, deadline: Date.now() + KEEP_THEME_SECONDS * 1000, pausedRemaining: null, pausedBy: [] };
     writePendingKeep(next);
     set({ pendingKeep: next });
   },
@@ -178,18 +184,22 @@ export const useThemeSafetyStore = create<ThemeSafetyState>()((set) => ({
     writePendingKeep(null);
     set({ pendingKeep: null });
   },
-  pauseKeep: (paused) =>
+  pauseKeep: (paused, reason = "bar") =>
     set((state) => {
       const pending = state.pendingKeep;
       if (!pending) return {};
+      const before = pending.pausedBy ?? [];
+      if (paused === before.includes(reason)) return {};
+      const pausedBy = paused ? [...before, reason] : before.filter((each) => each !== reason);
       const isPaused = pending.pausedRemaining != null;
-      if (paused === isPaused) return {};
+      if (pausedBy.length > 0 === isPaused) return { pendingKeep: { ...pending, pausedBy } };
       const next = paused
-        ? { ...pending, pausedRemaining: Math.max(1000, pending.deadline - Date.now()) }
-        : { ...pending, deadline: Date.now() + (pending.pausedRemaining ?? 0), pausedRemaining: null };
+        ? { ...pending, pausedBy, pausedRemaining: Math.max(1000, pending.deadline - Date.now()) }
+        : { ...pending, pausedBy, deadline: Date.now() + (pending.pausedRemaining ?? 0), pausedRemaining: null };
       writePendingKeep({
         ...next,
         pausedRemaining: null,
+        pausedBy: [],
         deadline: paused ? Date.now() + KEEP_THEME_SECONDS * 1000 : next.deadline,
       });
       return { pendingKeep: next };

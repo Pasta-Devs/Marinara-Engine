@@ -652,6 +652,7 @@
 }
 :root[data-mari-min-ui-text] .ov-text-btn small,
 :root[data-mari-min-ui-text] .ov-libnav__item small,
+:root[data-mari-min-ui-text] .ovm-stack-menu__row small,
 :root[data-mari-min-ui-text] .ov-libnav__tag small,
 :root[data-mari-min-ui-text] .ov-chip-btn,
 :root[data-mari-min-ui-text] .ov-rail__byline,
@@ -1040,7 +1041,6 @@
 :root[data-mari-min-ui-text] .mari-device-runtime .text-sm,
 :root[data-mari-min-ui-text] .ov-vw__main > .ov-acctpage,
 :root[data-mari-min-ui-text] .ov-acctpage .mari-connection-browse,
-:root[data-mari-min-ui-text] .ov-vw__top.has-crumbs > .ov-crumbs,
 :root[data-mari-min-ui-text] .ov-stock-bar,
 :root[data-mari-min-ui-text] .ov-gallery__grid[data-size="small"] .ov-card__name,
 :root[data-mari-min-ui-text] .ovm-stack-menu__tile,

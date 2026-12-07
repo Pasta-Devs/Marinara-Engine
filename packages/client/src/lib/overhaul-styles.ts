@@ -17,12 +17,15 @@ const pending: Partial<Record<Sheet, Promise<void>>> = {};
 const inserted = new Set<Sheet>();
 
 // The base sheet is overhaul.css followed by the ultrawide layout's sheets (main areas of 120rem and more; every rule
-// in them only changes a page on a wide main area, so narrower windows look as before). One sheet per line.
+// in them only changes a page on a wide main area, so narrower windows look as before), then the Library
+// pages' shared rules. One sheet per line.
 const BASE_PARTS: (() => Promise<{ default: string }>)[] = [
   () => import("../styles/overhaul.css?inline"),
   () => import("../styles/ultrawide.css?inline"),
   () => import("../styles/ultrawide-editor.css?inline"),
   () => import("../styles/ultrawide-settings-home.css?inline"),
+  // Library pages: the header rule (HeadActions.tsx), tables, cards.
+  () => import("../styles/library-pages.css?inline"),
 ];
 
 const importers: Record<Sheet, () => Promise<{ default: string }>> = {
