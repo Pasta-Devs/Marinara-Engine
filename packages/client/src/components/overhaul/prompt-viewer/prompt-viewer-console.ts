@@ -7845,13 +7845,15 @@ export function describeSentSettings(p) {
   const add = (label, value) => {
     if (value !== undefined && value !== null && value !== "") bits.push(label + " " + value);
   };
+  // Each sampler the way the request body carries it (Peek lists that body): top_p goes even at 1, while top_k and
+  // min_p go only above 0 and the two penalties only when not 0, so Inspect and Peek name the same settings.
   add("Temperature", p.temperature);
-  if (p.topP !== 1) add("Top P", p.topP);
-  if (p.topK !== 0) add("Top K", p.topK);
-  add("Min P", p.minP);
+  add("Top P", p.topP);
+  if (typeof p.topK === "number" && p.topK > 0) add("Top K", p.topK);
+  if (typeof p.minP === "number" && p.minP > 0) add("Min P", p.minP);
   if (typeof p.maxTokens === "number") add("Max Output Tokens", p.maxTokens.toLocaleString());
-  add("Freq Penalty", p.frequencyPenalty);
-  add("Pres Penalty", p.presencePenalty);
+  if (p.frequencyPenalty) add("Freq Penalty", p.frequencyPenalty);
+  if (p.presencePenalty) add("Pres Penalty", p.presencePenalty);
   if (p.enableThinking) add("Thinking", "On");
   add("Reasoning", p.reasoningEffort);
   add("Verbosity", p.verbosity);

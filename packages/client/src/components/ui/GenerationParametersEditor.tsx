@@ -273,6 +273,26 @@ export function getEditableGenerationParameters(
   };
 }
 
+/** Sources a value is forced by: the "In use" line names them even while the field shows something else. */
+const FORCED_SOURCES = new Set(["game", "scene", "provider", "outputCap"]);
+/** Settings whose "In use" line follows the field while it has unsaved changes (one value each, compared as is). */
+const FORM_FOLLOWED_KEYS = new Set([
+  "temperature",
+  "topP",
+  "topK",
+  "minP",
+  "frequencyPenalty",
+  "presencePenalty",
+  "maxTokens",
+  "verbosity",
+]);
+
+/** Samplers a request leaves out at 0 (top_k and min_p only above 0, the penalties only when not 0). */
+const offAtZero = (key: string, raw: unknown) =>
+  key === "topK" || key === "minP"
+    ? typeof raw === "number" && raw <= 0
+    : (key === "frequencyPenalty" || key === "presencePenalty") && raw === 0;
+
 /** Settings the "not sent to this model" line can name, with their field labels, in the order the fields appear. */
 const UNUSED_PARAMETER_LABELS: Array<[GenerationParameterKey, string]> = [
   ["temperature", "ui.ui.generationparametersfields.temperature"],
@@ -344,20 +364,59 @@ export function GenerationParametersFields({
   onResetKey?: (key: GenerationParameterSendKey) => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
+  // An "In use" value in words: an empty text, list or map reads "none", a list or map its items, never raw JSON.
+  const describeValue = (raw: unknown): string => {
+    if (raw === null || raw === undefined) return localizeUi("generationParameters.effective.providerDefault");
+    if (typeof raw === "string") return raw.trim() ? raw : localizeUi("generationParameters.effective.empty");
+    if (Array.isArray(raw))
+      return raw.length
+        ? raw.map((item) => (typeof item === "string" ? JSON.stringify(item) : String(item))).join(", ")
+        : localizeUi("generationParameters.effective.empty");
+    if (typeof raw === "object") {
+      const entries = Object.entries(raw as Record<string, unknown>).filter(([, item]) => item != null);
+      return entries.length
+        ? entries
+            .map(([name, item]) => `${name}: ${typeof item === "object" ? JSON.stringify(item) : String(item)}`)
+            .join(", ")
+        : localizeUi("generationParameters.effective.empty");
+    }
+    return String(raw);
+  };
   const effectiveHint = (key: string, displayValue?: string) => {
     const entry = effectiveParameters?.[key];
     if (!entry) return undefined;
-    const value =
+    // A setting changed here and not saved yet: the line follows the field and its Send switch, so it never says
+    // "provider default" or "not sent" beside a switch that is on (QC panel 5, p4-04). A value Game mode, a scene,
+    // the provider or the output cap forces still names what forced it.
+    if (!FORCED_SOURCES.has(entry.source) && FORM_FOLLOWED_KEYS.has(key)) {
+      const form = (value as unknown as Record<string, unknown>)[key];
+      const sendOn = isSendEnabled(key as GenerationParameterSendKey);
+      const saved = entry.enabled === sendOn && (entry.value ?? null) === (form ?? null);
+      if (!saved) {
+        const shown = !sendOn
+          ? localizeUi("generationParameters.effective.notSent")
+          : offAtZero(key, form)
+            ? localizeUi("generationParameters.effective.zeroOff")
+            : typeof form === "string" && (key === "verbosity" || key === "reasoningEffort")
+              ? levelLabel(form)
+              : describeValue(form);
+        return localizeUi("generationParameters.effective.value", {
+          value: shown,
+          source: localizeUi(`generationParameters.source.${ownKeys ? "chat" : "connection"}`),
+        });
+      }
+    }
+    const shown =
       displayValue ??
       (!entry.enabled
         ? localizeUi("generationParameters.effective.notSent")
-        : entry.value === null
-          ? localizeUi("generationParameters.effective.providerDefault")
-          : typeof entry.value === "object"
-            ? JSON.stringify(entry.value)
-            : String(entry.value));
+        : offAtZero(key, entry.value)
+          ? localizeUi("generationParameters.effective.zeroOff")
+          : entry.value === null
+            ? localizeUi("generationParameters.effective.providerDefault")
+            : describeValue(entry.value));
     return localizeUi("generationParameters.effective.value", {
-      value,
+      value: shown,
       source: localizeUi(`generationParameters.source.${entry.source}`),
     });
   };
@@ -478,6 +537,15 @@ export function GenerationParametersFields({
         onChange={(nextValue) => setManagedParameter(definition, { value: nextValue })}
         sendEnabled={stored?.enabled === true}
         onSendChange={(enabled) => setManagedParameter(definition, { enabled })}
+        // On, a sampler says what it sends like the fields above (DRY and XTC had no line, QC panel 5, p4-04).
+        effective={
+          effectiveParameters && stored?.enabled
+            ? localizeUi("generationParameters.effective.value", {
+                value: String(stored.value),
+                source: localizeUi(`generationParameters.source.${ownKeys ? "chat" : "connection"}`),
+              })
+            : undefined
+        }
         min={definition.min}
         max={definition.max}
         step={definition.step ?? Math.max(0.001, Math.min(1, (definition.max - definition.min) / 100))}
