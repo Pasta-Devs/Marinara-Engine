@@ -4640,7 +4640,9 @@
   }
   /* A single setting (not a whole section) gets its ring a little outside the row, with rounded corners, so the
      light doesn't hug the text and control edge to edge (panel 4 #52). */
-  [id^="settings-control-"].ov-flash.ov-flash {
+  [id^="settings-control-"].ov-flash.ov-flash,
+  /* Import profile is a bare block of buttons inside Backup & restore, not a padded section (QC panel 5 p6-24). */
+  #settings-section-profile-marinara.ov-flash.ov-flash {
     border-radius: 0.375rem;
     outline-offset: 3px !important;
   }

@@ -355,9 +355,10 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
   {
     id: "profile-marinara",
     tab: "import",
-    label: "Profile & Marinara",
-    description: "Restore full profiles or import individual Marinara files.",
-    aliases: ["profile", "import", "restore", "marinara", "json", "zip"],
+    // The Import profile button inside Backup & restore: named as it reads there (QC panel 5 p6-24).
+    label: "Import profile",
+    description: "Restore a full backup ZIP or a profile JSON file, in Backup & restore.",
+    aliases: ["profile", "import", "restore", "marinara", "json", "zip", "backup", "backup & restore"],
   },
   {
     id: "sillytavern-import",
