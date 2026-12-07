@@ -7213,6 +7213,8 @@
   "library.backgrounds.useAsDefault": "Use as default Roleplay background",
   "library.backgrounds.versionCount_one": "{{count}} weather or time of day version",
   "library.backgrounds.versionCount_other": "{{count}} weather or time of day versions",
+  "library.backgrounds.versionCountShort_one": "{{count}} version",
+  "library.backgrounds.versionCountShort_other": "{{count}} versions",
   "library.backgrounds.versionOf": "{{version}} version of",
   "library.backgrounds.versions": "Weather and time of day versions",
   "library.gameAssets.newMarkdownFile": "Markdown file",

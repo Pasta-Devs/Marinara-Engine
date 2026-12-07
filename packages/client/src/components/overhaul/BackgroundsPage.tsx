@@ -338,7 +338,7 @@ export function BackgroundsPage() {
         title={t("library.backgrounds.versionCount", { count: versions.length })}
       >
         <Layers size={11} aria-hidden="true" />
-        {versions.length}
+        {t("library.backgrounds.versionCountShort", { count: versions.length })}
       </span>
     ) : null;
   /** The plain picture a version belongs to, as a name and a way to open it (a library picture or a gallery one). */

@@ -133,3 +133,32 @@
 [dir="rtl"] .ov-table :is(th, td).ov-table__num:not(#ov-tbl) {
   text-align: left;
 }
+
+/* ─── Library cards ─── */
+/* A card's ⋯ sits in the top-right corner (as on Game assets), off the name most card art prints at the top left;
+   the hover Chat button moves in beside it. */
+.ov-card__more:not(#ov-card) {
+  right: 0.375rem;
+  left: auto;
+}
+.ov-card__chat:not(#ov-card) {
+  right: 2.5rem;
+}
+[dir="rtl"] .ov-card__more:not(#ov-card) {
+  right: auto;
+  left: 0.375rem;
+}
+[dir="rtl"] .ov-card__chat:not(#ov-card) {
+  right: auto;
+  left: 2.5rem;
+}
+/* Assets backgrounds: with the ⋯ in the top-right corner, a picture's version count ("3 versions") or a version's
+   name moves to the top-left corner. */
+.ov-bglib__versions-badge:not(#ov-card) {
+  right: auto;
+  left: 0.375rem;
+}
+[dir="rtl"] .ov-bglib__versions-badge:not(#ov-card) {
+  right: 0.375rem;
+  left: auto;
+}
