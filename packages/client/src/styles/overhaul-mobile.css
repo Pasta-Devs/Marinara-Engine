@@ -4598,7 +4598,9 @@
 /* The add flow's primary action (Connect, Done, Start chatting; sheet and the "is connected" dialog) wears the filled accent of every other dialog's primary
    button: through the connection tokens it drew dark grey on grey and read as disabled while it worked (QC Dec 6). */
 :root[data-overhaul="mobile"] .ov-add-sheet .mari-chrome-control--primary:not(:disabled):not(#ovm-x),
-:root[data-overhaul="mobile"] .marinara-chat-popover.mari-connection-scope .mari-chrome-control--primary:not(:disabled):not(#ovm-x) {
+:root[data-overhaul="mobile"]
+  .marinara-chat-popover.mari-connection-scope
+  .mari-chrome-control--primary:not(:disabled):not(#ovm-x) {
   border-color: transparent;
   background: var(--ov-accent);
   color: var(--primary-foreground);
@@ -6059,6 +6061,13 @@
   }
   :root[data-overhaul="mobile"][data-mari-phone-convo-avatar="full"] [data-chat-mode="conversation"] .mari-mini-avatar {
     display: none;
+  }
+  /* ...so a reaction sits under the text, not 56 px in under nothing (QC panel 5, p8-04). */
+  :root[data-overhaul="mobile"]:is([data-phone-chat-avatars="mini"], [data-phone-chat-avatars="off"]):not(
+      [data-mari-phone-convo-avatar="full"]
+    )
+    .mari-message-reactions-row[data-layout="line"] {
+    padding-left: 0;
   }
 }
 /* ─── Theme nitpick audit round 2, batch 3 (phones and tablets): siblings share one shape ─── */

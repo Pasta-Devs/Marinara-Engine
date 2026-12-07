@@ -7421,6 +7421,14 @@ strong {
   width: min(100%, var(--mari-roleplay-message-column-width));
 }
 
+/* System messages ("You are now playing as Amara.") stay in the message column, not across a 3440 px pane
+   (QC panel 5, p1-24). */
+[data-chat-mode="roleplay"] .mari-system-message {
+  width: min(100%, var(--mari-roleplay-message-column-width));
+  margin-right: auto;
+  margin-left: auto;
+}
+
 [data-chat-mode="roleplay"] .mari-roleplay-message-row {
   --mari-roleplay-avatar-slot: calc(2.5rem * var(--roleplay-avatar-scale, 1));
   --mari-roleplay-avatar-gap: 0.75rem;
