@@ -77,11 +77,10 @@ assert.equal(en["ui.lorebooks.lorebookeditor.activeInEveryChat"], "Active in eve
 // p3-09 and p5-04: the regex header counts the real place in the run; syntax is checked before safety.
 const regexEditor = source("components/agents/RegexScriptEditor.tsx");
 assert.match(regexEditor, /const n = others\.filter\(runsBefore\)\.length \+ 1;/u);
-const validity = regexEditor.slice(regexEditor.indexOf("const regexError = useMemo"));
-assert.ok(
-  validity.indexOf("new RegExp(findRegex, localFlags)") < validity.indexOf("isPatternSafe(findRegex)"),
-  "a syntax error is reported as such, not as unsafe",
-);
+// The editor asks the shared check, which tries the syntax before the safety rules.
+assert.match(regexEditor, /describeRegexPatternProblem\(findRegex, localFlags\)/u);
+const { describeRegexPatternProblem } = await import("../../../packages/shared/src/utils/regex-safety.js");
+assert.match(describeRegexPatternProblem("(a", "g") ?? "", /Invalid regular expression/u, "a syntax error is reported as such, not as unsafe");
 
 // p5-09: the skills count says it is the user's own skills.
 const skills = source("components/chat/MariSkillsMenu.tsx");

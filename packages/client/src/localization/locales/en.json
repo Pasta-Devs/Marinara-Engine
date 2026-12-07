@@ -20875,7 +20875,7 @@
   "ui.panels.profilessection.duplicate": "Duplicate chat setup",
   "ui.panels.profilessection.emptyFolder": "This folder is empty.",
   "ui.panels.profilessection.exitSelection": "Exit chat setup selection mode",
-  "ui.panels.profilessection.exportAllProfiles": "Export all profiles",
+  "ui.panels.profilessection.exportAllProfiles": "Export all chat setups",
   "ui.panels.profilessection.exportFailed_one": "Could not export {{count}} chat setup.",
   "ui.panels.profilessection.exportFailed_other": "Could not export {{count}} chat setups.",
   "ui.panels.profilessection.folderCount_one": "{{count}} chat setup",

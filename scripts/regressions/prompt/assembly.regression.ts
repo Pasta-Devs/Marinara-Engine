@@ -633,9 +633,9 @@ const cases: RegressionCase[] = [
       }).messages;
       const promptText = fitted.map((message) => message.content).join("\n");
 
-      // The newest user message is the turn being answered, so it stays (user panel p4-02); older replies go.
-      assert.match(promptText, /old user anchor/);
-      assert.equal(promptText.includes("assistant history tail 0"), false);
+      // Without keepLatestUserTurn (agents, one-off prompts) a user message the history has moved past may go;
+      // a chat send keeps its newest turn (context-fit regression).
+      assert.equal(promptText.includes("old user anchor"), false);
       assert.match(promptText, /ROUTER_SURVIVOR_CONTEXT/);
     },
   },

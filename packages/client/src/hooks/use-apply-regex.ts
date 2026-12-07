@@ -139,7 +139,6 @@ export function applyScripts(
     sending?: boolean;
   },
 ): string {
-  if (options?.sending) return text;
   let result = text;
   for (const script of scripts) {
     if (!script.enabledBool) continue;
