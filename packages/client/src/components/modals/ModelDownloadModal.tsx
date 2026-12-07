@@ -31,8 +31,15 @@ import {
 } from "@marinara-engine/shared";
 import { Modal } from "../ui/Modal.js";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
-import { GEMMA_RESTART_MESSAGE, useSidecarStore, type SidecarTestMessageResult } from "../../stores/sidecar.store.js";
+import {
+  GEMMA_RESTART_MESSAGE,
+  RECOMMENDED_SIDECAR_QUANTIZATION,
+  sidecarDownloadPick,
+  useSidecarStore,
+  type SidecarTestMessageResult,
+} from "../../stores/sidecar.store.js";
 import { cn } from "../../lib/utils";
+import { DownloadFailedNote } from "../connections/DownloadFailedNote";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { PRIMARY_CLASS as PRIMARY, SECONDARY_CLASS } from "./create-connection/shared";
 import type { TFunction } from "i18next";
@@ -315,7 +322,10 @@ export function ModelDownloadModal({ open, onClose, embedded }: Props) {
 
   const isAppleSilicon = platform === "darwin" && arch === "arm64";
   const defaultCustomRepo = isAppleSilicon ? "mlx-community/gemma-4-e2b-it-4bit" : "unsloth/gemma-4-E2B-it-GGUF";
-  const [selectedQuant, setSelectedQuant] = useState<SidecarQuantization>("q8_0");
+  // One pick for every Download button of the built-in model (this window, its page and its Connections row).
+  const selectedQuant: SidecarQuantization =
+    useSidecarStore((state) => sidecarDownloadPick(state)?.quantization) ?? RECOMMENDED_SIDECAR_QUANTIZATION;
+  const setSelectedQuant = useSidecarStore((state) => state.setPickedQuantization);
   const [repoInput, setRepoInput] = useState(config.customModelRepo ?? "");
   const [localModelPathDraft, setLocalModelPath] = useState<string | null>(null);
   const localModelPath = localModelPathDraft ?? config.externalModelPath ?? "";
@@ -392,12 +402,6 @@ export function ModelDownloadModal({ open, onClose, embedded }: Props) {
       setRepoInput(defaultCustomRepo);
     }
   }, [open, config.customModelRepo, defaultCustomRepo, fetchStatus, clearCustomModels]);
-
-  useEffect(() => {
-    if (curatedModels.length > 0 && !curatedModels.some((model) => model.quantization === selectedQuant)) {
-      setSelectedQuant(curatedModels[0]!.quantization);
-    }
-  }, [curatedModels, selectedQuant]);
 
   useEffect(() => {
     if (customModels.length > 0 && !customModels.some((entry) => entry.path === selectedCustomPath)) {
@@ -1041,11 +1045,8 @@ export function ModelDownloadModal({ open, onClose, embedded }: Props) {
           )}
         </div>
 
-        {progress?.status === "error" && (
-          <p className="rounded-lg bg-[var(--destructive)]/10 p-3 text-sm text-[var(--destructive)]">
-            {progress.error || localizeUi("connections.builtin.failed")}
-          </p>
-        )}
+        {/* The footer's Download is the retry; the note says what went wrong in plain words. */}
+        {progress?.status === "error" && <DownloadFailedNote error={progress.error} />}
 
         <button type="button" onClick={() => setScreen("settings")} className={DISCLOSE}>
           <SlidersHorizontal size="0.9375rem" aria-hidden />

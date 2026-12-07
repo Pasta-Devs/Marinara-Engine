@@ -326,14 +326,24 @@ class BuiltinTtsService {
         await this.useModel(id);
       }
     })()
+      .then(() => {
+        this.download = null;
+      })
       .catch((error: unknown) => {
-        if (!isAbortError(error)) {
-          this.error = error instanceof Error ? error.message : String(error);
-          logger.warn(error, "[builtin-tts] Download failed");
-        }
+        // A failed download stays on the download record, like the embedding model's: the page says the download
+        // did not finish and offers Retry. It is not a load error ("The voice model did not load").
+        this.download =
+          isAbortError(error) || !this.download
+            ? null
+            : {
+                ...this.download,
+                status: "error",
+                speed: 0,
+                error: error instanceof Error ? error.message : String(error),
+              };
+        if (!isAbortError(error)) logger.warn(error, "[builtin-tts] Download failed");
       })
       .finally(() => {
-        this.download = null;
         this.downloadAbort = null;
       });
   }

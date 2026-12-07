@@ -42,6 +42,7 @@ import {
 } from "./DeviceDetail";
 import type { ConnectionExtraOption } from "./ConnectionSelect";
 import { ProviderIcon } from "./ProviderIcon";
+import { DownloadFailedNote } from "./DownloadFailedNote";
 import { useLanguageName } from "./use-language-name";
 import { LocalModelSlotNote, UnloadWhenUnusedRow } from "./LocalModelShared";
 
@@ -374,7 +375,8 @@ export function BuiltinEmbeddingDetail() {
             </button>
           </div>
         </div>
-      ) : !active ? (
+      ) : !active && !failedDownload ? (
+        // After a failed download its Retry (below) is the one Download button.
         <button
           type="button"
           onClick={() => void startDownload(choice)}
@@ -390,9 +392,11 @@ export function BuiltinEmbeddingDetail() {
       ) : null}
 
       {failedDownload && (
-        <p role="alert" className="text-[0.6875rem] text-[var(--marinara-app-accent-static)] [overflow-wrap:anywhere]">
-          {t("connections.builtinEmbedding.downloadFailed", { error: failedDownload.error ?? "" })}
-        </p>
+        <DownloadFailedNote
+          error={failedDownload.error}
+          retrying={busy}
+          onRetry={() => download.mutate(choice.id, { onError: report })}
+        />
       )}
 
       <p className="px-0.5 text-[0.6875rem] text-[var(--muted-foreground)]">
