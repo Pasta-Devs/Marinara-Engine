@@ -1413,9 +1413,9 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "confirm-touch-regenerate",
     sectionId: "editing-swipes",
     labelKey: "settings.controls.confirmTouchRegenerate.label",
-    label: "Ask before Regenerate on touch screens",
+    label: "Ask before a swipe makes a new reply on touch screens",
     description:
-      'On a phone or tablet, Regenerate asks first so a stray tap does not call your model. "Don\'t ask again" in that question turns this off.',
+      "On a phone or tablet, swiping past the newest reply asks first so a stray swipe does not call your model. Buttons such as Regenerate never ask.",
     descriptionKey: "settings.controls.confirmTouchRegenerate.help",
     aliases: ["regenerate", "confirm", "swipe", "touch", "ask"],
     kind: "Toggle",

@@ -3170,13 +3170,14 @@ const LocalChatArea = memo(function LocalChatArea({
   }, [messages]);
 
   const handleRegenerate = useCallback(
-    async (messageId: string, options?: { skipTouchConfirm?: boolean }) => {
+    async (messageId: string, options?: { fromSwipeGesture?: boolean }) => {
       if (!activeChatId || isStreaming) return;
       const focus = followRegeneratedMessageFocus(messageId, localizeUi("ui.agents.secretplotpanel.regenerate"));
-      // On touch devices, confirm the first time so a stray tap is caught and the cost is said in plain words (panel 3,
-      // PP3/PV5). Only the first time: asking on every swipe was a speed bump desktop never had (QC panel 3, p2-13 and
-      // p5-09). Settings > Chatting turns the question back on.
-      if (!options?.skipTouchConfirm && !(await confirmTouchRegenerate(localizeUi))) return focus.stop();
+      // Only a swipe gesture past the newest reply asks first (the first time, on touch), so a stray swipe never spends
+      // anything. A labelled button such as "Generate another swipe" or Regenerate is deliberate and generates at once,
+      // the same on every device. Settings > Chatting turns the question back on.
+      const source = options?.fromSwipeGesture ? "swipe-gesture" : "button";
+      if (!(await confirmTouchRegenerate(localizeUi, source))) return focus.stop();
       // The confirmation can outlive this chat. Never use another chat's draft as guidance.
       if (useChatStore.getState().activeChatId !== activeChatId) return focus.stop();
       const composer = document.querySelector<HTMLTextAreaElement>("textarea[data-chat-composer]");
@@ -3577,7 +3578,7 @@ const LocalChatArea = memo(function LocalChatArea({
       if (!(event instanceof CustomEvent)) return;
       if ((event.detail as { chatId?: unknown } | null)?.chatId !== activeChatId) return;
       if (!latestAssistantMessageForSwipes) return;
-      void handleRegenerate(latestAssistantMessageForSwipes.id, { skipTouchConfirm: true });
+      void handleRegenerate(latestAssistantMessageForSwipes.id);
     };
     const handleRetryWithConnectionRequest = (event: Event) => {
       if (!(event instanceof CustomEvent)) return;
@@ -3650,13 +3651,13 @@ const LocalChatArea = memo(function LocalChatArea({
       }
 
       // Touch screens in the new layout: swiping past the last reply makes a new one, but a new reply
-      // costs money, so it always asks first; an accidental swipe never spends anything.
+      // costs money, so it asks first; an accidental swipe never spends anything.
       if (fromTouch && overhaulTouch) {
-        void handleRegenerate(latestAssistantMessageForSwipes.id);
+        void handleRegenerate(latestAssistantMessageForSwipes.id, { fromSwipeGesture: true });
         return true;
       }
       if (!intuitiveSwipeRerollLatest) return false;
-      void handleRegenerate(latestAssistantMessageForSwipes.id, { skipTouchConfirm: true });
+      void handleRegenerate(latestAssistantMessageForSwipes.id);
       return true;
     },
     [
