@@ -121,6 +121,7 @@ import { resolveImageConnectionFallback } from "../services/generation/media-con
 import {
   buildAvatarPortraitLeadPrompt,
   buildTaggedGalleryPicturePrompt,
+  galleryPictureTemplateOwnsLayout,
   type TaggedGalleryPicturePurpose,
 } from "../services/image/avatar-generation-prompt.js";
 import {
@@ -2437,6 +2438,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       styleProfileId: body.styleProfileId,
       imageDefaults,
       hardNegative: purposeInfo.hardNegative,
+      omitProfileSubjectTags: galleryPictureTemplateOwnsLayout(body.purpose),
     });
     const previewSize = resolveImagePromptReviewSize({
       connection: resolved.conn,
@@ -2541,6 +2543,7 @@ export async function charactersRoutes(app: FastifyInstance) {
           styleProfileId: body.styleProfileId,
           imageDefaults,
           hardNegative: purposeInfo.hardNegative,
+          omitProfileSubjectTags: galleryPictureTemplateOwnsLayout(body.purpose),
         });
 
     // Any connection keeps them: generateImage sends them natively where NovelAI takes them, else as prompt lines.
@@ -2604,6 +2607,7 @@ export async function charactersRoutes(app: FastifyInstance) {
             styleProfileId: body.styleProfileId,
             imageDefaults,
             hardNegative: purposeInfo.hardNegative,
+            omitProfileSubjectTags: galleryPictureTemplateOwnsLayout(body.purpose),
           });
           firstPrompt ??= stickerPrompt;
           logDebugOverride(
@@ -2619,6 +2623,7 @@ export async function charactersRoutes(app: FastifyInstance) {
             model: imgModel || undefined,
             width: GALLERY_STICKER_PICTURE_SIZE,
             height: GALLERY_STICKER_PICTURE_SIZE,
+            keepRequestedSize: true,
             referenceImage: referenceImages[0],
             referenceImages: referenceImages.length > 1 ? referenceImages : undefined,
             ...(body.preferReferenceOutfit === false ? { preferReferenceOutfit: false } : {}),
@@ -2663,6 +2668,9 @@ export async function charactersRoutes(app: FastifyInstance) {
         model: imgModel || undefined,
         width,
         height,
+        // The window states this canvas (Image settings' size for the purpose), so NovelAI's "Choose resolution
+        // from character count" keeps it instead of swapping in a portrait or square size.
+        keepRequestedSize: true,
         referenceImage: referenceImages[0],
         referenceImages: referenceImages.length > 1 ? referenceImages : undefined,
         ...(body.preferReferenceOutfit === false ? { preferReferenceOutfit: false } : {}),

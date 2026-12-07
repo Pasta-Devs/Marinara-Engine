@@ -171,4 +171,21 @@ for (const sheetPrompt of [
   assert.match(compiled.negativePrompt, /\bdrawn line between cells\b/u);
 }
 
+// Portrait expression sprites are framed head and shoulders: a style profile's sprite tags ("full body, standing")
+// stay out of them, and full-body sprites keep them.
+for (const styleProfileId of ["danbooru", "anime"]) {
+  const portraitTags = buildSpriteTagPrompt({ fullBody: false, single: true, labels: ["happy"], appearance: "1girl" });
+  const options = {
+    appearance: "1girl",
+    styleProfiles,
+    styleProfileId,
+    imageDefaults: normalizeImageGenerationProfile({}, "novelai").profile,
+  };
+  const portrait = compileSpritePrompt(portraitTags, { ...options, spriteType: "expressions" }).prompt;
+  assert.match(portrait, /\bportrait\b/u, `${styleProfileId}: portrait framing`);
+  assert.doesNotMatch(portrait, /\bfull body\b|\bstanding\b/u, `${styleProfileId}: no full-body tags on a face`);
+  const fullBodyTags = buildSpriteTagPrompt({ fullBody: true, single: true, labels: ["idle"], appearance: "1girl" });
+  assert.match(compileSpritePrompt(fullBodyTags, { ...options, spriteType: "full-body" }).prompt, /\bfull body\b/u);
+}
+
 console.log("sprite prompt tags: ok");

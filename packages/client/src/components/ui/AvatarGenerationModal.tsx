@@ -668,8 +668,11 @@ export function AvatarGenerationModal({
     }
   };
 
-  // The preview shows the fresh result, or the current picture until one exists; either can be opened large.
-  const previewSrc = generatedAvatar ?? defaultAvatarUrl ?? null;
+  // The preview shows the fresh result, or, for an avatar or cover the result replaces, the current picture until
+  // one exists; either can be opened large. Sheets, backgrounds and stickers stay empty until something is made
+  // (the avatar is not a character sheet).
+  const showsCurrentPicture = !galleryCreate && (mode === "avatar" || isCover);
+  const previewSrc = generatedAvatar ?? (showsCurrentPicture ? defaultAvatarUrl : null) ?? null;
   const previewAlt = localizeUi(
     generatedAvatar
       ? isCover

@@ -236,6 +236,7 @@ export * from "./utils/game-inventory-tags.js";
 export * from "./utils/game-inventory-turns.js";
 export * from "./utils/inventory-command-tag.js";
 export * from "./utils/game-place-tag.js";
+export * from "./utils/game-background-fallback.js";
 export * from "./utils/agent-cost.js";
 export * from "./utils/token-estimator.js";
 export * from "./utils/character-token-estimator.js";

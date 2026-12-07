@@ -18,6 +18,7 @@ import { resolveImagePromptWriterInstructions } from "../../../packages/server/s
 import {
   buildAvatarPortraitLeadPrompt,
   buildTaggedGalleryPicturePrompt,
+  galleryPictureTemplateOwnsLayout,
 } from "../../../packages/server/src/services/image/avatar-generation-prompt.js";
 import {
   buildBackgroundProviderPrompt,
@@ -292,3 +293,21 @@ assert.equal(
 }
 
 console.log("novelai tag prompts: ok");
+
+// A character sheet's template owns its layout and plain backdrop: the profile's scene tags (Danbooru's
+// "cinematic composition, dramatic lighting") stay out of it. An avatar and a background keep their profile tags.
+{
+  const sheetPrompt = compileImagePrompt({
+    kind: "illustration",
+    prompt: buildTaggedGalleryPicturePrompt("character-sheet", "1girl, red hair"),
+    styleProfiles,
+    styleProfileId: "danbooru",
+    imageDefaults: novelAiDefaults,
+    omitProfileSubjectTags: galleryPictureTemplateOwnsLayout("character-sheet"),
+  }).prompt;
+  assert.match(sheetPrompt, /simple background/);
+  assert.doesNotMatch(sheetPrompt, /dramatic lighting|cinematic composition|visual novel CG/);
+  for (const purpose of ["cover", "sticker-sheet", "emoji-sheet"]) assert.ok(galleryPictureTemplateOwnsLayout(purpose));
+  for (const purpose of ["avatar", "background", undefined])
+    assert.equal(galleryPictureTemplateOwnsLayout(purpose), false);
+}

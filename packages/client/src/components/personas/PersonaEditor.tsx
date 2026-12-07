@@ -1635,6 +1635,8 @@ export function PersonaEditor() {
       const image = uploaded[0];
       if (!image) throw new Error(localizeUi("ui.characters.charactersheet.generatedSaveFailed"));
       updateField("characterSheetImageId", image.id);
+      // "Created and selected": a new sheet is also the one used as the likeness reference.
+      updateField("useCharacterSheetAsReference", true);
       toast.success(localizeUi("ui.characters.charactersheet.created"));
     },
     [formData?.name, localizeUi, updateField, uploadCharacterSheet],

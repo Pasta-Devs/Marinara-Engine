@@ -16,9 +16,18 @@ import { chatShowsCharacterSprites, EXPRESSION_AGENT_ID, showSpritesInChat } fro
 
 const SHOWN_CHATS = 4;
 
-export function SpritesInChats({ characterId, characterName }: { characterId: string; characterName?: string }) {
+export function SpritesInChats({
+  characterId,
+  characterName,
+  hasSprites = true,
+}: {
+  characterId: string;
+  characterName?: string;
+  /** With no sprites yet, the section only shows while Expression Engine is missing, so the need is known up front. */
+  hasSprites?: boolean;
+}) {
   const { t: localizeUi } = useUiTranslation();
-  const { data: installed = [] } = useInstalledCapabilityPackages(true);
+  const { data: installed = [], isSuccess: installedKnown } = useInstalledCapabilityPackages(true);
   const { data: chats } = useChats();
   const engineInstalled = isCapabilityPackageAvailable(installed, EXPRESSION_AGENT_ID);
   const name = characterName?.trim() || localizeUi("sprites.inChats.thisCharacter");
@@ -36,6 +45,8 @@ export function SpritesInChats({ characterId, characterName }: { characterId: st
         })),
     [characterId, chats],
   );
+
+  if (!hasSprites && (engineInstalled || !installedKnown)) return null;
 
   return (
     <section className="mari-editor-panel space-y-2 p-3 text-xs" aria-labelledby={`sprites-in-chats-${characterId}`}>

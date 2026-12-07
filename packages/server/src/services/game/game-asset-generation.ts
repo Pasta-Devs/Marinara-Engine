@@ -379,12 +379,25 @@ function writeChatBackgroundMeta(meta: ChatBackgroundMeta): void {
   writeFileAtomicSync(CHAT_BACKGROUND_META_PATH, JSON.stringify(meta, null, 2));
 }
 
+const CHAT_BACKGROUND_TAG_MAX = 80;
+
+/** A tag kept to the length limit at a word boundary, so a long reason never ends mid-word ("a rainy stre"). */
+function chatBackgroundTagText(value: string): string {
+  const clean = value.trim().replace(/\s+/g, " ");
+  if (clean.length <= CHAT_BACKGROUND_TAG_MAX) return clean;
+  const candidate = clean.slice(0, CHAT_BACKGROUND_TAG_MAX + 1);
+  const boundary = candidate.lastIndexOf(" ");
+  return (boundary > 0 ? candidate.slice(0, boundary) : clean.slice(0, CHAT_BACKGROUND_TAG_MAX))
+    .replace(/[\s,;:.-]+$/u, "")
+    .trim();
+}
+
 export function chatBackgroundTags(req: ChatBackgroundGenRequest, slug: string): string[] {
   const tags = new Set<string>(["generated", req.sourceMode ?? "roleplay", slug.replace(/-/g, " ")]);
   for (const value of [req.locationSlug, req.reason, ...(req.tags ?? [])]) {
     if (!value) continue;
-    const clean = value.trim().replace(/\s+/g, " ");
-    if (clean) tags.add(clean.slice(0, 80));
+    const clean = chatBackgroundTagText(value);
+    if (clean) tags.add(clean);
   }
   return Array.from(tags).filter(Boolean);
 }
@@ -1858,6 +1871,18 @@ export function existingChatBackgroundVersion(
  * picture already shows is left out, the same way the story's versions are named, so "Rain, Day" on
  * a daytime picture is the rain version and a dry picture needs no clear version.
  */
+/** What a plain picture was painted as: its weather ("clear" when none was recorded) and its time of day. */
+export function chatBackgroundPainted(plainPicture: string): {
+  weather: BackgroundWeatherVersionKey | "clear";
+  time: BackgroundTimeOfDay;
+} {
+  const scenes = readChatBackgroundScenes();
+  return {
+    weather: scenes[plainPicture]?.weather || "clear",
+    time: chatBackgroundPaintedTime(plainPicture, scenes),
+  };
+}
+
 export function chatBackgroundVersionParts(
   plainPicture: string,
   weather: BackgroundWeatherVersionKey | "",

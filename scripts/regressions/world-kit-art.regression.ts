@@ -267,11 +267,16 @@ try {
       "backgrounds:wuxia:teahouse",
       "a wuxia game's backgrounds are filed under wuxia, not fantasy",
     );
-    assert.equal((await backgrounds({}, "enchanted glade")).fallbackBackground, "backgrounds:user:enchanted_forest");
     assert.equal(
-      (await backgrounds({ gameWorldKit: kitById("cyberpunk") }, "enchanted glade")).fallbackBackground,
+      (await backgrounds({}, "dark enchanted glade")).fallbackBackground,
+      "backgrounds:user:enchanted_forest",
+    );
+    assert.equal(
+      (await backgrounds({ gameWorldKit: kitById("cyberpunk") }, "dark enchanted glade")).fallbackBackground,
       "backgrounds:user:dark_forest",
     );
+    // A place no background names keeps the neutral backdrop rather than an unrelated scene.
+    assert.equal((await backgrounds({}, "net quay")).fallbackBackground, null);
 
     // A setting's family may stand where a genre does in a music folder; anything else is still refused.
     const upload = (subcategory: string) =>
