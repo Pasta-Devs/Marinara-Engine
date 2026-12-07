@@ -95,6 +95,7 @@ import { isModalOverlayOpen } from "../../lib/layer-stack";
 import { showChoiceDialog, showConfirmDialog } from "../../lib/app-dialogs";
 import { confirmTouchRegenerate } from "./touch-regenerate-confirm";
 import { parseMessageExtraRecord } from "../../lib/chat-message-extra";
+import { FAILED_REPLY_EXTRA_KEY, resolveFailedReply } from "../../lib/failed-reply";
 import { trimInactiveMessagePageCaches } from "../../lib/message-page-cache";
 import {
   normalizeSpriteExpressionMap,
@@ -684,7 +685,6 @@ interface ChatWindowIntroProps {
   onChatWindowIntroOpenChange?: (open: boolean) => void;
 }
 
-
 /**
  * Regenerate replaces the message's element while the new reply streams, which took the focused Regenerate button
  * with it and dropped focus on the page's hidden heading (QC p6-03). When the press came from inside that message,
@@ -1222,13 +1222,37 @@ const LocalChatArea = memo(function LocalChatArea({
   useEffect(() => {
     setDismissedFailedReplyId(null);
   }, [lastAppError]);
-  const failedReplyMessageId = useMemo(() => {
-    if (isStreaming) return null;
-    if (lastAppError?.action !== "Generate reply" || lastAppError.chatId !== activeChatId) return null;
-    const last = messages?.[messages.length - 1];
-    if (!last || last.role !== "user" || last.id === dismissedFailedReplyId) return null;
-    return last.id;
-  }, [isStreaming, lastAppError, activeChatId, messages, dismissedFailedReplyId]);
+  // The failure is also saved on the message, so the line survives a reload and shows on other devices (QC panel 5,
+  // M15); lib/failed-reply.ts.
+  const failedReply = useMemo(
+    () =>
+      resolveFailedReply(messages, {
+        liveReason:
+          lastAppError?.action === "Generate reply" && lastAppError.chatId === activeChatId
+            ? lastAppError.message || "failed"
+            : null,
+        streaming: isStreaming,
+        dismissedId: dismissedFailedReplyId,
+      }),
+    [isStreaming, lastAppError, activeChatId, messages, dismissedFailedReplyId],
+  );
+  const failedReplyMessageId = failedReply.messageId;
+  const failedReplyPersistId = failedReply.persist?.messageId ?? null;
+  const failedReplyPersistReason = failedReply.persist?.reason ?? null;
+  const failedReplyClearKey = failedReply.clear.join(",");
+  useEffect(() => {
+    if (!failedReplyPersistId || !failedReplyPersistReason) return;
+    updateMessageExtra({
+      messageId: failedReplyPersistId,
+      extra: { [FAILED_REPLY_EXTRA_KEY]: failedReplyPersistReason },
+    });
+  }, [failedReplyPersistId, failedReplyPersistReason, updateMessageExtra]);
+  useEffect(() => {
+    if (!failedReplyClearKey) return;
+    for (const messageId of failedReplyClearKey.split(",")) {
+      updateMessageExtra({ messageId, extra: { [FAILED_REPLY_EXTRA_KEY]: null } });
+    }
+  }, [failedReplyClearKey, updateMessageExtra]);
   const handleRetryFailedReply = useCallback(() => {
     if (!activeChatId || isStreaming) return;
     void generate({ chatId: activeChatId, connectionId: null });
@@ -4875,7 +4899,7 @@ const LocalChatArea = memo(function LocalChatArea({
             onRegenerate={handleRegenerate}
             onEdit={handleEdit}
             failedReplyMessageId={failedReplyMessageId}
-            failedReplyReason={lastAppError?.message}
+            failedReplyReason={failedReply.reason}
             onRetryFailedReply={handleRetryFailedReply}
             replyCheckupMessageId={replyCheckup?.messageId ?? null}
             replyCheckup={replyCheckupNode}
@@ -5023,7 +5047,7 @@ const LocalChatArea = memo(function LocalChatArea({
             onRegenerate={handleRegenerate}
             onEdit={handleRoleplayEdit}
             failedReplyMessageId={failedReplyMessageId}
-            failedReplyReason={lastAppError?.message}
+            failedReplyReason={failedReply.reason}
             onRetryFailedReply={handleRetryFailedReply}
             replyCheckupMessageId={replyCheckup?.messageId ?? null}
             replyCheckup={replyCheckupNode}
