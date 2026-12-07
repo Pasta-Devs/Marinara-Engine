@@ -21537,6 +21537,7 @@
   "ui.presets.sectionstab.recentMessagesHelp": "How many of the newest messages this sends; Chat History sends the rest. Sections placed between the two markers, such as the scene's location or who is present, sit right before these messages, so the model keeps them in mind, while the older messages stay a fixed start that providers can cache. Depth entries count chat messages only; entries deeper than this number land among the older messages.",
   "ui.presets.sectionstab.rendersTheCompiledChatSummaryForThisChatIncluding": "Adds this chat's summary here, including your own summaries and the automatic ones that are turned on.",
   "ui.presets.sectionstab.roleField": "Role",
+  "ui.presets.sectionstab.sectionActions": "Actions for {{name}}",
   "ui.presets.sectionstab.sections": "sections",
   "ui.presets.sectionstab.sendWithoutWrapper": "Send without wrapper",
   "ui.presets.sectionstab.sendWithoutWrapperDescription": "Sends this block without its own tag or heading.",

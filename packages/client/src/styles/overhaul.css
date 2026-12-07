@@ -3194,6 +3194,10 @@
 [data-ov-row]:focus-within > div:first-child > div:last-child > button {
   display: inline-flex;
 }
+/* While Edit is on, each row's ⋯ menu stays in view: touch screens have no hover. */
+[data-ov-row] > div:first-child > div:last-child > button[data-preset-section-menu] {
+  display: inline-flex;
+}
 [data-ov-row] > div:first-child > span.flex-1 {
   font-size: 0.875rem;
 }
@@ -8518,11 +8522,13 @@ input.ov-edhead__title:focus {
 
 /* ─── No drag handles (2026-11-04) ─── */
 /* Lists reorder by dragging the whole row, so the ⋮⋮ handles only took space. Home widget editing,
-   the battle map and the floating music players keep theirs: there the handle is the only grip. */
+   the battle map and the floating music players keep theirs: there the handle is the only grip. So does a
+   preset's Prompt order while Edit is on, on every layout, so it shows that rows move. */
 :root[data-overhaul]
   :is(div, button, span):has(> svg.lucide-grip-vertical:only-child):not(
     [data-component="HomeBrowserHub"] *,
-    [data-component="TacticalCombatUI"] *
+    [data-component="TacticalCombatUI"] *,
+    [data-preset-section-grip]
   ),
 :root[data-overhaul] .ov-lrow__grip,
 :root[data-overhaul] .ov-cs-edit__grip {
