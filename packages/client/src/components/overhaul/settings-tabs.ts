@@ -110,6 +110,29 @@ export const OVERHAUL_SETTINGS_TABS: {
   },
 ];
 
+type OverhaulSettingsTabEntry = (typeof OVERHAUL_SETTINGS_TABS)[number];
+
+/**
+ * A tablet without a keyboard: no Shortcuts tab (there are no keys to look up, and the nine other tabs then fit one
+ * row; owner's call Nov 29). Its Touch gestures go to the end of General instead.
+ */
+export const OVERHAUL_SETTINGS_TABS_NO_KEYBOARD: OverhaulSettingsTabEntry[] = OVERHAUL_SETTINGS_TABS.filter(
+  (tab) => tab.id !== "shortcuts",
+).map((tab) => (tab.id === "general" ? { ...tab, sections: [...tab.sections, "touch-gestures"] } : tab));
+
+/**
+ * What Settings search looks through: the tabs shown, then any section only a hidden tab holds (Keyboard shortcuts on
+ * a tablet without a keyboard), which still opens on its own tab's page.
+ */
+export function overhaulSettingsSearchTabs(shown: readonly OverhaulSettingsTabEntry[]): OverhaulSettingsTabEntry[] {
+  if (shown === OVERHAUL_SETTINGS_TABS) return OVERHAUL_SETTINGS_TABS;
+  const covered = new Set(shown.flatMap((tab) => tab.sections));
+  const hidden = OVERHAUL_SETTINGS_TABS.filter((tab) => !shown.some((item) => item.id === tab.id))
+    .map((tab) => ({ ...tab, sections: tab.sections.filter((id) => !covered.has(id)) }))
+    .filter((tab) => tab.sections.length);
+  return [...shown, ...hidden];
+}
+
 /** The new layout's tab for a settings section, or null when the section lives on another page. */
 export function overhaulSettingsTabFor(sectionId: string | null | undefined): OverhaulSettingsTab | null {
   if (!sectionId) return null;

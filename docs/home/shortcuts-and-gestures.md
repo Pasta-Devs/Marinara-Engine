@@ -122,4 +122,4 @@ You never need a gesture:
 
 ### Turning swipes off
 
-**Settings › Shortcuts › Touch Gestures** has a switch, **Swipe gestures on touch screens**. Turning it off stops the title, reply and chat row swipes, so a sideways drag only scrolls. Back from the edge, pulling down, and pressing and holding keep working.
+**Settings › Shortcuts › Touch Gestures** (on a tablet with no keyboard, **Settings › General › Touch Gestures**) has a switch, **Swipe gestures on touch screens**. Turning it off stops the title, reply and chat row swipes, so a sideways drag only scrolls. Back from the edge, pulling down, and pressing and holding keep working.
