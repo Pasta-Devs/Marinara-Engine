@@ -241,6 +241,36 @@ assert.equal(pullRefreshDistance(10_000), 96);
   assert.equal(moved("chat:b", 1), "acbd", "a grouped tab moves inside its group");
   assert.equal(moved("chat:c", 1), null, "but not out of it");
   assert.equal(moved("chat:d", 1), null, "the last tab can't go further right");
+  // QC panel 5 p6-02: a side of a split view passes the window's keys up instead of opening its own Search.
+  const { splitPaneForwardsKey } = await import("../../../packages/client/src/lib/navigation-keys.js");
+  const keyOf = (key: string, extra: Record<string, unknown> = {}) =>
+    ({
+      key,
+      code: `Key${key.toUpperCase()}`,
+      altKey: false,
+      ctrlKey: false,
+      metaKey: false,
+      shiftKey: false,
+      ...extra,
+    }) as never;
+  const pc = { apple: false, typing: false };
+  assert.equal(splitPaneForwardsKey(keyOf("k", { ctrlKey: true }), pc), true, "Ctrl+K goes to the window");
+  assert.equal(splitPaneForwardsKey(keyOf("j", { ctrlKey: true }), pc), true, "Ctrl+J too");
+  assert.equal(splitPaneForwardsKey(keyOf("k", { metaKey: true }), { apple: true, typing: true }), true, "⌘K on a Mac");
+  assert.equal(
+    splitPaneForwardsKey(keyOf("w", { altKey: true, code: "KeyW" }), pc),
+    true,
+    "Alt+W closes the window's tab",
+  );
+  assert.equal(splitPaneForwardsKey(keyOf("PageDown", { altKey: true, code: "PageDown" }), pc), true, "Alt+Page Down");
+  assert.equal(splitPaneForwardsKey(keyOf("ArrowLeft", { altKey: true, code: "ArrowLeft" }), pc), true, "Back");
+  assert.equal(
+    splitPaneForwardsKey(keyOf("ArrowLeft", { altKey: true, code: "ArrowLeft" }), { apple: true, typing: true }),
+    false,
+    "on a Mac, Option+arrows in a box stay the box's",
+  );
+  assert.equal(splitPaneForwardsKey(keyOf("a"), { apple: false, typing: true }), false, "typing stays in the side");
+  assert.equal(splitPaneForwardsKey(keyOf("Escape", { code: "Escape" }), pc), false, "Escape stays in the side");
   // p6-06: moving between messages and regenerating.
   const { messageKeyStep, isRegenerateKey, messageStepTarget } =
     await import("../../../packages/client/src/lib/message-keys.js");

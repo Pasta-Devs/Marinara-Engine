@@ -5,6 +5,7 @@
 // place-history.ts and use-navigation-keys.ts hold the parts that touch the page.
 // ──────────────────────────────────────────────
 import { overhaulTabKey, type OverhaulTab } from "../stores/overhaul.store";
+import { isAskMariShortcut, isOmnibarShortcut } from "./command-center";
 
 /** A place: the tab on screen, or null for Home. */
 export type Place = OverhaulTab | null;
@@ -134,4 +135,18 @@ export function tabMoveIndex(tabs: readonly OverhaulTab[], key: string, step: -1
     while (to + step >= 0 && to + step < tabs.length && (tabs[to + step]!.group ?? null) === neighbourGroup) to += step;
   }
   return step === 1 ? to + 1 : to;
+}
+
+/**
+ * Inside a side of a split view (a frame of the app): the keys that belong to the window around it, which the side
+ * passes up instead of handling itself (QC panel 5 p6-02: Ctrl+K opened a search squeezed into the side). Search
+ * (Ctrl+K), Professor Mari (Ctrl+J), Back and Forward, and the tab keys, by the same typing rules as in the window.
+ */
+export function splitPaneForwardsKey(
+  event: KeyLike & { repeat?: boolean },
+  where: { apple: boolean; typing: boolean },
+): boolean {
+  if (isOmnibarShortcut(event, where.apple) || isAskMariShortcut(event, where.apple)) return true;
+  if (event.repeat) return false;
+  return navigationKeyPlan(event, { ...where, placeHistory: true, backLayers: 0 }) !== null;
 }
