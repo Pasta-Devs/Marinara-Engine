@@ -120,7 +120,7 @@ Les champs **Timing** (déclenchement) règlent le comportement sur plusieurs me
 | **Delay** | Elle ne peut pas partir avant ce nombre de messages dans le chat. | Un rebondissement réglé sur 20 reste caché au début. |
 | **Ephemeral** | Elle se désactive d'elle-même après ce nombre d'activations. 0 signifie illimité. | Une note d'introduction réglée sur 1 part une seule fois. |
 
-**Sticky**, **Cooldown** et **Delay** comptent des messages. **Ephemeral** compte des activations.
+**Sticky**, **Cooldown** et **Delay** comptent des messages. **Ephemeral** compte des activations. Régénérer une réponse (un nouveau swipe) ne fait avancer aucun de ces compteurs. Régénérer la dernière réponse fait partir son nouveau swipe du déclenchement tel qu'il était avant cette réponse, à condition que celle-ci ait enregistré cet état, et le chat garde l'état du swipe que tu regardes. Toute autre régénération garde l'état actuel du chat : celle d'une réponse plus ancienne, ou d'une réponse qui n'avait rien enregistré (une réponse enregistrée avant que cet état soit conservé, ou une réponse après la première d'un tour qui en avait enregistré plusieurs, comme les répondants suivants d'un chat de groupe). Supprimer une réponse annule ses effets sur le déclenchement.
 
 <a id="decision-activation"></a>
 
