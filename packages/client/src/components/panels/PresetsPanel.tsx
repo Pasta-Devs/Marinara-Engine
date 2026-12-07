@@ -1043,25 +1043,40 @@ export function PresetsPanel() {
     [editFolderName, updatePresetFolder],
   );
 
-  const nestPresetFolders = (ids: string[], parentId: string | null) =>
-    nestFolders(presetFolders, ids, parentId, (id, to) => {
-      updatePresetFolder.mutate({ id, parentId: to }, { onError: (error) => toast.error(error.message) });
-      if (to) presetFolderExpansion.expand(to);
+  // Opens a folder and every folder above it, so a folder just put inside shows.
+  const openPresetFolderPath = (id: string) => {
+    for (let at: string | null = id; at; at = presetFolderTree.parentOf(at)) presetFolderExpansion.expand(at);
+  };
+  const reportPresetFolderError = (error: unknown) =>
+    toast.error(localizeUi("ui.folders.saveFailed", { error: error instanceof Error ? error.message : String(error) }));
+
+  // Saves the new parents one at a time, then opens the destination. Returns whether every move passed the checks.
+  const nestPresetFolders = (ids: string[], parentId: string | null) => {
+    const moving: string[] = [];
+    const allowed = nestFolders(presetFolders, ids, parentId, (id) => {
+      moving.push(id);
     });
+    void (async () => {
+      try {
+        for (const id of moving) await updatePresetFolder.mutateAsync({ id, parentId });
+        if (parentId && moving.length > 0) openPresetFolderPath(parentId);
+      } catch (error) {
+        reportPresetFolderError(error);
+      }
+    })();
+    return allowed;
+  };
 
   const handleCreatePresetSubfolder = async (parent: LibraryFolder) => {
     const name = await promptNewSubfolderName(parent.name);
     if (!name) return;
-    createPresetFolder.mutate(
-      { name, parentId: parent.id },
-      {
-        onSuccess: (folder) => {
-          presetFolderExpansion.expand(parent.id);
-          presetFolderExpansion.expand(folder.id);
-        },
-        onError: (error) => toast.error(error.message),
-      },
-    );
+    try {
+      const folder = await createPresetFolder.mutateAsync({ name, parentId: parent.id });
+      openPresetFolderPath(parent.id);
+      presetFolderExpansion.expand(folder.id);
+    } catch (error) {
+      reportPresetFolderError(error);
+    }
   };
 
   const handleMovePresetFolder = async (folder: LibraryFolder) => {
@@ -1076,16 +1091,16 @@ export function PresetsPanel() {
       folder.itemIds.length === 1 ? "" : "s"
     } will move out of the folder.`;
     const ok = await confirmNonEmptyFolderDelete(folder.itemIds.length + subfolderCount, {
-      title: "Delete Folder",
+      title: localizeUi("ui.folders.deleteTitle"),
       message: parentId
         ? localizeUi("ui.folders.deleteNestedMessage", {
             name: folder.name,
             parent: presetFolderById.get(parentId)?.name ?? "",
           })
         : subfolderCount > 0
-          ? `${message} ${localizeUi("ui.folders.deleteSubfoldersToTop")}`
+          ? localizeUi("ui.folders.deleteTopWithSubfoldersMessage", { name: folder.name })
           : message,
-      confirmLabel: "Delete",
+      confirmLabel: localizeUi("ui.folders.delete"),
       tone: "destructive",
     });
     if (!ok) return;

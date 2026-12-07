@@ -904,14 +904,18 @@ export function ChatSidebar() {
     async (folder: ChatFolder, chatCount: number) => {
       const parent = modeFolders.find((f) => f.id === chatFolderTree.parentOf(folder.id));
       const subfolderCount = chatFolderTree.childrenOf(folder.id).length;
+      // A top-level folder without subfolders keeps today's confirm.
+      const nestedMessage = parent
+        ? localizeUi("ui.folders.deleteNestedMessage", { name: folder.name, parent: parent.name })
+        : subfolderCount > 0
+          ? localizeUi("ui.folders.deleteTopWithSubfoldersMessage", { name: folder.name })
+          : null;
       const ok = await confirmNonEmptyFolderDelete(chatCount + subfolderCount, {
-        title: "Delete folder?",
-        message: parent
-          ? localizeUi("ui.folders.deleteNestedMessage", { name: folder.name, parent: parent.name })
-          : `Delete "${folder.name}"? Its ${chatCount} chat${chatCount === 1 ? "" : "s"} will move to the top level.${
-              subfolderCount > 0 ? ` ${localizeUi("ui.folders.deleteSubfoldersToTop")}` : ""
-            }`,
-        confirmLabel: "Delete folder",
+        title: nestedMessage ? localizeUi("ui.folders.deleteTitle") : "Delete folder?",
+        message:
+          nestedMessage ??
+          `Delete "${folder.name}"? Its ${chatCount} chat${chatCount === 1 ? "" : "s"} will move to the top level.`,
+        confirmLabel: nestedMessage ? localizeUi("ui.folders.delete") : "Delete folder",
         tone: "destructive",
       });
       if (ok) {
@@ -921,33 +925,46 @@ export function ChatSidebar() {
     [chatFolderTree, deleteFolderMut, localizeUi, modeFolders],
   );
 
-  const expandFolder = useCallback(
+  // Opens a folder and every folder above it, so what went into it shows.
+  const expandFolderPath = useCallback(
     (id: string) => {
-      if (folders?.find((f) => f.id === id)?.collapsed) updateFolderMut.mutate({ id, collapsed: false });
+      for (let at: string | null = id; at; at = chatFolderTree.parentOf(at)) {
+        if (folders?.find((f) => f.id === at)?.collapsed) updateFolderMut.mutate({ id: at, collapsed: false });
+      }
     },
-    [folders, updateFolderMut],
+    [chatFolderTree, folders, updateFolderMut],
   );
 
-  // Nested folders (#10402): a drag or Move folder saves the new parents and opens the folder they went into.
+  const toastFolderSaveFailed = (error: unknown) =>
+    toast.error(localizeUi("ui.folders.saveFailed", { error: error instanceof Error ? error.message : String(error) }));
+
+  // Nested folders (#10402): a drag or Move folder saves the new parents and, once saved, opens the folder they went
+  // into. Returns false when a move failed the checks, so a drag skips its reorder.
   const nestChatFolders = (ids: string[], parentId: string | null) => {
-    // mutateAsync: a mutate call's own onError only fires for the hook's latest call, and expanding is one too.
-    nestFolders(modeFolders, ids, parentId, (id, next) => {
-      updateFolderMut.mutateAsync({ id, parentId: next }).catch((error: Error) => toast.error(error.message));
+    // mutateAsync: a mutate call's own callbacks only fire for the hook's latest call.
+    const saves: Promise<unknown>[] = [];
+    const nested = nestFolders(modeFolders, ids, parentId, (id, next) => {
+      saves.push(updateFolderMut.mutateAsync({ id, parentId: next }));
     });
-    if (parentId) expandFolder(parentId);
+    if (saves.length > 0) {
+      Promise.all(saves).then(() => {
+        if (parentId) expandFolderPath(parentId);
+      }, toastFolderSaveFailed);
+    }
+    return nested;
   };
 
-  const handleCreateSubfolder = useCallback(
-    async (parent: ChatFolder) => {
-      const name = await promptNewSubfolderName(parent.name);
-      if (!name) return;
-      createFolderMut.mutate(
-        { name, mode: parent.mode, parentId: parent.id },
-        { onSuccess: () => expandFolder(parent.id), onError: (error) => toast.error(error.message) },
-      );
-    },
-    [createFolderMut, expandFolder],
-  );
+  const handleCreateSubfolder = async (parent: ChatFolder) => {
+    const name = await promptNewSubfolderName(parent.name);
+    if (!name) return;
+    try {
+      await createFolderMut.mutateAsync({ name, mode: parent.mode, parentId: parent.id });
+    } catch (error) {
+      toastFolderSaveFailed(error);
+      return;
+    }
+    expandFolderPath(parent.id);
+  };
 
   const handleMoveFolder = async (folder: ChatFolder) => {
     const parentId = await promptFolderParent({ folders: modeFolders, folderId: folder.id, folderName: folder.name });
@@ -2284,7 +2301,7 @@ function isInnermostFolder(event: { target: EventTarget; currentTarget: EventTar
 }
 
 const FOLDER_ACTION_BUTTON_CLASS =
-  "shrink-0 rounded-md p-1 text-[var(--muted-foreground)] opacity-0 transition-all hover:bg-[var(--accent)] hover:text-[var(--foreground)] focus-visible:opacity-100 group-hover:opacity-100 max-md:opacity-100";
+  "shrink-0 rounded-md p-1 text-[var(--muted-foreground)] opacity-0 transition-all hover:bg-[var(--accent)] hover:text-[var(--foreground)] focus-visible:opacity-100 group-hover:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100";
 
 function FolderRow({
   folderDragBindings,

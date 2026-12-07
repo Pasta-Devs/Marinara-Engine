@@ -38,6 +38,8 @@ export function useCreateConnectionFolder() {
 export function useUpdateConnectionFolder() {
   const qc = useQueryClient();
   return useMutation({
+    // One at a time, so quick successive moves (#10402) are saved in the order they were made.
+    scope: { id: "connection-folder-update" },
     mutationFn: ({ id, ...data }: UpdateFolderInput & { id: string }) =>
       api.patch<ConnectionFolder>(`/connection-folders/${id}`, data),
     onSuccess: () => qc.invalidateQueries({ queryKey: connectionFolderKeys.list() }),

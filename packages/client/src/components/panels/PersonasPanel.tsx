@@ -76,7 +76,13 @@ import {
 } from "../../lib/card-library-search";
 import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../../lib/chat-resource-drag";
 import { ChatResourceActionButton } from "../chat/ChatResourceActionButton";
-import { estimatePersonaTokens, folderParents, isTokenSort, type Persona } from "@marinara-engine/shared";
+import {
+  estimatePersonaTokens,
+  folderAncestorIds,
+  folderParents,
+  isTokenSort,
+  type Persona,
+} from "@marinara-engine/shared";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 
 type PersonaGroupRow = {
@@ -314,11 +320,19 @@ export function PersonasPanel() {
   }, [personaGroupsRaw]);
 
   const groupParents = useMemo(() => folderParents(parsedGroups), [parsedGroups]);
-  // Moves folders inside another (null: the top level) and opens it to show them there (#10402).
-  const nestGroups = (ids: string[], parentId: string | null) => {
-    nestFolders(parsedGroups, ids, parentId, (id, nextParentId) => updatePGroup.mutate({ id, parentId: nextParentId }));
-    if (parentId) folderExpansion.expand(parentId);
+  const folderSaveFailed = (error: unknown) =>
+    toast.error(localizeUi("ui.folders.saveFailed", { error: error instanceof Error ? error.message : String(error) }));
+  // Opens a folder and every folder above it, so what was just put inside it shows.
+  const openFolderPath = (id: string) => {
+    for (const folderId of [id, ...folderAncestorIds(groupParents, id)]) folderExpansion.expand(folderId);
   };
+  // Moves folders inside another (null: the top level) and, once saved, opens it to show them there (#10402).
+  const nestGroups = (ids: string[], parentId: string | null) =>
+    nestFolders(parsedGroups, ids, parentId, (id, nextParentId) => {
+      void updatePGroup.mutateAsync({ id, parentId: nextParentId }).then(() => {
+        if (nextParentId) openFolderPath(nextParentId);
+      }, folderSaveFailed);
+    });
   const folderDrag = useLibraryFolderDrag("persona", undefined, {
     parentOf: (id) => groupParents.get(id) ?? null,
     onNest: nestGroups,
@@ -364,18 +378,26 @@ export function PersonasPanel() {
       const parent = parsedGroups.find((folder) => folder.id === groupParents.get(group.id));
       const hasSubfolders = parsedGroups.some((folder) => groupParents.get(folder.id) === group.id);
       // What it holds and its subfolders move to its parent (#10402); a folder holding subfolders asks first too.
-      const ok = await confirmNonEmptyFolderDelete(memberCount + (hasSubfolders ? 1 : 0), {
-        title: "Delete Folder",
-        message: parent
-          ? localizeUi("ui.folders.deleteNestedMessage", { name: group.name, parent: parent.name })
-          : `Delete "${group.name}"? Its ${memberCount} persona${
-              memberCount === 1 ? "" : "s"
-            } will stay in the library and move out of the folder.${
-              hasSubfolders ? ` ${localizeUi("ui.folders.deleteSubfoldersToTop")}` : ""
-            }`,
-        confirmLabel: "Delete",
-        tone: "destructive",
-      });
+      const ok = await confirmNonEmptyFolderDelete(
+        memberCount + (hasSubfolders ? 1 : 0),
+        parent || hasSubfolders
+          ? {
+              title: localizeUi("ui.folders.deleteTitle"),
+              message: parent
+                ? localizeUi("ui.folders.deleteNestedMessage", { name: group.name, parent: parent.name })
+                : localizeUi("ui.folders.deleteTopWithSubfoldersMessage", { name: group.name }),
+              confirmLabel: localizeUi("ui.folders.delete"),
+              tone: "destructive",
+            }
+          : {
+              title: "Delete Folder",
+              message: `Delete "${group.name}"? Its ${memberCount} persona${
+                memberCount === 1 ? "" : "s"
+              } will stay in the library and move out of the folder.`,
+              confirmLabel: "Delete",
+              tone: "destructive",
+            },
+      );
       if (!ok) return;
       deletePGroup.mutate(group.id);
       folderExpansion.collapse(group.id);
@@ -386,8 +408,12 @@ export function PersonasPanel() {
   const handleCreateSubfolder = async (parent: ParsedPersonaGroupRow) => {
     const name = await promptNewSubfolderName(parent.name);
     if (!name || !checkFolderNest(parsedGroups, null, parent.id)) return;
-    createPGroup.mutate({ name, personaIds: [], parentId: parent.id });
-    folderExpansion.expand(parent.id);
+    try {
+      await createPGroup.mutateAsync({ name, personaIds: [], parentId: parent.id });
+      openFolderPath(parent.id);
+    } catch (error) {
+      folderSaveFailed(error);
+    }
   };
 
   const handleMoveFolder = async (group: ParsedPersonaGroupRow) => {

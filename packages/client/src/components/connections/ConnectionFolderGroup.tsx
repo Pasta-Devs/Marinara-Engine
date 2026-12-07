@@ -204,7 +204,7 @@ export function ConnectionFolderGroup({
   renderRow: (row: ConnectionRowData, catalog?: CachedCatalogFacts) => ReactNode;
   children?: ReactNode;
   dragBindings?: HTMLAttributes<HTMLDivElement> & Record<`data-${string}`, string | undefined>;
-  /** Opens a folder: the one a subfolder was made in or a folder moved into. */
+  /** Opens a folder and every folder above it: the one a subfolder was made in or a folder moved into. */
   onExpand?: (folderId: string) => void;
 }) {
   const { t } = useTranslation();
@@ -258,37 +258,50 @@ export function ConnectionFolderGroup({
     if (key) updateFolder.mutate({ id: folder.id, color: FOLDER_COLOURS[key as keyof typeof FOLDER_COLOURS] });
   };
   // Nested folders (#10402): a subfolder goes inside this one; Move folder puts this one inside another or at the top.
+  // Each opens its destination once the server has saved it.
+  const saveFailed = (error: unknown) =>
+    toast.error(t("ui.folders.saveFailed", { error: error instanceof Error ? error.message : String(error) }));
   const addSubfolder = async () => {
     if (!folder) return;
     const name = await promptNewSubfolderName(folder.name);
     if (!name) return;
-    createFolder.mutate(
-      { name, parentId: folder.id },
-      {
-        onSuccess: () => onExpand?.(folder.id),
-        onError: (error) => toast.error(error.message),
-      },
-    );
+    try {
+      await createFolder.mutateAsync({ name, parentId: folder.id });
+      onExpand?.(folder.id);
+    } catch (error) {
+      saveFailed(error);
+    }
   };
   const move = async () => {
     if (!folder) return;
     const parentId = await promptFolderParent({ folders, folderId: folder.id, folderName: folder.name });
     if (parentId === undefined) return;
-    nestFolders(folders, [folder.id], parentId, (id, next) =>
-      updateFolder.mutate({ id, parentId: next }, { onError: (error) => toast.error(error.message) }),
-    );
-    if (parentId) onExpand?.(parentId);
+    const saves: Array<Promise<unknown>> = [];
+    const ok = nestFolders(folders, [folder.id], parentId, (id, next) => {
+      saves.push(updateFolder.mutateAsync({ id, parentId: next }));
+    });
+    if (!ok) return;
+    try {
+      await Promise.all(saves);
+      if (parentId) onExpand?.(parentId);
+    } catch (error) {
+      saveFailed(error);
+    }
   };
   const remove = async () => {
     if (!folder) return;
     // Its Models and subfolders move to its parent; a top-level folder's subfolders move to the top level.
     const parent = folders.find((entry) => entry.id === tree.parentOf(folder.id));
+    const hasSubfolders = tree.childrenOf(folder.id).length > 0;
     const ok = await showConfirmDialog({
-      title: parent ? t("connections.folders.delete") : t("connections.folders.deleteTitle", { name: folder.name }),
+      title:
+        parent || hasSubfolders
+          ? t("connections.folders.delete")
+          : t("connections.folders.deleteTitle", { name: folder.name }),
       message: parent
         ? t("ui.folders.deleteNestedMessage", { name: folder.name, parent: parent.name })
-        : tree.childrenOf(folder.id).length > 0
-          ? `${t("connections.folders.deleteMessage")} ${t("ui.folders.deleteSubfoldersToTop")}`
+        : hasSubfolders
+          ? t("ui.folders.deleteTopWithSubfoldersMessage", { name: folder.name })
           : t("connections.folders.deleteMessage"),
       confirmLabel: t("connections.folders.delete"),
       cancelLabel: t("connections.accounts.editor.cancel"),

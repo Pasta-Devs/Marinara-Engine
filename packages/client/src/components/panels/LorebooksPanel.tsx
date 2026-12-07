@@ -135,19 +135,37 @@ export function LorebooksPanel() {
   const lorebookFolderIds = useMemo(() => lorebookFolders.map((folder) => folder.id), [lorebookFolders]);
   const folderExpansion = useFolderExpansion(lorebookFolderIds);
   const updateLorebookFolder = useUpdateLibraryFolder("lorebooks");
-  // Nested folders (#10402): a drag or Move folder saves the new parents and opens the folder they went into.
-  const nestLorebookFolders = (ids: string[], parentId: string | null) => {
-    nestFolders(lorebookFolders, ids, parentId, (id, next) =>
-      updateLorebookFolder.mutate({ id, parentId: next }, { onError: (error) => toast.error(error.message) }),
-    );
-    if (parentId) folderExpansion.expand(parentId);
-  };
+  const { t: localizeUi } = useUiTranslation();
   const lorebookFolderParentOf = useMemo(() => folderTree(lorebookFolders).parentOf, [lorebookFolders]);
+  // Opens a folder and every folder above it, so what was just put inside it shows.
+  const expandFolderPath = (id: string | null) => {
+    for (let at = id; at; at = lorebookFolderParentOf(at)) folderExpansion.expand(at);
+  };
+  const toastFolderSaveFailed = (error: unknown) =>
+    toast.error(localizeUi("ui.folders.saveFailed", { error: error instanceof Error ? error.message : String(error) }));
+  // Nested folders (#10402): a drag or Move folder saves the new parents one at a time, then opens the folder they
+  // went into. Returns false when nestFolders refused a move, so the drag skips its reorder.
+  const nestLorebookFolders = (ids: string[], parentId: string | null) => {
+    const moving: string[] = [];
+    const ok = nestFolders(lorebookFolders, ids, parentId, (id) => {
+      moving.push(id);
+    });
+    if (moving.length) {
+      void (async () => {
+        try {
+          for (const id of moving) await updateLorebookFolder.mutateAsync({ id, parentId });
+          expandFolderPath(parentId);
+        } catch (error) {
+          toastFolderSaveFailed(error);
+        }
+      })();
+    }
+    return ok;
+  };
   const folderDrag = useLibraryFolderDrag("lorebook", undefined, {
     parentOf: lorebookFolderParentOf,
     onNest: nestLorebookFolders,
   });
-  const { t: localizeUi } = useUiTranslation();
   const activeCategory = useUIStore((s) => s.lorebookPanelCategory);
   const setActiveCategory = useUIStore((s) => s.setLorebookPanelCategory);
   const searchQuery = useUIStore((s) => s.lorebookPanelSearch);
@@ -666,23 +684,17 @@ export function LorebooksPanel() {
     );
   }, [createLorebookFolder, folderExpansion, localizeUi]);
 
-  const handleCreateSubfolder = useCallback(
-    async (parent: LibraryFolder) => {
-      const name = await promptNewSubfolderName(parent.name);
-      if (!name) return;
-      createLorebookFolder.mutate(
-        { name, parentId: parent.id },
-        {
-          onSuccess: (folder) => {
-            folderExpansion.expand(parent.id);
-            folderExpansion.expand(folder.id);
-          },
-          onError: (error) => toast.error(error.message),
-        },
-      );
-    },
-    [createLorebookFolder, folderExpansion],
-  );
+  const handleCreateSubfolder = async (parent: LibraryFolder) => {
+    const name = await promptNewSubfolderName(parent.name);
+    if (!name) return;
+    try {
+      const folder = await createLorebookFolder.mutateAsync({ name, parentId: parent.id });
+      expandFolderPath(parent.id);
+      folderExpansion.expand(folder.id);
+    } catch (error) {
+      toastFolderSaveFailed(error);
+    }
+  };
 
   const handleMoveFolder = async (folder: LibraryFolder) => {
     const parentId = await promptFolderParent({
@@ -700,13 +712,15 @@ export function LorebooksPanel() {
     const subfolderCount = lorebookFolderTree.childrenOf(folder.id).length;
     const message = parent
       ? localizeUi("ui.folders.deleteNestedMessage", { name: folder.name, parent: parent.name })
-      : `Delete "${folder.name}"? Its ${folder.itemIds.length} lorebook${
-          folder.itemIds.length === 1 ? "" : "s"
-        } will move out of the folder.${subfolderCount > 0 ? ` ${localizeUi("ui.folders.deleteSubfoldersToTop")}` : ""}`;
+      : subfolderCount > 0
+        ? localizeUi("ui.folders.deleteTopWithSubfoldersMessage", { name: folder.name })
+        : `Delete "${folder.name}"? Its ${folder.itemIds.length} lorebook${
+            folder.itemIds.length === 1 ? "" : "s"
+          } will move out of the folder.`;
     void confirmNonEmptyFolderDelete(folder.itemIds.length + subfolderCount, {
-      title: "Delete Folder",
+      title: parent || subfolderCount > 0 ? localizeUi("ui.folders.deleteTitle") : "Delete Folder",
       message,
-      confirmLabel: "Delete",
+      confirmLabel: localizeUi("ui.folders.delete"),
       tone: "destructive",
     }).then((ok) => {
       if (!ok) return;

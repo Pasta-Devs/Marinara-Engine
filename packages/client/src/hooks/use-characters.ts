@@ -184,6 +184,7 @@ export function useCharacterPanelCatalog(options: {
   favoriteFilter: string;
   tags: string[];
   excludeTags: string[];
+  /** A folder id or several comma-separated (their own cards), "none" (cards in no folder) or "any". */
   folder: string;
   enabled?: boolean;
 }) {
@@ -199,8 +200,8 @@ export function useCharacterPanelCatalog(options: {
       return api.get<CharacterCatalogSummaryPage>(`/characters/catalog?${params.toString()}`, { signal });
     },
     enabled: options.enabled ?? true,
-    placeholderData: (previousData, previousQuery) =>
-      (previousQuery?.queryKey[4] as typeof options | undefined)?.folder === options.folder ? previousData : undefined,
+    // Opening or closing one of several open folders (#10402) keeps the others' cards on screen while it loads.
+    placeholderData: (previousData) => previousData,
     staleTime: 5 * 60_000,
   });
 }
@@ -1603,6 +1604,8 @@ export function useUpdateGroup() {
       parentId?: string | null;
     }) => api.patch(`/characters/groups/${id}`, data),
     mutationKey: characterGroupEditKey,
+    // One at a time, so each parent move (#10402) is checked against the folders the one before it saved.
+    scope: { id: "character-group-updates" },
     // A refused edit just stops showing; refetch so the list matches the server.
     onError: () => invalidateGroupsAndCatalog(qc),
     onSuccess: (_data, edit) => {
@@ -1657,6 +1660,8 @@ export function useUpdatePersonaGroup() {
       personaIds?: string[];
       parentId?: string | null;
     }) => api.patch(`/characters/persona-groups/${id}`, data),
+    // One at a time, so each parent move (#10402) is checked against the folders the one before it saved.
+    scope: { id: "persona-group-updates" },
     onSuccess: () => qc.invalidateQueries({ queryKey: characterKeys.personaGroups }),
   });
 }

@@ -1840,6 +1840,10 @@ export async function charactersRoutes(app: FastifyInstance) {
     if (!library) return reply;
     const page = parseLibraryPageQuery(req.query);
     const list = (value: string | string[] | undefined) => (value === undefined ? [] : [value].flat());
+    const folder = typeof req.query.folder === "string" ? req.query.folder : undefined;
+    // The open folders of a nested tree (#10402) come as one comma-separated list of ids.
+    if (folder?.includes(",") && folder.split(",").some((id) => !id || id === "none" || id === "any"))
+      return reply.code(400).send({ error: 'folder must be "none", "any", or one or more comma-separated folder ids' });
     return catalog.list({
       library,
       view: req.query.view === "summary" ? "summary" : undefined,
@@ -1851,7 +1855,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       favoriteFilter: page.favoriteFilter,
       tags: list(req.query.tag),
       excludeTags: list(req.query.excludeTag),
-      folder: typeof req.query.folder === "string" ? req.query.folder : undefined,
+      folder,
     });
   });
 

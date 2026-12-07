@@ -5,11 +5,12 @@ import { useTouchFolderDrag } from "./use-touch-folder-drag";
 
 /**
  * Nested folders (#10402): how a panel moves folders between levels. `parentOf` gives a folder's parent as shown
- * (null at the top level); `onNest` saves new parents (lib/folder-tree.ts nestFolders checks and toasts).
+ * (null at the top level); `onNest` saves new parents (lib/folder-tree.ts nestFolders checks and toasts) and answers
+ * false when it refused the move.
  */
 export type FolderNesting = {
   parentOf: (id: string) => string | null;
-  onNest: (ids: string[], parentId: string | null) => void;
+  onNest: (ids: string[], parentId: string | null) => boolean | void;
 };
 
 export function useLibraryFolderDrag(
@@ -19,12 +20,14 @@ export function useLibraryFolderDrag(
 ) {
   const order = useLibraryOrder(`${kind}-folder`, onReorder);
   const reorder = (ids: string[], target: string, edge: InsertEdge, visibleIds: string[]) => {
+    // Placed before or after a folder of another level: the folder joins that level first, and a refused move keeps
+    // the order (and the sort mode) as it was.
+    if (nesting) {
+      const parentId = nesting.parentOf(target);
+      const moving = ids.filter((id) => nesting.parentOf(id) !== parentId);
+      if (moving.length && nesting.onNest(moving, parentId) === false) return;
+    }
     (onReorder ?? order.reorder)(ids, target, edge, visibleIds);
-    // Placed before or after a folder of another level: the folder joins that level.
-    if (!nesting) return;
-    const parentId = nesting.parentOf(target);
-    const moving = ids.filter((id) => nesting.parentOf(id) !== parentId);
-    if (moving.length) nesting.onNest(moving, parentId);
   };
   const { startTouchDrag } = useTouchFolderDrag({
     onActivate: () => {},

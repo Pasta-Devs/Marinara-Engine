@@ -184,6 +184,15 @@ function clearDropFeedback(drag: TouchFolderDragState) {
 
 type DropFeedback = { nest: string } | { target: string; edge: InsertEdge; visibleIds: string[] } | null;
 
+/** A nestable folder row is measured by its header (first child), not by the subfolders and items open below it. */
+function dropRect(row: HTMLElement) {
+  const header =
+    row.hasAttribute("data-folder-nestable") && row.tagName !== "BUTTON" && row.firstElementChild instanceof HTMLElement
+      ? row.firstElementChild
+      : row;
+  return header.getBoundingClientRect();
+}
+
 function updateDropFeedback(
   drag: TouchFolderDragState,
   options: Pick<TouchFolderDragOptions, "onReorder" | "onNest">,
@@ -236,9 +245,7 @@ function updateDropFeedback(
     row.hasAttribute("data-folder-nestable")
   ) {
     // The middle half of the header nests; its top and bottom quarters still place the folder before or after.
-    const header = (
-      row.tagName !== "BUTTON" && row.firstElementChild instanceof HTMLElement ? row.firstElementChild : row
-    ).getBoundingClientRect();
+    const header = dropRect(row);
     const band = header.height / 4;
     if (drag.lastY > header.top + band && drag.lastY < header.bottom - band) {
       if (drag.feedbackElement !== row || drag.insertEdge) {
@@ -260,7 +267,8 @@ function updateDropFeedback(
       clearDropFeedback(drag);
       return null;
     }
-    const rect = row.getBoundingClientRect();
+    // Measured by the header, a release below an open folder's name lands after the folder.
+    const rect = dropRect(row);
     const layout = row.parentElement ? getComputedStyle(row.parentElement) : null;
     const horizontal = layout?.display === "grid" || (layout?.display === "flex" && layout.flexDirection === "row");
     const offset = horizontal ? drag.lastX - (rect.left + rect.width / 2) : drag.lastY - (rect.top + rect.height / 2);

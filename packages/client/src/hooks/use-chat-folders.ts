@@ -37,6 +37,8 @@ export function useCreateFolder() {
 export function useUpdateFolder() {
   const qc = useQueryClient();
   return useMutation({
+    // One at a time, so quick successive moves (#10402) are saved in the order they were made.
+    scope: { id: "chat-folder-update" },
     mutationFn: ({ id, ...data }: UpdateFolderInput & { id: string }) =>
       api.patch<ChatFolder>(`/chat-folders/${id}`, data),
     onSuccess: () => qc.invalidateQueries({ queryKey: folderKeys.list() }),

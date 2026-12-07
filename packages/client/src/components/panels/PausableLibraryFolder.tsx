@@ -3,6 +3,7 @@
 // ──────────────────────────────────────────────
 import { useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { ChevronDown, ChevronRight, Folder, FolderInput, FolderPlus, Pencil, Trash2 } from "lucide-react";
 import { confirmNonEmptyFolderDelete, promptFolderParent, promptNewSubfolderName } from "../../lib/app-dialogs";
 import { folderMoveOptions, MAX_FOLDER_DEPTH, nestFolders, type FolderTree } from "../../lib/folder-tree";
@@ -110,27 +111,36 @@ export function PausableLibraryFolder({
   const parentId = tree.parentOf(folder.id);
   const parent = parentId ? folders.find((candidate) => candidate.id === parentId) : undefined;
   const subfolderCount = tree.childrenOf(folder.id).length;
-  const expand = (id: string) => {
-    if (folders.find((candidate) => candidate.id === id)?.collapsed)
-      updateFolder.mutate({ id, collapsed: false }, { onError });
+  // Saves, then opens `openId` and every folder above it so what went inside shows. One write at a time on
+  // updateFolder; a failure says what went wrong.
+  const saveThenOpen = async (save: () => Promise<unknown>, openId: string | null) => {
+    try {
+      await save();
+      for (let at = openId; at; at = tree.parentOf(at)) {
+        if (folders.find((candidate) => candidate.id === at)?.collapsed)
+          await updateFolder.mutateAsync({ id: at, collapsed: false });
+      }
+    } catch (error) {
+      toast.error(
+        localizeUi("ui.folders.saveFailed", { error: error instanceof Error ? error.message : String(error) }),
+      );
+    }
   };
   const createSubfolder = async () => {
     const name = await promptNewSubfolderName(folder.name);
-    if (!name) return;
-    createFolder.mutate({ name, parentId: folder.id }, { onSuccess: () => expand(folder.id), onError });
+    if (name) await saveThenOpen(() => createFolder.mutateAsync({ name, parentId: folder.id }), folder.id);
   };
   const moveFolder = async () => {
     const nextParentId = await promptFolderParent({ folders, folderId: folder.id, folderName: folder.name });
     if (nextParentId === undefined) return;
     nestFolders(folders, [folder.id], nextParentId, (id, to) => {
-      updateFolder.mutate({ id, parentId: to }, { onError });
-      if (to) expand(to);
+      void saveThenOpen(() => updateFolder.mutateAsync({ id, parentId: to }), to);
     });
   };
   const deleteMessage = parent
     ? localizeUi("ui.folders.deleteNestedMessage", { name: folder.name, parent: parent.name })
     : subfolderCount > 0
-      ? `${deleteConfirmMessage} ${localizeUi("ui.folders.deleteSubfoldersToTop")}`
+      ? localizeUi("ui.folders.deleteTopWithSubfoldersMessage", { name: folder.name })
       : deleteConfirmMessage;
   return (
     <div className="rounded-lg border border-[var(--border)]" {...{ [dataAttribute]: folder.id }}>

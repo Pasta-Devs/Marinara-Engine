@@ -146,18 +146,19 @@ export function folderMoveOptions<F extends FolderTreeItem & { name: string }>(
 }
 
 /**
- * Moves `ids` into `parentId` (null: the top level) with `save`, skipping folders already there and refusing (with
- * checkFolderNest's toast) a move the rules forbid. The parents a drag or a Move folder choice hands a panel.
+ * Moves `ids` into `parentId` (null: the top level) with `save`, skipping folders already there. When the rules
+ * forbid any of the moves, it saves none, shows checkFolderNest's toast and answers false; otherwise true (also when
+ * every folder was already there). The parents a drag or a Move folder choice hands a panel.
  */
 export function nestFolders(
   folders: readonly FolderTreeItem[],
   ids: readonly string[],
   parentId: string | null,
   save: (id: string, parentId: string | null) => void,
-): void {
+): boolean {
   const parents = folderParents(folders);
-  for (const id of ids) {
-    if ((parents.get(id) ?? null) === parentId) continue;
-    if (checkFolderNest(folders, id, parentId)) save(id, parentId);
-  }
+  const moving = ids.filter((id) => (parents.get(id) ?? null) !== parentId);
+  if (!moving.every((id) => checkFolderNest(folders, id, parentId))) return false;
+  for (const id of moving) save(id, parentId);
+  return true;
 }

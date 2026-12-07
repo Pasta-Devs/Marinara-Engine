@@ -263,25 +263,41 @@ export function CharactersPanel() {
     });
   }, [groups]);
   const groupParents = useMemo(() => folderParents(parsedGroups), [parsedGroups]);
-  // Nested folders (#10402): an open folder inside a closed one is not shown, so it loads nothing.
+  // Nested folders (#10402): browsing loads the cards of the open folders on screen that hold some; a folder inside
+  // a closed one is not on screen.
   const openFolderIds = useMemo(
     () =>
-      [...folderExpansion.expandedIds].filter((id) =>
-        folderAncestorIds(groupParents, id).every((ancestor) => folderExpansion.expandedIds.has(ancestor)),
-      ),
-    [folderExpansion.expandedIds, groupParents],
+      parsedGroups
+        .filter(
+          (group) =>
+            group.memberIds.length > 0 &&
+            [group.id, ...folderAncestorIds(groupParents, group.id)].every((id) => folderExpansion.expandedIds.has(id)),
+        )
+        .map((group) => group.id),
+    [folderExpansion.expandedIds, groupParents, parsedGroups],
   );
   const folderMembers = useCharacterPanelCatalog({
     ...serverFilters,
-    folder: folderFilterActive || openFolderIds.length > 1 ? "any" : (openFolderIds[0] ?? ""),
+    // Searching or filtering loads every filed match.
+    // ponytail: past 100 open folders the id list would outgrow proxy URL limits, so they load every filed card too;
+    // send the ids in a request body if that ever matters.
+    folder: folderFilterActive || openFolderIds.length > 100 ? "any" : openFolderIds.join(","),
     enabled: folderFilterActive || openFolderIds.length > 0,
   });
   const visibleFolderMembers = folderFilterActive || openFolderIds.length > 0 ? folderMembers : null;
-  // Moves folders inside another (null: the top level) and opens it to show them there.
-  const nestGroups = (ids: string[], parentId: string | null) => {
-    nestFolders(parsedGroups, ids, parentId, (id, nextParentId) => updateGroup.mutate({ id, parentId: nextParentId }));
-    if (parentId) folderExpansion.expand(parentId);
+  const folderSaveFailed = (error: unknown) =>
+    toast.error(localizeUi("ui.folders.saveFailed", { error: error instanceof Error ? error.message : String(error) }));
+  // Opens a folder and every folder above it, so what was just put inside it shows.
+  const openFolderPath = (id: string) => {
+    for (const folderId of [id, ...folderAncestorIds(groupParents, id)]) folderExpansion.expand(folderId);
   };
+  // Moves folders inside another (null: the top level) and, once saved, opens it to show them there.
+  const nestGroups = (ids: string[], parentId: string | null) =>
+    nestFolders(parsedGroups, ids, parentId, (id, nextParentId) => {
+      void updateGroup.mutateAsync({ id, parentId: nextParentId }).then(() => {
+        if (nextParentId) openFolderPath(nextParentId);
+      }, folderSaveFailed);
+    });
   const folderDrag = useLibraryFolderDrag("character", undefined, {
     parentOf: (id) => groupParents.get(id) ?? null,
     onNest: nestGroups,
@@ -671,18 +687,26 @@ export function CharactersPanel() {
       const parent = parsedGroups.find((folder) => folder.id === groupTree.parentOf(group.id));
       const hasSubfolders = groupTree.childrenOf(group.id).length > 0;
       // What it holds and its subfolders move to its parent (#10402); a folder holding subfolders asks first too.
-      const ok = await confirmNonEmptyFolderDelete(memberCount + (hasSubfolders ? 1 : 0), {
-        title: "Delete Folder",
-        message: parent
-          ? localizeUi("ui.folders.deleteNestedMessage", { name: group.name, parent: parent.name })
-          : `Delete "${group.name}"? Its ${memberCount} character${
-              memberCount === 1 ? "" : "s"
-            } will stay in the library and move out of the folder.${
-              hasSubfolders ? ` ${localizeUi("ui.folders.deleteSubfoldersToTop")}` : ""
-            }`,
-        confirmLabel: "Delete",
-        tone: "destructive",
-      });
+      const ok = await confirmNonEmptyFolderDelete(
+        memberCount + (hasSubfolders ? 1 : 0),
+        parent || hasSubfolders
+          ? {
+              title: localizeUi("ui.folders.deleteTitle"),
+              message: parent
+                ? localizeUi("ui.folders.deleteNestedMessage", { name: group.name, parent: parent.name })
+                : localizeUi("ui.folders.deleteTopWithSubfoldersMessage", { name: group.name }),
+              confirmLabel: localizeUi("ui.folders.delete"),
+              tone: "destructive",
+            }
+          : {
+              title: "Delete Folder",
+              message: `Delete "${group.name}"? Its ${memberCount} character${
+                memberCount === 1 ? "" : "s"
+              } will stay in the library and move out of the folder.`,
+              confirmLabel: "Delete",
+              tone: "destructive",
+            },
+      );
       if (!ok) return;
       deleteGroup.mutate(group.id);
       folderExpansion.collapse(group.id);
@@ -693,8 +717,12 @@ export function CharactersPanel() {
   const handleCreateSubfolder = async (parent: ParsedGroupRow) => {
     const name = await promptNewSubfolderName(parent.name);
     if (!name || !checkFolderNest(parsedGroups, null, parent.id)) return;
-    createGroup.mutate({ name, characterIds: [], parentId: parent.id });
-    folderExpansion.expand(parent.id);
+    try {
+      await createGroup.mutateAsync({ name, characterIds: [], parentId: parent.id });
+      openFolderPath(parent.id);
+    } catch (error) {
+      folderSaveFailed(error);
+    }
   };
 
   const handleMoveFolder = async (group: ParsedGroupRow) => {
@@ -1074,7 +1102,11 @@ export function CharactersPanel() {
           innerClassName="flex flex-col gap-0.5"
         >
           {subfolders.map(renderFolder)}
-          {!folderFilterActive && isExpanded && folderStatus}
+          {/* Loading shows only in a folder whose cards have not arrived yet, not in the open ones already shown. */}
+          {!folderFilterActive &&
+            isExpanded &&
+            (visibleFolderMembers?.isError || renderableMemberIds.length < folderMemberIds.length) &&
+            folderStatus}
           {folderMemberIds.length === 0 &&
             subfolders.length === 0 &&
             !visibleFolderMembers?.isError &&

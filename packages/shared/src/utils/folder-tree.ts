@@ -112,15 +112,19 @@ export function canNestFolder(
 ): FolderNestResult {
   const known = new Set(folders.map((folder) => folder.id));
   if (folderId !== null && !known.has(folderId)) return { ok: false, reason: "missing" };
-  if (parentId === null) return { ok: true };
-  if (!known.has(parentId)) return { ok: false, reason: "missing" };
-  if (parentId === folderId) return { ok: false, reason: "self" };
-  const parents = folderParents(folders);
-  if (folderId !== null && folderAncestorIds(parents, parentId).includes(folderId)) {
-    return { ok: false, reason: "inside" };
+  let parentDepth = 0;
+  if (parentId !== null) {
+    if (!known.has(parentId)) return { ok: false, reason: "missing" };
+    if (parentId === folderId) return { ok: false, reason: "self" };
+    const parents = folderParents(folders);
+    if (folderId !== null && folderAncestorIds(parents, parentId).includes(folderId)) {
+      return { ok: false, reason: "inside" };
+    }
+    parentDepth = folderDepth(parents, parentId);
   }
+  // A top-level target still counts the folder's own levels, so a smaller maxDepth refuses a too-tall subtree.
   const height = folderId === null ? 1 : subtreeHeight(folderChildren(folders), folderId);
-  return folderDepth(parents, parentId) + height > maxDepth ? { ok: false, reason: "depth" } : { ok: true };
+  return parentDepth + height > maxDepth ? { ok: false, reason: "depth" } : { ok: true };
 }
 
 /** The message a refused nesting answers with (server errors and client toasts). */

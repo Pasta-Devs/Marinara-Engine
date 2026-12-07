@@ -133,6 +133,8 @@ export function useCreateLibraryFolder(scope: LibraryFolderScope) {
 export function useUpdateLibraryFolder(scope: LibraryFolderScope) {
   const qc = useQueryClient();
   return useMutation({
+    // One at a time per scope, so quick successive moves (#10402) are saved in the order they were made.
+    scope: { id: `library-folder-update:${scope}` },
     mutationFn: async ({
       id,
       ...data

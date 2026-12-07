@@ -36,7 +36,10 @@ type CatalogOptions = {
   /** Any of these tags (case-insensitive); more matches rank first. */
   tags?: string[];
   excludeTags?: string[];
-  /** A folder id, "none" for cards in no folder, or "any" for cards in some folder. */
+  /**
+   * A folder id or several comma-separated (their direct members, #10402), "none" for cards in no folder, or "any"
+   * for cards in some folder.
+   */
   folder?: string;
   limit: number;
   offset: number;
@@ -259,7 +262,10 @@ export function createCharacterCatalog(db: DB) {
           for (const id of holders(item.id)) folderTokenTotals[id] = (folderTokenTotals[id] ?? 0) + item.tokenEstimate;
       if (options.folder === "none") entries = entries.filter((item) => !folderOf.has(item.id));
       else if (options.folder === "any") entries = entries.filter((item) => folderOf.has(item.id));
-      else if (options.folder) entries = entries.filter((item) => folderOf.get(item.id)?.includes(options.folder!));
+      else if (options.folder) {
+        const ids = new Set(options.folder.split(","));
+        entries = entries.filter((item) => folderOf.get(item.id)?.some((id) => ids.has(id)));
+      }
 
       const limit = options.view === "summary" ? entries.length : options.limit;
       const offset = options.view === "summary" ? 0 : options.offset;

@@ -533,21 +533,34 @@ export function ConnectionsPanel() {
     };
     return { "data-drag-id": row.id, "data-drag-kind": "connection-model", onMouseDown: start, onTouchStart: start };
   };
-  /** Opens a folder card, in the list and among a search's results. */
+  /** Opens a folder card and every folder above it, in the list and among a search's results. */
   const expandFolder = useCallback(
     (folderId: string) => {
-      const key = `folder:${folderId}`;
-      setSearchFolded((ids) => ids.filter((id) => id !== key));
-      if (useUIStore.getState().connectionsCollapsed.includes(key)) toggleConnectionCollapsed(key);
+      const keys: string[] = [];
+      for (let at: string | null = folderId; at; at = connectionFolderTree.parentOf(at)) keys.push(`folder:${at}`);
+      setSearchFolded((ids) => ids.filter((id) => !keys.includes(id)));
+      const collapsed = useUIStore.getState().connectionsCollapsed;
+      for (const key of keys) if (collapsed.includes(key)) toggleConnectionCollapsed(key);
     },
-    [toggleConnectionCollapsed],
+    [connectionFolderTree, toggleConnectionCollapsed],
   );
-  // Nested folders (#10402): a drag saves the new parents and opens the folder they went into.
+  // Nested folders (#10402): a drag saves the new parents and, once they are saved, opens the folder they went into.
+  // False when the move is refused, so the drag keeps the order as it was.
   const nestConnectionFolders = (ids: string[], parentId: string | null) => {
-    nestFolders(sortedFolders, ids, parentId, (id, next) =>
-      updateFolder.mutate({ id, parentId: next }, { onError: (error) => toast.error(error.message) }),
-    );
-    if (parentId) expandFolder(parentId);
+    const saves: Array<Promise<unknown>> = [];
+    const ok = nestFolders(sortedFolders, ids, parentId, (id, next) => {
+      saves.push(updateFolder.mutateAsync({ id, parentId: next }));
+    });
+    if (ok) {
+      void Promise.all(saves).then(
+        () => {
+          if (parentId) expandFolder(parentId);
+        },
+        (error: unknown) =>
+          toast.error(t("ui.folders.saveFailed", { error: error instanceof Error ? error.message : String(error) })),
+      );
+    }
+    return ok;
   };
   const folderDrag = useLibraryFolderDrag(
     "connection",

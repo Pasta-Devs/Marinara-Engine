@@ -33,6 +33,9 @@ assert.equal(MAX_FOLDER_DEPTH, 6);
 const chain = Array.from({ length: 6 }, (_, index) => ({ id: `l${index + 1}`, parentId: index ? `l${index}` : null }));
 assert.deepEqual(canNestFolder(chain, null, "l5"), { ok: true });
 assert.deepEqual(canNestFolder(chain, null, "l6"), { ok: false, reason: "depth" });
+// The top level still counts the folder's own levels: l2 holds five, too many for four; a leaf fits one.
+assert.deepEqual(canNestFolder(chain, "l2", null, 4), { ok: false, reason: "depth" });
+assert.deepEqual(canNestFolder(chain, "l6", null, 1), { ok: true });
 
 const { buildApp } = await import("../../../packages/server/src/app.js");
 const { getDB } = await import("../../../packages/server/src/db/connection.js");
