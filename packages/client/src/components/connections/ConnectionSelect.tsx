@@ -220,6 +220,7 @@ export function ConnectionSelect({
   fallback,
   required,
   inlinePicker = false,
+  unsetIsOwn = false,
   ...aria
 }: {
   /** A Model id, or `null` for "Default". */
@@ -265,6 +266,11 @@ export function ConnectionSelect({
   required?: boolean;
   /** The picker opens under the field, in the page, instead of a window (the sprite generator's page). */
   inlinePicker?: boolean;
+  /**
+   * Empty is its own choice ("None": a chat setup that leaves the chat's model alone), not "follows Main": the
+   * picker ticks it, not the Main model, so choosing the Main model sets it.
+   */
+  unsetIsOwn?: boolean;
   id?: string;
   "aria-label"?: string;
 }) {
@@ -390,6 +396,7 @@ export function ConnectionSelect({
             onChange={(next) => next !== (valueRef.current || null) && onChangeRef.current(next)}
             defaultText={choices.defaultText}
             includeDefault={!required}
+            unsetIsOwn={unsetIsOwn}
             fallback={fallback}
             includeLocalSidecar={includeLocalSidecar}
             extraOptions={extraOptions}

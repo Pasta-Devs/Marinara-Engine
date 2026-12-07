@@ -571,6 +571,7 @@ function ChatProfileBuilderBody({
           value={ids[0] ?? null}
           onChange={(next) => pickOne(next ?? "")}
           defaultLabel={t("chat.settingsProfile.builder.none")}
+          unsetIsOwn
           aria-label={ariaLabel}
           title={ariaLabel}
           className={fieldClass}

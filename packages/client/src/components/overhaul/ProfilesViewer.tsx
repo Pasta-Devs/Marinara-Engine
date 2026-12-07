@@ -295,9 +295,13 @@ export function OvProfilesViewer({ children }: { children: ReactNode }) {
     }
   };
 
-  const counts = PROFILE_MODES.map(
-    (mode) => `${profiles.filter((profile) => profile.mode === mode).length} ${modeLabel(mode).toLowerCase()}`,
-  ).join(" · ");
+  // The header names every row the list holds, Image settings included, so it agrees with the Library count.
+  const counts = [
+    imageLabel,
+    ...PROFILE_MODES.map(
+      (mode) => `${profiles.filter((profile) => profile.mode === mode).length} ${modeLabel(mode).toLowerCase()}`,
+    ),
+  ].join(" · ");
   // + New makes a profile for the mode the filter shows (Roleplay while it shows both).
   const newMode: ProfileMode = modeFilter === "all" ? "roleplay" : modeFilter;
 
