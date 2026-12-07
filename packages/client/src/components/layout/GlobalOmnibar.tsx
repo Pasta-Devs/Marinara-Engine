@@ -44,6 +44,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   mariFallbackFocus,
   mariFixRowId,
+  mariPrefillWithRoom,
   mariRequestWantsOwnThread,
   type MariArrivalAction,
 } from "../../lib/mari-arrival";
@@ -1048,8 +1049,12 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   const openEditor = omnibarContext.surface === "editor" ? omnibarContext.openResource : undefined;
   const openEditorId = openEditor?.id;
   const openEditorKind = openEditor ? RESOURCE_KIND_BY_CATEGORY[openEditor.kind] : undefined;
-  // Same row (and so the same "Editing X" label) the ask context builds its resource from.
-  const openEditorLabel = openEditor ? contextResults.find((row) => row.id === openEditor.resultId)?.title : undefined;
+  // The record's own name ("Pip Wide", not the row's "Editing Pip Wide"): the editor's Ask Professor Mari button
+  // names it the same way, so every door shows one context on every device (p3-12).
+  const openEditorLabel = openEditor
+    ? (allLocalResults.find((row) => row.id === openEditor.resultId)?.title ??
+      contextResults.find((row) => row.id === openEditor.resultId)?.title)
+    : undefined;
   const editorResource = useMemo(
     () => (openEditorId && openEditorKind ? { kind: openEditorKind, id: openEditorId, label: openEditorLabel } : null),
     [openEditorId, openEditorKind, openEditorLabel],
@@ -1506,7 +1511,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       setSessionValue("mariHandoff", {
         status: "pending",
         context,
-        draft: draftOverride ?? context.query,
+        draft: submitDraft ? (draftOverride ?? context.query) : mariPrefillWithRoom(draftOverride ?? context.query),
       });
     }
     if (submitDraft) setMariSubmitDraftRequest((current) => current + 1);
@@ -1961,10 +1966,15 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       selectedResult ?? mariFallbackFocus(contextResults, options.arrival ? `chat:${activeChat?.id}` : null);
     rememberMariReturn(focusResult);
     // The focused-field row is about the open editor, so Mari gets that resource beside the field.
-    const askFocus =
+    const focusOrEditor =
       focusResult?.id === "suggestion:edit-focused-field"
         ? (contextResults.find((row) => row.id === omnibarContext.openResource?.resultId) ?? focusResult)
         : focusResult;
+    // The open editor's row goes to her under the record's name, as the editor's own Mari button sends it.
+    const askFocus =
+      focusOrEditor && openEditorLabel && focusOrEditor.id === openEditor?.resultId
+        ? { ...focusOrEditor, title: openEditorLabel }
+        : focusOrEditor;
     enterMariPane(buildAskContext(draft, askFocus, undefined, { fix }), options.submitDraft);
     if (options.reviewPending) {
       setMariPendingReviewId(typeof options.reviewPending === "string" ? options.reviewPending : null);
