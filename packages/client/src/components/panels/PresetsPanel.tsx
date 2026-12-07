@@ -51,10 +51,13 @@ import { api, ApiError } from "../../lib/api-client";
 import { EXPORT_FAILED_TOAST_ID } from "../../lib/file-download";
 import {
   confirmNonEmptyFolderDelete,
+  promptFolderParent,
   promptMoveToFolder,
   promptNewFolderName,
+  promptNewSubfolderName,
   showConfirmDialog,
 } from "../../lib/app-dialogs";
+import { folderTree, MAX_FOLDER_DEPTH, nestFolders, withFolderDescendants } from "../../lib/folder-tree";
 import { ChoiceSelectionModal } from "../presets/ChoiceSelectionModal";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { buildFolderCollapseActions, LibraryToolbar, SegmentedButtons, useFolderExpansion } from "../ui/LibraryToolbar";
@@ -71,6 +74,7 @@ import {
   Pencil,
   ChevronRight,
   FolderInput,
+  FolderPlus,
   Pause,
   Wrench,
   ShieldCheck,
@@ -118,6 +122,7 @@ import {
   useLibraryFolders,
   useMoveLibraryItem,
   useUpdateLibraryFolder,
+  type LibraryFolder,
 } from "../../hooks/use-library-folders";
 import {
   handleFolderRenameInputKeyDown,
@@ -366,7 +371,11 @@ function VirtualRows<T extends { id: string }>({
 export function PresetsPanel() {
   const manualOrder = useLibraryOrder("preset");
   const { active: manualOrderActive, orderItems: orderLibraryItems } = manualOrder;
-  const folderDrag = useLibraryFolderDrag("preset");
+  // Nested folders (#10402): the tree and the save are set up further down; drags only call them later.
+  const folderDrag = useLibraryFolderDrag("preset", undefined, {
+    parentOf: (id) => presetFolderTree.parentOf(id),
+    onNest: (ids, parentId) => nestPresetFolders(ids, parentId),
+  });
   const { t: localizeUi } = useUiTranslation();
   const { data: presets, isLoading } = usePresets();
   const { data: regexScripts } = useRegexScripts();
@@ -485,6 +494,26 @@ export function PresetsPanel() {
   const rootPresets = useMemo(
     () => sortedPresets.filter((preset) => !folderedPresetIds.has(preset.id)),
     [sortedPresets, folderedPresetIds],
+  );
+  const presetFolderById = new Map(presetFolders.map((folder) => [folder.id, folder]));
+  // The presets a folder and its subfolders hold, among those the search shows.
+  const presetFolderItems = (folderId: string) =>
+    new Set(
+      [...withFolderDescendants(presetFolders, [folderId])]
+        .flatMap((id) => presetFolderById.get(id)?.itemIds ?? [])
+        .filter((id) => presetById.has(id)),
+    );
+  const presetFolderTree = folderTree(presetFolders, (siblings) =>
+    folderDrag.orderItems(
+      isTokenSort(sort)
+        ? sortFoldersByTokens(siblings, sort, (folder) =>
+            [...presetFolderItems(folder.id)].reduce(
+              (total, id) => total + (presetById.get(id)?.tokenEstimate ?? 0),
+              0,
+            ),
+          )
+        : sortPanelFolders(siblings, sort),
+    ),
   );
   const builtInPresets = rootPresets.filter(isStockMarinaraUniversalPreset);
   const otherRootPresets = rootPresets.filter((preset) => !isStockMarinaraUniversalPreset(preset));
@@ -1014,6 +1043,69 @@ export function PresetsPanel() {
     [editFolderName, updatePresetFolder],
   );
 
+  // Opens a folder and every folder above it, so a folder just put inside shows.
+  const openPresetFolderPath = (id: string) => {
+    for (let at: string | null = id; at; at = presetFolderTree.parentOf(at)) presetFolderExpansion.expand(at);
+  };
+  const reportPresetFolderError = (error: unknown) =>
+    toast.error(localizeUi("ui.folders.saveFailed", { error: error instanceof Error ? error.message : String(error) }));
+
+  // Saves the new parents one at a time, then opens the destination. Returns whether every move passed the checks.
+  const nestPresetFolders = (ids: string[], parentId: string | null) => {
+    const moving: string[] = [];
+    const allowed = nestFolders(presetFolders, ids, parentId, (id) => {
+      moving.push(id);
+    });
+    void (async () => {
+      try {
+        for (const id of moving) await updatePresetFolder.mutateAsync({ id, parentId });
+        if (parentId && moving.length > 0) openPresetFolderPath(parentId);
+      } catch (error) {
+        reportPresetFolderError(error);
+      }
+    })();
+    return allowed;
+  };
+
+  const handleCreatePresetSubfolder = async (parent: LibraryFolder) => {
+    const name = await promptNewSubfolderName(parent.name);
+    if (!name) return;
+    try {
+      const folder = await createPresetFolder.mutateAsync({ name, parentId: parent.id });
+      openPresetFolderPath(parent.id);
+      presetFolderExpansion.expand(folder.id);
+    } catch (error) {
+      reportPresetFolderError(error);
+    }
+  };
+
+  const handleMovePresetFolder = async (folder: LibraryFolder) => {
+    const parentId = await promptFolderParent({ folders: presetFolders, folderId: folder.id, folderName: folder.name });
+    if (parentId !== undefined) nestPresetFolders([folder.id], parentId);
+  };
+
+  const handleDeletePresetFolder = async (folder: LibraryFolder) => {
+    const parentId = presetFolderTree.parentOf(folder.id);
+    const subfolderCount = presetFolderTree.childrenOf(folder.id).length;
+    const message = localizeUi("ui.folders.deletePresetsMessage", { name: folder.name, count: folder.itemIds.length });
+    const ok = await confirmNonEmptyFolderDelete(folder.itemIds.length + subfolderCount, {
+      title: localizeUi("ui.folders.deleteTitle"),
+      message: parentId
+        ? localizeUi("ui.folders.deleteNestedMessage", {
+            name: folder.name,
+            parent: presetFolderById.get(parentId)?.name ?? "",
+          })
+        : subfolderCount > 0
+          ? localizeUi("ui.folders.deleteTopWithSubfoldersMessage", { name: folder.name })
+          : message,
+      confirmLabel: localizeUi("ui.folders.delete"),
+      tone: "destructive",
+    });
+    if (!ok) return;
+    deletePresetFolder.mutate(folder.id);
+    presetFolderExpansion.collapse(folder.id);
+  };
+
   const getDraggedPresetIds = useCallback(
     (presetId: string) =>
       selectionMode && selectedPresetIds.has(presetId) ? Array.from(selectedPresetIds) : [presetId],
@@ -1365,6 +1457,183 @@ export function PresetsPanel() {
     ],
   );
 
+  // Nested folders (#10402): a folder's subfolders render inside it, above its presets.
+  const renderPresetFolder = (folder: LibraryFolder): ReactNode => {
+    const isEditing = editingFolderId === folder.id;
+    const folderItems = orderLibraryItems(
+      sortPresetRows(folder.itemIds.map((id) => presetById.get(id)).filter((item): item is PresetRow => Boolean(item))),
+    );
+    // Its count covers its subfolders too.
+    const itemCount = presetFolderItems(folder.id).size;
+    if (presetSearchActive && itemCount === 0) return null;
+    const isExpanded = (presetSearchActive && itemCount > 0) || presetFolderExpansion.isExpanded(folder.id);
+    const subfolders = presetFolderTree.childrenOf(folder.id).map(renderPresetFolder).filter(Boolean);
+    return (
+      <div
+        key={folder.id}
+        {...folderDrag.bind(folder.id)}
+        data-preset-folder-id={folder.id}
+        onDragOver={(event) => {
+          if (draggedPresetId) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+          }
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          const payload = event.dataTransfer.getData("application/x-marinara-preset-ids");
+          handlePresetDrop(folder.id, payload ? (JSON.parse(payload) as string[]) : undefined);
+        }}
+        className="flex flex-col rounded-lg transition-colors"
+      >
+        <div
+          data-drag-surface
+          role="button"
+          tabIndex={0}
+          aria-expanded={isExpanded}
+          aria-label={localizeUi("ui.panels.agentspanel.value1FolderValue2DoubleTapOrPressF2To", {
+            value1: isExpanded
+              ? localizeUi("ui.panels.ttsconfigcard.collapse")
+              : localizeUi("ui.panels.ttsconfigcard.expand"),
+            value2: folder.name,
+          })}
+          title={localizeUi("ui.panels.backgroundpicker.doubleClickDoubleTapOrPressF2ToRename")}
+          className="group relative flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 transition-all hover:bg-[var(--sidebar-accent)]/40 max-md:pr-28 [@media(pointer:coarse)]:pr-28"
+          onClick={(event) =>
+            handleFolderRenameGesture(folder.id, event, {
+              onSingleClick: () => presetFolderExpansion.toggle(folder.id),
+              onRename: () => {
+                setEditingFolderId(folder.id);
+                setEditFolderName(folder.name);
+              },
+            })
+          }
+          onKeyDown={(event) => {
+            if (event.target !== event.currentTarget) return;
+            handleFolderRenameKeyDown(event, {
+              onSingleClick: () => presetFolderExpansion.toggle(folder.id),
+              onRename: () => {
+                setEditingFolderId(folder.id);
+                setEditFolderName(folder.name);
+              },
+            });
+          }}
+        >
+          <ChevronRight
+            size="0.75rem"
+            className={cn(
+              "mari-chrome-accent-icon mari-accent-animated shrink-0 transition-transform duration-200 ease-out",
+              isExpanded && "rotate-90",
+            )}
+          />
+          <div className="min-w-0 flex-1">
+            {isEditing ? (
+              <input
+                autoFocus
+                value={editFolderName}
+                onChange={(event) => setEditFolderName(event.target.value)}
+                onKeyDown={(event) =>
+                  handleFolderRenameInputKeyDown(event, () => {
+                    setEditingFolderId(null);
+                    setEditFolderName("");
+                  })
+                }
+                onClick={(event) => event.stopPropagation()}
+                onBlur={() => handleRenameFolder(folder.id)}
+                className="w-full rounded bg-transparent px-1 py-0.5 text-xs font-medium outline-none ring-1 ring-[var(--marinara-chat-chrome-input-border-focus)]"
+              />
+            ) : (
+              <>
+                <div className="mari-chrome-text truncate text-xs font-medium">{folder.name}</div>
+              </>
+            )}
+          </div>
+          {itemCount > 0 && (
+            <span
+              data-folder-item-count="inline"
+              className="shrink-0 text-[0.5625rem] text-[var(--muted-foreground)] max-md:hidden [@media(pointer:coarse)]:hidden"
+            >
+              {itemCount}
+            </span>
+          )}
+          <div
+            data-folder-actions
+            className="pointer-events-none absolute right-2 top-1/2 flex -translate-y-1/2 shrink-0 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] px-1 py-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover:opacity-100 [@media(pointer:fine)]:group-focus-within:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100 group-hover:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto"
+          >
+            {itemCount > 0 && (
+              <span
+                data-folder-item-count="actions"
+                className="hidden px-1 text-[0.5625rem] text-[var(--muted-foreground)] max-md:inline [@media(pointer:coarse)]:inline"
+              >
+                {itemCount}
+              </span>
+            )}
+            {presetFolderTree.depthOf(folder.id) < MAX_FOLDER_DEPTH - 1 && (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  void handleCreatePresetSubfolder(folder);
+                }}
+                className="mari-chrome-control mari-chrome-control--small p-1"
+                title={localizeUi("ui.folders.newSubfolder")}
+                aria-label={localizeUi("ui.folders.newSubfolder")}
+              >
+                <FolderPlus size="0.6875rem" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                void handleMovePresetFolder(folder);
+              }}
+              className="mari-chrome-control mari-chrome-control--small p-1"
+              title={localizeUi("ui.folders.moveFolder")}
+              aria-label={localizeUi("ui.folders.moveFolder")}
+            >
+              <FolderInput size="0.6875rem" />
+            </button>
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                void handleDeletePresetFolder(folder);
+              }}
+              className="mari-chrome-control mari-chrome-control--small p-1"
+              title={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
+              aria-label={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
+            >
+              <Trash2 size="0.6875rem" />
+            </button>
+          </div>
+        </div>
+        <SmoothFolderContent
+          open={isExpanded}
+          className="ml-4 border-l border-[var(--border)]/20 pb-1 pl-1"
+          innerClassName="flex flex-col gap-0.5"
+        >
+          {subfolders}
+          {folderItems.length > 0 ? (
+            <VirtualRows
+              listKey={`presets:folder:${folder.id}`}
+              items={folderItems}
+              dragId={draggedPresetId}
+              gap={2}
+              estimate={64}
+              render={renderPresetRow}
+            />
+          ) : subfolders.length === 0 ? (
+            <p className="mari-chrome-text-muted py-2 text-[0.625rem] italic">
+              {localizeUi("ui.panels.presetspanel.dropPresetsHere")}
+            </p>
+          ) : null}
+        </SmoothFolderContent>
+      </div>
+    );
+  };
+
   const presetLibrary = (
     <>
       <input
@@ -1459,175 +1728,7 @@ export function PresetsPanel() {
             )}
           </div>
         )}
-        <div className="flex flex-col gap-0.5">
-          {folderDrag
-            .orderItems(
-              isTokenSort(sort)
-                ? sortFoldersByTokens(presetFolders, sort, (folder) =>
-                    folder.itemIds.reduce((total, id) => total + (presetById.get(id)?.tokenEstimate ?? 0), 0),
-                  )
-                : sortPanelFolders(presetFolders, sort),
-            )
-            .map((folder) => {
-              const isEditing = editingFolderId === folder.id;
-              const folderItems = orderLibraryItems(
-                sortPresetRows(
-                  folder.itemIds.map((id) => presetById.get(id)).filter((item): item is PresetRow => Boolean(item)),
-                ),
-              );
-              if (presetSearchActive && folderItems.length === 0) return null;
-              const isExpanded =
-                (presetSearchActive && folderItems.length > 0) || presetFolderExpansion.isExpanded(folder.id);
-              return (
-                <div
-                  key={folder.id}
-                  {...folderDrag.bind(folder.id)}
-                  data-preset-folder-id={folder.id}
-                  onDragOver={(event) => {
-                    if (draggedPresetId) {
-                      event.preventDefault();
-                      event.dataTransfer.dropEffect = "move";
-                    }
-                  }}
-                  onDrop={(event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    const payload = event.dataTransfer.getData("application/x-marinara-preset-ids");
-                    handlePresetDrop(folder.id, payload ? (JSON.parse(payload) as string[]) : undefined);
-                  }}
-                  className="flex flex-col rounded-lg transition-colors"
-                >
-                  <div
-                    data-drag-surface
-                    role="button"
-                    tabIndex={0}
-                    aria-expanded={isExpanded}
-                    aria-label={localizeUi("ui.panels.agentspanel.value1FolderValue2DoubleTapOrPressF2To", {
-                      value1: isExpanded
-                        ? localizeUi("ui.panels.ttsconfigcard.collapse")
-                        : localizeUi("ui.panels.ttsconfigcard.expand"),
-                      value2: folder.name,
-                    })}
-                    title={localizeUi("ui.panels.backgroundpicker.doubleClickDoubleTapOrPressF2ToRename")}
-                    className="group relative flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 transition-all hover:bg-[var(--sidebar-accent)]/40 max-md:pr-12 [@media(pointer:coarse)]:pr-12"
-                    onClick={(event) =>
-                      handleFolderRenameGesture(folder.id, event, {
-                        onSingleClick: () => presetFolderExpansion.toggle(folder.id),
-                        onRename: () => {
-                          setEditingFolderId(folder.id);
-                          setEditFolderName(folder.name);
-                        },
-                      })
-                    }
-                    onKeyDown={(event) => {
-                      if (event.target !== event.currentTarget) return;
-                      handleFolderRenameKeyDown(event, {
-                        onSingleClick: () => presetFolderExpansion.toggle(folder.id),
-                        onRename: () => {
-                          setEditingFolderId(folder.id);
-                          setEditFolderName(folder.name);
-                        },
-                      });
-                    }}
-                  >
-                    <ChevronRight
-                      size="0.75rem"
-                      className={cn(
-                        "mari-chrome-accent-icon mari-accent-animated shrink-0 transition-transform duration-200 ease-out",
-                        isExpanded && "rotate-90",
-                      )}
-                    />
-                    <div className="min-w-0 flex-1">
-                      {isEditing ? (
-                        <input
-                          autoFocus
-                          value={editFolderName}
-                          onChange={(event) => setEditFolderName(event.target.value)}
-                          onKeyDown={(event) =>
-                            handleFolderRenameInputKeyDown(event, () => {
-                              setEditingFolderId(null);
-                              setEditFolderName("");
-                            })
-                          }
-                          onClick={(event) => event.stopPropagation()}
-                          onBlur={() => handleRenameFolder(folder.id)}
-                          className="w-full rounded bg-transparent px-1 py-0.5 text-xs font-medium outline-none ring-1 ring-[var(--marinara-chat-chrome-input-border-focus)]"
-                        />
-                      ) : (
-                        <>
-                          <div className="mari-chrome-text truncate text-xs font-medium">{folder.name}</div>
-                        </>
-                      )}
-                    </div>
-                    {folderItems.length > 0 && (
-                      <span
-                        data-folder-item-count="inline"
-                        className="shrink-0 text-[0.5625rem] text-[var(--muted-foreground)] max-md:hidden [@media(pointer:coarse)]:hidden"
-                      >
-                        {folderItems.length}
-                      </span>
-                    )}
-                    <div
-                      data-folder-actions
-                      className="pointer-events-none absolute right-2 top-1/2 flex -translate-y-1/2 shrink-0 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] px-1 py-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover:opacity-100 [@media(pointer:fine)]:group-focus-within:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100 group-hover:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto"
-                    >
-                      {folderItems.length > 0 && (
-                        <span
-                          data-folder-item-count="actions"
-                          className="hidden px-1 text-[0.5625rem] text-[var(--muted-foreground)] max-md:inline [@media(pointer:coarse)]:inline"
-                        >
-                          {folderItems.length}
-                        </span>
-                      )}
-                      <button
-                        type="button"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          void confirmNonEmptyFolderDelete(folder.itemIds.length, {
-                            title: "Delete Folder",
-                            message: `Delete "${folder.name}"? Its ${folder.itemIds.length} preset${
-                              folder.itemIds.length === 1 ? "" : "s"
-                            } will move out of the folder.`,
-                            confirmLabel: "Delete",
-                            tone: "destructive",
-                          }).then((ok) => {
-                            if (!ok) return;
-                            deletePresetFolder.mutate(folder.id);
-                            presetFolderExpansion.collapse(folder.id);
-                          });
-                        }}
-                        className="mari-chrome-control mari-chrome-control--small p-1"
-                        title={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
-                        aria-label={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
-                      >
-                        <Trash2 size="0.6875rem" />
-                      </button>
-                    </div>
-                  </div>
-                  <SmoothFolderContent
-                    open={isExpanded}
-                    className="ml-4 border-l border-[var(--border)]/20 pb-1 pl-1"
-                    innerClassName="flex flex-col gap-0.5"
-                  >
-                    {folderItems.length === 0 ? (
-                      <p className="mari-chrome-text-muted py-2 text-[0.625rem] italic">
-                        {localizeUi("ui.panels.presetspanel.dropPresetsHere")}
-                      </p>
-                    ) : (
-                      <VirtualRows
-                        listKey={`presets:folder:${folder.id}`}
-                        items={folderItems}
-                        dragId={draggedPresetId}
-                        gap={2}
-                        estimate={64}
-                        render={renderPresetRow}
-                      />
-                    )}
-                  </SmoothFolderContent>
-                </div>
-              );
-            })}
-        </div>
+        <div className="flex flex-col gap-0.5">{presetFolderTree.roots.map(renderPresetFolder)}</div>
 
         {/* Loading */}
         {isLoading && (
@@ -1909,6 +2010,55 @@ function RegexSection({
   }
   const reportError = () => toast.error(localizeUi("regex.library.saveFailed"));
   const { openMoveMenu, moveMenu } = useLibraryMoveMenu(folders, moveScripts, reportError);
+  // Nested folders (#10402): a folder counts and shows the scripts of its subfolders too.
+  const tree = folderTree(folders);
+  const renderFolder = (folder: LibraryFolder, parentPaused: boolean): ReactNode => {
+    const scripts = rowsByFolder.get(folder.id) ?? [];
+    const count = [...tree.subtreeOf(folder.id)].reduce((total, id) => total + (rowsByFolder.get(id)?.length ?? 0), 0);
+    if (searching && count === 0) return null;
+    const subfolders = tree
+      .childrenOf(folder.id)
+      .map((child) => renderFolder(child, parentPaused || Boolean(folder.paused)))
+      .filter(Boolean);
+    return (
+      <PausableLibraryFolder
+        key={folder.id}
+        folder={folder}
+        folders={folders}
+        tree={tree}
+        subfolders={subfolders}
+        parentPaused={parentPaused}
+        dataAttribute="data-regex-folder"
+        itemCount={scripts.length}
+        itemCountLabel={localizeUi("regex.library.scriptCount", { count })}
+        switchLabel={localizeUi("regex.library.folderSwitch", { name: folder.name })}
+        switchHint={localizeUi(parentPaused ? "regex.library.pausedByFolder" : "regex.library.folderSwitchHint")}
+        deleteConfirmMessage={localizeUi("regex.library.deleteFolderConfirm", { name: folder.name })}
+        editingFolder={editingFolder}
+        setEditingFolder={setEditingFolder}
+        createFolder={createFolder}
+        updateFolder={updateFolder}
+        deleteFolder={deleteFolder}
+        onError={reportError}
+        busy={busy}
+        selectionMode={selectionMode}
+        searching={searching}
+      >
+        {scripts.length > 0 ? (
+          <VirtualRows
+            listKey={`presets:regex:${folder.id}`}
+            items={scripts}
+            dragId={draggedRegexId}
+            gap={2}
+            estimate={72}
+            render={renderScript}
+          />
+        ) : subfolders.length === 0 ? (
+          <p className="mari-chrome-text-muted px-2 py-1 text-[0.625rem]">{localizeUi("regex.library.emptyFolder")}</p>
+        ) : null}
+      </PausableLibraryFolder>
+    );
+  };
   const handleCreateFolder = async () => {
     const name = await promptNewFolderName(localizeUi);
     if (!name) return;
@@ -2312,45 +2462,7 @@ function RegexSection({
               />
             ) : (
               <>
-                {folders.map((folder) => {
-                  const scripts = rowsByFolder.get(folder.id) ?? [];
-                  if (searching && scripts.length === 0) return null;
-                  return (
-                    <PausableLibraryFolder
-                      key={folder.id}
-                      folder={folder}
-                      dataAttribute="data-regex-folder"
-                      itemCount={scripts.length}
-                      itemCountLabel={localizeUi("regex.library.scriptCount", { count: scripts.length })}
-                      switchLabel={localizeUi("regex.library.folderSwitch", { name: folder.name })}
-                      switchHint={localizeUi("regex.library.folderSwitchHint")}
-                      deleteConfirmMessage={localizeUi("regex.library.deleteFolderConfirm", { name: folder.name })}
-                      editingFolder={editingFolder}
-                      setEditingFolder={setEditingFolder}
-                      updateFolder={updateFolder}
-                      deleteFolder={deleteFolder}
-                      onError={reportError}
-                      busy={busy}
-                      selectionMode={selectionMode}
-                      searching={searching}
-                    >
-                      {scripts.length > 0 ? (
-                        <VirtualRows
-                          listKey={`presets:regex:${folder.id}`}
-                          items={scripts}
-                          dragId={draggedRegexId}
-                          gap={2}
-                          estimate={72}
-                          render={renderScript}
-                        />
-                      ) : (
-                        <p className="mari-chrome-text-muted px-2 py-1 text-[0.625rem]">
-                          {localizeUi("regex.library.emptyFolder")}
-                        </p>
-                      )}
-                    </PausableLibraryFolder>
-                  );
-                })}
+                {tree.roots.map((folder) => renderFolder(folder, false))}
                 <VirtualRows
                   listKey="presets:regex:root"
                   items={rowsByFolder.get(null) ?? []}
@@ -2504,6 +2616,59 @@ function FunctionsSection({
   }
   const reportError = () => toast.error(localizeUi("functions.library.saveFailed"));
   const { openMoveMenu, moveMenu } = useLibraryMoveMenu(folders, moveTools, reportError);
+  // Nested folders (#10402): a folder counts and shows the tools of its subfolders too.
+  const tree = folderTree(folders);
+  const renderFolder = (folder: LibraryFolder, parentPaused: boolean): ReactNode => {
+    const tools = rowsByFolder.get(folder.id) ?? [];
+    const count = [...tree.subtreeOf(folder.id)].reduce((total, id) => total + (rowsByFolder.get(id)?.length ?? 0), 0);
+    if (searching && count === 0) return null;
+    const subfolders = tree
+      .childrenOf(folder.id)
+      .map((child) => renderFolder(child, parentPaused || Boolean(folder.paused)))
+      .filter(Boolean);
+    return (
+      <PausableLibraryFolder
+        key={folder.id}
+        folder={folder}
+        folders={folders}
+        tree={tree}
+        subfolders={subfolders}
+        parentPaused={parentPaused}
+        dataAttribute="data-function-folder"
+        itemCount={tools.length}
+        itemCountLabel={localizeUi("functions.library.functionCount", { count })}
+        switchLabel={localizeUi("functions.library.folderSwitch", { name: folder.name })}
+        switchHint={localizeUi(
+          parentPaused ? "functions.library.pausedByFolder" : "functions.library.folderSwitchHint",
+        )}
+        deleteConfirmMessage={localizeUi("functions.library.deleteFolderConfirm", { name: folder.name })}
+        editingFolder={editingFolder}
+        setEditingFolder={setEditingFolder}
+        createFolder={createFolder}
+        updateFolder={updateFolder}
+        deleteFolder={deleteFolder}
+        onError={reportError}
+        busy={busy}
+        selectionMode={selectionMode}
+        searching={searching}
+      >
+        {tools.length > 0 ? (
+          <VirtualRows
+            listKey={`presets:tools:${folder.id}`}
+            items={tools}
+            dragId={draggedFunctionId}
+            gap={2}
+            estimate={72}
+            render={renderTool}
+          />
+        ) : subfolders.length === 0 ? (
+          <p className="mari-chrome-text-muted px-2 py-1 text-[0.625rem]">
+            {localizeUi("functions.library.emptyFolder")}
+          </p>
+        ) : null}
+      </PausableLibraryFolder>
+    );
+  };
   const handleCreateFolder = async () => {
     const name = await promptNewFolderName(localizeUi);
     if (!name) return;
@@ -2973,45 +3138,7 @@ function FunctionsSection({
               />
             ) : (
               <>
-                {folders.map((folder) => {
-                  const tools = rowsByFolder.get(folder.id) ?? [];
-                  if (searching && tools.length === 0) return null;
-                  return (
-                    <PausableLibraryFolder
-                      key={folder.id}
-                      folder={folder}
-                      dataAttribute="data-function-folder"
-                      itemCount={tools.length}
-                      itemCountLabel={localizeUi("functions.library.functionCount", { count: tools.length })}
-                      switchLabel={localizeUi("functions.library.folderSwitch", { name: folder.name })}
-                      switchHint={localizeUi("functions.library.folderSwitchHint")}
-                      deleteConfirmMessage={localizeUi("functions.library.deleteFolderConfirm", { name: folder.name })}
-                      editingFolder={editingFolder}
-                      setEditingFolder={setEditingFolder}
-                      updateFolder={updateFolder}
-                      deleteFolder={deleteFolder}
-                      onError={reportError}
-                      busy={busy}
-                      selectionMode={selectionMode}
-                      searching={searching}
-                    >
-                      {tools.length > 0 ? (
-                        <VirtualRows
-                          listKey={`presets:tools:${folder.id}`}
-                          items={tools}
-                          dragId={draggedFunctionId}
-                          gap={2}
-                          estimate={72}
-                          render={renderTool}
-                        />
-                      ) : (
-                        <p className="mari-chrome-text-muted px-2 py-1 text-[0.625rem]">
-                          {localizeUi("functions.library.emptyFolder")}
-                        </p>
-                      )}
-                    </PausableLibraryFolder>
-                  );
-                })}
+                {tree.roots.map((folder) => renderFolder(folder, false))}
                 <VirtualRows
                   listKey="presets:tools:root"
                   items={rowsByFolder.get(null) ?? []}

@@ -12,6 +12,7 @@ import {
   useEffect,
   useLayoutEffect,
   useRef,
+  type ReactNode,
   type UIEvent,
 } from "react";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
@@ -32,15 +33,25 @@ import { api } from "../../lib/api-client";
 import { EXPORT_FAILED_TOAST_ID } from "../../lib/file-download";
 import {
   confirmNonEmptyFolderDelete,
+  promptFolderParent,
   promptMoveToFolder,
   promptNewFolderName,
+  promptNewSubfolderName,
   showConfirmDialog,
 } from "../../lib/app-dialogs";
+import {
+  checkFolderNest,
+  folderTree,
+  MAX_FOLDER_DEPTH,
+  nestFolders,
+  withFolderDescendants,
+} from "../../lib/folder-tree";
 import {
   Trash2,
   User,
   Check,
   FolderInput,
+  FolderPlus,
   ChevronDown,
   ChevronRight,
   Copy,
@@ -60,7 +71,13 @@ import { useUIStore, type CharacterLibrarySort } from "../../stores/ui.store";
 import { sortFoldersByTokens, sortPanelFolders } from "../../lib/panel-sort";
 import { handleFolderRenameKeyDown, useFolderRenameGesture } from "../../hooks/use-folder-rename-gesture";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
-import { compareTokenEstimates, isTokenSort, normalizeAvatarCrop } from "@marinara-engine/shared";
+import {
+  compareTokenEstimates,
+  folderAncestorIds,
+  folderParents,
+  isTokenSort,
+  normalizeAvatarCrop,
+} from "@marinara-engine/shared";
 import type { CharacterCatalogSummaryEntry } from "@marinara-engine/shared";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { formatEstimatedTokens } from "../../lib/character-token-count";
@@ -82,6 +99,8 @@ type GroupRow = {
   description: string;
   characterIds: string;
   avatarPath: string | null;
+  /** The folder it sits inside (#10402); null at the top level. */
+  parentId?: string | null;
   createdAt: string;
 };
 type ParsedCharacterRow = CharacterRow & {
@@ -178,7 +197,6 @@ export function CharactersPanel() {
   const listColumns = usePanelListColumns();
   const manualOrder = useLibraryOrder("character");
   const { active: manualOrderActive, orderItems: orderLibraryItems } = manualOrder;
-  const folderDrag = useLibraryFolderDrag("character");
   const { t: localizeUi } = useUiTranslation();
   const { t } = useTranslation();
   const { data: groups } = useCharacterGroups();
@@ -228,12 +246,62 @@ export function CharactersPanel() {
   const characterCatalog = useCharacterPanelCatalog({ ...serverFilters, folder: "none" });
   const groupIds = useMemo(() => ((groups as GroupRow[] | undefined) ?? []).map((group) => group.id), [groups]);
   const folderExpansion = useFolderExpansion(groupIds);
+  const parsedGroups = useMemo<ParsedGroupRow[]>(() => {
+    if (!groups) return [];
+    return (groups as GroupRow[]).map((g) => {
+      const memberIds = (() => {
+        try {
+          return JSON.parse(g.characterIds);
+        } catch {
+          return [];
+        }
+      })() as string[];
+      return {
+        ...g,
+        memberIds,
+      };
+    });
+  }, [groups]);
+  const groupParents = useMemo(() => folderParents(parsedGroups), [parsedGroups]);
+  // Nested folders (#10402): browsing loads the cards of the open folders on screen that hold some; a folder inside
+  // a closed one is not on screen.
+  const openFolderIds = useMemo(
+    () =>
+      parsedGroups
+        .filter(
+          (group) =>
+            group.memberIds.length > 0 &&
+            [group.id, ...folderAncestorIds(groupParents, group.id)].every((id) => folderExpansion.expandedIds.has(id)),
+        )
+        .map((group) => group.id),
+    [folderExpansion.expandedIds, groupParents, parsedGroups],
+  );
   const folderMembers = useCharacterPanelCatalog({
     ...serverFilters,
-    folder: folderFilterActive || folderExpansion.expandedIds.size > 1 ? "any" : (folderExpansion.singleId ?? ""),
-    enabled: folderFilterActive || folderExpansion.expandedIds.size > 0,
+    // Searching or filtering loads every filed match.
+    // ponytail: past 100 open folders the id list would outgrow proxy URL limits, so they load every filed card too;
+    // send the ids in a request body if that ever matters.
+    folder: folderFilterActive || openFolderIds.length > 100 ? "any" : openFolderIds.join(","),
+    enabled: folderFilterActive || openFolderIds.length > 0,
   });
-  const visibleFolderMembers = folderFilterActive || folderExpansion.expandedIds.size > 0 ? folderMembers : null;
+  const visibleFolderMembers = folderFilterActive || openFolderIds.length > 0 ? folderMembers : null;
+  const folderSaveFailed = (error: unknown) =>
+    toast.error(localizeUi("ui.folders.saveFailed", { error: error instanceof Error ? error.message : String(error) }));
+  // Opens a folder and every folder above it, so what was just put inside it shows.
+  const openFolderPath = (id: string) => {
+    for (const folderId of [id, ...folderAncestorIds(groupParents, id)]) folderExpansion.expand(folderId);
+  };
+  // Moves folders inside another (null: the top level) and, once saved, opens it to show them there.
+  const nestGroups = (ids: string[], parentId: string | null) =>
+    nestFolders(parsedGroups, ids, parentId, (id, nextParentId) => {
+      void updateGroup.mutateAsync({ id, parentId: nextParentId }).then(() => {
+        if (nextParentId) openFolderPath(nextParentId);
+      }, folderSaveFailed);
+    });
+  const folderDrag = useLibraryFolderDrag("character", undefined, {
+    parentOf: (id) => groupParents.get(id) ?? null,
+    onNest: nestGroups,
+  });
   const folderStatus = visibleFolderMembers?.isError ? (
     <button
       type="button"
@@ -499,23 +567,6 @@ export function CharactersPanel() {
     [orderLibraryItems, sortedCharactersBySort],
   );
 
-  const parsedGroups = useMemo<ParsedGroupRow[]>(() => {
-    if (!groups) return [];
-    return (groups as GroupRow[]).map((g) => {
-      const memberIds = (() => {
-        try {
-          return JSON.parse(g.characterIds);
-        } catch {
-          return [];
-        }
-      })() as string[];
-      return {
-        ...g,
-        memberIds,
-      };
-    });
-  }, [groups]);
-
   const sortedGroups = useMemo(() => {
     if (isTokenSort(sort)) {
       // The server totals every matching member, so folders whose cards are not loaded yet still rank right.
@@ -539,6 +590,21 @@ export function CharactersPanel() {
     () => new Map(sortedCharacters.map((character, index) => [character.id, index])),
     [sortedCharacters],
   );
+  // Nested folders (#10402): every level follows the folder sort and the manual order.
+  const { orderItems: orderFolders } = folderDrag;
+  const groupTree = useMemo(() => folderTree(orderFolders(sortedGroups)), [orderFolders, sortedGroups]);
+  // A folder counts the cards in it and in its subfolders, once each; while filtering, the matching ones.
+  const folderCounts = useMemo(() => {
+    const membersOf = new Map(parsedGroups.map((group) => [group.id, group.memberIds]));
+    return new Map(
+      parsedGroups.map((group) => {
+        const ids = new Set(
+          [...withFolderDescendants(parsedGroups, [group.id])].flatMap((id) => membersOf.get(id) ?? []),
+        );
+        return [group.id, folderFilterActive ? [...ids].filter((id) => characterOrder.has(id)).length : ids.size];
+      }),
+    );
+  }, [parsedGroups, folderFilterActive, characterOrder]);
 
   const visibleRootCharacters = useMemo(
     () => sortedCharacters.filter((char) => !folderedCharacterIds.has(char.id)),
@@ -618,20 +684,49 @@ export function CharactersPanel() {
   const handleDeleteGroup = useCallback(
     async (group: ParsedGroupRow) => {
       const memberCount = group.memberIds.length;
-      const ok = await confirmNonEmptyFolderDelete(memberCount, {
-        title: "Delete Folder",
-        message: `Delete "${group.name}"? Its ${memberCount} character${
-          memberCount === 1 ? "" : "s"
-        } will stay in the library and move out of the folder.`,
-        confirmLabel: "Delete",
-        tone: "destructive",
-      });
+      const parent = parsedGroups.find((folder) => folder.id === groupTree.parentOf(group.id));
+      const hasSubfolders = groupTree.childrenOf(group.id).length > 0;
+      // What it holds and its subfolders move to its parent (#10402); a folder holding subfolders asks first too.
+      const ok = await confirmNonEmptyFolderDelete(
+        memberCount + (hasSubfolders ? 1 : 0),
+        parent || hasSubfolders
+          ? {
+              title: localizeUi("ui.folders.deleteTitle"),
+              message: parent
+                ? localizeUi("ui.folders.deleteNestedMessage", { name: group.name, parent: parent.name })
+                : localizeUi("ui.folders.deleteTopWithSubfoldersMessage", { name: group.name }),
+              confirmLabel: localizeUi("ui.folders.delete"),
+              tone: "destructive",
+            }
+          : {
+              title: localizeUi("ui.folders.deleteTitle"),
+              message: localizeUi("ui.folders.deleteCharactersMessage", { name: group.name, count: memberCount }),
+              confirmLabel: localizeUi("ui.folders.delete"),
+              tone: "destructive",
+            },
+      );
       if (!ok) return;
       deleteGroup.mutate(group.id);
       folderExpansion.collapse(group.id);
     },
-    [deleteGroup, folderExpansion],
+    [deleteGroup, folderExpansion, groupTree, localizeUi, parsedGroups],
   );
+
+  const handleCreateSubfolder = async (parent: ParsedGroupRow) => {
+    const name = await promptNewSubfolderName(parent.name);
+    if (!name || !checkFolderNest(parsedGroups, null, parent.id)) return;
+    try {
+      await createGroup.mutateAsync({ name, characterIds: [], parentId: parent.id });
+      openFolderPath(parent.id);
+    } catch (error) {
+      folderSaveFailed(error);
+    }
+  };
+
+  const handleMoveFolder = async (group: ParsedGroupRow) => {
+    const parentId = await promptFolderParent({ folders: parsedGroups, folderId: group.id, folderName: group.name });
+    if (parentId !== undefined) nestGroups([group.id], parentId);
+  };
 
   const getDraggedCharacterIds = useCallback(
     (charId: string) =>
@@ -839,6 +934,515 @@ export function CharactersPanel() {
     exitSelectionMode();
   }, [selectedCharacterIds, deleteCharacter, exitSelectionMode, localizeUi]);
 
+  // A folder row: its header, then its subfolders and its own cards inside it (#10402).
+  const renderFolder = (group: ParsedGroupRow): ReactNode => {
+    const folderMemberIds = (
+      folderFilterActive ? group.memberIds.filter((memberId) => characterOrder.has(memberId)) : [...group.memberIds]
+    ).sort(
+      (a, b) => (characterOrder.get(a) ?? sortedCharacters.length) - (characterOrder.get(b) ?? sortedCharacters.length),
+    );
+    const folderCount = folderCounts.get(group.id) ?? 0;
+    if (folderFilterActive && folderCount === 0) return null;
+    const isExpanded = (folderFilterActive && folderCount > 0) || folderExpansion.isExpanded(group.id);
+    const isEditing = editingGroupId === group.id;
+    const renderableMemberIds = folderMemberIds.filter((memberId) => charMap.has(memberId));
+    const subfolders = groupTree
+      .childrenOf(group.id)
+      .filter((child) => !folderFilterActive || (folderCounts.get(child.id) ?? 0) > 0);
+
+    return (
+      <div
+        key={group.id}
+        {...folderDrag.bind(group.id)}
+        data-character-folder-id={group.id}
+        onDragOver={(event) => {
+          if (draggedCharacterId) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+          }
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          const payload = event.dataTransfer.getData("application/x-marinara-character-ids");
+          handleCharacterDrop(group.id, parseDroppedCharacterIds(payload));
+        }}
+        className="flex flex-col rounded-lg transition-colors"
+      >
+        {/* Folder header */}
+        <div
+          data-drag-surface
+          role="button"
+          tabIndex={0}
+          aria-expanded={isExpanded}
+          aria-label={localizeUi("ui.panels.agentspanel.value1FolderValue2DoubleTapOrPressF2To", {
+            value1: isExpanded
+              ? localizeUi("ui.panels.ttsconfigcard.collapse")
+              : localizeUi("ui.panels.ttsconfigcard.expand"),
+            value2: group.name,
+          })}
+          title={localizeUi("ui.panels.backgroundpicker.doubleClickDoubleTapOrPressF2ToRename")}
+          className="group relative flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 transition-all hover:bg-[var(--sidebar-accent)]/40 max-md:pr-28 [@media(pointer:coarse)]:pr-28"
+          onClick={(event) =>
+            handleFolderRenameGesture(group.id, event, {
+              onSingleClick: () => folderExpansion.toggle(group.id),
+              onRename: () => {
+                setEditingGroupId(group.id);
+                setEditGroupName(group.name);
+              },
+            })
+          }
+          onKeyDown={(event) => {
+            if (event.target !== event.currentTarget) return;
+            handleFolderRenameKeyDown(event, {
+              onSingleClick: () => folderExpansion.toggle(group.id),
+              onRename: () => {
+                setEditingGroupId(group.id);
+                setEditGroupName(group.name);
+              },
+            });
+          }}
+        >
+          <ChevronRight
+            size="0.75rem"
+            className={cn(
+              "mari-chrome-accent-icon mari-accent-animated shrink-0 transition-transform duration-200 ease-out",
+              isExpanded && "rotate-90",
+            )}
+          />
+          <div className="min-w-0 flex-1">
+            {isEditing ? (
+              <input
+                autoFocus
+                value={editGroupName}
+                onChange={(e) => setEditGroupName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") e.currentTarget.blur();
+                  if (e.key === "Escape") {
+                    e.preventDefault();
+                    setEditingGroupId(null);
+                    setEditGroupName("");
+                  }
+                }}
+                onClick={(e) => e.stopPropagation()}
+                onBlur={() => handleRenameGroup(group.id)}
+                className="w-full rounded bg-transparent px-1 py-0.5 text-xs font-medium outline-none ring-1 ring-[var(--marinara-chat-chrome-input-border-focus)]"
+              />
+            ) : (
+              <>
+                <div className="truncate text-xs font-medium text-[var(--muted-foreground)]">{group.name}</div>
+              </>
+            )}
+          </div>
+          {folderCount > 0 && (
+            <span
+              data-folder-item-count="inline"
+              className="shrink-0 text-[0.5625rem] text-[var(--muted-foreground)] max-md:hidden [@media(pointer:coarse)]:hidden"
+            >
+              {folderCount}
+            </span>
+          )}
+          <div
+            data-folder-actions
+            className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 flex shrink-0 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] px-1 py-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover:opacity-100 [@media(pointer:fine)]:group-focus-within:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100 group-hover:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto"
+          >
+            {folderCount > 0 && (
+              <span
+                data-folder-item-count="actions"
+                className="hidden px-1 text-[0.5625rem] text-[var(--muted-foreground)] max-md:inline [@media(pointer:coarse)]:inline"
+              >
+                {folderCount}
+              </span>
+            )}
+            {groupTree.depthOf(group.id) < MAX_FOLDER_DEPTH - 1 && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void handleCreateSubfolder(group);
+                }}
+                className="mari-chrome-control mari-chrome-control--small p-1"
+                title={localizeUi("ui.folders.newSubfolder")}
+                aria-label={localizeUi("ui.folders.newSubfolder")}
+              >
+                <FolderPlus size="0.6875rem" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                void handleMoveFolder(group);
+              }}
+              className="mari-chrome-control mari-chrome-control--small p-1"
+              title={localizeUi("ui.folders.moveFolder")}
+              aria-label={localizeUi("ui.folders.moveFolder")}
+            >
+              <FolderInput size="0.6875rem" />
+            </button>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                void handleDeleteGroup(group);
+              }}
+              className="mari-chrome-control mari-chrome-control--small p-1"
+              title={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
+            >
+              <Trash2 size="0.6875rem" />
+            </button>
+          </div>
+        </div>
+
+        {/* Expanded: show members */}
+        <SmoothFolderContent
+          open={isExpanded}
+          className="ml-4 border-l border-[var(--border)]/20 pb-1 pl-1"
+          innerClassName="flex flex-col gap-0.5"
+        >
+          {subfolders.map(renderFolder)}
+          {/* Loading shows only in a folder whose cards have not arrived yet, not in the open ones already shown. */}
+          {!folderFilterActive &&
+            isExpanded &&
+            (visibleFolderMembers?.isError || renderableMemberIds.length < folderMemberIds.length) &&
+            folderStatus}
+          {folderMemberIds.length === 0 &&
+            subfolders.length === 0 &&
+            !visibleFolderMembers?.isError &&
+            !visibleFolderMembers?.isFetching && (
+              <div className="py-2 text-[0.625rem] italic text-[var(--muted-foreground)]">
+                {localizeUi("ui.panels.characterspanel.dropCharactersHere")}
+              </div>
+            )}
+          <PanelVirtualList
+            columns={listColumns}
+            listKey={`characters:folder:${group.id}`}
+            count={renderableMemberIds.length}
+            getItemKey={(index) => renderableMemberIds[index]!}
+            estimateSize={48}
+            gap={2}
+            pinnedIndex={draggedCharacterId ? renderableMemberIds.indexOf(draggedCharacterId) : -1}
+            renderRow={(index) => {
+              const memberId = renderableMemberIds[index]!;
+              const member = charMap.get(memberId)!;
+              const fullMember = parsedCharacterMap.get(memberId);
+              const isBulkSelected = selectedCharacterIds.has(memberId);
+              const memberName = fullMember?.parsed.name ?? member.name;
+              const memberTitle = fullMember
+                ? getCharacterTitle({ name: memberName, comment: fullMember.comment })
+                : getCharacterTitle(member);
+              const memberPreviewMetadata = fullMember ? getCharacterPreviewMetadata(fullMember) : null;
+              const memberTags = fullMember ? getCharacterTags(fullMember) : [];
+              const memberTokenEstimate = fullMember?.tokenEstimate ?? null;
+              const memberNameColor = (fullMember?.parsed.extensions?.nameColor as string) || undefined;
+              const memberAvatarCrop = normalizeAvatarCrop(fullMember?.parsed.extensions?.avatarCrop) ?? undefined;
+              return (
+                <div
+                  key={memberId}
+                  data-touch-drag-card="character"
+                  data-drag-id={memberId}
+                  aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+                  data-drag-kind="character"
+                  data-drag-payload={JSON.stringify({
+                    version: 1,
+                    kind: "character",
+                    ids: [memberId],
+                    label: memberName,
+                  })}
+                  onTouchStart={(event) => {
+                    startCharacterTouchDrag(event, memberId, {
+                      chatResourcePayload: {
+                        version: 1,
+                        kind: "character",
+                        ids: getDraggedCharacterIds(memberId),
+                        label:
+                          getDraggedCharacterIds(memberId).length === 1
+                            ? memberName
+                            : localizeUi("ui.chat.chatresourcedropoverlay.characterCount", {
+                                count: getDraggedCharacterIds(memberId).length,
+                              }),
+                      },
+                      sourceElement: event.currentTarget.closest<HTMLElement>('[data-touch-drag-card="character"]'),
+                    });
+                  }}
+                  onMouseDown={(event) => {
+                    const ids = getDraggedCharacterIds(memberId);
+                    startCharacterMouseDrag(event, memberId, {
+                      chatResourcePayload: {
+                        version: 1,
+                        kind: "character",
+                        ids,
+                        label:
+                          ids.length === 1
+                            ? memberName
+                            : localizeUi("ui.chat.chatresourcedropoverlay.characterCount", {
+                                count: ids.length,
+                              }),
+                      },
+                    });
+                  }}
+                  onClick={() => {
+                    if (suppressCharacterClickRef.current) return;
+                    if (selectionMode) {
+                      toggleSelection(memberId);
+                      return;
+                    }
+                    openCharacterDetailFromPanel(memberId);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) return;
+                    if (e.key !== "Enter" && e.key !== " ") return;
+                    e.preventDefault();
+                    if (selectionMode) {
+                      toggleSelection(memberId);
+                      return;
+                    }
+                    openCharacterDetailFromPanel(memberId);
+                  }}
+                  draggable
+                  onDragStart={(event) => {
+                    const ids = getDraggedCharacterIds(memberId);
+                    setDraggedCharacterId(memberId);
+                    event.dataTransfer.effectAllowed = "copyMove";
+                    event.dataTransfer.setData("application/x-marinara-character-ids", JSON.stringify(ids));
+                    event.dataTransfer.setData("text/plain", memberId);
+                    writeChatResourceDragPayload(event.dataTransfer, {
+                      version: 1,
+                      kind: "character",
+                      ids,
+                      label:
+                        ids.length === 1
+                          ? memberName
+                          : localizeUi("ui.chat.chatresourcedropoverlay.characterCount", { count: ids.length }),
+                    });
+                  }}
+                  onDragEnd={() => {
+                    setDraggedCharacterId(null);
+                    clearActiveChatResourceDrag();
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  className={cn(
+                    "group group/member relative flex min-h-11 touch-pan-y cursor-grab active:cursor-grabbing items-center gap-2 rounded-lg p-1.5 transition-[color,background-color,box-shadow,opacity] hover:bg-[var(--sidebar-accent)]",
+                    selectionMode &&
+                      isBulkSelected &&
+                      "bg-[var(--marinara-chat-chrome-highlight-bg)] ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]",
+                    draggedCharacterId === memberId && "opacity-50",
+                  )}
+                >
+                  {selectionMode && (
+                    <button
+                      type="button"
+                      aria-label={
+                        isBulkSelected
+                          ? localizeUi("ui.panels.characterspanel.deselectCharacter")
+                          : localizeUi("ui.panels.ttsconfigcard.selectCharacter")
+                      }
+                      className={cn(
+                        "flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-colors",
+                        isBulkSelected
+                          ? "border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-highlight-bg)] text-[var(--marinara-chat-chrome-button-text-active)]"
+                          : "border-[var(--muted-foreground)]/40 bg-[var(--secondary)] text-transparent",
+                      )}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleSelection(memberId);
+                      }}
+                    >
+                      {isBulkSelected && <Check size="0.75rem" />}
+                    </button>
+                  )}
+
+                  <div className="mari-avatar-placeholder mari-avatar-placeholder--character relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg">
+                    <div className="absolute inset-0 overflow-hidden rounded-lg">
+                      {member.avatarPath ? (
+                        <img
+                          src={avatarPreviewSrc(member.avatarPath)}
+                          alt={memberName}
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                          style={getAvatarCropStyle(memberAvatarCrop)}
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center">
+                          <User size="0.75rem" />
+                        </div>
+                      )}
+                    </div>
+                    {fullMember?.hasOnboarding && (
+                      <OnboardingMarker small label={localizeUi("ui.characters.onboarding.hasOnboarding")} />
+                    )}
+                    {member.isFavorite && (
+                      <div
+                        aria-hidden="true"
+                        data-character-favorite-indicator="folder"
+                        className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-md bg-[var(--background)] text-[var(--marinara-chat-chrome-accent)] shadow-sm ring-1 ring-[var(--border)]"
+                      >
+                        <Star size="0.5625rem" className="fill-current" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <span
+                      className="block truncate text-[0.75rem] font-medium"
+                      style={
+                        memberNameColor
+                          ? memberNameColor.startsWith("linear-gradient")
+                            ? {
+                                background: memberNameColor,
+                                backgroundRepeat: "no-repeat",
+                                backgroundSize: "100% 100%",
+                                WebkitBackgroundClip: "text",
+                                WebkitTextFillColor: "transparent",
+                                backgroundClip: "text",
+                                color: "transparent",
+                                display: "inline-block",
+                              }
+                            : { color: memberNameColor }
+                          : undefined
+                      }
+                    >
+                      {memberName}
+                    </span>
+                    {memberTitle && (
+                      <span className="block truncate text-[0.5625rem] italic text-[var(--muted-foreground)]">
+                        {memberTitle}
+                      </span>
+                    )}
+                    {memberPreviewMetadata && (
+                      <span className="block truncate text-[0.5625rem] text-[var(--muted-foreground)]">
+                        {memberPreviewMetadata}
+                      </span>
+                    )}
+                    {memberTokenEstimate !== null && (
+                      <span
+                        className="mari-chrome-text-muted flex items-center gap-1 text-[0.5625rem]"
+                        title={localizeUi(
+                          "ui.panels.characterspanel.estimatedFromCharacterCardTextFieldsActualTokenizerCounts",
+                        )}
+                      >
+                        <Hash size="0.5rem" />
+                        {formatEstimatedTokens(memberTokenEstimate, localizeUi)}
+                      </span>
+                    )}
+                    {memberTags.length > 0 && (
+                      <span className="mt-0.5 flex flex-wrap gap-0.5">
+                        {memberTags.slice(0, 3).map((tag) => (
+                          <span
+                            key={tag}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleIncludedTag(tag);
+                            }}
+                            className="mari-chrome-muted-badge cursor-pointer px-1.5 py-px text-[0.5rem] transition-all hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-button-text-hover)]"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                        {memberTags.length > 3 && (
+                          <span className="mari-chrome-tag bg-[var(--secondary)] px-1.5 py-px text-[0.5rem] text-[var(--muted-foreground)]">
+                            +{memberTags.length - 3}
+                          </span>
+                        )}
+                      </span>
+                    )}
+                  </div>
+                  {!selectionMode && (
+                    <div
+                      data-character-row-actions
+                      className="pointer-events-none absolute right-1 top-1/2 z-10 flex -translate-y-1/2 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] p-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover/member:opacity-100 [@media(pointer:fine)]:group-focus-within/member:opacity-100 max-md:static max-md:translate-y-0 max-md:opacity-100 [@media(pointer:coarse)]:static [@media(pointer:coarse)]:translate-y-0 [@media(pointer:coarse)]:opacity-100 group-hover/member:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within/member:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto"
+                    >
+                      <ChatResourceActionButton
+                        payload={{ version: 1, kind: "character", ids: [memberId], label: memberName }}
+                        size="row"
+                        className="flex h-5 min-h-5 w-5 items-center justify-center rounded-md p-0 active:scale-90"
+                        iconClassName="h-2.5 w-2.5 shrink-0"
+                      />
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          duplicateCharacter.mutate(memberId, {
+                            onSuccess: () => {
+                              toast.success(
+                                localizeUi("ui.panels.characterspanel.duplicatedValue1", {
+                                  value1: memberName,
+                                }),
+                              );
+                            },
+                          });
+                        }}
+                        className="mari-chrome-control flex h-5 min-h-5 w-5 items-center justify-center rounded-md p-0 active:scale-90"
+                        title={localizeUi("ui.presets.sectionstab.duplicate")}
+                        aria-label={localizeUi("ui.presets.sectionstab.duplicate")}
+                      >
+                        <Copy size="0.625rem" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          if (
+                            !(await showConfirmDialog({
+                              title: localizeUi("ui.panels.characterspanel.deleteCharacter"),
+                              message: localizeUi("ui.panels.characterspanel.deleteValue1ThisCannotBeUndone", {
+                                value1: memberName,
+                              }),
+                              confirmLabel: localizeUi("lorebook.editor.batch.delete"),
+                              tone: "destructive",
+                            }))
+                          ) {
+                            return;
+                          }
+                          deleteCharacter.mutate(memberId);
+                        }}
+                        className="mari-chrome-control flex h-5 min-h-5 w-5 items-center justify-center rounded-md p-0 text-[var(--destructive)] active:scale-90"
+                        title={localizeUi("lorebook.editor.batch.delete")}
+                        aria-label={localizeUi("lorebook.editor.batch.delete")}
+                      >
+                        <Trash2 size="0.625rem" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openModal("start-character-chat", {
+                            characterId: memberId,
+                            characterName: memberName,
+                          });
+                        }}
+                        className="mari-chrome-control flex h-5 min-h-5 w-5 items-center justify-center rounded-md border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-button-bg-active)] p-0 text-[var(--marinara-chat-chrome-button-text-active)] active:scale-90"
+                        title={localizeUi("ui.panels.characterspanel.startNewChatWithValue1", {
+                          value1: memberName,
+                        })}
+                        aria-label={localizeUi("ui.panels.characterspanel.startNewChatWithValue1", {
+                          value1: memberName,
+                        })}
+                      >
+                        <MessageCircle size="0.625rem" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void moveCharactersToFolder([memberId], null);
+                        }}
+                        className="mari-chrome-control flex h-5 min-h-5 w-5 items-center justify-center rounded-md p-0 text-[var(--muted-foreground)] active:scale-90"
+                        title={localizeUi("ui.panels.characterspanel.removeFromFolder")}
+                        aria-label={localizeUi("ui.panels.characterspanel.removeFromFolder")}
+                      >
+                        <UserMinus size="0.625rem" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            }}
+          />
+        </SmoothFolderContent>
+      </div>
+    );
+  };
+
   return (
     <div
       ref={panelScrollRef}
@@ -1005,483 +1609,7 @@ export function CharactersPanel() {
 
       <div className="flex flex-col gap-0.5">
         {folderFilterActive && folderStatus}
-        {folderDrag.orderItems(sortedGroups).map((group) => {
-          const folderMemberIds = (
-            folderFilterActive
-              ? group.memberIds.filter((memberId) => characterOrder.has(memberId))
-              : [...group.memberIds]
-          ).sort(
-            (a, b) =>
-              (characterOrder.get(a) ?? sortedCharacters.length) - (characterOrder.get(b) ?? sortedCharacters.length),
-          );
-          if (folderFilterActive && folderMemberIds.length === 0) return null;
-          const isExpanded = (folderFilterActive && folderMemberIds.length > 0) || folderExpansion.isExpanded(group.id);
-          const isEditing = editingGroupId === group.id;
-          const renderableMemberIds = folderMemberIds.filter((memberId) => charMap.has(memberId));
-
-          return (
-            <div
-              key={group.id}
-              {...folderDrag.bind(group.id)}
-              data-character-folder-id={group.id}
-              onDragOver={(event) => {
-                if (draggedCharacterId) {
-                  event.preventDefault();
-                  event.dataTransfer.dropEffect = "move";
-                }
-              }}
-              onDrop={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                const payload = event.dataTransfer.getData("application/x-marinara-character-ids");
-                handleCharacterDrop(group.id, parseDroppedCharacterIds(payload));
-              }}
-              className="flex flex-col rounded-lg transition-colors"
-            >
-              {/* Folder header */}
-              <div
-                data-drag-surface
-                role="button"
-                tabIndex={0}
-                aria-expanded={isExpanded}
-                aria-label={localizeUi("ui.panels.agentspanel.value1FolderValue2DoubleTapOrPressF2To", {
-                  value1: isExpanded
-                    ? localizeUi("ui.panels.ttsconfigcard.collapse")
-                    : localizeUi("ui.panels.ttsconfigcard.expand"),
-                  value2: group.name,
-                })}
-                title={localizeUi("ui.panels.backgroundpicker.doubleClickDoubleTapOrPressF2ToRename")}
-                className="group relative flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 transition-all hover:bg-[var(--sidebar-accent)]/40 max-md:pr-12 [@media(pointer:coarse)]:pr-12"
-                onClick={(event) =>
-                  handleFolderRenameGesture(group.id, event, {
-                    onSingleClick: () => folderExpansion.toggle(group.id),
-                    onRename: () => {
-                      setEditingGroupId(group.id);
-                      setEditGroupName(group.name);
-                    },
-                  })
-                }
-                onKeyDown={(event) => {
-                  if (event.target !== event.currentTarget) return;
-                  handleFolderRenameKeyDown(event, {
-                    onSingleClick: () => folderExpansion.toggle(group.id),
-                    onRename: () => {
-                      setEditingGroupId(group.id);
-                      setEditGroupName(group.name);
-                    },
-                  });
-                }}
-              >
-                <ChevronRight
-                  size="0.75rem"
-                  className={cn(
-                    "mari-chrome-accent-icon mari-accent-animated shrink-0 transition-transform duration-200 ease-out",
-                    isExpanded && "rotate-90",
-                  )}
-                />
-                <div className="min-w-0 flex-1">
-                  {isEditing ? (
-                    <input
-                      autoFocus
-                      value={editGroupName}
-                      onChange={(e) => setEditGroupName(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") e.currentTarget.blur();
-                        if (e.key === "Escape") {
-                          e.preventDefault();
-                          setEditingGroupId(null);
-                          setEditGroupName("");
-                        }
-                      }}
-                      onClick={(e) => e.stopPropagation()}
-                      onBlur={() => handleRenameGroup(group.id)}
-                      className="w-full rounded bg-transparent px-1 py-0.5 text-xs font-medium outline-none ring-1 ring-[var(--marinara-chat-chrome-input-border-focus)]"
-                    />
-                  ) : (
-                    <>
-                      <div className="truncate text-xs font-medium text-[var(--muted-foreground)]">{group.name}</div>
-                    </>
-                  )}
-                </div>
-                {folderMemberIds.length > 0 && (
-                  <span
-                    data-folder-item-count="inline"
-                    className="shrink-0 text-[0.5625rem] text-[var(--muted-foreground)] max-md:hidden [@media(pointer:coarse)]:hidden"
-                  >
-                    {folderMemberIds.length}
-                  </span>
-                )}
-                <div
-                  data-folder-actions
-                  className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 flex shrink-0 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] px-1 py-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover:opacity-100 [@media(pointer:fine)]:group-focus-within:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100 group-hover:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto"
-                >
-                  {folderMemberIds.length > 0 && (
-                    <span
-                      data-folder-item-count="actions"
-                      className="hidden px-1 text-[0.5625rem] text-[var(--muted-foreground)] max-md:inline [@media(pointer:coarse)]:inline"
-                    >
-                      {folderMemberIds.length}
-                    </span>
-                  )}
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void handleDeleteGroup(group);
-                    }}
-                    className="mari-chrome-control mari-chrome-control--small p-1"
-                    title={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
-                  >
-                    <Trash2 size="0.6875rem" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Expanded: show members */}
-              <SmoothFolderContent
-                open={isExpanded}
-                className="ml-4 border-l border-[var(--border)]/20 pb-1 pl-1"
-                innerClassName="flex flex-col gap-0.5"
-              >
-                {!folderFilterActive && isExpanded && folderStatus}
-                {folderMemberIds.length === 0 &&
-                  !visibleFolderMembers?.isError &&
-                  !visibleFolderMembers?.isFetching && (
-                    <div className="py-2 text-[0.625rem] italic text-[var(--muted-foreground)]">
-                      {localizeUi("ui.panels.characterspanel.dropCharactersHere")}
-                    </div>
-                  )}
-                <PanelVirtualList
-                  columns={listColumns}
-                  listKey={`characters:folder:${group.id}`}
-                  count={renderableMemberIds.length}
-                  getItemKey={(index) => renderableMemberIds[index]!}
-                  estimateSize={48}
-                  gap={2}
-                  pinnedIndex={draggedCharacterId ? renderableMemberIds.indexOf(draggedCharacterId) : -1}
-                  renderRow={(index) => {
-                    const memberId = renderableMemberIds[index]!;
-                    const member = charMap.get(memberId)!;
-                    const fullMember = parsedCharacterMap.get(memberId);
-                    const isBulkSelected = selectedCharacterIds.has(memberId);
-                    const memberName = fullMember?.parsed.name ?? member.name;
-                    const memberTitle = fullMember
-                      ? getCharacterTitle({ name: memberName, comment: fullMember.comment })
-                      : getCharacterTitle(member);
-                    const memberPreviewMetadata = fullMember ? getCharacterPreviewMetadata(fullMember) : null;
-                    const memberTags = fullMember ? getCharacterTags(fullMember) : [];
-                    const memberTokenEstimate = fullMember?.tokenEstimate ?? null;
-                    const memberNameColor = (fullMember?.parsed.extensions?.nameColor as string) || undefined;
-                    const memberAvatarCrop =
-                      normalizeAvatarCrop(fullMember?.parsed.extensions?.avatarCrop) ?? undefined;
-                    return (
-                      <div
-                        key={memberId}
-                        data-touch-drag-card="character"
-                        data-drag-id={memberId}
-                        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-                        data-drag-kind="character"
-                        data-drag-payload={JSON.stringify({
-                          version: 1,
-                          kind: "character",
-                          ids: [memberId],
-                          label: memberName,
-                        })}
-                        onTouchStart={(event) => {
-                          startCharacterTouchDrag(event, memberId, {
-                            chatResourcePayload: {
-                              version: 1,
-                              kind: "character",
-                              ids: getDraggedCharacterIds(memberId),
-                              label:
-                                getDraggedCharacterIds(memberId).length === 1
-                                  ? memberName
-                                  : localizeUi("ui.chat.chatresourcedropoverlay.characterCount", {
-                                      count: getDraggedCharacterIds(memberId).length,
-                                    }),
-                            },
-                            sourceElement: event.currentTarget.closest<HTMLElement>(
-                              '[data-touch-drag-card="character"]',
-                            ),
-                          });
-                        }}
-                        onMouseDown={(event) => {
-                          const ids = getDraggedCharacterIds(memberId);
-                          startCharacterMouseDrag(event, memberId, {
-                            chatResourcePayload: {
-                              version: 1,
-                              kind: "character",
-                              ids,
-                              label:
-                                ids.length === 1
-                                  ? memberName
-                                  : localizeUi("ui.chat.chatresourcedropoverlay.characterCount", {
-                                      count: ids.length,
-                                    }),
-                            },
-                          });
-                        }}
-                        onClick={() => {
-                          if (suppressCharacterClickRef.current) return;
-                          if (selectionMode) {
-                            toggleSelection(memberId);
-                            return;
-                          }
-                          openCharacterDetailFromPanel(memberId);
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.target !== e.currentTarget) return;
-                          if (e.key !== "Enter" && e.key !== " ") return;
-                          e.preventDefault();
-                          if (selectionMode) {
-                            toggleSelection(memberId);
-                            return;
-                          }
-                          openCharacterDetailFromPanel(memberId);
-                        }}
-                        draggable
-                        onDragStart={(event) => {
-                          const ids = getDraggedCharacterIds(memberId);
-                          setDraggedCharacterId(memberId);
-                          event.dataTransfer.effectAllowed = "copyMove";
-                          event.dataTransfer.setData("application/x-marinara-character-ids", JSON.stringify(ids));
-                          event.dataTransfer.setData("text/plain", memberId);
-                          writeChatResourceDragPayload(event.dataTransfer, {
-                            version: 1,
-                            kind: "character",
-                            ids,
-                            label:
-                              ids.length === 1
-                                ? memberName
-                                : localizeUi("ui.chat.chatresourcedropoverlay.characterCount", { count: ids.length }),
-                          });
-                        }}
-                        onDragEnd={() => {
-                          setDraggedCharacterId(null);
-                          clearActiveChatResourceDrag();
-                        }}
-                        role="button"
-                        tabIndex={0}
-                        className={cn(
-                          "group group/member relative flex min-h-11 touch-pan-y cursor-grab active:cursor-grabbing items-center gap-2 rounded-lg p-1.5 transition-[color,background-color,box-shadow,opacity] hover:bg-[var(--sidebar-accent)]",
-                          selectionMode &&
-                            isBulkSelected &&
-                            "bg-[var(--marinara-chat-chrome-highlight-bg)] ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]",
-                          draggedCharacterId === memberId && "opacity-50",
-                        )}
-                      >
-                        {selectionMode && (
-                          <button
-                            type="button"
-                            aria-label={
-                              isBulkSelected
-                                ? localizeUi("ui.panels.characterspanel.deselectCharacter")
-                                : localizeUi("ui.panels.ttsconfigcard.selectCharacter")
-                            }
-                            className={cn(
-                              "flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-colors",
-                              isBulkSelected
-                                ? "border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-highlight-bg)] text-[var(--marinara-chat-chrome-button-text-active)]"
-                                : "border-[var(--muted-foreground)]/40 bg-[var(--secondary)] text-transparent",
-                            )}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleSelection(memberId);
-                            }}
-                          >
-                            {isBulkSelected && <Check size="0.75rem" />}
-                          </button>
-                        )}
-
-                        <div className="mari-avatar-placeholder mari-avatar-placeholder--character relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg">
-                          <div className="absolute inset-0 overflow-hidden rounded-lg">
-                            {member.avatarPath ? (
-                              <img
-                                src={avatarPreviewSrc(member.avatarPath)}
-                                alt={memberName}
-                                loading="lazy"
-                                className="h-full w-full object-cover"
-                                style={getAvatarCropStyle(memberAvatarCrop)}
-                              />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center">
-                                <User size="0.75rem" />
-                              </div>
-                            )}
-                          </div>
-                          {fullMember?.hasOnboarding && (
-                            <OnboardingMarker small label={localizeUi("ui.characters.onboarding.hasOnboarding")} />
-                          )}
-                          {member.isFavorite && (
-                            <div
-                              aria-hidden="true"
-                              data-character-favorite-indicator="folder"
-                              className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-md bg-[var(--background)] text-[var(--marinara-chat-chrome-accent)] shadow-sm ring-1 ring-[var(--border)]"
-                            >
-                              <Star size="0.5625rem" className="fill-current" />
-                            </div>
-                          )}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <span
-                            className="block truncate text-[0.75rem] font-medium"
-                            style={
-                              memberNameColor
-                                ? memberNameColor.startsWith("linear-gradient")
-                                  ? {
-                                      background: memberNameColor,
-                                      backgroundRepeat: "no-repeat",
-                                      backgroundSize: "100% 100%",
-                                      WebkitBackgroundClip: "text",
-                                      WebkitTextFillColor: "transparent",
-                                      backgroundClip: "text",
-                                      color: "transparent",
-                                      display: "inline-block",
-                                    }
-                                  : { color: memberNameColor }
-                                : undefined
-                            }
-                          >
-                            {memberName}
-                          </span>
-                          {memberTitle && (
-                            <span className="block truncate text-[0.5625rem] italic text-[var(--muted-foreground)]">
-                              {memberTitle}
-                            </span>
-                          )}
-                          {memberPreviewMetadata && (
-                            <span className="block truncate text-[0.5625rem] text-[var(--muted-foreground)]">
-                              {memberPreviewMetadata}
-                            </span>
-                          )}
-                          {memberTokenEstimate !== null && (
-                            <span
-                              className="mari-chrome-text-muted flex items-center gap-1 text-[0.5625rem]"
-                              title={localizeUi(
-                                "ui.panels.characterspanel.estimatedFromCharacterCardTextFieldsActualTokenizerCounts",
-                              )}
-                            >
-                              <Hash size="0.5rem" />
-                              {formatEstimatedTokens(memberTokenEstimate, localizeUi)}
-                            </span>
-                          )}
-                          {memberTags.length > 0 && (
-                            <span className="mt-0.5 flex flex-wrap gap-0.5">
-                              {memberTags.slice(0, 3).map((tag) => (
-                                <span
-                                  key={tag}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    toggleIncludedTag(tag);
-                                  }}
-                                  className="mari-chrome-muted-badge cursor-pointer px-1.5 py-px text-[0.5rem] transition-all hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-button-text-hover)]"
-                                >
-                                  {tag}
-                                </span>
-                              ))}
-                              {memberTags.length > 3 && (
-                                <span className="mari-chrome-tag bg-[var(--secondary)] px-1.5 py-px text-[0.5rem] text-[var(--muted-foreground)]">
-                                  +{memberTags.length - 3}
-                                </span>
-                              )}
-                            </span>
-                          )}
-                        </div>
-                        {!selectionMode && (
-                          <div
-                            data-character-row-actions
-                            className="pointer-events-none absolute right-1 top-1/2 z-10 flex -translate-y-1/2 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] p-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover/member:opacity-100 [@media(pointer:fine)]:group-focus-within/member:opacity-100 max-md:static max-md:translate-y-0 max-md:opacity-100 [@media(pointer:coarse)]:static [@media(pointer:coarse)]:translate-y-0 [@media(pointer:coarse)]:opacity-100 group-hover/member:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within/member:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto"
-                          >
-                            <ChatResourceActionButton
-                              payload={{ version: 1, kind: "character", ids: [memberId], label: memberName }}
-                              size="row"
-                              className="flex h-5 min-h-5 w-5 items-center justify-center rounded-md p-0 active:scale-90"
-                              iconClassName="h-2.5 w-2.5 shrink-0"
-                            />
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                duplicateCharacter.mutate(memberId, {
-                                  onSuccess: () => {
-                                    toast.success(
-                                      localizeUi("ui.panels.characterspanel.duplicatedValue1", {
-                                        value1: memberName,
-                                      }),
-                                    );
-                                  },
-                                });
-                              }}
-                              className="mari-chrome-control flex h-5 min-h-5 w-5 items-center justify-center rounded-md p-0 active:scale-90"
-                              title={localizeUi("ui.presets.sectionstab.duplicate")}
-                              aria-label={localizeUi("ui.presets.sectionstab.duplicate")}
-                            >
-                              <Copy size="0.625rem" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={async (e) => {
-                                e.stopPropagation();
-                                if (
-                                  !(await showConfirmDialog({
-                                    title: localizeUi("ui.panels.characterspanel.deleteCharacter"),
-                                    message: localizeUi("ui.panels.characterspanel.deleteValue1ThisCannotBeUndone", {
-                                      value1: memberName,
-                                    }),
-                                    confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-                                    tone: "destructive",
-                                  }))
-                                ) {
-                                  return;
-                                }
-                                deleteCharacter.mutate(memberId);
-                              }}
-                              className="mari-chrome-control flex h-5 min-h-5 w-5 items-center justify-center rounded-md p-0 text-[var(--destructive)] active:scale-90"
-                              title={localizeUi("lorebook.editor.batch.delete")}
-                              aria-label={localizeUi("lorebook.editor.batch.delete")}
-                            >
-                              <Trash2 size="0.625rem" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                openModal("start-character-chat", {
-                                  characterId: memberId,
-                                  characterName: memberName,
-                                });
-                              }}
-                              className="mari-chrome-control flex h-5 min-h-5 w-5 items-center justify-center rounded-md border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-button-bg-active)] p-0 text-[var(--marinara-chat-chrome-button-text-active)] active:scale-90"
-                              title={localizeUi("ui.panels.characterspanel.startNewChatWithValue1", {
-                                value1: memberName,
-                              })}
-                              aria-label={localizeUi("ui.panels.characterspanel.startNewChatWithValue1", {
-                                value1: memberName,
-                              })}
-                            >
-                              <MessageCircle size="0.625rem" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                void moveCharactersToFolder([memberId], null);
-                              }}
-                              className="mari-chrome-control flex h-5 min-h-5 w-5 items-center justify-center rounded-md p-0 text-[var(--muted-foreground)] active:scale-90"
-                              title={localizeUi("ui.panels.characterspanel.removeFromFolder")}
-                              aria-label={localizeUi("ui.panels.characterspanel.removeFromFolder")}
-                            >
-                              <UserMinus size="0.625rem" />
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  }}
-                />
-              </SmoothFolderContent>
-            </div>
-          );
-        })}
+        {groupTree.roots.map(renderFolder)}
       </div>
 
       {/* Characters Section Header */}

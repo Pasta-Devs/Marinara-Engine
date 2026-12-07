@@ -4,7 +4,7 @@ import { useLibraryOrder } from "../../hooks/use-library-order";
 // ──────────────────────────────────────────────
 // Panel: User Personas
 // ──────────────────────────────────────────────
-import { useState, useRef, useCallback, useEffect, useMemo } from "react";
+import { useState, useRef, useCallback, useEffect, useMemo, type ReactNode } from "react";
 import { AvatarImage } from "../characters/AvatarImage";
 import { toast } from "sonner";
 import {
@@ -34,6 +34,7 @@ import {
   X,
   Check,
   FolderInput,
+  FolderPlus,
   UserMinus,
   Tag,
   Bot,
@@ -41,10 +42,19 @@ import {
 } from "lucide-react";
 import {
   confirmNonEmptyFolderDelete,
+  promptFolderParent,
   promptMoveToFolder,
   promptNewFolderName,
+  promptNewSubfolderName,
   showConfirmDialog,
 } from "../../lib/app-dialogs";
+import {
+  checkFolderNest,
+  folderTree,
+  MAX_FOLDER_DEPTH,
+  nestFolders,
+  withFolderDescendants,
+} from "../../lib/folder-tree";
 import { handleFolderRenameKeyDown, useFolderRenameGesture } from "../../hooks/use-folder-rename-gesture";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
@@ -66,10 +76,24 @@ import {
 } from "../../lib/card-library-search";
 import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../../lib/chat-resource-drag";
 import { ChatResourceActionButton } from "../chat/ChatResourceActionButton";
-import { estimatePersonaTokens, isTokenSort, type Persona } from "@marinara-engine/shared";
+import {
+  estimatePersonaTokens,
+  folderAncestorIds,
+  folderParents,
+  isTokenSort,
+  type Persona,
+} from "@marinara-engine/shared";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 
-type PersonaGroupRow = { id: string; name: string; description: string; personaIds: string; createdAt: string };
+type PersonaGroupRow = {
+  id: string;
+  name: string;
+  description: string;
+  personaIds: string;
+  /** The folder it sits inside (#10402); null at the top level. */
+  parentId?: string | null;
+  createdAt: string;
+};
 type ParsedPersonaGroupRow = PersonaGroupRow & { memberIds: string[] };
 
 type SortOption = LibrarySort;
@@ -124,7 +148,6 @@ export function PersonasPanel() {
   const listColumns = usePanelListColumns();
   const manualOrder = useLibraryOrder("persona");
   const { active: manualOrderActive, orderItems: orderLibraryItems } = manualOrder;
-  const folderDrag = useLibraryFolderDrag("persona");
   const { t: localizeUi } = useUiTranslation();
   const deletePersona = useDeletePersona();
   const duplicatePersona = useDuplicatePersona();
@@ -296,6 +319,35 @@ export function PersonasPanel() {
     });
   }, [personaGroupsRaw]);
 
+  const groupParents = useMemo(() => folderParents(parsedGroups), [parsedGroups]);
+  const folderSaveFailed = (error: unknown) =>
+    toast.error(localizeUi("ui.folders.saveFailed", { error: error instanceof Error ? error.message : String(error) }));
+  // Opens a folder and every folder above it, so what was just put inside it shows.
+  const openFolderPath = (id: string) => {
+    for (const folderId of [id, ...folderAncestorIds(groupParents, id)]) folderExpansion.expand(folderId);
+  };
+  // Moves folders inside another (null: the top level) and, once saved, opens it to show them there (#10402).
+  const nestGroups = (ids: string[], parentId: string | null) =>
+    nestFolders(parsedGroups, ids, parentId, (id, nextParentId) => {
+      void updatePGroup.mutateAsync({ id, parentId: nextParentId }).then(() => {
+        if (nextParentId) openFolderPath(nextParentId);
+      }, folderSaveFailed);
+    });
+  const folderDrag = useLibraryFolderDrag("persona", undefined, {
+    parentOf: (id) => groupParents.get(id) ?? null,
+    onNest: nestGroups,
+  });
+  // The personas in a folder and in its subfolders, once each.
+  const subtreeMemberIds = useMemo(() => {
+    const membersOf = new Map(parsedGroups.map((group) => [group.id, group.memberIds]));
+    return new Map(
+      parsedGroups.map((group) => [
+        group.id,
+        new Set([...withFolderDescendants(parsedGroups, [group.id])].flatMap((id) => membersOf.get(id) ?? [])),
+      ]),
+    );
+  }, [parsedGroups]);
+
   const folderedPersonaIds = useMemo(() => {
     const ids = new Set<string>();
     for (const folder of parsedGroups) {
@@ -323,20 +375,49 @@ export function PersonasPanel() {
   const handleDeleteGroup = useCallback(
     async (group: ParsedPersonaGroupRow) => {
       const memberCount = group.memberIds.length;
-      const ok = await confirmNonEmptyFolderDelete(memberCount, {
-        title: "Delete Folder",
-        message: `Delete "${group.name}"? Its ${memberCount} persona${
-          memberCount === 1 ? "" : "s"
-        } will stay in the library and move out of the folder.`,
-        confirmLabel: "Delete",
-        tone: "destructive",
-      });
+      const parent = parsedGroups.find((folder) => folder.id === groupParents.get(group.id));
+      const hasSubfolders = parsedGroups.some((folder) => groupParents.get(folder.id) === group.id);
+      // What it holds and its subfolders move to its parent (#10402); a folder holding subfolders asks first too.
+      const ok = await confirmNonEmptyFolderDelete(
+        memberCount + (hasSubfolders ? 1 : 0),
+        parent || hasSubfolders
+          ? {
+              title: localizeUi("ui.folders.deleteTitle"),
+              message: parent
+                ? localizeUi("ui.folders.deleteNestedMessage", { name: group.name, parent: parent.name })
+                : localizeUi("ui.folders.deleteTopWithSubfoldersMessage", { name: group.name }),
+              confirmLabel: localizeUi("ui.folders.delete"),
+              tone: "destructive",
+            }
+          : {
+              title: localizeUi("ui.folders.deleteTitle"),
+              message: localizeUi("ui.folders.deletePersonasMessage", { name: group.name, count: memberCount }),
+              confirmLabel: localizeUi("ui.folders.delete"),
+              tone: "destructive",
+            },
+      );
       if (!ok) return;
       deletePGroup.mutate(group.id);
       folderExpansion.collapse(group.id);
     },
-    [deletePGroup, folderExpansion],
+    [deletePGroup, folderExpansion, groupParents, localizeUi, parsedGroups],
   );
+
+  const handleCreateSubfolder = async (parent: ParsedPersonaGroupRow) => {
+    const name = await promptNewSubfolderName(parent.name);
+    if (!name || !checkFolderNest(parsedGroups, null, parent.id)) return;
+    try {
+      await createPGroup.mutateAsync({ name, personaIds: [], parentId: parent.id });
+      openFolderPath(parent.id);
+    } catch (error) {
+      folderSaveFailed(error);
+    }
+  };
+
+  const handleMoveFolder = async (group: ParsedPersonaGroupRow) => {
+    const parentId = await promptFolderParent({ folders: parsedGroups, folderId: group.id, folderName: group.name });
+    if (parentId !== undefined) nestGroups([group.id], parentId);
+  };
 
   const getDraggedPersonaIds = useCallback(
     (personaId: string) =>
@@ -494,10 +575,14 @@ export function PersonasPanel() {
   const sortedGroups = useMemo(() => {
     if (!isTokenSort(sort)) return sortPanelFolders(parsedGroups, sort);
     const tokens = new Map(list.map((persona) => [persona.id, estimatePersonaTokens(persona)]));
+    // A folder's size includes its subfolders' personas (#10402).
     return sortFoldersByTokens(parsedGroups, sort, (folder) =>
-      folder.memberIds.reduce((total, id) => total + (tokens.get(id) ?? 0), 0),
+      [...(subtreeMemberIds.get(folder.id) ?? [])].reduce((total, id) => total + (tokens.get(id) ?? 0), 0),
     );
-  }, [parsedGroups, sort, list]);
+  }, [parsedGroups, sort, list, subtreeMemberIds]);
+  // Nested folders (#10402): every level follows the folder sort and the manual order.
+  const { orderItems: orderFolders } = folderDrag;
+  const groupTree = useMemo(() => folderTree(orderFolders(sortedGroups)), [orderFolders, sortedGroups]);
 
   const visibleRootPersonas = useMemo(
     () => list.filter((persona) => !folderedPersonaIds.has(persona.id)),
@@ -507,6 +592,17 @@ export function PersonasPanel() {
   const draggedRootIndex = draggedPersonaId ? visibleRootPersonas.findIndex((p) => p.id === draggedPersonaId) : -1;
   const personaOrder = useMemo(() => new Map(list.map((persona, index) => [persona.id, index])), [list]);
   const folderFilterActive = search.trim().length > 0 || activeTag !== null;
+  // A folder counts the personas in it and in its subfolders, once each; while filtering, the matching ones.
+  const folderCounts = useMemo(
+    () =>
+      new Map(
+        [...subtreeMemberIds].map(([id, ids]) => [
+          id,
+          folderFilterActive ? [...ids].filter((personaId) => personaOrder.has(personaId)).length : ids.size,
+        ]),
+      ),
+    [subtreeMemberIds, folderFilterActive, personaOrder],
+  );
 
   const selectionSessionRef = useRef(0);
 
@@ -621,6 +717,355 @@ export function PersonasPanel() {
 
     exitSelectionMode();
   }, [deletePersona, exitSelectionMode, selectedPersonaIds, localizeUi]);
+
+  // A folder row: its header, then its subfolders and its own personas inside it (#10402).
+  const renderFolder = (group: ParsedPersonaGroupRow): ReactNode => {
+    const folderMemberIds = (
+      folderFilterActive ? group.memberIds.filter((personaId) => personaOrder.has(personaId)) : [...group.memberIds]
+    ).sort((a, b) => (personaOrder.get(a) ?? list.length) - (personaOrder.get(b) ?? list.length));
+    const folderCount = folderCounts.get(group.id) ?? 0;
+    if (folderFilterActive && folderCount === 0) return null;
+    const isExpanded = (folderFilterActive && folderCount > 0) || folderExpansion.isExpanded(group.id);
+    const renderableMemberIds = folderMemberIds.filter((pid) => personaMap.has(pid));
+    const isEditing = editingGroupId === group.id;
+    const subfolders = groupTree
+      .childrenOf(group.id)
+      .filter((child) => !folderFilterActive || (folderCounts.get(child.id) ?? 0) > 0);
+    return (
+      <div
+        key={group.id}
+        {...folderDrag.bind(group.id)}
+        data-persona-folder-id={group.id}
+        onDragOver={(event) => {
+          if (draggedPersonaId) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+          }
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          const payload = event.dataTransfer.getData("application/x-marinara-persona-ids");
+          handlePersonaDrop(group.id, parseDroppedPersonaIds(payload));
+        }}
+        className="flex flex-col rounded-lg transition-colors"
+      >
+        {/* Folder header */}
+        <div
+          data-drag-surface
+          role="button"
+          tabIndex={0}
+          aria-expanded={isExpanded}
+          aria-label={localizeUi("ui.panels.agentspanel.value1FolderValue2DoubleTapOrPressF2To", {
+            value1: isExpanded
+              ? localizeUi("ui.panels.ttsconfigcard.collapse")
+              : localizeUi("ui.panels.ttsconfigcard.expand"),
+            value2: group.name,
+          })}
+          title={localizeUi("ui.panels.backgroundpicker.doubleClickDoubleTapOrPressF2ToRename")}
+          className="group relative flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 transition-all hover:bg-[var(--sidebar-accent)]/40 max-md:pr-28 [@media(pointer:coarse)]:pr-28"
+          onClick={(event) =>
+            handleFolderRenameGesture(group.id, event, {
+              onSingleClick: () => folderExpansion.toggle(group.id),
+              onRename: () => {
+                setEditingGroupId(group.id);
+                setEditGroupName(group.name);
+              },
+            })
+          }
+          onKeyDown={(event) => {
+            if (event.target !== event.currentTarget) return;
+            handleFolderRenameKeyDown(event, {
+              onSingleClick: () => folderExpansion.toggle(group.id),
+              onRename: () => {
+                setEditingGroupId(group.id);
+                setEditGroupName(group.name);
+              },
+            });
+          }}
+        >
+          <ChevronRight
+            size="0.75rem"
+            className={cn(
+              "mari-chrome-accent-icon mari-accent-animated shrink-0 transition-transform duration-200 ease-out",
+              isExpanded && "rotate-90",
+            )}
+          />
+          <div className="min-w-0 flex-1">
+            {isEditing ? (
+              <input
+                autoFocus
+                value={editGroupName}
+                onChange={(e) => setEditGroupName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") e.currentTarget.blur();
+                  if (e.key === "Escape") {
+                    e.preventDefault();
+                    setEditingGroupId(null);
+                    setEditGroupName("");
+                  }
+                }}
+                onClick={(e) => e.stopPropagation()}
+                onBlur={() => handleRenameGroup(group.id)}
+                className="w-full rounded bg-transparent px-1 py-0.5 text-xs font-medium outline-none ring-1 ring-emerald-400/30"
+              />
+            ) : (
+              <>
+                <div className="truncate text-xs font-medium text-[var(--muted-foreground)]">{group.name}</div>
+              </>
+            )}
+          </div>
+          {folderCount > 0 && (
+            <span
+              data-folder-item-count="inline"
+              className="shrink-0 text-[0.5625rem] text-[var(--muted-foreground)] max-md:hidden [@media(pointer:coarse)]:hidden"
+            >
+              {folderCount}
+            </span>
+          )}
+
+          <div
+            data-folder-actions
+            className="pointer-events-none absolute right-2 top-1/2 flex -translate-y-1/2 shrink-0 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] px-1 py-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover:opacity-100 [@media(pointer:fine)]:group-focus-within:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100 group-hover:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto"
+          >
+            {folderCount > 0 && (
+              <span
+                data-folder-item-count="actions"
+                className="hidden px-1 text-[0.5625rem] text-[var(--muted-foreground)] max-md:inline [@media(pointer:coarse)]:inline"
+              >
+                {folderCount}
+              </span>
+            )}
+            {groupTree.depthOf(group.id) < MAX_FOLDER_DEPTH - 1 && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void handleCreateSubfolder(group);
+                }}
+                className="mari-chrome-control mari-chrome-control--small p-1"
+                title={localizeUi("ui.folders.newSubfolder")}
+                aria-label={localizeUi("ui.folders.newSubfolder")}
+              >
+                <FolderPlus size="0.6875rem" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                void handleMoveFolder(group);
+              }}
+              className="mari-chrome-control mari-chrome-control--small p-1"
+              title={localizeUi("ui.folders.moveFolder")}
+              aria-label={localizeUi("ui.folders.moveFolder")}
+            >
+              <FolderInput size="0.6875rem" />
+            </button>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                void handleDeleteGroup(group);
+              }}
+              className="mari-chrome-control mari-chrome-control--small p-1"
+              title={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
+            >
+              <Trash2 size="0.6875rem" />
+            </button>
+          </div>
+        </div>
+
+        {/* Expanded member list */}
+        <SmoothFolderContent
+          open={isExpanded}
+          className="ml-4 border-l border-[var(--border)]/20 pb-1 pl-1"
+          innerClassName="flex flex-col gap-0.5"
+        >
+          {subfolders.map(renderFolder)}
+          {folderMemberIds.length === 0 ? (
+            subfolders.length === 0 && (
+              <p className="py-2 text-[0.625rem] italic text-[var(--muted-foreground)]">
+                {localizeUi("ui.panels.personaspanel.dropPersonasHere")}
+              </p>
+            )
+          ) : (
+            <PanelVirtualList
+              columns={listColumns}
+              listKey={`personas:folder:${group.id}`}
+              count={renderableMemberIds.length}
+              getItemKey={(index) => renderableMemberIds[index]!}
+              estimateSize={56}
+              gap={2}
+              pinnedIndex={draggedPersonaId ? renderableMemberIds.indexOf(draggedPersonaId) : -1}
+              renderRow={(index) => {
+                const pid = renderableMemberIds[index]!;
+                const p = personaMap.get(pid)!;
+                const isBulkSelected = selectedPersonaIds.has(pid);
+                const personaMetadata = getPersonaPreviewMetadata(p);
+                return (
+                  <div
+                    data-touch-drag-card="persona"
+                    data-drag-id={pid}
+                    aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+                    data-drag-kind="persona"
+                    data-drag-payload={JSON.stringify({ version: 1, kind: "persona", ids: [pid], label: p.name })}
+                    onTouchStart={(event) => {
+                      startPersonaTouchDrag(event, pid, {
+                        chatResourcePayload: { version: 1, kind: "persona", ids: [pid], label: p.name },
+                        sourceElement: event.currentTarget.closest<HTMLElement>('[data-touch-drag-card="persona"]'),
+                      });
+                    }}
+                    onMouseDown={(event) =>
+                      startPersonaMouseDrag(event, pid, {
+                        chatResourcePayload: { version: 1, kind: "persona", ids: [pid], label: p.name },
+                      })
+                    }
+                    onClick={() => {
+                      if (suppressPersonaClickRef.current) return;
+                      if (selectionMode) {
+                        toggleSelection(pid);
+                        return;
+                      }
+                      openPersonaDetail(pid);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.target !== e.currentTarget) return;
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        if (selectionMode) {
+                          toggleSelection(pid);
+                          return;
+                        }
+                        openPersonaDetail(pid);
+                      }
+                    }}
+                    draggable={nativePersonaDragEnabled}
+                    onContextMenu={(event) => {
+                      if (touchSafePersonaDragMode) event.preventDefault();
+                    }}
+                    onDragStart={(event) => {
+                      if (!nativePersonaDragEnabled) {
+                        event.preventDefault();
+                        return;
+                      }
+                      const ids = getDraggedPersonaIds(pid);
+                      setDraggedPersonaId(pid);
+                      event.dataTransfer.effectAllowed = "copyMove";
+                      event.dataTransfer.setData("application/x-marinara-persona-ids", JSON.stringify(ids));
+                      event.dataTransfer.setData("text/plain", pid);
+                      writeChatResourceDragPayload(event.dataTransfer, {
+                        version: 1,
+                        kind: "persona",
+                        ids: [pid],
+                        label: p.name,
+                      });
+                    }}
+                    onDragEnd={() => {
+                      setDraggedPersonaId(null);
+                      clearActiveChatResourceDrag();
+                    }}
+                    role="button"
+                    tabIndex={0}
+                    className={cn(
+                      "group group/member relative flex min-h-11 touch-pan-y cursor-grab active:cursor-grabbing items-center gap-2 rounded-lg p-1.5 text-xs transition-[color,background-color,box-shadow,opacity] hover:bg-[var(--sidebar-accent)]",
+                      touchSafePersonaDragMode && "select-none",
+                      selectionMode &&
+                        isBulkSelected &&
+                        "bg-[var(--marinara-chat-chrome-highlight-bg)] ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]",
+                      draggedPersonaId === pid && "opacity-50",
+                    )}
+                  >
+                    {selectionMode && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleSelection(pid);
+                        }}
+                        className={cn(
+                          "flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-colors",
+                          isBulkSelected
+                            ? "border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-button-bg-active)] text-[var(--marinara-chat-chrome-button-text-active)]"
+                            : "border-[var(--muted-foreground)]/40 bg-[var(--secondary)] text-transparent",
+                        )}
+                        aria-label={
+                          isBulkSelected
+                            ? localizeUi("ui.panels.personaspanel.deselectPersona")
+                            : localizeUi("ui.panels.personaspanel.selectPersona")
+                        }
+                      >
+                        {isBulkSelected && <Check size="0.75rem" />}
+                      </button>
+                    )}
+
+                    <div className="mari-avatar-placeholder mari-avatar-placeholder--persona relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg">
+                      {p.avatarPath ? (
+                        <AvatarImage
+                          src={avatarPreviewSrc(p.avatarPath)}
+                          alt=""
+                          iconSize="0.625rem"
+                          className="h-full w-full rounded-lg object-cover"
+                          style={getAvatarCropStyle(p.avatarCrop)}
+                        />
+                      ) : (
+                        <User size="0.625rem" />
+                      )}
+                    </div>
+                    <div
+                      className={cn(
+                        "min-w-0 flex-1",
+                        !selectionMode && "pr-0 max-md:pr-14 [@media(pointer:coarse)]:pr-14",
+                      )}
+                    >
+                      <div className="truncate text-[0.75rem] font-medium">{p.name}</div>
+                      {p.comment && (
+                        <div className="truncate text-[0.5625rem] italic text-[var(--muted-foreground)]">
+                          {p.comment}
+                        </div>
+                      )}
+                      {personaMetadata && (
+                        <div className="truncate text-[0.5625rem] text-[var(--muted-foreground)]">
+                          {personaMetadata}
+                        </div>
+                      )}
+                      <div
+                        className="mari-chrome-text-muted flex items-center gap-1 text-[0.5625rem]"
+                        title={localizeUi("ui.panels.personaspanel.tokenEstimateHint")}
+                      >
+                        <Hash size="0.5rem" />
+                        {formatEstimatedTokens(estimatePersonaTokens(p), localizeUi)}
+                      </div>
+                      <div className="truncate text-[0.625rem] text-[var(--muted-foreground)]">
+                        {p.description || "No description"}
+                      </div>
+                    </div>
+                    {!selectionMode && (
+                      <div className="pointer-events-none absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] p-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover/member:opacity-100 [@media(pointer:fine)]:group-focus-within/member:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100 group-hover/member:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within/member:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto">
+                        <ChatResourceActionButton
+                          payload={{ version: 1, kind: "persona", ids: [pid], label: p.name }}
+                          className="flex h-6 min-h-6 w-6 items-center justify-center p-0"
+                        />
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void movePersonasToFolder([pid], null);
+                          }}
+                          className="rounded p-0.5 text-[var(--muted-foreground)] transition-all hover:bg-[var(--destructive)]/10 hover:text-[var(--destructive)]"
+                          title={localizeUi("ui.panels.characterspanel.removeFromFolder")}
+                        >
+                          <UserMinus size="0.625rem" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              }}
+            />
+          )}
+        </SmoothFolderContent>
+      </div>
+    );
+  };
 
   return (
     <div className="flex min-h-full flex-col gap-2 p-3">
@@ -758,324 +1203,7 @@ export function PersonasPanel() {
 
       <div className="flex flex-col gap-0.5">
         {/* Folder rows */}
-        {folderDrag.orderItems(sortedGroups).map((group) => {
-          const folderMemberIds = (
-            folderFilterActive
-              ? group.memberIds.filter((personaId) => personaOrder.has(personaId))
-              : [...group.memberIds]
-          ).sort((a, b) => (personaOrder.get(a) ?? list.length) - (personaOrder.get(b) ?? list.length));
-          if (folderFilterActive && folderMemberIds.length === 0) return null;
-          const isExpanded = (folderFilterActive && folderMemberIds.length > 0) || folderExpansion.isExpanded(group.id);
-          const renderableMemberIds = folderMemberIds.filter((pid) => personaMap.has(pid));
-          const isEditing = editingGroupId === group.id;
-          return (
-            <div
-              key={group.id}
-              {...folderDrag.bind(group.id)}
-              data-persona-folder-id={group.id}
-              onDragOver={(event) => {
-                if (draggedPersonaId) {
-                  event.preventDefault();
-                  event.dataTransfer.dropEffect = "move";
-                }
-              }}
-              onDrop={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                const payload = event.dataTransfer.getData("application/x-marinara-persona-ids");
-                handlePersonaDrop(group.id, parseDroppedPersonaIds(payload));
-              }}
-              className="flex flex-col rounded-lg transition-colors"
-            >
-              {/* Folder header */}
-              <div
-                data-drag-surface
-                role="button"
-                tabIndex={0}
-                aria-expanded={isExpanded}
-                aria-label={localizeUi("ui.panels.agentspanel.value1FolderValue2DoubleTapOrPressF2To", {
-                  value1: isExpanded
-                    ? localizeUi("ui.panels.ttsconfigcard.collapse")
-                    : localizeUi("ui.panels.ttsconfigcard.expand"),
-                  value2: group.name,
-                })}
-                title={localizeUi("ui.panels.backgroundpicker.doubleClickDoubleTapOrPressF2ToRename")}
-                className="group relative flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 transition-all hover:bg-[var(--sidebar-accent)]/40 max-md:pr-12 [@media(pointer:coarse)]:pr-12"
-                onClick={(event) =>
-                  handleFolderRenameGesture(group.id, event, {
-                    onSingleClick: () => folderExpansion.toggle(group.id),
-                    onRename: () => {
-                      setEditingGroupId(group.id);
-                      setEditGroupName(group.name);
-                    },
-                  })
-                }
-                onKeyDown={(event) => {
-                  if (event.target !== event.currentTarget) return;
-                  handleFolderRenameKeyDown(event, {
-                    onSingleClick: () => folderExpansion.toggle(group.id),
-                    onRename: () => {
-                      setEditingGroupId(group.id);
-                      setEditGroupName(group.name);
-                    },
-                  });
-                }}
-              >
-                <ChevronRight
-                  size="0.75rem"
-                  className={cn(
-                    "mari-chrome-accent-icon mari-accent-animated shrink-0 transition-transform duration-200 ease-out",
-                    isExpanded && "rotate-90",
-                  )}
-                />
-                <div className="min-w-0 flex-1">
-                  {isEditing ? (
-                    <input
-                      autoFocus
-                      value={editGroupName}
-                      onChange={(e) => setEditGroupName(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") e.currentTarget.blur();
-                        if (e.key === "Escape") {
-                          e.preventDefault();
-                          setEditingGroupId(null);
-                          setEditGroupName("");
-                        }
-                      }}
-                      onClick={(e) => e.stopPropagation()}
-                      onBlur={() => handleRenameGroup(group.id)}
-                      className="w-full rounded bg-transparent px-1 py-0.5 text-xs font-medium outline-none ring-1 ring-emerald-400/30"
-                    />
-                  ) : (
-                    <>
-                      <div className="truncate text-xs font-medium text-[var(--muted-foreground)]">{group.name}</div>
-                    </>
-                  )}
-                </div>
-                {folderMemberIds.length > 0 && (
-                  <span
-                    data-folder-item-count="inline"
-                    className="shrink-0 text-[0.5625rem] text-[var(--muted-foreground)] max-md:hidden [@media(pointer:coarse)]:hidden"
-                  >
-                    {folderMemberIds.length}
-                  </span>
-                )}
-
-                <div
-                  data-folder-actions
-                  className="pointer-events-none absolute right-2 top-1/2 flex -translate-y-1/2 shrink-0 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] px-1 py-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover:opacity-100 [@media(pointer:fine)]:group-focus-within:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100 group-hover:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto"
-                >
-                  {folderMemberIds.length > 0 && (
-                    <span
-                      data-folder-item-count="actions"
-                      className="hidden px-1 text-[0.5625rem] text-[var(--muted-foreground)] max-md:inline [@media(pointer:coarse)]:inline"
-                    >
-                      {folderMemberIds.length}
-                    </span>
-                  )}
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void handleDeleteGroup(group);
-                    }}
-                    className="mari-chrome-control mari-chrome-control--small p-1"
-                    title={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
-                  >
-                    <Trash2 size="0.6875rem" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Expanded member list */}
-              <SmoothFolderContent
-                open={isExpanded}
-                className="ml-4 border-l border-[var(--border)]/20 pb-1 pl-1"
-                innerClassName="flex flex-col gap-0.5"
-              >
-                {folderMemberIds.length === 0 ? (
-                  <p className="py-2 text-[0.625rem] italic text-[var(--muted-foreground)]">
-                    {localizeUi("ui.panels.personaspanel.dropPersonasHere")}
-                  </p>
-                ) : (
-                  <PanelVirtualList
-                    columns={listColumns}
-                    listKey={`personas:folder:${group.id}`}
-                    count={renderableMemberIds.length}
-                    getItemKey={(index) => renderableMemberIds[index]!}
-                    estimateSize={56}
-                    gap={2}
-                    pinnedIndex={draggedPersonaId ? renderableMemberIds.indexOf(draggedPersonaId) : -1}
-                    renderRow={(index) => {
-                      const pid = renderableMemberIds[index]!;
-                      const p = personaMap.get(pid)!;
-                      const isBulkSelected = selectedPersonaIds.has(pid);
-                      const personaMetadata = getPersonaPreviewMetadata(p);
-                      return (
-                        <div
-                          data-touch-drag-card="persona"
-                          data-drag-id={pid}
-                          aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-                          data-drag-kind="persona"
-                          data-drag-payload={JSON.stringify({ version: 1, kind: "persona", ids: [pid], label: p.name })}
-                          onTouchStart={(event) => {
-                            startPersonaTouchDrag(event, pid, {
-                              chatResourcePayload: { version: 1, kind: "persona", ids: [pid], label: p.name },
-                              sourceElement: event.currentTarget.closest<HTMLElement>(
-                                '[data-touch-drag-card="persona"]',
-                              ),
-                            });
-                          }}
-                          onMouseDown={(event) =>
-                            startPersonaMouseDrag(event, pid, {
-                              chatResourcePayload: { version: 1, kind: "persona", ids: [pid], label: p.name },
-                            })
-                          }
-                          onClick={() => {
-                            if (suppressPersonaClickRef.current) return;
-                            if (selectionMode) {
-                              toggleSelection(pid);
-                              return;
-                            }
-                            openPersonaDetail(pid);
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.target !== e.currentTarget) return;
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              if (selectionMode) {
-                                toggleSelection(pid);
-                                return;
-                              }
-                              openPersonaDetail(pid);
-                            }
-                          }}
-                          draggable={nativePersonaDragEnabled}
-                          onContextMenu={(event) => {
-                            if (touchSafePersonaDragMode) event.preventDefault();
-                          }}
-                          onDragStart={(event) => {
-                            if (!nativePersonaDragEnabled) {
-                              event.preventDefault();
-                              return;
-                            }
-                            const ids = getDraggedPersonaIds(pid);
-                            setDraggedPersonaId(pid);
-                            event.dataTransfer.effectAllowed = "copyMove";
-                            event.dataTransfer.setData("application/x-marinara-persona-ids", JSON.stringify(ids));
-                            event.dataTransfer.setData("text/plain", pid);
-                            writeChatResourceDragPayload(event.dataTransfer, {
-                              version: 1,
-                              kind: "persona",
-                              ids: [pid],
-                              label: p.name,
-                            });
-                          }}
-                          onDragEnd={() => {
-                            setDraggedPersonaId(null);
-                            clearActiveChatResourceDrag();
-                          }}
-                          role="button"
-                          tabIndex={0}
-                          className={cn(
-                            "group group/member relative flex min-h-11 touch-pan-y cursor-grab active:cursor-grabbing items-center gap-2 rounded-lg p-1.5 text-xs transition-[color,background-color,box-shadow,opacity] hover:bg-[var(--sidebar-accent)]",
-                            touchSafePersonaDragMode && "select-none",
-                            selectionMode &&
-                              isBulkSelected &&
-                              "bg-[var(--marinara-chat-chrome-highlight-bg)] ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]",
-                            draggedPersonaId === pid && "opacity-50",
-                          )}
-                        >
-                          {selectionMode && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleSelection(pid);
-                              }}
-                              className={cn(
-                                "flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-colors",
-                                isBulkSelected
-                                  ? "border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-button-bg-active)] text-[var(--marinara-chat-chrome-button-text-active)]"
-                                  : "border-[var(--muted-foreground)]/40 bg-[var(--secondary)] text-transparent",
-                              )}
-                              aria-label={
-                                isBulkSelected
-                                  ? localizeUi("ui.panels.personaspanel.deselectPersona")
-                                  : localizeUi("ui.panels.personaspanel.selectPersona")
-                              }
-                            >
-                              {isBulkSelected && <Check size="0.75rem" />}
-                            </button>
-                          )}
-
-                          <div className="mari-avatar-placeholder mari-avatar-placeholder--persona relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg">
-                            {p.avatarPath ? (
-                              <AvatarImage
-                                src={avatarPreviewSrc(p.avatarPath)}
-                                alt=""
-                                iconSize="0.625rem"
-                                className="h-full w-full rounded-lg object-cover"
-                                style={getAvatarCropStyle(p.avatarCrop)}
-                              />
-                            ) : (
-                              <User size="0.625rem" />
-                            )}
-                          </div>
-                          <div
-                            className={cn(
-                              "min-w-0 flex-1",
-                              !selectionMode && "pr-0 max-md:pr-14 [@media(pointer:coarse)]:pr-14",
-                            )}
-                          >
-                            <div className="truncate text-[0.75rem] font-medium">{p.name}</div>
-                            {p.comment && (
-                              <div className="truncate text-[0.5625rem] italic text-[var(--muted-foreground)]">
-                                {p.comment}
-                              </div>
-                            )}
-                            {personaMetadata && (
-                              <div className="truncate text-[0.5625rem] text-[var(--muted-foreground)]">
-                                {personaMetadata}
-                              </div>
-                            )}
-                            <div
-                              className="mari-chrome-text-muted flex items-center gap-1 text-[0.5625rem]"
-                              title={localizeUi("ui.panels.personaspanel.tokenEstimateHint")}
-                            >
-                              <Hash size="0.5rem" />
-                              {formatEstimatedTokens(estimatePersonaTokens(p), localizeUi)}
-                            </div>
-                            <div className="truncate text-[0.625rem] text-[var(--muted-foreground)]">
-                              {p.description || "No description"}
-                            </div>
-                          </div>
-                          {!selectionMode && (
-                            <div className="pointer-events-none absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] p-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover/member:opacity-100 [@media(pointer:fine)]:group-focus-within/member:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100 group-hover/member:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within/member:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto">
-                              <ChatResourceActionButton
-                                payload={{ version: 1, kind: "persona", ids: [pid], label: p.name }}
-                                className="flex h-6 min-h-6 w-6 items-center justify-center p-0"
-                              />
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  void movePersonasToFolder([pid], null);
-                                }}
-                                className="rounded p-0.5 text-[var(--muted-foreground)] transition-all hover:bg-[var(--destructive)]/10 hover:text-[var(--destructive)]"
-                                title={localizeUi("ui.panels.characterspanel.removeFromFolder")}
-                              >
-                                <UserMinus size="0.625rem" />
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    }}
-                  />
-                )}
-              </SmoothFolderContent>
-            </div>
-          );
-        })}
+        {groupTree.roots.map(renderFolder)}
       </div>
 
       {isLoading && <PanelListSkeleton rows={2} rowClassName="h-16 rounded-xl" />}

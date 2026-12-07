@@ -1,5 +1,5 @@
 import { Check, ChevronDown, ChevronRight, Folder, FolderOpen, RefreshCw, Search, Trash2, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   getAdjacentScheduleBlocks,
   toConversationScheduleWallClockDate,
@@ -16,6 +16,7 @@ import { useChats } from "../../hooks/use-chats";
 import { useUIStore } from "../../stores/ui.store";
 import { api } from "../../lib/api-client";
 import { showConfirmDialog } from "../../lib/app-dialogs";
+import { folderTree } from "../../lib/folder-tree";
 import { Modal } from "../ui/Modal";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -144,7 +145,7 @@ export function CharacterScheduleManagerModal({ open, onClose }: Props) {
   const parsedGroups = useMemo(
     () =>
       (groups ?? []).map((group) => {
-        const row = group as { id: string; name: string; characterIds?: string };
+        const row = group as { id: string; name: string; characterIds?: string; parentId?: string | null };
         let memberIds: string[] = [];
         try {
           const parsed = JSON.parse(row.characterIds ?? "[]");
@@ -154,10 +155,21 @@ export function CharacterScheduleManagerModal({ open, onClose }: Props) {
         } catch {
           /* Ignore malformed legacy groups. */
         }
-        return { id: row.id, name: row.name, memberIds };
+        return { id: row.id, name: row.name, parentId: row.parentId ?? null, memberIds };
       }),
     [groups],
   );
+  // Folders nest (#10402): each folder lists its subfolders above its own characters, and counts theirs too.
+  const groupTree = useMemo(() => folderTree(parsedGroups), [parsedGroups]);
+  const subtreeMemberIds = useMemo(() => {
+    const byId = new Map(parsedGroups.map((folder) => [folder.id, folder]));
+    return new Map(
+      parsedGroups.map((folder) => [
+        folder.id,
+        new Set([...groupTree.subtreeOf(folder.id)].flatMap((id) => byId.get(id)?.memberIds ?? [])),
+      ]),
+    );
+  }, [parsedGroups, groupTree]);
   const editingCharacter = characters.find((character) => character.id === editingCharacterId);
 
   const toggle = (id: string) => {
@@ -290,6 +302,35 @@ export function CharacterScheduleManagerModal({ open, onClose }: Props) {
     />
   );
 
+  // A folder shows while it or a subfolder holds an unscheduled character; closed, it hides its subfolders too.
+  const renderFolder = (folder: (typeof parsedGroups)[number]): ReactNode => {
+    const inSubtree = subtreeMemberIds.get(folder.id);
+    const subtreeCount = unscheduled.filter((character) => inSubtree?.has(character.id)).length;
+    if (!subtreeCount) return null;
+    const unscheduledMembers = unscheduled.filter((character) => folder.memberIds.includes(character.id));
+    const isExpanded = expandedFolders.has(folder.id);
+    return (
+      <section key={folder.id} className="space-y-2">
+        <button
+          type="button"
+          onClick={() => toggleFolder(folder.id)}
+          className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)] max-sm:min-h-11 max-sm:text-[13px]"
+        >
+          {isExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+          {isExpanded ? <FolderOpen className="h-3.5 w-3.5" /> : <Folder className="h-3.5 w-3.5" />}
+          {folder.name} <span className="font-normal">({subtreeCount})</span>
+        </button>
+        {isExpanded && (
+          <div className="space-y-4 pl-2">
+            {groupTree.childrenOf(folder.id).map(renderFolder)}
+            {unscheduledMembers.length > 0 &&
+              renderGroup(localizeUi("ui.characters.schedulemanager.unscheduled"), unscheduledMembers)}
+          </div>
+        )}
+      </section>
+    );
+  };
+
   return (
     <>
       <Modal
@@ -374,31 +415,7 @@ export function CharacterScheduleManagerModal({ open, onClose }: Props) {
           ) : (
             <div className="max-h-[min(60vh,36rem)] space-y-4 overflow-y-auto pr-1">
               {renderGroup(localizeUi("ui.characters.schedulemanager.scheduled"), scheduled)}
-              {parsedGroups.map((folder) => {
-                const members = filtered.filter((character) => folder.memberIds.includes(character.id));
-                const unscheduledMembers = members.filter((character) => !character.schedule);
-                if (!unscheduledMembers.length) return null;
-                const isExpanded = expandedFolders.has(folder.id);
-                return (
-                  <section key={folder.id} className="space-y-2">
-                    <button
-                      type="button"
-                      onClick={() => toggleFolder(folder.id)}
-                      className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)] max-sm:min-h-11 max-sm:text-[13px]"
-                    >
-                      {isExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-                      {isExpanded ? <FolderOpen className="h-3.5 w-3.5" /> : <Folder className="h-3.5 w-3.5" />}
-                      {folder.name} <span className="font-normal">({unscheduledMembers.length})</span>
-                    </button>
-                    {isExpanded && (
-                      <div className="space-y-4 pl-2">
-                        {unscheduledMembers.length > 0 &&
-                          renderGroup(localizeUi("ui.characters.schedulemanager.unscheduled"), unscheduledMembers)}
-                      </div>
-                    )}
-                  </section>
-                );
-              })}
+              {groupTree.roots.map(renderFolder)}
               {renderGroup(
                 localizeUi("ui.characters.schedulemanager.unscheduled"),
                 unscheduled.filter(

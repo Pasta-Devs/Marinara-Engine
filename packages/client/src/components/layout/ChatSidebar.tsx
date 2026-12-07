@@ -59,10 +59,13 @@ import { handleFolderRenameKeyDown, useFolderRenameGesture } from "../../hooks/u
 import { useChatStore } from "../../stores/chat.store";
 import {
   confirmNonEmptyFolderDelete,
+  promptFolderParent,
   promptMoveToFolder,
   promptNewFolderName,
+  promptNewSubfolderName,
   showConfirmDialog,
 } from "../../lib/app-dialogs";
+import { folderTree, MAX_FOLDER_DEPTH, nestFolders, withFolderDescendants } from "../../lib/folder-tree";
 import { isMobileShellViewport, selectSidebarShown, useUIStore, type UserStatus } from "../../stores/ui.store";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { chatBackgroundMetadataToUrl } from "../../lib/backgrounds";
@@ -83,6 +86,8 @@ import { ACTION_BUTTON_LAYOUT, ActionContent, useActionIconsFit } from "../ui/Li
 import { toast } from "sonner";
 import {
   BACKGROUND_THUMBNAIL_WIDTH,
+  folderAncestorIds,
+  folderParents,
   includesTextForMatch,
   normalizeAvatarCrop,
   normalizeTextForMatch,
@@ -569,11 +574,18 @@ export function ChatSidebar() {
       sort === "recent" ? "name-asc" : sort,
     );
     if (sort !== "recent") return list;
-    const activity = new Map(list.map((folder) => [folder.id, getChatActivityTime(folder)]));
+    const ownActivity = new Map(list.map((folder) => [folder.id, getChatActivityTime(folder)]));
     for (const chat of modeChats) {
       if (chat.folderId)
-        activity.set(chat.folderId, Math.max(activity.get(chat.folderId) ?? 0, getChatActivityTime(chat)));
+        ownActivity.set(chat.folderId, Math.max(ownActivity.get(chat.folderId) ?? 0, getChatActivityTime(chat)));
     }
+    // A folder ranks with the chats of its subfolders too (#10402).
+    const activity = new Map(
+      list.map((folder) => [
+        folder.id,
+        Math.max(...[...withFolderDescendants(list, [folder.id])].map((id) => ownActivity.get(id) ?? 0)),
+      ]),
+    );
     return list.sort((a, b) => activity.get(b.id)! - activity.get(a.id)!);
   }, [folders, activeTab, sort, modeChats]);
 
@@ -617,6 +629,22 @@ export function ChatSidebar() {
     );
   }, [folders, activeTab]);
   const folderOrder = sort === "custom" ? localFolderOrder : modeFolders.map((folder) => folder.id);
+  // Nested folders (#10402): the tab's folders as a tree, siblings at every level in the list's folder order.
+  const chatFolderTree = useMemo(() => {
+    const byId = new Map(modeFolders.map((folder) => [folder.id, folder]));
+    return folderTree(folderOrder.flatMap((id) => byId.get(id) ?? []));
+  }, [modeFolders, folderOrder]);
+  // The chats each folder shows, counted with its subfolders': a folder with a match anywhere inside stays.
+  const folderShownCounts = useMemo(
+    () =>
+      new Map(
+        modeFolders.map((folder) => [
+          folder.id,
+          [...chatFolderTree.subtreeOf(folder.id)].reduce((sum, id) => sum + (folderChatsMap.get(id)?.length ?? 0), 0),
+        ]),
+      ),
+    [modeFolders, chatFolderTree, folderChatsMap],
+  );
 
   // Unread counts and bubbles come from the server's list in AppShell (useChatUnreadHydration, #10065).
 
@@ -631,15 +659,15 @@ export function ChatSidebar() {
     chatId: string | null;
     tabSynced: boolean;
     folderSynced: boolean;
-    /** Folder we already asked to expand — the mutation is in flight, don't ask again. */
-    expandRequestedFolderId: string | null;
+    /** Folders we already asked to expand — the mutation is in flight, don't ask again. */
+    expandRequestedFolderIds: Set<string>;
     /** The active chat's row still has to be scrolled into view. Survives re-runs, which cancel the timer. */
     scrollPending: boolean;
   }>({
     chatId: null,
     tabSynced: false,
     folderSynced: false,
-    expandRequestedFolderId: null,
+    expandRequestedFolderIds: new Set(),
     scrollPending: false,
   });
   // When true the next sync skips clearing the search query — set by
@@ -659,7 +687,7 @@ export function ChatSidebar() {
       s.chatId = activeChatId;
       s.tabSynced = false;
       s.folderSynced = false;
-      s.expandRequestedFolderId = null;
+      s.expandRequestedFolderIds = new Set();
     }
 
     // 1. Tab sync — once per chat switch
@@ -689,14 +717,18 @@ export function ChatSidebar() {
         // The folders sit above the unfiled chats: scrolled before they arrive, the row ends up below the view.
         if (!foldersPending) s.folderSynced = true;
       } else if (folders) {
-        const folder = folders.find((f) => f.id === chat.folderId);
-        if (folder?.collapsed) {
+        // A chat in a subfolder needs every folder above it open too (#10402).
+        const collapsed = [chat.folderId, ...folderAncestorIds(folderParents(folders), chat.folderId)].filter(
+          (id) => folders.find((f) => f.id === id)?.collapsed,
+        );
+        if (collapsed.length > 0) {
           // Once per folder: this effect re-runs on every render (the mutation object
           // identity changes), and mutating re-renders — firing again here is an
           // infinite update loop (React #185) until the folders query comes back.
-          if (s.expandRequestedFolderId !== folder.id) {
-            s.expandRequestedFolderId = folder.id;
-            mutateFolder({ id: folder.id, collapsed: false });
+          for (const id of collapsed) {
+            if (s.expandRequestedFolderIds.has(id)) continue;
+            s.expandRequestedFolderIds.add(id);
+            mutateFolder({ id, collapsed: false });
           }
           // folderSynced stays false — re-runs after query invalidation
         } else {
@@ -866,20 +898,75 @@ export function ChatSidebar() {
     [updateFolderMut],
   );
 
+  // What it holds and its subfolders move to its parent (the top level for a top-level folder); the delete refreshes
+  // the chat list.
   const handleDeleteFolder = useCallback(
     async (folder: ChatFolder, chatCount: number) => {
-      const ok = await confirmNonEmptyFolderDelete(chatCount, {
-        title: "Delete folder?",
-        message: `Delete "${folder.name}"? Its ${chatCount} chat${chatCount === 1 ? "" : "s"} will move to the top level.`,
-        confirmLabel: "Delete folder",
+      const parent = modeFolders.find((f) => f.id === chatFolderTree.parentOf(folder.id));
+      const subfolderCount = chatFolderTree.childrenOf(folder.id).length;
+      const message = parent
+        ? localizeUi("ui.folders.deleteNestedMessage", { name: folder.name, parent: parent.name })
+        : subfolderCount > 0
+          ? localizeUi("ui.folders.deleteTopWithSubfoldersMessage", { name: folder.name })
+          : localizeUi("ui.folders.deleteChatsMessage", { name: folder.name, count: chatCount });
+      const ok = await confirmNonEmptyFolderDelete(chatCount + subfolderCount, {
+        title: localizeUi("ui.folders.deleteTitle"),
+        message,
+        confirmLabel: localizeUi("ui.folders.delete"),
         tone: "destructive",
       });
       if (ok) {
         deleteFolderMut.mutate(folder.id);
       }
     },
-    [deleteFolderMut],
+    [chatFolderTree, deleteFolderMut, localizeUi, modeFolders],
   );
+
+  // Opens a folder and every folder above it, so what went into it shows.
+  const expandFolderPath = useCallback(
+    (id: string) => {
+      for (let at: string | null = id; at; at = chatFolderTree.parentOf(at)) {
+        if (folders?.find((f) => f.id === at)?.collapsed) updateFolderMut.mutate({ id: at, collapsed: false });
+      }
+    },
+    [chatFolderTree, folders, updateFolderMut],
+  );
+
+  const toastFolderSaveFailed = (error: unknown) =>
+    toast.error(localizeUi("ui.folders.saveFailed", { error: error instanceof Error ? error.message : String(error) }));
+
+  // Nested folders (#10402): a drag or Move folder saves the new parents and, once saved, opens the folder they went
+  // into. Returns false when a move failed the checks, so a drag skips its reorder.
+  const nestChatFolders = (ids: string[], parentId: string | null) => {
+    // mutateAsync: a mutate call's own callbacks only fire for the hook's latest call.
+    const saves: Promise<unknown>[] = [];
+    const nested = nestFolders(modeFolders, ids, parentId, (id, next) => {
+      saves.push(updateFolderMut.mutateAsync({ id, parentId: next }));
+    });
+    if (saves.length > 0) {
+      Promise.all(saves).then(() => {
+        if (parentId) expandFolderPath(parentId);
+      }, toastFolderSaveFailed);
+    }
+    return nested;
+  };
+
+  const handleCreateSubfolder = async (parent: ChatFolder) => {
+    const name = await promptNewSubfolderName(parent.name);
+    if (!name) return;
+    try {
+      await createFolderMut.mutateAsync({ name, mode: parent.mode, parentId: parent.id });
+    } catch (error) {
+      toastFolderSaveFailed(error);
+      return;
+    }
+    expandFolderPath(parent.id);
+  };
+
+  const handleMoveFolder = async (folder: ChatFolder) => {
+    const parentId = await promptFolderParent({ folders: modeFolders, folderId: folder.id, folderName: folder.name });
+    if (parentId !== undefined) nestChatFolders([folder.id], parentId);
+  };
 
   const handleFolderReorder = useCallback(
     (newOrder: string[]) => {
@@ -889,9 +976,13 @@ export function ChatSidebar() {
     },
     [reorderFoldersMut],
   );
-  const folderDrag = useLibraryFolderDrag("chat", (ids, target, edge) => {
-    handleFolderReorder(insertLibraryItems(folderOrder, ids, target, edge));
-  });
+  const folderDrag = useLibraryFolderDrag(
+    "chat",
+    (ids, target, edge) => {
+      handleFolderReorder(insertLibraryItems(folderOrder, ids, target, edge));
+    },
+    { parentOf: chatFolderTree.parentOf, onNest: nestChatFolders },
+  );
 
   const getDragChatIds = useCallback(
     (chatId: string) => (multiSelectMode && selectedChatIds.has(chatId) ? Array.from(selectedChatIds) : [chatId]),
@@ -1545,6 +1636,50 @@ export function ChatSidebar() {
     );
   };
 
+  // A folder, its subfolders inside its content above its chats, and theirs in turn (#10402).
+  const renderChatFolder = (folder: ChatFolder): React.ReactNode => {
+    const shownCount = folderShownCounts.get(folder.id) ?? 0;
+    if (chatListFilterActive && shownCount === 0) return null;
+    const entries = folderChatsMap.get(folder.id) ?? [];
+    const subfolders = chatFolderTree.childrenOf(folder.id).map(renderChatFolder).filter(Boolean);
+    return (
+      <FolderRow
+        folderDragBindings={folderDrag.bind(folder.id)}
+        key={folder.id}
+        folder={folder}
+        entries={entries}
+        shownCount={shownCount}
+        chatCount={folderChatCounts.get(folder.id) ?? entries.length}
+        forceExpanded={chatListFilterActive && shownCount > 0}
+        canAddSubfolder={chatFolderTree.depthOf(folder.id) < MAX_FOLDER_DEPTH - 1}
+        subfolders={
+          subfolders.length > 0 ? (
+            // Every level shares the folder order: Reorder writes a group's new order into its own folders' slots.
+            <Reorder.Group
+              axis="y"
+              values={folderOrder}
+              onReorder={handleFolderReorder}
+              as="div"
+              className="flex flex-col gap-0.5"
+            >
+              {subfolders}
+            </Reorder.Group>
+          ) : null
+        }
+        renderChatRow={renderChatRow}
+        onToggleCollapse={handleToggleCollapse}
+        onRename={handleRenameFolder}
+        onDelete={handleDeleteFolder}
+        onNewSubfolder={handleCreateSubfolder}
+        onMoveFolder={handleMoveFolder}
+        draggedChatId={draggedChatId}
+        activeChatId={activeChatId}
+        activeGroupId={activeGroupId}
+        onDropChat={handleDropChatsToFolder}
+      />
+    );
+  };
+
   return (
     <nav
       ref={sidebarNavRef}
@@ -1914,38 +2049,12 @@ export function ChatSidebar() {
           {folderOrder.length > 0 && (
             <Reorder.Group
               axis="y"
-              values={folderDrag.orderItems(folderOrder, (id) => id)}
+              values={folderOrder}
               onReorder={handleFolderReorder}
               as="div"
               className="flex flex-col gap-0.5 mt-1"
             >
-              {folderDrag
-                .orderItems(folderOrder, (id) => id)
-                .map((folderId) => {
-                  const folder = modeFolders.find((f) => f.id === folderId);
-                  if (!folder) return null;
-                  const folderEntries = folderChatsMap.get(folderId) ?? [];
-                  const folderChatCount = folderChatCounts.get(folderId) ?? folderEntries.length;
-                  if (chatListFilterActive && folderEntries.length === 0) return null;
-                  return (
-                    <FolderRow
-                      folderDragBindings={folderDrag.bind(folderId)}
-                      key={folderId}
-                      folder={folder}
-                      entries={folderEntries}
-                      chatCount={folderChatCount}
-                      forceExpanded={chatListFilterActive && folderEntries.length > 0}
-                      renderChatRow={renderChatRow}
-                      onToggleCollapse={handleToggleCollapse}
-                      onRename={handleRenameFolder}
-                      onDelete={handleDeleteFolder}
-                      draggedChatId={draggedChatId}
-                      activeChatId={activeChatId}
-                      activeGroupId={activeGroupId}
-                      onDropChat={handleDropChatsToFolder}
-                    />
-                  );
-                })}
+              {chatFolderTree.roots.map(renderChatFolder)}
             </Reorder.Group>
           )}
 
@@ -2181,16 +2290,31 @@ function BranchRow({
 }
 
 // ── FolderRow (self-contained state for menu/rename) ──
+/** Whether a drag is over this folder itself rather than one of its subfolders. */
+function isInnermostFolder(event: { target: EventTarget; currentTarget: EventTarget }) {
+  const node = event.target as Node;
+  const element = node instanceof Element ? node : node.parentElement;
+  return element?.closest("[data-chat-folder-id]") === event.currentTarget;
+}
+
+const FOLDER_ACTION_BUTTON_CLASS =
+  "shrink-0 rounded-md p-1 text-[var(--muted-foreground)] opacity-0 transition-all hover:bg-[var(--accent)] hover:text-[var(--foreground)] focus-visible:opacity-100 group-hover:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100";
+
 function FolderRow({
   folderDragBindings,
   folder,
   entries,
+  shownCount,
   chatCount,
   forceExpanded = false,
+  canAddSubfolder,
+  subfolders,
   renderChatRow,
   onToggleCollapse,
   onRename,
   onDelete,
+  onNewSubfolder,
+  onMoveFolder,
   draggedChatId,
   activeChatId,
   activeGroupId,
@@ -2198,13 +2322,23 @@ function FolderRow({
 }: {
   folderDragBindings: ReturnType<ReturnType<typeof useLibraryFolderDrag>["bind"]>;
   folder: ChatFolder;
+  /** The chats directly in this folder, as shown. */
   entries: { chat: any; branchCount: number }[];
+  /** The chats shown in this folder and its subfolders. */
+  shownCount: number;
+  /** The chats directly in this folder, filtered or not. */
   chatCount: number;
   forceExpanded?: boolean;
+  /** False at the sixth level (#10402). */
+  canAddSubfolder: boolean;
+  /** Its subfolders' rows, drawn above its chats. */
+  subfolders: React.ReactNode;
   renderChatRow: (entry: any) => React.ReactNode;
   onToggleCollapse: (folder: ChatFolder) => void;
   onRename: (id: string, name: string) => void;
   onDelete: (folder: ChatFolder, chatCount: number) => void;
+  onNewSubfolder: (folder: ChatFolder) => void;
+  onMoveFolder: (folder: ChatFolder) => void;
   draggedChatId: string | null;
   activeChatId: string | null;
   activeGroupId: string | null;
@@ -2240,12 +2374,14 @@ function FolderRow({
       onDragEnter={(event) => {
         if (!draggedChatId) return;
         event.preventDefault();
-        setIsDropTarget(true);
+        setIsDropTarget(isInnermostFolder(event));
       }}
       onDragOver={(event) => {
         if (!draggedChatId) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = "move";
+        // Over a subfolder, the subfolder lights up instead of this one.
+        setIsDropTarget(isInnermostFolder(event));
       }}
       onDragLeave={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
@@ -2341,25 +2477,48 @@ function FolderRow({
             </span>
           )}
         </div>
-        {entries.length > 0 && (
-          <span className="mari-chrome-text-muted shrink-0 text-[0.5625rem]">{entries.length}</span>
+        {shownCount > 0 && <span className="mari-chrome-text-muted shrink-0 text-[0.5625rem]">{shownCount}</span>}
+        {canAddSubfolder && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onNewSubfolder(folder);
+            }}
+            className={FOLDER_ACTION_BUTTON_CLASS}
+            title={localizeUi("ui.folders.newSubfolder")}
+            aria-label={localizeUi("ui.folders.newSubfolder")}
+          >
+            <FolderPlus size="0.75rem" />
+          </button>
         )}
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onMoveFolder(folder);
+          }}
+          className={FOLDER_ACTION_BUTTON_CLASS}
+          title={localizeUi("ui.folders.moveFolder")}
+          aria-label={localizeUi("ui.folders.moveFolder")}
+        >
+          <FolderInput size="0.75rem" />
+        </button>
         <button
           onClick={(e) => {
             e.stopPropagation();
             onDelete(folder, chatCount);
           }}
-          className="shrink-0 rounded-md p-1 text-[var(--muted-foreground)] opacity-0 transition-all hover:bg-[var(--accent)] hover:text-[var(--foreground)] group-hover:opacity-100 max-md:opacity-100"
+          className={FOLDER_ACTION_BUTTON_CLASS}
         >
           <Trash2 size="0.75rem" />
         </button>
       </div>
-      {/* Folder contents */}
+      {/* Folder contents: its subfolders, then its chats */}
       <SmoothFolderContent
-        open={isExpanded && entries.length > 0}
+        open={isExpanded && (entries.length > 0 || subfolders != null)}
         className="ml-4 border-l border-[var(--border)]/20 pl-1"
         innerClassName="flex flex-col gap-0.5"
       >
+        {subfolders}
         <PanelVirtualList
           listKey={`chat-sidebar:folder:${folder.id}`}
           count={entries.length}

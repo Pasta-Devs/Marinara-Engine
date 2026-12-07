@@ -65,6 +65,7 @@ import {
   upstreamOf,
 } from "../../lib/connection-groups";
 import { sortPanelFolders } from "../../lib/panel-sort";
+import { folderPathLabel, folderTree, folderTreeRows, nestFolders } from "../../lib/folder-tree";
 import { insertLibraryItems, type InsertEdge } from "../../lib/library-order";
 import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
 import { useLibraryOrder } from "../../hooks/use-library-order";
@@ -76,6 +77,7 @@ import {
   useCreateConnectionFolder,
   useReorderConnectionFolders,
   useReorderConnections,
+  useUpdateConnectionFolder,
 } from "../../hooks/use-connection-folders";
 import { ConnectionRow, type ConnectionRowData } from "../connections/ConnectionRow";
 import { ModelRow, mediaService } from "../connections/ModelRow";
@@ -205,6 +207,7 @@ export function ConnectionsPanel() {
   const setGroupBy = useUIStore((s) => s.setConnectionsGroupBy);
   const { data: folders } = useConnectionFolders();
   const createFolder = useCreateConnectionFolder();
+  const updateFolder = useUpdateConnectionFolder();
   const deleteConnection = useDeleteConnection();
   const chooseFolder = useFolderChooser();
   const sort = useUIStore((s) => s.connectionPanelSort);
@@ -278,39 +281,57 @@ export function ConnectionsPanel() {
     };
   }, [engines, grouped, needsAttention, query, testFailures]);
 
-  // Group by folder: the user's folders in their order, then the Models in none. A search or the attention filter
-  // narrows the rows; an empty folder shows only without them.
+  // Group by folder: the user's folders in their order, then the Models in none. A folder's subfolders (#10402) sit
+  // inside it, above its Models, in the same order, and its count takes in theirs. A search or the attention filter
+  // narrows the rows and keeps a folder while it or a subfolder holds a match; an empty folder shows only without them.
   const sortedFolders = useMemo(() => sortPanelFolders(folders ?? [], sort), [folders, sort]);
+  const connectionFolderTree = useMemo(() => folderTree(sortedFolders), [sortedFolders]);
   const folderGroups = useMemo(() => {
     if (!byFolder) return [];
     const known = new Set(sortedFolders.map((folder) => folder.id));
-    return [...sortedFolders, null].flatMap((folder) => {
-      const rowsWithoutAccount = sortByModelId(
-        connectionsList.filter(
-          (row) => !row.accountId && (folder ? row.folderId === folder.id : !row.folderId || !known.has(row.folderId)),
-        ),
+    const own = new Map(
+      [...sortedFolders, null].map((folder) => {
+        const rowsWithoutAccount = sortByModelId(
+          connectionsList.filter(
+            (row) =>
+              !row.accountId && (folder ? row.folderId === folder.id : !row.folderId || !known.has(row.folderId)),
+          ),
+        );
+        const groups = sortConnectionGroups(
+          grouped.all.filter((group) => {
+            const groupFolder = connectionGroupFolder(group);
+            return folder ? groupFolder === folder.id : !groupFolder || !known.has(groupFolder);
+          }),
+          sort,
+          accountManualOrder?.ids,
+        );
+        const visibleGroups = narrowGroups(groups, query, needsAttention, testFailures);
+        const visibleStandalone = needsAttention
+          ? []
+          : rowsWithoutAccount.filter((row) => connectionMatchesSearch(row, query));
+        const key = `folder:${folder?.id ?? "none"}`;
+        return [folder?.id ?? null, { folder, key, groups, visibleGroups, rowsWithoutAccount, visibleStandalone }];
+      }),
+    );
+    // Tree order: each folder, then the folders inside it; "Not in a folder" last.
+    return [...folderTreeRows(connectionFolderTree).map(({ folder }) => folder), null].flatMap((folder) => {
+      const ids: Array<string | null> = folder ? [...connectionFolderTree.subtreeOf(folder.id)] : [null];
+      const subtree = ids.flatMap((id) => own.get(id) ?? []);
+      const matches = subtree.reduce(
+        (total, group) => total + group.visibleGroups.length + group.visibleStandalone.length,
+        0,
       );
-      const groups = sortConnectionGroups(
-        grouped.all.filter((group) => {
-          const groupFolder = connectionGroupFolder(group);
-          return folder ? groupFolder === folder.id : !groupFolder || !known.has(groupFolder);
-        }),
-        sort,
-        accountManualOrder?.ids,
-      );
-      const visibleGroups = narrowGroups(groups, query, needsAttention, testFailures);
-      const visibleStandalone = needsAttention
-        ? []
-        : rowsWithoutAccount.filter((row) => connectionMatchesSearch(row, query));
-      if (visibleGroups.length === 0 && visibleStandalone.length === 0 && (query || needsAttention || !folder))
-        return [];
-      return [
-        { folder, key: `folder:${folder?.id ?? "none"}`, groups, visibleGroups, rowsWithoutAccount, visibleStandalone },
-      ];
+      if (matches === 0 && (query || needsAttention || !folder)) return [];
+      const rows = subtree.flatMap((group) => [
+        ...group.groups.flatMap((item) => item.rows),
+        ...group.rowsWithoutAccount,
+      ]);
+      return [{ ...own.get(folder?.id ?? null)!, rows }];
     });
   }, [
     accountManualOrder?.ids,
     byFolder,
+    connectionFolderTree,
     connectionsList,
     grouped.all,
     needsAttention,
@@ -319,6 +340,10 @@ export function ConnectionsPanel() {
     sortedFolders,
     testFailures,
   ]);
+  const folderGroupOf = useMemo(
+    () => new Map(folderGroups.map((group) => [group.folder?.id ?? null, group])),
+    [folderGroups],
+  );
 
   // Provider families are visual only: separate endpoints and keys keep their account actions and rows.
   const providerGroups = useMemo(() => {
@@ -508,16 +533,49 @@ export function ConnectionsPanel() {
     };
     return { "data-drag-id": row.id, "data-drag-kind": "connection-model", onMouseDown: start, onTouchStart: start };
   };
-  const folderDrag = useLibraryFolderDrag("connection", (ids, target, edge) => {
-    setSort("custom");
-    const orderedIds = insertLibraryItems(
-      sortedFolders.map((folder) => folder.id),
-      ids,
-      target,
-      edge,
-    );
-    reorderFolders.mutate(orderedIds);
-  });
+  /** Opens a folder card and every folder above it, in the list and among a search's results. */
+  const expandFolder = useCallback(
+    (folderId: string) => {
+      const keys: string[] = [];
+      for (let at: string | null = folderId; at; at = connectionFolderTree.parentOf(at)) keys.push(`folder:${at}`);
+      setSearchFolded((ids) => ids.filter((id) => !keys.includes(id)));
+      const collapsed = useUIStore.getState().connectionsCollapsed;
+      for (const key of keys) if (collapsed.includes(key)) toggleConnectionCollapsed(key);
+    },
+    [connectionFolderTree, toggleConnectionCollapsed],
+  );
+  // Nested folders (#10402): a drag saves the new parents and, once they are saved, opens the folder they went into.
+  // False when the move is refused, so the drag keeps the order as it was.
+  const nestConnectionFolders = (ids: string[], parentId: string | null) => {
+    const saves: Array<Promise<unknown>> = [];
+    const ok = nestFolders(sortedFolders, ids, parentId, (id, next) => {
+      saves.push(updateFolder.mutateAsync({ id, parentId: next }));
+    });
+    if (ok) {
+      void Promise.all(saves).then(
+        () => {
+          if (parentId) expandFolder(parentId);
+        },
+        (error: unknown) =>
+          toast.error(t("ui.folders.saveFailed", { error: error instanceof Error ? error.message : String(error) })),
+      );
+    }
+    return ok;
+  };
+  const folderDrag = useLibraryFolderDrag(
+    "connection",
+    (ids, target, edge) => {
+      setSort("custom");
+      const orderedIds = insertLibraryItems(
+        sortedFolders.map((folder) => folder.id),
+        ids,
+        target,
+        edge,
+      );
+      reorderFolders.mutate(orderedIds);
+    },
+    { parentOf: connectionFolderTree.parentOf, onNest: nestConnectionFolders },
+  );
 
   const validKey = (key: string | null) => {
     if (!key) return false;
@@ -781,9 +839,7 @@ export function ConnectionsPanel() {
         ]}
         onMove={() => setMoving({ row, same: sameTargets, other: otherTargets, splitFrom })}
         moveBlocked={moveTargets.length || !blockedKey ? undefined : t(blockedKey)}
-        folderName={
-          (folders ?? []).find((folder) => folder.id === row.folderId)?.name ?? t("connections.folders.noFolder")
-        }
+        folderName={(row.folderId && folderPathLabel(folders ?? [], row.folderId)) || t("connections.folders.noFolder")}
         onChooseFolder={() => void chooseFolder([row])}
         onPictureClick={(at) =>
           setPictureMenu({
@@ -860,6 +916,43 @@ export function ConnectionsPanel() {
         />
       }
     />
+  );
+
+  // A folder card: its subfolders' cards, then its Connections and the Models of none (#10402).
+  const renderFolderGroup = ({
+    folder,
+    key,
+    rows,
+    visibleGroups,
+    visibleStandalone,
+  }: (typeof folderGroups)[number]): ReactNode => (
+    <ConnectionFolderGroup
+      key={key}
+      folder={folder}
+      rows={rows}
+      visibleRows={[...visibleGroups.flatMap((group) => group.visibleRows), ...visibleStandalone]}
+      open={query ? !searchFolded.includes(key) : !collapsedConnections.includes(key)}
+      dragBindings={folder ? folderDrag.bind(folder.id) : undefined}
+      onToggle={() =>
+        query
+          ? setSearchFolded((ids) => (ids.includes(key) ? ids.filter((id) => id !== key) : [...ids, key]))
+          : toggleConnectionCollapsed(key)
+      }
+      onExpand={expandFolder}
+      renderRow={folderRow}
+    >
+      <div className="flex min-w-0 flex-col gap-2">
+        {folder &&
+          connectionFolderTree.childrenOf(folder.id).flatMap((child) => {
+            const group = folderGroupOf.get(child.id);
+            return group ? [renderFolderGroup(group)] : [];
+          })}
+        {visibleGroups.map((group) =>
+          accountRow(group, PROVIDERS[group.account.provider as APIProvider]?.name ?? group.account.provider),
+        )}
+        {visibleStandalone.map((row) => renderRow(row))}
+      </div>
+    </ConnectionFolderGroup>
   );
 
   // An engine without its page yet (its state still loading) opens its set-up screen instead.
@@ -1104,29 +1197,9 @@ export function ConnectionsPanel() {
             </p>
           )}
           {byFolder &&
-            folderGroups.map(({ folder, key, groups, visibleGroups, rowsWithoutAccount, visibleStandalone }) => (
-              <ConnectionFolderGroup
-                key={key}
-                folder={folder}
-                rows={[...groups.flatMap((group) => group.rows), ...rowsWithoutAccount]}
-                visibleRows={[...visibleGroups.flatMap((group) => group.visibleRows), ...visibleStandalone]}
-                open={query ? !searchFolded.includes(key) : !collapsedConnections.includes(key)}
-                dragBindings={folder ? folderDrag.bind(folder.id) : undefined}
-                onToggle={() =>
-                  query
-                    ? setSearchFolded((ids) => (ids.includes(key) ? ids.filter((id) => id !== key) : [...ids, key]))
-                    : toggleConnectionCollapsed(key)
-                }
-                renderRow={folderRow}
-              >
-                <div className="flex min-w-0 flex-col gap-2">
-                  {visibleGroups.map((group) =>
-                    accountRow(group, PROVIDERS[group.account.provider as APIProvider]?.name ?? group.account.provider),
-                  )}
-                  {visibleStandalone.map((row) => renderRow(row))}
-                </div>
-              </ConnectionFolderGroup>
-            ))}
+            folderGroups
+              .filter(({ folder }) => !folder || !connectionFolderTree.parentOf(folder.id))
+              .map(renderFolderGroup)}
           {!byFolder && (
             <div className="flex min-w-0 flex-col gap-3">
               {visibleAccountGroups.map((group) =>

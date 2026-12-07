@@ -13,6 +13,7 @@ import {
   useRef,
   type ChangeEvent,
   type DragEvent,
+  type ReactNode,
   type TouchEvent,
 } from "react";
 import { toast } from "sonner";
@@ -30,6 +31,7 @@ import {
   Trash2,
   Camera,
   FolderInput,
+  FolderPlus,
   Hash,
 } from "lucide-react";
 import { useUIStore, type LorebookPanelCategory, type LorebookPanelSort } from "../../stores/ui.store";
@@ -50,10 +52,13 @@ import {
 import type { Lorebook, LorebookCategory, LorebookEntry, LorebookFolder } from "@marinara-engine/shared";
 import {
   confirmNonEmptyFolderDelete,
+  promptFolderParent,
   promptMoveToFolder,
   promptNewFolderName,
+  promptNewSubfolderName,
   showConfirmDialog,
 } from "../../lib/app-dialogs";
+import { folderTree, MAX_FOLDER_DEPTH, nestFolders, withFolderDescendants } from "../../lib/folder-tree";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { api } from "../../lib/api-client";
 import { EXPORT_FAILED_TOAST_ID } from "../../lib/file-download";
@@ -65,6 +70,7 @@ import {
   useLibraryFolders,
   useMoveLibraryItem,
   useUpdateLibraryFolder,
+  type LibraryFolder,
 } from "../../hooks/use-library-folders";
 import { handleFolderRenameKeyDown, useFolderRenameGesture } from "../../hooks/use-folder-rename-gesture";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
@@ -125,8 +131,41 @@ export function LorebooksPanel() {
   const listColumns = usePanelListColumns();
   const manualOrder = useLibraryOrder("lorebook");
   const { active: manualOrderActive, orderItems: orderLibraryItems } = manualOrder;
-  const folderDrag = useLibraryFolderDrag("lorebook");
+  const { data: lorebookFolders = [] } = useLibraryFolders("lorebooks");
+  const lorebookFolderIds = useMemo(() => lorebookFolders.map((folder) => folder.id), [lorebookFolders]);
+  const folderExpansion = useFolderExpansion(lorebookFolderIds);
+  const updateLorebookFolder = useUpdateLibraryFolder("lorebooks");
   const { t: localizeUi } = useUiTranslation();
+  const lorebookFolderParentOf = useMemo(() => folderTree(lorebookFolders).parentOf, [lorebookFolders]);
+  // Opens a folder and every folder above it, so what was just put inside it shows.
+  const expandFolderPath = (id: string | null) => {
+    for (let at = id; at; at = lorebookFolderParentOf(at)) folderExpansion.expand(at);
+  };
+  const toastFolderSaveFailed = (error: unknown) =>
+    toast.error(localizeUi("ui.folders.saveFailed", { error: error instanceof Error ? error.message : String(error) }));
+  // Nested folders (#10402): a drag or Move folder saves the new parents one at a time, then opens the folder they
+  // went into. Returns false when nestFolders refused a move, so the drag skips its reorder.
+  const nestLorebookFolders = (ids: string[], parentId: string | null) => {
+    const moving: string[] = [];
+    const ok = nestFolders(lorebookFolders, ids, parentId, (id) => {
+      moving.push(id);
+    });
+    if (moving.length) {
+      void (async () => {
+        try {
+          for (const id of moving) await updateLorebookFolder.mutateAsync({ id, parentId });
+          expandFolderPath(parentId);
+        } catch (error) {
+          toastFolderSaveFailed(error);
+        }
+      })();
+    }
+    return ok;
+  };
+  const folderDrag = useLibraryFolderDrag("lorebook", undefined, {
+    parentOf: lorebookFolderParentOf,
+    onNest: nestLorebookFolders,
+  });
   const activeCategory = useUIStore((s) => s.lorebookPanelCategory);
   const setActiveCategory = useUIStore((s) => s.setLorebookPanelCategory);
   const searchQuery = useUIStore((s) => s.lorebookPanelSearch);
@@ -187,11 +226,7 @@ export function LorebooksPanel() {
   const deleteLorebook = useDeleteLorebook();
   const updateLorebook = useUpdateLorebook();
   const uploadLorebookImage = useUploadLorebookImage();
-  const { data: lorebookFolders = [] } = useLibraryFolders("lorebooks");
-  const lorebookFolderIds = useMemo(() => lorebookFolders.map((folder) => folder.id), [lorebookFolders]);
-  const folderExpansion = useFolderExpansion(lorebookFolderIds);
   const createLorebookFolder = useCreateLibraryFolder("lorebooks");
-  const updateLorebookFolder = useUpdateLibraryFolder("lorebooks");
   const deleteLorebookFolder = useDeleteLibraryFolder("lorebooks");
   const moveLorebookItem = useMoveLibraryItem("lorebooks");
   const openModal = useUIStore((s) => s.openModal);
@@ -340,9 +375,19 @@ export function LorebooksPanel() {
   const sortedFolders = useMemo(() => {
     if (!isTokenSort(sort)) return sortPanelFolders(lorebookFolders, sort);
     // The server totals every matching book, so folders whose books are not loaded yet still rank right.
+    // A folder ranks with the books of its subfolders too.
     const totals = lorebookPages.data?.pages[0]?.folderTokenTotals ?? {};
-    return sortFoldersByTokens(lorebookFolders, sort, (folder) => totals[folder.id] ?? 0);
+    const subtreeTotals = new Map(
+      lorebookFolders.map((folder) => [
+        folder.id,
+        [...withFolderDescendants(lorebookFolders, [folder.id])].reduce((sum, id) => sum + (totals[id] ?? 0), 0),
+      ]),
+    );
+    return sortFoldersByTokens(lorebookFolders, sort, (folder) => subtreeTotals.get(folder.id) ?? 0);
   }, [lorebookFolders, sort, lorebookPages.data]);
+  // Siblings at every level keep the panel's folder order.
+  const orderFolders = folderDrag.orderItems;
+  const lorebookFolderTree = useMemo(() => folderTree(orderFolders(sortedFolders)), [orderFolders, sortedFolders]);
 
   const folderFilterActive = searchQuery.trim().length > 0 || activeCategory !== "all" || activeTag !== null;
 
@@ -358,6 +403,27 @@ export function LorebooksPanel() {
     () => sorted.filter((lorebook) => !folderedLorebookIds.has(lorebook.id)),
     [sorted, folderedLorebookIds],
   );
+
+  // Each folder's own visible books, and the books of it and its subfolders: those shown and all it holds.
+  const lorebookFolderContents = useMemo(() => {
+    const byId = new Map(lorebookFolders.map((folder) => [folder.id, folder]));
+    return new Map(
+      lorebookFolders.map((folder) => {
+        const memberIds = new Set(folder.itemIds);
+        const subtreeIds = new Set(
+          [...lorebookFolderTree.subtreeOf(folder.id)].flatMap((id) => byId.get(id)?.itemIds ?? []),
+        );
+        return [
+          folder.id,
+          {
+            items: sorted.filter((item) => memberIds.has(item.id)),
+            matches: sorted.filter((item) => subtreeIds.has(item.id)).length,
+            total: subtreeIds.size,
+          },
+        ];
+      }),
+    );
+  }, [lorebookFolders, lorebookFolderTree, sorted]);
 
   const selectionSessionRef = useRef(0);
 
@@ -618,6 +684,49 @@ export function LorebooksPanel() {
     );
   }, [createLorebookFolder, folderExpansion, localizeUi]);
 
+  const handleCreateSubfolder = async (parent: LibraryFolder) => {
+    const name = await promptNewSubfolderName(parent.name);
+    if (!name) return;
+    try {
+      const folder = await createLorebookFolder.mutateAsync({ name, parentId: parent.id });
+      expandFolderPath(parent.id);
+      folderExpansion.expand(folder.id);
+    } catch (error) {
+      toastFolderSaveFailed(error);
+    }
+  };
+
+  const handleMoveFolder = async (folder: LibraryFolder) => {
+    const parentId = await promptFolderParent({
+      folders: lorebookFolders,
+      folderId: folder.id,
+      folderName: folder.name,
+    });
+    if (parentId !== undefined) nestLorebookFolders([folder.id], parentId);
+  };
+
+  // What it holds and its subfolders move to its parent (the top level for a top-level folder).
+  const handleDeleteFolder = (folder: LibraryFolder) => {
+    const parentId = lorebookFolderTree.parentOf(folder.id);
+    const parent = lorebookFolders.find((entry) => entry.id === parentId);
+    const subfolderCount = lorebookFolderTree.childrenOf(folder.id).length;
+    const message = parent
+      ? localizeUi("ui.folders.deleteNestedMessage", { name: folder.name, parent: parent.name })
+      : subfolderCount > 0
+        ? localizeUi("ui.folders.deleteTopWithSubfoldersMessage", { name: folder.name })
+        : localizeUi("ui.folders.deleteLorebooksMessage", { name: folder.name, count: folder.itemIds.length });
+    void confirmNonEmptyFolderDelete(folder.itemIds.length + subfolderCount, {
+      title: localizeUi("ui.folders.deleteTitle"),
+      message,
+      confirmLabel: localizeUi("ui.folders.delete"),
+      tone: "destructive",
+    }).then((ok) => {
+      if (!ok) return;
+      deleteLorebookFolder.mutate(folder.id);
+      folderExpansion.collapse(folder.id);
+    });
+  };
+
   const handleRenameFolder = useCallback(
     (folderId: string) => {
       const name = editFolderName.trim();
@@ -779,6 +888,182 @@ export function LorebooksPanel() {
       localizeUi,
     ],
   );
+
+  // A folder, its subfolders inside its content above its books, and theirs in turn (#10402).
+  const renderLorebookFolder = (folder: LibraryFolder): ReactNode => {
+    const contents = lorebookFolderContents.get(folder.id);
+    if (!contents || (folderFilterActive && contents.matches === 0)) return null;
+    const { items: folderItems, matches, total } = contents;
+    const subfolders = lorebookFolderTree.childrenOf(folder.id);
+    const isEditing = editingFolderId === folder.id;
+    const isExpanded = (folderFilterActive && matches > 0) || folderExpansion.isExpanded(folder.id);
+    // Use the visible list when complete; unloaded pages cannot establish a folder's full count.
+    const folderCount = folderFilterActive || !lorebookPages.hasNextPage ? matches : total;
+    return (
+      <div
+        key={folder.id}
+        {...folderDrag.bind(folder.id)}
+        data-lorebook-folder-id={folder.id}
+        onDragOver={(event) => {
+          if (draggedLorebookId) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+          }
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          const payload = event.dataTransfer.getData("application/x-marinara-lorebook-ids");
+          handleLorebookDrop(folder.id, payload ? (JSON.parse(payload) as string[]) : undefined);
+        }}
+        className="flex flex-col rounded-lg transition-colors"
+      >
+        <div
+          data-drag-surface
+          role="button"
+          tabIndex={0}
+          aria-expanded={isExpanded}
+          aria-label={localizeUi("ui.panels.agentspanel.value1FolderValue2DoubleTapOrPressF2To", {
+            value1: isExpanded
+              ? localizeUi("ui.panels.ttsconfigcard.collapse")
+              : localizeUi("ui.panels.ttsconfigcard.expand"),
+            value2: folder.name,
+          })}
+          title={localizeUi("ui.panels.backgroundpicker.doubleClickDoubleTapOrPressF2ToRename")}
+          className="group relative flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 transition-all hover:bg-[var(--sidebar-accent)]/40 max-md:pr-28 [@media(pointer:coarse)]:pr-28"
+          onClick={(event) =>
+            handleFolderRenameGesture(folder.id, event, {
+              onSingleClick: () => folderExpansion.toggle(folder.id),
+              onRename: () => {
+                setEditingFolderId(folder.id);
+                setEditFolderName(folder.name);
+              },
+            })
+          }
+          onKeyDown={(event) => {
+            if (event.target !== event.currentTarget) return;
+            handleFolderRenameKeyDown(event, {
+              onSingleClick: () => folderExpansion.toggle(folder.id),
+              onRename: () => {
+                setEditingFolderId(folder.id);
+                setEditFolderName(folder.name);
+              },
+            });
+          }}
+        >
+          <ChevronRight
+            size="0.75rem"
+            className={cn(
+              "mari-chrome-accent-icon mari-accent-animated shrink-0 transition-transform duration-200 ease-out",
+              isExpanded && "rotate-90",
+            )}
+          />
+          <div className="min-w-0 flex-1">
+            {isEditing ? (
+              <input
+                autoFocus
+                value={editFolderName}
+                onChange={(event) => setEditFolderName(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") event.currentTarget.blur();
+                  if (event.key === "Escape") {
+                    event.preventDefault();
+                    setEditingFolderId(null);
+                    setEditFolderName("");
+                  }
+                }}
+                onClick={(event) => event.stopPropagation()}
+                onBlur={() => handleRenameFolder(folder.id)}
+                className="w-full rounded bg-transparent px-1 py-0.5 text-xs font-medium outline-none ring-1 ring-amber-400/30"
+              />
+            ) : (
+              <div className="mari-chrome-text-muted truncate text-xs font-medium">{folder.name}</div>
+            )}
+          </div>
+          {folderCount > 0 && (
+            <span
+              data-folder-item-count="inline"
+              className="shrink-0 text-[0.5625rem] text-[var(--muted-foreground)] max-md:hidden [@media(pointer:coarse)]:hidden"
+            >
+              {folderCount}
+            </span>
+          )}
+          <div
+            data-folder-actions
+            className="pointer-events-none absolute right-2 top-1/2 flex -translate-y-1/2 shrink-0 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] px-1 py-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover:opacity-100 [@media(pointer:fine)]:group-focus-within:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100 group-hover:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto"
+          >
+            {folderCount > 0 && (
+              <span
+                data-folder-item-count="actions"
+                className="hidden px-1 text-[0.5625rem] text-[var(--muted-foreground)] max-md:inline [@media(pointer:coarse)]:inline"
+              >
+                {folderCount}
+              </span>
+            )}
+            {lorebookFolderTree.depthOf(folder.id) < MAX_FOLDER_DEPTH - 1 && (
+              <button
+                onClick={(event) => {
+                  event.stopPropagation();
+                  void handleCreateSubfolder(folder);
+                }}
+                className="mari-chrome-control mari-chrome-control--small p-1"
+                title={localizeUi("ui.folders.newSubfolder")}
+                aria-label={localizeUi("ui.folders.newSubfolder")}
+              >
+                <FolderPlus size="0.6875rem" />
+              </button>
+            )}
+            <button
+              onClick={(event) => {
+                event.stopPropagation();
+                void handleMoveFolder(folder);
+              }}
+              className="mari-chrome-control mari-chrome-control--small p-1"
+              title={localizeUi("ui.folders.moveFolder")}
+              aria-label={localizeUi("ui.folders.moveFolder")}
+            >
+              <FolderInput size="0.6875rem" />
+            </button>
+            <button
+              onClick={(event) => {
+                event.stopPropagation();
+                handleDeleteFolder(folder);
+              }}
+              className="mari-chrome-control mari-chrome-control--small p-1"
+              title={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
+            >
+              <Trash2 size="0.6875rem" />
+            </button>
+          </div>
+        </div>
+        <SmoothFolderContent
+          open={isExpanded}
+          className="ml-4 border-l border-[var(--border)]/20 pb-1 pl-1"
+          innerClassName="flex flex-col gap-0.5"
+        >
+          {subfolders.map(renderLorebookFolder)}
+          {folderItems.length === 0 ? (
+            subfolders.length === 0 && (
+              <p className="mari-chrome-text-muted py-2 text-[0.625rem] italic">
+                {localizeUi("ui.panels.lorebookspanel.dropLorebooksHere")}
+              </p>
+            )
+          ) : (
+            <PanelVirtualList
+              columns={listColumns}
+              listKey={`lorebooks:folder:${folder.id}`}
+              count={folderItems.length}
+              getItemKey={(index) => folderItems[index]!.id}
+              estimateSize={64}
+              gap={2}
+              pinnedIndex={folderItems.findIndex((lb) => lb.id === draggedLorebookId)}
+              renderRow={(index) => renderLorebookRow(folderItems[index]!)}
+            />
+          )}
+        </SmoothFolderContent>
+      </div>
+    );
+  };
 
   return (
     <div className="flex min-h-full flex-col gap-2 p-3">
@@ -992,166 +1277,7 @@ export function LorebooksPanel() {
 
       <LorebookSetsSection />
 
-      <div className="flex flex-col gap-0.5">
-        {folderDrag.orderItems(sortedFolders).map((folder) => {
-          const isEditing = editingFolderId === folder.id;
-          const memberIds = new Set(folder.itemIds);
-          const folderItems = sorted.filter((item) => memberIds.has(item.id));
-          if (folderFilterActive && folderItems.length === 0) return null;
-          const isExpanded = (folderFilterActive && folderItems.length > 0) || folderExpansion.isExpanded(folder.id);
-          // Use the visible list when complete; unloaded pages cannot establish a folder's full count.
-          const folderCount =
-            folderFilterActive || !lorebookPages.hasNextPage ? folderItems.length : folder.itemIds.length;
-          return (
-            <div
-              key={folder.id}
-              {...folderDrag.bind(folder.id)}
-              data-lorebook-folder-id={folder.id}
-              onDragOver={(event) => {
-                if (draggedLorebookId) {
-                  event.preventDefault();
-                  event.dataTransfer.dropEffect = "move";
-                }
-              }}
-              onDrop={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                const payload = event.dataTransfer.getData("application/x-marinara-lorebook-ids");
-                handleLorebookDrop(folder.id, payload ? (JSON.parse(payload) as string[]) : undefined);
-              }}
-              className="flex flex-col rounded-lg transition-colors"
-            >
-              <div
-                data-drag-surface
-                role="button"
-                tabIndex={0}
-                aria-expanded={isExpanded}
-                aria-label={localizeUi("ui.panels.agentspanel.value1FolderValue2DoubleTapOrPressF2To", {
-                  value1: isExpanded
-                    ? localizeUi("ui.panels.ttsconfigcard.collapse")
-                    : localizeUi("ui.panels.ttsconfigcard.expand"),
-                  value2: folder.name,
-                })}
-                title={localizeUi("ui.panels.backgroundpicker.doubleClickDoubleTapOrPressF2ToRename")}
-                className="group relative flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 transition-all hover:bg-[var(--sidebar-accent)]/40 max-md:pr-12 [@media(pointer:coarse)]:pr-12"
-                onClick={(event) =>
-                  handleFolderRenameGesture(folder.id, event, {
-                    onSingleClick: () => folderExpansion.toggle(folder.id),
-                    onRename: () => {
-                      setEditingFolderId(folder.id);
-                      setEditFolderName(folder.name);
-                    },
-                  })
-                }
-                onKeyDown={(event) => {
-                  if (event.target !== event.currentTarget) return;
-                  handleFolderRenameKeyDown(event, {
-                    onSingleClick: () => folderExpansion.toggle(folder.id),
-                    onRename: () => {
-                      setEditingFolderId(folder.id);
-                      setEditFolderName(folder.name);
-                    },
-                  });
-                }}
-              >
-                <ChevronRight
-                  size="0.75rem"
-                  className={cn(
-                    "mari-chrome-accent-icon mari-accent-animated shrink-0 transition-transform duration-200 ease-out",
-                    isExpanded && "rotate-90",
-                  )}
-                />
-                <div className="min-w-0 flex-1">
-                  {isEditing ? (
-                    <input
-                      autoFocus
-                      value={editFolderName}
-                      onChange={(event) => setEditFolderName(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") event.currentTarget.blur();
-                        if (event.key === "Escape") {
-                          event.preventDefault();
-                          setEditingFolderId(null);
-                          setEditFolderName("");
-                        }
-                      }}
-                      onClick={(event) => event.stopPropagation()}
-                      onBlur={() => handleRenameFolder(folder.id)}
-                      className="w-full rounded bg-transparent px-1 py-0.5 text-xs font-medium outline-none ring-1 ring-amber-400/30"
-                    />
-                  ) : (
-                    <div className="mari-chrome-text-muted truncate text-xs font-medium">{folder.name}</div>
-                  )}
-                </div>
-                {folderCount > 0 && (
-                  <span
-                    data-folder-item-count="inline"
-                    className="shrink-0 text-[0.5625rem] text-[var(--muted-foreground)] max-md:hidden [@media(pointer:coarse)]:hidden"
-                  >
-                    {folderCount}
-                  </span>
-                )}
-                <div
-                  data-folder-actions
-                  className="pointer-events-none absolute right-2 top-1/2 flex -translate-y-1/2 shrink-0 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] px-1 py-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover:opacity-100 [@media(pointer:fine)]:group-focus-within:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100 group-hover:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto"
-                >
-                  {folderCount > 0 && (
-                    <span
-                      data-folder-item-count="actions"
-                      className="hidden px-1 text-[0.5625rem] text-[var(--muted-foreground)] max-md:inline [@media(pointer:coarse)]:inline"
-                    >
-                      {folderCount}
-                    </span>
-                  )}
-                  <button
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      void confirmNonEmptyFolderDelete(folder.itemIds.length, {
-                        title: "Delete Folder",
-                        message: `Delete "${folder.name}"? Its ${folder.itemIds.length} lorebook${
-                          folder.itemIds.length === 1 ? "" : "s"
-                        } will move out of the folder.`,
-                        confirmLabel: "Delete",
-                        tone: "destructive",
-                      }).then((ok) => {
-                        if (!ok) return;
-                        deleteLorebookFolder.mutate(folder.id);
-                        folderExpansion.collapse(folder.id);
-                      });
-                    }}
-                    className="mari-chrome-control mari-chrome-control--small p-1"
-                    title={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
-                  >
-                    <Trash2 size="0.6875rem" />
-                  </button>
-                </div>
-              </div>
-              <SmoothFolderContent
-                open={isExpanded}
-                className="ml-4 border-l border-[var(--border)]/20 pb-1 pl-1"
-                innerClassName="flex flex-col gap-0.5"
-              >
-                {folderItems.length === 0 ? (
-                  <p className="mari-chrome-text-muted py-2 text-[0.625rem] italic">
-                    {localizeUi("ui.panels.lorebookspanel.dropLorebooksHere")}
-                  </p>
-                ) : (
-                  <PanelVirtualList
-                    columns={listColumns}
-                    listKey={`lorebooks:folder:${folder.id}`}
-                    count={folderItems.length}
-                    getItemKey={(index) => folderItems[index]!.id}
-                    estimateSize={64}
-                    gap={2}
-                    pinnedIndex={folderItems.findIndex((lb) => lb.id === draggedLorebookId)}
-                    renderRow={(index) => renderLorebookRow(folderItems[index]!)}
-                  />
-                )}
-              </SmoothFolderContent>
-            </div>
-          );
-        })}
-      </div>
+      <div className="flex flex-col gap-0.5">{lorebookFolderTree.roots.map(renderLorebookFolder)}</div>
 
       {/* Loading */}
       {isLoading && <PanelListSkeleton rowClassName="h-14 rounded-xl" />}

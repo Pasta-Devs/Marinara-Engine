@@ -2,6 +2,8 @@ import {
   cardHasInteractiveOnboarding,
   compareTokenEstimates,
   estimateCharacterCardTokens,
+  folderAncestorIds,
+  folderParents,
   isTokenSort,
   matchesAllCardSearchTags,
   normalizeNameAliases,
@@ -34,7 +36,10 @@ type CatalogOptions = {
   /** Any of these tags (case-insensitive); more matches rank first. */
   tags?: string[];
   excludeTags?: string[];
-  /** A folder id, "none" for cards in no folder, or "any" for cards in some folder. */
+  /**
+   * A folder id or several comma-separated (their direct members, #10402), "none" for cards in no folder, or "any"
+   * for cards in some folder.
+   */
   folder?: string;
   limit: number;
   offset: number;
@@ -237,23 +242,30 @@ export function createCharacterCatalog(db: DB) {
         );
 
       const folderOf = new Map<string, string[]>();
-      for (const group of await db.select().from(characterGroups)) {
-        if ((group.library === "persona" ? "persona" : "character") !== library) continue;
+      const groups = (await db.select().from(characterGroups)).filter(
+        (group) => (group.library === "persona" ? "persona" : "character") === library,
+      );
+      for (const group of groups) {
         for (const id of parseIdList(group.characterIds)) folderOf.set(id, [...(folderOf.get(id) ?? []), group.id]);
       }
+      // A card counts for its folders and the folders those sit inside (#10402), once each.
+      const parents = folderParents(groups);
+      const holders = (cardId: string) =>
+        new Set((folderOf.get(cardId) ?? []).flatMap((id) => [id, ...folderAncestorIds(parents, id)]));
       // Favourite sort lifts folders that hold a favourite, also when their members are not loaded.
       const favoriteFolderIds = new Set<string>();
-      for (const item of entries)
-        if (item.favorite) for (const id of folderOf.get(item.id) ?? []) favoriteFolderIds.add(id);
+      for (const item of entries) if (item.favorite) for (const id of holders(item.id)) favoriteFolderIds.add(id);
       // Size sort orders folders by their matching members' total, also when those members are not loaded.
       const folderTokenTotals: Record<string, number> = {};
       if (isTokenSort(options.sort))
         for (const item of entries)
-          for (const id of folderOf.get(item.id) ?? [])
-            folderTokenTotals[id] = (folderTokenTotals[id] ?? 0) + item.tokenEstimate;
+          for (const id of holders(item.id)) folderTokenTotals[id] = (folderTokenTotals[id] ?? 0) + item.tokenEstimate;
       if (options.folder === "none") entries = entries.filter((item) => !folderOf.has(item.id));
       else if (options.folder === "any") entries = entries.filter((item) => folderOf.has(item.id));
-      else if (options.folder) entries = entries.filter((item) => folderOf.get(item.id)?.includes(options.folder!));
+      else if (options.folder) {
+        const ids = new Set(options.folder.split(","));
+        entries = entries.filter((item) => folderOf.get(item.id)?.some((id) => ids.has(id)));
+      }
 
       const limit = options.view === "summary" ? entries.length : options.limit;
       const offset = options.view === "summary" ? 0 : options.offset;

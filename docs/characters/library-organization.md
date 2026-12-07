@@ -69,6 +69,20 @@ To move several at once, hold one row and tap other rows with a second finger to
 
 To delete a folder, hover it and click its trash button. A folder with characters asks you to confirm: **Delete "name"? Its N characters will stay in the library and move out of the folder.** An empty folder is removed at once. Deleting a folder never deletes the characters in it.
 
+### Folders inside folders
+
+A folder can hold other folders, up to six levels deep. For example, a **Fantasy** folder can hold one folder for each series. Folders nest the same way in the Characters, Personas, Lorebooks, Agents and Presets panels, in **Connections** and in the chat list.
+
+- To make a folder inside another, hover the folder, click **New subfolder** and type a name. In **Connections**, **New subfolder** and **Move folder** are in the folder's **⋯** menu.
+- To put a folder inside another, drag it onto that folder's name. Drop it above or below a folder instead to place it next to that folder, at the same level.
+- Or hover the folder, click **Move folder** and pick where it goes. **Top level** takes it out of every folder. Regex, tool and profile folders move this way only.
+
+Closing a folder hides the folders inside it. The number next to a folder counts what it and its subfolders hold. A search opens every folder on the way to a match. Pickers, such as the preset and lorebook pickers in a chat's settings, show subfolders under their folder too.
+
+Deleting a folder that sits inside another moves what it held, subfolders included, to the folder above it. Deleting a top-level folder moves its subfolders to the top level.
+
+A folder cannot go inside itself or one of its own subfolders, or deeper than six levels. Marinara tells you why when you try.
+
 ### Use a folder as a group chat roster
 
 Each folder is also a saved roster for group chats. When you set up a chat with more than one character, **Add from Folder** adds every character in a folder in one step. See [Group Chats and Group Conversations](../chats/group-chats.md).

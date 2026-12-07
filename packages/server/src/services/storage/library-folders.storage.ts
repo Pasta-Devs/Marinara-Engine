@@ -1,22 +1,39 @@
 // ──────────────────────────────────────────────
 // Storage: Resource Library Folders
 // ──────────────────────────────────────────────
-import type {
-  CreateLibraryFolderInput,
-  LibraryFolderScope,
-  MigrateLibraryFoldersInput,
-  MoveLibraryItemsInput,
-  UpdateLibraryFolderInput,
+import {
+  withFolderDescendants,
+  type CreateLibraryFolderInput,
+  type LibraryFolderScope,
+  type MigrateLibraryFoldersInput,
+  type MoveLibraryItemsInput,
+  type UpdateLibraryFolderInput,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { eq, inArray } from "../../db/file-query.js";
 import { libraryFolders, lorebooks, promptPresets } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
+import { assertFolderNesting, parentAfterRemoval } from "./folder-nesting.js";
 
 type LibraryFolderRow = typeof libraryFolders.$inferSelect;
 
 /** A lorebook id sits in the Lorebooks panel's folders and in saved lorebook sets. */
 export const LOREBOOK_ITEM_SCOPES: readonly LibraryFolderScope[] = ["lorebooks", "lorebook-sets"];
+
+/**
+ * The items a paused folder holds (regex scripts, functions): a paused folder also pauses the items of every folder
+ * inside it (#10402).
+ */
+export function pausedFolderItemIds(folders: ReadonlyArray<ReturnType<typeof mapFolder>>): Set<string> {
+  const paused = withFolderDescendants(
+    folders,
+    folders.filter((folder) => folder.paused).map((folder) => folder.id),
+  );
+  return new Set(folders.filter((folder) => paused.has(folder.id)).flatMap((folder) => folder.itemIds));
+}
+
+/** Saved lorebook sets are lists, not folders: they never nest (#10402). */
+const nests = (scope: LibraryFolderScope) => scope !== "lorebook-sets";
 
 function parseItemIds(value: string): string[] {
   try {
@@ -35,6 +52,7 @@ function mapFolder(row: LibraryFolderRow) {
     collapsed: row.collapsed === "true",
     paused: row.paused === "true",
     sortOrder: row.sortOrder,
+    parentId: row.parentId ?? null,
     itemIds: parseItemIds(row.itemIds),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -46,6 +64,8 @@ export function createLibraryFoldersStorage(db: DB) {
     db.select().from(libraryFolders).where(eq(libraryFolders.scope, scope)).orderBy(libraryFolders.sortOrder);
 
   return {
+    listRows,
+
     async list(scope: LibraryFolderScope) {
       return (await listRows(scope)).map(mapFolder);
     },
@@ -59,17 +79,23 @@ export function createLibraryFoldersStorage(db: DB) {
     async create(scope: LibraryFolderScope, input: CreateLibraryFolderInput) {
       const id = newId();
       const timestamp = now();
-      const existing = await listRows(scope);
-      const nextSortOrder = existing.reduce((maximum, folder) => Math.max(maximum, folder.sortOrder), -1) + 1;
-      await db.insert(libraryFolders).values({
-        id,
-        scope,
-        name: input.name,
-        collapsed: "false",
-        sortOrder: nextSortOrder,
-        itemIds: "[]",
-        createdAt: timestamp,
-        updatedAt: timestamp,
+      const parentId = nests(scope) ? (input.parentId ?? null) : null;
+      // One transaction, so the parent checked is the one the new folder is saved under.
+      await db.transaction(async (tx) => {
+        const existing = await createLibraryFoldersStorage(tx).listRows(scope);
+        if (parentId) assertFolderNesting(existing, null, parentId);
+        const nextSortOrder = existing.reduce((maximum, folder) => Math.max(maximum, folder.sortOrder), -1) + 1;
+        await tx.insert(libraryFolders).values({
+          id,
+          scope,
+          name: input.name,
+          collapsed: "false",
+          sortOrder: nextSortOrder,
+          parentId,
+          itemIds: "[]",
+          createdAt: timestamp,
+          updatedAt: timestamp,
+        });
       });
       return this.getById(scope, id);
     },
@@ -80,6 +106,8 @@ export function createLibraryFoldersStorage(db: DB) {
         const folders = createLibraryFoldersStorage(tx);
         const existing = await folders.getById(scope, id);
         if (!existing) return null;
+        const parentId = nests(scope) ? input.parentId : undefined;
+        if (parentId !== undefined) assertFolderNesting(await folders.listRows(scope), id, parentId);
         let itemIds = input.itemIds;
         if (input.addItemIds || input.removeItemIds) {
           const removing = new Set(input.removeItemIds);
@@ -100,6 +128,7 @@ export function createLibraryFoldersStorage(db: DB) {
             ...((scope === "regex" || scope === "functions") &&
               input.paused !== undefined && { paused: String(input.paused) }),
             ...(input.sortOrder !== undefined && { sortOrder: input.sortOrder }),
+            ...(parentId !== undefined && { parentId }),
             ...(itemIds !== undefined && { itemIds: JSON.stringify(itemIds) }),
             updatedAt: now(),
           })
@@ -108,11 +137,36 @@ export function createLibraryFoldersStorage(db: DB) {
       });
     },
 
+    /**
+     * Delete a folder. Its subfolders and items move to its parent (#10402), or to the top level when it had none;
+     * nothing inside it is deleted.
+     */
     async remove(scope: LibraryFolderScope, id: string) {
-      const existing = await this.getById(scope, id);
-      if (!existing) return false;
-      await db.delete(libraryFolders).where(eq(libraryFolders.id, id));
-      return true;
+      return db.transaction(async (tx) => {
+        const rows = await createLibraryFoldersStorage(tx).listRows(scope);
+        const existing = rows.find((folder) => folder.id === id);
+        if (!existing) return false;
+        const others = rows.filter((folder) => folder.id !== id);
+        const parentId = nests(scope) ? parentAfterRemoval(others, existing) : null;
+        const timestamp = now();
+        for (const child of others.filter((folder) => folder.parentId === id)) {
+          await tx
+            .update(libraryFolders)
+            .set({ parentId, updatedAt: timestamp })
+            .where(eq(libraryFolders.id, child.id));
+        }
+        const parent = parentId ? others.find((folder) => folder.id === parentId) : undefined;
+        const moving = parseItemIds(existing.itemIds);
+        if (parent && moving.length) {
+          const itemIds = [...new Set([...parseItemIds(parent.itemIds), ...moving])];
+          await tx
+            .update(libraryFolders)
+            .set({ itemIds: JSON.stringify(itemIds), updatedAt: timestamp })
+            .where(eq(libraryFolders.id, parent.id));
+        }
+        await tx.delete(libraryFolders).where(eq(libraryFolders.id, id));
+        return true;
+      });
     },
 
     async removeItemReferences(scope: LibraryFolderScope | readonly LibraryFolderScope[], itemIds: string[]) {

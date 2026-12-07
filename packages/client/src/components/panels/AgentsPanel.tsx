@@ -31,6 +31,7 @@ import {
   MessageSquare,
   SlidersHorizontal,
   FolderInput,
+  FolderPlus,
 } from "lucide-react";
 import { toast } from "sonner";
 import { NeedsModelChip, agentModelNeed } from "../connections/NeedsModelChip";
@@ -84,11 +85,14 @@ import {
 } from "@marinara-engine/shared";
 import {
   confirmNonEmptyFolderDelete,
+  promptFolderParent,
   promptMoveToFolder,
   promptNewFolderName,
+  promptNewSubfolderName,
   showChoiceDialog,
   showConfirmDialog,
 } from "../../lib/app-dialogs";
+import { folderTree, MAX_FOLDER_DEPTH, nestFolders } from "../../lib/folder-tree";
 import { cn } from "../../lib/utils";
 import { usePanelListColumns } from "../layout/panel-layout";
 import { notifyDecisionImport } from "../../lib/decision-import-notice";
@@ -118,6 +122,7 @@ import {
   useLibraryFolders,
   useMoveLibraryItem,
   useUpdateLibraryFolder,
+  type LibraryFolder,
 } from "../../hooks/use-library-folders";
 import { handleFolderRenameKeyDown, useFolderRenameGesture } from "../../hooks/use-folder-rename-gesture";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
@@ -294,8 +299,42 @@ export function AgentsPanel() {
   // A wide floating window lays the agent cards out in columns, like the other panels' lists (#10065).
   const listColumns = usePanelListColumns();
   const manualOrder = useLibraryOrder("agent");
-  const folderDrag = useLibraryFolderDrag("agent");
+  const { data: agentFolders = [] } = useLibraryFolders("agents");
+  const agentFolderIds = useMemo(() => agentFolders.map((folder) => folder.id), [agentFolders]);
+  const folderExpansion = useFolderExpansion(agentFolderIds);
+  const updateAgentFolder = useUpdateLibraryFolder("agents");
   const { t: localizeUi } = useUiTranslation();
+  const agentFolderParentOf = useMemo(() => folderTree(agentFolders).parentOf, [agentFolders]);
+  // Opens a folder and every folder above it, so what was just put inside it shows.
+  const expandFolderPath = (id: string | null) => {
+    for (let at = id; at; at = agentFolderParentOf(at)) folderExpansion.expand(at);
+  };
+  const toastFolderSaveFailed = (error: unknown) =>
+    toast.error(localizeUi("ui.folders.saveFailed", { error: error instanceof Error ? error.message : String(error) }));
+  // Nested folders (#10402): a drag or Move folder saves the new parents one at a time, then opens the folder they
+  // went into. Returns false when nestFolders refused a move, so the drag skips its reorder.
+  // Only the user's folders nest; the installed agents' categories stay as they are.
+  const nestAgentFolders = (ids: string[], parentId: string | null) => {
+    const moving: string[] = [];
+    const ok = nestFolders(agentFolders, ids, parentId, (id) => {
+      moving.push(id);
+    });
+    if (moving.length) {
+      void (async () => {
+        try {
+          for (const id of moving) await updateAgentFolder.mutateAsync({ id, parentId });
+          expandFolderPath(parentId);
+        } catch (error) {
+          toastFolderSaveFailed(error);
+        }
+      })();
+    }
+    return ok;
+  };
+  const folderDrag = useLibraryFolderDrag("agent", undefined, {
+    parentOf: agentFolderParentOf,
+    onNest: nestAgentFolders,
+  });
   const { data: agentConfigs, isLoading } = useAgentConfigs();
   const { data: capabilityAgents, isLoading: capabilityAgentsLoading } = useCapabilityAgentRegistry();
   const { data: capabilityCatalog } = useCapabilityCatalog();
@@ -310,9 +349,7 @@ export function AgentsPanel() {
   const deleteAgent = useDeleteAgent();
   const uninstallCapabilityPackage = useUninstallCapabilityPackage();
   const uploadAgentImage = useUploadAgentImage();
-  const { data: agentFolders = [] } = useLibraryFolders("agents");
   const createAgentFolder = useCreateLibraryFolder("agents");
-  const updateAgentFolder = useUpdateLibraryFolder("agents");
   const deleteAgentFolder = useDeleteLibraryFolder("agents");
   const moveAgentItem = useMoveLibraryItem("agents");
   // Opened from a floating Agents window, the window steps into the sidebar while the editor or catalog is open (#10141).
@@ -345,8 +382,6 @@ export function AgentsPanel() {
   const [selectedAgentIds, setSelectedAgentIds] = useState<Set<string>>(new Set());
   const [exportingSelected, setExportingSelected] = useState(false);
   const [movingSelected, setMovingSelected] = useState(false);
-  const agentFolderIds = useMemo(() => agentFolders.map((folder) => folder.id), [agentFolders]);
-  const folderExpansion = useFolderExpansion(agentFolderIds);
   const [editingFolderId, setEditingFolderId] = useState<string | null>(null);
   const [editFolderName, setEditFolderName] = useState("");
   const [draggedAgentId, setDraggedAgentId] = useState<string | null>(null);
@@ -559,6 +594,12 @@ export function AgentsPanel() {
     }
     return ids;
   }, [agentFolders]);
+  // Siblings at every level keep the panel's folder order.
+  const orderFolders = folderDrag.orderItems;
+  const agentFolderTree = useMemo(
+    () => folderTree(orderFolders(sortPanelFolders(agentFolders, sort))),
+    [agentFolders, orderFolders, sort],
+  );
 
   const agentSearchQuery = agentSearch.trim().toLowerCase();
   const agentSearchActive = agentSearchQuery.length > 0;
@@ -798,6 +839,45 @@ export function AgentsPanel() {
       },
     );
   }, [createAgentFolder, folderExpansion, localizeUi]);
+
+  const handleCreateSubfolder = async (parent: LibraryFolder) => {
+    const name = await promptNewSubfolderName(parent.name);
+    if (!name) return;
+    try {
+      const folder = await createAgentFolder.mutateAsync({ name, parentId: parent.id });
+      expandFolderPath(parent.id);
+      folderExpansion.expand(folder.id);
+    } catch (error) {
+      toastFolderSaveFailed(error);
+    }
+  };
+
+  const handleMoveFolder = async (folder: LibraryFolder) => {
+    const parentId = await promptFolderParent({ folders: agentFolders, folderId: folder.id, folderName: folder.name });
+    if (parentId !== undefined) nestAgentFolders([folder.id], parentId);
+  };
+
+  // What it holds and its subfolders move to its parent (the top level for a top-level folder).
+  const handleDeleteFolder = (folder: LibraryFolder) => {
+    const parentId = agentFolderTree.parentOf(folder.id);
+    const parent = agentFolders.find((entry) => entry.id === parentId);
+    const subfolderCount = agentFolderTree.childrenOf(folder.id).length;
+    const message = parent
+      ? localizeUi("ui.folders.deleteNestedMessage", { name: folder.name, parent: parent.name })
+      : subfolderCount > 0
+        ? localizeUi("ui.folders.deleteTopWithSubfoldersMessage", { name: folder.name })
+        : localizeUi("ui.folders.deleteAgentsMessage", { name: folder.name, count: folder.itemIds.length });
+    void confirmNonEmptyFolderDelete(folder.itemIds.length + subfolderCount, {
+      title: localizeUi("ui.folders.deleteTitle"),
+      message,
+      confirmLabel: localizeUi("ui.folders.delete"),
+      tone: "destructive",
+    }).then((ok) => {
+      if (!ok) return;
+      deleteAgentFolder.mutate(folder.id);
+      folderExpansion.collapse(folder.id);
+    });
+  };
 
   const handleRenameFolder = useCallback(
     (folderId: string) => {
@@ -1474,6 +1554,190 @@ export function AgentsPanel() {
     [uploadAgentImage, localizeUi],
   );
 
+  // A folder, its subfolders inside its content above its agents, and theirs in turn (#10402).
+  const renderAgentFolder = (folder: LibraryFolder): ReactNode => {
+    const isVisibleAgent = (id: string) => {
+      const agent = selectableAgentById.get(id);
+      return agent ? matchesAgentFilters(getAgentFilterData(agent)) : false;
+    };
+    // The agents of the folder and its subfolders: those shown while filtering, otherwise all it holds.
+    const subtreeIds = new Set(
+      [...agentFolderTree.subtreeOf(folder.id)].flatMap(
+        (id) => agentFolders.find((entry) => entry.id === id)?.itemIds ?? [],
+      ),
+    );
+    const matches = [...subtreeIds].filter(isVisibleAgent).length;
+    if (agentFilterActive && matches === 0) return null;
+    const folderCount = agentFilterActive ? matches : subtreeIds.size;
+    const subfolders = agentFolderTree.childrenOf(folder.id);
+    const isEditing = editingFolderId === folder.id;
+    const folderAgents = manualOrder.orderItems(
+      sortBasicPanelItems(
+        folder.itemIds
+          .map((id) => selectableAgentById.get(id))
+          .filter((agent): agent is AgentConfigRow => Boolean(agent))
+          .filter((agent) => matchesAgentFilters(getAgentFilterData(agent))),
+        sort,
+        (agent) => agent.name,
+        (agent) => agent.createdAt || agent.updatedAt,
+      ),
+    );
+    const isExpanded = (agentFilterActive && matches > 0) || folderExpansion.isExpanded(folder.id);
+    return (
+      <div
+        key={folder.id}
+        {...folderDrag.bind(folder.id)}
+        data-agent-folder-id={folder.id}
+        onDragOver={(event) => {
+          if (draggedAgentId) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+          }
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          const payload = event.dataTransfer.getData("application/x-marinara-agent-ids");
+          handleAgentDrop(folder.id, payload ? (JSON.parse(payload) as string[]) : undefined);
+        }}
+        className="flex flex-col rounded-lg transition-colors"
+      >
+        <div
+          data-drag-surface
+          role="button"
+          tabIndex={0}
+          aria-expanded={isExpanded}
+          aria-label={localizeUi("ui.panels.agentspanel.value1FolderValue2DoubleTapOrPressF2To", {
+            value1: isExpanded
+              ? localizeUi("ui.panels.ttsconfigcard.collapse")
+              : localizeUi("ui.panels.ttsconfigcard.expand"),
+            value2: folder.name,
+          })}
+          title={localizeUi("ui.panels.backgroundpicker.doubleClickDoubleTapOrPressF2ToRename")}
+          className="group relative flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 transition-all hover:bg-[var(--sidebar-accent)]/40 max-md:pr-28 [@media(pointer:coarse)]:pr-28"
+          onClick={(event) =>
+            handleFolderRenameGesture(folder.id, event, {
+              onSingleClick: () => folderExpansion.toggle(folder.id),
+              onRename: () => {
+                setEditingFolderId(folder.id);
+                setEditFolderName(folder.name);
+              },
+            })
+          }
+          onKeyDown={(event) => {
+            if (event.target !== event.currentTarget) return;
+            handleFolderRenameKeyDown(event, {
+              onSingleClick: () => folderExpansion.toggle(folder.id),
+              onRename: () => {
+                setEditingFolderId(folder.id);
+                setEditFolderName(folder.name);
+              },
+            });
+          }}
+        >
+          <ChevronRight
+            size="0.75rem"
+            className={cn(
+              "mari-chrome-accent-icon mari-accent-animated shrink-0 transition-transform duration-200 ease-out",
+              isExpanded && "rotate-90",
+            )}
+          />
+          <div className="min-w-0 flex-1">
+            {isEditing ? (
+              <input
+                autoFocus
+                value={editFolderName}
+                onChange={(event) => setEditFolderName(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") event.currentTarget.blur();
+                  if (event.key === "Escape") {
+                    event.preventDefault();
+                    setEditingFolderId(null);
+                    setEditFolderName("");
+                  }
+                }}
+                onClick={(event) => event.stopPropagation()}
+                onBlur={() => handleRenameFolder(folder.id)}
+                className="w-full rounded bg-transparent px-1 py-0.5 text-xs font-medium outline-none ring-1 ring-[var(--border)]"
+              />
+            ) : (
+              <div className="truncate text-xs font-medium text-[var(--muted-foreground)]">{folder.name}</div>
+            )}
+          </div>
+          {folderCount > 0 && (
+            <span
+              data-folder-item-count="inline"
+              className="shrink-0 text-[0.5625rem] text-[var(--muted-foreground)] max-md:hidden [@media(pointer:coarse)]:hidden"
+            >
+              {folderCount}
+            </span>
+          )}
+          <div
+            data-folder-actions
+            className="pointer-events-none absolute right-2 top-1/2 flex -translate-y-1/2 shrink-0 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] px-1 py-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover:opacity-100 [@media(pointer:fine)]:group-focus-within:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100 group-hover:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto"
+          >
+            {folderCount > 0 && (
+              <span
+                data-folder-item-count="actions"
+                className="hidden px-1 text-[0.5625rem] text-[var(--muted-foreground)] max-md:inline [@media(pointer:coarse)]:inline"
+              >
+                {folderCount}
+              </span>
+            )}
+            {agentFolderTree.depthOf(folder.id) < MAX_FOLDER_DEPTH - 1 && (
+              <button
+                onClick={(event) => {
+                  event.stopPropagation();
+                  void handleCreateSubfolder(folder);
+                }}
+                className="mari-chrome-control mari-chrome-control--small p-1"
+                title={localizeUi("ui.folders.newSubfolder")}
+                aria-label={localizeUi("ui.folders.newSubfolder")}
+              >
+                <FolderPlus size="0.6875rem" />
+              </button>
+            )}
+            <button
+              onClick={(event) => {
+                event.stopPropagation();
+                void handleMoveFolder(folder);
+              }}
+              className="mari-chrome-control mari-chrome-control--small p-1"
+              title={localizeUi("ui.folders.moveFolder")}
+              aria-label={localizeUi("ui.folders.moveFolder")}
+            >
+              <FolderInput size="0.6875rem" />
+            </button>
+            <button
+              onClick={(event) => {
+                event.stopPropagation();
+                handleDeleteFolder(folder);
+              }}
+              className="mari-chrome-control mari-chrome-control--small p-1"
+              title={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
+            >
+              <Trash2 size="0.6875rem" />
+            </button>
+          </div>
+        </div>
+        <SmoothFolderContent
+          open={isExpanded}
+          className="ml-4 border-l border-[var(--border)]/20 pb-1 pl-1"
+          innerClassName="flex flex-col gap-0.5"
+        >
+          {subfolders.map(renderAgentFolder)}
+          {folderAgents.length === 0
+            ? subfolders.length === 0 && (
+                <p className="py-2 text-[0.625rem] italic text-[var(--muted-foreground)]">
+                  {localizeUi("ui.panels.agentspanel.dropAgentsHere")}
+                </p>
+              )
+            : folderAgents.map((agent) => renderFolderAgentCard(agent))}
+        </SmoothFolderContent>
+      </div>
+    );
+  };
+
   return (
     <div className="flex min-h-full flex-col gap-2 p-3">
       <input
@@ -1642,161 +1906,7 @@ export function AgentsPanel() {
               {localizeUi("ui.panels.agentspanel.dropHereToMoveOutOfFolder")}
             </div>
           )}
-          {folderDrag.orderItems(sortPanelFolders(agentFolders, sort)).map((folder) => {
-            const isEditing = editingFolderId === folder.id;
-            const folderAgents = manualOrder.orderItems(
-              sortBasicPanelItems(
-                folder.itemIds
-                  .map((id) => selectableAgentById.get(id))
-                  .filter((agent): agent is AgentConfigRow => Boolean(agent))
-                  .filter((agent) => matchesAgentFilters(getAgentFilterData(agent))),
-                sort,
-                (agent) => agent.name,
-                (agent) => agent.createdAt || agent.updatedAt,
-              ),
-            );
-            if (agentFilterActive && folderAgents.length === 0) return null;
-            const isExpanded = (agentFilterActive && folderAgents.length > 0) || folderExpansion.isExpanded(folder.id);
-            return (
-              <div
-                key={folder.id}
-                {...folderDrag.bind(folder.id)}
-                data-agent-folder-id={folder.id}
-                onDragOver={(event) => {
-                  if (draggedAgentId) {
-                    event.preventDefault();
-                    event.dataTransfer.dropEffect = "move";
-                  }
-                }}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  const payload = event.dataTransfer.getData("application/x-marinara-agent-ids");
-                  handleAgentDrop(folder.id, payload ? (JSON.parse(payload) as string[]) : undefined);
-                }}
-                className="flex flex-col rounded-lg transition-colors"
-              >
-                <div
-                  data-drag-surface
-                  role="button"
-                  tabIndex={0}
-                  aria-expanded={isExpanded}
-                  aria-label={localizeUi("ui.panels.agentspanel.value1FolderValue2DoubleTapOrPressF2To", {
-                    value1: isExpanded
-                      ? localizeUi("ui.panels.ttsconfigcard.collapse")
-                      : localizeUi("ui.panels.ttsconfigcard.expand"),
-                    value2: folder.name,
-                  })}
-                  title={localizeUi("ui.panels.backgroundpicker.doubleClickDoubleTapOrPressF2ToRename")}
-                  className="group relative flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 transition-all hover:bg-[var(--sidebar-accent)]/40 max-md:pr-12 [@media(pointer:coarse)]:pr-12"
-                  onClick={(event) =>
-                    handleFolderRenameGesture(folder.id, event, {
-                      onSingleClick: () => folderExpansion.toggle(folder.id),
-                      onRename: () => {
-                        setEditingFolderId(folder.id);
-                        setEditFolderName(folder.name);
-                      },
-                    })
-                  }
-                  onKeyDown={(event) => {
-                    if (event.target !== event.currentTarget) return;
-                    handleFolderRenameKeyDown(event, {
-                      onSingleClick: () => folderExpansion.toggle(folder.id),
-                      onRename: () => {
-                        setEditingFolderId(folder.id);
-                        setEditFolderName(folder.name);
-                      },
-                    });
-                  }}
-                >
-                  <ChevronRight
-                    size="0.75rem"
-                    className={cn(
-                      "mari-chrome-accent-icon mari-accent-animated shrink-0 transition-transform duration-200 ease-out",
-                      isExpanded && "rotate-90",
-                    )}
-                  />
-                  <div className="min-w-0 flex-1">
-                    {isEditing ? (
-                      <input
-                        autoFocus
-                        value={editFolderName}
-                        onChange={(event) => setEditFolderName(event.target.value)}
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter") event.currentTarget.blur();
-                          if (event.key === "Escape") {
-                            event.preventDefault();
-                            setEditingFolderId(null);
-                            setEditFolderName("");
-                          }
-                        }}
-                        onClick={(event) => event.stopPropagation()}
-                        onBlur={() => handleRenameFolder(folder.id)}
-                        className="w-full rounded bg-transparent px-1 py-0.5 text-xs font-medium outline-none ring-1 ring-[var(--border)]"
-                      />
-                    ) : (
-                      <div className="truncate text-xs font-medium text-[var(--muted-foreground)]">{folder.name}</div>
-                    )}
-                  </div>
-                  {(agentFilterActive ? folderAgents.length : folder.itemIds.length) > 0 && (
-                    <span
-                      data-folder-item-count="inline"
-                      className="shrink-0 text-[0.5625rem] text-[var(--muted-foreground)] max-md:hidden [@media(pointer:coarse)]:hidden"
-                    >
-                      {agentFilterActive ? folderAgents.length : folder.itemIds.length}
-                    </span>
-                  )}
-                  <div
-                    data-folder-actions
-                    className="pointer-events-none absolute right-2 top-1/2 flex -translate-y-1/2 shrink-0 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] px-1 py-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover:opacity-100 [@media(pointer:fine)]:group-focus-within:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100 group-hover:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto"
-                  >
-                    {(agentFilterActive ? folderAgents.length : folder.itemIds.length) > 0 && (
-                      <span
-                        data-folder-item-count="actions"
-                        className="hidden px-1 text-[0.5625rem] text-[var(--muted-foreground)] max-md:inline [@media(pointer:coarse)]:inline"
-                      >
-                        {agentFilterActive ? folderAgents.length : folder.itemIds.length}
-                      </span>
-                    )}
-                    <button
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        void confirmNonEmptyFolderDelete(folder.itemIds.length, {
-                          title: "Delete Folder",
-                          message: `Delete "${folder.name}"? Its ${folder.itemIds.length} agent${
-                            folder.itemIds.length === 1 ? "" : "s"
-                          } will move out of the folder.`,
-                          confirmLabel: "Delete",
-                          tone: "destructive",
-                        }).then((ok) => {
-                          if (!ok) return;
-                          deleteAgentFolder.mutate(folder.id);
-                          folderExpansion.collapse(folder.id);
-                        });
-                      }}
-                      className="mari-chrome-control mari-chrome-control--small p-1"
-                      title={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
-                    >
-                      <Trash2 size="0.6875rem" />
-                    </button>
-                  </div>
-                </div>
-                <SmoothFolderContent
-                  open={isExpanded}
-                  className="ml-4 border-l border-[var(--border)]/20 pb-1 pl-1"
-                  innerClassName="flex flex-col gap-0.5"
-                >
-                  {folderAgents.length === 0 ? (
-                    <p className="py-2 text-[0.625rem] italic text-[var(--muted-foreground)]">
-                      {localizeUi("ui.panels.agentspanel.dropAgentsHere")}
-                    </p>
-                  ) : (
-                    folderAgents.map((agent) => renderFolderAgentCard(agent))
-                  )}
-                </SmoothFolderContent>
-              </div>
-            );
-          })}
+          {agentFolderTree.roots.map(renderAgentFolder)}
         </div>
       )}
 

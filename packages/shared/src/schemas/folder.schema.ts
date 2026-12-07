@@ -21,10 +21,14 @@ export const folderIdParamsSchema = z.object({
   id: nonEmptyIdSchema,
 });
 
+/** The folder a folder sits inside (#10402); null or absent: the top level. */
+const folderParentIdSchema = nonEmptyIdSchema.nullable();
+
 export const createConnectionFolderSchema = z.object({
   name: createFolderNameSchema,
   color: folderColorSchema.optional(),
   icon: folderIconSchema.optional(),
+  parentId: folderParentIdSchema.optional(),
 });
 
 export const createChatFolderSchema = createConnectionFolderSchema.extend({
@@ -37,6 +41,7 @@ export const updateFolderSchema = z.object({
   icon: folderIconSchema.optional(),
   sortOrder: z.number().int().nonnegative().optional(),
   collapsed: z.boolean().optional(),
+  parentId: folderParentIdSchema.optional(),
 });
 
 export const reorderFoldersSchema = z.object({

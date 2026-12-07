@@ -11,6 +11,8 @@ export const libraryFolders = fileTable("library_folders", {
   // Older folders and direct writes can omit this field. Only "true" pauses regex scripts.
   paused: text("paused").default("false"),
   sortOrder: integer("sort_order").notNull().default(0),
+  /** The folder this one sits inside (#10402); null at the top level. Older rows have none. */
+  parentId: text("parent_id"),
   /** JSON array of resource IDs assigned to this folder. */
   itemIds: text("item_ids").notNull().default("[]"),
   createdAt: text("created_at").notNull(),

@@ -1,7 +1,7 @@
 // ──────────────────────────────────────────────
 // Presets panel → Profiles tab. Game chats have no profiles.
 // ──────────────────────────────────────────────
-import { useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Copy, Download, FolderInput, SlidersHorizontal, Star, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -13,6 +13,7 @@ import { BuiltInPresetBadge } from "./BuiltInPresetBadge";
 import { PausableLibraryFolder, useLibraryMoveMenu, type EditingLibraryFolder } from "./PausableLibraryFolder";
 import { api } from "../../lib/api-client";
 import { promptMoveToFolder, promptNewFolderName, showAlertDialog, showConfirmDialog } from "../../lib/app-dialogs";
+import { folderTree } from "../../lib/folder-tree";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { isProfileMode, newProfileDetailId, PROFILE_MODES, type ProfileMode } from "../presets/profile-detail-id";
@@ -29,6 +30,7 @@ import {
   useLibraryFolders,
   useMoveLibraryItem,
   useUpdateLibraryFolder,
+  type LibraryFolder,
 } from "../../hooks/use-library-folders";
 import { Checkbox } from "../ui/Checkbox";
 
@@ -94,12 +96,19 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
   const rootProfiles = rowsByFolder.get(null) ?? [];
   const builtInProfiles = rootProfiles.filter((profile) => profile.isDefault);
   const otherRootProfiles = rootProfiles.filter((profile) => !profile.isDefault);
-  const visibleFolders = folders.filter(
-    (folder) =>
-      folder.id === editingFolder?.id ||
-      rowsByFolder.has(folder.id) ||
-      (!query && (modeFilter === "all" || folder.itemIds.length === 0)),
-  );
+  // Nested folders (#10402): a folder shows when it or a subfolder would show on its own.
+  const tree = folderTree(folders);
+  const folderById = new Map(folders.map((folder) => [folder.id, folder]));
+  const showsOwn = (folder: LibraryFolder) =>
+    folder.id === editingFolder?.id ||
+    rowsByFolder.has(folder.id) ||
+    (!query && (modeFilter === "all" || folder.itemIds.length === 0));
+  const isFolderVisible = (folder: LibraryFolder) =>
+    [...tree.subtreeOf(folder.id)].some((id) => {
+      const inside = folderById.get(id);
+      return inside ? showsOwn(inside) : false;
+    });
+  const visibleFolders = tree.roots.filter(isFolderVisible);
   const reportFolderError = () => toast.error(localizeUi("ui.panels.profilessection.folderSaveFailed"));
   const { openMoveMenu, moveMenu } = useLibraryMoveMenu(folders, moveProfiles, reportFolderError);
   // The built-in Default profiles can't be deleted, so they are never selectable.
@@ -372,6 +381,51 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
     );
   };
 
+  const renderFolder = (folder: LibraryFolder): ReactNode => {
+    const rows = rowsByFolder.get(folder.id) ?? [];
+    // Its count covers its subfolders too.
+    const subtree = [...tree.subtreeOf(folder.id)];
+    const shown = subtree.reduce((total, id) => total + (rowsByFolder.get(id)?.length ?? 0), 0);
+    const total = new Set(subtree.flatMap((id) => folderById.get(id)?.itemIds ?? [])).size;
+    const subfolders = tree.childrenOf(folder.id).filter(isFolderVisible).map(renderFolder);
+    return (
+      <PausableLibraryFolder
+        key={folder.id}
+        folder={folder}
+        folders={folders}
+        tree={tree}
+        subfolders={subfolders}
+        dataAttribute="data-profile-folder"
+        itemCount={folder.itemIds.length}
+        itemCountLabel={
+          shown === total
+            ? localizeUi("ui.panels.profilessection.folderCount", { count: shown })
+            : localizeUi("ui.panels.profilessection.folderFilteredCount", { count: shown, total })
+        }
+        deleteConfirmMessage={localizeUi("ui.panels.profilessection.deleteFolderConfirm", {
+          name: folder.name,
+        })}
+        editingFolder={editingFolder}
+        setEditingFolder={setEditingFolder}
+        createFolder={createFolder}
+        updateFolder={updateFolder}
+        deleteFolder={deleteFolder}
+        onError={reportFolderError}
+        busy={busy}
+        selectionMode={selectionMode}
+        searching={Boolean(query)}
+      >
+        {rows.length > 0 ? (
+          rows.map(renderRow)
+        ) : subfolders.length === 0 ? (
+          <p className="mari-chrome-text-muted px-2 py-1 text-[0.625rem]">
+            {localizeUi("ui.panels.profilessection.emptyFolder")}
+          </p>
+        ) : null}
+      </PausableLibraryFolder>
+    );
+  };
+
   return (
     <>
       <LibraryToolbar
@@ -483,44 +537,7 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
             {builtInProfiles.length > 0 && (otherRootProfiles.length > 0 || visibleFolders.length > 0) && (
               <hr className="mx-2 my-1 border-[var(--border)]" />
             )}
-            {visibleFolders.map((folder) => {
-              const rows = rowsByFolder.get(folder.id) ?? [];
-              return (
-                <PausableLibraryFolder
-                  key={folder.id}
-                  folder={folder}
-                  dataAttribute="data-profile-folder"
-                  itemCount={folder.itemIds.length}
-                  itemCountLabel={
-                    rows.length === folder.itemIds.length
-                      ? localizeUi("ui.panels.profilessection.folderCount", { count: rows.length })
-                      : localizeUi("ui.panels.profilessection.folderFilteredCount", {
-                          count: rows.length,
-                          total: folder.itemIds.length,
-                        })
-                  }
-                  deleteConfirmMessage={localizeUi("ui.panels.profilessection.deleteFolderConfirm", {
-                    name: folder.name,
-                  })}
-                  editingFolder={editingFolder}
-                  setEditingFolder={setEditingFolder}
-                  updateFolder={updateFolder}
-                  deleteFolder={deleteFolder}
-                  onError={reportFolderError}
-                  busy={busy}
-                  selectionMode={selectionMode}
-                  searching={Boolean(query)}
-                >
-                  {rows.length > 0 ? (
-                    rows.map(renderRow)
-                  ) : (
-                    <p className="mari-chrome-text-muted px-2 py-1 text-[0.625rem]">
-                      {localizeUi("ui.panels.profilessection.emptyFolder")}
-                    </p>
-                  )}
-                </PausableLibraryFolder>
-              );
-            })}
+            {visibleFolders.map(renderFolder)}
             {otherRootProfiles.map(renderRow)}
           </div>
         )}

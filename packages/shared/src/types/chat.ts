@@ -216,6 +216,8 @@ export interface ChatFolder {
   color: string;
   sortOrder: number;
   collapsed: boolean;
+  /** The folder this one sits inside (#10402); null at the top level. */
+  parentId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
