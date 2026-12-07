@@ -714,13 +714,11 @@ function TourCardContent({
   onClose,
   pickerSlot,
   device,
-  kind,
   sprite: spriteOverride,
   hideSprite = false,
 }: {
   /** Phones, when the card sits beside what it explains: no sprite, so the card stays off the named rows */
   hideSprite?: boolean;
-  kind: TourKind;
   device: WalkthroughDevice;
   /** The step's sprite turned toward its target (see aimSprite) */
   sprite?: TourStep["sprite"];
@@ -1478,7 +1476,6 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
               onClose={close}
               pickerSlot={pickerSlot}
               device={device}
-              kind={kind}
               sprite={aimedSprite}
             />
           </motion.div>
@@ -1512,7 +1509,6 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
             onClose={close}
             pickerSlot={pickerSlot}
             device={device}
-            kind={kind}
             sprite={aimedSprite}
             hideSprite={phonePlaced}
           />
