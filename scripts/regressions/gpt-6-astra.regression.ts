@@ -200,8 +200,8 @@ try {
             {
               role: "user",
               content: [
-                { type: "input_text", text: "Describe this scene." },
                 { type: "input_image", image_url: "data:image/png;base64,aW1hZ2U=" },
+                { type: "input_text", text: "Describe this scene." },
               ],
             },
           ]);
