@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  clearChatAnnouncements,
   joinSpeakerNames,
+  queueAnnouncement,
   replyAnnouncementText,
   uniqueSpeakerNames,
 } from "../../../packages/client/src/lib/reply-announcer.js";
@@ -48,5 +50,29 @@ assert.equal(say({ kind: "impersonated" }), "Your turn is written");
 assert.equal(say({ kind: "stopped" }), "Reply stopped");
 assert.equal(say({ kind: "mari", needsAnswer: false }), "Professor Mari replied");
 assert.equal(say({ kind: "mari", needsAnswer: true }), "Professor Mari replied and needs your answer");
+
+// QC panel 5 (p7-13): opening another chat empties the live region and drops what was queued for the last one.
+{
+  const appended: { textContent: string; isConnected: boolean }[] = [];
+  const makeNode = () => ({ textContent: "", isConnected: true, style: { cssText: "" }, setAttribute() {} });
+  Object.defineProperty(globalThis, "document", {
+    configurable: true,
+    value: { body: { appendChild: (node: (typeof appended)[number]) => appended.push(node) }, createElement: makeNode },
+  });
+  Object.defineProperty(globalThis, "requestAnimationFrame", {
+    configurable: true,
+    value: (callback: () => void) => setTimeout(callback, 0),
+  });
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 700));
+  queueAnnouncement("Wren replied");
+  await settle();
+  assert.equal(appended[0]?.textContent, "Wren replied");
+  clearChatAnnouncements();
+  assert.equal(appended[0]?.textContent, "", "the old chat's line is gone");
+  queueAnnouncement("Kit replied");
+  clearChatAnnouncements();
+  await settle();
+  assert.equal(appended[0]?.textContent, "", "a line queued before the switch is never said");
+}
 
 console.log("reply announcer ok");

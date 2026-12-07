@@ -21344,3 +21344,22 @@ button.ov-conn-card__name:hover b {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
 }
+
+/* iPhone and iPad Safari zoom the page into a text field whose text is under 16 px, and leave it zoomed. The page no
+   longer stops that with maximum-scale=1 (it is also what keeps people from zooming in other browsers; QC panel 5,
+   p7-19), so on Safari a text field's own size stops at 16 px. A field that inherits a bigger size keeps it, and the
+   ones drawn at their own bigger size (an editor's name, the message box, the edit box) are left alone. */
+:root[data-mari-ios-webkit]
+  :is(
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="reset"], [type="image"], [type="hidden"]),
+    textarea
+  ):not(.ov-edhead__title, .mari-chat-input-textarea, [style*="font-size"]):not(#ov-ios-floor):not(#ov-ios-floor2) {
+  font-size: max(16px, 1em);
+}
+
+/* Keyboard focus on Home's mode buttons (Conversation, Roleplay, Game): the same solid accent ring as the buttons
+   beside them, not the chrome control's faint glow (QC panel 5, p7-16). */
+:root[data-overhaul] .ov-home-modes :is(a, button, [role="button"]):focus-visible {
+  outline: 2px solid var(--ov-accent);
+  outline-offset: 1px;
+}

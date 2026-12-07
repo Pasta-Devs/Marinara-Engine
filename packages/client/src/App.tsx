@@ -1367,6 +1367,17 @@ export function App() {
   }, [seasonal.themeId]);
 
   useEffect(() => {
+    // The control just used (Display size, or the focused field) stays where it was on screen: every rem above it
+    // grows or shrinks with the new size, which threw the page far up or down (QC panel 5, p7-14).
+    const displaySize = document.querySelector<HTMLElement>('[id$="display-size"]');
+    const displaySizeRect = displaySize?.getBoundingClientRect();
+    const anchor =
+      displaySizeRect && displaySizeRect.height > 0 && displaySizeRect.bottom > 0 && displaySizeRect.top < window.innerHeight
+        ? displaySize
+        : document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+          ? document.activeElement
+          : null;
+    const anchorTop = anchor?.isConnected ? anchor.getBoundingClientRect().top : null;
     document.documentElement.style.fontSize = `${fontSize}px`;
     // Pixel-sized parts of the new layout (icons, the top bar's buttons) scale by this, so they grow
     // with the text instead of staying put (theming panel H4). 1 at the default size.
@@ -1374,6 +1385,27 @@ export function App() {
     // Large text: layouts that would clip (the phone's chat title) switch to their roomier form.
     if (fontSize >= 19) document.documentElement.dataset.mariLargeText = "";
     else delete document.documentElement.dataset.mariLargeText;
+    if (!anchor || anchorTop === null) return;
+    const keepAnchor = () => {
+      if (!anchor.isConnected) return;
+      const shift = anchor.getBoundingClientRect().top - anchorTop;
+      if (Math.abs(shift) <= 1) return;
+      let scroller = anchor.parentElement;
+      while (
+        scroller &&
+        !(scroller.scrollHeight > scroller.clientHeight && /auto|scroll/.test(getComputedStyle(scroller).overflowY))
+      )
+        scroller = scroller.parentElement;
+      (scroller ?? document.scrollingElement)?.scrollBy({ top: shift, behavior: "instant" });
+    };
+    keepAnchor();
+    // Parts that size themselves after the change (measured rows, the sidebar's scale) settle a frame or two later.
+    const frame = requestAnimationFrame(() => requestAnimationFrame(keepAnchor));
+    const late = window.setTimeout(keepAnchor, 400);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(late);
+    };
   }, [fontSize]);
 
   useEffect(() => {

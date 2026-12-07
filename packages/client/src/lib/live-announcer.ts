@@ -38,3 +38,9 @@ export function announce(text: string) {
     if (run === pending) node.textContent = text;
   });
 }
+
+/** Empties the region, so a screen reader moving through the page doesn't find an old chat's "Wren replied". */
+export function clearAnnouncement() {
+  pending++;
+  if (region?.isConnected) region.textContent = "";
+}

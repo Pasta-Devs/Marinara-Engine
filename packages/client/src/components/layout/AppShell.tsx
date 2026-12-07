@@ -511,13 +511,9 @@ export function AppShell({
       (window.matchMedia("(display-mode: standalone)").matches ||
         (navigator as Navigator & { standalone?: boolean }).standalone === true);
     root.toggleAttribute("data-mari-ios-webkit", isIosWebKit);
-    // Safari zooms the whole page into any field whose text is under 16 px and leaves it zoomed (Nov 15:
-    // the chat setup zoomed in on its Name field). maximum-scale stops that zoom; iOS still lets people
-    // pinch-zoom, so nobody loses zooming. Only on iPhone/iPad Safari: Android would block pinch-zoom.
-    const viewportMeta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
-    const viewportBefore = viewportMeta?.content ?? null;
-    if (isIosWebKit && viewportMeta && !/maximum-scale/.test(viewportMeta.content))
-      viewportMeta.content = `${viewportMeta.content}, maximum-scale=1`;
+    // Safari zooms the whole page into any field whose text is under 16 px and leaves it zoomed (Nov 15: the
+    // chat setup zoomed in on its Name field). Its text fields stop at 16 px instead (overhaul.css); the page no
+    // longer sets maximum-scale=1, which screen-zoom users and accessibility checks flag (QC panel 5, p7-19).
     // iPhone Safari can change the visible area after its last resize event (the keyboard and address bar
     // finish sliding in, or a stale first report is corrected silently), which left the app sized for the
     // keyboard's first report with a blank band between the message box and the keyboard (Nov 25). While the
@@ -689,7 +685,6 @@ export function AppShell({
       root.style.removeProperty("--mari-visual-viewport-height");
       root.style.removeProperty("--mari-visual-viewport-offset-top");
       root.removeAttribute("data-mari-ios-webkit");
-      if (viewportMeta && viewportBefore !== null) viewportMeta.content = viewportBefore;
       root.removeAttribute("data-mari-camera-side");
       root.removeAttribute("data-mari-software-keyboard-open");
     };

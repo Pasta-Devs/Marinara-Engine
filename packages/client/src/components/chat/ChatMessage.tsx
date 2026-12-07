@@ -5549,6 +5549,7 @@ export const ChatMessage = memo(function ChatMessage({
                 onCreateSwipe={canCreateNextSwipe ? () => onRegenerate?.(message.id) : undefined}
                 onRegenerate={onRegenerate ? () => onRegenerate(message.id) : undefined}
                 onMore={openMobileSheet}
+                who={`${displayName}, ${formatMessageTime(message.createdAt, { withDate: showTimestampDates })}`}
               />
             ) : null}
 
