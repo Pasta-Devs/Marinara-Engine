@@ -4,6 +4,8 @@ El panel **Chats** contiene todos tus chats. Úsalo para iniciar, buscar, ordena
 
 En una computadora, **Chats** se abre en la barra lateral, en el mismo lugar que **Personajes** y los demás paneles. Solo se muestra uno a la vez: abrir un panel reemplaza **Chats**, y hacer clic en **Chats** lo trae de vuelta. La barra lateral está a la derecha, a menos que establezcas **Lado de la barra lateral** en **Izquierda** (consulta [Ajustes de apariencia](../appearance/appearance-settings.md#other-app-style-controls)). En un teléfono o una tableta, se abre como un panel a pantalla completa.
 
+En una computadora, **Chats** también puede flotar en su propia ventana junto al chat, para permanecer abierto mientras un panel usa la barra lateral: haz clic en **Float Chats** (Hacer flotar los chats) en su cabecera o arrastra la cabecera hacia fuera. El chat que elijas en la ventana se abre detrás y la ventana permanece abierta. Consulta [Hacer flotar un panel junto a tu trabajo](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 ## La lista de chats y las pestañas de modo
 
 En la parte superior del panel hay tres pestañas de modo. Cada pestaña muestra solo los chats de ese modo.
