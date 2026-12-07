@@ -16,6 +16,11 @@ const sharp = requireServer("sharp");
 const Fastify = requireServer("fastify");
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
 const { galleryRoutes } = await import("../../packages/server/src/routes/gallery.routes.js");
+const { charactersRoutes } = await import("../../packages/server/src/routes/characters.routes.js");
+const { createCharactersStorage } = await import("../../packages/server/src/services/storage/characters.storage.js");
+const { createCharacterGalleryStorage } =
+  await import("../../packages/server/src/services/storage/character-gallery.storage.js");
+const { characterDataSchema } = await import("../../packages/shared/dist/index.js");
 const { createGalleryStorage } = await import("../../packages/server/src/services/storage/gallery.storage.js");
 const { parseThumbnailWidth, resolveThumbPath } =
   await import("../../packages/server/src/services/image/image-thumbnail.js");
@@ -24,6 +29,7 @@ const storage = createGalleryStorage(db);
 const app = Fastify();
 app.decorate("db", db);
 await app.register(galleryRoutes, { prefix: "/api/gallery" });
+await app.register(charactersRoutes, { prefix: "/api/characters" });
 
 async function seed(chatId: string, filePath: string, bytes: Buffer) {
   const absolute = join(fixtureDir, "gallery", filePath);
@@ -193,6 +199,22 @@ try {
   }
   assert.deepEqual((await app.inject("/api/gallery/file/large-metadata/image.png")).rawPayload, largeMetadata);
   for (const width of ["123", "NaN", undefined]) assert.equal(parseThumbnailWidth(width), null);
+
+  // A character's gallery grid asks for the same 320px preview (#10400): a gallery of hundreds of originals decoded
+  // gigabytes and froze the page. The original still serves without ?w= (the lightbox, downloads).
+  const character = await createCharactersStorage(db).create(characterDataSchema.parse({ name: "Gallery owner" }));
+  mkdirSync(join(fixtureDir, "gallery", "characters"), { recursive: true });
+  writeFileSync(join(fixtureDir, "gallery", "characters", "portrait.png"), original);
+  await createCharacterGalleryStorage(db).create({ characterId: character!.id, filePath: "characters/portrait.png" });
+  const cardUrl = `/api/characters/${character!.id}/gallery/file/portrait.png`;
+  const cardPreview = await app.inject(`${cardUrl}?w=320`);
+  assert.equal(cardPreview.statusCode, 200);
+  assert.equal(cardPreview.headers["content-type"], "image/webp", "The card gallery serves the downscaled preview");
+  const cardPreviewSize = await sharp(cardPreview.rawPayload).metadata();
+  assert.equal(cardPreviewSize.height, 320);
+  assert.equal(cardPreviewSize.width, Math.round(320 / 1.5));
+  assert.deepEqual((await app.inject(cardUrl)).rawPayload, original, "Without ?w= the card gallery keeps the original");
+  assert.deepEqual((await app.inject(`${cardUrl}?w=4096`)).rawPayload, original);
   console.info(
     "Gallery preview sizes, original downloads, animation fallbacks, ownership and media validation passed.",
   );

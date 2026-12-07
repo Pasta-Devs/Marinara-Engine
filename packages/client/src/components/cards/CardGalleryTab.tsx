@@ -22,7 +22,11 @@ import {
   Wand2,
   X,
 } from "lucide-react";
-import type { CardLibrary, ConversationCallCharacterVideoClipKind } from "@marinara-engine/shared";
+import {
+  BACKGROUND_THUMBNAIL_WIDTH,
+  type CardLibrary,
+  type ConversationCallCharacterVideoClipKind,
+} from "@marinara-engine/shared";
 import {
   CardGalleryUploadError,
   cardGalleryKey,
@@ -61,6 +65,17 @@ import { CardProseSectionHeader as SectionHeader } from "./CardProse";
 import { useCardGallerySelection } from "./use-card-gallery-selection";
 
 type CardGalleryMediaTab = "images" | "clips";
+
+/**
+ * A grid tile shows the server's small preview, never the original: a gallery of hundreds of full-size pictures
+ * decoded every one of them at once, gigabytes of memory, and the page froze and flickered (#10400). The lightbox and
+ * downloads keep the original.
+ */
+function cardGalleryTileSrc(url: string) {
+  return /^\/api\/characters\/(?:personas\/)?[^/?#]+\/gallery\/file\/[^/?#]+$/.test(url)
+    ? `${url}?w=${BACKGROUND_THUMBNAIL_WIDTH}`
+    : url;
+}
 
 function cardGalleryClipSourceLabel(source: CharacterGalleryClip["source"], localizeUi: TFunction) {
   switch (source) {
@@ -578,7 +593,7 @@ export function CardGalleryTab({
                     onClick={() => (selectingImages ? toggleImageSelection(image.id) : setLightbox(image))}
                   >
                     <img
-                      src={image.url}
+                      src={cardGalleryTileSrc(image.url)}
                       alt={image.prompt || cardName || localizeUi(copy.imageAlt)}
                       loading="lazy"
                       decoding="async"
