@@ -29,6 +29,7 @@ export function ServiceRow({
   count,
   state,
   stateLabel,
+  unreachableLabel,
   billing,
   balance,
   tile,
@@ -47,6 +48,8 @@ export function ServiceRow({
   count?: ReactNode;
   state?: ConnectionAccountState;
   stateLabel?: string;
+  /** The word shown when the server did not answer its last request ("Unreachable"), unless a state problem shows. */
+  unreachableLabel?: string;
   billing?: ConnectionBilling;
   /** What is left on the account ("556.44 left"), first on line 2. */
   balance?: string | null;
@@ -75,7 +78,12 @@ export function ServiceRow({
   // One card-level cost word: a plan, or a free service.
   const billingWord = billing ? t(`connections.list.billing.${billing}`) : null;
   // A healthy Connection shows no status; only a problem shows its word.
-  const problem = state && state !== "ok" && stateLabel ? { state, label: stateLabel } : null;
+  const problem: { tone: EngineTone; label: string } | null =
+    state && state !== "ok" && stateLabel
+      ? { tone: STATE_TONE[state], label: stateLabel }
+      : unreachableLabel
+        ? { tone: "warn", label: unreachableLabel }
+        : null;
   // A heading row takes only data-* props; button state (aria-pressed, disabled, tabIndex) never lands on a div.
   const dataProps = Object.fromEntries(Object.entries(button).filter(([key]) => key.startsWith("data-")));
   const describedBy = [hint ? hintId : null, button["aria-describedby"]].filter(Boolean).join(" ") || undefined;
@@ -116,7 +124,7 @@ export function ServiceRow({
                 .map((part, index) => (balance || hasCount || index > 0 ? ` · ${part}` : part))
                 .join("")}
             </span>
-            {problem && <StateWord tone={STATE_TONE[problem.state]} label={problem.label} />}
+            {problem && <StateWord tone={problem.tone} label={problem.label} />}
           </span>
         )}
       </ConnectionHeading>

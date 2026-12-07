@@ -54,6 +54,7 @@ import {
   type EngineTone,
 } from "./DeviceDetail";
 import { ProviderIcon } from "./ProviderIcon";
+import { DownloadFailedNote } from "./DownloadFailedNote";
 import { useLanguageName } from "./use-language-name";
 
 /** A short line in each language a preview can read; the person can type their own. */
@@ -97,6 +98,8 @@ export function useBuiltinTtsState(): { name: string; tone: EngineTone; state: s
     const percent = download.total > 0 ? Math.round((download.downloaded / download.total) * 100) : 0;
     return { name, tone: "off", detail, state: t("connections.builtinEmbedding.downloadingPercent", { percent }) };
   }
+  if (download?.status === "error")
+    return { name, tone: "warn", detail, state: t("connections.device.state.downloadFailed") };
   if (data.error && !data.loaded) return { name, tone: "warn", detail, state: t("connections.device.state.error") };
   if (!active) return { name, tone: "off", detail, state: t("connections.device.state.notDownloaded") };
   if (data.loading) return { name, tone: "off", detail, state: t("connections.device.state.starting") };
@@ -749,7 +752,8 @@ export function BuiltinTtsDetail() {
             </button>
           </div>
         </div>
-      ) : !active ? (
+      ) : !active && !failedDownload ? (
+        // After a failed download its Retry (below) is the one Download button.
         <button
           type="button"
           onClick={() => void startDownload(choice)}
@@ -765,9 +769,11 @@ export function BuiltinTtsDetail() {
       ) : null}
 
       {failedDownload && (
-        <p role="alert" className="text-[0.6875rem] text-[var(--marinara-app-accent-static)] [overflow-wrap:anywhere]">
-          {t("connections.builtinEmbedding.downloadFailed", { error: failedDownload.error ?? "" })}
-        </p>
+        <DownloadFailedNote
+          error={failedDownload.error}
+          retrying={busy}
+          onRetry={() => download.mutate({ modelId: choice.id, use: true }, { onError: report })}
+        />
       )}
 
       {active && (

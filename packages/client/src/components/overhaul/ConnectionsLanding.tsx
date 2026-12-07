@@ -205,8 +205,15 @@ function MainLine({ connectionsList, onJobs }: { connectionsList: ConnectionRowD
           topic={t("connections.home.jobs")}
           className="ov-conn-main__jobs-help"
         />
-        {problems > 0 ? (
-          <span className="ov-conn-main__warn"> · {t("connections.home.needsAttention", { count: problems })}</span>
+        {/* With no account yet nothing can be fixed here but adding one, so the count stays away; otherwise it opens
+            the Jobs page that lists what needs attention. */}
+        {problems > 0 && (accounts?.length ?? 0) > 0 ? (
+          <>
+            {" · "}
+            <button type="button" className="ov-conn__link ov-conn-main__warn" onClick={onJobs} data-conn-attention>
+              {t("connections.home.needsAttention", { count: problems })}
+            </button>
+          </>
         ) : null}
       </p>
       {picker}

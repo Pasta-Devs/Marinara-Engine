@@ -4,7 +4,7 @@
 // Connection's: hero with state, labelled actions, one facts card, then the engine's own controls.
 // ──────────────────────────────────────────────
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { BrainCircuit, HardDriveDownload, Link, Power, PowerOff, RefreshCw, Settings2, Trash2 } from "lucide-react";
+import { BrainCircuit, HardDriveDownload, Link, Power, PowerOff, RefreshCw, Settings2, Trash2, X } from "lucide-react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -27,7 +27,7 @@ import { useDefaultEmbeddingConnection } from "../../hooks/use-connections";
 import { useDecisionOptions } from "../../hooks/use-decision-model";
 import { useDeviceSetup, type DeviceItem } from "../../hooks/use-device-setup";
 import { useTTSConfig } from "../../hooks/use-tts";
-import { GEMMA_RESTART_MESSAGE, useSidecarStore } from "../../stores/sidecar.store";
+import { GEMMA_RESTART_MESSAGE, sidecarDownloadPick, useSidecarStore } from "../../stores/sidecar.store";
 import { useOverhaulLook } from "../../stores/overhaul.store";
 import { useUIStore } from "../../stores/ui.store";
 import { showConfirmDialog } from "../../lib/app-dialogs";
@@ -43,6 +43,7 @@ import { LocalModelSlotNote, UnloadWhenUnusedRow } from "./LocalModelShared";
 import { hostOf } from "../modals/create-connection/shared";
 import { ToggleSetting } from "../panels/settings/SettingControls";
 import { ProviderIcon } from "./ProviderIcon";
+import { DownloadFailedNote } from "./DownloadFailedNote";
 import { closeIfClean, DictationSettings, VoiceJobSettings } from "./ConnectionDefaults";
 import { ImageReadingSettings } from "./ImageReadingSettings";
 import { Modal } from "../ui/Modal";
@@ -99,6 +100,25 @@ function formatRuntimeVariantLabel(variant: string | null): string | null {
 }
 
 const QUANT_LABEL: Record<SidecarQuantization, string> = { q4_k_m: "Q4", q8_0: "Q8" };
+
+/**
+ * Every Download button of the built-in model (its page, its Connections row) asks first with the size, like the
+ * voice model's, then fetches the variant picked on the page (Runtime settings share the pick). Retry skips the ask.
+ */
+async function downloadSidecar(t: TFunction, ask = true): Promise<void> {
+  const sidecar = useSidecarStore.getState();
+  const pick = sidecarDownloadPick(sidecar);
+  if (!pick) return;
+  if (ask) {
+    const confirmed = await showConfirmDialog({
+      title: t("connections.builtinEmbedding.downloadTitle", { model: pick.label }),
+      message: t("connections.device.firstVariantConfirm", { size: formatBytes(pick.sizeBytes) }),
+      confirmLabel: t("connections.device.download"),
+    });
+    if (!confirmed) return;
+  }
+  if (await sidecar.startDownload(pick.quantization)) toast.success(GEMMA_RESTART_MESSAGE);
+}
 
 export type EngineTone = "ok" | "warn" | "off" | "error";
 export const TONE_DOT: Record<EngineTone, string> = {
@@ -190,6 +210,7 @@ export function useDeviceEngines(): DeviceEngine[] {
   const modelDisplayName = useSidecarStore((s) => s.modelDisplayName);
   const modelDownloaded = useSidecarStore((s) => s.modelDownloaded);
   const quantization = useSidecarStore((s) => s.config.quantization);
+  const downloadProgress = useSidecarStore((s) => s.downloadProgress);
   const speechDownloaded = useSidecarStore((s) => s.speechModelDownloaded);
   const speechModels = useSidecarStore((s) => s.speechModels);
   const speechModelName = useSidecarStore((s) => s.speechModelDisplayName);
@@ -216,6 +237,10 @@ export function useDeviceEngines(): DeviceEngine[] {
         state: t("connections.device.state.error"),
         fix: { label: t("connections.device.retry"), run: () => void sidecar.restartRuntime() },
       });
+    } else if (downloadProgress?.status === "downloading") {
+      const percent =
+        downloadProgress.total > 0 ? Math.round((downloadProgress.downloaded / downloadProgress.total) * 100) : 0;
+      engines.push({ ...base, tone: "off", state: t("connections.builtinEmbedding.downloadingPercent", { percent }) });
     } else if (status === "starting_server" || status === "downloading_model" || status === "downloading_runtime") {
       engines.push({ ...base, tone: "off", state: t("connections.device.state.starting") });
     } else if (inferenceReady) {
@@ -235,20 +260,21 @@ export function useDeviceEngines(): DeviceEngine[] {
               ),
         },
       });
+    } else if (downloadProgress?.status === "error") {
+      // A failed download says so on the row too, with Retry, not "Not downloaded" as if nothing happened.
+      engines.push({
+        ...base,
+        tone: "warn",
+        state: t("connections.device.state.downloadFailed"),
+        fix: { label: t("connections.device.retry"), run: () => void downloadSidecar(t, false) },
+      });
     } else {
-      // The same default pick as the detail page's "Download now".
-      const pick =
-        sidecar.curatedModels.find((entry) => entry.quantization === "q4_k_m")?.quantization ??
-        sidecar.curatedModels[0]?.quantization ??
-        "q4_k_m";
+      // The same pick and the same question as the detail page's Download button.
       engines.push({
         ...base,
         tone: "off",
         state: t("connections.device.state.notDownloaded"),
-        fix: {
-          label: t("connections.device.download"),
-          run: () => void sidecar.startDownload(pick).then((ok) => ok && toast.success(GEMMA_RESTART_MESSAGE)),
-        },
+        fix: { label: t("connections.device.download"), run: () => void downloadSidecar(t) },
       });
     }
   }
@@ -469,15 +495,9 @@ function LocalModelDetail() {
     else setShowDownloadModal(true);
   };
 
-  const handleDownloadNow = async () => {
-    const quantization =
-      curatedModels.find((model) => model.quantization === "q4_k_m")?.quantization ??
-      curatedModels[0]?.quantization ??
-      "q4_k_m";
-    if (await startDownload(quantization)) {
-      toast.success(GEMMA_RESTART_MESSAGE);
-    }
-  };
+  const pick = useSidecarStore((s) => sidecarDownloadPick(s));
+  const setPicked = useSidecarStore((s) => s.setPickedQuantization);
+  const cancelDownload = useSidecarStore((s) => s.cancelDownload);
 
   const variants = curatedModels.filter((model) => model.backend === config.backend);
   const active = variants.find((model) => model.quantization === config.quantization);
@@ -495,6 +515,7 @@ function LocalModelDetail() {
   };
 
   const isDownloading = downloadProgress?.status === "downloading";
+  const failedDownload = downloadProgress?.status === "error" ? downloadProgress : null;
   const busy = changingModelLoadState || status === "starting_server";
   const failed = status === "server_error" || !!startupError;
   const state: { tone: EngineTone; label: string } = failed
@@ -505,7 +526,9 @@ function LocalModelDetail() {
         ? { tone: "ok", label: localizeUi("connections.device.state.running") }
         : isDownloaded
           ? { tone: "off", label: localizeUi("connections.device.state.notLoaded") }
-          : { tone: "off", label: localizeUi("connections.device.state.notDownloaded") };
+          : failedDownload
+            ? { tone: "warn", label: localizeUi("connections.device.state.downloadFailed") }
+            : { tone: "off", label: localizeUi("connections.device.state.notDownloaded") };
 
   return (
     <div className="flex flex-col gap-3">
@@ -572,22 +595,27 @@ function LocalModelDetail() {
           {/* The header already says it isn't downloaded, so name the model it will download instead. */}
           <span className="block">
             {modelDisplayName ??
-              (variants.find((variant) => variant.quantization === config.quantization) ?? variants[0])?.label.split(
-                " — ",
-              )[0] ??
+              (pick ?? variants[0])?.label.split(" — ")[0] ??
               localizeUi("connections.device.state.notDownloaded")}
           </span>
           {variants.length > 1 && (
             <span className="mt-1 flex flex-wrap gap-1">
               {variants.map((variant) => {
-                const current = variant.quantization === config.quantization;
+                // Before the first download a chip only picks what Download fetches; after it, it switches the file.
+                const current = isDownloaded
+                  ? variant.quantization === config.quantization
+                  : variant.quantization === pick?.quantization;
                 return (
                   <button
                     key={variant.quantization}
                     type="button"
                     aria-pressed={current}
-                    disabled={current || isDownloading}
-                    onClick={() => void switchVariant(variant.quantization, variant.sizeBytes)}
+                    disabled={(isDownloaded && current) || isDownloading}
+                    onClick={() =>
+                      isDownloaded
+                        ? void switchVariant(variant.quantization, variant.sizeBytes)
+                        : setPicked(variant.quantization)
+                    }
                     className={cn(
                       "rounded-lg border px-2 py-1 text-[0.6875rem] max-md:min-h-11",
                       current
@@ -653,15 +681,50 @@ function LocalModelDetail() {
             onChange={(checked) => updateConfig({ useForGameScene: checked })}
           />
         </div>
-      ) : (
+      ) : isDownloading || (ovDesktop && inlineSettings) ? null : (
+        // One Download button: with Runtime settings open, their own Download (same pick) is the one shown.
         <button
           type="button"
-          onClick={handleDownloadNow}
-          disabled={isDownloading}
+          onClick={() => void downloadSidecar(localizeUi)}
+          disabled={!pick}
           className="mari-chrome-control mari-chrome-control--primary w-full"
         >
-          {isDownloading ? localizeUi("connections.device.downloading") : localizeUi("connections.device.downloadNow")}
+          <HardDriveDownload size="0.8125rem" aria-hidden />
+          {pick
+            ? localizeUi("connections.device.downloadModel", { model: pick.label, size: formatBytes(pick.sizeBytes) })
+            : localizeUi("connections.device.downloadNow")}
         </button>
+      )}
+      {/* Progress and Cancel, like the voice model's download. */}
+      {isDownloading && downloadProgress && (
+        <div className="flex flex-col gap-1.5" data-sidecar-download-progress>
+          <div className="h-1.5 overflow-hidden rounded-full bg-[var(--secondary)]">
+            <div
+              className="h-full rounded-full bg-[var(--primary)] transition-[width]"
+              style={{
+                width: `${downloadProgress.total > 0 ? Math.min(100, Math.round((downloadProgress.downloaded / downloadProgress.total) * 100)) : 8}%`,
+              }}
+            />
+          </div>
+          <div className="flex items-center justify-between gap-2 text-[0.6875rem] text-[var(--muted-foreground)]">
+            <span className="min-w-0 truncate">
+              {downloadProgress.total > 0
+                ? localizeUi("connections.builtinEmbedding.downloadingOf", {
+                    model: downloadProgress.label ?? pick?.label ?? "",
+                    done: formatBytes(downloadProgress.downloaded),
+                    total: formatBytes(downloadProgress.total),
+                  })
+                : localizeUi("connections.device.downloading")}
+            </span>
+            <button type="button" onClick={() => void cancelDownload()} className={SMALL_ACTION}>
+              <X size="0.75rem" aria-hidden />
+              {localizeUi("connections.builtinEmbedding.cancel")}
+            </button>
+          </div>
+        </div>
+      )}
+      {failedDownload && (
+        <DownloadFailedNote error={failedDownload.error} onRetry={() => void downloadSidecar(localizeUi, false)} />
       )}
       {/* The decision sidecar is its own model and its own process, so it does not wait for a chat model.
           Picking it for Decision is the Decision job's; this is where it is installed and run.

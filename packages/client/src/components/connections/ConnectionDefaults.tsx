@@ -383,7 +383,8 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
               : { value: decisionSelected.label }),
             source: { ...sidecarRow, id: decisionSelected.id, name: decisionSelected.label },
           }
-        : { value: t("connections.defaults.off"), muted: true }),
+        : // One word for a job with no model, as on every other job and in its picker.
+          { value: t("connections.defaults.notSet"), muted: true }),
     warning: decisionNeedsLocal
       ? {
           text: t("connections.defaults.warning.notDownloaded", { model: decisionSelected.label }),
@@ -619,6 +620,9 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
           icon: <extra.icon size="0.875rem" className="mx-[0.3125rem] shrink-0 text-foreground/55" aria-hidden />,
         })),
         includeLocalSidecar: !lite && job.key !== "vision",
+        // Image reading unset reads no pictures: its "Not set" is a choice of its own, so Main is not ticked as if
+        // the job followed it.
+        unsetIsOwn: job.follows === "off",
       };
     }
     const role = FLAG_JOBS.find((entry) => entry.key === job.key);

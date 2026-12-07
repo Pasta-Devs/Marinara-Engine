@@ -24,6 +24,7 @@ import type {
 import { SIDECAR_DEFAULT_CONFIG } from "@marinara-engine/shared";
 import { api } from "../lib/api-client.js";
 import { consumeSidecarDownloadStream } from "../lib/sidecar-download-stream.js";
+export { RECOMMENDED_SIDECAR_QUANTIZATION, sidecarDownloadPick } from "../lib/sidecar-download-pick.js";
 
 export const GEMMA_RESTART_MESSAGE =
   "Gemma downloaded. Completely restart Marinara Engine before using the local model.";
@@ -127,6 +128,12 @@ interface SidecarState {
   ) => Promise<void>;
   setShowDownloadModal: (open: boolean) => void;
   markPrompted: () => void;
+  /**
+   * The built-in model variant picked to download, shared by the page's variant chips, its Download button, the
+   * Connections row and Runtime settings, so every Download button fetches the same file. Null: the default pick.
+   */
+  pickedQuantization: SidecarQuantization | null;
+  setPickedQuantization: (quantization: SidecarQuantization) => void;
 }
 
 const PROMPTED_KEY = "marinara_sidecar_prompted";
@@ -722,4 +729,7 @@ export const useSidecarStore = create<SidecarState>((set, get) => ({
     localStorage.setItem(PROMPTED_KEY, "true");
     set({ hasBeenPrompted: true });
   },
+
+  pickedQuantization: null,
+  setPickedQuantization: (quantization) => set({ pickedQuantization: quantization }),
 }));

@@ -76,7 +76,13 @@ assert.equal(
     customParameters: { dry_multiplier: 0.8 },
     stop: ["\nUser:"],
   }),
-  'Settings sent: Min P 0.05 · dry_multiplier 0.8 · Stop 1 ("\\nUser:")',
+  'Settings sent: Top P 1 · Min P 0.05 · dry_multiplier 0.8 · Stop 1 ("\\nUser:")',
+);
+// QC panel 5 (p4-05): as the request body carries them, so Inspect agrees with Peek: top_p 1 is sent, Min P 0 and
+// penalties at 0 are not.
+assert.equal(
+  describeSentSettings({ temperature: 0.8, topP: 1, topK: 0, minP: 0, frequencyPenalty: 0, presencePenalty: 0.3 }),
+  "Settings sent: Temperature 0.8 · Top P 1 · Pres Penalty 0.3",
 );
 
 console.log("inspect-sent-settings regression passed");

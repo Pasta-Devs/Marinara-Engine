@@ -56,6 +56,7 @@ import {
   parseManagedGenerationParameterDefinitions,
   resolveManagedGenerationParameters,
   takesSelfHostedParameters,
+  relevantGenerationParameters,
   type CharacterTrackerField,
 } from "@marinara-engine/shared";
 import {
@@ -2881,8 +2882,20 @@ export async function registerDryRunRoute(app: FastifyInstance) {
 
     // Prompt preview mode: return the exact prompt shape that would be sent.
     if (returnPrompt) {
+      // A setting this provider and model never put in the request (min_p and top_k beyond a self-hosted server,
+      // verbosity beyond GPT-5) is left out too, so Inspect lists what the request body would carry, as Peek does.
+      const reachesRequest = relevantGenerationParameters({
+        provider: conn.provider,
+        model: conn.model,
+        baseUrl: resolveBaseUrl(conn),
+        reasoningEffort,
+      });
       const sentParameter = <T>(key: GenerationParameterSendKey, value: T): T | undefined =>
-        suppressModelParameters || enabledParameters?.[key] === false ? undefined : value;
+        suppressModelParameters ||
+        enabledParameters?.[key] === false ||
+        (key !== "reasoningEffort" && !reachesRequest.has(key))
+          ? undefined
+          : value;
       if (decisionDebug && advancedMemoryService && advancedMemorySettings.decisionEnabled) {
         // These are historical observations, not proof that a saved prompt can be reused today.
         let recall: AdvancedMemoryDecisionDiagnostics | undefined;
@@ -2958,7 +2971,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           maxContext: suppressModelParameters ? undefined : (effectiveMaxContext ?? connectionMaxContext),
           topP: sentParameter("topP", topP),
           topK: sentParameter("topK", providerTopK),
-          minP: suppressModelParameters ? undefined : minP || undefined,
+          minP: sentParameter("minP", minP || undefined),
           frequencyPenalty: sentParameter("frequencyPenalty", frequencyPenalty || undefined),
           presencePenalty: sentParameter("presencePenalty", presencePenalty || undefined),
           // Thinking is on only when a level is sent: its switch off (or no level) sends none.
