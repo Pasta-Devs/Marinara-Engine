@@ -201,7 +201,9 @@
   display: flex;
   flex: 0 1 auto;
   min-width: 6.5rem;
-  max-width: 13rem;
+  /* Room for a chat's usual name ("Wren - smuggling run") with its mode and ×; tabs still shrink when many are open
+     (QC panel 5, p7-08: names were cut with free room in the bar). */
+  max-width: 16rem;
   align-items: center;
   height: 1.875rem;
   border-radius: 0.5rem;
