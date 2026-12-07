@@ -3446,9 +3446,8 @@ test("NovelAI generation defaults survive connection import", async ({ page, req
     await page.goto("/");
     await clickTopbarPanel(page, "connections");
     const rightPanel = page.locator('[data-component="RightPanelDesktop"]');
-    // Import lives in the panel's More menu.
-    await rightPanel.getByRole("button", { name: "More actions", exact: true }).click();
-    await page.getByRole("menuitem", { name: "Import account" }).click();
+    // Import is a button in the panel's toolbar (#10353).
+    await rightPanel.getByRole("button", { name: "Import account", exact: true }).click();
     const importDialog = page.getByRole("dialog", { name: "Import accounts" });
     await importDialog.locator('input[type="file"]').setInputFiles({
       name: "novelai-defaults.connection.json",
