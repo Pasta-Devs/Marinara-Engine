@@ -137,7 +137,10 @@ function PreviewTab({ kind, ownerId, name, avatarUrl, avatarStyle, data }: CardI
         ["Backstory", data.backstory],
       ];
   const portrait = avatarUrl ? (
-    <img src={avatarUrl} alt="" className="uw-ins__avatar" style={avatarStyle} />
+    // The frame holds the picture: a crop places the img absolutely, so it needs a clipped, positioned box.
+    <span className="uw-ins__avatar uw-ins__avatar--frame">
+      <img src={avatarUrl} alt="" style={avatarStyle} />
+    </span>
   ) : (
     <span className="uw-ins__avatar uw-ins__avatar--empty" aria-hidden="true">
       <User size="1rem" />

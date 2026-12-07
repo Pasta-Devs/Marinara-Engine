@@ -13724,12 +13724,8 @@ input.ov-edhead__title:focus {
   font-size: 1rem;
 }
 
-:root[data-overhaul="on"] [data-cs-docked="reflow"][data-cs-tracker="right"] {
-  --tracker-panel-overlay-clearance: 0px;
-  --tracker-panel-chat-clearance: 0px;
-  --tracker-panel-column-room: 0px;
-  --tracker-panel-hud-clear-right: 0px;
-}
+/* A right-side Tracker panel sits left of docked Chat settings (AppShell, --ov-cs-dock-cover), so the reflowed
+   chat keeps leaving room for it. */
 
 /* Characters / Personas: view switch (list, then small / medium / large cards). */
 .ov-gallery__size button {

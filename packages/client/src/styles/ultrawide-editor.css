@@ -103,6 +103,17 @@
   border-radius: 999px;
   object-fit: cover;
 }
+/* A cropped picture is placed absolutely inside its frame (getAvatarCropStyle), so the frame clips it. */
+.uw-ins__avatar--frame {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+}
+.uw-ins__avatar--frame > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 .uw-ins__avatar--empty {
   display: inline-flex;
   align-items: center;

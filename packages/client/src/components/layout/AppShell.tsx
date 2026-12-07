@@ -59,6 +59,7 @@ import { parseChatMetadata } from "../../lib/chat-display";
 import { openGlobalSearch } from "../../lib/chat-insights";
 import { requestChatSummaryOpen } from "../../lib/chat-floating-ui-events";
 import { resolveTrackerPanelContentScale, resolveTrackerPanelDesktopWidth } from "../../lib/tracker-panel-layout";
+import { CS_DOCK_COVER_EVENT, CS_DOCK_COVER_PROPERTY, readDockCover } from "../../hooks/use-chat-settings-reflow";
 import {
   closeDetachedWindow,
   openDetachedWindow,
@@ -237,6 +238,8 @@ const TRACKER_PANEL_HUD_GAP = 6;
 const TRACKER_PANEL_CHAT_GAP = 8;
 // The narrowest docked Tracker Panel: its close, settings and help buttons still fit side by side (#7188).
 const TRACKER_PANEL_MIN_DOCKED_WIDTH = 96;
+/** Below this a mouse-layout panel reads too small: it takes the widened width over the chat's edge. */
+const TRACKER_PANEL_READABLE_MIN_WIDTH = 200;
 // Matches the .mari-shell-panel-slot width transition in globals.css.
 const SHELL_PANEL_SLIDE_MS = 220;
 const TRACKER_PANEL_DESKTOP_MOTION_MS = 260;
@@ -1901,11 +1904,13 @@ export function AppShell({
       discoveryObserver.observe(mainRef.current, { childList: true, subtree: true });
     }
     window.addEventListener("resize", scheduleUpdate);
+    window.addEventListener(CS_DOCK_COVER_EVENT, scheduleUpdate);
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
       observer.disconnect();
       discoveryObserver?.disconnect();
       window.removeEventListener("resize", scheduleUpdate);
+      window.removeEventListener(CS_DOCK_COVER_EVENT, scheduleUpdate);
     };
   }, [
     activeChat?.mode,
@@ -1961,11 +1966,13 @@ export function AppShell({
       discoveryObserver.observe(mainRef.current, { childList: true, subtree: true });
     }
     window.addEventListener("resize", scheduleUpdate);
+    window.addEventListener(CS_DOCK_COVER_EVENT, scheduleUpdate);
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
       observer.disconnect();
       discoveryObserver?.disconnect();
       window.removeEventListener("resize", scheduleUpdate);
+      window.removeEventListener(CS_DOCK_COVER_EVENT, scheduleUpdate);
     };
   }, [
     activeChat?.mode,
@@ -2003,10 +2010,12 @@ export function AppShell({
         return false;
       }
 
+      // A docked Chat settings pane covers the right of the main area; a right-side panel sits beside it.
+      const dockCover = trackerPanelSide === "right" ? readDockCover() : 0;
       const nextWidth = resolveTrackerPanelDesktopWidth({
         preferredWidth: trackerPanelWidth,
         mainLeft: mainRect.left,
-        mainRight: mainRect.right,
+        mainRight: mainRect.right - dockCover,
         chatColumnLeft: chatColumnRect.left,
         chatColumnRight: chatColumnRect.right,
         side: trackerPanelSide,
@@ -2048,11 +2057,13 @@ export function AppShell({
     scheduleUpdate();
     discoverChatColumn();
     window.addEventListener("resize", scheduleUpdate);
+    window.addEventListener(CS_DOCK_COVER_EVENT, scheduleUpdate);
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
       observer.disconnect();
       discoveryObserver?.disconnect();
       window.removeEventListener("resize", scheduleUpdate);
+      window.removeEventListener(CS_DOCK_COVER_EVENT, scheduleUpdate);
     };
   }, [
     shellOverlayMode,
@@ -2074,8 +2085,13 @@ export function AppShell({
   // so a column only narrows when the window is too small for both, and the two never resize each other.
   const trackerPanelColumnRoom =
     trackerPanelOverlayClearance > 0 ? TRACKER_PANEL_MIN_DOCKED_WIDTH + TRACKER_PANEL_CHAT_GAP : 0;
+  // Touch: a finger needs the full width. Mouse: a gutter too thin to read (96 px at 1440 with the chat
+  // list open drew ~7.6 px text, QC panel 5) gets the readable width too, over the edge of the chat.
   const trackerPanelTouchWide =
-    !shellOverlayMode && touchScreen && trackerPanelResolvedWidth < TRACKER_PANEL_WIDENED_MIN_WIDTH;
+    !shellOverlayMode &&
+    (touchScreen
+      ? trackerPanelResolvedWidth < TRACKER_PANEL_WIDENED_MIN_WIDTH
+      : trackerPanelResolvedWidth < TRACKER_PANEL_READABLE_MIN_WIDTH);
   const trackerPanelShownWidth =
     trackerPanelWidened || trackerPanelTouchWide
       ? Math.max(
@@ -2088,6 +2104,7 @@ export function AppShell({
               : window.innerWidth -
                   (sidebarOpen ? liveSidebarWidth : 0) -
                   (rightPanelOpen ? liveRightPanelWidth : 0) -
+                  (trackerPanelSide === "right" ? readDockCover() : 0) -
                   32,
           ),
         )
@@ -2171,7 +2188,9 @@ export function AppShell({
           )}px`,
           ...(side === "left"
             ? { left: sidebarOpen ? liveSidebarWidth : 0 }
-            : { right: rightPanelOpen ? liveRightPanelWidth : 0 }),
+            : {
+                right: `calc(${rightPanelOpen ? liveRightPanelWidth : 0}px + var(${CS_DOCK_COVER_PROPERTY}, 0px))`,
+              }),
           ...(trackerPanelBackgroundStyle ?? {}),
         }}
       >

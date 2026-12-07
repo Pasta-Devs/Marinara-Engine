@@ -82,4 +82,24 @@ export function focusAvatarCrop(containerId = "ov-avatar-crop") {
   if (!container) return;
   container.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
   container.querySelector<HTMLElement>("[data-avatar-crop-frame]")?.focus({ preventScroll: true });
+  // Sections above it may still be mounting and growing (the first Crop after opening the editor landed
+  // ~2,500 px short, QC panel 5): follow the crop area as it moves, for a little over a second.
+  // Its place in the scrolled content (not on screen, which a smooth scroll changes every frame).
+  let scroller: HTMLElement | null = container.parentElement;
+  while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
+  const place = () =>
+    container.getBoundingClientRect().top -
+    (scroller ? scroller.getBoundingClientRect().top - scroller.scrollTop : -window.scrollY);
+  let lastPlace = place();
+  const started = performance.now();
+  const follow = () => {
+    if (!container.isConnected || performance.now() - started > 1200) return;
+    const now = place();
+    if (Math.abs(now - lastPlace) > 1) {
+      lastPlace = now;
+      container.scrollIntoView({ behavior: "auto", block: "center" });
+    }
+    requestAnimationFrame(follow);
+  };
+  requestAnimationFrame(follow);
 }

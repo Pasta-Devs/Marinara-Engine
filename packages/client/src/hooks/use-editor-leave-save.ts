@@ -365,6 +365,10 @@ export function registerEditorLeave(
       latestNavigation = null;
       try {
         const saved = (await current.save()) !== false;
+        if (saved) {
+          discardParkedDraft(key);
+          clearOffer(key);
+        }
         // Let React commit the clean state first, so a swap right after isn't held for a second save.
         if (saved) await new Promise((resolve) => setTimeout(resolve, 0));
         // A Back or another editor asked for while this save ran: it goes ahead now, as after a leave save.
@@ -418,8 +422,10 @@ export function registerEditorLeave(
               saving = false;
             }
           }
-          // "Don't save" throws the edits away, kept copy included, so it is never offered again (PR3).
-          if (choice === "discard") {
+          // "Don't save" throws the edits away, kept copy included, so it is never offered again (PR3). A save
+          // drops it too: the editor unmounts before it sees itself clean, which left the copy to come back as
+          // "unsaved changes from before the page reloaded" after Save and continue (QC panel 5).
+          if (choice === "discard" || choice === "save") {
             discardParkedDraft(key);
             clearOffer(key);
           }

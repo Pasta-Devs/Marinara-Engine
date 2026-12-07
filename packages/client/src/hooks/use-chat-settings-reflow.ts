@@ -38,6 +38,29 @@ function chatMinWidth(host: HTMLElement): number {
   return Number.isFinite(value) && value > 0 ? value : OV_CHAT_MIN_WIDTH;
 }
 
+/** The root property AppShell's right-side Tracker panel reads to sit beside the docked pane. */
+export const CS_DOCK_COVER_PROPERTY = "--ov-cs-dock-cover";
+export const CS_DOCK_COVER_EVENT = "marinara:cs-dock-cover";
+
+function setDockCover(px: number) {
+  const root = document.documentElement;
+  const value = `${px}px`;
+  if (px <= 0) {
+    if (!root.style.getPropertyValue(CS_DOCK_COVER_PROPERTY)) return;
+    root.style.removeProperty(CS_DOCK_COVER_PROPERTY);
+  } else {
+    if (root.style.getPropertyValue(CS_DOCK_COVER_PROPERTY) === value) return;
+    root.style.setProperty(CS_DOCK_COVER_PROPERTY, value);
+  }
+  window.dispatchEvent(new Event(CS_DOCK_COVER_EVENT));
+}
+
+/** How much of the chat area's right side the docked Chat settings pane covers (0 when none is docked). */
+export function readDockCover(): number {
+  const value = Number.parseFloat(document.documentElement.style.getPropertyValue(CS_DOCK_COVER_PROPERTY));
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
 /**
  * Handing over between two panes on the same host: the loading pane (shown while Chat settings' code
  * loads) makes room right away, and the real pane takes over when it mounts. The first one's clean-up
@@ -115,9 +138,11 @@ export function useChatSettingsReflow(bodyRef: RefObject<HTMLElement | null>, ac
           setDataIfChanged(host, "csDocked", fits ? "reflow" : "overlay");
           // Floating: the composer keeps clear of the pane, so Send stays in reach.
           setVariableIfChanged(host, "--ov-cs-cover", `${covered}px`);
-          // A right-side Tracker panel sits behind the docked pane, so the chat stops leaving room for it.
           setDataIfChanged(host, "csTracker", useUIStore.getState().trackerPanelSide);
           setVariableIfChanged(host, "--ov-cs-reflow", `${fits ? covered : 0}px`);
+          // A right-side Tracker panel moves left of the docked pane instead of hiding behind it (QC panel 5):
+          // AppShell places it by this and re-measures its room on the event.
+          setDockCover(covered);
         });
       };
       measure();
@@ -135,6 +160,7 @@ export function useChatSettingsReflow(bodyRef: RefObject<HTMLElement | null>, ac
           if (hidSidebar && !useUIStore.getState().sidebarOpen) useUIStore.getState().setSidebarOpen(true);
           delete host.dataset.csDocked;
           delete host.dataset.csTracker;
+          setDockCover(0);
           host.style.removeProperty("--ov-cs-reflow");
           host.style.removeProperty("--ov-cs-cover");
         };
