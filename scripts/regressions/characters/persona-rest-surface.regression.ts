@@ -191,6 +191,8 @@ try {
       name,
       description,
       personaIds: JSON.stringify(ids),
+      // Nested folders (#10402): a group at the top level has no parent.
+      parentId: null,
       createdAt: "<createdAt>",
       updatedAt: "<updatedAt>",
     });
