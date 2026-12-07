@@ -119,20 +119,7 @@
   }
 }
 
-/* Headings line up with their column: text columns start at the left, counts end at the right (they were all
-   centred over left-aligned cells). */
-.ov-table th:not(.ov-table__more, .ov-table__check):not(#ov-tbl) {
-  text-align: left;
-}
-.ov-table :is(th, td).ov-table__num:not(#ov-tbl) {
-  text-align: right;
-}
-[dir="rtl"] .ov-table th:not(.ov-table__more, .ov-table__check):not(#ov-tbl) {
-  text-align: right;
-}
-[dir="rtl"] .ov-table :is(th, td).ov-table__num:not(#ov-tbl) {
-  text-align: left;
-}
+/* Library table headings stay centred over their columns (Nov 19, checked by ui:check's "heading" rule). */
 
 /* ─── Library cards ─── */
 /* A card's ⋯ sits in the top-right corner (as on Game assets), off the name most card art prints at the top left;

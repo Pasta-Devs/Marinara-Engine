@@ -239,7 +239,7 @@ const TRACKER_PANEL_CHAT_GAP = 8;
 // The narrowest docked Tracker Panel: its close, settings and help buttons still fit side by side (#7188).
 const TRACKER_PANEL_MIN_DOCKED_WIDTH = 96;
 /** Below this a mouse-layout panel reads too small: it takes the widened width over the chat's edge. */
-const TRACKER_PANEL_READABLE_MIN_WIDTH = 200;
+const TRACKER_PANEL_READABLE_MIN_WIDTH = 280;
 // Matches the .mari-shell-panel-slot width transition in globals.css.
 const SHELL_PANEL_SLIDE_MS = 220;
 const TRACKER_PANEL_DESKTOP_MOTION_MS = 260;

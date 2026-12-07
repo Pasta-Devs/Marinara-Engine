@@ -41,9 +41,21 @@ export function setChatTrackerPanelShown(chatId: string, shown: boolean) {
   // Open needs the panel enabled first.
   ui.setTrackerPanelEnabled(true);
   ui.setTrackerPanelOpen(true, chatId);
+  // Closed with its own X, a docked panel's surface stays closed: the switch shows it again (it read "on" with no
+  // panel, and the next press turned it off, QC panel 5). Touch layouts open theirs from the strip.
+  if (!touchLayout()) useFloatingWindowStore.getState().openWindow(TRACKER_PANEL_BUBBLE_ID, null, { focus: false });
 }
 
-/** Whether Chat settings' Tracker panel switch is on: the panel is enabled and this chat shows it. */
+function touchLayout() {
+  return typeof document !== "undefined" && document.documentElement.dataset.overhaul === "mobile";
+}
+
+/**
+ * Whether Chat settings' Tracker panel switch is on: the panel is enabled and this chat shows it (and, outside the
+ * touch layouts, it isn't closed with its X).
+ */
 export function useChatTrackerPanelShown() {
-  return useUIStore((s) => s.trackerPanelEnabled && s.trackerPanelOpen);
+  const surfaceOpen = useFloatingWindowStore((s) => s.open[TRACKER_PANEL_BUBBLE_ID] === true);
+  const shown = useUIStore((s) => s.trackerPanelEnabled && s.trackerPanelOpen);
+  return shown && (surfaceOpen || touchLayout());
 }

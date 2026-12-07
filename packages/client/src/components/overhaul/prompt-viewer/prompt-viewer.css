@@ -2911,6 +2911,11 @@
   padding: 0;
   background: var(--ov-page-bg, var(--background));
 }
+/* The page under an open view is out of sight: hidden, so a screen reader, Tab or a stray tap can't reach it
+   (ui:check found the Sources column's buttons under the phone's Inspect, Summaries and Settings). */
+.ov-prompt-viewer .kaio-shell:has(> .kaio-pi-bg, > .kaio-settings-bg) .kaio-col-body {
+  visibility: hidden;
+}
 .ov-prompt-viewer .kaio-pi-modal,
 .ov-prompt-viewer .kaio-settings-bg .kaio-settings {
   width: 100%;

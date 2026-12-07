@@ -177,6 +177,8 @@
   align-items: center;
 }
 .uw-hero__art {
+  /* Positioned: a cropped picture is placed absolutely inside it (getAvatarCropStyle), QC panel 5. */
+  position: relative;
   display: grid;
   width: 100%;
   aspect-ratio: 3 / 4;

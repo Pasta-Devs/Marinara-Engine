@@ -87,7 +87,7 @@ import {
   useChatSettingsOpenSettled,
 } from "./ChatSettingsSection";
 import { registerChatSettingsCloser } from "../../lib/chat-settings-close";
-import { setChatTrackerPanelShown } from "../../lib/tracker-panel-surface";
+import { setChatTrackerPanelShown, useChatTrackerPanelShown } from "../../lib/tracker-panel-surface";
 import { useMobileChatSettingsNav } from "./mobile-nav";
 import {
   requestCloseChatSettingsSubpage,
@@ -600,8 +600,6 @@ export function ChatSettingsDrawer({
   const openToolDetail = useUIStore((s) => s.openToolDetail);
   const showContextUsage = useUIStore((s) => s.showContextUsage);
   const chatHelpButtonHidden = useUIStore((s) => s.chatHelpButtonHidden ?? false);
-  const trackerPanelEnabled = useUIStore((s) => s.trackerPanelEnabled);
-  const trackerPanelOpen = useUIStore((s) => s.trackerPanelOpen);
   const trackerPanelSide = useUIStore((s) => s.trackerPanelSide);
   // Phones show Chat Settings as a full-width sheet.
   const phoneLayout = useMatchMedia("(max-width: 767px)");
@@ -717,7 +715,7 @@ export function ChatSettingsDrawer({
   // The dice in the title bar: one click turns the Tracker Panel on and shows it, the next turns it off.
   const trackerPanelToggleAvailable =
     isRoleplayMode && (metadata.enableAgents === true || metadata.advancedMemory?.enabled === true);
-  const trackerPanelShown = trackerPanelEnabled && trackerPanelOpen;
+  const trackerPanelShown = useChatTrackerPanelShown();
   const toggleTrackerPanel = () => setChatTrackerPanelShown(chat.id, !trackerPanelShown);
   // Chat variables live in the same map {{setvar}} writes, so a value a prompt
   // or lorebook set shows up here as an editable row.

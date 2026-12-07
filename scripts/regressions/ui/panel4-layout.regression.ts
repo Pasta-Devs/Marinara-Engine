@@ -150,7 +150,7 @@ assert.match(
 );
 assert.match(
   css,
-  /\[id\^="settings-control-"\]\.ov-flash\.ov-flash \{\s*border-radius: 0\.375rem;\s*outline-offset: 3px !important;/u,
+  /\[id\^="settings-control-"\]\.ov-flash\.ov-flash,[^{]*\{\s*border-radius: 0\.375rem;\s*outline-offset: 3px !important;/u,
 );
 
 // #29 (app side): a pinned name line falls back to the page colour when a theme sets no bubble paint.

@@ -10939,7 +10939,7 @@ input.ov-edhead__title:focus {
 /* The model keeps room for its name; a long finish reason gives way first, with the full text in its title
    (QC panel 4, #5: "Exact request · ·"). */
 .ov-peek__model {
-  min-width: 0;
+  min-width: 6rem;
   flex-shrink: 1 !important;
   color: var(--ov-text);
   white-space: normal;
@@ -18539,10 +18539,10 @@ input.ov-edhead__title:not(#ov-x) {
 }
 /* Markdown preview of a game asset file: a table wider than the pane scrolls on its own, and its cells keep whole
    words, instead of the table being squeezed to the pane's width a letter per line (phone panel p8-15). */
-.ov-ga-preview table {
-  display: block;
+.ov-ga-preview .mari-md-table-wrapper {
   max-width: 100%;
   overflow-x: auto;
+  overflow-y: hidden;
 }
 .ov-ga-preview :is(th, td) {
   min-width: 6rem;

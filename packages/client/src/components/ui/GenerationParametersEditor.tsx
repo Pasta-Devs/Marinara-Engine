@@ -388,7 +388,10 @@ export function GenerationParametersFields({
     // A setting changed here and not saved yet: the line follows the field and its Send switch, so it never says
     // "provider default" or "not sent" beside a switch that is on (QC panel 5, p4-04). A value Game mode, a scene,
     // the provider or the output cap forces still names what forced it.
-    if (!FORCED_SOURCES.has(entry.source) && FORM_FOLLOWED_KEYS.has(key)) {
+    // Only a value from this form's own layer (or the built-in default under it) follows the field: a value a preset
+    // or another layer sends is shown as sent, not as the field's own default.
+    const ownLayer = entry.source === (ownKeys ? "chat" : "connection") || entry.source === "defaults";
+    if (!FORCED_SOURCES.has(entry.source) && ownLayer && FORM_FOLLOWED_KEYS.has(key)) {
       const form = (value as unknown as Record<string, unknown>)[key];
       const sendOn = isSendEnabled(key as GenerationParameterSendKey);
       const saved = entry.enabled === sendOn && (entry.value ?? null) === (form ?? null);
