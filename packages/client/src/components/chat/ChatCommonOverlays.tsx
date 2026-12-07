@@ -24,6 +24,7 @@ import { type ChatToolbarFloatingPanelAnchor } from "./ChatToolbarControls";
 import { FloatingWindow } from "../ui/FloatingWindow";
 import { useMatchMedia } from "../../hooks/use-match-media";
 import { useChatSettingsReflow } from "../../hooks/use-chat-settings-reflow";
+import { useStoryChoicesShortcut } from "../../hooks/use-story-choices-shortcut";
 import { CHAT_SETTINGS_WINDOW_ID } from "../../stores/floating-window.store";
 import { getChatSettingsWindowProps } from "./chat-settings-window";
 import { ChatBranchGraphWindow } from "./ChatBranchGraphWindow";
@@ -631,6 +632,7 @@ export function ChatCommonOverlays({
   onSelectAllAboveSelection,
   onSelectAllBelowSelection,
 }: ChatCommonOverlaysProps) {
+  useStoryChoicesShortcut(chat ?? null);
   // Popped-out sections render from inside Chat Settings, so it stays mounted (hidden) while any is out.
   // The setup wizard sits below floating windows, so they wait until it closes; their layout is kept.
   const settingsSectionsPoppedOut = useHostHasDetachedDrawers(CHAT_SETTINGS_WINDOW_ID) && !wizardOpen;

@@ -1,18 +1,18 @@
 // ──────────────────────────────────────────────
 // Presets panel → Profiles tab. Game chats have no profiles.
 // ──────────────────────────────────────────────
-import { useMemo, useState, type ChangeEvent } from "react";
+import { useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Copy, Download, FolderInput, SlidersHorizontal, Star, Trash2 } from "lucide-react";
+import { Check, Copy, Download, FolderInput, SlidersHorizontal, Star, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import type { ChatMode, ChatPreset } from "@marinara-engine/shared";
 import { AgentModeFilter, type AgentModeFilterValue } from "../agents/AgentModeFilter";
-import { LibraryToolbar } from "../ui/LibraryToolbar";
+import { buildFolderCollapseActions, LibraryToolbar } from "../ui/LibraryToolbar";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { BuiltInPresetBadge } from "./BuiltInPresetBadge";
 import { PausableLibraryFolder, useLibraryMoveMenu, type EditingLibraryFolder } from "./PausableLibraryFolder";
 import { api } from "../../lib/api-client";
-import { showAlertDialog, showConfirmDialog } from "../../lib/app-dialogs";
+import { promptMoveToFolder, promptNewFolderName, showAlertDialog, showConfirmDialog } from "../../lib/app-dialogs";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { isProfileMode, newProfileDetailId, PROFILE_MODES, type ProfileMode } from "../presets/profile-detail-id";
@@ -24,7 +24,6 @@ import {
   useSetActiveChatPreset,
 } from "../../hooks/use-chat-presets";
 import {
-  getNextUnnamedLibraryFolderName,
   useCreateLibraryFolder,
   useDeleteLibraryFolder,
   useLibraryFolders,
@@ -58,6 +57,13 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
   const [modeFilter, setModeFilter] = useState<AgentModeFilterValue>("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
+  const selectionSessionRef = useRef(0);
+  const [selectionModeSeen, setSelectionModeSeen] = useState(selectionMode);
+  if (selectionModeSeen !== selectionMode) {
+    setSelectionModeSeen(selectionMode);
+    selectionSessionRef.current += 1;
+    if (!selectionMode) setSelectedIds(new Set());
+  }
 
   const profiles = useMemo(
     () =>
@@ -109,13 +115,15 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
 
   const modeLabel = (mode: ChatMode) => localizeUi(`chat.settingsProfile.builder.mode.${mode}`);
 
-  const toggleSelected = (id: string) =>
+  const toggleSelected = (id: string) => {
+    if (busy) return;
     setSelectedIds((current) => {
       const next = new Set(current);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
+  };
 
   const exportProfiles = async (rows: ChatPreset[]) => {
     // One file per profile: the server's export strips this install's local destinations.
@@ -146,6 +154,47 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
         }),
         tone: "destructive",
       });
+    }
+  };
+
+  const handleCreateFolder = async () => {
+    const name = await promptNewFolderName(localizeUi);
+    if (!name) return;
+    createFolder.mutate(
+      { name },
+      {
+        onSuccess: () => {
+          if (search.trim()) setSearch("");
+        },
+        onError: reportFolderError,
+      },
+    );
+  };
+
+  const handleMoveSelected = async () => {
+    const ids = selected.map((profile) => profile.id);
+    if (ids.length === 0 || busy) return;
+
+    const session = selectionSessionRef.current;
+    setBusy(true);
+    try {
+      const targetFolderId = await promptMoveToFolder({
+        folders,
+        message: localizeUi("ui.folders.chooseFolderForItems", { count: ids.length }),
+      });
+      if (targetFolderId === undefined || selectionSessionRef.current !== session) return;
+
+      try {
+        await moveProfiles.mutateAsync({ itemIds: ids, folderId: targetFolderId });
+        if (selectionSessionRef.current === session) {
+          setSelectedIds(new Set());
+          setSelectionMode(false);
+        }
+      } catch {
+        reportFolderError();
+      }
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -354,17 +403,45 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
           },
         }}
         search={{ value: search, placeholder: localizeUi("search.panels.profiles"), onChange: setSearch }}
+        moreActions={{
+          items: [
+            {
+              label: localizeUi("ui.panels.profilessection.exportAllProfiles"),
+              icon: <Upload size="0.75rem" />,
+              disabled: busy || profiles.every((profile) => profile.isDefault),
+              onSelect: () => {
+                const exportable = profiles.filter((profile) => !profile.isDefault);
+                if (exportable.length === 0) return;
+                setBusy(true);
+                void exportProfiles(exportable).finally(() => setBusy(false));
+              },
+            },
+            ...buildFolderCollapseActions(localizeUi, {
+              hasFolders: folders.length > 0,
+              allCollapsed: folders.every((folder) => folder.collapsed),
+              allExpanded: folders.every((folder) => !folder.collapsed),
+              forcedOpen: Boolean(query),
+              onFoldAll: () => {
+                for (const folder of folders) {
+                  if (!folder.collapsed) {
+                    updateFolder.mutate({ id: folder.id, collapsed: true }, { onError: reportFolderError });
+                  }
+                }
+              },
+              onOpenAll: () => {
+                for (const folder of folders) {
+                  if (folder.collapsed) {
+                    updateFolder.mutate({ id: folder.id, collapsed: false }, { onError: reportFolderError });
+                  }
+                }
+              },
+            }),
+          ],
+        }}
         folder={{
           label: localizeUi("ui.panels.backgroundpicker.newFolder"),
           disabled: foldersLoading || foldersError || createFolder.isPending,
-          onCreate: () =>
-            createFolder.mutate(
-              { name: getNextUnnamedLibraryFolderName(folders) },
-              {
-                onSuccess: (folder) => setEditingFolder({ id: folder.id, name: folder.name }),
-                onError: reportFolderError,
-              },
-            ),
+          onCreate: () => void handleCreateFolder(),
         }}
       >
         <AgentModeFilter value={modeFilter} onChange={setModeFilter} modes={PROFILE_MODES} />
@@ -452,6 +529,18 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
           <SelectionActionBar
             placement="panel"
             selectedCount={selected.length}
+            extraAction={
+              <button
+                type="button"
+                onClick={() => void handleMoveSelected()}
+                disabled={selected.length === 0 || folders.length === 0 || busy}
+                className="mari-chrome-control flex-1 px-3 py-2 text-xs"
+                title={localizeUi("lorebook.editor.batch.move")}
+              >
+                <FolderInput size="0.75rem" />
+                {localizeUi("lorebook.editor.batch.move")}
+              </button>
+            }
             onExport={() => {
               setBusy(true);
               void exportProfiles(selected).finally(() => setBusy(false));

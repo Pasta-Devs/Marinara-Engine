@@ -69,6 +69,7 @@ export * from "./types/localization.js";
 export * from "./types/personal-extension.js";
 export * from "./types/home-feed.js";
 export * from "./types/chat-insights.js";
+export * from "./types/storage-health.js";
 
 // Schemas
 export * from "./schemas/multiplayer.schema.js";
@@ -288,6 +289,7 @@ export * from "./utils/thinking-tags.js";
 export * from "./utils/combat-icon.js";
 export * from "./utils/rpg-stats.js";
 export * from "./utils/lorebook-folder-tree.js";
+export * from "./utils/entity-ref.js";
 export * from "./utils/character-description-split.js";
 export * from "./utils/character-duplicates.js";
 export * from "./utils/character-tag-edits.js";

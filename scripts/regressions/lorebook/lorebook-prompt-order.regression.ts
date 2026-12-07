@@ -148,8 +148,8 @@ console.log("lorebook prompt order: ok");
   );
 }
 
-// Depth counts chat messages only (user panel p3-01): a depth-0 preset section and a block after the history do not
-// push an Author's Note (injected after assembly, with no placement options) one message up.
+// Depth counts chat messages only: a depth-0 preset section and a block after the history must not push an
+// Author's Note (injected after assembly, with no placement options) one message too late.
 {
   const prompt = [
     { role: "system" as const, content: "preset" },
@@ -170,6 +170,13 @@ console.log("lorebook prompt order: ok");
   assert.deepEqual(
     injectAtDepth(untagged, [{ content: "AN", role: "system", depth: 1 }]).map((message) => message.content),
     ["preset", "u1", "a1", "u2", "depth0-section", "AN", "post-history"],
+  );
+  // Explicit placement options keep their old meaning.
+  assert.deepEqual(
+    injectAtDepth(prompt, [{ content: "AN", role: "system", depth: 1 }], { minIndex: 1, anchorIndex: 4 }).map(
+      (message) => message.content,
+    ),
+    ["preset", "u1", "a1", "AN", "u2", "depth0-section", "post-history"],
   );
   console.log("depth counts chat messages: ok");
 }

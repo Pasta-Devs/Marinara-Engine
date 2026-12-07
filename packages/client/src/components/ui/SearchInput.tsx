@@ -1,6 +1,6 @@
 import { useEffect, useRef, type InputHTMLAttributes, type RefObject } from "react";
 import { Search, X } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { useEngineTranslation } from "../../localization/use-engine-translation";
 import { cn } from "../../lib/utils";
 import { Spinner } from "./Spinner";
 
@@ -42,7 +42,7 @@ export function SearchInput({
 } & Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "className" | "type" | "size"> & {
     [key: `data-${string}`]: string | boolean | undefined;
   }) {
-  const { t } = useTranslation();
+  const { t } = useEngineTranslation();
   const ownRef = useRef<HTMLInputElement>(null);
   const ref = inputRef ?? ownRef;
 

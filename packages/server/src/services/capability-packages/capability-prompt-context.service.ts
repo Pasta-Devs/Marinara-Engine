@@ -10,6 +10,16 @@ import { currentRoomGeneration } from "../multiplayer/generation-policy.js";
 import { logRateLimited } from "../../lib/log-rate-limit.js";
 
 /** Read-only view of the turn handed to each contributor. */
+/** Capability API 1.849. The chat's current World Maps location, as the Engine's own lorebook scan uses it. */
+export interface CapabilityPromptContextLocation {
+  /** The raw World Maps location id, without the `loc:` EntityRef prefix. */
+  locationId: string;
+  /** Breadcrumb names, outermost first, joined with " > ". */
+  path: string;
+  /** Lorebook entries World Maps links to this location: the ones the Engine's scan forces in for it. */
+  lorebookEntryIds: string[];
+}
+
 export interface CapabilityPromptContextRequest {
   chatId: string;
   /** The chat's metadata record (where game/agent state lives). */
@@ -24,6 +34,23 @@ export interface CapabilityPromptContextRequest {
   placedAgentTypes?: string[];
   /** The preset's section wrap format, so a contributor's block matches the prompt around it. */
   wrapFormat?: "xml" | "markdown" | "none";
+  /**
+   * Capability API 1.849. On a regenerate or swipe, the message being replaced. The Engine leaves it (and anything
+   * after it) out of its own lorebook scan, so a contributor reading the chat should too, or every swipe matches
+   * against the previous swipe's text.
+   */
+  regenerateMessageId?: string | null;
+  /**
+   * Capability API 1.849. Where the chat is on its World Maps map this turn (travel and swipes already resolved),
+   * when World Maps is added to the chat and its map belongs to this mode. A package that claims lorebooks should
+   * inject the linked entries itself, since a claim also skips them in the Engine's scan.
+   */
+  currentLocation?: CapabilityPromptContextLocation | null;
+  /**
+   * Capability API 1.849. The context is only shown (Peek Prompt) or used for a dry run, never sent as a turn.
+   * Return the same text, but record nothing (no activity logs, no counters).
+   */
+  preview?: boolean;
 }
 
 /** Built-in game systems an experience can declare it replaces. Open set — undeclared stays built-in. */
@@ -53,9 +80,29 @@ export interface CapabilityPromptContextResult {
   blocks: string[];
   packageBlocks: Array<{ packageId: string; text: string }>;
   provides: CapabilityProvidedGameSystems;
+  /** Packages whose contributor threw or ran out of time this turn (not ones that returned nothing). */
+  failedPackageIds: string[];
+  /** Packages whose contributor ran and returned this turn, with or without text. */
+  completedPackageIds: string[];
 }
 
-const contributorsByPackage = new Map<string, CapabilityPromptContextContributor>();
+/** Registration options for a contributor. */
+export interface CapabilityPromptContextOptions {
+  /**
+   * How long the turn waits for this contributor, in ms. Defaults to {@link CONTRIBUTOR_TIMEOUT_MS}; clamped to
+   * {@link CONTRIBUTOR_MAX_TIMEOUT_MS}. For a contributor that makes one model call (a librarian or reranker pass
+   * over retrieval candidates) and returns its own fallback when that call is slow. Every second here is a second
+   * before the reply starts, so ask only for what the call needs.
+   */
+  timeoutMs?: number;
+}
+
+interface ContributorRegistration {
+  contribute: CapabilityPromptContextContributor;
+  timeoutMs: number;
+}
+
+const contributorsByPackage = new Map<string, ContributorRegistration>();
 
 export function getCapabilityPromptContextPackageIds(): string[] {
   return [...contributorsByPackage.keys()];
@@ -65,17 +112,28 @@ export function getCapabilityPromptContextPackageIds(): string[] {
 export function registerCapabilityPromptContext(
   packageId: string,
   contributor: CapabilityPromptContextContributor,
+  options?: CapabilityPromptContextOptions,
 ): () => void {
   if (typeof contributor !== "function") throw new Error("Capability prompt-context contributor is invalid");
-  contributorsByPackage.set(packageId, contributor);
+  const registration = { contribute: contributor, timeoutMs: resolveContributorTimeout(options?.timeoutMs) };
+  contributorsByPackage.set(packageId, registration);
   return () => {
-    if (contributorsByPackage.get(packageId) === contributor) contributorsByPackage.delete(packageId);
+    if (contributorsByPackage.get(packageId) === registration) contributorsByPackage.delete(packageId);
   };
 }
 
 /** Deadline per contributor. A throw is already non-fatal, but a promise that never settles would hang
  *  the turn, so building the prompt can't wait on one indefinitely. */
 export const CONTRIBUTOR_TIMEOUT_MS = 2_000;
+
+/** The longest a contributor may ask for (capability API 1.849). */
+export const CONTRIBUTOR_MAX_TIMEOUT_MS = 5_000;
+
+/** A requested deadline, clamped to [{@link CONTRIBUTOR_TIMEOUT_MS}, {@link CONTRIBUTOR_MAX_TIMEOUT_MS}]. */
+export function resolveContributorTimeout(requested: unknown): number {
+  if (typeof requested !== "number" || !Number.isFinite(requested)) return CONTRIBUTOR_TIMEOUT_MS;
+  return Math.min(CONTRIBUTOR_MAX_TIMEOUT_MS, Math.max(CONTRIBUTOR_TIMEOUT_MS, Math.floor(requested)));
+}
 
 /**
  * Reject if `value` has not settled within {@link CONTRIBUTOR_TIMEOUT_MS}. A primitive is passed straight
@@ -108,32 +166,50 @@ export async function collectCapabilityPromptContext(
   request: CapabilityPromptContextRequest,
 ): Promise<CapabilityPromptContextResult> {
   if (currentRoomGeneration() || contributorsByPackage.size === 0)
-    return { blocks: [], packageBlocks: [], provides: {} };
+    return { blocks: [], packageBlocks: [], provides: {}, failedPackageIds: [], completedPackageIds: [] };
   const blocks: string[] = [];
   const packageBlocks: Array<{ packageId: string; text: string }> = [];
   const provides: CapabilityProvidedGameSystems = {};
+  const failedPackageIds: string[] = [];
+  const completedPackageIds: string[] = [];
   const activeExperienceId =
     typeof request.chatMeta.gameExperienceId === "string" ? request.chatMeta.gameExperienceId : null;
-  for (const [packageId, contribute] of contributorsByPackage) {
+  for (const [packageId, registration] of [...contributorsByPackage]) {
+    // Released while an earlier contributor ran (the package was disabled mid-turn): not invoked, not completed.
+    if (contributorsByPackage.get(packageId) !== registration) continue;
     try {
-      const contribution = await withDeadline(contribute(request), `prompt-context contributor ${packageId}`);
-      if (contribution === null || contribution === undefined) continue;
-      const text = typeof contribution === "string" ? contribution : contribution.text;
-      if (typeof text === "string" && text.trim().length > 0) {
-        const normalized = text.trim();
+      const contribution = await withDeadline(
+        registration.contribute(request),
+        `prompt-context contributor ${packageId}`,
+        registration.timeoutMs,
+      );
+      // Released during its own call: its claims are gone, so the fallback restores its books. Its late text is
+      // dropped, or the same lore could go in twice.
+      if (contributorsByPackage.get(packageId) !== registration) continue;
+      // Read the whole contribution before recording anything: a getter that throws fails the package, so its
+      // claimed books come back, and no half of its output stays behind.
+      const text =
+        contribution === null || contribution === undefined
+          ? undefined
+          : typeof contribution === "string"
+            ? contribution
+            : contribution.text;
+      const normalized = typeof text === "string" ? text.trim() : "";
+      // Only the experience recorded on this game may replace its built-in systems. Other packages may
+      // still contribute prompt context, but cannot hide Classic inventory from unrelated games.
+      const providesInventory =
+        packageId === activeExperienceId &&
+        typeof contribution === "object" &&
+        contribution !== null &&
+        contribution.provides?.inventory === true;
+      if (normalized) {
         blocks.push(normalized);
         packageBlocks.push({ packageId, text: normalized });
       }
-      // Only the experience recorded on this game may replace its built-in systems. Other packages may
-      // still contribute prompt context, but cannot hide Classic inventory from unrelated games.
-      if (
-        packageId === activeExperienceId &&
-        typeof contribution === "object" &&
-        contribution.provides?.inventory === true
-      ) {
-        provides.inventory = true;
-      }
+      if (providesInventory) provides.inventory = true;
+      completedPackageIds.push(packageId);
     } catch (error) {
+      failedPackageIds.push(packageId);
       // Non-fatal by design: a broken contributor costs its own context, not the player's turn.
       // Runs every turn, so a package that keeps failing logs once a minute, with a repeat count.
       logRateLimited(
@@ -145,5 +221,5 @@ export async function collectCapabilityPromptContext(
       );
     }
   }
-  return { blocks, packageBlocks, provides };
+  return { blocks, packageBlocks, provides, failedPackageIds, completedPackageIds };
 }

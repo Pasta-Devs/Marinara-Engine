@@ -69,7 +69,7 @@ export function LorebookSelectionEnableActions({ selectedIds }: LorebookSelectio
         aria-label={enableLabel}
       >
         <Power size="0.75rem" className="shrink-0" />
-        <span className="truncate max-[400px]:sr-only">{localizeUi("ui.panels.lorebookspanel.enable")}</span>
+        <span className="truncate">{localizeUi("ui.panels.lorebookspanel.enable")}</span>
       </button>
       <button
         type="button"
@@ -81,7 +81,7 @@ export function LorebookSelectionEnableActions({ selectedIds }: LorebookSelectio
         aria-label={disableLabel}
       >
         <PowerOff size="0.75rem" className="shrink-0" />
-        <span className="truncate max-[400px]:sr-only">{localizeUi("ui.panels.lorebookspanel.disable")}</span>
+        <span className="truncate">{localizeUi("ui.panels.lorebookspanel.disable")}</span>
       </button>
     </>
   );

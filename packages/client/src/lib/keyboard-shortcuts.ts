@@ -122,6 +122,8 @@ export const KEYBOARD_SHORTCUT_GROUPS: readonly KeyboardShortcutGroup[] = [
       { keys: [["Tab"]], labelKey: "shortcuts.general.omnibarComplete" },
       // QuickConnectionSwitcher (the composer's model chip; not while a dialog is open)
       { keys: [["Alt", "M"]], labelKey: "shortcuts.general.quickPicker" },
+      // use-story-choices-shortcut (roleplay chats whose preset asks story choices): Chat settings at Story choices
+      { keys: [["Alt", "V"]], labelKey: "shortcuts.general.presetVariables" },
       // GlobalOmnibarHost (ignored while typing or while a dialog is open)
       // New layout: opens Settings › Shortcuts (components/overhaul/shortcuts-page.ts).
       { keys: [["?"]], labelKey: "shortcuts.general.help", overhaulLabelKey: "shortcuts.general.helpPage" },
@@ -216,6 +218,14 @@ export function isShortcutsHelpKey(event: HelpKeyEvent): boolean {
  */
 export function isQuickPickerShortcut(event: HelpKeyEvent & { code?: string; shiftKey?: boolean }): boolean {
   return event.code === "KeyM" && event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.repeat;
+}
+
+/**
+ * Alt+V (Option+V on a Mac). Read from the key's position, since Option+V types "√".
+ * Free in browsers without colliding with Paste (Mod+V) or Paste without formatting (Mod+Shift+V).
+ */
+export function isPresetVariablesShortcut(event: HelpKeyEvent & { code?: string; shiftKey?: boolean }): boolean {
+  return event.code === "KeyV" && event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.repeat;
 }
 
 interface TargetLike {

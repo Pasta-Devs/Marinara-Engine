@@ -105,12 +105,12 @@ test("the Presets tabs mark built-ins and let profiles and prompts move into fol
     const profileSearch = panel.getByPlaceholder("Search profiles");
     await conversationFilter.click();
     await page.getByRole("button", { name: "New Folder", exact: true }).click();
-    const rename = page.getByRole("textbox", { name: "Rename folder" });
-    await rename.fill("Filed profiles");
+    const folderPrompt = page.getByRole("dialog", { name: "New folder", exact: true });
+    await folderPrompt.getByRole("textbox").fill("Filed profiles");
+    await folderPrompt.getByRole("button", { name: "Create", exact: true }).click();
     const profileFolder = page.locator("[data-profile-folder]");
     const profileFolderId = (await profileFolder.getAttribute("data-profile-folder"))!;
     cleanup.push(`/api/library-folders/profiles/${profileFolderId}`);
-    await rename.press("Enter");
     const profileFolderToggle = profileFolder.getByRole("button", { name: "Filed profiles", exact: true });
     await expect(profileFolderToggle).toBeVisible();
     if (!isMobile) await profile.hover();

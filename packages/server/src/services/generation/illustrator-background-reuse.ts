@@ -9,7 +9,9 @@
 // ──────────────────────────────────────────────
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { extname, join } from "node:path";
+import { isBackgroundWeatherVersionName, parseBackgroundWeatherVersionName } from "@marinara-engine/shared";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { isUsableGeneratedImagePath } from "../game/game-asset-generation.js";
 
 const LIBRARY_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 
@@ -44,20 +46,35 @@ function libraryPlaceNames(filename: string, tags: readonly string[]): string[] 
   return names.filter(Boolean);
 }
 
-/** The best library picture whose place name is found, as whole words, in the place text; or null. */
+/** A remade generated background is generated-<place>--N; the first picture is take 1. */
+function generatedBackgroundTake(filename: string): number {
+  const match = /^generated-.+--(\d{1,6})\.[a-z0-9]+$/iu.exec(filename);
+  return match ? Number(match[1]) : 1;
+}
+
+/**
+ * The best library picture whose place name is found, as whole words, in the place text; or null. Between pictures
+ * of the same place name, the newest remake wins.
+ */
 export function matchLibraryBackgroundForPlace(
   place: string | null | undefined,
   library: readonly BackgroundLibraryItem[],
 ): string | null {
   const text = normalizePlaceText(place);
   if (!text) return null;
-  let best: { filename: string; words: number; length: number } | null = null;
+  let best: { filename: string; words: number; length: number; take: number } | null = null;
   for (const item of library) {
+    const take = generatedBackgroundTake(item.filename);
     for (const name of libraryPlaceNames(item.filename, item.tags ?? [])) {
       if (!` ${text} `.includes(` ${name} `)) continue;
       const words = name.split(" ").length;
-      if (!best || words > best.words || (words === best.words && name.length > best.length)) {
-        best = { filename: item.filename, words, length: name.length };
+      if (
+        !best ||
+        words > best.words ||
+        (words === best.words && name.length > best.length) ||
+        (words === best.words && name.length === best.length && take > best.take)
+      ) {
+        best = { filename: item.filename, words, length: name.length, take };
       }
     }
   }
@@ -76,8 +93,24 @@ export function readBackgroundLibrary(dir = join(DATA_DIR, "backgrounds")): Back
     /* no tags */
   }
   try {
-    return readdirSync(dir)
-      .filter((file) => LIBRARY_EXTS.has(extname(file).toLowerCase()))
+    const pictures = readdirSync(dir).filter((file) => LIBRARY_EXTS.has(extname(file).toLowerCase()));
+    const stems = new Set(pictures.map((file) => file.slice(0, file.length - extname(file).length)));
+    const tagsOf = (file: string): unknown[] =>
+      Array.isArray(meta[file]?.tags) ? (meta[file]?.tags as unknown[]) : [];
+    // Weather and time of day versions belong to their plain picture, never serve a place themselves.
+    // A name like "cabin--tod-night.png" is a version only when Illustrator recorded it as one or its
+    // plain picture is here; an upload that just happens to be named that way still serves its place.
+    const isVersion = (file: string): boolean => {
+      if (!isBackgroundWeatherVersionName(file)) return false;
+      const tags = tagsOf(file);
+      if (tags.includes("weather version") || tags.includes("time version")) return true;
+      return stems.has(parseBackgroundWeatherVersionName(file).baseStem);
+    };
+    // A remake that failed to save must not outrank the earlier picture of its place (see generatedBackgroundTake).
+    const isBrokenRemake = (file: string): boolean =>
+      generatedBackgroundTake(file) > 1 && !isUsableGeneratedImagePath(join(dir, file));
+    return pictures
+      .filter((file) => !isVersion(file) && !isBrokenRemake(file))
       .map((filename) => ({
         filename,
         tags: Array.isArray(meta[filename]?.tags)

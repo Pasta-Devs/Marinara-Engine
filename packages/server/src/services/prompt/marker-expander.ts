@@ -3,6 +3,7 @@
 // sections into actual content at assembly time.
 // ──────────────────────────────────────────────
 import type { DB } from "../../db/connection.js";
+import type { CapabilityLorebookContext } from "../capability-packages/capability-lorebook-claims.service.js";
 import { logger } from "../../lib/logger.js";
 import {
   activeWardrobeOutfitText,
@@ -92,6 +93,8 @@ export interface MarkerContext {
   forcedLorebookEntryIds?: string[];
   /** Lorebook IDs that should be excluded even if otherwise scoped to the chat. */
   excludedLorebookIds?: string[];
+  capabilityLorebookContext?: CapabilityLorebookContext;
+  presetOutletNames?: string[];
   /** Source agent IDs whose generated lorebooks should be excluded from scanning. */
   excludedLorebookSourceAgentIds?: string[];
   /** #9999: a regenerate's swipe override for the lorebook scan (see SwipeOverride). */
@@ -508,6 +511,15 @@ export async function ensureLorebookScan(ctx: MarkerContext): Promise<LorebookSc
         forcedEntryIds: ctx.forcedLorebookEntryIds,
         excludedLorebookIds: ctx.excludedLorebookIds,
         excludedSourceAgentIds: ctx.excludedLorebookSourceAgentIds,
+        wrapFormat: ctx.wrapFormat,
+        ...(ctx.capabilityLorebookContext
+          ? {
+              capabilityProvider: {
+                ...ctx.capabilityLorebookContext,
+                presetOutletNames: ctx.presetOutletNames,
+              },
+            }
+          : {}),
         swipeOverride: ctx.swipeOverride,
         tokenBudget: ctx.lorebookTokenBudget,
         chatEmbedding: ctx.chatEmbedding ?? null,

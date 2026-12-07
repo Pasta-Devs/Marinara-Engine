@@ -254,7 +254,10 @@ import {
 } from "../../services/generation/location-background-pins.js";
 import type { GameStateForScanning } from "../../services/lorebook/keyword-scanner.js";
 import { filterRelevantLorebooks } from "../../services/lorebook/index.js";
-import { storedContentForTextlessScanEntries } from "../../services/lorebook/lorebook-scan-compaction.js";
+import {
+  inlineProviderScanContent,
+  storedContentForTextlessScanEntries,
+} from "../../services/lorebook/lorebook-scan-compaction.js";
 import { createCustomToolsStorage } from "../../services/storage/custom-tools.storage.js";
 import {
   agentCurrentLocationFromProjection,
@@ -1392,6 +1395,9 @@ async function buildRetryAgentContext(args: {
   // Stored scan text was resolved when it was generated; the stored entry text still holds its macros.
   const scanEntryContent = (row: Record<string, unknown>): string | undefined => {
     if (typeof row.content === "string") return row.content;
+    // An inline provider entry has no stored row; its compacted scan keeps one resolved copy on providerEntry.
+    const inline = inlineProviderScanContent(row);
+    if (inline !== undefined) return inline;
     const stored = typeof row.id === "string" ? storedLoreContentById.get(row.id) : undefined;
     if (stored === undefined) return undefined;
     return resolveHistoryMessageMacros([{ content: stored, characterId: null }])[0]?.content ?? stored;
@@ -5601,7 +5607,7 @@ export async function registerRetryAgentsRoute(
             (value): value is string => typeof value === "string" && value.trim().length > 0,
           )
         : [];
-      const lorebookScopeExclusions = resolveLorebookScopeExclusions(chatMode, chatMeta);
+      const lorebookScopeExclusions = resolveLorebookScopeExclusions(chatMode, chatMeta, { chatId });
       const phaseToolInputs = resolveRetryAgentPhaseToolInputs({
         requestBody: request.body as unknown as Record<string, unknown>,
         agentContext,

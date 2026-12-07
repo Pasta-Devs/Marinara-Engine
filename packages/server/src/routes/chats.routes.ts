@@ -270,6 +270,7 @@ import {
   filterGameInternalAgentIds,
   resolveLorebookScopeExclusions,
 } from "../services/lorebook/game-lorebook-scope.js";
+import { collectCapabilityLorebookClaims } from "../services/capability-packages/capability-lorebook-claims.service.js";
 import {
   isMemoryRecallVectorizerAvailable,
   resetMemoryRecallVectorizerCache,
@@ -279,6 +280,11 @@ import { isLocalEmbedderAvailable } from "../services/local-embedder.js";
 import { applyRegexScriptsToPromptMessages } from "../services/regex/regex-application.js";
 import { npcAvatarSlug, sanitizeGameNpcAvatarUrls } from "../services/game/npc-avatar-utils.js";
 import { buildCommittedTrackerContextBlock } from "../services/generation/committed-tracker-context.js";
+import {
+  capabilityPromptLocation,
+  claimedLorebookFallback,
+  injectCapabilityContexts,
+} from "../services/generation/capability-prompt-runtime.js";
 import { loadCharacterTrackerFieldsOff } from "../services/agents/agent-tracker-context.js";
 import {
   buildOtherPublicFacesBlock,
@@ -1628,6 +1634,19 @@ export async function chatsRoutes(app: FastifyInstance) {
   });
 
   // Get single chat
+  // Lorebooks an active capability package injects itself in this chat, so the Lorebooks panel can say why the
+  // Engine's own scan skips them (capability-lorebook-claims.service.ts).
+  app.get<{ Params: { id: string } }>("/:id/lorebook-claims", async (req, reply) => {
+    const chat = await storage.getById(req.params.id);
+    if (!chat || isHomeProfessorMariChat(chat)) return notFound(reply, "Chat not found");
+    const claims = collectCapabilityLorebookClaims({
+      chatId: chat.id,
+      chatMode: chat.mode,
+      chatMeta: parseChatMetadata(chat.metadata),
+    });
+    return { claims: claims.byPackage };
+  });
+
   app.get<{ Params: { id: string } }>("/:id", async (req, reply) => {
     const chat = await storage.getById(req.params.id);
     if (!chat || isHomeProfessorMariChat(chat)) {
@@ -4546,9 +4565,17 @@ export async function chatsRoutes(app: FastifyInstance) {
                     : DEFAULT_GENERATION_PARAMS.reasoningEffort,
               })
             : undefined;
+          // Peek drops trailing replies, so providers preview a regenerate of the first one dropped.
+          const firstDroppedReplyId: unknown = filteredMessages[mappedMessages.length]?.id;
+          const peekRegenerateMessageId = typeof firstDroppedReplyId === "string" ? firstDroppedReplyId : null;
+          // A regenerate reads the reply it replaces as having no swipe and the location before it, as generation does.
+          const peekLoreSwipeOverride = peekRegenerateMessageId
+            ? new Map<string, number>([[peekRegenerateMessageId, -1]])
+            : undefined;
           const promptMacroContext = await buildPromptMacroContext({
             db: app.db,
             worldState: await readGameSnapshot(),
+            swipeOverride: peekLoreSwipeOverride,
             model: connection?.model,
             reasoning: promptReasoning,
             // Chat variables win over built-in macros of the same name, as in generation.
@@ -4590,7 +4617,14 @@ export async function chatsRoutes(app: FastifyInstance) {
           promptMacroContext.lastInput = [...mappedMessages]
             .reverse()
             .find((message) => message.role === "user")?.content;
-          const lorebookScopeExclusions = resolveLorebookScopeExclusions(chatMode, chatMeta);
+          const peekLocationProjection = peekRegenerateMessageId
+            ? await resolveOwnerSpatialProjection(req.params.id, { beforeMessageId: peekRegenerateMessageId }, chatMeta)
+            : ownerSpatialProjection;
+          const lorebookScopeExclusions = resolveLorebookScopeExclusions(chatMode, chatMeta, {
+            chatId: req.params.id,
+            regenerateMessageId: peekRegenerateMessageId,
+            currentLocation: capabilityPromptLocation(peekLocationProjection, chatMode),
+          });
           const activeLorebookIds = Array.isArray(chatMeta.activeLorebookIds)
             ? (chatMeta.activeLorebookIds as string[])
             : [];
@@ -4705,9 +4739,36 @@ export async function chatsRoutes(app: FastifyInstance) {
           const generationTriggers = Array.from(new Set([chatMode, "chat"]));
           const lorebookTokenBudget = resolveLorebookTokenBudget(chatMeta);
           const forcedLorebookEntryIds =
-            ownerSpatialProjection && ownerSpatialProjection.ownerMode === chatMode
-              ? ownerSpatialProjection.lorebookEntryIds
+            peekLocationProjection && peekLocationProjection.ownerMode === chatMode
+              ? peekLocationProjection.lorebookEntryIds
               : [];
+          // Package context (prompt-context packages such as the Lorebook Manager), placed the way a turn places it.
+          // Without it a chat whose books a package claims shows no lore here, since the scans above skip them.
+          // Read-only: the request says `preview`, so packages record nothing.
+          const withPackageContext = async (
+            messages: Array<{ role: "system" | "user" | "assistant"; content: string }>,
+            /** The lorebook scan this preview ran (null: none), re-run for a package that fails. */
+            scan: Parameters<typeof claimedLorebookFallback>[0],
+            wrapFormat?: "xml" | "markdown" | "none",
+          ) => {
+            await injectCapabilityContexts(
+              messages,
+              {
+                chatId: req.params.id,
+                chatMeta,
+                mode: chatMode,
+                targetCharacterIds: assistantCharacterIds,
+                personaId,
+                wrapFormat,
+                regenerateMessageId: peekRegenerateMessageId,
+                currentLocation: capabilityPromptLocation(peekLocationProjection, chatMode),
+                preview: true,
+              },
+              app.db,
+              new Map(),
+              { claimedLorebooks: claimedLorebookFallback(scan, lorebookScopeExclusions) },
+            );
+          };
           if (chatMode === "conversation") {
             const customPrompt =
               typeof chatMeta.customSystemPrompt === "string" && chatMeta.customSystemPrompt.trim()
@@ -4734,6 +4795,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               },
               ...mappedMessages,
             ];
+            await withPackageContext(messages, null, wrapFormat);
             return {
               messages: toPeekPromptMessages(messages),
               chatMode,
@@ -4778,6 +4840,9 @@ export async function chatsRoutes(app: FastifyInstance) {
                 forcedEntryIds: forcedLorebookEntryIds,
                 excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
                 excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+                capabilityProvider: lorebookScopeExclusions.capabilityProvider,
+                wrapFormat: normalizePromptWrapFormat((preset as Record<string, unknown> | null)?.wrapFormat),
+                swipeOverride: peekLoreSwipeOverride,
                 tokenBudget: lorebookTokenBudget,
                 entryStateOverrides,
                 entryTimingStates,
@@ -4796,6 +4861,11 @@ export async function chatsRoutes(app: FastifyInstance) {
             if (lorebookResult.depthEntries.length > 0) {
               messages = injectAtDepth(messages, lorebookResult.depthEntries);
             }
+            await withPackageContext(
+              messages,
+              lorebookResult,
+              normalizePromptWrapFormat((preset as Record<string, unknown> | null)?.wrapFormat),
+            );
             return {
               messages: toPeekPromptMessages(injectOwnerSpatialPrompt(messages, ownerSpatialProjection)),
               chatMode,
@@ -4816,6 +4886,9 @@ export async function chatsRoutes(app: FastifyInstance) {
               forcedEntryIds: forcedLorebookEntryIds,
               excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
               excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+              capabilityProvider: lorebookScopeExclusions.capabilityProvider,
+              wrapFormat: normalizePromptWrapFormat((preset as Record<string, unknown> | null)?.wrapFormat),
+              swipeOverride: peekLoreSwipeOverride,
               tokenBudget: lorebookTokenBudget,
               entryStateOverrides,
               entryTimingStates,
@@ -4859,6 +4932,7 @@ export async function chatsRoutes(app: FastifyInstance) {
             if (lorebookResult.depthEntries.length > 0) {
               messages = injectAtDepth(messages, lorebookResult.depthEntries);
             }
+            await withPackageContext(messages, lorebookResult);
             return {
               messages: toPeekPromptMessages(injectOwnerSpatialPrompt(messages, ownerSpatialProjection)),
               chatMode,
@@ -4930,6 +5004,8 @@ export async function chatsRoutes(app: FastifyInstance) {
             forcedLorebookEntryIds,
             excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
             excludedLorebookSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+            capabilityLorebookContext: lorebookScopeExclusions.capabilityProvider,
+            swipeOverride: peekLoreSwipeOverride,
             entryStateOverrides:
               (chatMeta.entryStateOverrides ?? chatMeta.lorebookEntryStateOverrides) &&
               typeof (chatMeta.entryStateOverrides ?? chatMeta.lorebookEntryStateOverrides) === "object"
@@ -5248,6 +5324,7 @@ export async function chatsRoutes(app: FastifyInstance) {
             }
           }
 
+          await withPackageContext(assembled.messages, assembled.lorebookScanResult, wrapFormat);
           return {
             messages: toPeekPromptMessages(injectOwnerSpatialPrompt(assembled.messages, ownerSpatialProjection)),
             chatMode,

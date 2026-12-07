@@ -1676,7 +1676,22 @@ const capabilityPackageManifestBaseSchema = z
 //        Soft seam: an older Engine leaves it undefined, so a package checks `props.onOpenDocs?.(...)`.
 // 1.847: each runtime.resources.listLorebooks record carries `disabledFolderIds`, the folders switched off directly or
 //        through a parent, whose entries play skips (#2637). Soft seam: older Engines leave it out.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 847 } as const);
+// 1.848: the host's `components` gain the shared searchable pickers (`CharacterSelect`, `LorebookPickerField`,
+//        `LorebookListField`, `LorebookPickerWindow`, `PickerField`, `PickerListField`, `PickerListWindow`) and
+//        `FloatingWindow`. Agent detail pages also receive `onOpenCharacter(id)`, `onOpenPersona(id)` and optional
+//        `entryId` on `onOpenLorebook(lorebookId, entryId?)`. Not a soft seam, as 1.830. No permission.
+// 1.849: lorebook management for packages. `resources` gains `listLorebookSummaries`, `createLorebookEntry` and
+//        `updateLorebookEntry` (validated and synced like the editor's saves, locked entries refused);
+//        `api.registerLorebookClaims(resolver)` lets a package that injects some lorebooks itself have the Engine's
+//        scan skip them in a chat (requires `prompt-context`); `api.registerPromptContext(fn, { timeoutMs })` may
+//        ask for up to 5 s, and a claiming package whose contributor fails has its claimed books re-scanned that turn. Shared `EntityRef` helpers name relationship targets (`char:`, `persona:`, `book:`,
+//        `loc:`), and duplicating a lorebook keeps those links. Soft seam: the resource methods are optional and the
+//        others feature-detect, so a package declares 1.849 only when it cannot work without them.
+// 1.850: registerLorebookProvider places claimed lore through native Before/After/Depth/Outlet buckets,
+//        with post-macro groupTag wrappers and failed-provider native fallback. Requires prompt-context.
+// 1.851: `__MARINARA_HOST__.components.HelpTooltip`, the shared `?` help icon (hover or tap; one open at a time).
+//        Soft seam: feature-detect it. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 851 } as const);
 
 const capabilityApiVersionSchema = z
   .object({

@@ -7,7 +7,7 @@
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { avatarInitial } from "../../lib/avatar-initial";
 import { Ban, Link2, Plus, UserPlus, Users, X } from "lucide-react";
-import { useTranslation as useUiTranslation } from "react-i18next";
+import { useEngineTranslation as useUiTranslation } from "../../localization/use-engine-translation";
 import { includesTextForMatch, type CharacterGroup, type Persona } from "@marinara-engine/shared";
 import {
   useCharacterDescriptionMatches,

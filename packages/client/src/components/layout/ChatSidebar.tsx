@@ -90,7 +90,12 @@ import {
 import { useCharacterSummaries } from "../../hooks/use-characters";
 import { handleFolderRenameKeyDown, useFolderRenameGesture } from "../../hooks/use-folder-rename-gesture";
 import { useChatStore } from "../../stores/chat.store";
-import { confirmNonEmptyFolderDelete, showConfirmDialog, showPromptDialog } from "../../lib/app-dialogs";
+import {
+  confirmNonEmptyFolderDelete,
+  promptMoveToFolder,
+  showConfirmDialog,
+  showPromptDialog,
+} from "../../lib/app-dialogs";
 import {
   isMobileShellViewport,
   selectSidebarShown,
@@ -552,7 +557,10 @@ export const ChatSidebar = memo(function ChatSidebar() {
     });
   }, []);
 
+  const multiSelectSessionRef = useRef(0);
+
   const exitMultiSelect = useCallback(() => {
+    multiSelectSessionRef.current += 1;
     setMultiSelectMode(false);
     setSelectedChatIds(new Set());
   }, []);
@@ -1298,6 +1306,40 @@ export const ChatSidebar = memo(function ChatSidebar() {
       );
     }
   }, [selectedChatIds, bulkExportChats, exitMultiSelect, localizeUi]);
+
+  const [movingSelected, setMovingSelected] = useState(false);
+
+  const handleMoveSelected = useCallback(async () => {
+    const ids = [...selectedChatIds];
+    if (ids.length === 0 || movingSelected) return;
+
+    const session = multiSelectSessionRef.current;
+    setMovingSelected(true);
+    try {
+      const targetFolderId = await promptMoveToFolder({
+        folders: modeFolders,
+        message: localizeUi("ui.folders.chooseFolderForItems", { count: ids.length }),
+      });
+      if (targetFolderId === undefined || multiSelectSessionRef.current !== session) return;
+
+      const results = await Promise.allSettled(
+        ids.map((chatId) => moveChatMut.mutateAsync({ chatId, folderId: targetFolderId })),
+      );
+      const failedIds = ids.filter((_, index) => results[index]?.status === "rejected");
+      if (failedIds.length > 0) {
+        if (multiSelectSessionRef.current === session) {
+          setSelectedChatIds(new Set(failedIds));
+        }
+        toast.error(localizeUi("ui.folders.moveFailed"));
+        return;
+      }
+      if (multiSelectSessionRef.current === session) {
+        exitMultiSelect();
+      }
+    } finally {
+      setMovingSelected(false);
+    }
+  }, [exitMultiSelect, localizeUi, modeFolders, moveChatMut, movingSelected, selectedChatIds]);
 
   // ── Opening a chat — the row click and the nested branch rows share one path ──
   const openChat = useCallback(
@@ -2922,7 +2964,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
           {activeModeHasChats && !overhaulActive && (
             <div className="flex items-center gap-1">
               <button
-                onClick={handleCreateFolder}
+                onClick={() => void handleCreateFolder()}
                 className="mari-chrome-control mari-chrome-control--small flex-1 justify-center text-[0.6875rem]"
               >
                 <FolderPlus size="0.75rem" />
@@ -2993,6 +3035,18 @@ export const ChatSidebar = memo(function ChatSidebar() {
       {multiSelectMode && (
         <SelectionActionBar
           selectedCount={selectedChatIds.size}
+          extraAction={
+            <button
+              type="button"
+              onClick={() => void handleMoveSelected()}
+              disabled={selectedChatIds.size === 0 || modeFolders.length === 0 || movingSelected}
+              className="mari-chrome-control flex-1 px-3 py-2 text-xs"
+              title={localizeUi("lorebook.editor.batch.move")}
+            >
+              <FolderInput size="0.75rem" />
+              {localizeUi("lorebook.editor.batch.move")}
+            </button>
+          }
           onExport={() => void handleBatchExport()}
           onDelete={handleBatchDelete}
           deleteTone="accent"

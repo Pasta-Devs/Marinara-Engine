@@ -159,7 +159,7 @@ import {
   prepareAdvancedMemoryContext,
   type AdvancedMemorySnapshot,
 } from "../services/generation/advanced-memory-context.js";
-import { measureContextBudget } from "../services/llm/base-provider.js";
+import { ContextFitError, measureContextBudget } from "../services/llm/base-provider.js";
 import { localAbortAddress, sendLocalAbort } from "../services/llm/local-context-limit.js";
 import {
   resolveAdvancedMemoryPrompt,
@@ -538,6 +538,7 @@ import {
   filterRelevantLorebooks,
   processLorebooks,
   scopeLorebookScanResultToCharacter,
+  withRestoredLorebookEntries,
   type LorebookScanResult,
 } from "../services/lorebook/index.js";
 import {
@@ -831,7 +832,11 @@ import {
   waitForConversationPresenceDelay,
 } from "./generate/conversation-presence-runtime.js";
 import { resolveProfessorMariPromptContext } from "./generate/professor-mari-prompt-context.js";
-import { injectCapabilityContexts } from "../services/generation/capability-prompt-runtime.js";
+import {
+  capabilityPromptLocation,
+  claimedLorebookFallback,
+  injectCapabilityContexts,
+} from "../services/generation/capability-prompt-runtime.js";
 import {
   executeGmVerbCalls,
   parseAndStripGmVerbCalls,
@@ -861,6 +866,7 @@ import {
 import {
   emptyLorebookScanSnapshot,
   toLorebookScanSnapshot,
+  withRestoredLorebookSnapshot,
   type LorebookScanSnapshot,
 } from "./generate/lorebook-scan-snapshot.js";
 import { recordLorebookActivations } from "../services/lorebook/activation-stats.js";
@@ -3743,7 +3749,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         const chatActiveLorebookIds: string[] = Array.isArray(chatMeta.activeLorebookIds)
           ? (chatMeta.activeLorebookIds as string[])
           : [];
-        const lorebookScopeExclusions = resolveLorebookScopeExclusions(chatMode, chatMeta);
+        const lorebookScopeExclusions = resolveLorebookScopeExclusions(chatMode, chatMeta, {
+          chatId: input.chatId,
+          regenerateMessageId: input.regenerateMessageId ?? null,
+          currentLocation: capabilityPromptLocation(ownerSpatialProjection, chatMode),
+        });
         let lorebookScanSnapshot: LorebookScanSnapshot = emptyLorebookScanSnapshot();
         let lorebookPromptScanResult: LorebookScanResult | null = null;
         // Blocks injected at a depth, so Peek prompt can name them inside the message post-processing put them in.
@@ -4251,6 +4261,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             activeLorebookIds: chatActiveLorebookIds,
             excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
             excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+            capabilityProvider: lorebookScopeExclusions.capabilityProvider,
+            wrapFormat,
             swipeOverride: loreSwipeOverride,
             tokenBudget: resolveLorebookTokenBudget(chatMeta),
             chatEmbedding: chatContextEmbedding,
@@ -4305,30 +4317,33 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           }
           characterAdvancedPromptsInjected = true;
         };
-        let promptScopedLorebookIdSetPromise: Promise<Set<string>> | null = null;
-        const getPromptScopedLorebookIdSet = () => {
-          promptScopedLorebookIdSetPromise ??= (async () => {
-            const allLorebooks = (await lorebooksStore.list()) as unknown as Lorebook[];
-            const relevantLorebooks = filterRelevantLorebooks(allLorebooks, {
-              chatId: input.chatId,
-              characterIds: withIdentityLorebookScope(promptCharacterIds),
-              personaId,
-              activeLorebookIds: chatActiveLorebookIds,
-              excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
-              excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
-            });
-            return new Set(relevantLorebooks.map((lorebook) => lorebook.id));
-          })();
-          return promptScopedLorebookIdSetPromise;
+        const chatActiveLorebookSourceFilter = (excludedLorebookIds: string[]) => {
+          let scopedIdsPromise: Promise<Set<string>> | null = null;
+          return async (sourceIds: string[], source: "manual" | "chat_active" | "none") => {
+            if (source !== "chat_active" || sourceIds.length === 0) return sourceIds;
+            scopedIdsPromise ??= (async () => {
+              const allLorebooks = (await lorebooksStore.list()) as unknown as Lorebook[];
+              const relevantLorebooks = filterRelevantLorebooks(allLorebooks, {
+                chatId: input.chatId,
+                characterIds: withIdentityLorebookScope(promptCharacterIds),
+                personaId,
+                activeLorebookIds: chatActiveLorebookIds,
+                excludedLorebookIds,
+                excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+              });
+              return new Set(relevantLorebooks.map((lorebook) => lorebook.id));
+            })();
+            const scopedIds = await scopedIdsPromise;
+            return sourceIds.filter((id) => scopedIds.has(id));
+          };
         };
-        const filterChatActiveLorebookSourceIdsForPrompt = async (
-          sourceIds: string[],
-          source: "manual" | "chat_active" | "none",
-        ) => {
-          if (source !== "chat_active" || sourceIds.length === 0) return sourceIds;
-          const scopedIds = await getPromptScopedLorebookIdSet();
-          return sourceIds.filter((id) => scopedIds.has(id));
-        };
+        const filterChatActiveLorebookSourceIdsForPrompt = chatActiveLorebookSourceFilter(
+          lorebookScopeExclusions.excludedLorebookIds,
+        );
+        // Package claims don't hide a book from agent lorebook triggers (as in the agent retry route).
+        const filterChatActiveLorebookSourceIdsForAgentTriggers = chatActiveLorebookSourceFilter(
+          lorebookScopeExclusions.unclaimedExcludedLorebookIds,
+        );
 
         // ── Compute chat embedding for semantic lorebook matching (if any entries are vectorized) ──
         sendProgress("embedding");
@@ -4469,6 +4484,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             forcedLorebookEntryIds: ownerSpatialProjection?.lorebookEntryIds ?? [],
             excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
             excludedLorebookSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+            capabilityLorebookContext: lorebookScopeExclusions.capabilityProvider,
             swipeOverride: loreSwipeOverride,
             lorebookTokenBudget: resolveLorebookTokenBudget(chatMeta),
             chatEmbedding: chatContextEmbedding,
@@ -5069,6 +5085,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               ownerSpatialProjection?.ownerMode === "roleplay" ? ownerSpatialProjection.lorebookEntryIds : [],
             excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
             excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+            capabilityProvider: lorebookScopeExclusions.capabilityProvider,
+            wrapFormat,
             swipeOverride: loreSwipeOverride,
             tokenBudget: resolveLorebookTokenBudget(chatMeta),
             chatEmbedding: chatContextEmbedding,
@@ -5844,6 +5862,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   ownerSpatialProjection?.ownerMode === "game" ? ownerSpatialProjection.lorebookEntryIds : [],
                 excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
                 excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+                capabilityProvider: lorebookScopeExclusions.capabilityProvider,
+                wrapFormat,
                 swipeOverride: loreSwipeOverride,
                 tokenBudget: resolveLorebookTokenBudget(chatMeta),
                 chatEmbedding: chatContextEmbedding,
@@ -5911,9 +5931,20 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               personaId,
               placedAgentTypes: [...runtimeAgentSectionTypes],
               wrapFormat,
+              regenerateMessageId: input.regenerateMessageId ?? null,
+              currentLocation: capabilityPromptLocation(await ownerSpatialProjectionPromise, "game"),
             },
             app.db,
             runtimeAgentSectionTokens,
+            { claimedLorebooks: claimedLorebookFallback(lorebookPromptScanResult, lorebookScopeExclusions) },
+          );
+          lorebookPromptScanResult = withRestoredLorebookEntries(
+            lorebookPromptScanResult,
+            capabilityPromptContext.restoredLorebookScans,
+          );
+          lorebookScanSnapshot = withRestoredLorebookSnapshot(
+            lorebookScanSnapshot,
+            capabilityPromptContext.restoredLorebookScans,
           );
 
           // Game bypasses the preset assembler, so card-authored depth and
@@ -6505,7 +6536,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         }
 
         if (chatMode !== "game") {
-          await injectCapabilityContexts(
+          const capabilityPromptContext = await injectCapabilityContexts(
             finalMessages,
             {
               chatId: input.chatId,
@@ -6515,9 +6546,21 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               personaId,
               placedAgentTypes: [...runtimeAgentSectionTypes],
               wrapFormat,
+              regenerateMessageId: input.regenerateMessageId ?? null,
+              currentLocation: capabilityPromptLocation(await ownerSpatialProjectionPromise, chatMode),
             },
             app.db,
             runtimeAgentSectionTokens,
+            { claimedLorebooks: claimedLorebookFallback(lorebookPromptScanResult, lorebookScopeExclusions) },
+          );
+          // Restored lore is the turn's own from here: an Individual turn scopes it per responder, images go in.
+          lorebookPromptScanResult = withRestoredLorebookEntries(
+            lorebookPromptScanResult,
+            capabilityPromptContext.restoredLorebookScans,
+          );
+          lorebookScanSnapshot = withRestoredLorebookSnapshot(
+            lorebookScanSnapshot,
+            capabilityPromptContext.restoredLorebookScans,
           );
         }
 
@@ -6941,7 +6984,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           ),
           embeddingSource: memoryRecallEmbeddingSource,
           entryStateOverrides: (await lorebookTurn.read(chatMeta)).entryStateOverrides ?? {},
-          filterSourceLorebookIds: filterChatActiveLorebookSourceIdsForPrompt,
+          filterSourceLorebookIds: filterChatActiveLorebookSourceIdsForAgentTriggers,
           gameState: gameState as GameStateForScanning | null,
           generationTriggers: lorebookGenerationTriggers,
           // #9999: agents read lore as the active swipes do, not what a swiped-away reply wrote.
@@ -9904,6 +9947,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               role: message.role,
               content: message.content,
               ...(message.contextKind ? { contextKind: message.contextKind } : {}),
+              ...(message.scopedToUserRole ? { scopedToUserRole: true } : {}),
               ...(message.images?.length ? { images: message.images } : {}),
               ...(message.files?.length ? { files: message.files } : {}),
               ...(message.providerMetadata ? { providerMetadata: message.providerMetadata } : {}),
@@ -10158,7 +10202,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   })
                 : undefined;
               if (budget && !budget.fits)
-                throw new Error(
+                throw new ContextFitError(
                   followUp
                     ? "This tool follow-up or continuation exceeds the model's context window. Reduce the tool result or reply space."
                     : "Advanced Memory: the complete request exceeds the context cap. Reduce fixed prompt content, attachments or the reply reserve, or increase the cap.",
@@ -10320,7 +10364,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           };
 
           const textChatOptions: ChatOptions = {
-            ...(advancedMemoryEnabled ? { preserveContext: true } : {}),
+            // The provider fits the formatted prompt again (Single user message adds role labels): it must not cut the
+            // newest turn either.
+            ...(advancedMemoryEnabled ? { preserveContext: true } : { keepLatestUserTurn: true }),
             historyDropStep,
             localPriority: "reply",
             model: conn.model,
@@ -10403,6 +10449,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     localPriority: "reply",
                     model: conn.model,
                     preserveContext: advancedMemoryEnabled,
+                    keepLatestUserTurn: !advancedMemoryEnabled,
                     historyDropStep,
                     temperature,
                     maxTokens: effectiveMaxTokensForSend,
@@ -11221,66 +11268,82 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     ? prefillTurn.content + gameDraftWithCommands
                     : gameDraftWithCommands,
               };
-              const continuationMessages = await fitPromptForSend(
-                [
-                  ...(endsOnPrefill ? narratorMessages.slice(0, -1) : narratorMessages),
-                  draftTurn,
-                  {
-                    role: "user",
-                    content: `${resolvedSummary ? `The engine has now rolled the requested dice:\n${resolvedSummary}` : "The engine has now read the requested checks:\nNo dice were rolled."}${paidCheckCosts.length ? `\nReported check-purchase payments (other check-entry costs may also have been paid): ${JSON.stringify(paidCheckCosts)}` : ""}${generalRolls.unresolved.length ? `\nUnresolved requests:\n${generalRolls.unresolved.join("\n")}` : ""}${rolled.sparse - (rolled.untrained ?? 0) - (rolled.unknownRoller?.count ?? 0) - (rolled.notPushable ?? 0) > 0 ? "\nSome checks could not be rolled and remain unresolved." : ""}${rolled.notPushable ? "\nSome pushes were not made, because your previous reply has no roll of that check by that character to push (or it was already pushed): the earlier roll stands, so narrate it as it was." : ""}${rolled.untrained ? "\nSome checks were not rolled because the character has no training in them: narrate that they could not attempt them." : ""}${rolled.unknownRoller ? "\nSome checks were not rolled because they did not name one party member: leave their outcome open; ask again next turn with who= set to the party member's name." : ""}\n${addressMode === "gm" ? "Rewrite your entire last out-of-character answer using these real results, correcting any contradictory outcome before or after a check. Answer the player's question now." : "Rewrite your entire last narration using these real results, correcting any contradictory outcome before or after a check. Narrate the consequences now."} Do not repeat this player's action, invent numbers, request more rolls, or include dice/check tags: the engine keeps their records. For unresolved requests, leave the outcome open and explain what the player needs to clarify in supported notation. Re-emit every original movement or package command still justified by these outcomes; omit commands invalidated by them.${rewriteKeptCommandsNote(chatMeta.gameRuleset != null)} ${addressMode === "gm" ? "Return only the complete revised out-of-character answer in the game's language, starting directly with the answer" : roleplayRulesetTurn ? "Return only the complete revised reply, starting directly with it" : "Return only the complete revised GM narration in the game's language, starting directly with the scene"}: ${claudeThinksNatively ? "no planning, notes or analysis, only the reply itself" : "any planning goes inside one <think>...</think> block at the very start, never in the narration"}.`,
-                  },
-                ],
-                { tools: undefined },
-              );
-              logPromptSentToModel(continuationMessages, "Game narration after engine rolls");
-              rememberMainPromptPreviewForAgents(continuationMessages);
+              // The person's turn, the draft and the rewrite instruction can outgrow a prompt that only just fit. A fit
+              // error then keeps the real results, as a failed rewrite does, instead of ending the turn.
+              let continuationMessages: ChatMessage[] | null = null;
+              try {
+                continuationMessages = await fitPromptForSend(
+                  [
+                    ...(endsOnPrefill ? narratorMessages.slice(0, -1) : narratorMessages),
+                    draftTurn,
+                    {
+                      role: "user",
+                      content: `${resolvedSummary ? `The engine has now rolled the requested dice:\n${resolvedSummary}` : "The engine has now read the requested checks:\nNo dice were rolled."}${paidCheckCosts.length ? `\nReported check-purchase payments (other check-entry costs may also have been paid): ${JSON.stringify(paidCheckCosts)}` : ""}${generalRolls.unresolved.length ? `\nUnresolved requests:\n${generalRolls.unresolved.join("\n")}` : ""}${rolled.sparse - (rolled.untrained ?? 0) - (rolled.unknownRoller?.count ?? 0) - (rolled.notPushable ?? 0) > 0 ? "\nSome checks could not be rolled and remain unresolved." : ""}${rolled.notPushable ? "\nSome pushes were not made, because your previous reply has no roll of that check by that character to push (or it was already pushed): the earlier roll stands, so narrate it as it was." : ""}${rolled.untrained ? "\nSome checks were not rolled because the character has no training in them: narrate that they could not attempt them." : ""}${rolled.unknownRoller ? "\nSome checks were not rolled because they did not name one party member: leave their outcome open; ask again next turn with who= set to the party member's name." : ""}\n${addressMode === "gm" ? "Rewrite your entire last out-of-character answer using these real results, correcting any contradictory outcome before or after a check. Answer the player's question now." : "Rewrite your entire last narration using these real results, correcting any contradictory outcome before or after a check. Narrate the consequences now."} Do not repeat this player's action, invent numbers, request more rolls, or include dice/check tags: the engine keeps their records. For unresolved requests, leave the outcome open and explain what the player needs to clarify in supported notation. Re-emit every original movement or package command still justified by these outcomes; omit commands invalidated by them.${rewriteKeptCommandsNote(chatMeta.gameRuleset != null)} ${addressMode === "gm" ? "Return only the complete revised out-of-character answer in the game's language, starting directly with the answer" : roleplayRulesetTurn ? "Return only the complete revised reply, starting directly with it" : "Return only the complete revised GM narration in the game's language, starting directly with the scene"}: ${claudeThinksNatively ? "no planning, notes or analysis, only the reply itself" : "any planning goes inside one <think>...</think> block at the very start, never in the narration"}.`,
+                    },
+                  ],
+                  { tools: undefined },
+                );
+              } catch (err) {
+                if (generationSignal.aborted) return null;
+                // Only a size failure: anything else (an Advanced Memory snapshot that changed) keeps its own error.
+                if (!(err instanceof ContextFitError)) throw err;
+                logger.warn(
+                  err,
+                  "[generate/game] The outcome narration prompt does not fit; preserving the resolved rolls for chat %s",
+                  input.chatId,
+                );
+              }
               // The replacement is a new assistant response; old native parts
               // and reasoning envelopes cannot describe it.
               geminiResponseParts = null;
               chatCompletionsReasoning = null;
               encryptedReasoningItems = undefined;
               let narration = "";
-              const followup = provider.chat(continuationMessages, {
-                ...textChatOptions,
-                maxTokens: effectiveMaxTokensForSend,
-                maxContext: maxContextForSend,
-                encryptedReasoningItems: undefined,
-              });
-              try {
-                let next = await withLlmRequestTimeout(chatGenerationTimeoutMs, () => followup.next());
-                while (!next.done) {
-                  if (generationSignal.aborted) return null;
-                  narration += next.value;
-                  next = await withLlmRequestTimeout(chatGenerationTimeoutMs, () => followup.next());
-                }
-                finishReason = next.value?.finishReason;
-                recordRequestUsage(next.value || undefined);
-                const thinking = extractLeadingThinkingBlocks(narration, customThinkingTags);
-                narration = thinking.content;
-                if (thinking.thinking) fullThinking = [fullThinking, thinking.thinking].filter(Boolean).join("\n\n");
-                if (addressMode !== "gm") {
-                  const writtenPlan = extractLeadingGmPlanning(narration);
-                  narration = writtenPlan.content;
-                  if (writtenPlan.planning)
-                    fullThinking = [fullThinking, writtenPlan.planning].filter(Boolean).join("\n\n");
-                }
-                narration = stripStrayRuleLines(narration);
-              } catch (err) {
-                if (generationSignal.aborted) return null;
-                geminiResponseParts = null;
-                chatCompletionsReasoning = null;
-                encryptedReasoningItems = undefined;
-                logger.warn(
-                  err,
-                  "[generate/game] Outcome narration failed; preserving the resolved rolls for chat %s",
-                  input.chatId,
-                );
-                narration = "";
-                gameOutcomeNarrationFailed = true;
-              } finally {
-                await followup.return?.().catch((closeError: unknown) => {
-                  logger.warn(closeError, "[generate/game] Failed to close the outcome narration stream");
+              if (continuationMessages) {
+                logPromptSentToModel(continuationMessages, "Game narration after engine rolls");
+                rememberMainPromptPreviewForAgents(continuationMessages);
+                const followup = provider.chat(continuationMessages, {
+                  ...textChatOptions,
+                  maxTokens: effectiveMaxTokensForSend,
+                  maxContext: maxContextForSend,
+                  encryptedReasoningItems: undefined,
                 });
+                try {
+                  let next = await withLlmRequestTimeout(chatGenerationTimeoutMs, () => followup.next());
+                  while (!next.done) {
+                    if (generationSignal.aborted) return null;
+                    narration += next.value;
+                    next = await withLlmRequestTimeout(chatGenerationTimeoutMs, () => followup.next());
+                  }
+                  finishReason = next.value?.finishReason;
+                  recordRequestUsage(next.value || undefined);
+                  const thinking = extractLeadingThinkingBlocks(narration, customThinkingTags);
+                  narration = thinking.content;
+                  if (thinking.thinking) fullThinking = [fullThinking, thinking.thinking].filter(Boolean).join("\n\n");
+                  if (addressMode !== "gm") {
+                    const writtenPlan = extractLeadingGmPlanning(narration);
+                    narration = writtenPlan.content;
+                    if (writtenPlan.planning)
+                      fullThinking = [fullThinking, writtenPlan.planning].filter(Boolean).join("\n\n");
+                  }
+                  narration = stripStrayRuleLines(narration);
+                } catch (err) {
+                  if (generationSignal.aborted) return null;
+                  geminiResponseParts = null;
+                  chatCompletionsReasoning = null;
+                  encryptedReasoningItems = undefined;
+                  logger.warn(
+                    err,
+                    "[generate/game] Outcome narration failed; preserving the resolved rolls for chat %s",
+                    input.chatId,
+                  );
+                  narration = "";
+                  gameOutcomeNarrationFailed = true;
+                } finally {
+                  await followup.return?.().catch((closeError: unknown) => {
+                    logger.warn(closeError, "[generate/game] Failed to close the outcome narration stream");
+                  });
+                }
               }
               // Keep the engine's records exactly once, even if the rewrite
               // echoed or changed them. On failure, save the real results rather

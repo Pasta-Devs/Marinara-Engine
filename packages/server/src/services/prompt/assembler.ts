@@ -65,6 +65,7 @@ import {
   type AdvancedMemoryPromptParts,
 } from "./advanced-memory-prompt.js";
 import {
+  keepLorebookRescan,
   scopeLorebookScanResultToCharacter,
   type LorebookDecisionResolver,
   type LorebookScanResult,
@@ -246,6 +247,7 @@ export interface AssemblerInput {
   forcedLorebookEntryIds?: string[];
   /** Lorebook IDs that should be excluded even if otherwise scoped to the chat. */
   excludedLorebookIds?: string[];
+  capabilityLorebookContext?: MarkerContext["capabilityLorebookContext"];
   /** Source agent IDs whose generated lorebooks should be excluded from scanning. */
   excludedLorebookSourceAgentIds?: string[];
   /** #9999: a regenerate's swipe override for every lorebook read (see SwipeOverride). */
@@ -375,6 +377,19 @@ export function getPresetGenerationParameters(
   return preset && isStockMarinaraUniversalPreset(preset) ? {} : parsePresetParameters(preset?.parameters ?? "{}");
 }
 
+/** Outlet names are trimmed, exact and case-sensitive, like macro lookup. */
+export function extractPresetOutletNames(sections: Array<{ enabled?: boolean; content?: string | null }>): string[] {
+  const names = new Set<string>();
+  for (const section of sections) {
+    if (section.enabled === false) continue;
+    for (const match of (section.content ?? "").matchAll(/\{\{outlet::([^{}]+?)\}\}/gi)) {
+      const name = match[1]!.trim();
+      if (name) names.add(name);
+    }
+  }
+  return [...names];
+}
+
 export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOutput> {
   const wrapFormat = (input.preset.wrapFormat || "xml") as WrapFormat;
   const chatSummary = input.advancedMemory ? null : (input.chatSummary ?? null);
@@ -449,6 +464,8 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     }
     return [section.content];
   });
+
+  const presetOutletNames = extractPresetOutletNames(enabledSectionContents.map((content) => ({ content })));
 
   // Build macro context (character names and primary card fields resolved from IDs)
   const macroCtx = await buildPromptMacroContext({
@@ -763,6 +780,8 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     activeLorebookIds: input.activeLorebookIds ?? [],
     forcedLorebookEntryIds: input.forcedLorebookEntryIds ?? [],
     excludedLorebookIds: input.excludedLorebookIds ?? [],
+    capabilityLorebookContext: input.capabilityLorebookContext,
+    presetOutletNames,
     excludedLorebookSourceAgentIds: input.excludedLorebookSourceAgentIds ?? [],
     swipeOverride: input.swipeOverride,
     disableLorebooks: input.disableLorebooks === true,
@@ -1136,7 +1155,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
   }
 
   if (markerCtx.lorebookScanResult?.imageEntries) {
-    markerCtx.lorebookScanResult = {
+    markerCtx.lorebookScanResult = keepLorebookRescan(markerCtx.lorebookScanResult, {
       ...markerCtx.lorebookScanResult,
       imageEntries: markerCtx.lorebookScanResult.imageEntries
         .filter((entry) =>
@@ -1147,7 +1166,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
                 markerCtx.lorebookPositionsEmitted?.has(entry.position <= 0 ? "before" : "after")),
         )
         .map((entry) => (entry.position === 7 ? { ...entry, outletUsed: true } : entry)),
-    };
+    });
   }
 
   // ── Phase 8: Single user message mode ──

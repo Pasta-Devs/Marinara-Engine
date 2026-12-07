@@ -27,7 +27,7 @@ import { createPortal } from "react-dom";
 import { inertOutside } from "../../lib/inert-outside";
 import { holdRootFlag } from "../../lib/root-flags";
 import { Lock, PictureInPicture2, Pin, Unlock, X } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { useEngineTranslation } from "../../localization/use-engine-translation";
 import { toast } from "sonner";
 import { cn } from "../../lib/utils";
 import {
@@ -505,7 +505,7 @@ export function FloatingWindow({
   onDragMove,
   children,
 }: FloatingWindowProps) {
-  const { t } = useTranslation();
+  const { t } = useEngineTranslation();
   const titleId = `mari-window-title-${useId().replace(/:/gu, "")}`;
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [poppedOut, setPoppedOut] = useState<{ target: DetachedWindowTarget; host: HTMLElement } | null>(null);
