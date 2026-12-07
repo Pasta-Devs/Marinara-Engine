@@ -182,10 +182,14 @@ export function withPendingParents<F extends FolderTreeItem>(folders: F[], pendi
   return folders.map((folder) => (parents.has(folder.id) ? { ...folder, parentId: parents.get(folder.id)! } : folder));
 }
 
-/** Writes a saved move into the cached list, so the folder does not flash back to its old parent before the refetch. */
-export function commitFolderParent(qc: QueryClient, queryKey: QueryKey, move: PendingFolderMove): void {
+/**
+ * Writes a saved move into the cached list, so the folder does not flash back to its old parent before the refetch. A
+ * list read already under way is cancelled first: its answer predates the save and would put the old parent back.
+ */
+export async function commitFolderParent(qc: QueryClient, queryKey: QueryKey, move: PendingFolderMove): Promise<void> {
   if (move.parentId === undefined) return;
   const parentId = move.parentId;
+  await qc.cancelQueries({ queryKey });
   qc.setQueryData<FolderTreeItem[]>(queryKey, (list) =>
     list?.map((folder) => (folder.id === move.id ? { ...folder, parentId } : folder)),
   );

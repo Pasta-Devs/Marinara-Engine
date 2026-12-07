@@ -137,5 +137,22 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
   await Promise.all(moves);
   assert.equal(shown(), "q", "a refused move after a saved one leaves A under Q");
 }
+{
+  // A list read that started before the save answers after it: its old parent does not replace the saved one.
+  const { queryClient, shown, move } = harness();
+  const read = answer();
+  const before = queryClient.getQueryData<Row[]>(key)!;
+  const reading = queryClient
+    .fetchQuery({ queryKey: key, queryFn: () => read.promise.then(() => before) })
+    .catch(() => undefined);
+  const saving = answer();
+  const moved = move("q", saving.promise);
+  await tick();
+  saving.settle(true);
+  await moved;
+  read.settle(true);
+  await reading;
+  assert.equal(shown(), "q", "a late answer from a read made before the save leaves A under Q");
+}
 
 console.info("Character group cache regressions passed.");

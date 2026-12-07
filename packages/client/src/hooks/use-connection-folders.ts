@@ -52,8 +52,8 @@ export function useUpdateConnectionFolder() {
     mutationFn: ({ id, ...data }: UpdateFolderInput & { id: string }) =>
       api.patch<ConnectionFolder>(`/connection-folders/${id}`, data),
     mutationKey: connectionFolderUpdateKey,
-    onSuccess: (_folder, input) => {
-      commitFolderParent(qc, connectionFolderKeys.list(), input);
+    onSuccess: async (_folder, input) => {
+      await commitFolderParent(qc, connectionFolderKeys.list(), input);
       return qc.invalidateQueries({ queryKey: connectionFolderKeys.list() });
     },
   });

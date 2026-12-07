@@ -160,8 +160,8 @@ export function useUpdateLibraryFolder(scope: LibraryFolderScope) {
       return api.patch<LibraryFolder>(`/library-folders/${scope}/${id}`, data);
     },
     mutationKey: libraryFolderUpdateKey(scope),
-    onSuccess: (_folder, input) => {
-      commitFolderParent(qc, libraryFolderKeys.list(scope), input);
+    onSuccess: async (_folder, input) => {
+      await commitFolderParent(qc, libraryFolderKeys.list(scope), input);
       return Promise.all([
         qc.invalidateQueries({ queryKey: libraryFolderKeys.list(scope) }),
         scope === "regex" &&

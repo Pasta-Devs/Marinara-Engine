@@ -1673,8 +1673,8 @@ export function useUpdatePersonaGroup() {
     // One at a time, so each parent move (#10402) is checked against the folders the one before it saved.
     scope: { id: "persona-group-updates" },
     mutationKey: personaGroupUpdateKey,
-    onSuccess: (_data, input) => {
-      commitFolderParent(qc, characterKeys.personaGroups, input);
+    onSuccess: async (_data, input) => {
+      await commitFolderParent(qc, characterKeys.personaGroups, input);
       return qc.invalidateQueries({ queryKey: characterKeys.personaGroups });
     },
   });

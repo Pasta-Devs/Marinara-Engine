@@ -51,8 +51,8 @@ export function useUpdateFolder() {
     mutationFn: ({ id, ...data }: UpdateFolderInput & { id: string }) =>
       api.patch<ChatFolder>(`/chat-folders/${id}`, data),
     mutationKey: chatFolderUpdateKey,
-    onSuccess: (_folder, input) => {
-      commitFolderParent(qc, folderKeys.list(), input);
+    onSuccess: async (_folder, input) => {
+      await commitFolderParent(qc, folderKeys.list(), input);
       return qc.invalidateQueries({ queryKey: folderKeys.list() });
     },
   });
