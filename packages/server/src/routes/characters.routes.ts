@@ -134,7 +134,7 @@ import {
 } from "../services/conversation/call-character-videos.service.js";
 import { removeSavedVideoFromDisk } from "../services/video/video-generation.js";
 import { copyFile, writeFile, mkdir, readFile, readdir, stat, unlink } from "fs/promises";
-import { join, resolve, sep } from "path";
+import { basename, join, resolve, sep } from "path";
 import { DATA_DIR } from "../utils/data-dir.js";
 import {
   createJsonSlot,
@@ -192,6 +192,7 @@ import {
   resolveStoredGalleryFile,
   unlinkGalleryFileIfUnreferenced,
 } from "../services/image/gallery-file-lifecycle.js";
+import { parseThumbnailWidth, resolveThumbPath } from "../services/image/image-thumbnail.js";
 import {
   collectCharacterAvatarPaths,
   mutateAvatarReferencesAndCleanup,
@@ -3166,7 +3167,17 @@ export async function charactersRoutes(app: FastifyInstance) {
         const validatedImage = await validateImageAssetFile(storedFile.absolutePath, storedFile.filename);
         if (!validatedImage) return notFound(reply, "Not found");
 
-        return sendValidatedMediaFile(reply, validatedImage, { method: req.method, rangeHeader: req.headers.range });
+        // ?w= asks for the shared downscaled WebP preview (the gallery grid's tiles, #10400); any miss (another width,
+        // an animation, no sharp) serves the original.
+        const width = parseThumbnailWidth((req.query as { w?: string }).w);
+        const thumbPath = width ? await resolveThumbPath(storedFile.absolutePath, width, validatedImage) : null;
+        const preview = thumbPath ? await validateImageAssetFile(thumbPath, basename(thumbPath)) : null;
+        if (preview) await validatedImage.handle.close().catch(() => undefined);
+
+        return sendValidatedMediaFile(reply, preview ?? validatedImage, {
+          method: req.method,
+          rangeHeader: req.headers.range,
+        });
       },
     );
 
