@@ -2605,6 +2605,7 @@ export async function charactersRoutes(app: FastifyInstance) {
             model: imgModel || undefined,
             width: GALLERY_STICKER_PICTURE_SIZE,
             height: GALLERY_STICKER_PICTURE_SIZE,
+            keepRequestedSize: true,
             referenceImage: referenceImages[0],
             referenceImages: referenceImages.length > 1 ? referenceImages : undefined,
             ...(body.preferReferenceOutfit === false ? { preferReferenceOutfit: false } : {}),
@@ -2649,6 +2650,9 @@ export async function charactersRoutes(app: FastifyInstance) {
         model: imgModel || undefined,
         width,
         height,
+        // The window states this canvas (Image settings' size for the purpose), so NovelAI's "Choose resolution
+        // from character count" keeps it instead of swapping in a portrait or square size.
+        keepRequestedSize: true,
         referenceImage: referenceImages[0],
         referenceImages: referenceImages.length > 1 ? referenceImages : undefined,
         ...(body.preferReferenceOutfit === false ? { preferReferenceOutfit: false } : {}),
