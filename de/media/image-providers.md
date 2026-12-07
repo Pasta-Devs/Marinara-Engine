@@ -252,7 +252,13 @@ Ein Referenzbild ist ein vorhandenes Bild, das du zusammen mit dem Prompt schick
 | Venice.ai, Z.AI | Bei Text-to-Image nicht unterstützt |
 | Together AI, Pollinations, Stable Horde, fal.ai | Nicht unterstützt |
 
-Präzise Referenzbilder funktionieren bei NovelAI auf V4.5- und V5-Modellen wie `nai-diffusion-4-5-full` oder `nai-diffusion-5-full`. Auf einem älteren Modell erzeugt Marinara das Bild ohne die Referenzen und schreibt eine Warnung ins Server-Log. V5 kennt keine Stiltreue und ignoriert deshalb **Style fidelity (V4.5 only)**. Jede Referenz kostet den Preis, den NovelAI selbst verlangt: 5 Anlas pro Bild.
+Präzise Referenzbilder funktionieren bei NovelAI auf V4.5- und V5-Modellen wie `nai-diffusion-4-5-full` oder `nai-diffusion-5-full`. Auf einem älteren Modell erzeugt Marinara das Bild ohne die Referenzen und schreibt eine Warnung ins Server-Log. V5 kennt keine Stiltreue und ignoriert deshalb **Style fidelity (V4.5 only)**. Jede Referenz kostet den Preis, den NovelAI selbst verlangt: 5 Anlas pro Referenzbild, bei jedem erzeugten Bild.
+
+Um diese Kosten zu begrenzen, stell in den NovelAI-Einstellungen der Verbindung **Reference pictures per image** (Referenzbilder pro Bild) ein. Bleibt das Feld leer, gibt es kein Limit. Die Stilreferenz zählt mit. Hat ein Chatbild (Illustrator, Selfies, Regenerate) mehr Referenzen als das Limit erlaubt, lässt Marinara zuerst Lorebook-Bilder weg, dann den Maps-Ort, dann Outfit-Bilder. Die eigenen Bilder der Charaktere bleiben am längsten erhalten. Andere Funktionen, die an diese Verbindung senden, etwa Game Mode und Agentenpakete, behalten ihre ersten Bilder. Ein Limit von 0 sendet gar keine Referenzen.
+
+Bei V5 sagen Chatbilder (Illustrator, Selfies, Regenerate) NovelAI, wozu jede Referenz dient. Ein Avatar, Character Sheet oder Verwandlungsbild zeigt, wer der Charakter ist. Es wird deshalb mit ausgeschaltetem **Prefer same outfit** (gleiches Outfit bevorzugen) gesendet, und die Kleidung im Prompt hat Vorrang. Ein Bild eines getragenen Outfits wird mit eingeschalteter Option gesendet, damit das Outfit erhalten bleibt. Ein in der Garderobe mit **Only the outfit** (nur das Outfit) markiertes Bild geht als Outfit-Referenz an NovelAI, die die Kleidung übernimmt und nicht das Gesicht. Das funktioniert am besten, wenn der Prompt die Kleidung nennt, auch nur mit ein oder zwei Wörtern: Ohne Kleidung im Prompt kopiert NovelAI das Outfit weiterhin aus den Referenzen. Orts- und Lorebook-Bilder werden wie bisher gesendet.
+
+**Character references without their art style** (Charakterreferenzen ohne ihren Kunststil) sendet diese Bilder als NovelAIs Character-Referenz statt als Character & Style. Die Bilder vermitteln also, wer der Charakter ist und was er trägt, während die Stil-Tags deines Prompts das Aussehen bestimmen. Die Option ist standardmäßig aus und gilt nur für V5.
 
 ## Anfragen zur Mediengenerierung in die Warteschlange stellen
 

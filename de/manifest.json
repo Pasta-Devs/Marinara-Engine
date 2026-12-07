@@ -49,8 +49,8 @@
     },
     {
       "path": "agents/built-in-agents.md",
-      "sha256": "abad17bd21fe0c06552c425caad3976e36e858ef43174faf62332cc81c90e014",
-      "bytes": 42398
+      "sha256": "cf697f3d3e2da6856d58c9d1f9c7a801765302116b1b800c01893c16bafec2f2",
+      "bytes": 43178
     },
     {
       "path": "agents/custom-agents.md",
@@ -124,8 +124,8 @@
     },
     {
       "path": "characters/creating-and-editing-characters.md",
-      "sha256": "06c26c9652b070a3a3da98d61db9a01eca3480ca54d2fdd87e5aba0cac5083b6",
-      "bytes": 27067
+      "sha256": "7db7eafe2c112fc2da8834fd1c22d688685a864c3e32f2dbecf84f4d1c4a66b8",
+      "bytes": 42383
     },
     {
       "path": "characters/galleries.md",
@@ -164,8 +164,8 @@
     },
     {
       "path": "chats/chat-settings.md",
-      "sha256": "c565a0f6d1b683873672ca42d0bfb5de60baa89115b98dd1ea577f7945becd02",
-      "bytes": 22192
+      "sha256": "fb7f7c50d9997ba9570741a45f47cdd2bfafb36f1c38ee3c06bac7ec05c215de",
+      "bytes": 23130
     },
     {
       "path": "chats/connected-chats.md",
@@ -394,8 +394,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "38bf0af027930f6b4eb9ad8360479b7fc32122996c22970a627194b81f00b658",
-      "bytes": 229868
+      "sha256": "6fd08695622db001d7b6d3206e77c43964c35917ed055506478296386b2a988e",
+      "bytes": 238931
     },
     {
       "path": "development/overworld-games.md",
@@ -659,13 +659,13 @@
     },
     {
       "path": "media/illustrator-agent.md",
-      "sha256": "25fb5dba282df89b9604c527996594b69e280c572c42aae6aabed92837143b1e",
-      "bytes": 21774
+      "sha256": "d546581ad163f2455aecc2dba72988bb045190242dbdab0bad19c2e3d65a0243",
+      "bytes": 22076
     },
     {
       "path": "media/image-providers.md",
-      "sha256": "4e4f37db2afdf466c5de82cceec0da736203070acf0da27ec51983e431b2756c",
-      "bytes": 27191
+      "sha256": "3783a5fcb69867478dd07df3e92d1f34f5e587d6d1556182d27316498d407f0d",
+      "bytes": 29026
     },
     {
       "path": "media/music.md",
@@ -714,8 +714,8 @@
     },
     {
       "path": "prompts/presets.md",
-      "sha256": "4626ad3bc928155f5e0f6d5594a37277c4cffdc50fa1c3f82d8df4dc22ed72c4",
-      "bytes": 22058
+      "sha256": "806d48d40c4c3fbdac291bec942f03d1c34e4261833917f68958d5334e382ae0",
+      "bytes": 22363
     },
     {
       "path": "prompts/prompt-overrides.md",
