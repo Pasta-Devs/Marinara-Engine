@@ -120,7 +120,7 @@ Los campos de **Timing** (Tiempos) controlan el comportamiento a lo largo de var
 | **Delay** (Retraso) | No puede dispararse hasta que el chat lleve esta cantidad de mensajes. | Un giro con 20 permanece oculto al principio. |
 | **Ephemeral** (Efímero) | Se desactiva a sí misma después de esta cantidad de activaciones. 0 significa sin límite. | Una nota de introducción con 1 se dispara una vez. |
 
-**Sticky**, **Cooldown** y **Delay** cuentan mensajes. **Ephemeral** cuenta activaciones.
+**Sticky**, **Cooldown** y **Delay** cuentan mensajes. **Ephemeral** cuenta activaciones. Regenerar una respuesta (un swipe nuevo) no cuenta para ninguno de ellos. Al regenerar la respuesta más reciente, su swipe nuevo parte de los tiempos anteriores a esa respuesta, siempre que la respuesta los haya registrado, y el chat conserva los tiempos del swipe que estás viendo. Cualquier otra regeneración conserva los tiempos actuales del chat: una respuesta anterior, o una que no los registró (una guardada antes de que se empezaran a registrar, o una respuesta posterior a la primera en un turno que guardó varias, como las de quienes responden después en un chat grupal). Eliminar una respuesta revierte sus tiempos.
 
 <a id="decision-activation"></a>
 
