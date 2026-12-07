@@ -101,6 +101,14 @@ function parsePackageDocPath(path: string | null): { id: string; guide: string }
   return match ? { id: match[1]!, guide: match[2]! } : null;
 }
 
+/** Folders written for developers and contributors rather than people using the app. */
+const DEVELOPER_DOC_DIRS = new Set(["development", "contrib", "evidence", "pr-evidence"]);
+
+/** True for the first developer group, which the "For developers" heading goes above. */
+function startsDeveloperGroups(groups: readonly { dir: string }[], index: number) {
+  return DEVELOPER_DOC_DIRS.has(groups[index]!.dir) && (index === 0 || !DEVELOPER_DOC_DIRS.has(groups[index - 1]!.dir));
+}
+
 export function OverhaulDocsPage({ tabId }: { tabId: string }) {
   const localize = useLocalizedUiText();
   const target = useOverhaulStore((s) => s.docsTabs[tabId] ?? null);
@@ -119,7 +127,8 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
   const [contentEl, setContentEl] = useState<HTMLDivElement | null>(null);
   const [outline, setOutline] = useState<OutlineItem[]>([]);
   const [activeHeading, setActiveHeading] = useState<string | null>(null);
-  const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set());
+  // Getting started is open from the first look on a phone or tablet, where the groups start folded.
+  const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set(["home"]));
   const [zoomed, setZoomed] = useState<DocShot | null>(null);
   const jumpToFirstHit = useRef(false);
   const showFeature = useFeatureShow();
@@ -173,7 +182,8 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
       if (group) group.docs.push(entry);
       else out.push({ dir: entry.dir, docs: [entry] });
     }
-    return out;
+    // Guides for people who build on Marinara go last, under "For developers".
+    return [...out.filter((g) => !DEVELOPER_DOC_DIRS.has(g.dir)), ...out.filter((g) => DEVELOPER_DOC_DIRS.has(g.dir))];
   }, [index, pkg?.id, packageOverview.data, localize]);
 
   // The guide's title renders on its own, so the "On this page" outline can sit right under it (QC panel 3, F8).
@@ -429,8 +439,11 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
             <div className="ov-docs__head">{searchField}</div>
             {searching ? <div className="ov-docs__head-results">{resultsList}</div> : null}
             <div className="ov-docs__landing" hidden={searching || undefined}>
-              {groups.map((group) => (
+              {groups.map((group, groupIndex) => (
                 <div key={group.dir || "root"}>
+                  {startsDeveloperGroups(groups, groupIndex) ? (
+                    <p className="ov-docs__devhead">{localize("For developers")}</p>
+                  ) : null}
                   <p className="ov-docs__eyebrow">
                     {group.label ?? (dirLabel(group.dir, docsLanguage) || localize("Start here"))}
                   </p>
@@ -571,10 +584,13 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
                 {path !== null && outline.length > 1 ? (
                   <p className="ov-docs__eyebrow">{localize("All guides")}</p>
                 ) : null}
-                {groups.map((group) => {
+                {groups.map((group, groupIndex) => {
                   const open = openGroups.has(group.dir);
                   return (
                     <div key={group.dir || "root"} className="ov-docs__group" data-open={open ? "true" : undefined}>
+                      {startsDeveloperGroups(groups, groupIndex) ? (
+                        <p className="ov-docs__devhead">{localize("For developers")}</p>
+                      ) : null}
                       <button
                         type="button"
                         className="ov-docs__group-head"

@@ -3760,6 +3760,20 @@
 .ov-docs__landing .ov-docs__eyebrow {
   padding-left: 0;
 }
+/* "For developers": a rule and a plain label over the guides for people who build on Marinara, kept last. */
+.ov-docs__devhead {
+  margin: 0.75rem 0 0.5rem;
+  padding: 0.75rem 0.5rem 0;
+  border-top: 1px solid var(--ov-line);
+  color: var(--ov-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.ov-docs__landing .ov-docs__devhead {
+  margin-top: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
 .ov-docs__outline {
   margin-bottom: 1.5rem;
 }
