@@ -2,7 +2,7 @@
 // Shared on-disk image thumbnailer (backgrounds, gallery + game asset images)
 // ──────────────────────────────────────────────
 import { existsSync, lstatSync, mkdirSync, renameSync, statSync, unlinkSync } from "fs";
-import { open, writeFile } from "fs/promises";
+import { open, writeFile, type FileHandle } from "fs/promises";
 import { createHash, randomUUID } from "crypto";
 import { extname, join } from "path";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
@@ -28,6 +28,9 @@ const THUMB_WIDTHS = new Set([BACKGROUND_THUMBNAIL_WIDTH, CHAT_IMAGE_PREVIEW_WID
  */
 const THUMBABLE_EXTS = new Set([".png", ".jpg", ".jpeg", ".webp", ".avif", ".tiff", ".tif", ".bmp"]);
 
+/** A file a route has already opened and validated (utils/media-file-security validateImageAssetFile). */
+export type ThumbSource = { handle: FileHandle; size: number; mtimeMs: number };
+
 /** Parse a `?w=` query value into a supported width, or null when the original should be served. */
 export function parseThumbnailWidth(value: unknown): number | null {
   const width = Number(value);
@@ -41,10 +44,16 @@ export function parseThumbnailWidth(value: unknown): number | null {
  *
  * Cache key includes the source path and mtime so replacing a file serves the new image
  * immediately and two sources with the same basename never collide.
+ * With `validated`, the preview is made from that open file, never from the path again: the name could lead to
+ * another file by the time it is reopened (a link put there after the route's check).
  * ponytail: unused previews are not swept. There are two fixed sizes per source/version;
  * add a cache sweep if accumulated gallery previews become a storage burden.
  */
-export async function resolveThumbPath(filePath: string, width: number): Promise<string | null> {
+export async function resolveThumbPath(
+  filePath: string,
+  width: number,
+  validated?: ThumbSource,
+): Promise<string | null> {
   if (!THUMB_WIDTHS.has(width) || !THUMBABLE_EXTS.has(extname(filePath).toLowerCase())) return null;
 
   // Professor Mari's shell can make links in the data dir when it sits in her workspace, so the cache is held to its
@@ -66,21 +75,27 @@ export async function resolveThumbPath(filePath: string, width: number): Promise
   try {
     // Inside the try: the source can vanish between the caller's existsSync and this stat.
     const key = createHash("sha1").update(filePath).digest("hex").slice(0, 16);
-    const source = statSync(filePath);
+    const source = validated ?? statSync(filePath);
     // Only a plain file at the name is a cache hit: a link there is replaced by the new preview, never served.
     // v3 also invalidates width-only previews that left portrait/tall images too large.
     const thumbPath = join(thumbDir, `v3-${width}-${source.mtimeMs}-${key}.webp`);
     if (lstatSync(thumbPath, { throwIfNoEntry: false })?.isFile()) return thumbPath;
 
     const sharp = await getSharp();
-    const image = sharp(filePath);
+    let input: string | Buffer = filePath;
+    if (validated) {
+      input = Buffer.alloc(validated.size);
+      const { bytesRead } = await validated.handle.read(input, 0, input.length, 0);
+      if (bytesRead !== validated.size) throw new Error("The validated image changed size while it was read");
+    }
+    const image = sharp(input);
     const metadata = await image.metadata();
     if ((metadata.pages ?? 1) > 1) return null;
     if (metadata.format === "png") {
       // Sharp does not expose APNG frame counts. acTL must precede the first IDAT.
       // Read chunk headers, skipping metadata payloads rather than falling back to
       // a full-size image when (for example) provenance data exceeds 64 KiB.
-      const handle = await open(filePath, "r");
+      const handle = validated?.handle ?? (await open(filePath, "r"));
       let staticPng = false;
       try {
         const header = Buffer.alloc(8);
@@ -100,7 +115,8 @@ export async function resolveThumbPath(filePath: string, width: number): Promise
           offset = nextOffset;
         }
       } finally {
-        await handle.close();
+        // The validated file is the route's to close.
+        if (!validated) await handle.close();
       }
       if (!staticPng) return null;
     }

@@ -3170,7 +3170,7 @@ export async function charactersRoutes(app: FastifyInstance) {
         // ?w= asks for the shared downscaled WebP preview (the gallery grid's tiles, #10400); any miss (another width,
         // an animation, no sharp) serves the original.
         const width = parseThumbnailWidth((req.query as { w?: string }).w);
-        const thumbPath = width ? await resolveThumbPath(storedFile.absolutePath, width) : null;
+        const thumbPath = width ? await resolveThumbPath(storedFile.absolutePath, width, validatedImage) : null;
         const preview = thumbPath ? await validateImageAssetFile(thumbPath, basename(thumbPath)) : null;
         if (preview) await validatedImage.handle.close().catch(() => undefined);
 

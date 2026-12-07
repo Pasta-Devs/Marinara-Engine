@@ -24,6 +24,7 @@ const { characterDataSchema } = await import("../../packages/shared/dist/index.j
 const { createGalleryStorage } = await import("../../packages/server/src/services/storage/gallery.storage.js");
 const { parseThumbnailWidth, resolveThumbPath } =
   await import("../../packages/server/src/services/image/image-thumbnail.js");
+const { validateImageAssetFile } = await import("../../packages/server/src/utils/media-file-security.js");
 const db = await getDB();
 const storage = createGalleryStorage(db);
 const app = Fastify();
@@ -215,6 +216,26 @@ try {
   assert.equal(cardPreviewSize.width, Math.round(320 / 1.5));
   assert.deepEqual((await app.inject(cardUrl)).rawPayload, original, "Without ?w= the card gallery keeps the original");
   assert.deepEqual((await app.inject(`${cardUrl}?w=4096`)).rawPayload, original);
+
+  // A route's preview is made from the file it validated, never from its name again: a link put at the name after the
+  // check would otherwise show another picture through the preview. Here the name already leads to another picture.
+  const swapDir = join(fixtureDir, "gallery", "swap");
+  mkdirSync(swapDir, { recursive: true });
+  const solid = (background: string) =>
+    sharp({ create: { width: 64, height: 96, channels: 3, background } }).png().toBuffer();
+  writeFileSync(join(swapDir, "checked.png"), await solid("#ff0000"));
+  writeFileSync(join(swapDir, "elsewhere.png"), await solid("#0000ff"));
+  const checked = await validateImageAssetFile(join(swapDir, "checked.png"));
+  assert.ok(checked);
+  try {
+    const swapped = await resolveThumbPath(join(swapDir, "elsewhere.png"), 320, checked);
+    assert.ok(swapped);
+    const [red, , blue] = await sharp(swapped).raw().toBuffer();
+    assert.ok(red > 200 && blue < 50, "The preview shows the validated picture, not the one the name leads to now");
+    assert.ok((await checked.handle.stat()).isFile(), "The route's validated file stays open for it to close");
+  } finally {
+    await checked.handle.close();
+  }
   console.info(
     "Gallery preview sizes, original downloads, animation fallbacks, ownership and media validation passed.",
   );
