@@ -111,6 +111,7 @@ Estas son las bases globales:
 
 - Persistencia de chats y mensajes: `packages/server/src/routes/chats.routes.ts`, `packages/server/src/services/storage/chats.storage.ts`, tipos y esquemas de chat compartidos.
 - Personajes y personas: rutas de personajes, almacenamiento, esquemas, y hooks y editores de personajes del cliente.
+  - El jugador de un chat es un id de tarjeta de cualquiera de las dos bibliotecas (#10015). Léelo con `chatPlayerCardId(chat)`, nunca con uno solo de los dos campos guardados (`personaCharacterId` para una tarjeta interpretada desde Characters, `personaId` para una persona): una tarjeta trasladada a la otra biblioteca conserva su id en el campo bajo el que estaba archivada, y su `library` indica cómo se lee. El servidor la resuelve con `resolveChatUserIdentity`, los clientes la encuentran en sus listas de tarjetas con `findChatPlayerCard`, y los vínculos de lorebook coinciden con `lorebookLinkedToCards`. Las escrituras envían `playerCardId`, que el servidor archiva según la biblioteca de la tarjeta. Los paquetes leen `player` en los registros de chat (Capability API 1.844).
 - Conexiones y proveedores: rutas de conexión, almacenamiento, constantes de proveedor compartidas y `services/llm`.
 - Presets de prompt, lorebooks, regex, herramientas personalizadas: bases compartidas de autoría y de inyección de prompt.
 - Transporte de generación: `packages/client/src/hooks/use-generate.ts`, `packages/server/src/routes/generate.routes.ts` y el registro de proveedores.

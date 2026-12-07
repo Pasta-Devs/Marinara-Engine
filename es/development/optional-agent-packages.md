@@ -1312,6 +1312,17 @@ for (const book of books) {
 - Una forma puesta cuya prosa reemplaza Appearance quita el atuendo predeterminado de la tarjeta. `wardrobe.active(ownerId, { chatId })` devuelve entonces `outfit: null` sin `outfitIsDefault`, salvo que el chat haya elegido un atuendo para llevar sobre la forma. Una forma sin prosa deja puesto el predeterminado. Una elección del atuendo predeterminado allí donde ya se llevaría de todos modos informa `outfitIsDefault: true`.
 - Las formas también aceptan etiquetas de palabras clave: `wardrobe.list` da a las formas sus `triggerTags`, y `wardrobe.setTags` las conserva. Los Engines anteriores descartan las palabras clave en las formas.
 
+### Capability API 1.844: el jugador del chat
+
+El jugador de un chat puede ser una tarjeta de Personas o una tarjeta interpretada desde Characters, y una tarjeta puede moverse entre ambas bibliotecas sin salir de sus chats. `getChat` y `listChats` ahora dan a cada chat `player`: el `id` de la tarjeta y la `library` donde está ahora, o `null` cuando el chat no tiene jugador o su tarjeta ya no existe.
+
+`personaId` sigue siendo el campo guardado de Personas. Está vacío cuando el usuario interpreta una tarjeta de Characters, y sigue guardando el id de una persona después de que esa tarjeta se mueva a Characters, así que lee `player` para saber a quién interpreta el usuario. Los Engines anteriores omiten `player`; en ellos, usa `personaId` como respaldo.
+
+```ts
+const chat = await api.runtime.persistence.getChat(chatId);
+const playerId = chat?.player !== undefined ? (chat.player?.id ?? null) : (chat?.personaId ?? null);
+```
+
 ### Capability API 1.843: etiquetas de palabras clave
 
 Las etiquetas de un atuendo pueden funcionar como palabras clave (también las de una forma, desde 1.845). Cuando uno de los dos últimos mensajes nombra una palabra clave (como palabra completa, sin distinguir mayúsculas de minúsculas), `<current_wardrobe>` recuerda al narrador que el propietario tiene ese atuendo o forma, como máximo tres por persona y turno. Las etiquetas en sí nunca se envían al modelo.

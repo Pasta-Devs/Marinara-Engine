@@ -33,6 +33,7 @@ El encabezado contiene las partes que más usas:
 - El menú **…** (**More actions**, Más acciones) contiene:
   - **Ask Professor Mari** (Pregúntale a Professor Mari). Sirve para preguntarle a Professor Mari por esta tarjeta.
   - **Export character** (Exportar personaje). Consulta [Importar y exportar tarjetas de personaje](import-export.md).
+  - **Move to Personas** (Mover a Personas), que archiva esta misma tarjeta entre tus personas. Consulta [Mover una tarjeta entre Characters y Personas](personas.md#move-a-card-between-characters-and-personas).
   - **Import character as persona** (Importar personaje como persona), que copia esta tarjeta en una nueva persona de usuario. Consulta [Personas](personas.md).
   - **Duplicate character** (Duplicar personaje).
   - **Delete character** (Eliminar personaje).
