@@ -13,6 +13,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { activeBackgroundPreloads } from "../../lib/background-preload";
+import { intentionalAnimationToken } from "../../lib/intentional-animation";
 
 const STORAGE_KEY = "marinara-tap-timings";
 const CHANGE_EVENT = "marinara:tap-timings-change";
@@ -106,10 +107,23 @@ function labelFor(target: EventTarget | null) {
   return text.length > 26 ? `${text.slice(0, 25)}…` : text;
 }
 
+/**
+ * The settings sync's save (hooks/use-settings-sync.ts): sent a second after a synced preference changed, in the
+ * background. Nothing waits on it, but counted it held a tap's row open and added a load a second later: opening
+ * Message actions read "1× 1187" (QC panel 5).
+ */
+function isBackgroundSync(url: string) {
+  try {
+    return new URL(url, location.href).pathname.endsWith("/api/app-settings/ui");
+  } catch {
+    return false;
+  }
+}
+
 function requestsSince(start: number) {
   if (typeof performance.getEntriesByType !== "function") return [];
   return (performance.getEntriesByType("resource") as PerformanceResourceTiming[]).filter(
-    (entry) => entry.startTime >= start - 5,
+    (entry) => entry.startTime >= start - 5 && !isBackgroundSync(entry.name),
   );
 }
 
@@ -243,6 +257,9 @@ export function TapTimings() {
     const countedFetch = ((...args: Parameters<typeof window.fetch>) => {
       // After the toggle is off, a copy left on window.fetch is a plain pass-through.
       if (retired) return originalFetch(...args);
+      const [input] = args;
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (isBackgroundSync(url)) return originalFetch(...args);
       pendingFetches += 1;
       return originalFetch(...args).finally(() => {
         pendingFetches -= 1;
@@ -280,6 +297,7 @@ export function TapTimings() {
       setRows((current) => [row, ...current].slice(0, ROWS));
       let last = performance.now();
       let lastActivity = last;
+      let animation = intentionalAnimationToken();
       let frame = 0;
       let stopped = false;
       let lastPublish = last;
@@ -295,13 +313,18 @@ export function TapTimings() {
         if (stopped) return;
         const gap = now - last;
         last = now;
+        const animationBefore = animation;
+        animation = intentionalAnimationToken();
         if (!row.first) {
           row.first = Math.max(1, now - start);
           row.done = row.first;
           lastActivity = now;
         } else {
           row.longest = Math.max(row.longest, gap);
-          if (gap > SLOW_FRAME_MS) {
+          // The frames of an intentional animation that ran through the whole frame (a game's narration typing
+          // itself out) are not the tap's work; the frame that started or stopped one is.
+          const animating = animation !== null && animation === animationBefore;
+          if (gap > SLOW_FRAME_MS && !animating) {
             row.slowFrames += 1;
             row.done = now - start;
             lastActivity = now;
