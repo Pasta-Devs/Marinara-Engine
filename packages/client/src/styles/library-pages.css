@@ -162,3 +162,42 @@
   right: 0.375rem;
   left: auto;
 }
+
+/* ─── Library sub-pages on phones and tablets ───
+   Switching a Library page's sub-page (Lorebooks: Books / Sets; Assets: Backgrounds / Game assets / Rulesets;
+   Agents: Installed / Available / Updates) uses the underline tabs Settings and "See all" use, in a full row
+   under the title. Segmented controls stay for switching a view (list / grid, card size) and for picking an
+   option. On a computer the sub-page tabs stay a compact segmented control beside the title. */
+:root[data-overhaul="mobile"] :is(.ov-assets__tabs, .ov-org__tabs):not(#ov-subtabs) {
+  display: flex;
+  height: auto;
+  gap: 0.25rem;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--ov-line);
+  border-radius: 0;
+  background: transparent;
+}
+:root[data-overhaul="mobile"] :is(.ov-assets__tabs, .ov-org__tabs):not(#ov-subtabs) > button:not(#ovm-x):not(#ovm-y) {
+  flex: 1 1 auto;
+  justify-content: center;
+  height: 2.75rem;
+  margin-bottom: -1px;
+  padding: 0 0.625rem;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ov-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+:root[data-overhaul="mobile"] :is(.ov-assets__tabs, .ov-org__tabs):not(#ov-subtabs) > button.is-on:not(#ovm-x):not(#ovm-y) {
+  border-bottom-color: var(--ov-accent);
+  color: var(--ov-text);
+  font-weight: 600;
+}
+:root[data-overhaul="mobile"] :is(.ov-assets__tabs, .ov-org__tabs):not(#ov-subtabs) > button:focus-visible {
+  outline: 2px solid var(--ov-accent);
+  outline-offset: -2px;
+}
