@@ -17,7 +17,7 @@ import {
 import {
   addNameLookupEntry,
   findCharAvatarFuzzy,
-  loadCharacterLibraryAvatarLookup,
+  loadScopedCharacterAvatarLookup,
 } from "../../../packages/server/src/services/game/npc-avatar-utils.js";
 import { loadGameVideoPrompt } from "../../../packages/server/src/services/video/game-video-prompt.js";
 import {
@@ -2123,16 +2123,34 @@ const cases: RegressionCase[] = [
         "partial matches require word boundaries",
       );
 
-      let warned = false;
-      let updateByMessageCalled = false;
-      const unavailableLibrary = await loadCharacterLibraryAvatarLookup(
+      let emptyLoaderCalled = false;
+      const emptyScoped = await loadScopedCharacterAvatarLookup(
+        ["", "  "],
         async () => {
+          emptyLoaderCalled = true;
+          return [];
+        },
+        () => {
+          throw new Error("empty scope should not error");
+        },
+      );
+      assert.equal(emptyScoped.size, 0);
+      assert.equal(emptyLoaderCalled, false, "empty scoped characterIds must skip the loader");
+
+      let warned = false;
+      let receivedScopedIds: string[] = [];
+      let updateByMessageCalled = false;
+      const unavailableLibrary = await loadScopedCharacterAvatarLookup(
+        [" char-1 ", "char-1", "char-2"],
+        async (ids) => {
+          receivedScopedIds = ids;
           throw new Error("library unavailable");
         },
         () => {
           warned = true;
         },
       );
+      assert.deepEqual(receivedScopedIds, ["char-1", "char-2"]);
       const gameStateStore = {
         async updateByMessage() {
           updateByMessageCalled = true;
