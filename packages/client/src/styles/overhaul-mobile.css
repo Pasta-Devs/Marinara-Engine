@@ -5096,9 +5096,9 @@
   display: none !important;
 }
 
-/* ─── Tablets (from about 700px wide): the computer's Settings page. All nine tabs fit across a portrait iPad. ─── */
+/* ─── Tablets (from about 700px wide): the computer's Settings page. All ten tabs fit across a portrait iPad. ─── */
 :root[data-overhaul="mobile"] .ovm-settings-tablet .ov-settings__tabs [role="tab"] {
-  padding: 0 0.375rem;
+  padding: 0 0.3125rem;
   font-size: 0.875rem;
 }
 /* Ten tabs (with Shortcuts) are wider than an upright tablet: wrap onto a second row like the computer

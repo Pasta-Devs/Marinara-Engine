@@ -4171,7 +4171,8 @@ function AppearanceSettings({
             {...getSettingsSectionAnchorProps("app-style")}
           >
             <div className="flex flex-col gap-3">
-              <div className="ovm-risky--last flex justify-start">
+              {/* Last in Theme on every device, as on a phone: a reset sits after the settings it resets. */}
+              <div className="ovm-risky--last order-last flex justify-start">
                 <button
                   type="button"
                   onClick={() => {

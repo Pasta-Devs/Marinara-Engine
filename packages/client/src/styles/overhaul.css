@@ -2208,13 +2208,15 @@
 :root:not([data-overhaul="mobile"]) .ov-settings__tabs [role="tablist"] {
   flex-wrap: wrap;
 }
-/* Just short of room (1440 px with both sidebars open): tighter tabs keep all nine on one row. */
+/* Just short of room (1440 px with both sidebars open, a tablet held sideways beside the Chats sidebar): tighter
+   tabs keep all ten on one row (QC panel 5, p4-25: "Advanced" wrapped on its own). */
 :root:not([data-overhaul="mobile"]) .ov-settings__tabs {
   container: ov-settabs / inline-size;
 }
 @container ov-settabs (max-width: 47rem) {
   .ov-settings__tabs [role="tab"] {
-    padding: 0 0.375rem;
+    padding: 0 0.25rem;
+    font-size: 0.875rem;
   }
 }
 .ov-settings__search {

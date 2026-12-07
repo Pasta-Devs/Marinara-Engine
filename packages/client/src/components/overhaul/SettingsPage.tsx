@@ -25,11 +25,8 @@ import { DelayedFallback } from "../ui/DelayedFallback";
 import { openLibrarySection } from "./library-navigation";
 import {
   OVERHAUL_SETTINGS_TABS,
-  OVERHAUL_SETTINGS_TABS_NO_KEYBOARD,
-  overhaulSettingsSearchTabs,
   overhaulSettingsTabFor,
 } from "./settings-tabs";
-import { useHasKeyboard } from "../../lib/hardware-keyboard";
 import { SETTINGS_SEARCHABLE_CONTROLS } from "../../lib/settings-registry";
 import { useMainAreaLevel } from "./ultrawide/main-area-level";
 import { UwShowPanel, useUwPanelHidden } from "./ultrawide/UwPanel";
@@ -316,7 +313,7 @@ function useSettingsSearch(
           control.sectionId === id &&
           matches([control.label, control.description, ...control.aliases, ...(control.keywords ?? [])].join(" ")),
       );
-    return overhaulSettingsSearchTabs(tabs)
+    return tabs
       .flatMap((item) =>
         item.sections.flatMap((id): SettingsSearchHit[] => {
           // A setting's own name wins over its section's words, so the result names the setting asked for.
@@ -697,13 +694,10 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
   const tabId = useOverhaulStore((s) => s.settingsTab);
   const setTab = useOverhaulStore((s) => s.setSettingsTab);
   const [query, setQuery] = useState("");
-  // A tablet (upright or sideways) without a keyboard has no Shortcuts tab; its Touch gestures are under General.
-  const tabs = useHasKeyboard() ? OVERHAUL_SETTINGS_TABS : OVERHAUL_SETTINGS_TABS_NO_KEYBOARD;
-  // A hidden tab asked for by name (the Shortcuts page link, "?") still opens, with no tab marked.
-  const tab =
-    tabs.find((item) => item.id === tabId) ??
-    OVERHAUL_SETTINGS_TABS.find((item) => item.id === tabId) ??
-    OVERHAUL_SETTINGS_TABS[0]!;
+  // Every device has the same tabs, Shortcuts (keyboard shortcuts and touch gestures) included, as on a phone
+  // (QC panel 5, p8-12: a tablet had Touch gestures under General instead).
+  const tabs = OVERHAUL_SETTINGS_TABS;
+  const tab = tabs.find((item) => item.id === tabId) ?? tabs[0]!;
   const sectionIds = tablet ? tab.sections.filter((id) => !HIDDEN_ON_DEVICE.has(id)) : tab.sections;
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
   const headRef = useRef<HTMLElement | null>(null);
