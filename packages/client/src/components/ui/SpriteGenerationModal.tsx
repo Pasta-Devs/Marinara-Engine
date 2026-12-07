@@ -24,7 +24,9 @@ import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from
 import { NeedsModelChip } from "../connections/NeedsModelChip";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { cn } from "../../lib/utils";
-import { useConnections } from "../../hooks/use-connections";
+import { useConnections, useImageReferencePictureLimit } from "../../hooks/use-connections";
+import { rowUsesMediaSource } from "../../lib/media-source";
+import { characterSheetReferenceStartsOn, spriteImageRequestCount } from "../../lib/sprite-references";
 import { useSpriteCapabilities, type SpriteInfo } from "../../hooks/use-characters";
 import { useUIStore } from "../../stores/ui.store";
 import { api } from "../../lib/api-client";
@@ -33,6 +35,7 @@ import {
   imageConnectionMakesTransparentPicture,
   isOpenAIGptImageModel,
   normalizeSpriteExpressionLabel,
+  MAX_IMAGE_REFERENCE_PICTURES,
   supportsOpenAIImageCustomSize,
 } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -855,29 +858,6 @@ export function SpriteGenerationModal({
   const characterSheetDataUrl =
     characterSheetData && characterSheetData.url === characterSheetUrl ? characterSheetData.dataUrl : null;
   const characterSheetLoading = characterSheetReferenceOn && !characterSheetDataUrl;
-  const maxUploadedReferenceImages =
-    4 - Number(avatarReferenceOn) - Number(characterSheetReferenceOn) - Number(savedSpriteReferenceOn);
-  const effectiveReferenceImages = useMemo(
-    () =>
-      [
-        avatarReferenceOn ? defaultAvatarUrl : null,
-        characterSheetReferenceOn ? characterSheetDataUrl : null,
-        savedSpriteReferenceOn ? savedSpriteReferenceUrl : null,
-        ...referenceImages,
-      ]
-        .filter((img): img is string => !!img)
-        .slice(0, 4),
-    [
-      avatarReferenceOn,
-      characterSheetDataUrl,
-      characterSheetReferenceOn,
-      defaultAvatarUrl,
-      referenceImages,
-      savedSpriteReferenceOn,
-      savedSpriteReferenceUrl,
-    ],
-  );
-
   // Read the character sheet once it is chosen, so the image model receives the picture itself.
   useEffect(() => {
     if (!characterSheetReferenceOn || !characterSheetUrl || characterSheetDataUrl) return;
@@ -920,6 +900,38 @@ export function SpriteGenerationModal({
     [animatedExpressionMode, effectiveConnectionId, imageConnections],
   );
   const selectedImageModel = selectedImageConnection?.model?.trim().toLowerCase() ?? "";
+  // The same limit Create with AI uses: what the chosen connection takes (all of them while it is unknown).
+  const referenceLimit = useImageReferencePictureLimit(open && !animatedExpressionMode ? effectiveConnectionId : null);
+  const referencePictureLimit = animatedExpressionMode ? 4 : (referenceLimit ?? MAX_IMAGE_REFERENCE_PICTURES);
+  const maxUploadedReferenceImages = Math.max(
+    0,
+    referencePictureLimit -
+      Number(avatarReferenceOn) -
+      Number(characterSheetReferenceOn) -
+      Number(savedSpriteReferenceOn),
+  );
+  const effectiveReferenceImages = useMemo(
+    () =>
+      [
+        avatarReferenceOn ? defaultAvatarUrl : null,
+        characterSheetReferenceOn ? characterSheetDataUrl : null,
+        savedSpriteReferenceOn ? savedSpriteReferenceUrl : null,
+        ...referenceImages,
+      ]
+        .filter((img): img is string => !!img)
+        .slice(0, referencePictureLimit),
+    [
+      avatarReferenceOn,
+      characterSheetDataUrl,
+      characterSheetReferenceOn,
+      defaultAvatarUrl,
+      referenceImages,
+      referencePictureLimit,
+      savedSpriteReferenceOn,
+      savedSpriteReferenceUrl,
+    ],
+  );
+
   // Whether the chosen Model draws see-through pictures (its Transparent backgrounds setting, or a known model).
   const selectedConnectionDrawsTransparency = selectedImageConnection
     ? imageConnectionMakesTransparentPicture({
@@ -934,14 +946,22 @@ export function SpriteGenerationModal({
         imageTransparency: selectedImageConnection.imageTransparency,
       })
     : false;
-  // Older GPT Image models draw every face as its own image, so each request asks for one face: it stays within
-  // the request timeout and past the server's eight-face limit.
+  // Older GPT Image models and NovelAI (a tag model can't be held to a grid) draw every face as its own image, so
+  // each request asks for one face: it stays within the request timeout and past the server's eight-face limit.
   const oneFacePerRequest =
-    isOpenAIGptImageModel(selectedImageModel) && !supportsOpenAIImageCustomSize(selectedImageModel);
+    (isOpenAIGptImageModel(selectedImageModel) && !supportsOpenAIImageCustomSize(selectedImageModel)) ||
+    (!!selectedImageConnection && rowUsesMediaSource(selectedImageConnection, "novelai"));
   const faceBatches = useMemo(
     () => (faceBatchMode ? chunkItems(cappedSelectedExpressions, oneFacePerRequest ? 1 : generationCapacity) : []),
     [cappedSelectedExpressions, faceBatchMode, generationCapacity, oneFacePerRequest],
   );
+  /** How many requests one run sends to the image service, said before it starts (each can cost credits). */
+  const imageRequestCount = spriteImageRequestCount({
+    portraitStill: spriteType === "expressions" && !animatedExpressionMode,
+    faceBatchCount: faceBatchMode ? faceBatches.length : null,
+    facesDrawnEach: oneFacePerRequest,
+    faceCount: cappedSelectedExpressions.length,
+  });
   const mainFaces = useMemo(() => expressionGroups?.map((group) => group[0] ?? "").filter(Boolean), [expressionGroups]);
 
   const openPromptReview = useCallback((items: ImagePromptReviewItem[]) => {
@@ -1025,7 +1045,9 @@ export function SpriteGenerationModal({
     setAppearance(defaultAppearance ?? "");
     setReferenceImages([]);
     setUseCurrentAvatarReference(!!defaultAvatarUrl);
-    setUseCharacterSheetReference(!!characterSheetUrl);
+    setUseCharacterSheetReference(
+      characterSheetReferenceStartsOn(initialSpriteType, characterSheetUrl, defaultAvatarUrl),
+    );
     setStep(0);
     setGeneratedSheet(null);
     setGeneratedSheets([]);
@@ -1063,7 +1085,7 @@ export function SpriteGenerationModal({
     setAppearance(defaultAppearance ?? "");
     setReferenceImages([]);
     setUseCurrentAvatarReference(!!defaultAvatarUrl);
-    setUseCharacterSheetReference(!!characterSheetUrl);
+    setUseCharacterSheetReference(characterSheetReferenceStartsOn(spriteType, characterSheetUrl, defaultAvatarUrl));
     setStep(0);
     setGeneratedSheet(null);
     setGeneratedSheets([]);
@@ -1079,15 +1101,21 @@ export function SpriteGenerationModal({
     setNativeTransparentPng(true);
     setNoBackground(true);
     setError(null);
+    // Only the target changing resets this; the sprite type it starts from is read, not watched.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [abortActiveGeneration, characterSheetUrl, defaultAppearance, defaultAvatarUrl, entityId]);
 
-  // A sheet that loads after the dialog opened, or one newly saved, starts chosen.
+  // A sheet that loads after the dialog opened, or one newly saved, starts chosen for full-body sprites; switching
+  // between portrait and full-body sprites picks the sheet's default for the new type again.
   const previousCharacterSheetUrlRef = useRef(characterSheetUrl);
+  const previousSpriteTypeRef = useRef(spriteType);
   useEffect(() => {
-    if (previousCharacterSheetUrlRef.current === characterSheetUrl) return;
+    if (previousCharacterSheetUrlRef.current === characterSheetUrl && previousSpriteTypeRef.current === spriteType)
+      return;
     previousCharacterSheetUrlRef.current = characterSheetUrl;
-    setUseCharacterSheetReference(!!characterSheetUrl);
-  }, [characterSheetUrl]);
+    previousSpriteTypeRef.current = spriteType;
+    setUseCharacterSheetReference(characterSheetReferenceStartsOn(spriteType, characterSheetUrl, defaultAvatarUrl));
+  }, [characterSheetUrl, defaultAvatarUrl, spriteType]);
 
   // Chosen avatar, sheet and saved-sprite pictures take upload slots, so drop uploads past what is left (also
   // after a file read that finishes once the limit dropped).
@@ -2526,7 +2554,7 @@ export function SpriteGenerationModal({
               <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
                 {localizeUi("ui.ui.spritegenerationmodal.referenceImages")}{" "}
                 <span className="text-[var(--muted-foreground)]">
-                  {localizeUi("ui.ui.spritegenerationmodal.optionalUpTo4")}
+                  {localizeUi("ui.spriteGeneration.references.optionalUpTo", { count: referencePictureLimit })}
                 </span>
               </label>
               {hasCurrentAvatarReference && (
@@ -2573,9 +2601,6 @@ export function SpriteGenerationModal({
                     onChange={(e) => {
                       const enabled = e.target.checked;
                       setUseSavedSpriteReference(enabled);
-                      if (enabled) {
-                        setReferenceImages((prev) => prev.slice(0, Math.max(0, 3 - Number(avatarReferenceOn))));
-                      }
                     }}
                     className="accent-[var(--primary)]"
                   />
@@ -2589,30 +2614,7 @@ export function SpriteGenerationModal({
               )}
               <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
                 <div className="flex flex-wrap gap-2">
-                  {useCurrentAvatarReference && defaultAvatarUrl && (
-                    <div className="relative">
-                      <img
-                        src={defaultAvatarUrl}
-                        alt={localizeUi("ui.ui.avatargenerationmodal.currentAvatarReference")}
-                        className="h-20 w-20 rounded-lg object-cover ring-2 ring-[var(--primary)]/40"
-                      />
-                      <span className="absolute bottom-1 left-1 rounded bg-black/60 px-1.5 py-0.5 text-[0.5625rem] max-sm:text-[13px] text-white">
-                        {localizeUi("editor.avatar.label")}
-                      </span>
-                    </div>
-                  )}
-                  {characterSheetReferenceOn && characterSheetUrl && (
-                    <div className="relative">
-                      <img
-                        src={characterSheetUrl}
-                        alt={localizeUi("ui.ui.spritegenerationmodal.characterSheetReference")}
-                        className="h-20 w-20 rounded-lg bg-[var(--background)] object-contain ring-2 ring-[var(--primary)]/40"
-                      />
-                      <span className="absolute bottom-1 left-1 rounded bg-black/60 px-1.5 py-0.5 text-[0.5625rem] max-sm:text-[13px] text-white">
-                        {localizeUi("ui.ui.spritegenerationmodal.characterSheetLabel")}
-                      </span>
-                    </div>
-                  )}
+                  {/* The avatar, sheet and saved sprite show once, in their rows above; only uploads are tiles. */}
                   {referenceImages.map((img, idx) => (
                     <div key={idx} className="group relative">
                       <img
@@ -2826,6 +2828,9 @@ export function SpriteGenerationModal({
                             value2: EXPRESSION_PRESETS[preset].cols,
                             value3: EXPRESSION_PRESETS[preset].rows,
                           })}
+                    {imageRequestCount > 1 && (
+                      <> {localizeUi("ui.spriteGeneration.requests.count", { count: imageRequestCount })}</>
+                    )}
                   </p>
                 </div>
               </>
