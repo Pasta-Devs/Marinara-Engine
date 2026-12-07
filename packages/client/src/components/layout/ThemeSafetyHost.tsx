@@ -87,6 +87,54 @@ function useCountdown(deadline: number | null) {
   return deadline === null ? 0 : Math.max(0, Math.ceil((deadline - now) / 1000));
 }
 
+/** After the last tap, click, key or scroll in the app, the "Keep" countdown waits this long before it runs again. */
+const ACTIVITY_HOLD_MS = 3000;
+/** Using the app holds the countdown for at most this long in all, so a theme that breaks the app still goes back
+ *  even while the person keeps clicking around in it. */
+const ACTIVITY_HOLD_BUDGET_MS = 120_000;
+
+/**
+ * While "Keep this theme?" waits for an answer, using the app (to see how the theme looks) holds the countdown:
+ * it runs again a few seconds after the person stops. Esc doesn't count, so pressing it three times for safe mode
+ * isn't slowed down.
+ */
+function useHoldKeepWhileActive(themeId: string | null) {
+  useEffect(() => {
+    if (!themeId) return;
+    let timer: number | null = null;
+    let heldSince: number | null = null;
+    let heldTotal = 0;
+    const release = () => {
+      if (timer !== null) window.clearTimeout(timer);
+      timer = null;
+      if (heldSince !== null) heldTotal += Date.now() - heldSince;
+      heldSince = null;
+      useThemeSafetyStore.getState().pauseKeep(false, "activity");
+    };
+    const onActivity = (event: Event) => {
+      if (event instanceof KeyboardEvent && event.key === "Escape") return;
+      const now = Date.now();
+      if (heldTotal + (heldSince === null ? 0 : now - heldSince) >= ACTIVITY_HOLD_BUDGET_MS) {
+        release();
+        return;
+      }
+      if (heldSince === null) {
+        heldSince = now;
+        useThemeSafetyStore.getState().pauseKeep(true, "activity");
+      }
+      if (timer !== null) window.clearTimeout(timer);
+      timer = window.setTimeout(release, ACTIVITY_HOLD_MS);
+    };
+    const events = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
+    for (const type of events) window.addEventListener(type, onActivity, { capture: true, passive: true });
+    return () => {
+      for (const type of events) window.removeEventListener(type, onActivity, { capture: true });
+      if (timer !== null) window.clearTimeout(timer);
+      useThemeSafetyStore.getState().pauseKeep(false, "activity");
+    };
+  }, [themeId]);
+}
+
 /** Problems with what a theme writes or points at (lib/theme-content-check.ts). */
 const CONTENT_KINDS = new Set<ThemeGuardProblem["kind"]>([
   "fake-text",
@@ -164,6 +212,7 @@ export function ThemeSafetyHost() {
   const blockedProblems = useThemeSafetyStore((s) => s.blockedProblems);
   const pendingKeep = useThemeSafetyStore((s) => s.pendingKeep);
   const paused = pendingKeep?.pausedRemaining != null;
+  useHoldKeepWhileActive(pendingKeep?.themeId ?? null);
   const countdown = useCountdown(paused ? null : (pendingKeep?.deadline ?? null));
   const secondsLeft = paused ? Math.ceil((pendingKeep?.pausedRemaining ?? 0) / 1000) : countdown;
   const [blockedDismissed, setBlockedDismissed] = useState<string | null>(null);

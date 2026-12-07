@@ -145,7 +145,7 @@ export function useSetActiveTheme() {
 
 /**
  * Switch to a theme the way the Theme Library does: on success, ask "Keep this theme?" and go back
- * to the previous one after 15 seconds unless the person keeps it (lib/theme-safety.ts).
+ * to the previous one after 30 seconds unless the person keeps it (lib/theme-safety.ts).
  * Switching to Default (null) never asks.
  */
 export function useActivateTheme() {
@@ -232,7 +232,7 @@ export function useActivateTheme() {
  * Professor Mari turned a theme on (theme.setActive, or a create with activate). Her change lands on the
  * server, so every device would get it with no "Keep this theme?". Put the server back to the theme from
  * before, then try hers in this tab the way the Theme Library does: Keep makes it real everywhere, and no
- * answer goes back after 15 seconds. Switching to Default never asks. A device with its own look ignores
+ * answer goes back after 30 seconds. Switching to Default never asks. A device with its own look ignores
  * server picks, so there is nothing to undo there.
  */
 export function useTryThemeSwitchedByMari() {

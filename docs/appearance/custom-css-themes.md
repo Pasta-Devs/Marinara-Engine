@@ -63,7 +63,7 @@ You can also get the theme files without the app: they're in the `themes` folder
 ## Activating a theme
 
 1. Click a theme's name in **Installed Themes**. The theme turns on in this browser tab.
-2. A bar asks **Keep this theme?** and counts down from 15 seconds. Pointing at the bar pauses the countdown.
+2. A bar asks **Keep this theme?** and counts down from 30 seconds. Pointing at the bar, or using the app to see how the theme looks, pauses the countdown.
 3. Click **Keep theme** to keep it. It now shows on your other devices too. Click **Go back**, or let the countdown run out, to return to your previous look.
 
 Click **Default Theme** to turn custom themes off. **Reset Appearance**, at the top of **Settings → Appearance → Theme**, also turns the theme off.
@@ -107,7 +107,7 @@ The [Theme Author Guide](theme-author-guide.md#your-first-theme-step-by-step) ha
 You don't have to write CSS yourself. Ask Professor Mari in plain words, such as "make me a cosy autumn theme that works on my phone" or "what's wrong with my Harbor theme?". She has a handbook for designing and reviewing themes and follows it:
 
 1. **She agrees the idea with you first.** She asks about the mood, Light or Dark (or both), your devices and whether you want pictures and weather, then sums up one look in a sentence, such as "frosted glass capsules on a sea backdrop".
-2. **She builds it switched off.** She tells you where to try it: pick it in **CSS Themes** and press **Keep theme** within 15 seconds. If you ask her to switch it on herself, your tab asks **Keep this theme?** the same way, and goes back if nobody answers.
+2. **She builds it switched off.** She tells you where to try it: pick it in **CSS Themes** and press **Keep theme** within 30 seconds. If you ask her to switch it on herself, your tab asks **Keep this theme?** the same way, and goes back if nobody answers.
 3. **She asks you to look.** Mari can't see your screen, so she names exact spots to check, in Light and Dark, and asks for a screenshot of anything that looks off. If Marinara switched the theme off, tell her the message: it names the reason, and she fixes that.
 4. **She can make its pictures.** With an image model set up in Connections, she makes backdrops, frames and icons, shows you each one first, and saves it into the theme when you say yes. She can also recolour the drawn trims (SVG pictures) in a theme. See [Ask Professor Mari to make the art](theme-author-guide.md#ask-professor-mari-to-make-the-art).
 
