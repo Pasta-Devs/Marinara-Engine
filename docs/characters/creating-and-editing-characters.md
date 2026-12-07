@@ -193,7 +193,7 @@ Before you start: add an image-generation connection. The AI avatar button appea
 5. Click **Generate**. To try again, click **Regenerate**.
 6. Click **Use Avatar** when you like the result.
 
-The picture size comes from the **Portraits** image size in the image-generation settings. It defaults to 1024 by 1024. If **Expose media prompts before sending** is on, a prompt review step appears before each request.
+The picture size comes from the **Portraits** canvas in **Library → Chat setups → Image settings → Canvases**. It defaults to 1024 by 1024. If **Expose media prompts before sending** is on, a prompt review step appears before each request.
 
 ## Voice
 

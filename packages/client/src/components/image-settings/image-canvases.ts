@@ -1,4 +1,4 @@
-// The size each kind of picture asks for, shared by the Image settings window and its Settings > Generations summary.
+// The size each kind of picture asks for, shared by the Image settings window and its Settings > Media summary.
 import { useShallow } from "zustand/react/shallow";
 import { useUIStore } from "../../stores/ui.store";
 
@@ -19,7 +19,7 @@ export const VIDEO_PROMPT_TEMPLATE_KEYS = [
 ] as const;
 
 export type ImageCanvas = {
-  /** The settings search id, kept from when these rows lived in Settings > Generations. */
+  /** The settings search id, kept from when these rows lived in Settings > Media (once called Generations). */
   id: string;
   labelKey: string;
   helpKey: string;

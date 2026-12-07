@@ -46,7 +46,7 @@ Settings has ten tabs. On a tablet with no keyboard it has nine: there is no **S
 | **Conversation** | **Conversation Layout**, **Conversation Background** |
 | **Roleplay** | **Tracker Panel**, **Roleplay Messages**, **Avatars**, **Visual Novel** |
 | **Game** | **Game Text**, **Game Art**, **Game Assets**. See [Game Assets](../game/game-assets.md). |
-| **Media** | **Generation Defaults**, **Image Generation**, **Video Generation**, **Prompt Overrides**. Until you install the Illustrator agent, this tab only offers to download it. See [Style Profiles](../media/style-profiles.md) and [Prompt Overrides](../prompts/prompt-overrides.md). |
+| **Media** | **Generation Defaults**, **Image Generation**, **Video Generation**, **Prompt Overrides**. Picture sizes (canvases), styles and image prompt templates are in **Library → Chat setups → Image settings**; **Image Generation** here shows what is set and opens it. Until you install the Illustrator agent, this tab only offers to download it. See [Style Profiles](../media/style-profiles.md) and [Prompt Overrides](../prompts/prompt-overrides.md). |
 | **Data** | **SillyTavern Import**, **Backup & Restore**, **Chat Exports**, **Storage Cleanup**, **Delete Data**. See [Backing Up and Restoring Marinara](../data/backup-and-restore.md) and [Clearing or Resetting Your Data](../data/clearing-data.md). |
 | **Advanced** | **Updates**, **Server**, **Timeouts & Retries**, **Custom Request Parameters**, **Lorebooks**, **Security**, **Access**, **Multiplayer**, **Troubleshooting**. See [The Advanced tab](#the-advanced-tab). |
 
