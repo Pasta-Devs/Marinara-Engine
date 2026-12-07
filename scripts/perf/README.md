@@ -45,7 +45,7 @@ from the background preload queue (`lib/background-preload.ts`), not from the ta
 needed that starts while a preload runs counts as pre too). A "first tap" reading in a QC report quotes both numbers:
 the total and the total minus pre. A smooth of `≥8000` means the box's 8 s window ended the row; it is a cap, not a
 real time. `webkit-qc.mjs`'s `tapTimings()` returns the split as fields (`loads`, `api`, `code`, `media`,
-`preload`, `capped`) read from the row's `data-*` attributes.
+`preload`, `capped`) read from the row's `data-*` attributes. Two things are left out of a row on purpose: the background settings save (`/api/app-settings/ui`, sent a second after a synced preference changes) and the frames of an intentional animation that is already running, such as a game's narration typing itself out (`lib/intentional-animation.ts`); the longest frame still shows them.
 
 How it works and its limits:
 
