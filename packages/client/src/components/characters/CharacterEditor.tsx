@@ -6890,7 +6890,7 @@ function SpritesTab({
         subtitle={localizeUi("sprites.library.intro")}
         helpText={localizeUi("sprites.library.help")}
       />
-      {allSprites.length > 0 && <SpritesInChats characterId={characterId} characterName={characterName} />}
+      <SpritesInChats characterId={characterId} characterName={characterName} hasSprites={allSprites.length > 0} />
       <SpriteLibraryShell
         library={library}
         busy={spriteBusy}
