@@ -18823,10 +18823,15 @@ test("Professor Mari bulk chat deletion follows the active accent", async ({ pag
     await expect(window).toBeVisible();
     await omnibar.getByRole("tab", { name: "Chats", exact: true }).click();
     await window.getByRole("button", { name: "Select", exact: true }).click();
-    await window
+    const firstRow = window
       .locator(`[data-professor-mari-chat-id="${firstChat.id}"]`)
-      .getByRole("button", { name: /Professor Mari/u })
-      .click();
+      .getByRole("button", { name: /Professor Mari/u });
+    // #10396: the checkbox itself selects the chat, and clears it again.
+    await firstRow.locator("svg.lucide-square").click();
+    await expect(firstRow).toHaveAttribute("aria-pressed", "true");
+    await firstRow.locator("svg.lucide-check").click();
+    await expect(firstRow).toHaveAttribute("aria-pressed", "false");
+    await firstRow.click();
 
     const deleteSelected = window.getByRole("button", { name: "Delete selected" });
     await expect(deleteSelected).toBeEnabled();
