@@ -84,30 +84,37 @@ export function queryNamesChoiceValue(
 }
 
 /**
- * The row Enter acts on before the user moves the selection. It never writes a setting: a switch or choice row is
- * one arrow press away, but Enter on a plain query must go somewhere, not turn "Agents in this chat" off (QC panel 3
- * p6-03). QC Nov 21 IA16: Professor Mari's row is only the pick when nothing else matched by name. Null when every
- * real match writes, or when the first row writes; Enter then selects the first row instead of acting. Skipping a
- * first row that writes to select a lower one put the highlight on an off-topic guide: "light mode" listed the Light
- * theme first and Enter opened "Game Mode: Getting Started" (feature discoverability panel p1-04).
- * The one exception: a top value row whose value the query names ("light mode" -> Light under Theme) is the pick,
- * so Enter applies it straight away (owner call, p1-04). Switches and choice rows matched loosely keep the rule.
+ * The row selected before the user moves the selection: always the first row, the Top hit when there is one (QC panel
+ * 5 p6-05: "dark" listed Dark first and selected Color scheme). Enter on a first row that would change a setting does
+ * not change it unasked (QC panel 3 p6-03, feature discoverability p1-04): see autoSelectedRowWaits.
+ * Professor Mari's row is only the pick when nothing else is listed (QC Nov 21 IA16, QC panel 5 p5-13); with a query,
+ * the list puts a real row above her (presentCommandCenterResults).
  */
 export function pickDefaultOmnibarRow<
   T extends Pick<RankedOmnibarResult, "id" | "category" | "control"> &
     Partial<Pick<RankedOmnibarResult, "title" | "aliases">> & { score?: number },
 >(results: readonly T[], query = ""): T | null {
   const top = results[0];
-  if (top && changesSomething(top)) {
-    return queryNamesChoiceValue({ id: top.id, title: top.title ?? "", aliases: top.aliases }, query) ? top : null;
-  }
-  const safe = results.filter((result) => !changesSomething(result));
-  const first = safe[0];
-  if (!first || first.id !== "ask-professor-mari") return first ?? null;
-  const strongMatch = safe.find((result) => result.id !== "ask-professor-mari" && (result.score ?? 0) >= 200);
-  if (strongMatch) return strongMatch;
-  // A real row listed above Mari that only writes: select nothing rather than send the search to her.
-  return results[0] === first ? first : null;
+  if (!top) return null;
+  if (top.id === "ask-professor-mari" && query.trim())
+    return results.find((result) => result.id !== "ask-professor-mari") ?? top;
+  return top;
+}
+
+/**
+ * True when Enter on the row the list selected by itself (the user has not moved the selection) must not act on it:
+ * a switch or a value row that the typed words don't name. Enter then only confirms the selection, and a second Enter
+ * (or an arrow press) acts. A value the query names ("light mode" -> Light) applies at once (owner call, p1-04).
+ */
+export function autoSelectedRowWaits(
+  result: Pick<RankedOmnibarResult, "id" | "category" | "control" | "title" | "aliases">,
+  query: string,
+): boolean {
+  const type = (result.control as { type?: string } | undefined)?.type;
+  // A choice row only opens its values: nothing is written.
+  if (type === "choice") return false;
+  if (!changesSomething(result)) return false;
+  return !queryNamesChoiceValue({ id: result.id, title: result.title ?? "", aliases: result.aliases }, query);
 }
 
 /** The search field's keys (arrows, Enter, Tab, Escape) and the dialog's focus trap. */
@@ -261,6 +268,12 @@ export function createOmnibarKeyHandlers({
       event.preventDefault();
       // AX9: an early Enter never changes a setting; it leaves the row selected for a fresh Enter.
       if (enterTooEarly() && changesSomething(activeResult)) return;
+      // The list picked this row, not the user: a switch is not flipped by a plain Enter (QC panel 3 p6-03). This Enter
+      // makes the selection the user's own; the next one acts.
+      if (autoSelectionRef.current && autoSelectedRowWaits(activeResult, query)) {
+        moveSelection(activeIndex);
+        return;
+      }
       if (chooseChoiceOption(activeResult)) return;
       // A preset row opens the preset; its "Set default preset" button is the toggle (user panel 2, N8).
       if (activeResult.category === "preset" && activeResult.control?.type === "toggle") choose(activeResult);

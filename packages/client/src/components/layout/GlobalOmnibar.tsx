@@ -1577,6 +1577,8 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     return true;
   };
   const recordUse = (id: string) => {
+    // A result was opened: the next Ctrl+K starts empty instead of on this search (QC panel 5 p6-07).
+    handedOffQueryRef.current = true;
     const next = recordCommandUse(ranking, id);
     setRanking(next);
     writeCommandRankingState(next);
@@ -2598,7 +2600,8 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
             </div>
             {!mariSurface ? (
               <OmnibarMariDoor
-                onClick={() => askMariAbout(null)}
+                // Her head opens her chat with the search typed into her message box, not sent (QC panel 5 p6-07).
+                onClick={() => openProfessorMari(null, { submitDraft: false })}
                 working={mariWorkingInBackground}
                 portrait={appearance.portraits.idle}
                 hover={appearance.portraits.hover}

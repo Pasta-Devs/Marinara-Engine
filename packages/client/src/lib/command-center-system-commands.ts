@@ -291,6 +291,17 @@ export function createSettingsCommandDefinitions(source: CommandCenterTitleSourc
       // The Voice job's own settings, not the bare Connections panel.
       action: { kind: "modal", modal: "job-settings", props: { job: "voice" } },
     }),
+    // The Image settings page (Library > Chat setups > Image settings): "image settings" found only guides (p10-12).
+    defineCommand({
+      id: "image-settings",
+      title: title.imageSettings,
+      kind: "settings",
+      icon: "settings",
+      aliases: ["image generation settings", "image canvases", "image styles", "picture settings"],
+      keywords: ["image size", "style profiles", "illustrator settings"],
+      availability: AVAILABLE,
+      action: { kind: "navigate", target: { kind: "surface", surface: "image-settings" } },
+    }),
     defineCommand({
       id: "settings",
       title: title.settings,

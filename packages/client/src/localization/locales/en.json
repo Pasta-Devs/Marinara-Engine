@@ -2094,6 +2094,7 @@
   "commandCenter.system.extensions": "Extensions",
   "commandCenter.system.gameAssets": "Game assets",
   "commandCenter.system.help": "Help",
+  "commandCenter.system.imageSettings": "Image settings",
   "commandCenter.system.importData": "Import data",
   "commandCenter.system.importSillyTavern": "Import from SillyTavern",
   "commandCenter.system.keyboardShortcuts": "Keyboard shortcuts",
