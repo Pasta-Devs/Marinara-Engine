@@ -406,6 +406,9 @@ export function compileSpritePrompt(
      *  exactly today's behavior. Unknown ids degrade the same way the gallery
      *  path degrades — findImageStyleProfile simply finds nothing. */
     styleProfileId?: string | null;
+    /** "expressions" (portrait faces) take the profile's portrait framing tags, so a profile's sprite tags
+     *  ("full body, standing") never turn a face into a full-body picture. Full-body and absent keep "sprite". */
+    spriteType?: SpriteGenerateSheetBody["spriteType"];
   },
 ): SpriteCompiledPrompt {
   const requestedStyleProfileId =
@@ -413,7 +416,7 @@ export function compileSpritePrompt(
       ? options.styleProfileId.trim().slice(0, 120)
       : undefined;
   const compiled = compileImagePrompt({
-    kind: "sprite",
+    kind: options.spriteType === "expressions" ? "portrait" : "sprite",
     prompt,
     negativePrompt: options.negativePrompt,
     userPositive: options.appearance,
@@ -946,6 +949,7 @@ export async function talkingHeadSetPrompt(
   const imageSettings = await loadImageGenerationUserSettings(db);
   const compiled = compileSpritePrompt(plan.prompt, {
     appearance: plan.appearance,
+    spriteType: plan.spriteType,
     styleProfiles: imageSettings.styleProfiles,
     imageDefaults: resolveConnectionImageDefaults(image.conn),
   });
@@ -1577,6 +1581,7 @@ async function buildIndividualFullBodyExpressionRequest({
 
   const compiledPrompt = compileSpritePrompt(sourcePrompt, {
     appearance: plan.appearance,
+    spriteType: plan.spriteType,
     styleProfiles,
     imageDefaults,
     styleProfileId: body.styleProfileId,
@@ -2381,6 +2386,7 @@ export async function spritesRoutes(app: FastifyInstance) {
           });
           const compiledPrompt = compileSpritePrompt(expressionPrompt, {
             appearance: plan.appearance,
+            spriteType: plan.spriteType,
             styleProfiles: imageSettings.styleProfiles,
             imageDefaults,
             styleProfileId: body.styleProfileId,
@@ -2417,6 +2423,7 @@ export async function spritesRoutes(app: FastifyInstance) {
 
     const compiledPrompt = compileSpritePrompt(plan.prompt, {
       appearance: plan.appearance,
+      spriteType: plan.spriteType,
       styleProfiles: imageSettings.styleProfiles,
       imageDefaults,
       styleProfileId: body.styleProfileId,
@@ -2714,6 +2721,7 @@ export async function spritesRoutes(app: FastifyInstance) {
     );
     const compiledSheetPrompt = compileSpritePrompt(plan.prompt, {
       appearance: plan.appearance,
+      spriteType: plan.spriteType,
       styleProfiles: imageSettings.styleProfiles,
       imageDefaults,
       styleProfileId: body.styleProfileId,
@@ -2843,6 +2851,7 @@ export async function spritesRoutes(app: FastifyInstance) {
                 });
                 const compiledExpressionPrompt = compileSpritePrompt(expressionPrompt, {
                   appearance: plan.appearance,
+                  spriteType: plan.spriteType,
                   styleProfiles: imageSettings.styleProfiles,
                   imageDefaults,
                   styleProfileId: body.styleProfileId,
