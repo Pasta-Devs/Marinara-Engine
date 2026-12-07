@@ -4089,16 +4089,17 @@ test("Character Chat actions reuse mode selection and seed the chosen setup wiza
 
     if (mobile) {
       const actionCount = folderHeader.locator('[data-folder-item-count="actions"]');
-      const folderDelete = folderHeader.locator("[data-folder-actions] button");
+      // The count sits before the folder's buttons (New subfolder, Move folder and Delete since #10402).
+      const firstAction = folderHeader.locator("[data-folder-actions] button").first();
       await expect(actionCount).toBeVisible();
-      await expect(folderDelete).toBeVisible();
-      const [actionCountBox, folderDeleteBox] = await Promise.all([
+      await expect(firstAction).toBeVisible();
+      const [actionCountBox, firstActionBox] = await Promise.all([
         actionCount.boundingBox(),
-        folderDelete.boundingBox(),
+        firstAction.boundingBox(),
       ]);
       expect(actionCountBox).not.toBeNull();
-      expect(folderDeleteBox).not.toBeNull();
-      expect(actionCountBox!.x + actionCountBox!.width).toBeLessThanOrEqual(folderDeleteBox!.x);
+      expect(firstActionBox).not.toBeNull();
+      expect(actionCountBox!.x + actionCountBox!.width).toBeLessThanOrEqual(firstActionBox!.x);
     }
 
     if (!mobile) {

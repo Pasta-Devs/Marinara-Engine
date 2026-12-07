@@ -13867,6 +13867,8 @@
   "ui.folders.chooseFolderForItems_one": "Choose a folder for {{count}} selected item.",
   "ui.folders.chooseFolderForItems_other": "Choose a folder for {{count}} selected items.",
   "ui.folders.create": "Create",
+  "ui.folders.deleteNestedMessage": "Delete \"{{name}}\"? What it holds and its subfolders move to \"{{parent}}\".",
+  "ui.folders.deleteSubfoldersToTop": "Its subfolders move to the top level.",
   "ui.folders.moveFailed": "Failed to move selected items.",
   "ui.folders.moveFolder": "Move folder",
   "ui.folders.moveFolderMessage": "Choose where {{name}} goes.",
