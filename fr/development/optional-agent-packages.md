@@ -1374,6 +1374,17 @@ for (const book of books) {
 - Une Form portée dont le texte remplace Appearance retire la tenue par défaut de la fiche. `wardrobe.active(ownerId, { chatId })` renvoie alors `outfit: null` sans `outfitIsDefault`, sauf si le chat a choisi une tenue à porter par-dessus la Form. Une Form sans texte garde la tenue par défaut. Choisir la tenue par défaut là où elle serait portée de toute façon renvoie `outfitIsDefault: true`.
 - Les Forms acceptent aussi les tags mots-clés : `wardrobe.list` donne aux Forms leurs `triggerTags`, et `wardrobe.setTags` les conserve. Les anciens Engine ignorent les mots-clés des Forms.
 
+### Capability API 1.844 : le joueur du chat
+
+Le joueur d'un chat peut être une fiche de Personas ou une fiche incarnée depuis Characters, et une fiche peut passer d'une bibliothèque à l'autre sans quitter ses chats. `getChat` et `listChats` donnent maintenant à chaque chat `player` : l'`id` de la fiche et la `library` où elle se trouve actuellement, ou `null` quand le chat n'a pas de joueur ou que sa fiche n'existe plus.
+
+`personaId` reste le champ Personas enregistré. Il est vide quand l'utilisateur incarne une fiche depuis Characters, et il contient encore l'identifiant d'un persona après son déplacement vers Characters : lis donc `player` pour savoir qui l'utilisateur incarne. Les anciens Engine omettent `player` ; utilise alors `personaId` comme solution de repli.
+
+```ts
+const chat = await api.runtime.persistence.getChat(chatId);
+const playerId = chat?.player !== undefined ? (chat.player?.id ?? null) : (chat?.personaId ?? null);
+```
+
 ### Capability API 1.843 : tags mots-clés
 
 Les tags d'une tenue peuvent servir de mots-clés (ceux d'une Form aussi, depuis 1.845). Quand l'un des deux derniers messages nomme un mot-clé (un mot entier, sans distinction de casse), `<current_wardrobe>` rappelle au narrateur que le propriétaire possède cette tenue ou cette Form, au plus trois par personne et par tour. Les tags eux-mêmes ne sont jamais envoyés au modèle.

@@ -33,6 +33,7 @@ L'en-tête regroupe les éléments les plus utilisés :
 - Le menu **…** (**More actions**, Plus d'actions) contient :
   - **Ask Professor Mari** (demander à Professor Mari). Cette action permet d'interroger Professor Mari sur cette fiche.
   - **Export character** (exporter le personnage). Voir [Importer et exporter des fiches de personnage](import-export.md).
+  - **Move to Personas** (déplacer vers Personas), qui classe cette même fiche parmi tes personas. Voir [Déplacer une fiche entre Characters et Personas](personas.md#move-a-card-between-characters-and-personas).
   - **Import character as persona** (importer le personnage comme persona), qui copie cette fiche dans un nouveau persona, le personnage que tu incarnes. Voir [Personas](personas.md).
   - **Duplicate character** (dupliquer le personnage).
   - **Delete character** (supprimer le personnage).
