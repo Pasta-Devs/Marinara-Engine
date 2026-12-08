@@ -474,7 +474,11 @@ export function Drawer({
           </span>
         )}
         {(actions || canPopOut) && (
-          <span className="mari-drawer__actions flex items-center" onClick={(event) => event.stopPropagation()}>
+          <span
+            className="mari-drawer__actions flex items-center"
+            data-popout-only={actions ? undefined : ""}
+            onClick={(event) => event.stopPropagation()}
+          >
             {actions}
             {canPopOut && (
               <button

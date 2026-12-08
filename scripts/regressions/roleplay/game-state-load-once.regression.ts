@@ -27,3 +27,25 @@ assert.equal(isGameStateLoaded("a"), false, "an empty answer is only trusted for
 Date.now = realNow;
 noteGameStateLoaded("a", { chatId: "a" } as never);
 assert.equal(isGameStateLoaded("a"), false, "a state that arrived later clears the empty note");
+
+// Opening a Roleplay chat mounts the HUD and the Tracker panel together, and each loaded the game state on mount:
+// two identical requests. A load already running for the chat is shared.
+{
+  const { loadGameStateOnce } = await import("../../../packages/client/src/stores/game-state.store.js");
+  let requests = 0;
+  let answer: (state: null) => void = () => {};
+  const load = () => {
+    requests += 1;
+    return new Promise<null>((resolve) => {
+      answer = resolve;
+    });
+  };
+  const first = loadGameStateOnce("shared", load);
+  const second = loadGameStateOnce("shared", load);
+  assert.equal(requests, 1, "the second view waits for the first view's request");
+  answer(null);
+  assert.deepEqual(await Promise.all([first, second]), [null, null]);
+  assert.equal(isGameStateLoaded("shared"), true, "the shared answer is noted like any mount-time load");
+  void loadGameStateOnce("shared", load);
+  assert.equal(requests, 2, "a later load (a retry) asks again");
+}

@@ -262,6 +262,7 @@ import { useDocsLanguage, useFixDocsLanguage, useSetDocsLanguage } from "../../h
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { ColorField, ColorPicker } from "../ui/ColorPicker";
 import { getChatWidgetColorRoles, getChatWidgetColorStyle, type ChatWidgetColors } from "../../lib/chat-widget-colors";
+import { holdChatWidgetTextLeaves } from "../../lib/chat-widget-text-leaves";
 import { EmojiPicker } from "../ui/EmojiPicker";
 import { TrackerPanelIcon } from "../ui/TrackerPanelIcon";
 import { TrackerSizeTierIcon } from "../ui/TrackerSizeTierIcon";
@@ -3512,13 +3513,16 @@ function ChatWidgetStylePreview({
 }) {
   const { t } = useUiTranslation();
   const colorStyle = getChatWidgetColorStyle(colors);
+  const colorRoles = getChatWidgetColorRoles(colorStyle);
+  const showsTextColor = colorRoles.split(" ").includes("text");
+  useEffect(() => (showsTextColor ? holdChatWidgetTextLeaves() : undefined), [showsTextColor]);
   const presetIconClassName =
     preset !== "default" || colorStyle["--mari-widget-custom-border"] ? "mari-rgb-static-icon" : undefined;
   return (
     <span
       aria-hidden="true"
       data-chat-widget-preview
-      data-chat-widget-colors={getChatWidgetColorRoles(colorStyle) || undefined}
+      data-chat-widget-colors={colorRoles || undefined}
       data-chat-widget-preset={preset}
       data-chat-widget-font={font}
       data-chat-widget-shape={shape}

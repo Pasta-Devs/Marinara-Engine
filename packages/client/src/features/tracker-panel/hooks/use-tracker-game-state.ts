@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { GameState } from "@marinara-engine/shared";
 import { api } from "../../../lib/api-client";
-import { isGameStateLoaded, noteGameStateLoaded, useGameStateStore } from "../../../stores/game-state.store";
+import { isGameStateLoaded, loadGameStateOnce, useGameStateStore } from "../../../stores/game-state.store";
 
 type TrackerGameStateLoadStatus = "idle" | "loading" | "loaded" | "error";
 
@@ -31,12 +31,10 @@ export function useTrackerGameState(activeChatId: string | null) {
 
     let cancelled = false;
     setLoadResult({ chatId: activeChatId, status: "loading" });
-    api
-      .get<GameState | null>(`/chats/${activeChatId}/game-state`)
+    loadGameStateOnce(activeChatId, () => api.get<GameState | null>(`/chats/${activeChatId}/game-state`))
       .then((state) => {
-        noteGameStateLoaded(activeChatId, state ?? null);
         if (!cancelled) {
-          setGameState(state ?? null);
+          setGameState(state);
           setLoadResult({ chatId: activeChatId, status: "loaded" });
         }
       })

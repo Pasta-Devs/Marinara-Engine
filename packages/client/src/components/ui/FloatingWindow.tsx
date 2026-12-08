@@ -69,6 +69,7 @@ import {
 } from "../../stores/floating-window.store";
 import { WindowTitle } from "../../lib/theme-slots";
 import { isOpaqueColor } from "../../lib/opaque-color";
+import { afterNextPaint } from "../../lib/after-paint";
 
 export type FloatingWindowCloseReason = "close-button" | "escape" | "outside-pointer";
 
@@ -971,12 +972,24 @@ export function FloatingWindow({
     if (!root || hidden || minimized) return;
     const measure = () => root.toggleAttribute("data-opaque-bg", isOpaqueColor(getComputedStyle(root).backgroundColor));
     measure();
-    const themeObserver = new MutationObserver(measure);
+    // <html>'s style also changes for layout (the chat's insets, the keyboard), several times while a window opens.
+    // Reading the colour right then made WebKit work out the whole page's style again each time (about 250 ms per
+    // read at iPad size). Read it once the next frame is out, when the style is already current.
+    let cancelRead: (() => void) | null = null;
+    const themeObserver = new MutationObserver(() => {
+      cancelRead ??= afterNextPaint(() => {
+        cancelRead = null;
+        measure();
+      });
+    });
     themeObserver.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["class", "style", "data-theme"],
     });
-    return () => themeObserver.disconnect();
+    return () => {
+      themeObserver.disconnect();
+      cancelRead?.();
+    };
   }, [className, hidden, minimized, poppedOut]);
 
   const minimizedBubble =

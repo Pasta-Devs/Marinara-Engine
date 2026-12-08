@@ -2190,6 +2190,8 @@ export function AppShell({
             ? { left: sidebarOpen ? liveSidebarWidth : 0 }
             : {
                 right: `calc(${rightPanelOpen ? liveRightPanelWidth : 0}px + var(${CS_DOCK_COVER_PROPERTY}, 0px))`,
+                // Kept current between renders by use-chat-settings-reflow, which writes it on this element.
+                [CS_DOCK_COVER_PROPERTY]: `${readDockCover()}px`,
               }),
           ...(trackerPanelBackgroundStyle ?? {}),
         }}
