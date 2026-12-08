@@ -285,7 +285,8 @@ function convertStRegexApplyMode(s: Record<string, unknown>): RegexApplyMode {
     readBooleanFlag(s.markdownOnly) || readBooleanFlag(s.markdown_only) || readBooleanFlag(s.onlyFormatDisplay);
   if (promptOnly && !markdownOnly) return "prompt";
   if (markdownOnly && !promptOnly) return "display";
-  return "both";
+  // Both switches off is SillyTavern's "edit the chat message itself", which is Change the saved message here.
+  return promptOnly && markdownOnly ? "both" : "message";
 }
 
 /**

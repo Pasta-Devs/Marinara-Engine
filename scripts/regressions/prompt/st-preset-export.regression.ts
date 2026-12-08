@@ -11,7 +11,7 @@ import { importSTPreset } from "../../../packages/server/src/services/import/st-
 import { convertStRegexScripts } from "../../../packages/server/src/services/import/st-character.importer.js";
 
 // Regex scripts: every place a script applies maps to SillyTavern's two switches and back.
-for (const applyMode of ["prompt", "display", "both"] as const) {
+for (const applyMode of ["prompt", "display", "both", "message"] as const) {
   const st = toSillyTavernRegexScript({
     name: `Mode ${applyMode}`,
     enabled: "false",
