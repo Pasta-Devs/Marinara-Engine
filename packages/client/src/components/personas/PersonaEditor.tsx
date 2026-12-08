@@ -1,4 +1,5 @@
 import { scrollBehavior } from "../../lib/reduced-motion";
+import { VersionDiffText } from "../cards/VersionDiffText";
 import { focusAvatarCrop } from "../../lib/avatar-default-crop";
 import { cardGalleryTileSrc } from "../../lib/card-gallery-tile-src";
 import { Images as VersionImagesIcon } from "lucide-react";
@@ -89,6 +90,7 @@ import {
   Download,
   FolderOpen,
   Film,
+  Columns2,
   History,
   Copy,
   UserPlus,
@@ -4748,6 +4750,16 @@ function PersonaVersionHistoryPanel({
               </button>
               {!version.isCurrent && (
                 <>
+                  {/* A visible Compare, not only a click on the row (QC panel 6, p3-07). */}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedVersion(version)}
+                    className="mari-editor-action mari-editor-action--compact inline-flex h-7 w-7 rounded-lg p-0"
+                    title={localizeUi("ui.personas.personaversionhistorypanel.compareWithCurrentPersona")}
+                    aria-label={localizeUi("ui.personas.personaversionhistorypanel.compareWithCurrentPersona")}
+                  >
+                    <Columns2 size="0.75rem" />
+                  </button>
                   <button
                     type="button"
                     onClick={() => handleRenameVersion(version)}
@@ -4863,14 +4875,18 @@ function PersonaVersionHistoryPanel({
                     </div>
                     <div className="grid gap-2 md:grid-cols-2">
                       <div className="min-h-20 min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-lg bg-[var(--secondary)] p-2 text-xs leading-relaxed text-[var(--foreground)]">
-                        {currentValue || (
+                        {currentValue ? (
+                          <VersionDiffText current={currentValue} saved={savedValue} side="current" />
+                        ) : (
                           <span className="text-[var(--muted-foreground)]">
                             {localizeUi("ui.personas.personaversionhistorypanel.empty")}
                           </span>
                         )}
                       </div>
                       <div className="min-h-20 min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-lg bg-[var(--secondary)] p-2 text-xs leading-relaxed text-[var(--foreground)]">
-                        {savedValue || (
+                        {savedValue ? (
+                          <VersionDiffText current={currentValue} saved={savedValue} side="saved" />
+                        ) : (
                           <span className="text-[var(--muted-foreground)]">
                             {localizeUi("ui.personas.personaversionhistorypanel.empty")}
                           </span>

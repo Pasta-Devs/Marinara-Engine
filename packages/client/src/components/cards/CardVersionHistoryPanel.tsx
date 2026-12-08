@@ -3,9 +3,10 @@
 // reset. One panel for both libraries; each editor passes its own snapshot shape, compare fields and formatter.
 // ──────────────────────────────────────────────
 import { useState } from "react";
+import { VersionDiffText } from "./VersionDiffText";
 import { toast } from "sonner";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { History, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { Columns2, History, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import type { CardLibrary, CharacterCardVersion } from "@marinara-engine/shared";
 import {
   useCardVersions,
@@ -233,6 +234,16 @@ export function CardVersionHistoryPanel<TData>({
               </button>
               {!version.isCurrent && (
                 <>
+                  {/* A visible Compare, not only a click on the row (QC panel 6, p3-07). */}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedVersion(version)}
+                    className="mari-editor-action mari-editor-action--compact inline-flex h-7 w-7 rounded-lg p-0"
+                    title={localizeUi(copy.compareWithCurrent)}
+                    aria-label={localizeUi(copy.compareWithCurrent)}
+                  >
+                    <Columns2 size="0.75rem" />
+                  </button>
                   <button
                     type="button"
                     onClick={() => handleRenameVersion(version)}
@@ -348,14 +359,18 @@ export function CardVersionHistoryPanel<TData>({
                     </div>
                     <div className="grid gap-2 md:grid-cols-2">
                       <div className="min-h-20 min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-lg bg-[var(--secondary)] p-2 text-xs leading-relaxed text-[var(--foreground)]">
-                        {currentValue || (
+                        {currentValue ? (
+                          <VersionDiffText current={currentValue} saved={savedValue} side="current" />
+                        ) : (
                           <span className="text-[var(--muted-foreground)]">
                             {localizeUi("ui.characters.characterversionhistorypanel.empty")}
                           </span>
                         )}
                       </div>
                       <div className="min-h-20 min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-lg bg-[var(--secondary)] p-2 text-xs leading-relaxed text-[var(--foreground)]">
-                        {savedValue || (
+                        {savedValue ? (
+                          <VersionDiffText current={currentValue} saved={savedValue} side="saved" />
+                        ) : (
                           <span className="text-[var(--muted-foreground)]">
                             {localizeUi("ui.characters.characterversionhistorypanel.empty")}
                           </span>
