@@ -153,7 +153,13 @@ export function ChatImageLightbox({
   const image = activeImage.generation === undefined ? (galleryRow ?? activeImage) : activeImage;
   const record = parseChatImageGenerationRecord(image.generation);
   const prompt = record?.prompt ?? image.prompt;
-  const meta = [formatChatImageMeta(image), extraMeta].filter(Boolean).join(" | ");
+  const meta = [
+    formatChatImageMeta(image),
+    typeof record?.seed === "number" ? localizeUi("ui.chat.chatimagelightbox.seed", { seed: record.seed }) : "",
+    extraMeta,
+  ]
+    .filter(Boolean)
+    .join(" | ");
   const downloadName = getChatImageDownloadName(image);
   const loadingDetails = needsGalleryRow && gallery.isFetching && !gallery.data;
   const detailsFailed = needsGalleryRow && gallery.isError && !gallery.data;

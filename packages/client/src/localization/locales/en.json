@@ -12846,6 +12846,7 @@
   "ui.chat.chatimagelightbox.loadingPrompt": "Loading saved prompts…",
   "ui.chat.chatimagelightbox.regenerateImage": "Regenerate image",
   "ui.chat.chatimagelightbox.retryPrompt": "Could not load saved prompts. Retry",
+  "ui.chat.chatimagelightbox.seed": "seed {{seed}}",
   "ui.chat.chatinput.addAPlausibleSurpriseToTheScene": "Add a plausible surprise to the scene.",
   "ui.chat.chatinput.chooseACharacterFromTheReplyPickerToGuide": "Choose a character from the reply picker to guide a specific reply.",
   "ui.chat.chatinput.chooseHowTheNarrativeDirectorPushesTheStoryIn": "Choose how the Narrative Director pushes the story in the next response",
