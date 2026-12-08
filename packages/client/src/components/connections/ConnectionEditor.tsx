@@ -4268,6 +4268,7 @@ export function ConnectionEditor({
               <div className="flex items-center gap-3">
                 <DraftNumberInput
                   commitOnValidChange
+                  ariaLabel={localizeUi("ui.connections.connectioneditor.maxContextWindow")}
                   value={localMaxContext}
                   min={1}
                   selectOnFocus
