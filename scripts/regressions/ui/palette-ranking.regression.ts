@@ -148,3 +148,13 @@ assert.equal(
 }
 
 console.log("palette ranking: ok");
+
+// QC panel 6, p5-04: words spread over a setting's title and aliases still find it.
+{
+  const { scoreOmnibarText } = await import("../../../packages/client/src/lib/omnibar-search.js");
+  const values = ["Guide swipes/regens with chat input", "guided", "regenerate", "swipes", "generations"];
+  assert.ok(scoreOmnibarText("guided regenerate", values) >= 100, "guided regenerate: a literal match");
+  assert.ok(scoreOmnibarText("guide generations", values) >= 100, "guide generations: a literal match");
+  assert.ok(scoreOmnibarText("guided pancakes", values) < 100, "a word found nowhere is not a literal match");
+  console.log("palette ranking: spread words OK");
+}

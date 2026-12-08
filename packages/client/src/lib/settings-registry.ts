@@ -1952,7 +1952,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     label: "Guide swipes/regens with chat input",
     description: "Use the current draft as regeneration direction.",
     descriptionKey: "settings.search.guideGenerations.description",
-    aliases: ["guided", "regenerate", "swipes"],
+    aliases: ["guided", "regenerate", "swipes", "generations"],
     kind: "Toggle",
   },
   {

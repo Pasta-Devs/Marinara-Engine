@@ -504,6 +504,19 @@ function normalizeCandidate(value: string) {
 }
 
 function scoreText(query: string, values: readonly string[]) {
+  const best = scoreEachText(query, values);
+  if (best >= 100 || values.length < 2) return best;
+  // The typed words spread over the title and its aliases: "guided regenerate" finds "Guide swipes/regens with chat
+  // input" (aliases "guided", "regenerate"). Just under the same match inside one of them (QC panel 6, p5-04).
+  const words = query.split(" ");
+  if (words.length < 2) return best;
+  const all = ` ${values.map(normalizeCandidate).join(" ")}`;
+  return words.every((word) => word.length >= 2 && all.includes(` ${word}`))
+    ? Math.max(best, 100 + query.length - words.length - 1)
+    : best;
+}
+
+function scoreEachText(query: string, values: readonly string[]) {
   return values.reduce((best, value) => {
     const normalized = normalizeCandidate(value);
     if (!normalized) return best;
