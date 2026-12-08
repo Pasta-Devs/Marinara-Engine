@@ -5102,6 +5102,9 @@ export const useUIStore = create<UIState>()(
         persisted.themeNightStart = normalizeClock(persisted.themeNightStart, "19:00");
         persisted.defaultRoleplayBackground = normalizeDefaultRoleplayBackground(persisted.defaultRoleplayBackground);
         delete persisted.trackerPanelWidth;
+        // v106 -> v107: the Quick replies menu (Impersonate, Guide reply, Post only) is on by default; it was off, so
+        // turn it on once for everyone (QC panel 5: Impersonate had no visible button). It can be turned off again.
+        if (version <= 106) persisted.showQuickRepliesMenu = true;
         // v103 -> v104: the three feature Model picks moved to the server; stage them for useMigrateFeatureModels.
         if (version <= 103) stageLegacyFeatureModels(persisted, version);
         if (version <= 104) {
