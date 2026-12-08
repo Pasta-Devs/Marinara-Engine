@@ -3838,13 +3838,10 @@ function buildAgentExtras(
     data.push(`</haptic_settings>`);
   }
 
-  // Only the agent that writes choices needs its last ones, and never as an empty block.
+  // Only the agent that writes choices needs its last ones and the player's guidance, and never as an empty block.
+  const writesCyoaChoices = options.cyoaChoices ?? agentTypes.includes("cyoa");
   const lastCyoaChoices = context.memory._lastCyoaChoices;
-  if (
-    (options.cyoaChoices ?? agentTypes.includes("cyoa")) &&
-    Array.isArray(lastCyoaChoices) &&
-    lastCyoaChoices.length > 0
-  ) {
+  if (writesCyoaChoices && Array.isArray(lastCyoaChoices) && lastCyoaChoices.length > 0) {
     const lastChoices = lastCyoaChoices as Array<{ label: string; text: string }>;
     turn.push(`<previous_cyoa_choices>`);
     turn.push(
@@ -3854,6 +3851,14 @@ function buildAgentExtras(
       turn.push(`- ${c.label}: ${c.text}`);
     }
     turn.push(`</previous_cyoa_choices>`);
+  }
+  // A Guided re-roll: the player's own direction for this set of choices.
+  const cyoaGuidance = typeof context.memory._cyoaGuidance === "string" ? context.memory._cyoaGuidance.trim() : "";
+  if (writesCyoaChoices && cyoaGuidance) {
+    turn.push(`<cyoa_guidance>`);
+    turn.push(`The player wants this set of choices to follow their guidance:`);
+    turn.push(cyoaGuidance);
+    turn.push(`</cyoa_guidance>`);
   }
 
   if (context.memory._secretPlotState) {

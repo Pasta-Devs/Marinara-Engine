@@ -105,6 +105,8 @@ type RetryAgentsOptions = {
   illustratorRequest?: string;
   /** Force image generation for the retried custom image agents' results (snapshot button, #4682). */
   forceImageGeneration?: boolean;
+  /** The player's direction for a Guided CYOA re-roll. */
+  cyoaGuidance?: string;
 };
 
 type RetryAgentsFn = (chatId: string, agentTypes: string[], options?: RetryAgentsOptions) => Promise<boolean>;
@@ -4097,6 +4099,7 @@ export function useGenerate() {
             ...(options?.illustratorMessageRange ? { illustratorMessageRange: options.illustratorMessageRange } : {}),
             ...(options?.illustratorRequest ? { illustratorRequest: options.illustratorRequest } : {}),
             ...(options?.forceImageGeneration ? { forceImageGeneration: true } : {}),
+            ...(options?.cyoaGuidance ? { cyoaGuidance: options.cyoaGuidance } : {}),
             musicPlayerEnabled: useUIStore.getState().musicPlayerEnabled,
             musicPlayerSource: useUIStore.getState().musicPlayerSource,
             lorebookKeeperBackfill: options?.lorebookKeeperBackfill === true,
