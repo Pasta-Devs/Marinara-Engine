@@ -1075,6 +1075,18 @@ export const gameRouteGenerateAssetsSchema = z.object({
     .max(10)
     .optional(),
   forceNpcAvatarNames: z.array(z.string().min(1).max(200)).max(10).optional(),
+  /** NPC profiles read from the story for the prompt review (its `npcStoryProfiles`), sent back on confirmation. */
+  npcStoryProfiles: z
+    .array(
+      z.object({
+        name: z.string().min(1).max(200),
+        description: z.string().min(1).max(500),
+        gender: z.string().max(80).nullable().optional(),
+        pronouns: z.string().max(80).nullable().optional(),
+      }),
+    )
+    .max(10)
+    .optional(),
   illustration: z
     .object({
       segment: z.number().int().min(0).max(500).optional(),

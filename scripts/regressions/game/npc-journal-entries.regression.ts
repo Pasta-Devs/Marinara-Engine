@@ -86,7 +86,7 @@ assert.equal(saved.find((npc) => npc.name === "Archivist Vey")?.location, "");
 
 // Follow-up: with the Character Tracker off, a portrait for an NPC the story introduced (Soot) had nothing to draw
 // from or save. generate-assets now reads who they are from the story, and saves it as the model's description.
-const { buildNpcStoryProfileMessages, parseNpcStoryProfiles } =
+const { buildNpcStoryProfileMessages, npcStoryProfilesForReview, npcStoryProfilesFromRequest, parseNpcStoryProfiles } =
   await import("../../../packages/server/src/services/game/npc-story-profile.js");
 const storyMessages = buildNpcStoryProfileMessages({
   names: ["Soot"],
@@ -130,3 +130,19 @@ const [kept] = buildGeneratedNpcAvatarEntries({
 });
 assert.equal(kept?.description, "Set by the user.");
 assert.equal(kept?.descriptionSource, undefined);
+
+// The profiles a prompt review was built from come back with the confirmed prompts and are reused, so the Journal
+// gets them even if a second read of the story fails.
+const reviewRows = npcStoryProfilesForReview([{ name: "Soot" }, { name: "soot" }, { name: "Ember" }], storyProfiles);
+assert.deepEqual(reviewRows, [
+  { name: "Soot", description: "A Quilava scout with flames along his back.", gender: "male", pronouns: "he/him" },
+]);
+assert.equal(npcStoryProfilesForReview([{ name: "Ember" }], storyProfiles), undefined);
+const reviewed = npcStoryProfilesFromRequest([
+  ...(reviewRows ?? []),
+  { name: "Ember", description: "   " },
+  { name: "Ash", description: "A Charmander.", gender: " ", pronouns: null },
+]);
+assert.deepEqual([...reviewed.keys()], ["soot", "ash"], "blank descriptions are dropped");
+assert.deepEqual(reviewed.get("soot"), storyProfiles.get("soot"));
+assert.equal(reviewed.get("ash")?.gender, null, "a blank gender is missing");

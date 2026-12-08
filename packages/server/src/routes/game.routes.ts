@@ -291,6 +291,8 @@ import { normalizeNextSessionCampaignPlan, normalizeNextSessionNpcs } from "../s
 import { normalizeCharacterLookupName } from "../services/game/name-normalization.js";
 import {
   buildNpcStoryProfileMessages,
+  npcStoryProfilesFromRequest,
+  npcStoryProfilesForReview,
   parseNpcStoryProfiles,
   type NpcStoryProfile,
 } from "../services/game/npc-story-profile.js";
@@ -15969,6 +15971,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       height: number;
     }> = [];
     let resolvedIllustration: Pick<SceneIllustrationRequest, "prompt" | "characters"> | undefined;
+    let reviewedNpcStoryProfiles: ReturnType<typeof npcStoryProfilesForReview> | undefined;
 
     if (backgroundGenerationEnabled && input.backgroundTag) {
       const slug = generatedBackgroundSlug(input.backgroundTag, gameArtFamily(meta));
@@ -16214,6 +16217,8 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         setupConfig: setupCfg,
         debugLog: debugLogsEnabled ? debugLog : undefined,
       });
+      // Sent back with the confirmed prompts, so generate-assets saves the profile these prompts were built from.
+      reviewedNpcStoryProfiles = npcStoryProfilesForReview(input.npcsNeedingAvatars, storyProfiles);
 
       type PreviewAssetItem = (typeof items)[number];
       const portraitPreviewItems: Array<PreviewAssetItem | null> = new Array(input.npcsNeedingAvatars.length).fill(
@@ -16242,13 +16247,13 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
             npcName: npc.name,
             appearance,
             gender:
-              npc.gender ??
-              metadataNpc?.gender ??
+              optionalTrimmedString(npc.gender) ??
+              optionalTrimmedString(metadataNpc?.gender) ??
               optionalTrimmedString(presentCharacter?.gender) ??
               storyProfile?.gender,
             pronouns:
-              npc.pronouns ??
-              metadataNpc?.pronouns ??
+              optionalTrimmedString(npc.pronouns) ??
+              optionalTrimmedString(metadataNpc?.pronouns) ??
               optionalTrimmedString(presentCharacter?.pronouns) ??
               storyProfile?.pronouns,
             artStyle,
@@ -16289,7 +16294,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       items.push(...portraitPreviewItems.filter((item): item is PreviewAssetItem => item !== null));
     }
 
-    return { items, resolvedIllustration };
+    return { items, resolvedIllustration, npcStoryProfiles: reviewedNpcStoryProfiles };
   });
 
   app.post("/generate-assets", async (req, reply) => {
@@ -16752,8 +16757,11 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
           currentNpcs,
           presentCharacters,
         });
-        const storyProfiles = await readNpcStoryProfiles({
-          names: undescribedNpcNames,
+        // The profiles the prompt review showed come back with the confirmed prompts: reuse them, so a second
+        // lookup that fails cannot leave the Journal entry blank under a portrait drawn from them.
+        const reviewedStoryProfiles = npcStoryProfilesFromRequest(input.npcStoryProfiles);
+        const readStoryProfiles = await readNpcStoryProfiles({
+          names: undescribedNpcNames.filter((name) => !reviewedStoryProfiles.has(normalizeCharacterLookupName(name))),
           connections,
           chats,
           chat,
@@ -16762,6 +16770,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
           debugLog: debugLogsEnabled ? debugLog : undefined,
           signal: assetAbortSignal,
         });
+        const storyProfiles = new Map([...readStoryProfiles, ...reviewedStoryProfiles]);
 
         let nextNpcIndex = 0;
         const runPortraitWorker = async () => {
@@ -16794,13 +16803,13 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
                 npcName: npc.name,
                 appearance,
                 gender:
-                  npc.gender ??
-                  metadataNpc?.gender ??
+                  optionalTrimmedString(npc.gender) ??
+                  optionalTrimmedString(metadataNpc?.gender) ??
                   optionalTrimmedString(presentCharacter?.gender) ??
                   storyProfile?.gender,
                 pronouns:
-                  npc.pronouns ??
-                  metadataNpc?.pronouns ??
+                  optionalTrimmedString(npc.pronouns) ??
+                  optionalTrimmedString(metadataNpc?.pronouns) ??
                   optionalTrimmedString(presentCharacter?.pronouns) ??
                   storyProfile?.pronouns,
                 artStyle,
