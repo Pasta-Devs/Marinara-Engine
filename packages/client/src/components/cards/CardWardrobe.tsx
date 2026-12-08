@@ -132,6 +132,8 @@ export function CardWardrobe({
       <WardrobeImportExportModal
         open={transferOpen}
         onClose={() => setTransferOpen(false)}
+        variant={variant}
+        entityId={entityId}
         entityName={entityName}
         items={items}
         onImport={onChange}

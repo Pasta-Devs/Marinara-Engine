@@ -211,7 +211,9 @@ export function parseWardrobeJsonImport(raw: string): WardrobeJsonParseResult {
     }
 
     const name = cutWardrobeText(trimString(entry.name), WARDROBE_ITEM_NAME_MAX).trim();
-    const isSlurpEntry = source === "slurp" || (typeof entry.summary === "string" && entry.prose === undefined);
+    const isSlurpEntry =
+      source === "slurp" ||
+      (typeof entry.summary === "string" && entry.prose === undefined && typeof entry.mode !== "string");
 
     let mode: WardrobeMode = "outfit";
     let prose = "";
@@ -273,7 +275,6 @@ export function parseWardrobeJsonImport(raw: string): WardrobeJsonParseResult {
         imageTagsEnabled = true;
       }
       if (entry.default === true && mode === "outfit" && !hasDefault) {
-        hasDefault = true;
         isDefault = true;
       }
       images = parseEmbeddedImages(entry.images);
@@ -283,6 +284,8 @@ export function parseWardrobeJsonImport(raw: string): WardrobeJsonParseResult {
       skipped += 1;
       continue;
     }
+
+    if (isDefault) hasDefault = true;
 
     const item: ParsedWardrobeImportItem = { name, mode, prose };
     if (description) item.description = description;

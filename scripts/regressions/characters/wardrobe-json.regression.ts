@@ -213,17 +213,23 @@ const bareArray = parseWardrobeJsonImport(
   JSON.stringify([
     { name: "Dragon", mode: "form", prose: "Scaled red dragon.", tags: "winged, fire" },
     { name: "LLM Outfit", description: "A flowing emerald silk evening gown with gold embroidery." },
+    { name: "Spirit Form", mode: "transformation", summary: "Translucent silver spirit." },
+    { default: true },
+    { name: "Real Default", mode: "outfit", prose: "Hoodie.", default: true },
     "not an object",
     {},
   ]),
 );
 assert.equal(bareArray.source, "generic");
-assert.equal(bareArray.items.length, 2);
-assert.equal(bareArray.skipped, 2);
+assert.equal(bareArray.items.length, 4);
+assert.equal(bareArray.skipped, 3);
 assert.equal(bareArray.items[0]?.mode, "transformation");
 assert.deepEqual(bareArray.items[0]?.tags, ["winged", "fire"]);
 assert.equal(bareArray.items[1]?.prose, "A flowing emerald silk evening gown with gold embroidery.");
 assert.equal(bareArray.items[1]?.description, undefined);
+assert.equal(bareArray.items[2]?.mode, "transformation", "explicit mode is kept even when summary is used");
+assert.equal(bareArray.items[2]?.prose, "Translucent silver spirit.");
+assert.equal(bareArray.items[3]?.default, true, "skipped empty default entry does not consume default slot");
 
 const singleObject = parseWardrobeJsonImport(JSON.stringify({ name: "Raincoat", prose: "Yellow slicker." }));
 assert.equal(singleObject.items.length, 1);

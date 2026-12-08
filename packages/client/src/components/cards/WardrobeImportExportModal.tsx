@@ -5,7 +5,7 @@
  * - JSON file dropzone: `components/modals/ImportLorebookModal.tsx`
  * - Review checklist: NovelAI metadata import checklist (all items selected by default, uncheck to skip)
  */
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ArrowLeft, Download, FileJson, Image as ImageIcon, Upload, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -24,6 +24,8 @@ import {
 import { uploadReferenceImage } from "../../hooks/use-lorebooks";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
 import { cn, generateClientId } from "../../lib/utils";
+import { useUIStore } from "../../stores/ui.store";
+import type { CardProseVariant } from "./CardProse";
 import { Checkbox } from "../ui/Checkbox";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
@@ -33,6 +35,8 @@ import { Tabs } from "../ui/Tabs";
 type Props = {
   open: boolean;
   onClose: () => void;
+  variant: CardProseVariant;
+  entityId: string | null;
   entityName?: string;
   items: WardrobeItem[];
   onImport: (items: WardrobeItem[]) => void;
@@ -46,6 +50,7 @@ type ReviewState = {
   source: WardrobeJsonImportSource;
   skipped: number;
   truncated: number;
+  failedFiles: number;
 };
 
 const MIME_TO_EXT: Record<string, string> = {
@@ -71,18 +76,35 @@ function blobToDataUrl(blob: Blob): Promise<string> {
 function dataUrlToFile(dataUrl: string, index: number): File | null {
   const match = /^data:(image\/(?:png|jpeg|jpg|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/i.exec(dataUrl);
   if (!match) return null;
-  const mime = match[1]!.toLowerCase();
-  const base64 = match[2]!.replace(/\s+/g, "");
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-  const ext = MIME_TO_EXT[mime] ?? "png";
-  return new File([bytes], `wardrobe-${index + 1}.${ext}`, { type: mime });
+  try {
+    const mime = match[1]!.toLowerCase();
+    const base64 = match[2]!.replace(/\s+/g, "");
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    const ext = MIME_TO_EXT[mime] ?? "png";
+    return new File([bytes], `wardrobe-${index + 1}.${ext}`, { type: mime });
+  } catch {
+    return null;
+  }
 }
 
-export function WardrobeImportExportModal({ open, onClose, entityName, items, onImport }: Props) {
+export function WardrobeImportExportModal({ open, onClose, variant, entityId, entityName, items, onImport }: Props) {
   const { t } = useTranslation();
   const fileRef = useRef<HTMLInputElement>(null);
+  const readSessionRef = useRef(0);
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      readSessionRef.current += 1;
+    };
+  }, []);
+  const latestRef = useRef({ variant, entityId, items, onImport });
+  useLayoutEffect(() => {
+    latestRef.current = { variant, entityId, items, onImport };
+  });
 
   const [view, setView] = useState<ModalView>("choose");
   const [includePictures, setIncludePictures] = useState(false);
@@ -103,6 +125,7 @@ export function WardrobeImportExportModal({ open, onClose, entityName, items, on
   );
 
   const reset = () => {
+    readSessionRef.current += 1;
     setView("choose");
     setIncludePictures(false);
     setSourceTab("file");
@@ -214,27 +237,34 @@ export function WardrobeImportExportModal({ open, onClose, entityName, items, on
       source: result.source,
       skipped: result.skipped,
       truncated: result.truncated,
+      failedFiles: 0,
     });
   };
 
   const handleFiles = async (files: File[]) => {
     if (!files.length || busy) return;
+    const session = readSessionRef.current + 1;
+    readSessionRef.current = session;
     setError("");
     const combinedItems: ParsedWardrobeImportItem[] = [];
     let skipped = 0;
     let truncated = 0;
+    let failedFiles = 0;
     const sources = new Set<WardrobeJsonImportSource>();
     let lastError = "";
 
     for (const file of files) {
       try {
         const text = await file.text();
+        if (readSessionRef.current !== session) return;
         const result = parseWardrobeJsonImport(text);
         if (result.error === "invalid_json") {
+          failedFiles += 1;
           lastError = t("ui.cards.wardrobe.transfer.errorInvalidJson");
           continue;
         }
         if (result.error === "unrecognized_format") {
+          failedFiles += 1;
           lastError = t("ui.cards.wardrobe.transfer.errorUnrecognized");
           continue;
         }
@@ -243,10 +273,13 @@ export function WardrobeImportExportModal({ open, onClose, entityName, items, on
         skipped += result.skipped;
         truncated += result.truncated;
       } catch {
+        if (readSessionRef.current !== session) return;
+        failedFiles += 1;
         lastError = t("ui.cards.wardrobe.transfer.errorReadFile");
       }
     }
 
+    if (readSessionRef.current !== session) return;
     if (!combinedItems.length) {
       setError(lastError || t("ui.cards.wardrobe.transfer.errorEmpty"));
       return;
@@ -258,11 +291,14 @@ export function WardrobeImportExportModal({ open, onClose, entityName, items, on
       source: sources.size === 1 ? [...sources][0]! : "generic",
       skipped,
       truncated: truncated + overflow,
+      failedFiles,
     });
   };
 
   const handleCommitImport = async () => {
     if (!review || selectedIndexes.size === 0 || busy) return;
+    const startedEntityId = entityId;
+    const startedVariant = variant;
     setBusy(true);
     setError("");
     try {
@@ -315,10 +351,18 @@ export function WardrobeImportExportModal({ open, onClose, entityName, items, on
         built.push(item);
       }
 
-      const mode = replaceExisting && items.length > 0 ? "replace" : "append";
-      const merged = mergeImportedWardrobeItems(items, built, mode);
+      // Uploads finish asynchronously: guard against card switches and merge against the latest list.
+      const current = latestRef.current;
+      const ui = useUIStore.getState();
+      const activeDetailId = startedVariant === "character" ? ui.characterDetailId : ui.personaDetailId;
+      if (!mountedRef.current || current.entityId !== startedEntityId || activeDetailId !== startedEntityId) {
+        return;
+      }
+
+      const mode = replaceExisting && current.items.length > 0 ? "replace" : "append";
+      const merged = mergeImportedWardrobeItems(current.items, built, mode);
       const importedCount = built.length - merged.droppedForCap;
-      onImport(merged.items);
+      current.onImport(merged.items);
 
       if (failedPictures > 0) {
         toast.warning(
@@ -663,10 +707,12 @@ export function WardrobeImportExportModal({ open, onClose, entityName, items, on
             </div>
           </div>
 
-          {(review.skipped > 0 || review.truncated > 0) && (
+          {(review.skipped > 0 || review.truncated > 0 || review.failedFiles > 0) && (
             <div className="flex items-start gap-2 rounded-lg border border-[var(--border)] bg-[var(--secondary)]/60 px-3 py-2 text-xs text-[var(--muted-foreground)] max-sm:text-[13px]">
               <AlertTriangle size="0.875rem" className="mt-0.5 shrink-0 text-[var(--warning)]" aria-hidden />
               <span>
+                {review.failedFiles > 0 &&
+                  t("ui.cards.wardrobe.transfer.failedFilesNotice", { count: review.failedFiles })}{" "}
                 {review.skipped > 0 && t("ui.cards.wardrobe.transfer.skippedNotice", { count: review.skipped })}{" "}
                 {review.truncated > 0 &&
                   t("ui.cards.wardrobe.transfer.truncatedNotice", {
