@@ -720,6 +720,13 @@
   background: var(--marinara-chat-chrome-input-bg);
 }
 
+/* The message box shows that it has focus (QC panel 6 p7-02): a solid accent edge, like the Mari composer's ring,
+   instead of the faint ring it keeps at rest. Its buttons have their own ring, so only the text box counts. */
+.marinara-chat-input-shell:has(textarea:focus) {
+  border-color: var(--marinara-chat-chrome-accent);
+  box-shadow: 0 0 0 1px var(--marinara-chat-chrome-accent);
+}
+
 .marinara-chat-input-shell button:not(:disabled) {
   color: color-mix(in srgb, var(--marinara-chat-chrome-accent) 58%, transparent);
 }
@@ -1415,9 +1422,10 @@
   }
 }
 
+/* The solid 2px accent outline the rest of the app uses; the 22% ring it had was under 3:1 (QC panel 6 p7-01). */
 .mari-chrome-control:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 0.125rem var(--marinara-chat-chrome-focus-ring);
+  outline: 2px solid var(--marinara-chat-chrome-accent);
+  outline-offset: 1px;
 }
 
 .mari-chrome-control:active {

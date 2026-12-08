@@ -8991,7 +8991,8 @@ input.ov-edhead__title:focus {
 }
 /* The flat row drops the card shadow, not the keyboard ring (Delete message: Cancel, Select more; QC Nov 22 K4). */
 :root[data-overhaul="on"] .mari-chrome-control.w-full.justify-start:not(.mari-chrome-control--primary):focus-visible {
-  box-shadow: 0 0 0 0.125rem var(--marinara-chat-chrome-focus-ring);
+  outline: 2px solid var(--marinara-chat-chrome-accent);
+  outline-offset: 1px;
 }
 @media (hover: hover) {
   :root[data-overhaul="on"]
