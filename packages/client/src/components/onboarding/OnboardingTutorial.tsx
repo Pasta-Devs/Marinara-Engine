@@ -2,7 +2,7 @@
 // Onboarding Tutorial — first-time guided tour
 // ──────────────────────────────────────────────
 import { useOverlayFocus } from "../../hooks/use-overlay-focus";
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef, useLayoutEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { createPortal } from "react-dom";
 import { APP_VERSION, type SettingsSectionId } from "@marinara-engine/shared";
@@ -32,7 +32,7 @@ import { useDeviceWalkthroughDue } from "../../hooks/use-device-walkthrough-due"
 import { claimFirstRunSlot, releaseFirstRunSlot, useChatCovered, useDeviceTourPutOff } from "../../lib/first-run-queue";
 import { openLibrarySection } from "../overhaul/library-navigation";
 import { useHasKeyboard } from "../../lib/hardware-keyboard";
-import { isPageSizedTourTarget, phoneTourCardBand } from "../../lib/tour-phone-placement";
+import { fitPhoneTourCard, isPageSizedTourTarget, phoneTourCardBand } from "../../lib/tour-phone-placement";
 
 // ─── Step definitions ─────────────────────────
 
@@ -1254,13 +1254,30 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
         );
     return lit.length > 0 ? lit : null;
   }, [currentStep, isMobileViewport, spotlightRects, targetRect]);
+  // The card's full height on this step (its text), measured after it shows: a band too short for it lets the card
+  // grow (to 60% of the screen) rather than scroll its text in a slit (QC panel 6, p1-15).
+  const [phoneCardNeed, setPhoneCardNeed] = useState({ step: -1, height: 0 });
+  const phoneBandTop = getTopbarBottom() + 4;
+  const phoneBandBottom = getBottomBarTop() - 8;
   const phoneBand = phoneLit
-    ? phoneTourCardBand(
-        phoneLit.map((rect) => ({ top: rect.top, bottom: rect.top + rect.height })),
-        getTopbarBottom() + 4,
-        getBottomBarTop() - 8,
+    ? fitPhoneTourCard(
+        phoneTourCardBand(
+          phoneLit.map((rect) => ({ top: rect.top, bottom: rect.top + rect.height })),
+          phoneBandTop,
+          phoneBandBottom,
+        ),
+        phoneCardNeed.step === step ? phoneCardNeed.height : 0,
+        phoneBandTop,
+        getViewportHeight() - 12,
+        getViewportHeight(),
       )
     : null;
+  useLayoutEffect(() => {
+    if (!phoneLit) return;
+    const height = cardRef.current?.scrollHeight ?? 0;
+    if (height > 0 && (phoneCardNeed.step !== step || Math.abs(phoneCardNeed.height - height) > 1))
+      setPhoneCardNeed({ step, height });
+  });
   // Under about 12rem the text would scroll in a slit: stay centred, as before.
   const phonePlaced = phoneBand !== null && phoneBand.maxHeight >= 190;
   const isCentered =

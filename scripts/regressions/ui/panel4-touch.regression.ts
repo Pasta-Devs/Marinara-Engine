@@ -88,6 +88,18 @@ assert.deepEqual(phoneTourCardBand(rows, 60, 804), { top: 542, maxHeight: 262 },
 assert.deepEqual(phoneTourCardBand(rows.slice(0, 2), 60, 804), { top: 230, maxHeight: 574 });
 assert.deepEqual(phoneTourCardBand([], 60, 804), { top: 60, maxHeight: 744 });
 assert.deepEqual(phoneTourCardBand([{ top: 0, bottom: 900 }], 60, 804), { top: 60, maxHeight: 0 }, "no room");
+// QC panel 6, p1-15: a band too short for the card's text lets it grow (to 60% of the screen), down over the bottom
+// bar first, instead of scrolling the text in a slit.
+const { fitPhoneTourCard } = await import("../../../packages/client/src/lib/tour-phone-placement.js");
+assert.deepEqual(fitPhoneTourCard({ top: 490, maxHeight: 223 }, 200, 60, 800, 812), { top: 490, maxHeight: 223 });
+assert.deepEqual(fitPhoneTourCard({ top: 490, maxHeight: 223 }, 288, 60, 800, 812), { top: 490, maxHeight: 288 });
+assert.deepEqual(fitPhoneTourCard({ top: 600, maxHeight: 150 }, 288, 60, 800, 812), { top: 512, maxHeight: 288 });
+assert.deepEqual(
+  fitPhoneTourCard({ top: 490, maxHeight: 223 }, 900, 60, 800, 812),
+  { top: 313, maxHeight: 487 },
+  "60% of the screen at most",
+);
+assert.deepEqual(fitPhoneTourCard({ top: 490, maxHeight: 223 }, 0, 60, 800, 812), { top: 490, maxHeight: 223 });
 assert.equal(isPageSizedTourTarget(500, 812), true);
 assert.equal(isPageSizedTourTarget(44, 812), false);
 const tour = client("components/onboarding/OnboardingTutorial.tsx");
