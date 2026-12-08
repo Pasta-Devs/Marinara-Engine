@@ -6,6 +6,7 @@
 // Chat settings, Help, Library and the Library pane toggle on the right.
 // Sidebar collapse controls live here, never over the chat background.
 // ──────────────────────────────────────────────
+import { holdSidebarForThreePane } from "../../hooks/use-three-pane-sidebar-fold";
 import {
   requestCloseChatSettings,
   toggleChatSettings as toggleChatSettingsWindow,
@@ -1077,7 +1078,8 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
     sidePanesRef.current = { library: rightPanelOpen, settings: chatSettingsOpen };
     if (before.settings && !chatSettingsOpen && reopenLibraryRef.current) {
       reopenLibraryRef.current = false;
-      if (!rightPanelOpen) useUIStore.setState({ rightPanelOpen: true });
+      // A 3-pane page (a chat with its Tracker panel) in a narrow window keeps it folded until it is left.
+      if (!rightPanelOpen && !holdSidebarForThreePane()) useUIStore.setState({ rightPanelOpen: true });
       return;
     }
     // The person opened the sidebar themselves: nothing to bring back later.

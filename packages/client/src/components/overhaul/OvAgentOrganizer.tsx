@@ -3,6 +3,7 @@
 // tabs, section and mode filters, starter kits in a menu, and a List (default) or Gallery view.
 // An agent's page keeps a narrow list of its neighbours on the left.
 // ──────────────────────────────────────────────
+import { useThreePaneSidebarFold } from "../../hooks/use-three-pane-sidebar-fold";
 import { onRovingTabsKeyDown } from "../../hooks/roving-tabs";
 import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import {
@@ -377,6 +378,8 @@ export function OvAgentOrganizer(props: OvAgentOrganizerProps) {
   const { installedById, go, pending } = useOrganizer();
   // Phones put the List / Gallery switch with the filters, leaving search and sort a line of their own.
   const ovMobile = useOverhaulMobile();
+  // An agent's page lists its neighbours beside it: with the Library sidebar, a narrow window folds the sidebar.
+  useThreePaneSidebarFold(page.kind === "agent" && !ovMobile);
   const openAgentDetail = useUIStore((s) => s.openAgentDetail);
   // This is the Library's Agents page, so it opens on what the user has.
   // Kept for the Agents page while the window is open, so Back or the "Agents" crumb from an agent's page returns to
