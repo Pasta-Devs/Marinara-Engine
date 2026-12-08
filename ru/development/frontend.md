@@ -24,7 +24,7 @@ Marinara Engine – это приложение для чата с ИИ, в ко
 |  ChatConversationSurface          |  mode tabs)    |
 |  ChatRoleplaySurface              |                |
 |  GameSurface                      |  or a panel:   |
-|  CharacterEditor                  |  Characters    |
+|  CardEditorScreen                 |  Characters    |
 |  LorebookEditor                   |  Personas      |
 |  PresetEditor                     |  Lorebooks     |
 |  ...other editors                 |  Presets, ...  |
@@ -290,12 +290,13 @@ Marinara Engine – это приложение для чата с ИИ, в ко
 
 | Редактор            | Файл                                          | Чем управляет                                                                         |
 | ----------------- | --------------------------------------------- | ------------------------------------------------------------------------------- |
-| Редактор персонажа  | `components/characters/CharacterEditor.tsx`   | Поля карточки персонажа, аватар, приветствие, характер, системный промпт, метаданные   |
+| Редактор карточки | `components/cards/CardEditorScreen.tsx` | Карточки персонажей и персон: поля, аватар, изображения, характеристики, версии, метаданные |
 | Редактор лорбука   | `components/lorebooks/LorebookEditor.tsx`     | Метаданные лорбука и записи с ключами, правилами активации, настройками вставки   |
 | Редактор пресета     | `components/presets/PresetEditor.tsx`         | Разделы промпта, группы, маркеры, параметры генерации, блоки вариантов          |
 | Редактор подключения | `components/connections/ConnectionEditor.tsx` | Провайдер API, базовый URL, модель, контекстное окно, флаги                            |
 | Редактор агента      | `components/agents/AgentEditor.tsx`           | Шаблон промпта агента, фаза, подключение, инструменты, настройки                       |
-| Редактор персоны    | `components/personas/PersonaEditor.tsx`       | Персона пользователя: имя, описание, характеристики, аватар                              |
+
+**Один редактор карточек для персонажей и персон.** `AppShell` монтирует `CardEditorScreen` с `library` (`character` или `persona`) и id карточки, с ключом `${library}:${id}`, поэтому открытие другой карточки монтирует новый экран. Экран – общая для обеих библиотек часть: единое чтение карточки (`useCharacter`), сеанс черновика (`useCardEditorSession`), блокировка записи (`useCardWriteLock`), состояние несохраненных изменений и предупреждение при закрытии страницы, сохранение при выходе, состояние сохранения и проверка полей Professor Mari. Различия библиотек (правила сохранения, аватар, удаление, меню, окна и набор разделов) поступают из хука действий карточки, `characters/use-character-card-actions.tsx` или `personas/use-persona-card-actions.tsx`, через контракт в `cards/card-editor-actions.ts`. Экран вызывает оба хука при каждой отрисовке; хук библиотеки, которая не открыта, получает `id: null` и бездействует. Сами разделы – общие компоненты `components/cards/Card*Section.tsx`, принимающие `library` и `cardId` как props. Правило, которое должно действовать для обеих библиотек, помещается в экран или общий раздел, а не в один хук.
 
 ### Система окон (`components/modals/`)
 

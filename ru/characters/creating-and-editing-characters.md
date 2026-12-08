@@ -33,6 +33,7 @@
 - В меню **…** (**More actions**, другие действия) есть:
   - **Ask Professor Mari** (спросить Professor Mari) открывает разговор об этой карточке.
   - **Export character**. Смотрите [Импорт и экспорт карточек персонажей](import-export.md).
+  - **Move to Personas** (переместить в персоны) помещает эту же карточку в библиотеку ваших персон. См. [Перемещение карточки между Characters и Personas](personas.md#move-a-card-between-characters-and-personas).
   - **Import character as persona** – копирует эту карточку в новую персону. Смотрите [Персоны](personas.md).
   - **Duplicate character**.
   - **Delete character**.
