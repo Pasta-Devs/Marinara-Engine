@@ -130,9 +130,9 @@ A seção **Backgrounds** reúne o seletor **Chat Background** (plano de fundo d
 | **Chat position** (posição do chat) | Onde as mensagens e a caixa de entrada ficam em telas largas: **Left**, **Center** ou **Right**. Uma barra lateral aberta ou um Tracker Panel do mesmo lado as empurra junto (veja **Lado da barra lateral**). No celular, o chat continua com a largura toda. | **Center** |
 | **Visual Novel display** (exibição Visual Novel) | Mostra um parágrafo terminado por vez, com um retrato de diálogo e os seus sprites. Muda o Roleplay atual e o padrão dos chats sem estilo salvo. | Desativado |
 | **Roleplay Messages Background Opacity** | Um controle deslizante de 0% a 100%. Diminua para deixar o plano de fundo aparecer através dos balões de mensagem. | 90% |
-| **Roleplay Avatars** | O estilo do avatar ao lado de cada mensagem: **None**, **Small Circles**, **Small Rectangles** ou **Glued Side Panel**. | **Small Circles** |
+| **Roleplay Avatars** | O estilo do avatar ao lado de cada mensagem: **None**, **Small Circles**, **Small Rectangles** ou **Glued Side Panel**. Salvo apenas neste dispositivo. | **Small Circles** |
 | **Scrollable Avatars** | Mantém os avatares à vista enquanto você rola uma mensagem longa. | Desativado |
-| **Message avatar scale** | Um controle deslizante de 75% a 250%. | 100% |
+| **Message avatar scale** | Um controle deslizante de 75% a 250%. Salvo apenas neste dispositivo. | 100% |
 | **Default sprite scale** | Um controle deslizante de 50% a 175%. O tamanho de sprite definido no próprio chat continua prevalecendo. | 100% |
 
 Esta seção também tem **Custom chat width**, **Always display swipe menu**, **Reduced paint effects** (achata transparências e sombras pesadas para manter a navegação fluida), **Show Thinking In Messages**, **Don't Collapse Thinking** e **Narrator's Cycling Avatars**. Com **Visual Novel display** ativado, também aparecem **Auto-play VN paragraphs** com um **Paragraph delay**, **Dialogue portrait scale** e **Full-body sprite scale**.
@@ -150,7 +150,7 @@ Em **Game Presentation**, **Game VN Art** tem dois controles deslizantes: **Dial
 
 ## Configurações que ficam só neste dispositivo
 
-A maior parte das configurações de Appearance sincroniza com os seus outros dispositivos. **Display Size** e **Chat Font Size** não. Elas ficam salvas no navegador que você usa. Veja em [Visão geral das configurações](../settings/settings-overview.md) o que sincroniza.
+A maior parte das configurações de Appearance sincroniza com os seus outros dispositivos. **Display Size**, **Chat Font Size**, **Roleplay Avatars** e **Message avatar scale** não. Elas ficam salvas no navegador que você usa. Veja em [Visão geral das configurações](../settings/settings-overview.md) o que sincroniza.
 
 ## Guias relacionados
 
