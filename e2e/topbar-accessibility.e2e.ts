@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture";
 
@@ -138,6 +138,59 @@ test("phone More keeps core navigation visible and retains extension actions", a
   await expect(page.getByRole("menuitem", { name: "Settings", exact: true })).toHaveAttribute("aria-current", "true");
   await expect(home).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "Chats", exact: true })).toBeVisible();
+});
+
+test("phone Sidebar side Left mirrors the bar and opens More from the left edge (#10418)", async ({
+  page,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith("mobile-"), "The More button is the phone-width bar's.");
+  await openCleanHome(page);
+  const topbar = page.locator('[data-component="TopBar"]');
+  const home = topbar.getByTitle("Home");
+  const more = page.getByRole("button", { name: "More", exact: true });
+  const menu = page.getByRole("menu", { name: "More destinations" });
+  const viewportWidth = page.viewportSize()!.width;
+  const box = async (locator: Locator) => {
+    const rect = await locator.boundingBox();
+    expect(rect).not.toBeNull();
+    return rect!;
+  };
+  const centerX = async (locator: Locator) => {
+    const rect = await box(locator);
+    return rect.x + rect.width / 2;
+  };
+
+  // Right, the default: Home on the left, More on the right, and its menu at the right edge.
+  expect(await centerX(home)).toBeLessThan(await centerX(more));
+  await more.click();
+  await expect(menu).toBeVisible();
+  const rightMenu = await box(menu);
+  expect(rightMenu.x + rightMenu.width).toBeGreaterThan(viewportWidth - 16);
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(more).toBeFocused();
+
+  await page.evaluate(async () => {
+    const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+    useUIStore.getState().setSidebarSide("left");
+  });
+  await expect(topbar).toHaveAttribute("data-sidebar-side", "left");
+  // Left: More moves to the left, Home to the right, and the menu hangs from the left edge under More.
+  expect(await centerX(home)).toBeGreaterThan(await centerX(more));
+  await more.click();
+  await expect(menu).toBeVisible();
+  const leftMenu = await box(menu);
+  const moreBox = await box(more);
+  expect(leftMenu.x).toBeGreaterThanOrEqual(0);
+  expect(leftMenu.x).toBeLessThan(16);
+  expect(leftMenu.x + leftMenu.width).toBeLessThanOrEqual(viewportWidth);
+  expect(leftMenu.x).toBeLessThanOrEqual(moreBox.x + moreBox.width / 2);
+  expect(leftMenu.y).toBeGreaterThanOrEqual(moreBox.y + moreBox.height - 1);
+  // The keyboard works the menu as before: the first row has focus, and Escape gives it back to More.
+  await expect(menu.getByRole("menuitem").first()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(more).toBeFocused();
 });
 
 test("stacked dialogs keep focus in the top dialog and IME Escape does not dismiss it", async ({ page }, testInfo) => {

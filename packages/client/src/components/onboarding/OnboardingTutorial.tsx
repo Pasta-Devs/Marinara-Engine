@@ -11,6 +11,7 @@ import {
   selectSharedSidebarWidth,
   useUIStore,
   type ChatModeShortcut,
+  type SidebarSide,
 } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
 import { useTrackAchievement } from "../../hooks/use-achievements";
@@ -325,19 +326,24 @@ interface TourSidebar {
 
 /**
  * Mari points toward what the step shows. Point-up unflipped points up-left and point-middle left. The top-bar buttons
- * are on the sidebar's side and the card hangs from them toward the chat; Chats' mode tabs and Float button are inside
- * the docked sidebar and the card sits beside it. Without a docked sidebar (a tablet's sheet) each step keeps its own
- * flip.
+ * are on the side Sidebar side names (`barSide`), on every device, and the card hangs from them toward the chat; Chats'
+ * mode tabs and Float button are inside the docked sidebar and the card sits beside it. Without a docked sidebar (a
+ * tablet's sheet) the other steps keep their own flip.
  */
-function spriteFlipFor(step: TourStep, sidebar: TourSidebar | null): boolean {
+function spriteFlipFor(step: TourStep, sidebar: TourSidebar | null, barSide: SidebarSide): boolean {
+  if (isTopbarTourTarget(step.target)) return barSide !== "left";
   const flip = step.sprite?.flip ?? false;
   if (!sidebar) return flip;
-  if (isTopbarTourTarget(step.target)) return sidebar.side !== "left";
   if (isInChatsTourTarget(step.target)) return sidebar.side === "right";
   return flip;
 }
 
-function computeTooltipStyle(rect: Rect, step: TourStep, sidebar: TourSidebar | null = null): React.CSSProperties {
+function computeTooltipStyle(
+  rect: Rect,
+  step: TourStep,
+  sidebar: TourSidebar | null,
+  barSide: SidebarSide,
+): React.CSSProperties {
   const vw = getViewportWidth();
   const vh = getViewportHeight();
   const isMobile = vw < MOBILE_BREAKPOINT;
@@ -370,12 +376,12 @@ function computeTooltipStyle(rect: Rect, step: TourStep, sidebar: TourSidebar | 
     };
   }
 
-  // Chats and the panel buttons sit on the sidebar's side of the top bar: the card hangs under the button toward
-  // the chat, so it never covers the sidebar the step opens.
+  // Chats and the panel buttons sit on the sidebar's side of the top bar, on a tablet too: the card hangs under the
+  // button toward the chat, so it never covers the sidebar the step opens.
   if (isTopbarTourTarget(step.target)) {
     const top = Math.max(topOffset, rect.top + rect.height + GAP);
     const left = clampNumber(
-      sidebar?.side === "left" ? rect.left : rect.left + rect.width - TOOLTIP_W,
+      barSide === "left" ? rect.left : rect.left + rect.width - TOOLTIP_W,
       VIEWPORT_MARGIN,
       vw - TOOLTIP_W - VIEWPORT_MARGIN,
     );
@@ -864,7 +870,7 @@ function OnboardingTutorialInner() {
                 onNext={next}
                 onSkip={finish}
                 pickerSlot={pickerSlot}
-                flipSprite={spriteFlipFor(currentStep, tourSidebar)}
+                flipSprite={spriteFlipFor(currentStep, tourSidebar, sidebarSide)}
               />
             </motion.div>
           </AnimatePresence>
@@ -883,7 +889,7 @@ function OnboardingTutorialInner() {
             onKeyDown={handleTutorialKeyDown}
             aria-label={dialogLabel}
             data-component="OnboardingTutorial.Card"
-            style={computeTooltipStyle(targetRect!, currentStep, tourSidebar)}
+            style={computeTooltipStyle(targetRect!, currentStep, tourSidebar, sidebarSide)}
           >
             <TourCardContent
               step={step}
@@ -892,7 +898,7 @@ function OnboardingTutorialInner() {
               onNext={next}
               onSkip={finish}
               pickerSlot={pickerSlot}
-              flipSprite={spriteFlipFor(currentStep, tourSidebar)}
+              flipSprite={spriteFlipFor(currentStep, tourSidebar, sidebarSide)}
             />
           </motion.div>
         </AnimatePresence>

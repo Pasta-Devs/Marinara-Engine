@@ -157,8 +157,8 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
   // Lit while Settings is in the sidebar, like the other panel buttons: its floating window leaves it unlit, so the
   // button reads as that window's home beacon while it is dragged (#10065).
   const settingsInSidebar = useUIStore((s) => selectPanelInSidebar(s, "settings"));
-  // Desktop only: with the sidebar docked on the left, the bar mirrors (panel buttons left, Home right).
-  const sidebarOnLeft = useUIStore((s) => s.sidebarSide === "left") && !mobileTopbarNavigation;
+  // Sidebar side Left mirrors the bar on every device: the panel buttons (on an upright phone, More) left, Home right.
+  const sidebarOnLeft = useUIStore((s) => s.sidebarSide === "left");
   const activeChatId = useChatStore((s) => s.activeChatId);
   const setActiveChatId = useChatStore((s) => s.setActiveChatId);
   const closeAllDetails = useUIStore((s) => s.closeAllDetails);
@@ -571,7 +571,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
         />
       ) : null}
 
-      {/* Home side (left, or right when the sidebar is docked left): Home + chat info */}
+      {/* Home side (left, or right when Sidebar side is Left): Home + chat info */}
       <div
         className={cn("mari-topbar-left flex min-w-0 flex-1 items-center gap-2", sidebarOnLeft && "flex-row-reverse")}
       >
@@ -728,6 +728,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
           headerRef={headerRef}
           phoneTopbar={phoneTopbar}
           compactAppHeader={compactAppHeader}
+          onLeft={sidebarOnLeft}
         />
       </nav>
     </header>
@@ -790,11 +791,14 @@ function TopbarMoreMenu({
   headerRef,
   phoneTopbar,
   compactAppHeader,
+  onLeft,
 }: {
   items: TopbarOverflowItem[];
   headerRef: RefObject<HTMLElement | null>;
   phoneTopbar: boolean;
   compactAppHeader: boolean;
+  /** The mirrored bar has More on the left: the menu hangs from the left edge, under it. */
+  onLeft: boolean;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -907,7 +911,12 @@ function TopbarMoreMenu({
         backgroundColor: "var(--background)",
         backgroundImage: "linear-gradient(var(--card), var(--card))",
       }}
-      className="mari-chrome-token-scope fixed right-[max(0.5rem,var(--mari-safe-area-inset-right))] z-[9000] w-[min(16.5rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border border-[var(--marinara-chat-chrome-panel-border)] p-1.5 text-[var(--foreground)] shadow-2xl"
+      className={cn(
+        "mari-chrome-token-scope fixed z-[9000] w-[min(16.5rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border border-[var(--marinara-chat-chrome-panel-border)] p-1.5 text-[var(--foreground)] shadow-2xl",
+        onLeft
+          ? "left-[max(0.5rem,var(--mari-safe-area-inset-left))]"
+          : "right-[max(0.5rem,var(--mari-safe-area-inset-right))]",
+      )}
     >
       {items.map((item) => (
         <button
