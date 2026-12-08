@@ -9,7 +9,7 @@ Professor Mari는 홈 화면에 있는 내장 어시스턴트입니다. 앱을 �
 1. 홈 화면으로 이동하세요. 홈 화면은 채팅을 하나도 열지 않았을 때 보입니다.
 2. **Professor Mari** 위젯에서 **Ask Professor Mari**(Professor Mari에게 묻기)를 클릭하거나 **Professor**(교수님) 탭을 클릭하세요.
 
-Professor Mari의 창이 열립니다. 어느 화면에서든 부를 수도 있습니다. Search(검색)에 입력하고 **Ask Prof. Mari**를 고르거나, <kbd>Ctrl</kbd>+<kbd>J</kbd>(Mac에서는 <kbd>⌘</kbd>+<kbd>J</kbd>)를 누르거나, 휴대폰에서는 상단 바에서 아래로 당기세요. 창 머리글에는 대기 중일 때 **Ready to help**(도움말 준비됨), 작업 중일 때 **Working on it...**(처리 중...)이라고 표시됩니다.
+Professor Mari의 창이 열립니다. 어느 화면에서든 부를 수도 있습니다. Search(검색)에 입력하고 **Ask Prof. Mari**를 고르거나, <kbd>Ctrl</kbd>+<kbd>J</kbd>(Mac에서는 <kbd>⌘</kbd>+<kbd>J</kbd>)를 누르거나, 상단 바에서 아래로 당기세요(컴퓨터에서는 바의 빈 곳에서 아래로 끄세요). 창 머리글에는 대기 중일 때 **Ready to help**(도움말 준비됨), 작업 중일 때 **Working on it...**(처리 중...)이라고 표시됩니다.
 
 평소 쓰는 말로 메시지를 입력하고 <kbd>Enter</kbd>를 누르세요. <kbd>Shift</kbd>+<kbd>Enter</kbd>는 줄바꿈을 넣습니다. Professor Mari 설정에서 **Enter sends to Professor Mari**(Enter로 Professor Mari에게 전송)를 끄면 <kbd>Enter</kbd>는 줄바꿈을 넣고 <kbd>Ctrl</kbd>+<kbd>Enter</kbd>나 보내기 버튼으로 보냅니다. 토글은 기기별로 저장되므로 휴대폰에서는 끄고 컴퓨터에서는 켜 둘 수 있습니다. 첫 메시지를 보내면 **Hello World** 업적이 열립니다.
 
@@ -27,7 +27,7 @@ Professor Mari의 창은 어두워진 앱 위, 화면 가운데에 열립니다.
 - Mari는 고정된 패널 위에 떠 있습니다. 패널이 고정된 가장자리에 Mari를 놓으면 Mari가 그 가장자리를 지키고 패널은 그 옆으로 들어옵니다. Mari를 끌어 그 가장자리 위에 올려 둔 동안에는 패널이 안쪽으로 조금 밀려 들어와 그 사실을 알려 줍니다.
 - 편집기 옆에서 왼쪽 가장자리에 놓으면 편집기 도우미로 고정됩니다. 머리글을 힘껏 끌어당기면 다시 떠 있는 창으로 떼어 낼 수 있습니다. 처음에는 버티다가, 너무 일찍 놓으면 제자리로 튕겨 돌아갑니다. 실수로 떼어 냈다면 끌기 시작한 자리로 되돌려 놓고 놓으세요. 그러면 원래 있던 곳으로 돌아갑니다.
 - 다시 열면 마지막으로 둔 자리에 떠 있는 상태로 열립니다.
-- 닫으려면 창 안에서 <kbd>Esc</kbd>를 누르거나 **X**를 클릭하세요. 가운데 창으로 돌아가려면 **Dock Prof. Mari back**(Mari 교수님을 원래 위치로 돌려놓기, 같은 버튼)을 클릭하세요.
+- 닫으려면 창 안에서 <kbd>Esc</kbd>를 누르거나 **X**를 클릭하세요. 컴퓨터에서는 아래로 당기면 나타나는 동작을 거꾸로 하듯 초상화로 접혀 상단 바로 올라갑니다(가운데에 있을 때 **X**를 클릭하거나 옆을 클릭해도 마찬가지입니다). 가운데 창으로 돌아가려면 **Dock Prof. Mari back**(Mari 교수님을 원래 위치로 돌려놓기, 같은 버튼)을 클릭하세요.
 - Search를 열면(창 안에서 <kbd>Ctrl</kbd>+<kbd>J</kbd>를 누르거나 **Back to Search**(검색으로 돌아가기) 클릭) 평소처럼 가운데에 Search가 표시됩니다. 다시 Mari로 돌아가면 떠 있던 자리에 나타납니다.
 
 ## Mari와 캐릭터 만들기
