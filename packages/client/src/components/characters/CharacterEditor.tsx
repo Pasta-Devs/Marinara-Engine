@@ -290,6 +290,7 @@ import {
 import { useQuoteFormatter } from "../../hooks/use-quote-formatter";
 import { LorebookAssignmentSection } from "../lorebooks/LorebookAssignmentSection";
 import { isOverhaulLook, useOverhaulLook, useOverhaulMobile, useOverhaulStore } from "../../stores/overhaul.store";
+import { useThreePaneSidebarFold } from "../../hooks/use-three-pane-sidebar-fold";
 import { useMatchMedia } from "../../hooks/use-match-media";
 import { GameModeSheet } from "../overhaul/GameModeSheet";
 import { ClassicCardSection } from "../overhaul/ClassicCardSection";
@@ -704,6 +705,8 @@ export function CharacterEditor() {
   const [newTag, setNewTag] = useState("");
   const overhaulActive = useOverhaulLook();
   const overhaulMobile = useOverhaulMobile();
+  // Its section rail, the card and the Library sidebar: a narrow window (a tablet held sideways) folds the sidebar.
+  useThreePaneSidebarFold(overhaulActive && !overhaulMobile);
   const narrowEditor = useMatchMedia("(max-width: 767px)");
   // Sections and fields you added to the page stay there while you are in another tab (lib/tab-place).
   const placeKey = tabPlaceKey("character", characterId);
