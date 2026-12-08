@@ -114,7 +114,8 @@ import {
 } from "../overhaul/split-view";
 import { LIBRARY_SECTIONS, openLibrarySection } from "../overhaul/library-navigation";
 import { OverhaulMobileTopBar } from "../overhaul/MobileTopBar";
-import { OverhaulMobileTrackerStrip } from "../overhaul/MobileTrackerStrip";
+import { OverhaulMobileHudTrackerStrip, OverhaulMobileTrackerStrip } from "../overhaul/MobileTrackerStrip";
+import { useMobileTrackerLaunchers } from "../../lib/mobile-tracker-launchers";
 import {
   closeTrackerPanel,
   TRACKER_PANEL_WIDENED_MIN_WIDTH,
@@ -1740,6 +1741,16 @@ export function AppShell({
     trackerPanelOpen &&
     trackerPanelSurfaceAvailable &&
     (activeChatMetadata.enableAgents === true || activeChatMetadata.advancedMemory?.enabled === true);
+  // Tracker panel off: the HUD's World state and Trackers sheets open from the same strip (lib/mobile-tracker-launchers).
+  const hudTrackerLaunchersChatId = useMobileTrackerLaunchers((state) =>
+    state.world || state.player ? state.chatId : null,
+  );
+  const mobileHudTrackerStripVisible =
+    overhaulMobile &&
+    !mobileTrackerStripVisible &&
+    trackerPanelSurfaceAvailable &&
+    !!activeChatId &&
+    hudTrackerLaunchersChatId === activeChatId;
   const chatSurfaceActive =
     !botBrowserOpen &&
     !gameAssetsBrowserOpen &&
@@ -2349,6 +2360,9 @@ export function AppShell({
                   Library), so that side stays on its page; its split bar has Chat settings. */}
               {SPLIT_PANE || homeBrowserFullscreen ? null : <OverhaulMobileTopBar />}
               {mobileTrackerStripVisible && activeChatId ? <OverhaulMobileTrackerStrip chatId={activeChatId} /> : null}
+              {mobileHudTrackerStripVisible && activeChatId ? (
+                <OverhaulMobileHudTrackerStrip chatId={activeChatId} />
+              ) : null}
             </>
           ) : overhaulActive ? (
             // DesktopTabStrip puts a tab group's own row here.
