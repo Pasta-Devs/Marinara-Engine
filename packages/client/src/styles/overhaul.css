@@ -2226,10 +2226,19 @@
   border-radius: 0.25rem;
   color: var(--ov-text);
 }
-/* When the nine tabs don't fit (a tablet with the Library open) they wrap onto a second row instead
-   of hiding "Advanced" behind a scroll with no scrollbar (theming round 4). */
-:root:not([data-overhaul="mobile"]) .ov-settings__tabs [role="tablist"] {
-  flex-wrap: wrap;
+/* When the tabs don't fit (a tablet with the Library open, 200% zoom) they stay one row that scrolls sideways, with a
+   thin scrollbar so "Advanced" doesn't hide behind a scroll nobody can see (theming round 4); a second row left
+   "Advanced" alone under the others and made the pinned strip twice as tall (QC panel 6, p7-04, p8-17). The open
+   tab scrolls into view (SettingsPage.tsx). */
+.ov-settings__tabs [role="tablist"] {
+  flex-wrap: nowrap;
+  scrollbar-width: thin;
+}
+/* A short window (under 600 px, 200% zoom on a laptop) can't spare the room: the strip scrolls away with the page. */
+@media (max-height: 37.5rem) {
+  .ov-settings__scroll > .ov-settings__tabs {
+    position: static;
+  }
 }
 /* Just short of room (1440 px with both sidebars open, a tablet held sideways beside the Chats sidebar): tighter
    tabs keep all ten on one row (QC panel 5, p4-25: "Advanced" wrapped on its own). */

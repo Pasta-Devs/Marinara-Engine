@@ -5169,11 +5169,6 @@
   padding: 0 0.3125rem;
   font-size: 0.875rem;
 }
-/* Ten tabs (with Shortcuts) are wider than an upright tablet: wrap onto a second row like the computer
-   layout does, instead of a sideways scroll with no scrollbar that hides "Advanced". */
-:root[data-overhaul="mobile"] .ovm-settings-tablet .ov-settings__tabs [role="tablist"] {
-  flex-wrap: wrap;
-}
 /* One column on a tablet, as sideways already gets: two 355px columns upright squeezed every section
    (mobile QC m2 L5), and balancing the columns made WebKit lay all of General's text out several times,
    a 0.67 s frame each time Settings opened (m2 H3). */
