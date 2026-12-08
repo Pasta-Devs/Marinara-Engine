@@ -225,24 +225,31 @@ export interface CharacterFileInspection extends EmbeddedLorebookImportPreview {
   matches?: CardUpdateMatch[];
 }
 
-/** Inspect card files before importing, in the order given. */
+/** Matches `MAX_BATCH_IMPORT_FILES` on `/import/st-character/inspect` and `/import/st-character/batch`. */
+export const MAX_CHARACTER_IMPORT_BATCH_FILES = 128;
+
+/** Inspect card files before importing, in the order given, chunked within the server's file limit. */
 export async function inspectCharacterFiles(
   files: File[],
   library?: "character" | "persona",
 ): Promise<CharacterFileInspection[]> {
   if (files.length === 0) return [];
 
-  const form = new FormData();
-  for (const file of files) {
-    form.append("files", file);
-  }
-
   const endpoint = library ? `/import/st-character/inspect?library=${library}` : "/import/st-character/inspect";
-  const result = await api.upload<{
-    success: boolean;
-    results: CharacterFileInspection[];
-  }>(endpoint, form);
-  return result.results;
+  const allResults: CharacterFileInspection[] = [];
+  for (let offset = 0; offset < files.length; offset += MAX_CHARACTER_IMPORT_BATCH_FILES) {
+    const chunk = files.slice(offset, offset + MAX_CHARACTER_IMPORT_BATCH_FILES);
+    const form = new FormData();
+    for (const file of chunk) {
+      form.append("files", file);
+    }
+    const result = await api.upload<{
+      success: boolean;
+      results: CharacterFileInspection[];
+    }>(endpoint, form);
+    allResults.push(...result.results);
+  }
+  return allResults;
 }
 
 export async function inspectCharacterFilesForEmbeddedLorebooks(

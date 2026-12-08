@@ -12,7 +12,7 @@ import { getFolderImportEntries, getFolderManifestConfig } from "@marinara-engin
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 import { describePresetImport, type STPresetLeftOut, type STPresetWorldInfo } from "../../lib/st-import-report";
-import { isZipFile, readFilesFromZip } from "../../lib/read-zip-text";
+import { formatZipReadError, isZipFile, readFilesFromZip } from "../../lib/read-zip-text";
 
 interface Props {
   open: boolean;
@@ -53,7 +53,7 @@ export function ImportPresetModal({ open, onClose }: Props) {
           nextResults.push({
             filename: file.name,
             success: false,
-            message: error instanceof Error ? error.message : "Failed to unpack ZIP archive",
+            message: formatZipReadError(error, localizeUi),
           });
         }
       } else {

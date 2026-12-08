@@ -11,10 +11,11 @@ import { characterKeys } from "../../hooks/use-characters";
 import { lorebookKeys } from "../../hooks/use-lorebooks";
 import { regexKeys } from "../../hooks/use-regex-scripts";
 import { api, formatFirstApiValidationIssue } from "../../lib/api-client";
-import { isMarinaraPackageZip, readFilesFromZip } from "../../lib/read-zip-text";
+import { formatZipReadError, isMarinaraPackageZip, readFilesFromZip } from "../../lib/read-zip-text";
 import {
   inspectCharacterFiles,
   isOversizedMarinaraJson,
+  MAX_CHARACTER_IMPORT_BATCH_FILES,
   type CharacterFileInspection,
   type EmbeddedLorebookImportPreview,
 } from "../../lib/character-import";
@@ -61,6 +62,22 @@ type CardUpdatePlan = {
 };
 
 const fileKey = (file: File, index: number) => `${index}:${file.name}`;
+
+/** Recognizes Chara Card V2/V3 and Risu wrapped JSON cards so flat Persona JSON with arbitrary fields stays on `/characters/personas`. */
+function isStructuredCharacterCardJson(json: Record<string, unknown>): boolean {
+  if (
+    (json.spec === "chara_card_v2" || json.spec === "chara_card_v3") &&
+    json.data &&
+    typeof json.data === "object" &&
+    !Array.isArray(json.data)
+  ) {
+    return true;
+  }
+  if (json.type === "risu" && json.data && typeof json.data === "object" && !Array.isArray(json.data)) {
+    return true;
+  }
+  return false;
+}
 
 const TAG_IMPORT_OPTIONS: Array<{ value: TagImportMode; label: string; description: string }> = [
   {
@@ -176,8 +193,7 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
             zipErrors.push({
               filename: file.name,
               success: false,
-              message:
-                error instanceof Error ? error.message : localizeUi("ui.modals.importcharactermodal.parseFailed"),
+              message: formatZipReadError(error, localizeUi),
             });
           }
           continue;
@@ -218,7 +234,7 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
 
         if (isMarinaraEnvelope) {
           marinaraPayloads.push({ file, payload: json });
-        } else if (isPersona && !("spec" in json) && !("data" in json)) {
+        } else if (isPersona && !isStructuredCharacterCardJson(json)) {
           compatiblePersonaPayloads.push({ file, payload: json });
         } else {
           stCharacterFiles.push(file);
@@ -304,68 +320,75 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
       let importedLorebook = false;
 
       if (filesToImport.length > 0) {
-        const form = new FormData();
-        for (const file of filesToImport) {
-          form.append("files", file);
-        }
-        if (updateTargets.length > 0) form.append("updateTargets", JSON.stringify(updateTargets));
-        form.append(
-          "fileTimestamps",
-          JSON.stringify(
-            filesToImport.map((file) => ({
-              name: file.name,
-              lastModified: file.lastModified,
-            })),
-          ),
-        );
-        form.append("importEmbeddedLorebook", String(importEmbeddedLorebook ?? true));
-        form.append("tagImportMode", tagImportMode);
-        form.append("regexScriptScope", regexScriptScope);
-        form.append("splitDescription", String(splitDescription));
-        form.append("library", library);
+        for (let offset = 0; offset < filesToImport.length; offset += MAX_CHARACTER_IMPORT_BATCH_FILES) {
+          const chunk = filesToImport.slice(offset, offset + MAX_CHARACTER_IMPORT_BATCH_FILES);
+          const chunkUpdateTargets = updateTargets
+            .filter((target) => target.index >= offset && target.index < offset + chunk.length)
+            .map((target) => ({ ...target, index: target.index - offset }));
 
-        const batchResult = await api.upload<{
-          success: boolean;
-          results: Array<{
-            filename: string;
+          const form = new FormData();
+          for (const file of chunk) {
+            form.append("files", file);
+          }
+          if (chunkUpdateTargets.length > 0) form.append("updateTargets", JSON.stringify(chunkUpdateTargets));
+          form.append(
+            "fileTimestamps",
+            JSON.stringify(
+              chunk.map((file) => ({
+                name: file.name,
+                lastModified: file.lastModified,
+              })),
+            ),
+          );
+          form.append("importEmbeddedLorebook", String(importEmbeddedLorebook ?? true));
+          form.append("tagImportMode", tagImportMode);
+          form.append("regexScriptScope", regexScriptScope);
+          form.append("splitDescription", String(splitDescription));
+          form.append("library", library);
+
+          const batchResult = await api.upload<{
             success: boolean;
-            characterId?: string;
-            name?: string;
-            error?: string;
-            updated?: boolean;
-            lorebookError?: string;
-            lorebook?: { lorebookId?: string };
-            embeddedLorebook?: { hasEmbeddedLorebook?: boolean; skipped?: boolean; entries?: number };
-            usesDecisions?: boolean;
-            descriptionSplit?: DescriptionSplitResult;
-          }>;
-        }>(`/import/st-character/batch?library=${library}`, form);
+            results: Array<{
+              filename: string;
+              success: boolean;
+              characterId?: string;
+              name?: string;
+              error?: string;
+              updated?: boolean;
+              lorebookError?: string;
+              lorebook?: { lorebookId?: string };
+              embeddedLorebook?: { hasEmbeddedLorebook?: boolean; skipped?: boolean; entries?: number };
+              usesDecisions?: boolean;
+              descriptionSplit?: DescriptionSplitResult;
+            }>;
+          }>(`/import/st-character/batch?library=${library}`, form);
 
-        for (const result of batchResult.results) {
-          decisionImports.mark(result.filename, result.usesDecisions);
-          if (result.lorebook?.lorebookId) importedLorebook = true;
-          nextResults.push({
-            filename: result.filename,
-            success: result.success,
-            message: result.success
-              ? result.updated
-                ? localizeUi(
-                    result.lorebookError ? "ui.cardUpdate.updatedLorebookFailed" : "ui.cardUpdate.updatedName",
-                    { name: result.name ?? result.filename, error: result.lorebookError },
-                  )
-                : localizeUi(
-                    result.embeddedLorebook?.skipped
-                      ? "ui.modals.importcharactermodal.importedNameWithoutLorebook"
-                      : result.lorebook?.lorebookId
-                        ? "ui.modals.importcharactermodal.importedNameWithLorebook"
-                        : "ui.modals.importcharactermodal.importedName",
-                    { name: result.name ?? result.filename },
-                  )
-              : (result.error ?? localizeUi("ui.modals.importcharactermodal.importFailed")),
-            characterId: result.characterId,
-            name: result.name,
-            descriptionSplit: result.success ? result.descriptionSplit : undefined,
-          });
+          for (const result of batchResult.results) {
+            decisionImports.mark(result.filename, result.usesDecisions);
+            if (result.lorebook?.lorebookId) importedLorebook = true;
+            nextResults.push({
+              filename: result.filename,
+              success: result.success,
+              message: result.success
+                ? result.updated
+                  ? localizeUi(
+                      result.lorebookError ? "ui.cardUpdate.updatedLorebookFailed" : "ui.cardUpdate.updatedName",
+                      { name: result.name ?? result.filename, error: result.lorebookError },
+                    )
+                  : localizeUi(
+                      result.embeddedLorebook?.skipped
+                        ? "ui.modals.importcharactermodal.importedNameWithoutLorebook"
+                        : result.lorebook?.lorebookId
+                          ? "ui.modals.importcharactermodal.importedNameWithLorebook"
+                          : "ui.modals.importcharactermodal.importedName",
+                      { name: result.name ?? result.filename },
+                    )
+                : (result.error ?? localizeUi("ui.modals.importcharactermodal.importFailed")),
+              characterId: result.characterId,
+              name: result.name,
+              descriptionSplit: result.success ? result.descriptionSplit : undefined,
+            });
+          }
         }
       }
 
@@ -430,10 +453,36 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
         }
       }
 
+      let existingPersonaTagKeys: Set<string> | undefined;
+      if (compatiblePersonaPayloads.length > 0 && tagImportMode === "existing") {
+        const cachedChars = qc.getQueryData<Array<{ tags?: string[] }>>(characterKeys.list());
+        const cachedPersonas = qc.getQueryData<Array<{ tags?: string[] }>>(characterKeys.personas);
+        const [charList, personaList] = await Promise.all([
+          cachedChars ?? api.get<Array<{ tags?: string[] }>>("/characters").catch(() => []),
+          cachedPersonas ?? api.get<Array<{ tags?: string[] }>>("/characters/personas").catch(() => []),
+        ]);
+        existingPersonaTagKeys = new Set(
+          [...charList, ...personaList]
+            .flatMap((entry) => (Array.isArray(entry.tags) ? entry.tags : []))
+            .map((tag) => tag.trim().toLowerCase())
+            .filter(Boolean),
+        );
+      }
+
       for (const item of compatiblePersonaPayloads) {
         try {
+          let filteredTags: string[] | undefined;
+          if (tagImportMode === "none") {
+            filteredTags = [];
+          } else if (tagImportMode === "existing" && Array.isArray(item.payload.tags)) {
+            filteredTags = item.payload.tags.filter(
+              (tag): tag is string =>
+                typeof tag === "string" && !!existingPersonaTagKeys?.has(tag.trim().toLowerCase()),
+            );
+          }
           const persona = await api.post<{ id: string; name: string }>("/characters/personas", {
             ...item.payload,
+            ...(filteredTags !== undefined ? { tags: filteredTags } : {}),
             createdAt: item.file.lastModified,
             updatedAt: item.file.lastModified,
           });

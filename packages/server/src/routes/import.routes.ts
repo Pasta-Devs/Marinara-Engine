@@ -1080,9 +1080,7 @@ export async function importRoutes(app: FastifyInstance) {
       });
       let totalBytes = 0;
       let library: "character" | "persona" | undefined = parsedQueryLibrary;
-      const results: Array<{ filename: string; matches?: CharacterImportMatch[] } & STCharacterImportPreview> = [];
-      // The library is read once for every file in the request.
-      let candidates: CharacterMatchCandidates | null = null;
+      const files: Array<{ filename: string; buffer: Buffer }> = [];
 
       for await (const part of parts) {
         if (part.type !== "file") {
@@ -1104,17 +1102,25 @@ export async function importRoutes(app: FastifyInstance) {
             results: [],
           });
         }
+        files.push({ filename: part.filename ?? "character", buffer });
+      }
+
+      const results: Array<{ filename: string; matches?: CharacterImportMatch[] } & STCharacterImportPreview> = [];
+      // The library is resolved after reading all multipart fields so field order never skews candidate matching.
+      let candidates: CharacterMatchCandidates | null = null;
+
+      for (const file of files) {
         try {
-          const result = await inspectCharacterBuffer(part.filename ?? "character", buffer);
+          const result = await inspectCharacterBuffer(file.filename, file.buffer);
           let matches: CharacterImportMatch[] = [];
           if (result.success) {
             candidates ??= await loadCharacterMatchCandidates(app.db, library);
             matches = await findMatchingCharacters(app.db, result, candidates);
           }
-          results.push({ filename: part.filename ?? "character", ...result, matches });
+          results.push({ filename: file.filename, ...result, matches });
         } catch (error) {
           results.push({
-            filename: part.filename ?? "character",
+            filename: file.filename,
             success: false,
             error: error instanceof Error ? error.message : "Inspection failed",
             hasEmbeddedLorebook: false,

@@ -217,7 +217,7 @@ const characterEditor = [
   source("components/characters/use-character-card-actions.tsx"),
 ].join("\n");
 const panel = source("components/panels/PersonasPanel.tsx");
-const importer = source("components/modals/ImportPersonaModal.tsx");
+const importer = source("components/modals/ImportCharacterModal.tsx");
 const botBrowser = source("components/bot-browser/BotBrowserView.tsx");
 const trackerSettings = source("components/panels/settings/TrackerCardColorSettings.tsx");
 const portraitSave = source("features/tracker-panel/hooks/use-persona-portrait-save.ts");
@@ -240,7 +240,7 @@ const importScope = between(
   "JSON import",
 );
 assertDecoded(importScope, "JSON import serializes a structured field");
-assert.match(importScope, /\.\.\.json,/u);
+assert.match(importScope, /\.\.\.item\.payload,/u);
 const botScope = between(
   botBrowser,
   "creatorNotes: optionalString(cardData.creator_notes)",

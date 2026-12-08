@@ -12,7 +12,7 @@ import { api } from "../../lib/api-client";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 import { describeLorebookImport, type LorebookImportNote } from "../../lib/st-import-report";
-import { isZipFile, readFilesFromZip } from "../../lib/read-zip-text";
+import { formatZipReadError, isZipFile, readFilesFromZip } from "../../lib/read-zip-text";
 
 interface Props {
   open: boolean;
@@ -37,7 +37,7 @@ export function ImportLorebookModal({ open, onClose }: Props) {
     for (const file of files) {
       if (isZipFile(file)) {
         try {
-          const unpacked = await readFilesFromZip(file, [".json"]);
+          const unpacked = await readFilesFromZip(file, [".json", ".md", ".csv"]);
           if (unpacked.length === 0) {
             nextResults.push({
               filename: file.name,
@@ -51,7 +51,7 @@ export function ImportLorebookModal({ open, onClose }: Props) {
           nextResults.push({
             filename: file.name,
             success: false,
-            message: error instanceof Error ? error.message : "Failed to unpack ZIP archive",
+            message: formatZipReadError(error, localizeUi),
           });
         }
       } else {
@@ -63,6 +63,23 @@ export function ImportLorebookModal({ open, onClose }: Props) {
     for (const file of expandedFiles) {
       try {
         const text = await file.text();
+        const lower = file.name.toLowerCase();
+        if (lower.endsWith(".md") || lower.endsWith(".csv")) {
+          const format = lower.endsWith(".csv") ? "csv" : "markdown";
+          const name = file.name.replace(/\.(md|csv)$/i, "").trim() || file.name;
+          await api.post("/lorebooks/import-text", {
+            name,
+            format,
+            text,
+            duplicateMode: "skip",
+          });
+          nextResults.push({
+            filename: file.name,
+            success: true,
+            message: localizeUi("ui.modals.importlorebook.imported"),
+          });
+          continue;
+        }
         const json = JSON.parse(text) as Record<string, unknown>;
         decisionImports.note(file.name, json);
 
@@ -168,9 +185,15 @@ export function ImportLorebookModal({ open, onClose }: Props) {
           <p className="text-sm font-medium">
             {localizeUi("ui.modals.importlorebookmodal.dropOneOrMoreLorebookFilesHereOrClick")}
           </p>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap justify-center gap-2">
             <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
               <FileJson size="0.75rem" /> {localizeUi("ui.modals.importcharactermodal.json")}
+            </span>
+            <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
+              <FileJson size="0.75rem" /> {localizeUi("ui.modals.import.markdown")}
+            </span>
+            <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
+              <FileJson size="0.75rem" /> {localizeUi("ui.modals.import.csv")}
             </span>
             <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
               <FileJson size="0.75rem" /> {localizeUi("ui.modals.import.zip")}
@@ -181,7 +204,7 @@ export function ImportLorebookModal({ open, onClose }: Props) {
         <input
           ref={fileRef}
           type="file"
-          accept=".json,.zip"
+          accept=".json,.md,.csv,.zip"
           multiple
           className="hidden"
           onChange={(e) => {

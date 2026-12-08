@@ -3401,9 +3401,9 @@ export async function charactersRoutes(app: FastifyInstance) {
     char: CardExportRow,
     budget?: ExportBudget,
   ): Promise<{ name: string; buffer: Buffer } | { limitExceeded: true }> {
-    const charData = await embedCardReferenceImages(JSON.parse(char.data), budget);
     const sprites = await readSpritesForId(char.id, true);
     if (!sprites) return { limitExceeded: true };
+    const charData = await embedCardReferenceImages(JSON.parse(char.data), budget);
     const v2Envelope = buildCompatibleCharacterExport(charData, sprites, {
       keepOnboarding: true,
       spriteCatalog: readOptionalSpriteCatalog(char.id),

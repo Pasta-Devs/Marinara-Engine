@@ -385,7 +385,11 @@ assert.equal(
   const packageZipBuffer = await collectStream(
     streamExportZip(
       (async function* () {
-        yield { stem: "data", extension: "json", content: singleChunk(JSON.stringify({ type: "marinara_character" })) };
+        yield {
+          stem: "data",
+          extension: "json",
+          content: singleChunk(JSON.stringify({ version: 1, type: "marinara_character" })),
+        };
       })(),
     ),
   );
@@ -395,6 +399,23 @@ assert.equal(
   assert.equal(
     await isMarinaraPackageZip(packageZipFile),
     true,
-    "A single .marinara package with data.json at root must be recognized as a package",
+    "A single .marinara package with a native envelope in data.json must be recognized as a package",
+  );
+
+  const batchWithDataCardBuffer = await collectStream(
+    streamExportZip(
+      (async function* () {
+        yield { stem: "data", extension: "json", content: singleChunk(JSON.stringify({ name: "Data" })) };
+        yield { stem: "Alice", extension: "json", content: singleChunk(JSON.stringify({ name: "Alice" })) };
+      })(),
+    ),
+  );
+  const batchWithDataCardFile = new File([new Uint8Array(batchWithDataCardBuffer)], "compatible-characters.zip", {
+    type: "application/zip",
+  });
+  assert.equal(
+    await isMarinaraPackageZip(batchWithDataCardFile),
+    false,
+    "A batch export ZIP containing a card named data.json must not be mistaken for a single .marinara package",
   );
 }
