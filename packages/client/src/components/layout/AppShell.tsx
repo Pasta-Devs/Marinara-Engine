@@ -58,7 +58,12 @@ import { cn } from "../../lib/utils";
 import { parseChatMetadata } from "../../lib/chat-display";
 import { openGlobalSearch } from "../../lib/chat-insights";
 import { requestChatSummaryOpen } from "../../lib/chat-floating-ui-events";
-import { resolveTrackerPanelContentScale, resolveTrackerPanelDesktopWidth } from "../../lib/tracker-panel-layout";
+import {
+  resolveTrackerPanelContentScale,
+  resolveTrackerPanelDesktopWidth,
+  resolveTrackerPanelReflow,
+} from "../../lib/tracker-panel-layout";
+import { useThreePaneSidebarFold } from "../../hooks/use-three-pane-sidebar-fold";
 import { CS_DOCK_COVER_EVENT, CS_DOCK_COVER_PROPERTY, readDockCover } from "../../hooks/use-chat-settings-reflow";
 import {
   closeDetachedWindow,
@@ -99,6 +104,7 @@ import { preloadChatSurface } from "../chat/chat-surface-preload";
 import { OverhaulTopBar } from "../overhaul/OverhaulTopBar";
 import { watchPageFocus } from "../overhaul/page-focus";
 import { watchPlaceHistory } from "../overhaul/place-history";
+import { watchPlaceToasts } from "../overhaul/place-toasts";
 import { openShortcutsPage } from "../overhaul/shortcuts-page";
 import { installEdgeSwipeBack } from "../../lib/edge-swipe-back";
 import { SPLIT_PANE } from "../../lib/split-view-env";
@@ -113,7 +119,8 @@ import {
 } from "../overhaul/split-view";
 import { LIBRARY_SECTIONS, openLibrarySection } from "../overhaul/library-navigation";
 import { OverhaulMobileTopBar } from "../overhaul/MobileTopBar";
-import { OverhaulMobileTrackerStrip } from "../overhaul/MobileTrackerStrip";
+import { OverhaulMobileHudTrackerStrip, OverhaulMobileTrackerStrip } from "../overhaul/MobileTrackerStrip";
+import { useMobileTrackerLaunchers } from "../../lib/mobile-tracker-launchers";
 import {
   closeTrackerPanel,
   TRACKER_PANEL_WIDENED_MIN_WIDTH,
@@ -238,8 +245,11 @@ const TRACKER_PANEL_HUD_GAP = 6;
 const TRACKER_PANEL_CHAT_GAP = 8;
 // The narrowest docked Tracker Panel: its close, settings and help buttons still fit side by side (#7188).
 const TRACKER_PANEL_MIN_DOCKED_WIDTH = 96;
-/** Below this a mouse-layout panel reads too small: it takes the widened width over the chat's edge. */
+/** Below this a mouse-layout panel reads too small: the chat makes room for a readable panel instead. */
 const TRACKER_PANEL_READABLE_MIN_WIDTH = 280;
+/** The chat keeps at least this width (a phone's) when it makes room for the Tracker panel; below it the panel floats
+ * over the chat's edge. */
+const TRACKER_PANEL_REFLOW_MIN_CHAT_WIDTH = 420;
 // Matches the .mari-shell-panel-slot width transition in globals.css.
 const SHELL_PANEL_SLIDE_MS = 220;
 const TRACKER_PANEL_DESKTOP_MOTION_MS = 260;
@@ -403,6 +413,8 @@ export function AppShell({
   useKeepFocusOnPage();
   // Back and Forward between visited places (the top bar's arrows, Alt+← / Alt+→, the mouse's side buttons).
   useEffect(() => (SPLIT_PANE ? undefined : watchPlaceHistory()), []);
+  // A page change clears the last page's toasts (place-toasts.ts).
+  useEffect(() => watchPlaceToasts(), []);
   useEffect(() => (SPLIT_PANE ? undefined : watchPageFocus()), []);
   // The installed iPhone / iPad app has no back swipe of its own: the left edge steps back like Safari's.
   useEffect(() => (SPLIT_PANE ? undefined : installEdgeSwipeBack()), []);
@@ -804,7 +816,16 @@ export function AppShell({
   // the slim rail's tiles are small targets, so the panel opens over the chat's edge at a readable width instead
   // (p7-02). It stays inside the main area, beside the one sidebar, never under it.
   const touchScreen = useMatchMedia("(hover: none) and (any-pointer: coarse)");
+  const trackerPanelReflowWidth = touchScreen
+    ? Math.max(trackerPanelWidth, TRACKER_PANEL_WIDENED_MIN_WIDTH)
+    : trackerPanelWidth;
   const [trackerPanelWidthMeasured, setTrackerPanelWidthMeasured] = useState(false);
+  // A panel with no readable room beside the chat column makes the chat narrower instead of covering the ends of
+  // messages (QC panel 5, call 19), as docked Chat settings does. Width it takes when it does.
+  const [trackerPanelReflow, setTrackerPanelReflow] = useState(false);
+  const trackerPanelReflowRef = useRef(false);
+  // The chat column's width while the chat had not made room, to judge the room again while it has.
+  const trackerPanelColumnWidthRef = useRef(0);
   const [trackerPanelWindowTarget, setDetachedWindowTarget] = useState<DetachedWindowTarget | null>(null);
   const trackerPanelWindowTargetRef = useRef<DetachedWindowTarget | null>(null);
   const trackerPanelDockingPopupRef = useRef<DetachedWindowTarget["popup"] | null>(null);
@@ -1728,6 +1749,9 @@ export function AppShell({
     trackerPanelModeAvailable && !botBrowserOpen && !gameAssetsBrowserOpen && !hasDetailView;
   // The chat preference chooses the surface; its Trackers button controls visibility.
   const trackerPanelVisible = trackerPanelActive && trackerPanelSurfaceAvailable && !trackerPanelDetached;
+  // The chat, the Tracker panel and the one sidebar are three panes: a window under 1280 px (a tablet held sideways)
+  // folds the sidebar while the panel is open, as Library pages with a list and an editor do.
+  useThreePaneSidebarFold(trackerPanelVisible && !shellOverlayMode);
   useEffect(() => {
     if (!trackerPanelVisible) setTrackerSheetFull(false);
   }, [trackerPanelVisible]);
@@ -1737,6 +1761,16 @@ export function AppShell({
     trackerPanelOpen &&
     trackerPanelSurfaceAvailable &&
     (activeChatMetadata.enableAgents === true || activeChatMetadata.advancedMemory?.enabled === true);
+  // Tracker panel off: the HUD's World state and Trackers sheets open from the same strip (lib/mobile-tracker-launchers).
+  const hudTrackerLaunchersChatId = useMobileTrackerLaunchers((state) =>
+    state.world || state.player ? state.chatId : null,
+  );
+  const mobileHudTrackerStripVisible =
+    overhaulMobile &&
+    !mobileTrackerStripVisible &&
+    trackerPanelSurfaceAvailable &&
+    !!activeChatId &&
+    hudTrackerLaunchersChatId === activeChatId;
   const chatSurfaceActive =
     !botBrowserOpen &&
     !gameAssetsBrowserOpen &&
@@ -1991,6 +2025,8 @@ export function AppShell({
     if (shellOverlayMode || !trackerPanelSurfaceAvailable || !trackerPanelAnchoredForMotion) {
       setTrackerPanelResolvedWidth(trackerPanelWidth);
       setTrackerPanelWidthMeasured(false);
+      trackerPanelReflowRef.current = false;
+      setTrackerPanelReflow(false);
       return;
     }
 
@@ -2024,6 +2060,30 @@ export function AppShell({
       });
       setTrackerPanelResolvedWidth((current) => (current === nextWidth ? current : nextWidth));
       setTrackerPanelWidthMeasured(true);
+
+      // Room beside a centred column, judged as if the chat had made none: while it has, from the column's width
+      // before (a column moved to one side by Chat position leaves its own room and never reflows).
+      const chatPositioned = chatColumn.closest("[data-chat-position]") !== null;
+      const areaWidth = mainRect.width - readDockCover();
+      const reflowed = trackerPanelReflowRef.current;
+      if (!reflowed) trackerPanelColumnWidthRef.current = chatColumnRect.width;
+      const gutter = reflowed
+        ? (areaWidth - trackerPanelColumnWidthRef.current) / 2
+        : trackerPanelSide === "left"
+          ? chatColumnRect.left - mainRect.left
+          : mainRect.right - readDockCover() - chatColumnRect.right;
+      const nextReflow =
+        !chatPositioned &&
+        resolveTrackerPanelReflow({
+          areaWidth,
+          gutter,
+          readableWidth: touchScreen ? TRACKER_PANEL_WIDENED_MIN_WIDTH : TRACKER_PANEL_READABLE_MIN_WIDTH,
+          panelWidth: trackerPanelReflowWidth,
+          gap: TRACKER_PANEL_CHAT_GAP,
+          minChatWidth: TRACKER_PANEL_REFLOW_MIN_CHAT_WIDTH,
+        });
+      trackerPanelReflowRef.current = nextReflow;
+      setTrackerPanelReflow(nextReflow);
 
       if (observedChatColumn !== chatColumn) {
         if (observedChatColumn) observer.unobserve(observedChatColumn);
@@ -2067,7 +2127,9 @@ export function AppShell({
     };
   }, [
     shellOverlayMode,
+    touchScreen,
     trackerPanelAnchoredForMotion,
+    trackerPanelReflowWidth,
     trackerPanelSide,
     trackerPanelSurfaceAvailable,
     trackerPanelWidth,
@@ -2086,14 +2148,17 @@ export function AppShell({
   const trackerPanelColumnRoom =
     trackerPanelOverlayClearance > 0 ? TRACKER_PANEL_MIN_DOCKED_WIDTH + TRACKER_PANEL_CHAT_GAP : 0;
   // Touch: a finger needs the full width. Mouse: a gutter too thin to read (96 px at 1440 with the chat
-  // list open drew ~7.6 px text, QC panel 5) gets the readable width too, over the edge of the chat.
+  // list open drew ~7.6 px text, QC panel 5) gets the readable width too. The chat makes room for it
+  // (trackerPanelReflow); only a chat too narrow to give that room has it over its edge.
   const trackerPanelTouchWide =
     !shellOverlayMode &&
+    !trackerPanelReflow &&
     (touchScreen
       ? trackerPanelResolvedWidth < TRACKER_PANEL_WIDENED_MIN_WIDTH
       : trackerPanelResolvedWidth < TRACKER_PANEL_READABLE_MIN_WIDTH);
-  const trackerPanelShownWidth =
-    trackerPanelWidened || trackerPanelTouchWide
+  const trackerPanelShownWidth = trackerPanelReflow
+    ? trackerPanelReflowWidth
+    : trackerPanelWidened || trackerPanelTouchWide
       ? Math.max(
           trackerPanelResolvedWidth,
           Math.min(
@@ -2110,6 +2175,9 @@ export function AppShell({
         )
       : trackerPanelResolvedWidth;
   const trackerPanelContentScale = resolveTrackerPanelContentScale(trackerPanelWidth, trackerPanelShownWidth);
+  // The room the chat makes on the panel's side (globals.css, .rpg-chat-area), gone again as the panel closes.
+  const trackerPanelReflowRoom =
+    trackerPanelReflow && trackerPanelVisible ? trackerPanelShownWidth + TRACKER_PANEL_CHAT_GAP : 0;
   const trackerPanelPortal =
     trackerPanelActive &&
     trackerPanelModeAvailable &&
@@ -2348,6 +2416,9 @@ export function AppShell({
                   Library), so that side stays on its page; its split bar has Chat settings. */}
               {SPLIT_PANE || homeBrowserFullscreen ? null : <OverhaulMobileTopBar />}
               {mobileTrackerStripVisible && activeChatId ? <OverhaulMobileTrackerStrip chatId={activeChatId} /> : null}
+              {mobileHudTrackerStripVisible && activeChatId ? (
+                <OverhaulMobileHudTrackerStrip chatId={activeChatId} />
+              ) : null}
             </>
           ) : overhaulActive ? (
             // DesktopTabStrip puts a tab group's own row here.
@@ -2388,6 +2459,8 @@ export function AppShell({
                       "--tracker-panel-overlay-clearance": `${trackerPanelOverlayClearance}px`,
                       "--tracker-panel-chat-clearance": `${trackerPanelChatClearance}px`,
                       "--tracker-panel-column-room": `${trackerPanelColumnRoom}px`,
+                      "--tracker-panel-reflow-left": `${trackerPanelSide === "left" ? trackerPanelReflowRoom : 0}px`,
+                      "--tracker-panel-reflow-right": `${trackerPanelSide === "right" ? trackerPanelReflowRoom : 0}px`,
                     } as CSSProperties
                   }
                 >

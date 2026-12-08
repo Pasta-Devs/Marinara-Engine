@@ -39,6 +39,7 @@ import { cn } from "../../lib/utils";
 import { Toggle, flag, parseList, useRegexFolders, useRegexImport, useRegexKitActions } from "./LibraryTables";
 import { ImportRegexModal } from "../modals/ImportRegexModal";
 import { ViewerListResizeHandle, useViewerListWidth } from "./viewer-list-width";
+import { useThreePaneSidebarFold } from "../../hooks/use-three-pane-sidebar-fold";
 import { insertLibraryItems } from "../../lib/library-order";
 import { builtInFirst, DeviceDetail, useDeviceEngines } from "../connections/DeviceDetail";
 import { JOB_SETTINGS_PREFIX, JobSettingsPage } from "../connections/ConnectionDefaults";
@@ -216,6 +217,8 @@ export function OvViewer({
   // same with an item open: the item's own header (OvEditorHead, crumbs, name, Save) sits over the item on the right,
   // so the page's actions never move between the two (panel 5, X4).
   const landing = !selectedId && !detailOpen;
+  // The list, the open item and the Library sidebar: a narrow window folds the sidebar.
+  useThreePaneSidebarFold(!landing);
   const headActions = (
     <LibraryHeadActions
       menuTitle={title}

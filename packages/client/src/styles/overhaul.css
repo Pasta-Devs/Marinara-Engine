@@ -13652,7 +13652,8 @@ input.ov-edhead__title:focus {
 
 /* Docked Chat settings makes room: the chat beside it narrows and reflows (use-chat-settings-reflow). */
 :root[data-overhaul="on"] [data-cs-docked="reflow"] > :first-child:not(.mari-window) {
-  margin-right: var(--ov-cs-reflow, 0px);
+  /* Plus a Tracker panel's room beside it (globals.css, .rpg-chat-area). */
+  margin-right: calc(var(--ov-cs-reflow, 0px) + var(--tracker-panel-reflow-right, 0px));
 }
 /* Floating over the chat: the composer keeps clear of the pane, so Send stays in reach (panel 3, PR2). */
 :root[data-overhaul="on"] [data-cs-docked="overlay"] .mari-chat-input {

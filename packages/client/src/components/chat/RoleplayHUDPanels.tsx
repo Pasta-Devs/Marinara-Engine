@@ -16,7 +16,6 @@ import {
   CheckCircle2,
   Circle,
   Clock,
-  CloudSun,
   ImagePlus,
   Lock,
   MapPin,
@@ -25,7 +24,6 @@ import {
   Scroll,
   Sparkles,
   SlidersHorizontal,
-  Swords,
   Target,
   Thermometer,
   Trash2,
@@ -160,7 +158,6 @@ interface CombinedPlayerPanelProps {
   onUpdateInventory: (rows: InventoryTrackerRow[]) => void;
   customTrackerFields: CustomTrackerField[];
   onUpdateCustomTracker: (fields: CustomTrackerField[]) => void;
-  onClose: () => void;
   onRerunSingleTracker?: (agentType: string) => void;
   isTrackerRetryBusy?: boolean;
 }
@@ -321,7 +318,6 @@ export function CombinedPlayerPanel({
   onUpdateInventory,
   customTrackerFields,
   onUpdateCustomTracker,
-  onClose,
   onRerunSingleTracker,
   isTrackerRetryBusy,
 }: CombinedPlayerPanelProps) {
@@ -444,19 +440,10 @@ export function CombinedPlayerPanel({
 
   return (
     <>
-      <div className={cn(NEUTRAL_PANEL_HEADER, "flex items-center justify-between")}>
-        <span className={NEUTRAL_PANEL_TITLE}>
-          <Swords size="0.625rem" className="text-[var(--marinara-chat-chrome-accent)]" />{" "}
-          {localizeUi("ui.chat.combinedplayerpanel.trackers")}
-        </span>
+      {/* Its window's title bar names it and closes it (QC panel 5: the name and close showed twice). */}
+      <div className={cn(NEUTRAL_PANEL_HEADER, "flex items-center justify-end")}>
         <span className="flex items-center gap-1">
           <HudLockModeToggle />
-          <button
-            onClick={onClose}
-            className="text-[var(--muted-foreground)]/50 transition-colors hover:text-[var(--foreground)]"
-          >
-            <X size="0.75rem" />
-          </button>
         </span>
       </div>
       <div className="overflow-y-auto max-h-[min(calc(75vh-2rem),30rem)] divide-y divide-[var(--border)]">
@@ -1498,8 +1485,6 @@ interface CombinedWorldPanelProps {
   timeColor: string;
   weatherColor: string;
   tempColor: string;
-  /** The HUD popover's close; a tracker drawer collapses from its own header instead. */
-  onClose?: () => void;
   onRerunSingleTracker?: (agentType: string) => void;
   isTrackerRetryBusy?: boolean;
 }
@@ -1523,7 +1508,6 @@ export function CombinedWorldPanel({
   timeColor,
   weatherColor,
   tempColor,
-  onClose,
   onRerunSingleTracker,
   isTrackerRetryBusy,
 }: CombinedWorldPanelProps) {
@@ -1537,11 +1521,8 @@ export function CombinedWorldPanel({
 
   return (
     <>
-      <div className={cn(NEUTRAL_PANEL_HEADER, "flex items-center justify-between")}>
-        <span className={NEUTRAL_PANEL_TITLE}>
-          <CloudSun size="0.625rem" className="text-sky-400/80" />{" "}
-          {localizeUi("ui.panels.appearancesettings.worldState")}
-        </span>
+      {/* Its window or drawer header names it and closes it (QC panel 5: the name and close showed twice). */}
+      <div className={cn(NEUTRAL_PANEL_HEADER, "flex items-center justify-end")}>
         <span className="flex items-center gap-1">
           <TrackerSectionRefresh
             agentType="world-state"
@@ -1550,17 +1531,6 @@ export function CombinedWorldPanel({
             title={localizeUi("ui.chat.combinedworldpanel.reRunWorldStateTrackerOnly")}
           />
           <HudLockModeToggle />
-          {onClose && (
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={localizeUi("common.close")}
-              title={localizeUi("common.close")}
-              className="text-[var(--muted-foreground)]/50 hover:text-[var(--foreground)] transition-colors"
-            >
-              <X size="0.75rem" />
-            </button>
-          )}
         </span>
       </div>
       <div className="divide-y divide-[var(--border)]">

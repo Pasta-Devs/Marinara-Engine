@@ -1040,7 +1040,8 @@
 :root[data-overhaul="mobile"] .ov-cs .ov-cs__head {
   gap: 0;
 }
-:root[data-overhaul="mobile"] .ov-cs .ov-cs__edit-icon.is-on {
+:root[data-overhaul="mobile"] .ov-cs .ov-cs__edit-icon.is-on,
+:root[data-overhaul="on"] .ov-cs .ov-cs__edit-icon.is-on {
   border-radius: 999px;
   background: var(--ov-accent);
   color: var(--background);
@@ -1538,6 +1539,41 @@
 }
 .ovm-trk-strip[aria-expanded="true"] .ovm-trk-strip__chev {
   transform: rotate(180deg);
+}
+/* Tracker panel off: the strip holds the HUD's World state (the scene) and Trackers (the swords) sheet openers. */
+.ovm-trk-strip--hud {
+  gap: 0;
+  padding: 0;
+}
+.ovm-trk-strip__open,
+.ovm-trk-strip__tool {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.ovm-trk-strip__open {
+  min-width: 0;
+  flex: 1;
+  gap: 0.625rem;
+  padding: 0 0.875rem;
+  text-align: left;
+}
+.ovm-trk-strip__tool {
+  flex: none;
+  min-width: 2.75rem;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0 0.875rem;
+  border-left: 1px solid var(--ovm-line);
+  color: var(--ov-muted);
+}
+.ovm-trk-strip__open:active,
+.ovm-trk-strip__tool:active {
+  background: color-mix(in srgb, var(--foreground) 9%, var(--ovm-surface));
 }
 
 /* The sheet: part height first, pull the handle up for full height, down to close. */

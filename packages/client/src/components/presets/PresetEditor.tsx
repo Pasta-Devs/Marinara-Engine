@@ -7,6 +7,7 @@ import {
   withoutPresetTokenLimits,
   type GamePresetStorySettings,
 } from "@marinara-engine/shared";
+import { useThreePaneSidebarFold } from "../../hooks/use-three-pane-sidebar-fold";
 import {
   GenerationParametersFields,
   getEditableGenerationParameters,
@@ -281,6 +282,8 @@ export function PresetEditor() {
   const localize = useLocalizedUiText();
   const overhaulActive = useOverhaulLook();
   const overhaulMobileShell = useOverhaulMobile();
+  // Its section list, the open section and the Library sidebar: a narrow window folds the sidebar.
+  useThreePaneSidebarFold(overhaulActive && !overhaulMobileShell);
   // Phones: the preset is a page of rows; each row opens as its own page.
   const presetDetailId = useUIStore((s) => s.presetDetailId);
   const presetDetailInitialTab = useUIStore((s) => s.presetDetailInitialTab) as TabId | null;

@@ -1513,7 +1513,12 @@ export interface UIState {
   rpNotificationSound: boolean;
   gameNotificationSound: boolean;
   notificationSoundsOnlyWhenUnfocused: boolean;
-  notificationPosition: "top" | "bottom";
+  /**
+   * Where toasts show: "bottom" (the default since Dec 2026) is the bottom-right corner on a computer or tablet and the
+   * bottom edge above the composer on a phone; "top" is top-centre under the header rows. Saved under a new name, so
+   * the old "notificationPosition" (top by default) does not carry over and everyone starts at the bottom.
+   */
+  toastPosition: "top" | "bottom";
   chatWizardDefaults: Partial<Record<ChatWizardMode, ChatWizardDefaults>>;
   conversationBrowserNotifications: boolean;
   conversationMobileNotifications: boolean;
@@ -1991,7 +1996,7 @@ export interface UIState {
   setRpNotificationSound: (v: boolean) => void;
   setGameNotificationSound: (v: boolean) => void;
   setNotificationSoundsOnlyWhenUnfocused: (v: boolean) => void;
-  setNotificationPosition: (v: "top" | "bottom") => void;
+  setToastPosition: (v: "top" | "bottom") => void;
   setChatWizardDefaults: (mode: ChatWizardMode, defaults: ChatWizardDefaults | null) => void;
   setConversationBrowserNotifications: (v: boolean) => void;
   setConversationMobileNotifications: (v: boolean) => void;
@@ -2494,7 +2499,7 @@ export function pickSyncedSettings(state: UIState) {
     rpNotificationSound: state.rpNotificationSound,
     gameNotificationSound: state.gameNotificationSound,
     notificationSoundsOnlyWhenUnfocused: state.notificationSoundsOnlyWhenUnfocused,
-    notificationPosition: state.notificationPosition,
+    toastPosition: state.toastPosition,
     chatWizardDefaults: state.chatWizardDefaults,
     conversationBrowserNotifications: state.conversationBrowserNotifications,
     conversationMobileNotifications: state.conversationMobileNotifications,
@@ -2818,7 +2823,7 @@ export function pickPersistedUIState(state: UIState) {
     rpNotificationSound: state.rpNotificationSound,
     gameNotificationSound: state.gameNotificationSound,
     notificationSoundsOnlyWhenUnfocused: state.notificationSoundsOnlyWhenUnfocused,
-    notificationPosition: state.notificationPosition,
+    toastPosition: state.toastPosition,
     chatWizardDefaults: state.chatWizardDefaults,
     conversationBrowserNotifications: state.conversationBrowserNotifications,
     conversationMobileNotifications: state.conversationMobileNotifications,
@@ -3183,7 +3188,7 @@ export const useUIStore = create<UIState>()(
         rpNotificationSound: true,
         gameNotificationSound: true,
         notificationSoundsOnlyWhenUnfocused: false,
-        notificationPosition: "top",
+        toastPosition: "bottom",
         chatWizardDefaults: {},
         conversationBrowserNotifications: false,
         conversationMobileNotifications: false,
@@ -4249,7 +4254,7 @@ export const useUIStore = create<UIState>()(
         setRpNotificationSound: (v) => set({ rpNotificationSound: v }),
         setGameNotificationSound: (v) => set({ gameNotificationSound: v }),
         setNotificationSoundsOnlyWhenUnfocused: (v) => set({ notificationSoundsOnlyWhenUnfocused: v }),
-        setNotificationPosition: (v) => set({ notificationPosition: v === "bottom" ? "bottom" : "top" }),
+        setToastPosition: (v) => set({ toastPosition: v === "top" ? "top" : "bottom" }),
         setChatWizardDefaults: (mode, defaults) =>
           set((state) => {
             const next = { ...state.chatWizardDefaults };

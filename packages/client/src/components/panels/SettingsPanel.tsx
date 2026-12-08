@@ -2136,8 +2136,8 @@ function GeneralSettings() {
     (capability) => capability.id === "spotify" && capability.status === "active",
   );
   const enableStreaming = useUIStore((s) => s.enableStreaming);
-  const notificationPosition = useUIStore((s) => s.notificationPosition);
-  const setNotificationPosition = useUIStore((s) => s.setNotificationPosition);
+  const toastPosition = useUIStore((s) => s.toastPosition);
+  const setToastPosition = useUIStore((s) => s.setToastPosition);
   const setEnableStreaming = useUIStore((s) => s.setEnableStreaming);
   const streamingSpeed = useUIStore((s) => s.streamingSpeed);
   const setStreamingSpeed = useUIStore((s) => s.setStreamingSpeed);
@@ -2375,12 +2375,12 @@ function GeneralSettings() {
         >
           <span>{localizeUi("settings.notifications.position.label")}</span>
           <Select
-            value={notificationPosition}
+            value={toastPosition}
             options={[
               { value: "top", label: localizeUi("settings.notifications.position.top") },
               { value: "bottom", label: localizeUi("settings.notifications.position.bottom") },
             ]}
-            onChange={setNotificationPosition}
+            onChange={setToastPosition}
             label={localizeUi("settings.notifications.position.label")}
             // The same box as the Language picker above it (QC panel 2, G).
             className="min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] transition-colors hover:border-[var(--primary)]/60"

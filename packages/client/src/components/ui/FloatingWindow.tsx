@@ -134,6 +134,8 @@ export interface FloatingWindowProps {
     bubbleBadge?: ReactNode;
     /** Collect this phone launcher in Chat tools; the window and its contents stay here. */
     phoneMenu?: boolean;
+    /** A phone shows no bubble: a launcher elsewhere opens the sheet (the tracker strip under the top bar). */
+    phoneLauncherElsewhere?: boolean;
   };
   className?: string;
   sheetClassName?: string;
@@ -548,7 +550,9 @@ export function FloatingWindow({
   const focusBubbleRef = useRef(false);
   // A phone shows a minimizable window as its bubble, and as a sheet while it is open.
   const phoneBubble = sheet && !!minimizable;
-  const phoneMenu = phoneBubble && minimizable?.phoneMenu === true;
+  // A launcher in Chat tools or elsewhere: no bubble, and closing hands focus back to that launcher.
+  const phoneLauncherElsewhere = phoneBubble && minimizable?.phoneLauncherElsewhere === true;
+  const phoneMenu = phoneBubble && (minimizable?.phoneMenu === true || phoneLauncherElsewhere);
   const openInStore = useFloatingWindowStore((state) => state.open[id] === true);
   const savedPhoneBubble = useFloatingWindowStore((state) => state.phoneBubbles[id]);
   const phoneBounds = usePhoneBubbleBounds(phoneBubble);
@@ -560,11 +564,11 @@ export function FloatingWindow({
   const helpTarget = rootAttributes?.["data-chat-help"];
   const menuHelpTarget = typeof helpTarget === "string" ? helpTarget : undefined;
   useLayoutEffect(() => {
-    if (!phoneMenu || hidden || !menuLabel) return;
+    if (!phoneMenu || phoneLauncherElsewhere || hidden || !menuLabel) return;
     return useChatToolsMenuStore
       .getState()
       .register({ id, label: menuLabel, icon: menuIcon, badge: menuBadge, helpTarget: menuHelpTarget });
-  }, [hidden, id, menuBadge, menuHelpTarget, menuIcon, menuLabel, phoneMenu]);
+  }, [hidden, id, menuBadge, menuHelpTarget, menuIcon, menuLabel, phoneLauncherElsewhere, phoneMenu]);
 
   const limits = useMemo(() => ({ minWidth, minHeight }), [minHeight, minWidth]);
   // On a phone a popped-out drawer becomes a bubble, so sheets host drawers too.

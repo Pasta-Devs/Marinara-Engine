@@ -589,7 +589,7 @@ async function recoverFromVersionSkew(serverVersion: string) {
 export function App() {
   useRefreshLocalContext();
   const theme = useUIStore((s) => s.theme);
-  const notificationPosition = useUIStore((s) => s.notificationPosition);
+  const toastPosition = useUIStore((s) => s.toastPosition);
   const omnibarOpen = useUIStore((s) => s.omnibarOpen);
   const [isMobileShell, setIsMobileShell] = useState(isMobileShellViewport);
   const isLite = import.meta.env.VITE_MARINARA_LITE === "true";
@@ -832,8 +832,8 @@ export function App() {
 
   // A top toast sits below the header rows at the top, never over their controls (lib/phone-toast-top).
   const toasterHostRef = useRef<HTMLDivElement>(null);
-  // Notification position picks the edge on every layout, top by default (toastPlacement in lib/phone-toast-top).
-  const toastPlace = toastPlacement({ isMobileShell, omnibarOpen, notificationPosition });
+  // Notification position picks the edge on every layout, bottom by default (toastPlacement in lib/phone-toast-top).
+  const toastPlace = toastPlacement({ isMobileShell, omnibarOpen, toastPosition });
   const toastsAtTop = toastPlace.atTop;
   const cornerToasts = toastPlace.corner;
   // Top toasts, such as the lasting update notice, stack under an app banner instead of over it.
@@ -847,10 +847,11 @@ export function App() {
     if (!toastsAtTop || !toasterHostRef.current) return;
     return watchPhoneToastTop(toasterHostRef.current, { column: !isMobileShell });
   }, [toastsAtTop, isMobileShell]);
+  // A bottom toast (the corner, or a phone's bottom edge) keeps above the composer and a dialog's buttons.
   useLayoutEffect(() => {
-    if (!cornerToasts || !toasterHostRef.current) return;
+    if (toastsAtTop || !toasterHostRef.current) return;
     return watchToastBottom(toasterHostRef.current);
-  }, [cornerToasts]);
+  }, [toastsAtTop]);
 
   // Hardware / gesture back dismisses the topmost overlay instead of exiting.
   useEffect(() => {
@@ -1757,7 +1758,7 @@ export function App() {
           // need the same clearance without changing desktop placement or bottom notifications.
           offset={{
             top: toastsAtTop ? phoneToastOffsetTop : `max(4rem, ${belowAppBanner})`,
-            bottom: cornerToasts ? `max(1rem, var(${TOAST_BOTTOM_VARIABLE}, 0px))` : "4rem",
+            bottom: toastsAtTop ? "4rem" : `max(1rem, var(${TOAST_BOTTOM_VARIABLE}, 0px))`,
             left: "4rem",
             right: cornerToasts ? "1rem" : "4rem",
           }}
@@ -1768,7 +1769,8 @@ export function App() {
             // it sits below the window, editor, panel or chat header rows, and
             // never higher than under the top bar.
             top: phoneToastOffsetTop,
-            bottom: "1rem",
+            // Above the composer (and above the home indicator), as on a computer.
+            bottom: `max(calc(var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)) + 0.5rem), var(${TOAST_BOTTOM_VARIABLE}, 0px))`,
           }}
           theme={theme}
           // Screen readers hear "Notifications"; the Alt+T jump is only offered where there is a keyboard to press it.

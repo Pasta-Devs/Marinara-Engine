@@ -17,18 +17,15 @@ assert.match(appSource, /dispatchEvent\(new CustomEvent\("marinara:effects-pause
 assert.match(appSource, /--marinara-app-accent-static-gradient/u);
 // Notification position applies on every layout (toastPlacement, tested in ui/phone-toast-top): the toaster takes its
 // position and swipe edge from it, a top toast is kept below the header rows (only those under its column on a
-// computer), and a bottom-right one above the composer.
-assert.match(
-  appSource,
-  /const toastPlace = toastPlacement\(\{ isMobileShell, omnibarOpen, notificationPosition \}\);/u,
-);
+// computer), and a bottom one (the corner, or a phone's bottom edge) above the composer.
+assert.match(appSource, /const toastPlace = toastPlacement\(\{ isMobileShell, omnibarOpen, toastPosition \}\);/u);
 assert.match(appSource, /position=\{toastPlace\.position\}/u);
 assert.match(appSource, /swipeDirections=\{\["left", "right", toastPlace\.swipe\]\}/u);
 assert.match(appSource, /return watchPhoneToastTop\(toasterHostRef\.current, \{ column: !isMobileShell \}\);/u);
-assert.match(appSource, /bottom: cornerToasts \? `max\(1rem, var\(\$\{TOAST_BOTTOM_VARIABLE\}, 0px\)\)`/u);
+assert.match(appSource, /bottom: toastsAtTop \? "4rem" : `max\(1rem, var\(\$\{TOAST_BOTTOM_VARIABLE\}, 0px\)\)`/u);
 assert.match(
   appSource,
-  /if \(!cornerToasts \|\| !toasterHostRef\.current\) return;\s*return watchToastBottom\(toasterHostRef\.current\);/u,
+  /if \(toastsAtTop \|\| !toasterHostRef\.current\) return;\s*return watchToastBottom\(toasterHostRef\.current\);/u,
 );
 
 const REPOSITORY_ROOT = fileURLToPath(new URL("../../..", import.meta.url));
