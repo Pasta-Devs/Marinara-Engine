@@ -12,6 +12,7 @@ import { createRegexScriptsStorage } from "../storage/regex-scripts.storage.js";
 import { convertStRegexScripts, countStRegexScriptsLeftOut } from "./st-character.importer.js";
 import { logger } from "../../lib/logger.js";
 import { readStPresetExtras, stPresetExtrasFromFile } from "../prompt/st-preset-export.js";
+import { nameFromFileName } from "./st-world-links.js";
 import {
   EMPTY_IMPERSONATE_PROMPT_TEMPLATE_CATALOG,
   IMPERSONATE_PROMPT_TEMPLATE_CATALOG_VERSION,
@@ -691,6 +692,6 @@ export function guessPresetName(raw: Record<string, unknown>, fileName?: string)
     if (nameMatch) return nameMatch[1]!.trim();
   }
   // Use the file-derived name if provided
-  if (fileName) return fileName;
+  if (fileName) return nameFromFileName(fileName) || fileName;
   return "SillyTavern Preset";
 }

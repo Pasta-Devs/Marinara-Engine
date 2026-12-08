@@ -17,6 +17,8 @@ import {
   readSTPresetParameters,
 } from "../../../packages/server/src/services/import/st-prompt.importer.js";
 import { runSTBulkImport } from "../../../packages/server/src/services/import/st-bulk.importer.js";
+import { linkSTBookToCards, stLinkedBookName } from "../../../packages/server/src/services/import/st-world-links.js";
+import { buildCompatibleCharacterExport } from "../../../packages/server/src/routes/characters.routes.js";
 import { createChatsStorage } from "../../../packages/server/src/services/storage/chats.storage.js";
 import { createCharactersStorage } from "../../../packages/server/src/services/storage/characters.storage.js";
 import { createPromptsStorage } from "../../../packages/server/src/services/storage/prompts.storage.js";
@@ -774,6 +776,28 @@ try {
   assert.equal((await createLorebooksStorage(db).getById(recursive.lorebookId))?.recursiveScanning, true);
   const plain = await importSTLorebook({ entries: { 0: { uid: 0, key: ["b"], content: "b" } } }, db);
   assert.equal(plain.scanSettings, "defaults");
+
+  // QC panel 6 p2-14: names from file names read as names, a book linked to a card takes the card's name for it,
+  // and a card's embedded book goes back without the "<Character> — " the Library shows.
+  const presetFromFile = await importSTPreset({ prompts: [] }, db, "st-preset-storyteller");
+  assert.ok("presetId" in presetFromFile);
+  assert.equal((await createPromptsStorage(db).getById(presetFromFile.presetId!))!.name, "st preset storyteller");
+  await characters.create({
+    name: "Harbor Card",
+    extensions: { world: "Saltmarsh World Info" },
+  } as never);
+  const saltmarsh = (await importSTLorebook({ entries: { 0: { uid: 0, key: ["salt"], content: "salt" } } }, db, {
+    fallbackName: "saltmarsh-world-info",
+  })) as { lorebookId: string; name: string };
+  assert.equal(saltmarsh.name, "saltmarsh world info");
+  assert.deepEqual(await linkSTBookToCards(db, saltmarsh.lorebookId, saltmarsh.name), ["Harbor Card"]);
+  assert.equal((await createLorebooksStorage(db).getById(saltmarsh.lorebookId))?.name, "Saltmarsh World Info");
+  assert.equal(stLinkedBookName("My Saltmarsh-notes", "my saltmarsh notes"), "My Saltmarsh-notes");
+  const compatibleCard = buildCompatibleCharacterExport({
+    name: "Wren",
+    character_book: { name: "Wren — Wren's Harbor Notes", entries: [] },
+  });
+  assert.equal((compatibleCard.data.character_book as { name: string }).name, "Wren's Harbor Notes");
 
   console.log("sillytavern import fidelity: OK");
 } finally {

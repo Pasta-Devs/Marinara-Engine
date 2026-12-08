@@ -22,6 +22,23 @@ export function stBookKey(name: unknown): string {
     : "";
 }
 
+/** A name taken from a file name: "st-preset-storyteller" reads "st preset storyteller". Other names are kept. */
+export function nameFromFileName(fileName: string): string {
+  const name = fileName.replace(/\.json$/i, "").trim();
+  return /\s/u.test(name) ? name : name.replace(/[-_]+/gu, " ").trim() || name;
+}
+
+/**
+ * The name a book linked to a card's World Info should carry: a book named from its file ("saltmarsh-world-info")
+ * or written all in lower case takes the name the card gives it ("Saltmarsh World Info"); other names are kept.
+ */
+export function stLinkedBookName(bookName: string, cardWorldName: string): string {
+  const fromFile = (/[-_]/u.test(bookName) && !/\s/u.test(bookName.trim())) || bookName === bookName.toLowerCase();
+  return fromFile && cardWorldName.trim() && stBookKey(bookName) === stBookKey(cardWorldName)
+    ? cardWorldName.trim()
+    : bookName;
+}
+
 /** The World Info book a card names (`data.extensions.world`), or "" when it names none. */
 export function stCardWorldName(card: unknown): string {
   if (!card || typeof card !== "object") return "";
@@ -71,9 +88,11 @@ export async function createSTLorebookLinker(db: DB, preferIds: Iterable<string>
     async linkCharacter(name: string, characterId: string) {
       const book = byName.get(stBookKey(name));
       if (!book) return null;
-      if (!book.characterIds.includes(characterId)) {
-        book.characterIds = [...book.characterIds, characterId];
-        await storage.update(book.id, { characterIds: book.characterIds });
+      const linkedName = stLinkedBookName(book.name, name);
+      if (!book.characterIds.includes(characterId) || linkedName !== book.name) {
+        book.characterIds = [...new Set([...book.characterIds, characterId])];
+        book.name = linkedName;
+        await storage.update(book.id, { characterIds: book.characterIds, name: linkedName });
       }
       return book.name;
     },
@@ -117,6 +136,7 @@ export async function linkSTBookToCards(db: DB, lorebookId: string, bookName: st
   const storage = createLorebooksStorage(db);
   const linked: string[] = [];
   const ids: string[] = [];
+  let worldName = "";
   for (const row of (await characters.list()) as Array<{ id: string; data: string }>) {
     let card: unknown;
     try {
@@ -126,12 +146,14 @@ export async function linkSTBookToCards(db: DB, lorebookId: string, bookName: st
     }
     if (stBookKey(stCardWorldName(card)) !== key) continue;
     ids.push(row.id);
+    worldName ||= stCardWorldName(card);
     linked.push(String((card as { name?: unknown }).name ?? ""));
   }
   if (ids.length === 0) return [];
   const book = await storage.getById(lorebookId);
   if (!book) return [];
   const current = (book as { characterIds?: string[] }).characterIds ?? [];
-  await storage.update(lorebookId, { characterIds: [...new Set([...current, ...ids])] });
+  const name = stLinkedBookName(String((book as { name?: unknown }).name ?? bookName), worldName);
+  await storage.update(lorebookId, { characterIds: [...new Set([...current, ...ids])], name });
   return linked;
 }

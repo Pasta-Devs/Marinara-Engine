@@ -20,6 +20,7 @@ import {
 } from "@marinara-engine/shared";
 import type { TimestampOverrides } from "./import-timestamps.js";
 import { resolveLorebookEntryRole } from "./lorebook-role.js";
+import { nameFromFileName } from "./st-world-links.js";
 
 interface STWorldInfoEntry {
   uid?: number;
@@ -567,7 +568,9 @@ export async function importSTLorebook(
 
       const lbName = options?.namePrefix
         ? `${options.namePrefix} — ${wi.name ?? "Lorebook"}`
-        : (wi.name ?? options?.fallbackName ?? "Imported Lorebook");
+        : (wi.name ??
+          (options?.fallbackName ? nameFromFileName(options.fallbackName) : undefined) ??
+          "Imported Lorebook");
 
       const importTags = Array.isArray(wi.tags)
         ? [...new Set(wi.tags.filter((tag): tag is string => typeof tag === "string").map((tag) => tag.trim()))].filter(
