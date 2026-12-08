@@ -199,6 +199,7 @@
   "agents.progress.ttft": "TTFT",
   "agents.progress.ttftHelp": "Time to the first received text or reasoning chunk. Unavailable for non-streaming calls.",
   "agents.progress.unreported": "Not reported",
+  "api.rateLimited": "Marinara got too many requests at once. Waiting a moment, then trying again…",
   "app.documentTitle": "Marinara Engine",
   "avatars.director.model.downloading": "Downloading the mood reader: {{percent}}%.",
   "avatars.director.model.failed": "The mood reader did not download. It tries again by itself in about 10 minutes.",
