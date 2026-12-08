@@ -212,9 +212,10 @@ assert.match(
   mobileCss,
   /:root\[data-overhaul="mobile"\] \.ov-cs \.mari-drawer__body \.mari-chrome-control--small:not\(#ovm-x\) \{\s*font-size: max\(0\.6875rem, var\(--mari-min-ui-text, 0px\)\) !important;/u,
 );
-// Low 9: on a phone the game's text box takes its own row above the buttons.
-assert.match(gameInput, /"max-sm:flex-wrap max-sm:\[&>textarea\+\*\]:ml-auto"/u);
-assert.match(gameInput, /placeholder:text-foreground\/50 disabled:opacity-50 max-sm:order-first max-sm:basis-full"/u);
+// Low 9: on a phone the game's text box takes its own row above the buttons (forced stacking under 640 px; the
+// stacking itself is driven by hooks/use-composer-stack.ts and checked in chat/composer-placeholder.regression.ts).
+assert.match(gameInput, /useComposerStack\(inputBarRef, inputRef, phoneComposer\)/u);
+assert.match(gameInput, /useMatchMedia\("\(max-width: 639px\)"\)/u);
 // Low 11: wrapped tag rows sit a ×'s tap height (2.75rem) apart: 2rem chips and a 0.75rem row gap.
 assert.match(
   mobileCss,
