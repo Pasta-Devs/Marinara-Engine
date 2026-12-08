@@ -369,6 +369,8 @@ export function EditorRail({
               {onRemoveTag ? (
                 <button
                   type="button"
+                  // 10 px icon, 24 px click area (44 on touch screens); QC panel 6, p7-05.
+                  className="mari-hit-24"
                   onClick={() => onRemoveTag(tag)}
                   aria-label={localize("Remove tag {{value1}}").replace("{{value1}}", tag)}
                 >
