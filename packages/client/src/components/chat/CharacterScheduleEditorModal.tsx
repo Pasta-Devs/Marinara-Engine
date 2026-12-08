@@ -1478,6 +1478,7 @@ export function CharacterScheduleEditorModal({
         disabled={generationBusy}
         className="min-w-0 space-y-2"
         data-empty-hint={localizeUi("ui.chat.characterscheduleeditormodal.pickADayHint")}
+        data-day-open={expandedDay ? "" : undefined}
       >
         {CONVERSATION_SCHEDULE_DAYS.map((day) => {
           const blocks = draft.days[day] ?? [];
@@ -1486,6 +1487,7 @@ export function CharacterScheduleEditorModal({
             <section
               key={day}
               data-sched-day={day}
+              data-day-open={expanded ? "" : undefined}
               className="scroll-mt-3 rounded-lg bg-[var(--secondary)] p-3 ring-1 ring-[var(--border)]"
             >
               <button

@@ -432,31 +432,7 @@
   -webkit-text-fill-color: currentColor;
 }
 
-/* Keep gradients on text-only leaves. A transparent fill on the whole message
-   would also make editable fields, icons and embedded content transparent.
-   Inline and <font> colors in rich HTML messages skip the gradient (#7296).
-   ponytail: a color set only by a class from the message's own <style> still gets
-   the gradient, and text in a box with only a background color gets its solid first
-   stop. Upgrade: mark the elements the message colors itself while rendering it.
-   "No child elements" is written :has(> *), not :has(*): both match the same leaves,
-   but with :has(*) WebKit rechecks every ancestor on each DOM change, which kept a
-   tablet held sideways busy for about a second after each tab switch. */
-:root[data-chat-widget-apply-colors="true"][data-chat-widget-colors~="text"]
-  :is(.mari-chat-style-surface, .mari-chat-style-conversation, .mari-chat-style-text)
-  :is(div, p, span, label, small, strong, em, h1, h2, h3, h4):not(
-    :has(> *),
-    [class*="bg-"],
-    pre *,
-    code *,
-    .mari-character-color,
-    .mari-character-color *,
-    .mari-html-content :is([style*="color" i], font[color]):not(.mari-fallback-dialogue),
-    .mari-html-content :is([style*="color" i], font[color]):not(.mari-fallback-dialogue) *
-  ) {
-  background-image: var(--mari-widget-custom-text-image);
-  background-clip: text;
-  -webkit-text-fill-color: var(--mari-chat-text, var(--mari-window-text, var(--mari-widget-custom-text-fill)));
-}
+/* Gradient text on text-only leaves: chat-widget-text-leaves.css, added only while a text color is set. */
 
 /* A character's or persona's own name or dialogue color outranks the preset text.
    currentColor resolves per element, so italics inside the quote keep it too.

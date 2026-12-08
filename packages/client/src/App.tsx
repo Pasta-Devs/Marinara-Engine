@@ -89,6 +89,7 @@ import {
   getChatWidgetColorRoles,
   getChatWidgetColorStyle,
 } from "./lib/chat-widget-colors";
+import { holdChatWidgetTextLeaves } from "./lib/chat-widget-text-leaves";
 import { getChatWidgetFontFamily, stripFontFamilyQuotes, toCssFontFamilyValue } from "./lib/font-family";
 import { useLegacyThemeMigration, useThemes } from "./hooks/use-themes";
 import { useSettingsSync } from "./hooks/use-settings-sync";
@@ -1555,6 +1556,7 @@ export function App() {
       if (value) setRootVar(property, value);
       else removeRootVar(property);
     }
+    return roles.split(" ").includes("text") ? holdChatWidgetTextLeaves() : undefined;
   }, [chatWidgetBorderColor, chatWidgetBackgroundColor, chatWidgetTextColor, chatFontOpacity]);
 
   // A theme that sets --mari-chat-* hooks turns the matching part on by itself (theming batch 5).

@@ -7311,7 +7311,8 @@ input.ov-edhead__title:focus {
   box-shadow: 0 0 0 2px var(--ov-accent) !important;
 }
 /* The calendar already shows every day, so below it only the picked day's editor shows. */
-.ov-schedEd fieldset > section:not(:has(> div)) {
+/* Marked by the editor, not :not(:has(> div)) (see .mari-drawer__actions[data-popout-only]). */
+.ov-schedEd fieldset > section:not([data-day-open]) {
   display: none;
 }
 .ov-schedEd fieldset > section > button > :last-child {
@@ -7320,7 +7321,7 @@ input.ov-edhead__title:focus {
 .ov-schedEd fieldset > section > button {
   grid-template-columns: 1fr !important;
 }
-.ov-schedEd fieldset:not(:has(> section > div))::before {
+.ov-schedEd fieldset:not([data-day-open])::before {
   content: attr(data-empty-hint);
   display: block;
   padding: 0.5rem 0;
@@ -9134,7 +9135,9 @@ input.ov-edhead__title:focus {
 .ov-cs .mari-drawer__popout {
   display: none !important;
 }
-.ov-cs .mari-drawer__actions:not(:has(> :not(.mari-drawer__popout))) {
+/* Not :not(:has(> …)): while such a rule is in the page, WebKit restyles everything under an element whenever any
+   element is added to it (a whole-page restyle for each menu or toast added to <body> on an iPad). */
+.ov-cs .mari-drawer__actions[data-popout-only] {
   display: none;
 }
 .ov-cs-edit__pop {
