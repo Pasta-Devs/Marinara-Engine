@@ -3205,7 +3205,9 @@ html[data-marinara-accent-animation] *::after {
     background: color-mix(in srgb, #3b82f6 13%, var(--marinara-chat-chrome-button-bg));
   }
 
-  .mari-quick-preset-editor [data-preset-section-group-badge] {
+  /* Every preset editor on a phone: the section's name needs the room. Class + attribute, so the chip's own
+     display rule further down does not win. */
+  .mari-editor-chip[data-preset-section-group-badge] {
     display: none;
   }
 }
