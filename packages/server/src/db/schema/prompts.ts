@@ -38,6 +38,11 @@ export const promptPresets = fileTable("prompt_presets", {
   tags: text("tags").notNull().default("[]"),
   /** Reserved identifier for Engine-owned presets; never accepted from user input. */
   systemKey: text("system_key").notNull().default(""),
+  /**
+   * JSON of a SillyTavern import's settings with no place here (StPresetExtras), written back by "Export for
+   * SillyTavern" so the file loads the same in SillyTavern. Empty for presets made here.
+   */
+  sillyTavernExtras: text("st_extras").notNull().default(""),
   /** Pre-computed semantic embedding of name/description/author (JSON float[]), null until vectorized (#4768) */
   embedding: text("embedding"),
   createdAt: text("created_at").notNull(),

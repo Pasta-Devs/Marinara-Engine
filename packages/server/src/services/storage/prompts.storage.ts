@@ -122,6 +122,7 @@ export function createPromptsStorage(db: DB) {
         author: input.author ?? "",
         tags: JSON.stringify(input.tags ?? []),
         systemKey: "",
+        sillyTavernExtras: "",
         createdAt: timestamp.createdAt,
         updatedAt: timestamp.updatedAt,
       });
@@ -182,6 +183,10 @@ export function createPromptsStorage(db: DB) {
       return this.getById(id);
     },
 
+    async setSillyTavernExtras(id: string, sillyTavernExtras: string) {
+      await db.update(promptPresets).set({ sillyTavernExtras }).where(eq(promptPresets.id, id));
+    },
+
     async setSystemKey(id: string, systemKey: string) {
       await db.update(promptPresets).set({ systemKey, updatedAt: now() }).where(eq(promptPresets.id, id));
       return this.getById(id);
@@ -206,6 +211,7 @@ export function createPromptsStorage(db: DB) {
         tags: parseTagList(preset.tags),
       });
       if (!newPreset) return null;
+      if (preset.sillyTavernExtras) await this.setSillyTavernExtras(newPreset.id, preset.sillyTavernExtras);
 
       // Copy groups with ID mapping
       const groupMap = new Map<string, string>();

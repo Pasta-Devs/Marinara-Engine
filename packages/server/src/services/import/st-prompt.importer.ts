@@ -11,6 +11,7 @@ import type { TimestampOverrides } from "./import-timestamps.js";
 import { createRegexScriptsStorage } from "../storage/regex-scripts.storage.js";
 import { convertStRegexScripts, countStRegexScriptsLeftOut } from "./st-character.importer.js";
 import { logger } from "../../lib/logger.js";
+import { readStPresetExtras, stPresetExtrasFromFile } from "../prompt/st-preset-export.js";
 import {
   EMPTY_IMPERSONATE_PROMPT_TEMPLATE_CATALOG,
   IMPERSONATE_PROMPT_TEMPLATE_CATALOG_VERSION,
@@ -355,6 +356,11 @@ export async function importSTPreset(
   const impersonationTemplate = samplers.leftOut.includes("impersonationPrompt")
     ? await saveImpersonationTemplate(db, guessPresetName(raw, fileName), raw.impersonation_prompt)
     : null;
+  // The file's settings with no place here are kept, and "Export for SillyTavern" writes them back.
+  await storage.setSillyTavernExtras(
+    created.id,
+    JSON.stringify(stPresetExtrasFromFile(raw, impersonationTemplate?.id)),
+  );
   const leftOut = impersonationTemplate
     ? samplers.leftOut.filter((code) => code !== "impersonationPrompt")
     : samplers.leftOut;
@@ -371,7 +377,7 @@ export async function importSTPreset(
     regexSkipped,
     parametersImported: Object.keys(samplers.parameters),
     parametersLeftOut: postHistoryAsUser ? [...leftOut, "postHistoryRole" as const] : leftOut,
-    impersonationTemplate: impersonationTemplate ?? undefined,
+    impersonationTemplate: impersonationTemplate?.name,
     leftOutValues: samplers.leftOutValues,
     worldInfo: worldInfoLayout.kind ?? undefined,
     // Display names of the marker sections made from prompt_order alone, and order entries with no prompt to import.
@@ -384,10 +390,14 @@ export async function importSTPreset(
 
 /**
  * Saves a preset's impersonation prompt as an impersonate prompt template named "<preset> impersonation". The same
- * text already saved is not added twice. Returns the template's name, or null when the catalog has no room (the
+ * text already saved is not added twice. Returns the template's id and name, or null when the catalog has no room (the
  * import report then names the prompt as left out, as before).
  */
-export async function saveImpersonationTemplate(db: DB, presetName: string, prompt: unknown): Promise<string | null> {
+export async function saveImpersonationTemplate(
+  db: DB,
+  presetName: string,
+  prompt: unknown,
+): Promise<{ id: string; name: string } | null> {
   if (typeof prompt !== "string" || !prompt.trim()) return null;
   const settings = createAppSettingsStorage(db);
   let catalog: ImpersonatePromptTemplateCatalog = EMPTY_IMPERSONATE_PROMPT_TEMPLATE_CATALOG;
@@ -401,7 +411,7 @@ export async function saveImpersonationTemplate(db: DB, presetName: string, prom
     }
   }
   const same = catalog.templates.find((template) => template.prompt.trim() === prompt.trim());
-  if (same) return same.name;
+  if (same) return { id: same.id, name: same.name };
   const suffix = " impersonation";
   const base = (presetName.trim() || "Imported").slice(0, IMPERSONATE_PROMPT_TEMPLATE_MAX_NAME_LENGTH - suffix.length);
   const next = {
@@ -411,7 +421,22 @@ export async function saveImpersonationTemplate(db: DB, presetName: string, prom
   const checked = impersonatePromptTemplateCatalogSchema.safeParse(next);
   if (!checked.success) return null;
   await settings.set(IMPERSONATE_PROMPT_TEMPLATES_SETTINGS_KEY, JSON.stringify(checked.data));
-  return next.templates.at(-1)!.name;
+  const saved = next.templates.at(-1)!;
+  return { id: saved.id, name: saved.name };
+}
+
+/** The current text of the impersonate template a SillyTavern import made for a preset, while it is still there. */
+export async function linkedImpersonationPrompt(db: DB, stored: string | null | undefined): Promise<string | null> {
+  const templateId = readStPresetExtras(stored)?.impersonationTemplateId;
+  if (!templateId) return null;
+  const catalog = await createAppSettingsStorage(db).get(IMPERSONATE_PROMPT_TEMPLATES_SETTINGS_KEY);
+  if (!catalog) return null;
+  try {
+    const parsed = impersonatePromptTemplateCatalogSchema.safeParse(JSON.parse(catalog));
+    return parsed.success ? (parsed.data.templates.find((entry) => entry.id === templateId)?.prompt ?? null) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** SillyTavern's marker prompts: placeholders it fills itself, so a file may list them in prompt_order alone. */

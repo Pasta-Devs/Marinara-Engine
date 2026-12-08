@@ -22,6 +22,8 @@ export interface PresetRowsForSillyTavern {
     wrapFormat: string;
     variableValues: string;
     defaultChoices: string;
+    /** StPresetExtras JSON from a SillyTavern import; empty for presets made here. */
+    sillyTavernExtras?: string;
   };
   sections: Array<{
     id: string;
@@ -48,6 +50,72 @@ export interface PresetRowsForSillyTavern {
     separator: string;
   }>;
   regexScripts: RegexScriptForSillyTavern[];
+  /** The current text of the impersonate template the import made from the file's impersonation prompt. */
+  impersonationPrompt?: string | null;
+}
+
+/**
+ * What a SillyTavern import keeps for "Export for SillyTavern": the file's settings with no place in a Marinara
+ * preset (response and context size, utility prompts, names behavior, Top A…), and the impersonate template its
+ * impersonation prompt became, so the exported file loads in SillyTavern as the one imported.
+ */
+export interface StPresetExtras {
+  keys: Record<string, unknown>;
+  impersonationTemplateId?: string;
+}
+
+// Keys the import turns into the preset itself; the export writes them from the preset, so its edits win.
+const ST_KEYS_FROM_PRESET = new Set([
+  "prompts",
+  "prompt_order",
+  "name",
+  "temperature",
+  "temp",
+  "top_p",
+  "top_k",
+  "min_p",
+  "frequency_penalty",
+  "freq_pen",
+  "presence_penalty",
+  "presence_pen",
+  "reasoning_effort",
+  "assistant_prefill",
+  "squash_system_messages",
+]);
+// Never kept: a preset file can carry a reverse proxy's password or a key.
+const ST_SECRET_KEY = /password|api_?key|secret/i;
+
+/** The settings of a SillyTavern preset file kept for its export (see StPresetExtras). */
+export function stPresetExtrasFromFile(
+  raw: Record<string, unknown>,
+  impersonationTemplateId?: string | null,
+): StPresetExtras {
+  const keys: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (ST_KEYS_FROM_PRESET.has(key) || ST_SECRET_KEY.test(key) || value === undefined) continue;
+    if (key === "extensions") {
+      if (!value || typeof value !== "object" || Array.isArray(value)) continue;
+      // Regex scripts are imported as the preset's own and exported from there.
+      const { regex_scripts: _regex, ...rest } = value as Record<string, unknown>;
+      if (Object.keys(rest).length > 0) keys.extensions = rest;
+      continue;
+    }
+    keys[key] = value;
+  }
+  return { keys, ...(impersonationTemplateId ? { impersonationTemplateId } : {}) };
+}
+
+export function readStPresetExtras(stored: string | null | undefined): StPresetExtras | null {
+  const parsed = parseJson<unknown>(stored, null);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+  const record = parsed as Record<string, unknown>;
+  const keys = record.keys && typeof record.keys === "object" && !Array.isArray(record.keys) ? record.keys : {};
+  return {
+    keys: keys as Record<string, unknown>,
+    ...(typeof record.impersonationTemplateId === "string"
+      ? { impersonationTemplateId: record.impersonationTemplateId }
+      : {}),
+  };
 }
 
 interface SillyTavernPrompt {
@@ -273,8 +341,19 @@ export function buildSillyTavernPreset(rows: PresetRowsForSillyTavern) {
     typeof parameters.reasoningEffort === "string" ? ST_REASONING_EFFORT[parameters.reasoningEffort] : null;
   if (effort) file.reasoning_effort = effort;
 
+  // A SillyTavern import's own settings go back first, so anything the preset holds itself wins.
+  const extras = readStPresetExtras(preset.sillyTavernExtras);
+  const keptExtensions =
+    extras?.keys.extensions && typeof extras.keys.extensions === "object"
+      ? (extras.keys.extensions as Record<string, unknown>)
+      : {};
+  if (typeof rows.impersonationPrompt === "string" && rows.impersonationPrompt.trim()) {
+    file.impersonation_prompt = rows.impersonationPrompt;
+  }
+
   return {
     file: {
+      ...extras?.keys,
       ...file,
       prompts,
       // 100001 is the order SillyTavern edits and saves; 100000 is its default for characters with none of their own.
@@ -282,7 +361,7 @@ export function buildSillyTavernPreset(rows: PresetRowsForSillyTavern) {
         { character_id: 100000, order: promptOrder },
         { character_id: 100001, order: promptOrder },
       ],
-      extensions: { regex_scripts: rows.regexScripts.map(toSillyTavernRegexScript) },
+      extensions: { ...keptExtensions, regex_scripts: rows.regexScripts.map(toSillyTavernRegexScript) },
     },
     leftOut,
   };
