@@ -142,6 +142,23 @@
   margin-right: auto;
 }
 
+/* A long name takes a second line before it is cut with "…", so names that start alike ("Saltmarsh Harbor",
+   "Saltmarsh World Info") can be told apart where hovering for the full name isn't possible. Every device, so a
+   table reads the same on each. */
+.ov-table td.ov-table__name > .ov-table__clip:not(:has(> .ov-table__title)):not(#ov-tbl),
+.ov-table td.ov-table__name .ov-table__title > span:last-child:not(#ov-tbl) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.ov-table td.ov-table__name .ov-table__title:not(#ov-tbl) {
+  align-items: center;
+}
+
 /* ─── Library cards ─── */
 /* A card's ⋯ sits in the top-right corner (as on Game assets), off the name most card art prints at the top left;
    the hover Chat button moves in beside it. */
