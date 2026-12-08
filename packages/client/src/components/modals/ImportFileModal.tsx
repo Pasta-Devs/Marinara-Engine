@@ -177,11 +177,7 @@ export function ImportFileModal({
                   : "bg-[var(--destructive)]/10 text-[var(--destructive)]"
               }`}
             >
-              {results.some((result) => result.success) ? (
-                <CheckCircle size="0.875rem" />
-              ) : (
-                <XCircle size="0.875rem" />
-              )}
+              {results.some((result) => result.success) ? <CheckCircle size="0.875rem" /> : <XCircle size="0.875rem" />}
               {results.filter((result) => result.success).length}{" "}
               {localizeUi("ui.modals.importcharactermodal.succeeded")}{" "}
               {results.filter((result) => !result.success).length} {localizeUi("ui.modals.importcharactermodal.failed")}

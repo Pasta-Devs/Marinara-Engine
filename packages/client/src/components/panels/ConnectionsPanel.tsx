@@ -103,6 +103,7 @@ import { useChatModelPick } from "../connections/ConnectionSwitcherBody";
 import { PanelSection } from "../ui/PanelSection";
 import { LibraryToolbar, SegmentedButtons } from "../ui/LibraryToolbar";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
+import { ImportExportModal } from "../modals/ImportExportModal";
 import { Checkbox } from "../ui/Checkbox";
 import { PictureMenu } from "../connections/PictureMenu";
 import { MoveConnectionDialog } from "../connections/MoveConnectionDialog";
@@ -226,6 +227,7 @@ export function ConnectionsPanel() {
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [importExportOpen, setImportExportOpen] = useState(false);
   const selectionSessionRef = useRef(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [wide, setWide] = useState(false);
@@ -1262,9 +1264,10 @@ export function ConnectionsPanel() {
         onClick: () => openModal("create-connection"),
       }}
       importAction={{
-        label: t("ui.panels.connectionspanel.importConnection"),
-        title: t("ui.panels.connectionspanel.importConnection"),
-        onClick: () => openModal("import-connection"),
+        label: t("ui.modals.importExport.connectionsTitle"),
+        title: t("ui.modals.importExport.connectionsTitle"),
+        unified: true,
+        onClick: () => setImportExportOpen(true),
       }}
       select={{
         active: selectionMode,
@@ -1487,10 +1490,29 @@ export function ConnectionsPanel() {
           }
           onExport={() => void exportConnections(selectedRows)}
           onDelete={() => void deleteSelectedRows()}
+          onDone={exitSelectionMode}
           exporting={bulkBusy}
           deleteDisabled={bulkBusy}
         />
       )}
+      <ImportExportModal
+        open={importExportOpen}
+        onClose={() => setImportExportOpen(false)}
+        title={t("ui.modals.importExport.connectionsTitle")}
+        importDescription={t("ui.modals.importExport.connectionsImportDescription")}
+        exportDescription={t("ui.modals.importExport.connectionsExportDescription")}
+        items={connectionsList.map((row) => ({
+          id: row.id,
+          name: String(row.name || row.model || row.provider || row.id),
+          subtitle: row.provider ? String(row.provider) : undefined,
+        }))}
+        onImport={() => openModal("import-connection")}
+        onExport={(ids) => {
+          const idSet = new Set(ids);
+          void exportConnections(connectionsList.filter((row) => idSet.has(row.id)));
+        }}
+        exporting={bulkBusy}
+      />
       {chooseFolder.dialog}
       {pictureMenu && (
         <PictureMenu

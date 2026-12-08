@@ -1,4 +1,4 @@
-import { Trash2, Upload } from "lucide-react";
+import { Check, Trash2, Upload } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "../../lib/utils";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -11,6 +11,8 @@ interface SelectionActionBarProps {
   secondaryActions?: ReactNode;
   onExport: () => void;
   onDelete: () => void;
+  /** Exits Select mode from the sticky action bar without scrolling back to the toolbar. */
+  onDone?: () => void;
   deleteTone?: "accent" | "danger";
   exportDisabled?: boolean;
   deleteDisabled?: boolean;
@@ -25,6 +27,7 @@ export function SelectionActionBar({
   secondaryActions,
   onExport,
   onDelete,
+  onDone,
   deleteTone = "danger",
   exportDisabled = false,
   deleteDisabled = false,
@@ -44,8 +47,26 @@ export function SelectionActionBar({
         className,
       )}
     >
-      <div className="mb-2 text-center text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
-        {selectedCount} {localizeUi("ui.agents.agenteditor.selected")}
+      <div
+        className={cn(
+          "mb-2 flex items-center text-[0.6875rem] font-medium text-[var(--muted-foreground)]",
+          onDone ? "justify-between" : "justify-center",
+        )}
+      >
+        <span>
+          {selectedCount} {localizeUi("ui.agents.agenteditor.selected")}
+        </span>
+        {onDone && (
+          <button
+            type="button"
+            onClick={onDone}
+            disabled={exporting}
+            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.6875rem] font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--accent)] disabled:opacity-45"
+          >
+            <Check size="0.75rem" />
+            {localizeUi("ui.librarytoolbar.done")}
+          </button>
+        )}
       </div>
       {secondaryActions && <div className="mb-2 flex gap-2">{secondaryActions}</div>}
       <div className="flex gap-2">

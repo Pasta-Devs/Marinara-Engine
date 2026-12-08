@@ -2077,6 +2077,7 @@ export function ChatSidebar() {
           }
           onExport={() => void handleBatchExport()}
           onDelete={handleBatchDelete}
+          onDone={exitMultiSelect}
           deleteTone="accent"
           exporting={bulkExportChats.isPending}
           className="static mx-0"

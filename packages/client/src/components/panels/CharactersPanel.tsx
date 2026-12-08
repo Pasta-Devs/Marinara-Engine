@@ -82,6 +82,7 @@ import type { CharacterCatalogSummaryEntry } from "@marinara-engine/shared";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { formatEstimatedTokens } from "../../lib/character-token-count";
 import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
+import { ImportExportModal } from "../modals/ImportExportModal";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { buildFolderCollapseActions, LibraryToolbar, useFolderExpansion } from "../ui/LibraryToolbar";
@@ -344,6 +345,8 @@ export function CharactersPanel() {
   const [selectedCharacterIds, setSelectedCharacterIds] = useState<Set<string>>(new Set());
   const [exportingSelected, setExportingSelected] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [importExportOpen, setImportExportOpen] = useState(false);
+  const [pendingExportIds, setPendingExportIds] = useState<string[] | null>(null);
   const [movingSelected, setMovingSelected] = useState(false);
   const [bulkTagsOpen, setBulkTagsOpen] = useState(false);
 
@@ -832,10 +835,11 @@ export function CharactersPanel() {
   }, []);
 
   const handleExportSelected = useCallback(
-    async (format: ExportFormatChoice) => {
-      const ids = [...selectedCharacterIds];
+    async (format: ExportFormatChoice, overrideIds?: string[]) => {
+      const ids = overrideIds ?? [...selectedCharacterIds];
       if (ids.length === 0) return;
       setExportDialogOpen(false);
+      setPendingExportIds(null);
       setExportingSelected(true);
       try {
         let saveStatus: string;
@@ -1486,9 +1490,10 @@ export function CharactersPanel() {
           onClick: () => openModal("create-character", { stepAside: true }),
         }}
         importAction={{
-          label: localizeUi("ui.panels.characterspanel.importCharacters"),
-          title: localizeUi("ui.chat.chatbranchselector.import"),
-          onClick: () => openModal("import-character"),
+          label: localizeUi("ui.modals.importExport.charactersTitle"),
+          title: localizeUi("ui.modals.importExport.charactersTitle"),
+          unified: true,
+          onClick: () => setImportExportOpen(true),
         }}
         select={{
           active: selectionMode,
@@ -1950,11 +1955,29 @@ export function CharactersPanel() {
               </button>
             </>
           }
-          onExport={() => setExportDialogOpen(true)}
+          onExport={() => {
+            setPendingExportIds(null);
+            setExportDialogOpen(true);
+          }}
           onDelete={handleDeleteSelected}
+          onDone={exitSelectionMode}
           exporting={exportingSelected}
         />
       )}
+      <ImportExportModal
+        open={importExportOpen}
+        onClose={() => setImportExportOpen(false)}
+        title={localizeUi("ui.modals.importExport.charactersTitle")}
+        importDescription={localizeUi("ui.modals.importExport.charactersImportDescription")}
+        exportDescription={localizeUi("ui.modals.importExport.charactersExportDescription")}
+        items={characters.map((char) => ({ id: char.id, name: char.name }))}
+        onImport={() => openModal("import-character")}
+        onExport={(ids) => {
+          setPendingExportIds(ids);
+          setExportDialogOpen(true);
+        }}
+        exporting={exportingSelected}
+      />
       <ExportFormatDialog
         open={exportDialogOpen}
         title={localizeUi("ui.characters.charactereditor.exportCharacter_cdcda78")}
@@ -1963,8 +1986,11 @@ export function CharactersPanel() {
         )}
         compatibleDescription={localizeUi("ui.modals.export.characterCompatibleDescription")}
         showPngOption
-        onClose={() => setExportDialogOpen(false)}
-        onSelect={(format) => void handleExportSelected(format)}
+        onClose={() => {
+          setExportDialogOpen(false);
+          setPendingExportIds(null);
+        }}
+        onSelect={(format) => void handleExportSelected(format, pendingExportIds ?? undefined)}
       />
       <CharacterBulkTagsModal
         open={bulkTagsOpen}

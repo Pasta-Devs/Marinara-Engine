@@ -15,6 +15,7 @@ import { api } from "../../lib/api-client";
 import { promptMoveToFolder, promptNewFolderName, showConfirmDialog } from "../../lib/app-dialogs";
 import { formatZipReadError, isZipFile, readFilesFromZip } from "../../lib/read-zip-text";
 import { ImportFileModal, type ImportFileResult } from "../modals/ImportFileModal";
+import { ImportExportModal } from "../modals/ImportExportModal";
 import { folderTree } from "../../lib/folder-tree";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
@@ -61,6 +62,7 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
   const [modeFilter, setModeFilter] = useState<AgentModeFilterValue>("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [importOpen, setImportOpen] = useState(false);
+  const [importExportOpen, setImportExportOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const selectionSessionRef = useRef(0);
   const [selectionModeSeen, setSelectionModeSeen] = useState(selectionMode);
@@ -193,8 +195,7 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
         nextResults.push({
           filename: file.name,
           success: false,
-          message:
-            error instanceof Error ? error.message : localizeUi("chat.settingsProfile.import.invalidFile"),
+          message: error instanceof Error ? error.message : localizeUi("chat.settingsProfile.import.invalidFile"),
         });
       }
     }
@@ -471,9 +472,10 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
           onClick: () => openProfileDetail(newProfileDetailId(newProfileMode)),
         }}
         importAction={{
-          label: localizeUi("chat.settingsProfile.action.import"),
-          title: localizeUi("chat.settingsProfile.action.import"),
-          onClick: () => setImportOpen(true),
+          label: localizeUi("ui.modals.importExport.profilesTitle"),
+          title: localizeUi("ui.modals.importExport.profilesTitle"),
+          unified: true,
+          onClick: () => setImportExportOpen(true),
         }}
         select={{
           active: selectionMode,
@@ -576,6 +578,25 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
           </div>
         )}
         {moveMenu}
+        <ImportExportModal
+          open={importExportOpen}
+          onClose={() => setImportExportOpen(false)}
+          title={localizeUi("ui.modals.importExport.profilesTitle")}
+          importDescription={localizeUi("ui.modals.importExport.profilesImportDescription")}
+          exportDescription={localizeUi("ui.modals.importExport.profilesExportDescription")}
+          items={profiles
+            .filter((profile) => !profile.isDefault)
+            .map((profile) => ({ id: profile.id, name: profile.name }))}
+          onImport={() => setImportOpen(true)}
+          onExport={(ids) => {
+            const idSet = new Set(ids);
+            const chosen = profiles.filter((profile) => !profile.isDefault && idSet.has(profile.id));
+            if (chosen.length === 0) return;
+            setBusy(true);
+            void exportProfiles(chosen).finally(() => setBusy(false));
+          }}
+          exporting={busy}
+        />
         <ImportFileModal
           open={importOpen}
           onClose={() => setImportOpen(false)}
@@ -609,6 +630,10 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
               void exportProfiles(selected).finally(() => setBusy(false));
             }}
             onDelete={() => void handleDeleteSelected()}
+            onDone={() => {
+              setSelectedIds(new Set());
+              setSelectionMode(false);
+            }}
             exporting={busy}
             deleteDisabled={busy}
           />

@@ -115,6 +115,7 @@ import {
 import { collectFolderPackageEntries, type FolderPackageImportEntry } from "../../lib/folder-package-transfer";
 import { formatZipReadError, isZipFile, readFilesFromZip, readTextFilesFromZip } from "../../lib/read-zip-text";
 import { ImportFileModal, type ImportFileResult } from "../modals/ImportFileModal";
+import { ImportExportModal } from "../modals/ImportExportModal";
 import { SettingsSwitch } from "./settings/SettingControls";
 import { PausableLibraryFolder, useLibraryMoveMenu, type EditingLibraryFolder } from "./PausableLibraryFolder";
 import {
@@ -424,6 +425,7 @@ export function PresetsPanel() {
   const selectionMode = selectionTarget === "presets";
   const [selectedPresetIds, setSelectedPresetIds] = useState<Set<string>>(new Set());
   const [exportingSelected, setExportingSelected] = useState(false);
+  const [presetImportExportOpen, setPresetImportExportOpen] = useState(false);
   const [movingSelected, setMovingSelected] = useState(false);
   const [regexImportError, setRegexImportError] = useState<string | null>(null);
   const [regexImportWarning, setRegexImportWarning] = useState<string | null>(null);
@@ -1706,9 +1708,10 @@ export function PresetsPanel() {
           onClick: () => openModal("create-preset", { stepAside: true }),
         }}
         importAction={{
-          label: localizeUi("ui.panels.presetspanel.importPreset"),
-          title: localizeUi("ui.chat.chatbranchselector.import"),
-          onClick: () => openModal("import-preset"),
+          label: localizeUi("ui.modals.importExport.presetsTitle"),
+          title: localizeUi("ui.modals.importExport.presetsTitle"),
+          unified: true,
+          onClick: () => setPresetImportExportOpen(true),
         }}
         select={{
           active: selectionMode,
@@ -1864,9 +1867,21 @@ export function PresetsPanel() {
           }
           onExport={() => void handleExportSelected()}
           onDelete={handleDeleteSelected}
+          onDone={exitSelectionMode}
           exporting={exportingSelected}
         />
       )}
+      <ImportExportModal
+        open={presetImportExportOpen}
+        onClose={() => setPresetImportExportOpen(false)}
+        title={localizeUi("ui.modals.importExport.presetsTitle")}
+        importDescription={localizeUi("ui.modals.importExport.presetsImportDescription")}
+        exportDescription={localizeUi("ui.modals.importExport.presetsExportDescription")}
+        items={(presets ?? []).map((preset) => ({ id: preset.id, name: preset.name }))}
+        onImport={() => openModal("import-preset")}
+        onExport={(ids) => void exportPresetIds(ids)}
+        exporting={exportingSelected}
+      />
     </>
   );
 
@@ -2044,6 +2059,7 @@ function RegexSection({
   const [search, setSearch] = useState("");
   const [movingSelected, setMovingSelected] = useState(false);
   const [regexImportOpen, setRegexImportOpen] = useState(false);
+  const [regexImportExportOpen, setRegexImportExportOpen] = useState(false);
   const busy = deleting || setScriptsEnabled.isPending || moveScripts.isPending || movingSelected;
   const flat = showExecutionOrder || folders.length === 0;
   const query = search.trim().toLowerCase();
@@ -2411,9 +2427,10 @@ function RegexSection({
           onClick: handleCreateRegex,
         }}
         importAction={{
-          label: localizeUi("ui.characters.characterregexsection.importRegexesFromJson"),
-          title: localizeUi("ui.characters.characterregexsection.importRegexesFromJson"),
-          onClick: () => setRegexImportOpen(true),
+          label: localizeUi("ui.modals.importExport.regexesTitle"),
+          title: localizeUi("ui.modals.importExport.regexesTitle"),
+          unified: true,
+          onClick: () => setRegexImportExportOpen(true),
         }}
         select={{
           active: selectionMode,
@@ -2535,6 +2552,10 @@ function RegexSection({
             selectedCount={selectedScripts.length}
             onExport={() => handleExportRegex(selectedScripts)}
             onDelete={() => void deleteSelected()}
+            onDone={() => {
+              setSelectedIds(new Set());
+              setSelectionMode(false);
+            }}
             exportDisabled={busy}
             deleteDisabled={busy}
             secondaryActions={
@@ -2584,6 +2605,19 @@ function RegexSection({
           />
         )}
         {moveMenu}
+        <ImportExportModal
+          open={regexImportExportOpen}
+          onClose={() => setRegexImportExportOpen(false)}
+          title={localizeUi("ui.modals.importExport.regexesTitle")}
+          importDescription={localizeUi("ui.modals.importExport.regexesImportDescription")}
+          exportDescription={localizeUi("ui.modals.importExport.regexesExportDescription")}
+          items={sortedRegexScripts.map((script) => ({ id: script.id, name: script.name }))}
+          onImport={() => setRegexImportOpen(true)}
+          onExport={(ids) => {
+            const idSet = new Set(ids);
+            handleExportRegex(sortedRegexScripts.filter((script) => idSet.has(script.id)));
+          }}
+        />
         <ImportFileModal
           open={regexImportOpen}
           onClose={() => setRegexImportOpen(false)}
@@ -2662,6 +2696,7 @@ function FunctionsSection({
   const [search, setSearch] = useState("");
   const [movingSelected, setMovingSelected] = useState(false);
   const [functionsImportOpen, setFunctionsImportOpen] = useState(false);
+  const [functionsImportExportOpen, setFunctionsImportExportOpen] = useState(false);
   const busy = deleting || setToolsEnabled.isPending || moveTools.isPending || movingSelected;
   const flat = showManualOrder || folders.length === 0;
   const query = search.trim().toLowerCase();
@@ -3028,9 +3063,10 @@ function FunctionsSection({
           onClick: handleCreateFunction,
         }}
         importAction={{
-          label: localizeUi("ui.panels.functionssection.importFunctionsFromZipOrJson"),
-          title: localizeUi("ui.panels.functionssection.importFunctionsFromZipOrJson"),
-          onClick: () => setFunctionsImportOpen(true),
+          label: localizeUi("ui.modals.importExport.toolsTitle"),
+          title: localizeUi("ui.modals.importExport.toolsTitle"),
+          unified: true,
+          onClick: () => setFunctionsImportExportOpen(true),
         }}
         select={{
           active: selectionMode,
@@ -3223,6 +3259,10 @@ function FunctionsSection({
             selectedCount={selectedTools.length}
             onExport={() => void handleExportFunctions(selectedTools)}
             onDelete={() => void deleteSelected()}
+            onDone={() => {
+              setSelectedIds(new Set());
+              setSelectionMode(false);
+            }}
             exportDisabled={busy}
             deleteDisabled={busy}
             secondaryActions={
@@ -3272,6 +3312,19 @@ function FunctionsSection({
           />
         )}
         {moveMenu}
+        <ImportExportModal
+          open={functionsImportExportOpen}
+          onClose={() => setFunctionsImportExportOpen(false)}
+          title={localizeUi("ui.modals.importExport.toolsTitle")}
+          importDescription={localizeUi("ui.modals.importExport.toolsImportDescription")}
+          exportDescription={localizeUi("ui.modals.importExport.toolsExportDescription")}
+          items={customToolRows.map((tool) => ({ id: tool.id, name: tool.name }))}
+          onImport={() => setFunctionsImportOpen(true)}
+          onExport={(ids) => {
+            const idSet = new Set(ids);
+            void handleExportFunctions(customToolRows.filter((tool) => idSet.has(tool.id)));
+          }}
+        />
         <ImportFileModal
           open={functionsImportOpen}
           onClose={() => setFunctionsImportOpen(false)}

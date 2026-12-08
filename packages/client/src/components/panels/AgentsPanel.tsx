@@ -115,6 +115,7 @@ import {
 } from "../../lib/folder-package-transfer";
 import { formatZipReadError, isZipFile, readTextFilesFromZip } from "../../lib/read-zip-text";
 import { ImportFileModal, type ImportFileResult } from "../modals/ImportFileModal";
+import { ImportExportModal } from "../modals/ImportExportModal";
 import { SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import {
@@ -374,6 +375,7 @@ export function AgentsPanel() {
   const [agentImportError, setAgentImportError] = useState<string | null>(null);
   const [agentImportSuccess, setAgentImportSuccess] = useState<string | null>(null);
   const [agentImportModalOpen, setAgentImportModalOpen] = useState(false);
+  const [agentImportExportOpen, setAgentImportExportOpen] = useState(false);
   const [pendingAgentImport, setPendingAgentImport] = useState<PendingAgentImport | null>(null);
   const [pendingRulesetImport, setPendingRulesetImport] = useState<PendingRulesetImport | null>(null);
   const [rulesetImportFailure, setRulesetImportFailure] = useState<string | null>(null);
@@ -1811,10 +1813,10 @@ export function AgentsPanel() {
           onClick: handleCreateAgent,
         }}
         importAction={{
-          label: localizeUi("ui.panels.agentspanel.importAgents"),
-          title: localizeUi("ui.panels.agentspanel.importAgents"),
-          onClick: () => void chooseAgentImportSource(),
-          disabledReason: !agentImportsEnabled || agentImportPolicyLoading ? agentImportsDisabledHelp : undefined,
+          label: localizeUi("ui.modals.importExport.agentsTitle"),
+          title: localizeUi("ui.modals.importExport.agentsTitle"),
+          unified: true,
+          onClick: () => setAgentImportExportOpen(true),
         }}
         select={{
           active: selectionMode,
@@ -2192,10 +2194,27 @@ export function AgentsPanel() {
           }
           onExport={() => void handleExportSelectedAgents()}
           onDelete={handleDeleteSelectedAgents}
+          onDone={exitSelectionMode}
           deleteDisabled={!capabilityAgentRegistryReady}
           exporting={exportingSelected}
         />
       )}
+
+      <ImportExportModal
+        open={agentImportExportOpen}
+        onClose={() => setAgentImportExportOpen(false)}
+        title={localizeUi("ui.modals.importExport.agentsTitle")}
+        importDescription={localizeUi("ui.modals.importExport.agentsImportDescription")}
+        exportDescription={localizeUi("ui.modals.importExport.agentsExportDescription")}
+        importDisabledReason={!agentImportsEnabled || agentImportPolicyLoading ? agentImportsDisabledHelp : undefined}
+        items={selectableAgents.map((agent) => ({ id: agent.id, name: agent.name }))}
+        onImport={() => void chooseAgentImportSource()}
+        onExport={(ids) => {
+          const idSet = new Set(ids);
+          void exportAgentsList(selectableAgents.filter((agent) => idSet.has(agent.id)));
+        }}
+        exporting={exportingSelected}
+      />
 
       <ImportFileModal
         open={agentImportModalOpen}
