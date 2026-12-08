@@ -2185,8 +2185,6 @@ function SectionsTab({
 
   const historyMarkerWarnings = useMemo(() => recentHistoryWarnings(sections, groupMap), [sections, groupMap]);
   // The latest order, for steps that finish after a request (a create's follow-up reorder must not undo moves made meanwhile).
-  const latestSectionsRef = useRef(sections);
-  latestSectionsRef.current = sections;
 
   useEffect(() => {
     try {
@@ -2319,17 +2317,34 @@ function SectionsTab({
             recentHistoryOptions: { recentMessages: RECENT_HISTORY_DEFAULT_MESSAGES },
           },
         }),
-      ).then((created: { id?: string } | undefined) => {
+      ).then(async (created: { id?: string } | undefined) => {
         if (!created?.id) return;
-        // Read the order as it is now, so a move or a section saved during the create request is kept.
-        const current = latestSectionsRef.current;
-        const chatHistory = current.find(
-          (section: any) =>
-            readMarkerConfig(section.markerConfig)?.type === "chat_history" &&
-            isActiveHistoryMarkerSection(section, groupMap),
+        // Position against the order the server holds now, not the last render: a section another Add saved in the
+        // meantime is in that order and must stay in it, because a reorder replaces the whole stored order.
+        const saved = await api.get<{ preset: { sectionOrder?: unknown }; sections: any[]; groups?: any[] }>(
+          `/prompts/${presetId}/full`,
         );
+        const savedGroups = new Map((saved.groups ?? []).map((group: any) => [group.id, group]));
+        const savedIds = saved.sections.map((section: any) => String(section.id));
+        const storedOrder = (() => {
+          try {
+            const order = JSON.parse(String(saved.preset.sectionOrder ?? "[]"));
+            return Array.isArray(order) ? order.map(String) : [];
+          } catch {
+            return [];
+          }
+        })().filter((id: string) => savedIds.includes(id));
+        const ordered = [...storedOrder, ...savedIds.filter((id: string) => !storedOrder.includes(id))];
+        const byId = new Map(saved.sections.map((section: any) => [String(section.id), section]));
+        const chatHistory = ordered
+          .map((id: string) => byId.get(id))
+          .find(
+            (section: any) =>
+              readMarkerConfig(section.markerConfig)?.type === "chat_history" &&
+              isActiveHistoryMarkerSection(section, savedGroups),
+          );
         if (!chatHistory) return;
-        const sectionIds = current.map((section: any) => String(section.id)).filter((id: string) => id !== created.id);
+        const sectionIds = ordered.filter((id: string) => id !== created.id);
         const chatHistoryIndex = sectionIds.indexOf(String(chatHistory.id));
         if (chatHistoryIndex === sectionIds.length - 1) return;
         sectionIds.splice(chatHistoryIndex + 1, 0, created.id);
