@@ -51,6 +51,7 @@ import {
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useOverhaulLook } from "../../stores/overhaul.store";
 import { OvEditorHead, OvEyebrow, OvRow } from "../overhaul/EditorChrome";
+import { exportRegexScriptForSillyTavern } from "../../lib/sillytavern-export";
 import { useEditorLeaveSave } from "../../hooks/use-editor-leave-save";
 import { OvChipInput, OvChipPicker, OvNum, OvSeg, OvToggle } from "../overhaul/LoreEntryParts";
 import { EditorHeader, EditorHeaderAction, EditorSaveButton } from "../ui/EditorHeader";
@@ -716,6 +717,23 @@ export function RegexScriptEditor() {
             }
             menu={[
               { label: "Back to Regex scripts", onSelect: handleClose },
+              {
+                label: localizeUi("ui.overhaul.text.exportForSillyTavern"),
+                onSelect: () =>
+                  exportRegexScriptForSillyTavern({
+                    id: dbRow?.id,
+                    name: localName,
+                    enabled: localEnabled,
+                    findRegex: localFindRegex,
+                    replaceString: localReplaceString,
+                    trimStrings: localTrimStrings,
+                    placement: localPlacement,
+                    flags: localFlags,
+                    applyMode: localApplyMode,
+                    minDepth: localMinDepth,
+                    maxDepth: localMaxDepth,
+                  }),
+              },
               ...(dbRow ? [{ label: "Delete script", danger: true, onSelect: () => void handleDelete() }] : []),
             ]}
           />

@@ -262,6 +262,7 @@ export * from "./utils/lorebook-bulk-edit.js";
 export * from "./utils/lorebook-text-format.js";
 export * from "./utils/regex-safety.js";
 export * from "./utils/regex-scoping.js";
+export * from "./utils/sillytavern-regex-export.js";
 export * from "./utils/game-state-text.js";
 export * from "./utils/custom-tracker-fields.js";
 export * from "./utils/illustrator-generation-count.js";

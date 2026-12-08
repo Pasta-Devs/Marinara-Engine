@@ -8,6 +8,10 @@ The values come from tracker agents. An agent is a helper that runs alongside re
 
 Tracker agents are downloadable, so a new install has none yet.
 
+The quickest way is **Add a basic HUD**. It is in the empty Tracker panel and in **Chat settings → Agents**, under **Enable agents**. It turns on **World State** and **Character Tracker** for the chat: the place, time, weather and who is there. If they are not installed yet, Marinara asks before it downloads them. The HUD fills in after the next reply.
+
+To pick the agents yourself:
+
 1. Get the agents once: open **Library → Agents**, find **World State** (and any of **Persona Stats**, **Character Tracker** or **Quest Tracker** you want) and install it. In Chat settings, the **Agent Organizer** button under **Agents** opens the same place.
 2. Open **Chat settings** (top right).
 3. Go to **Agents** and turn on **Enable agents**. In the **Quick** view, the **Agents** switch does the same.
@@ -18,7 +22,7 @@ After the reply, the tracker appears: in the **Tracker panel** or the **Trackers
 
 To find the switches later, type "tracker" in **Find a setting** at the top of Chat settings, or press **Ctrl+K** (**⌘K** on a Mac) anywhere.
 
-If it did not work: with no tracker agents on, the Tracker panel says "No trackers in this chat yet." and its **Set up trackers** button opens **Chat settings → Agents**. Check that **Enable agents** is on and that at least one tracker agent is added.
+If it did not work: with no tracker agents on, the Tracker panel says "No trackers in this chat yet." Its **Set up trackers** button opens **Chat settings** at **Agents**. Check that **Enable agents** is on and that at least one tracker agent is added.
 
 ## Where the HUD appears
 

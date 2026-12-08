@@ -1062,7 +1062,8 @@ const LocalChatArea = memo(function LocalChatArea({
   // Back from a surface opened in Chat Settings reopens the drawer; a pinned one that never closed stays as it is.
   useEffect(() => {
     if (!chatSettingsRequest || chatSettingsRequest.chatId !== chatDetail?.id || chatDetail.id !== activeChatId) return;
-    if (!useFloatingWindowStore.getState().open[CHAT_SETTINGS_WINDOW_ID]) {
+    const settingsOpen = !!useFloatingWindowStore.getState().open[CHAT_SETTINGS_WINDOW_ID];
+    if (!settingsOpen || (chatSettingsRequest.focus && chatSettingsRequest.section)) {
       useMobileChatSettingsNav.getState().setPendingPlace(chatSettingsRequest.mobileNav ?? null);
       handleOpenSettingsPanel(undefined, {
         initialSection: chatSettingsRequest.section as ChatSettingsInitialSection,

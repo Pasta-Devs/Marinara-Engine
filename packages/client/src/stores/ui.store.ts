@@ -2093,6 +2093,8 @@ export type ChatSettingsReturn = {
   section: string | null;
   /** Phones and tablets upright: the sheet's page to reopen on (see MobileChatSettingsPlace). */
   mobileNav?: { view: "off" | "quick" | "all" | "page"; page: string | null; back: "quick" | "all" };
+  /** A link to a section ("Set up trackers"): an open drawer goes there too, instead of staying as it is. */
+  focus?: boolean;
 };
 
 const CLOSED_MAIN_SURFACE = {
@@ -3092,7 +3094,7 @@ export const useUIStore = create<UIState>()(
         showCharactersInPersonaPickers: false,
         guideGenerations: false,
         keepGuidanceAfterRegenerate: true,
-        showQuickRepliesMenu: false,
+        showQuickRepliesMenu: true,
         showQuickReplyPostOnly: true,
         showQuickReplyGuide: true,
         showQuickReplyImpersonate: true,
