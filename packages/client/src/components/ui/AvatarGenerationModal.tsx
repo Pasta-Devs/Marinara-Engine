@@ -137,6 +137,26 @@ function isDefaultImageConnection(connection: ImageConnectionOption): boolean {
   return connection.defaultForAgents === true || connection.defaultForAgents === "true";
 }
 
+/** The connection last picked for each kind of picture, so the next one starts there instead of the default. */
+const lastConnectionKey = (kind: string) => `image-generator-connection:${kind}`;
+
+function readLastConnection(kind: string): string | null {
+  try {
+    return localStorage.getItem(lastConnectionKey(kind));
+  } catch {
+    return null;
+  }
+}
+
+function writeLastConnection(kind: string, connectionId: string | null) {
+  try {
+    if (connectionId) localStorage.setItem(lastConnectionKey(kind), connectionId);
+    else localStorage.removeItem(lastConnectionKey(kind));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
 /** Larger uploads are refused: they would make the request heavy for every model. */
 const MAX_REFERENCE_UPLOAD_BYTES = 20 * 1024 * 1024;
 
@@ -219,7 +239,13 @@ export function AvatarGenerationModal({
       .sort((a, b) => Number(isDefaultImageConnection(b)) - Number(isDefaultImageConnection(a)));
   }, [connectionsList]);
   const defaultImageConnectionId = imageConnections.find(isDefaultImageConnection)?.id ?? null;
-  const effectiveConnectionId = connectionId ?? defaultImageConnectionId ?? imageConnections[0]?.id ?? null;
+  const rememberedConnectionId = useMemo(() => {
+    if (!open) return null;
+    const id = readLastConnection(mode);
+    return imageConnections.some((connection) => connection.id === id) ? id : null;
+  }, [imageConnections, mode, open]);
+  const effectiveConnectionId =
+    connectionId ?? rememberedConnectionId ?? defaultImageConnectionId ?? imageConnections[0]?.id ?? null;
   const isCharacterSheet = mode === "character-sheet";
   const isCover = mode === "cover";
   const isBackground = mode === "background";
@@ -433,6 +459,7 @@ export function AvatarGenerationModal({
       if (!galleryCreate || next === galleryKind) return;
       galleryDraftsRef.current[galleryKind] = appearance;
       setGalleryKind(next);
+      setConnectionId(null);
       if (!referencesTouchedRef.current) setReferences(startingReferences(next));
       setAppearance(galleryDraftsRef.current[next] ?? galleryCreate.seeds[next] ?? "");
       setGeneratedAvatar(null);
@@ -447,8 +474,9 @@ export function AvatarGenerationModal({
   );
 
   useEffect(() => {
-    if (!open) return;
-    if (effectiveConnectionId) setConnectionId(effectiveConnectionId);
+    // Closed, the pick is let go, so the next opening starts from the one remembered for its kind.
+    if (!open) setConnectionId(null);
+    else if (effectiveConnectionId) setConnectionId(effectiveConnectionId);
   }, [effectiveConnectionId, open]);
 
   useEffect(() => {
@@ -908,7 +936,10 @@ export function AvatarGenerationModal({
                       job={localizeUi("connections.picker.job.avatarImages")}
                       kind="image"
                       value={effectiveConnectionId}
-                      onChange={setConnectionId}
+                      onChange={(id) => {
+                        setConnectionId(id);
+                        writeLastConnection(mode, id);
+                      }}
                       className="rounded-lg px-3 py-2 text-xs max-sm:min-h-11 max-sm:text-[13px]"
                     />
                   )}

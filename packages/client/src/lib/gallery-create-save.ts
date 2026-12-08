@@ -79,7 +79,7 @@ export async function saveGalleryCreation(
 
 /**
  * Starting prompts per type: the sheet, stickers and emoji start from the look; a background starts from
- * the story (scenario or setting), which its server prompt turns into a place without people.
+ * the story's scenario, which its server prompt turns into a place without people; without one it starts empty.
  */
 export function galleryCreateSeeds(
   appearance: string | undefined,
@@ -88,7 +88,8 @@ export function galleryCreateSeeds(
 ): Record<GalleryCreateKind, string> {
   const look = appearance?.trim() ?? "";
   // The scenario talks in macros; the background prompt reads better with the names they stand for.
-  const place = (setting?.trim() || look)
+  // Only the story's setting: a description is a person, and a background shows a place without people.
+  const place = (setting?.trim() ?? "")
     .replace(/\{\{\s*char\s*\}\}/giu, name?.trim() || "the character")
     .replace(/\{\{\s*user\s*\}\}/giu, "the user");
   return {

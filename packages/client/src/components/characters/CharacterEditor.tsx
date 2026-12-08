@@ -1984,7 +1984,7 @@ export function CharacterEditor() {
                 formData.extensions,
                 (formData.extensions.appearance as string | undefined) || formData.description || formData.personality,
               ),
-              formData.scenario || formData.description || formData.personality,
+              formData.scenario,
               formData.name,
             ),
             onSave: handleGalleryCreation,

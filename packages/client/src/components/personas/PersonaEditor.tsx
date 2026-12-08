@@ -2482,7 +2482,7 @@ export function PersonaEditor() {
               formData,
               formData.appearance || formData.description || formData.personality,
             ),
-            formData.scenario || formData.description || formData.personality,
+            formData.scenario,
             formData.name,
           ),
           onSave: handleGalleryCreation,
