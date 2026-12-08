@@ -9948,6 +9948,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               content: message.content,
               ...(message.contextKind ? { contextKind: message.contextKind } : {}),
               ...(message.scopedToUserRole ? { scopedToUserRole: true } : {}),
+              ...(message.historyCacheBreakpoint ? { historyCacheBreakpoint: true } : {}),
+              ...(message.summaryCacheSegment ? { summaryCacheSegment: true } : {}),
               ...(message.images?.length ? { images: message.images } : {}),
               ...(message.files?.length ? { files: message.files } : {}),
               ...(message.providerMetadata ? { providerMetadata: message.providerMetadata } : {}),
@@ -10117,7 +10119,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             ...providerRuntime.chatParams,
           };
           const prepareProviderMessages = (messages: ChatMessage[]): ChatMessage[] =>
-            postProcessMessages(messages, providerMessageParameters, prefillTurn.endsOnPrefill);
+            postProcessMessages(messages, providerMessageParameters, prefillTurn.endsOnPrefill, {
+              keepHistoryCacheBoundary: conn.enableCaching === "true",
+            });
 
           let advancedMemoryReceipt: AdvancedMemoryReceipt | undefined;
           let advancedMemorySnapshot: AdvancedMemorySnapshot | undefined;

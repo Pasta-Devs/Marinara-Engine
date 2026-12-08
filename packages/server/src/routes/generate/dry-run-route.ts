@@ -2813,6 +2813,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         content: string;
         contextKind?: "prompt" | "history" | "injection";
         scopedToUserRole?: boolean;
+        historyCacheBreakpoint?: boolean;
+        summaryCacheSegment?: boolean;
         images?: string[];
         files?: Array<{ type: string; data: string; filename?: string }>;
         providerMetadata?: Record<string, unknown>;
@@ -2823,6 +2825,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         content: message.content,
         ...(message.contextKind ? { contextKind: message.contextKind } : {}),
         ...(message.scopedToUserRole ? { scopedToUserRole: true } : {}),
+        ...(message.historyCacheBreakpoint ? { historyCacheBreakpoint: true } : {}),
+        ...(message.summaryCacheSegment ? { summaryCacheSegment: true } : {}),
         ...(message.images?.length ? { images: message.images } : {}),
         ...(message.files?.length ? { files: message.files } : {}),
         ...(message.providerMetadata ? { providerMetadata: message.providerMetadata } : {}),
@@ -2839,6 +2843,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           ...chatParams,
         },
         prefillTurn.endsOnPrefill,
+        { keepHistoryCacheBoundary: conn.enableCaching === "true" },
       );
     };
 
