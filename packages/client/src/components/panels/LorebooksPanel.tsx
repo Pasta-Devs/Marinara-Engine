@@ -31,6 +31,8 @@ import {
   FolderInput,
   FolderPlus,
   Hash,
+  FileSpreadsheet,
+  FileText,
 } from "lucide-react";
 import { useUIStore, type LorebookPanelCategory, type LorebookPanelSort } from "../../stores/ui.store";
 import { sortFoldersByTokens, sortItemsByTokens, sortPanelFolders } from "../../lib/panel-sort";
@@ -73,6 +75,7 @@ import {
 import { handleFolderRenameKeyDown, useFolderRenameGesture } from "../../hooks/use-folder-rename-gesture";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { Select } from "../ui/Select";
+import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { buildFolderCollapseActions, LibraryToolbar, useFolderExpansion } from "../ui/LibraryToolbar";
@@ -179,6 +182,7 @@ export function LorebooksPanel() {
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedLorebookIds, setSelectedLorebookIds] = useState<Set<string>>(new Set());
   const [exportingSelected, setExportingSelected] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [movingSelected, setMovingSelected] = useState(false);
   const isMobileOverlay = usePanelMobileOverlay();
   const [editingFolderId, setEditingFolderId] = useState<string | null>(null);
@@ -485,31 +489,52 @@ export function LorebooksPanel() {
     });
   }, []);
 
-  const handleExportSelected = useCallback(async () => {
-    if (selectedLorebookIds.size === 0) return;
-    setExportingSelected(true);
-    try {
-      const saveStatus = await api.downloadPost(
-        "/lorebooks/export-bulk",
-        { ids: [...selectedLorebookIds], format: "native" },
-        "marinara-lorebooks.zip",
-      );
-      if (saveStatus === "saved")
-        toast.success(
-          localizeUi("ui.panels.lorebookspanel.exportedValue1LorebookValue2", {
-            value1: selectedLorebookIds.size,
-            value2: selectedLorebookIds.size === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
+  const handleExportSelected = useCallback(
+    async (format: ExportFormatChoice | "markdown" | "csv") => {
+      const ids = [...selectedLorebookIds];
+      if (ids.length === 0) return;
+      setExportDialogOpen(false);
+      setExportingSelected(true);
+      try {
+        let saveStatus: string;
+        if (ids.length === 1) {
+          const singleId = ids[0]!;
+          saveStatus =
+            format === "markdown" || format === "csv"
+              ? await api.download(
+                  `/lorebooks/${singleId}/export-text?format=${format}`,
+                  format === "csv" ? "lorebook.csv" : "lorebook.md",
+                )
+              : await api.download(`/lorebooks/${singleId}/export?format=${format}`);
+        } else {
+          const fallbackName =
+            format === "compatible"
+              ? "compatible-lorebooks.zip"
+              : format === "markdown"
+                ? "markdown-lorebooks.zip"
+                : format === "csv"
+                  ? "csv-lorebooks.zip"
+                  : "marinara-lorebooks.zip";
+          saveStatus = await api.downloadPost("/lorebooks/export-bulk", { ids, format }, fallbackName);
+        }
+        if (saveStatus === "saved")
+          toast.success(
+            localizeUi("ui.panels.lorebookspanel.exportedValue1LorebookValue2", {
+              value1: ids.length,
+              value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
+            }),
+          );
+      } catch (error) {
+        toast.error(
+          error instanceof Error ? error.message : localizeUi("ui.panels.lorebookspanel.failedToExportLorebooks"),
+          { id: EXPORT_FAILED_TOAST_ID },
         );
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.panels.lorebookspanel.failedToExportLorebooks"),
-        { id: EXPORT_FAILED_TOAST_ID },
-      );
-    } finally {
-      setExportingSelected(false);
-    }
-  }, [selectedLorebookIds, localizeUi]);
+      } finally {
+        setExportingSelected(false);
+      }
+    },
+    [selectedLorebookIds, localizeUi],
+  );
 
   const handleDeleteSelected = useCallback(async () => {
     const ids = [...selectedLorebookIds];
@@ -1343,11 +1368,35 @@ export function LorebooksPanel() {
               </button>
             </>
           }
-          onExport={() => void handleExportSelected()}
+          onExport={() => setExportDialogOpen(true)}
           onDelete={handleDeleteSelected}
           exporting={exportingSelected}
         />
       )}
+      <ExportFormatDialog
+        open={exportDialogOpen}
+        title={localizeUi("ui.lorebooks.lorebookeditor.exportLorebook")}
+        description={localizeUi(
+          "ui.lorebooks.lorebookeditor.nativeKeepsMarinaraFoldersAndEntryFieldsCompatibleExports",
+        )}
+        onClose={() => setExportDialogOpen(false)}
+        onSelect={(format) => void handleExportSelected(format)}
+        extraOptions={[
+          {
+            id: "markdown",
+            label: localizeUi("lorebook.textExport.markdown"),
+            icon: FileText,
+            description: localizeUi("lorebook.textExport.markdownDescription"),
+          },
+          {
+            id: "csv",
+            label: localizeUi("lorebook.textExport.csv"),
+            icon: FileSpreadsheet,
+            description: localizeUi("lorebook.textExport.csvDescription"),
+          },
+        ]}
+        onSelectExtra={(format) => void handleExportSelected(format as "markdown" | "csv")}
+      />
     </div>
   );
 }

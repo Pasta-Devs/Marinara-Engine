@@ -870,10 +870,15 @@ export function usePersonaCardActions({
               "ui.personas.personaeditor.nativeKeepsMarinaraPersonaMetadataSpritesAndAttachedLorebooks",
             )}
             compatibleDescription="Exports persona fields directly without the Marinara wrapper."
+            showPngOption
             onClose={() => setExportDialogOpen(false)}
             onSelect={(format: ExportFormatChoice) => {
               if (!personaId) return;
               setExportDialogOpen(false);
+              if (format === "compatible-png") {
+                void api.download(`/characters/${personaId}/export-png`, "persona.png");
+                return;
+              }
               void api.download(`/characters/personas/${personaId}/export?format=${format}`);
             }}
           />

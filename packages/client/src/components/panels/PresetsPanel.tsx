@@ -659,7 +659,10 @@ export function PresetsPanel() {
     if (ids.length === 0) return;
     setExportingSelected(true);
     try {
-      const saveStatus = await api.downloadPost("/prompts/export-bulk", { ids }, "marinara-presets.zip");
+      const saveStatus =
+        ids.length === 1
+          ? await api.download(`/prompts/${ids[0]}/export`, "preset.marinara.json")
+          : await api.downloadPost("/prompts/export-bulk", { ids }, "marinara-presets.zip");
       if (saveStatus === "saved")
         toast.success(
           localizeUi("ui.panels.presetspanel.exportedValue1PresetValue2", {

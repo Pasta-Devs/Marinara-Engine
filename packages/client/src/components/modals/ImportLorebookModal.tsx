@@ -12,6 +12,7 @@ import { api } from "../../lib/api-client";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 import { describeLorebookImport, type LorebookImportNote } from "../../lib/st-import-report";
+import { formatZipReadError, isZipFile, readFilesFromZip } from "../../lib/read-zip-text";
 
 interface Props {
   open: boolean;
@@ -32,11 +33,53 @@ export function ImportLorebookModal({ open, onClose }: Props) {
     setResults([]);
 
     const nextResults: Array<{ filename: string; success: boolean; message: string }> = [];
+    const expandedFiles: File[] = [];
+    for (const file of files) {
+      if (isZipFile(file)) {
+        try {
+          const unpacked = await readFilesFromZip(file, [".json", ".md", ".csv"]);
+          if (unpacked.length === 0) {
+            nextResults.push({
+              filename: file.name,
+              success: false,
+              message: localizeUi("ui.modals.import.zipNoMatchingFiles"),
+            });
+          } else {
+            expandedFiles.push(...unpacked);
+          }
+        } catch (error) {
+          nextResults.push({
+            filename: file.name,
+            success: false,
+            message: formatZipReadError(error, localizeUi),
+          });
+        }
+      } else {
+        expandedFiles.push(file);
+      }
+    }
 
     const decisionImports = createDecisionImportTracker();
-    for (const file of files) {
+    for (const file of expandedFiles) {
       try {
         const text = await file.text();
+        const lower = file.name.toLowerCase();
+        if (lower.endsWith(".md") || lower.endsWith(".csv")) {
+          const format = lower.endsWith(".csv") ? "csv" : "markdown";
+          const name = file.name.replace(/\.(md|csv)$/i, "").trim() || file.name;
+          await api.post("/lorebooks/import-text", {
+            name,
+            format,
+            text,
+            duplicateMode: "skip",
+          });
+          nextResults.push({
+            filename: file.name,
+            success: true,
+            message: localizeUi("ui.modals.importlorebook.imported"),
+          });
+          continue;
+        }
         const json = JSON.parse(text) as Record<string, unknown>;
         decisionImports.note(file.name, json);
 
@@ -142,15 +185,26 @@ export function ImportLorebookModal({ open, onClose }: Props) {
           <p className="text-sm font-medium">
             {localizeUi("ui.modals.importlorebookmodal.dropOneOrMoreLorebookFilesHereOrClick")}
           </p>
-          <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
-            <FileJson size="0.75rem" /> {localizeUi("ui.modals.importcharactermodal.json")}
-          </span>
+          <div className="flex flex-wrap justify-center gap-2">
+            <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
+              <FileJson size="0.75rem" /> {localizeUi("ui.modals.importcharactermodal.json")}
+            </span>
+            <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
+              <FileJson size="0.75rem" /> {localizeUi("ui.modals.import.markdown")}
+            </span>
+            <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
+              <FileJson size="0.75rem" /> {localizeUi("ui.modals.import.csv")}
+            </span>
+            <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
+              <FileJson size="0.75rem" /> {localizeUi("ui.modals.import.zip")}
+            </span>
+          </div>
         </div>
 
         <input
           ref={fileRef}
           type="file"
-          accept=".json"
+          accept=".json,.md,.csv,.zip"
           multiple
           className="hidden"
           onChange={(e) => {

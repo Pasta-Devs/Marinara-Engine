@@ -59,6 +59,7 @@ import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { api } from "../../lib/api-client";
 import { EXPORT_FAILED_TOAST_ID } from "../../lib/file-download";
+import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { buildFolderCollapseActions, LibraryToolbar, useFolderExpansion } from "../ui/LibraryToolbar";
@@ -174,6 +175,7 @@ export function PersonasPanel() {
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedPersonaIds, setSelectedPersonaIds] = useState<Set<string>>(new Set());
   const [exportingSelected, setExportingSelected] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [movingSelected, setMovingSelected] = useState(false);
   const clientOnlyPersonaFilterActive = includedTags.length > 0 || excludedTags.length > 0;
   const [completeFilteredPersonas, setCompleteFilteredPersonas] = useState<Persona[] | null>(null);
@@ -648,31 +650,47 @@ export function PersonasPanel() {
     });
   }, []);
 
-  const handleExportSelected = useCallback(async () => {
-    if (selectedPersonaIds.size === 0) return;
-    setExportingSelected(true);
-    try {
-      const saveStatus = await api.downloadPost(
-        "/characters/personas/export-bulk",
-        { ids: [...selectedPersonaIds], format: "native" },
-        "marinara-personas.zip",
-      );
-      if (saveStatus === "saved")
-        toast.success(
-          localizeUi("ui.panels.personaspanel.exportedValue1PersonaValue2", {
-            value1: selectedPersonaIds.size,
-            value2: selectedPersonaIds.size === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
+  const handleExportSelected = useCallback(
+    async (format: ExportFormatChoice) => {
+      const ids = [...selectedPersonaIds];
+      if (ids.length === 0) return;
+      setExportDialogOpen(false);
+      setExportingSelected(true);
+      try {
+        let saveStatus: string;
+        if (ids.length === 1) {
+          const singleId = ids[0]!;
+          saveStatus =
+            format === "compatible-png"
+              ? await api.download(`/characters/${singleId}/export-png`, "persona.png")
+              : await api.download(`/characters/personas/${singleId}/export?format=${format}`);
+        } else {
+          const fallbackName =
+            format === "compatible-png"
+              ? "compatible-png-personas.zip"
+              : format === "compatible"
+                ? "compatible-personas.zip"
+                : "marinara-personas.zip";
+          saveStatus = await api.downloadPost("/characters/personas/export-bulk", { ids, format }, fallbackName);
+        }
+        if (saveStatus === "saved")
+          toast.success(
+            localizeUi("ui.panels.personaspanel.exportedValue1PersonaValue2", {
+              value1: ids.length,
+              value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
+            }),
+          );
+      } catch (error) {
+        toast.error(
+          error instanceof Error ? error.message : localizeUi("ui.panels.personaspanel.failedToExportPersonas"),
+          { id: EXPORT_FAILED_TOAST_ID },
         );
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.panels.personaspanel.failedToExportPersonas"),
-        { id: EXPORT_FAILED_TOAST_ID },
-      );
-    } finally {
-      setExportingSelected(false);
-    }
-  }, [selectedPersonaIds, localizeUi]);
+      } finally {
+        setExportingSelected(false);
+      }
+    },
+    [selectedPersonaIds, localizeUi],
+  );
 
   const handleDeleteSelected = useCallback(async () => {
     const ids = [...selectedPersonaIds];
@@ -1458,11 +1476,22 @@ export function PersonasPanel() {
               {localizeUi("lorebook.editor.batch.move")}
             </button>
           }
-          onExport={() => void handleExportSelected()}
+          onExport={() => setExportDialogOpen(true)}
           onDelete={handleDeleteSelected}
           exporting={exportingSelected}
         />
       )}
+      <ExportFormatDialog
+        open={exportDialogOpen}
+        title={localizeUi("ui.personas.personaeditor.exportPersona_ae29ab5")}
+        description={localizeUi(
+          "ui.personas.personaeditor.nativeKeepsMarinaraPersonaMetadataSpritesAndAttachedLorebooks",
+        )}
+        compatibleDescription={localizeUi("ui.modals.export.personaCompatibleDescription")}
+        showPngOption
+        onClose={() => setExportDialogOpen(false)}
+        onSelect={(format) => void handleExportSelected(format)}
+      />
     </div>
   );
 }

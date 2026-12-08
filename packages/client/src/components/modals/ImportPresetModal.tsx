@@ -12,6 +12,7 @@ import { getFolderImportEntries, getFolderManifestConfig } from "@marinara-engin
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 import { describePresetImport, type STPresetLeftOut, type STPresetWorldInfo } from "../../lib/st-import-report";
+import { formatZipReadError, isZipFile, readFilesFromZip } from "../../lib/read-zip-text";
 
 interface Props {
   open: boolean;
@@ -33,11 +34,36 @@ export function ImportPresetModal({ open, onClose }: Props) {
     setStatus("loading");
     setResults([]);
 
-    const nextResults: Array<{ filename: string; success: boolean; message: string }> = [];
+    const nextResults: Array<{ filename: string; success: boolean; message: string; details?: string[] }> = [];
+    const expandedFiles: File[] = [];
+    for (const file of files) {
+      if (isZipFile(file)) {
+        try {
+          const unpacked = await readFilesFromZip(file, [".json"]);
+          if (unpacked.length === 0) {
+            nextResults.push({
+              filename: file.name,
+              success: false,
+              message: localizeUi("ui.modals.import.zipNoMatchingFiles"),
+            });
+          } else {
+            expandedFiles.push(...unpacked);
+          }
+        } catch (error) {
+          nextResults.push({
+            filename: file.name,
+            success: false,
+            message: formatZipReadError(error, localizeUi),
+          });
+        }
+      } else {
+        expandedFiles.push(file);
+      }
+    }
 
     const decisionImports = createDecisionImportTracker();
 
-    for (const file of files) {
+    for (const file of expandedFiles) {
       try {
         const text = await file.text();
         const json = JSON.parse(text);
@@ -164,15 +190,20 @@ export function ImportPresetModal({ open, onClose }: Props) {
           <p className="text-sm font-medium">
             {localizeUi("ui.modals.importpresetmodal.dropOneOrMorePresetFilesHereOrClick")}
           </p>
-          <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
-            <FileJson size="0.75rem" /> {localizeUi("ui.modals.importcharactermodal.json")}
-          </span>
+          <div className="flex gap-2">
+            <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
+              <FileJson size="0.75rem" /> {localizeUi("ui.modals.importcharactermodal.json")}
+            </span>
+            <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
+              <FileJson size="0.75rem" /> {localizeUi("ui.modals.import.zip")}
+            </span>
+          </div>
         </div>
 
         <input
           ref={fileRef}
           type="file"
-          accept=".json"
+          accept=".json,.zip"
           multiple
           className="hidden"
           onChange={(e) => {
